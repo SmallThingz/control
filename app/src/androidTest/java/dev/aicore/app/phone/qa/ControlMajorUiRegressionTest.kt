@@ -1,0 +1,597 @@
+package dev.aicore.app.phone.qa
+
+import android.animation.ValueAnimator
+import android.app.Activity
+import android.content.res.Configuration
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Matrix
+import android.graphics.Rect
+import android.graphics.drawable.Drawable
+import android.os.Bundle
+import android.view.ContextThemeWrapper
+import android.view.View
+import android.view.ViewGroup
+import android.view.accessibility.AccessibilityNodeInfo
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import androidx.core.graphics.Insets
+import androidx.core.view.descendants
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import dev.aicore.app.R
+import dev.aicore.app.phone.PhoneActivity
+import dev.aicore.app.phone.PhoneTheme
+import org.junit.Assert.*
+import org.junit.Test
+import org.junit.runner.RunWith
+import smallthingz.ui.components.NativeThemeMode
+import smallthingz.ui.components.NativeThemeSelector
+import smallthingz.ui.graphics.NoiseDrawable
+import smallthingz.ui.reverb.*
+import kotlin.math.min
+import kotlin.math.roundToInt
+
+/**
+ * Actual PhoneActivity routes/theme transaction; synthetic permission component evidence is
+ * explicitly separated below. No editor inspection, private reflection, shell or global input.
+ * Requires ControlPhysicalRunner's one-shot theme-Apply recreation admission.
+ * Exact-original restoration is certified only on success. Failures report durable restoration
+ * debt without claiming preservation: no recovery write, retry or fourth Apply.
+ * Fixture finally blocks close only temporary components; the runner owns Activity cleanup.
+ */
+@RunWith(AndroidJUnit4::class)
+class ControlMajorUiRegressionTest {
+    private val runner: ControlPhysicalRunner
+        get() = InstrumentationRegistry.getInstrumentation() as? ControlPhysicalRunner
+            ?: error("Exact physical QA runner required")
+
+    @Test
+    fun launcherDockRoutesAndThemeApplyRestoreAcrossOwnedRecreation() {
+        val r = runner
+        var campaignFailure: Throwable? = null
+        var capturedOriginal: NativeThemeMode? = null
+        var lastVerifiedCurrent: NativeThemeMode? = null
+        var normalRestoreVerified = false
+        var campaignSucceeded = false
+        var themeEditAttempted = false
+        var applyTicketAttempted = false
+        try {
+            var current = r.launch()
+            await("initial owned PhoneActivity ready") {
+                r.readyActivity() === current && frame(current).isLaidOut
+            }
+            val original = main {
+                assertTrue(current is PhoneActivity)
+                PhoneTheme.mode(current)
+            }
+            capturedOriginal = original
+            // Application resources have not received PhoneTheme.wrap's Activity-only override.
+            val originalSystemNight = main { night(current.applicationContext.resources.configuration) }
+            val originalEffectiveNight = expectedNight(original, originalSystemNight)
+            val nonce = main { requireNotNull(r.taskNonce(current)) }
+            val task = main { current.taskId }
+            main {
+                assertTrue(nonce.isNotEmpty())
+                assertCommitted(current, original, originalEffectiveNight)
+                lastVerifiedCurrent = original
+                assertLauncherIdentity(current)
+                assertHomeDock(current)
+            }
+
+            openSettings(current)
+            main { assertEqualSettingsRoute(current) }
+            backHome(current)
+            openSettings(current)
+
+            val visits = listOf(NativeThemeMode.LIGHT, NativeThemeMode.DARK, NativeThemeMode.SYSTEM)
+                .filter { it != original } + original
+            assertEquals(3, visits.size)
+            val generations = mutableListOf(current)
+            var applies = 0
+            for (mode in visits) {
+                // No pre-existing dirty draft is admitted; only the Theme selector is edited.
+                await("normal Settings clean and theme editable") {
+                    r.readyActivity() === current && selector(current).acceptsNativeInput &&
+                        !action(settingsHeader(current), current.getString(R.string.rc_settings_apply)).isEnabled
+                }
+                val previous = current
+                val before = main { appearance(previous) }
+                val saved = main { PhoneTheme.mode(previous) }
+                main {
+                    assertNotEquals(saved, mode)
+                    val choice = action(selector(previous), previous.getString(mode.labelRes))
+                    choice.requestRectangleOnScreen(Rect(0, 0, choice.width, choice.height), true)
+                }
+                await("theme choice visible") {
+                    visible(action(selector(previous), previous.getString(mode.labelRes)))
+                }
+                main {
+                    themeEditAttempted = true // Conservative debt even if semantic dispatch fails.
+                    click(previous, action(selector(previous), previous.getString(mode.labelRes)))
+                    assertSelected(previous, mode)
+                    assertEquals("Draft must not persist", saved, PhoneTheme.mode(previous))
+                    assertEquals("Draft must not recolor current resources or visible page", before, appearance(previous))
+                    assertEquals(originalSystemNight, night(previous.applicationContext.resources.configuration))
+                }
+                await("normal Apply enabled for theme-only draft") {
+                    action(settingsHeader(previous), previous.getString(R.string.rc_settings_apply)).isEnabled
+                }
+                main {
+                    // Recheck after deferred rendering, immediately before the real Apply action.
+                    assertEquals(saved, PhoneTheme.mode(previous))
+                    assertEquals(before, appearance(previous))
+                    val apply = action(settingsHeader(previous), previous.getString(R.string.rc_settings_apply))
+                    assertClickable(previous, apply)
+                    applyTicketAttempted = true
+                    r.armThemeApplyRecreation(previous)
+                    assertTrue("Normal Apply accessibility action", apply.performAccessibilityAction(
+                        AccessibilityNodeInfo.ACTION_CLICK, null))
+                    applies++
+                }
+                await("Apply destroys old owner and resumes focused replacement") {
+                    val next = r.readyActivity()
+                    previous.isDestroyed && next != null && next !== previous && frame(next).isLaidOut &&
+                        !frame(next).isTransitionRunning
+                }
+                current = main { requireNotNull(r.readyActivity()) }
+                generations.add(current)
+                main {
+                    assertTrue(current is PhoneActivity)
+                    assertFalse(generations.dropLast(1).any { it === current })
+                    assertTrue(previous.isDestroyed)
+                    assertEquals(task, current.taskId)
+                    assertEquals(nonce, r.taskNonce(current))
+                    assertEquals(originalSystemNight, night(current.applicationContext.resources.configuration))
+                    assertCommitted(current, mode, expectedNight(mode, originalSystemNight))
+                    lastVerifiedCurrent = mode
+                    assertHomeDock(current)
+                    assertSettled(frame(current))
+                }
+                openSettings(current)
+                main {
+                    assertSelected(current, mode)
+                    assertEqualSettingsRoute(current)
+                }
+            }
+            main {
+                assertEquals(3, applies)
+                assertEquals(4, generations.size)
+                assertEquals(4, r.ownLifecycleDiagnostics().getInt("physical_owned_count"))
+                assertTrue(generations.dropLast(1).all { it.isDestroyed })
+                assertCommitted(current, original, originalEffectiveNight)
+                normalRestoreVerified = true
+            }
+            backHome(current)
+            checkPermissionComponentEvidence(current)
+            checkDetachedFrameInsets(current)
+            checkDetachedBrowserPreview(current)
+            main {
+                assertSame(current, r.readyActivity())
+                assertCommitted(current, original, originalEffectiveNight)
+                assertLauncherIdentity(current)
+            }
+            campaignSucceeded = true
+        } catch (failure: Throwable) {
+            val reported = AssertionError("Major UI campaign failed; original-theme restoration is not certified. " +
+                "See restoration debt and hold for a fresh safe normal-UI reconciliation; no recovery Apply is attempted.", failure)
+            campaignFailure = reported
+            throw reported
+        } finally {
+            var finalizationFailure = campaignFailure
+            fun retainFailure(failure: Throwable) {
+                val primary = finalizationFailure
+                if (primary == null) finalizationFailure = failure else primary.addSuppressed(failure)
+            }
+            try {
+                val evidence = restorationEvidence(capturedOriginal, lastVerifiedCurrent, normalRestoreVerified,
+                    campaignSucceeded, themeEditAttempted, applyTicketAttempted)
+                val required = evidence.getBoolean("restoration_required")
+                if (required && finalizationFailure == null) retainFailure(AssertionError(
+                    "Theme restoration is unverified: root must hold for a fresh safe normal-UI restore"))
+                // phase sends status only. Attempt durable results and status independently.
+                try { r.addResults(evidence) } catch (failure: Throwable) { retainFailure(failure) }
+                try { r.phase(if (required) "major_ui_theme_restoration_required" else
+                    "major_ui_theme_restoration", evidence) } catch (failure: Throwable) { retainFailure(failure) }
+            } catch (failure: Throwable) { retainFailure(failure) }
+            finally {
+                // Runner owns Activity cleanup; perform it even if reporting fails, before testFinished.
+                try { r.finishOwnedActivities() } catch (failure: Throwable) { retainFailure(failure) }
+            }
+            // Never mask the original campaign failure with a reporting/cleanup failure.
+            if (campaignFailure == null) finalizationFailure?.let { throw it }
+        }
+    }
+
+    /** Reads only a presently ready positive owner, before runner cleanup. UNKNOWN is never SYSTEM. */
+    private fun restorationEvidence(original: NativeThemeMode?, lastVerified: NativeThemeMode?,
+        restored: Boolean, succeeded: Boolean, edited: Boolean, ticketAttempted: Boolean): Bundle {
+        var current: NativeThemeMode? = null
+        var observation = "NO_READY_OWNED_ACTIVITY"
+        try {
+            main {
+                val owner = runner.readyActivity()
+                if (owner is PhoneActivity) {
+                    current = PhoneTheme.mode(owner)
+                    observation = "READY_OWNED_ACTIVITY"
+                }
+            }
+        } catch (_: Throwable) {
+            current = null
+            observation = "OWNERSHIP_OR_MODE_OBSERVATION_FAILED"
+        }
+        val required = (edited || ticketAttempted) &&
+            (!succeeded || !restored || original == null || current == null || current != original)
+        return Bundle().apply {
+            putString("original_choice", original?.name ?: "UNKNOWN")
+            putString("current_choice", current?.name ?: "UNKNOWN")
+            putString("last_verified_current_choice", lastVerified?.name ?: "UNKNOWN")
+            putString("current_observation", observation)
+            putBoolean("original_observed", original != null)
+            putBoolean("normal_restore_verified", restored)
+            putBoolean("campaign_body_succeeded", succeeded)
+            putBoolean("theme_edit_attempted", edited)
+            putBoolean("apply_ticket_attempted", ticketAttempted)
+            putBoolean("restoration_required", required)
+            putBoolean("root_fresh_safe_restore_hold", required)
+            putString("restoration_action", if (required) "HOLD_FOR_ROOT_FRESH_SAFE_NORMAL_UI_RESTORE" else
+                if (succeeded && restored && current == original) "ORIGINAL_VERIFIED" else "NO_EDIT_ATTEMPTED")
+        }
+    }
+
+    private fun openSettings(activity: Activity) {
+        await("HOME Settings action ready") {
+            runner.readyActivity() === activity && productHeader(activity).isShown &&
+                action(productHeader(activity), activity.getString(R.string.rc_settings_title)).isEnabled
+        }
+        main {
+            click(activity, action(productHeader(activity), activity.getString(R.string.rc_settings_title)))
+            if (!ValueAnimator.areAnimatorsEnabled()) assertSettled(frame(activity))
+        }
+        await("SETTINGS route settled") {
+            settingsHeader(activity).isShown && selector(activity).isShown && !frame(activity).isTransitionRunning
+        }
+        main {
+            assertSame(activity, runner.readyActivity())
+            assertFalse(productHeader(activity).isShown)
+            assertSettled(frame(activity))
+            assertEquals(View.GONE, frame(activity).primaryActionDock.visibility)
+            assertClickable(activity, action(settingsHeader(activity), activity.getString(R.string.rc_back_to_control)))
+        }
+    }
+
+    private fun backHome(activity: Activity) {
+        main { click(activity, action(settingsHeader(activity), activity.getString(R.string.rc_back_to_control))) }
+        await("HOME route settled") { productHeader(activity).isShown && !frame(activity).isTransitionRunning }
+        main {
+            assertFalse(settingsHeader(activity).isShown)
+            assertSettled(frame(activity))
+            assertHomeDock(activity)
+            assertClickable(activity, action(productHeader(activity), activity.getString(R.string.rc_settings_title)))
+        }
+    }
+
+    private fun assertEqualSettingsRoute(activity: Activity) {
+        val frame = frame(activity)
+        val back = action(settingsHeader(activity), activity.getString(R.string.rc_back_to_control))
+        frame.transitionTo("SETTINGS") // Actual host uses this public key after normal navigation.
+        assertSettled(frame)
+        assertSame(back, action(settingsHeader(activity), activity.getString(R.string.rc_back_to_control)))
+        assertClickable(activity, back)
+    }
+
+    private fun assertSettled(frame: ReverbControlScreenFrame) {
+        assertFalse(frame.isTransitionRunning)
+        assertEquals(1f, frame.content.alpha, 0f)
+        assertEquals(0f, frame.content.translationY, 0f)
+        assertTrue(frame.content.isEnabled)
+        assertNotEquals(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS, frame.content.importantForAccessibility)
+    }
+
+    private fun assertHomeDock(activity: Activity) {
+        val frame = frame(activity)
+        val dock = frame.primaryActionDock
+        assertTrue(dock.isShown && dock.isAttachedToWindow)
+        assertEquals(frame.height, dock.bottom)
+        assertEquals(frame.paddingLeft, dock.left)
+        assertEquals(frame.width - frame.paddingRight, dock.right)
+        assertEquals(28f * activity.resources.displayMetrics.density, dock.topCornerRadiusPx, 0.01f)
+        assertEquals(dock.height - dock.safeBottomInset, dock.action.bottom)
+        assertEquals(0, dock.action.top)
+        assertTrue(dock.action.height >= dock.minimumActionHeightPx)
+        val node = requiredNode(dock.action)
+        try { assertTrue(node.isClickable); assertTrue(node.isVisibleToUser) } finally { node.recycle() }
+    }
+
+    private data class Appearance(val night: Int, val surface: Long, val statusInk: Int)
+    private fun appearance(activity: Activity) = frame(activity).let {
+        Appearance(night(activity.resources.configuration), (it.background as NoiseDrawable).paintedTextSurface,
+            it.status.currentTextColor)
+    }
+
+    private fun assertCommitted(activity: Activity, mode: NativeThemeMode, effectiveNight: Int) {
+        assertSame(activity, runner.readyActivity()) // runner requires resumed, attached, shown and focused.
+        assertEquals(mode, PhoneTheme.mode(activity))
+        assertEquals(effectiveNight, night(activity.resources.configuration))
+        val palette = ReverbDesign.theme(activity, effectiveNight == Configuration.UI_MODE_NIGHT_YES).palette
+        val expected = ReverbDesign.appearance.backdrops.pageBackground(palette).paintedTextSurface
+        assertTrue(frame(activity).isShown)
+        assertEquals("Actual painted page palette", expected, appearance(activity).surface)
+        // SYSTEM can legitimately resolve to the preceding palette; no inequality is required.
+    }
+
+    private fun assertSelected(activity: Activity, mode: NativeThemeMode) {
+        for (candidate in NativeThemeMode.entries) {
+            val node = requiredNode(action(selector(activity), activity.getString(candidate.labelRes)))
+            try { assertEquals(candidate == mode, node.isSelected || node.isChecked) } finally { node.recycle() }
+        }
+    }
+
+    private fun assertLauncherIdentity(activity: Activity) {
+        val about = action(productHeader(activity), activity.getString(R.string.rc_about_control))
+        assertClickable(activity, about)
+        val mark = views(about).filterIsInstance<ImageView>().single { it.isShown && it.drawable != null }
+        assertNull(mark.imageTintList)
+        assertNull(mark.colorFilter)
+        assertEquals(R.mipmap.ic_launcher, activity.applicationInfo.icon)
+        // Compare complete drawable output at common bounds, not screen coordinates or sampled pixels.
+        val actual = renderDrawable(requireNotNull(mark.drawable))
+        val expected = renderDrawable(requireNotNull(activity.getDrawable(activity.applicationInfo.icon)))
+        try { assertTrue("Header retains launcher artwork", actual.sameAs(expected)) }
+        finally { actual.recycle(); expected.recycle() }
+    }
+
+    private fun renderDrawable(drawable: Drawable): Bitmap {
+        val bounds = Rect(drawable.bounds)
+        return Bitmap.createBitmap(96, 96, Bitmap.Config.ARGB_8888).also { bitmap ->
+            try { drawable.setBounds(0, 0, bitmap.width, bitmap.height); drawable.draw(Canvas(bitmap)) }
+            finally { drawable.bounds = bounds }
+        }
+    }
+
+    private fun checkPermissionComponentEvidence(activity: Activity) {
+        lateinit var notices: ReverbPermissionNotices
+        lateinit var mount: LinearLayout
+        var requests = 0
+        main {
+            val configured = activity.createConfigurationContext(Configuration(activity.resources.configuration).apply {
+                fontScale = 2f
+            })
+            val context = ContextThemeWrapper(configured, android.R.style.Theme_Material_Light_NoActionBar)
+            val theme = ReverbDesign.theme(context, night(context.resources.configuration) == Configuration.UI_MODE_NIGHT_YES)
+            notices = ReverbPermissionNotices(context, theme) { requests++ }
+            notices.bind(ReverbPermissionOnboardingKind.entries.map { kind ->
+                ReverbPermissionOnboardingState(kind, "Synthetic ${kind.name}",
+                    "Supplied missing status for large text; review this permission independently.",
+                    "Review synthetic ${kind.name}", false, "Missing", true)
+            })
+            mount = LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                addView(notices.view, LinearLayout.LayoutParams(-1, -2))
+                addView(View(context), LinearLayout.LayoutParams(-1, 0, 1f))
+            }
+            // Temporary sibling, never replace or reparent the actual PhoneActivity frame.
+            activity.addContentView(mount, ViewGroup.LayoutParams(-1, -1))
+        }
+        try {
+            await("synthetic permission fixture attached and focused") {
+                mount.isAttachedToWindow && mount.hasWindowFocus() && notices.summaryView.isLaidOut
+            }
+            main {
+                val review = activity.getString(smallthingz.ui.R.string.reverb_permission_notices_review)
+                val hide = activity.getString(smallthingz.ui.R.string.reverb_permission_notices_hide)
+                assertFalse(notices.isExpanded)
+                click(activity, action(notices.summaryView, review))
+                assertTrue(notices.isExpanded)
+                assertNotNull(action(notices.summaryView, hide))
+            }
+            await("expanded synthetic warning laid out") { !notices.view.isLayoutRequested }
+            main {
+                val hide = activity.getString(smallthingz.ui.R.string.reverb_permission_notices_hide)
+                click(activity, action(notices.summaryView, hide))
+                assertFalse(notices.isExpanded)
+                val review = activity.getString(smallthingz.ui.R.string.reverb_permission_notices_review)
+                click(activity, action(notices.summaryView, review))
+                assertTrue(notices.isExpanded)
+                assertEquals(0, requests)
+                (mount.parent as ViewGroup).removeView(mount)
+                assertFalse(mount.isAttachedToWindow)
+                // End mounted semantic evidence before moving this synthetic notice into a real frame.
+                mount.removeView(notices.view)
+                checkDetachedPermissionFrame(notices)
+                // Entire warning also respects half of a constrained offered height.
+                notices.view.measure(exact(dp(mount, 538)), View.MeasureSpec.makeMeasureSpec(
+                    dp(mount, 120), View.MeasureSpec.AT_MOST))
+                notices.view.layout(0, 0, notices.view.measuredWidth, notices.view.measuredHeight)
+                assertPermissionBounds(notices, dp(mount, 120))
+                assertEquals(0, requests)
+            }
+        } finally {
+            main { (mount.parent as? ViewGroup)?.removeView(mount); notices.close() }
+        }
+    }
+
+    /** Real frame composition, detached: no claim that the live Activity was resized or reconfigured. */
+    private fun checkDetachedPermissionFrame(notices: ReverbPermissionNotices) {
+        val context = notices.view.context
+        val dark = night(context.resources.configuration) == Configuration.UI_MODE_NIGHT_YES
+        val theme = ReverbDesign.theme(context, dark)
+        val sections = ReverbControlScreenSections(context, ReverbEnvironment(context, dark).forSettings())
+        val primary = sections.action("Synthetic primary", primary = true) { error("No primary activation") }
+        val productHeader = View(context)
+        val settingsHeader = View(context).apply { visibility = View.GONE }
+        val fixture = ReverbControlScreenFrame(context, theme, productHeader, settingsHeader,
+            ScrollView(context), View(context).apply { visibility = View.GONE },
+            View(context).apply { visibility = View.GONE }, primary)
+        try {
+            fixture.layoutDirection = View.LAYOUT_DIRECTION_LTR
+            productHeader.layoutParams = LinearLayout.LayoutParams(-1, dp(fixture, 58))
+            settingsHeader.layoutParams = LinearLayout.LayoutParams(-1, dp(fixture, 58))
+            fixture.browserHost.visibility = View.GONE
+            val body = TextView(context).apply { text = "Synthetic content" }
+            fixture.controlsContent.addView(body)
+            // Explicit host insertion contract, matching PhoneActivity; never index-based discovery.
+            fixture.addView(notices.view, 2, LinearLayout.LayoutParams(-1, -2))
+            fixture.showPrimaryAction(true)
+            measure(fixture, dp(fixture, 538), dp(fixture, 421))
+            assertFalse(fixture.isAttachedToWindow)
+            assertEquals(2f, fixture.resources.configuration.fontScale, 0f)
+            assertEquals(dp(fixture, 58), productHeader.height)
+            assertPermissionBounds(notices, fixture.height - productHeader.height)
+            assertTrue("Warning leaves positive real content height", fixture.content.height > 0)
+            assertTrue(body.height > 0)
+            val warningBounds = relativeBounds(fixture, notices.view)
+            val contentBounds = relativeBounds(fixture, fixture.content)
+            val bodyBounds = relativeBounds(fixture, body)
+            val dockBounds = relativeBounds(fixture, fixture.primaryActionDock)
+            assertEquals(productHeader.bottom, warningBounds.top)
+            assertTrue(warningBounds.bottom <= contentBounds.top)
+            assertTrue(contentBounds.bottom <= dockBounds.top)
+            assertTrue(contentBounds.contains(bodyBounds))
+            assertFalse(Rect.intersects(warningBounds, contentBounds))
+            assertFalse(Rect.intersects(warningBounds, dockBounds))
+            assertFalse(Rect.intersects(contentBounds, dockBounds))
+            assertEquals(fixture.height, dockBounds.bottom)
+            assertEquals(0, dockBounds.left)
+            assertEquals(fixture.width, dockBounds.right)
+            assertTrue(primary.height >= fixture.primaryActionDock.minimumActionHeightPx)
+            assertEquals(fixture.primaryActionDock.height, primary.bottom)
+        } finally {
+            fixture.removeView(notices.view)
+            fixture.cancelTransition()
+            primary.close()
+        }
+    }
+
+    private fun assertPermissionBounds(notices: ReverbPermissionNotices, offered: Int) {
+        assertTrue(notices.isExpanded)
+        assertTrue(notices.view.height in 1..min(dp(notices.view, 168), offered / 2))
+        val scroll = views(notices.view).filterIsInstance<ScrollView>().single()
+        assertTrue(scroll.height > 0)
+        val viewport = relativeBounds(notices.view, scroll)
+        assertTrue(viewport.top >= 0 && viewport.bottom <= notices.view.height)
+        val paintedGroup = scroll.parent as View
+        val groupBounds = relativeBounds(notices.view, paintedGroup)
+        assertTrue(groupBounds.top >= 0 && groupBounds.bottom <= notices.view.height)
+        assertEquals(scroll.height, paintedGroup.height)
+        assertTrue(scroll.canScrollVertically(1))
+        // Summary and detail rows share the same bounded internal viewport. Natural rows may overflow.
+        val rows = listOf(notices.summaryView) + ReverbPermissionOnboardingKind.entries.map {
+            requireNotNull(notices.noticeView(it))
+        }
+        rows.forEach { row ->
+            assertTrue(generateSequence(row.parent as? View) { it.parent as? View }.any { it === scroll })
+            assertTrue(row.width > 0 && row.height > 0)
+        }
+    }
+
+    private fun checkDetachedFrameInsets(activity: Activity) = main {
+        val theme = ReverbDesign.theme(activity, night(activity.resources.configuration) == Configuration.UI_MODE_NIGHT_YES)
+        val sections = ReverbControlScreenSections(activity, ReverbEnvironment(activity,
+            night(activity.resources.configuration) == Configuration.UI_MODE_NIGHT_YES).forSettings())
+        val primary = sections.action("Synthetic primary", primary = true) { error("No synthetic primary activation") }
+        val fixture = ReverbControlScreenFrame(activity, theme, View(activity), View(activity), ScrollView(activity),
+            View(activity), View(activity), primary)
+        try {
+            fixture.layoutDirection = View.LAYOUT_DIRECTION_LTR
+            fixture.applySafeInsets(Insets.of(11, 19, 23, 31))
+            fixture.showPrimaryAction(false)
+            measure(fixture, dp(fixture, 538), dp(fixture, 421))
+            assertFalse(fixture.isAttachedToWindow)
+            assertEquals(11, fixture.paddingLeft)
+            assertEquals(19, fixture.paddingTop)
+            assertEquals(23, fixture.paddingRight)
+            assertEquals(0, fixture.paddingBottom)
+            assertEquals(Insets.of(0, 0, 0, 31), fixture.browserSafeInsets)
+            assertEquals(31, fixture.primaryActionDock.safeBottomInset)
+            fixture.transitionTo("HOME")
+            fixture.transitionTo("SETTINGS")
+            fixture.transitionTo("SETTINGS")
+            assertSettled(fixture) // Detached fallback only; mounted route assertions are above.
+        } finally { fixture.cancelTransition(); primary.close() }
+    }
+
+    /** Detached geometry, not browser navigation, screenshot capture, or runtime qualification. */
+    private fun checkDetachedBrowserPreview(activity: Activity) = main {
+        val theme = ReverbDesign.theme(activity, night(activity.resources.configuration) == Configuration.UI_MODE_NIGHT_YES)
+        val preview = Bitmap.createBitmap(120, 480, Bitmap.Config.ARGB_8888)
+        val panel = ReverbBrowserPanelTabs<String>(activity, theme, "Synthetic tabs", "Back", "New")
+        try {
+            panel.layoutDirection = View.LAYOUT_DIRECTION_LTR
+            panel.bindTabs("Synthetic tabs", listOf(ReverbBrowserPanelTab("fixture", "Synthetic tab", null,
+                preview, null, true, "Current synthetic tab", "Close synthetic tab")))
+            panel.applySafeInsets(Insets.of(0, 0, 0, 31))
+            measure(panel, dp(panel, 538), dp(panel, 421))
+            assertFalse(panel.isAttachedToWindow)
+            val bounds = requireNotNull(panel.tabPreviewBounds("fixture"))
+            assertTrue(bounds.width() > 0 && bounds.height() > 0)
+            // Detached hosts intentionally expose no accessibility nodes. Resolve the public
+            // component by its named glyph, and claim geometry only (never accessibility admission).
+            val close = views(panel).filterIsInstance<ReverbStandardIconButtonView>().single {
+                it.visual.glyph.contentDescription?.toString() == "Close synthetic tab"
+            }.visual
+            val closeBounds = relativeBounds(panel, close)
+            assertTrue(bounds.contains(closeBounds))
+            assertTrue("Close action occupies preview's top end", closeBounds.centerY() < bounds.centerY())
+            assertTrue(closeBounds.centerX() > bounds.centerX())
+            val image = views(panel).filterIsInstance<ImageView>().single {
+                it.scaleType == ImageView.ScaleType.MATRIX
+            }
+            val matrix = FloatArray(9)
+            image.imageMatrix.getValues(matrix)
+            assertEquals("Tall preview keeps its top edge", 0f, matrix[Matrix.MTRANS_Y], 0f)
+            assertTrue(matrix[Matrix.MSCALE_X] > 0f)
+            assertEquals(matrix[Matrix.MSCALE_X], matrix[Matrix.MSCALE_Y], 0f)
+            assertTrue(panel.footerHeight >= 31)
+        } finally { panel.close(); preview.recycle() }
+    }
+
+    private fun frame(activity: Activity) = views(activity.window.decorView)
+        .filterIsInstance<ReverbControlScreenFrame>().single()
+    private fun productHeader(activity: Activity) = views(frame(activity)).filterIsInstance<ReverbProductTopBar>().single()
+    private fun settingsHeader(activity: Activity) = views(frame(activity)).filterIsInstance<ReverbSettingsTopBar>().single()
+    private fun selector(activity: Activity) = views(frame(activity)).filterIsInstance<NativeThemeSelector>().single()
+    private fun views(root: View): Sequence<View> = sequenceOf(root) +
+        ((root as? ViewGroup)?.descendants ?: emptySequence())
+
+    /** Restricted to named header/selector/synthetic roots; never builds nodes for credential editors. */
+    private fun action(root: View, label: String): View = views(root).filter { view ->
+        if (!view.isClickable) false else {
+            val node = view.createAccessibilityNodeInfo() ?: return@filter false
+            try { node.text?.toString() == label || node.contentDescription?.toString() == label }
+            finally { node.recycle() }
+        }
+    }.single()
+
+    private fun visible(view: View) = view.isShown && view.getGlobalVisibleRect(Rect()) && view.width > 0 && view.height > 0
+    private fun assertClickable(activity: Activity, view: View) {
+        assertSame(activity, runner.readyActivity())
+        assertTrue(view.isAttachedToWindow && visible(view) && view.isEnabled)
+        val node = requiredNode(view)
+        try { assertTrue(node.isEnabled && node.isClickable && node.isVisibleToUser) } finally { node.recycle() }
+    }
+    private fun requiredNode(view: View): AccessibilityNodeInfo =
+        checkNotNull(view.createAccessibilityNodeInfo()) { "Required public action has no accessibility node" }
+    private fun click(activity: Activity, view: View) {
+        assertClickable(activity, view)
+        assertTrue(view.performAccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK, null))
+    }
+    private fun relativeBounds(parent: ViewGroup, child: View) = Rect(0, 0, child.width, child.height).also {
+        parent.offsetDescendantRectToMyCoords(child, it)
+    }
+    private fun night(config: Configuration) = config.uiMode and Configuration.UI_MODE_NIGHT_MASK
+    private fun expectedNight(mode: NativeThemeMode, system: Int) = when (mode) {
+        NativeThemeMode.LIGHT -> Configuration.UI_MODE_NIGHT_NO
+        NativeThemeMode.DARK -> Configuration.UI_MODE_NIGHT_YES
+        NativeThemeMode.SYSTEM -> system
+    }
+    private fun dp(view: View, value: Int) = (value * view.resources.displayMetrics.density).roundToInt()
+    private fun exact(value: Int) = View.MeasureSpec.makeMeasureSpec(value, View.MeasureSpec.EXACTLY)
+    private fun measure(view: View, width: Int, height: Int) {
+        view.measure(exact(width), exact(height)); view.layout(0, 0, view.measuredWidth, view.measuredHeight)
+    }
+    private fun await(condition: String, predicate: () -> Boolean) = ControlPhysicalUi.await(runner, condition, predicate)
+    private fun <T> main(operation: () -> T): T = ControlPhysicalUi.main(runner, operation)
+}
