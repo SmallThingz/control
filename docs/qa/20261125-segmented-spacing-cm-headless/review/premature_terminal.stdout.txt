@@ -1,0 +1,26 @@
+INSTRUMENTATION_CODE: -1
+INSTRUMENTATION_STATUS: class=smallthingz.ui.components.NativeSegmentedSpacingIntegrationTest
+INSTRUMENTATION_STATUS: test=providerKeepsTextInsetsWhenCompactReflowedAndRebound
+INSTRUMENTATION_STATUS: numtests=2
+INSTRUMENTATION_STATUS: current=1
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=smallthingz.ui.components.NativeSegmentedSpacingIntegrationTest
+INSTRUMENTATION_STATUS: test=providerKeepsTextInsetsWhenCompactReflowedAndRebound
+INSTRUMENTATION_STATUS: numtests=2
+INSTRUMENTATION_STATUS: current=1
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=smallthingz.ui.components.NativeSegmentedSpacingIntegrationTest
+INSTRUMENTATION_STATUS: test=themeAlsoKeepsContentReadableAcrossCompactWidths
+INSTRUMENTATION_STATUS: numtests=2
+INSTRUMENTATION_STATUS: current=2
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=smallthingz.ui.components.NativeSegmentedSpacingIntegrationTest
+INSTRUMENTATION_STATUS: test=themeAlsoKeepsContentReadableAcrossCompactWidths
+INSTRUMENTATION_STATUS: numtests=2
+INSTRUMENTATION_STATUS: current=2
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_RESULT: stream=
+Time: 0.1
+
+OK (2 tests)
+

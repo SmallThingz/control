@@ -1,0 +1,347 @@
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "review/command-delta-result.json",
+      "original_path": "/workspace/control/.tmp/control-cm-segmented-review-halley/command-delta-result.json",
+      "sha256": "d41806c635cfe9dc8210f45a1314b6c1acfd74eea7368fbecf6d487819242de2",
+      "bytes": 2060
+    },
+    {
+      "path": "review/command-delta.stderr.log",
+      "original_path": "/workspace/control/.tmp/control-cm-segmented-review-halley/command-delta.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "review/command-delta.stdout.log",
+      "original_path": "/workspace/control/.tmp/control-cm-segmented-review-halley/command-delta.stdout.log",
+      "sha256": "d41806c635cfe9dc8210f45a1314b6c1acfd74eea7368fbecf6d487819242de2",
+      "bytes": 2060
+    },
+    {
+      "path": "review/command_delta_controls.py",
+      "original_path": "/workspace/control/.tmp/control-cm-segmented-review-halley/command_delta_controls.py",
+      "sha256": "cc7552423183cc6d49c3ea540a79da671c8b009a14e255e606c7213beb32ee1c",
+      "bytes": 5716
+    },
+    {
+      "path": "review/controls-result.json",
+      "original_path": "/workspace/control/.tmp/control-cm-segmented-review-halley/controls-result.json",
+      "sha256": "1c8577a058c602cb9b32f5be3bdcb45349243de9a0d850f83e20f52059cb08f7",
+      "bytes": 6699
+    },
+    {
+      "path": "review/controls.stderr.log",
+      "original_path": "/workspace/control/.tmp/control-cm-segmented-review-halley/controls.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "review/controls.stdout.log",
+      "original_path": "/workspace/control/.tmp/control-cm-segmented-review-halley/controls.stdout.log",
+      "sha256": "b14ee0ee778e8754c73a03f2f204e0338a0a44fd793079c8c54dd40f8921431d",
+      "bytes": 962
+    },
+    {
+      "path": "review/install_controls.py",
+      "original_path": "/workspace/control/.tmp/control-cm-segmented-review-halley/install_controls.py",
+      "sha256": "3615be1aeaff4036f8b8f37948980601447e3657e26f5e0ae62aa6a6cb6e3cdb",
+      "bytes": 7084
+    },
+    {
+      "path": "review/installer-controls-result.json",
+      "original_path": "/workspace/control/.tmp/control-cm-segmented-review-halley/installer-controls-result.json",
+      "sha256": "b32ac5d54689fad167077c14ce069f0c7f7d741225d6fce61beff53806b91529",
+      "bytes": 14900
+    },
+    {
+      "path": "review/installer-controls.stderr.log",
+      "original_path": "/workspace/control/.tmp/control-cm-segmented-review-halley/installer-controls.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "review/installer-controls.stdout.log",
+      "original_path": "/workspace/control/.tmp/control-cm-segmented-review-halley/installer-controls.stdout.log",
+      "sha256": "226847c243757fa02d5b3e8ec3d91c9e06d8b16bba77b5e9a6413cc00fc3e1ba",
+      "bytes": 619
+    },
+    {
+      "path": "review/parser-delta-result.json",
+      "original_path": "/workspace/control/.tmp/control-cm-segmented-review-halley/parser-delta-result.json",
+      "sha256": "97106d921606d7339076ae3d534b3b8b05cc4ae223938170e6cab8bc8abbd910",
+      "bytes": 1336
+    },
+    {
+      "path": "review/parser-delta.stderr.log",
+      "original_path": "/workspace/control/.tmp/control-cm-segmented-review-halley/parser-delta.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "review/parser-delta.stdout.log",
+      "original_path": "/workspace/control/.tmp/control-cm-segmented-review-halley/parser-delta.stdout.log",
+      "sha256": "97106d921606d7339076ae3d534b3b8b05cc4ae223938170e6cab8bc8abbd910",
+      "bytes": 1336
+    },
+    {
+      "path": "review/parser_delta_controls.py",
+      "original_path": "/workspace/control/.tmp/control-cm-segmented-review-halley/parser_delta_controls.py",
+      "sha256": "a1a04d0b07ab928a4ce65d000ac19be5a478f1b85e3ee25a4ea1cdeec7830871",
+      "bytes": 3142
+    },
+    {
+      "path": "review/premature_terminal.stdout.txt",
+      "original_path": "/workspace/control/.tmp/control-cm-segmented-review-halley/premature_terminal.stdout.txt",
+      "sha256": "58a9b438befb3355377a8a7d11b501f96c4dcf9835ae895690a3adc596fb836d",
+      "bytes": 1178
+    },
+    {
+      "path": "review/review-final.json",
+      "original_path": "/workspace/control/.tmp/control-cm-segmented-review-halley/review-final.json",
+      "sha256": "bcd7d2702755bd17a811a5780cea6d4fe345c12542b23db854169e02ec37aeb5",
+      "bytes": 1571
+    },
+    {
+      "path": "review/review-v1.json",
+      "original_path": "/workspace/control/.tmp/control-cm-segmented-review-halley/review-v1.json",
+      "sha256": "61c056805c9fc1ecd9879c26bfb2057176afbbef855345a1fb45e74a92a0f1ac",
+      "bytes": 6579
+    },
+    {
+      "path": "review/run_controls.py",
+      "original_path": "/workspace/control/.tmp/control-cm-segmented-review-halley/run_controls.py",
+      "sha256": "5924fbf62a8995a097fed817a93c04369b056f6b88096c22b6e75ab8287852bc",
+      "bytes": 11445
+    },
+    {
+      "path": "review/command-delta-cases-01/existing_stdout/terminal.stdout",
+      "original_path": "/workspace/control/.tmp/control-cm-segmented-review-halley/command-delta-cases-01/existing_stdout/terminal.stdout",
+      "sha256": "0682c5f2076f099c34cfdd15a9e063849ed437a49677e6fcc5b4198c76575be5",
+      "bytes": 8
+    },
+    {
+      "path": "review/command-delta-cases-01/interrupt/terminal-unknown-exit.json",
+      "original_path": "/workspace/control/.tmp/control-cm-segmented-review-halley/command-delta-cases-01/interrupt/terminal-unknown-exit.json",
+      "sha256": "dd86dd1b5deb9a608747a4c3024efc99ae3dd3704969293c9cd4f7dae0201f20",
+      "bytes": 96
+    },
+    {
+      "path": "review/command-delta-cases-01/interrupt/terminal-unknown.json",
+      "original_path": "/workspace/control/.tmp/control-cm-segmented-review-halley/command-delta-cases-01/interrupt/terminal-unknown.json",
+      "sha256": "3ed831ba3068e35838db1554458579dc712089b48ff45df856b0f8567c7d2f98",
+      "bytes": 71
+    },
+    {
+      "path": "review/command-delta-cases-01/interrupt/terminal.stderr",
+      "original_path": "/workspace/control/.tmp/control-cm-segmented-review-halley/command-delta-cases-01/interrupt/terminal.stderr",
+      "sha256": "84b6b61a0d54733b1d77b5ef4ef74328fd9981b6585b8a8686c49da1572faa64",
+      "bytes": 11
+    },
+    {
+      "path": "review/command-delta-cases-01/interrupt/terminal.stdout",
+      "original_path": "/workspace/control/.tmp/control-cm-segmented-review-halley/command-delta-cases-01/interrupt/terminal.stdout",
+      "sha256": "b4080be6395f13cc95d4a0b2716dc8f89b1171cf3d822de218cbefc2337a0541",
+      "bytes": 11
+    },
+    {
+      "path": "review/command-delta-cases-01/launch_error/terminal-unknown-exit.json",
+      "original_path": "/workspace/control/.tmp/control-cm-segmented-review-halley/command-delta-cases-01/launch_error/terminal-unknown-exit.json",
+      "sha256": "e5558e609b4884852a6b80a9574f938229e3232e4e087d580074f5a84473f48b",
+      "bytes": 84
+    },
+    {
+      "path": "review/command-delta-cases-01/launch_error/terminal-unknown.json",
+      "original_path": "/workspace/control/.tmp/control-cm-segmented-review-halley/command-delta-cases-01/launch_error/terminal-unknown.json",
+      "sha256": "3ed831ba3068e35838db1554458579dc712089b48ff45df856b0f8567c7d2f98",
+      "bytes": 71
+    },
+    {
+      "path": "review/command-delta-cases-01/launch_error/terminal.stderr",
+      "original_path": "/workspace/control/.tmp/control-cm-segmented-review-halley/command-delta-cases-01/launch_error/terminal.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "review/command-delta-cases-01/launch_error/terminal.stdout",
+      "original_path": "/workspace/control/.tmp/control-cm-segmented-review-halley/command-delta-cases-01/launch_error/terminal.stdout",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "review/command-delta-cases-01/nonzero/terminal-unknown.json",
+      "original_path": "/workspace/control/.tmp/control-cm-segmented-review-halley/command-delta-cases-01/nonzero/terminal-unknown.json",
+      "sha256": "3ed831ba3068e35838db1554458579dc712089b48ff45df856b0f8567c7d2f98",
+      "bytes": 71
+    },
+    {
+      "path": "review/command-delta-cases-01/nonzero/terminal.json",
+      "original_path": "/workspace/control/.tmp/control-cm-segmented-review-halley/command-delta-cases-01/nonzero/terminal.json",
+      "sha256": "07c8879d03eb476bda6c221bbdc6e193018c1b383f47345870dbeda1f6e9e88a",
+      "bytes": 87
+    },
+    {
+      "path": "review/command-delta-cases-01/nonzero/terminal.stderr",
+      "original_path": "/workspace/control/.tmp/control-cm-segmented-review-halley/command-delta-cases-01/nonzero/terminal.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "review/command-delta-cases-01/nonzero/terminal.stdout",
+      "original_path": "/workspace/control/.tmp/control-cm-segmented-review-halley/command-delta-cases-01/nonzero/terminal.stdout",
+      "sha256": "7fc0023a6402c7bd7abd98bb3e580968de4833eed07d88d1cc8d70819d69c7a0",
+      "bytes": 8
+    },
+    {
+      "path": "review/command-delta-cases-01/success/terminal-unknown.json",
+      "original_path": "/workspace/control/.tmp/control-cm-segmented-review-halley/command-delta-cases-01/success/terminal-unknown.json",
+      "sha256": "3ed831ba3068e35838db1554458579dc712089b48ff45df856b0f8567c7d2f98",
+      "bytes": 71
+    },
+    {
+      "path": "review/command-delta-cases-01/success/terminal.json",
+      "original_path": "/workspace/control/.tmp/control-cm-segmented-review-halley/command-delta-cases-01/success/terminal.json",
+      "sha256": "4e6b2e2decaead71249148f0321df3335b958ed75c7e865c4ee8be147b119076",
+      "bytes": 87
+    },
+    {
+      "path": "review/command-delta-cases-01/success/terminal.stderr",
+      "original_path": "/workspace/control/.tmp/control-cm-segmented-review-halley/command-delta-cases-01/success/terminal.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "review/command-delta-cases-01/success/terminal.stdout",
+      "original_path": "/workspace/control/.tmp/control-cm-segmented-review-halley/command-delta-cases-01/success/terminal.stdout",
+      "sha256": "7fc0023a6402c7bd7abd98bb3e580968de4833eed07d88d1cc8d70819d69c7a0",
+      "bytes": 8
+    },
+    {
+      "path": "source/run_headless_segmented.py",
+      "original_path": "/workspace/control/.tmp/control-cm-segmented-20261125/run_headless_segmented.py",
+      "sha256": "b60cd2338ef64b6c328569b98c787f144457c30063f047a3ece308651d55fb2a",
+      "bytes": 15733
+    },
+    {
+      "path": "source/run_headless_segmented_96f25_history.py",
+      "original_path": "/workspace/control/.tmp/control-cm-segmented-20261125/run_headless_segmented_96f25_history.py",
+      "sha256": "96f25ccc0f8a3938995d9ba1d89c04178e164d3ec8565f9772f47f652754c7cc",
+      "bytes": 15731
+    },
+    {
+      "path": "source/run_headless_segmented_ef52_history.py",
+      "original_path": "/workspace/control/.tmp/control-cm-segmented-20261125/run_headless_segmented_ef52_history.py",
+      "sha256": "ef52a553565d87df006f0db9a2b5dee88910a82ac8ef5482bac163be5f038e17",
+      "bytes": 15438
+    },
+    {
+      "path": "source/install_nativeui_fresh.py",
+      "original_path": "/workspace/control/.tmp/control-cm-segmented-20261125/install_nativeui_fresh.py",
+      "sha256": "f78f028fc89deed6af92eafb2928303e7f57b84e8be05fb82e9dbd15f2dda379",
+      "bytes": 7461
+    },
+    {
+      "path": "source/install_nativeui_fresh_d162_history.py",
+      "original_path": "/workspace/control/.tmp/control-cm-segmented-20261125/install_nativeui_fresh_d162_history.py",
+      "sha256": "d162c29e9a4c0a6ca92a5226878368505026b49f7378d6e6ac699c8845672be7",
+      "bytes": 6528
+    },
+    {
+      "path": "source/artifact-binding.json",
+      "original_path": "/workspace/control/.tmp/control-cm-segmented-20261125/artifact-binding.json",
+      "sha256": "a7d873087f523a9e7f096daa5a7d850962aed6078e2c268a166ba501be90da5b",
+      "bytes": 2240
+    },
+    {
+      "path": "source/run_headless_parent_5fd.py",
+      "original_path": "/workspace/control/.tmp/onboarding-e17-runtime/run_headless.py",
+      "sha256": "5fd25c4ffe6f0b26a42eee06065132639a52a410c586434ac6de55787c384fe5",
+      "bytes": 15302
+    },
+    {
+      "path": "source/NativeSegmentedSpacingIntegrationTest.kt",
+      "original_path": "/dev/shm/kotlin-ui-segmented-spacing-halley-20261125/src/androidTest/java/smallthingz/ui/components/NativeSegmentedSpacingIntegrationTest.kt",
+      "sha256": "036ab6605825d0bca89a8dcf56c851c737fa3c68892db1aac43188ca87c1d672",
+      "bytes": 8405
+    },
+    {
+      "path": "native-test-actual/dispatch.json",
+      "original_path": "/workspace/control/.tmp/control-cm-segmented-20261125/native-test-actual/dispatch.json",
+      "sha256": "25ca770c9c575f3d27819de72dcf15f46d8b8b4a5cb247b9ae4d2d79020d8efa",
+      "bytes": 849
+    },
+    {
+      "path": "native-test-actual/exit.json",
+      "original_path": "/workspace/control/.tmp/control-cm-segmented-20261125/native-test-actual/exit.json",
+      "sha256": "a002dc246b7dc8cd60c55841c6738607e6c80ae83eda98c67bc2ee10bb04822e",
+      "bytes": 133
+    },
+    {
+      "path": "native-test-actual/request.json",
+      "original_path": "/workspace/control/.tmp/control-cm-segmented-20261125/native-test-actual/request.json",
+      "sha256": "25d6e23ef9642bd2758eaef6f57804cc9f9d0e61991969053080ec08421402bf",
+      "bytes": 1042
+    },
+    {
+      "path": "native-test-actual/stderr.txt",
+      "original_path": "/workspace/control/.tmp/control-cm-segmented-20261125/native-test-actual/stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "native-test-actual/stdout.txt",
+      "original_path": "/workspace/control/.tmp/control-cm-segmented-20261125/native-test-actual/stdout.txt",
+      "sha256": "784cbfedc3c043fd9270ea0512bcc36f10695cce5a69ffecb549025fed316417",
+      "bytes": 1561
+    },
+    {
+      "path": "native-test-actual/summary.json",
+      "original_path": "/workspace/control/.tmp/control-cm-segmented-20261125/native-test-actual/summary.json",
+      "sha256": "6a4eb41f36ce1f1815d5eb34af942337b0b8cd42fb5c2c05cbd12b289a156a90",
+      "bytes": 1101
+    },
+    {
+      "path": "native-test-actual/test-admission.json",
+      "original_path": "/workspace/control/.tmp/control-cm-segmented-20261125/native-test-actual/test-admission.json",
+      "sha256": "0b06469b7a185582152f4bf6be7eef7721f8fcf0fdfb3be7572dc6fc739e2c31",
+      "bytes": 351
+    },
+    {
+      "path": "native-test-actual/test-after.json",
+      "original_path": "/workspace/control/.tmp/control-cm-segmented-20261125/native-test-actual/test-after.json",
+      "sha256": "0b06469b7a185582152f4bf6be7eef7721f8fcf0fdfb3be7572dc6fc739e2c31",
+      "bytes": 351
+    },
+    {
+      "path": "native-test-actual/test-before.json",
+      "original_path": "/workspace/control/.tmp/control-cm-segmented-20261125/native-test-actual/test-before.json",
+      "sha256": "0b06469b7a185582152f4bf6be7eef7721f8fcf0fdfb3be7572dc6fc739e2c31",
+      "bytes": 351
+    },
+    {
+      "path": "README.md",
+      "original_path": null,
+      "sha256": "0a66cc24e5554fe11dc80e97723546aa59f5d660fd301ca01125b79ff59891d5",
+      "bytes": 4244,
+      "generated_archive_note": true
+    },
+    {
+      "path": "archive-validation.json",
+      "original_path": null,
+      "sha256": "4aa34e3eda35490802620f23490fcbfd4487d12c53b301df0e7e993db21fd9c2",
+      "bytes": 456,
+      "generated_archive_note": true
+    }
+  ],
+  "files_copied": 53,
+  "bytes": 159948,
+  "copy_sha_and_bytes_verified": true,
+  "source_python_AST_and_JSON_valid": true,
+  "device_calls": false,
+  "source_operations_changed": false,
+  "tests_rerun": false,
+  "artifact_producer_archive_commit": "5abdc2f7c81e46b38dca12484ef11e2c4e594192",
+  "stored_files_excluding_manifest": 55,
+  "stored_bytes_excluding_manifest": 164648
+}

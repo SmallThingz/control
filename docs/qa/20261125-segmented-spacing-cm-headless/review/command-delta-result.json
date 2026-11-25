@@ -1,0 +1,83 @@
+{
+  "status": "PASS",
+  "source_sha256": "f78f028fc89deed6af92eafb2928303e7f57b84e8be05fb82e9dbd15f2dda379",
+  "headless_sha256": "b60cd2338ef64b6c328569b98c787f144457c30063f047a3ece308651d55fb2a",
+  "only_installer_command_changed": true,
+  "headless_only_module_docstring_changed": true,
+  "run_18_controls_rerun": false,
+  "parser_8_controls_rerun": false,
+  "tests": 5,
+  "passed": 5,
+  "controls": [
+    {
+      "name": "success",
+      "passed": true,
+      "checks": {
+        "no_kill": true,
+        "at_most_one_dispatch": true,
+        "return_code": true,
+        "raw_stdout": true,
+        "raw_stderr": true,
+        "terminal_saved": true,
+        "one_wait": true,
+        "no_unknown_exit": true
+      }
+    },
+    {
+      "name": "nonzero",
+      "passed": true,
+      "checks": {
+        "no_kill": true,
+        "at_most_one_dispatch": true,
+        "return_code": true,
+        "raw_stdout": true,
+        "raw_stderr": true,
+        "terminal_saved": true,
+        "one_wait": true,
+        "no_unknown_exit": true
+      }
+    },
+    {
+      "name": "interrupt",
+      "passed": true,
+      "checks": {
+        "no_kill": true,
+        "at_most_one_dispatch": true,
+        "error_propagates": true,
+        "unknown_false": true,
+        "no_retry": true,
+        "no_false_terminal": true,
+        "one_dispatch": true,
+        "partial_stdout": true,
+        "partial_stderr": true,
+        "one_wait": true
+      }
+    },
+    {
+      "name": "launch_error",
+      "passed": true,
+      "checks": {
+        "no_kill": true,
+        "at_most_one_dispatch": true,
+        "error_propagates": true,
+        "unknown_false": true,
+        "no_retry": true,
+        "no_false_terminal": true,
+        "one_dispatch": true
+      }
+    },
+    {
+      "name": "existing_stdout",
+      "passed": true,
+      "checks": {
+        "no_kill": true,
+        "at_most_one_dispatch": true,
+        "existing_preserved": true,
+        "no_dispatch": true,
+        "error": true
+      }
+    }
+  ],
+  "actual_subprocesses": 0,
+  "device_calls": false
+}

@@ -1,0 +1,19 @@
+{"passed": 18, "status": "PASS", "tests": 18}
+PASS check_never_installs
+PASS success_one_install
+PASS initial_collision_blocks
+PASS late_collision_blocks
+PASS initial_payload_drift_blocks
+PASS late_payload_drift_blocks
+PASS late_identity_drift_blocks
+PASS existing_before_no_overwrite
+PASS existing_unknown_no_dispatch
+PASS unknown_once_never_replayed
+PASS pm_nonzero_not_success
+PASS pm_failure_text_not_success
+PASS pm_stderr_not_success
+PASS installed_identity_error
+PASS uid_collision_not_accepted
+PASS after_snapshot_error
+PASS preservation_false_not_accepted
+PASS interrupt_propagates_unknown_preserved_no_replay

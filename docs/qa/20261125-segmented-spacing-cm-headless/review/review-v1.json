@@ -1,0 +1,138 @@
+{
+  "schema": 1,
+  "verdict": "HEADLESS_SOURCE_SELECTOR_AND_PARSER_DELTA_CLEAR; INSTALLER_RUN_CONTROLS_CLEAR_WITH_TRANSPORT_FINDING",
+  "findings": [
+    {
+      "id": "H1",
+      "status": "CLOSED_IN_96F25",
+      "lines": "run_headless_segmented.py:174-222",
+      "finding": "Original ef52 accepted terminal -1 before named status pairs. New parser requires completed pairs/one OK before terminal and rejects nonempty trailing output.",
+      "validation": "Original35:34PASS/1FAIL retained; delta8PASS, no broad rerun"
+    },
+    {
+      "id": "H2",
+      "status": "USAGE_EXAMPLE_STALE",
+      "lines": "run_headless_segmented.py:10",
+      "finding": "Example names old staging base; reserve_attempt requires /data/local/.tmp/control-cm-provider-e4-20261124/code/segmented-d3-<unique>. Example is refused."
+    },
+    {
+      "id": "I1",
+      "status": "OPEN_SOURCE_TRANSPORT_FINDING",
+      "lines": "install_nativeui_fresh.py:75",
+      "finding": "subprocess.run(capture_output=True) buffers streams until return; interruption can kill child and partial output is not stored. install-unknown survives, but this differs from headless explicit Popen/wait and retained streams.",
+      "limit": "run() fake controls do not exercise Runtime.command or establish phone Python behavior. Host CPython3.12 source confirms kill-on-exception; no child launched.",
+      "recommended_delta": "Use explicit Popen/wait with preopened exclusive streams, no timeout/retry; retain unknown/partial evidence on BaseException."
+    }
+  ],
+  "source_binding": {
+    "app_source": "01be3f8e1f87b9a7668b64a2ab84df34ff406583",
+    "library": "d3aced695a49d193f32edfb9abb21236c5147bfc",
+    "test_source_sha256": "036ab6605825d0bca89a8dcf56c851c737fa3c68892db1aac43188ca87c1d672",
+    "test_apk_sha256": "95724a2dab228af444f08f47d24592dd14f8b4a8eab25a212abe5ca09c38409a",
+    "test_certificate_sha256": "8f5ae8eba6876572b86c6838f395e74402e1b79d1ff2fbef4cc279fa28455825",
+    "package_and_target": "app.smallthingz.control.nativeui.tests",
+    "runner": "androidx.test.runner.AndroidJUnitRunner",
+    "five_producer_file_hashes_and_sizes_verified": true,
+    "manifest_and_signer_logs_read": true,
+    "signature_verifier_rerun": false,
+    "build_relabel": false
+  },
+  "installer_controls": "18PASS selected run AST/in-memory fakes; Runtime not instantiated",
+  "limits": [
+    "No device/installer/instrumentation/subprocess/Android test execution",
+    "No owned driver edits",
+    "Headless View measurements do not qualify physical pixels",
+    "Root owns future actual admission"
+  ],
+  "receipt_generation_failure": "First review JSON generation had a mismatched bracket SyntaxError before any write; controls/results unchanged. This corrected generation is separate.",
+  "primary_runner_reference": "https://developer.android.com/studio/test/command-line",
+  "source_files": [
+    {
+      "path": "/workspace/control/.tmp/control-cm-segmented-20261125/run_headless_segmented.py",
+      "sha256": "96f25ccc0f8a3938995d9ba1d89c04178e164d3ec8565f9772f47f652754c7cc",
+      "bytes": 15731
+    },
+    {
+      "path": "/workspace/control/.tmp/control-cm-segmented-20261125/run_headless_segmented_ef52_history.py",
+      "sha256": "ef52a553565d87df006f0db9a2b5dee88910a82ac8ef5482bac163be5f038e17",
+      "bytes": 15438
+    },
+    {
+      "path": "/workspace/control/.tmp/control-cm-segmented-20261125/install_nativeui_fresh.py",
+      "sha256": "d162c29e9a4c0a6ca92a5226878368505026b49f7378d6e6ac699c8845672be7",
+      "bytes": 6528
+    },
+    {
+      "path": "/workspace/control/.tmp/control-cm-segmented-20261125/artifact-binding.json",
+      "sha256": "a7d873087f523a9e7f096daa5a7d850962aed6078e2c268a166ba501be90da5b",
+      "bytes": 2240
+    }
+  ],
+  "evidence": [
+    {
+      "path": "/workspace/control/.tmp/control-cm-segmented-review-halley/run_controls.py",
+      "sha256": "5924fbf62a8995a097fed817a93c04369b056f6b88096c22b6e75ab8287852bc",
+      "bytes": 11445
+    },
+    {
+      "path": "/workspace/control/.tmp/control-cm-segmented-review-halley/controls-result.json",
+      "sha256": "1c8577a058c602cb9b32f5be3bdcb45349243de9a0d850f83e20f52059cb08f7",
+      "bytes": 6699
+    },
+    {
+      "path": "/workspace/control/.tmp/control-cm-segmented-review-halley/controls.stdout.log",
+      "sha256": "b14ee0ee778e8754c73a03f2f204e0338a0a44fd793079c8c54dd40f8921431d",
+      "bytes": 962
+    },
+    {
+      "path": "/workspace/control/.tmp/control-cm-segmented-review-halley/controls.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "/workspace/control/.tmp/control-cm-segmented-review-halley/premature_terminal.stdout.txt",
+      "sha256": "58a9b438befb3355377a8a7d11b501f96c4dcf9835ae895690a3adc596fb836d",
+      "bytes": 1178
+    },
+    {
+      "path": "/workspace/control/.tmp/control-cm-segmented-review-halley/parser_delta_controls.py",
+      "sha256": "a1a04d0b07ab928a4ce65d000ac19be5a478f1b85e3ee25a4ea1cdeec7830871",
+      "bytes": 3142
+    },
+    {
+      "path": "/workspace/control/.tmp/control-cm-segmented-review-halley/parser-delta-result.json",
+      "sha256": "97106d921606d7339076ae3d534b3b8b05cc4ae223938170e6cab8bc8abbd910",
+      "bytes": 1336
+    },
+    {
+      "path": "/workspace/control/.tmp/control-cm-segmented-review-halley/parser-delta.stdout.log",
+      "sha256": "97106d921606d7339076ae3d534b3b8b05cc4ae223938170e6cab8bc8abbd910",
+      "bytes": 1336
+    },
+    {
+      "path": "/workspace/control/.tmp/control-cm-segmented-review-halley/parser-delta.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "/workspace/control/.tmp/control-cm-segmented-review-halley/install_controls.py",
+      "sha256": "3615be1aeaff4036f8b8f37948980601447e3657e26f5e0ae62aa6a6cb6e3cdb",
+      "bytes": 7084
+    },
+    {
+      "path": "/workspace/control/.tmp/control-cm-segmented-review-halley/installer-controls-result.json",
+      "sha256": "b32ac5d54689fad167077c14ce069f0c7f7d741225d6fce61beff53806b91529",
+      "bytes": 14900
+    },
+    {
+      "path": "/workspace/control/.tmp/control-cm-segmented-review-halley/installer-controls.stdout.log",
+      "sha256": "226847c243757fa02d5b3e8ec3d91c9e06d8b16bba77b5e9a6413cc00fc3e1ba",
+      "bytes": 619
+    },
+    {
+      "path": "/workspace/control/.tmp/control-cm-segmented-review-halley/installer-controls.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    }
+  ]
+}

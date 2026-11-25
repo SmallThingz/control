@@ -1,0 +1,62 @@
+{
+  "status": "PASS",
+  "source_sha256": "96f25ccc0f8a3938995d9ba1d89c04178e164d3ec8565f9772f47f652754c7cc",
+  "source_bytes": 15731,
+  "parent_sha256": "ef52a553565d87df006f0db9a2b5dee88910a82ac8ef5482bac163be5f038e17",
+  "only_parser_function_changed": true,
+  "tests": 8,
+  "passed": 8,
+  "controls": [
+    {
+      "name": "positive",
+      "actual": true,
+      "expected": true,
+      "passed": true
+    },
+    {
+      "name": "positive_crlf",
+      "actual": true,
+      "expected": true,
+      "passed": true
+    },
+    {
+      "name": "blank_lines_after_terminal",
+      "actual": true,
+      "expected": true,
+      "passed": true
+    },
+    {
+      "name": "original_premature_terminal",
+      "actual": false,
+      "expected": false,
+      "passed": true
+    },
+    {
+      "name": "terminal_before_ok",
+      "actual": false,
+      "expected": false,
+      "passed": true
+    },
+    {
+      "name": "trailing_diagnostic",
+      "actual": false,
+      "expected": false,
+      "passed": true
+    },
+    {
+      "name": "trailing_status",
+      "actual": false,
+      "expected": false,
+      "passed": true
+    },
+    {
+      "name": "duplicate_terminal",
+      "actual": false,
+      "expected": false,
+      "passed": true
+    }
+  ],
+  "old_35_controls_rerun": false,
+  "device_calls": false,
+  "driver_imported": false
+}
