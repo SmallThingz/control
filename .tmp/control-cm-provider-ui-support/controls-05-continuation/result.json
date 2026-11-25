@@ -1,0 +1,29 @@
+{
+  "scope": "offline synthetic continuation controls only",
+  "started_utc": "2026-11-25T00:33:35.479021+00:00",
+  "finished_utc": "2026-11-25T00:33:35.656555+00:00",
+  "exit_code": 0,
+  "source": {
+    "path": "/workspace/control/.tmp/control-cm-provider-ui-support/continuation_guard.py",
+    "sha256": "2f2c2a8f1326eb7fb0a142e21eeefed0d25a23d2a71df487be1f57e8aca2f199",
+    "bytes": 6638
+  },
+  "test_source": {
+    "path": "/workspace/control/.tmp/control-cm-provider-ui-support/test_continuation_guard.py",
+    "sha256": "0cd98709ae8c27429974d3ee461ea3fb960f16279224966e3d0b0b2798d65e48",
+    "bytes": 8271
+  },
+  "stdout": {
+    "path": "/workspace/control/.tmp/control-cm-provider-ui-support/controls-05-continuation/stdout.log",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0
+  },
+  "stderr": {
+    "path": "/workspace/control/.tmp/control-cm-provider-ui-support/controls-05-continuation/stderr.log",
+    "sha256": "1027d4930ded1463e29f52e607c9a6fe998ff16a76467b00ffa5b619a73b17d7",
+    "bytes": 1777
+  },
+  "device_actions": false,
+  "runtime_acceptance": false,
+  "original_guard_unchanged": true
+}

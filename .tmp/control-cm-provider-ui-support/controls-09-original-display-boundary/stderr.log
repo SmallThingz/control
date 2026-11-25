@@ -1,0 +1,14 @@
+test_display0_cannot_consume_following_display_matrix (__main__.Continuation.test_display0_cannot_consume_following_display_matrix) ... FAIL
+
+======================================================================
+FAIL: test_display0_cannot_consume_following_display_matrix (__main__.Continuation.test_display0_cannot_consume_following_display_matrix)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/control/.tmp/control-cm-provider-ui-support/test_continuation_guard.py", line 141, in test_display0_cannot_consume_following_display_matrix
+    self.assertIsNone(g.display0_transform('  Display: 0\n    logicalSize=1220x2712\n  Display: 1\n'+identity))
+AssertionError: [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0] is not None
+
+----------------------------------------------------------------------
+Ran 1 test in 0.001s
+
+FAILED (failures=1)

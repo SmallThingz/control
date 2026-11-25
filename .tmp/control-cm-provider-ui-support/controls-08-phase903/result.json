@@ -1,0 +1,31 @@
+{
+  "exit_code": 0,
+  "scope": "prospective903 argv/profile controls only",
+  "source": {
+    "path": "/workspace/control/.tmp/control-cm-provider-ui-support/phase_commands_903.py",
+    "sha256": "17bafaf0fba7d69d2e116bed62ae018189e2c1719d90ef65d547ec5522c77ce4",
+    "bytes": 1556
+  },
+  "profile": {
+    "path": "/workspace/control/.tmp/control-cm-provider-ui-support/phase-profile-903.pending.json",
+    "sha256": "7042cdef42b80652ff3e7770ba9435b4fa3c52bfc3459cd9bdb62f82107ecd7b",
+    "bytes": 1402
+  },
+  "tests": {
+    "path": "/workspace/control/.tmp/control-cm-provider-ui-support/test_phase_commands_903.py",
+    "sha256": "0d6e441f0f07321a117cf888115dc318b5926b7dc5da08f45b04722e923232ba",
+    "bytes": 2191
+  },
+  "stdout": {
+    "path": "/workspace/control/.tmp/control-cm-provider-ui-support/controls-08-phase903/stdout.log",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0
+  },
+  "stderr": {
+    "path": "/workspace/control/.tmp/control-cm-provider-ui-support/controls-08-phase903/stderr.log",
+    "sha256": "34137e6cb1fddd5c249dc3758224731c4fad34233a25498740fe2a06304e7c3e",
+    "bytes": 564
+  },
+  "device_actions": false,
+  "backend_executed": false
+}

@@ -1,0 +1,9 @@
+test_all_eighteen_phase_argv_deltas_only_expected_app_and_new_journal (__main__.Candidate.test_all_eighteen_phase_argv_deltas_only_expected_app_and_new_journal) ... ok
+test_no_negative_call_or_path_escape (__main__.Candidate.test_no_negative_call_or_path_escape) ... ok
+test_original_source_still_exact (__main__.Candidate.test_original_source_still_exact) ... ok
+test_profile_pins_and_pending_status (__main__.Candidate.test_profile_pins_and_pending_status) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.001s
+
+OK

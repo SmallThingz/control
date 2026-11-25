@@ -1,0 +1,54 @@
+{
+  "schema": "control-bd555-dual-binding-seal-source-review-v1",
+  "verdict": "SOURCE_CLEAR_WITH_OFFLINE_SCOPE_LIMITS",
+  "binding_source": {
+    "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/bd555487-two-app-proof/bind_replay.py",
+    "sha256": "7f39c0cec2e4fb80c4da51eb0cdd8e3bb6bf4c3f0e742e76480948cfa9bae65e",
+    "bytes": 12204
+  },
+  "sealer_source": {
+    "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/bd555487-two-app-proof/seal_target.py",
+    "sha256": "7764905d1f1bc01c9c459e765e5acc31ece512dbedabe5859e445095b4cfad21",
+    "bytes": 8098
+  },
+  "binding_findings": [
+    "Actual signed903e/raw1ce identities and lengths, sourcebd555/librarya0/cert52e audit fields, payload equality and R8 map association are checked. Compressed configuration624742 is explicitly pinned in revised7f39; supersededc66 was reported never executed.",
+    "Observer9b uses retained2c69 groups; observer06 uses retainedd79 groups. Both independently hash baseline/observer artifacts and runtime JARs; fresh candidate facts are shared. No old accepted proof is read.",
+    "Historical composite assembler9f68 and binder8c1 reconstructed byte-exact from archived F1 source and audited composite derivation. New source changes only target checkout, reported observer source, output directories and candidate packet paths. Candidate constants bind actual new target and source hash receipt.",
+    "Retained reader/classes, API/writer controls, Java4f2 and R8builder9345 are pinned. Controls are retained rather than claimed newly run by preparation."
+  ],
+  "source_only_derivation_observations": {
+    "assembler_9b_sha256": "7d353e77183372aeba74bff8e0f297f82c611a4e5a25d59e3eda20747d9be2e0",
+    "assembler_06_sha256": "f0b67ceb4254c453fc9803a6d1a9e38de5ea92ced1cf5d738c0743d577a46eda",
+    "binder_both_sha256": "15ab52b83786193fe13bda7204e768a8542147e651baf293353b860ce3cc8e34",
+    "assembler_replacement_occurrences": {
+      "checkout": 1,
+      "observer_source": 1
+    },
+    "binder_replacement_occurrences": {
+      "output_paths": 3,
+      "packet_paths": 2
+    },
+    "method": "String derivation and AST parse only; no derived module import or execution."
+  },
+  "sealer_findings": [
+    "Requires exact bd555/a0/903e/eae plus selected observer/source/e17 per replay directory tag. Canonical-9b and canonical-06 are exclusive new destinations.",
+    "Requires actual stage terminal receipts base2, typed2, combined0, acceptance0, binder0; baseline compiled configuration is the sole permitted base blocker. Accepted/base artifacts and source bindings are rehashed.",
+    "Typed other gaps/inverse collisions must be zero; combined identity and candidate/baseline APK links must pass with no missing symbols. Binder must preserve every accepted field and reject four negative controls.",
+    "Old9b reference inventory is used for a reported dynamic delta, not a forced67-member count. Old77d841 linkage receipt is used only to compare the five explicitly unverified hidden SDK methods.",
+    "Result preserves observer original buildtargete4/f233/e17 distinct new proof targetbd555/903e/a0, no new observer export, missing baseline configuration, and no runtime/performance/production acceptance."
+  ],
+  "limits": [
+    "Reviewer did not execute preparation, base, typed, combined, acceptance, binder or seal.",
+    "Reviewer did not independently rehash full RD artifact payloads or claim installed/runtime outcomes.",
+    "Actual proof outcomes and canonical hashes are producer-owned separate evidence; this receipt establishes only the reviewed source boundary."
+  ],
+  "actions": {
+    "source_read": true,
+    "proof_execution": false,
+    "test_rerun": false,
+    "build": false,
+    "device": false,
+    "owner_edits": false
+  }
+}
