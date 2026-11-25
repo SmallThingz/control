@@ -1,0 +1,55 @@
+{
+  "schema": "control-composite-f1-reviewed-preparation-v1",
+  "status": "CLEAR_EXACT_SOURCE_AND_RETAINED_HOST_CONTROLS_PREPARATION_ONLY",
+  "preparation_commit": "f04ee166890fc73cf0f0fb562d8609701b59d5da",
+  "review_commit": "16d44a8eac6397e04fc8464c89124597ff1ef491",
+  "review": {
+    "path": "/workspace/control/.worktree/performance-campaign2-binding/.tmp/control-usb-active-lookup-independent-review/composite-f1-3c495-aaef-review.json",
+    "bytes": 12046,
+    "sha256": "f171f6fc93715a85e582f97febdea59c1b35c77fe0fe16bcf8a85a86608b647e"
+  },
+  "original_manifest": {
+    "path": "/workspace/control/.tmp/control-usb-composite-diagnostic/manifest.json",
+    "bytes": 5640,
+    "sha256": "e0b9cb2c9c1d270aca3e7c5fe0d988594077ca42f8e986b4c02555407333ef36"
+  },
+  "original_binding": {
+    "path": "/workspace/control/.tmp/control-usb-composite-diagnostic/binding.json",
+    "bytes": 7814,
+    "sha256": "eb57df5133c15a438ddfdcf3cde7593e43fd5d1abde444edb01dfb180ba5d86a"
+  },
+  "source_bindings": {
+    "driver": {
+      "path": "/workspace/control/.tmp/control-usb-composite-diagnostic/run_active_composite_f1_diagnostic.py",
+      "sha256": "3c495b205734d644ac2f0335f8facde54627e28f3e0e94eb34c988570c0b7cb8",
+      "bytes": 13901
+    },
+    "runtime_profile": {
+      "path": "/workspace/control/.tmp/control-usb-composite-diagnostic/active-composite-f1-profile.json",
+      "sha256": "7143695d37806d833411d96ed081049ebcb1239a370a8c97400abed5d38cd53a",
+      "bytes": 972
+    },
+    "analyzer": {
+      "path": "/workspace/control/.tmp/control-usb-composite-diagnostic/analyzer/floating_profiles.py",
+      "sha256": "aaef1fc9365602a573317e4de21d3039c9be8a6136ab3f3183f6ef5703b2fb3d",
+      "bytes": 4493
+    },
+    "analyzer_profile": {
+      "path": "/workspace/control/.tmp/control-usb-composite-diagnostic/analyzer/usb-v4-composite-f1-observer-profile.json",
+      "sha256": "82ab41f2d8545acfc651d9b9a4022dfe6f7f0ca14301bad4145fa01647fbe273",
+      "bytes": 786
+    }
+  },
+  "all_original_manifest_bytes_unchanged": true,
+  "tests_rerun": false,
+  "device_actions": false,
+  "rd_staged": false,
+  "runtime_authorized": false,
+  "admission_allowed": false,
+  "campaign_slots": 0,
+  "limits": [
+    "Preparation source and retained synthetic controls only; no device/runtime/performance acceptance.",
+    "Root first measures F1 with unchanged9b packet.",
+    "The earlier pending status and manifest remain historical exact bytes; this follow-up records the completed review."
+  ]
+}
