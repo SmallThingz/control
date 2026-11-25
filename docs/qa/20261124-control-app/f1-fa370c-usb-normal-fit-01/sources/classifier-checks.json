@@ -1,0 +1,19 @@
+{
+  "source_sha256": "a8f2078babb9ffd25448a8dfe07dbf1f9395794cb84a82d28616eb51b82375d6",
+  "positive_cases": [
+    "one exact non-channel Android system sink with one app row",
+    "one app row without sink",
+    "two app rows remain ambiguous for retained downstream guard"
+  ],
+  "negative_cases": [
+    "app UID pretending to be sink",
+    "nonempty sink frame",
+    "missing NO_INPUT_CHANNEL",
+    "nonzero input-channel token",
+    "nonprimary display",
+    "duplicate system sink"
+  ],
+  "result": "3 positive and 6 negative checks passed",
+  "independent_review": "Kant source clear for exact a8f2078b/9823 bytes",
+  "runtime": "same owned task37203 reconciled; actual Home/Settings observations and normal closure recorded separately"
+}
