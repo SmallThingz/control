@@ -1,0 +1,53 @@
+{
+  "schema": "control-bd555-candidate-preparation-source-review-v1",
+  "verdict": "SOURCE_CLEAR_FOR_CAPTURE_AND_INPUT_PREPARATION_ONLY",
+  "source": {
+    "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/bd555487-two-app-proof/prepare_candidate.py",
+    "sha256": "9c72863621fc3dbcdc5246004f460df7788e796fea2ec103662035a8b2e3ea1e",
+    "bytes": 12528
+  },
+  "target_source_commit": "bd555487b3c746c65006b606fe1dab2ac7197977",
+  "target_library_commit": "a0e6cc74e6a5b16e4a4717e614d08aadab02ba88",
+  "examined_pinned_dependencies": [
+    {
+      "path": "/workspace/control/scripts/qa_shared_abi.py",
+      "sha256": "e9570ca724a373df5f9e543cbbe51b2db7e82a90ca5968ecc208fba4d1318203",
+      "bytes": 18449
+    },
+    {
+      "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v7-symbol-review/review.py",
+      "sha256": "5cac4d25d3a7af2b6d075852f3e9b4d161fe4c2f1a26eac444a0d63ee2ef4411",
+      "bytes": 21437
+    }
+  ],
+  "findings": [
+    "Exact pinned packet459064 and manifestde18 checked by procedure against every member hash/size and complete member inventory; regular unique archive files required; unsafe manifest/model archive names rejected. Review did not fetch or independently hash RD packet.",
+    "Snapshot42d4 and source-freeze1ceb bind bd555, parentfa370, librarya0; producer source before/end hashes, current model capture, QA/JVM outcomes and no selected observer rebuild are required.",
+    "Raw candidate mapping/config decompressed hashes are pinned. Signed APK, raw/signed DEX pairing and audit are intentionally deferred; this preparation is not signed artifact acceptance.",
+    "NativeUI old/new runtime JARs are hashed and all actual class members compared; actual changed inventory must match producer delta and stay in NativeStandardIconButtonView family. No runtime speedup is inferred.",
+    "Fresh test XML and compiled classes come from hash-bound archive members; app runtime models are separately bound. Actual app runtime JAR set/hashes must equal captured resolved dependency rows; test-only JARs are independently hashed.",
+    "Pinned qa_shared_abi.runtime_model only parses XML runtime roots here; pinned original review.keep_rules parses keep surface. No TraceReferences, javac, Gradle, device or old acceptance execution in this source.",
+    "Dynamic candidate class/JAR counts retained. Original review separately rejects ambiguous/missing archived class suffixes and unexpected class count; no forced67-member result.",
+    "Outputs are new preparation files with accepted=false and signed/proof pending. Existing canonical acceptance outputs are neither read nor overwritten."
+  ],
+  "observer_boundary": {
+    "retained_binding": "d79a23e13d6c5fa82a44047aa9fd955680b579e82a042ae9f4822d6b6be01729",
+    "current_retained_observer": "06fcdc3421bffbac24b8e434a33c5d3f2c23f0bec83feb21c8e4d9c8d869c03c",
+    "baseline": "eae025ec3b49f729c2c379504bb19eb20378b7980a0bb61c8dba72f796894c79",
+    "meaning": "The retained observer group produced here means06fc only. It is not a9b observer binding. Shared candidate preparation can feed both planned proofs, but the9b lane must bind its own exact retained9b/adff/e17 inputs and all base/typed/combined/acceptance/binder/seal outputs must remain distinct.",
+    "old_acceptance_reuse_allowed": false
+  },
+  "limits": [
+    "Source read only; no invocation/import/test/build or RD artifact verification by reviewer.",
+    "JAVA/R8 constants are unused here and are not tool verification; later proof procedures retain tool checks.",
+    "No signed artifact, symbol/ABI result, runtime readiness, installed compatibility or performance acceptance granted."
+  ],
+  "reviewer_actions": {
+    "source_read": true,
+    "helper_execution": false,
+    "tests": false,
+    "builds": false,
+    "device_actions": false,
+    "owner_source_edits": false
+  }
+}
