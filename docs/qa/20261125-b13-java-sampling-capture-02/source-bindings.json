@@ -1,0 +1,99 @@
+{
+  "copied_sources": {
+    "root-b13-sampling-navigation-02.py": {
+      "source": "B/root-b13-sampling-navigation-02.py",
+      "bytes": 3280,
+      "sha256": "5552d09d052fe99fd1f43ee9ef1355c20caee78393ca485919f850618f3f8edf"
+    },
+    "b13-sampling-root-prep-02.json": {
+      "source": "B/b13-sampling-root-prep-02.json",
+      "bytes": 727,
+      "sha256": "d44d0a7c5b654ac527a3fc30be803958f25f6f967336ed1fe5f48fc5ada7d4bc"
+    },
+    "root-b13-sampling-fit-02.py": {
+      "source": "P/root-b13-sampling-fit-02.py",
+      "bytes": 3158,
+      "sha256": "7e6311e1b1c3419512a3b208934f2fa58991d8bdfe82e3570d2e709575777f6c"
+    },
+    "root-b13-sampling-continue-02.py": {
+      "source": "P/root-b13-sampling-continue-02.py",
+      "bytes": 1815,
+      "sha256": "219fa6ff86f15cf92957c7b36a97eee9b3da00bf28b5748213b415b1b9c3d0e4"
+    },
+    "root-b13-sampling-bind-03.py": {
+      "source": "P/root-b13-sampling-bind-03.py",
+      "bytes": 3190,
+      "sha256": "c31f2298029ebf1312d23f58d8270f2a544b6a331211637442c9e229347308b0"
+    },
+    "b13-java-sampling-v5-private-parent.py": {
+      "source": "B/b13-java-sampling-v5-private-parent.py",
+      "bytes": 18859,
+      "sha256": "41cf6ca8f01f5b9cd773ebab445f226110cb0bc60dfd64718c15347eae523dd0"
+    }
+  },
+  "original_visual_review": {
+    "source": "B/b13-sampling-02-root-visual-review.json",
+    "bytes": 2160,
+    "sha256": "14b657d54ff2f42ff36b7ac6e4f3105736c17ffad351883f0dfc6bbb2e47001e"
+  },
+  "all_source_descriptors": [
+    [
+      "B/root-b13-sampling-navigation-02.py",
+      3280,
+      "5552d09d052fe99fd1f43ee9ef1355c20caee78393ca485919f850618f3f8edf"
+    ],
+    [
+      "B/b13-sampling-root-prep-02.json",
+      727,
+      "d44d0a7c5b654ac527a3fc30be803958f25f6f967336ed1fe5f48fc5ada7d4bc"
+    ],
+    [
+      "B/b13-java-sampling-v4-private-parent-export.py",
+      18446,
+      "804fa330a60717cfac6f9abaef35821db81c014d5a5ce20fa838c45fa9fa3289"
+    ],
+    [
+      "B/b13-sampling-02-root-visual-review.json",
+      2160,
+      "14b657d54ff2f42ff36b7ac6e4f3105736c17ffad351883f0dfc6bbb2e47001e"
+    ],
+    [
+      "P/root-b13-sampling-fit-02.py",
+      3158,
+      "7e6311e1b1c3419512a3b208934f2fa58991d8bdfe82e3570d2e709575777f6c"
+    ],
+    [
+      "P/root-b13-sampling-continue-02.py",
+      1815,
+      "219fa6ff86f15cf92957c7b36a97eee9b3da00bf28b5748213b415b1b9c3d0e4"
+    ],
+    [
+      "P/root-b13-sampling-bind-03.py",
+      3190,
+      "c31f2298029ebf1312d23f58d8270f2a544b6a331211637442c9e229347308b0"
+    ],
+    [
+      "B/b13-java-sampling-v5-private-parent.py",
+      18859,
+      "41cf6ca8f01f5b9cd773ebab445f226110cb0bc60dfd64718c15347eae523dd0"
+    ]
+  ],
+  "deltas_from_attempt01": {
+    "root-b13-sampling-fit-01.py -> root-b13-sampling-fit-02.py": "--- root-b13-sampling-fit-01.py\n+++ root-b13-sampling-fit-02.py\n@@ -7,7 +7,7 @@\n e=d.module(B/'usb-stage-install-f6f85f45.py',d.ENGINE)\n m=d.module(B/'launch-floating-usb-6ef7fbb5.py',d.READER)\n h=d.module(Path('/mnt/downloads/control-usb-b13-update-fit-prep-20261125-01/fit/settings-close.py'),'2957340d5ffec708ee7b03da0914cfe09eb1a94565792fc97d964af39ddb23d5')\n-out=B/'b13-observer06-sampling-fit-01';out.mkdir(mode=0o700,exist_ok=False)\n+out=B/'b13-observer06-sampling-fit-02';out.mkdir(mode=0o700,exist_ok=False)\n save=lambda name,value:e.save(out,name,value)\n start=time.time()\n def fresh():assert 0<=time.time()-start<90,'dispatch admission expired'\n",
+    "root-b13-sampling-continue-01.py -> root-b13-sampling-continue-02.py": "--- root-b13-sampling-continue-01.py\n+++ root-b13-sampling-continue-02.py\n@@ -17,17 +17,17 @@\n e=d.module(B/'usb-stage-install-f6f85f45.py',d.ENGINE)\n m=d.module(B/'launch-floating-usb-6ef7fbb5.py',d.READER)\n h=d.module(Path('/mnt/downloads/control-usb-b13-update-fit-prep-20261125-01/fit/settings-close.py'),'2957340d5ffec708ee7b03da0914cfe09eb1a94565792fc97d964af39ddb23d5')\n-root=B/'b13-observer06-sampling-fit-01'\n+root=B/'b13-observer06-sampling-fit-02'\n expected=json.loads(sys.argv[2])\n ctx=h.pinned_context(e,root,expected)\n b=e.Adb();a=m.Adb();a.admit();reader=m.Reader(a)\n mode=sys.argv[1]\n if mode=='settings':\n- h.settings_click(d,e,m,b,reader,ctx,B/'b13-sampling-settings-click-01',int(sys.argv[3]),int(sys.argv[4]),root/'home.png',sys.argv[5])\n- h.view(d,e,m,b,reader,ctx,B/'b13-sampling-settings-view-01')\n+ h.settings_click(d,e,m,b,reader,ctx,B/'b13-sampling-settings-click-02',int(sys.argv[3]),int(sys.argv[4]),root/'home.png',sys.argv[5])\n+ h.view(d,e,m,b,reader,ctx,B/'b13-sampling-settings-view-02')\n elif mode=='back':\n- back_to_home(h,d,e,m,b,reader,ctx,B/'b13-sampling-back-home-01',B/'b13-sampling-home-return-view-01')\n+ back_to_home(h,d,e,m,b,reader,ctx,B/'b13-sampling-back-home-02',B/'b13-sampling-home-return-view-02')\n elif mode=='close':\n- h.close(d,e,m,b,reader,ctx,B/'b13-sampling-owned-close-01')\n+ h.close(d,e,m,b,reader,ctx,B/'b13-sampling-owned-close-02')\n else:raise ValueError('unknown mode')\n print(json.dumps({'mode':mode,'status':'terminal_success'}),flush=True)\n",
+    "root-b13-sampling-bind-02.py -> root-b13-sampling-bind-03.py": "--- root-b13-sampling-bind-02.py\n+++ root-b13-sampling-bind-03.py\n@@ -17,13 +17,13 @@\n e=d.module(B/'usb-stage-install-f6f85f45.py',d.ENGINE)\n m=d.module(B/'launch-floating-usb-6ef7fbb5.py',d.READER)\n h=d.module(Path('/mnt/downloads/control-usb-b13-update-fit-prep-20261125-01/fit/settings-close.py'),'2957340d5ffec708ee7b03da0914cfe09eb1a94565792fc97d964af39ddb23d5')\n-root=B/'b13-observer06-sampling-fit-01'\n+root=B/'b13-observer06-sampling-fit-02'\n expected=json.loads(sys.argv[2])\n ctx=h.pinned_context(e,root,expected)\n b=e.Adb();a=m.Adb();a.admit();reader=m.Reader(a)\n \n-sampler=d.module(B/'b13-java-sampling-v3-cmdline-padding.py','e49194affc25bd3f1676b34e6b9490ba8eb0189f9f5da4992cd3ceb851af6ef0')\n-state=B/'b13-java-binding-prep-02'\n+sampler=d.module(B/'b13-java-sampling-v5-private-parent.py','41cf6ca8f01f5b9cd773ebab445f226110cb0bc60dfd64718c15347eae523dd0')\n+state=B/'b13-java-binding-prep-03'\n h.new_step(e,state,ctx,'fresh_readonly_java_sampling_binding')\n e.save(state,'guard.json',h.owned_guard(d,e,m,b,reader,ctx))\n pidraw=h.command(e,b,state,'pidof',['/system/bin/pidof',m.QA]).split()\n@@ -38,11 +38,11 @@\n again=h.command(e,b,state,'stat-final',['/system/bin/cat','/proc/'+str(pid)+'/stat'])\n sampler.process_identity(again,status,cmdline,process)\n current=e.identity(b);assert current==ctx['before']['public']['device']\n-template=B/'b13-java-binding.pending.json'\n-assert hashlib.sha256(template.read_bytes()).hexdigest()=='565c1b6c570f500ce402f05b8f6ae7546cf8f38403297d12299453b51e61b67d'\n+template=B/'b13-java-binding.pending-02.json'\n+assert hashlib.sha256(template.read_bytes()).hexdigest()=='e0e456c6764dc5880b2441c15782b575bae2353111090c7c48440bbe746843b5'\n binding=json.loads(template.read_bytes())\n binding.update(device=current,process=process,context_sha256=expected,remote_dir='/data/local/tmp/control-b13-java-'+os.urandom(16).hex())\n sampler.prepare(binding)\n-e.save(B,'b13-java-binding.actual.json',binding)\n-e.save(state,'result.json',dict(binding_path=str(B/'b13-java-binding.actual.json'),binding_sha256=hashlib.sha256((B/'b13-java-binding.actual.json').read_bytes()).hexdigest(),process=process,device=current,phone_mutations=False))\n-print(json.dumps(dict(binding=str(B/'b13-java-binding.actual.json'),process=process,phone_mutations=False)),flush=True)\n+e.save(B,'b13-java-binding.actual-02.json',binding)\n+e.save(state,'result.json',dict(binding_path=str(B/'b13-java-binding.actual-02.json'),binding_sha256=hashlib.sha256((B/'b13-java-binding.actual-02.json').read_bytes()).hexdigest(),process=process,device=current,phone_mutations=False))\n+print(json.dumps(dict(binding=str(B/'b13-java-binding.actual-02.json'),process=process,phone_mutations=False)),flush=True)\n",
+    "root-b13-sampling-navigation-01.py -> root-b13-sampling-navigation-02.py": "--- root-b13-sampling-navigation-01.py\n+++ root-b13-sampling-navigation-02.py\n@@ -7,10 +7,10 @@\n d=types.ModuleType('root_nav_diagnostic');d.__file__=str(p);exec(compile(raw,str(p),'exec'),d.__dict__)\n e=d.module(B/'usb-stage-install-f6f85f45.py',d.ENGINE);m=d.module(B/'launch-floating-usb-6ef7fbb5.py',d.READER)\n h=d.module(Path('/mnt/downloads/control-usb-b13-update-fit-prep-20261125-01/fit/settings-close.py'),'2957340d5ffec708ee7b03da0914cfe09eb1a94565792fc97d964af39ddb23d5')\n-ctx=h.pinned_context(e,B/'b13-observer06-sampling-fit-01',json.loads(sys.argv[1]))\n+ctx=h.pinned_context(e,B/'b13-observer06-sampling-fit-02',json.loads(sys.argv[1]))\n x,y=int(sys.argv[2]),int(sys.argv[3]);assert 40<x<1040 and 300<y<1900\n-image=B/'b13-sampling-home-return-view-01'/'screen.stdout';assert hashlib.sha256(image.read_bytes()).hexdigest()==sys.argv[4]\n-root=B/'b13-sampling-navigation-01';root.mkdir(exist_ok=False)\n+image=B/'b13-sampling-home-return-view-02'/'screen.stdout';assert hashlib.sha256(image.read_bytes()).hexdigest()==sys.argv[4]\n+root=B/'b13-sampling-navigation-02';root.mkdir(exist_ok=False)\n e.save(root,'method.json',dict(cycles=2,actions=4,settings_point=[x,y],selected_home_png=str(image),selected_home_sha256=sys.argv[4],quiet_before_seconds=.5,quiet_after_seconds=.5,full_apk_hashing_between_inputs=False,performance_acceptance=False,context=ctx))\n b=e.Adb();a=m.Adb();a.admit();reader=m.Reader(a)\n assert b.selected==ctx['before']['public']['device']['transport']\n"
+  },
+  "v4_to_v5_delta": "--- v4\n+++ v5\n@@ -24,7 +24,7 @@\n HANDOFF = '6ca2101e562c775d96421d6fe223a358ae9c3d9938b76532949dd6dad2512d68'\n MAPPING = '0a087099b9c58c6109a6721193a2e6603d72dd43d6ae9c795c5b1997f5190f0d'\n PROCESSOR = '6af6f87e6521eec186e74c68c0c6eeeeb557556e368d0e4f563be5ce5d9d936b'\n-NAVIGATION = '953916f1e9ffa8d96de176226920ce50c7372a788f581aa2d63fd4771dd0da6c'\n+NAVIGATION = '5552d09d052fe99fd1f43ee9ef1355c20caee78393ca485919f850618f3f8edf'\n AMS = ['/system/bin/dumpsys', 'activity', 'processes']  # Never add a package filter.\n \n \n@@ -188,10 +188,16 @@\n         need(re.fullmatch(r'directory:2000:700:[1-9][0-9]*', raw), 'remote_private_directory')\n         return raw\n \n-    def file(self, name):\n+    def file(self, name, *, private_parent_770=False):\n         raw = self.run(name, ['/system/bin/stat', '-c', '%F:%u:%a:%h:%i:%s', self.remote]).decode().strip()\n         m = re.fullmatch(r'regular(?: empty)? file:2000:([0-7]+):1:([1-9][0-9]*):([0-9]+)', raw)\n-        need(m is not None and (not int(m[1], 8) & 0o022 or m[1] == '770'), 'remote_file_owner_links_mode')\n+        need(m is not None, 'remote_file_owner_links_mode')\n+        mode_allowed = not int(m[1], 8) & 0o022\n+        if m[1] == '770' and private_parent_770:\n+            parent, _ = self.e.load_private(self.root / 'directory.json')\n+            need(self.directory(name + '-parent') == parent['identity'], 'directory_replaced')\n+            mode_allowed = True\n+        need(mode_allowed, 'remote_file_owner_links_mode')\n         return raw\n \n     def start(self):\n@@ -225,7 +231,7 @@\n             self.save('result.json', dict(ams_active=False, runtime_acknowledged=False, completion=False))\n             return\n         owned_profiler(owner, self.b)\n-        self.file('file')\n+        self.file('file', private_parent_770=True)\n         raw = self.run('header', ['/system/bin/head', '-c', '18', self.remote])\n         header = art_header(raw)\n         self.save('result.json', dict(ams_active=True, ams_owner=owner, art_header=header,\n@@ -248,11 +254,11 @@\n         need(intent['binding'] == self.b, 'stop_intent_binding')\n         self.process('after')\n         need(self.ams('ams-before') is None, 'profiler_still_active_or_replaced')\n-        before = self.file('file-before')\n+        before = self.file('file-before', private_parent_770=True)\n         sha = self.run('sha-before', ['/system/bin/sha256sum', self.remote]).decode().strip()\n         need(re.fullmatch(r'[0-9a-f]{64}  ' + re.escape(self.remote), sha), 'device_hash')\n         path = self.run('trace', ['/system/bin/cat', self.remote], read=False)\n-        after = self.file('file-after')\n+        after = self.file('file-after', private_parent_770=True)\n         sha_after = self.run('sha-after', ['/system/bin/sha256sum', self.remote]).decode().strip()\n         need(before == after and sha == sha_after and descriptor(path)['sha256'] == sha.split()[0], 'trace_changed_or_transfer_mismatch')\n         need(self.ams('ams-after') is None, 'profiler_reappeared')\n",
+  "v4_reference": "../20261125-b13-java-sampling-attempt-01/sources/b13-java-sampling-v4-private-parent-export.py",
+  "v5_role": "Actual bind03/start/status/stop/export/validate source. Exact770 handling is explicitly requested by status/export and rechecks the pinned private parent; navigation pin changed to nav02.",
+  "capture_paths": "Fresh fit02, continue02, binding-prep03, actual-binding02, sampling02 and navigation02 paths; no attempt01 evidence reuse.",
+  "candidate": {
+    "apk_sha256": "b13e227f40b9fca124e17b5cf75cc3f5b07f3b436c86fde669db2827186401f4",
+    "source_commit": "e99027b893339fa7bf0bca0d1e8f4221b2294be9",
+    "library_commit": "a0e6cc74e6a5b16e4a4717e614d08aadab02ba88",
+    "observer": "Existing observer06 retained; not invoked by sampler.",
+    "scope": "Whole combined b13 candidate; no isolated marker attribution."
+  },
+  "sidecar_scope": "Actual source bindings archived after capture; no target imports/execution or new pre-execution clearance inferred."
+}

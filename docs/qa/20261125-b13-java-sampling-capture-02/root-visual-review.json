@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "screens": [
+    {
+      "action": "1-settings",
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/b13-sampling-navigation-02/1-settings/screen.stdout",
+      "sha256": "393ff6d6fbdd02031ec1b6f634a25a807462649ffa688cb4e22ee812f1404a69",
+      "bytes": 1656267,
+      "root_individually_viewed": true,
+      "expected_screen": "Settings"
+    },
+    {
+      "action": "1-back",
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/b13-sampling-navigation-02/1-back/screen.stdout",
+      "sha256": "2a59610c396b056738fab5a21e82efe598515538f3749a29d46a612bf9b76bc2",
+      "bytes": 1959019,
+      "root_individually_viewed": true,
+      "expected_screen": "Home"
+    },
+    {
+      "action": "2-settings",
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/b13-sampling-navigation-02/2-settings/screen.stdout",
+      "sha256": "137e263b5a924e68f9f968a30c57ecd42c5e7cd95b537b47140f30e88c6f129e",
+      "bytes": 1655772,
+      "root_individually_viewed": true,
+      "expected_screen": "Settings"
+    },
+    {
+      "action": "2-back",
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/b13-sampling-navigation-02/2-back/screen.stdout",
+      "sha256": "2a59610c396b056738fab5a21e82efe598515538f3749a29d46a612bf9b76bc2",
+      "bytes": 1959019,
+      "root_individually_viewed": true,
+      "expected_screen": "Home"
+    }
+  ],
+  "visual_observations": "Two expected Settings/Home cycles. Home controls readable. Theme and Permissions readable in Settings; known b13 adjacent Provider-label spacing remains, pending new spacing APK. No new Start/credential input. Review occurred after owned sampler stopped and task closed.",
+  "semantic_navigation_verified": true,
+  "performance_acceptance": false,
+  "clock_alignment_to_boottime": false,
+  "release_result": "INVALID_ARGUMENT expired/absent lease; not success",
+  "actual_cleanup": "owned task37342 close terminal0; callerReverb37175/activity49513882/windowe1838b0 restored; no root USB debt; topic25229 yielded"
+}

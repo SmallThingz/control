@@ -1,0 +1,16 @@
+[
+  {
+    "path": "/mnt/downloads/control-usb-b13-update-fit-prep-20261125-01/root-b13-sampling-fit-02.py",
+    "sha256": "7e6311e1b1c3419512a3b208934f2fa58991d8bdfe82e3570d2e709575777f6c",
+    "bytes": 3158,
+    "source_sha256": "71735bbe53fe1698f7300752749eb5e504116adc48a08e0b5c2b25c6a17326e1",
+    "changes": "exclusive context/output paths01to02 only"
+  },
+  {
+    "path": "/mnt/downloads/control-usb-b13-update-fit-prep-20261125-01/root-b13-sampling-continue-02.py",
+    "sha256": "219fa6ff86f15cf92957c7b36a97eee9b3da00bf28b5748213b415b1b9c3d0e4",
+    "bytes": 1815,
+    "source_sha256": "451302b1769d73f6a95284437ac96b113ce16da3b07bba1acd014ef1c4e8c4e4",
+    "changes": "exclusive context/output paths01to02 only"
+  }
+]

@@ -1,0 +1,147 @@
+{
+  "method": {
+    "source": [
+      "B/b13-sampling-navigation-02/method.json",
+      7306,
+      "2354384ec972820a07495df73d8fd66711bef54f92bb85a76a8e56bc00aa3f95"
+    ],
+    "context_omitted": true,
+    "method": {
+      "actions": 4,
+      "cycles": 2,
+      "full_apk_hashing_between_inputs": false,
+      "performance_acceptance": false,
+      "quiet_after_seconds": 0.5,
+      "quiet_before_seconds": 0.5,
+      "selected_home_png": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/b13-sampling-home-return-view-02/screen.stdout",
+      "selected_home_sha256": "9a6a9ffcb71ba9d8d7ada1346e13e1cf23ccbdb6b2200fe54bced2a69d374fd9",
+      "settings_point": [
+        944,
+        378
+      ]
+    }
+  },
+  "structural_samples": [
+    {
+      "source": [
+        "B/b13-sampling-navigation-02/1-settings/before.json",
+        13135,
+        "0352e3c9666e28704ecbf9ccac99e2c38d1b29e9d89d79a0f2eda39133de412c"
+      ],
+      "owned_equals_fresh_fit_owned": true
+    },
+    {
+      "source": [
+        "B/b13-sampling-navigation-02/1-settings/after.json",
+        13135,
+        "58eb48d4d0ff070e6cdaf5942890f5ad9bc8256ab211a852045dc991bca22df1"
+      ],
+      "owned_equals_fresh_fit_owned": true
+    },
+    {
+      "source": [
+        "B/b13-sampling-navigation-02/1-back/before.json",
+        13135,
+        "8d33602f2fea6ca99b7a2da228f9cd67c7d3e41e52031d1d73590585eabfdd97"
+      ],
+      "owned_equals_fresh_fit_owned": true
+    },
+    {
+      "source": [
+        "B/b13-sampling-navigation-02/1-back/after.json",
+        13135,
+        "43fb2fdef756976618c6ab73ba50128f9999bd5bedfd3f7d5e7941ce088eff05"
+      ],
+      "owned_equals_fresh_fit_owned": true
+    },
+    {
+      "source": [
+        "B/b13-sampling-navigation-02/2-settings/before.json",
+        13135,
+        "926a6dc85812d40678892a13c93a9668d30a3728920c12e41cface39c3c3d4b2"
+      ],
+      "owned_equals_fresh_fit_owned": true
+    },
+    {
+      "source": [
+        "B/b13-sampling-navigation-02/2-settings/after.json",
+        13133,
+        "391598600a78eecb237599c66439434e5d57982c26c8b04b696d7df7807835a5"
+      ],
+      "owned_equals_fresh_fit_owned": true
+    },
+    {
+      "source": [
+        "B/b13-sampling-navigation-02/2-back/before.json",
+        13135,
+        "4bc8c1d7684de79383260ee7f963269dd0d0593cc7ea7b3a2576ca40e358ad6c"
+      ],
+      "owned_equals_fresh_fit_owned": true
+    },
+    {
+      "source": [
+        "B/b13-sampling-navigation-02/2-back/after.json",
+        13135,
+        "09c1c7184a3099bb0b418e03a39b52bcdc7c6cf6572ca8b520d0ee0a06c3b3a3"
+      ],
+      "owned_equals_fresh_fit_owned": true
+    }
+  ],
+  "input_terminal_checks": {
+    "B/b13-sampling-navigation-02/1-settings/input.terminal.json": {
+      "drained": true,
+      "exit_code": 0,
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    "B/b13-sampling-navigation-02/1-back/input.terminal.json": {
+      "drained": true,
+      "exit_code": 0,
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    "B/b13-sampling-navigation-02/2-settings/input.terminal.json": {
+      "drained": true,
+      "exit_code": 0,
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    "B/b13-sampling-navigation-02/2-back/input.terminal.json": {
+      "drained": true,
+      "exit_code": 0,
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    }
+  },
+  "root_visual_review_source": {
+    "source": "B/b13-sampling-02-root-visual-review.json",
+    "sha256": "14b657d54ff2f42ff36b7ac6e4f3105736c17ffad351883f0dfc6bbb2e47001e"
+  },
+  "all_four_root_review_image_hashes_verified": true,
+  "original_semantic_review_pending_preserved": true,
+  "analysis_performed": false
+}

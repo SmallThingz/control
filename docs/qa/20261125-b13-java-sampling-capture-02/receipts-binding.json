@@ -1,0 +1,21 @@
+{
+  "format": "Verbatim UTF-8 source-file bytes retained as JSON strings; decode each value to recover original bytes. Private binding/context/device/remote-path records excluded.",
+  "bases": {
+    "B": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124",
+    "P": "/mnt/downloads/control-usb-b13-update-fit-prep-20261125-01"
+  },
+  "files": {
+    "B/b13-java-binding-prep-03/cmdline.terminal.json": "{\n  \"drained\": true,\n  \"exit_code\": 0,\n  \"stderr\": {\n    \"bytes\": 0,\n    \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n  },\n  \"stdout\": {\n    \"bytes\": 99,\n    \"sha256\": \"c2d294664fd1cab4d05c8dace6e3bbf4744259e0b77c39293ea76834350337d4\"\n  }\n}\n",
+    "B/b13-java-binding-prep-03/cmdline.unknown.json": "{\n  \"argv\": [\n    \"/system/bin/cat\",\n    \"/proc/16440/cmdline\"\n  ],\n  \"outcome\": \"unknown\",\n  \"retry_allowed\": false\n}\n",
+    "B/b13-java-binding-prep-03/pidof.stderr": "",
+    "B/b13-java-binding-prep-03/pidof.stdout": "16440\n",
+    "B/b13-java-binding-prep-03/pidof.terminal.json": "{\n  \"drained\": true,\n  \"exit_code\": 0,\n  \"stderr\": {\n    \"bytes\": 0,\n    \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n  },\n  \"stdout\": {\n    \"bytes\": 6,\n    \"sha256\": \"6f4a3187801ededcc778d9000dc7fd8f6c1a27b927c241b731e5d0bfd384e23a\"\n  }\n}\n",
+    "B/b13-java-binding-prep-03/pidof.unknown.json": "{\n  \"argv\": [\n    \"/system/bin/pidof\",\n    \"app.smallthingz.control.uiqa.cloud\"\n  ],\n  \"outcome\": \"unknown\",\n  \"retry_allowed\": false\n}\n",
+    "B/b13-java-binding-prep-03/stat-final.terminal.json": "{\n  \"drained\": true,\n  \"exit_code\": 0,\n  \"stderr\": {\n    \"bytes\": 0,\n    \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n  },\n  \"stdout\": {\n    \"bytes\": 204,\n    \"sha256\": \"8401c7f2c8537afb21e507e5fda4605d4386d0a2df448da117c393dedbe15d87\"\n  }\n}\n",
+    "B/b13-java-binding-prep-03/stat-final.unknown.json": "{\n  \"argv\": [\n    \"/system/bin/cat\",\n    \"/proc/16440/stat\"\n  ],\n  \"outcome\": \"unknown\",\n  \"retry_allowed\": false\n}\n",
+    "B/b13-java-binding-prep-03/stat.terminal.json": "{\n  \"drained\": true,\n  \"exit_code\": 0,\n  \"stderr\": {\n    \"bytes\": 0,\n    \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n  },\n  \"stdout\": {\n    \"bytes\": 204,\n    \"sha256\": \"8401c7f2c8537afb21e507e5fda4605d4386d0a2df448da117c393dedbe15d87\"\n  }\n}\n",
+    "B/b13-java-binding-prep-03/stat.unknown.json": "{\n  \"argv\": [\n    \"/system/bin/cat\",\n    \"/proc/16440/stat\"\n  ],\n  \"outcome\": \"unknown\",\n  \"retry_allowed\": false\n}\n",
+    "B/b13-java-binding-prep-03/status.terminal.json": "{\n  \"drained\": true,\n  \"exit_code\": 0,\n  \"stderr\": {\n    \"bytes\": 0,\n    \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n  },\n  \"stdout\": {\n    \"bytes\": 1053,\n    \"sha256\": \"d96dc3133466ce7488a98f572e2a7b44ddd6d0ca01ba90817b570bb9ebdfb7e5\"\n  }\n}\n",
+    "B/b13-java-binding-prep-03/status.unknown.json": "{\n  \"argv\": [\n    \"/system/bin/cat\",\n    \"/proc/16440/status\"\n  ],\n  \"outcome\": \"unknown\",\n  \"retry_allowed\": false\n}\n"
+  }
+}
