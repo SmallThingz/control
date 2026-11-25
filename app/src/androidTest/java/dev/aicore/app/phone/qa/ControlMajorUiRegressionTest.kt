@@ -63,6 +63,7 @@ import kotlin.math.roundToInt
  */
 @RunWith(AndroidJUnit4::class)
 class ControlMajorUiRegressionTest {
+    private val artworkExport = ControlArtworkExport()
     private val runner: ControlPhysicalRunner
         get() = InstrumentationRegistry.getInstrumentation() as? ControlPhysicalRunner
             ?: error("Exact physical QA runner required")
@@ -250,6 +251,8 @@ class ControlMajorUiRegressionTest {
                 // Runner owns Activity cleanup; perform it even if reporting fails, before testFinished.
                 try { r.finishOwnedActivities() } catch (failure: Throwable) { retainFailure(failure) }
             }
+            // Same-UID export only after restoration reporting and attempted owned cleanup.
+            try { artworkExport.export(r) } catch (failure: Throwable) { retainFailure(failure) }
             // Never mask the original campaign failure with a reporting/cleanup failure.
             if (campaignFailure == null) finalizationFailure?.let { throw it }
         }
@@ -500,6 +503,7 @@ class ControlMajorUiRegressionTest {
             val dir = File(parent, "control-launcher-render-" + UUID.randomUUID())
             Os.mkdir(dir.path, 0x1c0) // 0700, exclusive; preserve partial output on any failure.
             directory = dir
+            val observation = artworkExport.register(dir)
             val files = JSONArray()
             fun writeArtifact(name: String, write: (FileOutputStream) -> Unit) {
                 val file = File(dir, name)
@@ -552,6 +556,7 @@ class ControlMajorUiRegressionTest {
             // Commit the manifest last; an absent manifest means incomplete collection, never success.
             val manifest = metadata.toString(2).toByteArray(StandardCharsets.UTF_8)
             writeArtifact("metadata.json") { it.write(manifest) }
+            observation.complete(unchanged)
             "${dir.absolutePath}; samplesUnchanged=$unchanged"
         } catch (failure: Throwable) {
             // Export problems cannot replace, waive or interrupt deferral of the original assertion.
