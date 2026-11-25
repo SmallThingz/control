@@ -1,0 +1,117 @@
+{
+  "schema": 1,
+  "reviewer": "Halley",
+  "updated_utc": "2026-11-25T11:14:58.759827+00:00",
+  "verdict": "CLEAR_EXACT_CC160_DB289_SIGNED_PAIR_RECEIPT_AND_PROVENANCE",
+  "blockers": [],
+  "handoff": {
+    "path": "/dev/shm/control-latest-theme-build-20261125/lint-fix-evidence/pair-handoff-cc160000.json",
+    "bytes": 15757,
+    "sha256": "01eafc79059a86153ca0c71e0a955375c8e0652102a1f7faf0af40269425fcad"
+  },
+  "app_source_commit": "cc1600006a63848e181d57f461f17a88a84996a8",
+  "test_source_commit": "cc1600006a63848e181d57f461f17a88a84996a8",
+  "tree": "aa364cadf361f195d3a70008c88c5ae27c8bbb97",
+  "library_commit": "db2892abaa0568ba314feaa36f6c2c869342e1c7",
+  "apks": {
+    "signed_app": {
+      "path": "/dev/shm/control-latest-theme-build-20261125/lint-fix-signing/control-uiqa.apk",
+      "bytes": 34634090,
+      "sha256": "1bb625f3dd748a660c657056c81dbf50fbaa0fa3cccd21e95bebf52672f003ad",
+      "independent_stable_fstat_stream_hash": true
+    },
+    "signed_test": {
+      "path": "/dev/shm/control-latest-theme-build-20261125/lint-fix-signing/test/control-uiqa-androidTest.apk",
+      "bytes": 906017,
+      "sha256": "8122fb5a6ea8b0b41df1953a27254feedf6af5f09ebde43a94093d45b259c459",
+      "independent_stable_fstat_stream_hash": true
+    }
+  },
+  "descriptors_verified": 36,
+  "source_descriptors_equal_committed_blobs": 16,
+  "signed_pair": {
+    "result": {
+      "path": "/dev/shm/control-latest-theme-build-20261125/lint-fix-signing/test/signed-pair-abi.json",
+      "bytes": 2972,
+      "sha256": "f8eccad63a3e0f8171352b660c3e0d2382bf7d3faabdd5ed093561d9dfcbd333"
+    },
+    "checker": {
+      "path": "/dev/shm/control-latest-theme-build-20261125/lint-fix-evidence/source/scripts/qa_shared_abi.py",
+      "bytes": 22603,
+      "sha256": "f8652b52ed7bdf8b25d8d188def731a47ff4d30a6c61381c0fda991a91ebfdf2"
+    },
+    "command": {
+      "path": "/dev/shm/control-latest-theme-build-20261125/lint-fix-signing/test/signed-pair-abi-command.json",
+      "bytes": 662,
+      "sha256": "4484a4aed831f4f174590ab7146725549920014e0309807a13168d146266a2ac"
+    },
+    "exit": {
+      "path": "/dev/shm/control-latest-theme-build-20261125/lint-fix-signing/test/signed-pair-abi-exit.json",
+      "bytes": 240,
+      "sha256": "b634b5bd4c4825d1efd754ef0bcf497ed31ee67bcc08ac5897b17e6a5d14c2c3"
+    },
+    "stdout": {
+      "path": "/dev/shm/control-latest-theme-build-20261125/lint-fix-signing/test/signed-pair-abi.txt",
+      "bytes": 91,
+      "sha256": "1922c2d574bac7f05ff2596a3d8c9b279f24455be84a13fc7470fdcf72f2b35e"
+    },
+    "missing_types": 0,
+    "missing_methods": 0,
+    "missing_fields": 0,
+    "inaccessible_parents": [],
+    "duplicate_classes_reported": 0,
+    "scope": "DEX symbolic type/member presence with superclass/interface lookup and direct parent package access; not member access, class-loader identity, invocation kind, reflection or execution",
+    "sdk_hidden_methods_unverified_count": 5,
+    "audit_rerun": false
+  },
+  "native": {
+    "compile_source_commit": "62e0be8bd7e0f0004c889cdc7c16aa7d1bb931db",
+    "apk_source_commit": "cc1600006a63848e181d57f461f17a88a84996a8",
+    "fingerprint_sha256": "17ac2a8dd29dd2640b8ddeeffd05a1e6acfbc2e46ebb6a9947b29f35d61c17c1",
+    "all_retained_native_input_bytes_equal_at_both_commits": 34,
+    "signed_apk_entries": [
+      {
+        "entry": "lib/arm64-v8a/libphone_bridge.so",
+        "bytes": 4805032,
+        "sha256": "d8ef7179a27627addab0126352d75605a9a3a61f0b734c9be352f6c921abf60b",
+        "matches_executed_62e0_output": true,
+        "independently_read_signed_apk": true
+      },
+      {
+        "entry": "lib/arm64-v8a/librc_files.so",
+        "bytes": 1182528,
+        "sha256": "14408dc2c70df9ae3a8e4e5ca5674d67c2e3d4ee0f54e65917d4d4bb3658ad43",
+        "matches_executed_62e0_output": true,
+        "independently_read_signed_apk": true
+      },
+      {
+        "entry": "lib/arm64-v8a/librc_run.so",
+        "bytes": 985576,
+        "sha256": "2a7f042fc9ff83a3036865bd2e8a35a19df6b434a3c729c4bf3d66f5272889d6",
+        "matches_executed_62e0_output": true,
+        "independently_read_signed_apk": true
+      }
+    ],
+    "original_apk_binding_pending_receipt_preserved": true,
+    "final_binding": {
+      "path": "/dev/shm/control-latest-theme-build-20261125/lint-fix-evidence/build/native-apk-binding.json",
+      "bytes": 6016,
+      "sha256": "7009ebe8d2cfa38978f2fab8f306d015251d02c9523f5f3c3e7db2876bf16501"
+    }
+  },
+  "retained_outcomes": [
+    "Final build terminal0, exact generated rules unchanged from reviewed 7e94; previous two-error lint failure retained. Final lint 0 errors/150 warnings per sealed producer evidence.",
+    "Both signing audits bind same52e certificate, correct QA/test packages and PhysicalRunner->QA target. Non-signature payload identity/16KiB pass are retained producer outcomes, not rerun here.",
+    "89 focused JVM successes belong to 62e0, not a cc160 rerun. Native execution belongs to 62e0; all retained native input bytes match cc160 and three signed APK payload entries independently match generated output hashes.",
+    "Canonical RD stable readback is producer evidence joined to independently stable-hashed local APKs; no reviewer remote query."
+  ],
+  "limits": [
+    "Source/artifact/provenance clearance only. No startup, Android test execution, visual fit, theme restoration, workload or performance acceptance.",
+    "ABI checker covers symbolic presence and direct parent package access; it does not prove member access, class-loader identity, invocation kind, reflection, hidden SDK methods or execution.",
+    "Signature/manifest/alignment verification was read and hash-bound, not executed again. No tests/build/device/RD/network/target imports.",
+    "Exact final worker binding review remains separate when frozen; no additional user approval gate introduced."
+  ],
+  "reviewer_tool_notes": [
+    "An initial summary print treated native inputs dict as a list and raised KeyError; corrected read and all source-byte joins succeeded. This was reviewer formatting only, not a producer/test failure."
+  ]
+}

@@ -107,6 +107,26 @@
       "sha256": "1a600786db67f96520fe251de9ee61f6037fce77c2b535d69c8588f06feeaa44"
     },
     {
+      "path": "latest-manual-source-review.json",
+      "bytes": 6839,
+      "sha256": "3550e0088b35fd000489bf2ec7a6a68b8d45e9ccd955e4f18b8f225a04f6406c"
+    },
+    {
+      "path": "latest-manual-stage.json",
+      "bytes": 533,
+      "sha256": "3ccdc3d3633031e9e1b7331cd177b975a70926287d725e0983a882efd29ac7a3"
+    },
+    {
+      "path": "latest-operator-source-review.json",
+      "bytes": 6006,
+      "sha256": "b2b07b6119ab3a87e7742cf3f0a75d08f080df770bb233f5d90569545c1bea5a"
+    },
+    {
+      "path": "latest-operator-stage.json",
+      "bytes": 287,
+      "sha256": "62dd9049cc22ae2d1b469039eb61968a5f6866667a76fd263f74b9fc43e07aec"
+    },
+    {
       "path": "launcher-source-review.json",
       "bytes": 1414,
       "sha256": "1f0abc8efb9f252348bba54f96844ab5a6646a8e4ef457d4fa358d7eb41f216f"
@@ -195,6 +215,11 @@
       "path": "signed-pair-rd-readback.json",
       "bytes": 908,
       "sha256": "e46dc819e96cf5757c50daf1a33e91b72b06e759a813da38bcc84a124038b817"
+    },
+    {
+      "path": "signed-pair-review.json",
+      "bytes": 6066,
+      "sha256": "8a5db0123c3e813a1e6f9fb253838b103d3a80746d74b547ef03a3ef797908e1"
     }
   ]
 }

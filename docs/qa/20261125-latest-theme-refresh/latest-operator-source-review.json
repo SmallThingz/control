@@ -1,0 +1,86 @@
+{
+  "schema": 1,
+  "reviewer": "Halley",
+  "updated_utc": "2026-11-25T11:17:33.198906+00:00",
+  "verdict": "CLEAR_EXACT_CC160_MAJOR_PERF_TEST_REPLACEMENT_BINDING_SOURCE",
+  "blockers": [],
+  "freeze": {
+    "bytes": 24456,
+    "path": "/dev/shm/control-latest-theme-operator-prep-20261125/bound-cc160/freeze.json",
+    "sha256": "e031f2dd3f9857e8d30e00a2d61e4d5ced99fda2e7008227f3782dfcae1a86b3"
+  },
+  "binding_validation": {
+    "bytes": 17436,
+    "path": "/dev/shm/control-latest-theme-operator-prep-20261125/bound-cc160/binding-validation.json",
+    "sha256": "8ec2d975f4df5d49e8fc19af0ffdaffe1cb22b342a567185c3746f060f0aaf5a"
+  },
+  "verified_payload_count": 100,
+  "source": "cc1600006a63848e181d57f461f17a88a84996a8",
+  "library": "db2892abaa0568ba314feaa36f6c2c869342e1c7",
+  "app": {
+    "bytes": 34634090,
+    "path": "/dev/shm/control-latest-theme-build-20261125/lint-fix-signing/control-uiqa.apk",
+    "sha256": "1bb625f3dd748a660c657056c81dbf50fbaa0fa3cccd21e95bebf52672f003ad"
+  },
+  "test": {
+    "bytes": 906017,
+    "path": "/dev/shm/control-latest-theme-build-20261125/lint-fix-signing/test/control-uiqa-androidTest.apk",
+    "sha256": "8122fb5a6ea8b0b41df1953a27254feedf6af5f09ebde43a94093d45b259c459"
+  },
+  "entrypoints": {
+    "major/deps/major_ui_result.py": {
+      "bytes": 17622,
+      "path": "/dev/shm/control-latest-theme-operator-prep-20261125/bound-cc160/major/deps/major_ui_result.py",
+      "sha256": "b1ce1afe8d3ec775fccec4b95db1b3b411871d8505f4cc32720e5bcfa4a6cd20"
+    },
+    "major/run_major_ui_once.py": {
+      "bytes": 23422,
+      "path": "/dev/shm/control-latest-theme-operator-prep-20261125/bound-cc160/major/run_major_ui_once.py",
+      "sha256": "3b31e01621f230a5f029c66eee70606890406964532f3dacaa4248efa79b4c94"
+    },
+    "perf/deps/perf_wide_binding.py": {
+      "bytes": 4776,
+      "path": "/dev/shm/control-latest-theme-operator-prep-20261125/bound-cc160/perf/deps/perf_wide_binding.py",
+      "sha256": "49932fa464e1cccb5dcfc9ca7aa37c751313e33a5aabbfd126276b80b97f66af"
+    },
+    "perf/run_perf_wide_once.py": {
+      "bytes": 24694,
+      "path": "/dev/shm/control-latest-theme-operator-prep-20261125/bound-cc160/perf/run_perf_wide_once.py",
+      "sha256": "dae5846860510ad97a7acb1cb504b747c1d7f2832eb8a5a4c1a4bb015193879a"
+    },
+    "updater/cloud/replace_test.py": {
+      "bytes": 19575,
+      "path": "/dev/shm/control-latest-theme-operator-prep-20261125/bound-cc160/updater/cloud/replace_test.py",
+      "sha256": "5a1f42d0ac9c7ff99a67d9017d32bfcd8bab2b92c71def4d6311b0ca08079bd9"
+    },
+    "updater/rd/replace_test.py": {
+      "bytes": 19575,
+      "path": "/dev/shm/control-latest-theme-operator-prep-20261125/bound-cc160/updater/rd/replace_test.py",
+      "sha256": "010b5382d3bd94be4171aaacbd9ee6508048d8618d20162e35226dcc07426ae3"
+    }
+  },
+  "pair_review": {
+    "path": "/dev/shm/control-latest-theme-build-20261125/lint-fix-evidence/PAIR_REVIEW.json",
+    "bytes": 6066,
+    "sha256": "8a5db0123c3e813a1e6f9fb253838b103d3a80746d74b547ef03a3ef797908e1"
+  },
+  "checks": [
+    "Independently hashed all100 frozen payloads and all six parent/current/diff bindings. Four major/perf modules have byte-equivalent function/class ASTs; full module changes are exact identity/profile/dependency literals. Two updater variants differ only PROFILE_SHA256 and one signer-producer hash literal in validate; remaining functions/classes unchanged. Producer differs only ROOT/SOURCE/LIBRARY literals.",
+    "Signed pair cc160/db289 1bb/8122, exact profile hashes, canonical APK paths, copied handoff, checker/producer/command/result/exit/stdout and explicit inaccessible_parents[] join the reviewed actual seal. No unsigned/old-pair substitution.",
+    "Major outer/evaluator identities and all dependency pins join; runtime wire retains 3 ordinary Apply tickets/4 generations/1 owned close, restoration-debt status/result and whole-stream negatives through true EOF. All capture/unknown/storage and input ownership logic unchanged.",
+    "Perf binding uses only explicit external-floating-perf-wide-short-v1 1000x782@421/r0/d0. Profile/dependency hashes match; workload/metrics hashes match source descriptors. All other shared Python deps, analyzers, legacy profiles, metrics/budgets/retrieval and result parser remain exact parent bytes; no global tuple widening.",
+    "Test updater cloud/RD profile descriptors verified, preserves new1bb app UID11519 while replacing only old06/836385 test UID11522. Old audit/manifest/signer are exact parent bytes; actual new manifest has absent testOnly/version fields matching false/[null,null], exact PhysicalRunner and target package. Both-package inactive/hidden-input/registration checks and once-only normal replacement remain unchanged.",
+    "Native provenance retains executed62e0 compile with identical final input fingerprint and actual three signed1bb entries from pair review. Changed library/native/Home assertion sources are not falsely declared equivalent to3ca."
+  ],
+  "limitations": [
+    "Source/artifact binding review only: no operator/parser imports, test suite reruns, build, device, RD, staging or dispatcher execution.",
+    "RD updater evidence paths are absolute /dev/shm packet paths. README explicitly requires exact-path staging/hash verification or a reviewed path-only rebind; this local review is not an RD staging claim.",
+    "Fresh current custody/admission, successful new app startup/fit/owned closure, and actual test replacement remain root-owned runtime prerequisites. No extra user approval cycle introduced.",
+    "Major/perf endpoint comparison does not assert full input-row equality; active-session handoff is not covered. Perf transcript success alone does not prove export integrity, workload completion or budgets.",
+    "Signed ABI retains five hidden SDK method limits and symbolic/direct-parent scope; no runtime/class-loader/member-access claim."
+  ],
+  "tests_rerun": false,
+  "target_imports": false,
+  "device_actions": false,
+  "rd_actions": false
+}

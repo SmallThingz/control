@@ -1,0 +1,13 @@
+{
+  "packet": "/dev/shm/control-usb-latest-theme-fastapp-planck-20261125/packet-final-01",
+  "archive_sha256": "f027f0256e85de7b46326ec90fe62d8b2df48a5f265c3d25be17f15692045b11",
+  "archive_bytes": 47701,
+  "remote_packet": "/mnt/downloads/control-usb-latest-theme-manual-prep-20261125-01",
+  "stage_chunk": 18493,
+  "exit_code": 0,
+  "payloads_verified": 34,
+  "device_actions": false,
+  "source_review_pending": false,
+  "review_sha256": "3550e0088b35fd000489bf2ec7a6a68b8d45e9ccd955e4f18b8f225a04f6406c",
+  "review_bytes": 6839
+}

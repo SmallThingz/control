@@ -1,0 +1,133 @@
+{
+  "schema": 1,
+  "reviewer": "Halley",
+  "updated_utc": "2026-11-25T11:16:25.348897+00:00",
+  "verdict": "CLEAR_EXACT_FINAL_APP_ONLY_17_SLOT_BINDING_SOURCE",
+  "blockers": [],
+  "packet": "/dev/shm/control-usb-latest-theme-fastapp-planck-20261125/packet-final-01",
+  "status_read": {
+    "path": "/dev/shm/control-usb-latest-theme-fastapp-planck-20261125/STATUS.json",
+    "bytes": 8340,
+    "sha256": "6561d755c5e6f0b571e46088b11e0d0b44f9aa194ff77e6fea5afa8c624df38e"
+  },
+  "profile": {
+    "bytes": 2263,
+    "path": "/dev/shm/control-usb-latest-theme-fastapp-planck-20261125/packet-final-01/app-profile.json",
+    "sha256": "bc2a6f0908fcc38f6d9573ddd9312b0db8af3f85e1a2ad17e9c0e5f0b94a30f3"
+  },
+  "binding": {
+    "bytes": 6898,
+    "path": "/dev/shm/control-usb-latest-theme-fastapp-planck-20261125/packet-final-01/binding.json",
+    "sha256": "a7959874e0cccbf358a4d7d376ed6f9b692bb123417ff03e9ae250e02b232ad1"
+  },
+  "manifest": {
+    "bytes": 3387,
+    "path": "/dev/shm/control-usb-latest-theme-fastapp-planck-20261125/packet-final-01/SHA256SUMS",
+    "sha256": "892d81e0206e90fea1f6477e4deca9762d9dae0cd6e4a3ebc582c60ad470e082"
+  },
+  "verified_manifest_entries": 34,
+  "programs": [
+    {
+      "bytes": 13365,
+      "full_module_literal_only": true,
+      "parent": {
+        "bytes": 13370,
+        "path": "/dev/shm/control-usb-browser-responsive-bound-planck-20261125/packet-01/app_update.py",
+        "sha256": "c61e7a778dc122b3072ba983a9f099280260095ce4e56d4f0c589cd68bf90b92"
+      },
+      "path": "app_update.py",
+      "sha256": "c4c1586e3ad8499ecd6245e5ac53aa6327da4a0af637b90c37ab4044cd6d6fee"
+    },
+    {
+      "bytes": 2810,
+      "full_module_literal_only": true,
+      "parent": {
+        "bytes": 2826,
+        "path": "/dev/shm/control-usb-browser-responsive-bound-planck-20261125/packet-01/root-app-phase-01.py",
+        "sha256": "b84664b113acad71e49b3fa77652a3061d93257dd1910d746ac254155707f2a0"
+      },
+      "path": "root-app-phase-01.py",
+      "sha256": "d66b2c392efb87787c43dcbc7ffbe626e219ecc995e92977a54fee957b67bdd0"
+    },
+    {
+      "bytes": 13961,
+      "full_module_literal_only": true,
+      "parent": {
+        "bytes": 13960,
+        "path": "/dev/shm/control-usb-browser-responsive-bound-planck-20261125/packet-01/fit/driver.py",
+        "sha256": "7b94f2ca1d320ff81b63d339ab426d359ad22ddc6727a739918fc10b799d4b49"
+      },
+      "path": "fit/driver.py",
+      "sha256": "91c7b5e738d479533ec2e801b955aff1929b9e37649101101915016345b89dc5"
+    },
+    {
+      "bytes": 9823,
+      "full_module_literal_only": true,
+      "parent": {
+        "bytes": 9823,
+        "path": "/dev/shm/control-usb-browser-responsive-bound-planck-20261125/packet-01/fit/settings-close.py",
+        "sha256": "516a3fbc5d617bf415517bdd46a060968c199bba30576bc6cfa6190b205baed1"
+      },
+      "path": "fit/settings-close.py",
+      "sha256": "5b81ff1d7d6c1cd4db10c50a859b1d3df0abeb39a2991a40665d8acfe0f0aa2f"
+    },
+    {
+      "bytes": 3410,
+      "full_module_literal_only": true,
+      "parent": {
+        "bytes": 3433,
+        "path": "/dev/shm/control-usb-browser-responsive-bound-planck-20261125/packet-01/root-newui-followup-launch-01.py",
+        "sha256": "d241c024f08936de985b7be3049ae2d8e2a67cdece8d7f1268f2e36a5d43b418"
+      },
+      "path": "root-newui-followup-launch-01.py",
+      "sha256": "d589f06a0e4ee3873ff65f430b950cdd49f78884fd37b64c063560006406b70c"
+    },
+    {
+      "bytes": 2947,
+      "full_module_literal_only": true,
+      "parent": {
+        "bytes": 2972,
+        "path": "/dev/shm/control-usb-browser-responsive-bound-planck-20261125/packet-01/root-manual-followup-01.py",
+        "sha256": "68485f1556f1394bcd1eca888c02d31c03f60f32e36862374129e11f95941c05"
+      },
+      "path": "root-manual-followup-01.py",
+      "sha256": "1b03cdbeaa8814356c43381f8dcdafb301d785f8ac8a4c99395536b2daf8cef5"
+    }
+  ],
+  "candidate": {
+    "bytes": 34634090,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/major-ui-qa-rd-20261125/.tmp/latest-theme-overlay-lint-fix-01/artifacts/control-uiqa-signed.apk",
+    "sha256": "1bb625f3dd748a660c657056c81dbf50fbaa0fa3cccd21e95bebf52672f003ad",
+    "stable_fstat": true
+  },
+  "source": "cc1600006a63848e181d57f461f17a88a84996a8",
+  "library": "db2892abaa0568ba314feaa36f6c2c869342e1c7",
+  "predecessor": {
+    "bytes": 34650530,
+    "sha256": "3ca69012c09306922950ab8d56ea8643a03e9bc0ba3951228aa6890b6e0c9692",
+    "uid": 11519
+  },
+  "observer": {
+    "bytes": 836385,
+    "sha256": "06fcdc3421bffbac24b8e434a33c5d3f2c23f0bec83feb21c8e4d9c8d869c03c",
+    "uid": 11522
+  },
+  "pair_review": {
+    "path": "/dev/shm/control-latest-theme-build-20261125/lint-fix-evidence/PAIR_REVIEW.json",
+    "bytes": 6066,
+    "sha256": "8a5db0123c3e813a1e6f9fb253838b103d3a80746d74b547ef03a3ef797908e1"
+  },
+  "checks": [
+    "All six full modules independently AST-normalized as literal-only derivatives of exact reviewed 3ca parents; source diffs read. No control-flow, ownership, preflight, mutation, streaming, unknown/no-replay or endpoint guard delta.",
+    "Actual signed 1bb app path/hash/size joins final cc160/db289 handoff and canonical readback; copied sign/audit receipts exactly match sealed originals. Pair/native review already independently binds all three new native payloads; not recharacterized as 3ca or 62e0 app.",
+    "Wrapper->profile, phase->wrapper, helper->driver and launch/operator->driver/helper/actions hashes independently joined. Source/library/current app constants coherent. Existing observer06/UID11522 remains distinct; new8122 test excluded.",
+    "Exact reviewed 3f975 17-slot core and Pillow24daf unchanged, helper5fb retained; geometry1000x782@421/r0/display0 unchanged. One new cc160/1bb namespace consistently used for fresh launch, context, capture/action ledger and close; no old context reuse or reset.",
+    "Read final RUN. Separate fresh per-phase admission, startup actual Home/owner review, capture-before-each-input and unknown/popup/IME/draft holds retained. Ordinary Chromium missing-access selection remains a root image decision with explicitly non-atomic availability, not guaranteed no draft mutation. No automated scroll/dismiss/rollback.",
+    "All34 manifest entries, final metadata and six preserved blocked-parent descriptors verified. No tests or target-module imports used."
+  ],
+  "limits": [
+    "Source/artifact binding clearance only; reviewer did not stage, query RD/device, install, launch or run Android/JVM/host suites.",
+    "Root alone performs fresh admission/update/startup/manual fit. New test installation/instrumentation/perf is outside this packet. Inherited driver diagnostic CLI is not authorized by RUN.",
+    "Production appearance/Chromium feedback and actual preservation remain runtime observations, not consequences of signed metadata. No new user approval gate."
+  ]
+}
