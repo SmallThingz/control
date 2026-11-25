@@ -1,0 +1,72 @@
+{
+  "status": "CLEAR_EXACT_SEALED_SOURCE_BINDING",
+  "reviewer": "Halley",
+  "source_commit": "e8d8f6540b4ec9c2f127abcef30ee18a25115161",
+  "source_tree": "e1238655e2edd4e34555c011b071ce5026572685",
+  "source_parent": "407908b086c27481bb450b0013787035001e5367",
+  "production_base": "40b5aaf710af213eee30a5b2da619ee18d1e5da7",
+  "freeze": {
+    "path": "/dev/shm/codex-outline-floating-20261125/source-freeze-02/source-freeze.json",
+    "bytes": 6365,
+    "sha256": "f8cd3b2529ced9c75a07a55eb3a2f4045b74f83aa2c5a26da06869f6e0aabf69"
+  },
+  "build_handoff": {
+    "path": "/dev/shm/codex-outline-floating-20261125/source-freeze-02/build-handoff.json",
+    "bytes": 1091,
+    "sha256": "46ae9f56f642f3dbdf29bcacca7bd95e49f2103685b95ccadb2082797b0ba4d7"
+  },
+  "source_bundle": {
+    "path": "/dev/shm/codex-outline-floating-20261125/outline-floating-e8d8f65.bundle",
+    "bytes": 13654,
+    "sha256": "8f35874749e53391d5199354073b8d269d1c7dbf4882a551ceb4fb00909a4c4c"
+  },
+  "accepted_review": {
+    "path": "/dev/shm/control-plugin-discovery-docs-v1-preserved/docs/qa/20261125-outline-floating-protocol-review/dda265-accepted-source-review.json",
+    "bytes": 4585,
+    "sha256": "308e980f2c61764ae532dadb90ab467e74699d421dc85af8c4db46d6c25dc5fc"
+  },
+  "sources": [
+    {
+      "path": "src/androidTest/java/smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest.kt",
+      "bytes": 15589,
+      "sha256": "2cdd574a15b5efe6449fb39ef4fba6ee5326b4f1f36533fb9983775a9b66515d"
+    },
+    {
+      "path": "src/androidTest/java/smallthingz/ui/components/NativeOutlineFloatingContract.java",
+      "bytes": 8570,
+      "sha256": "4fa49d1238c91f043e4f93f3e50d6c81b596431ea513899cbeb9881a30d558b6"
+    },
+    {
+      "path": "src/androidTest/java/smallthingz/ui/components/NativeOutlineFloatingRunner.java",
+      "bytes": 30953,
+      "sha256": "dda265ba0f1cb78795c80192abc95d156065246e0040ee5b383bb9c58232e113"
+    }
+  ],
+  "activity_source": {
+    "path": "src/androidTest/java/smallthingz/ui/components/NativeMenuAccessibilityIntegrationTest.kt",
+    "bytes": 7609,
+    "sha256": "cc067652c22951292332256cac8f4692b33363a033bd606def05adaa1cce662b"
+  },
+  "android_test_manifest": {
+    "path": "src/androidTest/AndroidManifest.xml",
+    "bytes": 542,
+    "sha256": "83079ddc7872409eb1041abb05830d7e1b9ef8717078405e5c09f0e3dabfaef4"
+  },
+  "helper": {
+    "path": "/workspace/control/.worktree/srgb-cm-headless-prep/docs/qa/20261125-outline-floating-protocol/source/NativeOutlineFloatingLaunch.java",
+    "bytes": 7813,
+    "sha256": "3d73203b76d1f7586b6215fac8147f2993e4fd5ef36190c5b04d7d637f0b9d89"
+  },
+  "verification": [
+    "Exact Git commit/tree/parent matches sealed descriptors.",
+    "Five committed test/runner/contract/activity/manifest blobs match hashes and sizes; helper, delta, cumulative diff and source-manifest bytes match descriptors.",
+    "Corrected runner is byte-identical to accepted dda265 review; no repeated source review or tests."
+  ],
+  "semantics_scope": "Production inventory and assertion/isolation review remain Erdos-owned; no duplicate 782-file sweep.",
+  "root_authorization_provenance": "Root coordinator explicitly authorized Helmholtz packaging immediately after exact corrected seal; no additional root go required. Relayed authorization is not an independently observed build outcome.",
+  "actual_fixture_apk_sha256": null,
+  "android_execution_authorized": false,
+  "limits": "Sealed artifact plus full operator-protocol review still pending. Point-in-time cleanup snapshot and all subsequent negative phases must be evaluated through final instrumentation terminal and drained EOF.",
+  "original_reviews_preserved": true,
+  "tests_or_device_calls": false
+}

@@ -45,12 +45,19 @@
     },
     {
       "path": "README.md",
-      "bytes": 2904,
-      "sha256": "4a4bcbdd25e39c1a72b85efa7bbb45a641e269b226b973077ba009bfa9df2e46"
+      "bytes": 3290,
+      "sha256": "dadc644606957d8471d31bfaa313c5f2f461d4efde7a74ba9814e8efd9f3d538"
+    },
+    {
+      "path": "sealed-e8d8f654-binding.json",
+      "bytes": 3707,
+      "sha256": "b35b762f412ec65238935d7f42dd38af4af2d532c921304e62bd3b7db8dca702"
     }
   ],
   "original_reviews_byte_exact": true,
   "reviewer_reran_tests": false,
   "reviewer_device_calls": false,
-  "corrected_producer_commit_pending_at_archive": true
+  "corrected_producer_commit_pending_at_archive": true,
+  "followup_sealed_source_commit": "e8d8f6540b4ec9c2f127abcef30ee18a25115161",
+  "followup_source_binding_only": true
 }

@@ -1,5 +1,11 @@
 # Floating outline fixture protocol review
 
+Latest binding: **sealed source `e8d8f6540b4ec9c2f127abcef30ee18a25115161` CLEAR**,
+verified against the already accepted `dda265` bytes. See the
+[sealed binding](sealed-e8d8f654-binding.json). Packaging is root-authorized;
+actual fixture identity and full operator review remain pending. The paragraphs
+below retain the original archive checkpoint, when the child commit was pending.
+
 **Corrected source bytes CLEAR; no Android execution or artifact admission.**
 Runner `dda265ba0f1cb78795c80192abc95d156065246e0040ee5b383bb9c58232e113`
 (30,953 bytes) closes the two recorded cleanup findings. Its producer child commit
