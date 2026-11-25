@@ -1,0 +1,54 @@
+{
+  "source_commit": "62e0be8bd7e0f0004c889cdc7c16aa7d1bb931db",
+  "source_fingerprint_sha256": "17ac2a8dd29dd2640b8ddeeffd05a1e6acfbc2e46ebb6a9947b29f35d61c17c1",
+  "task_executed": true,
+  "task_log": {
+    "path": "/mnt/downloads/dev/ai/control/.worktree/major-ui-qa-rd-20261125/.tmp/latest-theme-62e0-precompile-01/focused-native-precompile.log",
+    "bytes": 42506,
+    "sha256": "f76653686b70e7c3fbad45f998a0b3d3b1637e152756b3214bbbdcbb4ee11ea5"
+  },
+  "ndk_version": "29.0.14206865",
+  "outputs": {
+    "libphone_bridge.so": {
+      "generated": {
+        "path": "/mnt/downloads/dev/ai/control/.worktree/major-ui-qa-rd-20261125/app/build/generated/phone-bridge/jniLibs/arm64-v8a/libphone_bridge.so",
+        "bytes": 4805032,
+        "sha256": "d8ef7179a27627addab0126352d75605a9a3a61f0b734c9be352f6c921abf60b"
+      },
+      "retained": {
+        "path": "/mnt/downloads/dev/ai/control/.worktree/major-ui-qa-rd-20261125/.tmp/latest-theme-62e0-precompile-01/native-outputs/libphone_bridge.so",
+        "bytes": 4805032,
+        "sha256": "d8ef7179a27627addab0126352d75605a9a3a61f0b734c9be352f6c921abf60b"
+      },
+      "changed_from_previous": true
+    },
+    "librc_files.so": {
+      "generated": {
+        "path": "/mnt/downloads/dev/ai/control/.worktree/major-ui-qa-rd-20261125/app/build/generated/phone-bridge/jniLibs/arm64-v8a/librc_files.so",
+        "bytes": 1182528,
+        "sha256": "14408dc2c70df9ae3a8e4e5ca5674d67c2e3d4ee0f54e65917d4d4bb3658ad43"
+      },
+      "retained": {
+        "path": "/mnt/downloads/dev/ai/control/.worktree/major-ui-qa-rd-20261125/.tmp/latest-theme-62e0-precompile-01/native-outputs/librc_files.so",
+        "bytes": 1182528,
+        "sha256": "14408dc2c70df9ae3a8e4e5ca5674d67c2e3d4ee0f54e65917d4d4bb3658ad43"
+      },
+      "changed_from_previous": true
+    },
+    "librc_run.so": {
+      "generated": {
+        "path": "/mnt/downloads/dev/ai/control/.worktree/major-ui-qa-rd-20261125/app/build/generated/phone-bridge/jniLibs/arm64-v8a/librc_run.so",
+        "bytes": 985576,
+        "sha256": "2a7f042fc9ff83a3036865bd2e8a35a19df6b434a3c729c4bf3d66f5272889d6"
+      },
+      "retained": {
+        "path": "/mnt/downloads/dev/ai/control/.worktree/major-ui-qa-rd-20261125/.tmp/latest-theme-62e0-precompile-01/native-outputs/librc_run.so",
+        "bytes": 985576,
+        "sha256": "2a7f042fc9ff83a3036865bd2e8a35a19df6b434a3c729c4bf3d66f5272889d6"
+      },
+      "changed_from_previous": true
+    }
+  },
+  "apk_binding_pending": true,
+  "host_rust_tests_rerun": false
+}

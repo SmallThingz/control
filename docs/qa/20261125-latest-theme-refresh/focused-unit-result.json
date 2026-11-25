@@ -1,0 +1,129 @@
+{
+  "passed": 89,
+  "failed": 0,
+  "errors": 0,
+  "skipped": 0,
+  "suites": [
+    {
+      "name": "dev.aicore.app.phone.AgentRequestOverlayLifetimeTest",
+      "tests": 13,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml": {
+        "path": "/mnt/downloads/dev/ai/control/.worktree/major-ui-qa-rd-20261125/.tmp/latest-theme-62e0-precompile-01/unit-results/TEST-dev.aicore.app.phone.AgentRequestOverlayLifetimeTest.xml",
+        "bytes": 2356,
+        "sha256": "19895ea15a78f603fd0e4c6b127df0fe25960880fca18271d4da608ad8e7a56f"
+      }
+    },
+    {
+      "name": "dev.aicore.app.phone.AgentRequestStoreTest",
+      "tests": 17,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml": {
+        "path": "/mnt/downloads/dev/ai/control/.worktree/major-ui-qa-rd-20261125/.tmp/latest-theme-62e0-precompile-01/unit-results/TEST-dev.aicore.app.phone.AgentRequestStoreTest.xml",
+        "bytes": 2612,
+        "sha256": "5ddae4ba620ae673bfbb0b58a397deca975c6e6b134a326757c5df4ceaaa4858"
+      }
+    },
+    {
+      "name": "dev.aicore.app.phone.PhoneAppearanceRecreationTest",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml": {
+        "path": "/mnt/downloads/dev/ai/control/.worktree/major-ui-qa-rd-20261125/.tmp/latest-theme-62e0-precompile-01/unit-results/TEST-dev.aicore.app.phone.PhoneAppearanceRecreationTest.xml",
+        "bytes": 652,
+        "sha256": "66a202eaf64b30204c3cfa80de9751af46aedff7740428544ca4c602eaa6b797"
+      }
+    },
+    {
+      "name": "dev.aicore.app.phone.PhoneChromiumFeedbackTest",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml": {
+        "path": "/mnt/downloads/dev/ai/control/.worktree/major-ui-qa-rd-20261125/.tmp/latest-theme-62e0-precompile-01/unit-results/TEST-dev.aicore.app.phone.PhoneChromiumFeedbackTest.xml",
+        "bytes": 1111,
+        "sha256": "6ad2877ee2be59e69a73f37b560961f8d37bee7242bc96def4ef9583f0108ccb"
+      }
+    },
+    {
+      "name": "dev.aicore.app.phone.PhoneIntegrationDescriptionTest",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml": {
+        "path": "/mnt/downloads/dev/ai/control/.worktree/major-ui-qa-rd-20261125/.tmp/latest-theme-62e0-precompile-01/unit-results/TEST-dev.aicore.app.phone.PhoneIntegrationDescriptionTest.xml",
+        "bytes": 1430,
+        "sha256": "3996c15b60c3091ccad8ffb5edb605cc5cbedf684c2ae7482d4e322e900a31d9"
+      }
+    },
+    {
+      "name": "dev.aicore.app.phone.PhoneMcpProviderBudgetTest",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml": {
+        "path": "/mnt/downloads/dev/ai/control/.worktree/major-ui-qa-rd-20261125/.tmp/latest-theme-62e0-precompile-01/unit-results/TEST-dev.aicore.app.phone.PhoneMcpProviderBudgetTest.xml",
+        "bytes": 1174,
+        "sha256": "f0a8e34615a327790b467ad1fb1f6a83d94475f7819d233dd17084e46c739b5a"
+      }
+    },
+    {
+      "name": "dev.aicore.app.phone.PhoneMcpProviderRequestTest",
+      "tests": 13,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml": {
+        "path": "/mnt/downloads/dev/ai/control/.worktree/major-ui-qa-rd-20261125/.tmp/latest-theme-62e0-precompile-01/unit-results/TEST-dev.aicore.app.phone.PhoneMcpProviderRequestTest.xml",
+        "bytes": 2203,
+        "sha256": "619074e6a20aee06341bb9c47c664266939ba213a6bbd19b6dde96afd9d15057"
+      }
+    },
+    {
+      "name": "dev.aicore.app.phone.PhoneSessionOwnershipTest",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml": {
+        "path": "/mnt/downloads/dev/ai/control/.worktree/major-ui-qa-rd-20261125/.tmp/latest-theme-62e0-precompile-01/unit-results/TEST-dev.aicore.app.phone.PhoneSessionOwnershipTest.xml",
+        "bytes": 1400,
+        "sha256": "6e11453cf1b66747b5f890baf2088587fc2e84840899b6a6f4c180fbde92e3cd"
+      }
+    },
+    {
+      "name": "dev.aicore.app.phone.PhoneThemeTest",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml": {
+        "path": "/mnt/downloads/dev/ai/control/.worktree/major-ui-qa-rd-20261125/.tmp/latest-theme-62e0-precompile-01/unit-results/TEST-dev.aicore.app.phone.PhoneThemeTest.xml",
+        "bytes": 809,
+        "sha256": "a8e843f42c628104e612414f8fe04863ba4b41d6e5baad3924ebe86db80faa12"
+      }
+    },
+    {
+      "name": "dev.aicore.app.phone.mcp.AndroidMcpDescriptionTest",
+      "tests": 15,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml": {
+        "path": "/mnt/downloads/dev/ai/control/.worktree/major-ui-qa-rd-20261125/.tmp/latest-theme-62e0-precompile-01/unit-results/TEST-dev.aicore.app.phone.mcp.AndroidMcpDescriptionTest.xml",
+        "bytes": 2460,
+        "sha256": "ed0b5754b41032afc666b55ffd458252a65d5767f8398bf648710edacb533da7"
+      }
+    }
+  ],
+  "broad108_rerun": false
+}
