@@ -1838,6 +1838,10 @@ class PhoneActivity : Activity() {
     private fun effectiveTargets(): Set<String> = availability().sessionTargets(allowed, rootShellOptIn, selectedShizukuUid)
 
     private fun renderController() {
+        if (!externalBridge) {
+            controllerSection.visibility = View.GONE
+            return
+        }
         val stored = savedController()
         val detail = when {
             stored?.origin != null -> getString(R.string.rc_controller_saved_bridge, stored.origin) +
