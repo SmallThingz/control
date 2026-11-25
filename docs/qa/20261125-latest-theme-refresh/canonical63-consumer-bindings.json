@@ -1,0 +1,508 @@
+{
+  "schema": 1,
+  "created_utc": "2026-11-25T13:09:07.059715+00:00",
+  "control": {
+    "reviewed_commit": "6ea0f8583da8cd51c85c22ee3eac1df2fb0cb80a",
+    "tree": "ac3f79ff82c8dd79d550b4fcbac508bd7ef13221",
+    "observed_root_head": "3604e39a5846159902ac427f641760d5fb5abc28",
+    "observed_root_tree": "555ac799e5a06bea9614c34f765c80a05af657fd",
+    "app_main_tree_at_6ea": "b5c7cb8ce0b38f4fc4d78ea3903096838e15325b",
+    "app_main_tree_at_root": "b5c7cb8ce0b38f4fc4d78ea3903096838e15325b",
+    "current_library_pin": "0ce5fe9788f903463519e1cee60250148282db12"
+  },
+  "canonical_ui": {
+    "repository": "/dev/shm/control-canonical-next-ui-20261125/canonical-source",
+    "verified_head": "63aeb4e807498285bf1921f78681e3eed6aef999",
+    "verified_tree": "8b813ac37feefbfcdf475158945fe23b0d8a08f5",
+    "publication": "User reports published main27322; this lane verifies local immutable commit/tree only, no network."
+  },
+  "reverb": {
+    "repository": "/dev/shm/control-canonical-next-ui-20261125/reverb-checkpoint.git",
+    "commit": "69ddb00c50d7e8d3814739cd636aed31cfa5a131",
+    "tree": "59799537defe0a66e9149f37c43234b4a3efd370",
+    "discovery": "Local bare repository FETCH_HEAD resolved to exact69ddb; inspected by immutable hash."
+  },
+  "files": [
+    {
+      "owner": "control",
+      "repository": "/workspace/control",
+      "commit": "6ea0f8583da8cd51c85c22ee3eac1df2fb0cb80a",
+      "path": "app/src/main/java/dev/aicore/app/phone/PhoneStyle.kt",
+      "line_anchors": [
+        "18-31",
+        "99-130"
+      ],
+      "git_blob": "06ca60b5e11ed0ed162dde18c3f783438bbc2728",
+      "sha256": "b97856cea463f146f1462f82ba1b28f0d46935959186a2d9724f900c224d7730",
+      "bytes": 7811,
+      "worktree_matches_exact_blob": true
+    },
+    {
+      "owner": "control",
+      "repository": "/workspace/control",
+      "commit": "6ea0f8583da8cd51c85c22ee3eac1df2fb0cb80a",
+      "path": "app/src/main/java/dev/aicore/app/phone/PhoneActivity.kt",
+      "line_anchors": [
+        "211",
+        "245-278",
+        "466-473",
+        "909-936",
+        "1552-1560",
+        "2517"
+      ],
+      "git_blob": "7efb56fa181a92fb9e834c643c2558198b95bbdd",
+      "sha256": "5e451c1fe0984cab2ca7b4fdff85319b57d039b22a708b6b8f87cf6376afc455",
+      "bytes": 130556,
+      "worktree_matches_exact_blob": true
+    },
+    {
+      "owner": "control",
+      "repository": "/workspace/control",
+      "commit": "6ea0f8583da8cd51c85c22ee3eac1df2fb0cb80a",
+      "path": "app/src/main/java/dev/aicore/app/phone/AgentRequestActivity.kt",
+      "line_anchors": [
+        "44-71",
+        "132",
+        "190"
+      ],
+      "git_blob": "41d952455bacfa37c0ff22de4add1fcf45c9e656",
+      "sha256": "4db948cfd8cfdd09c46ab650a8c0338d93c64ba5f742643f731b5ce1635d5beb",
+      "bytes": 9446,
+      "worktree_matches_exact_blob": true
+    },
+    {
+      "owner": "control",
+      "repository": "/workspace/control",
+      "commit": "6ea0f8583da8cd51c85c22ee3eac1df2fb0cb80a",
+      "path": "app/src/main/AndroidManifest.xml",
+      "line_anchors": [
+        "74-80",
+        "126"
+      ],
+      "git_blob": "2f313c6272f5a08494c56f7e6b51d089c9b1e333",
+      "sha256": "82bfe4ee7e6744ef0836e6c1ccaba6f17d13407e9220f00db1068d330258d317",
+      "bytes": 7782,
+      "worktree_matches_exact_blob": true
+    },
+    {
+      "owner": "control",
+      "repository": "/workspace/control",
+      "commit": "6ea0f8583da8cd51c85c22ee3eac1df2fb0cb80a",
+      "path": "app/src/main/res/values/styles.xml",
+      "line_anchors": [
+        "2-4"
+      ],
+      "git_blob": "b25f9d7ab984a72e464e51f504a583db08e744d9",
+      "sha256": "ec14ae1d4c8f90ff75e0011003231588c374217001dacf0235dc39ea69f2909f",
+      "bytes": 156,
+      "worktree_matches_exact_blob": true
+    },
+    {
+      "owner": "control",
+      "repository": "/workspace/control",
+      "commit": "6ea0f8583da8cd51c85c22ee3eac1df2fb0cb80a",
+      "path": "app/src/main/res/values/agent_requests.xml",
+      "line_anchors": [
+        "13"
+      ],
+      "git_blob": "3f1d4efa34537e11d3cc7d5fc1f7c45a533449c8",
+      "sha256": "108d8593d2eeddcce122554cf5b13375a9e85fb11fa125fc3db3f8e2ae3f43c0",
+      "bytes": 909,
+      "worktree_matches_exact_blob": true
+    },
+    {
+      "owner": "control",
+      "repository": "/workspace/control",
+      "commit": "6ea0f8583da8cd51c85c22ee3eac1df2fb0cb80a",
+      "path": "app/src/test/java/dev/aicore/app/phone/PhoneThemeTest.kt",
+      "line_anchors": [
+        "10-37"
+      ],
+      "git_blob": "e411455cd36338f4280fc9474eef3719c50f094e",
+      "sha256": "3978d3fba7d3e180e0b1a2fadaa4bf2b3e349b35594088c6e716a5acc8132e57",
+      "bytes": 1569,
+      "worktree_matches_exact_blob": true
+    },
+    {
+      "owner": "control",
+      "repository": "/workspace/control",
+      "commit": "6ea0f8583da8cd51c85c22ee3eac1df2fb0cb80a",
+      "path": "third_party/native-ui/source.json",
+      "line_anchors": [
+        "1-3"
+      ],
+      "git_blob": "b86fd2f0ab2ed5de72263eeca4f27adf7d95df77",
+      "sha256": "9a14c821ff3bfa1a42ae5a099d9df18cc17d09a32b3d571df9a07e56f1558df7",
+      "bytes": 149784,
+      "worktree_matches_exact_blob": true
+    },
+    {
+      "owner": "canonical_ui",
+      "repository": "/dev/shm/control-canonical-next-ui-20261125/canonical-source",
+      "commit": "63aeb4e807498285bf1921f78681e3eed6aef999",
+      "path": "docs/appearance-controls.md",
+      "line_anchors": [
+        "1-13",
+        "20-38",
+        "65-83"
+      ],
+      "git_blob": "8e8f45a0ec2c1eac39f717e89b1b00942368ad6e",
+      "sha256": "5b14445f03d68fca6698a3a462dfc5f6adf58a9a419fc38c27eda393ee844ad4",
+      "bytes": 16030,
+      "worktree_matches_exact_blob": true,
+      "versus_control_current_library_0ce": "changed"
+    },
+    {
+      "owner": "canonical_ui",
+      "repository": "/dev/shm/control-canonical-next-ui-20261125/canonical-source",
+      "commit": "63aeb4e807498285bf1921f78681e3eed6aef999",
+      "path": "README.md",
+      "line_anchors": [
+        "319-332",
+        "712-717"
+      ],
+      "git_blob": "75f4104eaa9e33d88558d64158c1f07af735cacd",
+      "sha256": "6a7774cdf3348ec8858db0b5e32dd345b2728958ebf8f84d7f8560dd0795c168",
+      "bytes": 40940,
+      "worktree_matches_exact_blob": true,
+      "versus_control_current_library_0ce": "identical"
+    },
+    {
+      "owner": "canonical_ui",
+      "repository": "/dev/shm/control-canonical-next-ui-20261125/canonical-source",
+      "commit": "63aeb4e807498285bf1921f78681e3eed6aef999",
+      "path": "src/main/kotlin/smallthingz/ui/reverb/ReverbDesign.kt",
+      "line_anchors": [
+        "16-19",
+        "26-30",
+        "47-64"
+      ],
+      "git_blob": "ff3084de86e7b1e680b744de8ce74679a71c85e1",
+      "sha256": "7fb45f5f6b8382c913734c432547eb279b83ed5d73a200f912da270c2e65254b",
+      "bytes": 4203,
+      "worktree_matches_exact_blob": true,
+      "versus_control_current_library_0ce": "identical"
+    },
+    {
+      "owner": "canonical_ui",
+      "repository": "/dev/shm/control-canonical-next-ui-20261125/canonical-source",
+      "commit": "63aeb4e807498285bf1921f78681e3eed6aef999",
+      "path": "src/main/kotlin/smallthingz/ui/reverb/ReverbEnvironment.kt",
+      "line_anchors": [
+        "24-38"
+      ],
+      "git_blob": "049f2a636269ca6a841fec4b97a7e9edbb1d721d",
+      "sha256": "9af63eb9f3056dde3fb4ba13d6a2605ac27a00366cf6105f2b584c85a66aaaca",
+      "bytes": 3780,
+      "worktree_matches_exact_blob": true,
+      "versus_control_current_library_0ce": "identical"
+    },
+    {
+      "owner": "canonical_ui",
+      "repository": "/dev/shm/control-canonical-next-ui-20261125/canonical-source",
+      "commit": "63aeb4e807498285bf1921f78681e3eed6aef999",
+      "path": "src/main/kotlin/smallthingz/ui/components/NativeDefaultColorScheme.kt",
+      "line_anchors": [
+        "12-21"
+      ],
+      "git_blob": "c0cf085adeb5ee8b65c2d7435d60064cddc5f0ba",
+      "sha256": "5afa98c7733f6c7ca017d4821b88a0b7b1823a9daeed95c6fb2e96be474cae39",
+      "bytes": 1053,
+      "worktree_matches_exact_blob": true,
+      "versus_control_current_library_0ce": "identical"
+    },
+    {
+      "owner": "canonical_ui",
+      "repository": "/dev/shm/control-canonical-next-ui-20261125/canonical-source",
+      "commit": "63aeb4e807498285bf1921f78681e3eed6aef999",
+      "path": "src/main/kotlin/smallthingz/ui/components/NativeUiAppearance.kt",
+      "line_anchors": [
+        "22-24",
+        "69-71",
+        "127-132"
+      ],
+      "git_blob": "9e4b8112e2fa7a39548a67733c9b88cc3e9e362a",
+      "sha256": "1a196aa061768b857f3e73ac74b212a886be7622fc812286d41e5d50b22ef290",
+      "bytes": 11750,
+      "worktree_matches_exact_blob": true,
+      "versus_control_current_library_0ce": "identical"
+    },
+    {
+      "owner": "canonical_ui",
+      "repository": "/dev/shm/control-canonical-next-ui-20261125/canonical-source",
+      "commit": "63aeb4e807498285bf1921f78681e3eed6aef999",
+      "path": "src/main/kotlin/smallthingz/ui/components/NativeThemeSelector.kt",
+      "line_anchors": [
+        "15-16",
+        "69",
+        "90"
+      ],
+      "git_blob": "dbe0aa5883861c1de9224b3f13425767f37268d0",
+      "sha256": "77b8dd4fb20e7c2a3ef6e6a8749155ac231e89a9fc861c023a6f5ab63ff5b17e",
+      "bytes": 5749,
+      "worktree_matches_exact_blob": true,
+      "versus_control_current_library_0ce": "identical"
+    },
+    {
+      "owner": "canonical_ui",
+      "repository": "/dev/shm/control-canonical-next-ui-20261125/canonical-source",
+      "commit": "63aeb4e807498285bf1921f78681e3eed6aef999",
+      "path": "src/main/kotlin/smallthingz/ui/components/NativeDarkSurfaces.kt",
+      "line_anchors": [
+        "9-13"
+      ],
+      "git_blob": "a26cae761d536b15d0c49da90ebacc714e7c8bf1",
+      "sha256": "68fe93d99ad633651a257547a89d54575c0577017b15e6205f328bf176c018da",
+      "bytes": 3840,
+      "worktree_matches_exact_blob": true,
+      "versus_control_current_library_0ce": "changed"
+    },
+    {
+      "owner": "canonical_ui",
+      "repository": "/dev/shm/control-canonical-next-ui-20261125/canonical-source",
+      "commit": "63aeb4e807498285bf1921f78681e3eed6aef999",
+      "path": "src/main/kotlin/smallthingz/ui/components/NativeDarkSurfacePreset.kt",
+      "line_anchors": [
+        "36-40"
+      ],
+      "git_blob": "ed56e665355a99fc57f39403c5bba6f30b211f71",
+      "sha256": "ca37aa355bd974da951412b580164a2ec7a959560c78f24acfb14fb71c6b16ff",
+      "bytes": 1865,
+      "worktree_matches_exact_blob": true,
+      "versus_control_current_library_0ce": "changed"
+    },
+    {
+      "owner": "canonical_ui",
+      "repository": "/dev/shm/control-canonical-next-ui-20261125/canonical-source",
+      "commit": "63aeb4e807498285bf1921f78681e3eed6aef999",
+      "path": "src/main/kotlin/smallthingz/ui/common/ControlTheme.kt",
+      "line_anchors": [
+        "21-29"
+      ],
+      "git_blob": "2d8ab5cc719749bd1473aac24dc545afd20e2ee5",
+      "sha256": "43bce89fb2554e5073021284646f34d47a129581837aa6487fe821f17d23d82a",
+      "bytes": 1416,
+      "worktree_matches_exact_blob": true,
+      "versus_control_current_library_0ce": "identical"
+    },
+    {
+      "owner": "canonical_ui",
+      "repository": "/dev/shm/control-canonical-next-ui-20261125/canonical-source",
+      "commit": "63aeb4e807498285bf1921f78681e3eed6aef999",
+      "path": "src/main/kotlin/smallthingz/ui/reverb/ReverbControlScreenFrame.kt",
+      "line_anchors": [
+        "66-72",
+        "125-131"
+      ],
+      "git_blob": "aa2f44d2c0c9a7e7dd568df2c608c694206d564e",
+      "sha256": "7a749cd6dd6269a12bcd39deeb1156f984ee43b1b061aa519f1634536121b3f7",
+      "bytes": 6939,
+      "worktree_matches_exact_blob": true,
+      "versus_control_current_library_0ce": "identical"
+    },
+    {
+      "owner": "canonical_ui",
+      "repository": "/dev/shm/control-canonical-next-ui-20261125/canonical-source",
+      "commit": "63aeb4e807498285bf1921f78681e3eed6aef999",
+      "path": "src/main/res/values/native_default_host_themes.xml",
+      "line_anchors": [
+        "3-8"
+      ],
+      "git_blob": "1962a664042a94aa9cec44818fe60fc1cf54c7a3",
+      "sha256": "0d3176c27a02be73914f170e40019cca39768247a51f064fc9e27f36354e1acb",
+      "bytes": 478,
+      "worktree_matches_exact_blob": true,
+      "versus_control_current_library_0ce": "added"
+    },
+    {
+      "owner": "canonical_ui",
+      "repository": "/dev/shm/control-canonical-next-ui-20261125/canonical-source",
+      "commit": "63aeb4e807498285bf1921f78681e3eed6aef999",
+      "path": "src/main/res/values/reverb_host_themes.xml",
+      "line_anchors": [
+        "4-14"
+      ],
+      "git_blob": "c76026fb98156365130838fddbd6e28330052f04",
+      "sha256": "a3070dae4b4dd82c0e3461d2b1fbd6041e397aa0187b37b952501376d702d105",
+      "bytes": 821,
+      "worktree_matches_exact_blob": true,
+      "versus_control_current_library_0ce": "identical"
+    },
+    {
+      "owner": "canonical_ui",
+      "repository": "/dev/shm/control-canonical-next-ui-20261125/canonical-source",
+      "commit": "63aeb4e807498285bf1921f78681e3eed6aef999",
+      "path": "src/main/res/values-night/reverb_host_themes.xml",
+      "line_anchors": [
+        "3-6"
+      ],
+      "git_blob": "a54627fc4340fb0b74920dc71a6dac41b76eb0e1",
+      "sha256": "a56a3c163d740ba1d093240bbd04bb2de533128fc84e9d7440569a1f0484bd28",
+      "bytes": 311,
+      "worktree_matches_exact_blob": true,
+      "versus_control_current_library_0ce": "identical"
+    },
+    {
+      "owner": "canonical_ui",
+      "repository": "/dev/shm/control-canonical-next-ui-20261125/canonical-source",
+      "commit": "63aeb4e807498285bf1921f78681e3eed6aef999",
+      "path": "src/main/res/values/native_default_light_colors.xml",
+      "line_anchors": [
+        "3"
+      ],
+      "git_blob": "e0faee60b14ce6e7ed8225ce07ad5368c7eab118",
+      "sha256": "e67a78da70c3df0404ab864d8db75eb9bacdcf451ab39d94d0fa2c692b1b7b12",
+      "bytes": 130,
+      "worktree_matches_exact_blob": true,
+      "versus_control_current_library_0ce": "identical"
+    },
+    {
+      "owner": "canonical_ui",
+      "repository": "/dev/shm/control-canonical-next-ui-20261125/canonical-source",
+      "commit": "63aeb4e807498285bf1921f78681e3eed6aef999",
+      "path": "src/main/res/values-v31/native_default_light_colors.xml",
+      "line_anchors": [
+        "3"
+      ],
+      "git_blob": "f5805402a899b84c471264e0173ff999847a021d",
+      "sha256": "214f792a6bf0d864412a4718c9d5f6d839855012bf57a6ac50c73db366f6ff2a",
+      "bytes": 156,
+      "worktree_matches_exact_blob": true,
+      "versus_control_current_library_0ce": "identical"
+    },
+    {
+      "owner": "canonical_ui",
+      "repository": "/dev/shm/control-canonical-next-ui-20261125/canonical-source",
+      "commit": "63aeb4e807498285bf1921f78681e3eed6aef999",
+      "path": "src/main/res/values-v34/native_default_light_colors.xml",
+      "line_anchors": [
+        "3"
+      ],
+      "git_blob": "c9122b8c81379ec8d57830a1d6bb8c8afa87e42d",
+      "sha256": "33278ef76345b3effe8578e55770733f03e407804753a681cb957338b6122f89",
+      "bytes": 161,
+      "worktree_matches_exact_blob": true,
+      "versus_control_current_library_0ce": "identical"
+    },
+    {
+      "owner": "canonical_ui",
+      "repository": "/dev/shm/control-canonical-next-ui-20261125/canonical-source",
+      "commit": "63aeb4e807498285bf1921f78681e3eed6aef999",
+      "path": "src/main/res/drawable/reverb_host_window_background.xml",
+      "line_anchors": [
+        "3"
+      ],
+      "git_blob": "56356523fba6680c3e81958b1dd456c0032585d6",
+      "sha256": "b659f8059db9e09a4d2761f26e224780c0c030225b9248b47a4b5bd288c899dc",
+      "bytes": 239,
+      "worktree_matches_exact_blob": true,
+      "versus_control_current_library_0ce": "identical"
+    },
+    {
+      "owner": "canonical_ui",
+      "repository": "/dev/shm/control-canonical-next-ui-20261125/canonical-source",
+      "commit": "63aeb4e807498285bf1921f78681e3eed6aef999",
+      "path": "src/androidTest/java/smallthingz/ui/components/NativeDefaultBackdropTest.kt",
+      "line_anchors": [
+        "19-34",
+        "37-58"
+      ],
+      "git_blob": "20fb0f8c1e070be738815b291952e0b96dfa5d5d",
+      "sha256": "31dcd8fc1621dd84852e48204e897c30308072623a6f99fe994e3c102f81baea",
+      "bytes": 2973,
+      "worktree_matches_exact_blob": true,
+      "versus_control_current_library_0ce": "changed"
+    },
+    {
+      "owner": "canonical_ui",
+      "repository": "/dev/shm/control-canonical-next-ui-20261125/canonical-source",
+      "commit": "63aeb4e807498285bf1921f78681e3eed6aef999",
+      "path": "build.gradle",
+      "line_anchors": [
+        "47-69"
+      ],
+      "git_blob": "bb7bd9a361f4389cbadeee375ed2e9ed8fa7d5b4",
+      "sha256": "2f31914f6f4db667d97415dbb93d6e022f7dd46ff62d2a9ded67f427ae2a79de",
+      "bytes": 3082,
+      "worktree_matches_exact_blob": true,
+      "versus_control_current_library_0ce": "changed"
+    },
+    {
+      "owner": "reverb_reference",
+      "repository": "/dev/shm/control-canonical-next-ui-20261125/reverb-checkpoint.git",
+      "commit": "69ddb00c50d7e8d3814739cd636aed31cfa5a131",
+      "path": "app/src/main/java/app/smallthingz/reverb/MainActivity.kt",
+      "line_anchors": [
+        "84-93",
+        "231-250",
+        "261-266",
+        "360-363"
+      ],
+      "git_blob": "f4a00b80e11c53901c032ab16f57edb07341f5ee",
+      "sha256": "b1732292521d207bcd965a6109192dbff8796906aa52d34f61a25650b9cd2e86",
+      "bytes": 18369
+    },
+    {
+      "owner": "reverb_reference",
+      "repository": "/dev/shm/control-canonical-next-ui-20261125/reverb-checkpoint.git",
+      "commit": "69ddb00c50d7e8d3814739cd636aed31cfa5a131",
+      "path": "app/src/main/java/app/smallthingz/reverb/NativeThemeMapping.kt",
+      "line_anchors": [
+        "5-16"
+      ],
+      "git_blob": "90ff5337e78ef485fda265b946e50bee377dda41",
+      "sha256": "7d0c4b1fc2a8eaf5412413a1f61a3dc4eee69cc258a3716aff1bf8f48778b543",
+      "bytes": 597
+    },
+    {
+      "owner": "reverb_reference",
+      "repository": "/dev/shm/control-canonical-next-ui-20261125/reverb-checkpoint.git",
+      "commit": "69ddb00c50d7e8d3814739cd636aed31cfa5a131",
+      "path": "app/src/main/res/values/themes.xml",
+      "line_anchors": [
+        "3-30"
+      ],
+      "git_blob": "91737040a297a7e350019822e7750eca8cc9e4e7",
+      "sha256": "d7a8a1367c9eb55fa957f6c21ec93be3bb1fbe2247d2ea7a3bd60104257fd509",
+      "bytes": 1656
+    },
+    {
+      "owner": "reverb_reference",
+      "repository": "/dev/shm/control-canonical-next-ui-20261125/reverb-checkpoint.git",
+      "commit": "69ddb00c50d7e8d3814739cd636aed31cfa5a131",
+      "path": "app/src/main/res/values-night/themes.xml",
+      "line_anchors": [
+        "3-6"
+      ],
+      "git_blob": "d3d996d640010c76c3c1fb2100131214e8877291",
+      "sha256": "af302b761e31f568080d25fe27a67eadc99c9e1e8b4570ff66623f0245840c39",
+      "bytes": 308
+    },
+    {
+      "owner": "reverb_reference",
+      "repository": "/dev/shm/control-canonical-next-ui-20261125/reverb-checkpoint.git",
+      "commit": "69ddb00c50d7e8d3814739cd636aed31cfa5a131",
+      "path": "app/src/main/res/values-v31/themes.xml",
+      "line_anchors": [
+        "3-12"
+      ],
+      "git_blob": "8a83ca080247cee38c21601614167479ed6e499a",
+      "sha256": "99cf987bb03f9b1588789b92736a391d1938c331591d5811610a142dbc632cff",
+      "bytes": 927
+    },
+    {
+      "owner": "reverb_reference",
+      "repository": "/dev/shm/control-canonical-next-ui-20261125/reverb-checkpoint.git",
+      "commit": "69ddb00c50d7e8d3814739cd636aed31cfa5a131",
+      "path": "app/src/main/AndroidManifest.xml",
+      "line_anchors": [
+        "39-44",
+        "60",
+        "72"
+      ],
+      "git_blob": "ea1d59b61bfc4f691a88199131d7794fcca4a0d7",
+      "sha256": "3394f98c1f920bfd5165eeae3b7b8f5b8a7e0f08fad878739b4511e6e7852ff0",
+      "bytes": 9220
+    }
+  ]
+}

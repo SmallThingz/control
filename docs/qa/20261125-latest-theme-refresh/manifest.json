@@ -37,6 +37,31 @@
       "sha256": "36faab37a7c5c4b4d6bc1edd98aed128ef0243b8195314e52bb613fd42906f87"
     },
     {
+      "path": "canonical63-consumer-bindings.json",
+      "bytes": 19643,
+      "sha256": "84bea8fdb4d1890b24909b1ce1d424fe2e3e4282b6e24506e0a207a37edc0a88"
+    },
+    {
+      "path": "canonical63-consumer-review.md",
+      "bytes": 9852,
+      "sha256": "7a1489a9f8a72193fd6e133da21cba0238dbe42224776e03766de8d5f6d11618"
+    },
+    {
+      "path": "canonical63-migration.md",
+      "bytes": 7427,
+      "sha256": "727b003f2a8cc3f6fad6f5dbc1b9bf6130d3aa512a370720a920700b2b1f72ee"
+    },
+    {
+      "path": "canonical63-pin-freeze.json",
+      "bytes": 2640,
+      "sha256": "35586927127c3f06515314c8f9cbcb91290c835863865d2e49e141930fcabf46"
+    },
+    {
+      "path": "canonical63-pin-verification.json",
+      "bytes": 886,
+      "sha256": "2ba7b68675d7bba6a41899bafd7414915ca598b3e985e5733224b0169a86ace1"
+    },
+    {
       "path": "chromium-source-review.json",
       "bytes": 1847,
       "sha256": "53b05c39fb496b0823323ac5ed223e3959e35fe544e1d63dc956a161b4bb726a"

@@ -1,0 +1,62 @@
+{
+  "schema": 1,
+  "state": "LOCAL_PIN_FROZEN_READY_FOR_ROOT_SERIAL_INTEGRATION",
+  "time_utc": "2026-11-25T13:08:38.021697+00:00",
+  "control": {
+    "commit": "849390459d0348b537eba95f30de51bc730ef952",
+    "tree": "c0e74ecc670b3c401746e33442ba80480bf3a18f",
+    "parent": "3604e39a5846159902ac427f641760d5fb5abc28",
+    "repository": "/dev/shm/control-canonical-next-ui-20261125/control-pin",
+    "branch": "codex/control-canonical-ui63-pin-20261125",
+    "only_changed_path": "third_party/native-ui/source.json",
+    "clean": true,
+    "published": false
+  },
+  "library": {
+    "commit": "63aeb4e807498285bf1921f78681e3eed6aef999",
+    "tree": "8b813ac37feefbfcdf475158945fe23b0d8a08f5",
+    "observed_main": "63aeb4e807498285bf1921f78681e3eed6aef999",
+    "prepared_source": "/dev/shm/control-canonical-next-ui-20261125/prepared-published-63aeb4e",
+    "canonical_repo": "/dev/shm/control-canonical-next-ui-20261125/canonical-ui.git",
+    "old0ce_mapped_commit": "e0f4ee9819024282685b8e57be3746b14af40e50",
+    "mapped_tree_equal_old0ce": true,
+    "our_ancestry_merges": false
+  },
+  "manifest": {
+    "path": "/dev/shm/control-canonical-next-ui-20261125/control-pin/third_party/native-ui/source.json",
+    "sha256": "d2dea908b85c81b2341ab8489b4f59ac4e29585acf51ac845b240ba7e4e7138d",
+    "bytes": 151416
+  },
+  "source_bindings": {
+    "path": "/dev/shm/control-canonical-next-ui-20261125/SOURCE_BINDINGS.json",
+    "sha256": "796d1ab0ef44dcd4d6914eeef18451ce3f61060c2b0da9ac457b3916b51020ff",
+    "bytes": 8208
+  },
+  "input_verification": {
+    "path": "/dev/shm/control-canonical-next-ui-20261125/INPUT_VERIFICATION.json",
+    "sha256": "928250535e1ee0149d03f7bbc42be7d60ee0f1a5d2fc3ed8e3e5c5922a7da4b9",
+    "bytes": 2837
+  },
+  "fresh_pin_verification": {
+    "path": "/dev/shm/control-canonical-next-ui-20261125/PIN_VERIFICATION.json",
+    "sha256": "2ba7b68675d7bba6a41899bafd7414915ca598b3e985e5733224b0169a86ace1",
+    "bytes": 886
+  },
+  "guidance": {
+    "path": "/dev/shm/control-canonical-next-ui-20261125/MIGRATION_FINDINGS.md",
+    "sha256": "727b003f2a8cc3f6fad6f5dbc1b9bf6130d3aa512a370720a920700b2b1f72ee",
+    "bytes": 7427
+  },
+  "pin_diff": {
+    "path": "/dev/shm/control-canonical-next-ui-20261125/CONTROL_PIN.diff",
+    "sha256": "38412b27b74328ddf7b82d8bf7520778f844b0313ca39aff9c46f936e64714cb",
+    "bytes": 26663
+  },
+  "input_count": 1089,
+  "both_control_grain_fix_blobs_retained_exact": true,
+  "launcher_and_browser_fix_sources_unchanged": true,
+  "production_app_test_build_edits": false,
+  "build_test_device_actions": false,
+  "new_runtime_qualification": false,
+  "owned_running_processes": []
+}
