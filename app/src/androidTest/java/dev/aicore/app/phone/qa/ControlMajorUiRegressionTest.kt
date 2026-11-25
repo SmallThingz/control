@@ -354,8 +354,13 @@ class ControlMajorUiRegressionTest {
             try {
                 assertTrue("Header retains colored launcher artwork", actual.sameAs(expected))
             } catch (failure: AssertionError) {
-                throw AssertionError(launcherRenderDiagnostic(activity, mark, actual, expected, canonical,
-                    actualDrawable, launcher.foreground, canonicalDrawable), failure)
+                val diagnosed = try {
+                    AssertionError(launcherRenderDiagnostic(activity, mark, actual, expected, canonical,
+                        actualDrawable, launcher.foreground, canonicalDrawable), failure)
+                } catch (_: Throwable) {
+                    failure
+                }
+                throw diagnosed
             }
         } finally { actual.recycle(); expected.recycle(); canonical.recycle() }
         assertEquals(ImageView.ScaleType.MATRIX, mark.scaleType)
