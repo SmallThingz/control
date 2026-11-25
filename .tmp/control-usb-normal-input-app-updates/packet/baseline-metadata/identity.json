@@ -1,0 +1,8 @@
+{
+  "control-uiqa.apk": "eae025ec3b49f729c2c379504bb19eb20378b7980a0bb61c8dba72f796894c79",
+  "control-uiqa-test.apk": "364e7fa7c9474750ed0849fd7a196fe82628bbab3bb5313b0a85a51ff6653bb9",
+  "control_revision": "058abc651e8f94963518fcfb81737105f26b9cac",
+  "library_revision": "2ad480784da8e6a7724d1081d09b28a095fd9783",
+  "runner": "physical",
+  "harness_correction_pending": true
+}

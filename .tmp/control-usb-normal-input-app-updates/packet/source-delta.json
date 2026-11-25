@@ -1,0 +1,92 @@
+{
+  "actual_installed_predecessor": {
+    "path": "/workspace/control/.tmp/control-usb-final-app-update/app_update.py",
+    "sha256": "747f6068da3e6cf3fe88fcf5f15d5050092c792de0943cd4e11168c66c107a9b"
+  },
+  "directions": {
+    "restore-903": {
+      "admission_schema": "control-usb-normal-input-restore-903-admission-v1",
+      "changed_functions": [],
+      "normalized_unchanged_functions": [
+        "need",
+        "sha",
+        "strict_json",
+        "absolute",
+        "verified",
+        "document",
+        "module",
+        "prepare",
+        "configure",
+        "run",
+        "main",
+        "pairs",
+        "constant",
+        "observe",
+        "exact_sample",
+        "comparisons",
+        "guarded_request",
+        "fresh",
+        "admitted_observe"
+      ],
+      "patch": {
+        "path": "/dev/shm/control-usb-normal-input-app-updates-20261125/.tmp/packet/restore-903/source.patch",
+        "sha256": "3e597b2129e2703390f2d13e383790bba0cbfd50bf7dd98e0172240175f7771b"
+      },
+      "profile": {
+        "path": "/dev/shm/control-usb-normal-input-app-updates-20261125/.tmp/packet/restore-903/profile.actual.json",
+        "sha256": "16882e7e616eecca12d613af56b4cb9c353385b71222a3fd6665321a76bd6bf1"
+      },
+      "wrapper": {
+        "path": "/dev/shm/control-usb-normal-input-app-updates-20261125/.tmp/packet/restore-903/app_update.py",
+        "sha256": "d35ac28cdc92c8d3e6b77c96f8612deb1dc1097c5665e5027ea6796ad59eabdd"
+      }
+    },
+    "to-baseline": {
+      "admission_schema": "control-usb-normal-input-to-baseline-admission-v1",
+      "changed_functions": [
+        "prepare"
+      ],
+      "normalized_unchanged_functions": [
+        "need",
+        "sha",
+        "strict_json",
+        "absolute",
+        "verified",
+        "document",
+        "module",
+        "configure",
+        "run",
+        "main",
+        "pairs",
+        "constant",
+        "observe",
+        "exact_sample",
+        "comparisons",
+        "guarded_request",
+        "fresh",
+        "admitted_observe"
+      ],
+      "patch": {
+        "path": "/dev/shm/control-usb-normal-input-app-updates-20261125/.tmp/packet/to-baseline/source.patch",
+        "sha256": "d2af0de32e098fec1bff1c122b951ac29b61395cc797f2654b5da81b23dfcf42"
+      },
+      "profile": {
+        "path": "/dev/shm/control-usb-normal-input-app-updates-20261125/.tmp/packet/to-baseline/profile.actual.json",
+        "sha256": "85b0821ded559f3977416cbea0d54791540d175ed6061f4ac632a08821c6519d"
+      },
+      "wrapper": {
+        "path": "/dev/shm/control-usb-normal-input-app-updates-20261125/.tmp/packet/to-baseline/app_update.py",
+        "sha256": "32d278a2906deb54fbbf5eec0ba8df8a3a6a91c77a8c2d92d970655977b3f702"
+      }
+    }
+  },
+  "notes": [
+    "1f5 was reviewed/tested app-only preparation, historically unselected; actual 747 install uses the same guarded callbacks.",
+    "No protected phase/transport/lifecycle function logic changed. Baseline prepare admits its exact profile and validates actual historical identity/audit/signer/provenance.",
+    "Restore prepare is unchanged. No proof role relabeling, no admission generated, no device, no new signing/build/proof replay."
+  ],
+  "predecessor": {
+    "path": "/workspace/control/.tmp/control-usb-final-app-background-update/app_update.py",
+    "sha256": "1f5ae0ebb5c2539677936c6dcd3db63b67e8c60cfd14d528e90b68d4a9605fde"
+  }
+}

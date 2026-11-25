@@ -1,0 +1,126 @@
+--- retained-1f5ae0-app-only.py
++++ to-baseline/app_update.py
+@@ -1,10 +1,5 @@
+ #!/usr/bin/env python3
+-"""Root-operated installation-only F1 to bd555 APP replacement.
+-Preserve installed 9b unused; observer compatibility and runtime remain unqualified.
+-
+-Private modules reuse the f6 transport, bdd phase engine, and 10197 inactivity
+-reader. Never launch, stop, clear, grant, retry, or replace the observer.
+-"""
++'Root-operated installation-only to-baseline app replacement. Preserve observer06 unchanged. Preparation only; root alone may execute later with fresh per-phase admission. Never launch, stop, clear, grant, retry, or replace the observer.'
+ import argparse
+ import hashlib
+ import json
+@@ -15,16 +10,16 @@
+ import time
+ import types
+ 
+-PROFILE_SHA256 = '342417c7b7c8f4c98a7968d3ca8fa4b301743bbbc3251d5e54373cd770ce5374'  # Exact signed903e metadata; installation only.
+-SOURCE = "bd555487b3c746c65006b606fe1dab2ac7197977"
+-LIBRARY = "a0e6cc74e6a5b16e4a4717e614d08aadab02ba88"
++PROFILE_SHA256 = '85b0821ded559f3977416cbea0d54791540d175ed6061f4ac632a08821c6519d'
++SOURCE = '058abc651e8f94963518fcfb81737105f26b9cac'
++LIBRARY = '2ad480784da8e6a7724d1081d09b28a095fd9783'
+ QA = "app.smallthingz.control.uiqa.cloud"
+-OLD = "e0477f3824f6d75fea817844c328527701163b0003fe84be5ac483d495b61e53"
+-OLD_BYTES, UID = 34564441, 11519
+-OBSERVER = "9b752d1cc2ad53cd0ec13a736d34eb35631da5462e5b267c3be1a68c88ba6f6f"
+-OBSERVER_SOURCE = "adffb568dc02518e9e5538bf7fd04a9063756d4e"
++OLD = '903efdfcfa1a6ef4c01ab0a161da31dfe3c228f211e714021a72945a17bfe51f'
++OLD_BYTES, UID = 34568537, 11519
++OBSERVER = '06fcdc3421bffbac24b8e434a33c5d3f2c23f0bec83feb21c8e4d9c8d869c03c'
++OBSERVER_SOURCE = '3d8c0c57e83ab33636f6cac4164e55d814f6aa90'
+ OBSERVER_LIBRARY = "e17bec64e38a2d4f1758f993dc1199a57b321a1a"
+-OBSERVER_BYTES, OBSERVER_UID = 832289, 11522
++OBSERVER_BYTES, OBSERVER_UID = 836385, 11522
+ BASELINE = "eae025ec3b49f729c2c379504bb19eb20378b7980a0bb61c8dba72f796894c79"
+ CERT = "52e99e059ac6720c9e09ff33766dca5eb90d97cead0ffa3566c60f18c7d01654"
+ MODULES = {
+@@ -35,7 +30,7 @@
+ }
+ GEOMETRY = dict(content_width_px=1000, content_height_px=1600,
+                 density_dpi=421, rotation=0, display_id=0)
+-SCHEMA = "control-usb-final-app-background-replacement-v1"
++SCHEMA = 'control-usb-normal-input-to-baseline-replacement-v1'
+ 
+ 
+ def need(ok, reason):
+@@ -107,7 +102,7 @@
+     c = p["candidate"]
+     need(isinstance(c, dict) and set(c) == {"apk_sha256", "apk_bytes", "host_apk"}, "candidate_pending")
+     need(isinstance(c["apk_sha256"], str) and re.fullmatch("[0-9a-f]{64}", c["apk_sha256"])
+-         and c["apk_sha256"] not in (OLD, OBSERVER, BASELINE)
++         and c["apk_sha256"] not in (OLD, OBSERVER)
+          and type(c["apk_bytes"]) is int and c["apk_bytes"] > 0, "new_candidate_required")
+     absolute(Path(c["host_apk"]))
+     need(set(p["modules"]) == set(MODULES), "module_fields")
+@@ -115,16 +110,31 @@
+         desc = p["modules"][key]
+         need(set(desc) == {"path", "sha256"} and desc["sha256"] == expected_sha, "module_identity")
+         verified(Path(desc["path"]), expected_sha)
+-    need(set(p["receipts"]) == {"signing", "app_audit"}, "receipt_fields")
+-    receipts = {k: document(v) for k, v in p["receipts"].items()}
+-    signing = receipts["signing"]
+-    fields = dict(source_revision=SOURCE, library_revision=LIBRARY,
+-                  signed_sha256=c["apk_sha256"], signed_bytes=c["apk_bytes"], certificate_sha256=CERT)
+-    need(all(signing.get(k) == v for k, v in fields.items())
+-         and signing.get("unsigned_payload_entries_unchanged") is True
+-         and signing.get("zipalign_16k_pass") is True, "signed_candidate_identity")
+-    need(isinstance(signing.get("unsigned_sha256"), str)
+-         and re.fullmatch("[0-9a-f]{64}", signing["unsigned_sha256"]), "raw_identity_required")
++    # Validate the retained baseline format, without inventing a modern signing receipt.
++    need(set(p["receipts"]) == {"identity", "app_audit", "signer", "provenance"}, "receipt_fields")
++    receipts = {k: document(v) for k, v in p["receipts"].items() if k != "signer"}
++    identity = receipts["identity"]
++    need(identity.get("control-uiqa.apk") == c["apk_sha256"]
++         and identity.get("control_revision") == SOURCE
++         and identity.get("library_revision") == LIBRARY, "baseline_source_identity")
++    signer_desc = p["receipts"]["signer"]
++    need(isinstance(signer_desc, dict) and set(signer_desc) == {"path", "sha256"}, "receipt_descriptor")
++    signer = verified(Path(signer_desc["path"]), signer_desc["sha256"]).decode("utf-8")
++    lines = signer.splitlines()
++    need(lines and lines[0] == "Verifies" and lines.count("Number of signers: 1") == 1
++         and re.findall(r"^Number of signers: (.*)$", signer, re.M) == ["1"]
++         and re.findall(r"^Verified using v3 scheme \(APK Signature Scheme v3\): (.*)$", signer, re.M) == ["true"]
++         and re.findall(r"^V3\.0 Signer: certificate SHA-256 digest: (.*)$", signer, re.M) == [CERT],
++         "baseline_signature_verification")
++    provenance = receipts["provenance"]
++    rows = [row for row in provenance.get("signed_artifacts", []) if row.get("sha256") == c["apk_sha256"]]
++    need(len(rows) == 1 and rows[0].get("bytes") == c["apk_bytes"]
++         and rows[0].get("certificate_sha256") == CERT and type(rows[0].get("apksigner_exit_code")) is int
++         and rows[0]["apksigner_exit_code"] == 0, "baseline_retained_signing_result")
++    checks = provenance.get("source_checks", {})
++    need(checks.get("baseline_058", {}).get("source_unchanged_record") is True
++         and checks["baseline_058"].get("commit_mismatches") == []
++         and checks.get("v1", {}).get("build_revision") == SOURCE, "baseline_retained_source_result")
+     audit = receipts["app_audit"]
+     need(audit.get("result") == "pass" and audit.get("mode") == "preview"
+          and len(audit.get("apks", [])) == 1, "app_audit_pass_required")
+@@ -141,7 +151,7 @@
+     c = p["candidate"]
+     e.QA, e.APK_SHA, e.APK_BYTES, e.SOURCE, e.LIBRARY = QA, c["apk_sha256"], c["apk_bytes"], SOURCE, LIBRARY
+     e.HOST_APK = Path(c["host_apk"])
+-    e.REMOTE_DIR = "/data/local/tmp/control-usb-final-app-background-" + c["apk_sha256"][:16]
++    e.REMOTE_DIR = "/data/local/tmp/control-usb-normal-input-to-baseline-" + c["apk_sha256"][:16]
+     e.REMOTE_APK = e.REMOTE_DIR + "/control-uiqa.apk"
+     e.INSTALL = ["/system/bin/pm", "install", "-r", "--user", "0", e.REMOTE_APK]
+     e.LIMITS = dict(e.LIMITS, physical_qualification="app installation only; no observer compatibility/runtime, UI, migration or performance acceptance")
+@@ -163,7 +173,7 @@
+         e.need(target["uid"] == UID and target["apk"]["sha256"] == expected_sha
+                and target["apk"]["bytes"] == size, "exact_app_uid11519_required")
+         e.need(observer["uid"] == OBSERVER_UID and observer["apk"]["sha256"] == OBSERVER
+-               and observer["apk"]["bytes"] == OBSERVER_BYTES, "observer_9b_uid11522_required")
++               and observer["apk"]["bytes"] == OBSERVER_BYTES, "observer_06_uid11522_required")
+         row = [dict(package=QA, uid=UID)]
+         e.need(sample["qa"]["global_registry"] == "present" and sample["qa"]["0_installed"] == row
+                and sample["qa"]["0_including_retained"] == row, "app_user0_installed_required")
+@@ -198,7 +208,7 @@
+     _admission, admission_sha = e.load_private(args.admission)
+     admission = strict_json(verified(args.admission, admission_sha))
+     own_sha = sha(Path(__file__).read_bytes())
+-    need(admission.get("schema") == "control-usb-final-app-background-admission-v1" and admission.get("allowed") is True,
++    need(admission.get("schema") == "control-usb-normal-input-to-baseline-admission-v1" and admission.get("allowed") is True,
+          "root_admission_required")
+     need(admission.get("operation") == args.operation and admission.get("state_dir") == str(args.state_dir)
+          and admission.get("profile_sha256") == PROFILE_SHA256 and admission.get("wrapper_sha256") == own_sha,

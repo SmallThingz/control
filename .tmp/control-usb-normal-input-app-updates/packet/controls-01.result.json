@@ -1,0 +1,26 @@
+{
+  "actual_profile_prepare_uses_verified_local_mapping": true,
+  "admissions_generated": false,
+  "engine_phases_executed": false,
+  "exec_chunk": "66f402",
+  "generated_source_pins_match_after_controls": true,
+  "negative_controls_use_mutated_in_memory_receipts_and_test_only_profile_pin": true,
+  "network_forbidden": true,
+  "phase_role_controls_use_doubles_not_device": true,
+  "seconds": 0.114,
+  "status": "PASS",
+  "stderr": {
+    "bytes": 1829,
+    "sha256": "9ce6e9a0b039a09e28b7a6a00262c16d857eac3f40f487cf438c0af50aadf666"
+  },
+  "stdout": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "subprocess_exit": 0,
+  "test_source": {
+    "path": "/dev/shm/control-usb-normal-input-app-updates-20261125/.tmp/test_packet.py",
+    "sha256": "8831fa92578497d96bdbe79c3664d6aabc59627d32b4d71384108ff5f1e53461"
+  },
+  "tests": 14
+}
