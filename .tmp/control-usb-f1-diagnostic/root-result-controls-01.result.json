@@ -1,0 +1,31 @@
+{
+  "schema": "control-f1-root-result-offline-controls-v1",
+  "source": {
+    "path": "/workspace/control/.tmp/control-usb-f1-diagnostic/validate_root_result_f1.py",
+    "bytes": 6618,
+    "sha256": "ea4f00448018a8a741621c686d85324187b4b63c7bab6d396a364c27874d1607"
+  },
+  "source_before_sha256": "ea4f00448018a8a741621c686d85324187b4b63c7bab6d396a364c27874d1607",
+  "source_unchanged": true,
+  "exit_code": 0,
+  "argv": [
+    "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+    "-B",
+    "-c",
+    "import copy,hashlib,importlib.util,json,socket,tempfile\nfrom pathlib import Path\nfrom unittest.mock import patch\nh=Path('/workspace/control/.tmp/control-usb-f1-diagnostic');spec=importlib.util.spec_from_file_location('validator',h/'validate_root_result_f1.py');v=importlib.util.module_from_spec(spec)\nwith patch.object(socket,'socket',side_effect=AssertionError('network forbidden')):\n spec.loader.exec_module(v)\n with tempfile.TemporaryDirectory(prefix='root-result-SYNTHETIC-',dir=h) as scratch:\n  a=Path(scratch);raw=b'Time: 0.001\\nOK (2 tests)\\nINSTRUMENTATION_CODE: -1\\n';digest=v.sha(raw)\n  profile=h/'active-f1-profile.json';driver=h/'run_active_f1_diagnostic.py'\n  b=dict(target=dict(package=v.QA,uid=11519,apk=dict(sha256=v.APP)),observer=dict(apk=dict(sha256=v.OBSERVER)),public=dict(device={'synthetic':True},production={'synthetic':True}),focus={'synthetic':True},ime='synthetic.ime',external_activity_sha256='a'*64)\n  ad=dict(driver_sha256=v.DRIVER,profile_sha256=v.PROFILE,attempt_id=a.name,allowed=True,schema='control-usb-physical-active-f1-diagnostic-admission-v1',purpose=v.PURPOSE,mode='perf-active')\n  params=dict(controlqa_app_sha256=v.APP,controlqa_test_sha256=v.OBSERVER,controlqa_source_revision=v.SOURCE,controlqa_library_revision=v.LIBRARY,controlqa_mode='perf-active',controlqa_contract='control-physical-perf-v2',controlqa_geometry='1000x1600@0');params['class']='dev.aicore.app.phone.qa.ControlPhysicalPerfTest'\n  inv=dict(purpose=v.PURPOSE,instrumentation_argv=['SYNTHETIC-NO-DISPATCH'],parameters=params);unknown=dict(purpose=v.PURPOSE,argv=inv['instrumentation_argv'])\n  terminal=dict(purpose=v.PURPOSE,errors=[],launch_consumed=True,stderr_sha256=v.sha(b''),stdout_sha256=digest,outcome='known_shell_exit',exit_code=0)\n  def put(n,d): (a/n).write_text(json.dumps(d))\n  for n,d in [('terminal.json',terminal),('before.json',b),('after.json',b),('admission.json',ad),('invocation.json',inv),('instrument.unknown.json',unknown),('profile.json',json.loads(profile.read_text()))]:put(n,d)\n  (a/'instrument.stdout').write_bytes(raw);(a/'instrument.stderr').write_bytes(b'')\n  def check():return v.validate(a,driver,profile,digest)\n  result=check();assert result['all_checks_passed'] and len(result['checks'])==14;print('PASS synthetic_complete_14_checks')\n  old=json.loads(Path('/workspace/control/docs/qa/20261124-control-app/adffb568-usb-active-lookup-diagnostic-01/receipts/root-reconciliation.json').read_text());assert set(result['checks'])==set(old['checks']);print('PASS retained_exact_14_key_contract')\n  changed=copy.deepcopy(b);changed['target']['apk']['sha256']='0'*64;put('after.json',changed);assert not check()['checks']['target_equal'];put('after.json',b);print('PASS changed_target_rejected')\n  put('after-held.json',{'synthetic':True});assert not check()['checks']['after_observation_passed'];(a/'after-held.json').unlink();print('PASS retained_after_held_rejected')\n  put('before.json',changed)\n  try:check();raise AssertionError('wrong identity accepted')\n  except ValueError as error:assert str(error)=='observed_identity'\n  put('before.json',b);print('PASS wrong_before_identity_rejected')\n  try:v.validate(a,driver,profile,'0'*64);raise AssertionError('wrong raw hash accepted')\n  except ValueError as error:assert str(error)=='root_closed_stream_changed'\n  print('PASS root_closed_hash_required')\n  (a/'terminal.json').write_text('{\"exit_code\":0,\"exit_code\":0}')\n  try:check();raise AssertionError('duplicate JSON accepted')\n  except ValueError as error:assert str(error)=='duplicate_json_key'\n  put('terminal.json',terminal);print('PASS duplicate_json_rejected')\n  terminal['exit_code']=False;put('terminal.json',terminal);assert not check()['checks']['shell_exit_zero'];print('PASS_boolean_exit_rejected')\n"
+  ],
+  "stdout": {
+    "path": "/workspace/control/.tmp/control-usb-f1-diagnostic/root-result-controls-01.stdout",
+    "bytes": 256,
+    "sha256": "ed9eff88b99881fcf020bd1abb7f518b095f9955a4848f8acda9eae68574dbad"
+  },
+  "stderr": {
+    "path": "/workspace/control/.tmp/control-usb-f1-diagnostic/root-result-controls-01.stderr",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "network_forbidden": true,
+  "inputs": "minimal explicitly synthetic in owned temporary directory; retained old receipt used only for exact 14 key names",
+  "actual_capture_read": false,
+  "device_actions": false
+}

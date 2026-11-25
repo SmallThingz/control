@@ -1,0 +1,11 @@
+{
+  "schema": "control-f1-root-result-static-stage-v1",
+  "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/validate-root-result-f1-ea4f0044.py",
+  "sha256": "ea4f00448018a8a741621c686d85324187b4b63c7bab6d396a364c27874d1607",
+  "bytes": 6618,
+  "native_exchange_verified": true,
+  "independent_host_rehash": true,
+  "verification_tool_chunk": "chunk-5037",
+  "reader_executed_on_actual_attempt": false,
+  "device_actions": false
+}
