@@ -1,0 +1,23 @@
+{
+  "schema": "control-outline-floating-proposal-handoff-v1",
+  "commit": "805f98385fac6261186ac9e0c1f41db26b4c836d",
+  "files": [
+    {
+      "path": "docs/qa/20261125-outline-floating-proposal/README.md",
+      "bytes": 7341,
+      "sha256": "2a1cadd7d964614a09c87cea4225c70f9e52736bcb8fbdd2280c5c0a6e34358e"
+    },
+    {
+      "path": "docs/qa/20261125-outline-floating-proposal/source-evidence.json",
+      "bytes": 4338,
+      "sha256": "158221541bd830836301af7d358fe4d6f2b46f64e1a86ace3f03eb59085861d9"
+    }
+  ],
+  "scope": "Docs-only proposal; no implementation or mounted execution approval inferred",
+  "proposed_by": "Newton",
+  "owner_reported_plan": "One fresh externally admitted CM root floating host for five methods, with eight isolated fixtures; fixture-specific runner/helper/build audit required",
+  "verification": "Committed bytes and working files match announced hashes; no protocol implementation review or tests rerun",
+  "android_methods_status": "COMPILED_NOT_RUN",
+  "runtime_acceptance": false,
+  "device_actions": false
+}

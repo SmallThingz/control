@@ -1,0 +1,17 @@
+diff --git a/src/main/kotlin/smallthingz/ui/components/NativeMaterialButtonView.kt b/src/main/kotlin/smallthingz/ui/components/NativeMaterialButtonView.kt
+index a7c3ff3..345ae70 100644
+--- a/src/main/kotlin/smallthingz/ui/components/NativeMaterialButtonView.kt
++++ b/src/main/kotlin/smallthingz/ui/components/NativeMaterialButtonView.kt
+@@ -174,6 +174,12 @@ open class NativeMaterialButtonView private constructor(
+     protected open fun mergedActionDescription(): CharSequence? = null
+     private val shape = object : ViewOutlineProvider() {
+         override fun getOutline(view: View, outline: Outline) {
++            // Refreshes outside onLayout (including failed ones) invalidate its last-layout key.
++            // Clear before reading density; only a successful layout invalidation commits a key.
++            when {
++                view === this@NativeMaterialButtonView -> buttonOutlineGeometry.valid = false
++                view === content -> contentOutlineGeometry.valid = false
++            }
+             outline.setRoundRect(0, 0, view.width, view.height, radius(view.width, view.height))
+         }
+     }

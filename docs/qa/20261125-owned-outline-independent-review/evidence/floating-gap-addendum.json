@@ -1,0 +1,17 @@
+{
+  "schema": "outline-review-runtime-limits-addendum-v1",
+  "code_commit": "40b5aaf710af213eee30a5b2da619ee18d1e5da7",
+  "review": {
+    "path": "/dev/shm/control-outline-review-planck-20261125/fixed-40b5-review.json",
+    "sha256": "d67e4bcbedd172701bd92313789f91d27d34042c6252d63da0d6ec1733775279"
+  },
+  "production_source_verdict": "CLEAR_WITH_RETAINED_LIMITS_UNCHANGED",
+  "android_methods": 5,
+  "android_status": "COMPILED_NOT_RUN",
+  "floating_execution_gap": "Mounted withButton uses startActivitySync(NEW_TASK) without the required floating execution contract. No future device execution is cleared by the production review.",
+  "finding_origin": "Root handoff; no duplicate protocol assessment performed",
+  "assessment_owner": "Newton",
+  "tests_rerun": false,
+  "device_actions": false,
+  "owner_source_edits": false
+}
