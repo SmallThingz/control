@@ -1,0 +1,186 @@
+{
+  "provenance": "Root reports in the conversation; these are separate from the unchanged original machine receipts. Archiver did not view UI or inspect images.",
+  "fit": {
+    "root_reported_home_settings_home_viewed": true,
+    "owned_task": 37297,
+    "activity": "239653194",
+    "window": "82bcaa",
+    "display": 0,
+    "bounds": [
+      40,
+      300,
+      1040,
+      1900
+    ],
+    "density_dpi": 421,
+    "caller_task": 37296,
+    "caller_activity": "51631433",
+    "caller_window": "2c0d286"
+  },
+  "navigation": [
+    {
+      "step": "1-settings",
+      "image_source": "B/b13-normal-navigation-diagnostic-01/1-settings/screen.stdout",
+      "bytes": 1315394,
+      "sha256": "de568e82e8015925ae439ede72cac2e5a48a9dd40c2ab2b55c922b8ab83208bb",
+      "root_reported_visual_scene": "Settings",
+      "root_reported_no_overlays": true,
+      "root_reported_content_px": [
+        1000,
+        1600
+      ],
+      "root_reported_density_dpi": 421,
+      "root_reported_rotation_degrees": 0,
+      "root_reported_no_obscuring_dialog": true
+    },
+    {
+      "step": "1-back",
+      "image_source": "B/b13-normal-navigation-diagnostic-01/1-back/screen.stdout",
+      "bytes": 1625601,
+      "sha256": "ab152d67f52ef0ae8fefd2c444ca81dd6d13d35f75d4babf493b46a6c129f74f",
+      "root_reported_visual_scene": "Home",
+      "root_reported_no_overlays": true,
+      "root_reported_content_px": [
+        1000,
+        1600
+      ],
+      "root_reported_density_dpi": 421,
+      "root_reported_rotation_degrees": 0,
+      "root_reported_no_obscuring_dialog": true
+    },
+    {
+      "step": "2-settings",
+      "image_source": "B/b13-normal-navigation-diagnostic-01/2-settings/screen.stdout",
+      "bytes": 1315394,
+      "sha256": "de568e82e8015925ae439ede72cac2e5a48a9dd40c2ab2b55c922b8ab83208bb",
+      "root_reported_visual_scene": "Settings",
+      "root_reported_no_overlays": true,
+      "root_reported_content_px": [
+        1000,
+        1600
+      ],
+      "root_reported_density_dpi": 421,
+      "root_reported_rotation_degrees": 0,
+      "root_reported_no_obscuring_dialog": true
+    },
+    {
+      "step": "2-back",
+      "image_source": "B/b13-normal-navigation-diagnostic-01/2-back/screen.stdout",
+      "bytes": 1625601,
+      "sha256": "ab152d67f52ef0ae8fefd2c444ca81dd6d13d35f75d4babf493b46a6c129f74f",
+      "root_reported_visual_scene": "Home",
+      "root_reported_no_overlays": true,
+      "root_reported_content_px": [
+        1000,
+        1600
+      ],
+      "root_reported_density_dpi": 421,
+      "root_reported_rotation_degrees": 0,
+      "root_reported_no_obscuring_dialog": true
+    }
+  ],
+  "first_close": {
+    "attempt": "B/b13-observer06-owned-close-01",
+    "root_reported_terminal_exit_code": 1,
+    "root_reported_guard": "instrumentation_active",
+    "root_reported_before_any_remove": true,
+    "root_tool_reference": "DC chunk6067",
+    "original_guard_raw_saved": false,
+    "retained_original_files": [
+      "context.json"
+    ],
+    "receipt_limit": "No original guard traceback/raw was saved; the later readonly snapshot is not the original failure raw.",
+    "remove_unknown_marker_present": false
+  },
+  "subsequent_readonly_reconciliation": {
+    "source_directory": "B/b13-close-readonly-reconcile-01",
+    "root_reported_instrumentation": "app.smallthings.email.visual.tests/AndroidJUnitRunner",
+    "root_reported_mFinished": false,
+    "root_reported_virtual_display": 659,
+    "root_reported_physical0_owned_identity_and_geometry_unchanged": true,
+    "private_raw_files": "Retained on RD; archive records only byte hashes."
+  },
+  "close02": {
+    "source": "P/root-b13-close-after-email-02.py",
+    "sha256": "856ff61bfac260e48ee28d22e26ae8d6103253ec3d4f12bd3febb172ef6fb2d7",
+    "bytes": 1823,
+    "status_at_first_collection": "Prepared only at collection; root awaiting Email terminal; final cleanup notification pending.",
+    "status": "Executed by root; refused before input/removal. Later separate close03 completed.",
+    "attempt": "B/b13-observer06-owned-close-02",
+    "root_reported_terminal_exit_code": 1,
+    "root_reported_guard": "external_activities_changed",
+    "root_reported_before_input": true,
+    "root_reported_remove_issued": false,
+    "root_reported_preceding_owned_geometry_noinstrumentation_guards_passed": true,
+    "root_reported_preconditions": "Reverb observed no instrumentation and an unowned broker; root obtained a separate fresh claim.",
+    "retained_files_at_followup": [
+      "context.json"
+    ],
+    "receipt_limit": "The named attempt contains only the saved context; failure outcome is attributed to root, not reconstructed as a raw receipt.",
+    "remove_unknown_marker_present": false
+  },
+  "failed_c93_preflight": {
+    "root_reported_gallery_draft_dialog_refusal": true,
+    "root_reported_no_stage_install_launch_input": true,
+    "root_reported_release": true,
+    "original_saved_raw_available_to_archiver": false,
+    "limit": "No saved original raw located in the named c93 operation directory. No raw receipt reconstructed."
+  },
+  "performance_acceptance": false,
+  "continuous_global_isolation_claimed": false,
+  "cleanup_complete_claimed": true,
+  "commit_status": "Root requested final archive commit after actual close03 outcome.",
+  "lease_events": {
+    "provenance": "Root reports in the conversation; no exact lease tool receipt was supplied for this archive. No guessed message IDs.",
+    "original_claim_prefix": "179ac",
+    "original_claim_expired": true,
+    "original_release_result": "INVALID_ARGUMENT",
+    "original_release_is_boolean": false,
+    "fresh_claim_prefix": "33c2f37d",
+    "fresh_claim_is_separate": true,
+    "fresh_release_result": "INVALID_ARGUMENT",
+    "fresh_release_is_boolean": false,
+    "fresh_release_success_claimed": false,
+    "fresh_release_error_reason": "Not resolved; absent/expired/other. No specific cause inferred."
+  },
+  "historical_foreign_snapshot_drift": {
+    "root_reported": true,
+    "reason": "A foreign turn changed the external activity-record hash.",
+    "original_before_and_claims_preserved": true,
+    "unchanged_external_state_claimed": false,
+    "next_step_reported_before_close03": "Root is reading fresh records to derive a fresh foreign baseline solely for an exact-owned-task close. No outcome is claimed yet.",
+    "original_external_sha256": "54a1b546ad30dfccf93d1c39a81769db254cad907fb17ab92f2dc2ddb8303ffb",
+    "fresh_external_sha256": "864121f46bb62b72c38415bd36fc6fa5d78f44238529a8c732ccc96c25fa0a1d",
+    "historical_external_preservation": false,
+    "cause": "unresolved; observed after foreign instrumentation",
+    "final_action": "Separate close03 used a derived fresh external baseline solely for exact owned-task closure; original context/claims retained."
+  },
+  "close03": {
+    "attempt": "B/b13-observer06-owned-close-03",
+    "source": "P/root-b13-close-reconciled-03.py",
+    "source_sha256": "ef4acc2d9e731a6efbfb5ade5ff17472eba911ac792f7c9bbeab294b27f49f65",
+    "source_bytes": 2878,
+    "root_reported_execution_count": 1,
+    "root_reported_terminal_exit_code": 0,
+    "root_tool_reference": "DC chunk6214",
+    "retained_remove_exit_code": 0,
+    "retained_remove_drained": true,
+    "closed_receipt_sha256": "529ccdbf92a1c0c5dd696d2ca45191e4a6171ce365d74c04fca4c8fc4aba915e",
+    "derived_context": "B/b13-close03-derived-context",
+    "fresh_reconciliation": "B/b13-close-readonly-reconcile-03/reconciliation.json",
+    "original_launcher_restored": true,
+    "fresh_external_snapshot_preserved": true,
+    "historical_external_preservation": false,
+    "retained_initial_unknown_marker": "remove.unknown.json is the original dispatch marker for successful close03; its terminal0 follows. Failed close01/02 have no remove marker."
+  },
+  "visual_coverage_limit": "Root reviewed all four saved images as expected Settings/Home. Lower Settings fields were not scrolled; no lower-fields review is claimed.",
+  "current_endpoint_root_report": {
+    "root_usb_jobs": 0,
+    "root_ui_debt": false,
+    "root_other_debt": false,
+    "yielding_to": "Reverb",
+    "provenance": "Root final cleanup report; no live inspection by archiver.",
+    "message_ids": "Not recorded because no exact message tool receipt was supplied."
+  },
+  "cleanup_complete_claim_scope": "Root-owned UI cleanup and the retained helper endpoint checks; excludes historical external preservation, continuous isolation, lease-release success, and all-task/process absence."
+}

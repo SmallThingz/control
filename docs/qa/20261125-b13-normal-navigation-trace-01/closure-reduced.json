@@ -1,0 +1,92 @@
+{
+  "provenance": "Host comparison of retained JSON and selected literal projection lines only; no target imports or execution.",
+  "source_hashes": {
+    "original_before": "5813ab85ad014d987b4a71f803fa5fe08723b3999541551e8be7911bd43949cd",
+    "original_guard": "7d1a98b0525952d276e506a689b8d577e689d5e954f3904baf9821119a0b594b",
+    "original_owned": "36e3cf50562fa94d5a144dbc3edf11edd83d021d1def077e644abe1d7dc65a67",
+    "derived_before": "0924c3a86b040591de49b516b69cfe80f20765d41c807a2d2d90c423ad54b2cf",
+    "derived_context": "6627f2af58b5de77f7da2091f028f626f65c8f59441ad83b8ad581c6f5593d25",
+    "close_context": "06665b78fe3511b81c32b46338208868b92ce001f962eedd92b5a4a7cb18d6f5",
+    "after": "a38552611caf678c1636f2d1177725cef0a8cd8244bddad614bfe9b5c0d31199",
+    "post_projection": "fc9bfbdfdf27da1565ef89a55d713e259d17694ffd4762f284a7e5624acb2d9e"
+  },
+  "derived_before_delta_paths": [
+    "/external_activity_sha256"
+  ],
+  "original_record_sha256": {
+    "before": "5813ab85ad014d987b4a71f803fa5fe08723b3999541551e8be7911bd43949cd",
+    "guard": "7d1a98b0525952d276e506a689b8d577e689d5e954f3904baf9821119a0b594b",
+    "owned": "36e3cf50562fa94d5a144dbc3edf11edd83d021d1def077e644abe1d7dc65a67"
+  },
+  "derived_record_sha256": {
+    "before": "0924c3a86b040591de49b516b69cfe80f20765d41c807a2d2d90c423ad54b2cf",
+    "guard": "7d1a98b0525952d276e506a689b8d577e689d5e954f3904baf9821119a0b594b",
+    "owned": "36e3cf50562fa94d5a144dbc3edf11edd83d021d1def077e644abe1d7dc65a67"
+  },
+  "original_guard_equal": true,
+  "original_owned_identity_equal": true,
+  "close_context_delta_paths": [
+    "/operation"
+  ],
+  "external_baseline": {
+    "original_sha256": "54a1b546ad30dfccf93d1c39a81769db254cad907fb17ab92f2dc2ddb8303ffb",
+    "fresh_sha256": "864121f46bb62b72c38415bd36fc6fa5d78f44238529a8c732ccc96c25fa0a1d",
+    "historical_external_preservation": false,
+    "foreign_change_attribution": "unresolved; observed after foreign instrumentation",
+    "fresh_external_records_digest_verified": true,
+    "fresh_external_snapshot_preserved_at_endpoint": true
+  },
+  "endpoint_comparisons": {
+    "external_activity_sha256": true,
+    "focus": true,
+    "ime": true,
+    "observer": true,
+    "target": true
+  },
+  "public_predicate_comparisons": {
+    "device_identity_equal": true,
+    "production_public_samples_equal": true
+  },
+  "public_qa_fields_equal": {
+    "0_including_retained": true,
+    "0_installed": true,
+    "global_registry": true,
+    "global_registry_stdout_sha256": false
+  },
+  "endpoint_full_record_equals_derived_before": false,
+  "all_endpoint_delta_paths_from_derived_before": [
+    "/public/collection/processes/discarded_lines",
+    "/public/collection/processes/raw_stdout_bytes",
+    "/public/finished_host_wall_ns",
+    "/public/qa/global_registry_stdout_sha256",
+    "/public/started_host_wall_ns"
+  ],
+  "delta_limit": "Collection byte/line counters, collection times, and whole QA registry stdout hash differ. The helper public preservation predicate compares device identity and exact production samples, not whole-dump equality.",
+  "restored_focus": {
+    "activity": "51631433",
+    "component": "com.android.launcher3/com.android.launcher3.uioverrides.QuickstepLauncher",
+    "task": 37296,
+    "user": 0,
+    "window": "2c0d286"
+  },
+  "immediate_post_remove_projection": {
+    "source": "B/b13-observer06-owned-close-03/post-projection.json",
+    "sha256": "fc9bfbdfdf27da1565ef89a55d713e259d17694ffd4762f284a7e5624acb2d9e",
+    "instrumentation": {
+      "active_section_present": false,
+      "allowed_fields": [],
+      "complete": true
+    },
+    "qa_input": [],
+    "qa_windows": [],
+    "activity_state_literal_lines": [
+      "state=DESTROYING delayedResume=false finishing=true",
+      "mVisibleRequested=false mVisible=false mClientVisible=false reportedDrawn=false reportedVisible=false",
+      "nowVisible=false lastVisibleTime=-14m29s363ms"
+    ],
+    "task_absence_claimed": false,
+    "process_absence_claimed": false,
+    "limit": "Immediate projection still contains an invisible finishing/DESTROYING activity and task references. Later after/closed receipts establish the helper scoped checks; they are not a claim that all Android task/process references are absent."
+  },
+  "tests_run": false
+}

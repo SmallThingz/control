@@ -1,0 +1,22 @@
+{
+  "scope": "Host byte/hash verification only; no functional tests, builds, target imports/execution, device actions, screenshot viewing, or trace analysis.",
+  "source_files_indexed": 557,
+  "verbatim_receipts_verified": 309,
+  "copied_sources_verified": 6,
+  "raw_trace": {
+    "source": "B/b13-normal-trace-01/export/trace.pftrace",
+    "bytes": 3645145,
+    "sha256": "f5d923395dd968bc2c69e8209847e8a178af58745acb38b9378ad33b058a2066"
+  },
+  "all_original_files_preserved": true,
+  "final_cleanup_notification_pending": false,
+  "final_cleanup_notification_received": true,
+  "lease_release_results": "Original179ac and fresh33c2f37d each root-reported INVALID_ARGUMENT; neither claimed successful.",
+  "focused_host_verification": [
+    "Exact copied file/receipt byte hashes",
+    "Only external baseline changed in derived before; original guard/owned identities equal",
+    "Original and derived record hash bindings",
+    "Fresh external-record digest and endpoint equality",
+    "Helper-scoped endpoint comparisons with all full-record differences retained"
+  ]
+}

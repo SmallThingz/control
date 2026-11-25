@@ -1,0 +1,395 @@
+{
+  "description": "Method omits the private context; structural samples retain original owned fields without changing false/pending flags.",
+  "files": {
+    "B/b13-normal-navigation-diagnostic-01/1-back/after.json": {
+      "sha256": "0e1cd153df4dc2d6eef022eb4ba30fecfd8bba3a068e3c664544fcb938108368",
+      "owned": {
+        "classification": "qa_visible_freeform_observed",
+        "content_px": [
+          1000,
+          1600
+        ],
+        "current_focus": {
+          "activity": "239653194",
+          "component": "app.smallthingz.control.uiqa.cloud/dev.aicore.app.phone.PhoneActivity",
+          "task": 37297,
+          "user": 0,
+          "window": "82bcaa"
+        },
+        "density_dpi": 421,
+        "logical_bounds": [
+          40,
+          300,
+          1040,
+          1900
+        ],
+        "onboarding_complete": false,
+        "permission_prompt": null,
+        "physical_frame": [
+          40,
+          300,
+          1040,
+          1900
+        ],
+        "qa_input_visible_observed": true,
+        "qa_root": {
+          "activity": "239653194",
+          "component": "app.smallthingz.control.uiqa.cloud/dev.aicore.app.phone.PhoneActivity",
+          "display": 0,
+          "launcher_package": "com.android.shell",
+          "launcher_uid": 2000,
+          "task": 37297,
+          "uid": 11519
+        },
+        "qa_window_visible_observed": true,
+        "rotation_degrees": 0,
+        "ui_test_pass_claimed": false,
+        "unobscured_fit_verified": false
+      }
+    },
+    "B/b13-normal-navigation-diagnostic-01/1-back/before.json": {
+      "sha256": "bee28a720f6509087be220ddfdcec47eb9e0a80f754acebe3ce590942262663b",
+      "owned": {
+        "classification": "qa_visible_freeform_observed",
+        "content_px": [
+          1000,
+          1600
+        ],
+        "current_focus": {
+          "activity": "239653194",
+          "component": "app.smallthingz.control.uiqa.cloud/dev.aicore.app.phone.PhoneActivity",
+          "task": 37297,
+          "user": 0,
+          "window": "82bcaa"
+        },
+        "density_dpi": 421,
+        "logical_bounds": [
+          40,
+          300,
+          1040,
+          1900
+        ],
+        "onboarding_complete": false,
+        "permission_prompt": null,
+        "physical_frame": [
+          40,
+          300,
+          1040,
+          1900
+        ],
+        "qa_input_visible_observed": true,
+        "qa_root": {
+          "activity": "239653194",
+          "component": "app.smallthingz.control.uiqa.cloud/dev.aicore.app.phone.PhoneActivity",
+          "display": 0,
+          "launcher_package": "com.android.shell",
+          "launcher_uid": 2000,
+          "task": 37297,
+          "uid": 11519
+        },
+        "qa_window_visible_observed": true,
+        "rotation_degrees": 0,
+        "ui_test_pass_claimed": false,
+        "unobscured_fit_verified": false
+      }
+    },
+    "B/b13-normal-navigation-diagnostic-01/1-settings/after.json": {
+      "sha256": "5dd8ac652ac6c632516c0d4d465bb34d50bc5e9b0fd4b5f2f7afb8de7334adf5",
+      "owned": {
+        "classification": "qa_visible_freeform_observed",
+        "content_px": [
+          1000,
+          1600
+        ],
+        "current_focus": {
+          "activity": "239653194",
+          "component": "app.smallthingz.control.uiqa.cloud/dev.aicore.app.phone.PhoneActivity",
+          "task": 37297,
+          "user": 0,
+          "window": "82bcaa"
+        },
+        "density_dpi": 421,
+        "logical_bounds": [
+          40,
+          300,
+          1040,
+          1900
+        ],
+        "onboarding_complete": false,
+        "permission_prompt": null,
+        "physical_frame": [
+          40,
+          300,
+          1040,
+          1900
+        ],
+        "qa_input_visible_observed": true,
+        "qa_root": {
+          "activity": "239653194",
+          "component": "app.smallthingz.control.uiqa.cloud/dev.aicore.app.phone.PhoneActivity",
+          "display": 0,
+          "launcher_package": "com.android.shell",
+          "launcher_uid": 2000,
+          "task": 37297,
+          "uid": 11519
+        },
+        "qa_window_visible_observed": true,
+        "rotation_degrees": 0,
+        "ui_test_pass_claimed": false,
+        "unobscured_fit_verified": false
+      }
+    },
+    "B/b13-normal-navigation-diagnostic-01/1-settings/before.json": {
+      "sha256": "fcb0e87e4b42080eb9391c068c4a5dd8c196bc908cf98cbb7960552581ed3925",
+      "owned": {
+        "classification": "qa_visible_freeform_observed",
+        "content_px": [
+          1000,
+          1600
+        ],
+        "current_focus": {
+          "activity": "239653194",
+          "component": "app.smallthingz.control.uiqa.cloud/dev.aicore.app.phone.PhoneActivity",
+          "task": 37297,
+          "user": 0,
+          "window": "82bcaa"
+        },
+        "density_dpi": 421,
+        "logical_bounds": [
+          40,
+          300,
+          1040,
+          1900
+        ],
+        "onboarding_complete": false,
+        "permission_prompt": null,
+        "physical_frame": [
+          40,
+          300,
+          1040,
+          1900
+        ],
+        "qa_input_visible_observed": true,
+        "qa_root": {
+          "activity": "239653194",
+          "component": "app.smallthingz.control.uiqa.cloud/dev.aicore.app.phone.PhoneActivity",
+          "display": 0,
+          "launcher_package": "com.android.shell",
+          "launcher_uid": 2000,
+          "task": 37297,
+          "uid": 11519
+        },
+        "qa_window_visible_observed": true,
+        "rotation_degrees": 0,
+        "ui_test_pass_claimed": false,
+        "unobscured_fit_verified": false
+      }
+    },
+    "B/b13-normal-navigation-diagnostic-01/2-back/after.json": {
+      "sha256": "90f81c74aa6ecfbc4ab7b5cc7570013163b35b8bf313e35aab9bb1fae718df0d",
+      "owned": {
+        "classification": "qa_visible_freeform_observed",
+        "content_px": [
+          1000,
+          1600
+        ],
+        "current_focus": {
+          "activity": "239653194",
+          "component": "app.smallthingz.control.uiqa.cloud/dev.aicore.app.phone.PhoneActivity",
+          "task": 37297,
+          "user": 0,
+          "window": "82bcaa"
+        },
+        "density_dpi": 421,
+        "logical_bounds": [
+          40,
+          300,
+          1040,
+          1900
+        ],
+        "onboarding_complete": false,
+        "permission_prompt": null,
+        "physical_frame": [
+          40,
+          300,
+          1040,
+          1900
+        ],
+        "qa_input_visible_observed": true,
+        "qa_root": {
+          "activity": "239653194",
+          "component": "app.smallthingz.control.uiqa.cloud/dev.aicore.app.phone.PhoneActivity",
+          "display": 0,
+          "launcher_package": "com.android.shell",
+          "launcher_uid": 2000,
+          "task": 37297,
+          "uid": 11519
+        },
+        "qa_window_visible_observed": true,
+        "rotation_degrees": 0,
+        "ui_test_pass_claimed": false,
+        "unobscured_fit_verified": false
+      }
+    },
+    "B/b13-normal-navigation-diagnostic-01/2-back/before.json": {
+      "sha256": "922e024264936904dca79483d90fb3e0bcdd7c4f79c72f505b5d4d2f193ec3d8",
+      "owned": {
+        "classification": "qa_visible_freeform_observed",
+        "content_px": [
+          1000,
+          1600
+        ],
+        "current_focus": {
+          "activity": "239653194",
+          "component": "app.smallthingz.control.uiqa.cloud/dev.aicore.app.phone.PhoneActivity",
+          "task": 37297,
+          "user": 0,
+          "window": "82bcaa"
+        },
+        "density_dpi": 421,
+        "logical_bounds": [
+          40,
+          300,
+          1040,
+          1900
+        ],
+        "onboarding_complete": false,
+        "permission_prompt": null,
+        "physical_frame": [
+          40,
+          300,
+          1040,
+          1900
+        ],
+        "qa_input_visible_observed": true,
+        "qa_root": {
+          "activity": "239653194",
+          "component": "app.smallthingz.control.uiqa.cloud/dev.aicore.app.phone.PhoneActivity",
+          "display": 0,
+          "launcher_package": "com.android.shell",
+          "launcher_uid": 2000,
+          "task": 37297,
+          "uid": 11519
+        },
+        "qa_window_visible_observed": true,
+        "rotation_degrees": 0,
+        "ui_test_pass_claimed": false,
+        "unobscured_fit_verified": false
+      }
+    },
+    "B/b13-normal-navigation-diagnostic-01/2-settings/after.json": {
+      "sha256": "ab8e41982213db7268be1f288d61ff4a62f7075ec5fe6058b2cfa8d05f468bfc",
+      "owned": {
+        "classification": "qa_visible_freeform_observed",
+        "content_px": [
+          1000,
+          1600
+        ],
+        "current_focus": {
+          "activity": "239653194",
+          "component": "app.smallthingz.control.uiqa.cloud/dev.aicore.app.phone.PhoneActivity",
+          "task": 37297,
+          "user": 0,
+          "window": "82bcaa"
+        },
+        "density_dpi": 421,
+        "logical_bounds": [
+          40,
+          300,
+          1040,
+          1900
+        ],
+        "onboarding_complete": false,
+        "permission_prompt": null,
+        "physical_frame": [
+          40,
+          300,
+          1040,
+          1900
+        ],
+        "qa_input_visible_observed": true,
+        "qa_root": {
+          "activity": "239653194",
+          "component": "app.smallthingz.control.uiqa.cloud/dev.aicore.app.phone.PhoneActivity",
+          "display": 0,
+          "launcher_package": "com.android.shell",
+          "launcher_uid": 2000,
+          "task": 37297,
+          "uid": 11519
+        },
+        "qa_window_visible_observed": true,
+        "rotation_degrees": 0,
+        "ui_test_pass_claimed": false,
+        "unobscured_fit_verified": false
+      }
+    },
+    "B/b13-normal-navigation-diagnostic-01/2-settings/before.json": {
+      "sha256": "2fc5071ad62079cf77f63859ee3563ea35dcb19f1cf59e271f88efcd7f5248b5",
+      "owned": {
+        "classification": "qa_visible_freeform_observed",
+        "content_px": [
+          1000,
+          1600
+        ],
+        "current_focus": {
+          "activity": "239653194",
+          "component": "app.smallthingz.control.uiqa.cloud/dev.aicore.app.phone.PhoneActivity",
+          "task": 37297,
+          "user": 0,
+          "window": "82bcaa"
+        },
+        "density_dpi": 421,
+        "logical_bounds": [
+          40,
+          300,
+          1040,
+          1900
+        ],
+        "onboarding_complete": false,
+        "permission_prompt": null,
+        "physical_frame": [
+          40,
+          300,
+          1040,
+          1900
+        ],
+        "qa_input_visible_observed": true,
+        "qa_root": {
+          "activity": "239653194",
+          "component": "app.smallthingz.control.uiqa.cloud/dev.aicore.app.phone.PhoneActivity",
+          "display": 0,
+          "launcher_package": "com.android.shell",
+          "launcher_uid": 2000,
+          "task": 37297,
+          "uid": 11519
+        },
+        "qa_window_visible_observed": true,
+        "rotation_degrees": 0,
+        "ui_test_pass_claimed": false,
+        "unobscured_fit_verified": false
+      }
+    },
+    "B/b13-normal-navigation-diagnostic-01/method.json": {
+      "sha256": "d19071aaf7c9dcbb0e26ee49d0e295acf972c6df1b1ed765b9b0edbcc235fa47",
+      "method": {
+        "actions": 4,
+        "cycles": 2,
+        "full_apk_hashing_between_inputs": false,
+        "performance_acceptance": false,
+        "quiet_after_seconds": 0.5,
+        "quiet_before_seconds": 0.5,
+        "selected_home_png": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/b13-observer06-home-return-view-01/screen.stdout",
+        "selected_home_sha256": "83b00bda390682f58672d49659bed79bc67e0e472def5a1261aac61f62c8bd44",
+        "settings_point": [
+          944,
+          378
+        ]
+      },
+      "original_context_record_sha256": {
+        "before": "5813ab85ad014d987b4a71f803fa5fe08723b3999541551e8be7911bd43949cd",
+        "guard": "7d1a98b0525952d276e506a689b8d577e689d5e954f3904baf9821119a0b594b",
+        "owned": "36e3cf50562fa94d5a144dbc3edf11edd83d021d1def077e644abe1d7dc65a67"
+      }
+    }
+  }
+}

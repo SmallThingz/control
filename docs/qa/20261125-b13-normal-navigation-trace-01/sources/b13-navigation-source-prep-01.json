@@ -1,0 +1,18 @@
+{
+  "parent_path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/root-c93-normal-navigation-diagnostic-01.py",
+  "parent_sha256": "2cf9d683146573fbe8bb37447ff3392666c4481d46c09c98d4fe14a8b8933d9f",
+  "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/root-b13-normal-navigation-diagnostic-01.py",
+  "sha256": "9e2eb80c5f6f2a713ef619570c22b7f544eb9d02d58673da9085d1d950095242",
+  "bytes": 3289,
+  "only_literal_substitutions": {
+    "control-usb-c93c-update-fit-prep": "control-usb-b13-update-fit-prep",
+    "8a6e6bf342fe6ca18abe5f3a16513e81fcb1baa54acab32f1ba8876aec381cac": "e3b19d93c26c6c56a82ee1d933b5e040431faaba2745ef6a9d38630787668c89",
+    "063ad22d75a1e6c12983556b8cc1feff008dc7d7c4eb1e9791ed7544978fe879": "2957340d5ffec708ee7b03da0914cfe09eb1a94565792fc97d964af39ddb23d5",
+    "c93c-observer06": "b13-observer06",
+    "c93-normal-navigation": "b13-normal-navigation"
+  },
+  "actions": 4,
+  "cycles": 2,
+  "device_calls": false,
+  "comparison": "combined e990 vs903; not isolated marker effect"
+}
