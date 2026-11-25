@@ -1,0 +1,50 @@
+{
+  "source": "cc1600006a63848e181d57f461f17a88a84996a8",
+  "library": "db2892abaa0568ba314feaa36f6c2c869342e1c7",
+  "signed_app_sha256": "1bb625f3dd748a660c657056c81dbf50fbaa0fa3cccd21e95bebf52672f003ad",
+  "installed": true,
+  "visual_checked": [
+    "Home",
+    "Settings top"
+  ],
+  "home_icon": "Canonical colored artwork visibly larger and centered in actual Home image",
+  "surfaces": "Shared dark textured surfaces visible; current Auto/night appearance only",
+  "description_cap": "Source/JVM/native verified, not exercised with a long live integration on device",
+  "scroll_hold": {
+    "chunk": 19705,
+    "exit_code": 1,
+    "reason": "reviewed_owned_pixels_changed_no_input",
+    "input_dispatched": false,
+    "retried": false
+  },
+  "retained_pixel_delta": {
+    "count": 5,
+    "total": 782000,
+    "max_channel_delta": 1,
+    "bbox": [
+      942,
+      196,
+      953,
+      336
+    ],
+    "cause_established": false,
+    "visibility_defect_established": false
+  },
+  "close": {
+    "private_data_preservation_claimed": false,
+    "status": "owned_task_closed_and_samples_restored",
+    "task": 37492,
+    "visual_fit_claimed": false
+  },
+  "release": true,
+  "actual_return": 26959,
+  "not_verified": [
+    "lower integrations/icon rows",
+    "actual Chromium feedback",
+    "all themes/recreation",
+    "overlay runtime",
+    "real-page thumbnails",
+    "performance",
+    "production readiness"
+  ]
+}

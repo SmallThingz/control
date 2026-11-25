@@ -1,0 +1,39 @@
+{
+  "schema": "control-root-manual-fit-v1",
+  "app_sha256": "1bb625f3dd748a660c657056c81dbf50fbaa0fa3cccd21e95bebf52672f003ad",
+  "manual_visual_fit": true,
+  "logical_bounds": [
+    40,
+    300,
+    1040,
+    1082
+  ],
+  "density_dpi": 421,
+  "rotation": 0,
+  "display_id": 0,
+  "evidence_sha256": "37d1f520bb59f70c73453516dcf9484d326882307b9d38ef79799d54f22980fc",
+  "evidence_path": "/mnt/downloads/control-latest-theme-root-result-20261125-01/result.json",
+  "source": "cc1600006a63848e181d57f461f17a88a84996a8",
+  "library": "db2892abaa0568ba314feaa36f6c2c869342e1c7",
+  "observed": [
+    "Home",
+    "Settings top"
+  ],
+  "not_claimed": [
+    "lower integrations/icon rows",
+    "actual Chromium feedback",
+    "all themes/recreation",
+    "overlay runtime",
+    "real-page thumbnails",
+    "performance",
+    "production readiness"
+  ],
+  "owned_task_closed": true,
+  "caller_restored": {
+    "activity": "57162755",
+    "component": "app.smallthingz.reverb.qualification/app.smallthingz.reverb.MainActivity",
+    "task": 37371,
+    "user": 0,
+    "window": "51838ca"
+  }
+}

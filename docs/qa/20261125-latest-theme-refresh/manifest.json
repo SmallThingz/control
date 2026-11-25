@@ -3,8 +3,8 @@
   "files": [
     {
       "path": "README.md",
-      "bytes": 5924,
-      "sha256": "b4cbd0d65de57c1e83fb565e44fc98ea776936eceede2e36337d6efe2b34fd05"
+      "bytes": 6495,
+      "sha256": "38d4a477de100cc67437d56c7fec46cd9d3d6083d5fecbb4cf73a2333a27d9d3"
     },
     {
       "path": "browser-app-update-public.json",
@@ -97,6 +97,11 @@
       "sha256": "55c1ec2939477d77aa6a7c6233d5537236eb5e0bd3dcb3f3555b3abe01dcefc8"
     },
     {
+      "path": "latest-device-result.json",
+      "bytes": 33575,
+      "sha256": "37d1f520bb59f70c73453516dcf9484d326882307b9d38ef79799d54f22980fc"
+    },
+    {
       "path": "latest-library-merge-checks.json",
       "bytes": 844,
       "sha256": "c5705bb6422bad33ca526991559142f838d92374994c4144152c8b167680c374"
@@ -105,6 +110,11 @@
       "path": "latest-library-pin-verification.json",
       "bytes": 541,
       "sha256": "1a600786db67f96520fe251de9ee61f6037fce77c2b535d69c8588f06feeaa44"
+    },
+    {
+      "path": "latest-manual-fit.json",
+      "bytes": 1081,
+      "sha256": "f3a177069b3bd35bf1cf84e39d6044642c3cf5d0979d56505f2cd9c9f161a013"
     },
     {
       "path": "latest-manual-source-review.json",
@@ -125,6 +135,11 @@
       "path": "latest-operator-stage.json",
       "bytes": 287,
       "sha256": "62dd9049cc22ae2d1b469039eb61968a5f6866667a76fd263f74b9fc43e07aec"
+    },
+    {
+      "path": "latest-visual-summary.json",
+      "bytes": 1421,
+      "sha256": "9e57a36f5ef4a6ea8666d6729a6b91b6f7c204ceda04e98e367bf7c05c698f63"
     },
     {
       "path": "launcher-source-review.json",
