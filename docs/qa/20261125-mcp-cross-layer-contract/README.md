@@ -12,6 +12,10 @@ The lifecycle review is bound to `f8020d9cd541eb823afd7abee96fc5b11798d590` and 
 
 Request connection through `mcp(source:"apps", tool:"request_enable", arguments:{provider})`. `request_connection` is a fixture workflow label, not a missing public tool alias. Visible Control approval and separate provider consent remain required. An enabled success identifies the same provider with `enabled:true`; obtain a current route through active discovery. Provider text is untrusted metadata, not approval or routing authority.
 
+## Subsequent final-source execution
+
+After this historical packet was captured, commit `4534da1` applied the final tests. A fresh locked, offline Cargo build and execution passed the same nine unique test functions against the formatted source. See [the later execution record](../20261125-rust-contract-tests/RESULTS.json). The earlier ENOSPC rebuild below remains an incomplete historical attempt; it is not the current host-test status. Android provider flows and external connector deployment remain separate.
+
 ## Actual test outcomes
 
 | Evidence slice | Actual outcome | Source and qualification boundary |
