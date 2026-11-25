@@ -10,6 +10,51 @@ Halley supports CM backend/UI source work. Each phone has one active input owner
 
 ## Current integration
 
+Latest checkpoint: combined candidate **e99027b893339fa7bf0bca0d1e8f4221b2294be9**
+(marker lookup plus actual CM Undo-feedback fix), library **a0e6** unchanged,
+has completed QA/release builds, signing and audits. All **200 JVM tests** and
+explicit Android test compilation passed. Lint has the same 150 warning signatures
+and zero errors/fatals. QA is **b13e227f…**, 34,568,537 bytes; release is
+**06c4ee6e…**, 34,494,635 bytes, still undeployed. See the
+[exact build evidence](qa/20261125-settings-status-build/README.md).
+
+USB b13 update and normal floating Home/Settings fit passed. Two ordinary
+Settings/Back cycles produced four root-reviewed expected screens. The trace
+is 3,645,145 bytes, SHA256
+`f5d923395dd968bc2c69e8209847e8a178af58745acb38b9378ad33b058a2066`.
+Fresh app/SF identities agree before/after. The exact capture ended, zero tracing
+sessions remained, and the original false property/stopped services were restored.
+
+The [new analysis](qa/20261125-b13-normal-navigation-analysis-01/README.md)
+finds lower Settings pre-frame main Running in both observations:
+**48.430/20.943 → 10.978/13.875 ms**. Residual RenderThread DrawFrames is
+**15.610/14.015 ms**. All 69 app frames remain: four deadline-miss labels and 65
+buffer-stuffing labels, the latter with on-time finish. Config semantics match;
+no-flush/discard flags, incomplete RenderThread coverage, temporal association
+and unpaired four-input comparison remain limits. This is neither isolated
+marker attribution nor acceptance of the original performance workload. The
+next diagnostic is method sampling on unchanged b13, with native rendering cost
+separately unresolved.
+
+USB cleanup completed after two pre-input guard failures: foreign Email
+instrumentation, then historical external-activity hash drift. Fresh read-only
+reconciliation and exact owned-task closure preserved the new foreign snapshot,
+original Launcher, target, observer, public/production samples and IME. Historical
+foreign-record preservation is explicitly not claimed; cause of the intervening
+drift is unresolved. Both expired lease releases returned INVALID_ARGUMENT.
+No Control USB job, UI or restoration debt remains; the phone was yielded.
+
+CM 903 local description/Deny/Allow/saved-ON/local-OFF flows completed; see
+[actual consent evidence](qa/20261124-control-app/bd555-cm-local-integration-01/README.md).
+The operator has updated to b13 and is checking the exact stale-footer fix in its
+persisted wider floating size. Connected MCP consent/calls/revocation/recovery
+remain blocked by the genuine credential issuer's HTTP403 response and unsupported
+externalBridge. Source/native active/inactive support is not evidence of deployed
+connector-schema refresh. Production readiness remains **unaccepted**.
+
+The dated checkpoints below are retained history; the
+[current handoff](CONTROL_HANDOFF_20261125.md) gives current owners and next work.
+
 At **01:58 UTC**, the marker-only candidate `462b65bd/a0e6` has passed 158 JVM
 tests, Android test compilation, QA/release builds, signing and audits. QA is
 **c93c1b1c…** and release **126d2c46…**; neither is installed. Lint remains 150
