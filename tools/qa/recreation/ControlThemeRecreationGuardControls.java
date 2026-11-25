@@ -34,7 +34,11 @@ public final class ControlThemeRecreationGuardControls {
             check(!g.eligible(old) && !g.ready(old), "destroyed old owner cannot reappear");
             ready();
         }
-        void cleanup() { g.beginCleanup(); g.transition(current); g.destroyed(current, false); }
+        void cleanup() {
+            g.beginCleanup();
+            check(g.requestTaskClose(current, TASK, true, true, COMPONENT, NONCE, () -> {}), "owned closure authorized");
+            g.transition(current); g.destroyed(current, false);
+        }
     }
     /** All tokens deliberately compare equal: ownership must use reference identity. */
     private static final class Token {
@@ -59,7 +63,8 @@ public final class ControlThemeRecreationGuardControls {
         ControlThemeRecreationGuard.Snapshot s = r.g.snapshot();
         check(s.complete && s.creations == 4 && s.destructions == 4 && s.owned == 4
                 && s.requested == 3 && s.consumed == 3 && s.pending == 0
-                && s.rejected == 0 && s.unowned == 0 && s.sameTask && s.taskId == TASK,
+                && s.rejected == 0 && s.unowned == 0 && s.sameTask && s.taskId == TASK
+                && s.closeRequests == 1 && s.closeDispatchReturned && s.unownedCleanupDebt == 0,
                 "four real generations / three tickets / same task must complete");
         return r;
     }
@@ -133,6 +138,66 @@ public final class ControlThemeRecreationGuardControls {
             }
         }
     }
+    private static void cleanupControls() {
+        for (int fault = 0; fault < 7; fault++) {
+            Run r = new Run(); int[] called = {0};
+            Object token = fault == 0 ? new Token() : r.current;
+            check(!r.g.requestTaskClose(token, fault == 1 ? TASK + 1 : TASK, fault != 2,
+                    fault != 3, fault == 4 ? "wrong.Component" : COMPONENT,
+                    fault == 5 ? "wrong-nonce" : fault == 6 ? null : NONCE, () -> called[0]++),
+                    "unknown object or changed identity cannot authorize cleanup " + fault);
+            check(called[0] == 0 && r.g.snapshot().closeRequests == 0
+                    && r.g.snapshot().unownedCleanupDebt == 1 && r.g.snapshot().poisoned,
+                    "denied cleanup retains debt and NEVER invokes callback " + fault);
+        }
+        Run unadmitted = new Run(); Object stray = new Token(); int[] called = {0};
+        denied(() -> unadmitted.create(stray), unadmitted.g, "unsolicited creation before cleanup");
+        ControlThemeRecreationGuard.Snapshot original = unadmitted.g.snapshot();
+        check(!unadmitted.g.requestTaskClose(stray, TASK, true, true, COMPONENT, NONCE, () -> called[0]++),
+                "matching task/nonce cannot authorize an unadmitted generation");
+        check(called[0] == 0 && unadmitted.g.snapshot().rejected == original.rejected
+                && unadmitted.g.snapshot().creations == original.creations
+                && unadmitted.g.snapshot().unownedCleanupDebt == 1,
+                "cleanup denial preserves original rejection counters and adds debt");
+
+        Run once = new Run(); int[] closes = {0};
+        Runnable dispatch = () -> {
+            closes[0]++;
+            check(once.g.snapshot().closeRequests == 1, "close is marked BEFORE dispatch");
+            check(once.g.requestTaskClose(once.current, TASK, true, true, COMPONENT, NONCE,
+                    () -> closes[0]++), "reentrant owned close is recognized");
+        };
+        check(once.g.requestTaskClose(once.current, TASK, true, true, COMPONENT, NONCE, dispatch), "first close");
+        for (int i = 0; i < 3; i++) {
+            once.g.beginCleanup();
+            check(once.g.requestTaskClose(once.current, TASK, true, true, COMPONENT, NONCE,
+                    () -> closes[0]++), "repeat cleanup while destruction pending");
+        }
+        check(closes[0] == 1 && once.g.snapshot().closeRequests == 1 && once.g.snapshot().destructions == 0,
+                "failure cleanup plus repeated finally cleanup dispatch once, never fabricate destruction");
+        once.g.transition(once.current); once.g.destroyed(once.current, false);
+        check(once.g.requestTaskClose(once.current, TASK, true, true, COMPONENT, NONCE,
+                () -> closes[0]++), "destroyed generation needs no repeat close");
+        check(closes[0] == 1, "only one task close across destruction");
+
+        Run throwing = new Run(); int[] attempts = {0};
+        denied(() -> throwing.g.requestTaskClose(throwing.current, TASK, true, true, COMPONENT, NONCE,
+                () -> { attempts[0]++; throw new IllegalStateException("unknown dispatch outcome"); }),
+                throwing.g, "throwing close retains poison");
+        check(throwing.g.requestTaskClose(throwing.current, TASK, true, true, COMPONENT, NONCE,
+                () -> attempts[0]++), "unknown outcome cannot be retried");
+        check(attempts[0] == 1 && throwing.g.snapshot().closeRequests == 1
+                && !throwing.g.snapshot().closeDispatchReturned, "unknown outcome is retained, no retry");
+
+        Run late = completeRun(); Object unknown = new Token(); int[] mutations = {0};
+        denied(() -> late.g.resumed(unknown), late.g, "unknown resume after successful cleanup snapshot");
+        check(!late.g.requestTaskClose(unknown, TASK, true, true, COMPONENT, NONCE,
+                () -> mutations[0]++), "late unknown resume cannot authorize cleanup");
+        check(mutations[0] == 0 && late.g.snapshot().closeRequests == 1
+                && late.g.snapshot().unownedCleanupDebt == 1 && !late.g.snapshot().complete,
+                "late resume invalidates success without unknown mutation or extra close");
+    }
+
     private static void permutations(int[] order, int depth) {
         if (depth == order.length) {
             Run r = new Run(); Object old = r.current, next = new Token();
@@ -167,7 +232,7 @@ public final class ControlThemeRecreationGuardControls {
         }
     }
     public static void main(String[] args) {
-        attacks(); identityAttacks(); permutations(new int[] {0, 1, 2, 3, 4, 5}, 0);
+        attacks(); identityAttacks(); cleanupControls(); permutations(new int[] {0, 1, 2, 3, 4, 5}, 0);
         System.out.println("PASS new recreation guard: " + checks + " checks, " + traces + " lifecycle orderings");
     }
 }

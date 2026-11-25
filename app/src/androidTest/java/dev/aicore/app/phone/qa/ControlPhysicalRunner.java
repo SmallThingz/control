@@ -164,8 +164,8 @@ public final class ControlPhysicalRunner extends AndroidJUnitRunner {
 
     @Override public void callActivityOnResume(Activity activity) {
         super.callActivityOnResume(activity);
-        if (activity != primary || activity.isFinishing()) return;
         if (recreation != null) { resumeThemeGeneration(activity); return; }
+        if (activity != primary || activity.isFinishing()) return;
         try { verifyWindow(activity); resumed = activity; lifecycle("resume_exit", activity); }
         catch (Throwable failure) {
             launchFailure = failure; poisoned = true;
@@ -354,7 +354,6 @@ public final class ControlPhysicalRunner extends AndroidJUnitRunner {
     private void createThemeGeneration(Activity activity, Bundle state) {
         requireMain();
         Throwable admissionFailure = null;
-        boolean admitted = false;
         try {
             ComponentName component = activity.getIntent().getComponent();
             boolean exactComponent = component != null
@@ -368,12 +367,10 @@ public final class ControlPhysicalRunner extends AndroidJUnitRunner {
                     exactComponent ? activity.getClass().getName() : null,
                     activity.getIntent().getStringExtra(NONCE), activity.getIntent().getFlags(), armed,
                     Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_MULTIPLE_TASK);
-            admitted = true;
             owned.add(activity);
             disposableTasks.add(activity.getTaskId());
         } catch (Throwable failure) { admissionFailure = failure; }
         final Throwable beforeFailure = admissionFailure;
-        final boolean ownedGeneration = admitted;
         lifecycle("create_enter", activity);
         try {
             guardedCreate(() -> activity.setVisible(false), () -> {
@@ -389,8 +386,7 @@ public final class ControlPhysicalRunner extends AndroidJUnitRunner {
             }, failure -> {
                 rejectedCreations++;
                 rejectThemeGeneration(failure);
-                // Never remove an unknown task, even when an unsolicited creation has a fresh ID.
-                if (ownedGeneration) activity.finishAndRemoveTask(); else activity.finish();
+                closeThemeTask(activity); // unknown generations stay hidden; never finish them
             });
         } catch (Throwable failure) {
             rejectThemeGeneration(failure);
@@ -426,6 +422,9 @@ public final class ControlPhysicalRunner extends AndroidJUnitRunner {
         b.putInt("physical_recreation_rejected_creations", s.rejected);
         b.putInt("physical_recreation_unowned", s.unowned);
         b.putInt("physical_recreation_task_id", s.taskId);
+        b.putInt("physical_recreation_close_requests", s.closeRequests);
+        b.putInt("physical_recreation_unowned_cleanup_debt", s.unownedCleanupDebt);
+        b.putBoolean("physical_recreation_close_dispatch_returned", s.closeDispatchReturned);
         b.putBoolean("physical_recreation_same_task", s.sameTask);
         b.putBoolean("physical_recreation_poisoned", s.poisoned);
         b.putBoolean("physical_recreation_cleanup_started", s.cleanup);
@@ -562,16 +561,47 @@ public final class ControlPhysicalRunner extends AndroidJUnitRunner {
 
     private void resumeThemeGeneration(Activity activity) {
         try {
-            requireThemeIdentity(activity);
-            verifyWindow(activity);
+            // New mode must consult the ledger before the legacy primary/finishing early return.
+            // Old/unowned/after-cleanup resumes are negative events, including after EOF snapshots.
             recreation.resumed(activity);
+            requireThemeIdentity(activity);
+            ControlPhysicalContract.require(activity == primary && !activity.isFinishing() && !activity.isDestroyed(),
+                    "Resume requires the live primary generation");
+            verifyWindow(activity);
             resumed = activity;
             lifecycle("resume_exit", activity);
         } catch (Throwable failure) {
             rejectThemeGeneration(failure);
             activity.setVisible(false);
-            if (disposableTasks.contains(activity.getTaskId())) activity.finishAndRemoveTask();
-            else activity.finish();
+            closeThemeTask(activity);
+        }
+    }
+
+    /** The sole new-mode cleanup action; task identity alone never authorizes an unknown object. */
+    private void closeThemeTask(Activity activity) {
+        requireMain();
+        boolean identityRead = false;
+        try {
+            Intent intent = activity.getIntent();
+            ComponentName component = intent == null ? null : intent.getComponent();
+            boolean exactComponent = component != null
+                    && ControlQaContract.APP_PACKAGE.equals(component.getPackageName())
+                    && ControlQaContract.ACTIVITY.equals(component.getClassName())
+                    && ControlQaContract.APP_PACKAGE.equals(activity.getPackageName());
+            int taskId = activity.getTaskId();
+            boolean root = activity.isTaskRoot();
+            boolean freshTask = disposableTasks.contains(taskId) && !initialTasks.contains(taskId);
+            String className = exactComponent ? activity.getClass().getName() : null;
+            String nonce = intent == null ? null : intent.getStringExtra(NONCE);
+            identityRead = true;
+            boolean authorized = recreation.requestTaskClose(activity, taskId, root, freshTask,
+                    className, nonce, activity::finishAndRemoveTask);
+            if (!authorized) rejectThemeGeneration(new IllegalStateException("Unowned cleanup withheld; debt retained"));
+        } catch (Throwable failure) {
+            // A dispatch exception leaves its marked request intact (unknown outcome, no retry).
+            // Identity-read failures also cannot authorize cleanup.
+            if (!identityRead) recreation.denyCleanup(activity);
+            rejectThemeGeneration(failure);
         }
     }
 
@@ -581,15 +611,14 @@ public final class ControlPhysicalRunner extends AndroidJUnitRunner {
             recreation.beginCleanup(); // irrevocable; pending ticket is retained as failure evidence
             resumed = null;
             for (Activity activity : owned) {
-                if (!activity.isDestroyed()) {
-                    if (disposableTasks.contains(activity.getTaskId())) activity.finishAndRemoveTask();
-                    else activity.finish();
-                }
+                if (!activity.isDestroyed()) closeThemeTask(activity);
             }
             return null;
         });
         ControlPhysicalUi.await(this, "owned Activity destruction",
                 () -> owned.stream().allMatch(Activity::isDestroyed));
+        ControlPhysicalContract.require(recreation.snapshot().unownedCleanupDebt == 0,
+                "Unowned cleanup debt remains; unknown Activity/task was not finished");
     }
 
     private void finishThemeRun(int resultCode, Bundle results) {

@@ -11,21 +11,29 @@ final class ControlThemeRecreationGuard {
     }
     static final class Snapshot {
         final int requested, consumed, pending, creations, destructions, owned, rejected, unowned, taskId;
+        final int closeRequests, unownedCleanupDebt;
+        final boolean closeDispatchReturned;
         final boolean sameTask, poisoned, cleanup, complete;
         Snapshot(ControlThemeRecreationGuard g) {
             requested = g.requested; consumed = g.consumed; pending = g.ticket == null ? 0 : 1;
             creations = g.creations; destructions = g.destructions; owned = g.generations.size();
             rejected = g.rejected; unowned = g.unowned; taskId = g.taskId;
+            closeRequests = g.closeRequests; unownedCleanupDebt = g.cleanupDebt.size();
+            closeDispatchReturned = g.closeDispatchReturned;
             sameTask = g.sameTask; poisoned = g.poisoned; cleanup = g.cleanup;
             complete = cleanup && !poisoned && sameTask && requested == REQUIRED_TICKETS
                     && consumed == REQUIRED_TICKETS && pending == 0 && creations == 4
                     && destructions == 4 && owned == 4 && rejected == 0 && unowned == 0
+                    && closeRequests == 1 && closeDispatchReturned && unownedCleanupDebt == 0
                     && g.generations.values().stream().allMatch(v -> v.ready && v.destroyed);
         }
     }
     private final String component, nonce;
     private final Map<Object, Generation> generations = new IdentityHashMap<>();
     private final Map<Object, Boolean> destroyedObjects = new IdentityHashMap<>();
+    private final Map<Object, Boolean> cleanupDebt = new IdentityHashMap<>();
+    private int closeRequests;
+    private boolean closeDispatchReturned;
     private Object current, ticket;
     private int requested, consumed, creations, destructions, rejected, unowned, taskId = -1, launchFlags;
     private boolean sameTask = true, poisoned, cleanup;
@@ -103,6 +111,37 @@ final class ControlThemeRecreationGuard {
     synchronized boolean eligible(Object token) {
         Generation g = generations.get(token);
         return !poisoned && !cleanup && current == token && ticket == null && g != null && !g.destroyed;
+    }
+
+    /**
+     * The only task-close dispatcher. Admission identity AND present identity are required.
+     * Mark before invoking Android: asynchronous, throwing, and reentrant requests never retry.
+     * A returned dispatch is not destruction evidence; real callbacks remain mandatory.
+     */
+    synchronized boolean requestTaskClose(Object token, int task, boolean root, boolean freshTask,
+            String component, String nonce, Runnable dispatch) {
+        Generation g = generations.get(token);
+        if (g == null || task != taskId || !root || !freshTask
+                || !this.component.equals(component) || !this.nonce.equals(nonce)) {
+            denyCleanup(token);
+            return false;
+        }
+        if (g.destroyed || closeRequests != 0) return true;
+        cleanup = true;
+        closeRequests = 1;
+        try {
+            dispatch.run();
+            closeDispatchReturned = true;
+        } catch (RuntimeException | Error failure) {
+            poisoned = true;
+            throw failure;
+        }
+        return true;
+    }
+
+    synchronized void denyCleanup(Object token) {
+        cleanupDebt.put(token, Boolean.TRUE);
+        poisoned = true;
     }
 
     synchronized void beginCleanup() { cleanup = true; }
