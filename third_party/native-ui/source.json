@@ -1,5 +1,5 @@
 {
-  "base_commit": "d3aced695a49d193f32edfb9abb21236c5147bfc",
+  "base_commit": "7e4b0c382d255d4251e60c81306c35a2eeb1977d",
   "files": {
     "build.gradle": "4147c79c063f84801655405ddf01c2b223bcbb3a996266be972fba8ae46477ec",
     "gradle.properties": "b6675914bd7206b986e5d1a2418ac8500d3a806757afe64e9c57ce3f1dee4b7b",
@@ -34,6 +34,7 @@
     "src/androidTest/java/smallthingz/ui/components/ReverbLabeledSegmentedSelectorIntegrationTest.kt": "f9bab02df09f28939429762cc4febf4f4f7ba52013504811df8185363a118ada",
     "src/androidTest/java/smallthingz/ui/components/ReverbPermissionOnboardingLayoutIntegrationTest.kt": "7c9862bf17601cc87b3cc2e56cc9127fee0c1f38fc45dbdef7bb5b85985eac62",
     "src/androidTest/java/smallthingz/ui/components/input/NativeEditableStateIntegrationTest.kt": "07ecff39356f1f33f12410e7000dd2cc04e1598b8629294fb0bd0f5ff899d785",
+    "src/androidTest/java/smallthingz/ui/controls/SrgbLuminanceAndroidTest.kt": "2efa7da5c3497a78508858be114be232669b1ca9a4ebee8a20c509a0c796f14f",
     "src/androidTest/java/smallthingz/ui/reverb/ReverbControlScreenIntegrationTest.kt": "ca1d160decdbf64dfdad72d80fbda7003dfa6d12922b674d22140210f6da81c3",
     "src/androidTest/java/smallthingz/ui/reverb/ReverbInformationIntegrationTest.kt": "5ea0bc38f7c57f5945b94634ffe55b7d95094001926e1832abed9ad53918f8ed",
     "src/androidTest/java/smallthingz/ui/reverb/ReverbProductHeaderIntegrationTest.kt": "fca18a769a175899cbd2d9de28471eca9bdf2fc7397b5eaff56a393d68c4c2b1",
@@ -250,7 +251,7 @@
     "src/main/kotlin/smallthingz/ui/components/waveform/WaveformMarkerView.kt": "0d2a49a011c89a459d1b7ae30a2e3e015d6dffc0f60a69ca0209f7d3a9933ed8",
     "src/main/kotlin/smallthingz/ui/components/waveform/WaveformPlayheadView.kt": "57b93bccea04255ce0fae2aaeb8f80c9ad4dc03f65feb6e9fab0b92d9f8fa8d0",
     "src/main/kotlin/smallthingz/ui/controls/ControlStyle.kt": "f2187760a086042d845913ae49a9165d8051116b231b988ec413493cf151e4d8",
-    "src/main/kotlin/smallthingz/ui/controls/SelectionContrast.kt": "f986c8d61974b853c4ca4f091a8d366d26c804ba1b7ca4f93df318c6f661e675",
+    "src/main/kotlin/smallthingz/ui/controls/SelectionContrast.kt": "31c50eafd47a657516d7bde73dedd4896bd0dea66d4d218ac1d5fd555dbedea4",
     "src/main/kotlin/smallthingz/ui/controls/StateColorSurface.kt": "b4df5cf2bb2f64404e0f7f7932e22cc06b965a333106024913afdd85ca67b212",
     "src/main/kotlin/smallthingz/ui/controls/TextSurfaceContrast.kt": "d8093ff702683d1c2e899e08c23b08955781a89d7ea090a73973a64f2ad0180c",
     "src/main/kotlin/smallthingz/ui/dsl/NativeViews.kt": "b66aac4bd4fb2ca3e374dcd5b4eedb57f7c4fec1933753f55d3e2b03966d3b85",
@@ -879,6 +880,7 @@
     "src/test/kotlin/smallthingz/ui/components/waveform/ProgressiveWaveformContourCacheTest.kt": "faa2752b776db28a51bde28dcb211ec5958d6d4de69e9552fed35e3db821fdf5",
     "src/test/kotlin/smallthingz/ui/components/waveform/ProgressiveWaveformGeometryTest.kt": "578a5ffe1b679f033ff47d113f654a6f7ce9bfd473c73b98a4e79ef7077a2fad",
     "src/test/kotlin/smallthingz/ui/controls/SelectionContrastTest.kt": "3a2bf492d51fecd75da3efdb323f2b3433b717be7c58fbbe879eb68aab7b0c41",
+    "src/test/kotlin/smallthingz/ui/controls/SrgbLuminanceTableTest.kt": "24b92cc985d52ce510d9239b04ea5b05645096c8398da29ba28aeec7552cb97d",
     "src/test/kotlin/smallthingz/ui/controls/TextSurfaceContrastTest.kt": "3faa5047472ab60cb273ff5b6e051c017ff2cbf7de65f7d3f1e0361b9e5b8e52",
     "src/test/kotlin/smallthingz/ui/foundation/MutatorMutexCancellationTest.kt": "bd4c5e2a824a2cb2b0f16ef84cdb1419dd8f875d6a0edb848fc95309de37fff5",
     "src/test/kotlin/smallthingz/ui/geometry/RectMidpointTest.kt": "ccd8c2c7545e2832f7a193d866349b24388f931770836c0ac76862c7a63d60ff",
