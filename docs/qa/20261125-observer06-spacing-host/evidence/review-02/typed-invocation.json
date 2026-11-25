@@ -1,0 +1,13 @@
+{
+  "argv": [
+    "/home/a/.gradle/jdks/jetbrains_s_r_o_-21-amd64-linux.2/bin/java",
+    "-cp",
+    "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/replay-v1/typed/classes:/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/modules-2/files-2.1/com.android.tools.build/builder/9.5.0/a4c80a399819c3b217c52608a7d9efe96a1e937b/builder-9.5.0.jar",
+    "TypedRetrace",
+    "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/qa-build-segmented-spacing-20261125/packet/mapping.txt.gz",
+    "/mnt/downloads/dev/ai/control/.tmp/observer06-spacing-host-review-20261125/review-02/queries.tsv"
+  ],
+  "compiled": false,
+  "controls_rerun": false,
+  "exit_code": 0
+}

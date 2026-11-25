@@ -1,0 +1,51 @@
+{
+  "host_only": true,
+  "device_actions": false,
+  "all_function_asts_unchanged": true,
+  "positive_interface": true,
+  "negative_controls": [
+    {
+      "field": "app_sha256",
+      "rejected": true,
+      "reason": "profile_app"
+    },
+    {
+      "field": "source_revision",
+      "rejected": true,
+      "reason": "profile_app"
+    },
+    {
+      "field": "library_revision",
+      "rejected": true,
+      "reason": "profile_app"
+    },
+    {
+      "field": "observer_sha256",
+      "rejected": true,
+      "reason": "exact_diagnostic_artifacts"
+    },
+    {
+      "field": "mode",
+      "rejected": true,
+      "reason": "diagnostic_purpose_or_mode"
+    },
+    {
+      "field": "helper_sha256",
+      "rejected": true,
+      "reason": "exact_diagnostic_artifacts"
+    },
+    {
+      "field": "window_contract",
+      "rejected": true,
+      "reason": "profile_geometry"
+    },
+    {
+      "field": "dimensions",
+      "rejected": true,
+      "reason": "profile_geometry"
+    }
+  ],
+  "driver_sha256": "20eeeb26f12db5038886c454984ca051aa5e1adf74f752d5b4667990ca8da99f",
+  "profile_sha256": "9a20d8d70c839757a5d755cd9dffe6307c0addc38847f06bd6fcddacdc62ff23",
+  "limits": "Only interface construction executed; observe/run/main and transport modules were not invoked."
+}

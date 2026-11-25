@@ -1,0 +1,43 @@
+{
+  "original": {
+    "path": "docs/qa/20261125-usb-903-normal-fit-prep/sources/run-active-lifecycle-86fb2372.py",
+    "sha256": "86fb2372d9fe9793280997296ecf1ceaf115c56ac8e6b1ab09a8c02b7c6df786"
+  },
+  "new": {
+    "path": "run-spacing-full100.py",
+    "sha256": "20eeeb26f12db5038886c454984ca051aa5e1adf74f752d5b4667990ca8da99f"
+  },
+  "literal_replacements": [
+    [
+      "One bd555487-target USB perf-active diagnostic; composite observer, no qualification verdict.",
+      "One spacing-target USB full100 perf-active diagnostic; retained observer, no qualification verdict."
+    ],
+    [
+      "903efdfcfa1a6ef4c01ab0a161da31dfe3c228f211e714021a72945a17bfe51f",
+      "3c16ae6ce82fdf32f9edabd7109ec595a19b82168e43e563530c1dae3ca2baaa"
+    ],
+    [
+      "bd555487b3c746c65006b606fe1dab2ac7197977",
+      "01be3f8e1f87b9a7668b64a2ab84df34ff406583"
+    ],
+    [
+      "a0e6cc74e6a5b16e4a4717e614d08aadab02ba88",
+      "d3aced695a49d193f32edfb9abb21236c5147bfc"
+    ],
+    [
+      "candidate-usb-lifecycle-perf-active-diagnostic",
+      "candidate-usb-spacing-perf-active-diagnostic"
+    ],
+    [
+      "control-usb-physical-active-lifecycle-diagnostic-profile-v1",
+      "control-usb-physical-active-spacing-diagnostic-profile-v1"
+    ],
+    [
+      "control-usb-physical-active-lifecycle-diagnostic-admission-v1",
+      "control-usb-physical-active-spacing-diagnostic-admission-v1"
+    ]
+  ],
+  "all_function_asts_unchanged": true,
+  "profile_sha256": "9a20d8d70c839757a5d755cd9dffe6307c0addc38847f06bd6fcddacdc62ff23",
+  "device_actions": false
+}

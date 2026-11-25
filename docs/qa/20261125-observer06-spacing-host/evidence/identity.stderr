@@ -1,0 +1,8 @@
+Traceback (most recent call last):
+  File "/mnt/downloads/dev/ai/control/.tmp/observer06-spacing-host-review-20261125/review-spacing.py", line 219, in <module>
+    raise SystemExit(main())
+                     ~~~~^^
+  File "/mnt/downloads/dev/ai/control/.tmp/observer06-spacing-host-review-20261125/review-spacing.py", line 155, in main
+    assert lines[0]['r8_version'].startswith('R8 9.5.28') and lines[-1]['diagnostics'] == []
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError
