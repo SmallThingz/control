@@ -1,0 +1,404 @@
+{
+  "before_source": "B/srgb-channel-observer06-normal-fit-01/before.json",
+  "caller_before": {
+    "activity": "49513882",
+    "component": "app.smallthingz.reverb.qualification/app.smallthingz.reverb.MainActivity",
+    "task": 37175,
+    "user": 0,
+    "window": "a5de599"
+  },
+  "captures": [
+    {
+      "image": {
+        "bytes": 1954671,
+        "sha256": "9cdb0b1f6bcf7facaff2d4e01be4e9c47c61fb0c206dc5d2c289d52c62a4158b",
+        "source": "B/srgb-channel-observer06-normal-fit-01/home.png"
+      },
+      "original_receipt": {
+        "bytes": 1954671,
+        "exit_code": 0,
+        "manual_visual_fit": false,
+        "sha256": "9cdb0b1f6bcf7facaff2d4e01be4e9c47c61fb0c206dc5d2c289d52c62a4158b"
+      },
+      "original_receipt_source": "B/srgb-channel-observer06-normal-fit-01/home-capture.json",
+      "view": "Home"
+    },
+    {
+      "capture_terminals": [
+        {
+          "drained": true,
+          "exit_code": 0,
+          "source": "B/srgb-channel-observer06-settings-view-01/hierarchy.terminal.json",
+          "stderr": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 33,
+            "sha256": "c2147cc54c0d6fa195fb43b9e2471e4f714db73de8a0d3771f9be22b921e58ed"
+          }
+        },
+        {
+          "drained": true,
+          "exit_code": 0,
+          "source": "B/srgb-channel-observer06-settings-view-01/screen.terminal.json",
+          "stderr": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1642116,
+            "sha256": "a30b522c10b323574f8bbb4a890ff3d8d9ce5dea29e80b9ff1e5049a4e22b73c"
+          }
+        }
+      ],
+      "image": {
+        "bytes": 1642116,
+        "sha256": "a30b522c10b323574f8bbb4a890ff3d8d9ce5dea29e80b9ff1e5049a4e22b73c",
+        "source": "B/srgb-channel-observer06-settings-view-01/screen.stdout"
+      },
+      "original_receipt": {
+        "hierarchy_semantics_reviewed": false,
+        "manual_visual_fit": false,
+        "png": "screen.stdout"
+      },
+      "original_receipt_source": "B/srgb-channel-observer06-settings-view-01/view.json",
+      "view": "Settings"
+    },
+    {
+      "capture_terminals": [
+        {
+          "drained": true,
+          "exit_code": 0,
+          "source": "B/srgb-channel-observer06-settings-lower-view-01/hierarchy.terminal.json",
+          "stderr": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 33,
+            "sha256": "c2147cc54c0d6fa195fb43b9e2471e4f714db73de8a0d3771f9be22b921e58ed"
+          }
+        },
+        {
+          "drained": true,
+          "exit_code": 0,
+          "source": "B/srgb-channel-observer06-settings-lower-view-01/screen.terminal.json",
+          "stderr": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1916072,
+            "sha256": "81e513b13b461a488cccf0f0082253ee65eac3b75f3d499fcd277cc0f88945c2"
+          }
+        }
+      ],
+      "image": {
+        "bytes": 1916072,
+        "sha256": "81e513b13b461a488cccf0f0082253ee65eac3b75f3d499fcd277cc0f88945c2",
+        "source": "B/srgb-channel-observer06-settings-lower-view-01/screen.stdout"
+      },
+      "original_receipt": {
+        "hierarchy_semantics_reviewed": false,
+        "manual_visual_fit": false,
+        "png": "screen.stdout"
+      },
+      "original_receipt_source": "B/srgb-channel-observer06-settings-lower-view-01/view.json",
+      "view": "lower Settings"
+    },
+    {
+      "capture_terminals": [
+        {
+          "drained": true,
+          "exit_code": 0,
+          "source": "B/srgb-channel-observer06-home-return-view-01/hierarchy.terminal.json",
+          "stderr": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 33,
+            "sha256": "c2147cc54c0d6fa195fb43b9e2471e4f714db73de8a0d3771f9be22b921e58ed"
+          }
+        },
+        {
+          "drained": true,
+          "exit_code": 0,
+          "source": "B/srgb-channel-observer06-home-return-view-01/screen.terminal.json",
+          "stderr": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1955475,
+            "sha256": "4dc40645a13c0c785392aeef740075b6a2d8ce500620ca8bcf2312b974d5d1b2"
+          }
+        }
+      ],
+      "image": {
+        "bytes": 1955475,
+        "sha256": "4dc40645a13c0c785392aeef740075b6a2d8ce500620ca8bcf2312b974d5d1b2",
+        "source": "B/srgb-channel-observer06-home-return-view-01/screen.stdout"
+      },
+      "original_receipt": {
+        "hierarchy_semantics_reviewed": false,
+        "manual_visual_fit": false,
+        "png": "screen.stdout"
+      },
+      "original_receipt_source": "B/srgb-channel-observer06-home-return-view-01/view.json",
+      "view": "returned Home"
+    }
+  ],
+  "guard_source": "B/srgb-channel-observer06-normal-fit-01/guard.json",
+  "historical_flags": "Original machine visual/onboarding flags are preserved. The separate root manual report retains onboarding_complete=true and performance_acceptance=false.",
+  "launch_terminals": [
+    {
+      "drained": true,
+      "exit_code": 0,
+      "source": "B/srgb-channel-observer06-normal-fit-01/probe.terminal.json",
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 487,
+        "sha256": "ff59197db27d931b02e83b8a49ecd772bd257843c280294daf3c14193a023b3d"
+      }
+    },
+    {
+      "drained": true,
+      "exit_code": 0,
+      "source": "B/srgb-channel-observer06-normal-fit-01/launch.terminal.json",
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 488,
+        "sha256": "759417e8175e58ee4535a6115f31b0d53a1deaee657d8939075944bc6e21b4ef"
+      }
+    },
+    {
+      "drained": true,
+      "exit_code": 0,
+      "source": "B/srgb-channel-observer06-normal-fit-01/home-screen.terminal.json",
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 1954671,
+        "sha256": "9cdb0b1f6bcf7facaff2d4e01be4e9c47c61fb0c206dc5d2c289d52c62a4158b"
+      }
+    }
+  ],
+  "owned": {
+    "classification": "qa_visible_freeform_observed",
+    "content_px": [
+      1000,
+      1600
+    ],
+    "current_focus": {
+      "activity": "70808022",
+      "component": "app.smallthingz.control.uiqa.cloud/dev.aicore.app.phone.PhoneActivity",
+      "task": 37363,
+      "user": 0,
+      "window": "3f59336"
+    },
+    "density_dpi": 421,
+    "logical_bounds": [
+      40,
+      300,
+      1040,
+      1900
+    ],
+    "onboarding_complete": false,
+    "permission_prompt": null,
+    "physical_frame": [
+      40,
+      300,
+      1040,
+      1900
+    ],
+    "qa_input_visible_observed": true,
+    "qa_root": {
+      "activity": "70808022",
+      "component": "app.smallthingz.control.uiqa.cloud/dev.aicore.app.phone.PhoneActivity",
+      "display": 0,
+      "launcher_package": "com.android.shell",
+      "launcher_uid": 2000,
+      "task": 37363,
+      "uid": 11519
+    },
+    "qa_window_visible_observed": true,
+    "rotation_degrees": 0,
+    "ui_test_pass_claimed": false,
+    "unobscured_fit_verified": false
+  },
+  "owned_source": "B/srgb-channel-observer06-normal-fit-01/owned.json",
+  "pinned_record_sha256": {
+    "before": "8e35c76e87e51ec9169961b2031762bb99212ca9e388f6e7783e19f92eab7b48",
+    "guard": "47ad63baa5336c5ccc705c0b8f9e096d62fe2f7ad06707cad0b64939a8ad32e6",
+    "owned": "1bc6d4ad466dc7607e4ee989208ffc297f515e31d574346cc18cc09df3f85f19"
+  },
+  "schema": 1,
+  "steps": [
+    {
+      "host_derived_checks": {
+        "device_identity_equal": true,
+        "geometry_equal": true,
+        "ime_equal": true,
+        "owned_focus_equal": true,
+        "owned_root_equal": true,
+        "production_public_samples_equal": true
+      },
+      "name": "settings-click-01",
+      "operation": "root_selected_settings_click",
+      "pinned_record_sha256": {
+        "before": "8e35c76e87e51ec9169961b2031762bb99212ca9e388f6e7783e19f92eab7b48",
+        "guard": "47ad63baa5336c5ccc705c0b8f9e096d62fe2f7ad06707cad0b64939a8ad32e6",
+        "owned": "1bc6d4ad466dc7607e4ee989208ffc297f515e31d574346cc18cc09df3f85f19"
+      },
+      "sources": {
+        "after": "B/srgb-channel-observer06-settings-click-01/after.json",
+        "before": "B/srgb-channel-observer06-settings-click-01/before.json",
+        "context": "B/srgb-channel-observer06-settings-click-01/context.json"
+      },
+      "terminal": {
+        "drained": true,
+        "exit_code": 0,
+        "source": "B/srgb-channel-observer06-settings-click-01/input.terminal.json",
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      }
+    },
+    {
+      "host_derived_checks": {
+        "device_identity_equal": true,
+        "geometry_equal": true,
+        "ime_equal": true,
+        "owned_focus_equal": true,
+        "owned_root_equal": true,
+        "production_public_samples_equal": true
+      },
+      "name": "settings-lower-01",
+      "operation": "root_selected_scroll_within_Settings",
+      "pinned_record_sha256": {
+        "before": "8e35c76e87e51ec9169961b2031762bb99212ca9e388f6e7783e19f92eab7b48",
+        "guard": "47ad63baa5336c5ccc705c0b8f9e096d62fe2f7ad06707cad0b64939a8ad32e6",
+        "owned": "1bc6d4ad466dc7607e4ee989208ffc297f515e31d574346cc18cc09df3f85f19"
+      },
+      "sources": {
+        "after": "B/srgb-channel-observer06-settings-lower-01/after.json",
+        "before": "B/srgb-channel-observer06-settings-lower-01/before.json",
+        "context": "B/srgb-channel-observer06-settings-lower-01/context.json"
+      },
+      "terminal": {
+        "drained": true,
+        "exit_code": 0,
+        "source": "B/srgb-channel-observer06-settings-lower-01/scroll.terminal.json",
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      }
+    },
+    {
+      "host_derived_checks": {
+        "device_identity_equal": true,
+        "geometry_equal": true,
+        "ime_equal": true,
+        "owned_focus_equal": true,
+        "owned_root_equal": true,
+        "production_public_samples_equal": true
+      },
+      "name": "back-home-01",
+      "operation": "root_selected_back_to_home",
+      "pinned_record_sha256": {
+        "before": "8e35c76e87e51ec9169961b2031762bb99212ca9e388f6e7783e19f92eab7b48",
+        "guard": "47ad63baa5336c5ccc705c0b8f9e096d62fe2f7ad06707cad0b64939a8ad32e6",
+        "owned": "1bc6d4ad466dc7607e4ee989208ffc297f515e31d574346cc18cc09df3f85f19"
+      },
+      "sources": {
+        "after": "B/srgb-channel-observer06-back-home-01/after.json",
+        "before": "B/srgb-channel-observer06-back-home-01/before.json",
+        "context": "B/srgb-channel-observer06-back-home-01/context.json"
+      },
+      "terminal": {
+        "drained": true,
+        "exit_code": 0,
+        "source": "B/srgb-channel-observer06-back-home-01/back.terminal.json",
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      }
+    },
+    {
+      "closed": {
+        "private_data_preservation_claimed": false,
+        "status": "owned_task_closed_and_samples_restored",
+        "task": 37363,
+        "visual_fit_claimed": false
+      },
+      "closed_source": "B/srgb-channel-observer06-owned-close-01/closed.json",
+      "host_derived_checks": {
+        "device_identity_equal": true,
+        "external_activity_sha256_equal": true,
+        "focus_equal": true,
+        "ime_equal": true,
+        "observer_equal": true,
+        "production_public_samples_equal": true,
+        "target_equal": true
+      },
+      "name": "owned-close-01",
+      "operation": "close_exact_owned_task",
+      "pinned_record_sha256": {
+        "before": "8e35c76e87e51ec9169961b2031762bb99212ca9e388f6e7783e19f92eab7b48",
+        "guard": "47ad63baa5336c5ccc705c0b8f9e096d62fe2f7ad06707cad0b64939a8ad32e6",
+        "owned": "1bc6d4ad466dc7607e4ee989208ffc297f515e31d574346cc18cc09df3f85f19"
+      },
+      "restored_focus": {
+        "activity": "49513882",
+        "component": "app.smallthingz.reverb.qualification/app.smallthingz.reverb.MainActivity",
+        "task": 37175,
+        "user": 0,
+        "window": "a5de599"
+      },
+      "sources": {
+        "after": "B/srgb-channel-observer06-owned-close-01/after.json",
+        "before": "B/srgb-channel-observer06-owned-close-01/before.json",
+        "context": "B/srgb-channel-observer06-owned-close-01/context.json"
+      },
+      "terminal": {
+        "drained": true,
+        "exit_code": 0,
+        "source": "B/srgb-channel-observer06-owned-close-01/remove.terminal.json",
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      }
+    }
+  ],
+  "visual_attribution": "Root individually viewed all four saved images; this archive lane only checked their hashes."
+}

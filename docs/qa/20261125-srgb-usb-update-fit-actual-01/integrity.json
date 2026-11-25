@@ -1,0 +1,41 @@
+{
+  "all_selected_hashes_stable_on_recheck": true,
+  "base_commit": "e6822ba68ef3defe788469d78e7cba5ed36f9e21",
+  "fit_action_terminal_exit_codes": [
+    0,
+    0,
+    0,
+    0
+  ],
+  "fit_action_terminals_drained": true,
+  "limits": [
+    "No device/ADB/UI/process-control calls, phone queries, builds, reruns, protected-PID inspection/existence/signals, broad process scans or runtime/deadline caps.",
+    "No raw PNG, private UI/device dumps, APKs or full100 evidence copied to Git.",
+    "No helper imported or executed; existing source-proof/control results remain historical.",
+    "Root visual findings and wrapper chunks are explicitly attributed, not independently viewed.",
+    "Host holds, original unknown/false/pending flags, and raw registry mismatch remain preserved.",
+    "No shared RD, main, prior archive or other-worktree edits.",
+    "Point-sample checks do not prove continuous isolation, private-data preservation or migration; no full100/performance/production acceptance."
+  ],
+  "manual_image_bindings_verified": 4,
+  "manual_report_binds_postcheck_hash": true,
+  "original_source_bytes": 7740471,
+  "original_source_files": 63,
+  "owned_context_pins_match": true,
+  "raw_qa_registry_sha256_equal": false,
+  "schema": 1,
+  "scope": "Host-only archive verification; no source-proof rerun",
+  "sealed_attestation_hashes": {
+    "manual-fit.json": "023bdf4a62015036614d2c4a16c577e16106caeb564a7c2137773d1fd8310551",
+    "root-journal.json": "e9e8e10d20c4637cfb811a538ff42e821eff289963364a862f64211961ffd18a",
+    "root-postchecks.json": "d644099f57090c7a9f4cd0c4627ddcbb6c23f3c895099f89eb58ce2249443258"
+  },
+  "semantic_cleanup_checks_recomputed_true": 14,
+  "source_proof_rerun": false,
+  "update_chain_and_admission_hashes_match": true,
+  "update_phase_check_counts": [
+    8,
+    8,
+    7
+  ]
+}

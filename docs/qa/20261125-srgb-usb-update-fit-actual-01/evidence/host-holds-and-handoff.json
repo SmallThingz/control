@@ -1,0 +1,51 @@
+{
+  "corrected_invocation": {
+    "attribution": "Root user task handoff",
+    "chunk": "7496",
+    "corrected_keys": [
+      "before",
+      "guard",
+      "owned"
+    ],
+    "one_corrected_invocation_no_replay": true,
+    "settings_terminal_chunk_from_journal": "7497"
+  },
+  "fit_claim_release_report": {
+    "actual_fit_return_message_claimed": false,
+    "attribution": "Root sealed-attestation handoff",
+    "claim_label": "dfb (root abbreviated label)",
+    "released": true,
+    "shared_custody_continues": true
+  },
+  "limits": [
+    "No standalone traceback artifact for either host typo is supplied here; provenance is the exact sealed root journal and user handoff.",
+    "The failed context-key invocation did not dispatch device input; the missing image path was a read-only file lookup and did not repeat a screenshot or input."
+  ],
+  "original_context_key_hold": {
+    "before_device_call": true,
+    "chunk": "7495",
+    "corrected_keys": [
+      "before",
+      "guard",
+      "owned"
+    ],
+    "exit_code": 1,
+    "original_keys": [
+      "before.json",
+      "guard.json",
+      "owned.json"
+    ],
+    "reason": "context_keys"
+  },
+  "read_only_image_path_typo": "settings.png not found; corrected to existing screen.stdout; no screenshot or input repeated",
+  "root_journal_source": "P/root-fit-attestation-01/root-journal.json",
+  "schema": 1,
+  "separate_work_boundary": "Full100 is a separate fresh admission outside this archive; its start message is not a fit return or shared-custody release. Original root-journal full100_not_yet_started flag is a historical snapshot, not a live status.",
+  "static_source_observation": {
+    "helper": "P/fit/settings-close.py",
+    "helper_sha256_from_existing_source_proof": "56189051e36bcdc2df1f6d8db3c607e6138a8de67fbef7f41ce793c07de3906d",
+    "observation": "pinned_context requires exactly before/guard/owned; wrapper calls it before Adb construction/admission and action-phase creation. Source read only; no helper execution or guard reproduction.",
+    "source_proof_rerun": false,
+    "wrapper": "P/root-srgb-channel-continue-01.py"
+  }
+}
