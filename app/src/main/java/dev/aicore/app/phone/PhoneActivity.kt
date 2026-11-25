@@ -907,7 +907,7 @@ class PhoneActivity : Activity() {
     private fun canChangeTheme() = foreground && hasWindowFocus() && themeSettingsAvailable()
 
     private fun buildThemeSettings(): View {
-        themeSelector = style.appearance.settingsSelectors.createThemeSelector(
+        themeSelector = style.appearance.settingsSelectors.createThemeSelectorInInsetSection(
             this, style.colors.settingsControls, PhoneTheme.mode(this), style.textDensity, style.fontResolver,
             inputAllowed = ::canChangeTheme, onSelectionRequest = ::requestTheme,
         ).apply { filterTouchesWhenObscured = true }
