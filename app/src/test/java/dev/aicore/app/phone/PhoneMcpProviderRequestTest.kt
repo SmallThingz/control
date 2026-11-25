@@ -117,6 +117,22 @@ class PhoneMcpProviderRequestTest {
         }
     }
 
+    @Test fun wireDescriptionIsNormalizedAndBoundedIndependentlyOfIngestion() {
+        val boundary = "x".repeat(496) + "😀".repeat(4)
+        val cases = mapOf(
+            "x".repeat(100_000) to "x".repeat(500),
+            boundary + "tail" to boundary,
+            "  \u202ERead\n音楽\u0000  " to "Read 音楽",
+            "é".repeat(300) to "é".repeat(256),
+        )
+        for ((raw, expected) in cases) {
+            val row = phoneMcpProviderMetadata(provider, "Example", raw)
+            assertEquals(expected, row.getString("description"))
+            assertEquals(setOf("id", "label", "description"), row.keys().asSequence().toSet())
+            assertEquals(provider, row.getString("id"))
+        }
+    }
+
     @Test fun wireLabelsAreBoundedByUtf8WithoutSplittingCodePoints() {
         val cases = mapOf(
             "" to "",

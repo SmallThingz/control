@@ -501,7 +501,7 @@ internal class AndroidMcpClient private constructor(private val context: Context
             application.uid,
             "${application.uid}:${pkg.firstInstallTime}:$fingerprints",
             packageManager.getApplicationLabel(application).toString(),
-            normalizeAndroidMcpDescription(description?.toString().orEmpty()),
+            normalizeAndroidMcpDescription(description ?: ""),
         )
     }
 

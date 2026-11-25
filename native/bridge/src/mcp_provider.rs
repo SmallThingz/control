@@ -6,6 +6,7 @@ const MAX_CURSOR_BYTES: usize = 4096;
 const MAX_PROVIDERS: usize = 32;
 const MAX_LABEL_BYTES: usize = 256;
 const MAX_DESCRIPTION_BYTES: usize = 512;
+const MAX_DESCRIPTION_CHARACTERS: usize = 500;
 
 #[derive(Clone, Copy, Deserialize, PartialEq, Serialize)]
 #[serde(rename_all = "snake_case")]
@@ -198,6 +199,7 @@ fn valid_cursor(cursor: &str) -> bool {
 
 fn valid_description(description: &str) -> bool {
     description.len() <= MAX_DESCRIPTION_BYTES
+        && description.chars().count() <= MAX_DESCRIPTION_CHARACTERS
         && description.chars().all(|ch| {
             !ch.is_control() && !matches!(ch, '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}')
         })
@@ -777,12 +779,13 @@ mod tests {
     }
 
     #[test]
-    fn descriptions_are_required_plain_text_bounded_in_utf8_bytes() {
+    fn descriptions_are_required_plain_text_bounded_in_characters_and_utf8_bytes() {
         for mode in [PluginMode::Active, PluginMode::Inactive] {
             let request = plugins(mode, false);
             for description in [
                 "".into(),
-                "x".repeat(512),
+                "x".repeat(500),
+                format!("{}{}", "x".repeat(496), "🦀".repeat(4)),
                 "é".repeat(256),
                 "🦀".repeat(128),
                 "Use https://example.test [link](url) $(command) <tag>".into(),
@@ -795,6 +798,8 @@ mod tests {
                 json!(null),
                 json!(42),
                 json!([]),
+                json!("x".repeat(501)),
+                json!(format!("{}{}", "x".repeat(498), "🦀".repeat(3))),
                 json!("x".repeat(513)),
                 json!("é".repeat(257)),
                 json!("🦀".repeat(129)),
@@ -874,13 +879,19 @@ mod tests {
                 .valid(&request)
             };
             assert!(valid(row.clone()));
-            for description in ["", "Example integration", &"é".repeat(256)] {
+            for description in [
+                "",
+                "Example integration",
+                &"x".repeat(500),
+                &"é".repeat(256),
+            ] {
                 row["description"] = json!(description);
                 assert!(valid(row.clone()));
             }
             for description in [
                 json!(null),
                 json!(42),
+                json!("x".repeat(501)),
                 json!("x".repeat(513)),
                 json!("é".repeat(257)),
                 json!("unsafe\ntext"),
@@ -917,7 +928,7 @@ mod tests {
             let row = plugin_row(mode, false);
             assert!(plugin_result(mode, vec![row.clone(); MAX_PROVIDERS]).valid(&request));
             assert!(!plugin_result(mode, vec![row.clone(); MAX_PROVIDERS + 1]).valid(&request));
-            for text in ["é".repeat(256), "\"".repeat(512)] {
+            for text in ["é".repeat(256), "\"".repeat(500)] {
                 let mut large = row.clone();
                 large["label"] = json!("x".repeat(256));
                 large["description"] = json!(text);

@@ -1475,7 +1475,8 @@ internal fun phoneMcpProviderMetadata(id: String, label: String, description: St
         bytes += size
         end += Character.charCount(codePoint)
     }
-    return JSONObject().put("id", id).put("label", label.substring(0, end)).put("description", description)
+    return JSONObject().put("id", id).put("label", label.substring(0, end))
+        .put("description", dev.aicore.app.phone.mcp.normalizeAndroidMcpDescription(description))
 }
 
 internal fun Context.phoneUserUnlocked(): Boolean =

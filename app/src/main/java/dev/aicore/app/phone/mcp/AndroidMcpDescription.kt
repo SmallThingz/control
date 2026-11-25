@@ -1,13 +1,22 @@
 package dev.aicore.app.phone.mcp
 
-/** Service metadata is display text, never a source of commands or routing information. */
-internal fun normalizeAndroidMcpDescription(value: String): String {
-    val result = StringBuilder(minOf(value.length, 512))
+/** Keep the existing wire-byte ceiling as well as the display-character limit. */
+internal const val ANDROID_MCP_DESCRIPTION_MAX_CHARACTERS = 500
+private const val MAX_DESCRIPTION_BYTES = 512
+private const val MAX_DESCRIPTION_INPUT_UNITS = 4096
+
+/** Plain text, capped in Unicode code points; inspect only a bounded resource prefix without copying it. */
+internal fun normalizeAndroidMcpDescription(value: CharSequence): String {
+    val result = StringBuilder(minOf(value.length, ANDROID_MCP_DESCRIPTION_MAX_CHARACTERS))
+    val inputEnd = minOf(value.length, MAX_DESCRIPTION_INPUT_UNITS)
     var bytes = 0
+    var characters = 0
     var index = 0
     var space = false
-    while (index < value.length) {
-        val codePoint = Character.codePointAt(value, index)
+    while (index < inputEnd && characters < ANDROID_MCP_DESCRIPTION_MAX_CHARACTERS) {
+        val first = value[index]
+        val codePoint = if (Character.isHighSurrogate(first) && index + 1 < inputEnd &&
+            Character.isLowSurrogate(value[index + 1])) Character.toCodePoint(first, value[index + 1]) else first.code
         index += Character.charCount(codePoint)
         // Unicode White_Space includes NEL and the nonbreaking space characters.
         if (codePoint in 0x09..0x0d || codePoint == 0x85 || Character.isSpaceChar(codePoint)) {
@@ -26,10 +35,12 @@ internal fun normalizeAndroidMcpDescription(value: String): String {
             else -> 4
         }
         val separatorBytes = if (space) 1 else 0
-        if (bytes + separatorBytes + size > 512) break
+        if (bytes + separatorBytes + size > MAX_DESCRIPTION_BYTES ||
+            characters + separatorBytes + 1 > ANDROID_MCP_DESCRIPTION_MAX_CHARACTERS) break
         if (space) result.append(' ')
         result.appendCodePoint(codePoint)
         bytes += separatorBytes + size
+        characters += separatorBytes + 1
         space = false
     }
     return result.toString()

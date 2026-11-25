@@ -41,8 +41,10 @@ class AndroidMcpDescriptionTest {
         assertEquals(value, normalizeAndroidMcpDescription(value))
     }
 
-    @Test fun truncatesLongAsciiDescriptionAt512Bytes() {
-        assertEquals("x".repeat(512), normalizeAndroidMcpDescription("x".repeat(100_000)))
+    @Test fun truncatesLongAsciiDescriptionAt500Characters() {
+        for (length in listOf(499, 500, 501, 512, 100_000)) {
+            assertEquals("x".repeat(minOf(length, 500)), normalizeAndroidMcpDescription("x".repeat(length)))
+        }
     }
 
     @Test fun truncatesMultibyteTextOnlyAtFullCodePoints() {
@@ -51,7 +53,7 @@ class AndroidMcpDescriptionTest {
             val expected = point.repeat(512 / size)
             assertEquals(expected, normalizeAndroidMcpDescription(point.repeat(600)))
             for (remaining in 0..size) {
-                val prefix = "x".repeat(512 - remaining)
+                val prefix = "é".repeat((512 - remaining) / 2) + "x".repeat((512 - remaining) % 2)
                 assertEquals(
                     prefix + if (remaining == size) point else "",
                     normalizeAndroidMcpDescription(prefix + point + "tail"),
@@ -61,16 +63,17 @@ class AndroidMcpDescriptionTest {
     }
 
     @Test fun doesNotSkipAnOversizedCodePointToAppendLaterText() {
-        assertEquals("x".repeat(511), normalizeAndroidMcpDescription("x".repeat(511) + "😀a"))
+        val prefix = "é".repeat(255) + "x"
+        assertEquals(prefix, normalizeAndroidMcpDescription(prefix + "😀a"))
     }
 
     @Test fun normalizationPrecedesTheByteBudget() {
-        val value = "\u2066\u0000\u3000".repeat(600) + "x".repeat(512)
-        assertEquals("x".repeat(512), normalizeAndroidMcpDescription(value))
+        val value = "\u2066\u0000\u3000".repeat(600) + "x".repeat(500)
+        assertEquals("x".repeat(500), normalizeAndroidMcpDescription(value))
     }
 
     @Test fun trimsTrailingSpaceAfterTruncation() {
-        val prefix = "x".repeat(510)
+        val prefix = "é".repeat(255)
         assertEquals(prefix, normalizeAndroidMcpDescription(prefix + "\u3000😀"))
         assertEquals(prefix + " y", normalizeAndroidMcpDescription(prefix + "\u3000y"))
     }
@@ -79,10 +82,38 @@ class AndroidMcpDescriptionTest {
         assertEquals("a😀b", normalizeAndroidMcpDescription("\ud800a😀b\udc00"))
     }
 
+
+    @Test fun characterBudgetCountsSupplementaryPointsAndCollapsedSeparators() {
+        val boundary = "x".repeat(496) + "😀".repeat(4)
+        assertEquals(boundary, normalizeAndroidMcpDescription(boundary + "tail"))
+        assertEquals(500, boundary.codePointCount(0, boundary.length))
+        assertEquals(512, boundary.toByteArray(Charsets.UTF_8).size)
+        val prefix = "x".repeat(499)
+        assertEquals(prefix, normalizeAndroidMcpDescription(prefix + " \t y"))
+        assertEquals("x".repeat(498) + " y", normalizeAndroidMcpDescription("x".repeat(498) + " \t y"))
+    }
+
+    @Test fun enormousResourceIsNotCopiedOrScannedBeyondTheBoundedPrefix() {
+        var highestRead = -1
+        val resource = object : CharSequence {
+            override val length = Int.MAX_VALUE
+            override fun get(index: Int): Char {
+                check(index in 0 until 4096) { "Unbounded description scan: $index" }
+                highestRead = maxOf(highestRead, index)
+                return if (index == 4095) '\ud800' else '\u0000'
+            }
+            override fun subSequence(startIndex: Int, endIndex: Int): CharSequence = error("Do not copy")
+            override fun toString(): String = error("Do not materialize the resource")
+        }
+        assertEquals("", normalizeAndroidMcpDescription(resource))
+        assertEquals(4095, highestRead)
+    }
+
     @Test fun normalizedOutputIsStableAndWithinUtf8Limit() {
         val value = ("\u2066one\u2069\u00a0😀\n\u0000€\u3000").repeat(300)
         val normalized = normalizeAndroidMcpDescription(value)
         assertEquals(normalized, normalizeAndroidMcpDescription(normalized))
+        assertTrue(normalized.codePointCount(0, normalized.length) <= 500)
         assertTrue(normalized.toByteArray(Charsets.UTF_8).size <= 512)
         assertEquals(normalized, normalized.toByteArray(Charsets.UTF_8).toString(Charsets.UTF_8))
     }

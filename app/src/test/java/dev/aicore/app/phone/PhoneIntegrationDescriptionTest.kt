@@ -42,7 +42,7 @@ class PhoneIntegrationDescriptionTest {
 
     @Test fun longDescriptionIsBoundedWithoutTruncatingIdentityOrDisclosure() {
         for (content in listOf(identity, disclosure)) {
-            assertEquals("$content\n\n${attributed("x".repeat(512))}",
+            assertEquals("$content\n\n${attributed("x".repeat(500))}",
                 withPhoneIntegrationDescription(content, "x".repeat(4096), ::attributed))
         }
     }
