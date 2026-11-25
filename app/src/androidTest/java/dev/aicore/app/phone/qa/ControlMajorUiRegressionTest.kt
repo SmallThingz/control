@@ -11,6 +11,10 @@ import android.graphics.RectF
 import android.graphics.drawable.AdaptiveIconDrawable
 import android.graphics.drawable.Drawable
 import android.os.Bundle
+import android.os.Process
+import android.os.SystemClock
+import android.system.Os
+import android.system.OsConstants
 import android.view.ContextThemeWrapper
 import android.view.View
 import android.view.ViewGroup
@@ -28,6 +32,8 @@ import androidx.test.platform.app.InstrumentationRegistry
 import dev.aicore.app.R
 import dev.aicore.app.phone.PhoneActivity
 import dev.aicore.app.phone.PhoneTheme
+import org.json.JSONArray
+import org.json.JSONObject
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -36,7 +42,12 @@ import smallthingz.ui.components.NativeThemeMode
 import smallthingz.ui.components.NativeThemeSelector
 import smallthingz.ui.graphics.NoiseDrawable
 import smallthingz.ui.reverb.*
+import java.io.File
+import java.io.FileOutputStream
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import java.security.MessageDigest
+import java.util.UUID
 import kotlin.math.min
 import kotlin.math.roundToInt
 
@@ -385,9 +396,12 @@ class ControlMajorUiRegressionTest {
             try {
                 assertTrue("Header retains colored launcher artwork", actual.sameAs(expected))
             } catch (failure: AssertionError) {
+                // Observe only after the unchanged oracle fails; retain these exact three samples.
+                val retained = retainLauncherRenderArtifacts(activity, mark, actual, expected, canonical,
+                    actualDrawable, launcher.foreground, canonicalDrawable)
                 val diagnosed = try {
                     AssertionError(launcherRenderDiagnostic(activity, mark, actual, expected, canonical,
-                        actualDrawable, launcher.foreground, canonicalDrawable), failure)
+                        actualDrawable, launcher.foreground, canonicalDrawable) + "; artifacts=" + retained, failure)
                 } catch (_: Throwable) {
                     failure
                 }
@@ -408,6 +422,123 @@ class ControlMajorUiRegressionTest {
         val markBounds = relativeBounds(productHeader(activity), mark)
         assertEquals("Identity is centered in the product header", productHeader(activity).width / 2f,
             markBounds.exactCenterX(), 1f)
+    }
+
+    // Failure-only local export. No View/Drawable draw, bitmap write, clone or normalization.
+    // Public current state cannot reconstruct previous framework/native raster history.
+    private fun retainLauncherRenderArtifacts(
+        activity: Activity, mark: ImageView, actual: Bitmap, expected: Bitmap, canonical: Bitmap,
+        actualDrawable: Drawable, expectedDrawable: Drawable, canonicalDrawable: Drawable,
+    ): String {
+        var directory: File? = null
+        return try {
+            fun digest(bytes: ByteArray): String = MessageDigest.getInstance("SHA-256").digest(bytes)
+                .joinToString("") { byte -> (byte.toInt() and 255).toString(16).padStart(2, '0') }
+            fun nativePixels(bitmap: Bitmap): ByteArray = ByteArray(bitmap.byteCount).also {
+                bitmap.copyPixelsToBuffer(ByteBuffer.wrap(it))
+            }
+            fun drawableState(drawable: Drawable) = JSONObject()
+                .put("class", drawable.javaClass.name).put("alpha", drawable.alpha)
+                .put("restored_bounds", drawable.bounds.toShortString())
+                .put("intrinsic_width", drawable.intrinsicWidth).put("intrinsic_height", drawable.intrinsicHeight)
+                .put("level", drawable.level).put("layout_direction", drawable.layoutDirection)
+                .put("color_filter_class", drawable.colorFilter?.javaClass?.name ?: JSONObject.NULL)
+                .put("state", JSONArray(drawable.state.toList()))
+            val samples = listOf("actual" to actual, "expected" to expected, "canonical" to canonical)
+            check(samples.all { (_, bitmap) -> bitmap.width == 96 && bitmap.height == 96 &&
+                bitmap.config == Bitmap.Config.ARGB_8888 && bitmap.byteCount <= 96 * 96 * 8 })
+            val observedAt = SystemClock.elapsedRealtimeNanos()
+            val generations = samples.map { (_, bitmap) -> bitmap.generationId }
+            val before = samples.map { (_, bitmap) -> nativePixels(bitmap) }
+            val matrix = FloatArray(9).also { mark.imageMatrix.getValues(it) }
+            val metadata = JSONObject()
+                .put("schema", "control-launcher-render-artifacts-v1")
+                .put("observation", "after_failed_exact_oracle_before_recycle_drawable_bounds_restored")
+                .put("historical_render_state_captured", false)
+                .put("history_limit", "Current public geometry is not a record or bound of prior native raster history")
+                .put("observed_elapsed_realtime_ns", observedAt).put("task_id", activity.taskId)
+                .put("activity_class", activity.javaClass.name)
+                .put("view", JSONObject().put("width", mark.width).put("height", mark.height)
+                    .put("left", mark.left).put("top", mark.top).put("right", mark.right).put("bottom", mark.bottom)
+                    .put("padding", JSONArray(listOf(mark.paddingLeft, mark.paddingTop, mark.paddingRight, mark.paddingBottom)))
+                    .put("scale_type", mark.scaleType.name).put("image_matrix", JSONArray(matrix.toList()))
+                    .put("image_alpha", mark.imageAlpha).put("view_alpha", mark.alpha)
+                    .put("hardware_accelerated", mark.isHardwareAccelerated).put("laid_out", mark.isLaidOut)
+                    .put("image_tint_present", mark.imageTintList != null)
+                    .put("color_filter_class", mark.colorFilter?.javaClass?.name ?: JSONObject.NULL))
+                .put("mark_ui_mode", mark.resources.configuration.uiMode)
+                .put("mark_density_dpi", mark.resources.configuration.densityDpi)
+                .put("activity_ui_mode", activity.resources.configuration.uiMode)
+                .put("activity_density_dpi", activity.resources.configuration.densityDpi)
+                .put("actual_drawable", drawableState(actualDrawable))
+                .put("expected_drawable", drawableState(expectedDrawable))
+                .put("canonical_drawable", drawableState(canonicalDrawable))
+            val app = activity.applicationContext
+            val noBackup = app.noBackupFilesDir
+            val parent = noBackup.canonicalFile
+            val data = File(app.applicationInfo.dataDir).canonicalFile
+            check(parent.toPath().startsWith(data.toPath()) && parent != data &&
+                OsConstants.S_ISDIR(Os.lstat(noBackup.path).st_mode) &&
+                Os.lstat(parent.path).st_uid == Process.myUid())
+            val dir = File(parent, "control-launcher-render-" + UUID.randomUUID())
+            Os.mkdir(dir.path, 0x1c0) // 0700, exclusive; preserve partial output on any failure.
+            directory = dir
+            val files = JSONArray()
+            fun writeArtifact(name: String, write: (FileOutputStream) -> Unit) {
+                val file = File(dir, name)
+                check(file.createNewFile())
+                Os.chmod(file.path, 0x180) // 0600
+                FileOutputStream(file).use { output -> write(output); output.fd.sync() }
+                files.put(JSONObject().put("name", name).put("bytes", file.length())
+                    .put("sha256", digest(file.readBytes())))
+            }
+            val sampleMetadata = JSONArray()
+            var unchanged = true
+            for ((index, entry) in samples.withIndex()) {
+                val (name, bitmap) = entry
+                writeArtifact("$name.native-pixels") { it.write(before[index]) }
+                val pixels = IntArray(bitmap.width * bitmap.height)
+                bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
+                val argb = ByteArray(pixels.size * 4)
+                for (i in pixels.indices) for (channel in 0..3) {
+                    argb[i * 4 + channel] = (pixels[i] ushr (24 - channel * 8)).toByte()
+                }
+                writeArtifact("$name.argb") { it.write(argb) }
+                writeArtifact("$name.png") {
+                    check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it))
+                }
+                sampleMetadata.put(JSONObject().put("name", name).put("width", bitmap.width)
+                    .put("height", bitmap.height).put("config", bitmap.config?.name ?: JSONObject.NULL)
+                    .put("row_bytes", bitmap.rowBytes).put("byte_count", bitmap.byteCount)
+                    .put("density", bitmap.density).put("premultiplied", bitmap.isPremultiplied)
+                    .put("has_alpha", bitmap.hasAlpha()).put("color_space", bitmap.colorSpace?.name ?: JSONObject.NULL)
+                    .put("generation_before", generations[index])
+                    .put("native_before_sha256", digest(before[index])).put("argb_sha256", digest(argb)))
+            }
+            // Re-read all three after every export; validate raw bytes, not another render or tolerance.
+            for ((index, entry) in samples.withIndex()) {
+                val bitmap = entry.second
+                val after = nativePixels(bitmap)
+                val same = before[index].contentEquals(after) && generations[index] == bitmap.generationId
+                unchanged = unchanged && same
+                sampleMetadata.getJSONObject(index).put("generation_after", bitmap.generationId)
+                    .put("native_after_sha256", digest(after)).put("unchanged_after_export", same)
+            }
+            metadata.put("native_format", "Bitmap.copyPixelsToBuffer bytes including row stride; native byte order")
+                .put("native_byte_order", ByteOrder.nativeOrder().toString())
+                .put("argb_format", "Bitmap.getPixels row-major A,R,G,B unsigned bytes, unpremultiplied")
+                .put("png_role", "Lossless visual export; raw native samples remain the exact pixel-buffer evidence")
+                .put("samples", sampleMetadata).put("files", files)
+                .put("samples_unchanged_after_export", unchanged)
+                .put("artifact_collection_complete", true)
+            // Commit the manifest last; an absent manifest means incomplete collection, never success.
+            val manifest = metadata.toString(2).toByteArray(Charsets.UTF_8)
+            writeArtifact("metadata.json") { it.write(manifest) }
+            "${dir.absolutePath}; samplesUnchanged=$unchanged"
+        } catch (failure: Throwable) {
+            // Export problems cannot replace, waive or interrupt deferral of the original assertion.
+            "incomplete:${directory?.absolutePath ?: "directory_not_created"}:${failure.javaClass.name}"
+        }
     }
 
     // Failure-only observation of the existing renders; no drawable normalization or extra draw.
