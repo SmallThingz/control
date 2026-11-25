@@ -185,6 +185,7 @@
 }
 -keep class dev.aicore.app.phone.crossapp.CrossAppSessionService$Companion {
   public boolean getOwnsSession();
+  public boolean permittedBindingPending(android.content.Context);
   public dev.aicore.app.phone.crossapp.CrossAppStatus setupStatus(android.content.Context);
 }
 -keep class dev.aicore.app.phone.crossapp.CrossAppSessionService {
@@ -477,7 +478,19 @@
   public int getSafeBottomInset();
   public float getTopCornerRadiusPx();
 }
+-keep class smallthingz.ui.components.NativeChip {
+}
+-keep class smallthingz.ui.components.NativeChoice {
+  public <init>(java.lang.String, java.lang.CharSequence, android.graphics.drawable.Drawable, boolean, java.lang.CharSequence, smallthingz.ui.components.NativeChoiceSemantics, int, kotlin.jvm.internal.DefaultConstructorMarker);
+  public java.lang.CharSequence getLabel();
+}
+-keep enum smallthingz.ui.components.NativeChoiceSemantics {
+}
 -keep class smallthingz.ui.components.NativeColorScheme {
+  public smallthingz.ui.controls.ControlPalette getSettingsControls();
+}
+-keep class smallthingz.ui.components.NativeGrainPreset {
+  public <init>(float, float);
 }
 -keep class smallthingz.ui.components.NativeGroupLayout {
   public android.view.ViewGroup getPointerContent();
@@ -485,14 +498,39 @@
 -keep class smallthingz.ui.components.NativeMaterialButtonView {
   public void close();
 }
+-keep class smallthingz.ui.components.NativeSegmentedChoice {
+  public java.lang.String getSelectedId();
+}
+-keep class smallthingz.ui.components.NativeSegmentedControl {
+  public <init>(android.content.Context, smallthingz.ui.controls.ControlPalette, smallthingz.ui.components.NativeSegmentedStyle, float, kotlin.jvm.functions.Function0, smallthingz.ui.components.NativeSegmentedPresentation);
+  public static void bind$default(smallthingz.ui.components.NativeSegmentedControl, java.util.List, java.lang.String, smallthingz.ui.controls.ControlPalette, float, int, java.lang.Object);
+  public void close();
+  public void setOnSelectionRequest(kotlin.jvm.functions.Function1);
+}
+-keep interface smallthingz.ui.components.NativeSegmentedPresentation {
+  public void bindSurface(smallthingz.ui.controls.ControlPalette);
+  public java.lang.Integer getPaintedSurfaceColor();
+  public long getPaintedTextSurface();
+  public android.view.ViewGroup getSurface();
+  public void setContent(android.view.View);
+}
+-keep class smallthingz.ui.components.NativeSegmentedStyle {
+}
 -keep class smallthingz.ui.components.NativeSettingsRow {
   public smallthingz.ui.components.NativeText getTitleView();
+}
+-keep class smallthingz.ui.components.NativeSettingsSelectorStyle {
+  public static smallthingz.ui.components.NativeSegmentedControl createSegmentedControl$default(smallthingz.ui.components.NativeSettingsSelectorStyle, android.content.Context, smallthingz.ui.controls.ControlPalette, float, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function1, int, java.lang.Object);
+  public static smallthingz.ui.components.NativeSegmentedPresentation createSegmentedPresentation$default(smallthingz.ui.components.NativeSettingsSelectorStyle, android.content.Context, kotlin.jvm.functions.Function1, int, java.lang.Object);
+  public smallthingz.ui.components.NativeSegmentedStyle getSegmented();
 }
 -keep class smallthingz.ui.components.NativeStandardIconButtonView$ActionVisual {
   public android.view.View getGlyph();
 }
 -keep class smallthingz.ui.components.NativeStandardIconButtonView {
   public smallthingz.ui.components.NativeStandardIconButtonView$ActionVisual getVisual();
+}
+-keep interface smallthingz.ui.components.NativeSurfacePreset {
 }
 -keep class smallthingz.ui.components.NativeText {
 }
@@ -509,9 +547,18 @@
 }
 -keep class smallthingz.ui.components.NativeUiAppearance {
   public smallthingz.ui.components.NativeBackdropStyle getBackdrops();
+  public smallthingz.ui.components.NativeSettingsSelectorStyle getSettingsSelectors();
+}
+-keep class smallthingz.ui.controls.ControlPalette {
+  public static smallthingz.ui.controls.ControlPalette copy$default(smallthingz.ui.controls.ControlPalette, int, int, int, int, int, int, int, int, smallthingz.ui.components.NativeSurfacePreset, int, java.lang.Object);
 }
 -keep class smallthingz.ui.graphics.NoiseDrawable {
   public long getPaintedTextSurface();
+}
+-keep class smallthingz.ui.graphics.NoiseTexture {
+  public void prepare();
+  public android.graphics.BitmapShader shader(int);
+  smallthingz.ui.graphics.NoiseTexture INSTANCE;
 }
 -keep class smallthingz.ui.reverb.ReverbBottomActionDock {
 }
