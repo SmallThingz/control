@@ -1,5 +1,5 @@
 {
-  "base_commit": "6d1fc5bf7848e5390e8d3d2fd257f692e0e70d17",
+  "base_commit": "0ce5fe9788f903463519e1cee60250148282db12",
   "files": {
     "build.gradle": "6662482ce7ea2b027bf2bbb81082ddb88b21c616d6243778fee4bec44ffe69b2",
     "gradle.properties": "b6675914bd7206b986e5d1a2418ac8500d3a806757afe64e9c57ce3f1dee4b7b",
@@ -232,7 +232,7 @@
     "src/main/kotlin/smallthingz/ui/components/NativeIndeterminateLinearProgress.kt": "d8eaae14720bc6c27c82701c725cbfdb339c13bcf5e4eaf708faf41189916a35",
     "src/main/kotlin/smallthingz/ui/components/NativeInlineContentMorph.kt": "c44d5b6a10fbcb29e072725246440eda3c7f6b3de02780558192d1767a8a869c",
     "src/main/kotlin/smallthingz/ui/components/NativeInputGate.kt": "7934aef717f94b104c730986ad0f84e9daabd7c7e4e5578a94850279ac677251",
-    "src/main/kotlin/smallthingz/ui/components/NativeJoinedFieldRecipe.kt": "905f9b8eaff364af91898c7b718a728ae573377eeec44f7b1fd2dfcac3a053e2",
+    "src/main/kotlin/smallthingz/ui/components/NativeJoinedFieldRecipe.kt": "a883f5af89cf2d26459747c06e3e15e55fc06708bdb07e5cfcdc3d4a45b05eea",
     "src/main/kotlin/smallthingz/ui/components/NativeLabeledSegmentedLayout.kt": "b1e5efc02a7f710581143f95a98730c5e738c868c895fb3cb7a41338d3e8edcf",
     "src/main/kotlin/smallthingz/ui/components/NativeLabeledTextField.kt": "ec25315037bbec5e131b890efd2237eb5e3cd0690f1f5fc14d1ef15f2ab4a2f7",
     "src/main/kotlin/smallthingz/ui/components/NativeLayeredMarkView.kt": "fe2427ef9bdcf79ffd1ffde4be3f6939534330992ff7f8bc4165bf9efcde9f6e",
