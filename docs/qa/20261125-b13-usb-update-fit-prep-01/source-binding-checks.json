@@ -1,0 +1,30 @@
+{
+  "status": "EXACT_B13_BINDINGS_PREPARED",
+  "rd_packet": "/mnt/downloads/control-usb-b13-update-fit-prep-20261125-01",
+  "parent_packet_commit": "78ba8e71d525f9699fad3d87d97873b5975919a0",
+  "candidate": {
+    "path": "/mnt/downloads/dev/ai/control/.worktree/settings-status-qa-rd/.tmp/qa-build-settings-status-20261125/artifacts/control-uiqa-signed.apk",
+    "bytes": 34568537,
+    "sha256": "b13e227f40b9fca124e17b5cf75cc3f5b07f3b436c86fde669db2827186401f4"
+  },
+  "source": "e99027b893339fa7bf0bca0d1e8f4221b2294be9",
+  "parent": "462b65bd6051c9054e83221171ecb40f87e6358c",
+  "installed_predecessor": "903efdfcfa1a6ef4c01ab0a161da31dfe3c228f211e714021a72945a17bfe51f",
+  "observer_unchanged": "06fcdc3421bffbac24b8e434a33c5d3f2c23f0bec83feb21c8e4d9c8d869c03c",
+  "literal_profile_path_changes_only": true,
+  "normalized_updater_functions_unchanged": true,
+  "fit_functions_unchanged": true,
+  "runtime_comparison_scope": "Whole combined e990 changes relative to installed903; not an isolated marker comparison.",
+  "device_calls": false,
+  "runtime_acceptance": false,
+  "files": {
+    "app-profile.json": "f98aae0998095d45ba5895e1d31b65cf1dfab2dad184096b95410cc1bfd8af99",
+    "app_update.py": "b6f98cfc447a63c0bfa5a8b862014df2156cfebbab55e62e2841ea17cc67f7e2",
+    "fit/driver.py": "e3b19d93c26c6c56a82ee1d933b5e040431faaba2745ef6a9d38630787668c89",
+    "fit/settings-close.py": "2957340d5ffec708ee7b03da0914cfe09eb1a94565792fc97d964af39ddb23d5",
+    "producer-completed-handoff.json": "6ca2101e562c775d96421d6fe223a358ae9c3d9938b76532949dd6dad2512d68",
+    "root-app-phase-01.py": "d3a1f0c4f504363c4f277a1f53cb30ed36e7e5f2694accea0166b369fdaa2f08",
+    "root-b13-continue-01.py": "31ef2ac4d2367fa009162bb541fdfae53497482f50ca78275bd030c53189587b",
+    "root-b13-normal-fit-01.py": "28922194d7a30d47976bcbf3b03b6441d332196ae1d2556a593be39135d0aa7a"
+  }
+}

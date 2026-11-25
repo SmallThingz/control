@@ -1,0 +1,14 @@
+{
+  "status": "HOST_PROFILE_AND_PINS_READY",
+  "host_prepare_passed": true,
+  "new_attempt_paths_absent_at_preparation": true,
+  "device_calls": false,
+  "controller_import_or_execution": false,
+  "broad_tests_run": false,
+  "scope": "Reused host-only profile prepare with device-capable entrypoints forbidden; verified actual APK and producer metadata.",
+  "entrypoints": {
+    "root-app-phase-01.py": "d3a1f0c4f504363c4f277a1f53cb30ed36e7e5f2694accea0166b369fdaa2f08",
+    "root-b13-normal-fit-01.py": "28922194d7a30d47976bcbf3b03b6441d332196ae1d2556a593be39135d0aa7a",
+    "root-b13-continue-01.py": "31ef2ac4d2367fa009162bb541fdfae53497482f50ca78275bd030c53189587b"
+  }
+}
