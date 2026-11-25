@@ -48,6 +48,10 @@
     "corrected-f2-browser-layout-finding.json": {
       "sha256": "a9356b6d56e0530c224a0624daa94660f35c0a6b82a325a9842ae5c7d0763a4f",
       "bytes": 2817
+    },
+    "browser-responsive-source-integration.json": {
+      "sha256": "7190ffd389587971213907ddcc81e5e2437a726b35dd6177400eae43a4392f73",
+      "bytes": 1463
     }
   },
   "runtime_acceptance": false,

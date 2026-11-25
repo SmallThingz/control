@@ -1,0 +1,38 @@
+{
+  "schema": "control-browser-responsive-source-integration-v1",
+  "source": "5a38ccdfd2f7b6cc2e434dc83e23bed498898a4a",
+  "tree": "688316bd25d4f2e834896919c7563f019cb2534c",
+  "compile_input": "2271210bd018f906dfe7efb2e601824ebeafa387",
+  "library": "5e6193e82c0ea20a705354b6277953e1ed9e8109",
+  "library_inputs": 1024,
+  "rules": {
+    "sha256": "1717d926a42b86510fd4a5d3af25f5af381743dabc76b892908e4fbcadc5e6fa",
+    "bytes": 19550,
+    "added_lines": 9,
+    "old_normal_declarations_retained": 126,
+    "normal_declarations": 129,
+    "unchanged_access_pins": 8
+  },
+  "reviews": {
+    "library": "2b6b8b07814d34b3b372ae98433cded7dfd5f68eaf6a76d6f317257e2abec04d",
+    "geometry_test": "b34acf3f50e2df1d79cee7ce9a561f74ecf043a2498ba247a4f0e2121388b438",
+    "derived_keep": "5e9159f38cbd8ffc24bb77320d8f49ea2a7c6d57edfc7ba4b3604ecdc395cd4c"
+  },
+  "first_leg": {
+    "dispatch_chunk": 12759,
+    "terminal_chunk": 13135,
+    "exit_code": 0,
+    "precompile_exit": 0,
+    "abi_generation_exit": 0,
+    "root_verified_frozen_descriptors": 14,
+    "assembly_dispatched_in_this_leg": false
+  },
+  "android_tests_executed": false,
+  "performance_accepted": false,
+  "production_ready": false,
+  "notes": [
+    "Source integration and retained compiler evidence only; no new signed artifact or device result.",
+    "Old f2/88e/be pair and failed e8 candidate remain preserved.",
+    "Final assembly and signed pair must use exact same 5a38 app/test source."
+  ]
+}
