@@ -1,0 +1,48 @@
+{
+  "status": "DRAFT_SOURCE_HELD_TWO_MATERIAL_FINDINGS",
+  "reviewer": "Halley",
+  "source_path": "/workspace/control/.tmp/control-cm-outline-20261125/run_outline_once.py",
+  "sha256": "499d791f2195c051f79d7377c85aff60c2ce7686364d46a7283a1ea0503ae11f",
+  "bytes": 29728,
+  "not_frozen_by_owner": true,
+  "findings": [
+    {
+      "id": "O1",
+      "lines": [
+        161,
+        178,
+        402,
+        414
+      ],
+      "issue": "Runtime.command buffers raw helper output until communicate returns; interruption after side effect loses partial stdout/stderr. Instrumentation dispatch also precedes opening raw sinks and selector setup.",
+      "requested_scope": "Retain exclusive raw sinks before dispatch and partial bytes/unknown terminal on interruption. Full normal-path EOF remains required; no kill/retry."
+    },
+    {
+      "id": "O2",
+      "lines": [
+        290,
+        317,
+        319,
+        345
+      ],
+      "issue": "Abort of an actually new owned task depends on successful visual fit. own sets known_owned only after focus/scale/frame checks; decide(abort) requires fit and calls full own again. A rejected fit leaves runner awaiting admission with no owned-abort route.",
+      "requested_scope": "Separate positive created-task/runner ownership from visual-fit acceptance. Abort may use exact positive ownership without demanding successful fit; preserve unknown/foreign holds and no direct foreign closure."
+    }
+  ],
+  "basis": "Read exact draft and pinned imported collector/updater and unchanged runner source. No executed counterexample or Android claim.",
+  "normal_path_observations": [
+    "The collector drains instrumentation stdout/stderr to actual EOF and waits known terminal before final evaluator and endpoint checks.",
+    "Full-stream negative phase checks and corrected pure evaluator are retained; no clearance of unsealed artifacts."
+  ],
+  "activity": {
+    "tests": false,
+    "owner_imports": false,
+    "builds": false,
+    "device": false,
+    "owner_source_edits": false
+  },
+  "owner_direct_submissions": [
+    "01a21143-831a-72c1-a25e-3e992364ec08",
+    "01a21143-e42a-71e8-8452-f4dd82887469"
+  ]
+}

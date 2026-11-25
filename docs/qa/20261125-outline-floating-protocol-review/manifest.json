@@ -45,8 +45,8 @@
     },
     {
       "path": "README.md",
-      "bytes": 4751,
-      "sha256": "411ecd1f15984f48a609689ee848bfdb1838714539d1af78b0485b5ea4c5dd1c"
+      "bytes": 5569,
+      "sha256": "a627969fde6b32a5a5af0ec1e3c6e96a63b559204821cfda51e789f8702adaec"
     },
     {
       "path": "sealed-e8d8f654-binding.json",
@@ -73,6 +73,20 @@
       "sha256": "5c755a5b406afd53b55801c13ccb8f31fee3bb631f3f8b7b69e17e93583a1a74",
       "source_path": "/dev/shm/control-plugin-discovery-docs-v1-preserved/.tmp/outline-floating-review-halley/c338-evaluator-binding-review.json",
       "byte_exact": true
+    },
+    {
+      "path": "orchestrator-499d-draft-review.json",
+      "sha256": "a9b8b09201bad3d5e621725b0dac07011f346a2b7d9c4ceb568ba68ac9cd612a",
+      "bytes": 2158,
+      "source_path": "/dev/shm/control-plugin-discovery-docs-v1-preserved/.tmp/outline-floating-review-halley/orchestrator-499d-draft-review.json",
+      "byte_exact": true
+    },
+    {
+      "path": "orchestrator-6ef50c5e-review.json",
+      "sha256": "14376d2e93ae52b629d7e2d84122fdf062bd28dc3cccbfa1cd589fa71d870b15",
+      "bytes": 6550,
+      "source_path": "/dev/shm/control-plugin-discovery-docs-v1-preserved/.tmp/outline-floating-review-halley/orchestrator-6ef50c5e-review.json",
+      "byte_exact": true
     }
   ],
   "original_reviews_byte_exact": true,
@@ -83,5 +97,6 @@
   "followup_source_binding_only": true,
   "pure_evaluator_followup": "bfb103ee9a2b61be303320eb2ef9095542bdaab63ad129a3c0d019c4f98f9f50",
   "current_pure_evaluator": "6b8d20b6561236c10e55ae0f5cd98f9e644d2153eefc8183313d9bf1a3f4b6bf",
-  "current_test_source_commit": "c3382c5cb49400093544aa3df84760286e4cb8d6"
+  "current_test_source_commit": "c3382c5cb49400093544aa3df84760286e4cb8d6",
+  "current_unbound_operator": "6ef50c5e2daf2d70d756c6943c106afaefefa2e87e4cffb0990e237321dcbc73"
 }

@@ -1,0 +1,144 @@
+{
+  "verdict": "CLEAR_UNBOUND_OPERATOR_SOURCE_6EF50C5E",
+  "reviewer": "Halley",
+  "scope": "Execution, creation/cleanup ownership, retained raw streams, EOF and final endpoint correctness; source and retained controls only",
+  "operator": {
+    "path": "/workspace/control/.tmp/control-cm-outline-20261125/run_outline_once.py",
+    "sha256": "6ef50c5e2daf2d70d756c6943c106afaefefa2e87e4cffb0990e237321dcbc73",
+    "bytes": 36732
+  },
+  "prior_findings": {
+    "original_draft_review_sha256": "a9b8b09201bad3d5e621725b0dac07011f346a2b7d9c4ceb568ba68ac9cd612a",
+    "original_source_sha256": "499d791f2195c051f79d7377c85aff60c2ce7686364d46a7283a1ea0503ae11f",
+    "preserved": true
+  },
+  "closures": [
+    {
+      "id": "O1",
+      "status": "CLOSED_SOURCE_AND_RETAINED_CONTROLS",
+      "source": "2e571d6e9db9928aa47f8977941cc741f5cb20db99c4acbfa8de2c7c163b3ce1",
+      "lines_in_6ef": [
+        108,
+        180,
+        238,
+        263,
+        534,
+        590
+      ],
+      "finding": "Helper communicate buffers lost partial raw on interruption; instrumentation dispatched before raw sinks/resources.",
+      "correction": "Exclusive raw sinks and reader resources precede Popen. Reader threads persist raw bytes independently of bookkeeping/wait errors. Only actual os.read EOF, successful reader completion/flush and known child wait yield terminal receipt; no timeout, signal or replay."
+    },
+    {
+      "id": "O2",
+      "status": "CLOSED_SOURCE_AND_RETAINED_CONTROLS",
+      "source": "2e571d6e9db9928aa47f8977941cc741f5cb20db99c4acbfa8de2c7c163b3ce1",
+      "finding": "Owned abort depended on successful fit, leaving rejected-fit tasks unable to admit abort.",
+      "correction": "Positive fresh-task/root/package/UID/runner identity is separate from fit. Abort reconciles exact current positive ownership without requiring focus, visibility or successful fit. Proceed still requires reviewed actual image and fresh fit. Unknown launch, preexisting or changed identity remains held."
+    },
+    {
+      "id": "O3",
+      "status": "CLOSED_SOURCE_AND_RETAINED_CONTROLS",
+      "source": "6ef50c5e2daf2d70d756c6943c106afaefefa2e87e4cffb0990e237321dcbc73",
+      "finding": "Final fixture-window absence tested visible-only rows and could miss hidden fixture/caption/sink remnants.",
+      "correction": "Separate all display0 input rows are retained for absence, including NOT_VISIBLE. Exact package and known-owned caption/bottom-caption/sink names reject leftovers; visible-only fit comparisons remain unchanged. This is the declared display0 protocol scope."
+    }
+  ],
+  "static_delta_checks": {
+    "499d_to_2e_changed": [
+      "Runtime.command",
+      "Runtime.decide",
+      "Runtime.helper",
+      "Runtime.operator_command",
+      "Runtime.own",
+      "run"
+    ],
+    "499d_to_2e_added": [
+      "Capture.__init__",
+      "Capture._pump",
+      "Capture.close",
+      "Capture.event",
+      "Capture.events",
+      "Capture.start",
+      "Capture.terminal",
+      "Runtime.abort_owner",
+      "Runtime.positive_owner"
+    ],
+    "499d_to_2e_other_methods_ast_identical": 22,
+    "2e_to_6ef_only_changed": [
+      "Runtime.sample",
+      "Runtime.no_fixture"
+    ],
+    "2e_to_6ef_other_methods_ast_identical": 35,
+    "pure_evaluator_6b8d_and_endpoint_ae1d_unchanged": true
+  },
+  "retained_controls": {
+    "operator20": {
+      "path": "/workspace/control/.tmp/control-cm-outline-20261125/controls-08-operator/result.json",
+      "sha256": "93fd08bf11ba8225b97a2e22faa6f62948770fce0bfdcf402e8e9610060e2f98",
+      "bytes": 1805
+    },
+    "operator20_log": {
+      "path": "/workspace/control/.tmp/control-cm-outline-20261125/controls-08-operator/stderr.log",
+      "sha256": "c37437bd90133ca5acbc4546e1f5d5783057b63637a18c963b63a9f478361946",
+      "bytes": 2615
+    },
+    "operator20_tests": {
+      "path": "/workspace/control/.tmp/control-cm-outline-20261125/test_operator_once.py",
+      "sha256": "33facf889ed7372fc9969159bb8f2218854dca6536ffe2f19c82e170007f444f",
+      "bytes": 13881
+    },
+    "original_absence_3_failures_1_pass": {
+      "path": "/workspace/control/.tmp/control-cm-outline-20261125/controls-09-absence-original/result.json",
+      "sha256": "e053e0e212f0db9e6cdc91af0bd89e94ea35b4e07587e83d655cd2a0234859ab",
+      "bytes": 1195
+    },
+    "original_absence_log": {
+      "path": "/workspace/control/.tmp/control-cm-outline-20261125/controls-09-absence-original/stderr.log",
+      "sha256": "0f3965c79c15f95c7fe4acb062f041a0391f37526f96b58ff3a36c3b3810ac35",
+      "bytes": 2418
+    },
+    "fixed_absence4": {
+      "path": "/workspace/control/.tmp/control-cm-outline-20261125/controls-10-absence-fixed/result.json",
+      "sha256": "19e967b9b9cde3636db23252a5d5912b6b3cc678a507dfe08782ae8713390c3c",
+      "bytes": 1153
+    },
+    "fixed_absence_log": {
+      "path": "/workspace/control/.tmp/control-cm-outline-20261125/controls-10-absence-fixed/stderr.log",
+      "sha256": "0bef6e1388961aa359c467d07100305eae7cc17e36d695671614bc10b4792d76",
+      "bytes": 532
+    },
+    "absence_tests": {
+      "path": "/workspace/control/.tmp/control-cm-outline-20261125/test_endpoint_absence.py",
+      "sha256": "430b989156e7f1f9f6eda3e287885f2d4fbf4e96fa3fcafcc79ca86c6ab7e7a1",
+      "bytes": 2005
+    },
+    "read_hash_and_test_names_checked": true,
+    "operator20_source_is_historical_2e_after_endpoint_delta": true,
+    "old20_not_rerun_for_endpoint_delta": true
+  },
+  "remaining": {
+    "concrete_reviewed_source_blockers": [],
+    "profile_sha256": null,
+    "sealed_fixture_and_helper_bindings": "Pending actual owner artifact handoff and binding-only delta",
+    "full_export": "Pending owner export",
+    "device_admission_fit_and_endpoints": "Future actual operator evidence required"
+  },
+  "limits": [
+    "Host controls use fake Popen and real local pipes; they establish no Android execution/scheduling/fit/restoration result.",
+    "Unknown outcomes remain unknown and require explicit reconciliation, never automatic replay.",
+    "This is unbound operator source clearance. It is not clearance of unseen future profile/artifact substitutions or an actual device outcome."
+  ],
+  "reviewer_execution": {
+    "tests": false,
+    "owner_modules_imported": false,
+    "builds": false,
+    "devices": false,
+    "RD_commands": false,
+    "owner_edits": false
+  },
+  "notifications": {
+    "Averroes_submission": "01a2114f-55f4-7354-944c-37ca61d95fb4",
+    "root_submission": "01a2114f-55f6-70d6-9275-8f65eddbfcca",
+    "root_verified_id": "6b053efa-2d3c-83ec-b6f4-0adfb11ee0a2"
+  }
+}
