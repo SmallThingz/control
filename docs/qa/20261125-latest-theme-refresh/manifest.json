@@ -519,12 +519,12 @@
     {
       "path": "settings-case01-root-observations.json",
       "bytes": 7587,
-      "sha256": "c1c47ed0b2b2b7561d913c0b20570f4dbcda6439dc3a2ad6c877dd77e81e0f7e"
+      "sha256": "e5ddb05ec1b0a850142e0713e11b67a767a39fa3eaf8d55ab941872ce3799c32"
     },
     {
       "path": "settings-case01-summary.md",
-      "bytes": 3579,
-      "sha256": "c9e17718255ee82494e5b5b302e2268b318eab6e16d66c0e6b2129c12be0d07c"
+      "bytes": 3604,
+      "sha256": "0daeb84cae59c13d8d0fb7510e4e33edd4d9a77cf98603efb5b730bcdf697a9e"
     },
     {
       "path": "shared-disclosure-source-checks.json",

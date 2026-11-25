@@ -53,25 +53,8 @@
       "receipts_relative": "settings-case01-receipts/canonical849-fc0e-manual-case01-owned-pixels-act-settings-scroll-down-01"
     },
     {
-      "slot": "settings-chromium-feedback",
-      "root_reported_chunk": 27873,
-      "actual_result_status": "one_input_terminal_and_owner_checks_passed",
-      "input_exit_code": 0,
-      "input_drained": true,
-      "pre_input_owned_pixel_comparison_equal": true,
-      "original_semantic_success": false,
-      "original_visual_fit": false,
-      "original_root_visual_reviewed": false,
-      "owned_after_png": {
-        "bytes": 651662,
-        "path": "after-screen.owned.png",
-        "sha256": "c389b48ec0ed5fbd9e94b5112046ed0fcb8e97e31fcd3b87419ff79d0c3a2c2f"
-      },
-      "receipts_relative": "settings-case01-receipts/canonical849-fc0e-manual-case01-owned-pixels-act-settings-chromium-feedback-01"
-    },
-    {
       "slot": "settings-scroll-down-1",
-      "root_reported_chunk": 27937,
+      "root_reported_chunk": 27873,
       "actual_result_status": "one_input_terminal_and_owner_checks_passed",
       "input_exit_code": 0,
       "input_drained": true,
@@ -85,6 +68,23 @@
         "sha256": "f23e8eee1acddc4916627827b98a9b33c0a3afb3f137e81228c676dbe386b00f"
       },
       "receipts_relative": "settings-case01-receipts/canonical849-fc0e-manual-case01-owned-pixels-act-settings-scroll-down-1-01"
+    },
+    {
+      "slot": "settings-chromium-feedback",
+      "root_reported_chunk": 27937,
+      "actual_result_status": "one_input_terminal_and_owner_checks_passed",
+      "input_exit_code": 0,
+      "input_drained": true,
+      "pre_input_owned_pixel_comparison_equal": true,
+      "original_semantic_success": false,
+      "original_visual_fit": false,
+      "original_root_visual_reviewed": false,
+      "owned_after_png": {
+        "bytes": 651662,
+        "path": "after-screen.owned.png",
+        "sha256": "c389b48ec0ed5fbd9e94b5112046ed0fcb8e97e31fcd3b87419ff79d0c3a2c2f"
+      },
+      "receipts_relative": "settings-case01-receipts/canonical849-fc0e-manual-case01-owned-pixels-act-settings-chromium-feedback-01"
     },
     {
       "slot": "settings-scroll-down-2",
