@@ -1,0 +1,28 @@
+{
+  "status": "PENDING_FRESH_ROOT_FIT_PID_AND_JAVA_TERMINAL_BINDING",
+  "profile": {
+    "path": "binding-spacing-3c16.pending.json",
+    "sha256": "ac6da6af6186da746992e0ecb33b02c58c9c311ae6feb451d18fcdf730629f36",
+    "bytes": 1615
+  },
+  "controller_sha256": "b4abbe194cd40d386b6b7472d1f6487c834add0fe3d8d1c3751d33581d907430",
+  "four_input_source_sha256": "f445d7e53755d43dc7116f303a2ccfd86534ff0089905749974e861365859a71",
+  "controller_and_input_source_changed": false,
+  "old_pending_profile_unchanged": true,
+  "app_audit_actual_RD_sha_and_11730_bytes_verified": true,
+  "helper_reuse_review": {
+    "driver_sha256": "e3b19d93c26c6c56a82ee1d933b5e040431faaba2745ef6a9d38630787668c89",
+    "settings_helper_sha256": "2957340d5ffec708ee7b03da0914cfe09eb1a94565792fc97d964af39ddb23d5",
+    "actual_HOST_source_read": true,
+    "called_functions": [
+      "module",
+      "pinned_context",
+      "post_launch_structural",
+      "new_step",
+      "command"
+    ],
+    "conclusion": "These called functions use explicit actual context/reader/transport and do not read the old APP constant. New profile supplies fresh 3c16 fit root/Home SHA; old b13 fit must not be reused. Other old helper operations are not authorized by this binding."
+  },
+  "no_controller_or_test_rerun": true,
+  "no_device_calls": true
+}
