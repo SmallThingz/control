@@ -11,6 +11,22 @@ Halley supports CM backend/UI source work. Each phone has one active input owner
 
 ## Current integration
 
+At the **2026-11-25 00:06 UTC** checkpoint, eleven workers cover separate
+implementation, build, review, proof and device lanes. USB remains on F1
+`fa370c/a0e6` with observer9b; CM remains on `e4/e17`. Fresh F1 visible fit and
+measurement are waiting for the active shared-USB operator's terminal handoff.
+No claim refusal resulted in a Control launch or input. Averroes independently
+owns CM operations, with Halley providing source support.
+
+Two prospective fixes are ready for the next isolated candidate: Newton's
+`bdbdd8c`, `ebb54eb`, `f8020d9` retire stale MCP routes and handle binding death
+(29 focused host tests), and Darwin's `db2dcee` preserves the persisted run grant
+when the opening native listener dies (18 final targeted tests and five exact
+call-site checks, following 59 initial checks). These commits are not installed
+or runtime-qualified. A combined QA build and Android test compilation have been
+requested. Current performance gates still fail and accepted campaign slots
+remain **0/12**.
+
 The new exact app freeze is **`e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9`**,
 with library **`e17bec64e38a2d4f1758f993dc1199a57b321a1a`** unchanged.
 
