@@ -1,0 +1,252 @@
+{
+  "schema": "control-short-navigation-analysis-archive-v1",
+  "source_directory": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/b13-normal-navigation-diagnostic-01/planck-raw-analysis-01",
+  "files": [
+    {
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/b13-normal-navigation-diagnostic-01/planck-raw-analysis-01/01-overview.csv",
+      "name": "01-overview.csv.gz",
+      "original_bytes": 34712,
+      "original_sha256": "18b701e48ba684e0c7727303b2af4c719152e12a85ebd86e6ba941214a0bdf5a",
+      "stored_bytes": 3402,
+      "stored_sha256": "c494c0931edfe569072c1662a98376459c74e6f0c2220a4ef78d122a8f975612",
+      "compression": "gzip",
+      "path": "evidence/01-overview.csv.gz"
+    },
+    {
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/b13-normal-navigation-diagnostic-01/planck-raw-analysis-01/01-overview.dispatch.json",
+      "name": "01-overview.dispatch.json",
+      "original_bytes": 2191,
+      "original_sha256": "8aa8129b146d4e0921adb62601f91eb3a76197d7ea244b76a7db23302f1ede9c",
+      "stored_bytes": 2191,
+      "stored_sha256": "8aa8129b146d4e0921adb62601f91eb3a76197d7ea244b76a7db23302f1ede9c",
+      "compression": null,
+      "path": "evidence/01-overview.dispatch.json"
+    },
+    {
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/b13-normal-navigation-diagnostic-01/planck-raw-analysis-01/01-overview.json",
+      "name": "01-overview.json.gz",
+      "original_bytes": 26471,
+      "original_sha256": "bc39790f56b7f8e79215ec505d6a2ab9205114c3efdc4652d89a9ff0b8ad5ff4",
+      "stored_bytes": 2948,
+      "stored_sha256": "5c796985b49b8091e7eccde334425d28151bd6476c91a4751ab129cdccf7e672",
+      "compression": "gzip",
+      "path": "evidence/01-overview.json.gz"
+    },
+    {
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/b13-normal-navigation-diagnostic-01/planck-raw-analysis-01/01-overview.sql",
+      "name": "01-overview.sql",
+      "original_bytes": 1924,
+      "original_sha256": "a7dd6b8553e4d6b1d4b4206bc2d11b26976eb9fed209a354e98475888b918821",
+      "stored_bytes": 1924,
+      "stored_sha256": "a7dd6b8553e4d6b1d4b4206bc2d11b26976eb9fed209a354e98475888b918821",
+      "compression": null,
+      "path": "evidence/01-overview.sql"
+    },
+    {
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/b13-normal-navigation-diagnostic-01/planck-raw-analysis-01/01-overview.stderr",
+      "name": "01-overview.stderr",
+      "original_bytes": 912,
+      "original_sha256": "d33b39e7029b4b4b4b7dc56a484f7283d942ddf355f2ce13193732775d758e7c",
+      "stored_bytes": 912,
+      "stored_sha256": "d33b39e7029b4b4b4b7dc56a484f7283d942ddf355f2ce13193732775d758e7c",
+      "compression": null,
+      "path": "evidence/01-overview.stderr"
+    },
+    {
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/b13-normal-navigation-diagnostic-01/planck-raw-analysis-01/01-overview.terminal.json",
+      "name": "01-overview.terminal.json",
+      "original_bytes": 638,
+      "original_sha256": "2b43d144172a6c0e009c452b7b78338b041137eb1cce509ca609f989eef25c5d",
+      "stored_bytes": 638,
+      "stored_sha256": "2b43d144172a6c0e009c452b7b78338b041137eb1cce509ca609f989eef25c5d",
+      "compression": null,
+      "path": "evidence/01-overview.terminal.json"
+    },
+    {
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/b13-normal-navigation-diagnostic-01/planck-raw-analysis-01/02-rows.dispatch.json",
+      "name": "02-rows.dispatch.json",
+      "original_bytes": 2176,
+      "original_sha256": "169a79a7553cd1a96221d3ee1d70f41cc2a5ab3b84190a759ee4aca975a38b30",
+      "stored_bytes": 2176,
+      "stored_sha256": "169a79a7553cd1a96221d3ee1d70f41cc2a5ab3b84190a759ee4aca975a38b30",
+      "compression": null,
+      "path": "evidence/02-rows.dispatch.json"
+    },
+    {
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/b13-normal-navigation-diagnostic-01/planck-raw-analysis-01/02-rows.sql",
+      "name": "02-rows.sql",
+      "original_bytes": 1909,
+      "original_sha256": "95aff2302ae3536f5250c031fa7a3bf71382cf52a01348afa60748113bb81702",
+      "stored_bytes": 1909,
+      "stored_sha256": "95aff2302ae3536f5250c031fa7a3bf71382cf52a01348afa60748113bb81702",
+      "compression": null,
+      "path": "evidence/02-rows.sql"
+    },
+    {
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/b13-normal-navigation-diagnostic-01/planck-raw-analysis-01/02-rows.stderr",
+      "name": "02-rows.stderr",
+      "original_bytes": 913,
+      "original_sha256": "ee4737a2dfc9a6a634b25c9df208f61f76e0435756d4fb50794f5f204d8c7c74",
+      "stored_bytes": 913,
+      "stored_sha256": "ee4737a2dfc9a6a634b25c9df208f61f76e0435756d4fb50794f5f204d8c7c74",
+      "compression": null,
+      "path": "evidence/02-rows.stderr"
+    },
+    {
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/b13-normal-navigation-diagnostic-01/planck-raw-analysis-01/02-rows.terminal.json",
+      "name": "02-rows.terminal.json",
+      "original_bytes": 632,
+      "original_sha256": "71ac0f7733704e1a1305aa3bff6811db3a6a9c19f3c969611474156c8d455e2c",
+      "stored_bytes": 632,
+      "stored_sha256": "71ac0f7733704e1a1305aa3bff6811db3a6a9c19f3c969611474156c8d455e2c",
+      "compression": null,
+      "path": "evidence/02-rows.terminal.json"
+    },
+    {
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/b13-normal-navigation-diagnostic-01/planck-raw-analysis-01/app-frame-rows.json",
+      "name": "app-frame-rows.json.gz",
+      "original_bytes": 182942,
+      "original_sha256": "970425b52b868777bfae3f887598fe6e411e118f2ee3c0f1d40f0ed49e70bc28",
+      "stored_bytes": 8409,
+      "stored_sha256": "377c33f344ed24452207f561022d824c43725aa1a89a161691ca01b9c80152c5",
+      "compression": "gzip",
+      "path": "evidence/app-frame-rows.json.gz"
+    },
+    {
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/b13-normal-navigation-diagnostic-01/planck-raw-analysis-01/comparison-brief.json",
+      "name": "comparison-brief.json",
+      "original_bytes": 6807,
+      "original_sha256": "0c485a7f5428295d1245a5647bc4a6c45de07c6239d3dbcba588b4044809ec6e",
+      "stored_bytes": 6807,
+      "stored_sha256": "0c485a7f5428295d1245a5647bc4a6c45de07c6239d3dbcba588b4044809ec6e",
+      "compression": null,
+      "path": "evidence/comparison-brief.json"
+    },
+    {
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/b13-normal-navigation-diagnostic-01/planck-raw-analysis-01/comparison-context.json",
+      "name": "comparison-context.json",
+      "original_bytes": 5734,
+      "original_sha256": "2c4a926655c723ab5d35a92327afc592db9b4165d048c2e733db362a4f90134e",
+      "stored_bytes": 5734,
+      "stored_sha256": "2c4a926655c723ab5d35a92327afc592db9b4165d048c2e733db362a4f90134e",
+      "compression": null,
+      "path": "evidence/comparison-context.json"
+    },
+    {
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/b13-normal-navigation-diagnostic-01/planck-raw-analysis-01/config.diff",
+      "name": "config.diff",
+      "original_bytes": 436,
+      "original_sha256": "6e88c97677aa8ad33179c0a1d76578710ef9748eb5b42bbe313735f8a600a276",
+      "stored_bytes": 436,
+      "stored_sha256": "6e88c97677aa8ad33179c0a1d76578710ef9748eb5b42bbe313735f8a600a276",
+      "compression": null,
+      "path": "evidence/config.diff"
+    },
+    {
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/b13-normal-navigation-diagnostic-01/planck-raw-analysis-01/input-binding.json",
+      "name": "input-binding.json",
+      "original_bytes": 1945,
+      "original_sha256": "8d2b12c3bcccb6671941d044ab447acac44b250519fdcc23d97eed2b72c3e4a3",
+      "stored_bytes": 1945,
+      "stored_sha256": "8d2b12c3bcccb6671941d044ab447acac44b250519fdcc23d97eed2b72c3e4a3",
+      "compression": null,
+      "path": "evidence/input-binding.json"
+    },
+    {
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/b13-normal-navigation-diagnostic-01/planck-raw-analysis-01/inputs.json",
+      "name": "inputs.json",
+      "original_bytes": 2635,
+      "original_sha256": "e184dc399dc9c1bd1a75b37dbd0d51f8f02576115036c6283137b883ccee3355",
+      "stored_bytes": 2635,
+      "stored_sha256": "e184dc399dc9c1bd1a75b37dbd0d51f8f02576115036c6283137b883ccee3355",
+      "compression": null,
+      "path": "evidence/inputs.json"
+    },
+    {
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/b13-normal-navigation-diagnostic-01/planck-raw-analysis-01/manifest.json",
+      "name": "manifest.json",
+      "original_bytes": 8071,
+      "original_sha256": "df24d4be328fbbf53f7a646fd4b1ba663c60c970921a10b9c681dca848798460",
+      "stored_bytes": 8071,
+      "stored_sha256": "df24d4be328fbbf53f7a646fd4b1ba663c60c970921a10b9c681dca848798460",
+      "compression": null,
+      "path": "evidence/manifest.json"
+    },
+    {
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/b13-normal-navigation-diagnostic-01/planck-raw-analysis-01/residual-rows.json",
+      "name": "residual-rows.json.gz",
+      "original_bytes": 43694,
+      "original_sha256": "a6b5215104daf4515d5d093bc77bfbd872bf27b1a19a340600baa596944dd661",
+      "stored_bytes": 4000,
+      "stored_sha256": "41076444f473c9f87f7f30413a577263cfe5eb60c7fd4924d9818f93459e440c",
+      "compression": "gzip",
+      "path": "evidence/residual-rows.json.gz"
+    },
+    {
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/b13-normal-navigation-diagnostic-01/planck-raw-analysis-01/summarize_retained.py",
+      "name": "summarize_retained.py",
+      "original_bytes": 7098,
+      "original_sha256": "a5e4d4437a4890cc422ede2074bb30fff2349869eea9f3103c6022b48a4d8ea8",
+      "stored_bytes": 7098,
+      "stored_sha256": "a5e4d4437a4890cc422ede2074bb30fff2349869eea9f3103c6022b48a4d8ea8",
+      "compression": null,
+      "path": "evidence/summarize_retained.py"
+    },
+    {
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/b13-normal-navigation-diagnostic-01/planck-raw-analysis-01/summary-binding.diff",
+      "name": "summary-binding.diff",
+      "original_bytes": 5112,
+      "original_sha256": "a3d5b38b9dfdd5fa729940761123d559c3bfe3c725aaeeccc55583a0eb02319f",
+      "stored_bytes": 5112,
+      "stored_sha256": "a3d5b38b9dfdd5fa729940761123d559c3bfe3c725aaeeccc55583a0eb02319f",
+      "compression": null,
+      "path": "evidence/summary-binding.diff"
+    },
+    {
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/b13-normal-navigation-diagnostic-01/planck-raw-analysis-01/summary.json",
+      "name": "summary.json.gz",
+      "original_bytes": 165285,
+      "original_sha256": "1fc0e4da3cb7f20ac85b558f25ef0a20875ee218ff853eedaa254824904019ef",
+      "stored_bytes": 16520,
+      "stored_sha256": "9f2f2d049bbbd0a30e7be5bbabfb1ddae5baffc7e306f27312c16691e86733a6",
+      "compression": "gzip",
+      "path": "evidence/summary.json.gz"
+    },
+    {
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/b13-normal-navigation-diagnostic-01/planck-raw-analysis-01/summary.stderr",
+      "name": "summary.stderr",
+      "original_bytes": 0,
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stored_bytes": 0,
+      "stored_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "compression": null,
+      "path": "evidence/summary.stderr"
+    },
+    {
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/b13-normal-navigation-diagnostic-01/planck-raw-analysis-01/summary.stdout",
+      "name": "summary.stdout",
+      "original_bytes": 1468,
+      "original_sha256": "d93a58afef2dcbb4fb167474afcf3fe8ef7950f0996427e5882e0dd1ff59fcc0",
+      "stored_bytes": 1468,
+      "stored_sha256": "d93a58afef2dcbb4fb167474afcf3fe8ef7950f0996427e5882e0dd1ff59fcc0",
+      "compression": null,
+      "path": "evidence/summary.stdout"
+    },
+    {
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/b13-normal-navigation-diagnostic-01/planck-raw-analysis-01/summary.terminal.json",
+      "name": "summary.terminal.json",
+      "original_bytes": 17,
+      "original_sha256": "e89df0eae5ec7db81135aed16463968955c578bcc4f2ec43172eff351f080c17",
+      "stored_bytes": 17,
+      "stored_sha256": "e89df0eae5ec7db81135aed16463968955c578bcc4f2ec43172eff351f080c17",
+      "compression": null,
+      "path": "evidence/summary.terminal.json"
+    }
+  ],
+  "large_originals_retained_on_RD": [
+    "trace.pftrace",
+    "02-rows.csv",
+    "02-rows.json"
+  ],
+  "acceptance": false
+}

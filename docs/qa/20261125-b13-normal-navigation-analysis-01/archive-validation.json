@@ -1,0 +1,12 @@
+{
+  "scope": "archive hash/size/gzip/JSON only; no runtime or analysis rerun",
+  "checks_passed": 110,
+  "files": 24,
+  "original_and_stored_hashes_verified": true,
+  "additional_local_consistency_checks": 13,
+  "new_queries_executed": 2,
+  "old_trace_queries_executed": 0,
+  "limits": "No Android/runtime/performance or full capture acceptance; root cleanup held separately.",
+  "raw_stderr_whitespace_notices_preserved": 8,
+  "editorial_diff_check_exit": 0
+}
