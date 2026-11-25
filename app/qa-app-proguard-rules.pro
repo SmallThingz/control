@@ -2,7 +2,8 @@
 # Exact shared dependency boundary referenced by the compiled test harness and
 # its retained AndroidX/JUnit support classes; no app-wide or package-wide keep.
 # TraceReferences resolves inherited members; descriptor/annotation types are
-# supplemented from source classfiles. Reachable implementations remain R8's job.
+# supplemented from source classfiles. Exact class-only, allowshrinking pins
+# preserve package access beneath non-public ABI ancestors; no member wildcard.
 # Regenerate after test/dependency changes; audit both resulting APKs with check.
 -keep @interface androidx.annotation.ChecksSdkIntAtLeast {
   public int api();
@@ -444,4 +445,21 @@
 }
 -keeppackagenames androidx.concurrent.futures
 -keep @interface kotlin.ReplaceWith {
+}
+# Same-package descendants of non-public ABI ancestors; no members retained.
+-keep,allowshrinking class kotlin.LazyKt__LazyKt {
+}
+-keep,allowshrinking class kotlin.collections.CollectionsKt__IteratorsJVMKt {
+}
+-keep,allowshrinking class kotlin.collections.CollectionsKt__IteratorsKt {
+}
+-keep,allowshrinking class kotlin.collections.CollectionsKt__MutableCollectionsJVMKt {
+}
+-keep,allowshrinking class kotlin.collections.CollectionsKt__MutableCollectionsKt {
+}
+-keep,allowshrinking class kotlin.collections.CollectionsKt__ReversedViewsKt {
+}
+-keep,allowshrinking class kotlin.collections.CollectionsKt___CollectionsJvmKt {
+}
+-keep,allowshrinking class kotlin.sequences.SequencesKt___SequencesJvmKt {
 }

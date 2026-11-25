@@ -5,7 +5,7 @@ from pathlib import Path
 import unittest
 import zipfile
 
-from qa_shared_abi import Definition, allowed_diagnostic, apk, classfile, dex, inheritance_access_errors, resolves
+from qa_shared_abi import Definition, allowed_diagnostic, apk, classfile, dex, inheritance_access_errors, package_access_pins, resolves
 
 SCRATCH = Path(__file__).resolve().parents[1] / '.tmp'
 SCRATCH.mkdir(exist_ok=True)
@@ -42,6 +42,29 @@ def fixture_dex(owner='Lfixture/Child;', parent='Ljava/lang/Object;', access_fla
 
 
 class QaSharedAbiTests(unittest.TestCase):
+    def test_package_pins_include_collapsible_intermediates_stop_at_public_boundary(self):
+        # Independent original hierarchy: R8 can collapse Middle into Leaf.
+        # Keeping only the eventual optimized survivor would miss the chain.
+        defs = {'Lp/Abi;': Definition(access_flags=0),
+                'Lp/Middle;': Definition(('Lp/Abi;',), access_flags=0),
+                'Lp/Leaf;': Definition(('Lp/Middle;',), access_flags=0),
+                'Lp/Public;': Definition(('Lp/Leaf;',), access_flags=1),
+                'Lother/BelowPublic;': Definition(('Lp/Public;',)),
+                'Lp/Unrelated;': Definition(access_flags=0)}
+        self.assertEqual(package_access_pins(defs, {'Lp/Abi;'}),
+                         ['Lp/Leaf;', 'Lp/Middle;', 'Lp/Public;'])
+        self.assertEqual(package_access_pins(defs, {'Lp/Abi;', 'Lp/Public;'}),
+                         ['Lp/Leaf;', 'Lp/Middle;'])
+        self.assertEqual(package_access_pins(defs, {'Lp/Public;'}), [])
+
+    def test_package_pins_cover_nonpublic_interface_and_reject_invalid_original_edge(self):
+        defs = {'Lp/Api;': Definition(access_flags=0x600),
+                'Lp/Impl;': Definition(('Ljava/lang/Object;', 'Lp/Api;'))}
+        self.assertEqual(package_access_pins(defs, {'Lp/Api;'}), ['Lp/Impl;'])
+        defs['Lwrong/Impl;'] = Definition(('Lp/Api;',))
+        with self.assertRaisesRegex(ValueError, 'inaccessible parent'):
+            package_access_pins(defs, {'Lp/Api;'})
+
     def test_actual_relocated_child_cannot_extend_package_private_abi_parent(self):
         # The e8 startup failure: the child was moved to the default package,
         # but the exact kept Kotlin ABI ancestor remained package-private.
