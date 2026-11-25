@@ -2,7 +2,7 @@
 <resources>
     <string name="rc_cloudflare_public_origin">عنوان أصل HTTPS العام</string>
     <string name="rc_cloudflare_server_url">عنوان URL لخادم MCP (الإعدادات المطبّقة)</string>
-    <string name="rc_cloudflare_oauth_client_id">معرّف عميل OAuth</string>
+    <string name="rc_cloudflare_oauth_client_id">معرّف عميل OAuth (بديل يدوي)</string>
     <string name="rc_cloudflare_client_secret">سرّ عميل OAuth</string>
     <string name="rc_cloudflare_no_secret">غير مطلوب — عميل OAuth عام</string>
     <string name="rc_cloudflare_owner_key">مفتاح تسجيل دخول المالك</string>

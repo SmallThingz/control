@@ -2,7 +2,7 @@
 <resources>
     <string name="rc_cloudflare_public_origin">Origen HTTPS público</string>
     <string name="rc_cloudflare_server_url">URL del servidor MCP (ajustes aplicados)</string>
-    <string name="rc_cloudflare_oauth_client_id">ID de cliente OAuth</string>
+    <string name="rc_cloudflare_oauth_client_id">ID de cliente OAuth (alternativa manual)</string>
     <string name="rc_cloudflare_client_secret">Secreto de cliente OAuth</string>
     <string name="rc_cloudflare_no_secret">No es necesario — cliente OAuth público</string>
     <string name="rc_cloudflare_owner_key">Clave de acceso del propietario</string>

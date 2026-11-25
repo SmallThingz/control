@@ -9,9 +9,9 @@
     <string name="rc_tunnel_guide_cloudflare_tunnel">1. 你需要 Cloudflare 账户和 Cloudflare 上的域名。在 Networking → Tunnels 中创建或选择一个远程管理的 Cloudflared 隧道。打开 Overview → Add a replica，仅复制安装命令中的令牌。Control 会为你运行隧道。</string>
     <string name="rc_tunnel_guide_cloudflare_route">2. 将所选主机名发布到服务 URL %1$s，将路径留空，并将源站的 HTTP Host 标头设为 %2$s。将 /mcp、/.well-known 和 /oauth 路径都路由到此服务。切勿路由到设备配对端口。</string>
     <string name="rc_tunnel_guide_cloudflare_apply">3. 在 Control 设置中选择 Cloudflare。输入连接器令牌和公开 HTTPS 源站地址，例如 https://control.example.com，地址末尾不要包含斜杠或路径。生成独立的所有者登录密钥。应用更改后再启动会话。点击“应用更改”之前，所有更改均保持为草稿。</string>
-    <string name="rc_tunnel_guide_cloudflare_client">4. 从设置中复制已应用的 MCP 服务器 URL。使用 OAuth，客户端 ID 为 remote-control，无需客户端密钥。服务器 URL 是已应用的公开源站地址加上 /mcp。连接期间，请保持 Control 运行。</string>
+    <string name="rc_tunnel_guide_cloudflare_client">4. 从已应用的设置中复制 MCP 服务器 URL。在 ChatGPT 中使用此 URL 和 OAuth；将高级选项中的客户端 ID 和密钥留空，以自动识别客户端（CIMD）。保持 Control 运行。仅在使用手动备用方式时填写客户端 ID remote-control，无需密钥。</string>
     <string name="rc_tunnel_guide_cloudflare_chatgpt">所有者登录密钥用于你自己的 HTTPS 主机名下的授权同意页面。仅在该页面登录时显示或复制此密钥。它不是 OAuth 客户端密钥、Cloudflare 连接器令牌或 MCP 持有者令牌。另设的客户端令牌不用于通过此 OAuth 连接登录。</string>
-    <string name="rc_tunnel_guide_cloudflare_plugin">5. 使用显示的服务器 URL 和 OAuth 客户端 ID 添加自定义 MCP 插件，无需客户端密钥。请按照下方链接中的最新 ChatGPT 连接说明操作。在你自己的主机名下的授权同意页面中输入所有者登录密钥，并批准连接。检查并安装插件，然后在聊天中选择它。此操作受账户和工作区权限限制。仅有隧道连接成功并不能证明插件已连接。</string>
+    <string name="rc_tunnel_guide_cloudflare_plugin">5. 请按照下方链接中的最新 ChatGPT 连接说明操作。在你自己的主机名下的授权同意页面中输入所有者登录密钥，并批准连接。检查并安装插件，然后在聊天中选择它。此操作受账户和工作区权限限制。仅有隧道连接成功并不能证明插件已连接。</string>
     <string name="rc_tunnel_guide_open_platform_tunnels">打开 Platform 隧道设置</string>
     <string name="rc_tunnel_guide_open_platform_keys">打开 Platform API 密钥</string>
     <string name="rc_tunnel_guide_open_cloudflare_tunnels">打开 Cloudflare Tunnels</string>

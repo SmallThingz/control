@@ -2,7 +2,7 @@
 <resources>
     <string name="rc_cloudflare_public_origin">公開 HTTPS オリジン</string>
     <string name="rc_cloudflare_server_url">MCP サーバー URL（適用済みの設定）</string>
-    <string name="rc_cloudflare_oauth_client_id">OAuth クライアント ID</string>
+    <string name="rc_cloudflare_oauth_client_id">OAuth クライアント ID（手動設定用）</string>
     <string name="rc_cloudflare_client_secret">OAuth クライアントシークレット</string>
     <string name="rc_cloudflare_no_secret">不要 — パブリック OAuth クライアント</string>
     <string name="rc_cloudflare_owner_key">所有者ログインキー</string>

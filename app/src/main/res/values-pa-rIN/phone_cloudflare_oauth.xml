@@ -2,7 +2,7 @@
 <resources>
     <string name="rc_cloudflare_public_origin">ਜਨਤਕ HTTPS ਓਰਿਜਿਨ</string>
     <string name="rc_cloudflare_server_url">MCP ਸਰਵਰ URL (ਲਾਗੂ ਕੀਤੀਆਂ ਸੈਟਿੰਗਾਂ)</string>
-    <string name="rc_cloudflare_oauth_client_id">OAuth ਕਲਾਇੰਟ ID</string>
+    <string name="rc_cloudflare_oauth_client_id">OAuth ਕਲਾਇੰਟ ID (ਹੱਥੀਂ ਸੈੱਟਅੱਪ ਦਾ ਵਿਕਲਪ)</string>
     <string name="rc_cloudflare_client_secret">OAuth ਕਲਾਇੰਟ ਸੀਕ੍ਰੇਟ</string>
     <string name="rc_cloudflare_no_secret">ਲੋੜ ਨਹੀਂ — ਜਨਤਕ OAuth ਕਲਾਇੰਟ</string>
     <string name="rc_cloudflare_owner_key">ਮਾਲਕ ਦੀ ਲੌਗਇਨ ਕੁੰਜੀ</string>

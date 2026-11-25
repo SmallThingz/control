@@ -2,7 +2,7 @@
 <resources>
     <string name="rc_cloudflare_public_origin">Địa chỉ gốc HTTPS công khai</string>
     <string name="rc_cloudflare_server_url">URL máy chủ MCP (cài đặt đã áp dụng)</string>
-    <string name="rc_cloudflare_oauth_client_id">ID máy khách OAuth</string>
+    <string name="rc_cloudflare_oauth_client_id">ID máy khách OAuth (phương án thủ công)</string>
     <string name="rc_cloudflare_client_secret">Khóa bí mật máy khách OAuth</string>
     <string name="rc_cloudflare_no_secret">Không bắt buộc — máy khách OAuth công khai</string>
     <string name="rc_cloudflare_owner_key">Khóa đăng nhập chủ sở hữu</string>

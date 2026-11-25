@@ -9,9 +9,9 @@
     <string name="rc_tunnel_guide_cloudflare_tunnel">1. Cloudflare アカウントと Cloudflare 上のドメインが必要です。Networking → Tunnels でリモート管理の Cloudflared トンネルを作成または選択します。Overview → Add a replica を開き、インストールコマンドからトークンだけをコピーします。トンネルは Control が実行します。</string>
     <string name="rc_tunnel_guide_cloudflare_route">2. 選択したホスト名の公開先をサービス URL %1$s に設定し、パスは空欄のままにして、オリジンの HTTP Host ヘッダーを %2$s に設定します。/mcp、/.well-known、/oauth の各パスを同じサービスにルーティングします。デバイスのペア設定用ポートには絶対にルーティングしないでください。</string>
     <string name="rc_tunnel_guide_cloudflare_apply">3. Control の設定で Cloudflare を選択します。コネクタートークンと、https://control.example.com のような公開 HTTPS オリジンを入力します。オリジンには末尾のスラッシュやパスを含めないでください。独立した所有者ログインキーを生成します。「変更を適用」を押してから、セッションを開始します。「変更を適用」を押すまでは、変更は下書きのままです。</string>
-    <string name="rc_tunnel_guide_cloudflare_client">4. 設定から適用済みの MCP サーバー URL をコピーします。クライアント ID を remote-control にして、クライアントシークレットなしで OAuth を使用します。サーバー URL は、適用済みの公開オリジンの末尾に /mcp を追加したものです。接続中は Control を実行したままにしてください。</string>
+    <string name="rc_tunnel_guide_cloudflare_client">4. 適用済みの設定から MCP サーバー URL をコピーします。ChatGPT では、この URL と OAuth を使用し、クライアントの自動識別（CIMD）のために詳細設定のクライアント ID とシークレットを空欄にします。Control は起動したままにしてください。手動設定を代わりに使う場合のみ、クライアント ID を remote-control にし、シークレットは指定しません。</string>
     <string name="rc_tunnel_guide_cloudflare_chatgpt">所有者ログインキーは、自分の HTTPS ホスト名にある同意ページで使用します。そのページにログインするときにだけ表示またはコピーしてください。このキーは、OAuth クライアントシークレット、Cloudflare コネクタートークン、MCP のベアラートークンのいずれでもありません。別途用意されているクライアントトークンは、この OAuth 接続でのログインには使用しません。</string>
-    <string name="rc_tunnel_guide_cloudflare_plugin">5. 表示されたサーバー URL と OAuth クライアント ID を使用し、クライアントシークレットなしでカスタム MCP プラグインを追加します。下のリンク先にある最新の ChatGPT 接続手順に従ってください。自分のホスト名にある同意ページで所有者ログインキーを入力し、接続を承認します。プラグインを確認してインストールし、チャットで選択します。アカウントとワークスペースの権限が適用されます。トンネルが接続されているだけでは、プラグインが接続されていることの確認にはなりません。</string>
+    <string name="rc_tunnel_guide_cloudflare_plugin">5. 下のリンク先にある最新の ChatGPT 接続手順に従ってください。自分のホスト名にある同意ページで所有者ログインキーを入力し、接続を承認します。プラグインを確認してインストールし、チャットで選択します。アカウントとワークスペースの権限が適用されます。トンネルが接続されているだけでは、プラグインが接続されていることの確認にはなりません。</string>
     <string name="rc_tunnel_guide_open_platform_tunnels">Platformのトンネル設定を開く</string>
     <string name="rc_tunnel_guide_open_platform_keys">PlatformのAPIキーを開く</string>
     <string name="rc_tunnel_guide_open_cloudflare_tunnels">Cloudflare Tunnelsを開く</string>
