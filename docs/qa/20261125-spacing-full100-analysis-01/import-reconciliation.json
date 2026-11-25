@@ -1,0 +1,25 @@
+{
+  "first_validation": "AssertionError: receipts/root-postchecks.json",
+  "cause": "Text patch added one trailing LF to each of two originals that had no final LF; canonical RD files and archived tar members remained unchanged.",
+  "failed_import_copies_preserved": true,
+  "corrections": [
+    {
+      "path": "receipts/root-postchecks.json",
+      "expected_sha256": "dd7507c13595fa3408a4df185a7952effe1d9e7e61eb52b7f76d78b6efbe857f",
+      "failed_import_sha256": "9b52b05cd283b3494d8c0c4e4d3d11b5bf7bbabe03f8b2a06c1f7e4364c5433f",
+      "failed_copy": "import-failures/root-postchecks-added-lf.json",
+      "corrected_sha256": "dd7507c13595fa3408a4df185a7952effe1d9e7e61eb52b7f76d78b6efbe857f",
+      "removed_bytes": 1
+    },
+    {
+      "path": "receipts/root-postchecks-expanded.json",
+      "expected_sha256": "97b027b52a1592f7f9191c3af3347539f46e7eabbcd8875d25abead20972aa11",
+      "failed_import_sha256": "a4e5914cd1051c3c487841f6d1bc9fc0934fa799f719f8e93a0c9556c20f5af9",
+      "failed_copy": "import-failures/root-postchecks-expanded-added-lf.json",
+      "corrected_sha256": "97b027b52a1592f7f9191c3af3347539f46e7eabbcd8875d25abead20972aa11",
+      "removed_bytes": 1
+    }
+  ],
+  "analysis_rerun": false,
+  "device_actions": false
+}

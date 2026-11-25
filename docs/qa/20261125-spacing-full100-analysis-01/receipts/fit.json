@@ -1,0 +1,49 @@
+{
+  "app": "3c16ae6ce82fdf32f9edabd7109ec595a19b82168e43e563530c1dae3ca2baaa",
+  "bounds": [
+    40,
+    300,
+    1040,
+    1900
+  ],
+  "geometry": {
+    "content_height_px": 1600,
+    "content_width_px": 1000,
+    "density_dpi": 421,
+    "display_id": 0,
+    "rotation": 0
+  },
+  "images": {
+    "fields": {
+      "bytes": 1841650,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/spacing-observer06-settings-lower-view-01/screen.stdout",
+      "root_individually_viewed": true,
+      "sha256": "2c0e55108bcffbfd35a3d5ef7840a3a19ffb3f9abe5ab0ea8567eb993a888d17"
+    },
+    "home": {
+      "bytes": 1878597,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/spacing-observer06-normal-fit-01/home.png",
+      "root_individually_viewed": true,
+      "sha256": "b7f15856370e5bd9f52174062787662f0253cda92bca676d498679244eea8673"
+    },
+    "home_return": {
+      "bytes": 1880160,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/spacing-observer06-home-return-view-01/screen.stdout",
+      "root_individually_viewed": true,
+      "sha256": "f88112e3404b2cddfd23a87ae7ef4e6b08dde170b55d815af264805d9365f040"
+    },
+    "settings": {
+      "bytes": 1567435,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/spacing-observer06-settings-view-02/screen.stdout",
+      "root_individually_viewed": true,
+      "sha256": "ce89d018ffc51087bb18749cf2029b596b6e3cadea593c2b663653b9c5e7644d"
+    }
+  },
+  "library": "d3aced695a49d193f32edfb9abb21236c5147bfc",
+  "notification_normal_choice": "historical normal Allow retained on same UID; current Settings checked",
+  "observations": "Fresh Home/Settings readable; Provider labels now visibly padded and distinct. Theme readable. Lower fields show empty Tunnel ID/Runtime key placeholders; Request notifications OFF. Existing notification permission checked. No Start/credential/Apply input. Back returned Home. Owned37347 closed normally to original Reverb37175/window94c2496/activity49513882.",
+  "onboarding_complete": true,
+  "performance_acceptance": false,
+  "schema": "control-root-spacing-manual-fit-v1",
+  "source": "01be3f8e1f87b9a7668b64a2ab84df34ff406583"
+}

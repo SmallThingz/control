@@ -1,0 +1,15 @@
+{
+  "original_files_verified": 30,
+  "original_text_bytes": 76737,
+  "before_after_inputs_identical": true,
+  "template_only_declared_substitutions": true,
+  "metric_functions_modified": false,
+  "root_original_checks": 7,
+  "root_expanded_checks": 14,
+  "raw_registry_dump_preservation": false,
+  "decoder_invocations": 1,
+  "inspect_attempt_invocations": 1,
+  "validation_did_not_rerun_analysis": true,
+  "first_import_failure_retained": true,
+  "device_actions": false
+}

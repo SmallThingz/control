@@ -1,0 +1,20 @@
+{
+  "template": {
+    "path": "/mnt/downloads/dev/ai/control/.tmp/spacing-full100-analysis-prep-20261125/run.py.pending",
+    "bytes": 7522,
+    "sha256": "ed3233f2e27173fbe8c4868396b4d8fb34d8e5f7902130ec10ce1f20c8c5c99d"
+  },
+  "script": {
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-spacing-full100-01/strict-analysis-spacing-c790-01/run.py",
+    "bytes": 7510,
+    "sha256": "5017776cdbee2cbecbe9252c2d8851d6d9105c545a045991b5864f67b20508d8"
+  },
+  "removed_guard": "raise SystemExit(\"PENDING_ROOT_TERMINAL_POSTCHECKS_AND_CLOSED_EXPORT_BINDING; template only\")\n",
+  "replacements": {
+    "__ROOT_CLOSED_STDOUT_SHA256__": "4b076172c80ab4b6d3d41fd2fe4bfe36cc4cdfcf2c071e58e2e22b31dadafe49",
+    "__SPACING_DECODED_RELATIVE_DIRECTORY__": "export-inspection-01/control-perf-export-_4b64swr",
+    "__SPACING_RETRIEVAL_SHA256__": "068f01627bf58442662eb16425cc144f365eaf66645bee1192581e74812ba4c5"
+  },
+  "metric_functions_modified": false,
+  "device_actions": false
+}

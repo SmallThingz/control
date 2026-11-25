@@ -1,0 +1,10 @@
+{
+  "argv": [
+    "/usr/bin/python3",
+    "-B",
+    "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-spacing-full100-01/strict-analysis-spacing-c790-01/run.py"
+  ],
+  "started_wall_ns": 1795578347062494219,
+  "expected_invocations": 1,
+  "device_actions": false
+}
