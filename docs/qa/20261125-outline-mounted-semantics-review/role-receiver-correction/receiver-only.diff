@@ -1,0 +1,11 @@
+--- e8d8/NativeButtonOutlineLayoutIntegrationTest.kt
++++ role-receiver/NativeButtonOutlineLayoutIntegrationTest.kt
+@@ -179,7 +179,7 @@
+                 } else {
+                     assertTrue(glyph.bounds.right < f.button.label.left)
+                 }
+-                val role = checkNotNull(f.button.getChildAt(1).createAccessibilityNodeInfo())
++                val role = checkNotNull(f.button.createAccessibilityNodeInfo())
+                 try { assertEquals("android.widget.Button", role.className.toString()) }
+                 finally { role.recycle() }
+                 f.button.isFocusableInTouchMode = true

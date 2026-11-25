@@ -1,0 +1,43 @@
+{
+  "status": "FINAL_STATIC_DELTA_CLEAR",
+  "reviewer_agent": "6b066f29-5950-83ec-b69f-15286d0410a9",
+  "parent_commit": "e8d8f6540b4ec9c2f127abcef30ee18a25115161",
+  "old_test_sha256": "2cdd574a15b5efe6449fb39ef4fba6ee5326b4f1f36533fb9983775a9b66515d",
+  "old_test_bytes": 15589,
+  "corrected_test_sha256": "201b80745fa20adb149147bf5a80f0c3dbb495817ec396616e5dafa435f0f1fa",
+  "corrected_test_bytes": 15575,
+  "exact_delta": "Only f.button.getChildAt(1).createAccessibilityNodeInfo() -> f.button.createAccessibilityNodeInfo(); every other byte unchanged.",
+  "failure_source_line_mapping": {
+    "original_40b5_test": [
+      183
+    ],
+    "e8_test": [
+      182
+    ],
+    "corrected_test": [
+      182
+    ]
+  },
+  "finding": "Confirmed baseline assertion defect. Default NativeButtonInputPolicy.inputRoot is null, so NativeMaterialButtonView enables standalone accessibility. Fixture never binds source geometry. Standalone snapshot sets originalChildCount=0. Internal RoleView.createAccessibilityNodeInfo requires count>0 and returns null; public-host delegate applies BUTTON when count==0. Public createAccessibilityNodeInfo preserves visibility/attachment/presence gating and produces android.widget.Button for this fixture.",
+  "assertions_preserved": "checkNotNull; exact android.widget.Button class; recycle finally; internal-child count and layout bounds; fontScale1/2 x LTR/RTL loop; remaining layout/attach/outline/input/focus/clipping/draw checks; cleanup and fixture lifetime.",
+  "history": "Accepted f4256af3 review and docs commit0ecfa52 are preserved unchanged. Their original adaptation-preservation conclusion was not runtime validation. New material evidence identifies an existing baseline assertion bug; unconditional runtime applicability of the old receiver must not be inferred from that historical CLEAR.",
+  "runtime_evidence": "User/Newton reported Reverb ui-library topic25674, CM test APK fe4056, original40b5 failure line183 Required value was null. This reviewer has not yet received the retained runtime artifact and does not claim to have independently inspected or reproduced the run.",
+  "limits": "Static source/delta review only. No device/RD access, build, test run or rerun. No production implementation change. Halley protocol review and APK/operator/runtime validation remain separate.",
+  "old_receipt_sha256": "f4256af3d78a8300e6be0789b911bed6742df43c3b2224173b722f50c55cec44",
+  "corrected_test_commit": "c3382c5cb49400093544aa3df84760286e4cb8d6",
+  "sealed_binding": {
+    "status": "FINAL_STATIC_DELTA_CLEAR",
+    "commit": "c3382c5cb49400093544aa3df84760286e4cb8d6",
+    "parent": "e8d8f6540b4ec9c2f127abcef30ee18a25115161",
+    "tree": "0a938e80dd12a8221b70a7ca0c27e87aa66065fc",
+    "test_sha256": "201b80745fa20adb149147bf5a80f0c3dbb495817ec396616e5dafa435f0f1fa",
+    "test_bytes": 15575,
+    "exact_previously_reviewed_bytes": true,
+    "only_committed_changed_path": "src/androidTest/java/smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest.kt",
+    "source_freeze_sha256": "516e8b108fa1a82bf281218b049bf06dfae69ee546539359604ece64c88e4f54",
+    "production_src_main_tree_equal_40b5_e8_c338": "f506bbfbbccd60f476601e9450d5c0fbbb95a158",
+    "production_tracked_files": 782,
+    "reviewer_agent": "6b066f29-5950-83ec-b69f-15286d0410a9",
+    "runtime_status": "NOT_RUN_BY_THIS_REVIEWER; no Android PASS claim; raw reported failure artifact not received."
+  }
+}
