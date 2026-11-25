@@ -1,0 +1,23 @@
+test_phase_structure_without_junit_interleaving_holds (test_phase_evaluator.EvaluatorControls.test_phase_structure_without_junit_interleaving_holds) ... FAIL
+test_first_junit_cannot_precede_artifact_phase (test_phase_evaluator.EvaluatorControls.test_first_junit_cannot_precede_artifact_phase) ... FAIL
+
+======================================================================
+FAIL: test_phase_structure_without_junit_interleaving_holds (test_phase_evaluator.EvaluatorControls.test_phase_structure_without_junit_interleaving_holds)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/control/.tmp/control-cm-outline-20261125/test_phase_evaluator.py", line 255, in test_phase_structure_without_junit_interleaving_holds
+    self.assertFalse(self.check((''.join(phases+junit)+parsed[-1]['raw']).encode())['passed'])
+AssertionError: True is not false
+
+======================================================================
+FAIL: test_first_junit_cannot_precede_artifact_phase (test_phase_evaluator.EvaluatorControls.test_first_junit_cannot_precede_artifact_phase)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/control/.tmp/control-cm-outline-20261125/test_phase_evaluator.py", line 261, in test_first_junit_cannot_precede_artifact_phase
+    self.assertFalse(self.check((''.join(junit+phases)+parsed[-1]['raw']).encode())['passed'])
+AssertionError: True is not false
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.008s
+
+FAILED (failures=2)

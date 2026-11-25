@@ -1,0 +1,36 @@
+{
+  "status": "UNBOUND_HELD_BEFORE_RUNTIME",
+  "current_installed_fixture": {
+    "sha256": "e0553260f86e55eafe368d03bed1e6e2f531a58451dc5af7e70617b69b8f985c",
+    "bytes": 16080553,
+    "uid": 10743,
+    "runner": "androidx.test.runner.AndroidJUnitRunner",
+    "self_target": "app.smallthingz.control.nativeui.tests"
+  },
+  "new_fixture": {
+    "sha256": null,
+    "bytes": null,
+    "runner_planned": "smallthingz.ui.components.NativeOutlineFloatingRunner",
+    "runner_artifact_verified": false,
+    "same_signer_sha256": "8f5ae8eba6876572b86c6838f395e74402e1b79d1ff2fbef4cc279fa28455825",
+    "fixture_library_source_commit": null,
+    "builder_control_source_commit": null,
+    "manifest_sha256": null,
+    "signer_receipt_sha256": null,
+    "sealed_handoff_sha256": null,
+    "fixture_receipt_sha256": null
+  },
+  "preserved_qa": {
+    "currently_observed_sha256": "d3e8eef41bdec5c3f07b9323b3bad8417de0d38e781acd29c575086f9deee52f",
+    "uid": 10716,
+    "actual_dispatch_binding_sha256": null,
+    "target_control_source_commit": null,
+    "target_library_source_commit": null
+  },
+  "provenance_rule": "Fixture test-only library descendant and installed QA library/app revisions must remain distinct; no relabeling. If different, actual producer production-byte-equality proof is required by chosen protocol.",
+  "phone_payload_path": null,
+  "root_reviewed_final_sources": false,
+  "fresh_peer_admission": false,
+  "owned_fixture_jobs_terminal_and_instrumentation_absent": null,
+  "install_authorized_by_this_file": false
+}

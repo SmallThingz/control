@@ -1,0 +1,227 @@
+{
+  "schema": "nativeui-outline-floating-operator-api-v1",
+  "status": "Role-corrected source c338; unchanged reviewed e8d8 protocol; APK/helper artifacts and runtime pending",
+  "source_commit": "c3382c5cb49400093544aa3df84760286e4cb8d6",
+  "source_tree": "0a938e80dd12a8221b70a7ca0c27e87aa66065fc",
+  "package": "app.smallthingz.control.nativeui.tests",
+  "target_package": "app.smallthingz.control.nativeui.tests",
+  "runner": "smallthingz.ui.components.NativeOutlineFloatingRunner",
+  "activity": "smallthingz.ui.components.NativeMenuAccessibilityTestActivity",
+  "activity_exported": false,
+  "test_class": "smallthingz.ui.components.NativeButtonOutlineLayoutIntegrationTest",
+  "methods": [
+    "customButtonAndContentProvidersRemainIndependentAndReturnToOwnedRefreshes",
+    "failedReturnToOwnedProviderCannotReuseAPreviousLayoutKey",
+    "intermediateExternalOutlineRefreshCannotReuseAnOlderLayoutKey",
+    "ownedQueriesRepeatOnlyForChangedGeometryOrDensity",
+    "privateFontAndRtlContextsKeepLayoutClippingActionsAndRole"
+  ],
+  "fixtures": 8,
+  "host_activities": 1,
+  "source_pins": [
+    {
+      "path": "src/androidTest/java/smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest.kt",
+      "bytes": 15575,
+      "sha256": "201b80745fa20adb149147bf5a80f0c3dbb495817ec396616e5dafa435f0f1fa"
+    },
+    {
+      "path": "src/androidTest/java/smallthingz/ui/components/NativeOutlineFloatingContract.java",
+      "bytes": 8570,
+      "sha256": "4fa49d1238c91f043e4f93f3e50d6c81b596431ea513899cbeb9881a30d558b6"
+    },
+    {
+      "path": "src/androidTest/java/smallthingz/ui/components/NativeOutlineFloatingRunner.java",
+      "bytes": 30953,
+      "sha256": "dda265ba0f1cb78795c80192abc95d156065246e0040ee5b383bb9c58232e113"
+    }
+  ],
+  "helper": {
+    "path": "/workspace/control/.worktree/srgb-cm-headless-prep/docs/qa/20261125-outline-floating-protocol/source/NativeOutlineFloatingLaunch.java",
+    "bytes": 7813,
+    "sha256": "3d73203b76d1f7586b6215fac8147f2993e4fd5ef36190c5b04d7d637f0b9d89"
+  },
+  "fixture_apk_sha256": null,
+  "helper_jar_sha256": null,
+  "required_string_arguments": {
+    "class": "smallthingz.ui.components.NativeButtonOutlineLayoutIntegrationTest#customButtonAndContentProvidersRemainIndependentAndReturnToOwnedRefreshes,smallthingz.ui.components.NativeButtonOutlineLayoutIntegrationTest#failedReturnToOwnedProviderCannotReuseAPreviousLayoutKey,smallthingz.ui.components.NativeButtonOutlineLayoutIntegrationTest#intermediateExternalOutlineRefreshCannotReuseAnOlderLayoutKey,smallthingz.ui.components.NativeButtonOutlineLayoutIntegrationTest#ownedQueriesRepeatOnlyForChangedGeometryOrDensity,smallthingz.ui.components.NativeButtonOutlineLayoutIntegrationTest#privateFontAndRtlContextsKeepLayoutClippingActionsAndRole",
+    "disableAnalytics": "true",
+    "outline_contract": "nativeui-outline-floating-v1",
+    "outline_fixture_sha256": null,
+    "outline_test_revision": "c3382c5cb49400093544aa3df84760286e4cb8d6",
+    "outline_production_revision": "40b5aaf710af213eee30a5b2da619ee18d1e5da7",
+    "outline_nonce": null,
+    "outline_reference_sha256": null,
+    "outline_left": null,
+    "outline_top": null,
+    "outline_scale": "0.7"
+  },
+  "dynamic_arguments": {
+    "outline_fixture_sha256": "actual sealed APK SHA256, 64 lowercase hex",
+    "outline_nonce": "fresh one-attempt 32 lowercase hex",
+    "outline_reference_sha256": "fresh operator reference SHA256, 64 lowercase hex",
+    "outline_left": "canonical nonnegative decimal logical left",
+    "outline_top": "canonical nonnegative decimal logical top"
+  },
+  "geometry": {
+    "display": 0,
+    "width": 1560,
+    "height": 1220,
+    "density_dpi": 464,
+    "rotation": 0,
+    "external_windowing_mode": 5,
+    "external_scale": "0.7",
+    "left_top": "fresh exact operator reference; no adjustment/fallback"
+  },
+  "helper_main": "NativeOutlineFloatingLaunch",
+  "helper_uid": 0,
+  "helper_argv": {
+    "probe": [
+      "probe",
+      "nonce",
+      "left",
+      "top",
+      "right",
+      "bottom"
+    ],
+    "launch": [
+      "launch",
+      "nonce",
+      "left",
+      "top",
+      "right",
+      "bottom"
+    ],
+    "admit": [
+      "admit",
+      "nonce",
+      "fixtureSha",
+      "referenceSha",
+      "task",
+      "evidenceSha",
+      "decision",
+      "uid",
+      "parentDev",
+      "parentIno",
+      "fileDev",
+      "fileIno"
+    ]
+  },
+  "nonce_extra": "nativeui_outline_nonce",
+  "admission": {
+    "path": "/data/user/0/app.smallthingz.control.nativeui.tests/files/outline-floating-<nonce>/admission.txt",
+    "parent_mode": "0700",
+    "file_mode": "0600",
+    "owner": "actual fixture user0 UID",
+    "regular_file_nlink": 1,
+    "initial_size": 0,
+    "consumer_event": "CLOSE_WRITE only",
+    "record_lines": [
+      "nativeui-outline-floating-v1",
+      "proceed|abort",
+      "nonce",
+      "fixtureSha",
+      "referenceSha",
+      "task",
+      "evidenceSha"
+    ],
+    "final_lf": true,
+    "max_record_bytes_schema_bound": 512,
+    "replay_overwrite_truncate_create_chmod_chown_unlink": false,
+    "abort_task_minus_one": "only when operator proves no launch dispatched or pending/unknown; otherwise reconcile known state"
+  },
+  "phase_common_fields": [
+    "outline_contract",
+    "outline_package",
+    "outline_runner",
+    "outline_selection",
+    "outline_uid",
+    "outline_nonce",
+    "outline_fixture_sha256",
+    "outline_test_revision",
+    "outline_production_revision",
+    "outline_reference_sha256",
+    "outline_phase",
+    "outline_sequence",
+    "outline_elapsed_ns"
+  ],
+  "after_admission_fields": [
+    "outline_admission_sha256",
+    "outline_fit_evidence_sha256"
+  ],
+  "admission_inode_fields": [
+    "outline_admission_path",
+    "outline_admission_dev",
+    "outline_admission_ino",
+    "outline_admission_uid",
+    "outline_admission_parent_dev",
+    "outline_admission_parent_ino"
+  ],
+  "window_fields": [
+    "outline_task_id",
+    "outline_bounds",
+    "outline_density_dpi",
+    "outline_display_id",
+    "outline_rotation",
+    "outline_multi_window",
+    "outline_pip",
+    "outline_focused",
+    "outline_external_mode_scale_fit_verified_by_runner"
+  ],
+  "runner_external_fit_flag_value": false,
+  "normal_phase_order": [
+    "outline_artifacts_verified",
+    "outline_launch_armed",
+    "outline_host_before_visible",
+    "outline_host_waiting_fit",
+    "outline_fit_admitted",
+    {
+      "repeat": 8,
+      "phases": [
+        "outline_fixture_begin",
+        "outline_fixture_closed"
+      ]
+    },
+    "outline_cleanup_requested",
+    "outline_cleanup_terminal"
+  ],
+  "normal_phase_count": 23,
+  "reject_phases_anywhere_in_complete_stream": [
+    "outline_startup_failed",
+    "outline_admission_failed",
+    "outline_unowned_cleanup_required",
+    "outline_late_owned_cleanup_required"
+  ],
+  "normal_cleanup_required_values": {
+    "outline_owned_activities": 1,
+    "outline_rejected_creations": 0,
+    "outline_unowned_creations": 0,
+    "outline_owned_close_requests": 1,
+    "outline_cleanup_unresolved": false,
+    "outline_owned_all_destroyed": true,
+    "outline_primary_close_requested": true,
+    "outline_cleanup_complete": true,
+    "outline_protocol_complete": true,
+    "outline_fixtures_started": 8,
+    "outline_fixtures_closed": 8,
+    "outline_fixture_active": false
+  },
+  "cleanup_additional_fields": [
+    "outline_task_id",
+    "outline_cleanup_snapshot_elapsed_ns"
+  ],
+  "cleanup_failure_field": "outline_cleanup_failure",
+  "normal_terminal_requirements": [
+    "exact five unique named JUnit successes",
+    "all expected phases with matching immutable identity and increasing sequence",
+    "exact paired fixture counts with no overlap",
+    "matching actual task and once-only admission receipt SHA/evidence SHA",
+    "cleanup snapshot coherent and timestamped; no inference of future continuous state",
+    "no negative phase anywhere, including after cleanup snapshot",
+    "no duplicate/ignored/failing/trailing/partial stream or unknown terminal",
+    "known instrumentation and helper terminals; all stdout/stderr drained",
+    "fresh independent operator endpoint/caller/global restoration checks"
+  ],
+  "android_execution": false,
+  "build_only_authorization": "Root authorized Helmholtz build/sign/audit corrected exact source; no device execution until artifact/operator review",
+  "no_hard_runtime_deadline": true
+}

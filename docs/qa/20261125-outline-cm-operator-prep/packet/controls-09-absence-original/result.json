@@ -1,0 +1,35 @@
+{
+  "status": "EXPECTED_ORIGINAL_FAILURE",
+  "exit_code": 1,
+  "tests": 4,
+  "failures": 3,
+  "errors": 0,
+  "source": {
+    "path": "/workspace/control/.tmp/control-cm-outline-20261125/history/operator-2e571d/run_outline_once.py",
+    "sha256": "2e571d6e9db9928aa47f8977941cc741f5cb20db99c4acbfa8de2c7c163b3ce1",
+    "bytes": 36099
+  },
+  "test_source": {
+    "path": "/workspace/control/.tmp/control-cm-outline-20261125/test_endpoint_absence.py",
+    "sha256": "430b989156e7f1f9f6eda3e287885f2d4fbf4e96fa3fcafcc79ca86c6ab7e7a1",
+    "bytes": 2005
+  },
+  "stdout": {
+    "path": "/workspace/control/.tmp/control-cm-outline-20261125/controls-09-absence-original/stdout.log",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0
+  },
+  "stderr": {
+    "path": "/workspace/control/.tmp/control-cm-outline-20261125/controls-09-absence-original/stderr.log",
+    "sha256": "0f3965c79c15f95c7fe4acb062f041a0391f37526f96b58ff3a36c3b3810ac35",
+    "bytes": 2418
+  },
+  "runtime_methods_changed": [
+    "sample",
+    "no_fixture"
+  ],
+  "old_20_controls_not_rerun": true,
+  "device_actions": false,
+  "process_execution": false,
+  "network_execution": false
+}

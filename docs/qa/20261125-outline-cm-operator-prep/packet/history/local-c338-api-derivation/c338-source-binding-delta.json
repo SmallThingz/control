@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "old_evaluator_sha256": "bfb103ee9a2b61be303320eb2ef9095542bdaab63ad129a3c0d019c4f98f9f50",
+  "new_evaluator_sha256": "6cf058b7bc81923219d92abebf306b9b48ad1015266b59093a7762e06129212b",
+  "new_bytes": 20070,
+  "source_commit": "c3382c5cb49400093544aa3df84760286e4cb8d6",
+  "source_tree": "0a938e80dd12a8221b70a7ca0c27e87aa66065fc",
+  "canonical_e8_api_sha256": "9eedc5f15c1655dd33fc4cd58a6f5a96b8f92b65d8329d443e46bbabc01feb47",
+  "derived_c338_api_sha256": "bdd0cee0b084c851cc1cdac26d2ff8b1b7afc89c29c767f54c2d4dc5fe4bfa32",
+  "source_freeze_sha256": "516e8b108fa1a82bf281218b049bf06dfae69ee546539359604ece64c88e4f54",
+  "api_changes": [
+    "source_commit",
+    "source_tree",
+    "required_string_arguments.outline_test_revision",
+    "source_pins[0].bytes",
+    "source_pins[0].sha256",
+    "status"
+  ],
+  "function_changes": [
+    "api filename literal only"
+  ],
+  "all_other_functions_ast_equal": true,
+  "runner_contract_helper_behavior_changed": false,
+  "tests_rerun": false,
+  "device_execution": false,
+  "e8_artifact_execution_forbidden": true,
+  "artifact_sha256": null,
+  "helper_jar_sha256": null
+}

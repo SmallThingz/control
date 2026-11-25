@@ -1,0 +1,32 @@
+test_cleanup_summary_must_equal_final_summary_before_projection (test_phase_evaluator.EvaluatorControls.test_cleanup_summary_must_equal_final_summary_before_projection) ... FAIL
+test_fixture_cannot_cross_junit_method_boundary (test_phase_evaluator.EvaluatorControls.test_fixture_cannot_cross_junit_method_boundary) ... FAIL
+test_global_eight_is_not_per_method_coverage (test_phase_evaluator.EvaluatorControls.test_global_eight_is_not_per_method_coverage) ... FAIL
+
+======================================================================
+FAIL: test_cleanup_summary_must_equal_final_summary_before_projection (test_phase_evaluator.EvaluatorControls.test_cleanup_summary_must_equal_final_summary_before_projection)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/control/.tmp/control-cm-outline-20261125/test_phase_evaluator.py", line 275, in test_cleanup_summary_must_equal_final_summary_before_projection
+    self.assertFalse(self.check()['passed'])
+AssertionError: True is not false
+
+======================================================================
+FAIL: test_fixture_cannot_cross_junit_method_boundary (test_phase_evaluator.EvaluatorControls.test_fixture_cannot_cross_junit_method_boundary)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/control/.tmp/control-cm-outline-20261125/test_phase_evaluator.py", line 287, in test_fixture_cannot_cross_junit_method_boundary
+    self.assertFalse(self.check(''.join(parts).encode())['passed'])
+AssertionError: True is not false
+
+======================================================================
+FAIL: test_global_eight_is_not_per_method_coverage (test_phase_evaluator.EvaluatorControls.test_global_eight_is_not_per_method_coverage)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/control/.tmp/control-cm-outline-20261125/test_phase_evaluator.py", line 299, in test_global_eight_is_not_per_method_coverage
+    self.assertFalse(self.check(''.join(parts).encode())['passed'])
+AssertionError: True is not false
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.011s
+
+FAILED (failures=3)

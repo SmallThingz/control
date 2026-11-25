@@ -1,0 +1,48 @@
+{
+  "schema": 1,
+  "exit_code": 0,
+  "elapsed_seconds": 0.30575747399416286,
+  "source": [
+    {
+      "path": "outline_phase_evaluator.py",
+      "bytes": 17284,
+      "sha256": "ab02f598b6055d3c2d5e62f6a681e40d2403e439a26f627dfcfb53dca396abb2"
+    },
+    {
+      "path": "operator_endpoints.py",
+      "bytes": 3455,
+      "sha256": "eeeb6df3d4dcf8eaa4bfe36446eac377c6b20c17687423a0e9ebd4be974b6cf2"
+    },
+    {
+      "path": "test_phase_evaluator.py",
+      "bytes": 14458,
+      "sha256": "010bfd561eb23bc17076ff53297c06ea465a2ed735352cc8ede048f68bd53ccd"
+    },
+    {
+      "path": "five_method_result.py",
+      "bytes": 3368,
+      "sha256": "7eb58b9f64fa9852d03e9ced51ecc60ce3a487dfb0f90849939c4f5c41d9a922"
+    },
+    {
+      "path": "API.e8d8.json",
+      "bytes": 8309,
+      "sha256": "9eedc5f15c1655dd33fc4cd58a6f5a96b8f92b65d8329d443e46bbabc01feb47"
+    }
+  ],
+  "logs": [
+    {
+      "path": "controls-02-e8d8-protocol/stdout.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "controls-02-e8d8-protocol/stderr.log",
+      "bytes": 2791,
+      "sha256": "80ae2c30160a55084f349b7ae0ddfcb2ccee4c83bd47290173373c3dcdd4634c"
+    }
+  ],
+  "host_only": true,
+  "device_executed": false,
+  "old_20_suite_rerun": false,
+  "network_and_subprocess_forbidden_inside_tests": true
+}

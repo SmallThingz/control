@@ -1,0 +1,30 @@
+{
+  "exit_code": 1,
+  "elapsed_seconds": 0.15865810100513045,
+  "source": [
+    {
+      "path": "outline_phase_evaluator.py",
+      "bytes": 18623,
+      "sha256": "0b715f27185fd0f4eeb944ecbc4935e9ce0443b3e3148a64be82dc14dd369f34"
+    },
+    {
+      "path": "test_phase_evaluator.py",
+      "bytes": 17165,
+      "sha256": "4c23c7ee6d59b4754cbcf204a7a70c0f87bf33870da2fdb777d1440b696749f8"
+    }
+  ],
+  "logs": [
+    {
+      "path": "controls-06-review-0b-original/stdout.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "controls-06-review-0b-original/stderr.log",
+      "bytes": 2305,
+      "sha256": "661d26af43852224f33af2fc5989e3606c03a67a4202815a10c7336a1b36c73c"
+    }
+  ],
+  "host_only": true,
+  "device_executed": false
+}

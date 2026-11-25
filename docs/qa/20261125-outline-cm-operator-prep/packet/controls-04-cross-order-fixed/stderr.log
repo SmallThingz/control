@@ -1,0 +1,8 @@
+test_phase_structure_without_junit_interleaving_holds (test_phase_evaluator.EvaluatorControls.test_phase_structure_without_junit_interleaving_holds) ... ok
+test_first_junit_cannot_precede_artifact_phase (test_phase_evaluator.EvaluatorControls.test_first_junit_cannot_precede_artifact_phase) ... ok
+test_complete_expected_duplicate_summary (test_phase_evaluator.EvaluatorControls.test_complete_expected_duplicate_summary) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.010s
+
+OK

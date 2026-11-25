@@ -1,0 +1,40 @@
+{
+  "status": "OPERATOR_SOURCE_CLEAR_ARTIFACT_BINDING_PENDING",
+  "source": {
+    "path": "run_outline_once.py",
+    "sha256": "6ef50c5e2daf2d70d756c6943c106afaefefa2e87e4cffb0990e237321dcbc73",
+    "bytes": 36732
+  },
+  "runtime_profile": {
+    "path": "runtime-profile.pending.json",
+    "sha256": "95b73a89a7667004973c6678d7c1e3b649604ffb98fb25c68672ac8bd40aef99",
+    "bound": false
+  },
+  "review": {
+    "verdict": "SOURCE_CLEAR_WITH_RUNTIME_PENDING",
+    "review_sha256": "14376d2e93ae52b629d7e2d84122fdf062bd28dc3cccbfa1cd589fa71d870b15",
+    "review_path": "/workspace/control/.worktree/plugin-discovery-docs-v1/docs/qa/20261125-outline-floating-protocol-review/orchestrator-6ef50c5e-review.json"
+  },
+  "retained_controls": {
+    "original_operator": {
+      "tests": 20,
+      "result": "controls-08-operator/result.json",
+      "source_sha256": "2e571d6e9db9928aa47f8977941cc741f5cb20db99c4acbfa8de2c7c163b3ce1"
+    },
+    "endpoint_original": {
+      "tests": 4,
+      "failures": 3,
+      "result": "controls-09-absence-original/result.json"
+    },
+    "endpoint_fixed": {
+      "tests": 4,
+      "failures": 0,
+      "result": "controls-10-absence-fixed/result.json"
+    },
+    "previous_suites_not_rerun": true
+  },
+  "unchanged_evaluator_sha256": "6b8d20b6561236c10e55ae0f5cd98f9e644d2153eefc8183313d9bf1a3f4b6bf",
+  "unchanged_replacement_sha256": "ce4d4b4af9e0268b8a05555fa0fc2bf9702992f6d5a07fc76f925f8f02b5561a",
+  "root_owns_commits": true,
+  "device_actions": false
+}

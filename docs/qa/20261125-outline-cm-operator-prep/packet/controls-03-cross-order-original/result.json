@@ -1,0 +1,42 @@
+{
+  "schema": 1,
+  "exit_code": 1,
+  "elapsed_seconds": 0.12682563200360164,
+  "source": [
+    {
+      "path": "outline_phase_evaluator.py",
+      "bytes": 18495,
+      "sha256": "bb44b5b13abe7a510da4c7d9c7a72252007a2bdbf9aaf66648b42d3e294ceeb6"
+    },
+    {
+      "path": "test_phase_evaluator.py",
+      "bytes": 15348,
+      "sha256": "273e3538f4ecf132087ea4ac98606b44696ea8a7d617dde56c09cc88d3d5538f"
+    },
+    {
+      "path": "operator_endpoints.py",
+      "bytes": 3455,
+      "sha256": "eeeb6df3d4dcf8eaa4bfe36446eac377c6b20c17687423a0e9ebd4be974b6cf2"
+    },
+    {
+      "path": "history/evaluator-controls02/outline_phase_evaluator.py",
+      "bytes": 17284,
+      "sha256": "ab02f598b6055d3c2d5e62f6a681e40d2403e439a26f627dfcfb53dca396abb2"
+    }
+  ],
+  "logs": [
+    {
+      "path": "controls-03-cross-order-original/stdout.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "controls-03-cross-order-original/stderr.log",
+      "bytes": 1626,
+      "sha256": "67a98923698d4777981f01d06cf9cfa52d51caaf783fe066ca4fa02e27d73396"
+    }
+  ],
+  "host_only": true,
+  "device_executed": false,
+  "earlier_suites_rerun": false
+}

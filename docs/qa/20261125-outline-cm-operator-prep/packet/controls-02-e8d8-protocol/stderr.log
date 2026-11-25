@@ -1,0 +1,25 @@
+test_abort_minus_one_only_proven_never_dispatched (__main__.EvaluatorControls.test_abort_minus_one_only_proven_never_dispatched) ... ok
+test_admission_actual_bytes_and_inode_join (__main__.EvaluatorControls.test_admission_actual_bytes_and_inode_join) ... ok
+test_all_cleanup_fields_enforced_in_status_and_final (__main__.EvaluatorControls.test_all_cleanup_fields_enforced_in_status_and_final) ... ok
+test_cleanup_failure_even_after_good_snapshot (__main__.EvaluatorControls.test_cleanup_failure_even_after_good_snapshot) ... ok
+test_complete_expected_duplicate_summary (__main__.EvaluatorControls.test_complete_expected_duplicate_summary) ... ok
+test_duplicate_keys_and_mixed_junit_status_hold (__main__.EvaluatorControls.test_duplicate_keys_and_mixed_junit_status_hold) ... ok
+test_each_negative_phase_rejected (__main__.EvaluatorControls.test_each_negative_phase_rejected) ... ok
+test_endpoint_boolean_no_longer_accepted (__main__.EvaluatorControls.test_endpoint_boolean_no_longer_accepted) ... ok
+test_exact_11_string_arguments_and_12_admit_tokens (__main__.EvaluatorControls.test_exact_11_string_arguments_and_12_admit_tokens) ... ok
+test_final_outline_fields_never_discard_summary (__main__.EvaluatorControls.test_final_outline_fields_never_discard_summary) ... ok
+test_fixture_overlap_extra_and_missing_pairs_hold (__main__.EvaluatorControls.test_fixture_overlap_extra_and_missing_pairs_hold) ... ok
+test_helper_unknown_or_wrong_identity_holds (__main__.EvaluatorControls.test_helper_unknown_or_wrong_identity_holds) ... ok
+test_invalid_utf8_and_unframed_text_hold (__main__.EvaluatorControls.test_invalid_utf8_and_unframed_text_hold) ... ok
+test_known_exit_and_full_stdout_stderr_eof_required (__main__.EvaluatorControls.test_known_exit_and_full_stdout_stderr_eof_required) ... ok
+test_late_phase_after_snapshot_and_after_instrument_terminal (__main__.EvaluatorControls.test_late_phase_after_snapshot_and_after_instrument_terminal) ... ok
+test_missing_duplicate_or_skipped_junit_method_hold (__main__.EvaluatorControls.test_missing_duplicate_or_skipped_junit_method_hold) ... ok
+test_partial_no_terminal_duplicate_terminal_trailing_data_hold (__main__.EvaluatorControls.test_partial_no_terminal_duplicate_terminal_trailing_data_hold) ... ok
+test_pending_artifact_and_stale_source_hold (__main__.EvaluatorControls.test_pending_artifact_and_stale_source_hold) ... ok
+test_phase_sequence_clock_identity_and_unknown_phase_hold (__main__.EvaluatorControls.test_phase_sequence_clock_identity_and_unknown_phase_hold) ... ok
+test_snapshot_timestamp_missing_changed_or_outside_phase_interval (__main__.EvaluatorControls.test_snapshot_timestamp_missing_changed_or_outside_phase_interval) ... ok
+
+----------------------------------------------------------------------
+Ran 20 tests in 0.155s
+
+OK
