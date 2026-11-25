@@ -63,6 +63,13 @@ final class ControlPhysicalContract {
                 && MAJOR_UI_SELECTION.equals(arguments.getString("class"));
     }
 
+    /** Routing only; the full verifier must succeed before the additional perf tuple is parsed. */
+    static boolean isPerfSelection(Bundle arguments) {
+        return arguments != null && PERF_CONTRACT.equals(arguments.getString("controlqa_contract"))
+                && PerfMode.fromArgument(arguments.getString("controlqa_mode")) != null
+                && PERF_SELECTION.equals(arguments.getString("class"));
+    }
+
     static Bundle verify(Instrumentation runner, Bundle arguments) throws Exception {
         require(arguments != null, "Physical QA arguments required");
         boolean ime = CONTRACT.equals(arguments.getString("controlqa_contract")) &&

@@ -68,6 +68,13 @@ public final class ControlPhysicalRunner extends AndroidJUnitRunner {
                         identity.getString("qa_mode"), identity.getString("qa_contract"),
                         identity.getString("qa_selection"), identity.getString(ControlPhysicalContract.GEOMETRY));
                 floating = FloatingReference.parseVerifiedMajorUi(arguments.getString(FLOATING), verified);
+            } else if (ControlPhysicalContract.isPerfSelection(selection)) {
+                // Routing is not admission: verify exact arguments/artifacts before either perf parser.
+                identity = ControlPhysicalContract.verify(this, selection);
+                ControlPerfFloatingGuard.VerifiedSelection verified = ControlPerfFloatingGuard.fromVerifiedReceipt(
+                        identity.getString("qa_mode"), identity.getString("qa_contract"),
+                        identity.getString("qa_selection"), identity.getString(ControlPhysicalContract.GEOMETRY));
+                floating = FloatingReference.parseVerifiedPerf(arguments.getString(FLOATING), verified);
             } else {
                 floating = FloatingReference.parse(arguments.getString(FLOATING));
             }
@@ -92,7 +99,7 @@ public final class ControlPhysicalRunner extends AndroidJUnitRunner {
                         "Performance geometry differs from this fixed floating contract");
             for (ActivityManager.AppTask task : getTargetContext().getSystemService(ActivityManager.class).getAppTasks())
                 initialTasks.add(task.getTaskInfo().taskId);
-            identity.putString("physical_window_contract", FloatingReference.VERSION);
+            identity.putString("physical_window_contract", floating.windowVersion);
             identity.putString("physical_floating_reference", arguments.getString(FLOATING));
             identity.putString("physical_launch_scope", "external_new_task_fresh_instrumentation_process");
             stage = "physical_identity_status";
@@ -738,6 +745,7 @@ public final class ControlPhysicalRunner extends AndroidJUnitRunner {
 
     static final class FloatingReference {
         static final String VERSION = "external-floating-fresh-v3";
+        private String windowVersion = VERSION; // Legacy and major UI retain v3; only perf constructor overrides.
         final String nonce, referenceSha;
         final int widthPx, heightPx, densityDpi, rotation;
         private FloatingReference(JSONObject o) throws Exception {
@@ -788,6 +796,30 @@ public final class ControlPhysicalRunner extends AndroidJUnitRunner {
             widthPx = reference.widthPx; heightPx = reference.heightPx;
             densityDpi = reference.densityDpi; rotation = reference.rotation;
             // No origin/scale qualification is inferred. Fresh reference + current Window checks remain required.
+        }
+        /** Full perf verification precedes this call; never fall back to the major UI parser. */
+        static FloatingReference parseVerifiedPerf(String raw,
+                ControlPerfFloatingGuard.VerifiedSelection verified) throws Exception {
+            check(verified != null, "Verified whole perf selection required");
+            try { return parse(raw); }
+            catch (IllegalArgumentException legacyFailure) {
+                check(raw != null && raw.length() <= 4096, "Floating reference bound");
+                JSONObject object = new JSONObject(raw);
+                java.util.Map<String, Object> values = new java.util.HashMap<>();
+                java.util.Iterator<String> keys = object.keys();
+                while (keys.hasNext()) {
+                    String key = keys.next();
+                    values.put(key, object.get(key)); // preserve strict original JSON value types
+                }
+                return new FloatingReference(ControlPerfFloatingGuard.additionalReference(verified, values));
+            }
+        }
+        private FloatingReference(ControlPerfFloatingGuard.Reference reference) {
+            nonce = reference.nonce; referenceSha = reference.referenceSha;
+            widthPx = reference.widthPx; heightPx = reference.heightPx;
+            densityDpi = reference.densityDpi; rotation = reference.rotation;
+            windowVersion = reference.version;
+            // Policy admission only; current Window/display/mode checks and independent scale proof remain required.
         }
         private static int integer(JSONObject o, String key) throws Exception {
             Object v = o.get(key);
