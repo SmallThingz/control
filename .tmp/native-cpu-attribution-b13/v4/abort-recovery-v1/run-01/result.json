@@ -1,0 +1,27 @@
+{
+  "status": "PASS",
+  "controls": 34,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "source": {
+    "path": "/dev/shm/control-plugin-discovery-docs-v1-preserved/.tmp/native-cpu-attribution-b13/v4/b13-native-cpu-control-v4-abort.py",
+    "bytes": 32963,
+    "sha256": "9584fafa6b06e24af1076548c0725bf412cb1f7e98bac884461b66a6e3c539ab"
+  },
+  "test": {
+    "path": "/dev/shm/control-plugin-discovery-docs-v1-preserved/.tmp/native-cpu-attribution-b13/v4/abort-recovery-v1/test_abort.py",
+    "bytes": 17788,
+    "sha256": "f7cc5730cfcc1770da3eb7e2deac6588eb9cd1ffc031b7cb7057a09c1b196bed"
+  },
+  "original": {
+    "path": "/dev/shm/control-plugin-discovery-docs-v1-preserved/.tmp/native-cpu-attribution-b13/v4/b13-native-cpu-control-v4.py",
+    "bytes": 27508,
+    "sha256": "b4abbe194cd40d386b6b7472d1f6487c834add0fe3d8d1c3751d33581d907430"
+  },
+  "controller_imported": false,
+  "device_calls": false,
+  "subprocesses": false,
+  "actual_native_capture": false,
+  "limits": "Exact selected AST with synthetic Adb responses. No Android service/property permission, race-free exclusivity or runtime restoration proven."
+}

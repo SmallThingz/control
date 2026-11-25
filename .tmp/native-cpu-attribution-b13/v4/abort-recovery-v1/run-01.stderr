@@ -1,0 +1,39 @@
+test_abort_is_not_exportable_capture (__main__.Controls.test_abort_is_not_exportable_capture) ... ok
+test_absent_daemon_normalize_restore_initialized_stopped (__main__.Controls.test_absent_daemon_normalize_restore_initialized_stopped) ... ok
+test_absent_daemon_remains_uninitialized (__main__.Controls.test_absent_daemon_remains_uninitialized) ... ok
+test_acknowledged_no_effect_exit_zero (__main__.Controls.test_acknowledged_no_effect_exit_zero) ... ok
+test_capture_dispatch_hold (__main__.Controls.test_capture_dispatch_hold) ... ok
+test_capture_ready_hold (__main__.Controls.test_capture_ready_hold) ... ok
+test_changed_state_between_observations_hold (__main__.Controls.test_changed_state_between_observations_hold) ... ok
+test_denied_enable_exact_baseline_no_mutation (__main__.Controls.test_denied_enable_exact_baseline_no_mutation) ... ok
+test_enable_not_drained_hold (__main__.Controls.test_enable_not_drained_hold) ... ok
+test_established_dead_or_restarted_owner_hold (__main__.Controls.test_established_dead_or_restarted_owner_hold) ... ok
+test_foreign_process_even_with_stopped_property_hold (__main__.Controls.test_foreign_process_even_with_stopped_property_hold) ... ok
+test_general_services_not_restored_hold (__main__.Controls.test_general_services_not_restored_hold) ... ok
+test_general_services_restart_before_property_restore_hold (__main__.Controls.test_general_services_restart_before_property_restore_hold) ... ok
+test_lazy_active_hold (__main__.Controls.test_lazy_active_hold) ... ok
+test_lsm_changed_hold (__main__.Controls.test_lsm_changed_hold) ... ok
+test_missing_enable_terminal_hold (__main__.Controls.test_missing_enable_terminal_hold) ... ok
+test_new_process_between_observations_hold (__main__.Controls.test_new_process_between_observations_hold) ... ok
+test_no_completion_from_force_dispatch_alone (__main__.Controls.test_no_completion_from_force_dispatch_alone) ... ok
+test_no_effect_requires_exact_baseline (__main__.Controls.test_no_effect_requires_exact_baseline) ... ok
+test_normal_owner_foreign_pid_hold (__main__.Controls.test_normal_owner_foreign_pid_hold) ... ok
+test_normal_owner_lifecycle_still_completes (__main__.Controls.test_normal_owner_lifecycle_still_completes) ... ok
+test_normal_owner_restarted_birth_hold (__main__.Controls.test_normal_owner_restarted_birth_hold) ... ok
+test_normal_owner_unset_service_not_settled (__main__.Controls.test_normal_owner_unset_service_not_settled) ... ok
+test_normalization_unknown_retains_partial_and_no_replay (__main__.Controls.test_normalization_unknown_retains_partial_and_no_replay) ... ok
+test_other_trace_session_receipt_hold (__main__.Controls.test_other_trace_session_receipt_hold) ... ok
+test_partial_acknowledged_enable_without_phase_result (__main__.Controls.test_partial_acknowledged_enable_without_phase_result) ... ok
+test_process_arrives_before_property_restore_hold (__main__.Controls.test_process_arrives_before_property_restore_hold) ... ok
+test_protected_functions_and_phases_unchanged (__main__.Controls.test_protected_functions_and_phases_unchanged) ... ok
+test_restoration_receipt_not_terminal_hold (__main__.Controls.test_restoration_receipt_not_terminal_hold) ... ok
+test_running_daemon_without_owner_hold (__main__.Controls.test_running_daemon_without_owner_hold) ... ok
+test_unknown_enable_preserved_hold (__main__.Controls.test_unknown_enable_preserved_hold) ... ok
+test_unrecognized_property_hold (__main__.Controls.test_unrecognized_property_hold) ... ok
+test_unreviewed_oem_rc_hold (__main__.Controls.test_unreviewed_oem_rc_hold) ... ok
+test_wrong_enable_argv_hold (__main__.Controls.test_wrong_enable_argv_hold) ... ok
+
+----------------------------------------------------------------------
+Ran 34 tests in 0.174s
+
+OK
