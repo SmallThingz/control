@@ -225,7 +225,7 @@ mod android {
                     if ready.send(()).is_err() {
                         return;
                     }
-                    tokio::select! {_=crate::serve_with_app_tools(m,p,mcp,pair,listener_tools,oauth)=>{},_=done=>{}}
+                    tokio::select! {_=crate::serve_with_app_tools_and_auth(m,p,mcp,pair,listener_tools,oauth)=>{},_=done=>{}}
                 });
             });
         let Ok(thread) = thread else {

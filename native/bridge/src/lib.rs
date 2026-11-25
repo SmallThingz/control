@@ -271,7 +271,7 @@ pub async fn serve(
     mcp_token: String,
     pair_token: String,
 ) -> io::Result<()> {
-    serve_with_app_tools(mcp, device, mcp_token, pair_token, None, None).await
+    serve_with_app_tools(mcp, device, mcp_token, pair_token, None).await
 }
 
 fn authenticated_mcp(
@@ -297,6 +297,16 @@ fn authenticated_mcp(
 }
 
 pub(crate) async fn serve_with_app_tools(
+    mcp: TcpListener,
+    device: TcpListener,
+    mcp_token: String,
+    pair_token: String,
+    app_tools: Option<Arc<app_tools::AppTools>>,
+) -> io::Result<()> {
+    serve_with_app_tools_and_auth(mcp, device, mcp_token, pair_token, app_tools, None).await
+}
+
+pub(crate) async fn serve_with_app_tools_and_auth(
     mcp: TcpListener,
     device: TcpListener,
     mcp_token: String,
