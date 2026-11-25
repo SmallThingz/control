@@ -1,0 +1,134 @@
+{
+  "description": "Derived summaries, not original receipts. Full bindings, device/transport identity, context values, and private remote directory stay on RD; original hashes are in evidence-index.json.",
+  "attempt_binding": {
+    "schema": "control-b13-java-sampling-v1",
+    "process": {
+      "cmdline_sha256": "c2d294664fd1cab4d05c8dace6e3bbf4744259e0b77c39293ea76834350337d4",
+      "pid": 12488,
+      "start_ticks": 93408027,
+      "uid": 11519
+    },
+    "redacted_fields": [
+      "device",
+      "remote_dir",
+      "context_sha256"
+    ],
+    "field_names": [
+      "audit",
+      "context_dir",
+      "context_sha256",
+      "device",
+      "handoff",
+      "mapping",
+      "modules",
+      "navigation_source",
+      "process",
+      "processor",
+      "remote_dir",
+      "schema",
+      "state_dir"
+    ],
+    "state_dir": "B/b13-java-sampling-01",
+    "context_dir": "B/b13-observer06-sampling-fit-01",
+    "actual_and_attempt_binding_bytes_equal": true
+  },
+  "successful_binding_result": {
+    "source": "B/b13-java-binding-prep-02/result.json",
+    "binding_sha256": "c3a757a7555600b9fb203be6acda3067f02075168790726c954153ca35255a61",
+    "phone_mutations": false,
+    "device": "[redacted]",
+    "process": {
+      "cmdline_sha256": "c2d294664fd1cab4d05c8dace6e3bbf4744259e0b77c39293ea76834350337d4",
+      "pid": 12488,
+      "start_ticks": 93408027,
+      "uid": 11519
+    },
+    "original_is_not_copied": true
+  },
+  "intents": {
+    "start.intent.json": {
+      "descriptor": [
+        "B/b13-java-sampling-01/start.intent.json",
+        2443,
+        "24789498a9c6673ccef6c4d7af3326a0f981e05c020609bd62c90a25f2f316d6"
+      ],
+      "field_names": [
+        "binding",
+        "outcome",
+        "remote",
+        "retry_allowed"
+      ],
+      "outcome": "unknown",
+      "retry_allowed": false,
+      "binding_equals_attempt": true,
+      "argv_redacted": [],
+      "binding_omitted": true
+    },
+    "profile-start.intent.json": {
+      "descriptor": [
+        "B/b13-java-sampling-01/profile-start.intent.json",
+        2660,
+        "39604642c193c894762fc9e4039bbf8391590713fa78189a0b5e9e857458c6b8"
+      ],
+      "field_names": [
+        "argv",
+        "binding",
+        "outcome",
+        "retry_allowed"
+      ],
+      "outcome": "unknown",
+      "retry_allowed": false,
+      "binding_equals_attempt": true,
+      "argv_redacted": [
+        "/system/bin/am",
+        "profile",
+        "start",
+        "--user",
+        "0",
+        "--sampling",
+        "1000",
+        "--streaming",
+        "--clock-type",
+        "wall",
+        "--profiler-output-version",
+        "1",
+        "12488",
+        "<private_remote_dir>/methods.trace"
+      ],
+      "binding_omitted": true
+    },
+    "stop.intent.json": {
+      "descriptor": [
+        "B/b13-java-sampling-01/stop.intent.json",
+        2449,
+        "f712208e2e7e8db0dd1b1b0eecded8b27028b8ccd5dc6f90d7a1eaa6c24b3f8c"
+      ],
+      "field_names": [
+        "argv",
+        "binding",
+        "outcome",
+        "retry_allowed"
+      ],
+      "outcome": "unknown",
+      "retry_allowed": false,
+      "binding_equals_attempt": true,
+      "argv_redacted": [
+        "/system/bin/am",
+        "profile",
+        "stop",
+        "--user",
+        "0",
+        "12488"
+      ],
+      "binding_omitted": true
+    }
+  },
+  "private_descriptor_paths": [
+    "B/b13-java-sampling-01/binding.json",
+    "B/b13-java-sampling-01/profile-start.intent.json",
+    "B/b13-java-sampling-01/start.intent.json",
+    "B/b13-java-sampling-01/stop.intent.json",
+    "B/b13-java-binding.actual.json",
+    "B/b13-java-binding.pending.json"
+  ]
+}

@@ -1,0 +1,80 @@
+{
+  "provenance": "Root reports from conversation, separate from retained machine receipts and archiver-derived comparisons. No screenshot viewing or device inspection by archiver.",
+  "fresh_fit": {
+    "root_reported_complete": true,
+    "task": 37336,
+    "activity": "25062565",
+    "window": "488fc3d",
+    "bounds": [
+      40,
+      300,
+      1040,
+      1900
+    ],
+    "content_px": [
+      1000,
+      1600
+    ],
+    "density_dpi": 421,
+    "rotation_degrees": 0
+  },
+  "warmup": {
+    "root_reported_settings_and_back_before_sampling": true,
+    "retained_input_terminals": [
+      "B/b13-sampling-settings-click-01/input.terminal.json",
+      "B/b13-sampling-back-home-01/back.terminal.json"
+    ],
+    "no_additional_visual_semantic_pass_inferred": true
+  },
+  "bind01": {
+    "root_reported_failed": true,
+    "source": "P/root-b13-sampling-bind-01.py",
+    "actual_cmdline_bytes": 99,
+    "cmdline_sha256": "c2d294664fd1cab4d05c8dace6e3bbf4744259e0b77c39293ea76834350337d4",
+    "shape": "Exact QA34bytes plus65NUL bytes; v1 required QA plus one NUL.",
+    "retention_limit": "Named bind01 directory contains readonly command receipts/context/guard; no separate failure traceback/final result was saved there. No raw failure receipt is invented."
+  },
+  "bind02": {
+    "root_reported_successful": true,
+    "source": "P/root-b13-sampling-bind-02.py",
+    "private_binding_sha256": "c3a757a7555600b9fb203be6acda3067f02075168790726c954153ca35255a61"
+  },
+  "sampler": {
+    "root_reported_start_exit_code": 0,
+    "root_reported_status": "Exact owned AMS accepted, then held on remote_file_owner_links_mode at mode770 under pinned private700 parent.",
+    "root_reported_owned_stop_exit_code": 0,
+    "measured_navigation_inputs": 0,
+    "restart_or_replay_reported": false,
+    "chmod_or_mode_normalization_reported": false
+  },
+  "export_validate": {
+    "root_reported_v4_validate_exit_code": 0,
+    "trace_bytes": 6721,
+    "trace_sha256": "6629da3966bd9828d6f4011fdc31175b9edba39c79ba3cf13601a7325f08771f",
+    "retained_decoder_complete_art_stream": true,
+    "retained_decoder_slices": 94,
+    "retained_decoder_errors": [],
+    "performance_acceptance": false,
+    "measured_navigation": false
+  },
+  "close": {
+    "root_reported_terminal_exit_code": 0,
+    "attempt": "B/b13-sampling-owned-close-01",
+    "restored_caller": "Reverb",
+    "restored_task": 37175,
+    "strict_endpoint_comparisons_passed": true
+  },
+  "release": {
+    "claim_prefix": "6e710",
+    "root_reported_tool_result": true,
+    "exact_separate_tool_receipt_available_to_archiver": false,
+    "provenance_limit": "Attributed root report; not synthesized as an original tool receipt."
+  },
+  "yield": {
+    "root_reported_message_id": "25179",
+    "provenance": "Message ID supplied by root; underlying message tool receipt was not included in the named host evidence."
+  },
+  "performance_acceptance": false,
+  "clock_alignment_to_boottime": false,
+  "original_flags_changed": false
+}
