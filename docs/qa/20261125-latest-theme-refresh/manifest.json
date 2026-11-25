@@ -1,0 +1,75 @@
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "README.md",
+      "sha256": "1c4686a16905ba6a141ab99ebfe47d47f7f7359ecaf63ac7595e323d21528147",
+      "bytes": 2874
+    },
+    {
+      "path": "browser-manual-source-review.json",
+      "sha256": "f26a4299d80a2f5b82ebc30cec9f1858deecc3ddeacc48adca51045d0ace3a84",
+      "bytes": 3993
+    },
+    {
+      "path": "browser-pair-handoff.json",
+      "sha256": "cec260c7277a5b983ba231de5855aa0e3ab19510bf51b598cb1831b3fa5e1bba",
+      "bytes": 11746
+    },
+    {
+      "path": "browser-signed-pair-audit.json",
+      "sha256": "fca0974980a73580665a9296807f0ca62b287c832605a95f03b1c1eb0912207e",
+      "bytes": 2972
+    },
+    {
+      "path": "chromium-source-review.json",
+      "sha256": "53b05c39fb496b0823323ac5ed223e3959e35fe544e1d63dc956a161b4bb726a",
+      "bytes": 1847
+    },
+    {
+      "path": "description-checks.json",
+      "sha256": "d09ec49b11898c05c6cc432e787442fb89cb9196baf60cae288226152d4f7160",
+      "bytes": 785
+    },
+    {
+      "path": "home-source-review.json",
+      "sha256": "6823ca22eff8df68980a420fe3444514d5717d5db3814c429a956e2cfea9e6a7",
+      "bytes": 1897
+    },
+    {
+      "path": "integration-icon-source-audit.json",
+      "sha256": "5ed013c03eee4118bf849d694fc0c3de241f20ccd4ec2dd9e938799a5f39f78e",
+      "bytes": 1745
+    },
+    {
+      "path": "launcher-source-review.json",
+      "sha256": "1f0abc8efb9f252348bba54f96844ab5a6646a8e4ef457d4fa358d7eb41f216f",
+      "bytes": 1414
+    },
+    {
+      "path": "overlay-pattern.md",
+      "sha256": "b0690ba53f78a6aa83e17deb63e26f8bd869ca4b31409ed43b93078eef8bd36e",
+      "bytes": 5601
+    },
+    {
+      "path": "route-inventory.md",
+      "sha256": "eb53ddee3c9fc6957046a7480d8c5213f00aa5fcf9f610f2e1315d1bc66e2e99",
+      "bytes": 14158
+    },
+    {
+      "path": "shared-disclosure-source-checks.json",
+      "sha256": "fc22ef32a546e71c97c9f16f820880079acfe01f7c8ca6774bcb4d85fad298c1",
+      "bytes": 1184
+    },
+    {
+      "path": "shared-pin-verification.json",
+      "sha256": "3038fa25c52c80a6028c59cf1a0df192e9bd6380288c481badf4d6bb11b4135e",
+      "bytes": 601
+    },
+    {
+      "path": "shared-theme-contract.md",
+      "sha256": "4706c1b18b355fd64561bdb581d1ddecd3b2b2156293a11a04c9b3a2f070bd45",
+      "bytes": 12811
+    }
+  ]
+}

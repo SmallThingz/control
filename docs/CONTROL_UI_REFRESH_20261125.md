@@ -1,6 +1,8 @@
 # Control UI refresh — 25 November 2026
 
-Current assembly source is `5a38ccdfd2f7b6cc2e434dc83e23bed498898a4a`, pushed on `codex/resume-control-ui`, with shared UI `5e6193e82c0ea20a705354b6277953e1ed9e8109`. It combines the responsive browser tab correction, its reviewed Android geometry assertions and the distinct wide/short performance admission. Actual combined Android compilation and precise ABI generation passed. The reviewed generated keep rules are integrated for final assembly; signing and device qualification have not completed. The installed corrected f2 app (`88e032bb`) passed bounded USB startup and Home → Settings → Back, but its later Browser turn exposed the tab layout defect addressed by this source. Theme recreation and performance remain unverified; production readiness is not accepted.
+Latest theme source is `f455318412d75ce5c447ac4bf2ea5413ef16508e` / shared UI `5949013252bba420ffde68be3215fb3729551add`, based on Reverb-consumed `43862a04`. It includes the responsive browser fix, larger centered canonical launcher foreground, Chromium unavailable-state feedback and bounded integration descriptions. The exact shared AMOLED/grain preset is used without a custom green tint or contrast rewrite. Retained-overlay propagation is the remaining source correction before the combined build.
+
+The preceding browser-only source `5a38ccdf` / library `5e6193e` has now built, signed and passed the strengthened actual-pair ABI/access audit: app `3ca69012` and test `752fb039`. Its manual packet is reviewed and staged but not executed at this checkpoint. Installed corrected f2 `88e032bb` passed bounded startup/Home/Settings, and then exposed the Browser defect addressed by 5a38. Theme recreation, real-page preview and performance remain unverified. [Exact checkpoint and retained evidence](qa/20261125-latest-theme-refresh/README.md). **Production readiness is not accepted.**
 
 ## Required behavior
 

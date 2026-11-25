@@ -1,0 +1,24 @@
+{
+  "verdict": "SOURCE_CLEAR_NO_CONCRETE_BLOCKER",
+  "commit": "410ccc64a96178871ff6f8c684ce3dd2fe980ef9",
+  "tree": "ad1f4f99f92695954930f953f458f4e764481c77",
+  "source_sha256": {
+    "app/src/main/java/dev/aicore/app/phone/PhoneActivity.kt": "01aaf7c72e482601fa78ae8a42b2c8d8a5dbb950c53f42b6dd21973b00e27307",
+    "app/src/main/java/dev/aicore/app/phone/PhoneChromiumChoice.kt": "c614407b465393c1e3c1a9955c4a0dc301e388313654c7ea07872102aad467ac",
+    "app/src/main/java/dev/aicore/app/phone/PhoneChromiumPicker.kt": "e8ce3a65cd7c677f7cf5e7479e45c1371bfbdc3553b3b2153bd2969851bd57ef",
+    "app/src/test/java/dev/aicore/app/phone/PhoneChromiumFeedbackTest.kt": "269bb6b55ba7320003de360880e31c6a1bddc6d8bcd6ccd7b1daa68c58d7a6c6"
+  },
+  "checks": [
+    "Read all4-path diff and owner predicates; unavailable/checking/empty requests returnfalse before draft callback or access request.",
+    "Chromium controls remain activatable for explanation only under current Settings/foreground/window-focus guards; picker selection still rechecks foreground, access and candidate membership.",
+    "Available preferred package retained only if present; single candidate fallback otherwise; normal draft/Apply authorization unchanged.",
+    "Feedback uses existing shared Settings status/live region, not hidden Browser chrome, new modal, Toast or color.",
+    "Only recognized feedback text is refreshed/cleared; normal successful draft edits retain existing status reset."
+  ],
+  "retained_checks": "Read new5 pure request-policy tests and retained OK5/.042s; not rerun; not an Android interaction test.",
+  "limits": [
+    "No Android compilation/runtime or real backend permission/inventory acceptance.",
+    "Source-only review does not prove current visual placement or announcement behavior."
+  ],
+  "updated_utc": "2026-11-25T10:22:06.539387+00:00"
+}

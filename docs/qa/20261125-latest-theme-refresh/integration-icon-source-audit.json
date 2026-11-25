@@ -1,0 +1,18 @@
+{
+  "library_commit": "3a14f7eb319558fed3dcce9c9bb223fae07a7056",
+  "contract": "/dev/shm/control-emerald-newton-20261125/CONTRACT.md",
+  "contract_sha256": "249058fea955dc03091945ff53c5be31f6f9dffdf658111783a5aea9331322de",
+  "contract_stage": "in-progress contract read; current semantic integration API present",
+  "files": {
+    "/dev/shm/control-emerald-newton-20261125/library/src/main/kotlin/smallthingz/ui/reverb/ReverbInformationModels.kt": "f23fea4d2fca85869b92ab665490107ade54cca271aa6cb99f878a2f810d7bb1",
+    "/dev/shm/control-emerald-newton-20261125/library/src/main/kotlin/smallthingz/ui/reverb/ReverbInformationToggleList.kt": "ec5658c7d1a100670eead6c33d271d51963d52fd024765f287e7a3a3058ed8e1",
+    "/dev/shm/control-emerald-newton-20261125/library/src/main/kotlin/smallthingz/ui/reverb/settings/ReverbSettingsToggle.kt": "0a223aa1c474c70ad58d3f3d83b2195f857d62dc7307e91acbf079578d78b099",
+    "/dev/shm/control-emerald-newton-20261125/library/src/main/kotlin/smallthingz/ui/common/ToggleRow.kt": "e5ff174c3e0ed6e6d55f20ad628067fd86254637aebdddbe4873149b5cf5929c",
+    "/dev/shm/control-emerald-newton-20261125/library/src/main/kotlin/smallthingz/ui/components/NativeToggleRow.kt": "4e4925d492b08c522421026cba74cb4e8337a3ccecde393bf0ed7a34ea723e6b"
+  },
+  "app_binding": "PhoneMcpProviderSettings already loads package icon with platform fallback and supplies appIcon = entry.icon; left/start placement is owned by ReverbInformationToggleList -> ReverbSettingsToggle.bindAppIcon -> ToggleRow.setLeadingIcon -> NativeToggleRow",
+  "changed_icon_source": false,
+  "app_local_palette_override": false,
+  "runtime_visual_validation": false,
+  "app_source_sha256": "eb27f043a88d75d92c10014f55c910074f0e786ef781337e4e7bcebe24a85a68"
+}

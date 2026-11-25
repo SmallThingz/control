@@ -1,0 +1,32 @@
+{
+  "verdict": "SOURCE_CLEAR_NO_CONCRETE_BLOCKER",
+  "commit": "cb0d25706e11ae7d026614dcb265cadd4954975c",
+  "source_descriptors": [
+    {
+      "path": "app/src/main/java/dev/aicore/app/phone/PhoneActivity.kt",
+      "sha256": "5e451c1fe0984cab2ca7b4fdff85319b57d039b22a708b6b8f87cf6376afc455",
+      "bytes": 130556
+    },
+    {
+      "path": "app/src/androidTest/java/dev/aicore/app/phone/qa/ControlMajorUiRegressionTest.kt",
+      "sha256": "1658a5c2f92d446429bb7491ec5ff7720e186ad427c8e80d6712a158ea4b0828",
+      "bytes": 42179
+    }
+  ],
+  "correction_to": "root-home-draft-review.json",
+  "initial_receipt_preserved": true,
+  "disposition": "WITHDRAWN center-assertion concern: generic shared asymmetric-inset condition does not apply to actual Control binding. Correct classification is committedcb0d2570, not an uncommitted draft.",
+  "evidence": [
+    "PhoneActivity.bindProductHeader1745 calls productHeader.bind without insets argument.",
+    "ReverbProductTopBar.bind default NativeTopBarInsets(0,0,0) passes through unchanged.",
+    "ReverbControlScreenFrame.bindSafeInsets92-104 applies physical safe left/right as outer padding, so header is measured inside usable content.",
+    "ReverbTopBar launcher center uses its local zero insets; productHeader.width/2 is therefore the actual application safe-content center.",
+    "Both reviewed file hashes match exact committedcb0d2570; no source correction needed."
+  ],
+  "artwork_check": "Canonical resource equals declared AdaptiveIconDrawable.foreground at common bounds; no wrapper-background comparison or tint introduced. Existing matrix ink assertions match48dp slot.",
+  "limits": [
+    "No tests/build/device/runtime visibility acceptance.",
+    "Generic nonzero nested-inset callers would need different center expectations; this test binds actual Control caller."
+  ],
+  "updated_utc": "2026-11-25T10:22:37.666323+00:00"
+}
