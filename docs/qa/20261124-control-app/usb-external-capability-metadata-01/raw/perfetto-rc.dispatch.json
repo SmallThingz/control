@@ -1,0 +1,8 @@
+{
+  "argv": [
+    "/system/bin/cat",
+    "/system/etc/init/perfetto.rc"
+  ],
+  "dispatched_at_ns": 1795569851150720301,
+  "outcome": "unknown"
+}

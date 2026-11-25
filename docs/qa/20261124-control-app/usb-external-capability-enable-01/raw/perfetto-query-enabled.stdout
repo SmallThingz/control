@@ -1,0 +1,105 @@
+[31mNot meant for machine consumption. Use --query-raw for scripts.[0m
+
+Service: Perfetto v51.2 (N/A)
+Tracing sessions: 0 (started: 0)
+
+
+PRODUCER PROCESSES CONNECTED:
+
+ID     PID      UID      FLAGS  NAME                                       SDK
+==     ===      ===      =====  ====                                       ===
+1      13524    9999            traced                                     
+2      13522    9999            perfetto.traced_probes                     Perfetto v51.2 (N/A)
+3      27841    11113           org.chromium-app.smallthingz.reaper-27841  Perfetto v0.0 (unknown)
+4      570      1000            /system/bin/servicemanager                 Perfetto v51.2 (N/A)
+5      4814     10184           org.chromium-com.brave.browser-4814        Perfetto v0.0 (unknown)
+6      2497     10136           com.android.systemui                       Perfetto v51.2 (N/A)
+7      4934     10184           org.chromium-com.brave.browser-4934        Perfetto v0.0 (unknown)
+8      2840     10147           com.android.launcher3                      Perfetto v51.2 (N/A)
+9      18795    11238           org.example.centeral.managedfolderqa01     Perfetto v51.2 (N/A)
+10     1068     1000            /system/bin/surfaceflinger                 Perfetto v51.2 (N/A)
+11     5150     10214           app.smallthingz.icebox.debug               Perfetto v51.2 (N/A)
+12     3026     10192           org.futo.inputmethod.latin.playstore       Perfetto v51.2 (N/A)
+13     4615     1000            com.android.settings                       Perfetto v51.2 (N/A)
+14     1068     1000            /system/bin/surfaceflinger                 Perfetto v51.2 (N/A)
+15     9504     11485           app.smallthingz.reverb                     Perfetto v51.2 (N/A)
+16     1061     1072            /system/bin/gpuservice                     Perfetto v51.2 (N/A)
+
+
+DATA SOURCES REGISTERED:
+
+NAME                                     PRODUCER                     DETAILS
+===                                      ========                     ========
+android.cpu_per_uid                      perfetto.traced_probes (2)   
+android.game_interventions               perfetto.traced_probes (2)   
+android.gpu.memory                       /system/bin/gpuservice (16)  
+android.heapprofd                        traced (1)                   
+android.inputmethod                      com.android.systemui (6)     
+android.inputmethod                      com.android.launcher3 (8)    
+android.inputmethod                      org.example.centeral.managedfolderqa01 (9) 
+android.inputmethod                      app.smallthingz.icebox.debug (11) 
+android.inputmethod                      org.futo.inputmethod.latin.playstore (12) 
+android.inputmethod                      com.android.settings (13)    
+android.inputmethod                      app.smallthingz.reverb (15)  
+android.java_hprof                       traced (1)                   
+android.java_hprof.oom                   traced (1)                   
+android.kernel_wakelocks                 perfetto.traced_probes (2)   
+android.log                              perfetto.traced_probes (2)   
+android.packages_list                    perfetto.traced_probes (2)   
+android.polled_state                     perfetto.traced_probes (2)   
+android.power                            perfetto.traced_probes (2)   
+android.protolog                         com.android.systemui (6)     
+android.protolog                         com.android.launcher3 (8)    
+android.protolog                         org.example.centeral.managedfolderqa01 (9) 
+android.protolog                         app.smallthingz.icebox.debug (11) 
+android.protolog                         org.futo.inputmethod.latin.playstore (12) 
+android.protolog                         com.android.settings (13)    
+android.protolog                         app.smallthingz.reverb (15)  
+android.sdk_sysprop_guard                traced (1)                   
+android.statsd                           perfetto.traced_probes (2)   
+android.surfaceflinger.frame             /system/bin/surfaceflinger (14) 
+android.surfaceflinger.frametimeline     /system/bin/surfaceflinger (14) 
+android.surfaceflinger.layers            /system/bin/surfaceflinger (14) 
+android.system_property                  perfetto.traced_probes (2)   
+com.android.wm.shell.transition          com.android.systemui (6)     
+linux.frozen_ftrace                      perfetto.traced_probes (2)   
+linux.ftrace                             perfetto.traced_probes (2)   gfx,input,view,webview,wm,am,sm,audio,vi... (use --long to expand)
+linux.inode_file_map                     perfetto.traced_probes (2)   
+linux.perf                               traced (1)                   
+linux.process_stats                      perfetto.traced_probes (2)   
+linux.sys_stats                          perfetto.traced_probes (2)   
+linux.sysfs_power                        perfetto.traced_probes (2)   
+linux.system_info                        perfetto.traced_probes (2)   
+org.chromium.background_scenario_metadata org.chromium-app.smallthingz.reaper-27841 (3) 
+org.chromium.background_scenario_metadata org.chromium-com.brave.browser-4814 (5) 
+org.chromium.histogram_sample            org.chromium-app.smallthingz.reaper-27841 (3) 
+org.chromium.histogram_sample            org.chromium-com.brave.browser-4814 (5) 
+org.chromium.histogram_sample            org.chromium-com.brave.browser-4934 (7) 
+org.chromium.memory_instrumentation      org.chromium-app.smallthingz.reaper-27841 (3) 
+org.chromium.memory_instrumentation      org.chromium-com.brave.browser-4814 (5) 
+org.chromium.memory_instrumentation      org.chromium-com.brave.browser-4934 (7) 
+org.chromium.native_heap_profiler        org.chromium-app.smallthingz.reaper-27841 (3) 
+org.chromium.sampler_profiler            org.chromium-app.smallthingz.reaper-27841 (3) 
+org.chromium.sampler_profiler            org.chromium-com.brave.browser-4814 (5) 
+org.chromium.sampler_profiler            org.chromium-com.brave.browser-4934 (7) 
+org.chromium.system_metrics              org.chromium-app.smallthingz.reaper-27841 (3) 
+org.chromium.system_metrics              org.chromium-com.brave.browser-4814 (5) 
+org.chromium.system_metrics              org.chromium-com.brave.browser-4934 (7) 
+org.chromium.trace_metadata2             org.chromium-app.smallthingz.reaper-27841 (3) 
+org.chromium.trace_metadata2             org.chromium-com.brave.browser-4814 (5) 
+org.chromium.triggers                    org.chromium-app.smallthingz.reaper-27841 (3) 
+org.chromium.triggers                    org.chromium-com.brave.browser-4814 (5) 
+perfetto.metatrace                       traced (1)                   
+perfetto.metatrace                       perfetto.traced_probes (2)   
+track_event                              org.chromium-app.smallthingz.reaper-27841 (3) brave,brave.adblock,brave.ads,brave.news... (use --long to expand)
+track_event                              /system/bin/servicemanager (4) servicemanager
+track_event                              org.chromium-com.brave.browser-4814 (5) brave,brave.adblock,brave.ads,brave.news... (use --long to expand)
+track_event                              com.android.systemui (6)     always,gfx,input,view,webview,wm,am,sm,a... (use --long to expand)
+track_event                              org.chromium-com.brave.browser-4934 (7) brave,brave.adblock,brave.ads,brave.news... (use --long to expand)
+track_event                              /system/bin/surfaceflinger (10) always,gfx,input,view,webview,wm,am,sm,a... (use --long to expand)
+
+
+TRACING SESSIONS:
+
+ID      UID     STATE      BUF (#) KB   DUR (s)   #DS  STARTED  NAME
+===     ===     =====      ==========   =======   ===  =======  ====

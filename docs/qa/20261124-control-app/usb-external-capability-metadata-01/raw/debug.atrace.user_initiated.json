@@ -1,0 +1,18 @@
+{
+  "argv": [
+    "/system/bin/getprop",
+    "debug.atrace.user_initiated"
+  ],
+  "exit_code": 0,
+  "terminal": true,
+  "drained": true,
+  "finished_at_ns": 1795569851125794751,
+  "stdout": {
+    "bytes": 1,
+    "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+  },
+  "stderr": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

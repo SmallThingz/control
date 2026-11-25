@@ -1,0 +1,8 @@
+{
+  "argv": [
+    "/system/bin/getprop",
+    "persist.device_config.global_settings.sys_traced"
+  ],
+  "dispatched_at_ns": 1795569851126279024,
+  "outcome": "unknown"
+}

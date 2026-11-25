@@ -1,0 +1,18 @@
+{
+  "argv": [
+    "/system/bin/perfetto",
+    "--query"
+  ],
+  "exit_code": 0,
+  "terminal": true,
+  "drained": true,
+  "time_ns": 1795569933456728040,
+  "stdout": {
+    "bytes": 7740,
+    "sha256": "d6f0aa2553170c5570de820377cdfcdf651eb08694f7fec27a6dc6b13cc545c0"
+  },
+  "stderr": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

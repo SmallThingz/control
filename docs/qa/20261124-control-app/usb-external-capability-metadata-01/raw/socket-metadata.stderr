@@ -1,0 +1,2 @@
+ls: /dev/socket/traced_consumer: No such file or directory
+ls: /dev/socket/traced_producer: No such file or directory

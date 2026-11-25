@@ -1,0 +1,278 @@
+{
+  "command_checks": [
+    {
+      "both_stream_hashes_and_sizes_verified": true,
+      "command": "persist.traced.enable",
+      "dispatch_terminal_binding": true,
+      "exit_preserved": true,
+      "terminal_and_drained": true
+    },
+    {
+      "both_stream_hashes_and_sizes_verified": true,
+      "command": "init.svc.traced",
+      "dispatch_terminal_binding": true,
+      "exit_preserved": true,
+      "terminal_and_drained": true
+    },
+    {
+      "both_stream_hashes_and_sizes_verified": true,
+      "command": "init.svc.traced_probes",
+      "dispatch_terminal_binding": true,
+      "exit_preserved": true,
+      "terminal_and_drained": true
+    },
+    {
+      "both_stream_hashes_and_sizes_verified": true,
+      "command": "init.svc.traced_relay",
+      "dispatch_terminal_binding": true,
+      "exit_preserved": true,
+      "terminal_and_drained": true
+    },
+    {
+      "both_stream_hashes_and_sizes_verified": true,
+      "command": "debug.atrace.user_initiated",
+      "dispatch_terminal_binding": true,
+      "exit_preserved": true,
+      "terminal_and_drained": true
+    },
+    {
+      "both_stream_hashes_and_sizes_verified": true,
+      "command": "persist.device_config.global_settings.sys_traced",
+      "dispatch_terminal_binding": true,
+      "exit_preserved": true,
+      "terminal_and_drained": true
+    },
+    {
+      "both_stream_hashes_and_sizes_verified": true,
+      "command": "perfetto-rc",
+      "dispatch_terminal_binding": true,
+      "exit_preserved": true,
+      "terminal_and_drained": true
+    },
+    {
+      "both_stream_hashes_and_sizes_verified": true,
+      "command": "socket-metadata",
+      "dispatch_terminal_binding": true,
+      "exit_preserved": true,
+      "terminal_and_drained": true
+    }
+  ],
+  "host_read_tool_chunks": [
+    "chunk-55561",
+    "chunk-55574",
+    "chunk-55575"
+  ],
+  "initial_inventory_hashes_and_sizes_match": true,
+  "original_bytes": 15328,
+  "original_files": 34,
+  "original_sources": [
+    {
+      "bytes": 148,
+      "name": "raw/debug.atrace.user_initiated.dispatch.json",
+      "sha256": "08f31037ef8ef5b8fbb2ec469d53f8c4a8827adc62245906904ec698408273ad",
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/external-capability-metadata-01/debug.atrace.user_initiated.dispatch.json"
+    },
+    {
+      "bytes": 411,
+      "name": "raw/debug.atrace.user_initiated.json",
+      "sha256": "9cf909ca1bb6f031291701dc9e9562ff939a007ccc1ccf3bf10ed93a260abd34",
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/external-capability-metadata-01/debug.atrace.user_initiated.json"
+    },
+    {
+      "bytes": 0,
+      "name": "raw/debug.atrace.user_initiated.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/external-capability-metadata-01/debug.atrace.user_initiated.stderr"
+    },
+    {
+      "bytes": 1,
+      "name": "raw/debug.atrace.user_initiated.stdout",
+      "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/external-capability-metadata-01/debug.atrace.user_initiated.stdout"
+    },
+    {
+      "bytes": 136,
+      "name": "raw/init.svc.traced.dispatch.json",
+      "sha256": "57f45b512de4bc93aba106780b682810592c72220d2b23047ed7b7084c9449b5",
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/external-capability-metadata-01/init.svc.traced.dispatch.json"
+    },
+    {
+      "bytes": 399,
+      "name": "raw/init.svc.traced.json",
+      "sha256": "f551413a80eb08e7b562c6ab869c0e18f74112919c98096dc141955674cd4f69",
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/external-capability-metadata-01/init.svc.traced.json"
+    },
+    {
+      "bytes": 0,
+      "name": "raw/init.svc.traced.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/external-capability-metadata-01/init.svc.traced.stderr"
+    },
+    {
+      "bytes": 1,
+      "name": "raw/init.svc.traced.stdout",
+      "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/external-capability-metadata-01/init.svc.traced.stdout"
+    },
+    {
+      "bytes": 143,
+      "name": "raw/init.svc.traced_probes.dispatch.json",
+      "sha256": "d0e580de561ac001f2a74a7b286097a1b90baf445a8f1860c807e1d47aff2178",
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/external-capability-metadata-01/init.svc.traced_probes.dispatch.json"
+    },
+    {
+      "bytes": 406,
+      "name": "raw/init.svc.traced_probes.json",
+      "sha256": "ea20d7d71af90209f12267a824f5a6b6010887063772d16d52bfd896148080df",
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/external-capability-metadata-01/init.svc.traced_probes.json"
+    },
+    {
+      "bytes": 0,
+      "name": "raw/init.svc.traced_probes.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/external-capability-metadata-01/init.svc.traced_probes.stderr"
+    },
+    {
+      "bytes": 1,
+      "name": "raw/init.svc.traced_probes.stdout",
+      "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/external-capability-metadata-01/init.svc.traced_probes.stdout"
+    },
+    {
+      "bytes": 142,
+      "name": "raw/init.svc.traced_relay.dispatch.json",
+      "sha256": "ea0c789f33a39186fe5b06925773f97ceb772922cd44a33c79ff8c48697487e1",
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/external-capability-metadata-01/init.svc.traced_relay.dispatch.json"
+    },
+    {
+      "bytes": 405,
+      "name": "raw/init.svc.traced_relay.json",
+      "sha256": "e2df87847b6233f460d2544058bcdce1974e395f338f53ef73d4d78ec4489f25",
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/external-capability-metadata-01/init.svc.traced_relay.json"
+    },
+    {
+      "bytes": 0,
+      "name": "raw/init.svc.traced_relay.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/external-capability-metadata-01/init.svc.traced_relay.stderr"
+    },
+    {
+      "bytes": 1,
+      "name": "raw/init.svc.traced_relay.stdout",
+      "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/external-capability-metadata-01/init.svc.traced_relay.stdout"
+    },
+    {
+      "bytes": 145,
+      "name": "raw/perfetto-rc.dispatch.json",
+      "sha256": "e2c756a7a6490c5501935be15807b87e9de0a497fdd7d74172d593d010db8024",
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/external-capability-metadata-01/perfetto-rc.dispatch.json"
+    },
+    {
+      "bytes": 411,
+      "name": "raw/perfetto-rc.json",
+      "sha256": "e84459c7304879d84ab60b1124428193c031adbc3fb1adfb754ffcc26064e0a9",
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/external-capability-metadata-01/perfetto-rc.json"
+    },
+    {
+      "bytes": 0,
+      "name": "raw/perfetto-rc.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/external-capability-metadata-01/perfetto-rc.stderr"
+    },
+    {
+      "bytes": 8353,
+      "name": "raw/perfetto-rc.stdout",
+      "sha256": "54d04b15df7fabdc8d903c71c67d8f994e08a7231c32a88e6e8cd0be43bc6be0",
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/external-capability-metadata-01/perfetto-rc.stdout"
+    },
+    {
+      "bytes": 169,
+      "name": "raw/persist.device_config.global_settings.sys_traced.dispatch.json",
+      "sha256": "3022cc993186d3bfe6a0bf7559b859b28324e7c6b7740961c28e7e34db8df3ae",
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/external-capability-metadata-01/persist.device_config.global_settings.sys_traced.dispatch.json"
+    },
+    {
+      "bytes": 432,
+      "name": "raw/persist.device_config.global_settings.sys_traced.json",
+      "sha256": "014b17803b45a3bff9c47cc85a1d486aed3fd76d4d3a0c030b0ed213930bf6f6",
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/external-capability-metadata-01/persist.device_config.global_settings.sys_traced.json"
+    },
+    {
+      "bytes": 0,
+      "name": "raw/persist.device_config.global_settings.sys_traced.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/external-capability-metadata-01/persist.device_config.global_settings.sys_traced.stderr"
+    },
+    {
+      "bytes": 1,
+      "name": "raw/persist.device_config.global_settings.sys_traced.stdout",
+      "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/external-capability-metadata-01/persist.device_config.global_settings.sys_traced.stdout"
+    },
+    {
+      "bytes": 142,
+      "name": "raw/persist.traced.enable.dispatch.json",
+      "sha256": "f7a7b29aeefd06d6a68dec6ac486a3e77d22d1e3cf78259e75942186efcc7fa3",
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/external-capability-metadata-01/persist.traced.enable.dispatch.json"
+    },
+    {
+      "bytes": 405,
+      "name": "raw/persist.traced.enable.json",
+      "sha256": "530b167c1847eef5acdd52d62deee3c449303c645c6ee74628f48d0131fb1a04",
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/external-capability-metadata-01/persist.traced.enable.json"
+    },
+    {
+      "bytes": 0,
+      "name": "raw/persist.traced.enable.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/external-capability-metadata-01/persist.traced.enable.stderr"
+    },
+    {
+      "bytes": 6,
+      "name": "raw/persist.traced.enable.stdout",
+      "sha256": "2ed27c1421e6928dbe13dbfdb5c59e1045b30341fe7ebe05700006bc5ac572c0",
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/external-capability-metadata-01/persist.traced.enable.stdout"
+    },
+    {
+      "bytes": 344,
+      "name": "raw/selection.json",
+      "sha256": "3e5c8b826a4725a8c11156f4344b1ae4e5accc4d0a693ca3ec2fdc67769097c2",
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/external-capability-metadata-01/selection.json"
+    },
+    {
+      "bytes": 189,
+      "name": "raw/socket-metadata.dispatch.json",
+      "sha256": "b181f5a9af917fe8582140f0469876750b9953b1da465bdf6a0f05973cda94d0",
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/external-capability-metadata-01/socket-metadata.dispatch.json"
+    },
+    {
+      "bytes": 454,
+      "name": "raw/socket-metadata.json",
+      "sha256": "618e94e269f5b3e62c76f59844344ba283f472e50c7fa555d0cd827cb07cb3d6",
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/external-capability-metadata-01/socket-metadata.json"
+    },
+    {
+      "bytes": 118,
+      "name": "raw/socket-metadata.stderr",
+      "sha256": "9db67ece82252559588eb8ba4fd66baf4c82afb0581a44ac9134a5a43d80c782",
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/external-capability-metadata-01/socket-metadata.stderr"
+    },
+    {
+      "bytes": 0,
+      "name": "raw/socket-metadata.stdout",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/external-capability-metadata-01/socket-metadata.stdout"
+    },
+    {
+      "bytes": 1965,
+      "name": "source/external-capability-metadata-01.py",
+      "sha256": "f34aa08accf7a2b634c046c80498fa2e6b7dd226ff3c3b5a46d2a5796ec3b4d9",
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/external-capability-metadata-01.py"
+    }
+  ],
+  "receipt_directory_bytes": 13363,
+  "receipt_directory_files": 33,
+  "scope": "Archival consistency only; no new tests or device commands",
+  "stable_host_reads": true
+}

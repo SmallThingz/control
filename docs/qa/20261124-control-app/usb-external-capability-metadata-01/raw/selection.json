@@ -1,0 +1,15 @@
+{
+  "identity": {
+    "transport": {
+      "serial": "MZONCYTO5DW8Y9S8",
+      "usb": "3-2",
+      "transport_id": 1
+    },
+    "serial": "MZONCYTO5DW8Y9S8",
+    "shell_uid": "2000",
+    "user": "0",
+    "sdk": "36",
+    "boot_id": "0fb741cc-14ad-4b55-983b-835b55278692"
+  },
+  "scope": "read_only_properties_init_socket_no_service_mutation"
+}

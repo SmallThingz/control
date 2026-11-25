@@ -1,0 +1,8 @@
+{
+  "argv": [
+    "/system/bin/getprop",
+    "persist.traced.enable"
+  ],
+  "dispatched_at_ns": 1795569851026865533,
+  "outcome": "unknown"
+}

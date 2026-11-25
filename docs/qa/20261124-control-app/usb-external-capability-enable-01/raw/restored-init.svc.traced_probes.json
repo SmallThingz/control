@@ -1,0 +1,18 @@
+{
+  "argv": [
+    "/system/bin/getprop",
+    "init.svc.traced_probes"
+  ],
+  "exit_code": 0,
+  "terminal": true,
+  "drained": true,
+  "time_ns": 1795569933534717765,
+  "stdout": {
+    "bytes": 8,
+    "sha256": "f247a76b2893208aae7751dbf51f4c495efacfb6d9e743802870300f31ac45c8"
+  },
+  "stderr": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

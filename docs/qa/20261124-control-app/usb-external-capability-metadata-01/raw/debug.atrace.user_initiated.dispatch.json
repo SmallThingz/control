@@ -1,0 +1,8 @@
+{
+  "argv": [
+    "/system/bin/getprop",
+    "debug.atrace.user_initiated"
+  ],
+  "dispatched_at_ns": 1795569851102850871,
+  "outcome": "unknown"
+}

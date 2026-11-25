@@ -1,0 +1,8 @@
+{
+  "argv": [
+    "/system/bin/getprop",
+    "init.svc.traced_probes"
+  ],
+  "outcome": "unknown",
+  "time_ns": 1795569916664924855
+}

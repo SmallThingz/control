@@ -1,0 +1,8 @@
+{
+  "argv": [
+    "/system/bin/getprop",
+    "init.svc.traced"
+  ],
+  "dispatched_at_ns": 1795569851045763959,
+  "outcome": "unknown"
+}
