@@ -1,0 +1,79 @@
+{
+  "schema": "control-f2-browser-observation-v1",
+  "app_sha256": "88e032bb281a5b044e56eca1882b06990b058406669a11c59b8a7bcadd8017b8",
+  "source_commit": "f2d8f4b7cbafbea53068a59754f070d4d6608b6e",
+  "library_commit": "5c443299e9c7a2917222850431cc4ebec5e7e8e9",
+  "owned_task": 37433,
+  "bounds": [
+    40,
+    300,
+    1040,
+    1082
+  ],
+  "density_dpi": 421,
+  "rotation": 0,
+  "launch": {
+    "chunk": 10755,
+    "exit_code": 0
+  },
+  "browser_open": {
+    "chunk": 10785,
+    "exit_code": 0,
+    "owned_rgba_sha256": "251c3e0da9c201bd20f2ff1419f1b60b95916b889c508e5257fdb9627a0d7fdc"
+  },
+  "tab_overview": {
+    "chunk": 10808,
+    "exit_code": 0,
+    "owned_png_sha256": "57e5689d9d4178f58c6cccee091bd304692d01446179d1afd6251167665d4c17"
+  },
+  "finding": "At the actual short viewport, the one blank tab card extends below the New tab dock; Close sits in the preview below the title, and the blank preview icon appears low. Layout remains unaccepted.",
+  "new_blank_action": {
+    "chunk": 10844,
+    "exit_code": 1,
+    "reason": "reviewed_owned_pixels_changed_no_input",
+    "input_sent": false,
+    "slot_consumed": true,
+    "retried": false,
+    "new_tab_created": false
+  },
+  "retained_settled_overview": {
+    "sha256": "0d3efbbc7ae48f19d2613e743a283edcd76cda3c02c040b32bd1838a331e4e74",
+    "bytes": 751062
+  },
+  "exact_pixel_comparison": {
+    "different_rgba_pixels": 3498,
+    "difference_bounds_half_open": [
+      989,
+      153,
+      1000,
+      471
+    ],
+    "description": "Only the right-side scrollbar region differs between retained crops; the input guard was not weakened.",
+    "receipt_sha256": "1ad7af6165683091207b52e08518194306966a2c95b3ee826be48190adffbfab"
+  },
+  "back": {
+    "chunk": 10928,
+    "exit_code": 0,
+    "result": "remaining blank Browser page, not Control Home",
+    "owned_pixels_equal_original_browser_page": true
+  },
+  "closure": {
+    "chunk": 10980,
+    "exit_code": 0,
+    "status": "owned_task_closed_and_samples_restored",
+    "receipt_sha256": "fd39d5e462599a2a0a97274544f4a9480250dd06bc224847eb0ce111ea5e793a",
+    "bytes": 151,
+    "remove_terminal_sha256": "0d049f78471e0beab905de3fd4d2741567922a0d1ebc1280272f01e1089afb8b",
+    "remove_drained": true
+  },
+  "release_result": "INVALID_ARGUMENT; not reported as successful release",
+  "actual_return_topic_id": 26437,
+  "limitations": [
+    "Blank start and overview only; no actual website thumbnail or address typing verified.",
+    "No new/close-tab behavior accepted; New tab input never dispatched.",
+    "No Start, Apply, grants, credential edits or global settings changes.",
+    "No new test APK installed or instrumentation run."
+  ],
+  "followup": "Shared responsive card/header correction owned by Newton; preserve old artifacts, source and action ledgers.",
+  "production_ready": false
+}

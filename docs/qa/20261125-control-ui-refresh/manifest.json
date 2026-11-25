@@ -44,6 +44,10 @@
     "historical-c338-preservation.json": {
       "sha256": "1cabd818b8729ee56c905c012a8addb130e3f7b1ad3b342dbb17b0832442b159",
       "bytes": 1247
+    },
+    "corrected-f2-browser-layout-finding.json": {
+      "sha256": "a9356b6d56e0530c224a0624daa94660f35c0a6b82a325a9842ae5c7d0763a4f",
+      "bytes": 2817
     }
   },
   "runtime_acceptance": false,

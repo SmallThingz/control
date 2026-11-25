@@ -1,6 +1,6 @@
 # Control continuation — 25 November 2026
 
-The new UI request is implemented and undergoing signing/device validation. **Production readiness is not accepted.** The user authorized parallel implementation, actual phone QA, readable floating windows, live QA updates and continued work. No user answer or new permission is pending. Reverb coordination remains active; no cancellation of its work or replacement of the shared contract was observed.
+The UI refresh is integrated and undergoing physical validation; an actual short-window tab-card defect still requires correction. **Production readiness is not accepted.** The user authorized parallel implementation, actual phone QA, readable floating windows, live QA updates and continued work. No user answer or new permission is pending. Reverb coordination remains active; no cancellation of its work or replacement of the shared contract was observed.
 
 ## Current UI refresh
 
