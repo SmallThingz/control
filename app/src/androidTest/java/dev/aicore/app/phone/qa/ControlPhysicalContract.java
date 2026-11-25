@@ -17,6 +17,10 @@ final class ControlPhysicalContract {
     static final String RUNNER = "dev.aicore.app.phone.qa.ControlPhysicalRunner";
     static final String SELECTION = "dev.aicore.app.phone.qa.ControlPhysicalImeSmokeTest";
     static final String PERF_CONTRACT = "control-physical-perf-v2";
+    static final String MAJOR_UI_CONTRACT = "control-major-ui-regression-v1";
+    static final String MAJOR_UI_MODE = "major-ui-regression";
+    static final String MAJOR_UI_SELECTION = "dev.aicore.app.phone.qa.ControlMajorUiRegressionTest"
+            + "#launcherDockRoutesAndThemeApplyRestoreAcrossOwnedRecreation";
     static final String GEOMETRY = "controlqa_geometry";
     static final String PERF_SELECTION = "dev.aicore.app.phone.qa.ControlPhysicalPerfTest";
     /** Fixed whole-workload presets only; no caller duration, cycle count or case filter. */
@@ -60,12 +64,15 @@ final class ControlPhysicalContract {
         boolean perf = PERF_CONTRACT.equals(arguments.getString("controlqa_contract")) &&
                 PerfMode.fromArgument(arguments.getString("controlqa_mode")) != null &&
                 PERF_SELECTION.equals(arguments.getString("class"));
-        require(ime || perf, "Exact reviewed physical IME or performance selection required");
+        boolean majorUi = MAJOR_UI_CONTRACT.equals(arguments.getString("controlqa_contract")) &&
+                MAJOR_UI_MODE.equals(arguments.getString("controlqa_mode")) &&
+                MAJOR_UI_SELECTION.equals(arguments.getString("class"));
+        require(ime || perf || majorUi, "Exact reviewed physical IME, performance or major UI selection required");
         Set<String> expected = new HashSet<>(KEYS);
-        if (perf) expected.add(GEOMETRY);
+        if (perf || majorUi) expected.add(GEOMETRY);
         require(arguments.keySet().equals(expected), "Exact physical QA argument set required");
         for (String key : expected) require(arguments.get(key) instanceof String, "Physical arguments must be strings");
-        if (perf) geometry(arguments.getString(GEOMETRY));
+        if (perf || majorUi) geometry(arguments.getString(GEOMETRY));
         require(RUNNER.equals(runner.getComponentName().getClassName()), "Wrong physical instrumentation component");
         require(Build.VERSION.SDK_INT >= 30, "Physical IME visibility evidence requires API 30 or newer");
         require(!perf || Build.VERSION.SDK_INT >= 36, "Performance requires public frame timeline IDs (API 36+)");
@@ -82,7 +89,7 @@ final class ControlPhysicalContract {
         receipt.putString("qa_contract", arguments.getString("controlqa_contract"));
         receipt.putString("qa_selection", arguments.getString("class"));
         receipt.putString("qa_mode", arguments.getString("controlqa_mode"));
-        if (perf) receipt.putString(GEOMETRY, arguments.getString(GEOMETRY));
+        if (perf || majorUi) receipt.putString(GEOMETRY, arguments.getString(GEOMETRY));
         receipt.putString("qa_artifact_verifier", ControlQaContract.CONTRACT);
         receipt.putString("admitted_existing_ime", currentEnabledIme(runner.getTargetContext()));
         return receipt;

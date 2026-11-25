@@ -42,6 +42,7 @@ public final class ControlPhysicalRunner extends AndroidJUnitRunner {
     static final String NONCE = "controlqa_floating_nonce";
     static final String CONTRACT_TEST = "dev.aicore.app.phone.qa.ControlPhysicalFloatingContractTest";
     private FloatingReference floating;
+    private ControlThemeRecreationGuard recreation; // new mode only; synchronized pure ledger
     private final Set<Integer> initialTasks = new HashSet<>();
     private final Set<Integer> disposableTasks = new HashSet<>(); // main only, new QA tasks only
     private final CountDownLatch created = new CountDownLatch(1);
@@ -74,7 +75,9 @@ public final class ControlPhysicalRunner extends AndroidJUnitRunner {
                 identity.putString("qa_mode", "floating-contract");
                 identity.putString("qa_contract", "control-physical-floating-contract-v2");
             }
-            if (ControlPhysicalContract.PerfMode.fromArgument(identity.getString("qa_mode")) != null)
+            if (ControlPhysicalContract.MAJOR_UI_MODE.equals(identity.getString("qa_mode")))
+                recreation = new ControlThemeRecreationGuard(ControlQaContract.ACTIVITY, floating.nonce);
+            if (ControlPhysicalContract.PerfMode.fromArgument(identity.getString("qa_mode")) != null || recreation != null)
                 ControlPhysicalContract.require(floating.geometry().equals(arguments.getString(ControlPhysicalContract.GEOMETRY)),
                         "Performance geometry differs from this fixed floating contract");
             for (ActivityManager.AppTask task : getTargetContext().getSystemService(ActivityManager.class).getAppTasks())
@@ -95,6 +98,7 @@ public final class ControlPhysicalRunner extends AndroidJUnitRunner {
             receipt.putString("qa_startup_stage", stage);
             receipt.putString("qa_failure_class", failure.getClass().getName());
             receipt.putBoolean("qa_identity_verified", identity != null);
+            if (recreation != null) { recreation.poison(); receipt.putAll(recreationEvidence()); }
             try { addResults(receipt); } catch (Throwable diagnostic) { failure.addSuppressed(diagnostic); }
             try { sendStatus(-1, receipt); } catch (Throwable diagnostic) { failure.addSuppressed(diagnostic); }
             if (failure instanceof Error) throw (Error) failure;
@@ -115,6 +119,7 @@ public final class ControlPhysicalRunner extends AndroidJUnitRunner {
     }
 
     @Override public void callActivityOnCreate(Activity activity, Bundle state) {
+        if (recreation != null) { createThemeGeneration(activity, state); return; }
         requireActivity(activity);
         owned.add(activity); // fresh QA process: all observed QA Activities are cleaned up
         boolean disposable = disposableTask(activity.getTaskId(), initialTasks, activity.isTaskRoot());
@@ -153,12 +158,14 @@ public final class ControlPhysicalRunner extends AndroidJUnitRunner {
 
     @Override public void callActivityOnStop(Activity activity) {
         lifecycle("stop_enter", activity);
+        if (recreation != null) recreation.transition(activity);
         super.callActivityOnStop(activity);
     }
 
     @Override public void callActivityOnResume(Activity activity) {
         super.callActivityOnResume(activity);
         if (activity != primary || activity.isFinishing()) return;
+        if (recreation != null) { resumeThemeGeneration(activity); return; }
         try { verifyWindow(activity); resumed = activity; lifecycle("resume_exit", activity); }
         catch (Throwable failure) {
             launchFailure = failure; poisoned = true;
@@ -169,6 +176,7 @@ public final class ControlPhysicalRunner extends AndroidJUnitRunner {
 
     @Override public void callActivityOnPause(Activity activity) {
         lifecycle("pause_enter", activity);
+        if (recreation != null) recreation.transition(activity);
         if (resumed == activity) resumed = null;
         super.callActivityOnPause(activity);
     }
@@ -179,6 +187,10 @@ public final class ControlPhysicalRunner extends AndroidJUnitRunner {
         if (resumed == activity) resumed = null;
         super.callActivityOnDestroy(activity);
         lifecycle("destroy_exit", activity);
+        if (recreation != null) {
+            try { recreation.destroyed(activity, activity.isChangingConfigurations()); }
+            catch (Throwable failure) { rejectThemeGeneration(failure); }
+        }
     }
 
     /** Install from the instrumentation thread before the single launch; no Activity is retained here. */
@@ -232,7 +244,7 @@ public final class ControlPhysicalRunner extends AndroidJUnitRunner {
         if (Looper.myLooper() != Looper.getMainLooper()) throw new IllegalStateException("Main thread required");
     }
 
-    Activity launch() {
+    public Activity launch() {
         return startActivitySync(Intent.makeMainActivity(new ComponentName(
                 ControlQaContract.APP_PACKAGE, ControlQaContract.ACTIVITY)));
     }
@@ -248,7 +260,9 @@ public final class ControlPhysicalRunner extends AndroidJUnitRunner {
                 || original.getExtras() != null || original.getData() != null || original.getClipData() != null
                 || original.getSelector() != null || !ControlQaContract.APP_PACKAGE.equals(component.getPackageName())
                 || !ControlQaContract.ACTIVITY.equals(component.getClassName())) {
-            throw new IllegalStateException("Only one exact physical QA Activity launch is admitted");
+            IllegalStateException failure = new IllegalStateException("Only one exact physical QA Activity launch is admitted");
+            if (recreation != null) rejectThemeGeneration(failure);
+            throw failure;
         }
         assertImeUnchanged();
         launched = true;
@@ -267,13 +281,156 @@ public final class ControlPhysicalRunner extends AndroidJUnitRunner {
     }
 
     /** Main thread only. Focus is a present-tense input precondition, not a human-activity detector. */
-    Activity readyActivity() {
+    public Activity readyActivity() {
+        if (recreation != null) return readyThemeActivity();
         Activity activity = resumed;
         if (poisoned || activity == null || activity.isFinishing() || activity.isDestroyed()) return null;
         verifyWindow(activity);
         View decor = activity.getWindow().getDecorView();
         return owned.contains(activity) && decor.isAttachedToWindow() && decor.isShown()
                 && activity.hasWindowFocus() ? activity : null;
+    }
+
+    /**
+     * Main thread, immediately before the test's normal semantic Apply click. Does not click,
+     * recreate, launch, or wait. Exactly three one-use tickets; old readiness ends immediately.
+     * The selected test captures LIGHT/DARK/SYSTEM, visits the two other modes in that order,
+     * then applies the exact captured original. A ticket alone proves no theme value or UI action.
+     */
+    public void armThemeApplyRecreation(Activity current) {
+        requireMain();
+        if (recreation == null) throw new IllegalStateException("Major UI recreation mode required");
+        try {
+            boolean ready = current != null && readyThemeActivity() == current;
+            if (!ready) throw new IllegalStateException("Current ready focused owner required");
+            recreation.arm(current, true, current.getTaskId(), current.isTaskRoot(),
+                    !initialTasks.contains(current.getTaskId()), current.getClass().getName(),
+                    current.getIntent().getStringExtra(NONCE));
+            resumed = null;
+            phase("physical_theme_recreation_armed", null);
+        } catch (Throwable failure) {
+            rejectThemeGeneration(failure);
+            throw new IllegalStateException("Theme recreation arm rejected", failure);
+        }
+    }
+
+    /** Main thread; returns only the ready owned generation's verified task nonce. */
+    public String taskNonce(Activity current) {
+        requireMain();
+        if (recreation == null || current == null || readyThemeActivity() != current)
+            throw new IllegalStateException("Ready major UI owner required for nonce");
+        return current.getIntent().getStringExtra(NONCE);
+    }
+
+    private Activity readyThemeActivity() {
+        requireMain();
+        Activity activity = resumed;
+        if (poisoned || activity == null || !recreation.eligible(activity)
+                || activity.isFinishing() || activity.isDestroyed()) return null;
+        try {
+            requireThemeIdentity(activity);
+            verifyWindow(activity);
+            View decor = activity.getWindow().getDecorView();
+            return owned.contains(activity) && decor.isAttachedToWindow() && decor.isShown()
+                    && activity.hasWindowFocus() && recreation.ready(activity) ? activity : null;
+        } catch (Throwable failure) {
+            rejectThemeGeneration(failure);
+            throw new IllegalStateException("Theme generation readiness rejected", failure);
+        }
+    }
+
+    private void requireThemeIdentity(Activity activity) {
+        requireActivity(activity);
+        ComponentName component = activity.getIntent().getComponent();
+        ControlPhysicalContract.require(component != null
+                && ControlQaContract.APP_PACKAGE.equals(component.getPackageName())
+                && ControlQaContract.ACTIVITY.equals(component.getClassName())
+                && activity.getTaskId() == primaryTaskId && activity.isTaskRoot()
+                && disposableTasks.contains(activity.getTaskId()) && !initialTasks.contains(activity.getTaskId())
+                && floating.nonce.equals(activity.getIntent().getStringExtra(NONCE)),
+                "Theme generation lost exact component/nonce/fresh owned root task");
+    }
+
+    private void createThemeGeneration(Activity activity, Bundle state) {
+        requireMain();
+        Throwable admissionFailure = null;
+        boolean admitted = false;
+        try {
+            ComponentName component = activity.getIntent().getComponent();
+            boolean exactComponent = component != null
+                    && ControlQaContract.APP_PACKAGE.equals(component.getPackageName())
+                    && ControlQaContract.ACTIVITY.equals(component.getClassName())
+                    && ControlQaContract.APP_PACKAGE.equals(activity.getPackageName());
+            // Recreation inherits the original Intent flags. Require equality in the ledger;
+            // flags alone cannot distinguish a relaunch from a new task. Task identity must match.
+            recreation.create(activity, activity.getTaskId(), activity.isTaskRoot(),
+                    !initialTasks.contains(activity.getTaskId()),
+                    exactComponent ? activity.getClass().getName() : null,
+                    activity.getIntent().getStringExtra(NONCE), activity.getIntent().getFlags(), armed,
+                    Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_MULTIPLE_TASK);
+            admitted = true;
+            owned.add(activity);
+            disposableTasks.add(activity.getTaskId());
+        } catch (Throwable failure) { admissionFailure = failure; }
+        final Throwable beforeFailure = admissionFailure;
+        final boolean ownedGeneration = admitted;
+        lifecycle("create_enter", activity);
+        try {
+            guardedCreate(() -> activity.setVisible(false), () -> {
+                if (beforeFailure != null) throw new IllegalStateException("Theme generation admission rejected", beforeFailure);
+                verifyWindow(activity, "pre_create");
+            }, () -> super.callActivityOnCreate(activity, state), () -> verifyWindow(activity, "post_create"), () -> {
+                primary = activity;
+                primaryTaskId = activity.getTaskId();
+                requireThemeIdentity(activity);
+                phase("physical_float_before_visible", floatingState(activity));
+                activity.setVisible(true);
+                lifecycle("create_exit", activity);
+            }, failure -> {
+                rejectedCreations++;
+                rejectThemeGeneration(failure);
+                // Never remove an unknown task, even when an unsolicited creation has a fresh ID.
+                if (ownedGeneration) activity.finishAndRemoveTask(); else activity.finish();
+            });
+        } catch (Throwable failure) {
+            rejectThemeGeneration(failure);
+            if (failure instanceof Error) throw (Error) failure;
+            throw new IllegalStateException("Theme generation creation failed", failure);
+        } finally { created.countDown(); }
+    }
+
+    /** Emit on every rejection, even if a successful-looking cleanup snapshot already escaped. */
+    private void rejectThemeGeneration(Throwable failure) {
+        poisoned = true;
+        recreation.poison();
+        if (launchFailure == null) launchFailure = failure;
+        Bundle receipt = identity == null ? new Bundle() : new Bundle(identity);
+        receipt.putAll(recreationEvidence());
+        receipt.putString("qa_phase", "physical_theme_recreation_failed");
+        receipt.putString("qa_failure_class", failure.getClass().getName());
+        receipt.putLong("qa_sequence", sequence.incrementAndGet());
+        receipt.putBoolean("physical_launch_contract_complete", false);
+        try { addResults(receipt); } catch (Throwable diagnostic) { failure.addSuppressed(diagnostic); }
+        try { sendStatus(-1, receipt); } catch (Throwable diagnostic) { failure.addSuppressed(diagnostic); }
+    }
+
+    private Bundle recreationEvidence() {
+        ControlThemeRecreationGuard.Snapshot s = recreation.snapshot();
+        Bundle b = new Bundle();
+        b.putInt("physical_recreation_requested", s.requested);
+        b.putInt("physical_recreation_consumed", s.consumed);
+        b.putInt("physical_recreation_pending", s.pending);
+        b.putInt("physical_recreation_actual_creations", s.creations);
+        b.putInt("physical_recreation_actual_destructions", s.destructions);
+        b.putInt("physical_recreation_owned_generations", s.owned);
+        b.putInt("physical_recreation_rejected_creations", s.rejected);
+        b.putInt("physical_recreation_unowned", s.unowned);
+        b.putInt("physical_recreation_task_id", s.taskId);
+        b.putBoolean("physical_recreation_same_task", s.sameTask);
+        b.putBoolean("physical_recreation_poisoned", s.poisoned);
+        b.putBoolean("physical_recreation_cleanup_started", s.cleanup);
+        b.putBoolean("physical_recreation_complete", s.complete);
+        return b;
     }
 
     void assertOnlyBaseWindow(Activity activity) {
@@ -353,10 +510,12 @@ public final class ControlPhysicalRunner extends AndroidJUnitRunner {
         receipt.putLong("qa_elapsed_ms", SystemClock.elapsedRealtime());
         receipt.putLong("qa_wall_ms", System.currentTimeMillis());
         receipt.putInt("physical_display", Display.DEFAULT_DISPLAY);
+        if (recreation != null) receipt.putAll(recreationEvidence());
         sendStatus(0, receipt);
     }
 
     void finishOwnedActivities() {
+        if (recreation != null) { finishThemeActivities(); return; }
         armed = false;
         ControlPhysicalUi.main(this, () -> {
             for (Activity activity : owned) {
@@ -372,6 +531,7 @@ public final class ControlPhysicalRunner extends AndroidJUnitRunner {
     }
 
     @Override public void finish(int resultCode, Bundle results) {
+        if (recreation != null) { finishThemeRun(resultCode, results); return; }
         if (finished) return;
         finished = true;
         Bundle receipt = results == null ? new Bundle() : new Bundle(results);
@@ -398,6 +558,81 @@ public final class ControlPhysicalRunner extends AndroidJUnitRunner {
             resultCode = Activity.RESULT_CANCELED;
         }
         super.finish(resultCode, receipt);
+    }
+
+    private void resumeThemeGeneration(Activity activity) {
+        try {
+            requireThemeIdentity(activity);
+            verifyWindow(activity);
+            recreation.resumed(activity);
+            resumed = activity;
+            lifecycle("resume_exit", activity);
+        } catch (Throwable failure) {
+            rejectThemeGeneration(failure);
+            activity.setVisible(false);
+            if (disposableTasks.contains(activity.getTaskId())) activity.finishAndRemoveTask();
+            else activity.finish();
+        }
+    }
+
+    private void finishThemeActivities() {
+        armed = false;
+        ControlPhysicalUi.main(this, () -> {
+            recreation.beginCleanup(); // irrevocable; pending ticket is retained as failure evidence
+            resumed = null;
+            for (Activity activity : owned) {
+                if (!activity.isDestroyed()) {
+                    if (disposableTasks.contains(activity.getTaskId())) activity.finishAndRemoveTask();
+                    else activity.finish();
+                }
+            }
+            return null;
+        });
+        ControlPhysicalUi.await(this, "owned Activity destruction",
+                () -> owned.stream().allMatch(Activity::isDestroyed));
+    }
+
+    private void finishThemeRun(int resultCode, Bundle results) {
+        if (finished) return;
+        finished = true;
+        Bundle receipt = results == null ? new Bundle() : new Bundle(results);
+        if (identity != null) receipt.putAll(identity);
+        try {
+            finishThemeActivities();
+            assertImeUnchanged();
+            receipt.putBoolean("physical_cleanup_complete", true);
+            receipt.putBoolean("physical_ime_selection_unchanged", true);
+        } catch (Throwable failure) {
+            rejectThemeGeneration(failure);
+            receipt.putBoolean("physical_cleanup_complete", false);
+            receipt.putString("physical_cleanup_failure_class", failure.getClass().getName());
+            resultCode = Activity.RESULT_CANCELED;
+        }
+        final int requestedResult = resultCode;
+        // Read the live ledger after cleanup. Keep AndroidJUnitRunner.finish on its caller
+        // thread: its own Activity-finisher may synchronize with main. Late callbacks remain
+        // fail-closed and publish negative status/addResults even after this cleanup snapshot.
+        boolean complete = ControlPhysicalUi.main(this, () -> {
+            receipt.putAll(recreationEvidence());
+            receipt.putInt("physical_owned_activities", owned.size());
+            receipt.putInt("physical_owned_task_id", primaryTaskId);
+            receipt.putInt("physical_rejected_creations", rejectedCreations);
+            boolean valid = identity != null && !poisoned && launchFailure == null
+                    && rejectedCreations == 0 && receipt.getBoolean("physical_cleanup_complete")
+                    && receipt.getBoolean("physical_recreation_complete");
+            receipt.putBoolean("physical_launch_contract_complete", valid);
+            if (!valid) {
+                receipt.putString("shortMsg", "Major UI recreation contract failed");
+                receipt.putString("qa_phase", "physical_theme_recreation_failed");
+                sendStatus(-1, receipt);
+            }
+            return valid;
+        });
+        // Re-read the synchronized ledger rather than accepting an earlier successful snapshot.
+        receipt.putAll(recreationEvidence());
+        complete = complete && !poisoned && receipt.getBoolean("physical_recreation_complete");
+        receipt.putBoolean("physical_launch_contract_complete", complete);
+        super.finish(complete ? requestedResult : Activity.RESULT_CANCELED, receipt);
     }
 
     private Bundle floatingState(Activity activity) {
