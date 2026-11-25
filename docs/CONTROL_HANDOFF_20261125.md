@@ -1,6 +1,6 @@
 # Control continuation — 25 November 2026
 
-The latest-theme migration is integrated through source `f4553184`, with shared UI `59490132` based on the latest verified Reverb-consumed baseline `43862a04`. Home now uses larger centered canonical colored launcher artwork, Chromium provides truthful unavailable-state feedback, and integration descriptions are bounded. One retained-overlay appearance propagation gap is being completed before the combined build. **Production readiness is not accepted.**
+The latest-theme migration is integrated through source `62e0be8b`, with shared UI `ac0a2d22` incorporating the final upstream snapshot `964ca7f`. Home now uses larger centered canonical colored launcher artwork, Chromium provides truthful unavailable-state feedback, and integration descriptions are bounded. The retained-overlay appearance propagation fix is integrated and source-reviewed; the combined build is running from this exact freeze. **Production readiness is not accepted.**
 
 ## Current UI refresh
 

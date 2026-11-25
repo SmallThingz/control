@@ -1,0 +1,66 @@
+{
+  "verdict": "SOURCE_CLEAR_NO_CONCRETE_BLOCKER",
+  "reviewer": "Halley",
+  "commit": "7bac97f47dd9ead404ba4709024a77e35f275572",
+  "tree": "a7cab6fe825d33c5122035f39d672093416c3268",
+  "source_descriptors": [
+    {
+      "path": "app/src/main/java/dev/aicore/app/phone/AgentRequestActivity.kt",
+      "sha256": "ac4e9d94fb489d6b942a287a2dbaacbadd0baf22b4489096ed938dc83abf6e41",
+      "bytes": 9414
+    },
+    {
+      "path": "app/src/main/java/dev/aicore/app/phone/AgentRequestOverlayLifetime.kt",
+      "sha256": "6a7e64c0e6eba8fccc511352b9b0849437008548f23073fe6c5032f51df521db",
+      "bytes": 2611
+    },
+    {
+      "path": "app/src/main/java/dev/aicore/app/phone/AgentRequests.kt",
+      "sha256": "47d46c00db25b0a478cef0cc34b5eefd4f1848311d0970e3481e301083c1fe0e",
+      "bytes": 17313
+    },
+    {
+      "path": "app/src/test/java/dev/aicore/app/phone/AgentRequestOverlayLifetimeTest.kt",
+      "sha256": "1d03c30689428abe870c370d5caceff0f307c7a56ac8c196889624073ded0a17",
+      "bytes": 10552
+    }
+  ],
+  "review_started_as": "four-path uncommitted draft; owner committed same reviewed source during read",
+  "scope": "Only overlay presentation lifecycle, current request admission, creation/show failures and notification fallback; no implementation or broader permission changes",
+  "findings": [],
+  "checks": [
+    "One retained unstyled FrameLayout window; palette/metrics change reconstructs only the shared panel from freshly wrapped committed-mode context. No new store.show, token, expiry or creation receipt.",
+    "Main-thread lifetime ACTIVE->REPLACING increments generation before retiring old buttons/child; callbacks from old generation or replacement phase cannot respond. Equal appearance leaves current content untouched.",
+    "ACTIVE->ANSWERED occurs before response; dispatchingResponse temporarily permits the exact synchronous resolve validation. canRespond remains false afterwards unless final store resolve already closed it. Valid response is not incorrectly rejected merely because phase is ANSWERED.",
+    "Pending snapshot+delivery+token, ownerActive, enabled/overlay permission/unlock are checked before replacement. pending() expiration can synchronously close owner; overlay identity is checked afterwards before proceeding.",
+    "Owner assigned before addView; attempted add reserves slot. Partial/failed add is closed and known successful removal required before dropping reference. Unknown removal retains retired owner and prevents another overlay window.",
+    "Replacement failure closes/hides holder and disables callbacks; notification fallback keeps a real delivered notification or visible dialog, otherwise cancels pending request. No hidden/answered request becomes fresh overlay through retheme.",
+    "close() retires lifetime before cleanup; failed shared close cannot authorize callback. Same-holder removal may be retried while unreleased (explicit tested policy), but released holder is never removed again. No new-window replay.",
+    "Store expiration/finish cancels old notification/deadline and closes matching owner; no dispatch/permission/capability bypass. Notification Activity body unchanged.",
+    "No local color/contrast override; original shared panel still owns nonfocusable-window visibility, obscuration, gesture and response input guards."
+  ],
+  "retained_evidence": {
+    "tests_log": {
+      "path": "/dev/shm/control-overlay-theme-20261125/tests.log",
+      "sha256": "73f8f623c1acb0e4273d88c9656ca4202e3296ed5541efdb658a95e027f1a29f",
+      "observed": "OK30 tests /0.088s, retained only"
+    },
+    "source_checks": {
+      "path": "/dev/shm/control-overlay-theme-20261125/source-checks.json",
+      "sha256": "319e08e3869bb5cc35785e95747c9a2b161afa41b259262245416fe2947d7f44",
+      "observed": "19 textual checks, not Android validation"
+    },
+    "new_lifetime_test_source_read": true,
+    "rerun": false
+  },
+  "limits": [
+    "No tests/build/device/network/target imports by reviewer; no Android attach/layout/theme visibility qualification.",
+    "Unknown removal deliberately keeps slot occupied; it is not reported as absence, and notification fallback is separate from removing that debt.",
+    "Creation/construction/window API exceptions remain bounded by existing main-thread failure model; no runtime exception or failed add was induced.",
+    "Read-only source clearance is not actual overlay response/theme/runtime acceptance."
+  ],
+  "updated_utc": "2026-11-25T10:30:34.012285+00:00",
+  "final_freeze_reconfirmed_utc": "2026-11-25T10:30:49.810301+00:00",
+  "final_owner_status_sha256": "676e3a27d1c194cdbea9554fed80690e6faa892eef0c5a2865fb9fba1fe7cf4a",
+  "final_freeze_disposition": "Exact four committed sources and retained30PASS/19checks unchanged from completed review. No blocker; no rerun or additional gate."
+}

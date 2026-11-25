@@ -1,0 +1,13 @@
+{
+  "status": "PASS",
+  "revision": "ac0a2d220a868db0372e6f77351917312798da8f",
+  "snapshot": "964ca7f7657ae4109965066e36eb09a2ab536fe2",
+  "fresh_published_cache": "/dev/shm/control-emerald-newton-20261125/prepared-published-ac0a2d2",
+  "all_input_hashes_verified": 1078,
+  "complete_filesystem_set_exact": true,
+  "control_parent": "f24e8e93336596a79ebed3a95f9ba962faf7fc85",
+  "manifest_sha256": "52433ade200c30c8a81d87e2e6baa63500b604fa4d3f03cf1ba30b4acfdd9d99",
+  "manifest_bytes": 149784,
+  "android_build": false,
+  "device": false
+}

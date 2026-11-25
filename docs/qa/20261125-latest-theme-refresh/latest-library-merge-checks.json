@@ -1,0 +1,20 @@
+{
+  "status": "PASS",
+  "upstream_snapshot": "964ca7f7657ae4109965066e36eb09a2ab536fe2",
+  "previous_candidate": "5949013252bba420ffde68be3215fb3729551add",
+  "no_conflicts": true,
+  "only_five_paths_differ_from_latest": [
+    "docs/control-shared-compatibility.md",
+    "src/main/kotlin/smallthingz/ui/reverb/ReverbBrowserChromeHost.kt",
+    "src/main/kotlin/smallthingz/ui/reverb/ReverbLauncherArtwork.kt",
+    "src/main/kotlin/smallthingz/ui/reverb/ReverbProductIdentity.kt",
+    "src/test/kotlin/smallthingz/ui/reverb/ReverbLauncherArtworkTest.kt"
+  ],
+  "all_five_exact_previous_candidate": true,
+  "all_other_latest_files_retained": true,
+  "browser_four_blobs_exact_upstream_and_5e": true,
+  "no_duplicate_cherry_pick": true,
+  "staged_tree": "61c2ed9bc731de15dbdec0560a84db49f1837e64",
+  "no_android_build": true,
+  "no_device": true
+}

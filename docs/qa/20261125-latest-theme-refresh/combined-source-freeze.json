@@ -1,0 +1,14 @@
+{
+  "source": "62e0be8bd7e0f0004c889cdc7c16aa7d1bb931db",
+  "tree": "786daaad8c04f784d823551504ae4021bb363ba2",
+  "library": "ac0a2d220a868db0372e6f77351917312798da8f",
+  "upstream_snapshot": "964ca7f7657ae4109965066e36eb09a2ab536fe2",
+  "manifest_sha256": "52433ade200c30c8a81d87e2e6baa63500b604fa4d3f03cf1ba30b4acfdd9d99",
+  "inputs": 1078,
+  "source_scope": "latest shared AMOLED/grain + responsive browser + canonical centered launcher + Chromium feedback +500character integration descriptions +retained overlay theme propagation",
+  "reviewed_overlay": "7bac97f47dd9ead404ba4709024a77e35f275572",
+  "android_execution": false,
+  "build_authorized": true,
+  "build_stage": "focused units/native rebuild + Android precompile/models/fresh preciseABI; stop before finalassembly for exact derivedkeep integration",
+  "installed_prior_candidate": "3ca69012c09306922950ab8d56ea8643a03e9bc0ba3951228aa6890b6e0c9692"
+}

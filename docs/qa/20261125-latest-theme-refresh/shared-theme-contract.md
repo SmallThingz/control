@@ -1,3 +1,37 @@
+# Final frozen upstream 964 snapshot — READY
+
+- Upstream snapshot is exactly `964ca7f7657ae4109965066e36eb09a2ab536fe2`, tree `de2b6c784d6f4fd400601b9f1a34d690f38be3db`. No future main changes are being chased.
+- Published candidate `ac0a2d220a868db0372e6f77351917312798da8f`, tree `61c2ed9bc731de15dbdec0560a84db49f1837e64`, merges parents `5949013252bba420ffde68be3215fb3729551add` and that exact 964 snapshot.
+- Normal non-force fast-forward/readback on own `codex/control-emerald-library-20261125`; no main writes. Merge had no conflicts or manual old-source overwrite.
+- Final Control pin `62e0be8bd7e0f0004c889cdc7c16aa7d1bb931db`, tree `786daaad8c04f784d823551504ae4021bb363ba2`, direct current root `f24e8e93336596a79ebed3a95f9ba962faf7fc85`. ONLY source.json changed.
+- All 1,078 fresh-published input hashes/file set verified. Versus root's 594 pin: 17 changed hashes, 1,061 unchanged, no added/removed inputs.
+- Upstream's browser four blobs already match exact reviewed 5e. No duplicate cherry-pick: merge preserves them. Versus 964, only five retained canonical-launcher/disclosure/docs/test paths differ, each byte-identical to 594. All other upstream files—including the 21-file 438-to-964 update—are preserved exactly.
+
+## New upstream footer guidance
+
+`NativeMergedActionLayout.asActionFooter()` is the public opt-in for Cancel/confirm
+footers. It owns one fixed `ACTION_FOOTER_BOTTOM_PADDING_DP = 6f` visual gap,
+excluding host/window insets; `isActionFooter` is publicly readable. Its density
+argument overload is internal to the library: app callers use the no-argument
+method. Do not add another app bottom padding for the same visual gap. Host safe
+insets remain independently owned.
+
+Upstream sheet content avoids adding its old bottom padding when an action footer
+already supplies it. Permission dialogs, multi-action Reverb sheets, Quick Tile
+editor, applicable request panels, recording/player controls and deletion actions
+adopt the shared footer. Ordinary merged/icon groups remain opt-out. The footer
+gap is outside pointer content; density configuration recomputes pixels, not font
+scale. `trimActionsBottomPaddingDp` remains but is deprecated/unused for these
+footers. Latest source also adjusts permission button intrinsic sizing and
+retains updated Android regression source. These are preserved upstream changes,
+not a new local layout/contrast redesign. Root owns their combined compile/review.
+
+No Android build or tests were run for this merge/pin. Historical launcher6 and
+browser7 focused results are retained, not rerun or relabeled as latest Android
+validation. Final source/pin checks are in latest964-final-handoff.json. Earlier
+sections below are historical provenance and still-valid API/paint guidance;
+the above snapshot/commit IDs supersede their prior candidate IDs.
+
 # Disclosure-grain successor — READY
 
 - Published library `5949013252bba420ffde68be3215fb3729551add`, tree `d8e0b051cc568f677276dc42eb0e50066b2c4339`, direct `bd355801fff22c935e6210b6d32254dfff29cb5f`.
