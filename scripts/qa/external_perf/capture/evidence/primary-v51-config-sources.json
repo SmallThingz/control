@@ -1,0 +1,20 @@
+[
+  {
+    "url": "https://raw.githubusercontent.com/google/perfetto/v51.2/protos/perfetto/config/trace_config.proto",
+    "path": "/dev/shm/control-external-parser-pascal-v1/.tmp/source/capture-evidence/trace_config.proto",
+    "bytes": 34383,
+    "sha256": "ac03d49e9db9e8510dc4ba747f068401565439917597d53b5f55961b13ea3025"
+  },
+  {
+    "url": "https://raw.githubusercontent.com/google/perfetto/v51.2/protos/perfetto/config/ftrace/ftrace_config.proto",
+    "path": "/dev/shm/control-external-parser-pascal-v1/.tmp/source/capture-evidence/ftrace_config.proto",
+    "bytes": 12358,
+    "sha256": "40d7ff245c3c7e41319061044014426c04d3cef474886717b988286c3cd7661e"
+  },
+  {
+    "url": "https://raw.githubusercontent.com/google/perfetto/v51.2/protos/perfetto/config/process_stats/process_stats_config.proto",
+    "path": "/dev/shm/control-external-parser-pascal-v1/.tmp/source/capture-evidence/process_stats_config.proto",
+    "bytes": 3268,
+    "sha256": "581252724b2f2699f3613d3ae97756c22afd9e6c52c2aeb3e6d714fddde2c3cf"
+  }
+]

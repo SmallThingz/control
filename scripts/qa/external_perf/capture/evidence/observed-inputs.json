@@ -1,0 +1,49 @@
+[
+  {
+    "path": "/mnt/downloads/dev/ai/control/.tmp/external-perfetto-host-schema-20261125-01/receipt.json",
+    "bytes": 3319,
+    "sha256": "a7057164192e1c12c2d4d9a3ad321d5591a2d8ac026f82bad88dd0c80404aee6"
+  },
+  {
+    "path": "/mnt/downloads/dev/ai/control/.tmp/external-perfetto-host-schema-20261125-01/schema-empty-input.stdout",
+    "bytes": 3674,
+    "sha256": "6c963d9cf9aeed7eb694f26acdc418ec53c93076eb3757b675e2b338f03254b6"
+  },
+  {
+    "path": "/mnt/downloads/dev/ai/control/.tmp/external-perfetto-host-schema-20261125-01/schema-empty-input.result.json",
+    "bytes": 2061,
+    "sha256": "87f3989e4b4ad849e2cb2ecce02c50296b6f814040c357d1ad1c66d35564a0d1"
+  },
+  {
+    "path": "/mnt/downloads/dev/ai/control/.tmp/external-perfetto-host-schema-20261125-01/schema-empty-input.stderr",
+    "bytes": 328,
+    "sha256": "27593177fa298a1621cc86db8de0c5c449713ef318f96e8d09005a4f4dec952f"
+  },
+  {
+    "path": "/mnt/downloads/dev/ai/control/.tmp/external-perfetto-host-schema-20261125-01/schema.sql",
+    "bytes": 1235,
+    "sha256": "beccdca76def33905ca94b1be72ac5bd7f0d4647d05b8614d461264ec6831097"
+  },
+  {
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/external-capability-01/perfetto-help.stderr",
+    "bytes": 3755,
+    "sha256": "bc650852825eeb3998788a362e4b33ab9acf69688003367d556eba6750d5c511"
+  },
+  {
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/external-capability-01/perfetto-help.json",
+    "bytes": 333,
+    "sha256": "004a954014fc361d86ca8bc35d2e4aab6c3f132b5bc145c4686f138d42bf422e"
+  },
+  {
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/external-capability-enable-01/perfetto-query-enabled.stdout",
+    "bytes": 7740,
+    "sha256": "d6f0aa2553170c5570de820377cdfcdf651eb08694f7fec27a6dc6b13cc545c0",
+    "selected_lines": [
+      "Tracing sessions: 0 (started: 0)",
+      "android.surfaceflinger.frame             /system/bin/surfaceflinger (14) ",
+      "android.surfaceflinger.frametimeline     /system/bin/surfaceflinger (14) ",
+      "linux.ftrace                             perfetto.traced_probes (2)   gfx,input,view,webview,wm,am,sm,audio,vi... (use --long to expand)",
+      "linux.process_stats                      perfetto.traced_probes (2)   "
+    ]
+  }
+]

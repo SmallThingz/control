@@ -1,0 +1,76 @@
+{
+  "schema": "control-minimal-903-capture-handoff-v1",
+  "files": [
+    {
+      "path": "README.md",
+      "bytes": 7211,
+      "sha256": "4e8f543c2149d9a03a2b9131c1742ff852afdac6d9f24359537d0c4c63ad8e98"
+    },
+    {
+      "path": "evidence/observed-inputs.json",
+      "bytes": 2338,
+      "sha256": "a99e3f386c57634cf2aa5e12dcdb04c0a0f56659609053c5943d83422d19d16d"
+    },
+    {
+      "path": "evidence/primary-v51-config-sources.json",
+      "bytes": 1025,
+      "sha256": "5e41ea33be471249ce5fe25b62e8263912d7ea382db76cfa0dfe9d90cac6f7f0"
+    },
+    {
+      "path": "evidence/receipt.json",
+      "bytes": 3319,
+      "sha256": "a7057164192e1c12c2d4d9a3ad321d5591a2d8ac026f82bad88dd0c80404aee6"
+    },
+    {
+      "path": "evidence/schema-empty-input.result.json",
+      "bytes": 2061,
+      "sha256": "87f3989e4b4ad849e2cb2ecce02c50296b6f814040c357d1ad1c66d35564a0d1"
+    },
+    {
+      "path": "evidence/schema-empty-input.stderr",
+      "bytes": 328,
+      "sha256": "27593177fa298a1621cc86db8de0c5c449713ef318f96e8d09005a4f4dec952f"
+    },
+    {
+      "path": "evidence/schema-empty-input.stdout",
+      "bytes": 3674,
+      "sha256": "6c963d9cf9aeed7eb694f26acdc418ec53c93076eb3757b675e2b338f03254b6"
+    },
+    {
+      "path": "evidence/schema-review.json",
+      "bytes": 1659,
+      "sha256": "86b12ab76cfced68499add64e8208b7b3459c23c3953a3f9d880b7b72745d7d7"
+    },
+    {
+      "path": "evidence/schema.sql",
+      "bytes": 1235,
+      "sha256": "beccdca76def33905ca94b1be72ac5bd7f0d4647d05b8614d461264ec6831097"
+    },
+    {
+      "path": "evidence/usb51-perfetto-help.json",
+      "bytes": 333,
+      "sha256": "004a954014fc361d86ca8bc35d2e4aab6c3f132b5bc145c4686f138d42bf422e"
+    },
+    {
+      "path": "evidence/usb51-perfetto-help.stderr",
+      "bytes": 3755,
+      "sha256": "bc650852825eeb3998788a362e4b33ab9acf69688003367d556eba6750d5c511"
+    },
+    {
+      "path": "usb903-navigation-diagnostic-01.pbtxt",
+      "bytes": 1053,
+      "sha256": "477c21f0911a54aee1548f357b0789830b37729d6495a2b93aa5a83ce7ac29d0"
+    }
+  ],
+  "selected_lifecycle": "background-wait source acknowledgement, exact owned phone PID/birth/cmdline, TERM after natural diagnostic completion",
+  "foreground_alternative": "unused; prior preparation preserved",
+  "current_target_apk_sha256": "903efdfcfa1a6ef4c01ab0a161da31dfe3c228f211e714021a72945a17bfe51f",
+  "source_commit": "bd555487b3c746c65006b606fe1dab2ac7197977",
+  "intent": "initial2-5 ordinary navigation cycles; raw causal inspection, not acceptance",
+  "host_schema_outcome": "actual pinned v49 columns observed; first missing positional argument exit1 retained, /dev/null schema observation exit0",
+  "actual_phone_capture": false,
+  "tests_added_or_rerun": false,
+  "parser_code_changed": false,
+  "performance_acceptance": false,
+  "original_ram_evidence": "/dev/shm/control-external-parser-pascal-v1/.tmp/source/capture-evidence"
+}

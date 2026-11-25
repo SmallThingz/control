@@ -1,0 +1,22 @@
+{
+  "argv": [
+    "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/perfetto-v49/trace_processor_shell",
+    "-Q",
+    "SELECT 'slice' AS table_name,name,type FROM pragma_table_info('slice') UNION ALL SELECT '__intrinsic_track' AS table_name,name,type FROM pragma_table_info('__intrinsic_track') UNION ALL SELECT 'track' AS table_name,name,type FROM pragma_table_info('track') UNION ALL SELECT 'process_track' AS table_name,name,type FROM pragma_table_info('process_track') UNION ALL SELECT 'thread_track' AS table_name,name,type FROM pragma_table_info('thread_track') UNION ALL SELECT 'thread' AS table_name,name,type FROM pragma_table_info('thread') UNION ALL SELECT 'process' AS table_name,name,type FROM pragma_table_info('process') UNION ALL SELECT 'args' AS table_name,name,type FROM pragma_table_info('args') UNION ALL SELECT 'stats' AS table_name,name,type FROM pragma_table_info('stats') UNION ALL SELECT 'metadata' AS table_name,name,type FROM pragma_table_info('metadata') UNION ALL SELECT 'clock_snapshot' AS table_name,name,type FROM pragma_table_info('clock_snapshot') UNION ALL SELECT 'trace_bounds' AS table_name,name,type FROM pragma_table_info('trace_bounds') UNION ALL SELECT 'sched' AS table_name,name,type FROM pragma_table_info('sched') UNION ALL SELECT 'thread_state' AS table_name,name,type FROM pragma_table_info('thread_state');\n",
+    "/dev/null"
+  ],
+  "exit_code": 0,
+  "stdout": {
+    "path": "/mnt/downloads/dev/ai/control/.tmp/external-perfetto-host-schema-20261125-01/schema-empty-input.stdout",
+    "sha256": "6c963d9cf9aeed7eb694f26acdc418ec53c93076eb3757b675e2b338f03254b6",
+    "bytes": 3674
+  },
+  "stderr": {
+    "path": "/mnt/downloads/dev/ai/control/.tmp/external-perfetto-host-schema-20261125-01/schema-empty-input.stderr",
+    "sha256": "27593177fa298a1621cc86db8de0c5c449713ef318f96e8d09005a4f4dec952f",
+    "bytes": 328
+  },
+  "real_trace_read": false,
+  "device_call": false,
+  "reason": "Observed shell requires positional trace argument; /dev/null provides no recording, only initialized schema."
+}
