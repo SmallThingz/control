@@ -27,6 +27,13 @@ the exact staged config hash. Keep its unique_session_name exclusive to this run
 Root supplies CFG and NEW_TRACE as actual **phone** paths; no existing trace is
 overwritten. The parser lane has not staged or started anything on the phone.
 
+For this handset, stage the verified config under `/data/misc/perfetto-configs/`.
+Root's first actual start could not read its config under `/data/local/tmp` and
+returned exit1 before capture. Root retained that failure, copied the same config
+to `/data/misc/perfetto-configs`, and observed source acknowledgement exit0.
+Shell readability alone therefore does not establish Perfetto config access.
+This is root-reported execution evidence; no device action was repeated here.
+
 ```sh
 /system/bin/perfetto --background-wait --txt -c "$CFG" -o "$NEW_TRACE"
 ```
@@ -120,4 +127,8 @@ Config fields were checked against primary v51.2 definitions:
 [FtraceConfig](https://github.com/google/perfetto/blob/v51.2/protos/perfetto/config/ftrace/ftrace_config.proto),
 [ProcessStatsConfig](https://github.com/google/perfetto/blob/v51.2/protos/perfetto/config/process_stats/process_stats_config.proto).
 The source hashes and exact observed help/schema records accompany this packet.
-No device-side config acceptance or trace outcome is claimed before root's run.
+Root subsequently reports the ordinary903 short trace completed, caller restored,
+and tracing properties restored to literalfalse with services stopped. Planck owns
+analysis of that new trace. The initial config-path failure remains separate;
+neither capture completion nor this guidance update establishes performance
+acceptance. Exact raw execution receipts remain with root.
