@@ -1,0 +1,49 @@
+{
+  "schema": "b13-native-cpu-attribution-capability-review-v1",
+  "status": "DOCUMENTED_CONDITIONAL_ROUTE_NO_CAPTURE",
+  "host_directory": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/b13-normal-trace-01/ready-1",
+  "host_files": {
+    "identity.json": {"bytes": 237, "sha256": "374c43e50aab2be8f729d6e52eb4394c6e577cbc5394dfd16d81d54691debcaa"},
+    "result.json": {"bytes": 187, "sha256": "a4379732d12efb934acf6cc1ad0eb0dbf92d6cb0329a036186fd65de083100ef"},
+    "readiness-query.json": {"bytes": 683, "sha256": "fb2bb92f708367c567009a4463d35e720de070a902cd89a09755f8f082e9e6e5"},
+    "readiness-query.dispatch.json": {"bytes": 120, "sha256": "5428b7c5528ddc5803e2b228e109acea6e1f692e9806d1dae667dda1c86944fb"},
+    "readiness-query.stdout": {"bytes": 10748, "sha256": "b772b791c11ee6f0e54cde802ff91185a54d4000a745730a9bd6a0bd425c5071"}
+  },
+  "observed_retained_metadata": {
+    "sdk": 36,
+    "shell_uid": 2000,
+    "perfetto_service_version": "v51.2 (N/A)",
+    "query_argv": ["/system/bin/perfetto", "--query"],
+    "query_exit_code": 0,
+    "query_terminal": true,
+    "query_drained": true,
+    "query_time_ns": 1795573747117480512,
+    "tracing_sessions_at_query": 0,
+    "registered_cpu_source": {"name": "linux.perf", "producer": "traced (1)"},
+    "registered_related_sources": ["linux.ftrace", "linux.process_stats"],
+    "current_device_admission": false,
+    "actual_native_sampling_demonstrated": false
+  },
+  "candidate": {
+    "source": "linux.perf",
+    "sampling_event": "SW_CPU_CLOCK",
+    "proposed_frequency_per_cpu_hz": 100,
+    "target_cmdline": "app.smallthingz.control.uiqa.cloud",
+    "fresh_target_tgid": null,
+    "kernel_frames": false,
+    "user_frames": "default UNWIND_DWARF",
+    "configuration_executable_or_admitted": false,
+    "duration_or_file_cap_added": false
+  },
+  "permissions": {
+    "profileable_non_debuggable_app": "task-provided; revalidate actual artifact at future admission",
+    "root_or_security_override": false,
+    "current_kernel_event_unwind_permission_proven": false
+  },
+  "limits": [
+    "Service registration is not successful event creation, target authorization, unwinding, or symbol coverage.",
+    "Separate fresh admission; no simultaneous Java/native profiler. Historical query is not present state.",
+    "No frame-cost recomputation or product root-cause/performance claim.",
+    "No device calls, captures, builds, tool downloads, installations, broad process scans, or protected-PID access."
+  ]
+}
