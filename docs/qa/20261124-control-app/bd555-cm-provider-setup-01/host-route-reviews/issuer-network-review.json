@@ -1,0 +1,79 @@
+{
+  "actions": {
+    "credential_content_read": false,
+    "device": false,
+    "egress_changes": false,
+    "issuance": false,
+    "network_preflight": false,
+    "provider_requests": 0,
+    "proxy_environment_read": false,
+    "public_documentation_gets_only": true,
+    "source_changes": false,
+    "tests": false
+  },
+  "findings": [
+    "Original direct allocation attempt remains outcome_unknown_no_retry. Later direct ENETUNREACH does not reclassify it.",
+    "Configured HTTP proxy CONNECT establishes hostname-verified TLS; fresh POST receives HTTP403, exact 25-byte body Your request was blocked.; no token.txt exists.",
+    "Endpoint https://api.trycloudflare.com/tunnel, empty public-mode POST body, Content-Type application/json and cloudflared/2026.10.7 user-agent agree with pinned official cloudflared route.",
+    "Local Python HTTPSConnection.connect uses tunnel host for TLS server_hostname; putrequest uses tunnel host for HTTP Host. No source-level proxy-host/SNI mismatch found.",
+    "Pinned cloudflared RunQuickTunnel constructs a custom http.Transport without Proxy; Go documents nil Proxy means no proxy. Stock CLI does not automatically use HTTPS_PROXY for this issuer request.",
+    "403 is not a DNS failure. Direct errno101 is routing evidence, not evidence of a DNS lookup failure.",
+    "No retained full headers, certificate issuer/subject/DER or provider policy logs. Preflight certificate digest alone cannot identify the rejecting layer. CF-Ray/body do not establish a specific edge/origin/proxy rule.",
+    "Retry-After explicitly absent. No evidence supports a particular wait interval, IP/account/rate diagnosis or successful alternate route."
+  ],
+  "inputs": {
+    "direct_receipt": {
+      "bytes": 787,
+      "path": "/dev/shm/control-cm-averroes-private-20261125/quick-tunnel-issuance/control-uiqa-quick-cafgdd8z/receipt.json",
+      "sha256": "5cf68415a1dc754e6c7d0dc6561af26d3fc58f3bd323d355b765c58fb9937f37"
+    },
+    "failure_body": {
+      "bytes": 25,
+      "path": "/dev/shm/control-cm-averroes-private-20261125/quick-tunnel-proxy-issuance/control-uiqa-quick-2ia09y4d/response.json",
+      "sha256": "870d84f11d07934098167265fdbe64f27821a0e5d7843d66b6a27efe8a02461b"
+    },
+    "issuer": {
+      "bytes": 12675,
+      "path": "/workspace/control/.tmp/provision-control-qa-quick-tunnel.py",
+      "sha256": "72f4abcf2ec29553490e5e621daddd5225fa785be132a26bc1b688dde41954a8"
+    },
+    "preflight": {
+      "bytes": 848,
+      "path": "/dev/shm/control-cm-averroes-private-20261125/issuer-transport-preflight-01.json",
+      "sha256": "0719cf2e40e046c2b1a50bcda5bf638711a77186757d894960eb7ecaee8c4a8f"
+    },
+    "proxy_receipt": {
+      "bytes": 1473,
+      "path": "/dev/shm/control-cm-averroes-private-20261125/quick-tunnel-proxy-issuance/control-uiqa-quick-2ia09y4d/receipt.json",
+      "sha256": "da188d0e1e0e85953370ab33df9d6441c8dd68143353bf58dbb02de799345ed3"
+    },
+    "proxy_wrapper": {
+      "bytes": 2083,
+      "path": "/workspace/control/.tmp/control-cm-provider-e4/provision-quick-via-configured-proxy-once.py",
+      "sha256": "ebc9acf3024858de29a54538de6dd6fbc303e640a9af2343b59c778df04703c1"
+    }
+  },
+  "local_stdlib": {
+    "bytes": 59574,
+    "path": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/http/client.py",
+    "sha256": "c2c0694155837d72fc710a4138e5d1e53ae1a652b117a2e23a5b1b0db527a0f9"
+  },
+  "normal_route": {
+    "actionable_next_step": "Issuer/network owner can investigate request a5fce1cf18151642-ORD at 2026-11-25T01:29:23Z, method POST path /tunnel, status403 and body; restore or confirm ordinary allowed access before any separately authorized fresh issuance. No client contract correction is supported by retained evidence.",
+    "body": "empty public Quick Tunnel request",
+    "current_cloud_transport": "existing configured HTTP proxy CONNECT443 then hostname-verified TLS; reachable but rejected for the retained attempt",
+    "documented_entrypoint": "cloudflared tunnel --url <intended-local-service> (not executed)",
+    "endpoint": "https://api.trycloudflare.com/tunnel",
+    "method": "POST",
+    "scope": "Per-attempt no-retry receipt is retained; this review does not establish a permanent prohibition on future authorized normal issuance."
+  },
+  "primary_sources": [
+    "https://raw.githubusercontent.com/cloudflare/cloudflared/2026.10.7/cmd/cloudflared/tunnel/quick_tunnel.go",
+    "https://raw.githubusercontent.com/cloudflare/cloudflared/2026.10.7/cmd/cloudflared/tunnel/cmd.go",
+    "https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/",
+    "https://pkg.go.dev/net/http#Transport",
+    "https://developers.cloudflare.com/support/troubleshooting/http-status-codes/4xx-client-error/error-403/"
+  ],
+  "schema": "control-issuer-host-network-review-v1",
+  "verdict": "NORMAL_ISSUER_ROUTE_CONFIRMED_HTTP403_CAUSE_UNRESOLVED"
+}

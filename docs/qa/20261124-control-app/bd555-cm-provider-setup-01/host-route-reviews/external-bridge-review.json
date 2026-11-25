@@ -1,0 +1,146 @@
+{
+  "actions": {
+    "build": false,
+    "credentials_read_or_generated": false,
+    "device": false,
+    "git_mutation": false,
+    "issuance": false,
+    "server_launch": false,
+    "source_edits": false,
+    "test": false
+  },
+  "apk_sha256": "903efdfcfa1a6ef4c01ab0a161da31dfe3c228f211e714021a72945a17bfe51f",
+  "cloudflare_failures": "Preserved; no claim of tunnel readiness.",
+  "findings": [
+    {
+      "finding": "externalBridge=false; address/token/connect controls exist but their parent and controller section are hidden. Normal Home Start explicitly calls start(local=true). Dormant start(local=false) bypasses tunnel validation and passes bridgeBearer, not McpBearer.",
+      "lines": [
+        207,
+        362,
+        547,
+        1740,
+        1777,
+        1852,
+        1888,
+        1894,
+        1912,
+        1940,
+        1952
+      ],
+      "path": "app/src/main/java/dev/aicore/app/phone/PhoneActivity.kt"
+    },
+    {
+      "finding": "External pairing has mcp=null. Integration approval polling returns early for null mcp; provider dispatch requires nonnull mcp and Android target. A genuine external server does not change these Android guards.",
+      "lines": [
+        286,
+        291,
+        892,
+        992,
+        1007
+      ],
+      "path": "app/src/main/java/dev/aicore/app/phone/PhoneSession.kt"
+    },
+    {
+      "finding": "Standalone host protocol exists with two loopback listeners and independent MCP/pairing credentials; documentation explicitly excludes external pairings from Android provider requests. Existing-bridge UI prose is broader than current frozen product visibility.",
+      "lines": [
+        32,
+        34,
+        75
+      ],
+      "path": "native/bridge/PROTOCOL.md"
+    },
+    {
+      "finding": "PhoneTransport accepts HTTPS origin or HTTP loopback, and a 64-character lowercase hex pairing credential. A LAN HTTP host address is not accepted; loopback host listeners are not an already established phone-reachable HTTPS route.",
+      "lines": [
+        16,
+        17,
+        18,
+        21
+      ],
+      "path": "app/src/main/java/dev/aicore/app/phone/PhoneTransport.kt"
+    }
+  ],
+  "host_artifact_inspection": {
+    "fresh_retained_host_result": {
+      "path": "docs/qa/20261125-rust-contract-tests/RESULTS.json",
+      "scope": "Commands --no-default-features --lib request_enable_ and --test transport; retained test executables do not establish a deployment-qualified CLI. No tests rerun.",
+      "sha256": "2ef1bfbb612a4d24ef145a9296cebf835addb4ce00e7193967d0696c34b9477b"
+    },
+    "observed_android_cdylib": {
+      "bytes": 9230520,
+      "elf_machine": 183,
+      "path": "app/build/native/phone-bridge/aarch64-linux-android/release/libphone_bridge.so",
+      "qualification": "Android AArch64 shared library; not standalone Linux host server and not newly bound to signed903 by this review.",
+      "sha256": "d4adcc6e2e88493e4989644e61a688c17b39c8df853541a944751db80cec575d"
+    },
+    "scope": "Read-only named local conventional outputs and retained fresh Rust result; no RD/process inspection or executable invocation.",
+    "standalone_paths_absent": [
+      "native/bridge/target/release/phone-bridge",
+      "native/bridge/target/debug/phone-bridge",
+      "target/release/phone-bridge",
+      "target/debug/phone-bridge",
+      "app/build/native/phone-bridge/release/phone-bridge"
+    ]
+  },
+  "schema": "control-external-bridge-source-route-review-v1",
+  "source_commit": "bd555487b3c746c65006b606fe1dab2ac7197977",
+  "source_files": [
+    {
+      "bytes": 126356,
+      "current_working_file_equal": true,
+      "path": "app/src/main/java/dev/aicore/app/phone/PhoneActivity.kt",
+      "sha256": "b8e6e2a5dbeeef5347cd07812e23e595629e99282433eceac96e976a9d855c7a"
+    },
+    {
+      "bytes": 77685,
+      "current_working_file_equal": true,
+      "path": "app/src/main/java/dev/aicore/app/phone/PhoneSession.kt",
+      "sha256": "87ac849f9ae2015a00ec5cfcfaf86e757173a4c400de59e2110eccc2ae9a706a"
+    },
+    {
+      "bytes": 4822,
+      "current_working_file_equal": true,
+      "path": "app/src/main/java/dev/aicore/app/phone/PhoneTransport.kt",
+      "sha256": "9ec3eba6c29e7770624a2b6838591839bcb8b0c3f1ee9f2eafd2d8e00a2a80c6"
+    },
+    {
+      "bytes": 12680,
+      "current_working_file_equal": true,
+      "path": "app/src/main/java/dev/aicore/app/phone/PhoneMcpProviderSettings.kt",
+      "sha256": "cbe04fe86e881dee6c532f34215fe4756e2b25d94ec9c51b15382822c8331814"
+    },
+    {
+      "bytes": 23291,
+      "current_working_file_equal": true,
+      "path": "app/src/main/java/dev/aicore/app/phone/mcp/AndroidMcpClient.kt",
+      "sha256": "f1db6b89f97b9cc3ab7c605511280a7ef773ad4f90d748ac8d6975b239f52a96"
+    },
+    {
+      "bytes": 1310,
+      "current_working_file_equal": true,
+      "path": "native/bridge/src/main.rs",
+      "sha256": "17a18be6a9293c5ffea52cdffeb03169b298f8ff4b1ba95cc12d5d14706d421f"
+    },
+    {
+      "bytes": 13845,
+      "current_working_file_equal": true,
+      "path": "native/bridge/src/lib.rs",
+      "sha256": "80e2e75886381857065c1abd10378c2656cfb5a75c0b109e254cbf1bdf53334e"
+    }
+  ],
+  "supported_partial_progress": {
+    "limits": [
+      "Fixture ConsentActivity requires actual multiwindow and a valid pending request; no direct launch/seed.",
+      "Global Apply validates and commits other pending settings too. Preserve current credential/provider drafts; do not silently discard or apply them to run this subset.",
+      "This can exercise local discovery/description and provider consent/local opt-in. It does not exercise agent Control request_enable approval, apps/call, active/inactive MCP results or tunnel connectivity.",
+      "No actual route/UI/fixture execution or installation status was verified by this source review."
+    ],
+    "normal_ui": [
+      "Settings -> Integrations -> select the intended installed fixture toggle -> Apply changes",
+      "When genuine fixture consent opens: Deny, or Allow these two tools, as the distinct intended case",
+      "After verified grant and settings commit expect Enabled in Control; local disable is toggle off -> Apply changes."
+    ],
+    "source": "PhoneMcpProviderSettings prepareEnable/verifyEnable and PhoneActivity apply path require foreground/unlocked installation and settings admission; no active MCP session or tunnel credential is required for an integrations-only draft."
+  },
+  "verdict": "EXTERNAL_BRIDGE_NOT_AVAILABLE_AS_NORMAL_ANDROID_PROVIDER_ROUTE"
+}
