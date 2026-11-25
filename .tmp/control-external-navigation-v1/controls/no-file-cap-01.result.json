@@ -1,0 +1,63 @@
+{
+  "schema": "control-external-navigation-no-file-cap-controls-v1",
+  "argv": [
+    "python3",
+    "-B",
+    "-c",
+    "import socket,unittest; socket.socket=lambda *a,**k: (_ for _ in ()).throw(AssertionError('NETWORK_FORBIDDEN')); unittest.main(module=None)",
+    "test_capture_policy",
+    "test_controller.Host.test_capture_duration_and_clock_not_silent_fallback",
+    "test_controller.Host.test_actual_cli_check_decodes_private_references_without_network",
+    "-v"
+  ],
+  "cwd": "/dev/shm/control-external-navigation-planck-v1/.tmp/source-no-file-cap-v2",
+  "exit_code": 1,
+  "elapsed_seconds": 0.10755794599390356,
+  "inputs": {
+    "CAPABILITY.md": "75d836007c8c63eddd7bade60e890b4b8bbd02d5113436039a1bfd7e4439993c",
+    "CONTRACT.md": "a53551c830f5af4ff3e43e04d57e92a28d39434cbae155331dfffa8b9c4e87bd",
+    "RUN.md": "e31fa4375f15b6a602c269702a89dc47b7ea04b49d4a640180309eb39fe85884",
+    "admission.pending.json": "759a06c2b05ad60c44d8b569178fa4146a7d20214471f172e902f5b306165170",
+    "baseline.pending.json": "521217c64d0b0cdc026afe7b46dd98c92b2d278573ca4864998b30fb224de419",
+    "candidate.pending.json": "a556b14307ae232cca565c5b79e82038d97e4f295d61f2105bfb9fbff74229a5",
+    "capture-ready.pending.json": "5f36b984d68f1046d403f7ffb7d01dc337646c114c2a989b3ee7f41638013ef9",
+    "controller.py": "4f349735b1595c12821b902d912026eac0717d4c0263e056834bb66c718e592e",
+    "guards.py": "ecb48c0922e0db7e84e209f295a24ffac46f173d5f2ac6e201e588dc265f6d36",
+    "test_backend.py": "10e4904410d47db6cccce41a4345921f7eaf8c222dad6f2624c3cd7487662d17",
+    "test_capture_policy.py": "c0409da80a50faab48e71947d8d0ad7dfea55cb3f133965ca478dfc41f44936d",
+    "test_controller.py": "ba5e95e8c970d36a73e5bacfbefe8183f7cd5270b64496563fbde706dee59580",
+    "usb_backend.py": "96fd6092db613417ecf155892a6db4e5a26b38cafe205ee95b13d4a864c3c2ea",
+    "visual.py": "057bb3d1d6aebac3bbd26f3e62d95a1ac2f2dd3aad480d4f5e5a6e3fb11c19f1"
+  },
+  "after": {
+    "CAPABILITY.md": "75d836007c8c63eddd7bade60e890b4b8bbd02d5113436039a1bfd7e4439993c",
+    "CONTRACT.md": "a53551c830f5af4ff3e43e04d57e92a28d39434cbae155331dfffa8b9c4e87bd",
+    "RUN.md": "e31fa4375f15b6a602c269702a89dc47b7ea04b49d4a640180309eb39fe85884",
+    "admission.pending.json": "759a06c2b05ad60c44d8b569178fa4146a7d20214471f172e902f5b306165170",
+    "baseline.pending.json": "521217c64d0b0cdc026afe7b46dd98c92b2d278573ca4864998b30fb224de419",
+    "candidate.pending.json": "a556b14307ae232cca565c5b79e82038d97e4f295d61f2105bfb9fbff74229a5",
+    "capture-ready.pending.json": "5f36b984d68f1046d403f7ffb7d01dc337646c114c2a989b3ee7f41638013ef9",
+    "controller.py": "4f349735b1595c12821b902d912026eac0717d4c0263e056834bb66c718e592e",
+    "guards.py": "ecb48c0922e0db7e84e209f295a24ffac46f173d5f2ac6e201e588dc265f6d36",
+    "test_backend.py": "10e4904410d47db6cccce41a4345921f7eaf8c222dad6f2624c3cd7487662d17",
+    "test_capture_policy.py": "c0409da80a50faab48e71947d8d0ad7dfea55cb3f133965ca478dfc41f44936d",
+    "test_controller.py": "ba5e95e8c970d36a73e5bacfbefe8183f7cd5270b64496563fbde706dee59580",
+    "usb_backend.py": "96fd6092db613417ecf155892a6db4e5a26b38cafe205ee95b13d4a864c3c2ea",
+    "visual.py": "057bb3d1d6aebac3bbd26f3e62d95a1ac2f2dd3aad480d4f5e5a6e3fb11c19f1"
+  },
+  "logs": {
+    "stdout": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    "stderr": {
+      "sha256": "193c516d56aed0161a22cb5582d56a7d664e015e03b602a6670fbf1dd81ae4ff",
+      "bytes": 2091
+    }
+  },
+  "scope": "5 new capture-policy tests plus 2 affected existing input/CLI integration cases; original37 suite not repeated",
+  "unchanged_except_validate_capture_ast": true,
+  "runtime_backend_guards_visual_unchanged": true,
+  "network_forbidden": true,
+  "device_actions": false
+}

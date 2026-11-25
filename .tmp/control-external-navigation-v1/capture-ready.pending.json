@@ -1,11 +1,12 @@
 {
-  "schema": "control-external-navigation-capture-ready-v1",
+  "schema": "control-external-navigation-capture-ready-v2",
   "ready": false,
   "capture_id": null,
   "profile_sha256": null,
   "boot_id": null,
   "clock_id": 6,
   "config_sha256": null,
-  "max_file_size_bytes": 16777216,
-  "duration_ms": null
+  "max_file_size_bytes": null,
+  "buffer_bytes": null,
+  "max_duration_ms": null
 }

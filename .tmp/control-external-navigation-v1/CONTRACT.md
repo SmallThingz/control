@@ -73,3 +73,25 @@ requires explicit trace clock id6, same boot and verified machine; otherwise
 report incomplete, with no invented conversion. No transition-to-frame-token
 causality is claimed. Preserve possible/definite interval membership and all
 unmatched/ambiguous/unknown rows. This document adds no performance acceptance.
+
+## Capture-ready v2 amendment
+
+The ledger/manifest/result schemas above are unchanged. The separate controller
+input uses `control-external-navigation-capture-ready-v2` and exactly:
+
+```
+schema, ready, capture_id, profile_sha256, boot_id, clock_id, config_sha256,
+max_file_size_bytes, buffer_bytes, max_duration_ms
+```
+
+`ready:true` requires root's actual capture-start evidence. `clock_id` is integer6;
+`profile_sha256`, `boot_id`, and configuration SHA bind the selected arm.
+`max_file_size_bytes:null` and `max_duration_ms:null` prohibit capture/workload
+file or duration aborts. `buffer_bytes` is the actual positive integer allocation,
+not a file limit; the pending template leaves it null until observed. No old
+`duration_ms` alias or v1 fallback is accepted. Pascal's completed capture receipt
+uses `control-external-frame-capture-v2` with the same three policy field names.
+Its full-span, loss, truncation, natural-stop and flush checks remain required.
+The controller does not start/stop Perfetto or inspect its config: the ready
+receipt is an explicit upstream assertion, checked against actual trace evidence
+by the external reader. Historical file-capped v1 remains in commit517e82f.

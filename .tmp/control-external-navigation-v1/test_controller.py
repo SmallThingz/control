@@ -169,9 +169,9 @@ class Host(unittest.TestCase):
         p=profile();p['arm']='baseline';p['identity'].update(zip(('apk_sha256','source_revision','library_revision'),C.ARMS['baseline']));C.validate_profile(p)
     def test_capture_duration_and_clock_not_silent_fallback(self):
         p=profile();a=admission(p);C.validate_admission(a,p,'4'*64)
-        c=dict(schema='control-external-navigation-capture-ready-v1',ready=True,capture_id='synthetic',profile_sha256='4'*64,boot_id=p['identity']['boot_id'],clock_id=6,config_sha256='7'*64,max_file_size_bytes=16777216,duration_ms=None)
+        c=dict(schema='control-external-navigation-capture-ready-v2',ready=True,capture_id='synthetic',profile_sha256='4'*64,boot_id=p['identity']['boot_id'],clock_id=6,config_sha256='7'*64,max_file_size_bytes=None,buffer_bytes=16777216,max_duration_ms=None)
         C.validate_capture(c,p,'4'*64)
-        for key,value in [('duration_ms',15000),('clock_id',3),('ready',False),('boot_id','other')]:
+        for key,value in [('max_duration_ms',15000),('clock_id',3),('ready',False),('boot_id','other')]:
             changed=dict(c,**{key:value})
             with self.assertRaises(C.Hold):C.validate_capture(changed,p,'4'*64)
     def test_strict_json_duplicates_nonfinite(self):
@@ -198,7 +198,7 @@ class Host(unittest.TestCase):
             image=parent/(state+'.png');image.write_bytes(raw);image.chmod(0o600)
             p['visual'][state].update(reference_path=str(image),reference_sha256=C.digest(raw))
         ph=C.digest(C.encode(p));a=admission(p);a['profile_sha256']=ph
-        cap=dict(schema='control-external-navigation-capture-ready-v1',ready=True,capture_id='synthetic',profile_sha256=ph,boot_id=p['identity']['boot_id'],clock_id=6,config_sha256='7'*64,max_file_size_bytes=16777216,duration_ms=None)
+        cap=dict(schema='control-external-navigation-capture-ready-v2',ready=True,capture_id='synthetic',profile_sha256=ph,boot_id=p['identity']['boot_id'],clock_id=6,config_sha256='7'*64,max_file_size_bytes=None,buffer_bytes=16777216,max_duration_ms=None)
         a['capture_ready_sha256']=C.digest(C.encode(cap))
         for name,obj in [('profile',p),('admission',a),('capture-ready',cap)]:
             f=parent/(name+'.json');f.write_bytes(C.encode(obj));f.chmod(0o600)

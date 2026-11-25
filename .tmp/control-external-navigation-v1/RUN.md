@@ -1,11 +1,16 @@
 # Conditional external navigation arm — root runbook
 
-This packet implements normal input and evidence capture only. Root first uses
-Kuhn's existing 903/06 strict result. It is not an installation, launch, trace
+This packet implements normal input and evidence capture only. Root's actual
+903/06 strict result failed all three p95 budgets, justifying this separate
+diagnostic. It is not an installation, launch, trace
 controller or qualification pass. Existing86fb, APKs, observer, gates and original
 failures are unchanged. No device call was made while preparing this packet.
 
 ## Inputs after the capability check
+
+The minimal read-only producer query is `/system/bin/perfetto --query` through
+root's existing exact USB smart-socket transport. See CAPABILITY.md for the
+required sources, preserved output and the limits of this query.
 
 Use the same policy for both arms. Baseline is exact eae/058abc/2ad480; candidate
 is exact903/bd555/a0. Pending JSON files are deliberately rejected. Fill a NEW
@@ -66,8 +71,14 @@ owned0700 `.tmp` directory. Create profile.json from one pending profile with al
 actual values; compute its SHA. The external capture owner starts a separately
 declared full-span capture and supplies capture-ready.json using
 capture-ready.pending.json's exact schema, profile SHA, same boot, clock6,
-config SHA, 16MiB limit and null duration. This is an upstream assertion; the
-reader later validates actual trace coverage/flush/loss independently.
+config SHA, `max_file_size_bytes:null`, the actual positive `buffer_bytes`, and
+`max_duration_ms:null`. A 16MiB buffer allocation is allowed; it is not a file
+ceiling. The root-owned config streams the full span without `max_file_size_bytes`
+or duration aborts, through natural controller completion or an explicit owned
+stop after failure. This is an upstream assertion; Pascal's completed-capture
+v2 receipt and reader independently check actual coverage, flush, loss and
+truncation. A full buffer, storage error or truncated trace is retained as
+incomplete, never repaired by dropping rows or automatically rerunning.
 
 Create a fresh admission.json bound to both profile and capture-ready SHA, actual
 60s-or-shorter start interval, new attempt ID and true qualification assertions

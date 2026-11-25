@@ -1,0 +1,73 @@
+{
+  "schema": "control-external-navigation-no-file-cap-freeze-v1",
+  "status": "READY_HOST_PREPARATION_ONLY",
+  "historical_controller_commit": "517e82f1d939974c54bb24a3c6b0c3b237962f40",
+  "historical_reader_commit": "094afc3722de51936a7f1fda9be6a66eaef28ccd",
+  "reader_no_file_cap_commit": "916bb588934373df7d341201408b3a5195928eab",
+  "capture_ready_schema": "control-external-navigation-capture-ready-v2",
+  "completed_capture_schema": "control-external-frame-capture-v2",
+  "policy": {
+    "max_file_size_bytes": null,
+    "buffer_bytes": "actual positive integer, not file ceiling",
+    "max_duration_ms": null
+  },
+  "delta": "Only validate_capture differs in controller AST; runtime loop/ledger/guards/freshness and backend unchanged",
+  "runtime": {
+    "controller.py": {
+      "sha256": "4f349735b1595c12821b902d912026eac0717d4c0263e056834bb66c718e592e",
+      "bytes": 19823
+    },
+    "usb_backend.py": {
+      "sha256": "96fd6092db613417ecf155892a6db4e5a26b38cafe205ee95b13d4a864c3c2ea",
+      "bytes": 11866
+    },
+    "guards.py": {
+      "sha256": "ecb48c0922e0db7e84e209f295a24ffac46f173d5f2ac6e201e588dc265f6d36",
+      "bytes": 7964
+    },
+    "visual.py": {
+      "sha256": "057bb3d1d6aebac3bbd26f3e62d95a1ac2f2dd3aad480d4f5e5a6e3fb11c19f1",
+      "bytes": 3393
+    }
+  },
+  "unchanged_from_37_pass": {
+    "usb_backend.py": "96fd6092db613417ecf155892a6db4e5a26b38cafe205ee95b13d4a864c3c2ea",
+    "guards.py": "ecb48c0922e0db7e84e209f295a24ffac46f173d5f2ac6e201e588dc265f6d36",
+    "visual.py": "057bb3d1d6aebac3bbd26f3e62d95a1ac2f2dd3aad480d4f5e5a6e3fb11c19f1",
+    "test_backend.py": "10e4904410d47db6cccce41a4345921f7eaf8c222dad6f2624c3cd7487662d17",
+    "baseline.pending.json": "521217c64d0b0cdc026afe7b46dd98c92b2d278573ca4864998b30fb224de419",
+    "candidate.pending.json": "a556b14307ae232cca565c5b79e82038d97e4f295d61f2105bfb9fbff74229a5",
+    "admission.pending.json": "759a06c2b05ad60c44d8b569178fa4146a7d20214471f172e902f5b306165170"
+  },
+  "retained_original_suite": {
+    "count": 37,
+    "seconds": 1.05,
+    "result_sha256": "9520da5350619627478bb972892c8bd3efad19a492fefaf13a314ebdaf5251d8",
+    "rerun": false
+  },
+  "delta_controls": {
+    "count": 7,
+    "seconds": 0.126,
+    "result_sha256": "1886bee93a4fc5436eb0418c379e3216e18727ae84ac254db9e391fbcc0121b3",
+    "network_forbidden": true,
+    "scope": "5 new policy cases + 2 affected validator/actual host CLI cases"
+  },
+  "preserved_failure": {
+    "result_sha256": "d032bf122672151d9a594a9db785bee2f0c065a7bd01e8e222a4885081c8e716",
+    "description": "Runner imported SSL after replacing socket class; zero tests ran. Fixed runner import order only, all candidate bytes identical."
+  },
+  "physical_capability": "PENDING_ROOT_READ_ONLY_QUERY_AND_EXACT_OWNED_PROFILE",
+  "device_actions": false,
+  "builds": false,
+  "performance_acceptance": false,
+  "original_strict_result": {
+    "reported_by_root_sha256": "b77d82de04b19d6fd0eb55fea5cc95696b3d2b6fe58380a13e48bbf8d9eb2c4a",
+    "p95_all_failed": true,
+    "reanalysis": false
+  },
+  "limits": [
+    "First normal-input pair is diagnostic, not old-gate acceptance",
+    "All unknowns/guards/screenshots remain; no file-size or workload-duration abort or retry",
+    "External producer/clock/process/window-layer ownership and capture evidence remain root/reader responsibilities"
+  ]
+}

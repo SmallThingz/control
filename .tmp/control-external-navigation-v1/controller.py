@@ -158,9 +158,9 @@ def validate_admission(a, p, profile_sha):
 
 
 def validate_capture(c, p, profile_sha):
-    need(type(c) is dict and set(c) == {'schema','ready','capture_id','profile_sha256','boot_id','clock_id','config_sha256','max_file_size_bytes','duration_ms'}, 'capture_fields')
-    need(c['schema'] == 'control-external-navigation-capture-ready-v1' and c['ready'] is True and identifier(c['capture_id']) and c['profile_sha256'] == profile_sha and c['boot_id'] == p['identity']['boot_id'], 'capture_binding')
-    need(type(c['clock_id']) is int and c['clock_id'] == 6 and sha(c['config_sha256']) and type(c['max_file_size_bytes']) is int and c['max_file_size_bytes'] == 16777216 and c['duration_ms'] is None, 'fullspan_capture_required')
+    need(type(c) is dict and set(c) == {'schema','ready','capture_id','profile_sha256','boot_id','clock_id','config_sha256','max_file_size_bytes','buffer_bytes','max_duration_ms'}, 'capture_fields')
+    need(c['schema'] == 'control-external-navigation-capture-ready-v2' and c['ready'] is True and identifier(c['capture_id']) and c['profile_sha256'] == profile_sha and c['boot_id'] == p['identity']['boot_id'], 'capture_binding')
+    need(type(c['clock_id']) is int and c['clock_id'] == 6 and sha(c['config_sha256']) and c['max_file_size_bytes'] is None and integer(c['buffer_bytes'], 1) and c['max_duration_ms'] is None, 'fullspan_capture_required')
 
 
 class Store:
