@@ -230,7 +230,7 @@ def validate_context(extraction, manifest, capture, ownership, pins, block, f):
     f.require(extraction.get('schema') == 'control-external-frame-extraction-v1' and extraction.get('complete') is True
               and extraction.get('inputs_unchanged') is True and extraction.get('issues') == [], 'extraction_incomplete')
     f.require(extraction.get('processor', {}).get('sha256') == PROCESSOR_SHA256, 'processor_pin')
-    f.require(capture.get('schema') == 'control-external-frame-capture-v1', 'capture_schema')
+    f.require(capture.get('schema') == 'control-external-frame-capture-v2', 'capture_schema')
     f.require(ownership.get('schema') == 'control-external-frame-ownership-v1', 'ownership_schema')
     for name, document in (('capture', capture), ('ownership', ownership)):
         f.require(document.get('manifest_sha256') == pins.get('manifest', {}).get('sha256'), 'context_manifest', document=name)
@@ -241,8 +241,10 @@ def validate_context(extraction, manifest, capture, ownership, pins, block, f):
     trace = extraction.get('trace', {})
     f.require(capture.get('trace', {}).get('sha256') == trace.get('sha256') == ownership.get('trace_sha256')
               and digest(trace.get('sha256')) and capture.get('trace', {}).get('bytes') == trace.get('bytes'), 'trace_binding')
-    f.require(type(trace.get('bytes')) is int and 0 < trace['bytes'] < 16777216
-              and capture.get('file_limit_bytes') == 16777216 and capture.get('truncated') is False, 'trace_truncation_or_limit')
+    f.require(type(trace.get('bytes')) is int and trace['bytes'] > 0 and capture.get('truncated') is False, 'trace_truncation_or_empty')
+    f.require('max_file_size_bytes' in capture and capture['max_file_size_bytes'] is None
+              and 'file_limit_bytes' not in capture, 'capture_file_cap')
+    f.require(type(capture.get('buffer_bytes')) is int and capture['buffer_bytes'] > 0, 'capture_buffer_allocation')
     for key in ('start_acknowledged', 'stop_acknowledged', 'flush_succeeded', 'producer_continuity_verified', 'natural_completion'):
         f.require(capture.get(key) is True, 'capture_incomplete', field=key)
     f.require('max_duration_ms' in capture and capture['max_duration_ms'] is None, 'capture_duration_cap')

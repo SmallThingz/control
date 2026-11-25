@@ -3,6 +3,10 @@
 Host-only implementation of Planck's `FINAL_METHOD.md` (commit
 `130ac3a01356653e163b30ae40449452d076b7a3`, SHA256
 `1e37a9a343c2fc8584e83b16d8879919594dfc5481a3969b394e63b90d47e7a8`).
+The original method's file ceiling is superseded by the user's explicit
+2026-11-25 no-file-cap amendment; commit094afc3 preserves the historical capped
+reader. Current capture-v2 records positive buffer allocation separately, streams
+without a file/duration limit, and stops/flushes on natural completion.
 It is separate from the existing instrumentation/campaign analyzers. No metric
 collector, app, observer, campaign order or acceptance gate is changed.
 
@@ -83,17 +87,20 @@ envelope; these are actual paths, not guessed prefix substitutions. The result's
 manifest/ledger digests must match the observed bytes. Duplicate JSON keys,
 nonfinite numbers, malformed JSONL and an unterminated final line are rejected.
 
-`capture` schema is `control-external-frame-capture-v1`:
+`capture` schema is `control-external-frame-capture-v2`:
 
 - `manifest_sha256`, `trace:{path,sha256,bytes}`, `boot_id`, `machine_id`,
   `trace_clock_id:6`, `started_boottime:{lower_ns,upper_ns}`,
   `stopped_boottime:{lower_ns,upper_ns}`.
 - `start_acknowledged`, `stop_acknowledged`, `flush_succeeded`,
   `producer_continuity_verified`, `natural_completion`: all true.
-- `truncated:false`, `file_limit_bytes:16777216`, `max_duration_ms:null`,
+- `truncated:false`, `max_file_size_bytes:null`, positive integer `buffer_bytes`,
+  `max_duration_ms:null`,
   `errors:[]`, nonempty `evidence:[{path,sha256,bytes}]`.
 
-The observed trace must be **smaller** than the preserved 16MiB ceiling. Start
+There is no trace-file byte ceiling or size comparison. Buffer bytes describe
+allocation, not a file limit (16MiB is allowed); missing/non-null cap fields and
+invalid buffer allocation are rejected. Truncation/loss remain incomplete. Start
 acknowledgement's latest possible time must precede the block's earliest start;
 stop's earliest time must follow the block's latest end. Trace bounds cover the
 same entire uncertainty interval. No old 15s capture or new workload deadline
@@ -196,3 +203,10 @@ owned RAM with no cleanup. The producer interoperability receipt separately
 records 200 ack/completions from Planck's existing example02; FakeBackend's empty
 evidence arrays and impossible synthetic birth/block chronology are explicitly
 not physical evidence. No extra example or device run is required by these tests.
+
+Current source checks are in `validation-no-file-cap.json` and package bindings in
+`manifest-no-file-cap.json`. The original `validation.json` / `manifest.json`
+bind the immutable historical capped source at commit094afc3; their 32-test run
+is not relabeled as a fresh full-suite run of this amendment. Four focused delta
+controls pass; loss, truncation, ownership, joins and acceptance behavior remain.
+See `CAPABILITY.md` for the immediate read-only producer query and exact field checks.

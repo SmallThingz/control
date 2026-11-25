@@ -68,12 +68,12 @@ def fixture():
                   transitions_completed=200, status='complete', errors=[], unknown_outcome=False,
                   performance_acceptance=False, retry_allowed=False)
     trace = descriptor('trace.synthetic')
-    capture = dict(schema='control-external-frame-capture-v1', manifest_sha256='a' * 64, trace=trace,
+    capture = dict(schema='control-external-frame-capture-v2', manifest_sha256='a' * 64, trace=trace,
                    boot_id='synthetic-boot', machine_id=None, trace_clock_id=6,
                    started_boottime=dict(lower_ns=800000000, upper_ns=900000000),
                    stopped_boottime=dict(lower_ns=now+10000000, upper_ns=now+20000000),
                    start_acknowledged=True, stop_acknowledged=True, flush_succeeded=True, producer_continuity_verified=True,
-                   natural_completion=True, truncated=False, file_limit_bytes=16777216, max_duration_ms=None,
+                   natural_completion=True, truncated=False, max_file_size_bytes=None, buffer_bytes=16777216, max_duration_ms=None,
                    errors=[], evidence=[descriptor()])
     app = dict(upid=71, pid=456, uid=11519, start_ts=105000000, end_ts=None, machine_id=None)
     sf = dict(upid=72, pid=234, uid=1000, start_ts=20000000, end_ts=None, machine_id=None)
@@ -244,12 +244,26 @@ class Controls(unittest.TestCase):
                 else: self.f['extraction']['stats'].append(dict(name=kind, idx=0, severity='info', source='trace', value=1))
                 self.bad()
 
-    def test_file_ceiling_and_truncation(self):
+    def test_unbounded_file_size_retains_truncation_gate(self):
+        self.f['extraction']['trace']['bytes'] = 16777216 * 9
+        self.assertEqual(self.analyze()['issues'], [])
         self.f['capture']['truncated'] = True
-        self.bad('trace_truncation_or_limit')
-        self.f = fixture()
-        self.f['extraction']['trace']['bytes'] = 16777216
-        self.bad('trace_truncation_or_limit')
+        self.bad('trace_truncation_or_empty')
+
+    def test_capture_v2_rejects_caps_and_missing_or_invalid_allocation(self):
+        for kind in ('file_cap', 'duration_cap', 'missing_cap', 'legacy_field', 'old_schema', 'zero_buffer', 'bool_buffer', 'missing_buffer'):
+            with self.subTest(kind=kind):
+                self.f = fixture()
+                c = self.f['capture']
+                if kind == 'file_cap': c['max_file_size_bytes'] = 16777216
+                if kind == 'duration_cap': c['max_duration_ms'] = 15000
+                if kind == 'missing_cap': del c['max_file_size_bytes']
+                if kind == 'legacy_field': c['file_limit_bytes'] = 16777216
+                if kind == 'old_schema': c['schema'] = 'control-external-frame-capture-v1'
+                if kind == 'zero_buffer': c['buffer_bytes'] = 0
+                if kind == 'bool_buffer': c['buffer_bytes'] = True
+                if kind == 'missing_buffer': del c['buffer_bytes']
+                self.bad()
 
     def test_boundary_uncertainty_not_cropped(self):
         self.f['ledger'][0]['boottime']['upper_ns'] = 1105000000
