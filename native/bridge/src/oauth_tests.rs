@@ -34,7 +34,7 @@ fn config(dir: &std::path::Path) -> OAuthConfig {
     }
 }
 fn reopen(dir: &std::path::Path) -> (Arc<OAuthState>, Router) {
-    let state = OAuthState::new(config(dir), INTERNAL.into()).unwrap();
+    let state = OAuthState::new_fixture(config(dir), INTERNAL.into()).unwrap();
     let app = crate::authenticated_mcp(
         Router::new().route("/mcp", get(|| async { "protected" })),
         INTERNAL.into(),
@@ -46,6 +46,326 @@ fn form(pairs: &[(&str, &str)]) -> String {
     url::form_urlencoded::Serializer::new(String::new())
         .extend_pairs(pairs.iter().copied())
         .finish()
+}
+
+const CIMD: &str = "https://chatgpt.com/oauth/client.json";
+
+async fn exchange_for(
+    app: &Router,
+    client: &str,
+    code: &str,
+    verifier: &str,
+) -> axum::response::Response {
+    post(
+        app,
+        "/oauth/token",
+        &[
+            ("grant_type", "authorization_code"),
+            ("client_id", client),
+            ("resource", "https://rc.example.com/mcp"),
+            ("code", code),
+            ("code_verifier", verifier),
+            ("redirect_uri", CALLBACK),
+        ],
+        None,
+    )
+    .await
+}
+
+async fn refresh_for(app: &Router, client: &str, token: &str) -> axum::response::Response {
+    post(
+        app,
+        "/oauth/token",
+        &[
+            ("grant_type", "refresh_token"),
+            ("client_id", client),
+            ("resource", "https://rc.example.com/mcp"),
+            ("refresh_token", token),
+        ],
+        None,
+    )
+    .await
+}
+
+async fn response_json(response: axum::response::Response) -> serde_json::Value {
+    serde_json::from_slice(&to_bytes(response.into_body(), 65536).await.unwrap()).unwrap()
+}
+
+#[tokio::test]
+async fn discovery_advertises_complete_cimd_public_client_without_dcr() {
+    let (_dir, _state, app) = setup();
+    let get = |path: &'static str| Request::builder().uri(path).body(Body::empty()).unwrap();
+    let metadata = response_json(
+        app.clone()
+            .oneshot(get("/.well-known/oauth-authorization-server"))
+            .await
+            .unwrap(),
+    )
+    .await;
+    assert_eq!(metadata["issuer"], ORIGIN);
+    assert_eq!(metadata["client_id_metadata_document_supported"], true);
+    assert_eq!(
+        metadata["authorization_response_iss_parameter_supported"],
+        true
+    );
+    assert_eq!(
+        metadata["token_endpoint_auth_methods_supported"],
+        serde_json::json!(["none"])
+    );
+    assert_eq!(
+        metadata["code_challenge_methods_supported"],
+        serde_json::json!(["S256"])
+    );
+    assert!(metadata.get("registration_endpoint").is_none());
+    let resource = response_json(
+        app.clone()
+            .oneshot(get("/.well-known/oauth-protected-resource/mcp"))
+            .await
+            .unwrap(),
+    )
+    .await;
+    assert_eq!(
+        resource["authorization_servers"],
+        serde_json::json!([ORIGIN])
+    );
+    assert_eq!(resource["resource"], "https://rc.example.com/mcp");
+    assert_eq!(
+        app.oneshot(get("/oauth/register")).await.unwrap().status(),
+        StatusCode::NOT_FOUND
+    );
+}
+
+#[tokio::test]
+async fn each_client_code_is_bound_and_other_client_cannot_consume_it() {
+    let (_dir, _state, app) = setup();
+    let verifier = "b".repeat(43);
+    for (client, other) in [(CIMD, "remote-control"), ("remote-control", CIMD)] {
+        let code = code_for(&app, &verifier, client).await;
+        assert_eq!(
+            exchange_for(&app, other, &code, &verifier).await.status(),
+            StatusCode::BAD_REQUEST
+        );
+        let response = exchange_for(&app, client, &code, &verifier).await;
+        assert_eq!(response.status(), StatusCode::OK);
+        let tokens = response_json(response).await;
+        assert_eq!(
+            access(&app, tokens["access_token"].as_str().unwrap()).await,
+            StatusCode::OK
+        );
+        assert_eq!(
+            exchange_for(&app, client, &code, &verifier).await.status(),
+            StatusCode::BAD_REQUEST
+        );
+    }
+}
+
+#[tokio::test]
+async fn cimd_keeps_exact_callback_resource_pkce_and_unknown_client_guards() {
+    let (_dir, _state, app) = setup();
+    let verifier = "c".repeat(43);
+    for (client, callback) in [
+        (CIMD, "https://chatgpt.com/connector/oauth/not-registered"),
+        (
+            CIMD,
+            "https://chatgpt.com/connector_platform_oauth_redirect?extra=1",
+        ),
+        ("https://untrusted.invalid/client.json", CALLBACK),
+    ] {
+        let query = authorization_query_for(&verifier, callback, client);
+        assert_eq!(
+            app.clone()
+                .oneshot(
+                    Request::builder()
+                        .uri(format!("/oauth/authorize?{query}"))
+                        .body(Body::empty())
+                        .unwrap()
+                )
+                .await
+                .unwrap()
+                .status(),
+            StatusCode::BAD_REQUEST
+        );
+    }
+    let code = code_for(&app, &verifier, CIMD).await;
+    assert_eq!(
+        exchange_for(&app, CIMD, &code, &"d".repeat(43))
+            .await
+            .status(),
+        StatusCode::BAD_REQUEST
+    );
+    let code = code_for(&app, &verifier, CIMD).await;
+    assert_eq!(
+        post(
+            &app,
+            "/oauth/token",
+            &[
+                ("grant_type", "authorization_code"),
+                ("client_id", CIMD),
+                ("resource", "https://other.invalid/mcp"),
+                ("code", &code),
+                ("code_verifier", &verifier),
+                ("redirect_uri", CALLBACK),
+            ],
+            None
+        )
+        .await
+        .status(),
+        StatusCode::BAD_REQUEST
+    );
+}
+
+#[tokio::test]
+async fn client_bound_refresh_rotation_survives_restart_for_both_clients() {
+    for (client, other) in [(CIMD, "remote-control"), ("remote-control", CIMD)] {
+        let (dir, state, app) = setup();
+        let verifier = "e".repeat(43);
+        let code = code_for(&app, &verifier, client).await;
+        let tokens = response_json(exchange_for(&app, client, &code, &verifier).await).await;
+        let raw = std::fs::read(dir.path().join("oauth-tokens.json")).unwrap();
+        let snapshot: serde_json::Value = serde_json::from_slice(&raw).unwrap();
+        assert_eq!(snapshot["version"], 2);
+        for kind in ["access", "refresh"] {
+            assert_eq!(snapshot[kind][0]["client_id"], client);
+        }
+        let raw = String::from_utf8(raw).unwrap();
+        assert!(!raw.contains(OWNER));
+        assert!(!raw.contains(tokens["access_token"].as_str().unwrap()));
+        assert!(!raw.contains(tokens["refresh_token"].as_str().unwrap()));
+        drop(app);
+        drop(state);
+        let (state, app) = reopen(dir.path());
+        let old = tokens["refresh_token"].as_str().unwrap();
+        assert_eq!(
+            refresh_for(&app, other, old).await.status(),
+            StatusCode::BAD_REQUEST
+        );
+        assert_eq!(
+            access(&app, tokens["access_token"].as_str().unwrap()).await,
+            StatusCode::OK
+        );
+        let rotated = refresh_for(&app, client, old).await;
+        assert_eq!(rotated.status(), StatusCode::OK);
+        let rotated = response_json(rotated).await;
+        drop(app);
+        drop(state);
+        let (_state, app) = reopen(dir.path());
+        assert_eq!(
+            refresh_for(&app, client, old).await.status(),
+            StatusCode::BAD_REQUEST
+        );
+        let new = rotated["refresh_token"].as_str().unwrap();
+        assert_eq!(
+            refresh_for(&app, other, new).await.status(),
+            StatusCode::BAD_REQUEST
+        );
+        assert_eq!(
+            refresh_for(&app, client, new).await.status(),
+            StatusCode::OK
+        );
+    }
+}
+
+#[tokio::test]
+async fn strict_v1_migration_preserves_hashes_expirations_and_legacy_client_only() {
+    let (dir, state, app) = setup();
+    let tokens = issue(&app).await;
+    drop(app);
+    drop(state);
+    let path = dir.path().join("oauth-tokens.json");
+    let mut old: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+    old["version"] = 1.into();
+    for kind in ["access", "refresh"] {
+        for row in old[kind].as_array_mut().unwrap() {
+            row.as_object_mut().unwrap().remove("client_id");
+        }
+    }
+    std::fs::write(&path, serde_json::to_vec(&old).unwrap()).unwrap();
+    let (_state, app) = reopen(dir.path());
+    let migrated: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+    assert_eq!(migrated["version"], 2);
+    assert_eq!(migrated["origin"], old["origin"]);
+    assert_eq!(migrated["owner_hash"], old["owner_hash"]);
+    for kind in ["access", "refresh"] {
+        assert_eq!(migrated[kind][0]["hash"], old[kind][0]["hash"]);
+        assert_eq!(migrated[kind][0]["expires"], old[kind][0]["expires"]);
+        assert_eq!(migrated[kind][0]["client_id"], "remote-control");
+    }
+    assert_eq!(
+        access(&app, tokens["access_token"].as_str().unwrap()).await,
+        StatusCode::OK
+    );
+    let old_refresh = tokens["refresh_token"].as_str().unwrap();
+    assert_eq!(
+        refresh_for(&app, CIMD, old_refresh).await.status(),
+        StatusCode::BAD_REQUEST
+    );
+    assert_eq!(refresh(&app, old_refresh).await.status(), StatusCode::OK);
+}
+
+#[tokio::test]
+async fn ambiguous_versions_or_client_records_preserve_file_and_fail_closed() {
+    let (dir, state, app) = setup();
+    issue(&app).await;
+    drop(app);
+    drop(state);
+    let path = dir.path().join("oauth-tokens.json");
+    let original: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+    for case in [
+        "v1_client_field",
+        "v2_missing",
+        "v2_null",
+        "v2_unknown",
+        "v2_duplicate",
+        "v1_duplicate",
+        "v1_owner",
+    ] {
+        let mut data = original.clone();
+        match case {
+            "v1_client_field" => data["version"] = 1.into(),
+            "v2_missing" => {
+                data["refresh"][0]
+                    .as_object_mut()
+                    .unwrap()
+                    .remove("client_id");
+            }
+            "v2_null" => data["refresh"][0]["client_id"] = serde_json::Value::Null,
+            "v2_unknown" => {
+                data["refresh"][0]["client_id"] = "https://other.invalid/client.json".into()
+            }
+            "v1_duplicate" | "v1_owner" => {
+                data["version"] = 1.into();
+                for kind in ["access", "refresh"] {
+                    for row in data[kind].as_array_mut().unwrap() {
+                        row.as_object_mut().unwrap().remove("client_id");
+                    }
+                }
+                if case == "v1_owner" {
+                    data["owner_hash"] = "different".into();
+                } else {
+                    let duplicate = data["refresh"][0].clone();
+                    data["refresh"].as_array_mut().unwrap().push(duplicate);
+                }
+            }
+            _ => {}
+        }
+        let mut raw = serde_json::to_string(&data).unwrap();
+        if case == "v2_duplicate" {
+            raw = raw.replacen(
+                "\"client_id\":\"remote-control\"",
+                "\"client_id\":\"remote-control\",\"client_id\":\"remote-control\"",
+                1,
+            );
+        }
+        std::fs::write(&path, raw.as_bytes()).unwrap();
+        assert!(
+            OAuthState::new_fixture(config(dir.path()), INTERNAL.into()).is_err(),
+            "{case}"
+        );
+        assert_eq!(std::fs::read(&path).unwrap(), raw.as_bytes(), "{case}");
+    }
 }
 async fn post(
     app: &Router,
@@ -78,9 +398,12 @@ async fn post_with_origin(
         .unwrap()
 }
 fn authorization_query(verifier: &str, callback: &str) -> String {
+    authorization_query_for(verifier, callback, "remote-control")
+}
+fn authorization_query_for(verifier: &str, callback: &str, client_id: &str) -> String {
     let challenge = URL_SAFE_NO_PAD.encode(Sha256::digest(verifier.as_bytes()));
     form(&[
-        ("client_id", "remote-control"),
+        ("client_id", client_id),
         ("redirect_uri", callback),
         ("response_type", "code"),
         ("code_challenge", &challenge),
@@ -91,7 +414,10 @@ fn authorization_query(verifier: &str, callback: &str) -> String {
     ])
 }
 async fn begin(app: &Router, verifier: &str) -> (String, String) {
-    let query = authorization_query(verifier, CALLBACK);
+    begin_for(app, verifier, "remote-control").await
+}
+async fn begin_for(app: &Router, verifier: &str, client_id: &str) -> (String, String) {
+    let query = authorization_query_for(verifier, CALLBACK, client_id);
     let r = app
         .clone()
         .oneshot(
@@ -126,7 +452,10 @@ async fn begin(app: &Router, verifier: &str) -> (String, String) {
     (cookie, id)
 }
 async fn code(app: &Router, verifier: &str) -> String {
-    let (c, id) = begin(app, verifier).await;
+    code_for(app, verifier, "remote-control").await
+}
+async fn code_for(app: &Router, verifier: &str, client_id: &str) -> String {
+    let (c, id) = begin_for(app, verifier, client_id).await;
     let r = post(
         app,
         "/oauth/approve",

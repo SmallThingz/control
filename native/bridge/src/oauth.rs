@@ -20,6 +20,10 @@ use std::{
     time::{Duration, Instant},
 };
 
+#[path = "oauth_client.rs"]
+pub(super) mod client;
+use client::ClientResolver;
+
 #[path = "oauth_store.rs"]
 mod persistence;
 use persistence::{DurableStore, Token};
@@ -57,6 +61,7 @@ impl OAuthConfig {
 }
 #[derive(Clone)]
 struct Grant {
+    client_id: String,
     redirect: String,
     challenge: String,
     state: String,
@@ -86,6 +91,7 @@ pub struct OAuthState {
     origin_key: String,
     store: Mutex<Store>,
     durable: DurableStore,
+    clients: ClientResolver,
 }
 fn digest(s: &str) -> [u8; 32] {
     Sha256::digest(s.as_bytes()).into()
@@ -111,6 +117,20 @@ fn cookie(headers: &HeaderMap) -> Option<&str> {
 }
 impl OAuthState {
     pub fn new(config: OAuthConfig, origin_key: String) -> anyhow::Result<Arc<Self>> {
+        Self::new_with_resolver(config, origin_key, ClientResolver::new()?)
+    }
+    #[cfg(test)]
+    pub(crate) fn new_fixture(
+        config: OAuthConfig,
+        origin_key: String,
+    ) -> anyhow::Result<Arc<Self>> {
+        Self::new_with_resolver(config, origin_key, ClientResolver::fixture())
+    }
+    fn new_with_resolver(
+        config: OAuthConfig,
+        origin_key: String,
+        clients: ClientResolver,
+    ) -> anyhow::Result<Arc<Self>> {
         config.validate()?;
         let key = persistence::owner_key(&config.owner_key_file)?;
         if key.trim().len() < 32 {
@@ -136,12 +156,18 @@ impl OAuthState {
                 ..Store::default()
             }),
             durable,
+            clients,
         }))
     }
     fn resource(&self) -> String {
         format!("{}/mcp", self.config.public_origin)
     }
-    fn issue(&self, store: &mut Store, consumed_refresh: Option<String>) -> Response {
+    fn issue(
+        &self,
+        store: &mut Store,
+        consumed_refresh: Option<String>,
+        client_id: &str,
+    ) -> Response {
         store.prune();
         let mut access_tokens = store.access.clone();
         let mut refresh_tokens = store.refresh.clone();
@@ -157,12 +183,14 @@ impl OAuthState {
             URL_SAFE_NO_PAD.encode(digest(&access)),
             Token {
                 expires: persistence::now() + 3600,
+                client_id: client_id.into(),
             },
         );
         refresh_tokens.insert(
             URL_SAFE_NO_PAD.encode(digest(&refresh)),
             Token {
                 expires: persistence::now() + 30 * 86400,
+                client_id: client_id.into(),
             },
         );
         if self.durable.save(&access_tokens, &refresh_tokens).is_err() {
@@ -207,7 +235,7 @@ async fn resource_metadata(State(s): State<Arc<OAuthState>>) -> Json<serde_json:
 async fn server_metadata(State(s): State<Arc<OAuthState>>) -> Json<serde_json::Value> {
     let o = &s.config.public_origin;
     Json(
-        json!({"issuer":o,"authorization_endpoint":format!("{o}/oauth/authorize"),"token_endpoint":format!("{o}/oauth/token"),"response_types_supported":["code"],"grant_types_supported":["authorization_code","refresh_token"],"token_endpoint_auth_methods_supported":["none"],"code_challenge_methods_supported":["S256"],"scopes_supported":[SCOPE],"authorization_response_iss_parameter_supported":true}),
+        json!({"issuer":o,"authorization_endpoint":format!("{o}/oauth/authorize"),"token_endpoint":format!("{o}/oauth/token"),"response_types_supported":["code"],"grant_types_supported":["authorization_code","refresh_token"],"token_endpoint_auth_methods_supported":["none"],"code_challenge_methods_supported":["S256"],"scopes_supported":[SCOPE],"authorization_response_iss_parameter_supported":true,"client_id_metadata_document_supported":true}),
     )
 }
 #[derive(Deserialize)]
@@ -222,7 +250,7 @@ struct AuthQuery {
     scope: Option<String>,
 }
 async fn authorize(State(s): State<Arc<OAuthState>>, Query(q): Query<AuthQuery>) -> Response {
-    if q.client_id != CLIENT
+    if (q.client_id != CLIENT && q.client_id != client::CHATGPT_CLIENT_ID)
         || q.redirect_uri != CALLBACK
         || q.response_type != "code"
         || q.code_challenge_method != "S256"
@@ -238,6 +266,16 @@ async fn authorize(State(s): State<Arc<OAuthState>>, Query(q): Query<AuthQuery>)
     {
         return error("invalid_request");
     }
+    // Resolve before taking the token-store mutex; no outbound work under it.
+    if q.client_id != CLIENT {
+        let resolved = match s.clients.resolve(&q.client_id).await {
+            Ok(client) => client,
+            Err(_) => return error("invalid_request"),
+        };
+        if resolved.client_id != q.client_id || !resolved.redirect_uris.contains(&q.redirect_uri) {
+            return error("invalid_request");
+        }
+    }
     let id = random();
     let mut store = s.store.lock().unwrap();
     store.prune();
@@ -247,6 +285,7 @@ async fn authorize(State(s): State<Arc<OAuthState>>, Query(q): Query<AuthQuery>)
     store.pending.insert(
         id.clone(),
         Grant {
+            client_id: q.client_id,
             redirect: q.redirect_uri,
             challenge: q.code_challenge,
             state: q.state,
@@ -349,7 +388,9 @@ struct Exchange {
     refresh_token: Option<String>,
 }
 async fn token(State(s): State<Arc<OAuthState>>, Form(p): Form<Exchange>) -> Response {
-    if p.client_id != CLIENT || p.resource != s.resource() {
+    if (p.client_id != CLIENT && p.client_id != client::CHATGPT_CLIENT_ID)
+        || p.resource != s.resource()
+    {
         return error("invalid_grant");
     }
     let mut store = s.store.lock().unwrap();
@@ -363,6 +404,14 @@ async fn token(State(s): State<Arc<OAuthState>>, Form(p): Form<Exchange>) -> Res
             let Some(code) = p.code else {
                 return error("invalid_grant");
             };
+            // A different known client must not consume another client's code.
+            if !store
+                .codes
+                .get(&code)
+                .is_some_and(|g| g.client_id == p.client_id)
+            {
+                return error("invalid_grant");
+            }
             let Some(grant) = store.codes.remove(&code) else {
                 return error("invalid_grant");
             };
@@ -383,17 +432,19 @@ async fn token(State(s): State<Arc<OAuthState>>, Form(p): Form<Exchange>) -> Res
         }
         "refresh_token" => {
             let hash = p.refresh_token.map(|v| URL_SAFE_NO_PAD.encode(digest(&v)));
-            if !hash
-                .as_ref()
-                .is_some_and(|hash| store.refresh.contains_key(hash))
-            {
+            if !hash.as_ref().is_some_and(|hash| {
+                store
+                    .refresh
+                    .get(hash)
+                    .is_some_and(|token| token.client_id == p.client_id)
+            }) {
                 return error("invalid_grant");
             }
             consumed_refresh = hash;
         }
         _ => return error("unsupported_grant_type"),
     }
-    s.issue(&mut store, consumed_refresh)
+    s.issue(&mut store, consumed_refresh, &p.client_id)
 }
 pub async fn authenticate(
     State(s): State<Arc<OAuthState>>,

@@ -22,12 +22,14 @@ pub(super) fn now() -> u64 {
 #[serde(deny_unknown_fields)]
 pub(super) struct Token {
     pub expires: u64,
+    pub client_id: String,
 }
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Entry {
     hash: String,
     expires: u64,
+    client_id: String,
 }
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -37,6 +39,57 @@ struct Snapshot {
     owner_hash: String,
     access: Vec<Entry>,
     refresh: Vec<Entry>,
+}
+// Parse each version into its own strict structure. Missing/null v2 client IDs
+// must never acquire the legacy identity, and v1 cannot smuggle a client field.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct LegacyEntry {
+    hash: String,
+    expires: u64,
+}
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct LegacySnapshot {
+    version: u32,
+    origin: String,
+    owner_hash: String,
+    access: Vec<LegacyEntry>,
+    refresh: Vec<LegacyEntry>,
+}
+#[derive(Deserialize)]
+struct Version {
+    version: u32,
+}
+fn decode_snapshot(bytes: &[u8]) -> anyhow::Result<Snapshot> {
+    let version: Version = serde_json::from_slice(bytes)?;
+    match version.version {
+        1 => {
+            let old: LegacySnapshot = serde_json::from_slice(bytes)?;
+            let convert = |entries: Vec<LegacyEntry>| {
+                entries
+                    .into_iter()
+                    .map(|e| Entry {
+                        hash: e.hash,
+                        expires: e.expires,
+                        client_id: super::CLIENT.into(),
+                    })
+                    .collect()
+            };
+            Ok(Snapshot {
+                version: old.version,
+                origin: old.origin,
+                owner_hash: old.owner_hash,
+                access: convert(old.access),
+                refresh: convert(old.refresh),
+            })
+        }
+        2 => Ok(serde_json::from_slice(bytes)?),
+        _ => bail!("Unsupported OAuth token state version"),
+    }
+}
+fn valid_client(client_id: &str) -> bool {
+    client_id == super::CLIENT || client_id == super::client::CHATGPT_CLIENT_ID
 }
 pub(super) struct DurableStore {
     path: PathBuf,
@@ -131,12 +184,14 @@ fn entries_to_map(
     let mut result = HashMap::new();
     for entry in entries {
         if !valid_hash(&entry.hash)
+            || !valid_client(&entry.client_id)
             || entry.expires > now().saturating_add(max_lifetime)
             || result
                 .insert(
                     entry.hash,
                     Token {
                         expires: entry.expires,
+                        client_id: entry.client_id,
                     },
                 )
                 .is_some()
@@ -201,12 +256,9 @@ impl DurableStore {
         if bytes.len() > 512 * 1024 {
             bail!("OAuth token state is too large");
         }
-        let snapshot: Snapshot = serde_json::from_slice(&bytes)
+        let snapshot = decode_snapshot(&bytes)
             .map_err(|_| anyhow::anyhow!("Invalid OAuth token state; existing file preserved"))?;
-        if snapshot.version != 1
-            || snapshot.origin != durable.origin
-            || snapshot.owner_hash != durable.owner_hash
-        {
+        if snapshot.origin != durable.origin || snapshot.owner_hash != durable.owner_hash {
             bail!(
                 "OAuth token state version, origin or owner binding mismatch; existing file preserved"
             );
@@ -216,6 +268,11 @@ impl DurableStore {
         let refresh = entries_to_map(snapshot.refresh, 30 * 86400)?;
         if access.keys().any(|hash| refresh.contains_key(hash)) {
             bail!("OAuth token state reuses a hash across token types");
+        }
+        if snapshot.version == 1 {
+            // Persist only after every legacy record and owner/origin binding passes.
+            // Existing atomic save and uncertain-write handling remain authoritative.
+            durable.save(&access, &refresh)?;
         }
         Ok((durable, access, refresh))
     }
@@ -247,11 +304,12 @@ impl DurableStore {
                 .map(|(hash, token)| Entry {
                     hash: hash.clone(),
                     expires: token.expires,
+                    client_id: token.client_id.clone(),
                 })
                 .collect()
         };
         let snapshot = Snapshot {
-            version: 1,
+            version: 2,
             origin: self.origin.clone(),
             owner_hash: self.owner_hash.clone(),
             access: entries(access),
