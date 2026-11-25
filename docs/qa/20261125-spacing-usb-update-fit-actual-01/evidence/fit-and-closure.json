@@ -1,0 +1,428 @@
+{
+  "captures": [
+    {
+      "image_bytes": 1878597,
+      "image_sha256": "b7f15856370e5bd9f52174062787662f0253cda92bca676d498679244eea8673",
+      "image_source": "B/spacing-observer06-normal-fit-01/home.png",
+      "original_receipt": {
+        "bytes": 1878597,
+        "exit_code": 0,
+        "manual_visual_fit": false,
+        "sha256": "b7f15856370e5bd9f52174062787662f0253cda92bca676d498679244eea8673"
+      },
+      "receipt_source": "B/spacing-observer06-normal-fit-01/home-capture.json",
+      "view": "Home"
+    },
+    {
+      "capture_terminals": [
+        {
+          "drained": true,
+          "exit_code": 0,
+          "source": "B/spacing-observer06-settings-view-02/hierarchy.terminal.json",
+          "stderr": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 33,
+            "sha256": "c2147cc54c0d6fa195fb43b9e2471e4f714db73de8a0d3771f9be22b921e58ed"
+          }
+        },
+        {
+          "drained": true,
+          "exit_code": 0,
+          "source": "B/spacing-observer06-settings-view-02/screen.terminal.json",
+          "stderr": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1567435,
+            "sha256": "ce89d018ffc51087bb18749cf2029b596b6e3cadea593c2b663653b9c5e7644d"
+          }
+        }
+      ],
+      "image_bytes": 1567435,
+      "image_sha256": "ce89d018ffc51087bb18749cf2029b596b6e3cadea593c2b663653b9c5e7644d",
+      "image_source": "B/spacing-observer06-settings-view-02/screen.stdout",
+      "original_receipt": {
+        "hierarchy_semantics_reviewed": false,
+        "manual_visual_fit": false,
+        "png": "screen.stdout"
+      },
+      "receipt_source": "B/spacing-observer06-settings-view-02/view.json",
+      "view": "Settings"
+    },
+    {
+      "capture_terminals": [
+        {
+          "drained": true,
+          "exit_code": 0,
+          "source": "B/spacing-observer06-settings-lower-view-01/hierarchy.terminal.json",
+          "stderr": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 33,
+            "sha256": "c2147cc54c0d6fa195fb43b9e2471e4f714db73de8a0d3771f9be22b921e58ed"
+          }
+        },
+        {
+          "drained": true,
+          "exit_code": 0,
+          "source": "B/spacing-observer06-settings-lower-view-01/screen.terminal.json",
+          "stderr": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1841650,
+            "sha256": "2c0e55108bcffbfd35a3d5ef7840a3a19ffb3f9abe5ab0ea8567eb993a888d17"
+          }
+        }
+      ],
+      "image_bytes": 1841650,
+      "image_sha256": "2c0e55108bcffbfd35a3d5ef7840a3a19ffb3f9abe5ab0ea8567eb993a888d17",
+      "image_source": "B/spacing-observer06-settings-lower-view-01/screen.stdout",
+      "original_receipt": {
+        "hierarchy_semantics_reviewed": false,
+        "manual_visual_fit": false,
+        "png": "screen.stdout"
+      },
+      "receipt_source": "B/spacing-observer06-settings-lower-view-01/view.json",
+      "view": "lower Settings"
+    },
+    {
+      "capture_terminals": [
+        {
+          "drained": true,
+          "exit_code": 0,
+          "source": "B/spacing-observer06-home-return-view-01/hierarchy.terminal.json",
+          "stderr": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 33,
+            "sha256": "c2147cc54c0d6fa195fb43b9e2471e4f714db73de8a0d3771f9be22b921e58ed"
+          }
+        },
+        {
+          "drained": true,
+          "exit_code": 0,
+          "source": "B/spacing-observer06-home-return-view-01/screen.terminal.json",
+          "stderr": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1880160,
+            "sha256": "f88112e3404b2cddfd23a87ae7ef4e6b08dde170b55d815af264805d9365f040"
+          }
+        }
+      ],
+      "image_bytes": 1880160,
+      "image_sha256": "f88112e3404b2cddfd23a87ae7ef4e6b08dde170b55d815af264805d9365f040",
+      "image_source": "B/spacing-observer06-home-return-view-01/screen.stdout",
+      "original_receipt": {
+        "hierarchy_semantics_reviewed": false,
+        "manual_visual_fit": false,
+        "png": "screen.stdout"
+      },
+      "receipt_source": "B/spacing-observer06-home-return-view-01/view.json",
+      "view": "returned Home"
+    }
+  ],
+  "evidence_kind": "saved receipt projections and host-only comparisons",
+  "launch_context": {
+    "before_source": "B/spacing-observer06-normal-fit-01/before.json",
+    "caller": {
+      "activity": "49513882",
+      "component": "app.smallthingz.reverb.qualification/app.smallthingz.reverb.MainActivity",
+      "task": 37175,
+      "user": 0,
+      "window": "94c2496"
+    },
+    "guard_flags": {
+      "ime_input_shown": false,
+      "instrumentation": {
+        "active_section_present": false,
+        "allowed_fields": [],
+        "complete": true
+      },
+      "keyguard": {
+        "inputRestricted": "false",
+        "secure": "false",
+        "showing": "false"
+      },
+      "recording_active": false
+    },
+    "guard_source": "B/spacing-observer06-normal-fit-01/guard.json",
+    "observer": {
+      "apk": {
+        "bytes": 836385,
+        "sha256": "06fcdc3421bffbac24b8e434a33c5d3f2c23f0bec83feb21c8e4d9c8d869c03c"
+      },
+      "package": "app.smallthingz.control.uiqa.cloud.test",
+      "uid": 11522
+    },
+    "target": {
+      "apk": {
+        "bytes": 34568537,
+        "sha256": "3c16ae6ce82fdf32f9edabd7109ec595a19b82168e43e563530c1dae3ca2baaa"
+      },
+      "package": "app.smallthingz.control.uiqa.cloud",
+      "uid": 11519
+    }
+  },
+  "launch_terminals": [
+    {
+      "drained": true,
+      "exit_code": 0,
+      "source": "B/spacing-observer06-normal-fit-01/launch.terminal.json",
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 488,
+        "sha256": "de0947466b05c7eda2ab06e81b6bddae418d78ae30d94f18ea8688f9d2e6a8b1"
+      }
+    },
+    {
+      "drained": true,
+      "exit_code": 0,
+      "source": "B/spacing-observer06-normal-fit-01/probe.terminal.json",
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 487,
+        "sha256": "9d1c38cbffde9e311c3d0610008c8862de9fb4395333eef0126b50c3d03accf4"
+      }
+    },
+    {
+      "drained": true,
+      "exit_code": 0,
+      "source": "B/spacing-observer06-normal-fit-01/home-screen.terminal.json",
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 1878597,
+        "sha256": "b7f15856370e5bd9f52174062787662f0253cda92bca676d498679244eea8673"
+      }
+    }
+  ],
+  "limits": [
+    "These comparisons read existing files; no helper was imported or executed.",
+    "Public-state comparisons are point samples, not continuous isolation or private-data preservation proof.",
+    "Original manual_visual_fit, hierarchy_semantics_reviewed, unobscured_fit_verified, ui_test_pass_claimed, onboarding_complete and closure claim flags remain unchanged.",
+    "Visual findings are attributed separately to root."
+  ],
+  "owned": {
+    "classification": "qa_visible_freeform_observed",
+    "content_px": [
+      1000,
+      1600
+    ],
+    "current_focus": {
+      "activity": "43256803",
+      "component": "app.smallthingz.control.uiqa.cloud/dev.aicore.app.phone.PhoneActivity",
+      "task": 37347,
+      "user": 0,
+      "window": "57d37c3"
+    },
+    "density_dpi": 421,
+    "logical_bounds": [
+      40,
+      300,
+      1040,
+      1900
+    ],
+    "onboarding_complete": false,
+    "permission_prompt": null,
+    "physical_frame": [
+      40,
+      300,
+      1040,
+      1900
+    ],
+    "qa_input_visible_observed": true,
+    "qa_root": {
+      "activity": "43256803",
+      "component": "app.smallthingz.control.uiqa.cloud/dev.aicore.app.phone.PhoneActivity",
+      "display": 0,
+      "launcher_package": "com.android.shell",
+      "launcher_uid": 2000,
+      "task": 37347,
+      "uid": 11519
+    },
+    "qa_window_visible_observed": true,
+    "rotation_degrees": 0,
+    "ui_test_pass_claimed": false,
+    "unobscured_fit_verified": false
+  },
+  "owned_source": "B/spacing-observer06-normal-fit-01/owned.json",
+  "schema": 1,
+  "steps": [
+    {
+      "host_derived_checks": {
+        "device_identity_equal": true,
+        "geometry_equal": true,
+        "ime_equal": true,
+        "owned_focus_equal": true,
+        "owned_root_equal": true,
+        "production_public_samples_equal": true
+      },
+      "name": "settings-click-02",
+      "operation": "root_selected_settings_click",
+      "pinned_record_sha256": {
+        "before": "44bc60586b614b674a379da171ad823782c97c1d0b5ef6c32e563230cf7e2624",
+        "guard": "b0defe420e746275449ee2dd8218fa6827dfac926e7c9b7b3c67239a67ddd7c1",
+        "owned": "8d049d00dc5113a2754d2e20372357f0c97fe819c5977ead0a7018a037c6a4bd"
+      },
+      "sources": {
+        "after": "B/spacing-observer06-settings-click-02/after.json",
+        "before": "B/spacing-observer06-settings-click-02/before.json",
+        "context": "B/spacing-observer06-settings-click-02/context.json",
+        "terminal": "B/spacing-observer06-settings-click-02/input.terminal.json"
+      },
+      "terminal": {
+        "drained": true,
+        "exit_code": 0,
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      }
+    },
+    {
+      "host_derived_checks": {
+        "device_identity_equal": true,
+        "geometry_equal": true,
+        "ime_equal": true,
+        "owned_focus_equal": true,
+        "owned_root_equal": true,
+        "production_public_samples_equal": true
+      },
+      "name": "settings-lower-01",
+      "operation": "root_selected_vertical_scroll_to_settings_fields",
+      "pinned_record_sha256": {
+        "before": "44bc60586b614b674a379da171ad823782c97c1d0b5ef6c32e563230cf7e2624",
+        "guard": "b0defe420e746275449ee2dd8218fa6827dfac926e7c9b7b3c67239a67ddd7c1",
+        "owned": "8d049d00dc5113a2754d2e20372357f0c97fe819c5977ead0a7018a037c6a4bd"
+      },
+      "sources": {
+        "after": "B/spacing-observer06-settings-lower-01/after.json",
+        "before": "B/spacing-observer06-settings-lower-01/before.json",
+        "context": "B/spacing-observer06-settings-lower-01/context.json",
+        "terminal": "B/spacing-observer06-settings-lower-01/scroll.terminal.json"
+      },
+      "terminal": {
+        "drained": true,
+        "exit_code": 0,
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      }
+    },
+    {
+      "host_derived_checks": {
+        "device_identity_equal": true,
+        "geometry_equal": true,
+        "ime_equal": true,
+        "owned_focus_equal": true,
+        "owned_root_equal": true,
+        "production_public_samples_equal": true
+      },
+      "name": "back-home-01",
+      "operation": "root_selected_back_to_home",
+      "pinned_record_sha256": {
+        "before": "44bc60586b614b674a379da171ad823782c97c1d0b5ef6c32e563230cf7e2624",
+        "guard": "b0defe420e746275449ee2dd8218fa6827dfac926e7c9b7b3c67239a67ddd7c1",
+        "owned": "8d049d00dc5113a2754d2e20372357f0c97fe819c5977ead0a7018a037c6a4bd"
+      },
+      "sources": {
+        "after": "B/spacing-observer06-back-home-01/after.json",
+        "before": "B/spacing-observer06-back-home-01/before.json",
+        "context": "B/spacing-observer06-back-home-01/context.json",
+        "terminal": "B/spacing-observer06-back-home-01/back.terminal.json"
+      },
+      "terminal": {
+        "drained": true,
+        "exit_code": 0,
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      }
+    },
+    {
+      "closed": {
+        "private_data_preservation_claimed": false,
+        "status": "owned_task_closed_and_samples_restored",
+        "task": 37347,
+        "visual_fit_claimed": false
+      },
+      "closed_source": "B/spacing-observer06-owned-close-01/closed.json",
+      "host_derived_checks": {
+        "device_identity_equal": true,
+        "external_activity_sha256_equal": true,
+        "focus_equal": true,
+        "ime_equal": true,
+        "observer_equal": true,
+        "production_public_samples_equal": true,
+        "target_equal": true
+      },
+      "name": "owned-close-01",
+      "operation": "close_exact_owned_task",
+      "pinned_record_sha256": {
+        "before": "44bc60586b614b674a379da171ad823782c97c1d0b5ef6c32e563230cf7e2624",
+        "guard": "b0defe420e746275449ee2dd8218fa6827dfac926e7c9b7b3c67239a67ddd7c1",
+        "owned": "8d049d00dc5113a2754d2e20372357f0c97fe819c5977ead0a7018a037c6a4bd"
+      },
+      "restored_focus": {
+        "activity": "49513882",
+        "component": "app.smallthingz.reverb.qualification/app.smallthingz.reverb.MainActivity",
+        "task": 37175,
+        "user": 0,
+        "window": "94c2496"
+      },
+      "sources": {
+        "after": "B/spacing-observer06-owned-close-01/after.json",
+        "before": "B/spacing-observer06-owned-close-01/before.json",
+        "context": "B/spacing-observer06-owned-close-01/context.json",
+        "terminal": "B/spacing-observer06-owned-close-01/remove.terminal.json"
+      },
+      "terminal": {
+        "drained": true,
+        "exit_code": 0,
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      }
+    }
+  ]
+}

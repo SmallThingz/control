@@ -1,0 +1,20 @@
+{
+  "before_input_hold": "settings-click-01 module_drift; no input dispatched",
+  "files": [
+    {
+      "path": "/mnt/downloads/control-usb-spacing-update-fit-prep-20261125-01/fit/settings-close-spacing.py",
+      "sha256": "5354835403d359a01dc50efb4695b29268a606ebd461de3de58c524c0f5422f0",
+      "changes": "APP and DRIVER constants only, all function AST unchanged"
+    },
+    {
+      "path": "/mnt/downloads/control-usb-spacing-update-fit-prep-20261125-01/root-spacing-continue-02.py",
+      "sha256": "4f7548580e8ec9f67bccb7f3e9482e22aad83694fb1cc9ed3875649a286bf601",
+      "changes": "new helper pin/path and unused settings receipt02 only"
+    },
+    {
+      "path": "/mnt/downloads/control-usb-spacing-update-fit-prep-20261125-01/root-spacing-settings-lower-02.py",
+      "sha256": "9fe831002edeaef25d46e37d8d9e19fa914e66fed00f8f1afbda779719c5818e",
+      "changes": "new helper pin/path and unused settings receipt02 only"
+    }
+  ]
+}

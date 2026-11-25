@@ -1,0 +1,351 @@
+{
+  "files": [
+    {
+      "bytes": 15619,
+      "sha256": "57603d9b443d867bd48c8084466d7dfbbb8afbad48807a746805cb553b7a2924",
+      "source": "B/spacing-observer06-back-home-01/after.json"
+    },
+    {
+      "bytes": 272,
+      "sha256": "0d049f78471e0beab905de3fd4d2741567922a0d1ebc1280272f01e1089afb8b",
+      "source": "B/spacing-observer06-back-home-01/back.terminal.json"
+    },
+    {
+      "bytes": 15619,
+      "sha256": "82beebaeb647dbef3a4e9bc8bd36fcae8ecc0beed6129a349286b531a908ce25",
+      "source": "B/spacing-observer06-back-home-01/before.json"
+    },
+    {
+      "bytes": 6415,
+      "sha256": "2a9ec5577194c2321b89e1727904826dde6ddb67430179a8dff2838b16d284d7",
+      "source": "B/spacing-observer06-back-home-01/context.json"
+    },
+    {
+      "bytes": 273,
+      "sha256": "4b38166e8b287794075c12f22fa0695bb8b98523ce56cedc3c912f59b43a7333",
+      "source": "B/spacing-observer06-home-return-view-01/hierarchy.terminal.json"
+    },
+    {
+      "bytes": 1880160,
+      "sha256": "f88112e3404b2cddfd23a87ae7ef4e6b08dde170b55d815af264805d9365f040",
+      "source": "B/spacing-observer06-home-return-view-01/screen.stdout"
+    },
+    {
+      "bytes": 278,
+      "sha256": "62a1250118e4c0efb038ee6d12d3089ebb9539348b74210c5a85f980a2987c9c",
+      "source": "B/spacing-observer06-home-return-view-01/screen.terminal.json"
+    },
+    {
+      "bytes": 100,
+      "sha256": "3bb80bd7f5d748d6cbcf48c12ea4d30a9ef64dc4442d80a81f96ac3ec27998c8",
+      "source": "B/spacing-observer06-home-return-view-01/view.json"
+    },
+    {
+      "bytes": 3471,
+      "sha256": "44bc60586b614b674a379da171ad823782c97c1d0b5ef6c32e563230cf7e2624",
+      "source": "B/spacing-observer06-normal-fit-01/before.json"
+    },
+    {
+      "bytes": 1212,
+      "sha256": "b0defe420e746275449ee2dd8218fa6827dfac926e7c9b7b3c67239a67ddd7c1",
+      "source": "B/spacing-observer06-normal-fit-01/guard.json"
+    },
+    {
+      "bytes": 151,
+      "sha256": "af97da1a1a1e99b3e1d6c7c2d5b3eeca4e78812e3080732e088cbf03b405d63b",
+      "source": "B/spacing-observer06-normal-fit-01/home-capture.json"
+    },
+    {
+      "bytes": 278,
+      "sha256": "60220f2d00b6e54d7b5c7c21f6669609a2906216243d9cadfc2e85b8c89d5bd3",
+      "source": "B/spacing-observer06-normal-fit-01/home-screen.terminal.json"
+    },
+    {
+      "bytes": 1878597,
+      "sha256": "b7f15856370e5bd9f52174062787662f0253cda92bca676d498679244eea8673",
+      "source": "B/spacing-observer06-normal-fit-01/home.png"
+    },
+    {
+      "bytes": 274,
+      "sha256": "9cd60ba22047f9c050a47838ccce6aa95befd15ac95be3dd508d3a0ab195d035",
+      "source": "B/spacing-observer06-normal-fit-01/launch.terminal.json"
+    },
+    {
+      "bytes": 940,
+      "sha256": "8d049d00dc5113a2754d2e20372357f0c97fe819c5977ead0a7018a037c6a4bd",
+      "source": "B/spacing-observer06-normal-fit-01/owned.json"
+    },
+    {
+      "bytes": 274,
+      "sha256": "8a11c2fe9fb6b5f3730a1d192077d4e59d234702dcd01dcf56d1c565dff00b16",
+      "source": "B/spacing-observer06-normal-fit-01/probe.terminal.json"
+    },
+    {
+      "bytes": 3471,
+      "sha256": "0ba0122a0ee47fdb7706e5028172cf0a27f4c252c879a7162988b76923dc4755",
+      "source": "B/spacing-observer06-owned-close-01/after.json"
+    },
+    {
+      "bytes": 15619,
+      "sha256": "dcfc0884b4bcb954095fc33d8c2fa16e857dd37eadc9fb2056e78aec04b27f70",
+      "source": "B/spacing-observer06-owned-close-01/before.json"
+    },
+    {
+      "bytes": 151,
+      "sha256": "453e1e5b710347f343d80c3c581a2d1b35d25aa95022d79624b429f9f5701d8f",
+      "source": "B/spacing-observer06-owned-close-01/closed.json"
+    },
+    {
+      "bytes": 6411,
+      "sha256": "dbc3bcfe7373b819b1f1afa092328d52ffce658e4b7461975d5b9883401b13bb",
+      "source": "B/spacing-observer06-owned-close-01/context.json"
+    },
+    {
+      "bytes": 272,
+      "sha256": "0d049f78471e0beab905de3fd4d2741567922a0d1ebc1280272f01e1089afb8b",
+      "source": "B/spacing-observer06-owned-close-01/remove.terminal.json"
+    },
+    {
+      "bytes": 6417,
+      "sha256": "179de574f0803a13a3894c106f9e8fb3c45c679f1bec2861bee3ebd095425927",
+      "source": "B/spacing-observer06-settings-click-01/context.json"
+    },
+    {
+      "bytes": 310,
+      "sha256": "3d10c88dd1009b00b40da64e23b536c1bd233c19951da3d401bb6cc6aca964c8",
+      "source": "B/spacing-observer06-settings-click-01/selection.json"
+    },
+    {
+      "bytes": 15615,
+      "sha256": "ac6fccd23eabae375272e2a74e82753789ca2befc2921f2e00bf58c4547987da",
+      "source": "B/spacing-observer06-settings-click-02/after.json"
+    },
+    {
+      "bytes": 15615,
+      "sha256": "5937393b2e360cb579311b0f2dca4944cde44880fbcbd29208fcbb9db9529e21",
+      "source": "B/spacing-observer06-settings-click-02/before.json"
+    },
+    {
+      "bytes": 6417,
+      "sha256": "179de574f0803a13a3894c106f9e8fb3c45c679f1bec2861bee3ebd095425927",
+      "source": "B/spacing-observer06-settings-click-02/context.json"
+    },
+    {
+      "bytes": 272,
+      "sha256": "0d049f78471e0beab905de3fd4d2741567922a0d1ebc1280272f01e1089afb8b",
+      "source": "B/spacing-observer06-settings-click-02/input.terminal.json"
+    },
+    {
+      "bytes": 15618,
+      "sha256": "44a91512921fcc769a49c307a583be421ed0edcd9c84133e09ce68b1cba5c432",
+      "source": "B/spacing-observer06-settings-lower-01/after.json"
+    },
+    {
+      "bytes": 15619,
+      "sha256": "296bcbfc66bea6d7f5efcf4101cd42083bd5dfc8ba5ee74d044dd7c32084d50e",
+      "source": "B/spacing-observer06-settings-lower-01/before.json"
+    },
+    {
+      "bytes": 6437,
+      "sha256": "cab45d1a53afe5c532b0a2f125813d491c946fa3133e4edb87d388e10716f639",
+      "source": "B/spacing-observer06-settings-lower-01/context.json"
+    },
+    {
+      "bytes": 272,
+      "sha256": "0d049f78471e0beab905de3fd4d2741567922a0d1ebc1280272f01e1089afb8b",
+      "source": "B/spacing-observer06-settings-lower-01/scroll.terminal.json"
+    },
+    {
+      "bytes": 273,
+      "sha256": "4b38166e8b287794075c12f22fa0695bb8b98523ce56cedc3c912f59b43a7333",
+      "source": "B/spacing-observer06-settings-lower-view-01/hierarchy.terminal.json"
+    },
+    {
+      "bytes": 1841650,
+      "sha256": "2c0e55108bcffbfd35a3d5ef7840a3a19ffb3f9abe5ab0ea8567eb993a888d17",
+      "source": "B/spacing-observer06-settings-lower-view-01/screen.stdout"
+    },
+    {
+      "bytes": 278,
+      "sha256": "8ff4ce42936259db0154701908f76bb697b647434044197a7028bc2c03b21d57",
+      "source": "B/spacing-observer06-settings-lower-view-01/screen.terminal.json"
+    },
+    {
+      "bytes": 100,
+      "sha256": "3bb80bd7f5d748d6cbcf48c12ea4d30a9ef64dc4442d80a81f96ac3ec27998c8",
+      "source": "B/spacing-observer06-settings-lower-view-01/view.json"
+    },
+    {
+      "bytes": 273,
+      "sha256": "4b38166e8b287794075c12f22fa0695bb8b98523ce56cedc3c912f59b43a7333",
+      "source": "B/spacing-observer06-settings-view-02/hierarchy.terminal.json"
+    },
+    {
+      "bytes": 1567435,
+      "sha256": "ce89d018ffc51087bb18749cf2029b596b6e3cadea593c2b663653b9c5e7644d",
+      "source": "B/spacing-observer06-settings-view-02/screen.stdout"
+    },
+    {
+      "bytes": 278,
+      "sha256": "95377bf2c4a1354b4f515a627f9b7bc6b3cc1a5c67161a2999a070ef2addc7fe",
+      "source": "B/spacing-observer06-settings-view-02/screen.terminal.json"
+    },
+    {
+      "bytes": 100,
+      "sha256": "3bb80bd7f5d748d6cbcf48c12ea4d30a9ef64dc4442d80a81f96ac3ec27998c8",
+      "source": "B/spacing-observer06-settings-view-02/view.json"
+    },
+    {
+      "bytes": 26989,
+      "sha256": "f6f85f45fe94c493c2634990c8f60b4331051532acd99c1421e4c8607eb542e6",
+      "source": "B/usb-stage-install-f6f85f45.py"
+    },
+    {
+      "bytes": 945,
+      "sha256": "fbe0765f690a7ac8470501f7faddaadd6a10777077e20d994fddcd86f239aab6",
+      "source": "P/continuation-pin-correction.json"
+    },
+    {
+      "bytes": 13898,
+      "sha256": "6ff0bfaf927b0c0997f336d776c2b5945408817b6af2582ca298b26993427b89",
+      "source": "P/fit/driver.py"
+    },
+    {
+      "bytes": 9823,
+      "sha256": "5354835403d359a01dc50efb4695b29268a606ebd461de3de58c524c0f5422f0",
+      "source": "P/fit/settings-close-spacing.py"
+    },
+    {
+      "bytes": 9823,
+      "sha256": "2957340d5ffec708ee7b03da0914cfe09eb1a94565792fc97d964af39ddb23d5",
+      "source": "P/fit/settings-close.py"
+    },
+    {
+      "bytes": 1289,
+      "sha256": "44e640758b720eb9663e8d9c3ee3c36f0c1df2080f71da15f93288186c44a96b",
+      "source": "P/host-readiness.json"
+    },
+    {
+      "bytes": 12327,
+      "sha256": "199ef43f91e08de3fd06aea298924edd9cdb130338dd561295134b1fd11ffb50",
+      "source": "P/producer-completed-handoff.json"
+    },
+    {
+      "bytes": 1360,
+      "sha256": "81e362f1668727b86d7a961c004a5d0ed9178b12496926dd1771c7e6554e1b0f",
+      "source": "P/root-spacing-app-operation-01/check-admission.json"
+    },
+    {
+      "bytes": 1362,
+      "sha256": "d50784a29e3b5ecd7803903160b935e5708df516088abaa3755324929173aa5a",
+      "source": "P/root-spacing-app-operation-01/install-admission.json"
+    },
+    {
+      "bytes": 1360,
+      "sha256": "815a801393de931e46522e6fbe8788c2425cfadbd098dd4401a5998bba3ed2d5",
+      "source": "P/root-spacing-app-operation-01/stage-admission.json"
+    },
+    {
+      "bytes": 1855,
+      "sha256": "431ee26c07ef112a339db6cfa9033db04399cac372d9ac1e92fbacaa7048a567",
+      "source": "P/root-spacing-continue-01.py"
+    },
+    {
+      "bytes": 1863,
+      "sha256": "4f7548580e8ec9f67bccb7f3e9482e22aad83694fb1cc9ed3875649a286bf601",
+      "source": "P/root-spacing-continue-02.py"
+    },
+    {
+      "bytes": 1929,
+      "sha256": "c80ecae890cc3debc2921a0f5d9960f43fb29979deb3a15016033ed121b0a8e9",
+      "source": "P/root-spacing-settings-lower-01.py"
+    },
+    {
+      "bytes": 1937,
+      "sha256": "9fe831002edeaef25d46e37d8d9e19fa914e66fed00f8f1afbda779719c5818e",
+      "source": "P/root-spacing-settings-lower-02.py"
+    },
+    {
+      "bytes": 4726,
+      "sha256": "494a721347bb9ae9616d33d59c2d4418afde2df34bea9f8dec1f455caa9434aa",
+      "source": "P/source-binding-checks.json"
+    },
+    {
+      "bytes": 5681,
+      "sha256": "89ea93debd0f0f0c57f0ecfb62b497782b213b91c60efe92797f3f787596393f",
+      "source": "P/spacing-app-update-01/check.final.json"
+    },
+    {
+      "bytes": 4442,
+      "sha256": "b96d2dbb53fd0bf389bcc5258e38a1fdb741ced220339354cbe268e65f139ebf",
+      "source": "P/spacing-app-update-01/install-pm.result.json"
+    },
+    {
+      "bytes": 8,
+      "sha256": "7fc0023a6402c7bd7abd98bb3e580968de4833eed07d88d1cc8d70819d69c7a0",
+      "source": "P/spacing-app-update-01/install-pm.stdout"
+    },
+    {
+      "bytes": 4574,
+      "sha256": "764ca9a084fd5e655e8eb299a61922f4b35803344d597070703337f8c0f9ba9c",
+      "source": "P/spacing-app-update-01/install-pm.unknown.json"
+    },
+    {
+      "bytes": 10009,
+      "sha256": "f94e783acfe350ae03813a920caae37490a88d6770db9a13db3aaf7a112ff5c6",
+      "source": "P/spacing-app-update-01/install.after.json"
+    },
+    {
+      "bytes": 10009,
+      "sha256": "f9db0fa39506f01d7e330ddcac605006ab9007703abc84c69c5ce003b5c4acaa",
+      "source": "P/spacing-app-update-01/install.before.json"
+    },
+    {
+      "bytes": 5752,
+      "sha256": "670572a06ce74016b74738c8898a80442edd119b21d560b6efc8c1ff173fe2bf",
+      "source": "P/spacing-app-update-01/install.final.json"
+    },
+    {
+      "bytes": 4440,
+      "sha256": "ccaa8b12da383c22fd66cfbaf3bfadbaacbde537a0c86a1cc928d2379b5961e8",
+      "source": "P/spacing-app-update-01/stage-chmod.result.json"
+    },
+    {
+      "bytes": 4538,
+      "sha256": "ed8d5c8a52bd14cba6cc6ac8ceb5a5b86834eee6a302855d74a452d52ab72ca2",
+      "source": "P/spacing-app-update-01/stage-chmod.unknown.json"
+    },
+    {
+      "bytes": 4440,
+      "sha256": "ccaa8b12da383c22fd66cfbaf3bfadbaacbde537a0c86a1cc928d2379b5961e8",
+      "source": "P/spacing-app-update-01/stage-mkdir.result.json"
+    },
+    {
+      "bytes": 4531,
+      "sha256": "08a45d56d156d1851173a52af554297098d1fe334e5db95c89719222acb675ff",
+      "source": "P/spacing-app-update-01/stage-mkdir.unknown.json"
+    },
+    {
+      "bytes": 4322,
+      "sha256": "5e574c862385ee1c7deecab379074171e0748b0de5aa68e6ea330b27c254e7ea",
+      "source": "P/spacing-app-update-01/stage-send.result.json"
+    },
+    {
+      "bytes": 4435,
+      "sha256": "2e9eea60a667920a794db1b73dee2b0c3be6b49306925d3459c521b87a885c85",
+      "source": "P/spacing-app-update-01/stage-send.unknown.json"
+    },
+    {
+      "bytes": 5687,
+      "sha256": "93b336d4222a19e546278ac66ce7166f1865f3069f6e2c8dbc5bee9b4af6a6c4",
+      "source": "P/spacing-app-update-01/stage.final.json"
+    }
+  ],
+  "hash_algorithm": "sha256 over original source bytes",
+  "roots": {
+    "B": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124",
+    "P": "/mnt/downloads/control-usb-spacing-update-fit-prep-20261125-01"
+  },
+  "schema": 1,
+  "scope": "Only explicitly selected existing packet/fit files; no later full100 lane. Images and private record bodies are hash-only or projected."
+}

@@ -1,0 +1,39 @@
+{
+  "interpretation": "Historical preparation/producer booleans retain their original values; subsequent receipts do not rewrite their meaning.",
+  "records": [
+    {
+      "boolean_flags": {
+        "/host_prepare_passed": true,
+        "/phone_actions": false,
+        "/sockets_forbidden": true
+      },
+      "source": "P/host-readiness.json"
+    },
+    {
+      "boolean_flags": {
+        "/actual_build_commit_not_relabelled": true,
+        "/alternate_full_tree_identical": true,
+        "/b13_and_old_canonical_inputs_preserved": true,
+        "/candidate_test_classes_are_selected_observer": false,
+        "/capture/actual_transfer_performed": false,
+        "/capture/jvm_rerun": true,
+        "/capture/raw_packet_unchanged": true,
+        "/capture/round_trip_member_hashes_verified": true,
+        "/device_actions": false,
+        "/library_androidtest/android_execution": false,
+        "/production_acceptance": false,
+        "/runtime_acceptance": false,
+        "/source_unchanged": true
+      },
+      "source": "P/producer-completed-handoff.json"
+    },
+    {
+      "boolean_flags": {
+        "/host_prepare_pending": true,
+        "/phone_actions": false
+      },
+      "source": "P/source-binding-checks.json"
+    }
+  ],
+  "schema": 1
+}

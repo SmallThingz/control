@@ -1,0 +1,58 @@
+{
+  "evidence_kind": "saved correction receipt plus static source comparison; no replay",
+  "failure_limits": "No standalone failure/traceback or input terminal file is present in settings-click-01. The named module_drift failure and no-input report come from the retained correction receipt; source order and the retained directory corroborate the pre-input boundary.",
+  "historical_receipts_preserved": true,
+  "hold_report": "settings-click-01 module_drift; no input dispatched",
+  "hold_report_source": "P/continuation-pin-correction.json",
+  "original_context": {
+    "operation": "root_selected_settings_click",
+    "record_sha256": {
+      "before": "44bc60586b614b674a379da171ad823782c97c1d0b5ef6c32e563230cf7e2624",
+      "guard": "b0defe420e746275449ee2dd8218fa6827dfac926e7c9b7b3c67239a67ddd7c1",
+      "owned": "8d049d00dc5113a2754d2e20372357f0c97fe819c5977ead0a7018a037c6a4bd"
+    },
+    "source": "B/spacing-observer06-settings-click-01/context.json"
+  },
+  "original_receipt_files": [
+    "context.json",
+    "selection.json"
+  ],
+  "original_selection": {
+    "home_png": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/spacing-observer06-normal-fit-01/home.png",
+    "home_sha256": "b7f15856370e5bd9f52174062787662f0253cda92bca676d498679244eea8673",
+    "selected_by": "root",
+    "semantic_target": "Settings",
+    "source": "B/spacing-observer06-settings-click-01/selection.json",
+    "x": 944,
+    "y": 378
+  },
+  "replayed": false,
+  "schema": 1,
+  "source_diffs": [
+    {
+      "after": "P/fit/settings-close-spacing.py",
+      "before": "P/fit/settings-close.py",
+      "unified_diff": "--- fit/settings-close.py\n+++ fit/settings-close-spacing.py\n@@ -10,9 +10,9 @@\n import os\n import re\n \n-APP = 'b13e227f40b9fca124e17b5cf75cc3f5b07f3b436c86fde669db2827186401f4'\n+APP = '3c16ae6ce82fdf32f9edabd7109ec595a19b82168e43e563530c1dae3ca2baaa'\n OBSERVER = '06fcdc3421bffbac24b8e434a33c5d3f2c23f0bec83feb21c8e4d9c8d869c03c'\n-DRIVER = 'e3b19d93c26c6c56a82ee1d933b5e040431faaba2745ef6a9d38630787668c89'\n+DRIVER = '6ff0bfaf927b0c0997f336d776c2b5945408817b6af2582ca298b26993427b89'\n RECT = [40, 300, 1040, 1900]\n \n \n"
+    },
+    {
+      "after": "P/root-spacing-continue-02.py",
+      "before": "P/root-spacing-continue-01.py",
+      "unified_diff": "--- root-spacing-continue-01.py\n+++ root-spacing-continue-02.py\n@@ -16,15 +16,15 @@\n d=types.ModuleType('root_f1_continue');d.__file__=str(p);exec(compile(raw,str(p),'exec'),d.__dict__)\n e=d.module(B/'usb-stage-install-f6f85f45.py',d.ENGINE)\n m=d.module(B/'launch-floating-usb-6ef7fbb5.py',d.READER)\n-h=d.module(Path('/mnt/downloads/control-usb-spacing-update-fit-prep-20261125-01/fit/settings-close.py'),'2957340d5ffec708ee7b03da0914cfe09eb1a94565792fc97d964af39ddb23d5')\n+h=d.module(Path('/mnt/downloads/control-usb-spacing-update-fit-prep-20261125-01/fit/settings-close-spacing.py'),'5354835403d359a01dc50efb4695b29268a606ebd461de3de58c524c0f5422f0')\n root=B/'spacing-observer06-normal-fit-01'\n expected=json.loads(sys.argv[2])\n ctx=h.pinned_context(e,root,expected)\n b=e.Adb();a=m.Adb();a.admit();reader=m.Reader(a)\n mode=sys.argv[1]\n if mode=='settings':\n- h.settings_click(d,e,m,b,reader,ctx,B/'spacing-observer06-settings-click-01',int(sys.argv[3]),int(sys.argv[4]),root/'home.png',sys.argv[5])\n- h.view(d,e,m,b,reader,ctx,B/'spacing-observer06-settings-view-01')\n+ h.settings_click(d,e,m,b,reader,ctx,B/'spacing-observer06-settings-click-02',int(sys.argv[3]),int(sys.argv[4]),root/'home.png',sys.argv[5])\n+ h.view(d,e,m,b,reader,ctx,B/'spacing-observer06-settings-view-02')\n elif mode=='back':\n  back_to_home(h,d,e,m,b,reader,ctx,B/'spacing-observer06-back-home-01',B/'spacing-observer06-home-return-view-01')\n elif mode=='close':\n"
+    },
+    {
+      "after": "P/root-spacing-settings-lower-02.py",
+      "before": "P/root-spacing-settings-lower-01.py",
+      "unified_diff": "--- root-spacing-settings-lower-01.py\n+++ root-spacing-settings-lower-02.py\n@@ -16,7 +16,7 @@\n d=types.ModuleType('root_f1_continue');d.__file__=str(p);exec(compile(raw,str(p),'exec'),d.__dict__)\n e=d.module(B/'usb-stage-install-f6f85f45.py',d.ENGINE)\n m=d.module(B/'launch-floating-usb-6ef7fbb5.py',d.READER)\n-h=d.module(Path('/mnt/downloads/control-usb-spacing-update-fit-prep-20261125-01/fit/settings-close.py'),'2957340d5ffec708ee7b03da0914cfe09eb1a94565792fc97d964af39ddb23d5')\n+h=d.module(Path('/mnt/downloads/control-usb-spacing-update-fit-prep-20261125-01/fit/settings-close-spacing.py'),'5354835403d359a01dc50efb4695b29268a606ebd461de3de58c524c0f5422f0')\n root=B/'spacing-observer06-normal-fit-01'\n expected=json.loads(sys.argv[2])\n ctx=h.pinned_context(e,root,expected)\n"
+    }
+  ],
+  "static_checks": {
+    "actual_driver_sha256": "6ff0bfaf927b0c0997f336d776c2b5945408817b6af2582ca298b26993427b89",
+    "helper_function_AST_unchanged": true,
+    "new_app_pin_matches_driver": true,
+    "new_driver_pin_matches": true,
+    "old_driver_pin": "e3b19d93c26c6c56a82ee1d933b5e040431faaba2745ef6a9d38630787668c89",
+    "old_driver_pin_mismatches": true,
+    "only_APP_DRIVER_constants_changed": true,
+    "three_correction_hashes_match": true
+  }
+}
