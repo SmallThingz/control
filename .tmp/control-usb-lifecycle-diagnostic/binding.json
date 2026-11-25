@@ -1,0 +1,150 @@
+{
+  "schema": "control-lifecycle-diagnostic-bound-v1",
+  "purpose": "single-untraced-diagnostic-not-campaign",
+  "driver": {
+    "path": "/workspace/control/.tmp/control-usb-lifecycle-diagnostic/run_active_lifecycle_diagnostic.py",
+    "bytes": 13898,
+    "sha256": "86fb2372d9fe9793280997296ecf1ceaf115c56ac8e6b1ab09a8c02b7c6df786"
+  },
+  "runtime_profile": {
+    "path": "/workspace/control/.tmp/control-usb-lifecycle-diagnostic/active-lifecycle-profile.json",
+    "bytes": 966,
+    "sha256": "f12cab01be7b4a89bb29d22cafb6ff1c705866d62540b488fd84edd1036540b6"
+  },
+  "analyzer_module": {
+    "path": "/workspace/control/.tmp/control-usb-lifecycle-diagnostic/analyzer/floating_profiles.py",
+    "bytes": 5387,
+    "sha256": "c7903c3b0b2e9843dd99af076fd055fcbc887cebcb066ee4ab07181eca712f71"
+  },
+  "observer_profile": {
+    "path": "/workspace/control/.tmp/control-usb-lifecycle-diagnostic/analyzer/usb-v4-lifecycle-observer-profile.json",
+    "bytes": 786,
+    "sha256": "a4fdcda144d9fb2689fc374631ef62baa96829a1df9c200cfc3da6b080cb64a9"
+  },
+  "proof_input_binding": {
+    "path": "/workspace/control/.tmp/control-usb-lifecycle-diagnostic/proof-input-binding.json",
+    "bytes": 4367,
+    "sha256": "ca15871683fab294a77d28875a3058d0c49b4ffcb2afab37debc83b3d95e87c8"
+  },
+  "proof": {
+    "schema": "control-lifecycle-06-proof-input-binding-v1",
+    "target_source_commit": "bd555487b3c746c65006b606fe1dab2ac7197977",
+    "target_library_commit": "a0e6cc74e6a5b16e4a4717e614d08aadab02ba88",
+    "candidate_sha256": "903efdfcfa1a6ef4c01ab0a161da31dfe3c228f211e714021a72945a17bfe51f",
+    "baseline_sha256": "eae025ec3b49f729c2c379504bb19eb20378b7980a0bb61c8dba72f796894c79",
+    "observer_sha256": "06fcdc3421bffbac24b8e434a33c5d3f2c23f0bec83feb21c8e4d9c8d869c03c",
+    "observer_source_commit": "3d8c0c57e83ab33636f6cac4164e55d814f6aa90",
+    "observer_library_commit": "e17bec64e38a2d4f1758f993dc1199a57b321a1a",
+    "accepted": {
+      "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/bd555487-two-app-proof/canonical-06/original-symbol-review-bd555-06.json",
+      "sha256": "4972d15b8e03e04debdd672ac0ffe633dc89d893699ac9666c211925aaacd41f",
+      "bytes": 17582,
+      "rd_path": "/mnt/downloads/dev/ai/control/.tmp/bd555487-two-app-proof-heis/canonical-06/original-symbol-review-bd555-06.json"
+    },
+    "binder": {
+      "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/bd555487-two-app-proof/canonical-06/original-symbol-review-bd555-06-binder.json",
+      "sha256": "38e857ae2c8019aced2ec22f1224c1f2bb60502efd334a421808f780e21fa207",
+      "bytes": 19124,
+      "rd_path": "/mnt/downloads/dev/ai/control/.tmp/bd555487-two-app-proof-heis/canonical-06/original-symbol-review-bd555-06-binder.json"
+    },
+    "proof_result": {
+      "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/bd555487-two-app-proof/canonical-06/proof-result.json",
+      "sha256": "e2511b117f05e02693b49c43e4176cf637bdacea92ed169a9bbfd0ecca013321",
+      "bytes": 6915,
+      "rd_path": "/mnt/downloads/dev/ai/control/.tmp/bd555487-two-app-proof-heis/canonical-06/proof-result.json"
+    },
+    "files": {
+      "original-symbol-review-bd555-06.json": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/bd555487-two-app-proof/canonical-06/original-symbol-review-bd555-06.json",
+        "sha256": "4972d15b8e03e04debdd672ac0ffe633dc89d893699ac9666c211925aaacd41f",
+        "bytes": 17582,
+        "rd_path": "/mnt/downloads/dev/ai/control/.tmp/bd555487-two-app-proof-heis/canonical-06/original-symbol-review-bd555-06.json"
+      },
+      "original-symbol-review-bd555-06-binder.json": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/bd555487-two-app-proof/canonical-06/original-symbol-review-bd555-06-binder.json",
+        "sha256": "38e857ae2c8019aced2ec22f1224c1f2bb60502efd334a421808f780e21fa207",
+        "bytes": 19124,
+        "rd_path": "/mnt/downloads/dev/ai/control/.tmp/bd555487-two-app-proof-heis/canonical-06/original-symbol-review-bd555-06-binder.json"
+      },
+      "proof-result.json": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/bd555487-two-app-proof/canonical-06/proof-result.json",
+        "sha256": "e2511b117f05e02693b49c43e4176cf637bdacea92ed169a9bbfd0ecca013321",
+        "bytes": 6915,
+        "rd_path": "/mnt/downloads/dev/ai/control/.tmp/bd555487-two-app-proof-heis/canonical-06/proof-result.json"
+      },
+      "candidate-bd555-06-link.json": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/bd555487-two-app-proof/canonical-06/candidate-bd555-06-link.json",
+        "sha256": "f527a393cdaffe80d15a91ad9fdc88c1594434c2da9d33c5f806f8bfcd1c1ccc",
+        "bytes": 2843,
+        "rd_path": "/mnt/downloads/dev/ai/control/.tmp/bd555487-two-app-proof-heis/canonical-06/candidate-bd555-06-link.json"
+      },
+      "baseline-bd555-06-link.json": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/bd555487-two-app-proof/canonical-06/baseline-bd555-06-link.json",
+        "sha256": "85c038600860b4aa2f413e53f7967643f10ca18258a8f67a88c5d6b0e86be48d",
+        "bytes": 2843,
+        "rd_path": "/mnt/downloads/dev/ai/control/.tmp/bd555487-two-app-proof-heis/canonical-06/baseline-bd555-06-link.json"
+      }
+    },
+    "both_links_passed": true,
+    "reference_records_per_app": 67,
+    "hidden_sdk_methods_unverified_per_app": 5,
+    "baseline_compiled_configuration_missing": true,
+    "actual_proof_replayed": false,
+    "runtime_admission": false,
+    "limits": "Canonical input consistency only. Root binds candidate/proof association; analyzer does not replay proof. Previous exact profiles remain supported separately."
+  },
+  "driver_controls": {
+    "path": "/workspace/control/.tmp/control-usb-lifecycle-diagnostic/driver-controls-01.result.json",
+    "bytes": 5513,
+    "sha256": "781d8de4cd0aa23d448a7d907793c1c5aca9d6ca686c5c20f78211a956ff79f1"
+  },
+  "analyzer_controls": {
+    "path": "/workspace/control/.tmp/control-usb-lifecycle-diagnostic/analyzer-controls-01.result.json",
+    "bytes": 10547,
+    "sha256": "96830e738b4a7e1e18b2b903b3e786d2441fd7f3b2b2f18ae2c1b91a85502d5c"
+  },
+  "independent_driver_review": {
+    "path": "/workspace/control/.tmp/control-usb-lifecycle-diagnostic/independent-driver-review.json",
+    "bytes": 2386,
+    "sha256": "47ee62e9eb662c27d7e58bf29f8290ea8dbefc62535ffb7628a60223a034854e"
+  },
+  "independent_analyzer_review": null,
+  "unchanged_metric_parser_order_modules": {
+    "analyze.py": {
+      "path": "/workspace/control/.tmp/control-usb-lifecycle-diagnostic/analyzer/analyze.py",
+      "bytes": 34834,
+      "sha256": "9d798ee95e3f42ba11f73a49899861149af24fa085a4fac55dacb649ffa995ae"
+    },
+    "analyze_recordings.py": {
+      "path": "/workspace/control/.tmp/control-usb-lifecycle-diagnostic/analyzer/analyze_recordings.py",
+      "bytes": 59815,
+      "sha256": "8b5d1b5526003b27f0ce197f54ac78dd7bc4227ffaed122af11f99b4b001218f"
+    },
+    "analyze_metric_eligibility.py": {
+      "path": "/workspace/control/.tmp/control-usb-lifecycle-diagnostic/analyzer/analyze_metric_eligibility.py",
+      "bytes": 19342,
+      "sha256": "26d92e389d2fc5d43da85e0e84183d2a9d76f8678d158027ea0355ac43df32be"
+    },
+    "check_floating_runner.py": {
+      "path": "/workspace/control/.tmp/control-usb-lifecycle-diagnostic/analyzer/check_floating_runner.py",
+      "bytes": 6526,
+      "sha256": "a5dc7a8632a701a75c715e9d7086b9ec2e27a5da4847f3e986afb21a461df282"
+    },
+    "retrieve.py": {
+      "path": "/workspace/control/.tmp/control-usb-lifecycle-diagnostic/analyzer/retrieve.py",
+      "bytes": 7201,
+      "sha256": "af2bfc3e045e2ac68c73017be064dfc40906234254a55840aa34345aa43738d0"
+    },
+    "usb_campaign_order.py": {
+      "path": "/workspace/control/.tmp/control-usb-lifecycle-diagnostic/analyzer/usb_campaign_order.py",
+      "bytes": 629,
+      "sha256": "7b4be89b1cbd2c4d142b5b00e1e227b978290f43e0e431d2448685113f865f8f"
+    }
+  },
+  "runtime_admission": false,
+  "fresh_candidate_visual_fit": null,
+  "installed_candidate_and_observer": null,
+  "device_actions": false,
+  "actual_capture_analysis": false,
+  "upstream_contract": "Root validates exact candidate/proof association and actual visual/fixture admission. Analyzer profile registers a specific canonical proof hash but does not replay it; historical profiles remain separately supported."
+}
