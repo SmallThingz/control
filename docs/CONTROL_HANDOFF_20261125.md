@@ -20,7 +20,7 @@ phone QA, and continued work until the application is production ready.
 - Reverb coordination and the shared-library contract remain active. Existing
   appearance contracts remain in the shared library.
 
-## Actual evidence at 00:55 UTC
+## Actual evidence at 01:12 UTC
 
 The combined candidate passed 143 JVM tests with no failures, errors or skips.
 Its QA build passed, including explicit Android test compilation and lint
@@ -44,7 +44,22 @@ same-key replacements completed at 00:47 with verified identities and all declar
 endpoint preservation checks passing. Caller Reverb task37175, focus, IME and
 production samples were preserved; no QA launch or input was part of the update.
 See [the actual dual-update archive](qa/20261124-control-app/bd555-usb-dual-update-01/README.md).
-Fresh903 fit and workload are ready for the next coordinated USB gap.
+Fresh903 Home/Settings/normal-scroll fit passed on owned task37219 at
+1000×1600/421dpi/rotation0/display0. Both unused credential editors were empty,
+Apply disabled and the prior normal notification choice preserved. Exact-task
+closure restored the incoming Reverb caller. See [actual fit](qa/20261125-bd555-observer06-manual-fit-01/README.md).
+
+The subsequent combined903/observer06 workload passed two JUnit tests in
+145.711 seconds and all fourteen endpoint checks. It completed 100 navigation,
+100 editing/Undo and 100 theme/Undo cycles, 301 snapshots and 2,903 frames,
+with no recorder loss or structural/workload issues. Raw stdout is 4,273,470
+bytes, SHA256 `81ab83ab2da73c4b4981abc25e456df60c30ddf5c0ce796347c2c7ac7d9b1dfe`.
+A single decode and strict analysis still failed all p95 frame-overrun budgets:
+34.114171ms navigation, 7.280563ms editing and 5.238484ms theme. Navigation
+p99 also fails; editing/theme p99 meet the 16.6667ms limit. This is an unpaired
+diagnostic, not an isolated causal improvement or production acceptance.
+See [the complete analysis archive](qa/20261124-control-app/bd555-usb-active-lifecycle-diagnostic-01/README.md).
+USB was actually idle and caller-restored at 01:03; no root device job remains.
 
 The preceding F1 `fa370c/a0e6`, signed APK `e0477f38…`, and observer9b had actual
 normal Home and Settings fit passing at 1000×1600, 421dpi, rotation0, display0.
@@ -76,10 +91,12 @@ checks 67 supported references per app with no missing linkage, other gaps or
 inverse collisions. Five hidden SDK methods and the historical baseline compiled
 configuration remain explicit limits. This is artifact identity, not runtime
 acceptance. USB app and observer updates, fresh normal fit, and the combined
-workload packets are fully bound and staged. Both USB updates are complete. Gallery
-font/rotation restoration and AllDoc caller cleanup are also terminal; the next
-fit/workload awaits Reverb's actual short turn and ZFM's background update. Lease
-expiry alone does not establish that a phone is available.
+workload packets are fully bound and staged. Both USB updates, new manual fit and the full diagnostic are complete.
+Root now prepares a separate normal-input baseline/candidate FrameTimeline
+comparison to investigate the app versus observer cost. No old failure or
+self-imposed campaign slot is rewritten into a pass. Fresh shared-phone admission
+is needed for capability observation and each actual arm; lease expiry alone
+does not establish that a phone is available.
 
 ## Current ownership and next steps
 
@@ -95,8 +112,8 @@ expiry alone does not establish that a phone is available.
 - Linnaeus: public MCP tests completed; investigates the exact live connector
   schema deployment path. Newton's lifecycle fixes and fresh fit packet are complete.
 
-After exact artifacts are ready, update the QA app and separate observer06, then
-measure that combined candidate. Do not describe the difference as an isolated
+The exact QA app/observer updates and combined-candidate measurement are complete.
+Continue the separate normal-input investigation and actual CM provider flows. Do not describe the difference as an isolated
 F1 effect. Complete actual normal provider/consent/revocation and recovery flows,
 including the final source revision. The exposed CM connector schema still needs
 verification for active/inactive discovery; host tests do not establish external
@@ -115,3 +132,8 @@ The detailed, continuously updated record is
 contains the retained parser and hierarchy limitations as well as the successful
 normal observations. Preserve those original failures; do not silently rewrite
 them into passes.
+
+Workspace note: the completed old `plugin-discovery-docs-v1` worktree moved to
+`/dev/shm/control-plugin-discovery-docs-v1-preserved` after all 2,496 entries
+matched before/after. Git metadata was repaired and its old path remains an alias;
+no artifacts were discarded. New large temporary outputs stay in RAM or RD.

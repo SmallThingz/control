@@ -26,6 +26,18 @@ controller and trace analysis work proceed independently; no old failed gate is
 reclassified as a pass. See the [current continuation](CONTROL_HANDOFF_20261125.md)
 for ownership and the external CM schema-deployment limitation.
 
+At **01:03 UTC**, new903 normal Home/Settings fit and the full observer06
+workload completed. Two JUnit tests passed in 145.711 seconds; all fourteen
+endpoint checks passed, with the incoming caller restored. The exact recording
+contains 300 cycles, 301 snapshots, 2,903 frames and no recorder loss. One strict
+analysis still fails all p95 overrun gates: **34.114171ms navigation, 7.280563ms
+editing, 5.238484ms theme**. Navigation p99 fails; editing/theme p99 pass.
+[Actual new-candidate analysis](qa/20261124-control-app/bd555-usb-active-lifecycle-diagnostic-01/README.md)
+and [normal fit](qa/20261125-bd555-observer06-manual-fit-01/README.md) preserve
+source identities, failures and limits. No causal speedup or production acceptance
+is inferred. A separate normal-input baseline/candidate comparison is now the
+next performance investigation; provider consent and recovery remain open.
+
 ## Retained earlier checkpoints
 
 At the **2026-11-25 00:18 UTC** checkpoint, eleven workers cover separate
