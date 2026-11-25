@@ -1,0 +1,1176 @@
+{
+  "schema": "control-browser-3ca-manual-result-v1",
+  "source": "5a38ccdfd2f7b6cc2e434dc83e23bed498898a4a",
+  "library": "5e6193e82c0ea20a705354b6277953e1ed9e8109",
+  "signed_app_sha256": "3ca69012c09306922950ab8d56ea8643a03e9bc0ba3951228aa6890b6e0c9692",
+  "task": 37479,
+  "bounds": [
+    40,
+    300,
+    1040,
+    1082
+  ],
+  "density": 421,
+  "rotation": 0,
+  "steps": [
+    {
+      "slot": "home-browser",
+      "input": {
+        "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/newui-browser-responsive-5a38-3ca-manual-owned-pixels-act-home-browser-01/input.terminal.json",
+        "bytes": 272,
+        "sha256": "0d049f78471e0beab905de3fd4d2741567922a0d1ebc1280272f01e1089afb8b",
+        "content": {
+          "drained": true,
+          "exit_code": 0,
+          "stderr": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        }
+      },
+      "selection": {
+        "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/newui-browser-responsive-5a38-3ca-manual-owned-pixels-act-home-browser-01/selection.json",
+        "bytes": 340,
+        "sha256": "47e88d8dbe7a32c8b1b125f3d68ce541dd339c5bd00333dc9308e197655e5380",
+        "content": {
+          "argv": [
+            "/system/bin/input",
+            "-d",
+            "0",
+            "tap",
+            "139",
+            "378"
+          ],
+          "expected_owned_pixels_sha256": "505c73f15dee223d4f56ffbda70248f1f206501d2070bf6c81d7e917c6ac0246",
+          "points": [
+            139,
+            378
+          ],
+          "selected_by": "root",
+          "semantic_identification": "root_image_review_only",
+          "slot": "home-browser"
+        }
+      },
+      "comparison": {
+        "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/newui-browser-responsive-5a38-3ca-manual-owned-pixels-act-home-browser-01/image-comparison.json",
+        "bytes": 848,
+        "sha256": "09e5df30978ef0993a10e75ec42afa1433fbe231664898978f6e5937818158e9",
+        "content": {
+          "actual": {
+            "owned_crop_png": {
+              "bytes": 601776,
+              "path": "before-screen.owned.png",
+              "sha256": "68fb88f3edddf6f12bb60e6394f3b3a7ec1a1507d98f9f7921c5e3f1682e3139"
+            },
+            "owned_pixels": {
+              "bytes": 3128000,
+              "height": 782,
+              "mode": "RGBA",
+              "rect": [
+                40,
+                300,
+                1040,
+                1082
+              ],
+              "schema": "control-owned-rect-rgba-v1",
+              "sha256": "505c73f15dee223d4f56ffbda70248f1f206501d2070bf6c81d7e917c6ac0246",
+              "width": 1000
+            },
+            "root_visual_reviewed": false,
+            "source_png": {
+              "bytes": 2030960,
+              "path": "before-screen.stdout",
+              "sha256": "72b05682397085532e6d4fcedbed2c089f70ed427d6ed0c4f349d148c81eca8b"
+            }
+          },
+          "equal": true,
+          "expected_owned_pixels_sha256": "505c73f15dee223d4f56ffbda70248f1f206501d2070bf6c81d7e917c6ac0246"
+        }
+      },
+      "result": {
+        "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/newui-browser-responsive-5a38-3ca-manual-owned-pixels-act-home-browser-01/result.json",
+        "bytes": 894,
+        "sha256": "e8788500beae31b994f5b65c3914c78823ee24f5f14c349e7766a2a3ff52512b",
+        "content": {
+          "after_image": {
+            "owned_crop_png": {
+              "bytes": 561433,
+              "path": "after-screen.owned.png",
+              "sha256": "ab366d7de0e8ee9c187cf39ece706f2a95b336271d10915eae6e16817b2ee7f6"
+            },
+            "owned_pixels": {
+              "bytes": 3128000,
+              "height": 782,
+              "mode": "RGBA",
+              "rect": [
+                40,
+                300,
+                1040,
+                1082
+              ],
+              "schema": "control-owned-rect-rgba-v1",
+              "sha256": "251c3e0da9c201bd20f2ff1419f1b60b95916b889c508e5257fdb9627a0d7fdc",
+              "width": 1000
+            },
+            "root_visual_reviewed": false,
+            "source_png": {
+              "bytes": 2080865,
+              "path": "after-screen.stdout",
+              "sha256": "f667283afffa799ead804e0e3af3cdb649aa6eb9c51100772ba90752a2e126e6"
+            }
+          },
+          "retry_allowed": false,
+          "semantic_success": false,
+          "slot": "home-browser",
+          "status": "one_input_terminal_and_owner_checks_passed",
+          "visual_fit": false
+        }
+      },
+      "capture_image": {
+        "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/newui-browser-responsive-5a38-3ca-manual-owned-pixels-capture-home-browser-01/screen.image.json",
+        "bytes": 647,
+        "sha256": "d7057e5791c7de2a58f5ed8cde05cce9e34b89588acc9fabe2b7ce9075476ee5",
+        "content": {
+          "owned_crop_png": {
+            "bytes": 601776,
+            "path": "screen.owned.png",
+            "sha256": "68fb88f3edddf6f12bb60e6394f3b3a7ec1a1507d98f9f7921c5e3f1682e3139"
+          },
+          "owned_pixels": {
+            "bytes": 3128000,
+            "height": 782,
+            "mode": "RGBA",
+            "rect": [
+              40,
+              300,
+              1040,
+              1082
+            ],
+            "schema": "control-owned-rect-rgba-v1",
+            "sha256": "505c73f15dee223d4f56ffbda70248f1f206501d2070bf6c81d7e917c6ac0246",
+            "width": 1000
+          },
+          "root_visual_reviewed": false,
+          "source_png": {
+            "bytes": 2030518,
+            "path": "screen.stdout",
+            "sha256": "73c05fecf83bd5688892df81c79d1f522a62b03d6f405bc04f1e8b84e1deb6c8"
+          }
+        }
+      },
+      "after_image": {
+        "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/newui-browser-responsive-5a38-3ca-manual-owned-pixels-act-home-browser-01/after-screen.image.json",
+        "bytes": 659,
+        "sha256": "b9f3f83a676d92c2d671ada136d2a4343a86687ccfa3b25b6515187d337b1cbd",
+        "content": {
+          "owned_crop_png": {
+            "bytes": 561433,
+            "path": "after-screen.owned.png",
+            "sha256": "ab366d7de0e8ee9c187cf39ece706f2a95b336271d10915eae6e16817b2ee7f6"
+          },
+          "owned_pixels": {
+            "bytes": 3128000,
+            "height": 782,
+            "mode": "RGBA",
+            "rect": [
+              40,
+              300,
+              1040,
+              1082
+            ],
+            "schema": "control-owned-rect-rgba-v1",
+            "sha256": "251c3e0da9c201bd20f2ff1419f1b60b95916b889c508e5257fdb9627a0d7fdc",
+            "width": 1000
+          },
+          "root_visual_reviewed": false,
+          "source_png": {
+            "bytes": 2080865,
+            "path": "after-screen.stdout",
+            "sha256": "f667283afffa799ead804e0e3af3cdb649aa6eb9c51100772ba90752a2e126e6"
+          }
+        }
+      }
+    },
+    {
+      "slot": "browser-tabs",
+      "input": {
+        "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/newui-browser-responsive-5a38-3ca-manual-owned-pixels-act-browser-tabs-01/input.terminal.json",
+        "bytes": 272,
+        "sha256": "0d049f78471e0beab905de3fd4d2741567922a0d1ebc1280272f01e1089afb8b",
+        "content": {
+          "drained": true,
+          "exit_code": 0,
+          "stderr": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        }
+      },
+      "selection": {
+        "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/newui-browser-responsive-5a38-3ca-manual-owned-pixels-act-browser-tabs-01/selection.json",
+        "bytes": 340,
+        "sha256": "1c2c40671985edb85f8b586a433f40836bce5a7333455d35883b77fa015242f8",
+        "content": {
+          "argv": [
+            "/system/bin/input",
+            "-d",
+            "0",
+            "tap",
+            "843",
+            "363"
+          ],
+          "expected_owned_pixels_sha256": "251c3e0da9c201bd20f2ff1419f1b60b95916b889c508e5257fdb9627a0d7fdc",
+          "points": [
+            843,
+            363
+          ],
+          "selected_by": "root",
+          "semantic_identification": "root_image_review_only",
+          "slot": "browser-tabs"
+        }
+      },
+      "comparison": {
+        "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/newui-browser-responsive-5a38-3ca-manual-owned-pixels-act-browser-tabs-01/image-comparison.json",
+        "bytes": 848,
+        "sha256": "a6447e4517913c78af059d68f8d92d73266094e02e7b23a752fee3374c32901d",
+        "content": {
+          "actual": {
+            "owned_crop_png": {
+              "bytes": 561433,
+              "path": "before-screen.owned.png",
+              "sha256": "ab366d7de0e8ee9c187cf39ece706f2a95b336271d10915eae6e16817b2ee7f6"
+            },
+            "owned_pixels": {
+              "bytes": 3128000,
+              "height": 782,
+              "mode": "RGBA",
+              "rect": [
+                40,
+                300,
+                1040,
+                1082
+              ],
+              "schema": "control-owned-rect-rgba-v1",
+              "sha256": "251c3e0da9c201bd20f2ff1419f1b60b95916b889c508e5257fdb9627a0d7fdc",
+              "width": 1000
+            },
+            "root_visual_reviewed": false,
+            "source_png": {
+              "bytes": 2080589,
+              "path": "before-screen.stdout",
+              "sha256": "0c19e11b628826426ca7b9073b6dfb87263e7cca9c647b08bc4b2abbf188cdc3"
+            }
+          },
+          "equal": true,
+          "expected_owned_pixels_sha256": "251c3e0da9c201bd20f2ff1419f1b60b95916b889c508e5257fdb9627a0d7fdc"
+        }
+      },
+      "result": {
+        "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/newui-browser-responsive-5a38-3ca-manual-owned-pixels-act-browser-tabs-01/result.json",
+        "bytes": 894,
+        "sha256": "38417a2c64796a543bd1acaa991ecbbb58b69dd85697bff9dbad98f3ee5bac64",
+        "content": {
+          "after_image": {
+            "owned_crop_png": {
+              "bytes": 743948,
+              "path": "after-screen.owned.png",
+              "sha256": "b5a68851ba33c4839d62231b47ba491686d34a5e0aacaae6f3473d5689a2cc41"
+            },
+            "owned_pixels": {
+              "bytes": 3128000,
+              "height": 782,
+              "mode": "RGBA",
+              "rect": [
+                40,
+                300,
+                1040,
+                1082
+              ],
+              "schema": "control-owned-rect-rgba-v1",
+              "sha256": "f60231cd0c6e2a8b0247488ea1b72aa7e29129a8045ae0c46714e738413ea0ba",
+              "width": 1000
+            },
+            "root_visual_reviewed": false,
+            "source_png": {
+              "bytes": 2166069,
+              "path": "after-screen.stdout",
+              "sha256": "b93d9a785dfc4d1367d6a0252a5c75929454ec1be116cfb23882d31524404372"
+            }
+          },
+          "retry_allowed": false,
+          "semantic_success": false,
+          "slot": "browser-tabs",
+          "status": "one_input_terminal_and_owner_checks_passed",
+          "visual_fit": false
+        }
+      },
+      "capture_image": {
+        "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/newui-browser-responsive-5a38-3ca-manual-owned-pixels-capture-browser-tabs-01/screen.image.json",
+        "bytes": 647,
+        "sha256": "5653d0ffd97e90bbf87f8e1f5bbe95f8ab508db78844a4b7865aab35d4ae0f5d",
+        "content": {
+          "owned_crop_png": {
+            "bytes": 561433,
+            "path": "screen.owned.png",
+            "sha256": "ab366d7de0e8ee9c187cf39ece706f2a95b336271d10915eae6e16817b2ee7f6"
+          },
+          "owned_pixels": {
+            "bytes": 3128000,
+            "height": 782,
+            "mode": "RGBA",
+            "rect": [
+              40,
+              300,
+              1040,
+              1082
+            ],
+            "schema": "control-owned-rect-rgba-v1",
+            "sha256": "251c3e0da9c201bd20f2ff1419f1b60b95916b889c508e5257fdb9627a0d7fdc",
+            "width": 1000
+          },
+          "root_visual_reviewed": false,
+          "source_png": {
+            "bytes": 2080589,
+            "path": "screen.stdout",
+            "sha256": "0c19e11b628826426ca7b9073b6dfb87263e7cca9c647b08bc4b2abbf188cdc3"
+          }
+        }
+      },
+      "after_image": {
+        "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/newui-browser-responsive-5a38-3ca-manual-owned-pixels-act-browser-tabs-01/after-screen.image.json",
+        "bytes": 659,
+        "sha256": "a35854aea2b00bc0dd14f08d3b4eac481b69f245fdf1d1693e6e8bddad90aff4",
+        "content": {
+          "owned_crop_png": {
+            "bytes": 743948,
+            "path": "after-screen.owned.png",
+            "sha256": "b5a68851ba33c4839d62231b47ba491686d34a5e0aacaae6f3473d5689a2cc41"
+          },
+          "owned_pixels": {
+            "bytes": 3128000,
+            "height": 782,
+            "mode": "RGBA",
+            "rect": [
+              40,
+              300,
+              1040,
+              1082
+            ],
+            "schema": "control-owned-rect-rgba-v1",
+            "sha256": "f60231cd0c6e2a8b0247488ea1b72aa7e29129a8045ae0c46714e738413ea0ba",
+            "width": 1000
+          },
+          "root_visual_reviewed": false,
+          "source_png": {
+            "bytes": 2166069,
+            "path": "after-screen.stdout",
+            "sha256": "b93d9a785dfc4d1367d6a0252a5c75929454ec1be116cfb23882d31524404372"
+          }
+        }
+      }
+    },
+    {
+      "slot": "browser-newblank",
+      "input": {
+        "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/newui-browser-responsive-5a38-3ca-manual-owned-pixels-act-browser-newblank-01/input.terminal.json",
+        "bytes": 272,
+        "sha256": "0d049f78471e0beab905de3fd4d2741567922a0d1ebc1280272f01e1089afb8b",
+        "content": {
+          "drained": true,
+          "exit_code": 0,
+          "stderr": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        }
+      },
+      "selection": {
+        "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/newui-browser-responsive-5a38-3ca-manual-owned-pixels-act-browser-newblank-01/selection.json",
+        "bytes": 346,
+        "sha256": "403867e1f743a95c3babb763f60e6aef413b3710866c9032889d260c912c0d78",
+        "content": {
+          "argv": [
+            "/system/bin/input",
+            "-d",
+            "0",
+            "tap",
+            "540",
+            "1000"
+          ],
+          "expected_owned_pixels_sha256": "f60231cd0c6e2a8b0247488ea1b72aa7e29129a8045ae0c46714e738413ea0ba",
+          "points": [
+            540,
+            1000
+          ],
+          "selected_by": "root",
+          "semantic_identification": "root_image_review_only",
+          "slot": "browser-newblank"
+        }
+      },
+      "comparison": {
+        "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/newui-browser-responsive-5a38-3ca-manual-owned-pixels-act-browser-newblank-01/image-comparison.json",
+        "bytes": 848,
+        "sha256": "d12bd0bdfcbde79f7d4dcc30bce4693dc528ae4ae9c91f02214161f33d007e95",
+        "content": {
+          "actual": {
+            "owned_crop_png": {
+              "bytes": 743948,
+              "path": "before-screen.owned.png",
+              "sha256": "b5a68851ba33c4839d62231b47ba491686d34a5e0aacaae6f3473d5689a2cc41"
+            },
+            "owned_pixels": {
+              "bytes": 3128000,
+              "height": 782,
+              "mode": "RGBA",
+              "rect": [
+                40,
+                300,
+                1040,
+                1082
+              ],
+              "schema": "control-owned-rect-rgba-v1",
+              "sha256": "f60231cd0c6e2a8b0247488ea1b72aa7e29129a8045ae0c46714e738413ea0ba",
+              "width": 1000
+            },
+            "root_visual_reviewed": false,
+            "source_png": {
+              "bytes": 2165719,
+              "path": "before-screen.stdout",
+              "sha256": "7b5356184c813a4f326c25a39dbf459625e2cf496a3c26b1743904c87389679b"
+            }
+          },
+          "equal": true,
+          "expected_owned_pixels_sha256": "f60231cd0c6e2a8b0247488ea1b72aa7e29129a8045ae0c46714e738413ea0ba"
+        }
+      },
+      "result": {
+        "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/newui-browser-responsive-5a38-3ca-manual-owned-pixels-act-browser-newblank-01/result.json",
+        "bytes": 898,
+        "sha256": "c3c52273e50ed9f27b2d05f51b23b3b6ea289c2403141f696bb060e9f757ebe6",
+        "content": {
+          "after_image": {
+            "owned_crop_png": {
+              "bytes": 561433,
+              "path": "after-screen.owned.png",
+              "sha256": "ab366d7de0e8ee9c187cf39ece706f2a95b336271d10915eae6e16817b2ee7f6"
+            },
+            "owned_pixels": {
+              "bytes": 3128000,
+              "height": 782,
+              "mode": "RGBA",
+              "rect": [
+                40,
+                300,
+                1040,
+                1082
+              ],
+              "schema": "control-owned-rect-rgba-v1",
+              "sha256": "251c3e0da9c201bd20f2ff1419f1b60b95916b889c508e5257fdb9627a0d7fdc",
+              "width": 1000
+            },
+            "root_visual_reviewed": false,
+            "source_png": {
+              "bytes": 2080136,
+              "path": "after-screen.stdout",
+              "sha256": "4ce16ec18dc9bb590724268005ba2bf546f1737bffe8915d4f41f00f9cf25f85"
+            }
+          },
+          "retry_allowed": false,
+          "semantic_success": false,
+          "slot": "browser-newblank",
+          "status": "one_input_terminal_and_owner_checks_passed",
+          "visual_fit": false
+        }
+      },
+      "capture_image": {
+        "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/newui-browser-responsive-5a38-3ca-manual-owned-pixels-capture-browser-newblank-01/screen.image.json",
+        "bytes": 647,
+        "sha256": "b9805a1842e6c68e808e72b97ddf930e737f3cc167d956c6c8f8a6f07fd01de3",
+        "content": {
+          "owned_crop_png": {
+            "bytes": 743948,
+            "path": "screen.owned.png",
+            "sha256": "b5a68851ba33c4839d62231b47ba491686d34a5e0aacaae6f3473d5689a2cc41"
+          },
+          "owned_pixels": {
+            "bytes": 3128000,
+            "height": 782,
+            "mode": "RGBA",
+            "rect": [
+              40,
+              300,
+              1040,
+              1082
+            ],
+            "schema": "control-owned-rect-rgba-v1",
+            "sha256": "f60231cd0c6e2a8b0247488ea1b72aa7e29129a8045ae0c46714e738413ea0ba",
+            "width": 1000
+          },
+          "root_visual_reviewed": false,
+          "source_png": {
+            "bytes": 2166069,
+            "path": "screen.stdout",
+            "sha256": "b93d9a785dfc4d1367d6a0252a5c75929454ec1be116cfb23882d31524404372"
+          }
+        }
+      },
+      "after_image": {
+        "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/newui-browser-responsive-5a38-3ca-manual-owned-pixels-act-browser-newblank-01/after-screen.image.json",
+        "bytes": 659,
+        "sha256": "5998154dd4521ade5c91315cc8e2b6187dbd5e61552e072a6ace04decc9645cf",
+        "content": {
+          "owned_crop_png": {
+            "bytes": 561433,
+            "path": "after-screen.owned.png",
+            "sha256": "ab366d7de0e8ee9c187cf39ece706f2a95b336271d10915eae6e16817b2ee7f6"
+          },
+          "owned_pixels": {
+            "bytes": 3128000,
+            "height": 782,
+            "mode": "RGBA",
+            "rect": [
+              40,
+              300,
+              1040,
+              1082
+            ],
+            "schema": "control-owned-rect-rgba-v1",
+            "sha256": "251c3e0da9c201bd20f2ff1419f1b60b95916b889c508e5257fdb9627a0d7fdc",
+            "width": 1000
+          },
+          "root_visual_reviewed": false,
+          "source_png": {
+            "bytes": 2080136,
+            "path": "after-screen.stdout",
+            "sha256": "4ce16ec18dc9bb590724268005ba2bf546f1737bffe8915d4f41f00f9cf25f85"
+          }
+        }
+      }
+    },
+    {
+      "slot": "browser-tabs-after-newblank",
+      "input": {
+        "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/newui-browser-responsive-5a38-3ca-manual-owned-pixels-act-browser-tabs-after-newblank-01/input.terminal.json",
+        "bytes": 272,
+        "sha256": "0d049f78471e0beab905de3fd4d2741567922a0d1ebc1280272f01e1089afb8b",
+        "content": {
+          "drained": true,
+          "exit_code": 0,
+          "stderr": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        }
+      },
+      "selection": {
+        "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/newui-browser-responsive-5a38-3ca-manual-owned-pixels-act-browser-tabs-after-newblank-01/selection.json",
+        "bytes": 355,
+        "sha256": "96e47a46615d6de854662bb5d6ece7e1774cd547b2e306c40f5187eb3589db42",
+        "content": {
+          "argv": [
+            "/system/bin/input",
+            "-d",
+            "0",
+            "tap",
+            "843",
+            "363"
+          ],
+          "expected_owned_pixels_sha256": "251c3e0da9c201bd20f2ff1419f1b60b95916b889c508e5257fdb9627a0d7fdc",
+          "points": [
+            843,
+            363
+          ],
+          "selected_by": "root",
+          "semantic_identification": "root_image_review_only",
+          "slot": "browser-tabs-after-newblank"
+        }
+      },
+      "comparison": {
+        "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/newui-browser-responsive-5a38-3ca-manual-owned-pixels-act-browser-tabs-after-newblank-01/image-comparison.json",
+        "bytes": 848,
+        "sha256": "ac00e67cc9c26888516f8709a0f40e88af6e9718397f188a4d1a95902ac32a08",
+        "content": {
+          "actual": {
+            "owned_crop_png": {
+              "bytes": 561433,
+              "path": "before-screen.owned.png",
+              "sha256": "ab366d7de0e8ee9c187cf39ece706f2a95b336271d10915eae6e16817b2ee7f6"
+            },
+            "owned_pixels": {
+              "bytes": 3128000,
+              "height": 782,
+              "mode": "RGBA",
+              "rect": [
+                40,
+                300,
+                1040,
+                1082
+              ],
+              "schema": "control-owned-rect-rgba-v1",
+              "sha256": "251c3e0da9c201bd20f2ff1419f1b60b95916b889c508e5257fdb9627a0d7fdc",
+              "width": 1000
+            },
+            "root_visual_reviewed": false,
+            "source_png": {
+              "bytes": 2080733,
+              "path": "before-screen.stdout",
+              "sha256": "0e013f053c75466066ae8b315b0d434e0f28fba2b420b00ad6d906bfd293e68f"
+            }
+          },
+          "equal": true,
+          "expected_owned_pixels_sha256": "251c3e0da9c201bd20f2ff1419f1b60b95916b889c508e5257fdb9627a0d7fdc"
+        }
+      },
+      "result": {
+        "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/newui-browser-responsive-5a38-3ca-manual-owned-pixels-act-browser-tabs-after-newblank-01/result.json",
+        "bytes": 909,
+        "sha256": "5f2c0d108a537c83e813a644f2aedb931eaea28bd1e33c6d64f2b47d91bbf946",
+        "content": {
+          "after_image": {
+            "owned_crop_png": {
+              "bytes": 670827,
+              "path": "after-screen.owned.png",
+              "sha256": "acfb9bba7dabc95089d27480bf6d65a5ac5a844b8444fa680450f61f542b5d8a"
+            },
+            "owned_pixels": {
+              "bytes": 3128000,
+              "height": 782,
+              "mode": "RGBA",
+              "rect": [
+                40,
+                300,
+                1040,
+                1082
+              ],
+              "schema": "control-owned-rect-rgba-v1",
+              "sha256": "ed0f39b6df400218c3efad0e2d85093c26c0c65545f76863490b97d0ade076ee",
+              "width": 1000
+            },
+            "root_visual_reviewed": false,
+            "source_png": {
+              "bytes": 2089460,
+              "path": "after-screen.stdout",
+              "sha256": "86e26fd957a994f018a42d4c9cdd5fa4bfcaec485626abc760d5932716bd5bfa"
+            }
+          },
+          "retry_allowed": false,
+          "semantic_success": false,
+          "slot": "browser-tabs-after-newblank",
+          "status": "one_input_terminal_and_owner_checks_passed",
+          "visual_fit": false
+        }
+      },
+      "capture_image": {
+        "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/newui-browser-responsive-5a38-3ca-manual-owned-pixels-capture-browser-tabs-after-newblank-01/screen.image.json",
+        "bytes": 647,
+        "sha256": "c4d41706183954cab83cc2316416221165c13f3557d0a194249e6739e404ba47",
+        "content": {
+          "owned_crop_png": {
+            "bytes": 561433,
+            "path": "screen.owned.png",
+            "sha256": "ab366d7de0e8ee9c187cf39ece706f2a95b336271d10915eae6e16817b2ee7f6"
+          },
+          "owned_pixels": {
+            "bytes": 3128000,
+            "height": 782,
+            "mode": "RGBA",
+            "rect": [
+              40,
+              300,
+              1040,
+              1082
+            ],
+            "schema": "control-owned-rect-rgba-v1",
+            "sha256": "251c3e0da9c201bd20f2ff1419f1b60b95916b889c508e5257fdb9627a0d7fdc",
+            "width": 1000
+          },
+          "root_visual_reviewed": false,
+          "source_png": {
+            "bytes": 2080136,
+            "path": "screen.stdout",
+            "sha256": "4ce16ec18dc9bb590724268005ba2bf546f1737bffe8915d4f41f00f9cf25f85"
+          }
+        }
+      },
+      "after_image": {
+        "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/newui-browser-responsive-5a38-3ca-manual-owned-pixels-act-browser-tabs-after-newblank-01/after-screen.image.json",
+        "bytes": 659,
+        "sha256": "29aac76830e811e6eeb735f699660eb2fe4ea20477e84df5827dc68a19e72439",
+        "content": {
+          "owned_crop_png": {
+            "bytes": 670827,
+            "path": "after-screen.owned.png",
+            "sha256": "acfb9bba7dabc95089d27480bf6d65a5ac5a844b8444fa680450f61f542b5d8a"
+          },
+          "owned_pixels": {
+            "bytes": 3128000,
+            "height": 782,
+            "mode": "RGBA",
+            "rect": [
+              40,
+              300,
+              1040,
+              1082
+            ],
+            "schema": "control-owned-rect-rgba-v1",
+            "sha256": "ed0f39b6df400218c3efad0e2d85093c26c0c65545f76863490b97d0ade076ee",
+            "width": 1000
+          },
+          "root_visual_reviewed": false,
+          "source_png": {
+            "bytes": 2089460,
+            "path": "after-screen.stdout",
+            "sha256": "86e26fd957a994f018a42d4c9cdd5fa4bfcaec485626abc760d5932716bd5bfa"
+          }
+        }
+      }
+    },
+    {
+      "slot": "browser-closetab",
+      "input": {
+        "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/newui-browser-responsive-5a38-3ca-manual-owned-pixels-act-browser-closetab-01/input.terminal.json",
+        "bytes": 272,
+        "sha256": "0d049f78471e0beab905de3fd4d2741567922a0d1ebc1280272f01e1089afb8b",
+        "content": {
+          "drained": true,
+          "exit_code": 0,
+          "stderr": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        }
+      },
+      "selection": {
+        "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/newui-browser-responsive-5a38-3ca-manual-owned-pixels-act-browser-closetab-01/selection.json",
+        "bytes": 344,
+        "sha256": "66f15b8aed606baff5678429a474dd05cc16f44eb4dcbc16452b5cd6a2a4fbd0",
+        "content": {
+          "argv": [
+            "/system/bin/input",
+            "-d",
+            "0",
+            "tap",
+            "925",
+            "568"
+          ],
+          "expected_owned_pixels_sha256": "ed0f39b6df400218c3efad0e2d85093c26c0c65545f76863490b97d0ade076ee",
+          "points": [
+            925,
+            568
+          ],
+          "selected_by": "root",
+          "semantic_identification": "root_image_review_only",
+          "slot": "browser-closetab"
+        }
+      },
+      "comparison": {
+        "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/newui-browser-responsive-5a38-3ca-manual-owned-pixels-act-browser-closetab-01/image-comparison.json",
+        "bytes": 848,
+        "sha256": "5346828151e742bec8197245a47ba8d6f5d0ad3738d81a3d5f84b4e3df1a5a91",
+        "content": {
+          "actual": {
+            "owned_crop_png": {
+              "bytes": 670827,
+              "path": "before-screen.owned.png",
+              "sha256": "acfb9bba7dabc95089d27480bf6d65a5ac5a844b8444fa680450f61f542b5d8a"
+            },
+            "owned_pixels": {
+              "bytes": 3128000,
+              "height": 782,
+              "mode": "RGBA",
+              "rect": [
+                40,
+                300,
+                1040,
+                1082
+              ],
+              "schema": "control-owned-rect-rgba-v1",
+              "sha256": "ed0f39b6df400218c3efad0e2d85093c26c0c65545f76863490b97d0ade076ee",
+              "width": 1000
+            },
+            "root_visual_reviewed": false,
+            "source_png": {
+              "bytes": 2089282,
+              "path": "before-screen.stdout",
+              "sha256": "1314b8a5cd37f5625f580a7fa35fa90ee1093248f80db581bc8be10afeca6673"
+            }
+          },
+          "equal": true,
+          "expected_owned_pixels_sha256": "ed0f39b6df400218c3efad0e2d85093c26c0c65545f76863490b97d0ade076ee"
+        }
+      },
+      "result": {
+        "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/newui-browser-responsive-5a38-3ca-manual-owned-pixels-act-browser-closetab-01/result.json",
+        "bytes": 898,
+        "sha256": "ce1f303d50db94773a7bb74593370c95ad3e8341991bef41a4d532340aaa90f0",
+        "content": {
+          "after_image": {
+            "owned_crop_png": {
+              "bytes": 730674,
+              "path": "after-screen.owned.png",
+              "sha256": "5da64c0ae5d3b58b9e4112ced83a6ca2f68f06e177b888297500c5ac21c695f8"
+            },
+            "owned_pixels": {
+              "bytes": 3128000,
+              "height": 782,
+              "mode": "RGBA",
+              "rect": [
+                40,
+                300,
+                1040,
+                1082
+              ],
+              "schema": "control-owned-rect-rgba-v1",
+              "sha256": "04bc8a2344b4d11b75103ef6f83ec64bb3fcea600d345e8c5e8a86f630ae58c5",
+              "width": 1000
+            },
+            "root_visual_reviewed": false,
+            "source_png": {
+              "bytes": 2150099,
+              "path": "after-screen.stdout",
+              "sha256": "c0c3e6aaa242cf56f1e387c16315e6d83ddf353824376766cabe665b6a01a16b"
+            }
+          },
+          "retry_allowed": false,
+          "semantic_success": false,
+          "slot": "browser-closetab",
+          "status": "one_input_terminal_and_owner_checks_passed",
+          "visual_fit": false
+        }
+      },
+      "capture_image": {
+        "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/newui-browser-responsive-5a38-3ca-manual-owned-pixels-capture-browser-closetab-01/screen.image.json",
+        "bytes": 647,
+        "sha256": "9354dc882eec3b2406373ec860475d64390ab11376054667349ad9dfe32d3b16",
+        "content": {
+          "owned_crop_png": {
+            "bytes": 670827,
+            "path": "screen.owned.png",
+            "sha256": "acfb9bba7dabc95089d27480bf6d65a5ac5a844b8444fa680450f61f542b5d8a"
+          },
+          "owned_pixels": {
+            "bytes": 3128000,
+            "height": 782,
+            "mode": "RGBA",
+            "rect": [
+              40,
+              300,
+              1040,
+              1082
+            ],
+            "schema": "control-owned-rect-rgba-v1",
+            "sha256": "ed0f39b6df400218c3efad0e2d85093c26c0c65545f76863490b97d0ade076ee",
+            "width": 1000
+          },
+          "root_visual_reviewed": false,
+          "source_png": {
+            "bytes": 2089460,
+            "path": "screen.stdout",
+            "sha256": "86e26fd957a994f018a42d4c9cdd5fa4bfcaec485626abc760d5932716bd5bfa"
+          }
+        }
+      },
+      "after_image": {
+        "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/newui-browser-responsive-5a38-3ca-manual-owned-pixels-act-browser-closetab-01/after-screen.image.json",
+        "bytes": 659,
+        "sha256": "dbf4a86f41704916d8ea59abbc0631b7b8ce00e10823952330468a802789eb6e",
+        "content": {
+          "owned_crop_png": {
+            "bytes": 730674,
+            "path": "after-screen.owned.png",
+            "sha256": "5da64c0ae5d3b58b9e4112ced83a6ca2f68f06e177b888297500c5ac21c695f8"
+          },
+          "owned_pixels": {
+            "bytes": 3128000,
+            "height": 782,
+            "mode": "RGBA",
+            "rect": [
+              40,
+              300,
+              1040,
+              1082
+            ],
+            "schema": "control-owned-rect-rgba-v1",
+            "sha256": "04bc8a2344b4d11b75103ef6f83ec64bb3fcea600d345e8c5e8a86f630ae58c5",
+            "width": 1000
+          },
+          "root_visual_reviewed": false,
+          "source_png": {
+            "bytes": 2150099,
+            "path": "after-screen.stdout",
+            "sha256": "c0c3e6aaa242cf56f1e387c16315e6d83ddf353824376766cabe665b6a01a16b"
+          }
+        }
+      }
+    },
+    {
+      "slot": "browser-back",
+      "input": {
+        "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/newui-browser-responsive-5a38-3ca-manual-owned-pixels-act-browser-back-01/input.terminal.json",
+        "bytes": 272,
+        "sha256": "0d049f78471e0beab905de3fd4d2741567922a0d1ebc1280272f01e1089afb8b",
+        "content": {
+          "drained": true,
+          "exit_code": 0,
+          "stderr": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        }
+      },
+      "selection": {
+        "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/newui-browser-responsive-5a38-3ca-manual-owned-pixels-act-browser-back-01/selection.json",
+        "bytes": 312,
+        "sha256": "7df7a3ffd11ec94996b3ee0ac1a5f7a4ba48caf4fa30ab049fc17eb1688c2722",
+        "content": {
+          "argv": [
+            "/system/bin/input",
+            "-d",
+            "0",
+            "keyevent",
+            "4"
+          ],
+          "expected_owned_pixels_sha256": "3a8ef31dc1804382e391e0201d97359416e83cbc616ea6fa8c366d444e91c8e3",
+          "points": [],
+          "selected_by": "root",
+          "semantic_identification": "root_image_review_only",
+          "slot": "browser-back"
+        }
+      },
+      "comparison": {
+        "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/newui-browser-responsive-5a38-3ca-manual-owned-pixels-act-browser-back-01/image-comparison.json",
+        "bytes": 848,
+        "sha256": "a8b2fc6dd61eac49fcd1d78d32e66d84dfb0cd6af3afd82ecffa9fa9f976bff7",
+        "content": {
+          "actual": {
+            "owned_crop_png": {
+              "bytes": 743935,
+              "path": "before-screen.owned.png",
+              "sha256": "d12e961964bb38121c2b033879ac737ca8f49626f7d08b00fb31d323fc4464a4"
+            },
+            "owned_pixels": {
+              "bytes": 3128000,
+              "height": 782,
+              "mode": "RGBA",
+              "rect": [
+                40,
+                300,
+                1040,
+                1082
+              ],
+              "schema": "control-owned-rect-rgba-v1",
+              "sha256": "3a8ef31dc1804382e391e0201d97359416e83cbc616ea6fa8c366d444e91c8e3",
+              "width": 1000
+            },
+            "root_visual_reviewed": false,
+            "source_png": {
+              "bytes": 2165952,
+              "path": "before-screen.stdout",
+              "sha256": "4587a95c1b6c2e09b5db1a96a91dc6a3416ba0d57a0abc41246bc3ff235d50d2"
+            }
+          },
+          "equal": true,
+          "expected_owned_pixels_sha256": "3a8ef31dc1804382e391e0201d97359416e83cbc616ea6fa8c366d444e91c8e3"
+        }
+      },
+      "result": {
+        "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/newui-browser-responsive-5a38-3ca-manual-owned-pixels-act-browser-back-01/result.json",
+        "bytes": 894,
+        "sha256": "c2f258107b8e01f01c35d2772b25e894b45c8784f62004aa5a4d9f397dd90972",
+        "content": {
+          "after_image": {
+            "owned_crop_png": {
+              "bytes": 561433,
+              "path": "after-screen.owned.png",
+              "sha256": "ab366d7de0e8ee9c187cf39ece706f2a95b336271d10915eae6e16817b2ee7f6"
+            },
+            "owned_pixels": {
+              "bytes": 3128000,
+              "height": 782,
+              "mode": "RGBA",
+              "rect": [
+                40,
+                300,
+                1040,
+                1082
+              ],
+              "schema": "control-owned-rect-rgba-v1",
+              "sha256": "251c3e0da9c201bd20f2ff1419f1b60b95916b889c508e5257fdb9627a0d7fdc",
+              "width": 1000
+            },
+            "root_visual_reviewed": false,
+            "source_png": {
+              "bytes": 2080491,
+              "path": "after-screen.stdout",
+              "sha256": "f0d3ee07860d981005ef26bf6f92d5b6f10ab6f7332db858f085558f4f1483bf"
+            }
+          },
+          "retry_allowed": false,
+          "semantic_success": false,
+          "slot": "browser-back",
+          "status": "one_input_terminal_and_owner_checks_passed",
+          "visual_fit": false
+        }
+      },
+      "capture_image": {
+        "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/newui-browser-responsive-5a38-3ca-manual-owned-pixels-capture-browser-back-01/screen.image.json",
+        "bytes": 647,
+        "sha256": "af0be8fad803a72514e29b73198db1543397497111615e00cf50f111cf90ce75",
+        "content": {
+          "owned_crop_png": {
+            "bytes": 743935,
+            "path": "screen.owned.png",
+            "sha256": "d12e961964bb38121c2b033879ac737ca8f49626f7d08b00fb31d323fc4464a4"
+          },
+          "owned_pixels": {
+            "bytes": 3128000,
+            "height": 782,
+            "mode": "RGBA",
+            "rect": [
+              40,
+              300,
+              1040,
+              1082
+            ],
+            "schema": "control-owned-rect-rgba-v1",
+            "sha256": "3a8ef31dc1804382e391e0201d97359416e83cbc616ea6fa8c366d444e91c8e3",
+            "width": 1000
+          },
+          "root_visual_reviewed": false,
+          "source_png": {
+            "bytes": 2165952,
+            "path": "screen.stdout",
+            "sha256": "4587a95c1b6c2e09b5db1a96a91dc6a3416ba0d57a0abc41246bc3ff235d50d2"
+          }
+        }
+      },
+      "after_image": {
+        "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/newui-browser-responsive-5a38-3ca-manual-owned-pixels-act-browser-back-01/after-screen.image.json",
+        "bytes": 659,
+        "sha256": "15e1695db7f82784e557f662b2ac7ab75f8839f33cd52c7bf43c0eb74ac1d4ec",
+        "content": {
+          "owned_crop_png": {
+            "bytes": 561433,
+            "path": "after-screen.owned.png",
+            "sha256": "ab366d7de0e8ee9c187cf39ece706f2a95b336271d10915eae6e16817b2ee7f6"
+          },
+          "owned_pixels": {
+            "bytes": 3128000,
+            "height": 782,
+            "mode": "RGBA",
+            "rect": [
+              40,
+              300,
+              1040,
+              1082
+            ],
+            "schema": "control-owned-rect-rgba-v1",
+            "sha256": "251c3e0da9c201bd20f2ff1419f1b60b95916b889c508e5257fdb9627a0d7fdc",
+            "width": 1000
+          },
+          "root_visual_reviewed": false,
+          "source_png": {
+            "bytes": 2080491,
+            "path": "after-screen.stdout",
+            "sha256": "f0d3ee07860d981005ef26bf6f92d5b6f10ab6f7332db858f085558f4f1483bf"
+          }
+        }
+      }
+    }
+  ],
+  "closure": {
+    "closed": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/newui-browser-responsive-5a38-3ca-browser-turn02-owned-close-01/closed.json",
+      "bytes": 151,
+      "sha256": "c48ffb7021a1ca9452a14d76e10a6903788552f64eb6159cfc7489c2d11b5e01",
+      "content": {
+        "private_data_preservation_claimed": false,
+        "status": "owned_task_closed_and_samples_restored",
+        "task": 37479,
+        "visual_fit_claimed": false
+      }
+    },
+    "terminal": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/newui-browser-responsive-5a38-3ca-browser-turn02-owned-close-01/remove.terminal.json",
+      "bytes": 272,
+      "sha256": "0d049f78471e0beab905de3fd4d2741567922a0d1ebc1280272f01e1089afb8b",
+      "content": {
+        "drained": true,
+        "exit_code": 0,
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      }
+    },
+    "projection": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/newui-browser-responsive-5a38-3ca-browser-turn02-owned-close-01/post-projection.json",
+      "bytes": 1369,
+      "sha256": "8b49146dd4121950726e57f431be7f90504fd2509fe82484dc95686145fb7647",
+      "content": {
+        "display_focus_configuration": [
+          "Display: mDisplayId=0 (organized)",
+          "overrideConfig={1.0 ?mcc0mnc [en_AU] ldltr sw410dp w410dp h912dp 421dpi nrml long compactNeeded hdr port night finger -keyb/v/h -nav/h winConfig={ mBounds=Rect(0, 0 - 1080, 2400) mAppBounds=Rect(0, 0 - 1080, 2400) mMaxBounds=Rect(0, 0 - 1080, 2400) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.8 s.36680 fontWeightAdjustment=0}",
+          "mCurrentFocus=Window{af418b9 u0 app.smallthingz.reverb.qualification/app.smallthingz.reverb.MainActivity}",
+          "mFocusedApp=ActivityRecord{57162755 u0 app.smallthingz.reverb.qualification/app.smallthingz.reverb.MainActivity t37371}",
+          "overrideConfig={0.0 ?mcc0mnc ?localeList ?layoutDir ?swdp ?wdp ?hdp ?density ?lsize ?long ?round ?ldr ?wideColorGamut ?orien ?uimode ?night ?touch ?keyb/?/? ?nav/? winConfig={ mBounds=Rect(0, 0 - 0, 0) mAppBounds=null mMaxBounds=Rect(0, 0 - 0, 0) mDisplayRotation=undefined mWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=undefined} ?fontWeightAdjustment}"
+        ],
+        "instrumentation": {
+          "active_section_present": false,
+          "allowed_fields": [],
+          "complete": true
+        },
+        "qa_activity_details": [],
+        "qa_input": [],
+        "qa_reference_lines": [],
+        "qa_task_headers": [],
+        "qa_windows": []
+      }
+    },
+    "caller": {
+      "activity": "57162755",
+      "component": "app.smallthingz.reverb.qualification/app.smallthingz.reverb.MainActivity",
+      "task": 37371,
+      "user": 0,
+      "window": "af418b9"
+    },
+    "point_checks": {
+      "target": true,
+      "observer": true,
+      "focus": true,
+      "ime": true,
+      "external_activity_sha256": true
+    }
+  },
+  "android_instrumentation": false,
+  "real_page_preview_verified": false,
+  "latest_theme_verified": false
+}

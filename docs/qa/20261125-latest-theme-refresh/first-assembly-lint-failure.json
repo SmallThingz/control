@@ -1,0 +1,21 @@
+{
+  "source": "f2aafacb7851af403019da524fd290188c49a93f",
+  "terminal_chunk": "chunk-17050",
+  "gradle_exit": 1,
+  "errors": 2,
+  "warnings": 150,
+  "error_id": "ControlUiAppearance",
+  "path": "app/src/main/java/dev/aicore/app/phone/AgentRequestActivity.kt",
+  "lines": [
+    147,
+    193
+  ],
+  "exact_repeated_expression": "holder.addView(panel.surface, FrameLayout.LayoutParams(-1, -2))",
+  "reason": "New app-owned layout parameter constructors violate existing shared UI ownership lint. No compiler or native build failure. Both assembleUiQa and assembleUiQaAndroidTest completed before final lint failure.",
+  "correction_boundary": "Move exact match-parent/wrap-content holder child placement to a shared library-owned request-overlay holder API, preserving one stable WindowManager holder and existing retirement/theme reconstruction. Do not baseline/suppress, change lint, use an alternate overloaded app-owned geometry setter to evade detection, or add app measurement overrides.",
+  "source_edit_by_builder": false,
+  "owner_coordination": "Root can assign existing overlay/shared source owner; this file is the only handoff. No chat/subagent/topic send.",
+  "no_signing": true,
+  "no_replay": true,
+  "pending": "Frozen narrow correction and serial root final source, then incremental changed-source compile/ABI compare + full lint/assembly. Existing89/JNI outputs preserved; no repeated unit/Rust tests required solely for lint correction."
+}

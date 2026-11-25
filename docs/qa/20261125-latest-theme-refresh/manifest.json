@@ -3,8 +3,8 @@
   "files": [
     {
       "path": "README.md",
-      "bytes": 3989,
-      "sha256": "29de320b1d18d70c82d4a8e54adbbdfd6e348c7f514304d8e16f1b0fdcefe0aa"
+      "bytes": 5145,
+      "sha256": "04631a82a2f943493591b1413507c0bef96eeb21a7c5e8dbd1a4c71f1772c972"
     },
     {
       "path": "browser-app-update-public.json",
@@ -25,6 +25,16 @@
       "path": "browser-signed-pair-audit.json",
       "bytes": 2972,
       "sha256": "fca0974980a73580665a9296807f0ca62b287c832605a95f03b1c1eb0912207e"
+    },
+    {
+      "path": "browser-six-action-receipts.json",
+      "bytes": 45683,
+      "sha256": "cf30458f8f12971dce203004dc658792a0417df4a6f22ab50740d44b85158ba6"
+    },
+    {
+      "path": "browser-visual-result.json",
+      "bytes": 2512,
+      "sha256": "36faab37a7c5c4b4d6bc1edd98aed128ef0243b8195314e52bb613fd42906f87"
     },
     {
       "path": "chromium-source-review.json",
@@ -50,6 +60,11 @@
       "path": "final-route-audit.md",
       "bytes": 8597,
       "sha256": "31a6fb52a7ccd0d7aacaa12df99b9030112fc5c7d97aee997ac19af4644f5b9b"
+    },
+    {
+      "path": "first-assembly-lint-failure.json",
+      "bytes": 1457,
+      "sha256": "678858ce8db7e812b111db7be69c38a3016441934a8ee211c760c0c3f98d9a21"
     },
     {
       "path": "first-leg-terminal.json",
@@ -125,6 +140,16 @@
       "path": "shared-disclosure-source-checks.json",
       "bytes": 1184,
       "sha256": "fc22ef32a546e71c97c9f16f820880079acfe01f7c8ca6774bcb4d85fad298c1"
+    },
+    {
+      "path": "shared-layout-factory-contract.md",
+      "bytes": 1463,
+      "sha256": "f451f508386a00679da374da29dc2559f6c46b983f3d419d113a32f36fbbae71"
+    },
+    {
+      "path": "shared-layout-source-review.json",
+      "bytes": 5036,
+      "sha256": "39edb7c9bec704691cd952b22eab83243d69ab58290f94f6de94af105cee0318"
     },
     {
       "path": "shared-pin-verification.json",
