@@ -10,7 +10,26 @@ Halley supports CM backend/UI source work. Each phone has one active input owner
 
 ## Current integration
 
-Latest checkpoint: combined candidate **e99027b893339fa7bf0bca0d1e8f4221b2294be9**
+Latest checkpoint: spacing candidate **01be3f8e1f87b9a7668b64a2ab84df34ff406583**
+with library **d3aced** has completed QA/release builds, signing and audits.
+Its 57 targeted JVM tests passed; the two new Android geometry tests compiled
+and actual CM execution is underway. Signed QA is **3c16ae6c…**, release
+**180c3416…** remains undeployed. Root verified all 96 files in the
+[build archive](qa/20261125-segmented-spacing-build/README.md). This adds 8dp
+horizontal segment-content padding; it does not establish performance acceptance.
+
+USB remains on b13 for attribution. A separate Java diagnostic started on the
+fresh exact process, then held before navigation on Android's trace-file mode.
+The owned profiler was immediately stopped. Export from its unchanged private
+directory produced 6,721 bytes, SHA256 **6629da39…**; the pinned decoder exited0
+with 94 slices and no error/data-loss stats. No measured navigation ran and no
+performance or clock-alignment claim follows. Owned floating task37336 closed,
+original Reverb37175 returned, preservation checks passed and the final lease
+released successfully. Root has no outstanding USB task or profiler. The
+[current handoff](CONTROL_HANDOFF_20261125.md) records the exact failures,
+corrections, artifact identities and next owners.
+
+Previous built checkpoint: combined candidate **e99027b893339fa7bf0bca0d1e8f4221b2294be9**
 (marker lookup plus actual CM Undo-feedback fix), library **a0e6** unchanged,
 has completed QA/release builds, signing and audits. All **200 JVM tests** and
 explicit Android test compilation passed. Lint has the same 150 warning signatures
