@@ -1,0 +1,18 @@
+{
+  "source_commit": "6ea0f8583da8cd51c85c22ee3eac1df2fb0cb80a",
+  "library_commit": "0ce5fe9788f903463519e1cee60250148282db12",
+  "started": "2026-11-25T12:15:48.042631+00:00",
+  "android_execution": false,
+  "jvm_rerun": false,
+  "state": "QA_PAIR_BUILT_ABI_PASS_SIGNING_PENDING",
+  "exit_code": 0,
+  "source_unchanged": true,
+  "prior_pair_preserved": true,
+  "inaccessible_parents": 0,
+  "compiled_test_classes_unchanged": true,
+  "native_apk_binding_pass": true,
+  "failed_source_preserved": true,
+  "fresh_rules_byte_identical": true,
+  "native_source_fingerprint_sha256": "17ac2a8dd29dd2640b8ddeeffd05a1e6acfbc2e46ebb6a9947b29f35d61c17c1",
+  "finished": "2026-11-25T12:22:36.774837+00:00"
+}

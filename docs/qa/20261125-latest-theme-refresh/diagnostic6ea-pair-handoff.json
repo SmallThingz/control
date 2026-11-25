@@ -1,0 +1,343 @@
+{
+  "schema": 3,
+  "app_source_commit": "6ea0f8583da8cd51c85c22ee3eac1df2fb0cb80a",
+  "test_source_commit": "6ea0f8583da8cd51c85c22ee3eac1df2fb0cb80a",
+  "source_tree": "ac3f79ff82c8dd79d550b4fcbac508bd7ef13221",
+  "library_commit": "0ce5fe9788f903463519e1cee60250148282db12",
+  "signed_app": {
+    "path": "/dev/shm/control-latest-theme-build-20261125/diagnostic-signing/control-uiqa.apk",
+    "bytes": 34634090,
+    "sha256": "d2431d544d7692289cb354c6bba3ca931efc092e049b43b3cf1dd322981037b4"
+  },
+  "certificate_sha256": "52e99e059ac6720c9e09ff33766dca5eb90d97cead0ffa3566c60f18c7d01654",
+  "app_manifest": {
+    "package": "app.smallthingz.control.uiqa.cloud",
+    "version_name": "0.1.0-uiqa.cloud",
+    "version_code": 36,
+    "debuggable": false,
+    "test_only": false,
+    "shell_profileable": true,
+    "bootstrap_credential_assets": []
+  },
+  "map_ids": [
+    "84763fdf216b1d9e23aaded80c8af30dca6ed1ea11d7605818360aa3e902347c"
+  ],
+  "map_dex_pairing_pass": true,
+  "mapping_snapshot": {
+    "path": "/dev/shm/control-latest-theme-build-20261125/diagnostic-evidence/build/packet/snapshot.json",
+    "bytes": 4062,
+    "sha256": "d81e7323fe9963145e5b7d11d607654777ecbe7cbe3737fb586f6e4047337817"
+  },
+  "build_session_id": 281474976710658,
+  "build_dispatch_chunk": "chunk-21645",
+  "precompile_source": "6ea0f8583da8cd51c85c22ee3eac1df2fb0cb80a",
+  "jvm_tests_rerun": false,
+  "prior_1bb_8122_artifacts_preserved": true,
+  "android_execution": false,
+  "runtime_acceptance": false,
+  "device_actions": false,
+  "production_release_built": false,
+  "operator_binding_pending": true,
+  "launcher_mismatch_root_cause_unproven": true,
+  "diagnostic_assertion_predicates_preserved": true,
+  "lint_errors": 0,
+  "lint_warnings": 150,
+  "prior_failed_assembly_preserved": true,
+  "prior_failed_source": "f2aafacb7851af403019da524fd290188c49a93f",
+  "precise_rules_regenerated_unchanged": true,
+  "native_compile_source_commit": "62e0be8bd7e0f0004c889cdc7c16aa7d1bb931db",
+  "native_source_fingerprint_sha256": "17ac2a8dd29dd2640b8ddeeffd05a1e6acfbc2e46ebb6a9947b29f35d61c17c1",
+  "native_apk_entries_verified": 3,
+  "native_apk_binding": {
+    "path": "/dev/shm/control-latest-theme-build-20261125/diagnostic-evidence/build/native-apk-binding.json",
+    "bytes": 6010,
+    "sha256": "8e8cbf0249e91f7f1893b9095f810f3a683c79b67f2d800b4cdfd405e4333d46"
+  },
+  "focused_jvm_passed": 89,
+  "focused_jvm_source": "62e0be8bd7e0f0004c889cdc7c16aa7d1bb931db",
+  "native_rust_tests_rerun": false,
+  "signed_test": {
+    "path": "/dev/shm/control-latest-theme-build-20261125/diagnostic-signing/test/control-uiqa-androidTest.apk",
+    "bytes": 910113,
+    "sha256": "367b2f123ca825cf0acfaae027496e875b000e3d7c2b9e26b587340da9f0d7ca"
+  },
+  "canonical_rd_signed_app": {
+    "path": "/mnt/downloads/dev/ai/control/.worktree/major-ui-qa-rd-20261125/.tmp/launcher-diagnostic-6ea-01/artifacts/control-uiqa-signed.apk",
+    "sha256": "d2431d544d7692289cb354c6bba3ca931efc092e049b43b3cf1dd322981037b4",
+    "bytes": 34634090,
+    "stable_fstat": true
+  },
+  "canonical_rd_signed_test": {
+    "path": "/mnt/downloads/dev/ai/control/.worktree/major-ui-qa-rd-20261125/.tmp/launcher-diagnostic-6ea-01/artifacts/control-uiqa-androidTest-signed.apk",
+    "sha256": "367b2f123ca825cf0acfaae027496e875b000e3d7c2b9e26b587340da9f0d7ca",
+    "bytes": 910113,
+    "stable_fstat": true
+  },
+  "test_manifest": {
+    "package": {
+      "name": "app.smallthingz.control.uiqa.cloud.test",
+      "versionCode": "",
+      "versionName": "",
+      "platformBuildVersionName": "17",
+      "platformBuildVersionCode": "37",
+      "compileSdkVersion": "37",
+      "compileSdkVersionCodename": "17"
+    },
+    "instrumentation_runner": "dev.aicore.app.phone.qa.ControlPhysicalRunner",
+    "target_package": "app.smallthingz.control.uiqa.cloud",
+    "application_attributes": [
+      "        A: http://schemas.android.com/apk/res/android:extractNativeLibs(0x010104ea)=true"
+    ]
+  },
+  "abi_counts": {
+    "missing_types": 0,
+    "missing_methods": 0,
+    "missing_fields": 0,
+    "inaccessible_parents": 0
+  },
+  "inaccessible_parents": [],
+  "duplicate_classes": 0,
+  "app_classes": 2388,
+  "test_classes": 985,
+  "abi_scope": "DEX symbolic type/member presence with superclass/interface lookup and direct parent package access; not member access, class-loader identity, invocation kind, reflection or execution",
+  "sdk_hidden_methods_unverified": [
+    [
+      "Landroidx/test/internal/runner/hidden/ExposedInstrumentationApi;",
+      "execStartActivity",
+      "(Landroid/content/Context;Landroid/os/IBinder;Landroid/os/IBinder;Landroid/app/Activity;Landroid/content/Intent;I)Landroid/app/Instrumentation$ActivityResult;"
+    ],
+    [
+      "Landroidx/test/internal/runner/hidden/ExposedInstrumentationApi;",
+      "execStartActivity",
+      "(Landroid/content/Context;Landroid/os/IBinder;Landroid/os/IBinder;Landroid/app/Activity;Landroid/content/Intent;ILandroid/os/Bundle;)Landroid/app/Instrumentation$ActivityResult;"
+    ],
+    [
+      "Landroidx/test/internal/runner/hidden/ExposedInstrumentationApi;",
+      "execStartActivity",
+      "(Landroid/content/Context;Landroid/os/IBinder;Landroid/os/IBinder;Landroid/app/Activity;Landroid/content/Intent;ILandroid/os/Bundle;Landroid/os/UserHandle;)Landroid/app/Instrumentation$ActivityResult;"
+    ],
+    [
+      "Landroidx/test/internal/runner/hidden/ExposedInstrumentationApi;",
+      "execStartActivity",
+      "(Landroid/content/Context;Landroid/os/IBinder;Landroid/os/IBinder;Landroid/app/Fragment;Landroid/content/Intent;ILandroid/os/Bundle;)Landroid/app/Instrumentation$ActivityResult;"
+    ],
+    [
+      "Landroidx/test/internal/runner/hidden/ExposedInstrumentationApi;",
+      "execStartActivity",
+      "(Landroid/content/Context;Landroid/os/IBinder;Landroid/os/IBinder;Ljava/lang/String;Landroid/content/Intent;ILandroid/os/Bundle;)Landroid/app/Instrumentation$ActivityResult;"
+    ]
+  ],
+  "signing_audit_exit_codes": [
+    0,
+    0
+  ],
+  "app_only_seal": false,
+  "signed_pair_audit_pending": false,
+  "descriptors": {
+    "diagnostic-evidence/DIAGNOSTIC_CLOSURE.json": {
+      "path": "/dev/shm/control-latest-theme-build-20261125/diagnostic-evidence/DIAGNOSTIC_CLOSURE.json",
+      "bytes": 2208,
+      "sha256": "a14e503e402b36c72565db1d6b0387ecd02ae34a8f03ee259fababc38e608e54"
+    },
+    "diagnostic-evidence/DIAGNOSTIC_REVIEW.json": {
+      "path": "/dev/shm/control-latest-theme-build-20261125/diagnostic-evidence/DIAGNOSTIC_REVIEW.json",
+      "bytes": 5067,
+      "sha256": "e7bd69c0b161d6cfbe4d51daeea7d7db634d2bd9643203cd79c29ab65f9599ec"
+    },
+    "diagnostic-evidence/DIAGNOSTIC_FREEZE.json": {
+      "path": "/dev/shm/control-latest-theme-build-20261125/diagnostic-evidence/DIAGNOSTIC_FREEZE.json",
+      "bytes": 3812,
+      "sha256": "ed2806dee60d95b532d9fcbd3183fb81e572ca42c976b179e6e3ef7561777948"
+    },
+    "diagnostic-evidence/JOINED_FIELD_REVIEW.json": {
+      "path": "/dev/shm/control-latest-theme-build-20261125/diagnostic-evidence/JOINED_FIELD_REVIEW.json",
+      "bytes": 6766,
+      "sha256": "a310f94848faf1308eb7aa5953a34ad9c69ea73fb07d2b7462ddf96f3d60aecc"
+    },
+    "diagnostic-evidence/ROOT_JOINED_FREEZE.json": {
+      "path": "/dev/shm/control-latest-theme-build-20261125/diagnostic-evidence/ROOT_JOINED_FREEZE.json",
+      "bytes": 617,
+      "sha256": "2b8fb8b52f3db4a4610f553f2f3ac90b3148e66ee0bc922e1ac42622e68cebfe"
+    },
+    "diagnostic-evidence/SOURCE_REVIEW.json": {
+      "path": "/dev/shm/control-latest-theme-build-20261125/diagnostic-evidence/SOURCE_REVIEW.json",
+      "bytes": 5961,
+      "sha256": "52415a61c69bb06134a7bc60bd07f37d8164a9e0924c40ef6e065f3e09d0c528"
+    },
+    "diagnostic-evidence/build/incremental-precompile-terminal.json": {
+      "path": "/dev/shm/control-latest-theme-build-20261125/diagnostic-evidence/build/incremental-precompile-terminal.json",
+      "bytes": 326,
+      "sha256": "da5bb54ff93a7df02f17d72936895b359c30926ebf373a47b0204c702494bf5f"
+    },
+    "diagnostic-evidence/build/abi-rules-comparison.json": {
+      "path": "/dev/shm/control-latest-theme-build-20261125/diagnostic-evidence/build/abi-rules-comparison.json",
+      "bytes": 518,
+      "sha256": "417bc233da2b3456bfc88d5a6020386b61b15e91e50619d64dfb465fb2d3b7d7"
+    },
+    "diagnostic-evidence/build/abi-generate-command.json": {
+      "path": "/dev/shm/control-latest-theme-build-20261125/diagnostic-evidence/build/abi-generate-command.json",
+      "bytes": 1592,
+      "sha256": "b5d98d9ccc67030f643f058fc2d23243e5617558a4a11e84c1500fb05e5e08f1"
+    },
+    "diagnostic-evidence/build/abi-generate-terminal.json": {
+      "path": "/dev/shm/control-latest-theme-build-20261125/diagnostic-evidence/build/abi-generate-terminal.json",
+      "bytes": 313,
+      "sha256": "6fb191d69a8f9d5a8eb3764f4984e7ac4774552503414ab03d5ffbc568f6cde1"
+    },
+    "diagnostic-evidence/build/abi-generate/inputs.json": {
+      "path": "/dev/shm/control-latest-theme-build-20261125/diagnostic-evidence/build/abi-generate/inputs.json",
+      "bytes": 30431,
+      "sha256": "894fbe73873bae970492987252be0c5e61512fa48be80f9b197a5a0ec59262ca"
+    },
+    "diagnostic-evidence/build/abi-generate/rules.pro": {
+      "path": "/dev/shm/control-latest-theme-build-20261125/diagnostic-evidence/build/abi-generate/rules.pro",
+      "bytes": 19681,
+      "sha256": "7e94aad7f6f3fef3967a2a1e69d1f32da558ce7487244f88d3f37f0cdc72bbf2"
+    },
+    "diagnostic-evidence/build/native-apk-binding.json": {
+      "path": "/dev/shm/control-latest-theme-build-20261125/diagnostic-evidence/build/native-apk-binding.json",
+      "bytes": 6010,
+      "sha256": "8e8cbf0249e91f7f1893b9095f810f3a683c79b67f2d800b4cdfd405e4333d46"
+    },
+    "diagnostic-evidence/build/native-apk-binding-command.json": {
+      "path": "/dev/shm/control-latest-theme-build-20261125/diagnostic-evidence/build/native-apk-binding-command.json",
+      "bytes": 794,
+      "sha256": "3dfb18707b03dc88f465613a75a9430cb008e645b1f9c550678ec45b7e1f30d2"
+    },
+    "diagnostic-evidence/build/native-apk-binding-terminal.json": {
+      "path": "/dev/shm/control-latest-theme-build-20261125/diagnostic-evidence/build/native-apk-binding-terminal.json",
+      "bytes": 320,
+      "sha256": "47ccb18813c1b3175e43be02f51713cdef6f56cfb36b93e8780403af6fa564a0"
+    },
+    "diagnostic-evidence/precompile/native-build-receipt.json": {
+      "path": "/dev/shm/control-latest-theme-build-20261125/diagnostic-evidence/precompile/native-build-receipt.json",
+      "bytes": 2521,
+      "sha256": "0fc34cb592864ede19c579ab5166f2ebc8120f6952353ede932e62857296ef51"
+    },
+    "diagnostic-evidence/precompile/native-source-inputs.json": {
+      "path": "/dev/shm/control-latest-theme-build-20261125/diagnostic-evidence/precompile/native-source-inputs.json",
+      "bytes": 12593,
+      "sha256": "1fe5eba79a75a4c06a37d381bcea1a2f09aff90aa9f0670138cd3dacefadb114"
+    },
+    "diagnostic-evidence/precompile/focused-unit-result.json": {
+      "path": "/dev/shm/control-latest-theme-build-20261125/diagnostic-evidence/precompile/focused-unit-result.json",
+      "bytes": 4878,
+      "sha256": "310f40cd267666fd3d8e60259d18c208314c2fb686fd423ef428c9a499b78fa8"
+    },
+    "diagnostic-evidence/source-descriptors.json": {
+      "path": "/dev/shm/control-latest-theme-build-20261125/diagnostic-evidence/source-descriptors.json",
+      "bytes": 5813,
+      "sha256": "9ba1a603af81ac5d3afc17039d9dac2a3440ef9a126b31e622b0a59858be856e"
+    },
+    "KEEP_REVIEW.json": {
+      "path": "/dev/shm/control-latest-theme-build-20261125/KEEP_REVIEW.json",
+      "bytes": 5075,
+      "sha256": "55c1ec2939477d77aa6a7c6233d5537236eb5e0bd3dcb3f3555b3abe01dcefc8"
+    },
+    "diagnostic-evidence/KEEP_SOURCE_FREEZE.json": {
+      "path": "/dev/shm/control-latest-theme-build-20261125/diagnostic-evidence/KEEP_SOURCE_FREEZE.json",
+      "bytes": 6313,
+      "sha256": "703f7179c5f9ff2c0a77c55e6ebe360135aef06e506ea68544648f8c21921e1c"
+    },
+    "diagnostic-evidence/final-source-preparation.json": {
+      "path": "/dev/shm/control-latest-theme-build-20261125/diagnostic-evidence/final-source-preparation.json",
+      "bytes": 2419,
+      "sha256": "28663682f758e3fc2d684b39d4c4bb9c514a901f1eb74503d12ef019f897cbd1"
+    },
+    "diagnostic-evidence/build/source-freeze.json": {
+      "path": "/dev/shm/control-latest-theme-build-20261125/diagnostic-evidence/build/source-freeze.json",
+      "bytes": 4789,
+      "sha256": "1e6d644bfa820bfc3ca67dafaccbba164b0cfd53e9ed2a58c34cbcdcebf562c0"
+    },
+    "diagnostic-evidence/build/terminal.json": {
+      "path": "/dev/shm/control-latest-theme-build-20261125/diagnostic-evidence/build/terminal.json",
+      "bytes": 698,
+      "sha256": "0bf866ec8b95e24626f6999119c5f66984788e8a002caba7d39afb65e5bed34b"
+    },
+    "diagnostic-evidence/build/qa-terminal.json": {
+      "path": "/dev/shm/control-latest-theme-build-20261125/diagnostic-evidence/build/qa-terminal.json",
+      "bytes": 305,
+      "sha256": "d87034ff531a08d0a84c5a04d9a226014d793aedffeb55da5b8ac4eae477a08a"
+    },
+    "diagnostic-evidence/build/abi-check.json": {
+      "path": "/dev/shm/control-latest-theme-build-20261125/diagnostic-evidence/build/abi-check.json",
+      "bytes": 2936,
+      "sha256": "32616ecd7933d85acadb6dc7dfadbadb98f94d854a8b61b7efa2852691ca1844"
+    },
+    "diagnostic-evidence/build/packet/snapshot.json": {
+      "path": "/dev/shm/control-latest-theme-build-20261125/diagnostic-evidence/build/packet/snapshot.json",
+      "bytes": 4062,
+      "sha256": "d81e7323fe9963145e5b7d11d607654777ecbe7cbe3737fb586f6e4047337817"
+    },
+    "diagnostic-signing/root-exact-delta-reconstruction.json": {
+      "path": "/dev/shm/control-latest-theme-build-20261125/diagnostic-signing/root-exact-delta-reconstruction.json",
+      "bytes": 625,
+      "sha256": "6c8152b17b6416715a2149cf957375036488a73481e3415c5f4aa67c6eb7a262"
+    },
+    "diagnostic-signing/signing-receipt.json": {
+      "path": "/dev/shm/control-latest-theme-build-20261125/diagnostic-signing/signing-receipt.json",
+      "bytes": 737,
+      "sha256": "c63630c73a7d2156994c852d2d8d993b018b63d9f343880d44b46104ba62921c"
+    },
+    "diagnostic-signing/app-audit.json": {
+      "path": "/dev/shm/control-latest-theme-build-20261125/diagnostic-signing/app-audit.json",
+      "bytes": 11736,
+      "sha256": "adf921518bcb35f4522e49d961cb7e1a0a2bab0b7d113386f8603c0b11f2ab0c"
+    },
+    "diagnostic-signing/app-audit-exit.json": {
+      "path": "/dev/shm/control-latest-theme-build-20261125/diagnostic-signing/app-audit-exit.json",
+      "bytes": 21,
+      "sha256": "81868a6e94ffc0178bf833deb1c9013d9fab4ee95ddb876a5e8ec4f1d26376d2"
+    },
+    "diagnostic-signing/sign_qa.py": {
+      "path": "/dev/shm/control-latest-theme-build-20261125/diagnostic-signing/sign_qa.py",
+      "bytes": 4441,
+      "sha256": "9425faf730104817565438396e658232e954f290223ba420aa2fbcbc2d0433f7"
+    },
+    "diagnostic-evidence/signed-pair-rd-readback.json": {
+      "path": "/dev/shm/control-latest-theme-build-20261125/diagnostic-evidence/signed-pair-rd-readback.json",
+      "bytes": 596,
+      "sha256": "134489123e8b1bdb4405255ed45793949c336c9348c0b0e6d6c4439e942e35df"
+    },
+    "diagnostic-evidence/signed-pair-check-provenance.json": {
+      "path": "/dev/shm/control-latest-theme-build-20261125/diagnostic-evidence/signed-pair-check-provenance.json",
+      "bytes": 2489,
+      "sha256": "88acc32257e2c796bcf79a2131770cb96f7a6ded9fa14dda459941409a634fa2"
+    },
+    "diagnostic-evidence/source/scripts/qa_shared_abi.py": {
+      "path": "/dev/shm/control-latest-theme-build-20261125/diagnostic-evidence/source/scripts/qa_shared_abi.py",
+      "bytes": 22603,
+      "sha256": "f8652b52ed7bdf8b25d8d188def731a47ff4d30a6c61381c0fda991a91ebfdf2"
+    },
+    "diagnostic-signing/test/sign-test.py": {
+      "path": "/dev/shm/control-latest-theme-build-20261125/diagnostic-signing/test/sign-test.py",
+      "bytes": 7568,
+      "sha256": "7cafe61feb116c419eea7418278d168581059fe15c0a2795fbcd7cb907784419"
+    },
+    "diagnostic-signing/test/test-signing-audit.json": {
+      "path": "/dev/shm/control-latest-theme-build-20261125/diagnostic-signing/test/test-signing-audit.json",
+      "bytes": 2315,
+      "sha256": "3eb35061e35133a27c0fea0e19e6ea03853a40fbed5bce7de5b0d14cae571c01"
+    },
+    "diagnostic-signing/test/signed-pair-abi-command.json": {
+      "path": "/dev/shm/control-latest-theme-build-20261125/diagnostic-signing/test/signed-pair-abi-command.json",
+      "bytes": 668,
+      "sha256": "5df6dded6b95f9f528320a2bc653fe8109677ca7792171d510b818821ee0314e"
+    },
+    "diagnostic-signing/test/signed-pair-abi.json": {
+      "path": "/dev/shm/control-latest-theme-build-20261125/diagnostic-signing/test/signed-pair-abi.json",
+      "bytes": 2972,
+      "sha256": "073609a072816e15b8ea5e93e470b88a94b22c30c5fc1db73900e6d2bd565f9f"
+    },
+    "diagnostic-signing/test/signed-pair-abi-exit.json": {
+      "path": "/dev/shm/control-latest-theme-build-20261125/diagnostic-signing/test/signed-pair-abi-exit.json",
+      "bytes": 242,
+      "sha256": "1955fe9a875b72647b65b658ef0847be9c38a969a96b3350c932be3c57ff1292"
+    },
+    "diagnostic-evidence/signing-sessions.json": {
+      "path": "/dev/shm/control-latest-theme-build-20261125/diagnostic-evidence/signing-sessions.json",
+      "bytes": 126,
+      "sha256": "195bf3f3709a02d265aa3b7e5c2e010129d74e19d42acf838c91fde267bc9397"
+    }
+  }
+}

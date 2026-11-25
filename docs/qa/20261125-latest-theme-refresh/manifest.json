@@ -3,8 +3,8 @@
   "files": [
     {
       "path": "README.md",
-      "bytes": 8743,
-      "sha256": "32c1c856628be8fa62f5bfe9f6280a2d4571977f74e34f99ef3284ac28623986"
+      "bytes": 10007,
+      "sha256": "9a0a8b26f20e732341e18eb989fbbddd5c52ff3f7940b56116e399306d04e793"
     },
     {
       "path": "browser-app-update-public.json",
@@ -50,6 +50,31 @@
       "path": "description-checks.json",
       "bytes": 785,
       "sha256": "d09ec49b11898c05c6cc432e787442fb89cb9196baf60cae288226152d4f7160"
+    },
+    {
+      "path": "diagnostic6ea-build-terminal.json",
+      "bytes": 698,
+      "sha256": "0bf866ec8b95e24626f6999119c5f66984788e8a002caba7d39afb65e5bed34b"
+    },
+    {
+      "path": "diagnostic6ea-pair-handoff.json",
+      "bytes": 17339,
+      "sha256": "6f118b822c533a4865f5d8fd48aef5d42a2f2057fc9a99db0e718f143fd09428"
+    },
+    {
+      "path": "diagnostic6ea-pair-review.json",
+      "bytes": 3538,
+      "sha256": "c1e1bd31da66496b13d5f63d6b2a2e38254ad5f87d8b075774e7ff3c733898b7"
+    },
+    {
+      "path": "diagnostic6ea-root-pair-verification.json",
+      "bytes": 778,
+      "sha256": "815614223219aec6011681456ce57644a6b30de09226b1f079e894439e2628af"
+    },
+    {
+      "path": "diagnostic6ea-signed-pair-audit.json",
+      "bytes": 2972,
+      "sha256": "073609a072816e15b8ea5e93e470b88a94b22c30c5fc1db73900e6d2bd565f9f"
     },
     {
       "path": "final-assembly-freeze.json",
@@ -170,6 +195,21 @@
       "path": "latest-visual-summary.json",
       "bytes": 1421,
       "sha256": "9e57a36f5ef4a6ea8666d6729a6b91b6f7c204ceda04e98e367bf7c05c698f63"
+    },
+    {
+      "path": "launcher-diagnostic-source-closure.json",
+      "bytes": 2208,
+      "sha256": "a14e503e402b36c72565db1d6b0387ecd02ae34a8f03ee259fababc38e608e54"
+    },
+    {
+      "path": "launcher-diagnostic-source-review.json",
+      "bytes": 5067,
+      "sha256": "e7bd69c0b161d6cfbe4d51daeea7d7db634d2bd9643203cd79c29ab65f9599ec"
+    },
+    {
+      "path": "launcher-render-finding.md",
+      "bytes": 7475,
+      "sha256": "6047725a3226b31b541b834de65a2207071a9ec35e336920abfa8538e4a41a3b"
     },
     {
       "path": "launcher-source-review.json",

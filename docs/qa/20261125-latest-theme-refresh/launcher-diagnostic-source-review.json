@@ -1,0 +1,75 @@
+{
+  "schema": 1,
+  "reviewer": "Halley",
+  "created_utc": "2026-11-25T12:13:46.999621+00:00",
+  "verdict": "NARROW_ERROR_PRESERVATION_FINDING_REQUIRES_CORRECTION",
+  "commit": "86ca33f0737d4625be5a0f6f0dd5dcd57d42647d",
+  "parent": "af086090b2fab32325ba9e8252a32f715b72eea1",
+  "tree": "e95690a52f6fdef9132969e5ffc44131e604a82c",
+  "freeze": {
+    "path": "/dev/shm/control-launcher-render-diagnosis-20261125/DIAGNOSTIC_FREEZE.json",
+    "bytes": 3812,
+    "sha256": "ed2806dee60d95b532d9fcbd3183fb81e572ca42c976b179e6e3ef7561777948"
+  },
+  "verified_descriptors": [
+    {
+      "path": "/dev/shm/control-launcher-render-diagnosis-20261125/diagnostic-worktree/app/src/androidTest/java/dev/aicore/app/phone/qa/ControlMajorUiRegressionTest.kt",
+      "bytes": 47931,
+      "sha256": "59b59533bfca614074b41bbfeb10d51da28f5c8e1ad836513fd972205a5194df"
+    },
+    {
+      "path": "/dev/shm/control-launcher-render-diagnosis-20261125/launcher-render-diagnostic.diff",
+      "bytes": 8146,
+      "sha256": "9a33e1118b4756d584abbc5d87be4a0330043e9c60f25995799416c86420574d"
+    },
+    {
+      "path": "/dev/shm/control-launcher-render-diagnosis-20261125/DIAGNOSTIC_SOURCE_VALIDATION.json",
+      "bytes": 2625,
+      "sha256": "a87b24ea780f0ca49d5798be0ffd1ae5026549118c22d948eb574251219fdb1e"
+    },
+    {
+      "path": "/dev/shm/control-major-cc160-runtime-evidence-20261125-01/instrument.stdout",
+      "bytes": 44102,
+      "sha256": "926cebaaf95490e51c5964b193e5a2bfbd6b22a2b226ebb74fcbfe7c90f3653e"
+    },
+    {
+      "path": "/dev/shm/control-launcher-render-diagnosis-20261125/FINDING.md",
+      "bytes": 7475,
+      "sha256": "6047725a3226b31b541b834de65a2207071a9ec35e336920abfa8538e4a41a3b"
+    }
+  ],
+  "independent_checks": {
+    "commit_tree_parent_clean_worktree": true,
+    "sole_changed_test_path": true,
+    "committed_bytes_match_freeze": true,
+    "outside_declared_import_reference_captures_assertion_wrapper_and_diagnostic_helper_entire_file_equals_parent": true,
+    "both_original_sameAs_assertion_statements_retained_once": true,
+    "existing_render_bounds_restore_bitmap_recycle_campaign_and_cleanup_unchanged": true
+  },
+  "findings": [
+    {
+      "id": "DIAG-01",
+      "priority": "P2",
+      "path": "app/src/androidTest/java/dev/aicore/app/phone/qa/ControlMajorUiRegressionTest.kt",
+      "line": 357,
+      "title": "Diagnostic failure can replace the original launcher assertion",
+      "evidence": "The catch block evaluates launcherRenderDiagnostic(...) as an argument before constructing AssertionError(message, failure). There is no nested failure guard. If any diagnostic operation throws (bitmap extraction, MessageDigest acquisition, or public drawable/resource metadata getters), control leaves this catch with that diagnostic throwable and never attaches the captured original AssertionError. The outer campaign catch then retains the diagnostic error rather than the original pixel-comparison failure. The bitmap finally and campaign cleanup still run; this is evidence preservation, not a false-pass issue.",
+      "requested_minimal_change": "Make diagnostic construction best-effort within the existing AssertionError catch. On a diagnostic exception, rethrow the captured original assertion (optionally attach the diagnostic exception as suppressed without risking loss of the primary). Keep the original two comparisons, bitmap renders, no-normalization policy and campaign lifecycle unchanged.",
+      "limits": "Static exceptional-control-flow finding only; no diagnostic exception or Android execution was induced. The normal successful diagnostic path does retain the original assertion as cause."
+    }
+  ],
+  "other_assessment": [
+    "Diagnostic work is reached only after the original actual.sameAs(expected) assertion fails; the canonical sameAs comparison remains first and unchanged. No tolerance, redraw, clone, pixel normalization or condition that can turn failure into success was introduced.",
+    "The three pre-existing renderDrawable calls still create 96x96 ARGB_8888 bitmaps, restore drawable bounds, and recycle the same three bitmaps in the existing finally. SHA encoding is explicit row-major ARGB; mismatch samples are capped at eight and drawable state entries at sixteen.",
+    "Source reversal proves the entire remaining test, three Apply/four generation campaign, restoration-debt reporting and owned cleanup are unchanged. Original retained runtime stdout hash was verified; it records Header retains colored launcher artwork before theme edits.",
+    "Public metadata is post-render observation only. It cannot alone establish a recoloring, cache or renderer cause. New diagnostic binary references still require the owner planned precise ABI generation; none was executed here."
+  ],
+  "reviewer_actions": {
+    "source_hash_git_reads_only": true,
+    "tests_or_builds": false,
+    "target_imports": false,
+    "device_RD_network": false,
+    "implementation_edits": false
+  },
+  "scope": "No broad review or extra user approval gate. One local failure-preservation correction identified."
+}

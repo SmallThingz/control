@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "reviewer": "Halley",
+  "created_utc": "2026-11-25T12:14:35.908641+00:00",
+  "verdict": "CLEAR_EXACT_DIAG_01_CLOSURE_NO_REMAINING_BOUNDED_SOURCE_BLOCKER",
+  "finding": "DIAG-01",
+  "commit": "6ea0f8583da8cd51c85c22ee3eac1df2fb0cb80a",
+  "tree": "ac3f79ff82c8dd79d550b4fcbac508bd7ef13221",
+  "parent": "580b0f4936920bf14863e05290aee26300d27be7",
+  "source": {
+    "repository": "/workspace/control",
+    "path": "app/src/androidTest/java/dev/aicore/app/phone/qa/ControlMajorUiRegressionTest.kt",
+    "sha256": "56b59940b3010e24cc9c1279019530c646a4efe6ae746cc9250c935f98cbbee7",
+    "bytes": 48090
+  },
+  "committed_diff": {
+    "sha256": "9f067fca829e519f844f6bfa23b337cde33638f5a8bbe8118e8bc84d4d2ce2a4",
+    "bytes": 1321
+  },
+  "original_review_preserved": {
+    "path": "/dev/shm/control-launcher-render-diagnosis-20261125/DIAGNOSTIC_REVIEW.json",
+    "sha256": "e7bd69c0b161d6cfbe4d51daeea7d7db634d2bd9643203cd79c29ab65f9599ec",
+    "bytes": 5067
+  },
+  "independent_checks": {
+    "sole_changed_path": true,
+    "parent_test_bytes_exact_original_reviewed_86ca_source": true,
+    "entire_file_equal_after_reversing_only_fallback_block": true,
+    "formatter_and_wrapped_assertion_construction_both_inside_try": true,
+    "fallback_returns_same_captured_original_assertion": true
+  },
+  "assessment": "The nested try encompasses diagnostic argument evaluation and AssertionError construction. If either throws, catch returns the original assertion object; throw diagnosed then propagates that object. If diagnostics succeed, the wrapper retains the original as cause. No assertion is bypassed and no successful path is added. Both sameAs predicates, diagnostic observations, rendering/bounds restoration, bitmap finally, campaign, restoration-debt reporting and owned cleanup remain byte-identical to the reviewed parent.",
+  "limits": [
+    "Source-only review; no tests, compilation, imports, device, RD or network actions.",
+    "Original runtime failure and initial DIAG-01 review preserved. No diagnosis of the launcher mismatch or runtime acceptance follows from this closure.",
+    "No additional approval gate; fresh binary ABI/build remains the existing owner workflow."
+  ]
+}

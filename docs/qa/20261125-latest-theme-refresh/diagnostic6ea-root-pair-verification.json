@@ -1,0 +1,18 @@
+{
+  "handoff_sha256": "6f118b822c533a4865f5d8fd48aef5d42a2f2057fc9a99db0e718f143fd09428",
+  "descriptors_verified": 43,
+  "app_source": "6ea0f8583da8cd51c85c22ee3eac1df2fb0cb80a",
+  "test_source": "6ea0f8583da8cd51c85c22ee3eac1df2fb0cb80a",
+  "library": "0ce5fe9788f903463519e1cee60250148282db12",
+  "app": {
+    "path": "/dev/shm/control-latest-theme-build-20261125/diagnostic-signing/control-uiqa.apk",
+    "bytes": 34634090,
+    "sha256": "d2431d544d7692289cb354c6bba3ca931efc092e049b43b3cf1dd322981037b4"
+  },
+  "test": {
+    "path": "/dev/shm/control-latest-theme-build-20261125/diagnostic-signing/test/control-uiqa-androidTest.apk",
+    "bytes": 910113,
+    "sha256": "367b2f123ca825cf0acfaae027496e875b000e3d7c2b9e26b587340da9f0d7ca"
+  },
+  "runtime_acceptance": false
+}
