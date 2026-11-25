@@ -1,0 +1,48 @@
+{
+  "files": [
+    {
+      "bytes": 5374,
+      "path": "README.md",
+      "sha256": "e654aeff751ba981e7dd6d3a2f97676cb0d5452ad83f69ab83c8d44464852c6b"
+    },
+    {
+      "bytes": 15141,
+      "path": "evidence/fit-and-closure.json",
+      "sha256": "e9e9af8609d4e2f5793e741ac9480dd3712a505328ba69c89851643d0c64b05a"
+    },
+    {
+      "bytes": 1310,
+      "path": "evidence/historical-flags.json",
+      "sha256": "9d19e5e4f7f66d8bdcbb6e52f8dcad169e8eac52059b4ee763d1be634af4775a"
+    },
+    {
+      "bytes": 2387,
+      "path": "evidence/root-fit-report.json",
+      "sha256": "f6ef4a1e1b1e7de30f46a8155c462a77a24d46c9c11aceb96d9a2a08428a1758"
+    },
+    {
+      "bytes": 11964,
+      "path": "evidence/update.json",
+      "sha256": "977a78648c095641105e8a16b144127bcb4d7241cb39d7769ae02f5261e333bb"
+    },
+    {
+      "bytes": 2356,
+      "path": "integrity.json",
+      "sha256": "f0f3d609e0902ce2cb348aa5d9fa68d801f12af2e315f5f269c25eb8e9c630b8"
+    },
+    {
+      "bytes": 13079,
+      "path": "source-manifest.json",
+      "sha256": "47b1d6a67bed6a8834452e05e022e209ed85a5cadb1dc10e8cdccae95c1f1719"
+    },
+    {
+      "bytes": 1808,
+      "path": "sources/root-hidden-controller-settings-lower-01.py",
+      "sha256": "122344736937c82f2d060dfc1a43d3bf2c6e6de010276b0a27ec4bdb3183525b"
+    }
+  ],
+  "payload_bytes": 53419,
+  "payload_file_count": 8,
+  "schema": 1,
+  "scope": "Archive payload files; excludes this manifest. Original source bindings are separate in source-manifest.json."
+}

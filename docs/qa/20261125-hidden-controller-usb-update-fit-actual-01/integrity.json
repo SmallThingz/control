@@ -1,0 +1,56 @@
+{
+  "all_saved_scoped_equalities_true": true,
+  "all_selected_source_hashes_stable_on_recheck": true,
+  "base_commit": "2835625ef55159c436bd204ed91bb95ed57bd3af",
+  "capture_hash_bindings_verified": 4,
+  "committed_preparation_source_copies_matching_current_RD": 10,
+  "fit_input_scroll_back_close_terminal_exit_codes": [
+    0,
+    0,
+    0,
+    0
+  ],
+  "limits": [
+    "No device/ADB/UI/process-control calls, reruns, builds, runtime/deadline caps, protected-PID inspection/existence/signals or broad process scans.",
+    "No APKs, private preflight, raw device/UI dumps or screenshots copied.",
+    "No writes to original source files or the shared RD checkout.",
+    "Original historical false flags and the separately attributed root report are both preserved.",
+    "Full100 campaign results and performance acceptance are excluded."
+  ],
+  "lower_wrapper": {
+    "before_after_owned_guards": true,
+    "bytes": 1808,
+    "continue_prefix_byte_identical": true,
+    "continue_prefix_bytes": 1307,
+    "continue_prefix_source": "P/root-hidden-controller-continue-01.py",
+    "executed_by_archive_lane": false,
+    "followed_by_view": true,
+    "one_top_level_guarded_swipe": true,
+    "sha256": "122344736937c82f2d060dfc1a43d3bf2c6e6de010276b0a27ec4bdb3183525b",
+    "source": "P/root-hidden-controller-settings-lower-01.py",
+    "syntax_parsed_only": true
+  },
+  "owned_context_record_hashes_match": true,
+  "prep_bound_inputs_verified": 8,
+  "preparation_archive": "../20261125-hidden-controller-usb-update-fit-prep-01",
+  "root_report": {
+    "archive": "evidence/root-fit-report.json",
+    "attribution": "Root-authored manual visual report; not independently viewed by this host-only archive lane.",
+    "bytes": 2387,
+    "onboarding_complete": true,
+    "only_requested_fit_file_read_from_full100_directory": true,
+    "performance_acceptance": false,
+    "sha256": "f6ef4a1e1b1e7de30f46a8155c462a77a24d46c9c11aceb96d9a2a08428a1758",
+    "source": "B/hidden-controller-root-full100-admission-01/fit.json"
+  },
+  "schema": 1,
+  "scope": "Host-only archive validation of saved evidence; no imports or execution of device-capable helpers.",
+  "selected_original_source_bytes": 7460649,
+  "selected_original_source_files": 66,
+  "update_phase_check_counts": [
+    8,
+    8,
+    7
+  ],
+  "update_receipt_chain_and_admission_bindings_match": true
+}
