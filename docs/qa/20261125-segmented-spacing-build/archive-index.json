@@ -1,0 +1,524 @@
+{
+  "R": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd",
+  "files": [
+    {
+      "bytes": 188,
+      "name": "library-test/audit-reconcile-01-outcome.json",
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/library-androidtest-segmented-spacing-20261125/audit-reconcile-01-outcome.json",
+      "sha256": "ed4ce2b30bf08b23a6de18a733e5f0421b41b2d7dbd3852f4e286b8d70693197"
+    },
+    {
+      "bytes": 6679,
+      "name": "library-test/audit-reconcile-02.py",
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/library-androidtest-segmented-spacing-20261125/audit-reconcile-02.py",
+      "sha256": "fee68b1af83e27c8d852b2f14e8fbd3df225e748613d3ebf3bb4a1aca5af7a3e"
+    },
+    {
+      "bytes": 6634,
+      "name": "library-test/audit-reconcile.py",
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/library-androidtest-segmented-spacing-20261125/audit-reconcile.py",
+      "sha256": "e4a22dab042457e646fbd099538818909608485a1ae79484243fa2e66ea5a9ef"
+    },
+    {
+      "bytes": 1179,
+      "name": "library-test/audit-reconciled-terminal.json",
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/library-androidtest-segmented-spacing-20261125/audit-reconciled-terminal.json",
+      "sha256": "7515df6f468ebe87173d954196d939a1375424a22d6c8fee3fea944957ebc415"
+    },
+    {
+      "bytes": 346,
+      "name": "library-test/effective-config.json",
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/library-androidtest-segmented-spacing-20261125/effective-config.json",
+      "sha256": "bb6257f8f0c7608a2a3a3ddf95d4aa11da9723e1a197de137a08be5da7f35fae"
+    },
+    {
+      "bytes": 639,
+      "name": "library-test/failure.log",
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/library-androidtest-segmented-spacing-20261125/failure.log",
+      "sha256": "36fc0aadeee5bd540f001112ce7946326a3d9a13ff600980c928b7198caf4c3c"
+    },
+    {
+      "bytes": 5692,
+      "name": "library-test/library-test-apk-receipt.json",
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/library-androidtest-segmented-spacing-20261125/library-test-apk-receipt.json",
+      "sha256": "291dadf502428fb462eed5cc92e5536e0ae21f89f9b16be6ec009d4b67870ac1"
+    },
+    {
+      "bytes": 1164,
+      "name": "library-test/library-test-build-command.json",
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/library-androidtest-segmented-spacing-20261125/library-test-build-command.json",
+      "sha256": "41482450f86b4a04c290dbee14185f1e907bb08b2dc575ef63a7df17a6831bfc"
+    },
+    {
+      "bytes": 1316,
+      "name": "library-test/library-test-build-result.json",
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/library-androidtest-segmented-spacing-20261125/library-test-build-result.json",
+      "sha256": "7688e0e4ad70853b3ff8422937592290c943ffe21adf839c1fc83bdfaf9f879e"
+    },
+    {
+      "bytes": 1410,
+      "name": "library-test/library-test.init.gradle",
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/library-androidtest-segmented-spacing-20261125/library-test.init.gradle",
+      "sha256": "9bce5fe7b966c42534aedf236eb4f31f55a934e9e11ef50b6e9f62ef0817560f"
+    },
+    {
+      "bytes": 40560,
+      "name": "library-test/logs/library-test-build.log",
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/library-androidtest-segmented-spacing-20261125/logs/library-test-build.log",
+      "sha256": "eedc3fa0f1ef654251ff439eac590cb0cf2174dffdd2b39cc5418b92917d8783"
+    },
+    {
+      "bytes": 1255,
+      "name": "library-test/logs/manifest-badging.log",
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/library-androidtest-segmented-spacing-20261125/logs/manifest-badging.log",
+      "sha256": "120cb1647adf8f62e2f2177f6bd4f370ef986960aa4123d27627af0648a96b47"
+    },
+    {
+      "bytes": 9563,
+      "name": "library-test/logs/manifest-xml.log",
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/library-androidtest-segmented-spacing-20261125/logs/manifest-xml.log",
+      "sha256": "8df6405e3141458ea8fee4daf268f06947815f73434db1bc3177789be9b0ae5f"
+    },
+    {
+      "bytes": 1196,
+      "name": "library-test/logs/public-signer.log",
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/library-androidtest-segmented-spacing-20261125/logs/public-signer.log",
+      "sha256": "d9911cc3d68799d106d52e77dd8e9512de3889ad9d51d3e6c1ea61a81804a9a8"
+    },
+    {
+      "bytes": 2072,
+      "name": "library-test/logs/test-class-javap.log",
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/library-androidtest-segmented-spacing-20261125/logs/test-class-javap.log",
+      "sha256": "c9c63e4b913abee48f36a204a1846575d1ccba2f24ee521c0806a5950b1e84b0"
+    },
+    {
+      "bytes": 695,
+      "name": "library-test/manifest-badging-command.json",
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/library-androidtest-segmented-spacing-20261125/manifest-badging-command.json",
+      "sha256": "a5c694cee4ced1bb9bc4e350321aedf5384bf9f04412a96c0b5838584973f1ff"
+    },
+    {
+      "bytes": 847,
+      "name": "library-test/manifest-badging-result.json",
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/library-androidtest-segmented-spacing-20261125/manifest-badging-result.json",
+      "sha256": "45165e175d23c3022fea0167b3f619b668e91258a3acec71ecc6559bb9071955"
+    },
+    {
+      "bytes": 732,
+      "name": "library-test/manifest-xml-command.json",
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/library-androidtest-segmented-spacing-20261125/manifest-xml-command.json",
+      "sha256": "dbf156ac7cc132fe3059af1c62f266b8e1869ed5e81574491ef746784bad5763"
+    },
+    {
+      "bytes": 884,
+      "name": "library-test/manifest-xml-result.json",
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/library-androidtest-segmented-spacing-20261125/manifest-xml-result.json",
+      "sha256": "342db0b2f0aa2c84e964f9174b6e247f05f5d9760ec69ed31b6db0b39c50ab8b"
+    },
+    {
+      "bytes": 756,
+      "name": "library-test/protected-qa.json",
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/library-androidtest-segmented-spacing-20261125/protected-qa.json",
+      "sha256": "d89c72994a8fc44f84fb24f2b0710b2d89acd50717fd9b983b4fca8e345627f4"
+    },
+    {
+      "bytes": 721,
+      "name": "library-test/public-signer-command.json",
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/library-androidtest-segmented-spacing-20261125/public-signer-command.json",
+      "sha256": "f7da822b18337dae7f30ed2c98d3dc1e10d2d33771122f84f5c47eed822dc88d"
+    },
+    {
+      "bytes": 873,
+      "name": "library-test/public-signer-result.json",
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/library-androidtest-segmented-spacing-20261125/public-signer-result.json",
+      "sha256": "ccd53f157b8b884d6ac6d2db9dec5a8dbbd9c9a2e6183db303fbd2ce81f56b02"
+    },
+    {
+      "bytes": 577,
+      "name": "library-test/terminal.json",
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/library-androidtest-segmented-spacing-20261125/terminal.json",
+      "sha256": "c942162da1db6ef814c5d50d3f1f2e515ce62cef03d5e8c629cc22cb3fe20bd4"
+    },
+    {
+      "bytes": 791,
+      "name": "library-test/test-class-javap-command.json",
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/library-androidtest-segmented-spacing-20261125/test-class-javap-command.json",
+      "sha256": "68ad86a74f0a9d391792ab92a5e1c438e41b5d348ce0f24039525c7d6cbcdf5c"
+    },
+    {
+      "bytes": 943,
+      "name": "library-test/test-class-javap-result.json",
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/library-androidtest-segmented-spacing-20261125/test-class-javap-result.json",
+      "sha256": "4911c1351e96de7b9659b83cb50036e7349d20098beb7777948d22bfb045cce0"
+    },
+    {
+      "bytes": 1410,
+      "name": "prep/library-test.init.gradle",
+      "original_path": "/mnt/downloads/dev/ai/control/.tmp/segmented-spacing-build-prep-20261125/library-test.init.gradle",
+      "sha256": "9bce5fe7b966c42534aedf236eb4f31f55a934e9e11ef50b6e9f62ef0817560f"
+    },
+    {
+      "bytes": 74,
+      "name": "prep/resource-release-02.json",
+      "original_path": "/mnt/downloads/dev/ai/control/.tmp/segmented-spacing-build-prep-20261125/resource-release-02.json",
+      "sha256": "12b259a6dd9fe7e8a51f76111d244ea847897b5259f0340ff5d05e03b992ab1c"
+    },
+    {
+      "bytes": 89,
+      "name": "prep/resource-release.json",
+      "original_path": "/mnt/downloads/dev/ai/control/.tmp/segmented-spacing-build-prep-20261125/resource-release.json",
+      "sha256": "560081f9f0002346b888079b8f7d5c3ad31c9559f8df68f1cbb25cd66c65c642"
+    },
+    {
+      "bytes": 12157,
+      "name": "prep/run-build.py",
+      "original_path": "/mnt/downloads/dev/ai/control/.tmp/segmented-spacing-build-prep-20261125/run-build.py",
+      "sha256": "fae15d4bb68b23d688f39861fb30cf5ec1da99d666a666c20c15675b5fb433ca"
+    },
+    {
+      "bytes": 11640,
+      "name": "prep/run-release.py",
+      "original_path": "/mnt/downloads/dev/ai/control/.tmp/segmented-spacing-build-prep-20261125/run-release.py",
+      "sha256": "4338da8bd55683b4874b3756a535c6aba5b1fcd3137c6fd6099ede15b9cad068"
+    },
+    {
+      "bytes": 5676,
+      "name": "prep/setup-and-build.py",
+      "original_path": "/mnt/downloads/dev/ai/control/.tmp/segmented-spacing-build-prep-20261125/setup-and-build.py",
+      "sha256": "d709f0eecd3bbd7f5914e5ab13ee6990fc36022de9448e070b9345392965f0f9"
+    },
+    {
+      "bytes": 7522,
+      "name": "prep/sign-release.py",
+      "original_path": "/mnt/downloads/dev/ai/control/.tmp/segmented-spacing-build-prep-20261125/sign-release.py",
+      "sha256": "433ec984ddc8e60d7a4afe40ae12070aeff95660212ab3119bec76aa0fede0ef"
+    },
+    {
+      "bytes": 2257,
+      "name": "prep/source-freeze.json",
+      "original_path": "/mnt/downloads/dev/ai/control/.tmp/segmented-spacing-build-prep-20261125/source-freeze.json",
+      "sha256": "883c285a48bda49689bf18df58d22c4ccf61ba5c492d7819379f425efa5fa790"
+    },
+    {
+      "bytes": 294,
+      "name": "qa/cache-copy-receipt.json",
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/qa-build-segmented-spacing-20261125/cache-copy-receipt.json",
+      "sha256": "c752bd6fbdf1c72ed65d472f15ae5bcb6eec856540fc2a09fefe08edb146c90a"
+    },
+    {
+      "bytes": 19121,
+      "name": "qa/capture-build.py",
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/qa-build-segmented-spacing-20261125/capture-build.py",
+      "sha256": "f98700c4bc0b53031519e0f65285f551a02afb9c007a65092de3fb61908f0155"
+    },
+    {
+      "bytes": 12327,
+      "name": "qa/completed-handoff.json",
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/qa-build-segmented-spacing-20261125/completed-handoff.json",
+      "sha256": "199ef43f91e08de3fd06aea298924edd9cdb130338dd561295134b1fd11ffb50"
+    },
+    {
+      "bytes": 4863,
+      "name": "qa/finalize-handoff-resume.py",
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/qa-build-segmented-spacing-20261125/finalize-handoff-resume.py",
+      "sha256": "de6f4f448aa2baf012fa552271c24a366fcdd150735a012a761ae54dcb865e6c"
+    },
+    {
+      "bytes": 7967,
+      "name": "qa/finalize-handoff.py",
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/qa-build-segmented-spacing-20261125/finalize-handoff.py",
+      "sha256": "9a529a75c88551a717b004380d2f9c5ec868fa20f36fbb32ffc5e952ec20409a"
+    },
+    {
+      "bytes": 308,
+      "name": "qa/handoff-01-failure.json",
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/qa-build-segmented-spacing-20261125/handoff-01-failure.json",
+      "sha256": "bbffaa072d3690543ed307d2e7d7faabd3cf61342f917ad7927ef484df5d4bb4"
+    },
+    {
+      "bytes": 598,
+      "name": "qa/historical-jvm-reference.json",
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/qa-build-segmented-spacing-20261125/historical-jvm-reference.json",
+      "sha256": "4fdfbc725ef87f031b5c81fca3e1c6d89e9d85e26480de21e49057e8bb98b6f0"
+    },
+    {
+      "bytes": 1060,
+      "name": "qa/jvm-command.json",
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/qa-build-segmented-spacing-20261125/jvm-command.json",
+      "sha256": "d3f6ed87d0fdbadcd96bd9b5268344c3174516d8bae88a452dbc2813ead3e014"
+    },
+    {
+      "bytes": 1212,
+      "name": "qa/jvm-result.json",
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/qa-build-segmented-spacing-20261125/jvm-result.json",
+      "sha256": "4dcfe69850be73ec57b664cef36e2ac24fe82091ee2a4bb83f9eb2b71a1c700d"
+    },
+    {
+      "bytes": 3029,
+      "name": "qa/jvm-summary.json",
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/qa-build-segmented-spacing-20261125/jvm-summary.json",
+      "sha256": "d39b5b53b80d40afb4e04645d4811fab0f9e540615e3ddc18b72f2ce725968a6"
+    },
+    {
+      "bytes": 516,
+      "name": "qa/library-import-receipt.json",
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/qa-build-segmented-spacing-20261125/library-import-receipt.json",
+      "sha256": "aef84e179129bc2bd532e1450df066866085a54cbe1d31ff84096ae2612d225d"
+    },
+    {
+      "bytes": 921,
+      "name": "qa/lint-baseline-comparison.json",
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/qa-build-segmented-spacing-20261125/lint-baseline-comparison.json",
+      "sha256": "fa7cd9ed5132b3c216fbd8b8e531497c432926d228c25666add5bc6b3e1abf30"
+    },
+    {
+      "bytes": 2778,
+      "name": "qa/pack-transfer.py",
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/qa-build-segmented-spacing-20261125/pack-transfer.py",
+      "sha256": "1fee6110454593e607b144bd477fdfa6e8b770993c38e77c0d43921d6e2e6f7c"
+    },
+    {
+      "bytes": 2008,
+      "name": "qa/packet-transfer-receipt.json",
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/qa-build-segmented-spacing-20261125/packet-transfer-receipt.json",
+      "sha256": "45283a20a4a3ebf39bb12c076c8f998aec5756715cdeca61f43734d38d8a6bbd"
+    },
+    {
+      "bytes": 568,
+      "name": "qa/packet/candidate-test-inventory.json",
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/qa-build-segmented-spacing-20261125/packet/candidate-test-inventory.json",
+      "sha256": "1595acc5a9854c72f421b06b2a6656a74955f7540103c720026fb2918a3f7fa2"
+    },
+    {
+      "bytes": 2673,
+      "name": "qa/packet/native-ui-compiled-delta.json",
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/qa-build-segmented-spacing-20261125/packet/native-ui-compiled-delta.json",
+      "sha256": "611e8853c6a80cf15c457b0acdc6dff2ba26673ce4e0f09b1886f3925518fd79"
+    },
+    {
+      "bytes": 3912,
+      "name": "qa/packet/resolved-model/transfer-receipt.json",
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/qa-build-segmented-spacing-20261125/packet/resolved-model/transfer-receipt.json",
+      "sha256": "f2de64ce37f1404457b846f0af4c2550796d4d616520e18d273dc4f075968575"
+    },
+    {
+      "bytes": 141,
+      "name": "qa/preservation-check.json",
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/qa-build-segmented-spacing-20261125/preservation-check.json",
+      "sha256": "fc75b96cb7f31a87dfa580dd89e50be944ea693e52745e51283bdef38a4f35c5"
+    },
+    {
+      "bytes": 6951,
+      "name": "qa/provenance.json",
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/qa-build-segmented-spacing-20261125/provenance.json",
+      "sha256": "50ceddb3e4ea75e8b7785a53dc7edb7a99e8ee64baf41d1226f37a1b3b0306da"
+    },
+    {
+      "bytes": 1011,
+      "name": "qa/qa-command.json",
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/qa-build-segmented-spacing-20261125/qa-command.json",
+      "sha256": "efdb847db760f4cce75b5a0c3aa4ef53ba81da9ee08a0d7821e387e0a69f1cf0"
+    },
+    {
+      "bytes": 1163,
+      "name": "qa/qa-result.json",
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/qa-build-segmented-spacing-20261125/qa-result.json",
+      "sha256": "787a2a90de7feef4f3f8e8e3e855f5869d7088a83dec34c00ad0a729ac1fdd57"
+    },
+    {
+      "bytes": 534,
+      "name": "qa/root-duplicate-candidate-comparison.json",
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/qa-build-segmented-spacing-20261125/root-duplicate-candidate-comparison.json",
+      "sha256": "7234357802d45d9b94988ea5cdfe6f084191a8a6fc148ce7994ccb6472bdb3dd"
+    },
+    {
+      "bytes": 8087,
+      "name": "qa/run-library-test-build.py",
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/qa-build-segmented-spacing-20261125/run-library-test-build.py",
+      "sha256": "59ca78f40ecb9a0f52202ece341197cd5e836d910fadf5ae1b38f20041403a79"
+    },
+    {
+      "bytes": 1640,
+      "name": "qa/setup-receipt.json",
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/qa-build-segmented-spacing-20261125/setup-receipt.json",
+      "sha256": "2a93c6608ae3c50847db4c3e543a168aef2e09351f9526514718d55b2872b7a4"
+    },
+    {
+      "bytes": 21,
+      "name": "qa/signing/app-audit-exit.json",
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/qa-build-segmented-spacing-20261125/signing/app-audit-exit.json",
+      "sha256": "81868a6e94ffc0178bf833deb1c9013d9fab4ee95ddb876a5e8ec4f1d26376d2"
+    },
+    {
+      "bytes": 11730,
+      "name": "qa/signing/app-audit.json",
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/qa-build-segmented-spacing-20261125/signing/app-audit.json",
+      "sha256": "6f2dd1f78a4570f1818b85c89e681b1bee631b32b093c5de939f4e9e8a7bd93d"
+    },
+    {
+      "bytes": 275,
+      "name": "qa/signing/empty-log-transfer-reconciliation.json",
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/qa-build-segmented-spacing-20261125/signing/empty-log-transfer-reconciliation.json",
+      "sha256": "3e1580f5c3636891be78806bb243de8eb6607fab6e97493bcd03c405af0348cf"
+    },
+    {
+      "bytes": 24079,
+      "name": "qa/signing/manifest.txt",
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/qa-build-segmented-spacing-20261125/signing/manifest.txt",
+      "sha256": "97f1fcfb8479926470de47b675921f5dc16f4a763479b09cd8124a1ea0a28080"
+    },
+    {
+      "bytes": 20409,
+      "name": "qa/signing/payload-pairing.json",
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/qa-build-segmented-spacing-20261125/signing/payload-pairing.json",
+      "sha256": "90ba4c590263cc14068919c48b2eef53c1e44aba1789bc35d8b2a7278ab613f0"
+    },
+    {
+      "bytes": 646,
+      "name": "qa/signing/signed-r8-pairing.json",
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/qa-build-segmented-spacing-20261125/signing/signed-r8-pairing.json",
+      "sha256": "5a908226c2a444843b9cbd5681864931b6e92b29fa533580459918168ae1bdc6"
+    },
+    {
+      "bytes": 1156,
+      "name": "qa/signing/signer-verification.txt",
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/qa-build-segmented-spacing-20261125/signing/signer-verification.txt",
+      "sha256": "88181dd2e6561601747d4187ebcc12730b176c5f11d90f664b99be1be4b40a71"
+    },
+    {
+      "bytes": 21,
+      "name": "qa/signing/signing-exit.json",
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/qa-build-segmented-spacing-20261125/signing/signing-exit.json",
+      "sha256": "81868a6e94ffc0178bf833deb1c9013d9fab4ee95ddb876a5e8ec4f1d26376d2"
+    },
+    {
+      "bytes": 737,
+      "name": "qa/signing/signing-receipt.json",
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/qa-build-segmented-spacing-20261125/signing/signing-receipt.json",
+      "sha256": "10c88d5210ef6d0ff5fd47f0c9ca2f2633d572e36c9c1a74761456d70d8714a7"
+    },
+    {
+      "bytes": 369,
+      "name": "qa/signing/signing-request.json",
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/qa-build-segmented-spacing-20261125/signing/signing-request.json",
+      "sha256": "ade1bc5b1fc1e6c0e76695fedf73a2199be3479bb230c7de6e4a728a616ef05f"
+    },
+    {
+      "bytes": 0,
+      "name": "qa/signing/zipalign-verification.txt",
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/qa-build-segmented-spacing-20261125/signing/zipalign-verification.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 957,
+      "name": "qa/source-delta.json",
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/qa-build-segmented-spacing-20261125/source-delta.json",
+      "sha256": "83027fba3b34e3037e737d3476dd0c022d61cb4c33c3833b79f3bbb0dc4ddaf1"
+    },
+    {
+      "bytes": 2257,
+      "name": "qa/source-freeze.json",
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/qa-build-segmented-spacing-20261125/source-freeze.json",
+      "sha256": "883c285a48bda49689bf18df58d22c4ccf61ba5c492d7819379f425efa5fa790"
+    },
+    {
+      "bytes": 490,
+      "name": "qa/source-import-receipt.json",
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/qa-build-segmented-spacing-20261125/source-import-receipt.json",
+      "sha256": "527366db631020c0b6831a0897809001f51e983e1e5aaab9627a6d8c925b709c"
+    },
+    {
+      "bytes": 3431,
+      "name": "qa/toolchains.json",
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/qa-build-segmented-spacing-20261125/toolchains.json",
+      "sha256": "77c7cda7fcc2639d1388fb591af7afb5aeaf39b733bfbb22d51aa717e6a8b82c"
+    },
+    {
+      "bytes": 12086,
+      "name": "release/artifacts/control-arm64-v8a-current-audit.json",
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/release-build-segmented-spacing-20261125/artifacts/control-arm64-v8a-current-audit.json",
+      "sha256": "7d103ac76250f5ccf9e53daa0d978ddf752d0362963390e1d49069bcdec8f06b"
+    },
+    {
+      "bytes": 930,
+      "name": "release/lint-baseline-comparison.json",
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/release-build-segmented-spacing-20261125/lint-baseline-comparison.json",
+      "sha256": "7b3de248c6653d0a835e39d91882bc72160f83a8059b6d3e448e72d02cf410fa"
+    },
+    {
+      "bytes": 21,
+      "name": "release/lint-summary.json",
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/release-build-segmented-spacing-20261125/lint-summary.json",
+      "sha256": "b2c296c3570c5086e12a21dab1c1625ce155a0ddfbcbd1b312f4f4998ec7a2b4"
+    },
+    {
+      "bytes": 5926,
+      "name": "release/logs/public-manifest.log",
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/release-build-segmented-spacing-20261125/logs/public-manifest.log",
+      "sha256": "f87a5cbc68db541508c2173619490a528b5a644571c1940b8d6c630d51e2ee2c"
+    },
+    {
+      "bytes": 1221,
+      "name": "release/logs/public-signer.log",
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/release-build-segmented-spacing-20261125/logs/public-signer.log",
+      "sha256": "96be139391f48aa8b7a89be1fe68250d243b9976a1b9673c76b56781b8a9080a"
+    },
+    {
+      "bytes": 0,
+      "name": "release/logs/zipalign.log",
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/release-build-segmented-spacing-20261125/logs/zipalign.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 7051,
+      "name": "release/provenance.json",
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/release-build-segmented-spacing-20261125/provenance.json",
+      "sha256": "48bf87d9faa870abd9bfc2e27f36b9c3b31604140acc6e2c18c9f3028671e86a"
+    },
+    {
+      "bytes": 3116,
+      "name": "release/release-capture-manifest.json",
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/release-build-segmented-spacing-20261125/release-capture-manifest.json",
+      "sha256": "3616b5c06261563f831e2ca5af7a94fa21474d9a738cdecb732cf76dd0c1ae77"
+    },
+    {
+      "bytes": 848,
+      "name": "release/release-command.json",
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/release-build-segmented-spacing-20261125/release-command.json",
+      "sha256": "9088090167c2bc0f138b588f7e315d920fa542180962a4707be8fa70090f4432"
+    },
+    {
+      "bytes": 1000,
+      "name": "release/release-result.json",
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/release-build-segmented-spacing-20261125/release-result.json",
+      "sha256": "8f21b3bf047a4b95b42ce15f2ba53bff8bf36f95b49a56dcc7784d37759e5ebc"
+    },
+    {
+      "bytes": 930,
+      "name": "release/root-runtime-gate.json",
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/release-build-segmented-spacing-20261125/root-runtime-gate.json",
+      "sha256": "596d075a23ebf65c36bd597fac8906b2ae58ac15347668ff65593a794be6f529"
+    },
+    {
+      "bytes": 20592,
+      "name": "release/signed-payload-pairing.json",
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/release-build-segmented-spacing-20261125/signed-payload-pairing.json",
+      "sha256": "3102a7e2ddbc0b381f146dc8aa8392ce0b74548bc89b5d8397751790aced754a"
+    },
+    {
+      "bytes": 3832,
+      "name": "release/signed-release-source-receipt.json",
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/release-build-segmented-spacing-20261125/signed-release-source-receipt.json",
+      "sha256": "e8791787af208e31db19c568027ccb739f8a3bb992d275285a19ffb6b1ce6346"
+    },
+    {
+      "bytes": 6302,
+      "name": "release/signing-terminal.json",
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/release-build-segmented-spacing-20261125/signing-terminal.json",
+      "sha256": "a5c3bcdf4109d561cfa5141d64c192604936b19152c60f0ef30e4b352aa4bcc0"
+    }
+  ],
+  "library_commit": "d3aced695a49d193f32edfb9abb21236c5147bfc",
+  "schema": 1,
+  "source_commit": "01be3f8e1f87b9a7668b64a2ab84df34ff406583"
+}

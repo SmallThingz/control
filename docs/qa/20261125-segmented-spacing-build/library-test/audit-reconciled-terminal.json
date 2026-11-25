@@ -1,0 +1,26 @@
+{
+  "android_test_execution": false,
+  "apk": {
+    "bytes": 16076509,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/library-androidtest-segmented-spacing-20261125/artifacts/control-nativeui-tests.apk",
+    "sha256": "95724a2dab228af444f08f47d24592dd14f8b4a8eab25a212abe5ca09c38409a"
+  },
+  "device_actions": false,
+  "exit_code": 0,
+  "finished": "2026-11-25T03:04:25.228579+00:00",
+  "gradle_exit_code": 0,
+  "library_commit": "d3aced695a49d193f32edfb9abb21236c5147bfc",
+  "no_rebuild": true,
+  "original_wrapper_exit_code": 1,
+  "package": "app.smallthingz.control.nativeui.tests",
+  "receipt": {
+    "bytes": 5692,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/library-androidtest-segmented-spacing-20261125/library-test-apk-receipt.json",
+    "sha256": "291dadf502428fb462eed5cc92e5536e0ae21f89f9b16be6ec009d4b67870ac1"
+  },
+  "runner": "androidx.test.runner.AndroidJUnitRunner",
+  "source_commit": "01be3f8e1f87b9a7668b64a2ab84df34ff406583",
+  "started": "2026-11-25T03:04:22.341550+00:00",
+  "state": "LIBRARY_TEST_APK_AUDITED_NOT_RUN",
+  "target_package": "app.smallthingz.control.nativeui.tests"
+}

@@ -1,0 +1,36 @@
+{
+  "E": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/qa-build-segmented-spacing-20261125",
+  "R": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd",
+  "copies": [
+    {
+      "destination": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/app/build",
+      "independent_inodes": true,
+      "regular_files": 4930,
+      "source": "/mnt/downloads/dev/ai/control/.worktree/settings-status-qa-rd/app/build"
+    },
+    {
+      "destination": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.gradle",
+      "independent_inodes": true,
+      "regular_files": 13,
+      "source": "/mnt/downloads/dev/ai/control/.worktree/settings-status-qa-rd/.gradle"
+    },
+    {
+      "destination": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/ui-ownership-lint/build",
+      "independent_inodes": true,
+      "regular_files": 111,
+      "source": "/mnt/downloads/dev/ai/control/.worktree/settings-status-qa-rd/ui-ownership-lint/build"
+    },
+    {
+      "destination": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/build/native-ui/d3aced695a49d193f32edfb9abb21236c5147bfc",
+      "independent_inodes": true,
+      "regular_files": 8369,
+      "source": "/mnt/downloads/dev/ai/control/.worktree/settings-status-qa-rd/build/native-ui/a0e6cc74e6a5b16e4a4717e614d08aadab02ba88"
+    }
+  ],
+  "finished": "2026-11-25T02:54:12.973224+00:00",
+  "library_commit": "d3aced695a49d193f32edfb9abb21236c5147bfc",
+  "main_checkout_mutated": false,
+  "no_hardlinks": true,
+  "source_clean": true,
+  "source_commit": "01be3f8e1f87b9a7668b64a2ab84df34ff406583"
+}

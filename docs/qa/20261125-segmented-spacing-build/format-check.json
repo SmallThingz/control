@@ -1,0 +1,7 @@
+{
+  "full_diff_check_exit": 2,
+  "exact_output": "docs/qa/20261125-segmented-spacing-build/library-test/logs/library-test-build.log:3: trailing whitespace.\n+Daemon will be stopped at the end of the build \ndocs/qa/20261125-segmented-spacing-build/qa/capture-build.py:266: new blank line at EOF.\ndocs/qa/20261125-segmented-spacing-build/qa/pack-transfer.py:52: new blank line at EOF.\ndocs/qa/20261125-segmented-spacing-build/release/logs/public-manifest.log:114: trailing whitespace.\n+property: name='android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE' value='User-enabled authenticated remote-control listener for explicitly enabled targets' \ndocs/qa/20261125-segmented-spacing-build/release/logs/public-manifest.log:115: trailing whitespace.\n+property: name='android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE' value='User-started control of visible app windows with a session notification' \n",
+  "disposition": "Preserve original hash-bound scripts/logs byte-for-byte; notices confined to those originals",
+  "initial_git_add": "Sparse worktree rejected non-sparse add; corrected with git add --sparse; no checkout change",
+  "authored_paths_check": "README/closeout/manifest/validation/format-check separately checked"
+}

@@ -1,0 +1,85 @@
+{
+  "changed_classes": {
+    "smallthingz/ui/components/NativeSegmentedStyle.class": {
+      "new": {
+        "bytes": 6137,
+        "sha256": "b67fea2127a478d16f0709f117bf0308d84386b0d12ba6dc63d207e8ff54ba95"
+      },
+      "old": {
+        "bytes": 6131,
+        "sha256": "4b629a2070a4e8fded48936bec41450672cfe6d7499de9b18cb7df1503692ccf"
+      }
+    }
+  },
+  "changed_outside_family": [],
+  "family": {
+    "smallthingz/ui/components/NativeSegmentedStyle$Companion.class": {
+      "new": {
+        "bytes": 1202,
+        "sha256": "9226dc29bfc7712fb84652216f0507385813204aa3da427263bb86c3fda3107d"
+      },
+      "old": {
+        "bytes": 1202,
+        "sha256": "9226dc29bfc7712fb84652216f0507385813204aa3da427263bb86c3fda3107d"
+      }
+    },
+    "smallthingz/ui/components/NativeSegmentedStyle.class": {
+      "new": {
+        "bytes": 6137,
+        "sha256": "b67fea2127a478d16f0709f117bf0308d84386b0d12ba6dc63d207e8ff54ba95"
+      },
+      "old": {
+        "bytes": 6131,
+        "sha256": "4b629a2070a4e8fded48936bec41450672cfe6d7499de9b18cb7df1503692ccf"
+      }
+    }
+  },
+  "includes_debug_line_metadata_changes": true,
+  "library_commit": "d3aced695a49d193f32edfb9abb21236c5147bfc",
+  "library_parent": "a0e6cc74e6a5b16e4a4717e614d08aadab02ba88",
+  "new_class_count": 2004,
+  "new_observer_classes": false,
+  "new_runtime_jar": {
+    "after": [
+      66310,
+      2691091396,
+      10648167,
+      1795575595062663448,
+      1795575595063663451
+    ],
+    "before": [
+      66310,
+      2691091396,
+      10648167,
+      1795575595062663448,
+      1795575595063663451
+    ],
+    "bytes": 10648167,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/qa-build-segmented-spacing-20261125/runtime-jars/native-ui-release-runtime.jar",
+    "sha256": "fbe6d63c503aed144a19e52f2e3b70c10fb9912e7d8661dffee3e9ba1f7251e4",
+    "unchanged_during_capture": true
+  },
+  "old_class_count": 2004,
+  "old_runtime_jar": {
+    "after": [
+      66310,
+      2452720928,
+      10648161,
+      1795572564423136993,
+      1795572564423136993
+    ],
+    "before": [
+      66310,
+      2452720928,
+      10648161,
+      1795572564423136993,
+      1795572564423136993
+    ],
+    "bytes": 10648161,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/settings-status-qa-rd/build/native-ui/a0e6cc74e6a5b16e4a4717e614d08aadab02ba88/intermediates/runtime_library_classes_jar/release/bundleLibRuntimeToJarRelease/classes.jar",
+    "sha256": "63d50e3b9dd686571967df10c4d30556cc08b5e139832690768755d213c7ae73",
+    "unchanged_during_capture": true
+  },
+  "only_one_changed_class_assumed": false,
+  "source_commit": "01be3f8e1f87b9a7668b64a2ab84df34ff406583"
+}

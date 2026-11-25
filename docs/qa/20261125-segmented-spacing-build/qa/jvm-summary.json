@@ -1,0 +1,83 @@
+{
+  "filters": [
+    "dev.aicore.app.phone.PhoneSettings*",
+    "dev.aicore.app.phone.AppControlSettingsVisitTest",
+    "dev.aicore.app.phone.ControlSettingsImportTest"
+  ],
+  "library_commit": "d3aced695a49d193f32edfb9abb21236c5147bfc",
+  "new_candidate_result": true,
+  "source_commit": "01be3f8e1f87b9a7668b64a2ab84df34ff406583",
+  "suites": [
+    {
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0,
+      "suite": "dev.aicore.app.phone.AppControlSettingsVisitTest",
+      "tests": 4,
+      "xml": {
+        "bytes": 941,
+        "path": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/qa-build-segmented-spacing-20261125/jvm-results/TEST-dev.aicore.app.phone.AppControlSettingsVisitTest.xml",
+        "sha256": "b1e2d0a5b22ac138f0b62d82ba9034006886c9dcbc4730594a04b1cb85ab1b63",
+        "stable_during_hash": true
+      }
+    },
+    {
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0,
+      "suite": "dev.aicore.app.phone.ControlSettingsImportTest",
+      "tests": 15,
+      "xml": {
+        "bytes": 2505,
+        "path": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/qa-build-segmented-spacing-20261125/jvm-results/TEST-dev.aicore.app.phone.ControlSettingsImportTest.xml",
+        "sha256": "a6d25003b262c69b258f694d6bc28f03badeb8d0ae353d0686497acae499582e",
+        "stable_during_hash": true
+      }
+    },
+    {
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0,
+      "suite": "dev.aicore.app.phone.PhoneSettingsApplicationStateTest",
+      "tests": 10,
+      "xml": {
+        "bytes": 2008,
+        "path": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/qa-build-segmented-spacing-20261125/jvm-results/TEST-dev.aicore.app.phone.PhoneSettingsApplicationStateTest.xml",
+        "sha256": "764b89d089ecec3f87233c9467104d61635a45d4cad473c3c73277ae46c02eda",
+        "stable_during_hash": true
+      }
+    },
+    {
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0,
+      "suite": "dev.aicore.app.phone.PhoneSettingsDraftTest",
+      "tests": 21,
+      "xml": {
+        "bytes": 3333,
+        "path": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/qa-build-segmented-spacing-20261125/jvm-results/TEST-dev.aicore.app.phone.PhoneSettingsDraftTest.xml",
+        "sha256": "3e7f44bb597d9abecfb241f1f62974276bcd1dcb2de6361f3b6c754bc171e026",
+        "stable_during_hash": true
+      }
+    },
+    {
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0,
+      "suite": "dev.aicore.app.phone.PhoneSettingsStatusTest",
+      "tests": 7,
+      "xml": {
+        "bytes": 1355,
+        "path": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/qa-build-segmented-spacing-20261125/jvm-results/TEST-dev.aicore.app.phone.PhoneSettingsStatusTest.xml",
+        "sha256": "64f77dde2adb2254cbab685878aea4660b947ab75b22f535f4786a37f9800f1e",
+        "stable_during_hash": true
+      }
+    }
+  ],
+  "summary": {
+    "errors": 0,
+    "failures": 0,
+    "skipped": 0,
+    "tests": 57
+  }
+}

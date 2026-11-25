@@ -1,0 +1,8 @@
+Traceback (most recent call last):
+  File "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/qa-build-segmented-spacing-20261125/run-library-test-build.py", line 70, in <module>
+    assert attr('name')==RUNNER and attr('targetPackage')==PKG
+           ~~~~^^^^^^^^
+  File "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/qa-build-segmented-spacing-20261125/run-library-test-build.py", line 69, in attr
+    m=re.search(r'A: android:'+n+r'(?:\([^)]*\))?="([^"]+)"',blocks[0]);assert m,n;return m[1]
+                                                                               ^
+AssertionError: name

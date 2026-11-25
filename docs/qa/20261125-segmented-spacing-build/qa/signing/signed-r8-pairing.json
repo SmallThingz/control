@@ -1,0 +1,12 @@
+{
+  "actual_dex_map_ids": [
+    "3381caee033efad5f1b77cd033bb15e544f3e1b96b773ec304a8f2a8cc6e5fba"
+  ],
+  "compiled_configuration_sha256": "febccc5bc0abee2aee00a99dc0c7cf7e527d41c85fc3e71f9bdce83127ca1c49",
+  "library_commit": "d3aced695a49d193f32edfb9abb21236c5147bfc",
+  "mapping_sha256": "0a087099b9c58c6109a6721193a2e6603d72dd43d6ae9c795c5b1997f5190f0d",
+  "matches_completed_build_mapping": true,
+  "signed_apk_sha256": "3c16ae6ce82fdf32f9edabd7109ec595a19b82168e43e563530c1dae3ca2baaa",
+  "snapshot_sha256": "c993200905f4a482fd936b239f503fa125b8ff0ff76dd7c146929c69d5b5feb7",
+  "source_commit": "01be3f8e1f87b9a7668b64a2ab84df34ff406583"
+}

@@ -1,0 +1,21 @@
+Picked up JAVA_TOOL_OPTIONS: -Djava.io.tmpdir=/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/library-androidtest-segmented-spacing-20261125/scratch
+Compiled from "NativeSegmentedSpacingIntegrationTest.kt"
+public final class smallthingz.ui.components.NativeSegmentedSpacingIntegrationTest {
+  public smallthingz.ui.components.NativeSegmentedSpacingIntegrationTest();
+  private final android.app.Instrumentation getInstrumentation();
+  public final void providerKeepsTextInsetsWhenCompactReflowedAndRebound();
+  public final void themeAlsoKeepsContentReadableAcrossCompactWidths();
+  private final void assertReadable(android.view.ViewGroup, java.util.List<smallthingz.ui.components.NativeChip>, float);
+  private final android.graphics.Rect containedBounds(android.view.ViewGroup, android.view.View);
+  private final void assertLabelAndCapsule(android.view.ViewGroup, android.view.View, android.view.View, boolean);
+  private final void assertChoiceOrder(android.view.ViewGroup, java.util.List<smallthingz.ui.components.NativeChip>, boolean);
+  private final void layoutAtWidth(android.view.View, int);
+  private final java.util.List<smallthingz.ui.components.NativeChip> chips(android.view.View);
+  private static final kotlin.Unit providerKeepsTextInsetsWhenCompactReflowedAndRebound$lambda$0$1();
+  private static final boolean providerKeepsTextInsetsWhenCompactReflowedAndRebound$lambda$0$2();
+  private static final boolean providerKeepsTextInsetsWhenCompactReflowedAndRebound$lambda$0$3(java.lang.String);
+  private static final void providerKeepsTextInsetsWhenCompactReflowedAndRebound$lambda$0(smallthingz.ui.components.NativeSegmentedSpacingIntegrationTest);
+  private static final boolean themeAlsoKeepsContentReadableAcrossCompactWidths$lambda$0$1();
+  private static final boolean themeAlsoKeepsContentReadableAcrossCompactWidths$lambda$0$2(smallthingz.ui.components.NativeThemeMode);
+  private static final void themeAlsoKeepsContentReadableAcrossCompactWidths$lambda$0(smallthingz.ui.components.NativeSegmentedSpacingIntegrationTest);
+}

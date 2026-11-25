@@ -1,0 +1,41 @@
+{
+  "source_commit": "01be3f8e1f87b9a7668b64a2ab84df34ff406583",
+  "parent_commit": "e99027b893339fa7bf0bca0d1e8f4221b2294be9",
+  "library_commit": "d3aced695a49d193f32edfb9abb21236c5147bfc",
+  "source_freeze_sha256": "883c285a48bda49689bf18df58d22c4ccf61ba5c492d7819379f425efa5fa790",
+  "pin_review_sha256": "e9becd8d594ddbb202e093155d8973316ea8bd9ab2a4f7aec75c2dd6217a3cea",
+  "qa_tasks": [
+    ":app:lintUiQa",
+    ":app:generateUiQaLintReportModel",
+    ":app:generateUiQaAndroidTestLintModel",
+    ":app:compileUiQaAndroidTestJavaWithJavac",
+    ":app:assembleUiQa"
+  ],
+  "jvm_filters": [
+    "dev.aicore.app.phone.PhoneSettings*",
+    "dev.aicore.app.phone.AppControlSettingsVisitTest",
+    "dev.aicore.app.phone.ControlSettingsImportTest"
+  ],
+  "jvm_actual": {
+    "tests": 57,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "native_rust_tests_rerun": false,
+  "library_test_assembly_task": ":native-ui:assembleDebugAndroidTest",
+  "library_test_application_id": "app.smallthingz.control.nativeui.tests",
+  "library_test_package_actual": null,
+  "library_test_class": "smallthingz.ui.components.NativeSegmentedSpacingIntegrationTest",
+  "library_test_methods_expected": 2,
+  "android_execution": false,
+  "release_tasks": [
+    ":app:lintRelease",
+    ":app:assembleRelease"
+  ],
+  "release_gate": "QA exit0, source unchanged and immutable capture",
+  "qa_certificate_sha256": "52e99e059ac6720c9e09ff33766dca5eb90d97cead0ffa3566c60f18c7d01654",
+  "release_certificate_sha256": "7ec1120aabe42899d857c04fe90e24d4586cf3c4201b8a05b5dbcfb4ce49ffea",
+  "device_actions": false,
+  "deployment": false
+}

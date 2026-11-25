@@ -1,0 +1,195 @@
+{
+  "source": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/library-androidtest-segmented-spacing-20261125/artifacts/control-nativeui-tests.apk",
+  "bytes": 16076509,
+  "sha256": "95724a2dab228af444f08f47d24592dd14f8b4a8eab25a212abe5ca09c38409a",
+  "chunks": [
+    {
+      "index": 0,
+      "path": "/dev/shm/control-segmented-spacing-library-transfer-pascal-v1/.tmp/control-nativeui-tests.apk.part-000.b64",
+      "bytes": 524288,
+      "base64_sha256": "515c381efa135e5b25e4491eca0241f3bba1cff3b2cbfd71682838c757664d30"
+    },
+    {
+      "index": 1,
+      "path": "/dev/shm/control-segmented-spacing-library-transfer-pascal-v1/.tmp/control-nativeui-tests.apk.part-001.b64",
+      "bytes": 524288,
+      "base64_sha256": "5886c4ae85e988c2ed27dd8491069298b9c9e2e265ad98f19dc0d83d5fed7542"
+    },
+    {
+      "index": 2,
+      "path": "/dev/shm/control-segmented-spacing-library-transfer-pascal-v1/.tmp/control-nativeui-tests.apk.part-002.b64",
+      "bytes": 524288,
+      "base64_sha256": "d723f923079ce3f120a253b56e6ebfd1d2c1144c736b665af265097e89f39219"
+    },
+    {
+      "index": 3,
+      "path": "/dev/shm/control-segmented-spacing-library-transfer-pascal-v1/.tmp/control-nativeui-tests.apk.part-003.b64",
+      "bytes": 524288,
+      "base64_sha256": "07b50ee24d424f4b61786b146f549c726e2632f47bc9c921ef3a94cac5d7f8af"
+    },
+    {
+      "index": 4,
+      "path": "/dev/shm/control-segmented-spacing-library-transfer-pascal-v1/.tmp/control-nativeui-tests.apk.part-004.b64",
+      "bytes": 524288,
+      "base64_sha256": "cdc94bf0358eada1a2a54e166984eedd7f0c594d52c5dba489730b93131da763"
+    },
+    {
+      "index": 5,
+      "path": "/dev/shm/control-segmented-spacing-library-transfer-pascal-v1/.tmp/control-nativeui-tests.apk.part-005.b64",
+      "bytes": 524288,
+      "base64_sha256": "18de08e617569a398954dff0d71f78c657d02add9e28ff6ffcc94fdb83730a07"
+    },
+    {
+      "index": 6,
+      "path": "/dev/shm/control-segmented-spacing-library-transfer-pascal-v1/.tmp/control-nativeui-tests.apk.part-006.b64",
+      "bytes": 524288,
+      "base64_sha256": "cfeddc90ffb1b82cfbb67fdf446c94a422f27d70aa4bd97ddda871a6f059b6a4"
+    },
+    {
+      "index": 7,
+      "path": "/dev/shm/control-segmented-spacing-library-transfer-pascal-v1/.tmp/control-nativeui-tests.apk.part-007.b64",
+      "bytes": 524288,
+      "base64_sha256": "270eb89ff502b7173e3318ab4b38a13973124efb5f037069325d36c1551feb25"
+    },
+    {
+      "index": 8,
+      "path": "/dev/shm/control-segmented-spacing-library-transfer-pascal-v1/.tmp/control-nativeui-tests.apk.part-008.b64",
+      "bytes": 524288,
+      "base64_sha256": "b28451a5a375e9d19bbfeca136815b8e0773c16b35438054b75bc2070a9a1d54"
+    },
+    {
+      "index": 9,
+      "path": "/dev/shm/control-segmented-spacing-library-transfer-pascal-v1/.tmp/control-nativeui-tests.apk.part-009.b64",
+      "bytes": 524288,
+      "base64_sha256": "9af6ab5d0f2e27197b33643e972d7f20e07dbd3d4d30ba6a6f1ad28eaa9f518a"
+    },
+    {
+      "index": 10,
+      "path": "/dev/shm/control-segmented-spacing-library-transfer-pascal-v1/.tmp/control-nativeui-tests.apk.part-010.b64",
+      "bytes": 524288,
+      "base64_sha256": "ed6c44829c1dbdebe14ecf3764b795021b860d14a31cb517dee44e754f9334a0"
+    },
+    {
+      "index": 11,
+      "path": "/dev/shm/control-segmented-spacing-library-transfer-pascal-v1/.tmp/control-nativeui-tests.apk.part-011.b64",
+      "bytes": 524288,
+      "base64_sha256": "e31d96c71577ef7f7b4379975adeee64cb7ac552f8f6b81f308291156dde4cc0"
+    },
+    {
+      "index": 12,
+      "path": "/dev/shm/control-segmented-spacing-library-transfer-pascal-v1/.tmp/control-nativeui-tests.apk.part-012.b64",
+      "bytes": 524288,
+      "base64_sha256": "aa7ab041a945d19f55d7ab13ebbd2f1a0db5434e07b95db7079431702069e1ce"
+    },
+    {
+      "index": 13,
+      "path": "/dev/shm/control-segmented-spacing-library-transfer-pascal-v1/.tmp/control-nativeui-tests.apk.part-013.b64",
+      "bytes": 524288,
+      "base64_sha256": "8a16b3abcca2347f2e4ff83243315290d7b56514607fc59b0e6d027616a70b98"
+    },
+    {
+      "index": 14,
+      "path": "/dev/shm/control-segmented-spacing-library-transfer-pascal-v1/.tmp/control-nativeui-tests.apk.part-014.b64",
+      "bytes": 524288,
+      "base64_sha256": "9fcd15486058444b1b8cb2fa3de1de634155682a8cf35a3360e24c6e879f2528"
+    },
+    {
+      "index": 15,
+      "path": "/dev/shm/control-segmented-spacing-library-transfer-pascal-v1/.tmp/control-nativeui-tests.apk.part-015.b64",
+      "bytes": 524288,
+      "base64_sha256": "dfc199c77be9ee76bc66634e1ded5069fa0a20767c702f8d8e8c826247a7dfc0"
+    },
+    {
+      "index": 16,
+      "path": "/dev/shm/control-segmented-spacing-library-transfer-pascal-v1/.tmp/control-nativeui-tests.apk.part-016.b64",
+      "bytes": 524288,
+      "base64_sha256": "b9ce8a6e64a6bb2fc6e4b62d2f37affd510311a4c0ee3fffd5e5e411e87a1890"
+    },
+    {
+      "index": 17,
+      "path": "/dev/shm/control-segmented-spacing-library-transfer-pascal-v1/.tmp/control-nativeui-tests.apk.part-017.b64",
+      "bytes": 524288,
+      "base64_sha256": "40c14d373087ced7b4efb1a64a31d68a4278a40021b51f1f6f29497a778df5d1"
+    },
+    {
+      "index": 18,
+      "path": "/dev/shm/control-segmented-spacing-library-transfer-pascal-v1/.tmp/control-nativeui-tests.apk.part-018.b64",
+      "bytes": 524288,
+      "base64_sha256": "67744ff3e788836c4ff37253bb18ab0f88e9a25c810e7e617bf95d8f2a80384b"
+    },
+    {
+      "index": 19,
+      "path": "/dev/shm/control-segmented-spacing-library-transfer-pascal-v1/.tmp/control-nativeui-tests.apk.part-019.b64",
+      "bytes": 524288,
+      "base64_sha256": "23bbebe223e5546237ad19476840cbce2b0262fba04517e1a0fe033b08ddf735"
+    },
+    {
+      "index": 20,
+      "path": "/dev/shm/control-segmented-spacing-library-transfer-pascal-v1/.tmp/control-nativeui-tests.apk.part-020.b64",
+      "bytes": 524288,
+      "base64_sha256": "4a1bb3a2de8614191440dc12c59935c7f7ef9d30dc19e6c293777e785e438d3a"
+    },
+    {
+      "index": 21,
+      "path": "/dev/shm/control-segmented-spacing-library-transfer-pascal-v1/.tmp/control-nativeui-tests.apk.part-021.b64",
+      "bytes": 524288,
+      "base64_sha256": "7f31da4c04369a94add894f816161f82738ec91c698e5aab584dfa55ada7d39e"
+    },
+    {
+      "index": 22,
+      "path": "/dev/shm/control-segmented-spacing-library-transfer-pascal-v1/.tmp/control-nativeui-tests.apk.part-022.b64",
+      "bytes": 524288,
+      "base64_sha256": "7ae265e59f0bfa7d0a579826a28720a3b11f5f91c38f35676c32e57c11d425af"
+    },
+    {
+      "index": 23,
+      "path": "/dev/shm/control-segmented-spacing-library-transfer-pascal-v1/.tmp/control-nativeui-tests.apk.part-023.b64",
+      "bytes": 524288,
+      "base64_sha256": "b500ea27c482eaf8f8caa227bf3dd775f6b551502526cf9ccc7d85f592c4b836"
+    },
+    {
+      "index": 24,
+      "path": "/dev/shm/control-segmented-spacing-library-transfer-pascal-v1/.tmp/control-nativeui-tests.apk.part-024.b64",
+      "bytes": 524288,
+      "base64_sha256": "ccf01552ff590ce55473c32dbe4fd8359aabcb163ba0bb1a105fbd7aee59a8fe"
+    },
+    {
+      "index": 25,
+      "path": "/dev/shm/control-segmented-spacing-library-transfer-pascal-v1/.tmp/control-nativeui-tests.apk.part-025.b64",
+      "bytes": 524288,
+      "base64_sha256": "75b1340d76af0617ad6becc518c47fe3361688ad9dd617d975adb89cfe696059"
+    },
+    {
+      "index": 26,
+      "path": "/dev/shm/control-segmented-spacing-library-transfer-pascal-v1/.tmp/control-nativeui-tests.apk.part-026.b64",
+      "bytes": 524288,
+      "base64_sha256": "459365c75dbf4db79a815ff09a71c659d6c5bd06719fa75ca6e6930ecfea9067"
+    },
+    {
+      "index": 27,
+      "path": "/dev/shm/control-segmented-spacing-library-transfer-pascal-v1/.tmp/control-nativeui-tests.apk.part-027.b64",
+      "bytes": 524288,
+      "base64_sha256": "6e580d3eb5dcfbaa6b89413823c8c5af6e2420e8d1e9358140d9c86f96c9122c"
+    },
+    {
+      "index": 28,
+      "path": "/dev/shm/control-segmented-spacing-library-transfer-pascal-v1/.tmp/control-nativeui-tests.apk.part-028.b64",
+      "bytes": 524288,
+      "base64_sha256": "b09e3127486a3d880904809bd69e31cfa17269ca3a1d4f3da1f1f7d31fb1f7b4"
+    },
+    {
+      "index": 29,
+      "path": "/dev/shm/control-segmented-spacing-library-transfer-pascal-v1/.tmp/control-nativeui-tests.apk.part-029.b64",
+      "bytes": 524288,
+      "base64_sha256": "b5bdbb6413fe49ed229733837e2cc4237d05a883d1fd0618a6810f6a0954274f"
+    },
+    {
+      "index": 30,
+      "path": "/dev/shm/control-segmented-spacing-library-transfer-pascal-v1/.tmp/control-nativeui-tests.apk.part-030.b64",
+      "bytes": 347869,
+      "base64_sha256": "190c6c6de255e043d169db321e451c921a3f767657c6c2cd6be54e4fcb76c4df"
+    }
+  ],
+  "verified_utc": "2026-11-25T03:13:42.971406+00:00",
+  "generated_base64_chunks_removed_after_verification": false
+}

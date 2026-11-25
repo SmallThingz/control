@@ -1,0 +1,13 @@
+{
+  "argv": [
+    "/home/a/.android/sdk/build-tools/37.0.0/aapt2",
+    "dump",
+    "badging",
+    "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/build/native-ui/d3aced695a49d193f32edfb9abb21236c5147bfc/outputs/apk/androidTest/debug/native-ui-debug-androidTest.apk"
+  ],
+  "cwd": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd",
+  "library_commit": "d3aced695a49d193f32edfb9abb21236c5147bfc",
+  "log": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/library-androidtest-segmented-spacing-20261125/logs/manifest-badging.log",
+  "source_commit": "01be3f8e1f87b9a7668b64a2ab84df34ff406583",
+  "started": "2026-11-25T03:02:44.592023+00:00"
+}

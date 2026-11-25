@@ -1,0 +1,101 @@
+{
+  "R": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd",
+  "T": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/library-androidtest-segmented-spacing-20261125",
+  "actual_package": "app.smallthingz.control.nativeui.tests",
+  "actual_runner": "androidx.test.runner.AndroidJUnitRunner",
+  "actual_target_package": "app.smallthingz.control.nativeui.tests",
+  "android_test_execution": false,
+  "apk": {
+    "original": {
+      "bytes": 16076509,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/build/native-ui/d3aced695a49d193f32edfb9abb21236c5147bfc/outputs/apk/androidTest/debug/native-ui-debug-androidTest.apk",
+      "sha256": "95724a2dab228af444f08f47d24592dd14f8b4a8eab25a212abe5ca09c38409a"
+    },
+    "retained": {
+      "bytes": 16076509,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/library-androidtest-segmented-spacing-20261125/artifacts/control-nativeui-tests.apk",
+      "sha256": "95724a2dab228af444f08f47d24592dd14f8b4a8eab25a212abe5ca09c38409a"
+    }
+  },
+  "build": {
+    "argv": [
+      "./gradlew",
+      "--offline",
+      "--no-daemon",
+      "-Dandroid.builder.sdkDownload=false",
+      "-Pkotlin.compiler.execution.strategy=in-process",
+      "-PrcOpenAiRuntimeBundle=/mnt/downloads/dev/ai/control/.tmp/control-rd-834ad/build.XBw2BS/openai",
+      "-PrcCloudflareRuntimeBundle=/mnt/downloads/dev/ai/control/.tmp/control-rd-834ad/build.XBw2BS/cloudflare",
+      "-I",
+      "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/library-androidtest-segmented-spacing-20261125/library-test.init.gradle",
+      "-Dcontrol.fixture.receipt=/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/library-androidtest-segmented-spacing-20261125/effective-config.json",
+      ":native-ui:assembleDebugAndroidTest"
+    ],
+    "cwd": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd",
+    "exit_code": 0,
+    "finished": "2026-11-25T03:02:44.531967+00:00",
+    "library_commit": "d3aced695a49d193f32edfb9abb21236c5147bfc",
+    "log": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/library-androidtest-segmented-spacing-20261125/logs/library-test-build.log",
+    "log_sha256": "eedc3fa0f1ef654251ff439eac590cb0cf2174dffdd2b39cc5418b92917d8783",
+    "source_commit": "01be3f8e1f87b9a7668b64a2ab84df34ff406583",
+    "started": "2026-11-25T03:00:45.639071+00:00"
+  },
+  "certificate_sha256": "8f5ae8eba6876572b86c6838f395e74402e1b79d1ff2fbef4cc279fa28455825",
+  "class_files": [
+    {
+      "original": {
+        "bytes": 21082,
+        "path": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/build/native-ui/d3aced695a49d193f32edfb9abb21236c5147bfc/intermediates/built_in_kotlinc/debugAndroidTest/compileDebugAndroidTestKotlin/classes/smallthingz/ui/components/NativeSegmentedSpacingIntegrationTest.class",
+        "sha256": "9f9af910d71aff16a3868ba5e8c7061b5f0db3eb0db46509d79a244b3179f29a"
+      },
+      "retained": {
+        "bytes": 21082,
+        "path": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/library-androidtest-segmented-spacing-20261125/classes/0-NativeSegmentedSpacingIntegrationTest.class",
+        "sha256": "9f9af910d71aff16a3868ba5e8c7061b5f0db3eb0db46509d79a244b3179f29a"
+      }
+    }
+  ],
+  "device_actions": false,
+  "effective_config": {
+    "bytes": 346,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/library-androidtest-segmented-spacing-20261125/effective-config.json",
+    "sha256": "bb6257f8f0c7608a2a3a3ddf95d4aa11da9723e1a197de137a08be5da7f35fae"
+  },
+  "expected_methods": [
+    "providerKeepsTextInsetsWhenCompactReflowedAndRebound",
+    "themeAlsoKeepsContentReadableAcrossCompactWidths"
+  ],
+  "filter_class": "smallthingz.ui.components.NativeSegmentedSpacingIntegrationTest",
+  "init": {
+    "bytes": 1410,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/library-androidtest-segmented-spacing-20261125/library-test.init.gradle",
+    "sha256": "9bce5fe7b966c42534aedf236eb4f31f55a934e9e11ef50b6e9f62ef0817560f"
+  },
+  "library_commit": "d3aced695a49d193f32edfb9abb21236c5147bfc",
+  "manifest_badging": {
+    "bytes": 1255,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/library-androidtest-segmented-spacing-20261125/logs/manifest-badging.log",
+    "sha256": "120cb1647adf8f62e2f2177f6bd4f370ef986960aa4123d27627af0648a96b47"
+  },
+  "manifest_xml": {
+    "bytes": 9563,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/library-androidtest-segmented-spacing-20261125/logs/manifest-xml.log",
+    "sha256": "8df6405e3141458ea8fee4daf268f06947815f73434db1bc3177789be9b0ae5f"
+  },
+  "production_namespace_unchanged": true,
+  "public_signer": {
+    "bytes": 1196,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/library-androidtest-segmented-spacing-20261125/logs/public-signer.log",
+    "sha256": "d9911cc3d68799d106d52e77dd8e9512de3889ad9d51d3e6c1ea61a81804a9a8"
+  },
+  "qa_unchanged": true,
+  "schema": 1,
+  "source_commit": "01be3f8e1f87b9a7668b64a2ab84df34ff406583",
+  "source_pin_sha256": "16011e05fec174469226d2955b65cdc1e0af19dcd5ab641d385ca47a110ed7fc",
+  "source_unchanged": true,
+  "test_source": {
+    "bytes": 8405,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/gradle-home/caches/rc-kotlin-ui/d3aced695a49d193f32edfb9abb21236c5147bfc/src/androidTest/java/smallthingz/ui/components/NativeSegmentedSpacingIntegrationTest.kt",
+    "sha256": "036ab6605825d0bca89a8dcf56c851c737fa3c68892db1aac43188ca87c1d672"
+  }
+}

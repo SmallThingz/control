@@ -1,0 +1,20 @@
+{
+  "control_changed": {
+    "third_party/native-ui/source.json": "16011e05fec174469226d2955b65cdc1e0af19dcd5ab641d385ca47a110ed7fc"
+  },
+  "integration_inputs": [
+    {
+      "commit": "d3aced695a49d193f32edfb9abb21236c5147bfc",
+      "scope": "one shared padding literal and two Android View regressions; final test assertions reviewed"
+    }
+  ],
+  "library_changed_paths": {
+    "src/androidTest/java/smallthingz/ui/components/NativeSegmentedSpacingIntegrationTest.kt": "036ab6605825d0bca89a8dcf56c851c737fa3c68892db1aac43188ca87c1d672",
+    "src/main/kotlin/smallthingz/ui/components/NativeSegmentedControl.kt": "ec796f33c79cdb5faac8b3c7996356c41ba78cbde8ee46859280a1b4d17eb856"
+  },
+  "library_commit": "d3aced695a49d193f32edfb9abb21236c5147bfc",
+  "library_unchanged": false,
+  "native_build_module_inputs_changed": false,
+  "parent_commit": "e99027b893339fa7bf0bca0d1e8f4221b2294be9",
+  "source_commit": "01be3f8e1f87b9a7668b64a2ab84df34ff406583"
+}

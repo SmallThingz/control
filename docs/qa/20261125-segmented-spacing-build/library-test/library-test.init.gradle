@@ -1,0 +1,23 @@
+import groovy.json.JsonOutput
+// Build-local Android fixture identity; source and production namespace stay frozen.
+gradle.beforeProject { p ->
+    if (p.path == ':native-ui') {
+        p.plugins.withId('com.android.library') {
+            p.extensions.getByName('androidComponents').finalizeDsl { android ->
+                def originalNamespace = android.namespace
+                android.defaultConfig.testApplicationId = 'app.smallthingz.control.nativeui.tests'
+                assert android.namespace == originalNamespace && originalNamespace == 'smallthingz.ui'
+                assert android.defaultConfig.testInstrumentationRunner == 'androidx.test.runner.AndroidJUnitRunner'
+                def receipt = new File(System.getProperty('control.fixture.receipt'))
+                assert receipt.createNewFile(): 'Fixture config receipt already exists; reconcile first.'
+                receipt.text = JsonOutput.prettyPrint(JsonOutput.toJson([
+                    project: p.path, namespace: android.namespace,
+                    testApplicationId: android.defaultConfig.testApplicationId,
+                    runner: android.defaultConfig.testInstrumentationRunner,
+                    override: 'AGP BaseFlavor.testApplicationId via AndroidComponents.finalizeDsl',
+                    productionNamespaceChanged: false, deviceActions: false
+                ])) + '\n'
+            }
+        }
+    }
+}

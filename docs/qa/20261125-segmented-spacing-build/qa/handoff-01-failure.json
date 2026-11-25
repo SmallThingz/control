@@ -1,0 +1,7 @@
+{
+  "exit_code": 1,
+  "session_id": 281474976710657,
+  "script": "finalize-handoff.py",
+  "failure": "FileNotFoundError release-capture-manifest.json, earlier metadata completed; no build or signing failure",
+  "correction": "Create exact release capture inventory from retained bytes, resume handoff only"
+}

@@ -1,0 +1,22 @@
+{
+  "source_commit": "01be3f8e1f87b9a7668b64a2ab84df34ff406583",
+  "library_commit": "d3aced695a49d193f32edfb9abb21236c5147bfc",
+  "actual_library_parent": "7912f08949df6cccca84da6c9d63a1a4b3f7ef5b",
+  "compiled_delta_comparison_baseline": "a0e6cc74e6a5b16e4a4717e614d08aadab02ba88",
+  "compiled_delta_library_parent_field": "Historical comparison-baseline label, not direct Git parent; raw receipt preserved",
+  "fixture_manifest_testOnly_attribute_present": false,
+  "fixture_manifest_debuggable": true,
+  "fixture_cloud_ram_path": "/dev/shm/control-segmented-spacing-library-transfer-pascal-v1/.tmp/control-nativeui-tests.apk",
+  "qa_cloud_ram_path": "/dev/shm/control-segmented-spacing-signing-pascal-v1/.tmp/control-uiqa.apk",
+  "actual_commit_published": {
+    "root_reported": true,
+    "branch": "codex/segmented-spacing-candidate-20261125"
+  },
+  "alternate_commit_344a_published_but_not_built": true,
+  "archive_created_utc": "2026-11-25T03:15:08.324751+00:00",
+  "build_resource_released": true,
+  "all_build_sessions_terminal": true,
+  "device_actions": false,
+  "runtime_acceptance": false,
+  "performance_acceptance": false
+}

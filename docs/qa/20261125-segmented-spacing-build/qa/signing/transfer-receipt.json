@@ -1,0 +1,405 @@
+{
+  "source": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/qa-build-segmented-spacing-20261125/artifacts/control-uiqa-unsigned.apk",
+  "bytes": 34550238,
+  "sha256": "22a98f5a93f44c00ded912b4e3801e7047a09bb17c477094fd9fdec62f8586de",
+  "chunks": [
+    {
+      "index": 0,
+      "path": "/dev/shm/control-segmented-spacing-signing-pascal-v1/.tmp/control-uiqa-unsigned.apk.part-000.b64",
+      "bytes": 524288,
+      "base64_sha256": "dd42d93d28df5dea70087aeacc40a4b2f77502af2b0f10e5a7f37245a8ddaba1"
+    },
+    {
+      "index": 1,
+      "path": "/dev/shm/control-segmented-spacing-signing-pascal-v1/.tmp/control-uiqa-unsigned.apk.part-001.b64",
+      "bytes": 524288,
+      "base64_sha256": "81496dd18fbcea7d5be185b5be97fda212f27f5e437b91c1ec18179d60368235"
+    },
+    {
+      "index": 2,
+      "path": "/dev/shm/control-segmented-spacing-signing-pascal-v1/.tmp/control-uiqa-unsigned.apk.part-002.b64",
+      "bytes": 524288,
+      "base64_sha256": "53652cea09629453fc44e7826dcf998fba202d10fd17a7192f1f94669800b579"
+    },
+    {
+      "index": 3,
+      "path": "/dev/shm/control-segmented-spacing-signing-pascal-v1/.tmp/control-uiqa-unsigned.apk.part-003.b64",
+      "bytes": 524288,
+      "base64_sha256": "1af7b9d5353e06429f76d577b9158e8cc087291a0c5bfacf34a5e798b68c191a"
+    },
+    {
+      "index": 4,
+      "path": "/dev/shm/control-segmented-spacing-signing-pascal-v1/.tmp/control-uiqa-unsigned.apk.part-004.b64",
+      "bytes": 524288,
+      "base64_sha256": "15eeb8120adb18c4d7102ab43693bbc206d6ea7e471e56191f28910087479800"
+    },
+    {
+      "index": 5,
+      "path": "/dev/shm/control-segmented-spacing-signing-pascal-v1/.tmp/control-uiqa-unsigned.apk.part-005.b64",
+      "bytes": 524288,
+      "base64_sha256": "61a2ba26a63090564a69b29ae20fb846bac8bfa314023da49759f1bc8f9acd7b"
+    },
+    {
+      "index": 6,
+      "path": "/dev/shm/control-segmented-spacing-signing-pascal-v1/.tmp/control-uiqa-unsigned.apk.part-006.b64",
+      "bytes": 524288,
+      "base64_sha256": "d2f4606b858e7a6ee64a064d626719b61c1197fef261eb7de152fe3bb659a3e1"
+    },
+    {
+      "index": 7,
+      "path": "/dev/shm/control-segmented-spacing-signing-pascal-v1/.tmp/control-uiqa-unsigned.apk.part-007.b64",
+      "bytes": 524288,
+      "base64_sha256": "f2895782508085a64dcd37e9d0a361fa5914610bd00ef462847b0193edf0f6ac"
+    },
+    {
+      "index": 8,
+      "path": "/dev/shm/control-segmented-spacing-signing-pascal-v1/.tmp/control-uiqa-unsigned.apk.part-008.b64",
+      "bytes": 524288,
+      "base64_sha256": "7868cbbe9850f8737fa80629572594e124e07834c9fe5b597ed7713dd2db8424"
+    },
+    {
+      "index": 9,
+      "path": "/dev/shm/control-segmented-spacing-signing-pascal-v1/.tmp/control-uiqa-unsigned.apk.part-009.b64",
+      "bytes": 524288,
+      "base64_sha256": "3033cab4930393060de9eaf2b86b44eefabeb80ee363c971309e2cd9d9d59661"
+    },
+    {
+      "index": 10,
+      "path": "/dev/shm/control-segmented-spacing-signing-pascal-v1/.tmp/control-uiqa-unsigned.apk.part-010.b64",
+      "bytes": 524288,
+      "base64_sha256": "18fc8466eb57a9ce8c9330c883c9b348a12c002a88941ac03e01609f6335e16b"
+    },
+    {
+      "index": 11,
+      "path": "/dev/shm/control-segmented-spacing-signing-pascal-v1/.tmp/control-uiqa-unsigned.apk.part-011.b64",
+      "bytes": 524288,
+      "base64_sha256": "732788de6dc33e1b1de899d077219173ba50fa6d5b2077e3b76928a8a0bc7f17"
+    },
+    {
+      "index": 12,
+      "path": "/dev/shm/control-segmented-spacing-signing-pascal-v1/.tmp/control-uiqa-unsigned.apk.part-012.b64",
+      "bytes": 524288,
+      "base64_sha256": "d903d7a6eb9fc202bc7944ab30d6a0f4bf2a7c7c41805d8de500d5389c07669c"
+    },
+    {
+      "index": 13,
+      "path": "/dev/shm/control-segmented-spacing-signing-pascal-v1/.tmp/control-uiqa-unsigned.apk.part-013.b64",
+      "bytes": 524288,
+      "base64_sha256": "dcd81d5de4105765f3f1b7a99061ee66ac03953774956f00b4fdbfcc9172f6fe"
+    },
+    {
+      "index": 14,
+      "path": "/dev/shm/control-segmented-spacing-signing-pascal-v1/.tmp/control-uiqa-unsigned.apk.part-014.b64",
+      "bytes": 524288,
+      "base64_sha256": "517dd3752a909298a7b62050a2c78cf23b79e7a1e28860b4b37ff75136b3b435"
+    },
+    {
+      "index": 15,
+      "path": "/dev/shm/control-segmented-spacing-signing-pascal-v1/.tmp/control-uiqa-unsigned.apk.part-015.b64",
+      "bytes": 524288,
+      "base64_sha256": "f1bd16d14e798b54f3dd117a45e92f0f94d07f2c6090c334e84f1796d08f9347"
+    },
+    {
+      "index": 16,
+      "path": "/dev/shm/control-segmented-spacing-signing-pascal-v1/.tmp/control-uiqa-unsigned.apk.part-016.b64",
+      "bytes": 524288,
+      "base64_sha256": "1b56e8ca3a2cfe68125a1fa5f088587440357b6f17065dcccdf27be681618942"
+    },
+    {
+      "index": 17,
+      "path": "/dev/shm/control-segmented-spacing-signing-pascal-v1/.tmp/control-uiqa-unsigned.apk.part-017.b64",
+      "bytes": 524288,
+      "base64_sha256": "96aa89ca06d434a67ba9eae3e0559c9a44fec6a5fd92be4a2fa96c912365c0d9"
+    },
+    {
+      "index": 18,
+      "path": "/dev/shm/control-segmented-spacing-signing-pascal-v1/.tmp/control-uiqa-unsigned.apk.part-018.b64",
+      "bytes": 524288,
+      "base64_sha256": "a175307d64de4d92976a86e67a76e79658f3b4e1819b7350ed4c6a7feffac355"
+    },
+    {
+      "index": 19,
+      "path": "/dev/shm/control-segmented-spacing-signing-pascal-v1/.tmp/control-uiqa-unsigned.apk.part-019.b64",
+      "bytes": 524288,
+      "base64_sha256": "25ab886983aa64407d031e9572150ff773a6946575f4d7703a539e2fbeb787f4"
+    },
+    {
+      "index": 20,
+      "path": "/dev/shm/control-segmented-spacing-signing-pascal-v1/.tmp/control-uiqa-unsigned.apk.part-020.b64",
+      "bytes": 524288,
+      "base64_sha256": "f54e633bd1c54c8eeed1cda814aeed36dccde3222a6cccbb9f327cde51b13452"
+    },
+    {
+      "index": 21,
+      "path": "/dev/shm/control-segmented-spacing-signing-pascal-v1/.tmp/control-uiqa-unsigned.apk.part-021.b64",
+      "bytes": 524288,
+      "base64_sha256": "60d14cf2230aa6479e2da8ba10a4469bf5ac67b77619f7df28eb786eb5efa86c"
+    },
+    {
+      "index": 22,
+      "path": "/dev/shm/control-segmented-spacing-signing-pascal-v1/.tmp/control-uiqa-unsigned.apk.part-022.b64",
+      "bytes": 524288,
+      "base64_sha256": "ed17efefb964eca0c605809cdd4e85dbe2bf9c096e1ef184170d5ea4e15c8c3f"
+    },
+    {
+      "index": 23,
+      "path": "/dev/shm/control-segmented-spacing-signing-pascal-v1/.tmp/control-uiqa-unsigned.apk.part-023.b64",
+      "bytes": 524288,
+      "base64_sha256": "219f1ead6a12e3e4b8cbcacd221fb0610069d57c798e9165eb888d9411fd5a39"
+    },
+    {
+      "index": 24,
+      "path": "/dev/shm/control-segmented-spacing-signing-pascal-v1/.tmp/control-uiqa-unsigned.apk.part-024.b64",
+      "bytes": 524288,
+      "base64_sha256": "c2aaa8474a6da77e61824cfeaff72c2ae91a018e9aa07f903d53080737dd5941"
+    },
+    {
+      "index": 25,
+      "path": "/dev/shm/control-segmented-spacing-signing-pascal-v1/.tmp/control-uiqa-unsigned.apk.part-025.b64",
+      "bytes": 524288,
+      "base64_sha256": "6fbc36cb48b55a8f8966cab3d032385c68a2692463cf0f49bc64ce242427af32"
+    },
+    {
+      "index": 26,
+      "path": "/dev/shm/control-segmented-spacing-signing-pascal-v1/.tmp/control-uiqa-unsigned.apk.part-026.b64",
+      "bytes": 524288,
+      "base64_sha256": "aa081ebf46b0854f7748a9b7ed917d328048c5b8777185c6bb89316d0837e58e"
+    },
+    {
+      "index": 27,
+      "path": "/dev/shm/control-segmented-spacing-signing-pascal-v1/.tmp/control-uiqa-unsigned.apk.part-027.b64",
+      "bytes": 524288,
+      "base64_sha256": "b2a229fbe2a7063635d204b25f19d95693d41679dfa643d992226085ca3dd939"
+    },
+    {
+      "index": 28,
+      "path": "/dev/shm/control-segmented-spacing-signing-pascal-v1/.tmp/control-uiqa-unsigned.apk.part-028.b64",
+      "bytes": 524288,
+      "base64_sha256": "b130ed25128f45b01dfbc89d187a30683f13b40d90294cee77e0cbbeed8fb84a"
+    },
+    {
+      "index": 29,
+      "path": "/dev/shm/control-segmented-spacing-signing-pascal-v1/.tmp/control-uiqa-unsigned.apk.part-029.b64",
+      "bytes": 524288,
+      "base64_sha256": "25f72b4d0a1714722aea36dffd8229c5807f54e6c9e2ad7265a1f6a051bce6d4"
+    },
+    {
+      "index": 30,
+      "path": "/dev/shm/control-segmented-spacing-signing-pascal-v1/.tmp/control-uiqa-unsigned.apk.part-030.b64",
+      "bytes": 524288,
+      "base64_sha256": "b743a7e7148c03fe1ba19a342d9ea64fb65593f87d72f5dd37f748bc63e464d4"
+    },
+    {
+      "index": 31,
+      "path": "/dev/shm/control-segmented-spacing-signing-pascal-v1/.tmp/control-uiqa-unsigned.apk.part-031.b64",
+      "bytes": 524288,
+      "base64_sha256": "9dadc63b2a19efbab98f994dd3305a286b6afe6dc0413328a1ed58d70864f7fb"
+    },
+    {
+      "index": 32,
+      "path": "/dev/shm/control-segmented-spacing-signing-pascal-v1/.tmp/control-uiqa-unsigned.apk.part-032.b64",
+      "bytes": 524288,
+      "base64_sha256": "62fee4b7125838cbe02d4d85d0baf7e6fa2dc695ee9365385404d67b170446d4"
+    },
+    {
+      "index": 33,
+      "path": "/dev/shm/control-segmented-spacing-signing-pascal-v1/.tmp/control-uiqa-unsigned.apk.part-033.b64",
+      "bytes": 524288,
+      "base64_sha256": "1ce5357e4726c90c593ce9ef0c4de91bf483b8d4e0742dfc8c5b08128d5298fc"
+    },
+    {
+      "index": 34,
+      "path": "/dev/shm/control-segmented-spacing-signing-pascal-v1/.tmp/control-uiqa-unsigned.apk.part-034.b64",
+      "bytes": 524288,
+      "base64_sha256": "dd5c0982903530a67dacae898e8baf208298ea272be8e31b104eb0f57d5fd7de"
+    },
+    {
+      "index": 35,
+      "path": "/dev/shm/control-segmented-spacing-signing-pascal-v1/.tmp/control-uiqa-unsigned.apk.part-035.b64",
+      "bytes": 524288,
+      "base64_sha256": "8da4484eb6f19f66bf961a505f2e89bd56f59a2adaf5572d5ac9fe10ddfd7474"
+    },
+    {
+      "index": 36,
+      "path": "/dev/shm/control-segmented-spacing-signing-pascal-v1/.tmp/control-uiqa-unsigned.apk.part-036.b64",
+      "bytes": 524288,
+      "base64_sha256": "b3848abcebd3b6089b45d7633b6a667e3f4ba3deb2984553049004f2b3c30f31"
+    },
+    {
+      "index": 37,
+      "path": "/dev/shm/control-segmented-spacing-signing-pascal-v1/.tmp/control-uiqa-unsigned.apk.part-037.b64",
+      "bytes": 524288,
+      "base64_sha256": "3fa110a2d72946295bd6b0d2ea43d46a6268ab4c3aa3e0873772628ddafdd2cf"
+    },
+    {
+      "index": 38,
+      "path": "/dev/shm/control-segmented-spacing-signing-pascal-v1/.tmp/control-uiqa-unsigned.apk.part-038.b64",
+      "bytes": 524288,
+      "base64_sha256": "673c3aeffb0531cc61d5b9fe03339e502d58f0cacc012fb61e2fef424853eab0"
+    },
+    {
+      "index": 39,
+      "path": "/dev/shm/control-segmented-spacing-signing-pascal-v1/.tmp/control-uiqa-unsigned.apk.part-039.b64",
+      "bytes": 524288,
+      "base64_sha256": "5a1fa3ead0bcb43d733d82c13da84b47f4c63f2329e88caa14993e3bc4caad68"
+    },
+    {
+      "index": 40,
+      "path": "/dev/shm/control-segmented-spacing-signing-pascal-v1/.tmp/control-uiqa-unsigned.apk.part-040.b64",
+      "bytes": 524288,
+      "base64_sha256": "67ac10bf4e70f4924592871f677c5a380d679069e3aa7e76e03b6546bb35f338"
+    },
+    {
+      "index": 41,
+      "path": "/dev/shm/control-segmented-spacing-signing-pascal-v1/.tmp/control-uiqa-unsigned.apk.part-041.b64",
+      "bytes": 524288,
+      "base64_sha256": "25617c7479d45b3cb7cb0a65b8bd06c637e4986eb6bd65d725270ba16d8f38da"
+    },
+    {
+      "index": 42,
+      "path": "/dev/shm/control-segmented-spacing-signing-pascal-v1/.tmp/control-uiqa-unsigned.apk.part-042.b64",
+      "bytes": 524288,
+      "base64_sha256": "27fd98a6dfc1e016755b74f3145ac08986f8f5c3df6cb921f1cb4cba0a41e56e"
+    },
+    {
+      "index": 43,
+      "path": "/dev/shm/control-segmented-spacing-signing-pascal-v1/.tmp/control-uiqa-unsigned.apk.part-043.b64",
+      "bytes": 524288,
+      "base64_sha256": "9356ee89f5f0e63e37a3717fb6167ae6f6ed7ec3c10cddf24c201974b72bec83"
+    },
+    {
+      "index": 44,
+      "path": "/dev/shm/control-segmented-spacing-signing-pascal-v1/.tmp/control-uiqa-unsigned.apk.part-044.b64",
+      "bytes": 524288,
+      "base64_sha256": "76be0f0438941d5ed92d2c1a1e2852d75ef0ca213c64d79a1f3eb606648bf32e"
+    },
+    {
+      "index": 45,
+      "path": "/dev/shm/control-segmented-spacing-signing-pascal-v1/.tmp/control-uiqa-unsigned.apk.part-045.b64",
+      "bytes": 524288,
+      "base64_sha256": "d093d2c6441baf71c67360cc99762260ba519149cb7f6aea8f4216a9b50bd04a"
+    },
+    {
+      "index": 46,
+      "path": "/dev/shm/control-segmented-spacing-signing-pascal-v1/.tmp/control-uiqa-unsigned.apk.part-046.b64",
+      "bytes": 524288,
+      "base64_sha256": "fca85095cdc76e0b380337419786897a7307c3acb464f23aa2ccfa4c1c02334f"
+    },
+    {
+      "index": 47,
+      "path": "/dev/shm/control-segmented-spacing-signing-pascal-v1/.tmp/control-uiqa-unsigned.apk.part-047.b64",
+      "bytes": 524288,
+      "base64_sha256": "b6dee1807cad9877de6a5fc23e41d313861a350d543034df48abd189f95af484"
+    },
+    {
+      "index": 48,
+      "path": "/dev/shm/control-segmented-spacing-signing-pascal-v1/.tmp/control-uiqa-unsigned.apk.part-048.b64",
+      "bytes": 524288,
+      "base64_sha256": "d370bf9e5083be4666ec7142bc651f9026292818aa089c586a7020ea8be184ec"
+    },
+    {
+      "index": 49,
+      "path": "/dev/shm/control-segmented-spacing-signing-pascal-v1/.tmp/control-uiqa-unsigned.apk.part-049.b64",
+      "bytes": 524288,
+      "base64_sha256": "4e7ecb2c829b2dde7a712ea524abda0b58b7eaabd0743ce5c20bc72a2af99625"
+    },
+    {
+      "index": 50,
+      "path": "/dev/shm/control-segmented-spacing-signing-pascal-v1/.tmp/control-uiqa-unsigned.apk.part-050.b64",
+      "bytes": 524288,
+      "base64_sha256": "1421aef41475d47244acea6c698f676f2dfc4083533586a8bd9c7308aadcc294"
+    },
+    {
+      "index": 51,
+      "path": "/dev/shm/control-segmented-spacing-signing-pascal-v1/.tmp/control-uiqa-unsigned.apk.part-051.b64",
+      "bytes": 524288,
+      "base64_sha256": "7cfa1316a217a40ac172d30949e03f28f6da6fe802b40abe9ea7962ea61adf35"
+    },
+    {
+      "index": 52,
+      "path": "/dev/shm/control-segmented-spacing-signing-pascal-v1/.tmp/control-uiqa-unsigned.apk.part-052.b64",
+      "bytes": 524288,
+      "base64_sha256": "7be93af13efc8490acde368f6089085a32b84399f5d4d239736155b23c96e0e3"
+    },
+    {
+      "index": 53,
+      "path": "/dev/shm/control-segmented-spacing-signing-pascal-v1/.tmp/control-uiqa-unsigned.apk.part-053.b64",
+      "bytes": 524288,
+      "base64_sha256": "6208f101dc00edb4ec60bc38d1d7e0e19939a38e8296333f599cc276108aa408"
+    },
+    {
+      "index": 54,
+      "path": "/dev/shm/control-segmented-spacing-signing-pascal-v1/.tmp/control-uiqa-unsigned.apk.part-054.b64",
+      "bytes": 524288,
+      "base64_sha256": "5407be5eaa6ff9d31c2a638e165d289df156bbf2c6dff15ebfa227380d86141d"
+    },
+    {
+      "index": 55,
+      "path": "/dev/shm/control-segmented-spacing-signing-pascal-v1/.tmp/control-uiqa-unsigned.apk.part-055.b64",
+      "bytes": 524288,
+      "base64_sha256": "3f3c79ec056d7cda1ef7984bb7702104dfc43dc3ead5794a25c0c92add631477"
+    },
+    {
+      "index": 56,
+      "path": "/dev/shm/control-segmented-spacing-signing-pascal-v1/.tmp/control-uiqa-unsigned.apk.part-056.b64",
+      "bytes": 524288,
+      "base64_sha256": "0a650c93b0c6d4061e0068133e4b5c77209d66bc686278ee6674c8f5abcfc177"
+    },
+    {
+      "index": 57,
+      "path": "/dev/shm/control-segmented-spacing-signing-pascal-v1/.tmp/control-uiqa-unsigned.apk.part-057.b64",
+      "bytes": 524288,
+      "base64_sha256": "f5a7ad14e20c7f358c8460473863b804854b16134dc525a9ef3a7da57dea8d28"
+    },
+    {
+      "index": 58,
+      "path": "/dev/shm/control-segmented-spacing-signing-pascal-v1/.tmp/control-uiqa-unsigned.apk.part-058.b64",
+      "bytes": 524288,
+      "base64_sha256": "d3aa9b837de64407cde2124f5bbf36eb2191f81dcf0136ebf5447048201aae1c"
+    },
+    {
+      "index": 59,
+      "path": "/dev/shm/control-segmented-spacing-signing-pascal-v1/.tmp/control-uiqa-unsigned.apk.part-059.b64",
+      "bytes": 524288,
+      "base64_sha256": "82773923a52a70a4963f96efecac7f06c84fc55a25223da515188333e79ad571"
+    },
+    {
+      "index": 60,
+      "path": "/dev/shm/control-segmented-spacing-signing-pascal-v1/.tmp/control-uiqa-unsigned.apk.part-060.b64",
+      "bytes": 524288,
+      "base64_sha256": "e8ca9059570130ed542b54405bc2bec4cfa4152dfd4494059ecc18e1429172f1"
+    },
+    {
+      "index": 61,
+      "path": "/dev/shm/control-segmented-spacing-signing-pascal-v1/.tmp/control-uiqa-unsigned.apk.part-061.b64",
+      "bytes": 524288,
+      "base64_sha256": "f66b92fe828479c7fb49422185aa91cfc177d9c7a951fc48b2b806ae90b32f12"
+    },
+    {
+      "index": 62,
+      "path": "/dev/shm/control-segmented-spacing-signing-pascal-v1/.tmp/control-uiqa-unsigned.apk.part-062.b64",
+      "bytes": 524288,
+      "base64_sha256": "5fe0da2cb02d785d0d9631c52f78a96a3151b90d1a57e738a2267572321b1c44"
+    },
+    {
+      "index": 63,
+      "path": "/dev/shm/control-segmented-spacing-signing-pascal-v1/.tmp/control-uiqa-unsigned.apk.part-063.b64",
+      "bytes": 524288,
+      "base64_sha256": "c854bc8946c07c1fb85f021d98204e3d7d3d52aa77018e4020d978f5bc9c1bf5"
+    },
+    {
+      "index": 64,
+      "path": "/dev/shm/control-segmented-spacing-signing-pascal-v1/.tmp/control-uiqa-unsigned.apk.part-064.b64",
+      "bytes": 524288,
+      "base64_sha256": "fbbb3715fc9f8593c2d2be82eb8ae3928fc6feb802d06e418235feb728219e88"
+    },
+    {
+      "index": 65,
+      "path": "/dev/shm/control-segmented-spacing-signing-pascal-v1/.tmp/control-uiqa-unsigned.apk.part-065.b64",
+      "bytes": 471518,
+      "base64_sha256": "2c9d64673cc5240291c7c07e4f1e579ec13e9674226c596d548e2b008503ed32"
+    }
+  ],
+  "verified_utc": "2026-11-25T03:07:51.848858+00:00",
+  "generated_base64_chunks_removed_after_verification": false
+}

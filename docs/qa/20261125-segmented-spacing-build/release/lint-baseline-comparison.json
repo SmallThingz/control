@@ -1,0 +1,25 @@
+{
+  "added": [],
+  "baseline": {
+    "bytes": 161379,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/settings-status-qa-rd/app/build/reports/lint-results-release.xml",
+    "sha256": "5ba59b4a15c99e4b03f3185a870ea64447a605aa4bdf820970f7a06ef8113b5b"
+  },
+  "baseline_counts": {
+    "Warning": 150
+  },
+  "baseline_source_commit": "e99027b893339fa7bf0bca0d1e8f4221b2294be9",
+  "counts": {
+    "Warning": 150
+  },
+  "normalization": "id,severity,message,source-relative locations; excludes line/column shifts; library checkout commit normalized",
+  "removed": [],
+  "report": {
+    "bytes": 161679,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/app/build/reports/lint-results-release.xml",
+    "sha256": "103ccf3761a87ac133f2f2a2719d9291c3f37c76f88a5c7006706bc1f5f764dc"
+  },
+  "signatures_identical": true,
+  "source_commit": "01be3f8e1f87b9a7668b64a2ab84df34ff406583",
+  "variant": "release"
+}

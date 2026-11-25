@@ -1,0 +1,12 @@
+{
+  "historical_library_commit": "a0e6cc74e6a5b16e4a4717e614d08aadab02ba88",
+  "historical_source_commit": "e99027b893339fa7bf0bca0d1e8f4221b2294be9",
+  "new_candidate_jvm_result": false,
+  "note": "Historicale990/b13 receipt is not candidate validation; new focused combined JVM invocation follows.",
+  "original_receipt": {
+    "bytes": 11498,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/settings-status-qa-rd/.tmp/qa-build-settings-status-20261125/jvm-summary.json",
+    "sha256": "0a58d32a7ccd088ad0757b6fd20250b79a7c427287df59c1d36e12c896db223f",
+    "stable_during_hash": true
+  }
+}
