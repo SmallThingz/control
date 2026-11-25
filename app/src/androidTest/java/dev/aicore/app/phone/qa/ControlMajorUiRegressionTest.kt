@@ -36,6 +36,7 @@ import smallthingz.ui.components.NativeThemeMode
 import smallthingz.ui.components.NativeThemeSelector
 import smallthingz.ui.graphics.NoiseDrawable
 import smallthingz.ui.reverb.*
+import java.security.MessageDigest
 import kotlin.math.min
 import kotlin.math.roundToInt
 
@@ -342,13 +343,20 @@ class ControlMajorUiRegressionTest {
         assertNull(mark.colorFilter)
         assertEquals(R.mipmap.ic_launcher, activity.applicationInfo.icon)
         // Keep the launcher's actual colored foreground, without its adaptive-mask padding.
-        val actual = renderDrawable(requireNotNull(mark.drawable))
+        val actualDrawable = requireNotNull(mark.drawable)
+        val actual = renderDrawable(actualDrawable)
         val launcher = activity.getDrawable(activity.applicationInfo.icon) as AdaptiveIconDrawable
         val expected = renderDrawable(launcher.foreground)
-        val canonical = renderDrawable(requireNotNull(activity.getDrawable(R.drawable.ic_rc_foreground)))
+        val canonicalDrawable = requireNotNull(activity.getDrawable(R.drawable.ic_rc_foreground))
+        val canonical = renderDrawable(canonicalDrawable)
         try {
             assertTrue("Canonical resource remains the launcher foreground", canonical.sameAs(expected))
-            assertTrue("Header retains colored launcher artwork", actual.sameAs(expected))
+            try {
+                assertTrue("Header retains colored launcher artwork", actual.sameAs(expected))
+            } catch (failure: AssertionError) {
+                throw AssertionError(launcherRenderDiagnostic(activity, mark, actual, expected, canonical,
+                    actualDrawable, launcher.foreground, canonicalDrawable), failure)
+            }
         } finally { actual.recycle(); expected.recycle(); canonical.recycle() }
         assertEquals(ImageView.ScaleType.MATRIX, mark.scaleType)
         val drawable = requireNotNull(mark.drawable)
@@ -363,6 +371,103 @@ class ControlMajorUiRegressionTest {
         val markBounds = relativeBounds(productHeader(activity), mark)
         assertEquals("Identity is centered in the product header", productHeader(activity).width / 2f,
             markBounds.exactCenterX(), 1f)
+    }
+
+    // Failure-only observation of the existing renders; no drawable normalization or extra draw.
+    private fun launcherRenderDiagnostic(
+        activity: Activity, mark: ImageView, actual: Bitmap, expected: Bitmap, canonical: Bitmap,
+        actualDrawable: Drawable, expectedDrawable: Drawable, canonicalDrawable: Drawable,
+    ): String {
+        fun pixels(bitmap: Bitmap): IntArray = IntArray(bitmap.width * bitmap.height).also {
+            bitmap.getPixels(it, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
+        }
+        fun argb(pixel: Int): String {
+            val hex = Integer.toHexString(pixel)
+            return "00000000".substring(hex.length) + hex
+        }
+        // Fixed row-major A,R,G,B bytes, independent of the bitmap's native byte order.
+        fun sha256(pixels: IntArray): String {
+            val bytes = ByteArray(pixels.size * 4)
+            for (i in pixels.indices) {
+                for (channel in 0..3) bytes[i * 4 + channel] = (pixels[i] ushr (24 - channel * 8)).toByte()
+            }
+            val digest = MessageDigest.getInstance("SHA-256").digest(bytes)
+            val hex = "0123456789abcdef"
+            return buildString {
+                for (byte in digest) {
+                    val value = byte.toInt() and 255
+                    append(hex[value ushr 4]); append(hex[value and 15])
+                }
+            }
+        }
+        fun nontransparent(pixels: IntArray): Int {
+            var count = 0
+            for (pixel in pixels) if ((pixel ushr 24) != 0) count++
+            return count
+        }
+        fun drawableState(drawable: Drawable): String = buildString {
+            append("class=").append(drawable.javaClass.name)
+            append(",alpha=").append(drawable.alpha)
+            append(",restoredBounds=").append(drawable.bounds)
+            append(",intrinsic=").append(drawable.intrinsicWidth).append('x').append(drawable.intrinsicHeight)
+            append(",level=").append(drawable.level).append(",layoutDirection=").append(drawable.layoutDirection)
+            append(",colorFilterClass=").append(drawable.colorFilter?.javaClass?.name)
+            val state = drawable.state
+            append(",stateCount=").append(state.size).append(",stateFirst16=[")
+            for (i in 0 until min(state.size, 16)) {
+                if (i > 0) append(',')
+                append(state[i])
+            }
+            append(']')
+        }
+        val a = pixels(actual)
+        val e = pixels(expected)
+        val c = pixels(canonical)
+        var differingPixels = 0
+        var differingAlpha = 0
+        var maxChannelDelta = 0
+        val firstMismatches = StringBuilder()
+        for (i in a.indices) {
+            if ((a[i] ushr 24) != (e[i] ushr 24)) differingAlpha++
+            for (channel in 0..3) {
+                val shift = channel * 8
+                val delta = ((a[i] ushr shift) and 255) - ((e[i] ushr shift) and 255)
+                val magnitude = if (delta < 0) -delta else delta
+                if (magnitude > maxChannelDelta) maxChannelDelta = magnitude
+            }
+            if (a[i] != e[i]) {
+                if (differingPixels < 8) {
+                    if (differingPixels > 0) firstMismatches.append(';')
+                    firstMismatches.append('(').append(i % actual.width).append(',').append(i / actual.width)
+                        .append(")=").append(argb(a[i])).append('/').append(argb(e[i]))
+                }
+                differingPixels++
+            }
+        }
+        return buildString {
+            append("Header retains colored launcher artwork; diagnostic only, post-render state")
+            append("; bitmapSize=").append(actual.width).append('x').append(actual.height)
+            append("; differingPixels=").append(differingPixels)
+            append("; differingAlpha=").append(differingAlpha)
+            append("; maxChannelDeltaARGB=").append(maxChannelDelta)
+            append("; first8ActualExpectedARGB=[").append(firstMismatches).append(']')
+            append("; nontransparentActualExpectedCanonical=").append(nontransparent(a)).append('/')
+                .append(nontransparent(e)).append('/').append(nontransparent(c))
+            append("; pixelSHA256RowMajorARGB actual=").append(sha256(a))
+                .append(" expected=").append(sha256(e)).append(" canonical=").append(sha256(c))
+            append("; actualDrawable{").append(drawableState(actualDrawable)).append('}')
+            append("; expectedDrawable{").append(drawableState(expectedDrawable)).append('}')
+            append("; canonicalDrawable{").append(drawableState(canonicalDrawable)).append('}')
+            append("; imageAlpha=").append(mark.imageAlpha)
+            val markResources = mark.context.resources
+            val activityResources = activity.resources
+            append("; markContext uiMode=").append(markResources.configuration.uiMode)
+                .append(",densityDpi=").append(markResources.configuration.densityDpi)
+                .append(",density=").append(markResources.displayMetrics.density)
+            append("; activity uiMode=").append(activityResources.configuration.uiMode)
+                .append(",densityDpi=").append(activityResources.configuration.densityDpi)
+                .append(",density=").append(activityResources.displayMetrics.density)
+        }
     }
 
     private fun renderDrawable(drawable: Drawable): Bitmap {
