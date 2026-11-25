@@ -203,6 +203,8 @@ class ControlMajorUiRegressionTest {
             completedStages.add("detached_frame_insets")
             checkDetachedBrowserPreview(current)
             completedStages.add("detached_browser_preview")
+            ControlSelectionVisibilityFixture(r, current).verify()
+            completedStages.add("attached_selection_visibility_and_retirement")
             main {
                 assertSame(current, r.readyActivity())
                 assertCommitted(current, original, originalEffectiveNight)
