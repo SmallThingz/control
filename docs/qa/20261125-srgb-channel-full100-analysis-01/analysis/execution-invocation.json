@@ -1,0 +1,10 @@
+{
+  "argv": [
+    "/usr/bin/python3",
+    "-B",
+    "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-srgb-channel-full100-01/strict-analysis-srgb-channel-c790-01/run.py"
+  ],
+  "device_actions": false,
+  "expected_invocations": 1,
+  "started_wall_ns": 1795582471338125482
+}

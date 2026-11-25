@@ -1,0 +1,21 @@
+{
+  "argv": [
+    "/system/bin/env",
+    "-u",
+    "LD_LIBRARY_PATH",
+    "-u",
+    "LD_PRELOAD",
+    "CLASSPATH=/data/local/tmp/control-usb-physical-e4-20261124/control-floating-launch-usb.jar",
+    "/system/bin/app_process",
+    "/system/bin",
+    "ControlFloatingLaunch",
+    "probe",
+    "6fc42a4adabc84a4acc85e55c6093ddc",
+    "40",
+    "300",
+    "1040",
+    "1900"
+  ],
+  "outcome": "unknown",
+  "retry_allowed": false
+}

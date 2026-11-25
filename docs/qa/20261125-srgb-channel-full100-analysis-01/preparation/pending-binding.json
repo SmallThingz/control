@@ -1,0 +1,137 @@
+{
+  "scope": "Prospective existing inspect_attempt binding, not a runtime result or campaign slot",
+  "function": "analyze_recordings.inspect_attempt",
+  "data_kind": "android_capture",
+  "intended_geometry": "1000x1600@0",
+  "mode": "perf-active",
+  "attempt_id": "active-srgb-channel-full100-01",
+  "expected_target_build": {
+    "controlqa_app_sha256": "d3e8eef41bdec5c3f07b9323b3bad8417de0d38e781acd29c575086f9deee52f",
+    "controlqa_test_sha256": "06fcdc3421bffbac24b8e434a33c5d3f2c23f0bec83feb21c8e4d9c8d869c03c",
+    "controlqa_source_revision": "7530138778fd37429fe5d9f00834b32426edfd2e",
+    "controlqa_library_revision": "7e4b0c382d255d4251e60c81306c35a2eeb1977d"
+  },
+  "existing_analyzer_directory": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/lifecycle-diagnostic-86fb2372-v1/analyzer",
+  "existing_analyzer_hashes": {
+    "analyze.py": {
+      "bytes": 34834,
+      "sha256": "9d798ee95e3f42ba11f73a49899861149af24fa085a4fac55dacb649ffa995ae"
+    },
+    "analyze_metric_eligibility.py": {
+      "bytes": 19342,
+      "sha256": "26d92e389d2fc5d43da85e0e84183d2a9d76f8678d158027ea0355ac43df32be"
+    },
+    "analyze_recordings.py": {
+      "bytes": 59815,
+      "sha256": "8b5d1b5526003b27f0ce197f54ac78dd7bc4227ffaed122af11f99b4b001218f"
+    },
+    "check_floating_runner.py": {
+      "bytes": 6526,
+      "sha256": "a5dc7a8632a701a75c715e9d7086b9ec2e27a5da4847f3e986afb21a461df282"
+    },
+    "floating_profiles.py": {
+      "bytes": 5387,
+      "sha256": "c7903c3b0b2e9843dd99af076fd055fcbc887cebcb066ee4ab07181eca712f71"
+    },
+    "retrieve.py": {
+      "bytes": 7201,
+      "sha256": "af2bfc3e045e2ac68c73017be064dfc40906234254a55840aa34345aa43738d0"
+    },
+    "usb_campaign_order.py": {
+      "bytes": 629,
+      "sha256": "7b4be89b1cbd2c4d142b5b00e1e227b978290f43e0e431d2448685113f865f8f"
+    },
+    "usb-v4-lifecycle-observer-profile.json": {
+      "bytes": 786,
+      "sha256": "a4fdcda144d9fb2689fc374631ef62baa96829a1df9c200cfc3da6b080cb64a9"
+    }
+  },
+  "observer_profile_note": "Retain a4fd profile byte for byte. Its two_app_identity_proof_sha256 remains historical903 proof4972. The candidate supplement separately binds QAd3e8/source7530138/library7e4b; no fresh baseline campaign proof is claimed.",
+  "expected_workload": {
+    "navigation_cycles": 100,
+    "edit_undo_cycles": 100,
+    "theme_undo_cycles": 100,
+    "snapshots": 301,
+    "whole_class_tests": 2,
+    "settle_ms": 250
+  },
+  "original_full903": {
+    "path": "docs/qa/20261124-control-app/bd555-usb-active-lifecycle-diagnostic-01/analysis/result.json",
+    "sha256": "b77d82de04b19d6fd0eb55fea5cc95696b3d2b6fe58380a13e48bbf8d9eb2c4a",
+    "limits": {
+      "origin": "unchanged analyze_recordings.compare_block frame_overrun rule; descriptive single attempt only",
+      "p95_limit_ms": 0,
+      "p99_limit_ms": 16.666666666666668
+    },
+    "observations": {
+      "navigation-100": {
+        "observed_budget": "exceeds",
+        "p95_ms": 34.114171,
+        "p95_within": false,
+        "p99_ms": 41.058761,
+        "p99_within": false
+      },
+      "settings-edit-100": {
+        "observed_budget": "exceeds",
+        "p95_ms": 7.280563,
+        "p95_within": false,
+        "p99_ms": 12.423308,
+        "p99_within": true
+      },
+      "theme-draft-100": {
+        "observed_budget": "exceeds",
+        "p95_ms": 5.238484,
+        "p95_within": false,
+        "p99_ms": 12.190758,
+        "p99_within": true
+      }
+    },
+    "host_formula_recheck": true
+  },
+  "future_performance_verified": false,
+  "transcript_and_retrieval_hashes": "Bind actual newly closed candidate exports only; no historical hashes substituted.",
+  "unchanged_comparison_gates": {
+    "frame_overrun": "p95 <= 0 ms AND p99 <= 1000 / recorded_hz ms",
+    "missed_fraction": "candidate <= paired baseline + 0.01",
+    "logical_event_proxy": "candidate p95 - baseline p95 <= max(2*T, 0.10*baseline p95)",
+    "pss": "each matched sampled peak and last-20 median ratio <= 1.10",
+    "cpu": "Existing compare_block/active_cpu_cost rules only; five qualified independent pairs and their existing applicable amendment/eligibility are required. A single attempt does not verify CPU acceptance."
+  },
+  "no_new_budgets": true,
+  "no_workload_cap": true,
+  "no_runtime_watchdog": true,
+  "candidate_compatibility": {
+    "path": "/mnt/downloads/dev/ai/control/.tmp/observer06-srgb-channel-host-review-20261125-01/review-01/compatibility-parent-renames.json",
+    "sha256": "66c42de0e6f0f675402f76abd4ede47bc6b7af08dd20768dfa04501baaaea153",
+    "raw_parent_failure_retained_sha256": "2e1ccc3130763b42b15512947baa473af8e26d03b85fe4925280e3d50aa63e39"
+  },
+  "sealed_handoff": {
+    "path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/completed-handoff.json",
+    "sha256": "feec95a7798df9b21b41cb607db32777a6fec2a292077f3fe703d5c37fcb891c",
+    "mapping_sha256": "5d9d2bfe7d5ccd2135714a31baf73ddb2902b730a173fdc0ba34cd3d5835abf9"
+  },
+  "completed_spacing_diagnostic": {
+    "path": "../20261125-spacing-full100-analysis-01/analysis/result.json",
+    "sha256": "75cee88cb28cc3750730184383b32757a1098bc60880ae4e13c3a9ec6d37cde6",
+    "performance_gates_passed": false,
+    "paired_comparison": false
+  },
+  "state": "PREPARED_NOT_EXECUTED",
+  "device_actions": false,
+  "completed_hidden_controller_diagnostic": {
+    "path": "../20261125-hidden-controller-full100-analysis-01/analysis/result.json",
+    "sha256": "0c04bd5b5c462e6e706dc18c094bc2f1192be64890f38442fa25016c3a425b87",
+    "performance_gates_passed": false,
+    "paired_comparison": false,
+    "unattributed_callbacks": 3
+  },
+  "runtime_pending": {
+    "terminal_sha256": null,
+    "postchecks_sha256": null,
+    "stdout_sha256": null,
+    "retrieval_sha256": null,
+    "decoder_invocations": 0,
+    "inspect_attempt_invocations": 0
+  },
+  "root_prerequisite": "ROOT completes current unchanged-b4 native turn and owned cleanup before any candidate update; ROOT then supplies actual fresh candidate fit/admission. No old task/fit/admission is reused."
+}

@@ -1,0 +1,23 @@
+{
+  "method": "Same existing inspect_attempt call and metric extraction; only candidate/path/comparison labels rebound",
+  "metric_functions_modified": false,
+  "pending_guard": "raise SystemExit(\"PENDING_ACTUAL_DECODE_BINDING; do not execute this template\")\n",
+  "source_path": "/dev/shm/control-observer06-spacing-host-v1/docs/qa/20261125-hidden-controller-full100-analysis-01/analysis/run.py",
+  "source_sha256": "3dc36bdbe2e97612d74db091dd64fe83fff3d6397928de4171b0f571cfe2c796",
+  "substitutions": {
+    "1037856f948024f5040f8ac4d6b29741d91a9a0f9b23a49bfbf747bd7a55d2c8": "d3e8eef41bdec5c3f07b9323b3bad8417de0d38e781acd29c575086f9deee52f",
+    "1cb02af98b2ccfca2855199cd2675bcb074d724f0ee781e9e40d6da253f79e18": "__ROOT_CLOSED_STDOUT_SHA256__",
+    "No isolated hidden-controller effect": "No isolated sRGB-channel effect",
+    "active-spacing-full100-01/strict-analysis-spacing-c790-01/strict-attempt.json": "active-hidden-controller-full100-01/strict-analysis-hidden-controller-c790-01/strict-attempt.json",
+    "b4d1fae436b01b18ee74a29929b34837977dbbaa": "7530138778fd37429fe5d9f00834b32426edfd2e",
+    "c52f73523949b65a1efff697529797995d51d28b652ca0a28b0d72e175630064": "447ca1eea4841fee824a26ac59372e058e0d25e02b2577692978d69ab29e5d65",
+    "c7cddd3177d13941fd9a04814bf2ef0e74d12ed7044b4a178819660014e41560": "__CANDIDATE_RETRIEVAL_SHA256__",
+    "control-usb-hidden-controller-full100-diagnostic-analysis-v1": "control-usb-srgb-channel-full100-diagnostic-analysis-v1",
+    "d3aced695a49d193f32edfb9abb21236c5147bfc": "7e4b0c382d255d4251e60c81306c35a2eeb1977d",
+    "export-inspection-01/control-perf-export-tqe6vsz8": "__CANDIDATE_DECODED_RELATIVE_DIRECTORY__",
+    "id='active-hidden-controller-full100-01'": "id='active-srgb-channel-full100-01'",
+    "new_hidden_controller_06": "new_srgb_channel_06",
+    "old_spacing_06": "old_hidden_controller_06"
+  },
+  "template_sha256": "ee13eb23d6610b16dfdca0843645c4e09c2bb2d5bf4bc622df19c0d21c2e9cee"
+}

@@ -1,0 +1,38 @@
+{
+  "attempt": {
+    "failures": [],
+    "id": "active-srgb-channel-full100-01",
+    "mode": "perf-active",
+    "retrieval": {
+      "path": "active-srgb-channel-full100-01/export-inspection-01/control-perf-export-9a8b9v48/retrieval.json",
+      "sha256": "fb40e315aef8122db4c9ad7122be1b8018f1d2a24fee6c4a288264968c786d98"
+    },
+    "transcript": {
+      "path": "active-srgb-channel-full100-01/instrument.stdout",
+      "sha256": "013d7090e4adad168a83c5a36cd12ae55530b70a4b7832157900cdf87d0bd71b"
+    }
+  },
+  "campaign_fields_added": false,
+  "data_kind": "android_capture",
+  "device_actions": false,
+  "evidence_root": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124",
+  "expected_invocation_count": 1,
+  "expected_target_build": {
+    "controlqa_app_sha256": "d3e8eef41bdec5c3f07b9323b3bad8417de0d38e781acd29c575086f9deee52f",
+    "controlqa_library_revision": "7e4b0c382d255d4251e60c81306c35a2eeb1977d",
+    "controlqa_source_revision": "7530138778fd37429fe5d9f00834b32426edfd2e",
+    "controlqa_test_sha256": "06fcdc3421bffbac24b8e434a33c5d3f2c23f0bec83feb21c8e4d9c8d869c03c"
+  },
+  "function": "analyze_recordings.inspect_attempt",
+  "intended_geometry": "1000x1600@0",
+  "observer_profile": {
+    "path": "lifecycle-diagnostic-86fb2372-v1/analyzer/usb-v4-lifecycle-observer-profile.json",
+    "sha256": "a4fdcda144d9fb2689fc374631ef62baa96829a1df9c200cfc3da6b080cb64a9"
+  },
+  "script": {
+    "bytes": 7541,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-srgb-channel-full100-01/strict-analysis-srgb-channel-c790-01/run.py",
+    "sha256": "65fc9ce5cc63cb7bed712e5e4bf73f61d5f7d8bd65b8d3ff0c193c50f133c90d"
+  },
+  "started": "2026-11-25T04:54:31.492726+00:00"
+}

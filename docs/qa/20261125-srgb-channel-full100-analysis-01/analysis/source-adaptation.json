@@ -1,0 +1,19 @@
+{
+  "guard_removed": "raise SystemExit(\"PENDING_ACTUAL_DECODE_BINDING; do not execute this template\")\n",
+  "metric_functions_modified": false,
+  "runnable": {
+    "bytes": 7541,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-srgb-channel-full100-01/strict-analysis-srgb-channel-c790-01/run.py",
+    "sha256": "65fc9ce5cc63cb7bed712e5e4bf73f61d5f7d8bd65b8d3ff0c193c50f133c90d"
+  },
+  "substitutions": {
+    "__CANDIDATE_DECODED_RELATIVE_DIRECTORY__": "export-inspection-01/control-perf-export-9a8b9v48",
+    "__CANDIDATE_RETRIEVAL_SHA256__": "fb40e315aef8122db4c9ad7122be1b8018f1d2a24fee6c4a288264968c786d98",
+    "__ROOT_CLOSED_STDOUT_SHA256__": "013d7090e4adad168a83c5a36cd12ae55530b70a4b7832157900cdf87d0bd71b"
+  },
+  "template": {
+    "bytes": 7543,
+    "path": "/mnt/downloads/dev/ai/control/.tmp/srgb-channel-full100-analysis-prep-20261125-01/run.py.pending",
+    "sha256": "ee13eb23d6610b16dfdca0843645c4e09c2bb2d5bf4bc622df19c0d21c2e9cee"
+  }
+}

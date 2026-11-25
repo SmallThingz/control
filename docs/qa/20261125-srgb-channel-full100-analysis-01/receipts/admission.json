@@ -1,0 +1,42 @@
+{
+  "allowed": true,
+  "attempt_id": "active-srgb-channel-full100-01",
+  "checks": {
+    "helper_reviewed": true,
+    "manual_home_settings_fit": true,
+    "no_conflicting_input_or_recording": true,
+    "no_external_change": true,
+    "notification_normal_choice": true,
+    "observer_audit_and_symbol_proof": true,
+    "onboarding_complete": true,
+    "unused_empty_editors": true
+  },
+  "compatibility_receipt_sha256": "66c42de0e6f0f675402f76abd4ede47bc6b7af08dd20768dfa04501baaaea153",
+  "device": {
+    "boot_id": "0fb741cc-14ad-4b55-983b-835b55278692",
+    "sdk": "36",
+    "serial": "MZONCYTO5DW8Y9S8",
+    "shell_uid": "2000",
+    "transport": {
+      "serial": "MZONCYTO5DW8Y9S8",
+      "transport_id": 1,
+      "usb": "3-2"
+    },
+    "user": "0"
+  },
+  "driver_sha256": "610399b5b9a6b2eb04acb1d0e084ea1d9e8b77f2276702c7b8ab8bca76de1774",
+  "fit_sha256": "023bdf4a62015036614d2c4a16c577e16106caeb564a7c2137773d1fd8310551",
+  "focus": {
+    "activity": "49513882",
+    "component": "app.smallthingz.reverb.qualification/app.smallthingz.reverb.MainActivity",
+    "task": 37175,
+    "user": 0,
+    "window": "a5de599"
+  },
+  "mode": "perf-active",
+  "not_after_host_wall_ns": 1795582300731823011,
+  "profile_sha256": "1b36629e9c5e30fec02b3633be6f69dc117305f57edb4c2ace6b9d3677c098d4",
+  "purpose": "candidate-usb-srgb-channel-perf-active-diagnostic",
+  "schema": "control-usb-physical-active-srgb-channel-diagnostic-admission-v1",
+  "selected_ime": "org.futo.inputmethod.latin.playstore/org.futo.inputmethod.latin.LatinIME"
+}
