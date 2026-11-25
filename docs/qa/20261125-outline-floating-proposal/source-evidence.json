@@ -1,0 +1,96 @@
+{
+  "status": "PROPOSAL_ONLY_AWAITING_ROOT_PROTOCOL_SELECTION",
+  "library_source_frozen": "40b5aaf710af213eee30a5b2da619ee18d1e5da7",
+  "sources": {
+    "frozen_outline_test": {
+      "path": "/dev/shm/codex-outline-coherence-20261125/worktree/src/androidTest/java/smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest.kt",
+      "bytes": 14495,
+      "sha256": "c8d6e0483cac452b6a4266ccd27d7c3790a6ed05b4520fa2007f7c150ce2fd80"
+    },
+    "fixture_activity_declaration": {
+      "path": "/dev/shm/codex-outline-coherence-20261125/worktree/src/androidTest/java/smallthingz/ui/components/NativeMenuAccessibilityIntegrationTest.kt",
+      "bytes": 7609,
+      "sha256": "cc067652c22951292332256cac8f4692b33363a033bd606def05adaa1cce662b"
+    },
+    "fixture_source_manifest": {
+      "path": "/dev/shm/codex-outline-coherence-20261125/worktree/src/androidTest/AndroidManifest.xml",
+      "bytes": 542,
+      "sha256": "83079ddc7872409eb1041abb05830d7e1b9ef8717078405e5c09f0e3dabfaef4"
+    },
+    "fixture_build_config": {
+      "path": "/dev/shm/codex-outline-coherence-20261125/worktree/build.gradle",
+      "bytes": 1724,
+      "sha256": "4147c79c063f84801655405ddf01c2b223bcbb3a996266be972fba8ae46477ec"
+    },
+    "actual_e055_manifest": {
+      "path": "/workspace/control/.tmp/srgb-channel-build-public/fixture/logs/manifest-xml.log",
+      "bytes": 9563,
+      "sha256": "8df6405e3141458ea8fee4daf268f06947815f73434db1bc3177789be9b0ae5f"
+    },
+    "actual_e055_receipt": {
+      "path": "/workspace/control/.tmp/srgb-channel-build-public/fixture/library-test-apk-receipt.json",
+      "bytes": 6352,
+      "sha256": "85b0ca614155810dc3bb6c18e888d4c29c570340e891082dcfb8315b6a1e8da2"
+    },
+    "builder_fixture_init": {
+      "path": "/workspace/control/.tmp/srgb-channel-build-public/fixture/library-test.init.gradle",
+      "bytes": 1410,
+      "sha256": "9bce5fe7b966c42534aedf236eb4f31f55a934e9e11ef50b6e9f62ef0817560f"
+    },
+    "builder_fixture_config": {
+      "path": "/workspace/control/.tmp/srgb-channel-build-public/fixture/effective-config.json",
+      "bytes": 346,
+      "sha256": "bb6257f8f0c7608a2a3a3ddf95d4aa11da9723e1a197de137a08be5da7f35fae"
+    },
+    "archived_usb_v4_runner": {
+      "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/proof/source-review/ControlPhysicalRunner.java",
+      "bytes": 28323,
+      "sha256": "28a805da2fbb877a97d6f72669e8a6e54c3dbf389336a903212132e51d1ea852"
+    },
+    "current_control_v3_runner": {
+      "path": "/workspace/control/app/src/androidTest/java/dev/aicore/app/phone/qa/ControlPhysicalRunner.java",
+      "bytes": 28414,
+      "sha256": "e0f87f2d34b904ed651ff7e610b23601449895fe43841bb5a39e2ed3e0019366"
+    },
+    "cm_root_helper": {
+      "path": "/workspace/control/.tmp/control-cm-provider-e4/wide-helper-01/source/ControlFloatingLaunch.java",
+      "bytes": 2982,
+      "sha256": "c552a648fadc31db9d0d948038d6cebd838434c6934930f9b76fa6ad1f796eb6"
+    },
+    "usb_shell_helper": {
+      "path": "/workspace/control/.tmp/control-usb-floating-launch/ControlFloatingLaunch.java",
+      "bytes": 2920,
+      "sha256": "c6ed2277e20aca6118a68e4be7b09e9f6b44311e10d456ad174fa4357d2ffb70"
+    }
+  },
+  "findings": {
+    "methods": 5,
+    "activity_creations_by_source_count": 8,
+    "fixture_activity_exported": false,
+    "current_runner": "androidx.test.runner.AndroidJUnitRunner",
+    "proposed_hosts_per_run": 1,
+    "cm_helper_uid": 0,
+    "usb_helper_uid": 2000,
+    "current_helper_target": "app.smallthingz.control.uiqa.cloud/dev.aicore.app.phone.PhoneActivity"
+  },
+  "public_source_basis": [
+    {
+      "url": "https://developer.android.com/reference/android/app/ActivityOptions#setLaunchBounds(android.graphics.Rect)",
+      "finding": "bounds can be ignored; not an explicit freeform mode guarantee"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/aosp-mirror/platform_frameworks_base/android16-release/core/java/android/app/ActivityManager.java",
+      "lines": [
+        4848,
+        4887
+      ],
+      "finding": "ROOT/SYSTEM component permission exemption precedes unexported denial; not actual OEM launch evidence"
+    }
+  ],
+  "android_methods_status": "COMPILED_NOT_RUN",
+  "code_edits": false,
+  "builds": false,
+  "device_calls": false,
+  "tests_rerun": false,
+  "publication": false
+}
