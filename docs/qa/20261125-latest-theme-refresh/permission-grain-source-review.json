@@ -1,0 +1,95 @@
+{
+  "schema": 1,
+  "created_utc": "2026-11-25T11:55:24.751273+00:00",
+  "reviewer": "Halley",
+  "verdict": "CLEAR_EXACT_SOURCE_DELTA_NO_CONCRETE_BLOCKER_FOUND",
+  "commit": "6d1fc5bf7848e5390e8d3d2fd257f692e0e70d17",
+  "parent": "db2892abaa0568ba314feaa36f6c2c869342e1c7",
+  "tree": "1008a21a2a85d6aac939b7b7416d299340f61a08",
+  "freeze": {
+    "path": "/dev/shm/control-permission-grain-newton-20261125/source-freeze.json",
+    "sha256": "e929fd4d3e68c1e5380cd0fc1c54fe2d9753744b160440c6a39e85f50034ea2f",
+    "bytes": 1815
+  },
+  "verified_descriptors": [
+    {
+      "path": "/dev/shm/control-permission-grain-newton-20261125/library/src/main/kotlin/smallthingz/ui/reverb/ReverbPermissionNotices.kt",
+      "sha256": "0f9098720345dbab6e1c24a931afc25ba5e33fd503c49b4f45167b3e55475fa0",
+      "bytes": 10421
+    },
+    {
+      "path": "/dev/shm/control-permission-grain-newton-20261125/candidate.diff",
+      "sha256": "91b4d72b894c726e87c0bf63c82df952a7c870c022cb1797ba31d258857186f1",
+      "bytes": 3931
+    },
+    {
+      "path": "/dev/shm/control-permission-grain-newton-20261125/source-validation.json",
+      "sha256": "380646d83086c1cd9506ef6ffa41e17b67e2fa28ac53eb1ea572e6eec68aa010",
+      "bytes": 1921
+    },
+    {
+      "path": "/dev/shm/control-permission-grain-newton-20261125/FINDING.md",
+      "sha256": "17c421d439a371a2f20061a9d548bcc9abd02da52aeb1398b624e21ed868ea1f",
+      "bytes": 4498
+    },
+    {
+      "path": "/dev/shm/control-emerald-newton-20261125/PERMISSION_GRAIN_REVIEW.json",
+      "sha256": "7100fe6229520bb05e88a2d81bb65bfeac339a09b6278c72c09f175200ad9a19",
+      "bytes": 4892
+    }
+  ],
+  "scope": "Independent read-only source/diff/hash review; no build, tests, target imports, device, RD or network actions.",
+  "independent_checks": {
+    "freeze_hash_size": true,
+    "all_five_freeze_descriptors": true,
+    "committed_source_equals_worktree": true,
+    "single_changed_path": true,
+    "clean_worktree_observed": true,
+    "complete_source_equals_parent_after_exact_import_container_and_delegation_reverse_mapping": true,
+    "five_parent_source_descriptors_match": true,
+    "four_supporting_sources_unchanged": true
+  },
+  "findings": [],
+  "review": [
+    {
+      "area": "Paint and text-surface ownership",
+      "lines": "ReverbPermissionNotices.kt:34-45; NativeTextSurface.kt:26-51",
+      "assessment": "Both private unbound painted NativeGroupLayout wrappers become existing layout-only NativeDividerLayout. The warning recipe/group remains unchanged and owns the paint/grain. With null container backgrounds and no NativeGroupLayout boundary in these two containers, nearest-underlay sampling reaches the enclosing warning group under the existing scope contract. Resolver, palette, grain and contrast policy are unchanged; resolved ink is not claimed byte-identical."
+    },
+    {
+      "area": "Measurement, scrolling and dividers",
+      "lines": "ReverbPermissionNotices.kt:36-55,66-81,118-133; NativeGroupLayout.kt:112-122,342-370,441-518",
+      "assessment": "Explicit vertical orientation, clipChildren=false and the same NativeGroupLayout.LayoutParams preserve the old underlying column policy. addView(child,index,params) uses the correct Android argument order. Existing half-height/168dp budget, viewport, inset math, row measurement, dividerTop flags and collapse scroll reset are unchanged. NativeDividerLayout admits these params and retains divider foreground/update/removal behavior. Old unbound inner divider colors and new divider defaults are both zero; no new divider-color policy is introduced. Redundant inner surface/outline wrappers are removed; outer group and ScrollView clipping remain. Exact Android measurement/pixels were not executed."
+    },
+    {
+      "area": "Public handles, row lifecycle and input",
+      "lines": "ReverbPermissionNotices.kt:85-116,185-194",
+      "assessment": "isExpanded, summaryView and noticeView return the same state/row identities. Existing rows stay attached, stale rows are removed and closed, new rows retain index insertion, and close still retires all actions. Callback permission/state/revision/focus/obscuration gates and input cancellation are unchanged by full-file reverse comparison. No permission query, grant or new input handler is added."
+    },
+    {
+      "area": "Accessibility",
+      "lines": "NativeGroupLayout.kt:349-359,445-452; ReverbPermissionNotices.kt:136-154",
+      "assessment": "Layout containers remain nonclickable/nonfocusable, accessibility NO rather than NO_HIDE_DESCENDANTS, with descendant focus retained. Removed ClippedGroupContent direct-host filtering is specific to NativeMergedRowAccessibilityHost; these direct NoticeRow/container children do not implement that interface. Existing action accessibility and public recursive test lookup do not depend on removed wrapper identities. Existing accessibility test source was read, not run."
+    }
+  ],
+  "retained_evidence": {
+    "owner_validation_kind": "source_and_diff_validation_not_runtime_tests",
+    "owner_source_checks": {
+      "exact_base": true,
+      "only_requested_file_changed": true,
+      "complete_file_equal_after_only_declared_container_api_mapping": true,
+      "no_transparent_surface_workaround": true,
+      "retained_two_divider_policies": true,
+      "retained_three_layout_params_expressions": true,
+      "no_untracked_library_files": true,
+      "git_diff_check": true
+    },
+    "tests_run_by_reviewer": false,
+    "runtime_visibility_or_accessibility_acceptance": false
+  },
+  "limits": [
+    "Source clearance only; Android compilation, expanded scrolling, actual accessible nodes/input and visible grain remain unrun in this review.",
+    "No attribution of the separate five-pixel, one-RGB-level screenshot difference or pre-input hold to this source defect.",
+    "Existing sealed 1bb artifacts and previous findings remain unchanged; this report introduces no new runtime qualification or user approval gate."
+  ]
+}

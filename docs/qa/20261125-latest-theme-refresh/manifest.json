@@ -3,8 +3,8 @@
   "files": [
     {
       "path": "README.md",
-      "bytes": 6495,
-      "sha256": "38d4a477de100cc67437d56c7fec46cd9d3d6083d5fecbb4cf73a2333a27d9d3"
+      "bytes": 7230,
+      "sha256": "78713c4118834974bae23917dee2b1b538f7905d816d3ba6d8bfd15947e91e88"
     },
     {
       "path": "browser-app-update-public.json",
@@ -170,6 +170,21 @@
       "path": "overlay-source-review.json",
       "bytes": 4824,
       "sha256": "787d8c73aa183f0b9f035563a39fca2440bd5ba7d275b6011047b0e661819f2c"
+    },
+    {
+      "path": "permission-grain-finding.json",
+      "bytes": 4892,
+      "sha256": "7100fe6229520bb05e88a2d81bb65bfeac339a09b6278c72c09f175200ad9a19"
+    },
+    {
+      "path": "permission-grain-source-review.json",
+      "bytes": 5961,
+      "sha256": "52415a61c69bb06134a7bc60bd07f37d8164a9e0924c40ef6e065f3e09d0c528"
+    },
+    {
+      "path": "retained-pixel-source-assessment.md",
+      "bytes": 4897,
+      "sha256": "360c146ee953a0f569395651f1f4bb2311d6bfe91a37fc0bd2d83f4ed2e59980"
     },
     {
       "path": "root-pair-verification.json",
