@@ -1,0 +1,44 @@
+{
+  "schema": "control-cm-parent-click-correction-v1",
+  "status": "FIXED_OFFLINE_CONTROLS_PASS",
+  "finding": "Parent target center could lie outside a clipping ancestor that still contained the label. Source-derived case, now reproduced only in synthetic host control; no Android/device execution.",
+  "change": "Require selected point in every ancestor of clickable target with exclusive right/bottom edges. Existing selection/identity/frame checks unchanged.",
+  "current_source": {
+    "path": "semantic_guard.py",
+    "bytes": 8813,
+    "sha256": "0ffa09f540b60c9a5dcf9ff76bc90d6606a58ffdc60daee0d703e1d24176a3a9"
+  },
+  "retained_original_source": {
+    "path": "history/semantic_guard-ef8c83fc.py",
+    "bytes": 8590,
+    "sha256": "ef8c83fcdd952f1b539bf20e2d667a12c9961721e25b90251a7dba4566ada9ee"
+  },
+  "retained_original_test_source": {
+    "path": "history/test_support-ed7178df.py",
+    "bytes": 6608,
+    "sha256": "ed7178dfc03c0f2d1afc52e23df18119743c7c4b529c61fbb710bc8fb9c8e064"
+  },
+  "original_controls": {
+    "path": "controls-01.result.json",
+    "bytes": 889,
+    "sha256": "7e2783edb627889e88d689fe04c57a7daa440748f7b5598726edaa9211173b26"
+  },
+  "original_regression_failure": {
+    "path": "controls-02-original-parent.result.json",
+    "bytes": 408,
+    "sha256": "c8a51cd7d68549db5130bb0a1b3bb157ff5f36ffa1432a222e3b52fc9c39a7d8"
+  },
+  "corrected_controls": {
+    "path": "controls-03-parent-fixed.result.json",
+    "bytes": 929,
+    "sha256": "56964293ab7662d28b7fcb70102e971a3c35a0a88cf9c3e5c33d55c224792f4c"
+  },
+  "controls_passed": 23,
+  "phase_commands_unchanged": {
+    "path": "phase_commands.py",
+    "bytes": 1570,
+    "sha256": "91827d0f05601ab8d57763231abb4a935f77d2711a3cb8aef2986df0968839ef"
+  },
+  "operator_notified": "Averroes warned to avoid allow_parent=True on ef8c; corrected exact0ffa source pin delivered.",
+  "device_actions": false
+}

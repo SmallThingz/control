@@ -137,6 +137,11 @@ def plan_tap(xml, binding, before, after, label, required_text=(), allow_parent=
     need(contains(frame, bounds), 'target_outside_observed_input_frame')
     # Use screen coordinates exactly as emitted; never infer a logical/physical transform.
     x, y = (bounds[0] + bounds[2]) // 2, (bounds[1] + bounds[3]) // 2
+    current = target
+    while current.tag == 'node':
+        left, top, right, bottom = node_bounds(current)
+        need(left <= x < right and top <= y < bottom, 'tap_outside_ancestor')
+        current = parents[current]
     return dict(schema='control-cm-semantic-tap-plan-v1', label=label, package=package,
         argv=['/system/bin/input', '-d', '0', 'tap', str(x), str(y)], bounds=list(bounds),
         xml_sha256=hashlib.sha256(xml).hexdigest(), binding_sha256=digest(binding),

@@ -79,6 +79,11 @@ resource IDs or first-match fallbacks. A parent click is opt-in, uses only the
 nearest clickable ancestor and rejects competing clickable descendants. Password
 nodes, off-frame bounds, ambiguous labels and changed context hold. Screen bounds
 must fit the observed input frame; missing or inconsistent transforms remain held.
+The chosen tap point must also lie inside every ancestor of the clickable target,
+using exclusive right/bottom edges. This closes the ef8c parent-center clipping
+gap; original source and 21-pass controls remain retained, along with the new
+synthetic regression that failed against that original source. It is not an
+observed Android misclick or device reproduction.
 Control Accept/Reject requires full long-provider identity/disclosure; provider
 Allow/Deny requires the exact QA signer, service-long and two-tool disclosure.
 This does not prove the operator visually read a scrollable disclosure.

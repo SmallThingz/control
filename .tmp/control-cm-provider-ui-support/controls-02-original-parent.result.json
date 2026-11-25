@@ -1,0 +1,8 @@
+{
+  "exit_code": 1,
+  "expected_regression_failure": true,
+  "source_sha256": "ef8c83fcdd952f1b539bf20e2d667a12c9961721e25b90251a7dba4566ada9ee",
+  "test_sha256": "9af0945d652346aad9ac8f14e58b3486ff1dd3ed8d2b6cbde148696cbf601564",
+  "stderr_sha256": "17b18cc9bd247ca2f49601fa4a7538f90acb1f5b1109d6cda7d27034e53f5e6a",
+  "scope": "Offline synthetic supplied clipping geometry; no Android/device execution."
+}

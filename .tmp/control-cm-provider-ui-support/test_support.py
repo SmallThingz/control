@@ -86,6 +86,24 @@ class Guards(unittest.TestCase):
         self.root.remove(self.target);parent.append(self.target);parent.append(node('Other','true','[320,500][490,600]'));self.root.append(parent)
         self.held('descendant_ambiguity',lambda:self.plan(allow_parent=True))
 
+    def clipped_parent(self, bottom):
+        self.root.remove(self.target)
+        self.target.set('clickable', 'false')
+        self.target.set('bounds', '[100,500][200,540]')
+        clip = node('', 'false', '[100,500][400,' + str(bottom) + ']')
+        parent = node('', 'true', '[100,500][400,700]')
+        parent.append(self.target);clip.append(parent);self.root.append(clip)
+
+    def test_parent_center_outside_clipping_ancestor(self):
+        self.clipped_parent(550)
+        self.held('tap_outside_ancestor', lambda:self.plan(allow_parent=True))
+
+    def test_parent_center_on_clip_edge_then_inside(self):
+        self.clipped_parent(600)
+        self.held('tap_outside_ancestor', lambda:self.plan(allow_parent=True))
+        self.root[0].set('bounds', '[100,500][400,601]')
+        self.assertEqual(self.plan(allow_parent=True)['argv'][-2:], ['250','600'])
+
     def test_start_requires_actual_operator_prerequisites(self):
         self.target.set('text','Start');self.held('prerequisites',lambda:self.plan('Start'))
         self.binding['start_prerequisites']=dict(normal_settings_applied=True,android_only=True,notification_normal_choice=True)
