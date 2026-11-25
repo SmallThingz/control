@@ -1,0 +1,14 @@
+{
+  "status": "PASS_UNCHANGED_READER_ACTUAL_DISPLAY0_AND_CANONICAL_NOTATION",
+  "reader_sha256": "6ef7fbb57aef5e5f12dca093005f137ab4c248c79f94f6c5227021c8c8e1dc71",
+  "fixture": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/normal-input-readonly-metadata-01/display.stdout",
+  "fixture_sha256": "49b9b55171438b9f10021bac04d8d3005809d1a12e58b0677a1b1bfa138f7255",
+  "actual_display_ids": [
+    "0"
+  ],
+  "actual_physical0_focus_parsed": true,
+  "canonical_shorthand_equal_full": true,
+  "prior_control_limit": "An initial assertion assumed628 existed in this fixture and failed that precondition; no real628 parser pass is claimed. Reader unchanged.",
+  "device_calls": false,
+  "private_fixture_exported": false
+}

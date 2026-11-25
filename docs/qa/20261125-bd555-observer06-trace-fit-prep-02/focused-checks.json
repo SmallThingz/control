@@ -1,0 +1,54 @@
+{
+  "checks": [
+    {
+      "case": "success",
+      "passed": true,
+      "observed_order": [
+        "new_step",
+        "pre_guard",
+        "save",
+        "command",
+        "post_guard",
+        "save",
+        "view"
+      ]
+    },
+    {
+      "case": "pre_guard",
+      "passed": true,
+      "observed_order": [
+        "new_step",
+        "pre_guard"
+      ]
+    },
+    {
+      "case": "post_guard",
+      "passed": true,
+      "observed_order": [
+        "new_step",
+        "pre_guard",
+        "save",
+        "command",
+        "post_guard"
+      ]
+    },
+    {
+      "case": "command",
+      "passed": true,
+      "observed_order": [
+        "new_step",
+        "pre_guard",
+        "save",
+        "command"
+      ]
+    }
+  ],
+  "launch_only_new_attempt_path": true,
+  "source_scripts_imported": false,
+  "device_calls": false,
+  "new_back_dispatch": "one physical display0 keyevent4, bracketed by unchanged owned_guard, then guarded Home view",
+  "files": {
+    "sources/root-903-continue-02.py": "fe8995c759fe28548f23b9dce963010e7cc5ee37d524c77faa0fc888f1b2f6c0",
+    "sources/root-903-normal-fit-02.py": "723f5a1278ff45c031dc49b999ad373936f5f88f3007f0a37abdd8434800baf2"
+  }
+}
