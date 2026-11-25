@@ -3,8 +3,8 @@
   "files": [
     {
       "path": "README.md",
-      "bytes": 11807,
-      "sha256": "f1da992cbf0da9b56d088bc3b45444c614833b168534d3ba539742db5491bc78"
+      "bytes": 12581,
+      "sha256": "7d66e80c6da0a580ad1e223887b4e6964bb55f027462bd236bb12f192317db1f"
     },
     {
       "path": "browser-app-update-public.json",
@@ -62,6 +62,11 @@
       "sha256": "2ba7b68675d7bba6a41899bafd7414915ca598b3e985e5733224b0169a86ace1"
     },
     {
+      "path": "canonical63-precompile-terminal.json",
+      "bytes": 962,
+      "sha256": "591ef68d3de54010339adf98efd4712f94b97fdc8319f6265689fe3a82445336"
+    },
+    {
       "path": "chromium-source-review.json",
       "bytes": 1847,
       "sha256": "53b05c39fb496b0823323ac5ed223e3959e35fe544e1d63dc956a161b4bb726a"
@@ -90,6 +95,11 @@
       "path": "description-checks.json",
       "bytes": 785,
       "sha256": "d09ec49b11898c05c6cc432e787442fb89cb9196baf60cae288226152d4f7160"
+    },
+    {
+      "path": "diagnostic-6ea-runtime-reconciliation.json",
+      "bytes": 2686,
+      "sha256": "9414c2051156e071035870393602fabce126fbd298a5e19acc09829955e7f787"
     },
     {
       "path": "diagnostic-test-storage-reconciliation.json",
