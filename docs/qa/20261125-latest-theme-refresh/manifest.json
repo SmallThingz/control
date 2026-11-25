@@ -3,8 +3,8 @@
   "files": [
     {
       "path": "README.md",
-      "bytes": 12581,
-      "sha256": "7d66e80c6da0a580ad1e223887b4e6964bb55f027462bd236bb12f192317db1f"
+      "bytes": 12820,
+      "sha256": "557b20883676d2297a7eb63ae19a6447229318ac136311686efbb71c3ac8defd"
     },
     {
       "path": "browser-app-update-public.json",
@@ -52,6 +52,11 @@
       "sha256": "727b003f2a8cc3f6fad6f5dbc1b9bf6130d3aa512a370720a920700b2b1f72ee"
     },
     {
+      "path": "canonical63-pair-handoff.json",
+      "bytes": 18077,
+      "sha256": "ed13fc162c8707c7fa44f35ad7b19110595a6427e006068e1401214eb5aea7e9"
+    },
+    {
       "path": "canonical63-pin-freeze.json",
       "bytes": 2640,
       "sha256": "35586927127c3f06515314c8f9cbcb91290c835863865d2e49e141930fcabf46"
@@ -65,6 +70,11 @@
       "path": "canonical63-precompile-terminal.json",
       "bytes": 962,
       "sha256": "591ef68d3de54010339adf98efd4712f94b97fdc8319f6265689fe3a82445336"
+    },
+    {
+      "path": "canonical63-signed-readback.json",
+      "bytes": 594,
+      "sha256": "17b868b7aa288a81112371d3dcd9473bb72a6ff87a60daa0df54cd6d85e047c8"
     },
     {
       "path": "chromium-source-review.json",
