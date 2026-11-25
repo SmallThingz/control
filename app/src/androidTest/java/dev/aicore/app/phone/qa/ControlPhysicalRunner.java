@@ -58,9 +58,19 @@ public final class ControlPhysicalRunner extends AndroidJUnitRunner {
         try {
             ControlPhysicalContract.require(arguments != null && arguments.get(FLOATING) instanceof String,
                     "Explicit fresh-process floating contract required; bare launch disabled");
-            floating = FloatingReference.parse(arguments.getString(FLOATING));
             Bundle selection = new Bundle(arguments);
             selection.remove(FLOATING);
+            if (ControlPhysicalContract.isMajorUiSelection(selection)) {
+                // Raw selection only routes verification; it does NOT authorize an extra tuple.
+                // This must return after strict selection, argument, runner and artifact checks.
+                identity = ControlPhysicalContract.verify(this, selection);
+                ControlMajorUiFloatingGuard.VerifiedSelection verified = ControlMajorUiFloatingGuard.fromVerifiedReceipt(
+                        identity.getString("qa_mode"), identity.getString("qa_contract"),
+                        identity.getString("qa_selection"), identity.getString(ControlPhysicalContract.GEOMETRY));
+                floating = FloatingReference.parseVerifiedMajorUi(arguments.getString(FLOATING), verified);
+            } else {
+                floating = FloatingReference.parse(arguments.getString(FLOATING));
+            }
             boolean selfTest = CONTRACT_TEST.equals(selection.getString("class"))
                     && "floating-contract".equals(selection.getString("controlqa_mode"))
                     && "control-physical-floating-contract-v2".equals(selection.getString("controlqa_contract"));
@@ -69,7 +79,7 @@ public final class ControlPhysicalRunner extends AndroidJUnitRunner {
                 selection.putString("controlqa_mode", "ime-smoke");
                 selection.putString("controlqa_contract", ControlPhysicalContract.CONTRACT);
             }
-            identity = ControlPhysicalContract.verify(this, selection);
+            if (identity == null) identity = ControlPhysicalContract.verify(this, selection);
             if (selfTest) {
                 identity.putString("qa_selection", CONTRACT_TEST);
                 identity.putString("qa_mode", "floating-contract");
@@ -755,6 +765,29 @@ public final class ControlPhysicalRunner extends AndroidJUnitRunner {
         static FloatingReference parse(String raw) throws Exception {
             check(raw != null && raw.length() <= 4096, "Floating reference bound");
             return new FloatingReference(new JSONObject(raw));
+        }
+        /** Legacy parse(raw) stays closed to the extra tuple for IME/perf/self-test callers. */
+        static FloatingReference parseVerifiedMajorUi(String raw,
+                ControlMajorUiFloatingGuard.VerifiedSelection verified) throws Exception {
+            check(verified != null, "Verified major UI selection required");
+            try { return parse(raw); }
+            catch (IllegalArgumentException legacyFailure) {
+                check(raw != null && raw.length() <= 4096, "Floating reference bound");
+                JSONObject object = new JSONObject(raw);
+                java.util.Map<String, Object> values = new java.util.HashMap<>();
+                java.util.Iterator<String> keys = object.keys();
+                while (keys.hasNext()) {
+                    String key = keys.next();
+                    values.put(key, object.get(key)); // preserve original types; no optInt/coercion
+                }
+                return new FloatingReference(ControlMajorUiFloatingGuard.additionalReference(verified, values));
+            }
+        }
+        private FloatingReference(ControlMajorUiFloatingGuard.Reference reference) {
+            nonce = reference.nonce; referenceSha = reference.referenceSha;
+            widthPx = reference.widthPx; heightPx = reference.heightPx;
+            densityDpi = reference.densityDpi; rotation = reference.rotation;
+            // No origin/scale qualification is inferred. Fresh reference + current Window checks remain required.
         }
         private static int integer(JSONObject o, String key) throws Exception {
             Object v = o.get(key);

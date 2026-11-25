@@ -56,6 +56,13 @@ final class ControlPhysicalContract {
         return new int[] {Integer.parseInt(parts[0]), Integer.parseInt(parts[1]), Integer.parseInt(parts[2])};
     }
 
+    /** Routing predicate only; callers must still complete verify before admitting extra geometry. */
+    static boolean isMajorUiSelection(Bundle arguments) {
+        return arguments != null && MAJOR_UI_CONTRACT.equals(arguments.getString("controlqa_contract"))
+                && MAJOR_UI_MODE.equals(arguments.getString("controlqa_mode"))
+                && MAJOR_UI_SELECTION.equals(arguments.getString("class"));
+    }
+
     static Bundle verify(Instrumentation runner, Bundle arguments) throws Exception {
         require(arguments != null, "Physical QA arguments required");
         boolean ime = CONTRACT.equals(arguments.getString("controlqa_contract")) &&
@@ -64,9 +71,7 @@ final class ControlPhysicalContract {
         boolean perf = PERF_CONTRACT.equals(arguments.getString("controlqa_contract")) &&
                 PerfMode.fromArgument(arguments.getString("controlqa_mode")) != null &&
                 PERF_SELECTION.equals(arguments.getString("class"));
-        boolean majorUi = MAJOR_UI_CONTRACT.equals(arguments.getString("controlqa_contract")) &&
-                MAJOR_UI_MODE.equals(arguments.getString("controlqa_mode")) &&
-                MAJOR_UI_SELECTION.equals(arguments.getString("class"));
+        boolean majorUi = isMajorUiSelection(arguments);
         require(ime || perf || majorUi, "Exact reviewed physical IME, performance or major UI selection required");
         Set<String> expected = new HashSet<>(KEYS);
         if (perf || majorUi) expected.add(GEOMETRY);
