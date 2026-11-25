@@ -1,0 +1,8 @@
+{
+  "argv": [
+    "/system/bin/id",
+    "-Z"
+  ],
+  "outcome": "unknown",
+  "retry_allowed": false
+}

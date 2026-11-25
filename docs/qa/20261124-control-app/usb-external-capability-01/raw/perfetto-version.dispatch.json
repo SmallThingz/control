@@ -1,0 +1,8 @@
+{
+  "argv": [
+    "/system/bin/perfetto",
+    "--version"
+  ],
+  "outcome": "unknown",
+  "retry_allowed": false
+}

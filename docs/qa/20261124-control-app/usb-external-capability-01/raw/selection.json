@@ -1,0 +1,9 @@
+{
+  "boot_id": "0fb741cc-14ad-4b55-983b-835b55278692",
+  "device_actions": "readonly_no_input_or_trace",
+  "transport": {
+    "serial": "MZONCYTO5DW8Y9S8",
+    "transport_id": 1,
+    "usb": "3-2"
+  }
+}

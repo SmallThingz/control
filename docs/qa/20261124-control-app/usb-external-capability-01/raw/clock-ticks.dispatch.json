@@ -1,0 +1,8 @@
+{
+  "argv": [
+    "/system/bin/getconf",
+    "CLK_TCK"
+  ],
+  "outcome": "unknown",
+  "retry_allowed": false
+}

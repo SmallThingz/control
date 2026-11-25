@@ -1,0 +1,154 @@
+{
+  "files": {
+    "README.md": {
+      "bytes": 2944,
+      "sha256": "c97be035500cc899b97d079bb92e816ca942bb09e0a41576e887903761e9d3e1"
+    },
+    "raw/atrace-categories.dispatch.json": {
+      "bytes": 120,
+      "sha256": "28a88edbab11608c71262ded580b9b638ab20564fae4a6c79e86d796cbdc1c2c"
+    },
+    "raw/atrace-categories.json": {
+      "bytes": 342,
+      "sha256": "9ef0528d500c78ffb9ca6a088208b9035e49319a947b40c94288adf5171f444f"
+    },
+    "raw/atrace-categories.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "raw/atrace-categories.stdout": {
+      "bytes": 1130,
+      "sha256": "ab6e35ee69fde9e40f0dc9cce5946343f21c1a96bc62b00980c9744be583293e"
+    },
+    "raw/caller.dispatch.json": {
+      "bytes": 91,
+      "sha256": "69ecce5d0b77eca7809eac47bcbe3d0ebd89aba71f3bbff5f89d0df4374c713e"
+    },
+    "raw/caller.json": {
+      "bytes": 312,
+      "sha256": "321bec2b0b017284dc49a8cbdfb65669830744653da6e2b6d0842c995d015d84"
+    },
+    "raw/caller.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "raw/caller.stdout": {
+      "bytes": 276,
+      "sha256": "768c2a4106e61c6f714f1cbf00b1e231ae2294b479afd26a8d784f29ca379854"
+    },
+    "raw/clock-ticks.dispatch.json": {
+      "bytes": 111,
+      "sha256": "94a945ed6a4f229cd813b1340392b86a548b458e3016efb9e6138b8cd84cc80a"
+    },
+    "raw/clock-ticks.json": {
+      "bytes": 330,
+      "sha256": "45b56e1a9674af5ceb076555d53b03fe6ccfc820c7351393515d5157d910c7fb"
+    },
+    "raw/clock-ticks.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "raw/clock-ticks.stdout": {
+      "bytes": 4,
+      "sha256": "eea8254c7500ba3de996aa8ad6af399183f04e17d4a8102fde539dbc93a90012"
+    },
+    "raw/perfetto-help.dispatch.json": {
+      "bytes": 111,
+      "sha256": "af1623c5cf41223dda9e5712fa6f0494fdf00a01dcb4bb16ced254490eaf1106"
+    },
+    "raw/perfetto-help.json": {
+      "bytes": 333,
+      "sha256": "004a954014fc361d86ca8bc35d2e4aab6c3f132b5bc145c4686f138d42bf422e"
+    },
+    "raw/perfetto-help.stderr": {
+      "bytes": 3755,
+      "sha256": "bc650852825eeb3998788a362e4b33ab9acf69688003367d556eba6750d5c511"
+    },
+    "raw/perfetto-help.stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "raw/perfetto-query.dispatch.json": {
+      "bytes": 112,
+      "sha256": "02f43698b424a4a189d122c6a9d9d3123575b7ce82594fcdbc209c60c3dc914f"
+    },
+    "raw/perfetto-query.json": {
+      "bytes": 333,
+      "sha256": "9860146b9b482755d196666d8fcba65d6a93cc6b7f6226a98ca974a360c7fdf5"
+    },
+    "raw/perfetto-query.stderr": {
+      "bytes": 202,
+      "sha256": "c6e4ec3ef0fce3e45b73d3c3ac5baea30c0f774f2539a42557fda53708dcf173"
+    },
+    "raw/perfetto-query.stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "raw/perfetto-version.dispatch.json": {
+      "bytes": 114,
+      "sha256": "f95e06254af4fb43e7d587f3859d725f98e1df8b228d4ad7c87ca0bedd8098e9"
+    },
+    "raw/perfetto-version.json": {
+      "bytes": 334,
+      "sha256": "b385338f96a24adef72dc8a339759aa2edad27ca94669c9af2e2d9f78010e49c"
+    },
+    "raw/perfetto-version.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "raw/perfetto-version.stdout": {
+      "bytes": 21,
+      "sha256": "3436076794f0d928bbda4b8f6dc6c28a6b0c51688c53f55dae883e20475bbb5d"
+    },
+    "raw/qa-pid.dispatch.json": {
+      "bytes": 136,
+      "sha256": "a07e13948c1b915d4b2b77716b372d7abaa3ea7f5a432ec66f786470800557d5"
+    },
+    "raw/qa-pid.json": {
+      "bytes": 355,
+      "sha256": "ac1bbe4b7a097ca669f0ba2ac1eaac5966874334422f5a54704dcb2b27e21b1d"
+    },
+    "raw/qa-pid.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "raw/qa-pid.stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "raw/selection.json": {
+      "bytes": 202,
+      "sha256": "e42be6662612479ce0184199041eb064e64d5724b9b42782003e4a479fd9bfe7"
+    },
+    "raw/selinux.dispatch.json": {
+      "bytes": 101,
+      "sha256": "81ccc6db6e78dec9a859ea0fe93929a47c0769db678737b7a2cc1a9bd5a65121"
+    },
+    "raw/selinux.json": {
+      "bytes": 321,
+      "sha256": "b69c92eb10490b4623de5cd6e4af9236f89f02c2c83e7797d14ad43a457c7094"
+    },
+    "raw/selinux.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "raw/selinux.stdout": {
+      "bytes": 13,
+      "sha256": "4f6bc5f84c64097dcd3407396822cb7e6cc20a00846de1e17008542b40e70eba"
+    },
+    "result.json": {
+      "bytes": 5982,
+      "sha256": "e5d2c71e1fb99d359d5ab9d65bb5464409fd8b1a8079f90c4c0e28118b3ac5b2"
+    },
+    "validation.json": {
+      "bytes": 7777,
+      "sha256": "4585c4096d3849cc3b8d2c444a4fcb980b8e2218909bcc7583b3f00a013a33aa"
+    }
+  },
+  "no_acceptance_claim": true,
+  "no_device_commands_by_archivist": true,
+  "original_bytes": 9159,
+  "original_files": 33,
+  "schema": "control-usb-external-capability-archive-v1",
+  "source_rd_directory": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/external-capability-01"
+}

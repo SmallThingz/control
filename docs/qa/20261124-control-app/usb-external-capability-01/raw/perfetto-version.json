@@ -1,0 +1,16 @@
+{
+  "argv": [
+    "/system/bin/perfetto",
+    "--version"
+  ],
+  "drained": true,
+  "exit_code": 0,
+  "stderr": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "stdout": {
+    "bytes": 21,
+    "sha256": "3436076794f0d928bbda4b8f6dc6c28a6b0c51688c53f55dae883e20475bbb5d"
+  }
+}

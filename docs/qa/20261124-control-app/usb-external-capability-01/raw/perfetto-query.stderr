@@ -1,0 +1,1 @@
+[904.934]    perfetto_cmd.cc:1099 Could not connect to the traced socket /dev/socket/traced_consumer. Ensure traced is running or use tracebox. See https://perfetto.dev/docs/quickstart/android-tracing.

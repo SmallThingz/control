@@ -1,0 +1,8 @@
+{
+  "argv": [
+    "/system/bin/perfetto",
+    "--query"
+  ],
+  "outcome": "unknown",
+  "retry_allowed": false
+}

@@ -1,0 +1,8 @@
+{
+  "argv": [
+    "/system/bin/perfetto",
+    "--help"
+  ],
+  "outcome": "unknown",
+  "retry_allowed": false
+}
