@@ -1,0 +1,16 @@
+{
+  "argv": [
+    "/system/bin/app_process",
+    "/system/bin",
+    "ControlFloatingLaunch",
+    "launch",
+    "3e5bbd1042606061512eb1613e17f653",
+    "64",
+    "350",
+    "2016",
+    "1570"
+  ],
+  "exit_code": 0,
+  "stdout": "{\"schema\":1,\"mode\":\"launch\",\"uid\":0,\"bounds\":\"64 350 2016 1570\",\"display\":0,\"windowing_mode\":5,\"launch_method\":\"public abstract int android.app.IActivityManager.startActivityAsUserWithFeature(android.app.IApplicationThread,java.lang.String,java.lang.String,android.content.Intent,java.lang.String,android.os.IBinder,java.lang.String,int,int,android.app.ProfilerInfo,android.os.Bundle,int) throws android.os.RemoteException\",\"nonce\":\"3e5bbd1042606061512eb1613e17f653\",\"start_result\":0}\n",
+  "stderr": ""
+}

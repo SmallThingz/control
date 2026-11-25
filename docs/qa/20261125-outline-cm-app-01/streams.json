@@ -1,0 +1,58 @@
+[
+  {
+    "name": "update",
+    "exit_code": 0,
+    "stream_bytes": 1321,
+    "sha256": "6f2c2874f7d34c318bd0ec1672144816fe4a7b7d875d2e95e26bc57aa3734e76",
+    "empty_closed_eof": true,
+    "lost_before": 0
+  },
+  {
+    "name": "open",
+    "exit_code": 0,
+    "stream_bytes": 1680,
+    "sha256": "244a3dc7b2253a3768d46e550fbb65ff7affee0c798709ea3723165d2af5d964",
+    "empty_closed_eof": true,
+    "lost_before": 0
+  },
+  {
+    "name": "resize",
+    "exit_code": 0,
+    "stream_bytes": 2271,
+    "sha256": "068e3a81a3c8b24e6981d81ff13e568ce1c4bcc3e07093a154fe9fa6ce74348f",
+    "empty_closed_eof": true,
+    "lost_before": 0
+  },
+  {
+    "name": "settings",
+    "exit_code": 0,
+    "stream_bytes": 806,
+    "sha256": "fd554faa245b2706c1f76266183c468e14d4ad6a0ea7c6d47d5f6bb3eca4aa2b",
+    "empty_closed_eof": true,
+    "lost_before": 0
+  },
+  {
+    "name": "close",
+    "exit_code": 1,
+    "stream_bytes": 569,
+    "sha256": "0ea04ed9066df14841b6ad096ccf16a7b2e751af670e51877a4ba90d9bb6f4ca",
+    "empty_closed_eof": true,
+    "lost_before": 0
+  },
+  {
+    "name": "reconcile",
+    "exit_code": 0,
+    "stream_bytes": 1081,
+    "sha256": "8019e026f27a140714cabeb67ff2efa435717152c7689753cc12c428ef4de048",
+    "empty_closed_eof": true,
+    "lost_before": 0
+  },
+  {
+    "name": "export",
+    "exit_code": 0,
+    "stream_bytes": 10330,
+    "sha256": "a0795185caf0d955d67d3e7bdae9d9040a6b208184db443a2e3f41fada58b0a4",
+    "empty_closed_eof": true,
+    "lost_before": 0
+  }
+]

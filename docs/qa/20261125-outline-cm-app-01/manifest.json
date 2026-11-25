@@ -1,0 +1,166 @@
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "README.md",
+      "bytes": 1515,
+      "sha256": "d6119f3a48d68440d6e7ef315bec3cf8e822c7db157f716b2059b5060ba0b5c8"
+    },
+    {
+      "path": "outcome.json",
+      "bytes": 1536,
+      "sha256": "73682086985bc17bb8003a76e91057445af7f1ac2ed5a5a097b1e868a4e4a4dd"
+    },
+    {
+      "path": "receipts/cm-qaoutline-close8892-after-settings-01/closure-terminal.json",
+      "bytes": 53,
+      "sha256": "0765c95806b10addb2925536a0666d0b35b8703c31ba49a46d8b52c83412f8be"
+    },
+    {
+      "path": "receipts/cm-qaoutline-close8892-after-settings-01/incoming-caller.json",
+      "bytes": 158,
+      "sha256": "f42edef3fd5124fe5a050b878c2e9320eec0382f8072789824f08fb04abb9bec"
+    },
+    {
+      "path": "receipts/cm-qaoutline-close8892-after-settings-01/public-private-comparison.json",
+      "bytes": 801,
+      "sha256": "5e959a3011864b8922cfc0236c3b0b01445333cf1650af1c79d9575504768e65"
+    },
+    {
+      "path": "receipts/cm-qaoutline-close8892-after-settings-01/result.json",
+      "bytes": 627,
+      "sha256": "082581aad9880da0f08ac1df5340535d9eb1344b99c41840bc91e8b47f6109f9"
+    },
+    {
+      "path": "receipts/cm-qaoutline-close8892-reconcile-01/comparison.json",
+      "bytes": 801,
+      "sha256": "5e959a3011864b8922cfc0236c3b0b01445333cf1650af1c79d9575504768e65"
+    },
+    {
+      "path": "receipts/cm-qaoutline-close8892-reconcile-01/result.json",
+      "bytes": 1237,
+      "sha256": "03526b5b61a856a9f735a3ffbffaee786bfbf6fe52429d3238fe3da683e65f58"
+    },
+    {
+      "path": "receipts/cm-qaoutline-inactive-update-01/comparison.json",
+      "bytes": 802,
+      "sha256": "dce3502281c00be7ee01e3189fd845dde7b86647054c5f6b94a386c8d024e1ae"
+    },
+    {
+      "path": "receipts/cm-qaoutline-inactive-update-01/install-terminal.json",
+      "bytes": 62,
+      "sha256": "f532f6f6b06499a93b842c83a0e4b62782dc34d1604bee154d9ca0478f46f532"
+    },
+    {
+      "path": "receipts/cm-qaoutline-inactive-update-01/result.json",
+      "bytes": 1455,
+      "sha256": "366d5098b51652e87cad5f1792859152c2916ab02f8d66174ca9b5263d7f19f5"
+    },
+    {
+      "path": "receipts/cm-qaoutline-normal-open-01/comparison.json",
+      "bytes": 801,
+      "sha256": "5e959a3011864b8922cfc0236c3b0b01445333cf1650af1c79d9575504768e65"
+    },
+    {
+      "path": "receipts/cm-qaoutline-normal-open-01/launch-terminal.json",
+      "bytes": 759,
+      "sha256": "a3aaf1682eef4cec8a828f49cf4d6510f56547371ded60c387ea4408a8c94a2b"
+    },
+    {
+      "path": "receipts/cm-qaoutline-normal-open-01/owned-identity.json",
+      "bytes": 1259,
+      "sha256": "39b51fb8d235441507e4ee404ed72a9aa0de6c5aa30a8389d7db174298695ac0"
+    },
+    {
+      "path": "receipts/cm-qaoutline-normal-open-01/result.json",
+      "bytes": 1872,
+      "sha256": "4bf7f5ad9e6d8683d2cc04aa51418b7e751bc108e6e45a85069ee241d4434a1c"
+    },
+    {
+      "path": "receipts/cm-qaoutline-owned8892-resize-01/comparison.json",
+      "bytes": 801,
+      "sha256": "5e959a3011864b8922cfc0236c3b0b01445333cf1650af1c79d9575504768e65"
+    },
+    {
+      "path": "receipts/cm-qaoutline-owned8892-resize-01/current-owned.json",
+      "bytes": 1115,
+      "sha256": "87f9d6ca025e0a9df01a536f8e8695e333748c60b331694e7f518622c782c30b"
+    },
+    {
+      "path": "receipts/cm-qaoutline-owned8892-resize-01/resize-terminal.json",
+      "bytes": 174,
+      "sha256": "56f74402ac005f013ea079c5ed702adc0acbd372836aa0ef426b5a1e1d64f51a"
+    },
+    {
+      "path": "receipts/cm-qaoutline-owned8892-resize-01/result.json",
+      "bytes": 2757,
+      "sha256": "25d926ec6f3f4c3bb6471311fb52e22cae256bc901b28a9c94a9ca97efa5a870"
+    },
+    {
+      "path": "receipts/cm-qaoutline-settings-open-01/point-review.json",
+      "bytes": 501,
+      "sha256": "35bd5e2281521d7c7b95bdc148799090365f413dd85566d6f57d56c43b7bb840"
+    },
+    {
+      "path": "receipts/cm-qaoutline-settings-open-01/result.json",
+      "bytes": 918,
+      "sha256": "0a75ea3a4f70f49d9d0226f8ee3a85de8ede7d24051f03270655be5d627340dd"
+    },
+    {
+      "path": "receipts/cm-qaoutline-settings-open-01/tap-terminal.json",
+      "bytes": 147,
+      "sha256": "f6e23089c76a4cca3acc60cec0acdb5ac3c500f4b310988cd42967afdf6750c4"
+    },
+    {
+      "path": "source/artifact-review.json",
+      "bytes": 1014,
+      "sha256": "093df0abdccc5c4c786749448f7fb39905aaf6f304d20ffd44686a8578b50458"
+    },
+    {
+      "path": "source/binding-delta.json",
+      "bytes": 578,
+      "sha256": "89a94a1549bc441d7b9b0960e6c4b7866954a3fbcf088ffd93a18a4b236be5e7"
+    },
+    {
+      "path": "source/close-owned8892-once.py",
+      "bytes": 6931,
+      "sha256": "f405d9522e8d96884421a74f410b0ca92344416cc38beb59d7026f6683267ff1"
+    },
+    {
+      "path": "source/export-public-once.py",
+      "bytes": 1632,
+      "sha256": "596b87ced492c99e95b1920ce581a89181accd08ed8b85601e7f3cab14f960b8"
+    },
+    {
+      "path": "source/open-qa-outline-once.py",
+      "bytes": 6011,
+      "sha256": "fbaa0e810672ac2e85c612d0e1f1c88df947a84c868a0f732bc2aaaa2bc16461"
+    },
+    {
+      "path": "source/open-settings-owned8892.py",
+      "bytes": 5080,
+      "sha256": "1f988a833070ca193da7c18dd03d7be22ba83732f0e1b70f388fb15ce5f5d4c4"
+    },
+    {
+      "path": "source/reconcile-close8892.py",
+      "bytes": 1640,
+      "sha256": "6b24e3df0a61f6f68b4eb138afea93de986a0010ddbab3deaa4977eaee380b3c"
+    },
+    {
+      "path": "source/resize-owned8892-once.py",
+      "bytes": 4128,
+      "sha256": "14950af2f9a768beb9a4b71871dd9194c3086c900a3c1ab36d4737c5db1698a5"
+    },
+    {
+      "path": "source/update-qa-outline-once.py",
+      "bytes": 6291,
+      "sha256": "19512bdc5f180519ebc1be9d1591cf460d7aa92b42b6fa04775ee194204cf76d"
+    },
+    {
+      "path": "streams.json",
+      "bytes": 1474,
+      "sha256": "5f1ffd5a2eded8564f5a925462422034b6ad69652a73186d55e697e1908ad2ac"
+    }
+  ],
+  "total_bytes": 54930
+}

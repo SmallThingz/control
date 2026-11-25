@@ -1,0 +1,49 @@
+{
+  "schema": "control-cm-current-owned-continuation-v1",
+  "binding_sha256": "3f6ed5736135664053be5002ff9abd427c31ea9ccd4b0271b717028f0047ed82",
+  "task": 8892,
+  "task_token": "9c4958a",
+  "activity": "219524396",
+  "component": "app.smallthingz.control.uiqa.cloud/dev.aicore.app.phone.PhoneActivity",
+  "uid": 10716,
+  "focus": {
+    "window": "70cbf38",
+    "token": "219524396",
+    "user": 0,
+    "component": "app.smallthingz.control.uiqa.cloud/dev.aicore.app.phone.PhoneActivity",
+    "task": "8892",
+    "rotation": 0
+  },
+  "input": {
+    "uid": 10716,
+    "pid": 31554,
+    "frame": [
+      64,
+      350,
+      1156,
+      1204
+    ]
+  },
+  "logical_bounds": [
+    64,
+    350,
+    1624,
+    1570
+  ],
+  "input_sha256": "45981b09a23c7ee00929bb6342920f28a1ab7f9187af5b730ee55ac6ef0ffeee",
+  "display0_transform": [
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+  ],
+  "snapshot_sha256": "4b878c5cddb3de96c578ddbb928d1c8e8e90286c777fcacbb86911f510c708b2",
+  "original_preservation_reclassified": false,
+  "input_point_authorized": false,
+  "visual_fit_accepted": false
+}

@@ -1,0 +1,31 @@
+{
+  "task": 8892,
+  "task_token": "9c4958a",
+  "activity": "219524396",
+  "component": "app.smallthingz.control.uiqa.cloud/dev.aicore.app.phone.PhoneActivity",
+  "uid": 10716,
+  "window": "70cbf38",
+  "pid": 31554,
+  "logical_bounds": [
+    320,
+    130,
+    1540,
+    2082
+  ],
+  "requested_bounds": [
+    64,
+    350,
+    2016,
+    1570
+  ],
+  "current_focus": {
+    "window": "70cbf38",
+    "token": "219524396",
+    "user": 0,
+    "component": "app.smallthingz.control.uiqa.cloud/dev.aicore.app.phone.PhoneActivity",
+    "task": "8892",
+    "rotation": 0
+  },
+  "input_row": "70cbf38 app.smallthingz.control.uiqa.cloud/dev.aicore.app.phone.PhoneActivity, id=137175, displayId=0, inputConfig=TRUSTED_OVERLAY, miuiFlags=0x0, alpha=1, frame=[274,169][1220,1444], globalScale=1, applicationInfo.name=ActivityRecord{219524396 u0 app.smallthingz.control.uiqa.cloud/dev.aicore.app.phone.PhoneActivity t8892}, applicationInfo.token=0xb4000071387a7a30, touchableRegion=[239,140][1255,1473], ownerPid=31554, ownerUid=10716, dispatchingTimeout=5000ms, token=0xb4000072c88cadd0, touchOcclusionMode=USE_OPACITY, needMiuiEmbeddedEventMapping=0, miuiEmbeddedHotRegion=<empty>, miuiEmbeddedMidRegion=<empty>, canOccludePresentation",
+  "comparison_checks_passed": true
+}

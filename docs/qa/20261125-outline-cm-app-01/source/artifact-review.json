@@ -1,0 +1,27 @@
+{
+  "files": [
+    {
+      "path": "/dev/shm/control-outline-coherence-signing-20261125/.tmp/control-uiqa.apk",
+      "sha256": "3cb65a6924f157a7dd09143d97bb2d705aaa21df77b7693bb1f62aaee640fd78",
+      "bytes": 34552153
+    },
+    {
+      "path": "/dev/shm/control-outline-coherence-signing-20261125/.tmp/signing-receipt.json",
+      "sha256": "de0fa0287a19b75e245bab22dd7b8836cf1ba830cf6e9d284e2b889fae6c191d",
+      "bytes": 737
+    },
+    {
+      "path": "/dev/shm/control-outline-coherence-signing-20261125/.tmp/app-audit.json",
+      "sha256": "6d53ca3c7df874aa378d6d58fa584b044d0b9682a802f092d2b1af6c20b416a9",
+      "bytes": 11729
+    },
+    {
+      "path": "/dev/shm/control-outline-coherence-signing-20261125/.tmp/signer-verification.txt",
+      "sha256": "91c8b67babdebc4ca8e4dcc4d7ffe48b012232351791bfcf31b9048db53dc3cd",
+      "bytes": 1155
+    }
+  ],
+  "app_only": true,
+  "root_handoff_reported_sha256": "d3801c752051c4dcae2088437d432542d8d2f9070aeb11196950c503080fc2b4",
+  "device_actions": false
+}

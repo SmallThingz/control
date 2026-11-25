@@ -1,0 +1,30 @@
+{
+  "status": "normal_settings_open_terminal_observed",
+  "tap_attempted": true,
+  "action": "Open normal Settings to inspect c73 Settings for app-only outline candidate smoke",
+  "original_direct07_passed": false,
+  "terminal": {
+    "argv": [
+      "/system/bin/input",
+      "-d",
+      "0",
+      "tap",
+      "1080",
+      "484"
+    ],
+    "exit_code": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  "screenshot": {
+    "path": "/data/local/.tmp/control-cm-provider-e4-20261124/cm-qaoutline-settings-open-01/screen-private.png",
+    "sha256": "322c00fca0e63da76f4cab140cb586444be855c688d9afe9f1066b7fc5afc7ac",
+    "bytes": 828977
+  },
+  "hierarchy": {
+    "path": "/data/local/.tmp/control-cm-provider-e4-20261124/cm-qaoutline-settings-open-01/hierarchy-private.xml",
+    "exists": true,
+    "sha256": "66349b67db2e8e364e46531e0d749943e2de2ecb9eb9555fd7b8c72c37d94aa2"
+  },
+  "visual_settings_acceptance": false
+}
