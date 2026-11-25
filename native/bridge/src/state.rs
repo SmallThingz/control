@@ -2183,6 +2183,8 @@ mod tests {
     use AppControlAdmission::{Enabled, Unadmitted};
     use std::cell::Cell;
 
+    mod request_enable_public;
+
     thread_local! {
         static BOOT_SECONDS: Cell<Option<u64>> = const { Cell::new(None) };
     }
