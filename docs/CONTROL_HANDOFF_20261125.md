@@ -20,7 +20,7 @@ phone QA, and continued work until the application is production ready.
 - Reverb coordination and the shared-library contract remain active. Existing
   appearance contracts remain in the shared library.
 
-## Actual evidence at 01:12 UTC
+## Actual evidence at 01:29 UTC
 
 The combined candidate passed 143 JVM tests with no failures, errors or skips.
 Its QA build passed, including explicit Android test compilation and lint
@@ -81,10 +81,14 @@ and preservation checks passing. The original launch failure remains: HyperOS
 replaced the requested wide bounds, and previously hidden task8831 was absent.
 Do not reopen8831 or turn its old absence into a prerequisite for every new action.
 The exact903 QA APK is installed on CM with terminal exit0, closed EOF and all
-twelve update-preservation checks passing. Its fresh normal floating launch is
-still in progress; no successful new fit is claimed here. Actual
-provider consent, connection/revocation and active recovery remain unfinished.
-No normal Start or provider credential is claimed here.
+twelve update-preservation checks passing. Fresh owned task8866 now has the
+observed wider, shorter layout: logical1560×1220 at scale0.7, physical1092×854.
+Home fit and normal Settings navigation succeeded. The operator reports the
+preference saved in CM persistent memory under `control-user-floating-size`;
+the repository reference preserves later user adjustments. Cloudflare was
+selected normally. The first fresh credential request returned no HTTP response
+and is being reconciled; no credential, Apply, Start, provider-consent pass or
+active-recovery pass is claimed. Averroes remains the sole CM operator.
 
 Both exact903/observer9b and903/observer06 compatibility proofs are sealed. Each
 checks 67 supported references per app with no missing linkage, other gaps or
@@ -92,11 +96,22 @@ inverse collisions. Five hidden SDK methods and the historical baseline compiled
 configuration remain explicit limits. This is artifact identity, not runtime
 acceptance. USB app and observer updates, fresh normal fit, and the combined
 workload packets are fully bound and staged. Both USB updates, new manual fit and the full diagnostic are complete.
-Root now prepares a separate normal-input baseline/candidate FrameTimeline
-comparison to investigate the app versus observer cost. No old failure or
-self-imposed campaign slot is rewritten into a pass. Fresh shared-phone admission
-is needed for capability observation and each actual arm; lease expiry alone
-does not establish that a phone is available.
+Root now prepares a short normal-input trace of the current903 app to locate
+slow navigation work. A baseline/candidate comparison is prepared for later use
+if the actual trace justifies it; the first diagnostic need not run another
+100-cycle campaign. No old failure is rewritten into a pass.
+
+The initial Perfetto query failed because the consumer socket was absent. Actual
+metadata then showed `persist.traced.enable=false`, never-started tracing
+services and both sockets absent. A coordinated standard temporary enable worked:
+the query returned exit0, zero active sessions and the FrameTimeline, frame,
+ftrace and process-stats sources. Root stopped tracing services and restored
+the exact original `false` property. Volatile init states changed from empty to
+`stopped`; that difference is retained. No trace or UI action occurred during
+this capability check. See the [original failure](qa/20261124-control-app/usb-external-capability-01/README.md)
+and [successful enable/query/restoration](qa/20261124-control-app/usb-external-capability-enable-01/README.md).
+Fresh coordination and actual ownership remain necessary for each UI workload;
+lease expiry alone does not establish phone availability.
 
 ## Current ownership and next steps
 
