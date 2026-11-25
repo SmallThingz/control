@@ -100,14 +100,21 @@ grant revocation. See [actual consent archive](qa/20261124-control-app/bd555-cm-
 Those checks exposed stale pending feedback after denied Apply then Undo.
 The e990 fix clears obsolete draft feedback while preserving unrelated errors,
 configuration-only feedback and authorization. Seven focused regression tests
-passed with original-code and blanket-clear negative controls. CM has now moved
-to a fresh b13 task 8867; the operator is restoring its observed wider size and
-will verify the exact persisted-Deny/Apply/Undo flow. Runtime fix acceptance is
-still pending.
+passed with original-code and blanket-clear negative controls. **Actual b13 CM
+verification passed:** persisted-Deny Apply then Undo clears the footer, returns
+all three switches OFF and disables Apply; the final hierarchy matches the clean
+pre-toggle state. No ledger reset, regrant or credential was used. See
+[the runtime result](qa/20261124-control-app/e990-cm-undo-runtime-01/README.md).
+
+Owned task8867 was closed exactly once. Its immediate finishing sample failed;
+separate read-only reconciliation then confirmed absence, twelve preservation
+checks, unchanged QA files and original YouTube caller restoration. The lease
+was released; no CM job/UI/lease remains. See
+[closure evidence](qa/20261124-control-app/e990-cm-undo-runtime-01/CLOSURE.md).
 
 CM preference `control-user-floating-size` was saved and read back: logical
 1560×1220 at scale 0.7, physical 1092×854. Preserve later user size changes. Do not
-reopen old absent 8831 or closed 8851/8866. No fullscreen fallback or global
+reopen old absent 8831 or closed 8851/8866/8867. No fullscreen fallback or global
 font/density/rotation writes.
 
 A legitimate fresh connector credential is still unavailable. The direct issuer
@@ -130,17 +137,19 @@ deployment or external metadata refresh.
 
 - Root: USB cleanup is complete and the phone yielded. Review source/evidence
   and prepare the next method-attribution capture before fresh device admission.
-- Averroes: b13 CM floating fit and actual Undo-after-Deny fix verification;
-  connected-MCP/recovery only through a legitimate supported configuration.
+- Averroes: b13 CM Undo verification and cleanup complete (`2236ffb`, `9e1e38f`);
+  awaits the next sealed spacing candidate, with CM unclaimed.
 - Planck: b13 analysis complete, integrated as `444649a`; prepares the smallest
   guarded Java-sampling diagnostic, host-only until root device admission.
-- Halley: diagnose and fix the actual crowded Provider selector at 380dp, using
-  the shared Reverb contract; isolated source work, no device or APK build.
-- Newton: finalizes actual b13 update/fit/trace evidence with both pre-input
-  close failures, fresh external-baseline reconciliation and completed cleanup.
-- Pascal: completed build/sign/audit archive `7767edf`, integrated as `d4b5038`;
-  now audits redundant Settings/render work independently. No further build
-  until a concrete reviewed change.
+- Halley: shared Provider spacing fix complete at library `d3aced695a49d193f32edfb9abb21236c5147bfc`,
+  published on `codex/segmented-content-spacing-20261125`; one production line
+  adds 8dp side padding, two Android test methods compile but have not run.
+  Pascal independently reviewed it. Existing installed b13 still uses a0.
+- Newton: actual b13 archive `eaab168` integrated as `bf419cd`; available for
+  independent review of the pending Java-sampling controller.
+- Pascal: prepares an exact e990-parent candidate with only the reviewed library
+  pin update, then QA/release and two-method library-test packaging in parallel
+  with root sampling of unchanged b13.
 
 Use isolated RD worktrees; never edit the shared tracked RD checkout or inspect/
 signal protected RD PID 21768. Do not cap workloads or use an emulator. Preserve

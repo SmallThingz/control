@@ -46,8 +46,12 @@ No Control USB job, UI or restoration debt remains; the phone was yielded.
 
 CM 903 local description/Deny/Allow/saved-ON/local-OFF flows completed; see
 [actual consent evidence](qa/20261124-control-app/bd555-cm-local-integration-01/README.md).
-The operator has updated to b13 and is checking the exact stale-footer fix in its
-persisted wider floating size. Connected MCP consent/calls/revocation/recovery
+The b13 stale-footer runtime check passed in the persisted wider floating size:
+normal Undo after denied Apply clears feedback, switches all three fixtures OFF
+and disables Apply. A single normal close followed by read-only reconciliation
+restored the incoming caller, preserved all twelve declared checks and unchanged
+QA files, and released CM. See [runtime and cleanup](qa/20261124-control-app/e990-cm-undo-runtime-01/README.md).
+Connected MCP consent/calls/revocation/recovery
 remain blocked by the genuine credential issuer's HTTP403 response and unsupported
 externalBridge. Source/native active/inactive support is not evidence of deployed
 connector-schema refresh. Production readiness remains **unaccepted**.
