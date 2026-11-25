@@ -23,7 +23,13 @@ phone QA, and continued work until the application is production ready.
   `bd555487`, published as `codex/provider-marker-candidate-20261125`. It skips
   unused device-storage directory resolution on unlocked provider reads. The
   four-line production change is integrated here as `b3a8189`; focused controls
-  passed. Pascal's isolated QA/release build is underway. Neither phone has this
+  passed. QA/release builds, signing and audits passed, including 158 JVM tests
+  (143 lifecycle/recovery plus 15 settings-import tests), explicit Android test
+  compilation and unchanged 150-warning lint signatures with zero errors.
+  QA APK is `c93c1b1cfd0ee3d9125b5f4ea7b2f6dbe96705ef286f8419eab13bd15f46ab22`
+  (34,568,537 bytes); undeployed release is
+  `126d2c467ba70e5fb23d4b45ef7c94f673e826f28b4ceea1958c675ba08877d4`
+  (34,494,635 bytes). Neither phone has this
   new candidate installed, and no measured speedup is claimed.
 
 ## Actual evidence
@@ -92,9 +98,15 @@ observed wider, shorter layout: logical1560×1220 at scale0.7, physical1092×854
 Home fit and normal Settings navigation succeeded. The operator reports the
 preference saved in CM persistent memory under `control-user-floating-size`;
 the repository reference preserves later user adjustments. Cloudflare was
-selected normally. The first fresh credential request returned no HTTP response
-and is being reconciled; no credential, Apply, Start, provider-consent pass or
-active-recovery pass is claimed. Averroes remains the sole CM operator.
+selected normally. The first credential request returned no HTTP response; a
+separate normal proxy request subsequently returned HTTP403, “Your request was
+blocked.” Neither produced a credential. There is no retry or bypass, and the
+agent-created provider draft was undone normally. Source review rules out the
+hidden external-bridge mode for this artifact. The normal Integrations UI shows
+plain, missing and long descriptions; genuine provider Deny has returned to
+Settings, with Allow and local disable continuing. These local checks do not
+establish agent-requested consent, active/inactive MCP calls or active recovery.
+Averroes remains the sole CM operator.
 
 Both exact903/observer9b and903/observer06 compatibility proofs are sealed. Each
 checks 67 supported references per app with no missing linkage, other gaps or
@@ -109,8 +121,13 @@ actual owned window/task/geometry and quiet input state. Full APK hashing stays
 outside these four inputs, with 500ms quiet intervals before and after each input;
 all trace data, including guard work, is retained. The 4,191,465-byte trace has
 SHA256 `21b6e6be204524b98581477cdb994bb39e13776e5e16bfe274bf0bdc46ff44e8`.
-Planck owns analysis; no old failure is rewritten into a pass. A baseline/candidate
-comparison remains available if justified by the actual findings.
+Analysis found 48.430/20.943ms of main-thread execution before the initial Settings
+frames, versus 2.944/1.735ms runnable delay. Measure/layout was 1.292/0.546ms;
+both initial Settings frames missed deadlines, while Back frames reported no
+jank. Named slices do not attribute the preceding CPU work to a Java method.
+The configuration no-flush/discard flags remain explicit limits. No old failure
+is rewritten into a pass. Root is preparing the same ordinary-input comparison
+for the built marker-only candidate; no causal speedup is established.
 
 The initial Perfetto query failed because the consumer socket was absent. Actual
 metadata then showed `persist.traced.enable=false`, never-started tracing
@@ -135,17 +152,16 @@ lease expiry alone does not establish phone availability.
 
 ## Current ownership and next steps
 
-- Root: USB actions, with fresh shared-phone coordination. USB was released after
-  the full F1 workload; other apps have actual turns. No root input is queued.
-- Averroes: sole CM operator; Halley supports its normal UI/provider helpers.
+- Root: USB actions, with fresh shared-phone coordination. The normal903 trace
+  and caller restoration are complete; other apps have actual turns. Candidate
+  update/trace preparation is host-only until a genuine shared-phone gap.
+- Averroes: sole CM operator, exercising normal Integrations consent and disable.
   Use the independent `device/cm-amethyst-control-uiqa` coordination topic.
-- Pascal: completed exact QA/release build and signing evidence; now implements
-  the separate external FrameTimeline report with Planck's normal-input controller.
-- Heisenberg: both signed combined-candidate compatibility proofs completed.
-- Boole and Kuhn: bind the exact new artifacts into update and measurement
-  packets, then archive actual measurements without rerunning old recordings.
-- Linnaeus: public MCP tests completed; investigates the exact live connector
-  schema deployment path. Newton's lifecycle fixes and fresh fit packet are complete.
+- Pascal: completed exact462 QA/release build/signing; archives actual results.
+- Planck: completed903 raw-trace analysis; prepares comparable candidate analysis.
+- Newton: prepares exactc93 same-key update and fresh floating-fit packet.
+- Halley: independently reviews the marker patch's locked-storage/rollback semantics.
+- Boole: completed issuer/network and external-bridge reviews; no device actions.
 
 The exact QA app/observer updates and combined-candidate measurement are complete.
 Continue the separate normal-input investigation and actual CM provider flows. Do not describe the difference as an isolated

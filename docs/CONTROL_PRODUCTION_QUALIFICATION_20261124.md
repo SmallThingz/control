@@ -10,6 +10,25 @@ Halley supports CM backend/UI source work. Each phone has one active input owner
 
 ## Current integration
 
+At **01:58 UTC**, the marker-only candidate `462b65bd/a0e6` has passed 158 JVM
+tests, Android test compilation, QA/release builds, signing and audits. QA is
+**c93c1b1c…** and release **126d2c46…**; neither is installed. Lint remains 150
+matching warning signatures and zero errors. The ordinary903 trace is captured,
+visually reviewed and caller-restored. Its two Settings openings spent
+48.430/20.943ms executing on the main thread before the first frame, compared
+with 1.292/0.546ms measure/layout inside that frame. Both initial Settings frames
+missed deadlines. This identifies a region to investigate, not a Java method or
+a measured improvement. Capture configuration warnings and all earlier failed
+gates remain retained. The exact marker candidate is being prepared for the same
+ordinary-input comparison.
+
+CM's wider floating-window preference is persisted. Plain, absent and long
+integration descriptions are visible; normal provider Deny returned to Settings,
+with Allow/local-disable QA underway. Full MCP/recovery QA remains blocked by
+the absence of a legitimate connector credential: the normal issuance request
+returned HTTP403, and the hidden external-bridge path is unsupported by this
+artifact. No credential bypass, production update or readiness pass is claimed.
+
 At **2026-11-25 00:56 UTC**, the combined `bd555487/a0e6` QA APK **903efdfc…**
 is installed on both CM and USB. USB observer **06fcdc34…** is also installed.
 Both USB updates completed at 00:47 with all declared preservation checks passing;
