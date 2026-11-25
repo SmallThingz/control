@@ -1,8 +1,14 @@
 # Control continuation — 25 November 2026
 
-Work is unfinished and currently blocked on sealed-artifact retrieval. **Production readiness is not accepted.** The user authorized parallel implementation, actual phone QA, readable floating windows, live QA updates and continued work. No user answer or new permission is pending. Reverb coordination remains active; no cancellation of its work or replacement of the shared contract was observed.
+The new UI request is implemented and undergoing signing/device validation. **Production readiness is not accepted.** The user authorized parallel implementation, actual phone QA, readable floating windows, live QA updates and continued work. No user answer or new permission is pending. Reverb coordination remains active; no cancellation of its work or replacement of the shared contract was observed.
 
-## Latest checkpoint
+## Current UI refresh
+
+The user's latest request adds all-screen motion, launcher artwork, prominent bottom-attached actions, browser/address/tab corrections, grouped permission notices, spacing/icon fixes, Cloudflare/plugin instructions and working theme selection. The integrated app source is `c435074ab39edebadae1b0f5c0b095fee9384813`, shared UI `8cd954dfe5c7c102f0dc70a5eb3faaee3a78c172`, and the branch is pushed. All 108 selected JVM tests, full app/library compilation, explicit Android test compilation, lint and QA assembly passed. Signing and physical verification remain pending. See [the current UI refresh handoff](CONTROL_UI_REFRESH_20261125.md) for exact scope and validation status.
+
+The previous sealed outline fixture and partial export below remain preserved. Do not rebuild/reconcile/reseal that historical fixture. Its retrieval blocker does not describe the new UI build, which uses a distinct worktree and artifacts.
+
+## Prior outline checkpoint
 
 The coherent-outline candidate **c73aef34 / library40b5** is now built, signed and audited. Root verified28 sealed handoff descriptors and125 [build archive](qa/20261125-outline-coherence-build/README.md) payloads; main pin is8f3a10c, archive d09dfdd. QA is **3cb65a6924f157a7dd09143d97bb2d705aaa21df77b7693bb1f62aaee640fd78**,34,552,153 bytes, same52e signer. Release **b017b9705178773c84b35d78cd462169199999538a3df36173256418429095c6**,34,478,251 bytes, is undeployed. All57 app JVM tests, explicit Android compilation, QA/release audits passed;150 lint warning signatures remain unchanged. Only the expected NativeMaterialButtonView family changed among compiled library classes.
 

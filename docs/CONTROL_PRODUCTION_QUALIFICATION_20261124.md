@@ -1,5 +1,7 @@
 # Control production qualification — active work
 
+The latest UI implementation is now `c435074ab39edebadae1b0f5c0b095fee9384813` with shared UI `8cd954dfe5c7c102f0dc70a5eb3faaee3a78c172`. Its initial 108 selected JVM tests, compilation, lint and QA assembly passed; signing/device validation are pending. [Current UI refresh status](CONTROL_UI_REFRESH_20261125.md) supersedes older UI source pins below. Earlier performance failures remain evidence; the new candidate has no performance acceptance yet.
+
 The user rejected a handoff-only stopping point and explicitly requested a
 working, highly performant, production-ready application. The prior cloud
 handoff is historical evidence, not acceptance. This work remains active until
