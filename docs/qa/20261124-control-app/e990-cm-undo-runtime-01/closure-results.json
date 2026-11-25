@@ -1,0 +1,135 @@
+{
+  "schema": "control-cm-b13-final-owned-closure-v1",
+  "prior_runtime_archive_commit": "2236ffb01d5cda76372fb6cbc9e225e6d4358864",
+  "owned_task": 8867,
+  "remove_commands": 1,
+  "closure_replayed": false,
+  "native_cm_release_observed": true,
+  "native_coordination_message": 1615,
+  "dc_coordination_message": 25081,
+  "source_files": [
+    {
+      "path": ".tmp/control-cm-provider-b13/close-owned8867-once.py",
+      "bytes": 6905,
+      "sha256": "ffece58d3f37bde66f39e7d99b68a3065d17d5d915c0c2fd34a0fb98526de940"
+    },
+    {
+      "path": ".tmp/control-cm-provider-b13/reconcile-close8867.py",
+      "bytes": 1623,
+      "sha256": "25abb35a625e0d8b9b7e4c21fa5ff1155b86cf0440c9b15f30518944545a2c89"
+    }
+  ],
+  "records": [
+    {
+      "exit_code": 1,
+      "running": false,
+      "output_closed": true,
+      "cursor": 0,
+      "next_cursor": 600,
+      "lost_before": 0,
+      "uid": 0,
+      "label": "b13Close8867ReadResult",
+      "text_bytes": 600,
+      "text_sha256": "ad0a79242ec68f1a4b7d258774ea52b29e7bf7ee92b9fdae72c948af9c8575bf",
+      "child_result": {
+        "activity": "81932169",
+        "caller_preserved": true,
+        "closure_attempted": true,
+        "comparison_checks_passed": true,
+        "current_focus": {
+          "component": "app.morphe.android.youtube/app.morphe.android.youtube.morphe_play_black_1",
+          "rotation": 0,
+          "task": "8331",
+          "token": "170767572",
+          "user": 0,
+          "window": "ce5e965"
+        },
+        "input_injected": false,
+        "input_window_absent": false,
+        "operation": "normal_owned_task_closure",
+        "original_direct07_preservation_passed": false,
+        "original_geometry_passed": false,
+        "relaunch_attempted": false,
+        "status": "closure_sent_reconciliation_pending",
+        "task": 8867,
+        "task_absent": false
+      }
+    },
+    {
+      "exit_code": 1,
+      "running": false,
+      "output_closed": true,
+      "cursor": 600,
+      "next_cursor": 600,
+      "lost_before": 0,
+      "uid": 0,
+      "label": "b13Close8867EOFResult",
+      "text_bytes": 0,
+      "text_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "exit_code": 0,
+      "running": false,
+      "output_closed": true,
+      "cursor": 0,
+      "next_cursor": 1113,
+      "lost_before": 0,
+      "uid": 0,
+      "label": "b13Close8867ReconcileReadResult",
+      "text_bytes": 1113,
+      "text_sha256": "cd70b1c9176ade6b192c4a8c404d45586845b7d012730afed624040b880b201e",
+      "child_result": {
+        "read_only": true,
+        "closure_replayed": false,
+        "status": "closure_reconciled_inactive",
+        "qa_activities_absent": true,
+        "qa_windows_absent": true,
+        "comparison": {
+          "schema": 1,
+          "checks": {
+            "same_boot": true,
+            "qa_uid_preserved": true,
+            "qa_uid_isolated": true,
+            "qa_after_hash_expected": true,
+            "onboarding_hash_observed": true,
+            "qa_stable_file_hashes_preserved": true,
+            "production_public_identity_preserved": true,
+            "production_process_samples_equal": true,
+            "production_listener_samples_equal": true,
+            "production_listeners_observed": true,
+            "production_process_observed": true,
+            "inactive_before_and_after": true
+          },
+          "checks_passed": true,
+          "changed_qa_files": [],
+          "same_apk_reinstall": true,
+          "runtime_recovery_established": false,
+          "limits": "File equality is byte equality, not semantic migration acceptance. Active recovery also needs authenticated operations. Production equality covers samples only."
+        },
+        "caller_preserved": true,
+        "current_focus": {
+          "window": "ce5e965",
+          "token": "170767572",
+          "user": 0,
+          "component": "app.morphe.android.youtube/app.morphe.android.youtube.morphe_play_black_1",
+          "task": "8331",
+          "rotation": 0
+        }
+      }
+    },
+    {
+      "exit_code": 0,
+      "running": false,
+      "output_closed": true,
+      "cursor": 1113,
+      "next_cursor": 1113,
+      "lost_before": 0,
+      "uid": 0,
+      "label": "b13Close8867ReconcileEOFResult",
+      "text_bytes": 0,
+      "text_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "private_raw_keys_proofs_ui_included": false,
+  "new_tests_or_builds": false
+}

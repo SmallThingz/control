@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": ".tmp/control-cm-provider-b13/close-owned8867-once.py",
+      "bytes": 6905,
+      "sha256": "ffece58d3f37bde66f39e7d99b68a3065d17d5d915c0c2fd34a0fb98526de940"
+    },
+    {
+      "path": ".tmp/control-cm-provider-b13/reconcile-close8867.py",
+      "bytes": 1623,
+      "sha256": "25abb35a625e0d8b9b7e4c21fa5ff1155b86cf0440c9b15f30518944545a2c89"
+    },
+    {
+      "path": "docs/qa/20261124-control-app/e990-cm-undo-runtime-01/CLOSURE.md",
+      "bytes": 1263,
+      "sha256": "a6750d81b1e68731d403da2c1f082771b95ea842eca13b8ab6c73fa443b08a3f"
+    },
+    {
+      "path": "docs/qa/20261124-control-app/e990-cm-undo-runtime-01/closure-results.json",
+      "bytes": 4473,
+      "sha256": "d24713dff9d915be0191a6ea38b28d97c2c0f2a118c074c9bd4c422e53034c3a"
+    }
+  ]
+}
