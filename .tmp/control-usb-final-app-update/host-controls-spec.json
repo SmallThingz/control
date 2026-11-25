@@ -1,0 +1,21 @@
+{
+  "schema": "control-final-updater-focused-host-controls-v1",
+  "source_fixture": "/workspace/control/.tmp/control-usb-f1-app-update/test_app_update.py",
+  "source_fixture_sha256": "4c2b74c74fcee09e3ea914b34801ff9eadaa07d9b29567a835a6bac2ceb0395b",
+  "test_sha256": "03cb62eaf4bc3f80bf0200d714b19ca9e2110ea5f4510a2f12e43a34ebc14376",
+  "selected_tests": [
+    "Controls.test_bound_exact_signing_audit_and_proof_pass",
+    "Controls.test_stale_proof_source_or_certificate_rejected_before_io",
+    "Controls.test_normal_app_replacement_uses_r_and_preserves_observer",
+    "Controls.test_observer_or_app_uid_drift_blocks_pm",
+    "Controls.test_post_install_observer_drift_is_not_success",
+    "Controls.test_unknown_keeps_raw_output_and_no_retry",
+    "Controls.test_prior_profile_mismatch_holds_without_sampling",
+    "Controls.test_old_f1_profile_schema_is_rejected",
+    "Controls.test_old_f1_admission_schema_is_rejected",
+    "Controls.test_future_06_proof_cannot_authorize_preserved_9b"
+  ],
+  "tests_executed": false,
+  "output_parent": "/dev/shm/control-final-update-controls-20261125/.tmp",
+  "limits": "Inherited device boundary mocks and real frozen phase engine; selected binding/role/normal install/unknown controls only. Synthetic app-phase receipts do not establish actual proof; separate actual bound prepare required. No socket/device operation."
+}

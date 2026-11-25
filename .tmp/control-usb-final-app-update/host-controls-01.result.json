@@ -1,0 +1,132 @@
+{
+  "schema": "control-final-updater-host-control-result-v1",
+  "role": "app",
+  "command": [
+    "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+    "-B",
+    "/workspace/control/.tmp/control-usb-final-app-update/test_app_update.py",
+    "Controls.test_bound_exact_signing_audit_and_proof_pass",
+    "Controls.test_stale_proof_source_or_certificate_rejected_before_io",
+    "Controls.test_normal_app_replacement_uses_r_and_preserves_observer",
+    "Controls.test_observer_or_app_uid_drift_blocks_pm",
+    "Controls.test_post_install_observer_drift_is_not_success",
+    "Controls.test_unknown_keeps_raw_output_and_no_retry",
+    "Controls.test_prior_profile_mismatch_holds_without_sampling",
+    "Controls.test_old_f1_profile_schema_is_rejected",
+    "Controls.test_old_f1_admission_schema_is_rejected",
+    "Controls.test_future_06_proof_cannot_authorize_preserved_9b"
+  ],
+  "exit_code": 0,
+  "selected_tests": [
+    "Controls.test_bound_exact_signing_audit_and_proof_pass",
+    "Controls.test_stale_proof_source_or_certificate_rejected_before_io",
+    "Controls.test_normal_app_replacement_uses_r_and_preserves_observer",
+    "Controls.test_observer_or_app_uid_drift_blocks_pm",
+    "Controls.test_post_install_observer_drift_is_not_success",
+    "Controls.test_unknown_keeps_raw_output_and_no_retry",
+    "Controls.test_prior_profile_mismatch_holds_without_sampling",
+    "Controls.test_old_f1_profile_schema_is_rejected",
+    "Controls.test_old_f1_admission_schema_is_rejected",
+    "Controls.test_future_06_proof_cannot_authorize_preserved_9b"
+  ],
+  "elapsed_seconds": 0.555868876,
+  "source_before": [
+    {
+      "path": "/workspace/control/.tmp/control-usb-final-app-update/app_update.py",
+      "bytes": 14731,
+      "sha256": "88ac22727949fbfa36c67f0958b63257ecfe4e915e05a5303a53bdbf2bcf41d6"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-usb-final-app-update/profile.pending.json",
+      "bytes": 2409,
+      "sha256": "984ae6bc9246f960204ac416960d339de049839630ce1612d64444ed25c88028"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-usb-final-app-update/test_app_update.py",
+      "bytes": 19244,
+      "sha256": "03cb62eaf4bc3f80bf0200d714b19ca9e2110ea5f4510a2f12e43a34ebc14376"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-usb-final-app-update/host-controls-spec.json",
+      "bytes": 1366,
+      "sha256": "9f4c6c13e314ed472255af37f2ee764a1b2af293d9a622f2985871c1669dde99"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-usb-e4/usb_stage_install.py",
+      "bytes": 26989,
+      "sha256": "f6f85f45fe94c493c2634990c8f60b4331051532acd99c1421e4c8607eb542e6"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-usb-physical/observer-update.py",
+      "bytes": 14302,
+      "sha256": "bdd16867b46461355e5f3d4fd5c348b1226f49cf022a5d7ecab02b56521ce655"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-usb-physical/run_ime.py",
+      "bytes": 12938,
+      "sha256": "10197bb97a55c608bade4c76a2e4e6e39998065ab9ad2c99f58a47192160ac90"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-usb-e4/launch-floating-usb-v1.py",
+      "bytes": 37828,
+      "sha256": "6ef7fbb57aef5e5f12dca093005f137ab4c248c79f94f6c5227021c8c8e1dc71"
+    }
+  ],
+  "source_after": [
+    {
+      "path": "/workspace/control/.tmp/control-usb-final-app-update/app_update.py",
+      "bytes": 14731,
+      "sha256": "88ac22727949fbfa36c67f0958b63257ecfe4e915e05a5303a53bdbf2bcf41d6"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-usb-final-app-update/profile.pending.json",
+      "bytes": 2409,
+      "sha256": "984ae6bc9246f960204ac416960d339de049839630ce1612d64444ed25c88028"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-usb-final-app-update/test_app_update.py",
+      "bytes": 19244,
+      "sha256": "03cb62eaf4bc3f80bf0200d714b19ca9e2110ea5f4510a2f12e43a34ebc14376"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-usb-final-app-update/host-controls-spec.json",
+      "bytes": 1366,
+      "sha256": "9f4c6c13e314ed472255af37f2ee764a1b2af293d9a622f2985871c1669dde99"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-usb-e4/usb_stage_install.py",
+      "bytes": 26989,
+      "sha256": "f6f85f45fe94c493c2634990c8f60b4331051532acd99c1421e4c8607eb542e6"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-usb-physical/observer-update.py",
+      "bytes": 14302,
+      "sha256": "bdd16867b46461355e5f3d4fd5c348b1226f49cf022a5d7ecab02b56521ce655"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-usb-physical/run_ime.py",
+      "bytes": 12938,
+      "sha256": "10197bb97a55c608bade4c76a2e4e6e39998065ab9ad2c99f58a47192160ac90"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-usb-e4/launch-floating-usb-v1.py",
+      "bytes": 37828,
+      "sha256": "6ef7fbb57aef5e5f12dca093005f137ab4c248c79f94f6c5227021c8c8e1dc71"
+    }
+  ],
+  "sources_unchanged": true,
+  "actual_profile_used": false,
+  "stdout": {
+    "path": "/dev/shm/control-final-update-controls-20261125/.tmp/app-01/stdout",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "stderr": {
+    "path": "/dev/shm/control-final-update-controls-20261125/.tmp/app-01/stderr",
+    "bytes": 1321,
+    "sha256": "bbf8243ae1d30920cf088d65943417361fb8456f450984b1f5a782ae3705fdfa"
+  },
+  "fixture_output": "/dev/shm/control-final-update-controls-20261125/.tmp/app-01/cases",
+  "sockets_forbidden_in_each_test": true,
+  "limits": "Only selected host binding and mock-device phase controls; no device/build/proof/runtime acceptance."
+}

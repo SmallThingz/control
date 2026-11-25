@@ -1,0 +1,84 @@
+{
+  "schema": "control-final-updater-source-delta-v1",
+  "kind": "observer",
+  "predecessor": "/workspace/control/.tmp/control-usb-composite-observer-update/observer_update.py",
+  "predecessor_sha256": "b3a534fabc10ae434be96168a378c734b6748a0bf6efe2f1299b47875e5a6c99",
+  "source_sha256": "1cfae395d2baec3fdf11901bf1a74afc64e71846bc4d76ec12aac09bae340be5",
+  "source_bytes": 16411,
+  "pending_profile_sha256": "58e56479d6c690268585648169152e77690d1a7aabbdfbaf054f3b675e677e55",
+  "literal_replacements": [
+    {
+      "before": "PROFILE_SHA256 = '86f03dc0f0f839c1275551d03396fc360a13a550ae952832f13c1101fc239efc'",
+      "after": "PROFILE_SHA256 = None  # Fresh 06/bd555 proof binding pending."
+    },
+    {
+      "before": "TARGET = \"e0477f3824f6d75fea817844c328527701163b0003fe84be5ac483d495b61e53\"",
+      "after": "TARGET = \"903efdfcfa1a6ef4c01ab0a161da31dfe3c228f211e714021a72945a17bfe51f\""
+    },
+    {
+      "before": "TARGET_SOURCE = \"fa370c215c4c441ea05ada59a601b2ed08c8e484\"",
+      "after": "TARGET_SOURCE = \"bd555487b3c746c65006b606fe1dab2ac7197977\""
+    },
+    {
+      "before": "TARGET_BYTES, TARGET_UID = 34564441, 11519",
+      "after": "TARGET_BYTES, TARGET_UID = 34568537, 11519"
+    },
+    {
+      "before": "control-usb-composite-observer-f1-replacement-v1",
+      "after": "control-usb-composite-observer-final-replacement-v1"
+    },
+    {
+      "before": "control-usb-composite-observer-f1-admission-v1",
+      "after": "control-usb-composite-observer-final-admission-v1"
+    },
+    {
+      "before": "exact_signed_observer_audit_and_f1_two_app_proof_reviewed",
+      "after": "exact_signed_observer_audit_and_final_two_app_proof_reviewed"
+    },
+    {
+      "before": "/data/local/tmp/control-usb-composite-observer-",
+      "after": "/data/local/tmp/control-usb-final-composite-observer-"
+    },
+    {
+      "before": "exact_f1_target_uid11519_required",
+      "after": "exact_final_target_uid11519_required"
+    },
+    {
+      "before": "Prospective root-operated 9b to 06 observer replacement on unchanged F1.",
+      "after": "Root-operated 9b to 06 observer replacement on unchanged signed bd555."
+    },
+    {
+      "before": "replace the F1 app.",
+      "after": "replace the bd555 app."
+    },
+    {
+      "before": "never F1 relabeling.",
+      "after": "never runtime-target relabeling."
+    },
+    {
+      "before": "Its APP always stays F1.",
+      "after": "Its APP always stays the exact signed bd555 target."
+    }
+  ],
+  "identical_function_asts": [
+    "need",
+    "sha",
+    "strict_json",
+    "absolute",
+    "verified",
+    "document",
+    "module",
+    "prepare",
+    "main"
+  ],
+  "changed_function_asts": [
+    "configure",
+    "run"
+  ],
+  "normalized_whole_source_byte_equal": true,
+  "actual_signed_candidate_local_verified": true,
+  "rd_signed_candidate_transfer_confirmed": false,
+  "proof_bindings_pending": true,
+  "profile_pin": null,
+  "network_device_actions": false
+}

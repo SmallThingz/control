@@ -1,0 +1,50 @@
+{
+  "schema": "control-final-updater-actual-inputs-v1",
+  "status": "SIGNED_ARTIFACT_AND_AUDIT_VERIFIED_FRESH_PROOFS_PENDING",
+  "locally_verified": [
+    {
+      "path": "/workspace/control/.tmp/control-final-lifecycle-signing-20261125/control-uiqa.apk",
+      "resolved_path": "/dev/shm/control-final-lifecycle-signing-20261125/.tmp/control-uiqa.apk",
+      "sha256": "903efdfcfa1a6ef4c01ab0a161da31dfe3c228f211e714021a72945a17bfe51f",
+      "bytes": 34568537
+    },
+    {
+      "path": "/workspace/control/.tmp/control-final-lifecycle-signing-20261125/app-audit.json",
+      "resolved_path": "/dev/shm/control-final-lifecycle-signing-20261125/.tmp/app-audit.json",
+      "sha256": "081e064cb4674da74ece34164ed8b6f4b415862523ee6695f03b40ae549979ff",
+      "bytes": 11727
+    },
+    {
+      "path": "/workspace/control/.tmp/control-final-lifecycle-signing-20261125/signing-receipt.json",
+      "resolved_path": "/dev/shm/control-final-lifecycle-signing-20261125/.tmp/signing-receipt.json",
+      "sha256": "ab9b737692a664e2e2c5f9aa46906286ef06d9dbf27cd7c23030a0d132cf1e42",
+      "bytes": 737
+    },
+    {
+      "path": "/workspace/control/.tmp/control-final-lifecycle-signing-20261125/manifest.txt",
+      "resolved_path": "/dev/shm/control-final-lifecycle-signing-20261125/.tmp/manifest.txt",
+      "sha256": "97f1fcfb8479926470de47b675921f5dc16f4a763479b09cd8124a1ea0a28080",
+      "bytes": 24079
+    },
+    {
+      "path": "/workspace/control/.tmp/control-final-lifecycle-signing-20261125/signer-verification.txt",
+      "resolved_path": "/dev/shm/control-final-lifecycle-signing-20261125/.tmp/signer-verification.txt",
+      "sha256": "8c2935ff7af4f947473902a6e85d32bef0a265f7ea3d2e91233cf36c6a5821b5",
+      "bytes": 1163
+    }
+  ],
+  "producer_reported_canonical_rd": {
+    "E": "/mnt/downloads/dev/ai/control/.worktree/final-lifecycle-qa-rd/.tmp/qa-build-final-lifecycle-20261125",
+    "signed_apk_sha256": "903efdfcfa1a6ef4c01ab0a161da31dfe3c228f211e714021a72945a17bfe51f",
+    "signed_apk_bytes": 34568537,
+    "completed_handoff_sha256": "2a5bafe6cef4b816c478a3c959993368ac5020718ed0fd8d39e0e48c3b6d4fe4",
+    "independent_rd_read_by_this_script": false
+  },
+  "distinct_proofs_pending": {
+    "app": "9b/bd555+baseline",
+    "observer": "06/bd555+baseline"
+  },
+  "no_old_acceptance_reuse": true,
+  "device_actions": false,
+  "admission": false
+}
