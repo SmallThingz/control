@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "current_root": "6b053efa-2d3c-83ec-b6f4-0adfb11ee0a2",
+  "identity_basis": "Root own CODEX_SESSION_ID and CODEX_THREAD_ID agree; direct routing correction sent to all remaining owners.",
+  "historical_wrong_root": "6b05d432-9bac-83ec-b9d8-41dbdfb6b084",
+  "historical_wrong_root_role": "Planck, completed and closed",
+  "producer_checkpoint_preserved": true,
+  "root_direct_route_observation": {
+    "tool": "RD mcp rd/pc",
+    "error_code": "NOT_FOUND",
+    "http_status": 404,
+    "code": "tunnel_client_not_seen",
+    "message": "Tunnel-client has not been seen for 300 seconds. Ensure tunnel-client is running and connected."
+  },
+  "dc_exact_seal_read": "-32603 Internal error",
+  "root_direct_remote_seal_bytes_received": 0,
+  "rebuild_or_reseal_performed": false,
+  "device_actions": false
+}

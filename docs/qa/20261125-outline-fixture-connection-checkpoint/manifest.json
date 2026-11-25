@@ -3,13 +3,23 @@
   "files": [
     {
       "path": "README.md",
-      "bytes": 2125,
-      "sha256": "aac556759da44467082be51af9e17b5e22b8570aed1d133eb86cb42a880c9139"
+      "bytes": 4215,
+      "sha256": "7f074d77191828ec398669d7a9f1da2b47ad6469f7997a03720aa06cb36a0a87"
     },
     {
       "path": "producer-checkpoint.json",
       "bytes": 6252,
       "sha256": "64dc0f181fe342b7ac91d3b2e8a0d379657c45a65d603ac6e0e3849853cc974e"
+    },
+    {
+      "path": "producer-recovery-checkpoint-04.json",
+      "bytes": 5502,
+      "sha256": "43ee5dd76c6a9305dc5c497c336a6adc3b2d0409656aaddba0304a6a27cc6542"
+    },
+    {
+      "path": "root-routing-and-transport-addendum.json",
+      "bytes": 819,
+      "sha256": "e7e8c969b3e7899fb2b5f87f6513a558176bd1633b518f85be3f37d35419f861"
     }
   ]
 }
