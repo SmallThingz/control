@@ -1,0 +1,39 @@
+{
+  "original": {
+    "path": "docs/qa/20261125-observer06-spacing-host/run-spacing-full100.py",
+    "sha256": "20eeeb26f12db5038886c454984ca051aa5e1adf74f752d5b4667990ca8da99f"
+  },
+  "new": {
+    "path": "run-hidden-controller-full100.py",
+    "sha256": "8c0007a86f9d1ffc828ad5978c703fdfe15cd963964a1e52b699c23c40012289"
+  },
+  "literal_replacements": [
+    [
+      "One spacing-target USB full100 perf-active diagnostic; retained observer, no qualification verdict.",
+      "One hidden-controller-target USB full100 perf-active diagnostic; retained observer, no qualification verdict."
+    ],
+    [
+      "3c16ae6ce82fdf32f9edabd7109ec595a19b82168e43e563530c1dae3ca2baaa",
+      "1037856f948024f5040f8ac4d6b29741d91a9a0f9b23a49bfbf747bd7a55d2c8"
+    ],
+    [
+      "01be3f8e1f87b9a7668b64a2ab84df34ff406583",
+      "b4d1fae436b01b18ee74a29929b34837977dbbaa"
+    ],
+    [
+      "candidate-usb-spacing-perf-active-diagnostic",
+      "candidate-usb-hidden-controller-perf-active-diagnostic"
+    ],
+    [
+      "control-usb-physical-active-spacing-diagnostic-profile-v1",
+      "control-usb-physical-active-hidden-controller-diagnostic-profile-v1"
+    ],
+    [
+      "control-usb-physical-active-spacing-diagnostic-admission-v1",
+      "control-usb-physical-active-hidden-controller-diagnostic-admission-v1"
+    ]
+  ],
+  "all_function_asts_unchanged": true,
+  "profile_sha256": "e41f018158a608b1c09c8ef3be9b2248432670650f20f027ef9c80a6d2bb221d",
+  "device_actions": false
+}

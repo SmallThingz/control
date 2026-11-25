@@ -1,0 +1,58 @@
+{
+  "algorithms_unchanged": true,
+  "legacy_labels": "Inherited spacing-link.json and spacing_dex_flags identify the new app field in this separate namespace; prior spacing files untouched.",
+  "literal_replacements": [
+    [
+      ".worktree/segmented-spacing-qa-rd/.tmp/qa-build-segmented-spacing-20261125",
+      ".worktree/hidden-controller-qa-rd/.tmp/qa-build-hidden-controller-20261125"
+    ],
+    [
+      "3c16ae6ce82fdf32f9edabd7109ec595a19b82168e43e563530c1dae3ca2baaa",
+      "1037856f948024f5040f8ac4d6b29741d91a9a0f9b23a49bfbf747bd7a55d2c8"
+    ],
+    [
+      "34568537",
+      "34552153"
+    ],
+    [
+      "400da28e88ca635eb66ceb7dd400b77ba931ebc42f8244e27e797e8195b39288",
+      "7b6b4d68b7c070a6186b4f5c1805cb5a5693a574319e4b653d5ec8a14568a3a0"
+    ],
+    [
+      "1ed07b7c2346edbb0701f6b11f3a7978955591fefb2c12a33375707e76593ab5",
+      "0807df8c0767d708c468124bb71a50410186255385a785e8b84f43ba54894d29"
+    ],
+    [
+      "0a087099b9c58c6109a6721193a2e6603d72dd43d6ae9c795c5b1997f5190f0d",
+      "9b78dfa61b927678bff8fc71c3814e6814960dd58f1faf2b6ab552c1ded1c45a"
+    ],
+    [
+      "febccc5bc0abee2aee00a99dc0c7cf7e527d41c85fc3e71f9bdce83127ca1c49",
+      "1c2edaea96d4926b5a6498a50702a646ebb9cce43aa4f45a085efd467d54285a"
+    ],
+    [
+      "2e82e40e62a1317cbb720e8a92ca3ef4216ac39e5e057bcbe725f548cf0a3508",
+      "816af4e2c85571cbb6b4a92636949d4bafa197c2f1fd1863aea860599fb3a0a5"
+    ],
+    [
+      "33d1e33b554f21f5ff44c13a1933bffcb0cb4c55cb7f010be819ec8e3a6050fd",
+      "7e4598b505d66dae0a5dc7daae4b0fb4871080fda3342e90be1388ce710d713f"
+    ]
+  ],
+  "new": {
+    "path": "/mnt/downloads/dev/ai/control/.tmp/observer06-hidden-controller-host-review-20261125-01/review-01/review-spacing.py",
+    "sha256": "18a0cf432d3c077f7f05fa71bb5f6f5f6f8da08b44ac2f7f27482467e156a838"
+  },
+  "original": {
+    "path": "/mnt/downloads/dev/ai/control/.tmp/observer06-spacing-host-review-20261125/review-02/review-spacing.py",
+    "sha256": "4e73ba283b61614d3420a407654be2bb810ea73cff8e5c826efe2f9900be3253"
+  },
+  "reconcile_unchanged": true,
+  "unchanged_modules": {
+    "qa_shared_abi.py": "e9570ca724a373df5f9e543cbbe51b2db7e82a90ca5968ecc208fba4d1318203",
+    "reconcile-flags.py": "919744fceb1597e51151909be6f7ebde6239544242751cc543d8b217dbfeb119",
+    "review.py": "5cac4d25d3a7af2b6d075852f3e9b4d161fe4c2f1a26eac444a0d63ee2ef4411",
+    "typed/omission_structure.py": "e01acfde2e553e699d1eb3bc69c29e0fc8d31769e2053762ca5dd8321a129d89",
+    "typed/typed_review.py": "ef8f1622ec1bdd4d8872152dc2c84283e840ef5507f61b6149c78e9065c97fd5"
+  }
+}

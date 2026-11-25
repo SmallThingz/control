@@ -1,0 +1,13 @@
+{
+  "original_evidence_files": 26,
+  "original_evidence_bytes": 203832,
+  "original_artifacts_byte_exact": true,
+  "identity_wrapper_only_nine_input_literals_changed": true,
+  "reconcile_source_unchanged": true,
+  "driver_only_six_identity_label_literals_changed": true,
+  "all_driver_function_asts_unchanged": true,
+  "metric_modules_unchanged": true,
+  "device_actions": false,
+  "build_actions": false,
+  "candidate_full100_executed": false
+}
