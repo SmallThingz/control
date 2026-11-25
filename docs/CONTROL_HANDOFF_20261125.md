@@ -17,12 +17,23 @@ phone QA, and continued work until the application is production ready.
 - Reverb coordination and the shared-library contract remain active. Existing
   appearance contracts remain in the shared library.
 
-## Actual evidence at 00:22 UTC
+## Actual evidence at 00:32 UTC
 
 The combined candidate passed 143 JVM tests with no failures, errors or skips.
 Its QA build passed, including explicit Android test compilation and lint
-(150 warnings). Exact QA signing/audit and the production release build are in
-progress; that candidate has not been installed or runtime-qualified.
+(150 warnings). QA and production release builds, signing and audits are now
+complete. The 150 warning signatures match e4, with no errors or fatal issues.
+QA APK SHA256 is `903efdfcfa1a6ef4c01ab0a161da31dfe3c228f211e714021a72945a17bfe51f`
+(34,568,537 bytes). Production release SHA256 is
+`fc44e597c9e4c600211bf52f769fb01912ceb5db6823b2b236428db5042fff10`
+(34,494,635 bytes). Neither is installed or runtime-qualified. See the
+[exact build archive](qa/20261124-control-app/final-lifecycle-bd555-build/README.md).
+
+Commit `4534da1` adds tests without changing native production code. Fresh locked,
+offline Cargo compilation and execution passed eight request-enable tests plus
+the public HTTP transport test, including three discovery cases and twelve
+malformed-result vectors. This closes the earlier host execution gap; it does
+not establish Android provider consent or deployed connector behavior.
 
 USB still has F1 `fa370c/a0e6`, signed APK `e0477f38…`, and observer9b. Actual
 normal Home and Settings fit passed at 1000×1600, 421dpi, rotation0, display0.
@@ -53,7 +64,7 @@ unfinished; no normal Start or provider credential is claimed by this checkpoint
   the full F1 workload; other apps have actual turns. No root input is queued.
 - Averroes: sole CM operator; Halley supports its normal UI/provider helpers.
   Use the independent `device/cm-amethyst-control-uiqa` coordination topic.
-- Pascal: exact QA signing/audit and production release build.
+- Pascal: completed exact QA/release build and signing evidence.
 - Heisenberg: signed combined candidate/observer06 compatibility proof.
 - Boole and Kuhn: bind the exact new artifacts into update and measurement
   packets, then archive actual measurements without rerunning old recordings.

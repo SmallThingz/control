@@ -28,8 +28,15 @@ same ordered credential actions while eliminating intermediate lists. These
 changes are combined at **`bd555487b3c746c65006b606fe1dab2ac7197977`**, with
 library a0e6 unchanged, and published on `codex/final-lifecycle-candidate-20261125`.
 The exact combined candidate passed 143 JVM tests and its QA build, including
-explicit Android test compilation and lint. Signing, release build and fresh
-runtime qualification remain separate work; it is not installed.
+explicit Android test compilation and lint. By 00:27 UTC its QA and production
+release builds, signing and audits were complete. QA is **903efdfc…**, 34,568,537
+bytes; production release is **fc44e597…**, 34,494,635 bytes. Both have zero lint
+errors/fatals and the same 150 warning signatures as e4. The
+[exact build archive](qa/20261124-control-app/final-lifecycle-bd555-build/README.md)
+records those outcomes. Neither artifact is installed or runtime-qualified.
+Separately, test-only commit4534da1 passed eight request-enable host tests and
+one public HTTP transport test against freshly compiled unchanged production
+code. Actual Android consent and external connector deployment remain open.
 
 F1's single decoded/strictly analyzed recording has no workload or structural
 issues and no recorder loss, but p95 frame-overrun gates still fail: navigation
