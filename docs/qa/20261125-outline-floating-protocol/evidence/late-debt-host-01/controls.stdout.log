@@ -1,0 +1,10 @@
+{"name":"normal_owned_before_cleanup_known_counts_complete","passed":true}
+{"name":"failed_terminal_checks_cannot_report_complete","passed":true}
+{"name":"released_latch_cannot_certify_current_undestroyed_owner","passed":true}
+{"name":"zero_close_requests_cannot_certify_protocol","passed":true}
+{"name":"extra_close_request_cannot_certify_protocol","passed":true}
+{"name":"one_close_for_wrong_task_cannot_certify_protocol","passed":true}
+{"name":"late_owned_after_empty_abort_snapshot_blocks_complete_with_released_latch","passed":true}
+{"name":"late_owned_after_existing_targets_snapshot_blocks_complete_with_released_latch","passed":true}
+{"name":"late_debt_remains_unresolved_in_repeated_fresh_snapshots","passed":true}
+{"summary":true,"tests":9,"passed":9}

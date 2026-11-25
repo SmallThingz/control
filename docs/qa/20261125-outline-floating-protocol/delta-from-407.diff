@@ -1,0 +1,99 @@
+diff --git a/src/androidTest/java/smallthingz/ui/components/NativeOutlineFloatingRunner.java b/src/androidTest/java/smallthingz/ui/components/NativeOutlineFloatingRunner.java
+index 5801254..a24f236 100644
+--- a/src/androidTest/java/smallthingz/ui/components/NativeOutlineFloatingRunner.java
++++ b/src/androidTest/java/smallthingz/ui/components/NativeOutlineFloatingRunner.java
+@@ -169,7 +169,7 @@ public final class NativeOutlineFloatingRunner extends AndroidJUnitRunner {
+         boolean authority = ownedCreation(PACKAGE.equals(activity.getPackageName()) && ACTIVITY.equals(activity.getClass().getName()),
+                 disposable, binding == null ? null : binding.nonce,
+                 activity.getIntent().getStringExtra(NONCE_EXTRA), activity.getIntent().getFlags());
+-        if (authority) { owned.add(activity); ownedTasks.put(activity, activity.getTaskId()); }
++        if (authority) recordOwnedCreation(activity);
+         else { unownedCreations++; cleanupUnresolved = true; }
+         boolean allowed = authority && armed && failure == null && primary == null;
+         try {
+@@ -304,7 +304,7 @@ public final class NativeOutlineFloatingRunner extends AndroidJUnitRunner {
+     private void finishAfterCleanup(int resultCode, Bundle receipt) {
+         armed = false;
+         if (admissionFile != null) admissionFile.stopWatching();
+-        boolean cleanupComplete = false;
++        boolean terminalChecksComplete = false;
+         try {
+             phase("outline_cleanup_requested", null);
+             runOnMainSync(() -> {
+@@ -325,25 +325,16 @@ public final class NativeOutlineFloatingRunner extends AndroidJUnitRunner {
+             assertGlobals();
+             verifyArtifact();
+             if (proceed) admissionFile.verifyConsumedUnchanged();
+-            cleanupComplete = !cleanupUnresolved && unownedCreations == 0;
++            terminalChecksComplete = true;
+         } catch (Throwable error) {
+             poison(error);
+             receipt.putString("outline_cleanup_failure", error.getClass().getName());
+         }
+-        receipt.putAll(identity());
+-        receipt.putAll(fixtureState());
+-        receipt.putInt("outline_task_id", primaryTask);
+-        receipt.putInt("outline_owned_activities", owned.size());
+-        receipt.putInt("outline_rejected_creations", rejectedCreations);
+-        receipt.putInt("outline_unowned_creations", unownedCreations);
+-        receipt.putInt("outline_owned_close_requests", closeRequestedTasks.size());
+-        receipt.putBoolean("outline_unowned_cleanup_unresolved", cleanupUnresolved);
+-        receipt.putBoolean("outline_cleanup_complete", cleanupComplete);
+-        boolean complete = failure == null && cleanupComplete && proceed && consumed && primary != null
+-                && owned.size() == 1 && rejectedCreations == 0 && !fixtureActive
+-                && fixturesStarted == EXPECTED_FIXTURES && fixturesCompleted == EXPECTED_FIXTURES;
+-        receipt.putBoolean("outline_protocol_complete", complete);
+-        if (!complete) {
++        final boolean checked = terminalChecksComplete;
++        Bundle mainSnapshot = new Bundle();
++        runOnMainSync(() -> mainSnapshot.putAll(cleanupState(checked)));
++        receipt.putAll(mainSnapshot);
++        if (!receipt.getBoolean("outline_protocol_complete")) {
+             receipt.putString("shortMsg", "Outline floating protocol or owned cleanup incomplete");
+             resultCode = Activity.RESULT_CANCELED;
+         }
+@@ -351,6 +342,44 @@ public final class NativeOutlineFloatingRunner extends AndroidJUnitRunner {
+         super.finish(resultCode, receipt);
+     }
+ 
++    private void recordOwnedCreation(Activity activity) {
++        requireMain();
++        owned.add(activity);
++        ownedTasks.put(activity, activity.getTaskId());
++        if (cleanupStarted) {
++            // The destruction latch covers an earlier snapshot; never let it certify this late task.
++            cleanupUnresolved = true;
++            Bundle late = new Bundle();
++            late.putInt("outline_late_owned_task_id", activity.getTaskId());
++            late.putBoolean("outline_cleanup_authority", true);
++            phase("outline_late_owned_cleanup_required", late);
++        }
++    }
++
++    private Bundle cleanupState(boolean terminalChecksComplete) {
++        requireMain();
++        Bundle value = identity();
++        value.putAll(fixtureState());
++        value.putInt("outline_task_id", primaryTask);
++        value.putInt("outline_owned_activities", owned.size());
++        value.putInt("outline_rejected_creations", rejectedCreations);
++        value.putInt("outline_unowned_creations", unownedCreations);
++        value.putInt("outline_owned_close_requests", closeRequestedTasks.size());
++        value.putBoolean("outline_cleanup_unresolved", cleanupUnresolved);
++        boolean allOwnedDestroyed = owned.stream().allMatch(Activity::isDestroyed);
++        value.putBoolean("outline_owned_all_destroyed", allOwnedDestroyed);
++        value.putBoolean("outline_primary_close_requested", closeRequestedTasks.contains(primaryTask));
++        boolean complete = terminalChecksComplete && cleanupStarted && allOwnedDestroyed
++                && !cleanupUnresolved && unownedCreations == 0;
++        value.putBoolean("outline_cleanup_complete", complete);
++        value.putBoolean("outline_protocol_complete", failure == null && complete && proceed && consumed && primary != null
++                && owned.size() == 1 && rejectedCreations == 0 && !fixtureActive
++                && closeRequestedTasks.size() == 1 && closeRequestedTasks.contains(primaryTask)
++                && fixturesStarted == EXPECTED_FIXTURES && fixturesCompleted == EXPECTED_FIXTURES);
++        value.putLong("outline_cleanup_snapshot_elapsed_ns", SystemClock.elapsedRealtimeNanos());
++        return value;
++    }
++
+     private boolean closeIfOwned(Activity activity) {
+         requireMain();
+         Integer assigned = ownedTasks.get(activity);

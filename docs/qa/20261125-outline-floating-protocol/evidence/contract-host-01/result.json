@@ -1,0 +1,402 @@
+{
+  "status": "PASS",
+  "source": {
+    "path": "/dev/shm/codex-outline-floating-20261125/worktree/src/androidTest/java/smallthingz/ui/components/NativeOutlineFloatingContract.java",
+    "bytes": 8082,
+    "sha256": "863371e63db0d3b4a149426a674eb8eaa48f9baf0309cfe2adf7b037fa84b8f3"
+  },
+  "control_source": {
+    "path": "/dev/shm/codex-outline-floating-20261125/worktree/docs/qa/outline-floating-fixture-20261125/contract-control-source.java",
+    "bytes": 21687,
+    "sha256": "49501b4018801abd39af05c5b1b6b4aef6d21f03e724cfcba3f3ad025c63d3ef"
+  },
+  "script": {
+    "path": "/dev/shm/codex-outline-floating-20261125/worktree/scripts/test_outline_floating_contract_host.py",
+    "bytes": 5470,
+    "sha256": "dd29046508b28e2d78c09965cbdf83933b89331cb6058297e97cf9758b8a3936"
+  },
+  "source_snapshot": {
+    "path": "/dev/shm/codex-outline-floating-20261125/contract-host-01/sources/NativeOutlineFloatingContract.java",
+    "bytes": 8082,
+    "sha256": "863371e63db0d3b4a149426a674eb8eaa48f9baf0309cfe2adf7b037fa84b8f3"
+  },
+  "control_snapshot": {
+    "path": "/dev/shm/codex-outline-floating-20261125/contract-host-01/sources/NativeOutlineFloatingContractControl.java",
+    "bytes": 21687,
+    "sha256": "49501b4018801abd39af05c5b1b6b4aef6d21f03e724cfcba3f3ad025c63d3ef"
+  },
+  "target_bytecode": 17,
+  "tools": [
+    {
+      "path": "/workspace/android-toolchain/jdk/bin/java",
+      "bytes": 12328,
+      "sha256": "75fc4bd3b528a2058a94fa2249a620c73c0717d652e9a072be1e13ba2fcc10dc"
+    },
+    {
+      "path": "/workspace/android-toolchain/jdk/bin/javac",
+      "bytes": 12424,
+      "sha256": "93209d5202c87e902050ea54618985a006ba0d0e48695a9c8cf8a08a50510e02"
+    },
+    {
+      "path": "/workspace/android-toolchain/jdk/release",
+      "bytes": 1628,
+      "sha256": "6e5af5fd8dd18811f37933a8f9be2d27ef64884b32f6f63a1df24d7a6c1299e0"
+    },
+    {
+      "path": "/workspace/android-toolchain/jdk/lib/modules",
+      "bytes": 142530386,
+      "sha256": "ce298990407d3a6e79ba7f9e158b5ce77614dc53dce6b1ca6a156be187969e92"
+    },
+    {
+      "path": "/workspace/android-toolchain/jdk/lib/server/libjvm.so",
+      "bytes": 27056488,
+      "sha256": "a2f4ca487a33caa19010634e0cbdb7930de26414baabb8195a8d5bb0aac40029"
+    }
+  ],
+  "operations": [
+    {
+      "label": "runtime-version",
+      "argv": [
+        "/workspace/android-toolchain/jdk/bin/java",
+        "-XX:-UsePerfData",
+        "-Xmx128m",
+        "-Djava.io.tmpdir=/dev/shm/codex-outline-floating-20261125/contract-host-01/scratch",
+        "-version"
+      ],
+      "exit_code": 0,
+      "stdout": {
+        "path": "/dev/shm/codex-outline-floating-20261125/contract-host-01/runtime-version.stdout.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stderr": {
+        "path": "/dev/shm/codex-outline-floating-20261125/contract-host-01/runtime-version.stderr.log",
+        "bytes": 205,
+        "sha256": "8a710a5f14701a0b8dd97ae64ae9e2e7951078fe036190b0b59d37a51fb9ef7c"
+      }
+    },
+    {
+      "label": "compile",
+      "argv": [
+        "/workspace/android-toolchain/jdk/bin/javac",
+        "-J-XX:-UsePerfData",
+        "-J-Djava.io.tmpdir=/dev/shm/codex-outline-floating-20261125/contract-host-01/scratch",
+        "--release",
+        "17",
+        "-encoding",
+        "UTF-8",
+        "-d",
+        "/dev/shm/codex-outline-floating-20261125/contract-host-01/classes",
+        "/dev/shm/codex-outline-floating-20261125/contract-host-01/sources/NativeOutlineFloatingContract.java",
+        "/dev/shm/codex-outline-floating-20261125/contract-host-01/sources/NativeOutlineFloatingContractControl.java"
+      ],
+      "exit_code": 0,
+      "stdout": {
+        "path": "/dev/shm/codex-outline-floating-20261125/contract-host-01/compile.stdout.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stderr": {
+        "path": "/dev/shm/codex-outline-floating-20261125/contract-host-01/compile.stderr.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "label": "controls",
+      "argv": [
+        "/workspace/android-toolchain/jdk/bin/java",
+        "-XX:-UsePerfData",
+        "-Xmx128m",
+        "-Djava.io.tmpdir=/dev/shm/codex-outline-floating-20261125/contract-host-01/scratch",
+        "-cp",
+        "/dev/shm/codex-outline-floating-20261125/contract-host-01/classes",
+        "smallthingz.ui.components.NativeOutlineFloatingContractControl"
+      ],
+      "exit_code": 0,
+      "stdout": {
+        "path": "/dev/shm/codex-outline-floating-20261125/contract-host-01/controls.stdout.log",
+        "bytes": 3725,
+        "sha256": "fc0a22a802f6d461272fa443491bb16bd0cfccc5400a7eb4ed795586f7bf1e91"
+      },
+      "stderr": {
+        "path": "/dev/shm/codex-outline-floating-20261125/contract-host-01/controls.stderr.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    }
+  ],
+  "android_runtime": false,
+  "device_calls": false,
+  "network": false,
+  "focused_suite_runs": 1,
+  "limits": [
+    "Direct real Java contract on host HotSpot; no Android runner/helper or device execution.",
+    "Synthetic binding/receipt values; no real artifact, receipt, task, or nonce admitted.",
+    "Duplicate receipt text and armed/owner admission gates covered; persistent one-use consumption is runner-owned and untested.",
+    "Uninitialized window modes are explicitly provisional; exact geometry/display/focus remain required.",
+    "No device calls, platform behavior, rendering, installation, or integration acceptance claim."
+  ],
+  "controls": [
+    {
+      "name": "closed_valid_binding_and_nonce_scoped_paths",
+      "passed": true
+    },
+    {
+      "name": "every_missing_key_is_rejected",
+      "passed": true
+    },
+    {
+      "name": "every_null_value_is_rejected",
+      "passed": true
+    },
+    {
+      "name": "extra_argument_is_rejected",
+      "passed": true
+    },
+    {
+      "name": "class_only_selector_is_rejected",
+      "passed": true
+    },
+    {
+      "name": "missing_method_selector_is_rejected",
+      "passed": true
+    },
+    {
+      "name": "extra_method_selector_is_rejected",
+      "passed": true
+    },
+    {
+      "name": "duplicate_method_selector_is_rejected",
+      "passed": true
+    },
+    {
+      "name": "reordered_selector_is_rejected",
+      "passed": true
+    },
+    {
+      "name": "protocol_analytics_revision_scale_are_exact",
+      "passed": true
+    },
+    {
+      "name": "every_hash_nonce_revision_requires_exact_lowercase_length",
+      "passed": true
+    },
+    {
+      "name": "coordinate_boundaries_and_noncanonical_rejections",
+      "passed": true
+    },
+    {
+      "name": "binding_copies_values_from_input_map",
+      "passed": true
+    },
+    {
+      "name": "canonical_proceed_receipt_exact_text_and_verification",
+      "passed": true
+    },
+    {
+      "name": "canonical_abort_for_known_and_unavailable_tasks",
+      "passed": true
+    },
+    {
+      "name": "receipt_generator_invalid_decision_task_or_hash_refused",
+      "passed": true
+    },
+    {
+      "name": "receipt_binding_line_2_mismatch",
+      "passed": true
+    },
+    {
+      "name": "receipt_binding_line_3_mismatch",
+      "passed": true
+    },
+    {
+      "name": "receipt_binding_line_4_mismatch",
+      "passed": true
+    },
+    {
+      "name": "receipt_task_mismatch_refused",
+      "passed": true
+    },
+    {
+      "name": "receipt_wrong_version_refused",
+      "passed": true
+    },
+    {
+      "name": "receipt_evidence_hash_exact_syntax",
+      "passed": true
+    },
+    {
+      "name": "receipt_partial_duplicate_trailing_crlf_null_and_size_refused",
+      "passed": true
+    },
+    {
+      "name": "receipt_noncanonical_or_overflow_task_refused",
+      "passed": true
+    },
+    {
+      "name": "exact_origin_bounds_density_rotation_display_modes_focus_match",
+      "passed": true
+    },
+    {
+      "name": "window_left_origin_mismatch_refused",
+      "passed": true
+    },
+    {
+      "name": "window_top_origin_mismatch_refused",
+      "passed": true
+    },
+    {
+      "name": "window_width_mismatch_refused",
+      "passed": true
+    },
+    {
+      "name": "window_height_mismatch_refused",
+      "passed": true
+    },
+    {
+      "name": "window_density_mismatch_refused",
+      "passed": true
+    },
+    {
+      "name": "window_rotation_mismatch_refused",
+      "passed": true
+    },
+    {
+      "name": "window_display_mismatch_refused",
+      "passed": true
+    },
+    {
+      "name": "window_invalid_display_mismatch_refused",
+      "passed": true
+    },
+    {
+      "name": "window_multiwindow_mismatch_refused",
+      "passed": true
+    },
+    {
+      "name": "window_pip_mismatch_refused",
+      "passed": true
+    },
+    {
+      "name": "window_focus_flags_mismatch_refused",
+      "passed": true
+    },
+    {
+      "name": "uninitialized_modes_are_provisional_but_geometry_still_exact",
+      "passed": true
+    },
+    {
+      "name": "disposable_requires_new_nonnegative_root_task",
+      "passed": true
+    },
+    {
+      "name": "armed_first_disposable_creation_with_nonce_and_both_flags",
+      "passed": true
+    },
+    {
+      "name": "late_or_duplicate_creation_refused",
+      "passed": true
+    },
+    {
+      "name": "nondisposable_or_nonce_mismatch_refused",
+      "passed": true
+    },
+    {
+      "name": "both_new_task_flags_required",
+      "passed": true
+    },
+    {
+      "name": "guard_exact_success_order",
+      "passed": true
+    },
+    {
+      "name": "guard_before_error_still_creates_validates_then_rejects_without_reveal",
+      "passed": true
+    },
+    {
+      "name": "guard_after_error_rejects_without_reveal",
+      "passed": true
+    },
+    {
+      "name": "guard_first_admission_failure_preserved_second_suppressed",
+      "passed": true
+    },
+    {
+      "name": "guard_shared_admission_throwable_not_self_suppressed",
+      "passed": true
+    },
+    {
+      "name": "guard_create_error_propagates_after_hide_no_postwork",
+      "passed": true
+    },
+    {
+      "name": "guard_app_failure_primary_over_prior_admission_failure",
+      "passed": true
+    },
+    {
+      "name": "guard_create_failure_preserves_existing_and_cleanup_suppression",
+      "passed": true
+    },
+    {
+      "name": "guard_same_app_and_cleanup_failure_not_self_suppressed",
+      "passed": true
+    },
+    {
+      "name": "guard_initial_hide_failure_stops_all_creation",
+      "passed": true
+    },
+    {
+      "name": "guard_postcreate_hide_failure_stops_validation_and_reveal",
+      "passed": true
+    },
+    {
+      "name": "guard_reveal_failure_rejected_once",
+      "passed": true
+    },
+    {
+      "name": "guard_reject_failure_propagates_without_replay",
+      "passed": true
+    }
+  ],
+  "summary": {
+    "summary": true,
+    "tests": 55,
+    "passed": 55
+  },
+  "exit_code": 0,
+  "source_unchanged": true,
+  "controls_unchanged": true,
+  "classfiles": [
+    {
+      "path": "/dev/shm/codex-outline-floating-20261125/contract-host-01/classes/smallthingz/ui/components/NativeOutlineFloatingContract$Binding.class",
+      "bytes": 2934,
+      "sha256": "a796e50908122510c5f2e3d976fe9feac4d3f5c2c11cd6c2990606770ef051d5"
+    },
+    {
+      "path": "/dev/shm/codex-outline-floating-20261125/contract-host-01/classes/smallthingz/ui/components/NativeOutlineFloatingContract.class",
+      "bytes": 7532,
+      "sha256": "5255db9a9f89981c16f31f1dc653870cb2596edf95ba578c6c4ade8fa55695c9"
+    },
+    {
+      "path": "/dev/shm/codex-outline-floating-20261125/contract-host-01/classes/smallthingz/ui/components/NativeOutlineFloatingContractControl$Check.class",
+      "bytes": 379,
+      "sha256": "0f1e540103d28a7dc5406206dbbad5be85e323158cc518d81d1533688f0aa282"
+    },
+    {
+      "path": "/dev/shm/codex-outline-floating-20261125/contract-host-01/classes/smallthingz/ui/components/NativeOutlineFloatingContractControl$Guard.class",
+      "bytes": 3515,
+      "sha256": "e3c65dcddf8df44868d0845903117d3f0d2e7132813f6626ed7a5b65b6c7d329"
+    },
+    {
+      "path": "/dev/shm/codex-outline-floating-20261125/contract-host-01/classes/smallthingz/ui/components/NativeOutlineFloatingContractControl$Window.class",
+      "bytes": 1267,
+      "sha256": "17eedcda20f1a3433d0bc5264c845961488897d05b397d1454222ca20878b79f"
+    },
+    {
+      "path": "/dev/shm/codex-outline-floating-20261125/contract-host-01/classes/smallthingz/ui/components/NativeOutlineFloatingContractControl.class",
+      "bytes": 26654,
+      "sha256": "d701a98d24fdb9481df15881bd60cb7a0c8e83a689a8b9f84cb943e9d6812ecc"
+    }
+  ]
+}

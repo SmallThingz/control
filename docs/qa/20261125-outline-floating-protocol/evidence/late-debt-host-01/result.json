@@ -1,0 +1,302 @@
+{
+  "status": "PASS",
+  "runner": {
+    "path": "/dev/shm/codex-outline-floating-20261125/worktree/src/androidTest/java/smallthingz/ui/components/NativeOutlineFloatingRunner.java",
+    "bytes": 30953,
+    "sha256": "dda265ba0f1cb78795c80192abc95d156065246e0040ee5b383bb9c58232e113"
+  },
+  "runner_sha256_before": "dda265ba0f1cb78795c80192abc95d156065246e0040ee5b383bb9c58232e113",
+  "contract": {
+    "path": "/dev/shm/codex-outline-floating-20261125/worktree/src/androidTest/java/smallthingz/ui/components/NativeOutlineFloatingContract.java",
+    "bytes": 8570,
+    "sha256": "4fa49d1238c91f043e4f93f3e50d6c81b596431ea513899cbeb9881a30d558b6"
+  },
+  "template": {
+    "path": "/dev/shm/codex-outline-floating-20261125/late-debt-host-01/control-source.java",
+    "bytes": 10178,
+    "sha256": "1247d24091aadca18a5a54e84694fb8fe9145221f6592c9c3efbe67f106ecc4e"
+  },
+  "script": {
+    "path": "/dev/shm/codex-outline-floating-20261125/late-debt-host-01/control_driver.py",
+    "bytes": 7479,
+    "sha256": "e58bb9764cc54c91fabf5a9d0b403b165722aabdbeeef17e12ecaedad95fea2a"
+  },
+  "prior_close_result": {
+    "path": "/dev/shm/codex-outline-floating-20261125/close-once-host-01/result.json",
+    "bytes": 10751,
+    "sha256": "64ce523b5345b7e099228c315ecf8dfa309312c678f3c0c1da5df62fd2e82950"
+  },
+  "prior_close_method_byte_identical": true,
+  "previous_suites_rerun": false,
+  "extracted_methods": {
+    "recordOwnedCreation": {
+      "bytes": 597,
+      "sha256": "e3c09b4e78785adae9bb9fe46abf2cc700688c7ab3dbca2c871b157f7dd05e12"
+    },
+    "cleanupState": {
+      "bytes": 1585,
+      "sha256": "5877575df05a16a3a6eb8f32722dc3eab1f5a5d56d123ec287240a90936ac11a"
+    }
+  },
+  "extracted_fields": {
+    "owned": "    private final List<Activity> owned = new CopyOnWriteArrayList<>();",
+    "ownedTasks": "    private final Map<Activity, Integer> ownedTasks = new IdentityHashMap<>(); // main thread only",
+    "closeRequestedTasks": "    private final Set<Integer> closeRequestedTasks = new HashSet<>(); // one request per owned task, even if completion is unknown",
+    "cleanupTargets": "    private final List<Activity> cleanupTargets = new CopyOnWriteArrayList<>();",
+    "destroyed": "    private final CountDownLatch destroyed = new CountDownLatch(1);",
+    "primary": "    private volatile Activity primary;",
+    "primaryTask": "    private volatile int primaryTask = -1;",
+    "failure": "    private volatile Throwable failure;",
+    "consumed": "    private volatile boolean consumed;",
+    "proceed": "    private volatile boolean proceed;",
+    "rejectedCreations": "    private int rejectedCreations;",
+    "unownedCreations": "    private int unownedCreations;",
+    "cleanupStarted": "    private boolean cleanupStarted; // main thread only",
+    "cleanupUnresolved": "    private boolean cleanupUnresolved; // main thread writes; runOnMainSync publishes to cleanup thread",
+    "fixturesStarted": "    private int fixturesStarted;",
+    "fixturesCompleted": "    private int fixturesCompleted;",
+    "fixtureActive": "    private boolean fixtureActive;"
+  },
+  "final_capture_static_source_check": {
+    "call": "runOnMainSync(() -> mainSnapshot.putAll(cleanupState(checked)));",
+    "precedes_terminal_reporting": true,
+    "finish_method_sha256": "685a5c277b29b09339a44e778d5f50a2b0d2df29411f1821511144a5bdf330d3",
+    "executed": false
+  },
+  "operations": [
+    {
+      "label": "runtime-version",
+      "argv": [
+        "/workspace/android-toolchain/jdk/bin/java",
+        "-XX:-UsePerfData",
+        "-Xmx128m",
+        "-Djava.io.tmpdir=/dev/shm/codex-outline-floating-20261125/late-debt-host-01/scratch",
+        "-version"
+      ],
+      "exit_code": 0,
+      "stdout": {
+        "path": "/dev/shm/codex-outline-floating-20261125/late-debt-host-01/runtime-version.stdout.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stderr": {
+        "path": "/dev/shm/codex-outline-floating-20261125/late-debt-host-01/runtime-version.stderr.log",
+        "bytes": 205,
+        "sha256": "8a710a5f14701a0b8dd97ae64ae9e2e7951078fe036190b0b59d37a51fb9ef7c"
+      }
+    },
+    {
+      "label": "compile",
+      "argv": [
+        "/workspace/android-toolchain/jdk/bin/javac",
+        "-J-XX:-UsePerfData",
+        "-J-Djava.io.tmpdir=/dev/shm/codex-outline-floating-20261125/late-debt-host-01/scratch",
+        "--release",
+        "17",
+        "-d",
+        "/dev/shm/codex-outline-floating-20261125/late-debt-host-01/classes",
+        "/dev/shm/codex-outline-floating-20261125/late-debt-host-01/sources/NativeOutlineFloatingContract.java",
+        "/dev/shm/codex-outline-floating-20261125/late-debt-host-01/sources/LateDebtControl.java"
+      ],
+      "exit_code": 0,
+      "stdout": {
+        "path": "/dev/shm/codex-outline-floating-20261125/late-debt-host-01/compile.stdout.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stderr": {
+        "path": "/dev/shm/codex-outline-floating-20261125/late-debt-host-01/compile.stderr.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "label": "controls",
+      "argv": [
+        "/workspace/android-toolchain/jdk/bin/java",
+        "-XX:-UsePerfData",
+        "-Xmx128m",
+        "-Djava.io.tmpdir=/dev/shm/codex-outline-floating-20261125/late-debt-host-01/scratch",
+        "-cp",
+        "/dev/shm/codex-outline-floating-20261125/late-debt-host-01/classes",
+        "smallthingz.ui.components.LateDebtControl"
+      ],
+      "exit_code": 0,
+      "stdout": {
+        "path": "/dev/shm/codex-outline-floating-20261125/late-debt-host-01/controls.stdout.log",
+        "bytes": 762,
+        "sha256": "ed47ae7c1880fc276c575c5ac859c55e70c13388bb3a4c914220c35e33b9dc24"
+      },
+      "stderr": {
+        "path": "/dev/shm/codex-outline-floating-20261125/late-debt-host-01/controls.stderr.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    }
+  ],
+  "focused_suite_runs": 1,
+  "target_bytecode": 17,
+  "tools": [
+    {
+      "path": "/workspace/android-toolchain/jdk/bin/java",
+      "bytes": 12328,
+      "sha256": "75fc4bd3b528a2058a94fa2249a620c73c0717d652e9a072be1e13ba2fcc10dc"
+    },
+    {
+      "path": "/workspace/android-toolchain/jdk/bin/javac",
+      "bytes": 12424,
+      "sha256": "93209d5202c87e902050ea54618985a006ba0d0e48695a9c8cf8a08a50510e02"
+    },
+    {
+      "path": "/workspace/android-toolchain/jdk/release",
+      "bytes": 1628,
+      "sha256": "6e5af5fd8dd18811f37933a8f9be2d27ef64884b32f6f63a1df24d7a6c1299e0"
+    }
+  ],
+  "android_runtime": false,
+  "device_calls": false,
+  "network": false,
+  "limits": [
+    "Only exact recordOwnedCreation and cleanupState bodies plus real field declarations are executed.",
+    "Activity, Bundle, SystemClock, requireMain, identity/fixture reporting and phase are doubles.",
+    "Real CountDownLatch is pre-released without waiting; prior target snapshots and late arrivals are arranged serially.",
+    "Final runOnMainSync capture order is checked in source only; Android dispatch, races, lifecycle, destruction and final reporting are not executed.",
+    "The earlier eight close controls remain bound to their original snapshot; unchanged method bytes are proved, not rerun."
+  ],
+  "controls": [
+    {
+      "name": "normal_owned_before_cleanup_known_counts_complete",
+      "passed": true
+    },
+    {
+      "name": "failed_terminal_checks_cannot_report_complete",
+      "passed": true
+    },
+    {
+      "name": "released_latch_cannot_certify_current_undestroyed_owner",
+      "passed": true
+    },
+    {
+      "name": "zero_close_requests_cannot_certify_protocol",
+      "passed": true
+    },
+    {
+      "name": "extra_close_request_cannot_certify_protocol",
+      "passed": true
+    },
+    {
+      "name": "one_close_for_wrong_task_cannot_certify_protocol",
+      "passed": true
+    },
+    {
+      "name": "late_owned_after_empty_abort_snapshot_blocks_complete_with_released_latch",
+      "passed": true
+    },
+    {
+      "name": "late_owned_after_existing_targets_snapshot_blocks_complete_with_released_latch",
+      "passed": true
+    },
+    {
+      "name": "late_debt_remains_unresolved_in_repeated_fresh_snapshots",
+      "passed": true
+    }
+  ],
+  "summary": {
+    "summary": true,
+    "tests": 9,
+    "passed": 9
+  },
+  "exit_code": 0,
+  "runner_sha256_after": "dda265ba0f1cb78795c80192abc95d156065246e0040ee5b383bb9c58232e113",
+  "runner_unchanged": true,
+  "contract_unchanged": true,
+  "template_unchanged": true,
+  "prior_close_result_unchanged": true,
+  "artifacts": [
+    {
+      "path": "/dev/shm/codex-outline-floating-20261125/late-debt-host-01/classes/smallthingz/ui/components/LateDebtControl$Activity.class",
+      "bytes": 546,
+      "sha256": "f9147acef94414c42163c64761fd3f701c745ebad89088b09f123fbd90d586d3"
+    },
+    {
+      "path": "/dev/shm/codex-outline-floating-20261125/late-debt-host-01/classes/smallthingz/ui/components/LateDebtControl$Bundle.class",
+      "bytes": 1542,
+      "sha256": "20761ee5306ea042219b186d122f419b137f0d9bbd0f587892b9a65f211b3ad9"
+    },
+    {
+      "path": "/dev/shm/codex-outline-floating-20261125/late-debt-host-01/classes/smallthingz/ui/components/LateDebtControl$SystemClock.class",
+      "bytes": 529,
+      "sha256": "fc2dcfd609a522abcf38ac8a9eec27bbea4b4633873f1c6296d82a4014a0f93b"
+    },
+    {
+      "path": "/dev/shm/codex-outline-floating-20261125/late-debt-host-01/classes/smallthingz/ui/components/LateDebtControl.class",
+      "bytes": 11790,
+      "sha256": "f11f4842e5bd5e2b9fd118b465a8264955a42277ec32f08589724b7787c0f710"
+    },
+    {
+      "path": "/dev/shm/codex-outline-floating-20261125/late-debt-host-01/classes/smallthingz/ui/components/NativeOutlineFloatingContract$Binding.class",
+      "bytes": 2934,
+      "sha256": "a796e50908122510c5f2e3d976fe9feac4d3f5c2c11cd6c2990606770ef051d5"
+    },
+    {
+      "path": "/dev/shm/codex-outline-floating-20261125/late-debt-host-01/classes/smallthingz/ui/components/NativeOutlineFloatingContract.class",
+      "bytes": 7777,
+      "sha256": "960d0cfb700881f5319d7a11f30c71c3f15e1414640cd5c99e9fe1f907d53986"
+    },
+    {
+      "path": "/dev/shm/codex-outline-floating-20261125/late-debt-host-01/compile.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/dev/shm/codex-outline-floating-20261125/late-debt-host-01/compile.stdout.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/dev/shm/codex-outline-floating-20261125/late-debt-host-01/control-source.java",
+      "bytes": 10178,
+      "sha256": "1247d24091aadca18a5a54e84694fb8fe9145221f6592c9c3efbe67f106ecc4e"
+    },
+    {
+      "path": "/dev/shm/codex-outline-floating-20261125/late-debt-host-01/control_driver.py",
+      "bytes": 7479,
+      "sha256": "e58bb9764cc54c91fabf5a9d0b403b165722aabdbeeef17e12ecaedad95fea2a"
+    },
+    {
+      "path": "/dev/shm/codex-outline-floating-20261125/late-debt-host-01/controls.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/dev/shm/codex-outline-floating-20261125/late-debt-host-01/controls.stdout.log",
+      "bytes": 762,
+      "sha256": "ed47ae7c1880fc276c575c5ac859c55e70c13388bb3a4c914220c35e33b9dc24"
+    },
+    {
+      "path": "/dev/shm/codex-outline-floating-20261125/late-debt-host-01/runtime-version.stderr.log",
+      "bytes": 205,
+      "sha256": "8a710a5f14701a0b8dd97ae64ae9e2e7951078fe036190b0b59d37a51fb9ef7c"
+    },
+    {
+      "path": "/dev/shm/codex-outline-floating-20261125/late-debt-host-01/runtime-version.stdout.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/dev/shm/codex-outline-floating-20261125/late-debt-host-01/sources/LateDebtControl.java",
+      "bytes": 13311,
+      "sha256": "a91c604db4e72d231ee8874dc643798b8f776b51968f05582453e150e63a6a7f"
+    },
+    {
+      "path": "/dev/shm/codex-outline-floating-20261125/late-debt-host-01/sources/NativeOutlineFloatingContract.java",
+      "bytes": 8570,
+      "sha256": "4fa49d1238c91f043e4f93f3e50d6c81b596431ea513899cbeb9881a30d558b6"
+    },
+    {
+      "path": "/dev/shm/codex-outline-floating-20261125/late-debt-host-01/sources/NativeOutlineFloatingRunner.java",
+      "bytes": 30953,
+      "sha256": "dda265ba0f1cb78795c80192abc95d156065246e0040ee5b383bb9c58232e113"
+    }
+  ]
+}

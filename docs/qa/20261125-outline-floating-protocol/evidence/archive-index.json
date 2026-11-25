@@ -1,0 +1,485 @@
+{
+  "method": "byte-identical host receipt/source/log copies only; no controls or compilation rerun",
+  "files": [
+    {
+      "original": {
+        "path": "/dev/shm/codex-outline-floating-20261125/contract-host-01/result.json",
+        "bytes": 12637,
+        "sha256": "6cd2ecbe743739531d0f9518100a2116bd4dd0d97617ab0bd5105a17d3f13177"
+      },
+      "archive_path": "evidence/contract-host-01/result.json"
+    },
+    {
+      "original": {
+        "path": "/dev/shm/codex-outline-floating-20261125/worktree/scripts/test_outline_floating_contract_host.py",
+        "bytes": 5470,
+        "sha256": "dd29046508b28e2d78c09965cbdf83933b89331cb6058297e97cf9758b8a3936"
+      },
+      "archive_path": "evidence/contract-host-01/test_outline_floating_contract_host.py"
+    },
+    {
+      "original": {
+        "path": "/dev/shm/codex-outline-floating-20261125/worktree/docs/qa/outline-floating-fixture-20261125/contract-control-source.java",
+        "bytes": 21687,
+        "sha256": "49501b4018801abd39af05c5b1b6b4aef6d21f03e724cfcba3f3ad025c63d3ef"
+      },
+      "archive_path": "evidence/contract-host-01/contract-control-source.java"
+    },
+    {
+      "original": {
+        "path": "/dev/shm/codex-outline-floating-20261125/contract-host-01/runtime-version.stdout.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "archive_path": "evidence/contract-host-01/runtime-version.stdout.log"
+    },
+    {
+      "original": {
+        "path": "/dev/shm/codex-outline-floating-20261125/contract-host-01/runtime-version.stderr.log",
+        "bytes": 205,
+        "sha256": "8a710a5f14701a0b8dd97ae64ae9e2e7951078fe036190b0b59d37a51fb9ef7c"
+      },
+      "archive_path": "evidence/contract-host-01/runtime-version.stderr.log"
+    },
+    {
+      "original": {
+        "path": "/dev/shm/codex-outline-floating-20261125/contract-host-01/compile.stdout.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "archive_path": "evidence/contract-host-01/compile.stdout.log"
+    },
+    {
+      "original": {
+        "path": "/dev/shm/codex-outline-floating-20261125/contract-host-01/compile.stderr.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "archive_path": "evidence/contract-host-01/compile.stderr.log"
+    },
+    {
+      "original": {
+        "path": "/dev/shm/codex-outline-floating-20261125/contract-host-01/controls.stdout.log",
+        "bytes": 3725,
+        "sha256": "fc0a22a802f6d461272fa443491bb16bd0cfccc5400a7eb4ed795586f7bf1e91"
+      },
+      "archive_path": "evidence/contract-host-01/controls.stdout.log"
+    },
+    {
+      "original": {
+        "path": "/dev/shm/codex-outline-floating-20261125/contract-host-01/controls.stderr.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "archive_path": "evidence/contract-host-01/controls.stderr.log"
+    },
+    {
+      "original": {
+        "path": "/dev/shm/codex-outline-floating-20261125/admission-host-01/result.json",
+        "bytes": 21188,
+        "sha256": "cdbd1a1172a970fd98ed7d702d4f08f85f9c73e5fcad51a1540c375ae0e4277f"
+      },
+      "archive_path": "evidence/admission-host-01/result.json"
+    },
+    {
+      "original": {
+        "path": "/dev/shm/codex-outline-floating-20261125/worktree/scripts/test_outline_admission_writer_host.py",
+        "bytes": 6974,
+        "sha256": "612c46c03626eef7f2e44e3ad37f443eb017dfb591c700a224cad042f954c6e9"
+      },
+      "archive_path": "evidence/admission-host-01/test_outline_admission_writer_host.py"
+    },
+    {
+      "original": {
+        "path": "/dev/shm/codex-outline-floating-20261125/worktree/docs/qa/outline-floating-fixture-20261125/admission-control-source.java",
+        "bytes": 17872,
+        "sha256": "b8d9684653cc1834d3b1f044998badf1d787c7542e84a3650a9bf223d57637c7"
+      },
+      "archive_path": "evidence/admission-host-01/admission-control-source.java"
+    },
+    {
+      "original": {
+        "path": "/dev/shm/codex-outline-floating-20261125/admission-host-01/runtime-version.stdout.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "archive_path": "evidence/admission-host-01/runtime-version.stdout.log"
+    },
+    {
+      "original": {
+        "path": "/dev/shm/codex-outline-floating-20261125/admission-host-01/runtime-version.stderr.log",
+        "bytes": 205,
+        "sha256": "8a710a5f14701a0b8dd97ae64ae9e2e7951078fe036190b0b59d37a51fb9ef7c"
+      },
+      "archive_path": "evidence/admission-host-01/runtime-version.stderr.log"
+    },
+    {
+      "original": {
+        "path": "/dev/shm/codex-outline-floating-20261125/admission-host-01/compile.stdout.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "archive_path": "evidence/admission-host-01/compile.stdout.log"
+    },
+    {
+      "original": {
+        "path": "/dev/shm/codex-outline-floating-20261125/admission-host-01/compile.stderr.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "archive_path": "evidence/admission-host-01/compile.stderr.log"
+    },
+    {
+      "original": {
+        "path": "/dev/shm/codex-outline-floating-20261125/admission-host-01/controls.stdout.log",
+        "bytes": 2541,
+        "sha256": "6dba55dc368543d1474131b8e5a382f1555dfcb63f74ab5d3f80d7f6182a790f"
+      },
+      "archive_path": "evidence/admission-host-01/controls.stdout.log"
+    },
+    {
+      "original": {
+        "path": "/dev/shm/codex-outline-floating-20261125/admission-host-01/controls.stderr.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "archive_path": "evidence/admission-host-01/controls.stderr.log"
+    },
+    {
+      "original": {
+        "path": "/dev/shm/codex-outline-floating-20261125/ownership-host-01/result.json",
+        "bytes": 11016,
+        "sha256": "03b85a63d29c3a1f02ef9476292896dbd3be88372d69878808f0f1d09fc5f27a"
+      },
+      "archive_path": "evidence/ownership-host-01/result.json"
+    },
+    {
+      "original": {
+        "path": "/dev/shm/codex-outline-floating-20261125/worktree/scripts/test_outline_ownership_contract_host.py",
+        "bytes": 6470,
+        "sha256": "d7907e5200e5963b98c257c21a682ca6bcfc588c6b9072baa420e702cb90e21f"
+      },
+      "archive_path": "evidence/ownership-host-01/test_outline_ownership_contract_host.py"
+    },
+    {
+      "original": {
+        "path": "/dev/shm/codex-outline-floating-20261125/worktree/docs/qa/outline-floating-fixture-20261125/ownership-control-source.java",
+        "bytes": 3164,
+        "sha256": "b6c0f2569a7279c1b33105168fba532dd23dba734d33634893e89a12693426fe"
+      },
+      "archive_path": "evidence/ownership-host-01/ownership-control-source.java"
+    },
+    {
+      "original": {
+        "path": "/dev/shm/codex-outline-floating-20261125/ownership-host-01/runtime-version.stdout.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "archive_path": "evidence/ownership-host-01/runtime-version.stdout.log"
+    },
+    {
+      "original": {
+        "path": "/dev/shm/codex-outline-floating-20261125/ownership-host-01/runtime-version.stderr.log",
+        "bytes": 205,
+        "sha256": "8a710a5f14701a0b8dd97ae64ae9e2e7951078fe036190b0b59d37a51fb9ef7c"
+      },
+      "archive_path": "evidence/ownership-host-01/runtime-version.stderr.log"
+    },
+    {
+      "original": {
+        "path": "/dev/shm/codex-outline-floating-20261125/ownership-host-01/compile.stdout.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "archive_path": "evidence/ownership-host-01/compile.stdout.log"
+    },
+    {
+      "original": {
+        "path": "/dev/shm/codex-outline-floating-20261125/ownership-host-01/compile.stderr.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "archive_path": "evidence/ownership-host-01/compile.stderr.log"
+    },
+    {
+      "original": {
+        "path": "/dev/shm/codex-outline-floating-20261125/ownership-host-01/controls.stdout.log",
+        "bytes": 1813,
+        "sha256": "d7a34103c1265811684a464900457c22b71c6d951971ef30cf8b1098d109d55c"
+      },
+      "archive_path": "evidence/ownership-host-01/controls.stdout.log"
+    },
+    {
+      "original": {
+        "path": "/dev/shm/codex-outline-floating-20261125/ownership-host-01/controls.stderr.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "archive_path": "evidence/ownership-host-01/controls.stderr.log"
+    },
+    {
+      "original": {
+        "path": "/dev/shm/codex-outline-floating-20261125/close-once-host-01/result.json",
+        "bytes": 10751,
+        "sha256": "64ce523b5345b7e099228c315ecf8dfa309312c678f3c0c1da5df62fd2e82950"
+      },
+      "archive_path": "evidence/close-once-host-01/result.json"
+    },
+    {
+      "original": {
+        "path": "/dev/shm/codex-outline-floating-20261125/worktree/scripts/test_outline_close_once_host.py",
+        "bytes": 6460,
+        "sha256": "184bf717ddc1586bb17fbf7c6f0ac3bc7af71c907cf739912a27062e5ba9036d"
+      },
+      "archive_path": "evidence/close-once-host-01/test_outline_close_once_host.py"
+    },
+    {
+      "original": {
+        "path": "/dev/shm/codex-outline-floating-20261125/worktree/docs/qa/outline-floating-fixture-20261125/close-once-control-source.java",
+        "bytes": 7273,
+        "sha256": "2f74f5afd97c6ced3f882cfadb59d3bee961a6b372c21e1d574c7a4c5e0d9e67"
+      },
+      "archive_path": "evidence/close-once-host-01/close-once-control-source.java"
+    },
+    {
+      "original": {
+        "path": "/dev/shm/codex-outline-floating-20261125/close-once-host-01/runtime-version.stdout.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "archive_path": "evidence/close-once-host-01/runtime-version.stdout.log"
+    },
+    {
+      "original": {
+        "path": "/dev/shm/codex-outline-floating-20261125/close-once-host-01/runtime-version.stderr.log",
+        "bytes": 205,
+        "sha256": "8a710a5f14701a0b8dd97ae64ae9e2e7951078fe036190b0b59d37a51fb9ef7c"
+      },
+      "archive_path": "evidence/close-once-host-01/runtime-version.stderr.log"
+    },
+    {
+      "original": {
+        "path": "/dev/shm/codex-outline-floating-20261125/close-once-host-01/compile.stdout.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "archive_path": "evidence/close-once-host-01/compile.stdout.log"
+    },
+    {
+      "original": {
+        "path": "/dev/shm/codex-outline-floating-20261125/close-once-host-01/compile.stderr.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "archive_path": "evidence/close-once-host-01/compile.stderr.log"
+    },
+    {
+      "original": {
+        "path": "/dev/shm/codex-outline-floating-20261125/close-once-host-01/controls.stdout.log",
+        "bytes": 631,
+        "sha256": "93e2ada98b7a9e16ee8264788c28a6f3a468c71e6404b8adba356535d3a85d86"
+      },
+      "archive_path": "evidence/close-once-host-01/controls.stdout.log"
+    },
+    {
+      "original": {
+        "path": "/dev/shm/codex-outline-floating-20261125/close-once-host-01/controls.stderr.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "archive_path": "evidence/close-once-host-01/controls.stderr.log"
+    },
+    {
+      "original": {
+        "path": "/dev/shm/codex-outline-floating-20261125/late-debt-host-01/result.json",
+        "bytes": 12683,
+        "sha256": "a95a791129ae28d95087510e033b1e1df54d68ddf07822dadf6825d3b1a06306"
+      },
+      "archive_path": "evidence/late-debt-host-01/result.json"
+    },
+    {
+      "original": {
+        "path": "/dev/shm/codex-outline-floating-20261125/late-debt-host-01/control_driver.py",
+        "bytes": 7479,
+        "sha256": "e58bb9764cc54c91fabf5a9d0b403b165722aabdbeeef17e12ecaedad95fea2a"
+      },
+      "archive_path": "evidence/late-debt-host-01/control_driver.py"
+    },
+    {
+      "original": {
+        "path": "/dev/shm/codex-outline-floating-20261125/late-debt-host-01/control-source.java",
+        "bytes": 10178,
+        "sha256": "1247d24091aadca18a5a54e84694fb8fe9145221f6592c9c3efbe67f106ecc4e"
+      },
+      "archive_path": "evidence/late-debt-host-01/control-source.java"
+    },
+    {
+      "original": {
+        "path": "/dev/shm/codex-outline-floating-20261125/late-debt-host-01/runtime-version.stdout.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "archive_path": "evidence/late-debt-host-01/runtime-version.stdout.log"
+    },
+    {
+      "original": {
+        "path": "/dev/shm/codex-outline-floating-20261125/late-debt-host-01/runtime-version.stderr.log",
+        "bytes": 205,
+        "sha256": "8a710a5f14701a0b8dd97ae64ae9e2e7951078fe036190b0b59d37a51fb9ef7c"
+      },
+      "archive_path": "evidence/late-debt-host-01/runtime-version.stderr.log"
+    },
+    {
+      "original": {
+        "path": "/dev/shm/codex-outline-floating-20261125/late-debt-host-01/compile.stdout.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "archive_path": "evidence/late-debt-host-01/compile.stdout.log"
+    },
+    {
+      "original": {
+        "path": "/dev/shm/codex-outline-floating-20261125/late-debt-host-01/compile.stderr.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "archive_path": "evidence/late-debt-host-01/compile.stderr.log"
+    },
+    {
+      "original": {
+        "path": "/dev/shm/codex-outline-floating-20261125/late-debt-host-01/controls.stdout.log",
+        "bytes": 762,
+        "sha256": "ed47ae7c1880fc276c575c5ac859c55e70c13388bb3a4c914220c35e33b9dc24"
+      },
+      "archive_path": "evidence/late-debt-host-01/controls.stdout.log"
+    },
+    {
+      "original": {
+        "path": "/dev/shm/codex-outline-floating-20261125/late-debt-host-01/controls.stderr.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "archive_path": "evidence/late-debt-host-01/controls.stderr.log"
+    },
+    {
+      "original": {
+        "path": "/dev/shm/codex-outline-floating-20261125/compile-05/result.json",
+        "bytes": 44145,
+        "sha256": "a93cb6ff2f18f034c21a7d5a575d39a95b36d351191ed46b58deeeab0c311ab3"
+      },
+      "archive_path": "evidence/compile-05/result.json"
+    },
+    {
+      "original": {
+        "path": "/dev/shm/codex-outline-floating-20261125/compile-05/javac.stdout",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "archive_path": "evidence/compile-05/javac.stdout"
+    },
+    {
+      "original": {
+        "path": "/dev/shm/codex-outline-floating-20261125/compile-05/javac.stderr",
+        "bytes": 225,
+        "sha256": "c114479391aff6cc8d0f188c6a135ccd4d381a58be125d7a2c083b2861884ac6"
+      },
+      "archive_path": "evidence/compile-05/javac.stderr"
+    },
+    {
+      "original": {
+        "path": "/dev/shm/codex-outline-floating-20261125/compile-05/kotlin.stdout",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "archive_path": "evidence/compile-05/kotlin.stdout"
+    },
+    {
+      "original": {
+        "path": "/dev/shm/codex-outline-floating-20261125/compile-05/kotlin.stderr",
+        "bytes": 1749,
+        "sha256": "41eaa5657577ae754688170b9f9121e6c2a7b7acacdd7f9642f1a1a0d1154e99"
+      },
+      "archive_path": "evidence/compile-05/kotlin.stderr"
+    },
+    {
+      "original": {
+        "path": "/dev/shm/codex-outline-floating-20261125/compile-06/result.json",
+        "bytes": 44145,
+        "sha256": "b072120f3f7de59b00d5967b724f1ac257b4d2d3860848a332eef4b1e4783ad0"
+      },
+      "archive_path": "evidence/compile-06/result.json"
+    },
+    {
+      "original": {
+        "path": "/dev/shm/codex-outline-floating-20261125/compile-06/javac.stdout",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "archive_path": "evidence/compile-06/javac.stdout"
+    },
+    {
+      "original": {
+        "path": "/dev/shm/codex-outline-floating-20261125/compile-06/javac.stderr",
+        "bytes": 225,
+        "sha256": "c114479391aff6cc8d0f188c6a135ccd4d381a58be125d7a2c083b2861884ac6"
+      },
+      "archive_path": "evidence/compile-06/javac.stderr"
+    },
+    {
+      "original": {
+        "path": "/dev/shm/codex-outline-floating-20261125/compile-06/kotlin.stdout",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "archive_path": "evidence/compile-06/kotlin.stdout"
+    },
+    {
+      "original": {
+        "path": "/dev/shm/codex-outline-floating-20261125/compile-06/kotlin.stderr",
+        "bytes": 1749,
+        "sha256": "41eaa5657577ae754688170b9f9121e6c2a7b7acacdd7f9642f1a1a0d1154e99"
+      },
+      "archive_path": "evidence/compile-06/kotlin.stderr"
+    },
+    {
+      "original": {
+        "path": "/dev/shm/codex-outline-floating-20261125/worktree/scripts/compile_outline_floating_host.py",
+        "bytes": 4231,
+        "sha256": "69ac0271998dc8504e9f119d7b83f519ca7f6c6fada2dacecce47447ed635365"
+      },
+      "archive_path": "evidence/compile_outline_floating_host.py"
+    },
+    {
+      "original": {
+        "path": "/dev/shm/codex-outline-floating-20261125/source-freeze-01/source-freeze.json",
+        "bytes": 3139,
+        "sha256": "2472514e5bc7d70176232d8419a69677d8e90311096e5653167ad6ff6e43fba0"
+      },
+      "archive_path": "evidence/preserved-407-source-freeze.json"
+    },
+    {
+      "original": {
+        "path": "/dev/shm/codex-outline-floating-20261125/lifecycle-source-review/ActivityFinisherRunListener.javap.txt",
+        "bytes": 5564,
+        "sha256": "8e7889d3c109f484b61e00a655316935b22b16c1abbbc0d860f517cd168284e4"
+      },
+      "archive_path": "evidence/lifecycle-source-review/ActivityFinisherRunListener.javap.txt"
+    },
+    {
+      "original": {
+        "path": "/dev/shm/codex-outline-floating-20261125/lifecycle-source-review/AndroidJUnitRunner.javap.txt",
+        "bytes": 52628,
+        "sha256": "533154a6345e9a3638795f134da5aa3e6f5fbeb5fc9db7d2a9350ea9b44e5c7b"
+      },
+      "archive_path": "evidence/lifecycle-source-review/AndroidJUnitRunner.javap.txt"
+    },
+    {
+      "original": {
+        "path": "/dev/shm/codex-outline-floating-20261125/lifecycle-source-review/MonitoringInstrumentation.javap.txt",
+        "bytes": 88164,
+        "sha256": "012fbf00433a61b35c4c07edf5c55f72c1ef6edf0b5ac845613daf4b30a6e841"
+      },
+      "archive_path": "evidence/lifecycle-source-review/MonitoringInstrumentation.javap.txt"
+    }
+  ]
+}

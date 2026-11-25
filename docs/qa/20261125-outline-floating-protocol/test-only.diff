@@ -1,0 +1,818 @@
+diff --git a/src/androidTest/java/smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest.kt b/src/androidTest/java/smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest.kt
+index 5fb4e85..b2d9f4f 100644
+--- a/src/androidTest/java/smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest.kt
++++ b/src/androidTest/java/smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest.kt
+@@ -2,7 +2,6 @@ package smallthingz.ui.components
+ 
+ import android.app.Activity
+ import android.content.Context
+-import android.content.Intent
+ import android.content.res.Configuration
+ import android.graphics.Bitmap
+ import android.graphics.Canvas
+@@ -277,30 +276,53 @@ class NativeButtonOutlineLayoutIntegrationTest {
+     }
+ 
+     private fun withButton(fontScale: Float = 1f, direction: Int = View.LAYOUT_DIRECTION_LTR, assertions: (Fixture) -> Unit) {
+-        val instrumentation = InstrumentationRegistry.getInstrumentation()
+-        val activity = instrumentation.startActivitySync(Intent(instrumentation.context,
+-            NativeMenuAccessibilityTestActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) as Activity
++        val instrumentation = InstrumentationRegistry.getInstrumentation() as? NativeOutlineFloatingRunner
++            ?: throw AssertionError("Exact floating fixture runner required; bare Activity launch disabled")
++        val activity = instrumentation.awaitFloatingHost()
+         var fixture: Fixture? = null
++        var container: FrameLayout? = null
++        var began = false
++        var primaryFailure: Throwable? = null
+         try {
+             instrumentation.runOnMainSync {
++                instrumentation.beginFixture(activity)
++                began = true
+                 val context = activity.createConfigurationContext(Configuration(activity.resources.configuration).apply {
+                     densityDpi = 160
+                     this.fontScale = fontScale
+                 })
+                 fixture = Fixture(context, fontScale, direction)
+                 activity.setContentView(FrameLayout(activity).apply {
++                    container = this
+                     addView(fixture!!.button, FrameLayout.LayoutParams(420, 140))
+                 })
+             }
+             instrumentation.waitForIdleSync()
+             instrumentation.runOnMainSync {
++                instrumentation.checkFixtureHost(activity)
+                 val f = checkNotNull(fixture)
+                 assertTrue(f.button.isAttachedToWindow && f.content.isAttachedToWindow)
+                 assertions(f)
+             }
++        } catch (failure: Throwable) {
++            primaryFailure = failure
++            throw failure
+         } finally {
+-            instrumentation.runOnMainSync {
+-                try { fixture?.button?.close() } finally { activity.finish() }
++            try {
++                instrumentation.runOnMainSync {
++                    var cleanupFailure: Throwable? = null
++                    try { fixture?.button?.close() } catch (failure: Throwable) { cleanupFailure = failure }
++                    try {
++                        container?.removeAllViews()
++                        if (began) instrumentation.endFixture(activity)
++                    } catch (failure: Throwable) {
++                        if (cleanupFailure == null) cleanupFailure = failure else cleanupFailure.addSuppressed(failure)
++                    }
++                    cleanupFailure?.let { throw it }
++                }
++            } catch (failure: Throwable) {
++                instrumentation.fixtureCleanupFailed(failure)
++                if (primaryFailure == null) throw failure else primaryFailure.addSuppressed(failure)
+             }
+         }
+     }
+diff --git a/src/androidTest/java/smallthingz/ui/components/NativeOutlineFloatingContract.java b/src/androidTest/java/smallthingz/ui/components/NativeOutlineFloatingContract.java
+new file mode 100644
+index 0000000..b16b8a8
+--- /dev/null
++++ b/src/androidTest/java/smallthingz/ui/components/NativeOutlineFloatingContract.java
+@@ -0,0 +1,148 @@
++package smallthingz.ui.components;
++
++import java.util.Arrays;
++import java.util.HashSet;
++import java.util.Map;
++import java.util.Set;
++import java.util.function.Consumer;
++
++/** Test-only closed protocol shared by the fixture runner and its separately built root helper. */
++public final class NativeOutlineFloatingContract {
++    private NativeOutlineFloatingContract() {}
++    public static final String VERSION = "nativeui-outline-floating-v1";
++    public static final String PACKAGE = "app.smallthingz.control.nativeui.tests";
++    public static final String RUNNER = "smallthingz.ui.components.NativeOutlineFloatingRunner";
++    public static final String ACTIVITY = "smallthingz.ui.components.NativeMenuAccessibilityTestActivity";
++    public static final String TEST_CLASS = "smallthingz.ui.components.NativeButtonOutlineLayoutIntegrationTest";
++    public static final String PRODUCTION_REVISION = "40b5aaf710af213eee30a5b2da619ee18d1e5da7";
++    public static final String NONCE_EXTRA = "nativeui_outline_nonce";
++    public static final String[] METHODS = {
++        "customButtonAndContentProvidersRemainIndependentAndReturnToOwnedRefreshes",
++        "failedReturnToOwnedProviderCannotReuseAPreviousLayoutKey",
++        "intermediateExternalOutlineRefreshCannotReuseAnOlderLayoutKey",
++        "ownedQueriesRepeatOnlyForChangedGeometryOrDensity",
++        "privateFontAndRtlContextsKeepLayoutClippingActionsAndRole"
++    };
++    public static final String SELECTION = String.join(",", Arrays.stream(METHODS)
++            .map(method -> TEST_CLASS + "#" + method).toArray(String[]::new));
++    public static final int WIDTH = 1560, HEIGHT = 1220, DENSITY = 464, ROTATION = 0, DISPLAY = 0;
++    public static final int NEW_TASK = 0x10000000, MULTIPLE_TASK = 0x08000000;
++    public static final int EXPECTED_FIXTURES = 8;
++    public static final String DATA = "/data/user/0/" + PACKAGE + "/files/";
++    public static final Set<String> ARGUMENT_KEYS = new HashSet<>(Arrays.asList(
++            "class", "disableAnalytics", "outline_contract", "outline_fixture_sha256",
++            "outline_test_revision", "outline_production_revision", "outline_nonce",
++            "outline_reference_sha256", "outline_left", "outline_top", "outline_scale"));
++
++    public static final class Binding {
++        public final String fixtureSha, testRevision, nonce, referenceSha;
++        public final int left, top;
++        public Binding(Map<String, String> args) {
++            require(args.keySet().equals(ARGUMENT_KEYS), "exact argument keys");
++            for (String value : args.values()) require(value != null, "string arguments required");
++            require(SELECTION.equals(args.get("class")), "exact five named methods required");
++            require("true".equals(args.get("disableAnalytics")), "disableAnalytics required");
++            require(VERSION.equals(args.get("outline_contract")), "wrong contract");
++            require(PRODUCTION_REVISION.equals(args.get("outline_production_revision")), "wrong production revision");
++            require("0.7".equals(args.get("outline_scale")), "exact external scale required");
++            fixtureSha = hex(args.get("outline_fixture_sha256"), 64);
++            testRevision = hex(args.get("outline_test_revision"), 40);
++            nonce = hex(args.get("outline_nonce"), 32);
++            referenceSha = hex(args.get("outline_reference_sha256"), 64);
++            left = coordinate(args.get("outline_left")); top = coordinate(args.get("outline_top"));
++        }
++        public String directory() { return DATA + "outline-floating-" + nonce; }
++        public String admissionPath() { return directory() + "/admission.txt"; }
++    }
++
++    public static String hex(String value, int length) {
++        require(value != null && value.matches("[0-9a-f]{" + length + "}"), "exact lowercase hex");
++        return value;
++    }
++
++    public static int coordinate(String value) {
++        require(value != null && value.matches("0|[1-9][0-9]{0,5}"), "nonnegative coordinate required");
++        return Integer.parseInt(value);
++    }
++
++    public static String admission(String decision, String nonce, String fixtureSha, String referenceSha,
++                                   int task, String evidenceSha) {
++        require("proceed".equals(decision) || "abort".equals(decision), "admission decision");
++        hex(nonce, 32); hex(fixtureSha, 64); hex(referenceSha, 64); hex(evidenceSha, 64);
++        require(task >= -1 && (!"proceed".equals(decision) || task >= 0), "admission task");
++        return VERSION + "\n" + decision + "\n" + nonce + "\n" + fixtureSha + "\n"
++                + referenceSha + "\n" + task + "\n" + evidenceSha + "\n";
++    }
++
++    /** Fixed-order ASCII record; no duplicate keys, optional fields, coercion or trailing records. */
++    public static String verifyAdmission(String raw, Binding binding, int currentTask) {
++        require(raw != null && raw.length() <= 512, "admission size");
++        String[] parts = raw.split("\n", -1);
++        require(parts.length == 8 && parts[7].isEmpty(), "complete single admission record");
++        require(parts[5].matches("-1|0|[1-9][0-9]{0,9}"), "exact task integer");
++        int task = Integer.parseInt(parts[5]);
++        require(raw.equals(admission(parts[1], parts[2], parts[3], parts[4], task, parts[6])), "canonical admission");
++        require(binding.nonce.equals(parts[2]) && binding.fixtureSha.equals(parts[3])
++                && binding.referenceSha.equals(parts[4]), "admission binding mismatch");
++        require(task == currentTask, "admission task mismatch");
++        return parts[1];
++    }
++
++    public static boolean disposableTask(int id, Set<Integer> before, boolean root) {
++        return id >= 0 && root && !before.contains(id);
++    }
++
++    public static boolean admissibleCreation(boolean armed, boolean hasOwner, boolean disposable,
++                                             String expected, String supplied, int flags) {
++        int required = NEW_TASK | MULTIPLE_TASK;
++        return armed && !hasOwner && disposable && expected != null && expected.equals(supplied)
++                && (flags & required) == required;
++    }
++
++    public static boolean ownedCreation(boolean exactComponent, boolean newRootTask,
++                                        String expected, String supplied, int flags) {
++        return exactComponent && admissibleCreation(true, false, newRootTask, expected, supplied, flags);
++    }
++
++    public static boolean canCloseOwnedTask(boolean tracked, int assignedTask, int currentTask, boolean root) {
++        return tracked && assignedTask >= 0 && currentTask == assignedTask && root;
++    }
++
++    public static boolean matchesWindow(Binding binding, int left, int top, int width, int height,
++                                        int density, int rotation, int display, boolean displayValid,
++                                        boolean modesInitialized, boolean multiWindow, boolean pip,
++                                        boolean focusableFlags) {
++        return left == binding.left && top == binding.top && width == WIDTH && height == HEIGHT
++                && density == DENSITY && rotation == ROTATION && display == DISPLAY && displayValid
++                && focusableFlags && (!modesInitialized || (multiWindow && !pip));
++    }
++
++    /** Exact reviewed hide/create/validate/reveal primitive from ControlPhysicalRunner. */
++    public static void guardedCreate(Runnable hide, Runnable validateBefore, Runnable create, Runnable validateAfter,
++                                     Runnable reveal, Consumer<Throwable> reject) {
++        hide.run();
++        Throwable admissionFailure = null;
++        try { validateBefore.run(); } catch (Throwable failure) { admissionFailure = failure; }
++        try { create.run(); }
++        catch (Throwable appFailure) {
++            try { hide.run(); }
++            catch (Throwable hideFailure) {
++                if (hideFailure != appFailure) appFailure.addSuppressed(hideFailure);
++            }
++            throw appFailure;
++        }
++        hide.run();
++        try { validateAfter.run(); } catch (Throwable failure) {
++            if (admissionFailure == null) admissionFailure = failure;
++            else if (admissionFailure != failure) admissionFailure.addSuppressed(failure);
++        }
++        try {
++            if (admissionFailure != null) throw admissionFailure;
++            reveal.run();
++        } catch (Throwable failure) { reject.accept(failure); }
++    }
++
++    public static void require(boolean condition, String message) {
++        if (!condition) throw new IllegalStateException(message);
++    }
++}
+diff --git a/src/androidTest/java/smallthingz/ui/components/NativeOutlineFloatingRunner.java b/src/androidTest/java/smallthingz/ui/components/NativeOutlineFloatingRunner.java
+new file mode 100644
+index 0000000..a24f236
+--- /dev/null
++++ b/src/androidTest/java/smallthingz/ui/components/NativeOutlineFloatingRunner.java
+@@ -0,0 +1,587 @@
++package smallthingz.ui.components;
++
++import android.app.Activity;
++import android.app.ActivityManager;
++import android.app.UiAutomation;
++import android.content.Intent;
++import android.content.pm.ApplicationInfo;
++import android.content.pm.InstrumentationInfo;
++import android.graphics.Rect;
++import android.os.Bundle;
++import android.os.Build;
++import android.os.FileObserver;
++import android.os.Looper;
++import android.os.Process;
++import android.os.SystemClock;
++import android.provider.Settings;
++import android.system.Os;
++import android.system.OsConstants;
++import android.system.StructStat;
++import android.view.Display;
++import android.view.View;
++import android.view.WindowManager;
++import android.view.inspector.WindowInspector;
++import android.view.inputmethod.InputMethodInfo;
++import android.view.inputmethod.InputMethodManager;
++import android.widget.FrameLayout;
++import androidx.test.runner.AndroidJUnitRunner;
++import java.io.ByteArrayOutputStream;
++import java.io.File;
++import java.io.FileInputStream;
++import java.io.FileOutputStream;
++import java.nio.charset.StandardCharsets;
++import java.security.MessageDigest;
++import java.util.HashMap;
++import java.util.HashSet;
++import java.util.IdentityHashMap;
++import java.util.List;
++import java.util.Map;
++import java.util.Set;
++import java.util.concurrent.CopyOnWriteArrayList;
++import java.util.concurrent.CountDownLatch;
++import java.util.concurrent.atomic.AtomicBoolean;
++import java.util.concurrent.atomic.AtomicLong;
++
++import static smallthingz.ui.components.NativeOutlineFloatingContract.*;
++
++/** Test-only one-host CM protocol. Never launches/resizes, executes shell commands, or changes settings. */
++public final class NativeOutlineFloatingRunner extends AndroidJUnitRunner {
++    private final List<Activity> owned = new CopyOnWriteArrayList<>();
++    private final Set<Integer> initialTasks = new HashSet<>();
++    private final Map<Activity, Integer> ownedTasks = new IdentityHashMap<>(); // main thread only
++    private final Set<Integer> closeRequestedTasks = new HashSet<>(); // one request per owned task, even if completion is unknown
++    private final List<Activity> cleanupTargets = new CopyOnWriteArrayList<>();
++    private final CountDownLatch created = new CountDownLatch(1);
++    private final CountDownLatch admitted = new CountDownLatch(1);
++    private final CountDownLatch destroyed = new CountDownLatch(1);
++    private final AtomicBoolean finished = new AtomicBoolean();
++    private final AtomicLong sequence = new AtomicLong();
++    private Binding binding;
++    private volatile Activity primary;
++    private volatile Activity resumed;
++    private volatile Throwable failure;
++    private volatile boolean armed;
++    private volatile boolean consumed;
++    private volatile boolean proceed;
++    private boolean waitingFit;
++    private volatile int primaryTask = -1;
++    private int rejectedCreations;
++    private int unownedCreations;
++    private boolean cleanupStarted; // main thread only
++    private boolean cleanupUnresolved; // main thread writes; runOnMainSync publishes to cleanup thread
++    private int fixturesStarted;
++    private int fixturesCompleted;
++    private boolean fixtureActive;
++    private Bundle initialGlobals;
++    private AdmissionFile admissionFile;
++    private volatile String admissionSha;
++    private volatile String fitEvidenceSha;
++
++    // AndroidJUnitRunner otherwise installs ActivityFinisherRunListener before/after EACH method.
++    // This exact-selection runner owns one host across five methods and awaits its destruction in
++    // finishAfterCleanup instead; no process-wide wait/finisher substitution or test argument toggle.
++    @Override protected boolean shouldWaitForActivitiesToComplete() { return false; }
++
++    @Override public void onCreate(Bundle args) {
++        try {
++            require(args != null, "arguments required");
++            Map<String, String> values = new HashMap<>();
++            for (String key : args.keySet()) {
++                require(args.get(key) instanceof String, "string arguments required");
++                values.put(key, args.getString(key));
++            }
++            binding = new Binding(values);
++            require(Build.VERSION.SDK_INT >= 36, "reviewed Android16-or-newer fixture APIs required");
++            verifyArtifact();
++            initialGlobals = globals();
++            for (ActivityManager.AppTask task : getTargetContext().getSystemService(ActivityManager.class).getAppTasks())
++                initialTasks.add(task.getTaskInfo().taskId);
++            admissionFile = new AdmissionFile();
++            admissionFile.startWatching();
++            phase("outline_artifacts_verified", admissionFile.identity());
++            super.onCreate(args); // The exact checked five-method selector, unchanged.
++        } catch (Throwable error) {
++            poison(error);
++            if (admissionFile != null) admissionFile.stopWatching();
++            phase("outline_startup_failed", failureBundle(error));
++            throw unchecked(error);
++        }
++    }
++
++    @Override public UiAutomation getUiAutomation() {
++        return getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES | UiAutomation.FLAG_DONT_USE_ACCESSIBILITY);
++    }
++
++    @Override public UiAutomation getUiAutomation(int flags) {
++        require(flags == (UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES | UiAutomation.FLAG_DONT_USE_ACCESSIBILITY),
++                "existing accessibility services must be preserved");
++        return super.getUiAutomation(flags);
++    }
++
++    @Override public Activity startActivitySync(Intent intent) {
++        throw new IllegalStateException("bare UI launch disabled; one external floating host required");
++    }
++
++    @Override public Activity startActivitySync(Intent intent, Bundle options) {
++        throw new IllegalStateException("local UI launch disabled; no fullscreen fallback");
++    }
++
++    /** Instrumentation thread. One explicit external creation and one operator fit decision, no deadline/retry. */
++    public Activity awaitFloatingHost() {
++        try { return awaitFloatingHostChecked(); }
++        catch (Throwable error) { poison(error); throw unchecked(error); }
++    }
++
++    private Activity awaitFloatingHostChecked() {
++        require(Looper.myLooper() != Looper.getMainLooper(), "host wait must not block main thread");
++        boolean first;
++        synchronized (this) {
++            checkHealthy();
++            first = !consumed;
++            if (first) { consumed = true; armed = true; }
++        }
++        if (first) {
++            phase("outline_launch_armed", admissionFile.identity());
++            await(created);
++            armed = false;
++            checkHealthy();
++            require(primary != null && owned.size() == 1, "exactly one host required");
++            Bundle observed = new Bundle();
++            runOnMainSync(() -> observed.putAll(windowState(primary)));
++            observed.putAll(admissionFile.identity());
++            synchronized (this) {
++                phase("outline_host_waiting_fit", observed);
++                waitingFit = true;
++            }
++            await(admitted);
++            checkHealthy();
++            require(proceed, "operator fit admission required");
++            runOnMainSync(() -> checkFixtureHost(primary));
++            phase("outline_fit_admitted", observed);
++        }
++        checkHealthy();
++        require(proceed, "concurrent or unadmitted host request");
++        return primary;
++    }
++
++    @Override public void callActivityOnCreate(Activity activity, Bundle state) {
++        boolean disposable = disposableTask(activity.getTaskId(), initialTasks, activity.isTaskRoot());
++        boolean authority = ownedCreation(PACKAGE.equals(activity.getPackageName()) && ACTIVITY.equals(activity.getClass().getName()),
++                disposable, binding == null ? null : binding.nonce,
++                activity.getIntent().getStringExtra(NONCE_EXTRA), activity.getIntent().getFlags());
++        if (authority) recordOwnedCreation(activity);
++        else { unownedCreations++; cleanupUnresolved = true; }
++        boolean allowed = authority && armed && failure == null && primary == null;
++        try {
++            guardedCreate(() -> activity.setVisible(false), () -> {
++                require(allowed, "unarmed, duplicate, late, reused or untagged creation");
++                verifyWindow(activity, false);
++            }, () -> super.callActivityOnCreate(activity, state), () -> verifyWindow(activity, true), () -> {
++                primary = activity;
++                primaryTask = activity.getTaskId();
++                activity.setContentView(new FrameLayout(activity));
++                phase("outline_host_before_visible", windowState(activity));
++                activity.setVisible(true);
++            }, error -> {
++                rejectedCreations++;
++                poison(error);
++                closeIfOwned(activity);
++            });
++        } catch (Throwable error) {
++            poison(error);
++            throw unchecked(error); // Preserve real app onCreate failures, never omit its super call.
++        } finally { created.countDown(); }
++    }
++
++    @Override public void callActivityOnResume(Activity activity) {
++        super.callActivityOnResume(activity);
++        if (activity != primary || activity.isFinishing()) return;
++        try { verifyWindow(activity, true); resumed = activity; }
++        catch (Throwable error) {
++            poison(error);
++            activity.setVisible(false);
++            closeIfOwned(activity);
++        }
++    }
++
++    @Override public void callActivityOnPause(Activity activity) {
++        if (resumed == activity) resumed = null;
++        super.callActivityOnPause(activity);
++    }
++
++    @Override public void callActivityOnDestroy(Activity activity) {
++        if (resumed == activity) resumed = null;
++        super.callActivityOnDestroy(activity);
++        if (activity == primary && !finished.get()) poison(new IllegalStateException("host destroyed before run completion"));
++        if (cleanupStarted && cleanupTargets.stream().allMatch(Activity::isDestroyed)) destroyed.countDown();
++    }
++
++    public void checkFixtureHost(Activity activity) {
++        try { checkFixtureHostChecked(activity); }
++        catch (Throwable error) { poison(error); throw unchecked(error); }
++    }
++
++    private void checkFixtureHostChecked(Activity activity) {
++        requireMain();
++        checkHealthy();
++        require(proceed && activity == primary && resumed == activity && activity.getTaskId() == primaryTask
++                && !activity.isFinishing() && !activity.isDestroyed(), "owned resumed host required");
++        verifyWindow(activity, true);
++        assertGlobals();
++        View decor = activity.getWindow().getDecorView();
++        require(decor.isAttachedToWindow() && decor.isShown() && activity.hasWindowFocus(), "host attachment/focus");
++        for (View root : WindowInspector.getGlobalWindowViews())
++            require(root == decor || !root.isAttachedToWindow() || !root.isShown()
++                    || root.getWindowVisibility() != View.VISIBLE, "additional fixture window");
++    }
++
++    public void beginFixture(Activity activity) {
++        checkFixtureHost(activity);
++        require(!fixtureActive && fixturesStarted < EXPECTED_FIXTURES, "fixture lifetime overlap or extra case");
++        fixtureActive = true;
++        fixturesStarted++;
++        phase("outline_fixture_begin", fixtureState());
++    }
++
++    public void endFixture(Activity activity) {
++        requireMain();
++        require(activity == primary && fixtureActive, "fixture cleanup ownership");
++        fixtureActive = false;
++        fixturesCompleted++;
++        phase("outline_fixture_closed", fixtureState());
++    }
++
++    public void fixtureCleanupFailed(Throwable error) { poison(error); }
++
++    private Bundle fixtureState() {
++        Bundle value = new Bundle();
++        value.putInt("outline_fixtures_started", fixturesStarted);
++        value.putInt("outline_fixtures_closed", fixturesCompleted);
++        value.putBoolean("outline_fixture_active", fixtureActive);
++        return value;
++    }
++
++    private void verifyWindow(Activity activity, boolean initialized) {
++        requireMain();
++        checkHealthy();
++        require(PACKAGE.equals(activity.getPackageName()) && ACTIVITY.equals(activity.getClass().getName()), "exact private host Activity");
++        Rect bounds = activity.getWindowManager().getCurrentWindowMetrics().getBounds();
++        Display display = activity.getDisplay();
++        int flags = activity.getWindow().getAttributes().flags;
++        require(matchesWindow(binding, bounds.left, bounds.top, bounds.width(), bounds.height(),
++                activity.getResources().getConfiguration().densityDpi, display == null ? -1 : display.getRotation(),
++                display == null ? -1 : display.getDisplayId(), display != null && display.isValid(), initialized,
++                activity.isInMultiWindowMode(), activity.isInPictureInPictureMode(),
++                (flags & (WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM)) == 0),
++                "exact floating geometry/display/mode/flags required; no repair");
++    }
++
++    private Bundle windowState(Activity activity) {
++        requireMain();
++        Bundle value = new Bundle();
++        Rect bounds = activity.getWindowManager().getCurrentWindowMetrics().getBounds();
++        Display display = activity.getDisplay();
++        value.putInt("outline_task_id", activity.getTaskId());
++        value.putString("outline_bounds", bounds.flattenToString());
++        value.putInt("outline_density_dpi", activity.getResources().getConfiguration().densityDpi);
++        value.putInt("outline_display_id", display == null ? -1 : display.getDisplayId());
++        value.putInt("outline_rotation", display == null ? -1 : display.getRotation());
++        value.putBoolean("outline_multi_window", activity.isInMultiWindowMode());
++        value.putBoolean("outline_pip", activity.isInPictureInPictureMode());
++        value.putBoolean("outline_focused", activity.hasWindowFocus());
++        value.putBoolean("outline_external_mode_scale_fit_verified_by_runner", false);
++        return value;
++    }
++
++    @Override public void finish(int resultCode, Bundle results) {
++        if (!finished.compareAndSet(false, true)) return;
++        Bundle receipt = results == null ? new Bundle() : new Bundle(results);
++        Runnable close = () -> finishAfterCleanup(resultCode, receipt);
++        if (Looper.myLooper() == Looper.getMainLooper()) new Thread(close, "outline-owned-cleanup").start();
++        else close.run();
++    }
++
++    private void finishAfterCleanup(int resultCode, Bundle receipt) {
++        armed = false;
++        if (admissionFile != null) admissionFile.stopWatching();
++        boolean terminalChecksComplete = false;
++        try {
++            phase("outline_cleanup_requested", null);
++            runOnMainSync(() -> {
++                for (Activity activity : owned) {
++                    if (activity.isDestroyed()) { cleanupTargets.add(activity); continue; }
++                    Integer assigned = ownedTasks.get(activity);
++                    if (canCloseOwnedTask(assigned != null, assigned == null ? -1 : assigned, activity.getTaskId(), activity.isTaskRoot())) {
++                        cleanupTargets.add(activity);
++                    } else cleanupUnresolved = true;
++                }
++                cleanupStarted = true;
++                for (Activity activity : cleanupTargets) if (!activity.isDestroyed()) {
++                    if (!closeIfOwned(activity)) cleanupTargets.remove(activity);
++                }
++                if (cleanupTargets.stream().allMatch(Activity::isDestroyed)) destroyed.countDown();
++            });
++            await(destroyed);
++            assertGlobals();
++            verifyArtifact();
++            if (proceed) admissionFile.verifyConsumedUnchanged();
++            terminalChecksComplete = true;
++        } catch (Throwable error) {
++            poison(error);
++            receipt.putString("outline_cleanup_failure", error.getClass().getName());
++        }
++        final boolean checked = terminalChecksComplete;
++        Bundle mainSnapshot = new Bundle();
++        runOnMainSync(() -> mainSnapshot.putAll(cleanupState(checked)));
++        receipt.putAll(mainSnapshot);
++        if (!receipt.getBoolean("outline_protocol_complete")) {
++            receipt.putString("shortMsg", "Outline floating protocol or owned cleanup incomplete");
++            resultCode = Activity.RESULT_CANCELED;
++        }
++        phase("outline_cleanup_terminal", receipt);
++        super.finish(resultCode, receipt);
++    }
++
++    private void recordOwnedCreation(Activity activity) {
++        requireMain();
++        owned.add(activity);
++        ownedTasks.put(activity, activity.getTaskId());
++        if (cleanupStarted) {
++            // The destruction latch covers an earlier snapshot; never let it certify this late task.
++            cleanupUnresolved = true;
++            Bundle late = new Bundle();
++            late.putInt("outline_late_owned_task_id", activity.getTaskId());
++            late.putBoolean("outline_cleanup_authority", true);
++            phase("outline_late_owned_cleanup_required", late);
++        }
++    }
++
++    private Bundle cleanupState(boolean terminalChecksComplete) {
++        requireMain();
++        Bundle value = identity();
++        value.putAll(fixtureState());
++        value.putInt("outline_task_id", primaryTask);
++        value.putInt("outline_owned_activities", owned.size());
++        value.putInt("outline_rejected_creations", rejectedCreations);
++        value.putInt("outline_unowned_creations", unownedCreations);
++        value.putInt("outline_owned_close_requests", closeRequestedTasks.size());
++        value.putBoolean("outline_cleanup_unresolved", cleanupUnresolved);
++        boolean allOwnedDestroyed = owned.stream().allMatch(Activity::isDestroyed);
++        value.putBoolean("outline_owned_all_destroyed", allOwnedDestroyed);
++        value.putBoolean("outline_primary_close_requested", closeRequestedTasks.contains(primaryTask));
++        boolean complete = terminalChecksComplete && cleanupStarted && allOwnedDestroyed
++                && !cleanupUnresolved && unownedCreations == 0;
++        value.putBoolean("outline_cleanup_complete", complete);
++        value.putBoolean("outline_protocol_complete", failure == null && complete && proceed && consumed && primary != null
++                && owned.size() == 1 && rejectedCreations == 0 && !fixtureActive
++                && closeRequestedTasks.size() == 1 && closeRequestedTasks.contains(primaryTask)
++                && fixturesStarted == EXPECTED_FIXTURES && fixturesCompleted == EXPECTED_FIXTURES);
++        value.putLong("outline_cleanup_snapshot_elapsed_ns", SystemClock.elapsedRealtimeNanos());
++        return value;
++    }
++
++    private boolean closeIfOwned(Activity activity) {
++        requireMain();
++        Integer assigned = ownedTasks.get(activity);
++        if (canCloseOwnedTask(assigned != null, assigned == null ? -1 : assigned, activity.getTaskId(), activity.isTaskRoot())) {
++            // Mark before calling: final cleanup reconciles onDestroy; it never repeats an uncertain request.
++            if (closeRequestedTasks.add(assigned)) activity.finishAndRemoveTask();
++            return true;
++        } else {
++            cleanupUnresolved = true;
++            Bundle unresolved = failureBundle(new IllegalStateException("no authority to close this Activity/task"));
++            unresolved.putInt("outline_unowned_task_id", activity.getTaskId());
++            unresolved.putBoolean("outline_cleanup_authority", false);
++            phase("outline_unowned_cleanup_required", unresolved);
++            return false;
++        }
++    }
++
++    private void verifyArtifact() throws Exception {
++        require(PACKAGE.equals(getContext().getPackageName()) && PACKAGE.equals(getTargetContext().getPackageName()), "self-target package");
++        require(PACKAGE.equals(getComponentName().getPackageName()) && RUNNER.equals(getComponentName().getClassName()), "exact runner");
++        InstrumentationInfo info = getContext().getPackageManager().getInstrumentationInfo(getComponentName(), 0);
++        require(PACKAGE.equals(info.packageName) && PACKAGE.equals(info.targetPackage) && RUNNER.equals(info.name), "registered self-target runner");
++        ApplicationInfo app = getTargetContext().getPackageManager().getApplicationInfo(PACKAGE, 0);
++        require(app.uid == Process.myUid() && app.uid >= 10000 && app.uid < 100000, "fixture user0 UID");
++        require(app.splitSourceDirs == null || app.splitSourceDirs.length == 0, "monolithic fixture required");
++        require(getContext().getApplicationInfo().sourceDir.equals(app.sourceDir), "same instrumentation artifact");
++        require(binding.fixtureSha.equals(sha(new File(app.sourceDir))), "actual fixture APK hash mismatch");
++        require(!getContext().getPackageManager().getActivityInfo(new android.content.ComponentName(PACKAGE, ACTIVITY), 0).exported,
++                "fixture Activity must remain private");
++    }
++
++    private Bundle globals() {
++        Bundle value = new Bundle();
++        String ime = Settings.Secure.getString(getTargetContext().getContentResolver(), Settings.Secure.DEFAULT_INPUT_METHOD);
++        require(ime != null && !ime.isEmpty(), "existing selected IME required");
++        boolean enabled = false;
++        for (InputMethodInfo info : getTargetContext().getSystemService(InputMethodManager.class).getEnabledInputMethodList())
++            if (ime.equals(info.getId())) enabled = true;
++        require(enabled, "existing IME must remain enabled");
++        value.putString("ime", ime);
++        value.putString("font_scale", Settings.System.getString(getTargetContext().getContentResolver(), Settings.System.FONT_SCALE));
++        value.putString("auto_rotation", Settings.System.getString(getTargetContext().getContentResolver(), Settings.System.ACCELEROMETER_ROTATION));
++        value.putString("user_rotation", Settings.System.getString(getTargetContext().getContentResolver(), Settings.System.USER_ROTATION));
++        return value;
++    }
++
++    private void assertGlobals() {
++        require(initialGlobals != null, "initial globals missing");
++        Bundle current = globals();
++        for (String key : initialGlobals.keySet()) require(java.util.Objects.equals(initialGlobals.get(key), current.get(key)), "global changed: " + key);
++    }
++
++    private Bundle identity() {
++        Bundle value = new Bundle();
++        value.putString("outline_contract", VERSION);
++        value.putString("outline_package", PACKAGE);
++        value.putString("outline_runner", RUNNER);
++        value.putString("outline_selection", SELECTION);
++        value.putInt("outline_uid", Process.myUid());
++        if (binding != null) {
++            value.putString("outline_nonce", binding.nonce);
++            value.putString("outline_fixture_sha256", binding.fixtureSha);
++            value.putString("outline_test_revision", binding.testRevision);
++            value.putString("outline_production_revision", PRODUCTION_REVISION);
++            value.putString("outline_reference_sha256", binding.referenceSha);
++        }
++        if (admissionSha != null) value.putString("outline_admission_sha256", admissionSha);
++        if (fitEvidenceSha != null) value.putString("outline_fit_evidence_sha256", fitEvidenceSha);
++        return value;
++    }
++
++    private void phase(String name, Bundle evidence) {
++        Bundle value = identity();
++        if (evidence != null) value.putAll(evidence);
++        value.putString("outline_phase", name);
++        value.putLong("outline_sequence", sequence.incrementAndGet());
++        value.putLong("outline_elapsed_ns", SystemClock.elapsedRealtimeNanos());
++        sendStatus(0, value);
++    }
++
++    private synchronized void poison(Throwable error) {
++        if (failure == null) failure = error;
++        else if (failure != error) failure.addSuppressed(error);
++        armed = false;
++        created.countDown();
++        admitted.countDown();
++    }
++
++    private void checkHealthy() { if (failure != null) throw new IllegalStateException("outline protocol poisoned", failure); }
++    private static void requireMain() { require(Looper.myLooper() == Looper.getMainLooper(), "main thread required"); }
++    private static void await(CountDownLatch latch) {
++        try { latch.await(); }
++        catch (InterruptedException error) { Thread.currentThread().interrupt(); throw new IllegalStateException("wait interrupted; no replay", error); }
++    }
++    private static RuntimeException unchecked(Throwable error) {
++        if (error instanceof Error) throw (Error) error;
++        return error instanceof RuntimeException ? (RuntimeException) error : new IllegalStateException(error);
++    }
++    private static Bundle failureBundle(Throwable error) {
++        Bundle value = new Bundle(); value.putString("outline_failure_class", error.getClass().getName()); return value;
++    }
++    private static String sha(File file) throws Exception {
++        MessageDigest digest = MessageDigest.getInstance("SHA-256");
++        try (FileInputStream stream = new FileInputStream(file)) {
++            byte[] buffer = new byte[65536]; int count;
++            while ((count = stream.read(buffer)) != -1) digest.update(buffer, 0, count);
++        }
++        return hexBytes(digest.digest());
++    }
++    private static String hexBytes(byte[] data) {
++        StringBuilder text = new StringBuilder();
++        for (byte b : data) text.append(String.format(java.util.Locale.ROOT, "%02x", b & 255));
++        return text.toString();
++    }
++
++    /** App-owned0700 directory + precreated0600 inode. Root appends exactly one closed receipt; no deletion. */
++    private final class AdmissionFile extends FileObserver {
++        private final File directory;
++        private final File file;
++        private final StructStat dirIdentity;
++        private final StructStat fileIdentity;
++        private boolean decided;
++        AdmissionFile() throws Exception {
++            super(new File(binding.directory()), CLOSE_WRITE | MOVED_TO | DELETE_SELF | MOVE_SELF);
++            directory = new File(getTargetContext().getFilesDir(), "outline-floating-" + binding.nonce);
++            file = new File(directory, "admission.txt");
++            require(directory.getCanonicalPath().equals(binding.directory()) && file.getCanonicalPath().equals(binding.admissionPath()), "private admission path");
++            Os.mkdir(directory.getPath(), 0700); // EEXIST is a hold; never reuse an earlier attempt.
++            try (FileOutputStream ignored = new FileOutputStream(Os.open(file.getPath(),
++                    OsConstants.O_WRONLY | OsConstants.O_CREAT | OsConstants.O_EXCL | OsConstants.O_NOFOLLOW, 0600))) { }
++            dirIdentity = Os.lstat(directory.getPath());
++            fileIdentity = Os.lstat(file.getPath());
++            validateMetadata();
++        }
++        Bundle identity() {
++            Bundle value = new Bundle();
++            value.putString("outline_admission_path", file.getPath());
++            value.putLong("outline_admission_dev", fileIdentity.st_dev);
++            value.putLong("outline_admission_ino", fileIdentity.st_ino);
++            value.putInt("outline_admission_uid", fileIdentity.st_uid);
++            value.putLong("outline_admission_parent_dev", dirIdentity.st_dev);
++            value.putLong("outline_admission_parent_ino", dirIdentity.st_ino);
++            return value;
++        }
++        private void validateMetadata() throws Exception {
++            StructStat d = Os.lstat(directory.getPath()), f = Os.lstat(file.getPath());
++            require(OsConstants.S_ISDIR(d.st_mode) && (d.st_mode & 07777) == 0700 && d.st_uid == Process.myUid()
++                    && d.st_dev == dirIdentity.st_dev && d.st_ino == dirIdentity.st_ino, "admission parent changed");
++            require(OsConstants.S_ISREG(f.st_mode) && (f.st_mode & 07777) == 0600 && f.st_uid == Process.myUid()
++                    && f.st_nlink == 1 && f.st_dev == fileIdentity.st_dev && f.st_ino == fileIdentity.st_ino, "admission inode changed");
++        }
++        @Override public void onEvent(int event, String path) {
++            if ((event & (DELETE_SELF | MOVE_SELF)) != 0) {
++                poison(new IllegalStateException("admission parent moved/deleted")); return;
++            }
++            if (!"admission.txt".equals(path)) return;
++            if ((event & MOVED_TO) != 0) {
++                poison(new IllegalStateException("admission inode moved/replaced")); return;
++            }
++            // Watching starts before any readiness status. Never consume a still-open partial write.
++            if ((event & CLOSE_WRITE) != 0) inspect();
++        }
++        synchronized void inspect() {
++            try {
++                if (decided) {
++                    if (proceed) verifyConsumedUnchanged();
++                    return;
++                }
++                validateMetadata();
++                if (Os.lstat(file.getPath()).st_size == 0) return;
++                byte[] bytes;
++                try (FileInputStream stream = new FileInputStream(Os.open(file.getPath(), OsConstants.O_RDONLY | OsConstants.O_NOFOLLOW, 0))) {
++                    StructStat f = Os.fstat(stream.getFD());
++                    require(f.st_dev == fileIdentity.st_dev && f.st_ino == fileIdentity.st_ino && f.st_size <= 512, "admission opened inode/size");
++                    ByteArrayOutputStream buffer = new ByteArrayOutputStream();
++                    byte[] block = new byte[513]; int count;
++                    while ((count = stream.read(block)) != -1) {
++                        require(buffer.size() + count <= 512, "admission record too long"); buffer.write(block, 0, count);
++                    }
++                    bytes = buffer.toByteArray();
++                }
++                validateMetadata();
++                String decision = verifyAdmission(new String(bytes, StandardCharsets.UTF_8), binding, primaryTask);
++                admissionSha = hexBytes(MessageDigest.getInstance("SHA-256").digest(bytes));
++                fitEvidenceSha = new String(bytes, StandardCharsets.UTF_8).split("\n", -1)[6];
++                decided = true;
++                if (!"proceed".equals(decision)) throw new IllegalStateException("operator aborted; no retry");
++                synchronized (NativeOutlineFloatingRunner.this) {
++                    require(waitingFit && primary != null && consumed && !armed && failure == null, "premature fit admission");
++                    waitingFit = false;
++                    proceed = true;
++                }
++                admitted.countDown();
++            } catch (Throwable error) {
++                decided = true;
++                poison(error);
++                phase("outline_admission_failed", failureBundle(error));
++            }
++        }
++        synchronized void verifyConsumedUnchanged() throws Exception {
++            validateMetadata();
++            require(admissionSha != null && admissionSha.equals(sha(file)), "consumed admission changed");
++        }
++    }
++}

@@ -1,0 +1,833 @@
+Compiled from "AndroidJUnitRunner.java"
+public class androidx.test.runner.AndroidJUnitRunner extends androidx.test.runner.MonitoringInstrumentation implements androidx.test.internal.events.client.TestEventClientConnectListener {
+  private static final java.lang.String LOG_TAG;
+
+  private android.os.Bundle arguments;
+
+  private androidx.test.internal.runner.listener.InstrumentationResultPrinter instrumentationResultPrinter;
+
+  private androidx.test.internal.runner.RunnerArgs runnerArgs;
+
+  private androidx.test.internal.events.client.TestEventClient testEventClient;
+
+  private final java.util.Set<java.lang.Throwable> appExceptionsHandled;
+
+  public androidx.test.runner.AndroidJUnitRunner();
+    Code:
+       0: aload_0
+       1: invokespecial #1                  // Method androidx/test/runner/MonitoringInstrumentation."<init>":()V
+       4: aload_0
+       5: getstatic     #7                  // Field androidx/test/internal/events/client/TestEventClient.NO_OP_CLIENT:Landroidx/test/internal/events/client/TestEventClient;
+       8: putfield      #13                 // Field testEventClient:Landroidx/test/internal/events/client/TestEventClient;
+      11: aload_0
+      12: new           #18                 // class java/util/WeakHashMap
+      15: dup
+      16: invokespecial #20                 // Method java/util/WeakHashMap."<init>":()V
+      19: invokestatic  #21                 // Method java/util/Collections.newSetFromMap:(Ljava/util/Map;)Ljava/util/Set;
+      22: putfield      #27                 // Field appExceptionsHandled:Ljava/util/Set;
+      25: return
+
+  public android.app.Application newApplication(java.lang.ClassLoader, java.lang.String, android.content.Context) throws java.lang.InstantiationException, java.lang.IllegalAccessException, java.lang.ClassNotFoundException;
+    Code:
+       0: ldc           #31                 // String AndroidJUnitRunner
+       2: aload_2
+       3: invokedynamic #33,  0             // InvokeDynamic #0:makeConcatWithConstants:(Ljava/lang/String;)Ljava/lang/String;
+       8: invokestatic  #37                 // Method android/util/Log.i:(Ljava/lang/String;Ljava/lang/String;)I
+      11: pop
+      12: aload_0
+      13: invokevirtual #43                 // Method installMultidex:()V
+      16: aload_0
+      17: getfield      #46                 // Field instrumentationResultPrinter:Landroidx/test/internal/runner/listener/InstrumentationResultPrinter;
+      20: ifnonnull     34
+      23: aload_0
+      24: new           #50                 // class androidx/test/internal/runner/listener/InstrumentationResultPrinter
+      27: dup
+      28: invokespecial #52                 // Method androidx/test/internal/runner/listener/InstrumentationResultPrinter."<init>":()V
+      31: putfield      #46                 // Field instrumentationResultPrinter:Landroidx/test/internal/runner/listener/InstrumentationResultPrinter;
+      34: aload_0
+      35: aload_1
+      36: aload_2
+      37: aload_3
+      38: invokespecial #53                 // Method androidx/test/runner/MonitoringInstrumentation.newApplication:(Ljava/lang/ClassLoader;Ljava/lang/String;Landroid/content/Context;)Landroid/app/Application;
+      41: areturn
+
+  public void onCreate(android.os.Bundle);
+    Code:
+       0: ldc           #31                 // String AndroidJUnitRunner
+       2: aload_1
+       3: invokevirtual #57                 // Method android/os/Bundle.toString:()Ljava/lang/String;
+       6: invokedynamic #63,  0             // InvokeDynamic #1:makeConcatWithConstants:(Ljava/lang/String;)Ljava/lang/String;
+      11: invokestatic  #37                 // Method android/util/Log.i:(Ljava/lang/String;Ljava/lang/String;)I
+      14: pop
+      15: ldc           #64                 // String AndroidJUnitRunner#onCreate
+      17: invokestatic  #66                 // Method androidx/tracing/Trace.beginSection:(Ljava/lang/String;)V
+      20: aload_0
+      21: aload_1
+      22: invokespecial #72                 // Method androidx/test/runner/MonitoringInstrumentation.onCreate:(Landroid/os/Bundle;)V
+      25: aload_0
+      26: getfield      #46                 // Field instrumentationResultPrinter:Landroidx/test/internal/runner/listener/InstrumentationResultPrinter;
+      29: ifnonnull     43
+      32: aload_0
+      33: new           #50                 // class androidx/test/internal/runner/listener/InstrumentationResultPrinter
+      36: dup
+      37: invokespecial #52                 // Method androidx/test/internal/runner/listener/InstrumentationResultPrinter."<init>":()V
+      40: putfield      #46                 // Field instrumentationResultPrinter:Landroidx/test/internal/runner/listener/InstrumentationResultPrinter;
+      43: aload_0
+      44: aload_1
+      45: putfield      #76                 // Field arguments:Landroid/os/Bundle;
+      48: aload_0
+      49: aload_0
+      50: getfield      #76                 // Field arguments:Landroid/os/Bundle;
+      53: invokevirtual #80                 // Method registerTestStorage:(Landroid/os/Bundle;)V
+      56: aload_0
+      57: aload_0
+      58: getfield      #76                 // Field arguments:Landroid/os/Bundle;
+      61: invokevirtual #83                 // Method parseRunnerArgs:(Landroid/os/Bundle;)V
+      64: aload_0
+      65: aload_0
+      66: getfield      #86                 // Field runnerArgs:Landroidx/test/internal/runner/RunnerArgs;
+      69: invokevirtual #90                 // Method waitForDebugger:(Landroidx/test/internal/runner/RunnerArgs;)Z
+      72: ifeq          94
+      75: ldc           #31                 // String AndroidJUnitRunner
+      77: ldc           #94                 // String Waiting for debugger to connect...
+      79: invokestatic  #37                 // Method android/util/Log.i:(Ljava/lang/String;Ljava/lang/String;)I
+      82: pop
+      83: invokestatic  #96                 // Method android/os/Debug.waitForDebugger:()V
+      86: ldc           #31                 // String AndroidJUnitRunner
+      88: ldc           #100                // String Debugger connected.
+      90: invokestatic  #37                 // Method android/util/Log.i:(Ljava/lang/String;Ljava/lang/String;)I
+      93: pop
+      94: aload_0
+      95: getfield      #86                 // Field runnerArgs:Landroidx/test/internal/runner/RunnerArgs;
+      98: getfield      #102                // Field androidx/test/internal/runner/RunnerArgs.appListeners:Ljava/util/List;
+     101: invokeinterface #108,  1          // InterfaceMethod java/util/List.iterator:()Ljava/util/Iterator;
+     106: astore_2
+     107: aload_2
+     108: invokeinterface #114,  1          // InterfaceMethod java/util/Iterator.hasNext:()Z
+     113: ifeq          138
+     116: aload_2
+     117: invokeinterface #120,  1          // InterfaceMethod java/util/Iterator.next:()Ljava/lang/Object;
+     122: checkcast     #124                // class androidx/test/runner/lifecycle/ApplicationLifecycleCallback
+     125: astore_3
+     126: invokestatic  #126                // Method androidx/test/runner/lifecycle/ApplicationLifecycleMonitorRegistry.getInstance:()Landroidx/test/runner/lifecycle/ApplicationLifecycleMonitor;
+     129: aload_3
+     130: invokeinterface #132,  2          // InterfaceMethod androidx/test/runner/lifecycle/ApplicationLifecycleMonitor.addLifecycleCallback:(Landroidx/test/runner/lifecycle/ApplicationLifecycleCallback;)V
+     135: goto          107
+     138: aload_0
+     139: aload_0
+     140: getfield      #86                 // Field runnerArgs:Landroidx/test/internal/runner/RunnerArgs;
+     143: invokevirtual #138                // Method addScreenCaptureProcessors:(Landroidx/test/internal/runner/RunnerArgs;)V
+     146: aload_0
+     147: invokevirtual #142                // Method shouldWaitForOrchestratorService:()Z
+     150: ifeq          164
+     153: ldc           #31                 // String AndroidJUnitRunner
+     155: ldc           #145                // String Waiting to connect to the Orchestrator service...
+     157: invokestatic  #147                // Method android/util/Log.v:(Ljava/lang/String;Ljava/lang/String;)I
+     160: pop
+     161: goto          168
+     164: aload_0
+     165: invokevirtual #150                // Method start:()V
+     168: invokestatic  #153                // Method androidx/tracing/Trace.endSection:()V
+     171: goto          182
+     174: astore        4
+     176: invokestatic  #153                // Method androidx/tracing/Trace.endSection:()V
+     179: aload         4
+     181: athrow
+     182: return
+    Exception table:
+       from    to  target type
+          20   168   174   any
+         174   176   174   any
+
+  private boolean shouldWaitForOrchestratorService();
+    Code:
+       0: invokestatic  #156                // Method androidx/test/internal/events/client/TestEventClientArgs.builder:()Landroidx/test/internal/events/client/TestEventClientArgs$Builder;
+       3: invokedynamic #162,  0            // InvokeDynamic #2:create:()Landroidx/test/internal/events/client/TestEventClientArgs$ConnectionFactory;
+       8: invokevirtual #166                // Method androidx/test/internal/events/client/TestEventClientArgs$Builder.setConnectionFactory:(Landroidx/test/internal/events/client/TestEventClientArgs$ConnectionFactory;)Landroidx/test/internal/events/client/TestEventClientArgs$Builder;
+      11: aload_0
+      12: getfield      #86                 // Field runnerArgs:Landroidx/test/internal/runner/RunnerArgs;
+      15: getfield      #172                // Field androidx/test/internal/runner/RunnerArgs.orchestratorService:Ljava/lang/String;
+      18: invokevirtual #176                // Method androidx/test/internal/events/client/TestEventClientArgs$Builder.setOrchestratorService:(Ljava/lang/String;)Landroidx/test/internal/events/client/TestEventClientArgs$Builder;
+      21: aload_0
+      22: aload_0
+      23: getfield      #86                 // Field runnerArgs:Landroidx/test/internal/runner/RunnerArgs;
+      26: getfield      #180                // Field androidx/test/internal/runner/RunnerArgs.targetProcess:Ljava/lang/String;
+      29: invokevirtual #183                // Method isPrimaryInstrProcess:(Ljava/lang/String;)Z
+      32: invokevirtual #187                // Method androidx/test/internal/events/client/TestEventClientArgs$Builder.setPrimaryInstProcess:(Z)Landroidx/test/internal/events/client/TestEventClientArgs$Builder;
+      35: aload_0
+      36: getfield      #86                 // Field runnerArgs:Landroidx/test/internal/runner/RunnerArgs;
+      39: getfield      #191                // Field androidx/test/internal/runner/RunnerArgs.listTestsForOrchestrator:Z
+      42: invokevirtual #195                // Method androidx/test/internal/events/client/TestEventClientArgs$Builder.setTestDiscoveryRequested:(Z)Landroidx/test/internal/events/client/TestEventClientArgs$Builder;
+      45: aload_0
+      46: getfield      #86                 // Field runnerArgs:Landroidx/test/internal/runner/RunnerArgs;
+      49: getfield      #191                // Field androidx/test/internal/runner/RunnerArgs.listTestsForOrchestrator:Z
+      52: ifne          59
+      55: iconst_1
+      56: goto          60
+      59: iconst_0
+      60: invokevirtual #198                // Method androidx/test/internal/events/client/TestEventClientArgs$Builder.setTestRunEventsRequested:(Z)Landroidx/test/internal/events/client/TestEventClientArgs$Builder;
+      63: aload_0
+      64: getfield      #86                 // Field runnerArgs:Landroidx/test/internal/runner/RunnerArgs;
+      67: getfield      #201                // Field androidx/test/internal/runner/RunnerArgs.testDiscoveryService:Ljava/lang/String;
+      70: invokevirtual #204                // Method androidx/test/internal/events/client/TestEventClientArgs$Builder.setTestDiscoveryService:(Ljava/lang/String;)Landroidx/test/internal/events/client/TestEventClientArgs$Builder;
+      73: aload_0
+      74: getfield      #86                 // Field runnerArgs:Landroidx/test/internal/runner/RunnerArgs;
+      77: getfield      #207                // Field androidx/test/internal/runner/RunnerArgs.testRunEventsService:Ljava/lang/String;
+      80: invokevirtual #210                // Method androidx/test/internal/events/client/TestEventClientArgs$Builder.setTestRunEventService:(Ljava/lang/String;)Landroidx/test/internal/events/client/TestEventClientArgs$Builder;
+      83: aload_0
+      84: getfield      #86                 // Field runnerArgs:Landroidx/test/internal/runner/RunnerArgs;
+      87: getfield      #213                // Field androidx/test/internal/runner/RunnerArgs.testPlatformMigration:Z
+      90: invokevirtual #216                // Method androidx/test/internal/events/client/TestEventClientArgs$Builder.setTestPlatformMigration:(Z)Landroidx/test/internal/events/client/TestEventClientArgs$Builder;
+      93: invokevirtual #219                // Method androidx/test/internal/events/client/TestEventClientArgs$Builder.build:()Landroidx/test/internal/events/client/TestEventClientArgs;
+      96: astore_1
+      97: aload_0
+      98: aload_0
+      99: invokevirtual #223                // Method getContext:()Landroid/content/Context;
+     102: aload_0
+     103: aload_1
+     104: invokestatic  #227                // Method androidx/test/internal/events/client/TestEventClient.connect:(Landroid/content/Context;Landroidx/test/internal/events/client/TestEventClientConnectListener;Landroidx/test/internal/events/client/TestEventClientArgs;)Landroidx/test/internal/events/client/TestEventClient;
+     107: putfield      #13                 // Field testEventClient:Landroidx/test/internal/events/client/TestEventClient;
+     110: aload_0
+     111: getfield      #13                 // Field testEventClient:Landroidx/test/internal/events/client/TestEventClient;
+     114: invokevirtual #231                // Method androidx/test/internal/events/client/TestEventClient.isOrchestrationServiceEnabled:()Z
+     117: ireturn
+
+  private boolean waitForDebugger(androidx.test.internal.runner.RunnerArgs);
+    Code:
+       0: aload_1
+       1: getfield      #234                // Field androidx/test/internal/runner/RunnerArgs.debug:Z
+       4: ifeq          18
+       7: aload_1
+       8: getfield      #191                // Field androidx/test/internal/runner/RunnerArgs.listTestsForOrchestrator:Z
+      11: ifne          18
+      14: iconst_1
+      15: goto          19
+      18: iconst_0
+      19: ireturn
+
+  public void onOrchestratorConnect();
+    Code:
+       0: aload_0
+       1: invokevirtual #237                // Method onTestEventClientConnect:()V
+       4: return
+
+  public void onTestEventClientConnect();
+    Code:
+       0: aload_0
+       1: getfield      #13                 // Field testEventClient:Landroidx/test/internal/events/client/TestEventClient;
+       4: iconst_1
+       5: invokevirtual #240                // Method androidx/test/internal/events/client/TestEventClient.setConnectedToOrchestrator:(Z)V
+       8: aload_0
+       9: invokevirtual #150                // Method start:()V
+      12: return
+
+  private void parseRunnerArgs(android.os.Bundle);
+    Code:
+       0: aload_0
+       1: new           #244                // class androidx/test/internal/runner/RunnerArgs$Builder
+       4: dup
+       5: invokespecial #246                // Method androidx/test/internal/runner/RunnerArgs$Builder."<init>":()V
+       8: aload_0
+       9: invokevirtual #247                // Method androidx/test/internal/runner/RunnerArgs$Builder.fromManifest:(Landroid/app/Instrumentation;)Landroidx/test/internal/runner/RunnerArgs$Builder;
+      12: aload_0
+      13: aload_1
+      14: invokevirtual #251                // Method androidx/test/internal/runner/RunnerArgs$Builder.fromBundle:(Landroid/app/Instrumentation;Landroid/os/Bundle;)Landroidx/test/internal/runner/RunnerArgs$Builder;
+      17: invokevirtual #255                // Method androidx/test/internal/runner/RunnerArgs$Builder.build:()Landroidx/test/internal/runner/RunnerArgs;
+      20: putfield      #86                 // Field runnerArgs:Landroidx/test/internal/runner/RunnerArgs;
+      23: return
+
+  private android.os.Bundle getArguments();
+    Code:
+       0: aload_0
+       1: getfield      #76                 // Field arguments:Landroid/os/Bundle;
+       4: areturn
+
+  androidx.test.internal.runner.listener.InstrumentationResultPrinter getInstrumentationResultPrinter();
+    Code:
+       0: aload_0
+       1: getfield      #46                 // Field instrumentationResultPrinter:Landroidx/test/internal/runner/listener/InstrumentationResultPrinter;
+       4: areturn
+
+  private void invokeRemoteMethod();
+    Code:
+       0: new           #258                // class androidx/test/internal/platform/reflect/ReflectiveMethod
+       3: dup
+       4: aload_0
+       5: getfield      #86                 // Field runnerArgs:Landroidx/test/internal/runner/RunnerArgs;
+       8: getfield      #260                // Field androidx/test/internal/runner/RunnerArgs.remoteMethod:Landroidx/test/internal/runner/RunnerArgs$TestArg;
+      11: getfield      #264                // Field androidx/test/internal/runner/RunnerArgs$TestArg.testClassName:Ljava/lang/String;
+      14: aload_0
+      15: getfield      #86                 // Field runnerArgs:Landroidx/test/internal/runner/RunnerArgs;
+      18: getfield      #260                // Field androidx/test/internal/runner/RunnerArgs.remoteMethod:Landroidx/test/internal/runner/RunnerArgs$TestArg;
+      21: getfield      #269                // Field androidx/test/internal/runner/RunnerArgs$TestArg.methodName:Ljava/lang/String;
+      24: iconst_0
+      25: anewarray     #272                // class java/lang/Class
+      28: invokespecial #274                // Method androidx/test/internal/platform/reflect/ReflectiveMethod."<init>":(Ljava/lang/String;Ljava/lang/String;[Ljava/lang/Class;)V
+      31: iconst_0
+      32: anewarray     #277                // class java/lang/Object
+      35: invokevirtual #279                // Method androidx/test/internal/platform/reflect/ReflectiveMethod.invokeStatic:([Ljava/lang/Object;)Ljava/lang/Object;
+      38: pop
+      39: goto          86
+      42: astore_1
+      43: ldc           #31                 // String AndroidJUnitRunner
+      45: ldc_w         #285                // String Reflective call to remote method %s#%s failed
+      48: iconst_2
+      49: anewarray     #277                // class java/lang/Object
+      52: dup
+      53: iconst_0
+      54: aload_0
+      55: getfield      #86                 // Field runnerArgs:Landroidx/test/internal/runner/RunnerArgs;
+      58: getfield      #260                // Field androidx/test/internal/runner/RunnerArgs.remoteMethod:Landroidx/test/internal/runner/RunnerArgs$TestArg;
+      61: getfield      #264                // Field androidx/test/internal/runner/RunnerArgs$TestArg.testClassName:Ljava/lang/String;
+      64: aastore
+      65: dup
+      66: iconst_1
+      67: aload_0
+      68: getfield      #86                 // Field runnerArgs:Landroidx/test/internal/runner/RunnerArgs;
+      71: getfield      #260                // Field androidx/test/internal/runner/RunnerArgs.remoteMethod:Landroidx/test/internal/runner/RunnerArgs$TestArg;
+      74: getfield      #269                // Field androidx/test/internal/runner/RunnerArgs$TestArg.methodName:Ljava/lang/String;
+      77: aastore
+      78: invokestatic  #287                // Method java/lang/String.format:(Ljava/lang/String;[Ljava/lang/Object;)Ljava/lang/String;
+      81: aload_1
+      82: invokestatic  #293                // Method android/util/Log.e:(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I
+      85: pop
+      86: return
+    Exception table:
+       from    to  target type
+           0    39    42   Class androidx/test/internal/platform/reflect/ReflectionException
+
+  public void onStart();
+    Code:
+       0: ldc           #31                 // String AndroidJUnitRunner
+       2: ldc_w         #297                // String onStart is called.
+       5: invokestatic  #299                // Method android/util/Log.d:(Ljava/lang/String;Ljava/lang/String;)I
+       8: pop
+       9: ldc_w         #302                // String AndroidJUnitRunner#onStart
+      12: invokestatic  #66                 // Method androidx/tracing/Trace.beginSection:(Ljava/lang/String;)V
+      15: new           #58                 // class android/os/Bundle
+      18: dup
+      19: invokespecial #304                // Method android/os/Bundle."<init>":()V
+      22: astore_1
+      23: aload_0
+      24: ldc_w         #305                // String androidx.test.espresso.web.bridge.JavaScriptBridge
+      27: invokevirtual #307                // Method setJsBridgeClassName:(Ljava/lang/String;)V
+      30: aload_0
+      31: invokespecial #310                // Method androidx/test/runner/MonitoringInstrumentation.onStart:()V
+      34: aload_0
+      35: aload_0
+      36: getfield      #86                 // Field runnerArgs:Landroidx/test/internal/runner/RunnerArgs;
+      39: aload_0
+      40: invokevirtual #313                // Method getArguments:()Landroid/os/Bundle;
+      43: invokevirtual #317                // Method buildRequest:(Landroidx/test/internal/runner/RunnerArgs;Landroid/os/Bundle;)Lorg/junit/runner/Request;
+      46: astore_2
+      47: aload_0
+      48: getfield      #86                 // Field runnerArgs:Landroidx/test/internal/runner/RunnerArgs;
+      51: getfield      #260                // Field androidx/test/internal/runner/RunnerArgs.remoteMethod:Landroidx/test/internal/runner/RunnerArgs$TestArg;
+      54: ifnull        61
+      57: aload_0
+      58: invokevirtual #321                // Method invokeRemoteMethod:()V
+      61: aload_0
+      62: aload_0
+      63: getfield      #86                 // Field runnerArgs:Landroidx/test/internal/runner/RunnerArgs;
+      66: getfield      #180                // Field androidx/test/internal/runner/RunnerArgs.targetProcess:Ljava/lang/String;
+      69: invokevirtual #183                // Method isPrimaryInstrProcess:(Ljava/lang/String;)Z
+      72: ifne          88
+      75: ldc           #31                 // String AndroidJUnitRunner
+      77: ldc_w         #324                // String Runner is idle...
+      80: invokestatic  #37                 // Method android/util/Log.i:(Ljava/lang/String;Ljava/lang/String;)I
+      83: pop
+      84: invokestatic  #153                // Method androidx/tracing/Trace.endSection:()V
+      87: return
+      88: new           #326                // class androidx/test/internal/runner/TestExecutor$Builder
+      91: dup
+      92: aload_0
+      93: invokespecial #328                // Method androidx/test/internal/runner/TestExecutor$Builder."<init>":(Landroid/app/Instrumentation;)V
+      96: astore_3
+      97: aload_0
+      98: aload_0
+      99: getfield      #86                 // Field runnerArgs:Landroidx/test/internal/runner/RunnerArgs;
+     102: aload_3
+     103: invokevirtual #331                // Method addListeners:(Landroidx/test/internal/runner/RunnerArgs;Landroidx/test/internal/runner/TestExecutor$Builder;)V
+     106: aload_3
+     107: invokevirtual #335                // Method androidx/test/internal/runner/TestExecutor$Builder.build:()Landroidx/test/internal/runner/TestExecutor;
+     110: aload_2
+     111: invokevirtual #338                // Method androidx/test/internal/runner/TestExecutor.execute:(Lorg/junit/runner/Request;)Landroid/os/Bundle;
+     114: astore_1
+     115: invokestatic  #153                // Method androidx/tracing/Trace.endSection:()V
+     118: goto          157
+     121: astore_2
+     122: ldc_w         #346                // String Fatal exception when running tests
+     125: astore_3
+     126: ldc           #31                 // String AndroidJUnitRunner
+     128: ldc_w         #346                // String Fatal exception when running tests
+     131: aload_2
+     132: invokestatic  #293                // Method android/util/Log.e:(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I
+     135: pop
+     136: aload_0
+     137: aload_0
+     138: aload_2
+     139: invokevirtual #348                // Method onException:(Ljava/lang/Object;Ljava/lang/Throwable;)Z
+     142: pop
+     143: invokestatic  #153                // Method androidx/tracing/Trace.endSection:()V
+     146: goto          157
+     149: astore        4
+     151: invokestatic  #153                // Method androidx/tracing/Trace.endSection:()V
+     154: aload         4
+     156: athrow
+     157: aload_0
+     158: iconst_m1
+     159: aload_1
+     160: invokevirtual #354                // Method finish:(ILandroid/os/Bundle;)V
+     163: return
+    Exception table:
+       from    to  target type
+          23    84   121   Class java/lang/Throwable
+          88   115   121   Class java/lang/Throwable
+          23    84   149   any
+          88   115   149   any
+         121   143   149   any
+         149   151   149   any
+
+  final void addListeners(androidx.test.internal.runner.RunnerArgs, androidx.test.internal.runner.TestExecutor$Builder);
+    Code:
+       0: aload_1
+       1: getfield      #358                // Field androidx/test/internal/runner/RunnerArgs.newRunListenerMode:Z
+       4: ifeq          16
+       7: aload_0
+       8: aload_1
+       9: aload_2
+      10: invokevirtual #361                // Method addListenersNewOrder:(Landroidx/test/internal/runner/RunnerArgs;Landroidx/test/internal/runner/TestExecutor$Builder;)V
+      13: goto          22
+      16: aload_0
+      17: aload_1
+      18: aload_2
+      19: invokevirtual #364                // Method addListenersLegacyOrder:(Landroidx/test/internal/runner/RunnerArgs;Landroidx/test/internal/runner/TestExecutor$Builder;)V
+      22: return
+
+  private void addListenersLegacyOrder(androidx.test.internal.runner.RunnerArgs, androidx.test.internal.runner.TestExecutor$Builder);
+    Code:
+       0: aload_1
+       1: getfield      #367                // Field androidx/test/internal/runner/RunnerArgs.logOnly:Z
+       4: ifeq          19
+       7: aload_2
+       8: aload_0
+       9: invokevirtual #370                // Method getInstrumentationResultPrinter:()Landroidx/test/internal/runner/listener/InstrumentationResultPrinter;
+      12: invokevirtual #374                // Method androidx/test/internal/runner/TestExecutor$Builder.addRunListener:(Lorg/junit/runner/notification/RunListener;)Landroidx/test/internal/runner/TestExecutor$Builder;
+      15: pop
+      16: goto          143
+      19: aload_1
+      20: getfield      #378                // Field androidx/test/internal/runner/RunnerArgs.suiteAssignment:Z
+      23: ifeq          41
+      26: aload_2
+      27: new           #381                // class androidx/test/internal/runner/listener/SuiteAssignmentPrinter
+      30: dup
+      31: invokespecial #383                // Method androidx/test/internal/runner/listener/SuiteAssignmentPrinter."<init>":()V
+      34: invokevirtual #374                // Method androidx/test/internal/runner/TestExecutor$Builder.addRunListener:(Lorg/junit/runner/notification/RunListener;)Landroidx/test/internal/runner/TestExecutor$Builder;
+      37: pop
+      38: goto          143
+      41: aload_2
+      42: new           #384                // class androidx/test/internal/runner/listener/LogRunListener
+      45: dup
+      46: invokespecial #386                // Method androidx/test/internal/runner/listener/LogRunListener."<init>":()V
+      49: invokevirtual #374                // Method androidx/test/internal/runner/TestExecutor$Builder.addRunListener:(Lorg/junit/runner/notification/RunListener;)Landroidx/test/internal/runner/TestExecutor$Builder;
+      52: pop
+      53: aload_0
+      54: getfield      #13                 // Field testEventClient:Landroidx/test/internal/events/client/TestEventClient;
+      57: invokevirtual #387                // Method androidx/test/internal/events/client/TestEventClient.getRunListener:()Lorg/junit/runner/notification/RunListener;
+      60: astore_3
+      61: aload_3
+      62: ifnull        74
+      65: aload_2
+      66: aload_3
+      67: invokevirtual #374                // Method androidx/test/internal/runner/TestExecutor$Builder.addRunListener:(Lorg/junit/runner/notification/RunListener;)Landroidx/test/internal/runner/TestExecutor$Builder;
+      70: pop
+      71: goto          83
+      74: aload_2
+      75: aload_0
+      76: invokevirtual #370                // Method getInstrumentationResultPrinter:()Landroidx/test/internal/runner/listener/InstrumentationResultPrinter;
+      79: invokevirtual #374                // Method androidx/test/internal/runner/TestExecutor$Builder.addRunListener:(Lorg/junit/runner/notification/RunListener;)Landroidx/test/internal/runner/TestExecutor$Builder;
+      82: pop
+      83: aload_0
+      84: invokevirtual #391                // Method shouldWaitForActivitiesToComplete:()Z
+      87: ifeq          119
+      90: aload_2
+      91: new           #394                // class androidx/test/internal/runner/listener/ActivityFinisherRunListener
+      94: dup
+      95: aload_0
+      96: new           #396                // class androidx/test/runner/MonitoringInstrumentation$ActivityFinisher
+      99: dup
+     100: aload_0
+     101: invokespecial #398                // Method androidx/test/runner/MonitoringInstrumentation$ActivityFinisher."<init>":(Landroidx/test/runner/MonitoringInstrumentation;)V
+     104: new           #401                // class androidx/test/runner/AndroidJUnitRunner$1
+     107: dup
+     108: aload_0
+     109: invokespecial #403                // Method androidx/test/runner/AndroidJUnitRunner$1."<init>":(Landroidx/test/runner/AndroidJUnitRunner;)V
+     112: invokespecial #406                // Method androidx/test/internal/runner/listener/ActivityFinisherRunListener."<init>":(Landroid/app/Instrumentation;Ljava/lang/Runnable;Ljava/lang/Runnable;)V
+     115: invokevirtual #374                // Method androidx/test/internal/runner/TestExecutor$Builder.addRunListener:(Lorg/junit/runner/notification/RunListener;)Landroidx/test/internal/runner/TestExecutor$Builder;
+     118: pop
+     119: aload_0
+     120: aload_1
+     121: aload_2
+     122: invokevirtual #409                // Method addDelayListener:(Landroidx/test/internal/runner/RunnerArgs;Landroidx/test/internal/runner/TestExecutor$Builder;)V
+     125: aload_0
+     126: aload_1
+     127: aload_2
+     128: invokevirtual #412                // Method addCoverageListener:(Landroidx/test/internal/runner/RunnerArgs;Landroidx/test/internal/runner/TestExecutor$Builder;)V
+     131: aload_2
+     132: new           #415                // class androidx/test/internal/runner/listener/TraceRunListener
+     135: dup
+     136: invokespecial #417                // Method androidx/test/internal/runner/listener/TraceRunListener."<init>":()V
+     139: invokevirtual #374                // Method androidx/test/internal/runner/TestExecutor$Builder.addRunListener:(Lorg/junit/runner/notification/RunListener;)Landroidx/test/internal/runner/TestExecutor$Builder;
+     142: pop
+     143: aload_2
+     144: invokestatic  #418                // Method addListenersFromClasspath:(Landroidx/test/internal/runner/TestExecutor$Builder;)V
+     147: aload_0
+     148: aload_1
+     149: aload_2
+     150: invokevirtual #422                // Method addListenersFromArg:(Landroidx/test/internal/runner/RunnerArgs;Landroidx/test/internal/runner/TestExecutor$Builder;)V
+     153: return
+
+  private void addListenersNewOrder(androidx.test.internal.runner.RunnerArgs, androidx.test.internal.runner.TestExecutor$Builder);
+    Code:
+       0: aload_2
+       1: invokestatic  #418                // Method addListenersFromClasspath:(Landroidx/test/internal/runner/TestExecutor$Builder;)V
+       4: aload_0
+       5: aload_1
+       6: aload_2
+       7: invokevirtual #422                // Method addListenersFromArg:(Landroidx/test/internal/runner/RunnerArgs;Landroidx/test/internal/runner/TestExecutor$Builder;)V
+      10: aload_1
+      11: getfield      #367                // Field androidx/test/internal/runner/RunnerArgs.logOnly:Z
+      14: ifeq          29
+      17: aload_2
+      18: aload_0
+      19: invokevirtual #370                // Method getInstrumentationResultPrinter:()Landroidx/test/internal/runner/listener/InstrumentationResultPrinter;
+      22: invokevirtual #374                // Method androidx/test/internal/runner/TestExecutor$Builder.addRunListener:(Lorg/junit/runner/notification/RunListener;)Landroidx/test/internal/runner/TestExecutor$Builder;
+      25: pop
+      26: goto          153
+      29: aload_1
+      30: getfield      #378                // Field androidx/test/internal/runner/RunnerArgs.suiteAssignment:Z
+      33: ifeq          51
+      36: aload_2
+      37: new           #381                // class androidx/test/internal/runner/listener/SuiteAssignmentPrinter
+      40: dup
+      41: invokespecial #383                // Method androidx/test/internal/runner/listener/SuiteAssignmentPrinter."<init>":()V
+      44: invokevirtual #374                // Method androidx/test/internal/runner/TestExecutor$Builder.addRunListener:(Lorg/junit/runner/notification/RunListener;)Landroidx/test/internal/runner/TestExecutor$Builder;
+      47: pop
+      48: goto          153
+      51: aload_2
+      52: new           #384                // class androidx/test/internal/runner/listener/LogRunListener
+      55: dup
+      56: invokespecial #386                // Method androidx/test/internal/runner/listener/LogRunListener."<init>":()V
+      59: invokevirtual #374                // Method androidx/test/internal/runner/TestExecutor$Builder.addRunListener:(Lorg/junit/runner/notification/RunListener;)Landroidx/test/internal/runner/TestExecutor$Builder;
+      62: pop
+      63: aload_0
+      64: aload_1
+      65: aload_2
+      66: invokevirtual #409                // Method addDelayListener:(Landroidx/test/internal/runner/RunnerArgs;Landroidx/test/internal/runner/TestExecutor$Builder;)V
+      69: aload_0
+      70: aload_1
+      71: aload_2
+      72: invokevirtual #412                // Method addCoverageListener:(Landroidx/test/internal/runner/RunnerArgs;Landroidx/test/internal/runner/TestExecutor$Builder;)V
+      75: aload_0
+      76: getfield      #13                 // Field testEventClient:Landroidx/test/internal/events/client/TestEventClient;
+      79: invokevirtual #387                // Method androidx/test/internal/events/client/TestEventClient.getRunListener:()Lorg/junit/runner/notification/RunListener;
+      82: astore_3
+      83: aload_3
+      84: ifnull        96
+      87: aload_2
+      88: aload_3
+      89: invokevirtual #374                // Method androidx/test/internal/runner/TestExecutor$Builder.addRunListener:(Lorg/junit/runner/notification/RunListener;)Landroidx/test/internal/runner/TestExecutor$Builder;
+      92: pop
+      93: goto          105
+      96: aload_2
+      97: aload_0
+      98: invokevirtual #370                // Method getInstrumentationResultPrinter:()Landroidx/test/internal/runner/listener/InstrumentationResultPrinter;
+     101: invokevirtual #374                // Method androidx/test/internal/runner/TestExecutor$Builder.addRunListener:(Lorg/junit/runner/notification/RunListener;)Landroidx/test/internal/runner/TestExecutor$Builder;
+     104: pop
+     105: aload_0
+     106: invokevirtual #391                // Method shouldWaitForActivitiesToComplete:()Z
+     109: ifeq          141
+     112: aload_2
+     113: new           #394                // class androidx/test/internal/runner/listener/ActivityFinisherRunListener
+     116: dup
+     117: aload_0
+     118: new           #396                // class androidx/test/runner/MonitoringInstrumentation$ActivityFinisher
+     121: dup
+     122: aload_0
+     123: invokespecial #398                // Method androidx/test/runner/MonitoringInstrumentation$ActivityFinisher."<init>":(Landroidx/test/runner/MonitoringInstrumentation;)V
+     126: new           #425                // class androidx/test/runner/AndroidJUnitRunner$2
+     129: dup
+     130: aload_0
+     131: invokespecial #427                // Method androidx/test/runner/AndroidJUnitRunner$2."<init>":(Landroidx/test/runner/AndroidJUnitRunner;)V
+     134: invokespecial #406                // Method androidx/test/internal/runner/listener/ActivityFinisherRunListener."<init>":(Landroid/app/Instrumentation;Ljava/lang/Runnable;Ljava/lang/Runnable;)V
+     137: invokevirtual #374                // Method androidx/test/internal/runner/TestExecutor$Builder.addRunListener:(Lorg/junit/runner/notification/RunListener;)Landroidx/test/internal/runner/TestExecutor$Builder;
+     140: pop
+     141: aload_2
+     142: new           #415                // class androidx/test/internal/runner/listener/TraceRunListener
+     145: dup
+     146: invokespecial #417                // Method androidx/test/internal/runner/listener/TraceRunListener."<init>":()V
+     149: invokevirtual #374                // Method androidx/test/internal/runner/TestExecutor$Builder.addRunListener:(Lorg/junit/runner/notification/RunListener;)Landroidx/test/internal/runner/TestExecutor$Builder;
+     152: pop
+     153: return
+
+  private void addScreenCaptureProcessors(androidx.test.internal.runner.RunnerArgs);
+    Code:
+       0: new           #428                // class java/util/HashSet
+       3: dup
+       4: aload_1
+       5: getfield      #430                // Field androidx/test/internal/runner/RunnerArgs.screenCaptureProcessors:Ljava/util/List;
+       8: invokespecial #433                // Method java/util/HashSet."<init>":(Ljava/util/Collection;)V
+      11: invokestatic  #436                // Method androidx/test/runner/screenshot/Screenshot.addScreenCaptureProcessors:(Ljava/util/Set;)V
+      14: return
+
+  private void addCoverageListener(androidx.test.internal.runner.RunnerArgs, androidx.test.internal.runner.TestExecutor$Builder);
+    Code:
+       0: aload_1
+       1: getfield      #441                // Field androidx/test/internal/runner/RunnerArgs.codeCoverage:Z
+       4: ifeq          26
+       7: aload_2
+       8: new           #444                // class androidx/test/internal/runner/listener/CoverageListener
+      11: dup
+      12: aload_1
+      13: getfield      #446                // Field androidx/test/internal/runner/RunnerArgs.codeCoveragePath:Ljava/lang/String;
+      16: invokestatic  #449                // Method androidx/test/platform/io/PlatformTestStorageRegistry.getInstance:()Landroidx/test/platform/io/PlatformTestStorage;
+      19: invokespecial #454                // Method androidx/test/internal/runner/listener/CoverageListener."<init>":(Ljava/lang/String;Landroidx/test/platform/io/PlatformTestStorage;)V
+      22: invokevirtual #374                // Method androidx/test/internal/runner/TestExecutor$Builder.addRunListener:(Lorg/junit/runner/notification/RunListener;)Landroidx/test/internal/runner/TestExecutor$Builder;
+      25: pop
+      26: return
+
+  private void addDelayListener(androidx.test.internal.runner.RunnerArgs, androidx.test.internal.runner.TestExecutor$Builder);
+    Code:
+       0: aload_1
+       1: getfield      #457                // Field androidx/test/internal/runner/RunnerArgs.delayInMillis:I
+       4: ifle          23
+       7: aload_2
+       8: new           #461                // class androidx/test/internal/runner/listener/DelayInjector
+      11: dup
+      12: aload_1
+      13: getfield      #457                // Field androidx/test/internal/runner/RunnerArgs.delayInMillis:I
+      16: invokespecial #463                // Method androidx/test/internal/runner/listener/DelayInjector."<init>":(I)V
+      19: invokevirtual #374                // Method androidx/test/internal/runner/TestExecutor$Builder.addRunListener:(Lorg/junit/runner/notification/RunListener;)Landroidx/test/internal/runner/TestExecutor$Builder;
+      22: pop
+      23: return
+
+  private static void addListenersFromClasspath(androidx.test.internal.runner.TestExecutor$Builder);
+    Code:
+       0: ldc_w         #466                // class org/junit/runner/notification/RunListener
+       3: invokestatic  #468                // Method java/util/ServiceLoader.load:(Ljava/lang/Class;)Ljava/util/ServiceLoader;
+       6: invokevirtual #474                // Method java/util/ServiceLoader.iterator:()Ljava/util/Iterator;
+       9: astore_1
+      10: aload_1
+      11: invokeinterface #114,  1          // InterfaceMethod java/util/Iterator.hasNext:()Z
+      16: ifeq          38
+      19: aload_1
+      20: invokeinterface #120,  1          // InterfaceMethod java/util/Iterator.next:()Ljava/lang/Object;
+      25: checkcast     #466                // class org/junit/runner/notification/RunListener
+      28: astore_2
+      29: aload_0
+      30: aload_2
+      31: invokevirtual #374                // Method androidx/test/internal/runner/TestExecutor$Builder.addRunListener:(Lorg/junit/runner/notification/RunListener;)Landroidx/test/internal/runner/TestExecutor$Builder;
+      34: pop
+      35: goto          10
+      38: return
+
+  private void addListenersFromArg(androidx.test.internal.runner.RunnerArgs, androidx.test.internal.runner.TestExecutor$Builder);
+    Code:
+       0: aload_1
+       1: getfield      #475                // Field androidx/test/internal/runner/RunnerArgs.listeners:Ljava/util/List;
+       4: invokeinterface #108,  1          // InterfaceMethod java/util/List.iterator:()Ljava/util/Iterator;
+       9: astore_3
+      10: aload_3
+      11: invokeinterface #114,  1          // InterfaceMethod java/util/Iterator.hasNext:()Z
+      16: ifeq          40
+      19: aload_3
+      20: invokeinterface #120,  1          // InterfaceMethod java/util/Iterator.next:()Ljava/lang/Object;
+      25: checkcast     #466                // class org/junit/runner/notification/RunListener
+      28: astore        4
+      30: aload_2
+      31: aload         4
+      33: invokevirtual #374                // Method androidx/test/internal/runner/TestExecutor$Builder.addRunListener:(Lorg/junit/runner/notification/RunListener;)Landroidx/test/internal/runner/TestExecutor$Builder;
+      36: pop
+      37: goto          10
+      40: return
+
+  public boolean onException(java.lang.Object, java.lang.Throwable);
+    Code:
+       0: aload_0
+       1: aload_2
+       2: invokevirtual #478                // Method unwrapException:(Ljava/lang/Throwable;)Ljava/lang/Throwable;
+       5: astore_3
+       6: aload_0
+       7: getfield      #27                 // Field appExceptionsHandled:Ljava/util/Set;
+      10: aload_3
+      11: invokeinterface #482,  2          // InterfaceMethod java/util/Set.contains:(Ljava/lang/Object;)Z
+      16: ifeq          47
+      19: ldc           #31                 // String AndroidJUnitRunner
+      21: ldc_w         #488                // String We\'ve already handled this exception %s. Ignoring.
+      24: iconst_1
+      25: anewarray     #277                // class java/lang/Object
+      28: dup
+      29: iconst_0
+      30: aload_3
+      31: invokevirtual #490                // Method java/lang/Object.getClass:()Ljava/lang/Class;
+      34: invokevirtual #494                // Method java/lang/Class.getName:()Ljava/lang/String;
+      37: aastore
+      38: invokestatic  #287                // Method java/lang/String.format:(Ljava/lang/String;[Ljava/lang/Object;)Ljava/lang/String;
+      41: invokestatic  #299                // Method android/util/Log.d:(Ljava/lang/String;Ljava/lang/String;)I
+      44: pop
+      45: iconst_0
+      46: ireturn
+      47: ldc           #31                 // String AndroidJUnitRunner
+      49: ldc_w         #497                // String An unhandled exception was thrown by the app.
+      52: aload_2
+      53: invokestatic  #499                // Method android/util/Log.w:(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I
+      56: pop
+      57: aload_0
+      58: getfield      #27                 // Field appExceptionsHandled:Ljava/util/Set;
+      61: aload_3
+      62: invokeinterface #502,  2          // InterfaceMethod java/util/Set.add:(Ljava/lang/Object;)Z
+      67: pop
+      68: aload_0
+      69: invokevirtual #370                // Method getInstrumentationResultPrinter:()Landroidx/test/internal/runner/listener/InstrumentationResultPrinter;
+      72: astore        4
+      74: aload         4
+      76: ifnull        143
+      79: aload         4
+      81: invokevirtual #505                // Method androidx/test/internal/runner/listener/InstrumentationResultPrinter.getInstrumentation:()Landroid/app/Instrumentation;
+      84: ifnonnull     93
+      87: aload         4
+      89: aload_0
+      90: invokevirtual #509                // Method androidx/test/internal/runner/listener/InstrumentationResultPrinter.setInstrumentation:(Landroid/app/Instrumentation;)V
+      93: invokestatic  #512                // Method android/os/StrictMode.allowThreadDiskWrites:()Landroid/os/StrictMode$ThreadPolicy;
+      96: astore        5
+      98: aload         4
+     100: aload_2
+     101: invokevirtual #518                // Method androidx/test/internal/runner/listener/InstrumentationResultPrinter.reportProcessCrash:(Ljava/lang/Throwable;)V
+     104: aload         5
+     106: invokestatic  #522                // Method android/os/StrictMode.setThreadPolicy:(Landroid/os/StrictMode$ThreadPolicy;)V
+     109: goto          143
+     112: astore        6
+     114: ldc           #31                 // String AndroidJUnitRunner
+     116: ldc_w         #526                // String Failed to report process crash.
+     119: aload         6
+     121: invokestatic  #293                // Method android/util/Log.e:(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I
+     124: pop
+     125: aload         5
+     127: invokestatic  #522                // Method android/os/StrictMode.setThreadPolicy:(Landroid/os/StrictMode$ThreadPolicy;)V
+     130: goto          143
+     133: astore        7
+     135: aload         5
+     137: invokestatic  #522                // Method android/os/StrictMode.setThreadPolicy:(Landroid/os/StrictMode$ThreadPolicy;)V
+     140: aload         7
+     142: athrow
+     143: aload_0
+     144: getfield      #13                 // Field testEventClient:Landroidx/test/internal/events/client/TestEventClient;
+     147: ifnull        168
+     150: ldc           #31                 // String AndroidJUnitRunner
+     152: ldc_w         #528                // String Reporting the crash to an event service.
+     155: invokestatic  #299                // Method android/util/Log.d:(Ljava/lang/String;Ljava/lang/String;)I
+     158: pop
+     159: aload_0
+     160: getfield      #13                 // Field testEventClient:Landroidx/test/internal/events/client/TestEventClient;
+     163: aload_2
+     164: invokevirtual #530                // Method androidx/test/internal/events/client/TestEventClient.reportProcessCrash:(Ljava/lang/Throwable;)Z
+     167: pop
+     168: ldc           #31                 // String AndroidJUnitRunner
+     170: ldc_w         #533                // String Bringing down the entire Instrumentation process.
+     173: invokestatic  #37                 // Method android/util/Log.i:(Ljava/lang/String;Ljava/lang/String;)I
+     176: pop
+     177: aload_0
+     178: aload_1
+     179: aload_2
+     180: invokespecial #535                // Method androidx/test/runner/MonitoringInstrumentation.onException:(Ljava/lang/Object;Ljava/lang/Throwable;)Z
+     183: ireturn
+    Exception table:
+       from    to  target type
+          98   104   112   Class java/lang/Throwable
+          98   104   133   any
+         112   125   133   any
+         133   135   133   any
+
+  public void sendStatus(int, android.os.Bundle);
+    Code:
+       0: ldc_w         #536                // String sendStatus
+       3: invokestatic  #66                 // Method androidx/tracing/Trace.beginSection:(Ljava/lang/String;)V
+       6: aload_0
+       7: iload_1
+       8: aload_2
+       9: invokespecial #538                // Method androidx/test/runner/MonitoringInstrumentation.sendStatus:(ILandroid/os/Bundle;)V
+      12: invokestatic  #153                // Method androidx/tracing/Trace.endSection:()V
+      15: goto          24
+      18: astore_3
+      19: invokestatic  #153                // Method androidx/tracing/Trace.endSection:()V
+      22: aload_3
+      23: athrow
+      24: return
+    Exception table:
+       from    to  target type
+           6    12    18   any
+
+  org.junit.runner.Request buildRequest(androidx.test.internal.runner.RunnerArgs, android.os.Bundle);
+    Code:
+       0: aload_0
+       1: aload_0
+       2: aload_2
+       3: invokevirtual #540                // Method createTestRequestBuilder:(Landroid/app/Instrumentation;Landroid/os/Bundle;)Landroidx/test/internal/runner/TestRequestBuilder;
+       6: astore_3
+       7: aload_3
+       8: aload_1
+       9: getfield      #544                // Field androidx/test/internal/runner/RunnerArgs.classpathToScan:Ljava/util/Set;
+      12: invokevirtual #547                // Method androidx/test/internal/runner/TestRequestBuilder.addPathsToScan:(Ljava/lang/Iterable;)Landroidx/test/internal/runner/TestRequestBuilder;
+      15: pop
+      16: aload_1
+      17: getfield      #544                // Field androidx/test/internal/runner/RunnerArgs.classpathToScan:Ljava/util/Set;
+      20: invokeinterface #553,  1          // InterfaceMethod java/util/Set.isEmpty:()Z
+      25: ifeq          37
+      28: aload_3
+      29: aload_0
+      30: invokestatic  #556                // Method androidx/test/internal/runner/ClassPathScanner.getDefaultClasspaths:(Landroid/app/Instrumentation;)Ljava/util/Collection;
+      33: invokevirtual #547                // Method androidx/test/internal/runner/TestRequestBuilder.addPathsToScan:(Ljava/lang/Iterable;)Landroidx/test/internal/runner/TestRequestBuilder;
+      36: pop
+      37: aload_3
+      38: aload_1
+      39: invokevirtual #562                // Method androidx/test/internal/runner/TestRequestBuilder.addFromRunnerArgs:(Landroidx/test/internal/runner/RunnerArgs;)Landroidx/test/internal/runner/TestRequestBuilder;
+      42: pop
+      43: aload_3
+      44: invokevirtual #566                // Method androidx/test/internal/runner/TestRequestBuilder.build:()Lorg/junit/runner/Request;
+      47: areturn
+
+  androidx.test.internal.runner.TestRequestBuilder createTestRequestBuilder(android.app.Instrumentation, android.os.Bundle);
+    Code:
+       0: new           #548                // class androidx/test/internal/runner/TestRequestBuilder
+       3: dup
+       4: aload_1
+       5: aload_2
+       6: invokespecial #569                // Method androidx/test/internal/runner/TestRequestBuilder."<init>":(Landroid/app/Instrumentation;Landroid/os/Bundle;)V
+       9: areturn
+
+  private void registerTestStorage(android.os.Bundle);
+    Code:
+       0: aload_1
+       1: ldc_w         #572                // String useTestStorageService
+       4: invokevirtual #574                // Method android/os/Bundle.getString:(Ljava/lang/String;)Ljava/lang/String;
+       7: invokestatic  #577                // Method java/lang/Boolean.parseBoolean:(Ljava/lang/String;)Z
+      10: ifeq          35
+      13: ldc           #31                 // String AndroidJUnitRunner
+      15: ldc_w         #582                // String Use the test storage service for managing file I/O.
+      18: invokestatic  #299                // Method android/util/Log.d:(Ljava/lang/String;Ljava/lang/String;)I
+      21: pop
+      22: new           #584                // class androidx/test/services/storage/TestStorage
+      25: dup
+      26: invokespecial #586                // Method androidx/test/services/storage/TestStorage."<init>":()V
+      29: invokestatic  #587                // Method androidx/test/platform/io/PlatformTestStorageRegistry.registerInstance:(Landroidx/test/platform/io/PlatformTestStorage;)V
+      32: goto          54
+      35: ldc           #31                 // String AndroidJUnitRunner
+      37: ldc_w         #591                // String Use the raw file system for managing file I/O.
+      40: invokestatic  #299                // Method android/util/Log.d:(Ljava/lang/String;Ljava/lang/String;)I
+      43: pop
+      44: new           #593                // class androidx/test/platform/io/FileTestStorage
+      47: dup
+      48: invokespecial #595                // Method androidx/test/platform/io/FileTestStorage."<init>":()V
+      51: invokestatic  #587                // Method androidx/test/platform/io/PlatformTestStorageRegistry.registerInstance:(Landroidx/test/platform/io/PlatformTestStorage;)V
+      54: return
+}

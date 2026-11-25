@@ -1,0 +1,530 @@
+{
+  "status": "PASS",
+  "helper": {
+    "path": "/workspace/control/.worktree/srgb-cm-headless-prep/docs/qa/20261125-outline-floating-protocol/source/NativeOutlineFloatingLaunch.java",
+    "bytes": 7813,
+    "sha256": "3d73203b76d1f7586b6215fac8147f2993e4fd5ef36190c5b04d7d637f0b9d89"
+  },
+  "contract": {
+    "path": "/dev/shm/codex-outline-floating-20261125/worktree/src/androidTest/java/smallthingz/ui/components/NativeOutlineFloatingContract.java",
+    "bytes": 8082,
+    "sha256": "863371e63db0d3b4a149426a674eb8eaa48f9baf0309cfe2adf7b037fa84b8f3"
+  },
+  "template": {
+    "path": "/dev/shm/codex-outline-floating-20261125/worktree/docs/qa/outline-floating-fixture-20261125/admission-control-source.java",
+    "bytes": 17872,
+    "sha256": "b8d9684653cc1834d3b1f044998badf1d787c7542e84a3650a9bf223d57637c7"
+  },
+  "script": {
+    "path": "/dev/shm/codex-outline-floating-20261125/worktree/scripts/test_outline_admission_writer_host.py",
+    "bytes": 6974,
+    "sha256": "612c46c03626eef7f2e44e3ad37f443eb017dfb591c700a224cad042f954c6e9"
+  },
+  "selected_methods": {
+    "admit": {
+      "bytes": 2868,
+      "sha256": "928de98f845d0a50d4b905dac5796caab02d23ffd3626ee73b0cba80c109b70c"
+    },
+    "integer": {
+      "bytes": 188,
+      "sha256": "e0269e97422f884548ed3f0f1a4608d083ff69125a31dffd14e66446f589afce"
+    },
+    "validateParent": {
+      "bytes": 377,
+      "sha256": "665e3863eb5e9cb507383b62fba0819ee42b42211b47e7cf796de59ec8e68152"
+    },
+    "validateFile": {
+      "bytes": 397,
+      "sha256": "6e4b193ae55c56ddb65c79e35b0cea0819687dbeb36dba924252491ffe09bef7"
+    },
+    "digest": {
+      "bytes": 286,
+      "sha256": "cedd39d249d6e88897b2387f2fcc056586b715b39408c433435d4231c7404e89"
+    }
+  },
+  "tools": [
+    {
+      "path": "/workspace/android-toolchain/jdk/bin/java",
+      "bytes": 12328,
+      "sha256": "75fc4bd3b528a2058a94fa2249a620c73c0717d652e9a072be1e13ba2fcc10dc"
+    },
+    {
+      "path": "/workspace/android-toolchain/jdk/bin/javac",
+      "bytes": 12424,
+      "sha256": "93209d5202c87e902050ea54618985a006ba0d0e48695a9c8cf8a08a50510e02"
+    },
+    {
+      "path": "/workspace/android-toolchain/jdk/release",
+      "bytes": 1628,
+      "sha256": "6e5af5fd8dd18811f37933a8f9be2d27ef64884b32f6f63a1df24d7a6c1299e0"
+    }
+  ],
+  "operations": [
+    {
+      "label": "runtime-version",
+      "argv": [
+        "/workspace/android-toolchain/jdk/bin/java",
+        "-XX:-UsePerfData",
+        "-Xmx128m",
+        "-Djava.io.tmpdir=/dev/shm/codex-outline-floating-20261125/admission-host-01/scratch",
+        "-version"
+      ],
+      "exit_code": 0,
+      "stdout": {
+        "path": "/dev/shm/codex-outline-floating-20261125/admission-host-01/runtime-version.stdout.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stderr": {
+        "path": "/dev/shm/codex-outline-floating-20261125/admission-host-01/runtime-version.stderr.log",
+        "bytes": 205,
+        "sha256": "8a710a5f14701a0b8dd97ae64ae9e2e7951078fe036190b0b59d37a51fb9ef7c"
+      }
+    },
+    {
+      "label": "compile",
+      "argv": [
+        "/workspace/android-toolchain/jdk/bin/javac",
+        "-J-XX:-UsePerfData",
+        "-J-Djava.io.tmpdir=/dev/shm/codex-outline-floating-20261125/admission-host-01/scratch",
+        "--release",
+        "17",
+        "-d",
+        "/dev/shm/codex-outline-floating-20261125/admission-host-01/classes",
+        "/dev/shm/codex-outline-floating-20261125/admission-host-01/sources/NativeOutlineFloatingContract.java",
+        "/dev/shm/codex-outline-floating-20261125/admission-host-01/sources/AdmissionControl.java"
+      ],
+      "exit_code": 0,
+      "stdout": {
+        "path": "/dev/shm/codex-outline-floating-20261125/admission-host-01/compile.stdout.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stderr": {
+        "path": "/dev/shm/codex-outline-floating-20261125/admission-host-01/compile.stderr.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "label": "controls",
+      "argv": [
+        "/workspace/android-toolchain/jdk/bin/java",
+        "-XX:-UsePerfData",
+        "-Xmx128m",
+        "-Djava.io.tmpdir=/dev/shm/codex-outline-floating-20261125/admission-host-01/scratch",
+        "-cp",
+        "/dev/shm/codex-outline-floating-20261125/admission-host-01/classes",
+        "AdmissionControl",
+        "/dev/shm/codex-outline-floating-20261125/admission-host-01/cases"
+      ],
+      "exit_code": 0,
+      "stdout": {
+        "path": "/dev/shm/codex-outline-floating-20261125/admission-host-01/controls.stdout.log",
+        "bytes": 2541,
+        "sha256": "6dba55dc368543d1474131b8e5a382f1555dfcb63f74ab5d3f80d7f6182a790f"
+      },
+      "stderr": {
+        "path": "/dev/shm/codex-outline-floating-20261125/admission-host-01/controls.stderr.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    }
+  ],
+  "target_bytecode": 17,
+  "focused_suite_runs": 1,
+  "substitutions": [
+    "DATA shadows contract path with exact owned RAM cases directory.",
+    "Os/StructStat/OsConstants are tiny host doubles; stat identities/modes are synthetic.",
+    "common() is a synthetic receipt collector; no Android Process or JSON object is loaded."
+  ],
+  "limits": [
+    "Exact selected helper method bodies executed, never operational main/probe/launch.",
+    "Java canonical paths, FileOutputStream append/close and same-JVM overlapping FileLock are real host operations.",
+    "No actual Android UID/mode/nlink/dev/ino, O_NOFOLLOW, descriptor identity, fsync durability, SELinux or OEM validation.",
+    "Cross-process tryLock()==null branch and real short-write/disk-full/close-error behavior are not exercised.",
+    "Partial/trailing faults mutate owned RAM after full Java write through fake fsync; not native short writes.",
+    "Root guard, runner consumption and gate notification are not executed; no device acceptance."
+  ],
+  "android_runtime": false,
+  "device_calls": false,
+  "network": false,
+  "root_data_writes": false,
+  "controls": [
+    {
+      "name": "real_file_predicate_empty_and_postwrite_acceptance",
+      "passed": true
+    },
+    {
+      "name": "real_file_predicate_rejects_directory",
+      "passed": true
+    },
+    {
+      "name": "real_file_predicate_rejects_symlink",
+      "passed": true
+    },
+    {
+      "name": "real_file_predicate_rejects_group_read",
+      "passed": true
+    },
+    {
+      "name": "real_file_predicate_rejects_special_mode",
+      "passed": true
+    },
+    {
+      "name": "real_file_predicate_rejects_uid",
+      "passed": true
+    },
+    {
+      "name": "real_file_predicate_rejects_nlink_zero",
+      "passed": true
+    },
+    {
+      "name": "real_file_predicate_rejects_nlink_two",
+      "passed": true
+    },
+    {
+      "name": "real_file_predicate_rejects_device",
+      "passed": true
+    },
+    {
+      "name": "real_file_predicate_rejects_inode",
+      "passed": true
+    },
+    {
+      "name": "exact_inode_integer_boundaries_and_invalid_forms",
+      "passed": true
+    },
+    {
+      "name": "real_parent_predicate_accepts_exact_0700_identity",
+      "passed": true
+    },
+    {
+      "name": "real_parent_predicate_rejects_regular_file",
+      "passed": true
+    },
+    {
+      "name": "real_parent_predicate_rejects_symlink",
+      "passed": true
+    },
+    {
+      "name": "real_parent_predicate_rejects_group_search",
+      "passed": true
+    },
+    {
+      "name": "real_parent_predicate_rejects_special_mode",
+      "passed": true
+    },
+    {
+      "name": "real_parent_predicate_rejects_uid",
+      "passed": true
+    },
+    {
+      "name": "real_parent_predicate_rejects_device",
+      "passed": true
+    },
+    {
+      "name": "real_parent_predicate_rejects_inode",
+      "passed": true
+    },
+    {
+      "name": "exact_real_append_flow_and_canonical_report_fields",
+      "passed": true
+    },
+    {
+      "name": "second_admission_refused_and_original_preserved",
+      "passed": true
+    },
+    {
+      "name": "existing_partial_receipt_refused_without_open",
+      "passed": true
+    },
+    {
+      "name": "existing_trailing_receipt_refused_without_open",
+      "passed": true
+    },
+    {
+      "name": "writer_rejects_parent_initial_identity_drift",
+      "passed": true
+    },
+    {
+      "name": "writer_rejects_file_initial_identity_drift",
+      "passed": true
+    },
+    {
+      "name": "writer_rejects_parent_late_identity_drift",
+      "passed": true
+    },
+    {
+      "name": "writer_rejects_descriptor_late_identity_drift",
+      "passed": true
+    },
+    {
+      "name": "writer_rejects_descriptor_post_identity_drift",
+      "passed": true
+    },
+    {
+      "name": "writer_rejects_parent_final_identity_drift",
+      "passed": true
+    },
+    {
+      "name": "writer_rejects_file_final_identity_drift",
+      "passed": true
+    },
+    {
+      "name": "injected_partial_after_write_holds_without_report_or_replay",
+      "passed": true
+    },
+    {
+      "name": "injected_trailing_after_write_holds_without_report_or_replay",
+      "passed": true
+    },
+    {
+      "name": "injected_unknown_after_write_holds_without_report_or_replay",
+      "passed": true
+    },
+    {
+      "name": "real_same_jvm_overlapping_lock_refuses_before_write",
+      "passed": true
+    },
+    {
+      "name": "real_canonical_path_refuses_owned_ram_symlink",
+      "passed": true
+    },
+    {
+      "name": "invalid_argument_count_uid_task_hash_or_inode_stops_before_metadata",
+      "passed": true
+    }
+  ],
+  "summary": {
+    "summary": true,
+    "tests": 36,
+    "passed": 36
+  },
+  "exit_code": 0,
+  "helper_unchanged": true,
+  "contract_unchanged": true,
+  "template_unchanged": true,
+  "artifacts": [
+    {
+      "path": "/dev/shm/codex-outline-floating-20261125/admission-host-01/cases/alias/outline-floating-11111111111111111111111111111111/admission.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/dev/shm/codex-outline-floating-20261125/admission-host-01/cases/alias/outline-floating-11111111111111111111111111111111/target.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/dev/shm/codex-outline-floating-20261125/admission-host-01/cases/arguments/outline-floating-11111111111111111111111111111111/admission.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/dev/shm/codex-outline-floating-20261125/admission-host-01/cases/descriptor_late/outline-floating-11111111111111111111111111111111/admission.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/dev/shm/codex-outline-floating-20261125/admission-host-01/cases/descriptor_post/outline-floating-11111111111111111111111111111111/admission.txt",
+      "bytes": 268,
+      "sha256": "baf1140370212dc12e3eeb285b17832ab75341006f1d484bff220b63080ee325"
+    },
+    {
+      "path": "/dev/shm/codex-outline-floating-20261125/admission-host-01/cases/existing-partial/outline-floating-11111111111111111111111111111111/admission.txt",
+      "bytes": 16,
+      "sha256": "9df2fa6d98a1ef5e45f48c38c80e645cd5f88a2b13c1f7f1e3fec643ffb29cf5"
+    },
+    {
+      "path": "/dev/shm/codex-outline-floating-20261125/admission-host-01/cases/existing-trailing/outline-floating-11111111111111111111111111111111/admission.txt",
+      "bytes": 276,
+      "sha256": "c7c67b70afcb358dec2e7949d6a6aec01fea6a560e934956c262609bcadc5a74"
+    },
+    {
+      "path": "/dev/shm/codex-outline-floating-20261125/admission-host-01/cases/file_final/outline-floating-11111111111111111111111111111111/admission.txt",
+      "bytes": 268,
+      "sha256": "baf1140370212dc12e3eeb285b17832ab75341006f1d484bff220b63080ee325"
+    },
+    {
+      "path": "/dev/shm/codex-outline-floating-20261125/admission-host-01/cases/file_initial/outline-floating-11111111111111111111111111111111/admission.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/dev/shm/codex-outline-floating-20261125/admission-host-01/cases/lock/outline-floating-11111111111111111111111111111111/admission.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/dev/shm/codex-outline-floating-20261125/admission-host-01/cases/parent-predicate-device/outline-floating-11111111111111111111111111111111/admission.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/dev/shm/codex-outline-floating-20261125/admission-host-01/cases/parent-predicate-good/outline-floating-11111111111111111111111111111111/admission.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/dev/shm/codex-outline-floating-20261125/admission-host-01/cases/parent-predicate-group_search/outline-floating-11111111111111111111111111111111/admission.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/dev/shm/codex-outline-floating-20261125/admission-host-01/cases/parent-predicate-inode/outline-floating-11111111111111111111111111111111/admission.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/dev/shm/codex-outline-floating-20261125/admission-host-01/cases/parent-predicate-regular_file/outline-floating-11111111111111111111111111111111/admission.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/dev/shm/codex-outline-floating-20261125/admission-host-01/cases/parent-predicate-special_mode/outline-floating-11111111111111111111111111111111/admission.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/dev/shm/codex-outline-floating-20261125/admission-host-01/cases/parent-predicate-symlink/outline-floating-11111111111111111111111111111111/admission.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/dev/shm/codex-outline-floating-20261125/admission-host-01/cases/parent-predicate-uid/outline-floating-11111111111111111111111111111111/admission.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/dev/shm/codex-outline-floating-20261125/admission-host-01/cases/parent_final/outline-floating-11111111111111111111111111111111/admission.txt",
+      "bytes": 268,
+      "sha256": "baf1140370212dc12e3eeb285b17832ab75341006f1d484bff220b63080ee325"
+    },
+    {
+      "path": "/dev/shm/codex-outline-floating-20261125/admission-host-01/cases/parent_initial/outline-floating-11111111111111111111111111111111/admission.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/dev/shm/codex-outline-floating-20261125/admission-host-01/cases/parent_late/outline-floating-11111111111111111111111111111111/admission.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/dev/shm/codex-outline-floating-20261125/admission-host-01/cases/partial_after_write/outline-floating-11111111111111111111111111111111/admission.txt",
+      "bytes": 4,
+      "sha256": "37a680133bd09342f934afb8dd2c7d9e1b624da5f35e3a38adb103e37c055ed1"
+    },
+    {
+      "path": "/dev/shm/codex-outline-floating-20261125/admission-host-01/cases/reuse/outline-floating-11111111111111111111111111111111/admission.txt",
+      "bytes": 268,
+      "sha256": "baf1140370212dc12e3eeb285b17832ab75341006f1d484bff220b63080ee325"
+    },
+    {
+      "path": "/dev/shm/codex-outline-floating-20261125/admission-host-01/cases/success/outline-floating-11111111111111111111111111111111/admission.txt",
+      "bytes": 268,
+      "sha256": "baf1140370212dc12e3eeb285b17832ab75341006f1d484bff220b63080ee325"
+    },
+    {
+      "path": "/dev/shm/codex-outline-floating-20261125/admission-host-01/cases/trailing_after_write/outline-floating-11111111111111111111111111111111/admission.txt",
+      "bytes": 276,
+      "sha256": "c7c67b70afcb358dec2e7949d6a6aec01fea6a560e934956c262609bcadc5a74"
+    },
+    {
+      "path": "/dev/shm/codex-outline-floating-20261125/admission-host-01/cases/unknown_after_write/outline-floating-11111111111111111111111111111111/admission.txt",
+      "bytes": 268,
+      "sha256": "baf1140370212dc12e3eeb285b17832ab75341006f1d484bff220b63080ee325"
+    },
+    {
+      "path": "/dev/shm/codex-outline-floating-20261125/admission-host-01/classes/AdmissionControl$Check.class",
+      "bytes": 267,
+      "sha256": "e9d53e24807a4005ba0e768822c04dc1cd3076d8c51e182afeb2227e0f41cdd6"
+    },
+    {
+      "path": "/dev/shm/codex-outline-floating-20261125/admission-host-01/classes/AdmissionControl$Os.class",
+      "bytes": 4661,
+      "sha256": "8f3543af269a06e1c83cff62d544398e6590e5e32084fa5239fe22c13dcccdf8"
+    },
+    {
+      "path": "/dev/shm/codex-outline-floating-20261125/admission-host-01/classes/AdmissionControl$OsConstants.class",
+      "bytes": 604,
+      "sha256": "5311f12f59c0832ed1a33daf958b8ea79d0a877fbfd259f9c8d01cb533ea3353"
+    },
+    {
+      "path": "/dev/shm/codex-outline-floating-20261125/admission-host-01/classes/AdmissionControl$Receipt.class",
+      "bytes": 740,
+      "sha256": "c5f9bcd6bc45d0b2ea35450c3632b476902730cdc026f9a80feb8f5035ef2085"
+    },
+    {
+      "path": "/dev/shm/codex-outline-floating-20261125/admission-host-01/classes/AdmissionControl$State.class",
+      "bytes": 1120,
+      "sha256": "89a87c885eab719d4757668db5b21c242b7f8240e903c461c0ba890f8bc50972"
+    },
+    {
+      "path": "/dev/shm/codex-outline-floating-20261125/admission-host-01/classes/AdmissionControl$StructStat.class",
+      "bytes": 529,
+      "sha256": "ecacdb5c9f581b7b293b8a4dede0c617be6495cc45031eb7eed6961be027f5e6"
+    },
+    {
+      "path": "/dev/shm/codex-outline-floating-20261125/admission-host-01/classes/AdmissionControl.class",
+      "bytes": 22686,
+      "sha256": "1ccc9ea5fd62215420510d74498dfa13400b68efd472f7f27c994c6600aa2ef9"
+    },
+    {
+      "path": "/dev/shm/codex-outline-floating-20261125/admission-host-01/classes/smallthingz/ui/components/NativeOutlineFloatingContract$Binding.class",
+      "bytes": 2934,
+      "sha256": "a796e50908122510c5f2e3d976fe9feac4d3f5c2c11cd6c2990606770ef051d5"
+    },
+    {
+      "path": "/dev/shm/codex-outline-floating-20261125/admission-host-01/classes/smallthingz/ui/components/NativeOutlineFloatingContract.class",
+      "bytes": 7532,
+      "sha256": "5255db9a9f89981c16f31f1dc653870cb2596edf95ba578c6c4ade8fa55695c9"
+    },
+    {
+      "path": "/dev/shm/codex-outline-floating-20261125/admission-host-01/compile.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/dev/shm/codex-outline-floating-20261125/admission-host-01/compile.stdout.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/dev/shm/codex-outline-floating-20261125/admission-host-01/controls.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/dev/shm/codex-outline-floating-20261125/admission-host-01/controls.stdout.log",
+      "bytes": 2541,
+      "sha256": "6dba55dc368543d1474131b8e5a382f1555dfcb63f74ab5d3f80d7f6182a790f"
+    },
+    {
+      "path": "/dev/shm/codex-outline-floating-20261125/admission-host-01/runtime-version.stderr.log",
+      "bytes": 205,
+      "sha256": "8a710a5f14701a0b8dd97ae64ae9e2e7951078fe036190b0b59d37a51fb9ef7c"
+    },
+    {
+      "path": "/dev/shm/codex-outline-floating-20261125/admission-host-01/runtime-version.stdout.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/dev/shm/codex-outline-floating-20261125/admission-host-01/sources/AdmissionControl.java",
+      "bytes": 21964,
+      "sha256": "3841397f8248a0cc361be1994bc28f8793e74372ae9307f1b1b3355a21c96391"
+    },
+    {
+      "path": "/dev/shm/codex-outline-floating-20261125/admission-host-01/sources/NativeOutlineFloatingContract.java",
+      "bytes": 8082,
+      "sha256": "863371e63db0d3b4a149426a674eb8eaa48f9baf0309cfe2adf7b037fa84b8f3"
+    },
+    {
+      "path": "/dev/shm/codex-outline-floating-20261125/admission-host-01/sources/NativeOutlineFloatingLaunch.java",
+      "bytes": 7813,
+      "sha256": "3d73203b76d1f7586b6215fac8147f2993e4fd5ef36190c5b04d7d637f0b9d89"
+    }
+  ]
+}
