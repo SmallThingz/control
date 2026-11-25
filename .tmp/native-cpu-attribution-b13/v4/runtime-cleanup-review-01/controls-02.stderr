@@ -1,0 +1,31 @@
+test_active_capture_record_holds (__main__.Controls.test_active_capture_record_holds) ... ok
+test_active_general_tracing_holds (__main__.Controls.test_active_general_tracing_holds) ... ok
+test_all_other_functions_and_phases_unchanged (__main__.Controls.test_all_other_functions_and_phases_unchanged) ... ok
+test_changed_command_between_samples_holds (__main__.Controls.test_changed_command_between_samples_holds) ... ok
+test_changed_rc_holds (__main__.Controls.test_changed_rc_holds) ... ok
+test_different_boot_binding_holds (__main__.Controls.test_different_boot_binding_holds) ... ok
+test_failed_normalization_holds (__main__.Controls.test_failed_normalization_holds) ... ok
+test_foreign_pid_holds (__main__.Controls.test_foreign_pid_holds) ... ok
+test_late_general_state_change_holds (__main__.Controls.test_late_general_state_change_holds) ... ok
+test_late_lazy_state_change_holds (__main__.Controls.test_late_lazy_state_change_holds) ... ok
+test_lazy_activity_holds (__main__.Controls.test_lazy_activity_holds) ... ok
+test_lsm_change_holds (__main__.Controls.test_lsm_change_holds) ... ok
+test_mismatched_normalization_argv_holds (__main__.Controls.test_mismatched_normalization_argv_holds) ... ok
+test_no_owner_holds (__main__.Controls.test_no_owner_holds) ... ok
+test_no_repeat_phase_dispatch (__main__.Controls.test_no_repeat_phase_dispatch) ... ok
+test_nonzero_init_stop_has_no_success_or_retry (__main__.Controls.test_nonzero_init_stop_has_no_success_or_retry) ... ok
+test_not_normalized_holds (__main__.Controls.test_not_normalized_holds) ... ok
+test_predispatch_hold_keeps_readonly_reconciliation_available (__main__.Controls.test_predispatch_hold_keeps_readonly_reconciliation_available) ... ok
+test_property_only_cleanup_stays_distinct (__main__.Controls.test_property_only_cleanup_stays_distinct) ... ok
+test_ready_receipt_mismatch_holds (__main__.Controls.test_ready_receipt_mismatch_holds) ... ok
+test_same_pid_new_birth_between_samples_holds (__main__.Controls.test_same_pid_new_birth_between_samples_holds) ... ok
+test_stderr_init_stop_requires_reconciliation (__main__.Controls.test_stderr_init_stop_requires_reconciliation) ... ok
+test_success_once_then_observed_stop_records_actual_mechanism (__main__.Controls.test_success_once_then_observed_stop_records_actual_mechanism) ... ok
+test_unknown_init_stop_preserves_partial_and_blocks_completion (__main__.Controls.test_unknown_init_stop_preserves_partial_and_blocks_completion) ... ok
+test_unknown_normalization_holds (__main__.Controls.test_unknown_normalization_holds) ... ok
+test_wrong_uid_holds (__main__.Controls.test_wrong_uid_holds) ... ok
+
+----------------------------------------------------------------------
+Ran 26 tests in 0.172s
+
+OK
