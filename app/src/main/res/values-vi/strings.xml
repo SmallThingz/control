@@ -108,10 +108,10 @@
     <string name="rc_tunnel_guide_chatgpt_tunnel">1. Tạo hoặc chọn đường hầm trong cài đặt Platform, liên kết với không gian làm việc ChatGPT của bạn rồi sao chép ID đường hầm.</string>
     <string name="rc_tunnel_guide_chatgpt_key">2. Tạo khóa thực thi có giới hạn trong tổ chức Platform của đường hầm, với quyền Tunnels Read + Use.</string>
     <string name="rc_tunnel_guide_chatgpt_apply">3. Dán ID đường hầm và khóa thực thi vào Control, áp dụng thay đổi rồi bắt đầu phiên.</string>
-    <string name="rc_tunnel_guide_cloudflare_tunnel">1. Tạo hoặc chọn đường hầm Cloudflared được quản lý từ xa. Mở Overview, chọn Add a replica rồi sao chép mã thông báo từ lệnh cài đặt.</string>
-    <string name="rc_tunnel_guide_cloudflare_route">2. Trong Routes, thêm tuyến ứng dụng đã xuất bản cho tên máy chủ của bạn trỏ đến %1$s.</string>
-    <string name="rc_tunnel_guide_cloudflare_apply">3. Dán mã thông báo trình kết nối vào Control, áp dụng thay đổi rồi bắt đầu phiên.</string>
-    <string name="rc_tunnel_guide_cloudflare_client">4. Hiện Mã thông báo máy khách trong Control. Đặt URL máy khách MCP thành https://your-hostname/mcp và dùng Mã thông báo máy khách làm bearer token.</string>
+    <string name="rc_tunnel_guide_cloudflare_tunnel">1. Bạn cần tài khoản Cloudflare và tên miền trên Cloudflare. Trong Networking → Tunnels, tạo hoặc chọn đường hầm Cloudflared được quản lý từ xa. Mở Overview → Add a replica và chỉ sao chép mã thông báo trong lệnh cài đặt. Control sẽ chạy đường hầm cho bạn.</string>
+    <string name="rc_tunnel_guide_cloudflare_route">2. Mở Routes → Add route → Published application. Chọn tên máy chủ và tên miền, đặt Service URL thành %1$s và để trống Path. Lưu tuyến đường.</string>
+    <string name="rc_tunnel_guide_cloudflare_apply">3. Trong Cài đặt của Control, chọn Cloudflare ở mục Nhà cung cấp. Dán mã thông báo trình kết nối Cloudflare, áp dụng thay đổi và bắt đầu phiên. Mã này khác với mã thông báo máy khách.</string>
+    <string name="rc_tunnel_guide_cloudflare_client">4. Hiển thị mã thông báo máy khách trong Control. Trong máy khách MCP hỗ trợ mã thông báo bearer, đặt URL máy chủ thành https://your-hostname/mcp và thay your-hostname bằng tên máy chủ của bạn. Dùng mã thông báo máy khách để xác thực bearer. Giữ kín cả hai mã; không bao giờ đưa chúng vào URL hoặc cuộc trò chuyện.</string>
     <string name="rc_tunnel_guide_open_platform_tunnels">Mở cài đặt đường hầm Platform</string>
     <string name="rc_tunnel_guide_open_platform_keys">Mở khóa API Platform</string>
     <string name="rc_tunnel_guide_open_cloudflare_tunnels">Mở Cloudflare Tunnels</string>
@@ -483,4 +483,7 @@
     <string name="rc_main_browser_request_expired">Yêu cầu trình duyệt đã hết hạn</string>
     <string name="rc_main_browser_form_attempted">Đã thử gửi biểu mẫu trong trình duyệt</string>
     <string name="rc_main_termux_background_required">Bật chế độ nền trước khi mở Termux từ xa.</string>
+    <string name="rc_tunnel_guide_cloudflare_chatgpt">ChatGPT không thể kết nối trực tiếp với cấu hình Cloudflare này bằng mã thông báo máy khách: plugin MCP tùy chỉnh không chấp nhận mã thông báo bearer tĩnh. Hãy dùng nhà cung cấp ChatGPT trong Control để tạo đường hầm riêng tư.</string>
+    <string name="rc_tunnel_guide_cloudflare_plugin">5. Với máy chủ tương thích, thêm plugin trên ChatGPT web: Plugins → + → Add custom MCP server. Nhập tên và chọn Server URL cho địa chỉ MCP công khai https://your-hostname/mcp. Cấu hình phương thức xác thực mà máy chủ yêu cầu, đọc cảnh báo rồi chọn Create as a plugin. Cài đặt plugin, sau đó chọn plugin bằng @ trong cuộc trò chuyện mới. Quyền của tài khoản và không gian làm việc vẫn được áp dụng.</string>
+    <string name="rc_tunnel_guide_open_chatgpt_plugins">Mở hướng dẫn kết nối plugin ChatGPT</string>
 </resources>

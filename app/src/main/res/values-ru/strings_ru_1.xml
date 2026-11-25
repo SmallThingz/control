@@ -108,13 +108,16 @@
     <string name="rc_tunnel_guide_chatgpt_tunnel">1. Создайте или выберите туннель в настройках Platform, свяжите его с рабочим пространством ChatGPT и скопируйте ID туннеля.</string>
     <string name="rc_tunnel_guide_chatgpt_key">2. Создайте ограниченный ключ среды выполнения в организации Platform, которой принадлежит туннель, с правами Tunnels Read + Use.</string>
     <string name="rc_tunnel_guide_chatgpt_apply">3. Вставьте ID туннеля и ключ среды выполнения в control, примените изменения и начните сеанс.</string>
-    <string name="rc_tunnel_guide_cloudflare_tunnel">1. Создайте или выберите удалённо управляемый туннель Cloudflared. Откройте Overview, выберите Add a replica и скопируйте токен из команды установки.</string>
-    <string name="rc_tunnel_guide_cloudflare_route">2. В разделе Routes добавьте маршрут опубликованного приложения для вашего имени хоста на %1$s.</string>
-    <string name="rc_tunnel_guide_cloudflare_apply">3. Вставьте токен коннектора в control, примените изменения и начните сеанс.</string>
-    <string name="rc_tunnel_guide_cloudflare_client">4. Покажите токен клиента в control. Укажите https://your-hostname/mcp как URL MCP-клиента и используйте токен клиента как bearer-токен.</string>
+    <string name="rc_tunnel_guide_cloudflare_tunnel">1. Нужны учётная запись Cloudflare и домен в Cloudflare. В Networking → Tunnels создайте или выберите удалённо управляемый туннель Cloudflared. Откройте Overview → Add a replica и скопируйте только токен из команды установки. Control запустит туннель за вас.</string>
+    <string name="rc_tunnel_guide_cloudflare_route">2. Откройте Routes → Add route → Published application. Выберите имя хоста и домен, укажите %1$s в Service URL и оставьте Path пустым. Сохраните маршрут.</string>
+    <string name="rc_tunnel_guide_cloudflare_apply">3. В настройках Control выберите Cloudflare в разделе «Провайдер». Вставьте токен коннектора Cloudflare, примените изменения и начните сеанс. Этот токен отличается от токена клиента.</string>
+    <string name="rc_tunnel_guide_cloudflare_client">4. Покажите токен клиента в Control. В MCP-клиенте с поддержкой bearer-токенов укажите URL сервера https://your-hostname/mcp, заменив your-hostname своим именем хоста. Используйте токен клиента для bearer-аутентификации. Храните оба токена в тайне; никогда не добавляйте их в URL или чат.</string>
     <string name="rc_tunnel_guide_open_platform_tunnels">Открыть настройки туннелей Platform</string>
     <string name="rc_tunnel_guide_open_platform_keys">Открыть API-ключи Platform</string>
     <string name="rc_tunnel_guide_open_cloudflare_tunnels">Открыть Cloudflare Tunnels</string>
     <string name="rc_tunnel_guide_open_cloudflare_route">Открыть инструкцию по маршруту приложения</string>
     <string name="rc_tunnel_guide_link_unavailable">Не удалось открыть ссылку. Повторите попытку, когда браузер будет доступен.</string>
+    <string name="rc_tunnel_guide_cloudflare_chatgpt">ChatGPT не может напрямую подключиться к этой конфигурации Cloudflare с помощью токена клиента: пользовательские плагины MCP не принимают статические bearer-токены. Для частного туннеля используйте провайдера ChatGPT в Control.</string>
+    <string name="rc_tunnel_guide_cloudflare_plugin">5. Для совместимого сервера добавьте плагин в веб-версии ChatGPT: Plugins → + → Add custom MCP server. Введите имя и выберите Server URL для публичного адреса MCP https://your-hostname/mcp. Настройте требуемую сервером аутентификацию, прочитайте предупреждение и выберите Create as a plugin. Установите плагин, затем выберите его с помощью @ в новом чате. Действуют разрешения учётной записи и рабочего пространства.</string>
+    <string name="rc_tunnel_guide_open_chatgpt_plugins">Открыть инструкции по подключению плагинов ChatGPT</string>
 </resources>

@@ -65,11 +65,11 @@
     <string name="rc_tunnel_guide_chatgpt_key">2. Crie uma chave de execução restrita na organização da Platform do túnel, com acesso Tunnels Read + Use.</string>
     <string name="rc_tunnel_guide_chatgpt_title">Configurar túnel privado do ChatGPT</string>
     <string name="rc_tunnel_guide_chatgpt_tunnel">1. Crie ou selecione um túnel nas definições da Platform, associe-o ao seu espaço de trabalho do ChatGPT e copie o ID do túnel.</string>
-    <string name="rc_tunnel_guide_cloudflare_apply">3. Cole o token do conector no control, aplique as alterações e inicie uma sessão.</string>
-    <string name="rc_tunnel_guide_cloudflare_client">4. Revele o token do cliente no control. Defina a URL do cliente MCP como https://your-hostname/mcp e use o token do cliente como token bearer.</string>
-    <string name="rc_tunnel_guide_cloudflare_route">2. Em Routes, adicione uma rota de aplicação publicada para o seu nome de host que aponte para %1$s.</string>
+    <string name="rc_tunnel_guide_cloudflare_apply">3. Nas definições do Control, selecione Cloudflare em Fornecedor. Cole o token do conector Cloudflare, aplique as alterações e inicie uma sessão. Este token é diferente do token de cliente.</string>
+    <string name="rc_tunnel_guide_cloudflare_client">4. Revele o token de cliente no Control. Num cliente MCP que suporte tokens bearer, defina o URL do servidor como https://your-hostname/mcp, substituindo your-hostname pelo nome do anfitrião. Use o token de cliente para autenticação bearer. Mantenha ambos os tokens privados; nunca os coloque num URL ou numa conversa.</string>
+    <string name="rc_tunnel_guide_cloudflare_route">2. Abra Routes → Add route → Published application. Escolha o nome do anfitrião e o domínio, defina Service URL como %1$s e deixe Path vazio. Guarde a rota.</string>
     <string name="rc_tunnel_guide_cloudflare_title">Configurar túnel do Cloudflare</string>
-    <string name="rc_tunnel_guide_cloudflare_tunnel">1. Crie ou selecione um túnel Cloudflared gerido remotamente. Abra Overview, selecione Add a replica e copie o token do comando de instalação.</string>
+    <string name="rc_tunnel_guide_cloudflare_tunnel">1. Precisa de uma conta Cloudflare e de um domínio na Cloudflare. Em Networking → Tunnels, crie ou selecione um túnel Cloudflared gerido remotamente. Abra Overview → Add a replica e copie apenas o token do comando de instalação. O Control executa o túnel por si.</string>
     <string name="rc_tunnel_guide_link_unavailable">Não foi possível abrir este link. Tente novamente quando houver um navegador disponível.</string>
     <string name="rc_tunnel_guide_open_cloudflare_route">Abrir instruções de rotas de aplicações publicadas</string>
     <string name="rc_tunnel_guide_open_cloudflare_tunnels">Abrir Cloudflare Tunnels</string>
@@ -81,4 +81,7 @@
     <string name="rc_tunnel_setup_chatgpt">Configure o túnel do ChatGPT antes de iniciar.</string>
     <string name="rc_tunnel_setup_cloudflare">Insira o token do conector Cloudflare antes de iniciar.</string>
     <string name="rc_tunnel_show_values">Mostrar credenciais</string>
+    <string name="rc_tunnel_guide_cloudflare_chatgpt">O ChatGPT não pode ligar-se diretamente a esta configuração Cloudflare com o token de cliente: os seus plugins MCP personalizados não aceitam tokens bearer estáticos. Use o fornecedor ChatGPT do Control para um túnel privado.</string>
+    <string name="rc_tunnel_guide_cloudflare_plugin">5. Para um servidor compatível, adicione um plugin no ChatGPT na Web: Plugins → + → Add custom MCP server. Introduza um nome e escolha Server URL para o endereço MCP público https://your-hostname/mcp. Configure a autenticação exigida pelo servidor, leia o aviso e selecione Create as a plugin. Instale o plugin e selecione-o com @ numa nova conversa. Aplicam-se as permissões da conta e do espaço de trabalho.</string>
+    <string name="rc_tunnel_guide_open_chatgpt_plugins">Abrir instruções de ligação de plugins ChatGPT</string>
 </resources>

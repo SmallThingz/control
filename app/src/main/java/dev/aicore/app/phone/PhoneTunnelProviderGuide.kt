@@ -55,9 +55,10 @@ internal fun showPhoneTunnelProviderHelp(anchor: View, provider: TunnelProvider)
     val title = anchor.resources.getString(provider.guideTitle)
     lateinit var dialog: NativeActionSheet
     dialog = style.informationalSheet(anchor, title) { dialog.dismiss() }
-    val guide = PhoneTunnelProviderGuide(dialog.context, PhoneStyle(dialog.context), dialog.contentContext)
+    // Keep the sheet body on the same Activity-selected theme as its anchor and chrome.
+    val guide = PhoneTunnelProviderGuide(anchor.context, style, dialog.contentContext)
     guide.bind(provider)
-    dialog.setContent(guide.view, View(dialog.context), guide.hitLayouts(dialog.contentContext), scrollable = true)
+    dialog.setContent(guide.view, View(anchor.context), guide.hitLayouts(dialog.contentContext), scrollable = true)
     ViewCompat.setAccessibilityPaneTitle(dialog.contentView, title)
     val detach = object : View.OnAttachStateChangeListener {
         override fun onViewAttachedToWindow(view: View) = Unit
@@ -104,10 +105,15 @@ private val cloudflareGuide = listOf(
     )),
     GuideStep(R.string.rc_tunnel_guide_cloudflare_route, GuideLink(
         R.string.rc_tunnel_guide_open_cloudflare_route,
-        "https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/get-started/create-remote-tunnel/#2a-publish-an-application",
+        "https://developers.cloudflare.com/tunnel/get-started/#publish-an-application",
     )),
     GuideStep(R.string.rc_tunnel_guide_cloudflare_apply),
     GuideStep(R.string.rc_tunnel_guide_cloudflare_client),
+    GuideStep(R.string.rc_tunnel_guide_cloudflare_chatgpt),
+    GuideStep(R.string.rc_tunnel_guide_cloudflare_plugin, GuideLink(
+        R.string.rc_tunnel_guide_open_chatgpt_plugins,
+        "https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt",
+    )),
 )
 
 private val TunnelProvider.guideSteps: List<GuideStep>
