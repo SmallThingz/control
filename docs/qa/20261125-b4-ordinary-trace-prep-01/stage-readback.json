@@ -1,0 +1,131 @@
+{
+  "schema": "control-b4-ordinary-host-stage-v1",
+  "host_only": true,
+  "device_actions": false,
+  "imports": false,
+  "path": "/mnt/downloads/control-usb-b4-ordinary-prep-20261125-01",
+  "files_verified": [
+    {
+      "path": "RUN.md",
+      "sha256": "9fac38078ea4fca9ec99d98e8251bfefca667063c08524ebc4ae188492f0e965",
+      "bytes": 7800,
+      "mode": "0600"
+    },
+    {
+      "path": "analysis-reuse.json",
+      "sha256": "ab33d3b607eb78bcff4f5410f7d7dbcff520ec8a1de8ce4d267d88e274d9f118",
+      "bytes": 1939,
+      "mode": "0600"
+    },
+    {
+      "path": "base-navigation.pbtxt",
+      "sha256": "477c21f0911a54aee1548f357b0789830b37729d6495a2b93aa5a83ce7ac29d0",
+      "bytes": 1053,
+      "mode": "0600"
+    },
+    {
+      "path": "expected-config.pbtxt",
+      "sha256": "93408722979d1b523b8ce36882cc4975c18a8ed6c4dca643e062be84645c3e5e",
+      "bytes": 1067,
+      "mode": "0600"
+    },
+    {
+      "path": "fit/driver.py",
+      "sha256": "acb5d128bde1763648b7465360fc9e7e91a592ac1d3711519fe0c1b41a0e13b5",
+      "bytes": 13898,
+      "mode": "0600"
+    },
+    {
+      "path": "fit/settings-close.py",
+      "sha256": "2f35c02e2ee1fe230b342d592c8d30185425d4e700253d06b6140a61956633b5",
+      "bytes": 9823,
+      "mode": "0600"
+    },
+    {
+      "path": "host-controls-01.result.json",
+      "sha256": "6fbc24bff104f05c87db0c0cf9e67a36320a20725d090d605fa5e086bbc4bd52",
+      "bytes": 2974,
+      "mode": "0600"
+    },
+    {
+      "path": "host-controls-01.stderr",
+      "sha256": "b388848856efed4d5dd62b527037952a50cb822809e7877cb32800112ca226d9",
+      "bytes": 1161,
+      "mode": "0600"
+    },
+    {
+      "path": "host-controls-01.stdout",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "mode": "0600"
+    },
+    {
+      "path": "host-input-verification.json",
+      "sha256": "6e1ba36962f284b3a0a892ce25de7ac570aa95bcf6fa818ad9858e9e746073f1",
+      "bytes": 4504,
+      "mode": "0600"
+    },
+    {
+      "path": "producer-completed-handoff.json",
+      "sha256": "444fa7017d5d465b47cf098dc3498bd309cb911e3ddda6fe5192d157dd373f49",
+      "bytes": 13707,
+      "mode": "0600"
+    },
+    {
+      "path": "root-b4-continue-01.py",
+      "sha256": "1ba43d5ffcd83be59d5174bca681538d157d277dda79413894ede026e368542c",
+      "bytes": 1853,
+      "mode": "0600"
+    },
+    {
+      "path": "root-b4-normal-fit-01.py",
+      "sha256": "fa0350319dd4c9dbe90e4afa05a360fc389535b76ce2ab717c88c49eda32f02e",
+      "bytes": 3156,
+      "mode": "0600"
+    },
+    {
+      "path": "root-b4-normal-navigation-01.py",
+      "sha256": "c92a4ea90ce3310f3d4a7680ecea821082d03a89867aa2223025f38395ed323a",
+      "bytes": 3301,
+      "mode": "0600"
+    },
+    {
+      "path": "runtime.pending.json",
+      "sha256": "ce0b686774bac2b5810c8ca67be007d98045c726ebf53c5404c81ea1c6fc079b",
+      "bytes": 1896,
+      "mode": "0600"
+    },
+    {
+      "path": "source-bindings.json",
+      "sha256": "1d7916b58d427e8bafa9023bf4a634830f1176cd6d5ae61a428d071ce56c2b7c",
+      "bytes": 5924,
+      "mode": "0600"
+    },
+    {
+      "path": "source-delta.patch",
+      "sha256": "a10032d3ad5b4469c0c862702db2851cce7260025a2024cff3d190ff3e378f7e",
+      "bytes": 10129,
+      "mode": "0600"
+    },
+    {
+      "path": "test_source_bindings.py",
+      "sha256": "0ea0e27b727bf9455919dce8ed5dad7039e1d21219548f14362d454b8f047e8e",
+      "bytes": 4772,
+      "mode": "0600"
+    },
+    {
+      "path": "trace-control.py",
+      "sha256": "6ed70f09d355a2941eaec786a306047bc4ffe3dda7179250b8a4313a26380eee",
+      "bytes": 14577,
+      "mode": "0600"
+    },
+    {
+      "path": "manifest.json",
+      "sha256": "a8369722c9f1f0dce2f81556ad795a31cf7aed5d26a6cdfb17488192da8f853c",
+      "bytes": 3421,
+      "mode": "0600"
+    }
+  ],
+  "manifest_sha256": "a8369722c9f1f0dce2f81556ad795a31cf7aed5d26a6cdfb17488192da8f853c",
+  "run_sha256": "9fac38078ea4fca9ec99d98e8251bfefca667063c08524ebc4ae188492f0e965"
+}

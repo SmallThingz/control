@@ -1,0 +1,15 @@
+test_actual_artifact_identity_and_pending_runtime (__main__.BindingControls.test_actual_artifact_identity_and_pending_runtime) ... ok
+test_config_only_label_change (__main__.BindingControls.test_config_only_label_change) ... ok
+test_exact_six_programs_and_protected_definitions (__main__.BindingControls.test_exact_six_programs_and_protected_definitions) ... ok
+test_names_and_lifecycle_preserved (__main__.BindingControls.test_names_and_lifecycle_preserved) ... ok
+test_reject_changed_quiet_interval (__main__.BindingControls.test_reject_changed_quiet_interval) ... ok
+test_reject_file_cap (__main__.BindingControls.test_reject_file_cap) ... ok
+test_reject_old_app_pin (__main__.BindingControls.test_reject_old_app_pin) ... ok
+test_reject_old_context_namespace (__main__.BindingControls.test_reject_old_context_namespace) ... ok
+test_reject_removed_instrumentation_gate (__main__.BindingControls.test_reject_removed_instrumentation_gate) ... ok
+test_reject_restore_before_export_bypass (__main__.BindingControls.test_reject_restore_before_export_bypass) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.102s
+
+OK

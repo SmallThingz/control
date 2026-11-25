@@ -1,0 +1,36 @@
+{
+  "schema": "control-b4-ordinary-analysis-reuse-v1",
+  "sources": {
+    "01-overview.sql": {
+      "source": "/workspace/control/.worktree/performance-campaign2-binding/docs/qa/20261125-b13-normal-navigation-analysis-01/evidence/01-overview.sql",
+      "sha256": "a7dd6b8553e4d6b1d4b4206bc2d11b26976eb9fed209a354e98475888b918821",
+      "bytes": 1924
+    },
+    "02-rows.sql": {
+      "source": "/workspace/control/.worktree/performance-campaign2-binding/docs/qa/20261125-b13-normal-navigation-analysis-01/evidence/02-rows.sql",
+      "sha256": "95aff2302ae3536f5250c031fa7a3bf71382cf52a01348afa60748113bb81702",
+      "bytes": 1909
+    },
+    "summarize_retained.py": {
+      "source": "/workspace/control/.worktree/performance-campaign2-binding/docs/qa/20261125-b13-normal-navigation-analysis-01/evidence/summarize_retained.py",
+      "sha256": "a5e4d4437a4890cc422ede2074bb30fff2349869eea9f3103c6022b48a4d8ea8",
+      "bytes": 7098
+    }
+  },
+  "status": "NO_QUERY_UNTIL_ACTUAL_TRACE",
+  "fresh_bindings_required": [
+    "trace path/sha/bytes",
+    "app and SF PID/UID/birth from before AND after",
+    "fresh process UPIDs/thread UTIDs/layer identity",
+    "four actual uptime brackets",
+    "input-handler/doFrame/token row IDs selected from actual rows"
+  ],
+  "rules": [
+    "Old PID31364,UPID82/88,UTID193/233 and selected row IDs are historical only; no reuse as new ownership.",
+    "Reuse query shapes and metric function bodies; only actual-data identity/row/path bindings may change.",
+    "All unknown/unfinished/duplicate/missing rows retained; no nearest-token fallback.",
+    "Compare ordinary b13 and b4 as whole candidates, not isolated guard benefit.",
+    "No validation, query, reanalysis or processor execution in this preparation."
+  ],
+  "future_analysis_root": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/b4-planck-normal-navigation-diagnostic-01/planck-raw-analysis-01"
+}
