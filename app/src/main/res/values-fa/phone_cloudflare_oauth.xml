@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rc_cloudflare_public_origin">مبدأ عمومی HTTPS</string>
+    <string name="rc_cloudflare_server_url">نشانی URL سرور MCP (تنظیمات اعمال‌شده)</string>
+    <string name="rc_cloudflare_oauth_client_id">شناسهٔ کلاینت OAuth</string>
+    <string name="rc_cloudflare_client_secret">رمز محرمانهٔ کلاینت OAuth</string>
+    <string name="rc_cloudflare_no_secret">نیازی نیست — کلاینت عمومی OAuth</string>
+    <string name="rc_cloudflare_owner_key">کلید ورود مالک</string>
+    <string name="rc_cloudflare_owner_generate">ساخت کلید ورود مالک</string>
+    <string name="rc_cloudflare_owner_regenerate">جایگزینی کلید ورود مالک هنگام اعمال تغییرات</string>
+    <string name="rc_connection_copy">کپی جزئیات اتصال</string>
+    <string name="rc_cloudflare_origin_invalid">یک مبدأ HTTPS مانند https://control.example.com وارد کنید که مسیر، اسلش پایانی، عبارت پرس‌وجو، اطلاعات احراز هویت یا شناسهٔ بخش نداشته باشد.</string>
+    <string name="rc_cloudflare_owner_invalid">یک کلید ورود مالک بسازید یا یک کلید مستقل با 32–256 نویسهٔ ASCII بدون فاصله وارد کنید. از توکن کلاینت استفاده نکنید.</string>
+    <string name="rc_cloudflare_setup_oauth">پیش از شروع، توکن اتصال‌دهندهٔ Cloudflare، مبدأ عمومی HTTPS و کلید ورود مستقل مالک را در تنظیمات وارد کنید.</string>
+</resources>

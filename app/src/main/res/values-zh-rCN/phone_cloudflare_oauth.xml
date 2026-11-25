@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rc_cloudflare_public_origin">公开 HTTPS 源站</string>
+    <string name="rc_cloudflare_server_url">MCP 服务器 URL（已应用的设置）</string>
+    <string name="rc_cloudflare_oauth_client_id">OAuth 客户端 ID</string>
+    <string name="rc_cloudflare_client_secret">OAuth 客户端密钥</string>
+    <string name="rc_cloudflare_no_secret">无需填写 — 公共 OAuth 客户端</string>
+    <string name="rc_cloudflare_owner_key">所有者登录密钥</string>
+    <string name="rc_cloudflare_owner_generate">生成所有者登录密钥</string>
+    <string name="rc_cloudflare_owner_regenerate">应用更改时替换所有者登录密钥</string>
+    <string name="rc_connection_copy">复制连接信息</string>
+    <string name="rc_cloudflare_origin_invalid">请输入 HTTPS 源站地址，例如 https://control.example.com，不要包含路径、末尾斜杠、查询参数、凭据或片段。</string>
+    <string name="rc_cloudflare_owner_invalid">请生成所有者登录密钥，或输入由 32–256 个非空白 ASCII 字符组成的独立密钥。不要使用客户端令牌。</string>
+    <string name="rc_cloudflare_setup_oauth">启动前，请在设置中填写 Cloudflare 连接器令牌、公开 HTTPS 源站和独立的所有者登录密钥。</string>
+</resources>

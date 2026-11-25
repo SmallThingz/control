@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rc_cloudflare_public_origin">Origin HTTPS publik</string>
+    <string name="rc_cloudflare_server_url">URL server MCP (setelan yang diterapkan)</string>
+    <string name="rc_cloudflare_oauth_client_id">ID klien OAuth</string>
+    <string name="rc_cloudflare_client_secret">Rahasia klien OAuth</string>
+    <string name="rc_cloudflare_no_secret">Tidak diperlukan — klien OAuth publik</string>
+    <string name="rc_cloudflare_owner_key">Kunci login pemilik</string>
+    <string name="rc_cloudflare_owner_generate">Buat kunci login pemilik</string>
+    <string name="rc_cloudflare_owner_regenerate">Ganti kunci login pemilik saat menerapkan perubahan</string>
+    <string name="rc_connection_copy">Salin detail koneksi</string>
+    <string name="rc_cloudflare_origin_invalid">Masukkan origin HTTPS seperti https://control.example.com, tanpa jalur, garis miring di akhir, kueri, kredensial, atau fragmen.</string>
+    <string name="rc_cloudflare_owner_invalid">Buat kunci login pemilik, atau masukkan kunci terpisah yang terdiri dari 32–256 karakter ASCII bukan spasi. Jangan gunakan token klien.</string>
+    <string name="rc_cloudflare_setup_oauth">Sebelum memulai, lengkapi token konektor Cloudflare, origin HTTPS publik, dan kunci login pemilik yang terpisah di Setelan.</string>
+</resources>

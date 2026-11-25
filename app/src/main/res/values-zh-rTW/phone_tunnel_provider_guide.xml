@@ -7,6 +7,11 @@
     <string name="rc_tunnel_guide_chatgpt_key">2. 在隧道所屬的 Platform 組織中建立受限執行階段金鑰，授予 Tunnels Read + Use 權限。</string>
     <string name="rc_tunnel_guide_chatgpt_apply">3. 將隧道 ID 和執行階段金鑰貼上到 control，套用變更，然後啟動工作階段。</string>
     <string name="rc_tunnel_guide_cloudflare_tunnel">1. 你需要 Cloudflare 帳戶和 Cloudflare 上的網域。在 Networking → Tunnels 中建立或選取遠端管理的 Cloudflared 通道。開啟 Overview → Add a replica，僅複製安裝指令中的權杖。Control 會為你執行通道。</string>
+    <string name="rc_tunnel_guide_cloudflare_route">2. 將所選主機名稱發佈至服務 URL %1$s，將路徑留空，並將來源的 HTTP Host 標頭設為 %2$s。將 /mcp、/.well-known 和 /oauth 路徑都路由至此服務。切勿路由至裝置配對連接埠。</string>
+    <string name="rc_tunnel_guide_cloudflare_apply">3. 在 Control 設定中選取 Cloudflare。輸入連接器權杖及公開 HTTPS 來源網址，例如 https://control.example.com，網址結尾不要包含斜線或路徑。產生獨立的擁有者登入金鑰。套用變更後再啟動工作階段。按下「套用變更」之前，所有變更都會維持為草稿。</string>
+    <string name="rc_tunnel_guide_cloudflare_client">4. 從設定中複製已套用的 MCP 伺服器 URL。使用 OAuth，用戶端 ID 為 remote-control，不需用戶端密鑰。伺服器 URL 是已套用的公開來源網址加上 /mcp。連線期間，請讓 Control 持續執行。</string>
+    <string name="rc_tunnel_guide_cloudflare_chatgpt">擁有者登入金鑰用於你自己的 HTTPS 主機名稱下的授權同意頁面。僅在該頁面登入時顯示或複製此金鑰。它不是 OAuth 用戶端密鑰、Cloudflare 連接器權杖或 MCP 持有人權杖。另設的用戶端權杖不會用於透過此 OAuth 連線登入。</string>
+    <string name="rc_tunnel_guide_cloudflare_plugin">5. 使用顯示的伺服器 URL 及 OAuth 用戶端 ID 新增自訂 MCP 外掛，不需用戶端密鑰。請依照下方連結中的最新 ChatGPT 連線說明操作。在你自己的主機名稱下的授權同意頁面中輸入擁有者登入金鑰，並核准連線。檢查並安裝外掛，然後在聊天中選取它。此操作受帳戶及工作區權限限制。僅有通道連線成功並不能證明外掛已連線。</string>
     <string name="rc_tunnel_guide_open_platform_tunnels">開啟 Platform 隧道設定</string>
     <string name="rc_tunnel_guide_open_platform_keys">開啟 Platform API 金鑰</string>
     <string name="rc_tunnel_guide_open_cloudflare_tunnels">開啟 Cloudflare Tunnels</string>

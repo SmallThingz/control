@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rc_cloudflare_public_origin">Origen HTTPS público</string>
+    <string name="rc_cloudflare_server_url">URL del servidor MCP (ajustes aplicados)</string>
+    <string name="rc_cloudflare_oauth_client_id">ID de cliente OAuth</string>
+    <string name="rc_cloudflare_client_secret">Secreto de cliente OAuth</string>
+    <string name="rc_cloudflare_no_secret">No es necesario — cliente OAuth público</string>
+    <string name="rc_cloudflare_owner_key">Clave de acceso del propietario</string>
+    <string name="rc_cloudflare_owner_generate">Generar clave de acceso del propietario</string>
+    <string name="rc_cloudflare_owner_regenerate">Reemplazar la clave del propietario al aplicar cambios</string>
+    <string name="rc_connection_copy">Copiar dato de conexión</string>
+    <string name="rc_cloudflare_origin_invalid">Introduce un origen HTTPS como https://control.example.com, sin ruta, barra final, parámetros de consulta, credenciales ni fragmento.</string>
+    <string name="rc_cloudflare_owner_invalid">Genera una clave de acceso del propietario o introduce una clave independiente de 32 a 256 caracteres ASCII sin espacios. No uses el token de cliente.</string>
+    <string name="rc_cloudflare_setup_oauth">Antes de iniciar, completa el token del conector de Cloudflare, el origen HTTPS público y la clave de acceso independiente del propietario en Ajustes.</string>
+</resources>

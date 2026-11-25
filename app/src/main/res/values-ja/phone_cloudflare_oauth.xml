@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rc_cloudflare_public_origin">公開 HTTPS オリジン</string>
+    <string name="rc_cloudflare_server_url">MCP サーバー URL（適用済みの設定）</string>
+    <string name="rc_cloudflare_oauth_client_id">OAuth クライアント ID</string>
+    <string name="rc_cloudflare_client_secret">OAuth クライアントシークレット</string>
+    <string name="rc_cloudflare_no_secret">不要 — パブリック OAuth クライアント</string>
+    <string name="rc_cloudflare_owner_key">所有者ログインキー</string>
+    <string name="rc_cloudflare_owner_generate">所有者ログインキーを生成</string>
+    <string name="rc_cloudflare_owner_regenerate">「変更を適用」で所有者ログインキーを置き換える</string>
+    <string name="rc_connection_copy">接続情報をコピー</string>
+    <string name="rc_cloudflare_origin_invalid">https://control.example.com のような HTTPS オリジンを入力してください。パス、末尾のスラッシュ、クエリ、認証情報、フラグメントは含めないでください。</string>
+    <string name="rc_cloudflare_owner_invalid">所有者ログインキーを生成するか、空白を含まない 32–256 文字の ASCII 文字で構成された独立したキーを入力してください。クライアントトークンは使用しないでください。</string>
+    <string name="rc_cloudflare_setup_oauth">開始する前に、設定で Cloudflare コネクタートークン、公開 HTTPS オリジン、独立した所有者ログインキーをすべて設定してください。</string>
+</resources>

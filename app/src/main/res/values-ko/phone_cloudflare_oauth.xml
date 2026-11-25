@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rc_cloudflare_public_origin">공개 HTTPS 오리진</string>
+    <string name="rc_cloudflare_server_url">MCP 서버 URL(적용된 설정)</string>
+    <string name="rc_cloudflare_oauth_client_id">OAuth 클라이언트 ID</string>
+    <string name="rc_cloudflare_client_secret">OAuth 클라이언트 시크릿</string>
+    <string name="rc_cloudflare_no_secret">필요 없음 — 공개 OAuth 클라이언트</string>
+    <string name="rc_cloudflare_owner_key">소유자 로그인 키</string>
+    <string name="rc_cloudflare_owner_generate">소유자 로그인 키 생성</string>
+    <string name="rc_cloudflare_owner_regenerate">변경사항 적용 시 소유자 로그인 키 교체</string>
+    <string name="rc_connection_copy">연결 정보 복사</string>
+    <string name="rc_cloudflare_origin_invalid">https://control.example.com과 같은 HTTPS 오리진을 입력하세요. 경로, 끝의 슬래시, 쿼리, 인증 정보 또는 프래그먼트를 포함하지 마세요.</string>
+    <string name="rc_cloudflare_owner_invalid">소유자 로그인 키를 생성하거나 공백 없는 ASCII 문자 32–256자로 구성된 별도의 키를 입력하세요. 클라이언트 토큰을 사용하지 마세요.</string>
+    <string name="rc_cloudflare_setup_oauth">시작하기 전에 설정에서 Cloudflare 커넥터 토큰, 공개 HTTPS 오리진, 별도의 소유자 로그인 키를 모두 설정하세요.</string>
+</resources>

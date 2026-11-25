@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rc_cloudflare_public_origin">公開 HTTPS 來源</string>
+    <string name="rc_cloudflare_server_url">MCP 伺服器 URL（已套用的設定）</string>
+    <string name="rc_cloudflare_oauth_client_id">OAuth 用戶端 ID</string>
+    <string name="rc_cloudflare_client_secret">OAuth 用戶端密鑰</string>
+    <string name="rc_cloudflare_no_secret">不需要 — 公開 OAuth 用戶端</string>
+    <string name="rc_cloudflare_owner_key">擁有者登入金鑰</string>
+    <string name="rc_cloudflare_owner_generate">產生擁有者登入金鑰</string>
+    <string name="rc_cloudflare_owner_regenerate">套用變更時替換擁有者登入金鑰</string>
+    <string name="rc_connection_copy">複製連線資訊</string>
+    <string name="rc_cloudflare_origin_invalid">請輸入 HTTPS 來源網址，例如 https://control.example.com，不要包含路徑、結尾斜線、查詢參數、憑證資訊或片段。</string>
+    <string name="rc_cloudflare_owner_invalid">請產生擁有者登入金鑰，或輸入由 32–256 個非空白 ASCII 字元組成的獨立金鑰。請勿使用用戶端權杖。</string>
+    <string name="rc_cloudflare_setup_oauth">啟動前，請在設定中填妥 Cloudflare 連接器權杖、公開 HTTPS 來源及獨立的擁有者登入金鑰。</string>
+</resources>
