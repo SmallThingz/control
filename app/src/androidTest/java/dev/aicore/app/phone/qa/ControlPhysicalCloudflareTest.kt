@@ -50,9 +50,25 @@ class ControlPhysicalCloudflareTest {
             stage = "INACTIVE_ABSENT_ADMISSION"
             admitAndSnapshot()
             runner.cloudflareStopVerified(true)
+            stage = "OWNED_LAUNCH"
             activity = runner.launch()
             await {
                 main { runner.cloudflareOwnerPresent(activity); runner.readyActivity() === activity && activity.window.decorView.isLaidOut }
+            }
+            // OS permission admission precedes launch. A connected service instance is a
+            // separate lifecycle fact: require it on the normal owned visible Activity,
+            // before opening Settings or reading/editing any new credential. The existing
+            // prelaunch snapshot of prior private records remains read-only and unchanged.
+            stage = "ACCESSIBILITY_BINDING"
+            await {
+                main {
+                    own()
+                    need(BridgeAvailabilityService.canNotify(app) && app.crossAppPermissionGranted() == true,
+                        "CF_EXISTING_GRANTS_CHANGED")
+                    val ready = CrossAppSessionService.setupStatus(app) == null
+                    need(ready || CrossAppSessionService.permittedBindingPending(app), "CF_BINDING_NOT_PERMITTED")
+                    ready
+                }
             }
             val nonce = main { own(); runner.browserNonce(activity) }
             io = ControlCloudflarePrivateIo(runner.uiAutomation, nonce, once)
@@ -160,12 +176,24 @@ class ControlPhysicalCloudflareTest {
     }
 
     private fun admitAndSnapshot() {
+        // Only fixed stage labels are reported on failure; never export exception text,
+        // stored records, credentials, or arbitrary status values.
+        stage = "ADMISSION_PORTS"
         need(PhoneRuntimeEndpoints.current.mcpPort == 18766 && PhoneRuntimeEndpoints.current.pairPort == 18765, "CF_QA_PORTS")
+        stage = "ADMISSION_UNLOCKED"
         need(app.getSystemService(UserManager::class.java)?.isUserUnlocked == true, "CF_UNLOCKED")
-        need(inactive() && cloudflareAbsent() && !settingsRouteRecoveryRequired(app), "CF_INACTIVE_ABSENT")
+        stage = "ADMISSION_INACTIVE"
+        need(inactive(), "CF_INACTIVE")
+        stage = "ADMISSION_PRIVATE_ABSENCE"
+        need(cloudflareAbsent(), "CF_PRIVATE_ABSENT")
+        stage = "ADMISSION_SETTINGS_RECOVERY"
+        need(!settingsRouteRecoveryRequired(app), "CF_SETTINGS_RECOVERY")
         // No permission dialogs, authorization click, notification grant or global setting repair.
-        need(BridgeAvailabilityService.canNotify(app) && app.crossAppPermissionGranted() == true &&
-            CrossAppSessionService.setupStatus(app) == null, "CF_EXISTING_GRANTS_REQUIRED")
+        stage = "ADMISSION_NOTIFICATIONS"
+        need(BridgeAvailabilityService.canNotify(app), "CF_EXISTING_NOTIFICATIONS_REQUIRED")
+        stage = "ADMISSION_ACCESSIBILITY_GRANT"
+        need(app.crossAppPermissionGranted() == true, "CF_EXISTING_ACCESSIBILITY_GRANT_REQUIRED")
+        stage = "ADMISSION_PRIVATE_RECORD_SNAPSHOT"
         originalProvider = PhoneTunnel.provider(app).name
         CommittedPhoneSettings.access {
             RememberedControllerStore(app).withTransferRecords { controllers ->
