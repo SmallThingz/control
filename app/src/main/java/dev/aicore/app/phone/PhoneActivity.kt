@@ -1205,15 +1205,16 @@ class PhoneActivity : Activity() {
                 revealed = field in revealedTunnelFields,
                 error = tunnelValidation?.errorFor(field)?.let { getString(it) })
         }
-        val actions = fields.flatMap { field ->
+        val actions = ArrayList<CredentialActionState<PhoneTunnelCredentialField>>()
+        for (field in fields) {
             fun action(kind: CredentialFieldAction, label: Int, enabled: Boolean) =
                 CredentialActionState(CredentialActionTarget(field, kind), getString(label), enabled)
-            if (field == PhoneTunnelCredentialField.CLIENT_TOKEN) buildList {
-                add(action(CredentialFieldAction.REVEAL,
+            if (field == PhoneTunnelCredentialField.CLIENT_TOKEN) {
+                actions.add(action(CredentialFieldAction.REVEAL,
                     if (clientRevealed) R.string.rc_client_token_hide else R.string.rc_client_token_show,
                     canRevealClientToken() && clientValue != null))
-                if (clientRevealed) add(action(CredentialFieldAction.COPY, R.string.rc_token_copy, canRevealClientToken()))
-                add(action(CredentialFieldAction.REROLL,
+                if (clientRevealed) actions.add(action(CredentialFieldAction.COPY, R.string.rc_token_copy, canRevealClientToken()))
+                actions.add(action(CredentialFieldAction.REROLL,
                     if (clientValue == null) R.string.rc_client_token_generate else R.string.rc_client_token_regenerate,
                     canStageClientToken()))
             } else if (tunnelValues[field].isNotEmpty()) {
@@ -1222,9 +1223,9 @@ class PhoneActivity : Activity() {
                     getString(if (revealed) R.string.rc_cloudflare_connector_hide else R.string.rc_cloudflare_connector_show)
                 } else getString(if (revealed) R.string.rc_tunnel_hide_field else R.string.rc_tunnel_show_field,
                     getString(field.label))
-                listOf(CredentialActionState(CredentialActionTarget(field, CredentialFieldAction.REVEAL),
+                actions.add(CredentialActionState(CredentialActionTarget(field, CredentialFieldAction.REVEAL),
                     label, canRevealTunnelCredential(field)))
-            } else emptyList()
+            }
         }
         group.bindTheme(settingsEnvironment.theme.controls)
         group.bind(states, actions)

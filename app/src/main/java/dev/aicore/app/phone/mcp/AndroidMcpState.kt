@@ -48,6 +48,26 @@ internal class AndroidMcpState(
             routes[route.providerId] == route &&
             isEnabled(route.providerId, route.identity)
 
+    /** Retire only the observed route, leaving local opt-in and newer enable requests intact. */
+    @Synchronized
+    private fun invalidate(route: AndroidMcpRoute) {
+        if (routes[route.providerId] == route) routes.remove(route.providerId)
+    }
+
+    /** Provider work must run outside the registry lock; only retirement is synchronized. */
+    fun <T> observeRoute(route: AndroidMcpRoute, operation: () -> T): T = try {
+        operation()
+    } catch (failure: AndroidMcpException) {
+        when (failure.code) {
+            "provider_denied", "provider_unavailable", "provider_changed", "provider_outcome_unknown" -> invalidate(route)
+        }
+        throw failure
+    }
+
+    fun observeAccess(route: AndroidMcpRoute, access: () -> Boolean): Boolean = observeRoute(route) {
+        access().also { granted -> if (!granted) invalidate(route) }
+    }
+
     @Synchronized
     fun <T> dispatch(route: AndroidMcpRoute, action: () -> T): T {
         if (!isCurrent(route)) {

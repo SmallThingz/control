@@ -64,6 +64,32 @@ internal class PhoneSessionRequests(
     }
 }
 
+/** Listener death can precede the first session ACK; recovery still belongs to the service's grant. */
+internal class PhoneLocalBridgeRecovery(
+    private val ownsBridge: () -> Boolean,
+    private val listenerRunning: () -> Boolean,
+    private val recoverPairing: () -> Boolean,
+) {
+    fun <T> attempt(work: () -> T): T = try {
+        work()
+    } catch (failure: IOException) {
+        // Opening the session may have acquired ownership during this very attempt.
+        // A timeout or a failed liveness check alone never establishes listener death.
+        if (ownsBridge() && runCatching(listenerRunning).getOrDefault(true) == false) {
+            throw PhoneLocalBridgeLost(failure)
+        }
+        throw failure
+    }
+
+    fun recover(failure: Throwable): Boolean =
+        failure is PhoneLocalBridgeLost && ownsBridge() && recoverPairing()
+}
+
+/** Keep the retired service owner until ready rechecks its grant; repeated native deaths must wait. */
+internal fun schedulePhonePairingRecovery(schedule: (Long, () -> Unit) -> Unit, ready: () -> Unit) {
+    schedule(1_000L, ready)
+}
+
 /** A finished native listener has lost its in-memory pairing; timeout alone never implies this. */
 internal class PhoneLocalBridgeLost(cause: IOException) : Exception(cause)
 

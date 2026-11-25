@@ -215,7 +215,9 @@ internal class AndroidMcpClient private constructor(private val context: Context
         if (!state.isEnabled(provider.id, provider.identity)) return false
         val route = state.capture(provider.id) ?: return false
         if (route.identity != integration.identity) changed()
-        return withRoute(route, admitted) { binding, admit -> binding.access(admit) }
+        return state.observeAccess(route) {
+            withRoute(route, admitted) { binding, admit -> binding.access(admit) }
+        }
     }
 
     /** Verify provider permission and persist the same installation and selection. */
@@ -330,7 +332,9 @@ internal class AndroidMcpClient private constructor(private val context: Context
         val route = state.capture(provider.id) ?: return null
         if (route.identity != provider.identity) return null
         val granted = try {
-            withRoute(route, isAllowed) { binding, admit -> binding.access(admit) }
+            state.observeAccess(route) {
+                withRoute(route, isAllowed) { binding, admit -> binding.access(admit) }
+            }
         } catch (failure: AndroidMcpException) {
             if (failure.code == "provider_forbidden") throw failure
             false
@@ -385,7 +389,7 @@ internal class AndroidMcpClient private constructor(private val context: Context
         val id = UUID.randomUUID().toString()
         val message = AndroidMcpProtocol.request(method, id, BuildConfig.VERSION_NAME, params)
         return withRoute(route, isAllowed, unknownOnFinalAdmissionFailure = method == "tools/call") { binding, admit ->
-            if (!binding.access(admit)) denied()
+            if (!state.observeAccess(route) { binding.access(admit) }) denied()
             val discoverId = UUID.randomUUID().toString()
             val discovery = AndroidMcpProtocol.request("server/discover", discoverId, BuildConfig.VERSION_NAME, JSONObject())
             val capabilities = AndroidMcpProtocol.response(binding.rpc(discovery, admit), discoverId)
@@ -399,13 +403,13 @@ internal class AndroidMcpClient private constructor(private val context: Context
         isAllowed: () -> Boolean,
         unknownOnFinalAdmissionFailure: Boolean = false,
         operation: (AndroidMcpBinder, (() -> Unit) -> Unit) -> T,
-    ): T {
+    ): T = state.observeRoute(route) {
         requireUnlocked()
         requireAllowed(isAllowed)
         state.dispatch(route) {}
         val provider = resolve(component(route.providerId)) ?: unavailable()
         if (provider.identity != route.identity) changed()
-        return withProvider(provider) { binding ->
+        withProvider(provider) { binding ->
             val admit: (() -> Unit) -> Unit = { send ->
                 verify(provider)
                 state.dispatch(route) {

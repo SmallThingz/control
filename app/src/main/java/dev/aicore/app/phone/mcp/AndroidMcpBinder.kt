@@ -11,6 +11,7 @@ import android.os.Looper
 import android.os.RemoteException
 import app.smallthingz.mcp.android.v1.IAndroidMcpCallback
 import app.smallthingz.mcp.android.v1.IAndroidMcpProvider
+import java.util.concurrent.CancellationException
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.TimeUnit
@@ -19,6 +20,7 @@ import java.util.concurrent.TimeoutException
 internal class AndroidMcpBinder private constructor(
     private val provider: IAndroidMcpProvider,
     private val providerUid: Int,
+    private val lifecycle: BindingLifecycle,
 ) {
     class Reply(val status: Int, val message: String?, val consent: PendingIntent?) {
         fun requireSuccess() {
@@ -71,10 +73,104 @@ internal class AndroidMcpBinder private constructor(
         val result = CompletableFuture<Reply>()
         val callback = object : IAndroidMcpCallback.Stub() {
             override fun complete(status: Int, message: String?, consent: PendingIntent?) {
-                if (Binder.getCallingUid() == providerUid) result.complete(Reply(status, message, consent))
+                if (Binder.getCallingUid() == providerUid) {
+                    lifecycle.complete(result, Reply(status, message, consent))
+                }
             }
         }
-        return dispatchAndAwait(result, admit, unknownAfterDispatch) { send(callback) }
+        return dispatchAndAwait(result, admit, unknownAfterDispatch, lifecycle) { send(callback) }
+    }
+
+    /** One binding is terminal after disconnect/death; Android reconnects cannot revive its requests. */
+    internal class BindingLifecycle {
+        private val lock = Any()
+        private val connected = CompletableFuture<IBinder>()
+        private val pending = mutableSetOf<CompletableFuture<*>>()
+        private var closed = false
+        private var mutationDispatched = false
+        private var deathLink: Pair<IBinder, IBinder.DeathRecipient>? = null
+
+        fun connected(service: IBinder) = synchronized(lock) {
+            if (!closed) connected.complete(service)
+        }
+
+        fun awaitService(): IBinder {
+            val service = await(connected)
+            checkOpen()
+            val recipient = IBinder.DeathRecipient { close() }
+            try {
+                service.linkToDeath(recipient, 0)
+            } catch (_: RemoteException) {
+                close()
+                throw AndroidMcpException("provider_unavailable")
+            } catch (_: SecurityException) {
+                close()
+                throw AndroidMcpException("provider_unavailable")
+            }
+            val retained = synchronized(lock) {
+                if (closed) false else {
+                    deathLink = service to recipient
+                    true
+                }
+            }
+            if (!retained) {
+                // A disconnect/death can arrive while linkToDeath is registering the recipient.
+                unlink(service, recipient)
+                throw AndroidMcpException("provider_unavailable")
+            }
+            return service
+        }
+
+        fun register(result: CompletableFuture<*>) = synchronized(lock) {
+            checkOpen()
+            pending.add(result)
+        }
+
+        fun checkOpen(unknownAfterDispatch: Boolean = false) = synchronized(lock) {
+            if (closed) throw AndroidMcpException(
+                if (unknownAfterDispatch) "provider_outcome_unknown" else "provider_unavailable",
+            )
+        }
+
+        fun beginDispatch(unknownAfterDispatch: Boolean) = synchronized(lock) {
+            checkOpen()
+            mutationDispatched = mutationDispatched || unknownAfterDispatch
+        }
+
+        fun <T> complete(result: CompletableFuture<T>, reply: T): Boolean = synchronized(lock) {
+            !closed && result in pending && result.complete(reply)
+        }
+
+        fun release(result: CompletableFuture<*>) = synchronized(lock) {
+            pending.remove(result)
+            result.cancel(false)
+        }
+
+        // Final success and closure share a boundary, so death cannot slip between them.
+        fun finish() = close(requireSuccess = true)
+
+        fun close() = close(requireSuccess = false)
+
+        private fun close(requireSuccess: Boolean) {
+            val link = synchronized(lock) {
+                if (requireSuccess) checkOpen(mutationDispatched)
+                if (closed) return
+                closed = true
+                connected.cancel(false)
+                pending.forEach { it.cancel(false) }
+                pending.clear()
+                deathLink.also { deathLink = null }
+            }
+            if (link != null) unlink(link.first, link.second)
+        }
+
+        private fun unlink(service: IBinder, recipient: IBinder.DeathRecipient) {
+            try {
+                service.unlinkToDeath(recipient, 0)
+            } catch (_: NoSuchElementException) {
+                // Binder may have already removed the recipient after reporting death.
+            }
+        }
     }
 
     companion object {
@@ -89,22 +185,22 @@ internal class AndroidMcpBinder private constructor(
             check(Looper.myLooper() != Looper.getMainLooper()) {
                 "Android MCP provider operations require a worker thread."
             }
-            val binder = CompletableFuture<IBinder?>()
+            val lifecycle = BindingLifecycle()
             val connection = object : ServiceConnection {
                 override fun onServiceConnected(name: ComponentName, service: IBinder) {
-                    binder.complete(service.takeIf { name == component })
+                    if (name == component) lifecycle.connected(service) else lifecycle.close()
                 }
 
                 override fun onServiceDisconnected(name: ComponentName) {
-                    binder.complete(null)
+                    lifecycle.close()
                 }
 
                 override fun onBindingDied(name: ComponentName) {
-                    binder.complete(null)
+                    lifecycle.close()
                 }
 
                 override fun onNullBinding(name: ComponentName) {
-                    binder.complete(null)
+                    lifecycle.close()
                 }
             }
             val bound = try {
@@ -116,13 +212,16 @@ internal class AndroidMcpBinder private constructor(
             } catch (_: SecurityException) {
                 false
             }
-            if (!bound) throw AndroidMcpException("provider_unavailable")
             try {
-                val service = await(binder) ?: throw AndroidMcpException("provider_unavailable")
+                if (!bound) throw AndroidMcpException("provider_unavailable")
+                val service = lifecycle.awaitService()
                 val provider = IAndroidMcpProvider.Stub.asInterface(service)
-                return operation(AndroidMcpBinder(provider, providerUid))
+                val result = operation(AndroidMcpBinder(provider, providerUid, lifecycle))
+                lifecycle.finish()
+                return result
             } finally {
-                context.unbindService(connection)
+                lifecycle.close()
+                if (bound) context.unbindService(connection)
             }
         }
 
@@ -130,6 +229,7 @@ internal class AndroidMcpBinder private constructor(
             result: CompletableFuture<T>,
             admit: (() -> Unit) -> Unit,
             unknownAfterDispatch: Boolean,
+            lifecycle: BindingLifecycle = BindingLifecycle(),
             send: () -> Unit,
         ): T {
             var dispatched = false
@@ -139,18 +239,22 @@ internal class AndroidMcpBinder private constructor(
                 "provider_unavailable"
             }
             try {
+                lifecycle.register(result)
                 admit {
+                    lifecycle.beginDispatch(unknownAfterDispatch)
                     // A Binder exception can occur after the provider accepts the call.
                     dispatched = true
                     send()
                 }
-                return await(result, failureCode())
+                val reply = await(result, failureCode())
+                lifecycle.checkOpen(dispatched && unknownAfterDispatch)
+                return reply
             } catch (_: RemoteException) {
                 throw AndroidMcpException(failureCode())
             } catch (_: SecurityException) {
                 throw AndroidMcpException(failureCode())
             } finally {
-                result.cancel(false)
+                lifecycle.release(result)
             }
         }
 
@@ -160,6 +264,8 @@ internal class AndroidMcpBinder private constructor(
             } catch (_: TimeoutException) {
                 throw AndroidMcpException(failureCode)
             } catch (_: ExecutionException) {
+                throw AndroidMcpException(failureCode)
+            } catch (_: CancellationException) {
                 throw AndroidMcpException(failureCode)
             } catch (_: InterruptedException) {
                 Thread.currentThread().interrupt()

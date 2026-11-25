@@ -727,7 +727,9 @@ internal class PhoneSession(
 
     fun stop(message: String, beforeDisconnect: () -> Unit = {}) = closePairing(message, beforeDisconnect)
 
-    fun releaseExpiredPairing(ready: () -> Unit) = closePairing("", afterExpiry = ready)
+    fun releaseExpiredPairing(ready: () -> Unit) = closePairing("", afterExpiry = {
+        schedulePhonePairingRecovery({ delay, task -> main.postDelayed({ task() }, delay) }, ready)
+    })
 
     private fun closePairing(message: String, beforeDisconnect: () -> Unit = {}, afterExpiry: (() -> Unit)? = null) {
         val appearanceRecreation = ownership.appearanceRecreation
@@ -771,23 +773,15 @@ internal class PhoneSession(
     private fun <T> request(work: () -> T, onConflict: (() -> Unit)? = null,
         failureMessage: String = app.getString(R.string.rc_diag_bridge_disconnected),
         retryTransport: Boolean = false, onUncertainTransport: (() -> Unit)? = null, complete: (T) -> Unit) {
-        val ownsConnectedBridge = connected && ownsBridge
-        val attempt = {
-            try {
-                work()
-            } catch (failure: IOException) {
-                // A timeout does not establish listener death. Only a finished local thread does.
-                if (ownsConnectedBridge &&
-                    runCatching { PhoneBridgeNative.isRunning() }.getOrDefault(true) == false) {
-                    throw PhoneLocalBridgeLost(failure)
-                }
-                throw failure
-            }
-        }
+        val recovery = PhoneLocalBridgeRecovery({ ownsBridge }, { PhoneBridgeNative.isRunning() }, {
+            // An opening session has no acknowledged lease yet; the service still checks its grant.
+            (!connected || transportRecoveryAdmission() != null) &&
+                BridgeAvailabilityService.recoverExpiredPairing(this)
+        })
+        val attempt = { recovery.attempt(work) }
         val finished: (Result<T>) -> Unit = { result ->
             result.fold(complete) { failure ->
-                if (failure is PhoneLocalBridgeLost && transportRecoveryAdmission() != null &&
-                    BridgeAvailabilityService.recoverExpiredPairing(this)) return@fold
+                if (recovery.recover(failure)) return@fold
                 if (failure is PhoneHttpFailure && failure.code == HttpURLConnection.HTTP_GONE && ownsBridge &&
                     BridgeAvailabilityService.recoverExpiredPairing(this)) return@fold
                 if (failure is PhoneResultAuthorizationLost && onUncertainTransport != null) {
