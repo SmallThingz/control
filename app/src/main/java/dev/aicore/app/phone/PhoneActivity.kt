@@ -135,7 +135,7 @@ class PhoneActivity : Activity() {
     private lateinit var productHeader: ReverbProductTopBar
     private lateinit var settingsHeader: ReverbSettingsTopBar
     private lateinit var headerTheme: ReverbTheme
-    private val productIdentity = ReverbProductIdentity.Monochrome(R.drawable.ic_rc_monochrome)
+    private val productIdentity = ReverbProductIdentity.Launcher(R.mipmap.ic_launcher)
     private var commandCounts = 0L to 0L
     private val compactCommandCount by lazy {
         android.icu.text.CompactDecimalFormat.getInstance(resources.configuration.locales[0],
@@ -273,6 +273,7 @@ class PhoneActivity : Activity() {
             screenFrame.updateSystemBarInsets(insets)
             val edges = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout() or WindowInsetsCompat.Type.ime())
             screenFrame.applySafeInsets(edges)
+            browser?.applySafeInsets(screenFrame.browserSafeInsets)
             insets
         }
         browserHost = screenFrame.browserHost
@@ -325,9 +326,10 @@ class PhoneActivity : Activity() {
         val settings = column(); settingsPanel = settings; panel.addView(settings)
         val theme = buildThemeSettings()
         permissionRows = PhonePermissionRows(this, style, ::openNotificationPermission, ::openAccessibilityPermission,
-            ::openBatteryOptimizationPermission, manageGranted = true)
+            ::openBatteryOptimizationPermission)
+        screenFrame.addView(permissionRows.view, 2)
         val provider = column().also(::buildTunnelSettings)
-        accessSettingsSection = phoneSettingsAccessSection(this, screenSections, theme, permissionRows.view)
+        accessSettingsSection = theme
         settings.addView(accessSettingsSection)
         settings.addView(provider)
         buildBrowserAndRequestSettings(settings)
@@ -1591,7 +1593,7 @@ class PhoneActivity : Activity() {
     }
 
     private fun permissionSettingsAvailable() = !isFinishing && !isDestroyed && !requestingNotifications &&
-        (screen == Screen.ONBOARDING || (screen == Screen.SETTINGS && !exports.busy && !savingTunnelConfig))
+        (screen == Screen.ONBOARDING || ((screen == Screen.HOME || screen == Screen.SETTINGS) && !exports.busy && !savingTunnelConfig))
 
     private fun canOpenPermissions() = foreground && hasWindowFocus() && permissionSettingsAvailable()
 
@@ -1599,7 +1601,8 @@ class PhoneActivity : Activity() {
         val notifications = BridgeAvailabilityService.canNotify(this)
         val accessibility = crossAppPermissionGranted() == true
         val batteryExempt = batteryOptimization.exempt()
-        permissionRows.bind(notifications, accessibility, batteryExempt, permissionSettingsAvailable())
+        permissionRows.bind(notifications, accessibility, batteryExempt, canOpenPermissions(),
+            shown = screen == Screen.HOME || screen == Screen.SETTINGS)
         onboarding.bind(notifications, accessibility, batteryExempt, canOpenPermissions(), !requestingNotifications)
     }
 
@@ -1731,6 +1734,7 @@ class PhoneActivity : Activity() {
         controlsScroll.showBrowserDisclosure(browserPrompt)
         setup.visibility = visible(inHome && !showTranscript)
         screenFrame.showPrimaryAction(inHome)
+        browser?.applySafeInsets(screenFrame.browserSafeInsets)
         settingsPanel.visibility = visible(inSettings)
         accessSettingsSection.visibility = visible(!firstConnectionSetup)
         normalSettingsSections.visibility = visible(!firstConnectionSetup)
@@ -1817,6 +1821,12 @@ class PhoneActivity : Activity() {
         debuggingPanel.visibility = visible(inBrowser && debugConfirmation)
         updateWindowProtection()
         renderController()
+        screenFrame.transitionTo(when {
+            showTranscript -> "HOME_TRANSCRIPT"
+            browserPrompt -> "BROWSER_DISCLOSURE"
+            else -> screen.name
+        })
+        if (!foreground || !hasWindowFocus()) screenFrame.cancelTransition()
     }
 
     private fun bindTargetChoice(key: String, row: NativeToggleRow, title: String, display: PhoneTargetDisplay, enabled: Boolean) {
@@ -2195,6 +2205,7 @@ class PhoneActivity : Activity() {
             onTabCountChanged = ::render,
         ).also {
             browser = it
+            it.applySafeInsets(screenFrame.browserSafeInsets)
             it.setBrowserForeground(foreground)
             it.attachToBrowserHost(browserHost)
         }
@@ -2392,6 +2403,7 @@ class PhoneActivity : Activity() {
         settingsApplyOperation?.let(::observeSettingsApply)
     }
     override fun onPause() {
+        screenFrame.cancelTransition()
         pairing?.markAppControlSettingsVisitAway(sessionPresentation)
         foreground = false
         ++browserAccessGeneration
@@ -2418,6 +2430,7 @@ class PhoneActivity : Activity() {
     }
 
     override fun onDestroy() {
+        screenFrame.cancelTransition()
         ++browserAccessGeneration
         browserPermissionResult = null
         browserFilePicker = null
@@ -2442,6 +2455,7 @@ class PhoneActivity : Activity() {
         backgroundObserver?.close()
         exports.close()
         themeSelector.close()
+        permissionRows.close()
         tunnelProviderChoice.close()
         chatGptFields.close()
         cloudflareFields.close()
