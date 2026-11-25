@@ -1,0 +1,1540 @@
+{
+  "app": {
+    "bytes": 34552153,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/artifacts/control-uiqa-signed.apk",
+    "sha256": "d3e8eef41bdec5c3f07b9323b3bad8417de0d38e781acd29c575086f9deee52f"
+  },
+  "external_type_count": 56,
+  "external_type_flags_and_parents": {
+    "Landroidx/concurrent/futures/AbstractResolvableFuture;": true,
+    "Landroidx/concurrent/futures/CallbackToFutureAdapter$Completer;": true,
+    "Landroidx/concurrent/futures/CallbackToFutureAdapter$Resolver;": true,
+    "Landroidx/concurrent/futures/CallbackToFutureAdapter;": true,
+    "Landroidx/concurrent/futures/DirectExecutor;": true,
+    "Landroidx/concurrent/futures/ResolvableFuture;": true,
+    "Landroidx/lifecycle/Lifecycle$State;": true,
+    "Landroidx/tracing/Trace;": true,
+    "Lcom/google/common/util/concurrent/ListenableFuture;": true,
+    "Lkotlin/Deprecated;": true,
+    "Lkotlin/Lazy;": true,
+    "Lkotlin/LazyKt;": true,
+    "Lkotlin/Metadata;": true,
+    "Lkotlin/ReplaceWith;": true,
+    "Lkotlin/Result$Companion;": true,
+    "Lkotlin/Result;": true,
+    "Lkotlin/ResultKt;": true,
+    "Lkotlin/Unit;": true,
+    "Lkotlin/coroutines/Continuation;": true,
+    "Lkotlin/coroutines/ContinuationKt;": true,
+    "Lkotlin/coroutines/CoroutineContext;": true,
+    "Lkotlin/coroutines/EmptyCoroutineContext;": true,
+    "Lkotlin/coroutines/intrinsics/IntrinsicsKt;": true,
+    "Lkotlin/coroutines/jvm/internal/ContinuationImpl;": true,
+    "Lkotlin/coroutines/jvm/internal/DebugMetadata;": true,
+    "Lkotlin/coroutines/jvm/internal/DebugProbesKt;": true,
+    "Lkotlin/coroutines/jvm/internal/SuspendFunction;": true,
+    "Lkotlin/coroutines/jvm/internal/SuspendLambda;": true,
+    "Lkotlin/io/CloseableKt;": true,
+    "Lkotlin/jvm/JvmStatic;": true,
+    "Lkotlin/jvm/functions/Function0;": false,
+    "Lkotlin/jvm/functions/Function1;": false,
+    "Lkotlin/jvm/functions/Function2;": false,
+    "Lkotlin/jvm/internal/FunctionReferenceImpl;": false,
+    "Lkotlin/jvm/internal/Intrinsics;": true,
+    "Lkotlin/jvm/internal/Lambda;": true,
+    "Lkotlin/jvm/internal/Ref$ObjectRef;": true,
+    "Lkotlin/jvm/internal/StringCompanionObject;": true,
+    "Lkotlin/time/Duration$Companion;": true,
+    "Lkotlin/time/Duration;": true,
+    "Lkotlin/time/DurationKt;": true,
+    "Lkotlin/time/DurationUnit;": true,
+    "Lkotlinx/coroutines/BuildersKt;": true,
+    "Lkotlinx/coroutines/CancellableContinuation$DefaultImpls;": true,
+    "Lkotlinx/coroutines/CancellableContinuation;": true,
+    "Lkotlinx/coroutines/CancellableContinuationImpl;": false,
+    "Lkotlinx/coroutines/CoroutineDispatcher;": false,
+    "Lkotlinx/coroutines/CoroutineScope;": true,
+    "Lkotlinx/coroutines/CoroutineStart;": true,
+    "Lkotlinx/coroutines/Deferred;": true,
+    "Lkotlinx/coroutines/Dispatchers;": true,
+    "Lkotlinx/coroutines/ExecutorsKt;": true,
+    "Lkotlinx/coroutines/Job$DefaultImpls;": true,
+    "Lkotlinx/coroutines/Job;": false,
+    "Lkotlinx/coroutines/MainCoroutineDispatcher;": true,
+    "Lkotlinx/coroutines/TimeoutKt;": true
+  },
+  "interpretation": "All original-symbol checks stand. Raw JVM/DEX integer equality was overstrict for explicit identities. Every referenced DEX member flag/kind and every external class flag/parent matches the exact 903/06 pairing that completed full100. Omitted identities retain their stricter original checks.",
+  "limits": [
+    "Static target symbol/declaration compatibility only; no Android execution.",
+    "Five SDK-hidden delegation methods remain unverified in spacing-link.json.",
+    "Invocation-opcode/access-context, reflection, resource semantics, method bodies and timing are not proven.",
+    "Prior baseline proof is retained history; no fresh baseline pairing or campaign binder was run."
+  ],
+  "members": [
+    {
+      "checks": {
+        "class_access_kind_match": true,
+        "identity_supported": true,
+        "same_dex_declaring_class_flags": true,
+        "same_dex_declaring_parents": true,
+        "same_dex_member_access_flags": true,
+        "same_dex_member_kind": true
+      },
+      "original_classfile_flags": 8,
+      "prior_903_dex_flags": 9,
+      "reference": {
+        "declaring": "Landroidx/concurrent/futures/AbstractResolvableFuture;",
+        "descriptor": "(Ljava/util/concurrent/Future;)Ljava/lang/Object;",
+        "kind": "methods",
+        "name": "getUninterruptibly",
+        "owner": "Landroidx/concurrent/futures/AbstractResolvableFuture;"
+      },
+      "spacing_dex_flags": 9
+    },
+    {
+      "checks": {
+        "class_access_kind_match": true,
+        "identity_supported": true,
+        "same_dex_declaring_class_flags": true,
+        "same_dex_declaring_parents": true,
+        "same_dex_member_access_flags": true,
+        "same_dex_member_kind": true
+      },
+      "original_classfile_flags": 1,
+      "prior_903_dex_flags": 1,
+      "reference": {
+        "declaring": "Landroidx/concurrent/futures/CallbackToFutureAdapter$Completer;",
+        "descriptor": "(Ljava/lang/Object;)Z",
+        "kind": "methods",
+        "name": "set",
+        "owner": "Landroidx/concurrent/futures/CallbackToFutureAdapter$Completer;"
+      },
+      "spacing_dex_flags": 1
+    },
+    {
+      "checks": {
+        "class_access_kind_match": true,
+        "identity_supported": true,
+        "same_dex_declaring_class_flags": true,
+        "same_dex_declaring_parents": true,
+        "same_dex_member_access_flags": true,
+        "same_dex_member_kind": true
+      },
+      "original_classfile_flags": 1,
+      "prior_903_dex_flags": 1,
+      "reference": {
+        "declaring": "Landroidx/concurrent/futures/CallbackToFutureAdapter$Completer;",
+        "descriptor": "(Ljava/lang/Throwable;)Z",
+        "kind": "methods",
+        "name": "setException",
+        "owner": "Landroidx/concurrent/futures/CallbackToFutureAdapter$Completer;"
+      },
+      "spacing_dex_flags": 1
+    },
+    {
+      "checks": {
+        "class_access_kind_match": true,
+        "identity_supported": true,
+        "same_dex_declaring_class_flags": true,
+        "same_dex_declaring_parents": true,
+        "same_dex_member_access_flags": true,
+        "same_dex_member_kind": true
+      },
+      "original_classfile_flags": 9,
+      "prior_903_dex_flags": 9,
+      "reference": {
+        "declaring": "Landroidx/concurrent/futures/CallbackToFutureAdapter;",
+        "descriptor": "(Landroidx/concurrent/futures/CallbackToFutureAdapter$Resolver;)Lcom/google/common/util/concurrent/ListenableFuture;",
+        "kind": "methods",
+        "name": "getFuture",
+        "owner": "Landroidx/concurrent/futures/CallbackToFutureAdapter;"
+      },
+      "spacing_dex_flags": 9
+    },
+    {
+      "checks": {
+        "class_access_kind_match": true,
+        "identity_supported": true,
+        "same_dex_declaring_class_flags": true,
+        "same_dex_declaring_parents": true,
+        "same_dex_member_access_flags": true,
+        "same_dex_member_kind": true
+      },
+      "original_classfile_flags": 17,
+      "prior_903_dex_flags": 17,
+      "reference": {
+        "declaring": "Landroidx/concurrent/futures/AbstractResolvableFuture;",
+        "descriptor": "(Ljava/lang/Runnable;Ljava/util/concurrent/Executor;)V",
+        "kind": "methods",
+        "name": "addListener",
+        "owner": "Landroidx/concurrent/futures/ResolvableFuture;"
+      },
+      "spacing_dex_flags": 17
+    },
+    {
+      "checks": {
+        "class_access_kind_match": true,
+        "identity_supported": true,
+        "same_dex_declaring_class_flags": true,
+        "same_dex_declaring_parents": true,
+        "same_dex_member_access_flags": true,
+        "same_dex_member_kind": true
+      },
+      "original_classfile_flags": 17,
+      "prior_903_dex_flags": 17,
+      "reference": {
+        "declaring": "Landroidx/concurrent/futures/AbstractResolvableFuture;",
+        "descriptor": "(Z)Z",
+        "kind": "methods",
+        "name": "cancel",
+        "owner": "Landroidx/concurrent/futures/ResolvableFuture;"
+      },
+      "spacing_dex_flags": 17
+    },
+    {
+      "checks": {
+        "class_access_kind_match": true,
+        "identity_supported": true,
+        "same_dex_declaring_class_flags": true,
+        "same_dex_declaring_parents": true,
+        "same_dex_member_access_flags": true,
+        "same_dex_member_kind": true
+      },
+      "original_classfile_flags": 9,
+      "prior_903_dex_flags": 9,
+      "reference": {
+        "declaring": "Landroidx/concurrent/futures/ResolvableFuture;",
+        "descriptor": "()Landroidx/concurrent/futures/ResolvableFuture;",
+        "kind": "methods",
+        "name": "create",
+        "owner": "Landroidx/concurrent/futures/ResolvableFuture;"
+      },
+      "spacing_dex_flags": 9
+    },
+    {
+      "checks": {
+        "class_access_kind_match": true,
+        "identity_supported": true,
+        "same_dex_declaring_class_flags": true,
+        "same_dex_declaring_parents": true,
+        "same_dex_member_access_flags": true,
+        "same_dex_member_kind": true
+      },
+      "original_classfile_flags": 17,
+      "prior_903_dex_flags": 17,
+      "reference": {
+        "declaring": "Landroidx/concurrent/futures/AbstractResolvableFuture;",
+        "descriptor": "()Ljava/lang/Object;",
+        "kind": "methods",
+        "name": "get",
+        "owner": "Landroidx/concurrent/futures/ResolvableFuture;"
+      },
+      "spacing_dex_flags": 17
+    },
+    {
+      "checks": {
+        "class_access_kind_match": true,
+        "identity_supported": true,
+        "same_dex_declaring_class_flags": true,
+        "same_dex_declaring_parents": true,
+        "same_dex_member_access_flags": true,
+        "same_dex_member_kind": true
+      },
+      "original_classfile_flags": 17,
+      "prior_903_dex_flags": 17,
+      "reference": {
+        "declaring": "Landroidx/concurrent/futures/AbstractResolvableFuture;",
+        "descriptor": "(JLjava/util/concurrent/TimeUnit;)Ljava/lang/Object;",
+        "kind": "methods",
+        "name": "get",
+        "owner": "Landroidx/concurrent/futures/ResolvableFuture;"
+      },
+      "spacing_dex_flags": 17
+    },
+    {
+      "checks": {
+        "class_access_kind_match": true,
+        "identity_supported": true,
+        "same_dex_declaring_class_flags": true,
+        "same_dex_declaring_parents": true,
+        "same_dex_member_access_flags": true,
+        "same_dex_member_kind": true
+      },
+      "original_classfile_flags": 17,
+      "prior_903_dex_flags": 17,
+      "reference": {
+        "declaring": "Landroidx/concurrent/futures/AbstractResolvableFuture;",
+        "descriptor": "()Z",
+        "kind": "methods",
+        "name": "isCancelled",
+        "owner": "Landroidx/concurrent/futures/ResolvableFuture;"
+      },
+      "spacing_dex_flags": 17
+    },
+    {
+      "checks": {
+        "class_access_kind_match": true,
+        "identity_supported": true,
+        "same_dex_declaring_class_flags": true,
+        "same_dex_declaring_parents": true,
+        "same_dex_member_access_flags": true,
+        "same_dex_member_kind": true
+      },
+      "original_classfile_flags": 17,
+      "prior_903_dex_flags": 17,
+      "reference": {
+        "declaring": "Landroidx/concurrent/futures/AbstractResolvableFuture;",
+        "descriptor": "()Z",
+        "kind": "methods",
+        "name": "isDone",
+        "owner": "Landroidx/concurrent/futures/ResolvableFuture;"
+      },
+      "spacing_dex_flags": 17
+    },
+    {
+      "checks": {
+        "class_access_kind_match": true,
+        "identity_supported": true,
+        "same_dex_declaring_class_flags": true,
+        "same_dex_declaring_parents": true,
+        "same_dex_member_access_flags": true,
+        "same_dex_member_kind": true
+      },
+      "original_classfile_flags": 1,
+      "prior_903_dex_flags": 1,
+      "reference": {
+        "declaring": "Landroidx/concurrent/futures/ResolvableFuture;",
+        "descriptor": "(Ljava/lang/Object;)Z",
+        "kind": "methods",
+        "name": "set",
+        "owner": "Landroidx/concurrent/futures/ResolvableFuture;"
+      },
+      "spacing_dex_flags": 1
+    },
+    {
+      "checks": {
+        "class_access_kind_match": true,
+        "identity_supported": true,
+        "same_dex_declaring_class_flags": true,
+        "same_dex_declaring_parents": true,
+        "same_dex_member_access_flags": true,
+        "same_dex_member_kind": true
+      },
+      "original_classfile_flags": 1,
+      "prior_903_dex_flags": 1,
+      "reference": {
+        "declaring": "Landroidx/concurrent/futures/ResolvableFuture;",
+        "descriptor": "(Ljava/lang/Throwable;)Z",
+        "kind": "methods",
+        "name": "setException",
+        "owner": "Landroidx/concurrent/futures/ResolvableFuture;"
+      },
+      "spacing_dex_flags": 1
+    },
+    {
+      "checks": {
+        "class_access_kind_match": true,
+        "identity_supported": true,
+        "same_dex_declaring_class_flags": true,
+        "same_dex_declaring_parents": true,
+        "same_dex_member_access_flags": true,
+        "same_dex_member_kind": true
+      },
+      "original_classfile_flags": 9,
+      "prior_903_dex_flags": 9,
+      "reference": {
+        "declaring": "Landroidx/lifecycle/Lifecycle$State;",
+        "descriptor": "()[Landroidx/lifecycle/Lifecycle$State;",
+        "kind": "methods",
+        "name": "values",
+        "owner": "Landroidx/lifecycle/Lifecycle$State;"
+      },
+      "spacing_dex_flags": 9
+    },
+    {
+      "checks": {
+        "class_access_kind_match": true,
+        "identity_supported": true,
+        "same_dex_declaring_class_flags": true,
+        "same_dex_declaring_parents": true,
+        "same_dex_member_access_flags": true,
+        "same_dex_member_kind": true
+      },
+      "original_classfile_flags": 9,
+      "prior_903_dex_flags": 9,
+      "reference": {
+        "declaring": "Landroidx/tracing/Trace;",
+        "descriptor": "(Ljava/lang/String;)V",
+        "kind": "methods",
+        "name": "beginSection",
+        "owner": "Landroidx/tracing/Trace;"
+      },
+      "spacing_dex_flags": 9
+    },
+    {
+      "checks": {
+        "class_access_kind_match": true,
+        "identity_supported": true,
+        "same_dex_declaring_class_flags": true,
+        "same_dex_declaring_parents": true,
+        "same_dex_member_access_flags": true,
+        "same_dex_member_kind": true
+      },
+      "original_classfile_flags": 9,
+      "prior_903_dex_flags": 9,
+      "reference": {
+        "declaring": "Landroidx/tracing/Trace;",
+        "descriptor": "()V",
+        "kind": "methods",
+        "name": "endSection",
+        "owner": "Landroidx/tracing/Trace;"
+      },
+      "spacing_dex_flags": 9
+    },
+    {
+      "checks": {
+        "class_access_kind_match": true,
+        "identity_supported": true,
+        "same_dex_declaring_class_flags": true,
+        "same_dex_declaring_parents": true,
+        "same_dex_member_access_flags": true,
+        "same_dex_member_kind": true
+      },
+      "original_classfile_flags": 9,
+      "prior_903_dex_flags": 9,
+      "reference": {
+        "declaring": "Landroidx/tracing/Trace;",
+        "descriptor": "()V",
+        "kind": "methods",
+        "name": "forceEnableAppTracing",
+        "owner": "Landroidx/tracing/Trace;"
+      },
+      "spacing_dex_flags": 9
+    },
+    {
+      "checks": {
+        "abstract_public": true,
+        "class_access_kind_match": true,
+        "identity_supported": true,
+        "interface": true,
+        "no_code": true,
+        "no_incoming": true,
+        "no_outgoing": true,
+        "nonsynthetic": true,
+        "same_dex_declaring_class_flags": true,
+        "same_dex_declaring_parents": true,
+        "same_dex_member_access_flags": true,
+        "same_dex_member_kind": true
+      },
+      "original_classfile_flags": 1025,
+      "prior_903_dex_flags": 1025,
+      "reference": {
+        "declaring": "Lcom/google/common/util/concurrent/ListenableFuture;",
+        "descriptor": "(Ljava/lang/Runnable;Ljava/util/concurrent/Executor;)V",
+        "kind": "methods",
+        "name": "addListener",
+        "owner": "Lcom/google/common/util/concurrent/ListenableFuture;"
+      },
+      "spacing_dex_flags": 1025
+    },
+    {
+      "checks": {
+        "abstract_public": true,
+        "class_access_kind_match": true,
+        "identity_supported": true,
+        "interface": true,
+        "no_code": true,
+        "no_incoming": true,
+        "no_outgoing": true,
+        "nonsynthetic": true,
+        "same_dex_declaring_class_flags": true,
+        "same_dex_declaring_parents": true,
+        "same_dex_member_access_flags": true,
+        "same_dex_member_kind": true
+      },
+      "original_classfile_flags": 1025,
+      "prior_903_dex_flags": 1025,
+      "reference": {
+        "declaring": "Lkotlin/Lazy;",
+        "descriptor": "()Ljava/lang/Object;",
+        "kind": "methods",
+        "name": "getValue",
+        "owner": "Lkotlin/Lazy;"
+      },
+      "spacing_dex_flags": 1025
+    },
+    {
+      "checks": {
+        "class_access_kind_match": true,
+        "identity_supported": true,
+        "same_dex_declaring_class_flags": true,
+        "same_dex_declaring_parents": true,
+        "same_dex_member_access_flags": true,
+        "same_dex_member_kind": true
+      },
+      "original_classfile_flags": 25,
+      "prior_903_dex_flags": 9,
+      "reference": {
+        "declaring": "Lkotlin/LazyKt__LazyJVMKt;",
+        "descriptor": "(Lkotlin/jvm/functions/Function0;)Lkotlin/Lazy;",
+        "kind": "methods",
+        "name": "lazy",
+        "owner": "Lkotlin/LazyKt;"
+      },
+      "spacing_dex_flags": 9
+    },
+    {
+      "checks": {
+        "class_access_kind_match": true,
+        "identity_supported": true,
+        "same_dex_declaring_class_flags": true,
+        "same_dex_declaring_parents": true,
+        "same_dex_member_access_flags": true,
+        "same_dex_member_kind": true
+      },
+      "original_classfile_flags": 9,
+      "prior_903_dex_flags": 9,
+      "reference": {
+        "declaring": "Lkotlin/Result;",
+        "descriptor": "(Ljava/lang/Object;)Ljava/lang/Object;",
+        "kind": "methods",
+        "name": "constructor-impl",
+        "owner": "Lkotlin/Result;"
+      },
+      "spacing_dex_flags": 9
+    },
+    {
+      "checks": {
+        "class_access_kind_match": true,
+        "identity_supported": true,
+        "same_dex_declaring_class_flags": true,
+        "same_dex_declaring_parents": true,
+        "same_dex_member_access_flags": true,
+        "same_dex_member_kind": true
+      },
+      "original_classfile_flags": 25,
+      "prior_903_dex_flags": 25,
+      "reference": {
+        "declaring": "Lkotlin/Result;",
+        "descriptor": "(Ljava/lang/Object;)Ljava/lang/Throwable;",
+        "kind": "methods",
+        "name": "exceptionOrNull-impl",
+        "owner": "Lkotlin/Result;"
+      },
+      "spacing_dex_flags": 25
+    },
+    {
+      "checks": {
+        "class_access_kind_match": true,
+        "identity_supported": true,
+        "same_dex_declaring_class_flags": true,
+        "same_dex_declaring_parents": true,
+        "same_dex_member_access_flags": true,
+        "same_dex_member_kind": true
+      },
+      "original_classfile_flags": 25,
+      "prior_903_dex_flags": 25,
+      "reference": {
+        "declaring": "Lkotlin/ResultKt;",
+        "descriptor": "(Ljava/lang/Throwable;)Ljava/lang/Object;",
+        "kind": "methods",
+        "name": "createFailure",
+        "owner": "Lkotlin/ResultKt;"
+      },
+      "spacing_dex_flags": 25
+    },
+    {
+      "checks": {
+        "class_access_kind_match": true,
+        "identity_supported": true,
+        "same_dex_declaring_class_flags": true,
+        "same_dex_declaring_parents": true,
+        "same_dex_member_access_flags": true,
+        "same_dex_member_kind": true
+      },
+      "original_classfile_flags": 25,
+      "prior_903_dex_flags": 25,
+      "reference": {
+        "declaring": "Lkotlin/ResultKt;",
+        "descriptor": "(Ljava/lang/Object;)V",
+        "kind": "methods",
+        "name": "throwOnFailure",
+        "owner": "Lkotlin/ResultKt;"
+      },
+      "spacing_dex_flags": 25
+    },
+    {
+      "checks": {
+        "abstract_public": true,
+        "class_access_kind_match": true,
+        "identity_supported": true,
+        "interface": true,
+        "no_code": true,
+        "no_incoming": true,
+        "no_outgoing": true,
+        "nonsynthetic": true,
+        "same_dex_declaring_class_flags": true,
+        "same_dex_declaring_parents": true,
+        "same_dex_member_access_flags": true,
+        "same_dex_member_kind": true
+      },
+      "original_classfile_flags": 1025,
+      "prior_903_dex_flags": 1025,
+      "reference": {
+        "declaring": "Lkotlin/coroutines/Continuation;",
+        "descriptor": "(Ljava/lang/Object;)V",
+        "kind": "methods",
+        "name": "resumeWith",
+        "owner": "Lkotlin/coroutines/Continuation;"
+      },
+      "spacing_dex_flags": 1025
+    },
+    {
+      "checks": {
+        "class_access_kind_match": true,
+        "identity_supported": true,
+        "same_dex_declaring_class_flags": true,
+        "same_dex_declaring_parents": true,
+        "same_dex_member_access_flags": true,
+        "same_dex_member_kind": true
+      },
+      "original_classfile_flags": 25,
+      "prior_903_dex_flags": 25,
+      "reference": {
+        "declaring": "Lkotlin/coroutines/ContinuationKt;",
+        "descriptor": "(Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Lkotlin/coroutines/Continuation;",
+        "kind": "methods",
+        "name": "createCoroutine",
+        "owner": "Lkotlin/coroutines/ContinuationKt;"
+      },
+      "spacing_dex_flags": 25
+    },
+    {
+      "checks": {
+        "class_access_kind_match": true,
+        "identity_supported": true,
+        "same_dex_declaring_class_flags": true,
+        "same_dex_declaring_parents": true,
+        "same_dex_member_access_flags": true,
+        "same_dex_member_kind": true
+      },
+      "original_classfile_flags": 25,
+      "prior_903_dex_flags": 9,
+      "reference": {
+        "declaring": "Lkotlin/coroutines/intrinsics/IntrinsicsKt__IntrinsicsKt;",
+        "descriptor": "()Ljava/lang/Object;",
+        "kind": "methods",
+        "name": "getCOROUTINE_SUSPENDED",
+        "owner": "Lkotlin/coroutines/intrinsics/IntrinsicsKt;"
+      },
+      "spacing_dex_flags": 9
+    },
+    {
+      "checks": {
+        "class_access_kind_match": true,
+        "identity_supported": true,
+        "same_dex_declaring_class_flags": true,
+        "same_dex_declaring_parents": true,
+        "same_dex_member_access_flags": true,
+        "same_dex_member_kind": true
+      },
+      "original_classfile_flags": 25,
+      "prior_903_dex_flags": 9,
+      "reference": {
+        "declaring": "Lkotlin/coroutines/intrinsics/IntrinsicsKt__IntrinsicsJvmKt;",
+        "descriptor": "(Lkotlin/coroutines/Continuation;)Lkotlin/coroutines/Continuation;",
+        "kind": "methods",
+        "name": "intercepted",
+        "owner": "Lkotlin/coroutines/intrinsics/IntrinsicsKt;"
+      },
+      "spacing_dex_flags": 9
+    },
+    {
+      "checks": {
+        "class_access_kind_match": true,
+        "identity_supported": true,
+        "same_dex_declaring_class_flags": true,
+        "same_dex_declaring_parents": true,
+        "same_dex_member_access_flags": true,
+        "same_dex_member_kind": true
+      },
+      "original_classfile_flags": 1,
+      "prior_903_dex_flags": 65537,
+      "reference": {
+        "declaring": "Lkotlin/coroutines/jvm/internal/ContinuationImpl;",
+        "descriptor": "(Lkotlin/coroutines/Continuation;)V",
+        "kind": "methods",
+        "name": "<init>",
+        "owner": "Lkotlin/coroutines/jvm/internal/ContinuationImpl;"
+      },
+      "spacing_dex_flags": 65537
+    },
+    {
+      "checks": {
+        "class_access_kind_match": true,
+        "identity_supported": true,
+        "same_dex_declaring_class_flags": true,
+        "same_dex_declaring_parents": true,
+        "same_dex_member_access_flags": true,
+        "same_dex_member_kind": true
+      },
+      "original_classfile_flags": 25,
+      "prior_903_dex_flags": 25,
+      "reference": {
+        "declaring": "Lkotlin/coroutines/jvm/internal/DebugProbesKt;",
+        "descriptor": "(Lkotlin/coroutines/Continuation;)V",
+        "kind": "methods",
+        "name": "probeCoroutineSuspended",
+        "owner": "Lkotlin/coroutines/jvm/internal/DebugProbesKt;"
+      },
+      "spacing_dex_flags": 25
+    },
+    {
+      "checks": {
+        "class_access_kind_match": true,
+        "identity_supported": true,
+        "same_dex_declaring_class_flags": true,
+        "same_dex_declaring_parents": true,
+        "same_dex_member_access_flags": true,
+        "same_dex_member_kind": true
+      },
+      "original_classfile_flags": 1,
+      "prior_903_dex_flags": 65537,
+      "reference": {
+        "declaring": "Lkotlin/coroutines/jvm/internal/SuspendLambda;",
+        "descriptor": "(ILkotlin/coroutines/Continuation;)V",
+        "kind": "methods",
+        "name": "<init>",
+        "owner": "Lkotlin/coroutines/jvm/internal/SuspendLambda;"
+      },
+      "spacing_dex_flags": 65537
+    },
+    {
+      "checks": {
+        "class_access_kind_match": true,
+        "identity_supported": true,
+        "same_dex_declaring_class_flags": true,
+        "same_dex_declaring_parents": true,
+        "same_dex_member_access_flags": true,
+        "same_dex_member_kind": true
+      },
+      "original_classfile_flags": 25,
+      "prior_903_dex_flags": 25,
+      "reference": {
+        "declaring": "Lkotlin/io/CloseableKt;",
+        "descriptor": "(Ljava/io/Closeable;Ljava/lang/Throwable;)V",
+        "kind": "methods",
+        "name": "closeFinally",
+        "owner": "Lkotlin/io/CloseableKt;"
+      },
+      "spacing_dex_flags": 25
+    },
+    {
+      "checks": {
+        "class_access_kind_match": true,
+        "identity_supported": true,
+        "same_dex_declaring_class_flags": true,
+        "same_dex_declaring_parents": false,
+        "same_dex_member_access_flags": true,
+        "same_dex_member_kind": true
+      },
+      "original_classfile_flags": 1,
+      "prior_903_dex_flags": 65537,
+      "reference": {
+        "declaring": "Lkotlin/jvm/internal/FunctionReferenceImpl;",
+        "descriptor": "(ILjava/lang/Object;Ljava/lang/Class;Ljava/lang/String;Ljava/lang/String;I)V",
+        "kind": "methods",
+        "name": "<init>",
+        "owner": "Lkotlin/jvm/internal/FunctionReferenceImpl;"
+      },
+      "spacing_dex_flags": 65537
+    },
+    {
+      "checks": {
+        "class_access_kind_match": true,
+        "identity_supported": true,
+        "same_dex_declaring_class_flags": true,
+        "same_dex_declaring_parents": true,
+        "same_dex_member_access_flags": true,
+        "same_dex_member_kind": true
+      },
+      "original_classfile_flags": 9,
+      "prior_903_dex_flags": 9,
+      "reference": {
+        "declaring": "Lkotlin/jvm/internal/Intrinsics;",
+        "descriptor": "(Ljava/lang/Object;Ljava/lang/Object;)Z",
+        "kind": "methods",
+        "name": "areEqual",
+        "owner": "Lkotlin/jvm/internal/Intrinsics;"
+      },
+      "spacing_dex_flags": 9
+    },
+    {
+      "checks": {
+        "class_access_kind_match": true,
+        "identity_supported": true,
+        "same_dex_declaring_class_flags": true,
+        "same_dex_declaring_parents": true,
+        "same_dex_member_access_flags": true,
+        "same_dex_member_kind": true
+      },
+      "original_classfile_flags": 1,
+      "prior_903_dex_flags": 65537,
+      "reference": {
+        "declaring": "Lkotlin/jvm/internal/Lambda;",
+        "descriptor": "(I)V",
+        "kind": "methods",
+        "name": "<init>",
+        "owner": "Lkotlin/jvm/internal/Lambda;"
+      },
+      "spacing_dex_flags": 65537
+    },
+    {
+      "checks": {
+        "class_access_kind_match": true,
+        "identity_supported": true,
+        "same_dex_declaring_class_flags": true,
+        "same_dex_declaring_parents": true,
+        "same_dex_member_access_flags": true,
+        "same_dex_member_kind": true
+      },
+      "original_classfile_flags": 1,
+      "prior_903_dex_flags": 65537,
+      "reference": {
+        "declaring": "Lkotlin/jvm/internal/Ref$ObjectRef;",
+        "descriptor": "()V",
+        "kind": "methods",
+        "name": "<init>",
+        "owner": "Lkotlin/jvm/internal/Ref$ObjectRef;"
+      },
+      "spacing_dex_flags": 65537
+    },
+    {
+      "checks": {
+        "class_access_kind_match": true,
+        "identity_supported": true,
+        "same_dex_declaring_class_flags": true,
+        "same_dex_declaring_parents": true,
+        "same_dex_member_access_flags": true,
+        "same_dex_member_kind": true
+      },
+      "original_classfile_flags": 25,
+      "prior_903_dex_flags": 25,
+      "reference": {
+        "declaring": "Lkotlin/time/DurationKt;",
+        "descriptor": "(ILkotlin/time/DurationUnit;)J",
+        "kind": "methods",
+        "name": "toDuration",
+        "owner": "Lkotlin/time/DurationKt;"
+      },
+      "spacing_dex_flags": 25
+    },
+    {
+      "checks": {
+        "class_access_kind_match": true,
+        "identity_supported": true,
+        "same_dex_declaring_class_flags": true,
+        "same_dex_declaring_parents": true,
+        "same_dex_member_access_flags": true,
+        "same_dex_member_kind": true
+      },
+      "original_classfile_flags": 25,
+      "prior_903_dex_flags": 25,
+      "reference": {
+        "declaring": "Lkotlinx/coroutines/BuildersKt;",
+        "descriptor": "(Lkotlinx/coroutines/CoroutineScope;Lkotlin/coroutines/CoroutineContext;Lkotlinx/coroutines/CoroutineStart;Lkotlin/jvm/functions/Function2;)Lkotlinx/coroutines/Deferred;",
+        "kind": "methods",
+        "name": "async",
+        "owner": "Lkotlinx/coroutines/BuildersKt;"
+      },
+      "spacing_dex_flags": 25
+    },
+    {
+      "checks": {
+        "class_access_kind_match": true,
+        "identity_supported": true,
+        "same_dex_declaring_class_flags": true,
+        "same_dex_declaring_parents": true,
+        "same_dex_member_access_flags": true,
+        "same_dex_member_kind": true
+      },
+      "original_classfile_flags": 25,
+      "prior_903_dex_flags": 25,
+      "reference": {
+        "declaring": "Lkotlinx/coroutines/BuildersKt;",
+        "descriptor": "(Lkotlin/coroutines/CoroutineContext;Lkotlin/jvm/functions/Function2;)Ljava/lang/Object;",
+        "kind": "methods",
+        "name": "runBlocking",
+        "owner": "Lkotlinx/coroutines/BuildersKt;"
+      },
+      "spacing_dex_flags": 25
+    },
+    {
+      "checks": {
+        "class_access_kind_match": true,
+        "identity_supported": true,
+        "same_dex_declaring_class_flags": true,
+        "same_dex_declaring_parents": true,
+        "same_dex_member_access_flags": true,
+        "same_dex_member_kind": true
+      },
+      "original_classfile_flags": 4105,
+      "prior_903_dex_flags": 4105,
+      "reference": {
+        "declaring": "Lkotlinx/coroutines/CancellableContinuation$DefaultImpls;",
+        "descriptor": "(Lkotlinx/coroutines/CancellableContinuation;Ljava/lang/Throwable;ILjava/lang/Object;)Z",
+        "kind": "methods",
+        "name": "cancel$default",
+        "owner": "Lkotlinx/coroutines/CancellableContinuation$DefaultImpls;"
+      },
+      "spacing_dex_flags": 4105
+    },
+    {
+      "checks": {
+        "abstract_public": true,
+        "class_access_kind_match": true,
+        "identity_supported": true,
+        "interface": true,
+        "no_code": true,
+        "no_incoming": true,
+        "no_outgoing": true,
+        "nonsynthetic": true,
+        "same_dex_declaring_class_flags": true,
+        "same_dex_declaring_parents": true,
+        "same_dex_member_access_flags": true,
+        "same_dex_member_kind": true
+      },
+      "original_classfile_flags": 1025,
+      "prior_903_dex_flags": 1025,
+      "reference": {
+        "declaring": "Lkotlinx/coroutines/CancellableContinuation;",
+        "descriptor": "(Lkotlin/jvm/functions/Function1;)V",
+        "kind": "methods",
+        "name": "invokeOnCancellation",
+        "owner": "Lkotlinx/coroutines/CancellableContinuation;"
+      },
+      "spacing_dex_flags": 1025
+    },
+    {
+      "checks": {
+        "abstract_public": true,
+        "class_access_kind_match": true,
+        "identity_supported": true,
+        "interface": true,
+        "no_code": true,
+        "no_incoming": true,
+        "no_outgoing": true,
+        "nonsynthetic": true,
+        "same_dex_declaring_class_flags": true,
+        "same_dex_declaring_parents": true,
+        "same_dex_member_access_flags": true,
+        "same_dex_member_kind": true
+      },
+      "original_classfile_flags": 1025,
+      "prior_903_dex_flags": 1025,
+      "reference": {
+        "declaring": "Lkotlinx/coroutines/CancellableContinuation;",
+        "descriptor": "(Ljava/lang/Object;Lkotlin/jvm/functions/Function1;)V",
+        "kind": "methods",
+        "name": "resume",
+        "owner": "Lkotlinx/coroutines/CancellableContinuation;"
+      },
+      "spacing_dex_flags": 1025
+    },
+    {
+      "checks": {
+        "abstract_public": true,
+        "class_access_kind_match": true,
+        "identity_supported": true,
+        "interface": true,
+        "no_code": true,
+        "no_incoming": true,
+        "no_outgoing": true,
+        "nonsynthetic": true,
+        "same_dex_declaring_class_flags": true,
+        "same_dex_declaring_parents": true,
+        "same_dex_member_access_flags": true,
+        "same_dex_member_kind": true
+      },
+      "original_classfile_flags": 1025,
+      "prior_903_dex_flags": 1025,
+      "reference": {
+        "declaring": "Lkotlin/coroutines/Continuation;",
+        "descriptor": "(Ljava/lang/Object;)V",
+        "kind": "methods",
+        "name": "resumeWith",
+        "owner": "Lkotlinx/coroutines/CancellableContinuation;"
+      },
+      "spacing_dex_flags": 1025
+    },
+    {
+      "checks": {
+        "class_access_kind_match": true,
+        "identity_supported": true,
+        "same_dex_declaring_class_flags": true,
+        "same_dex_declaring_parents": false,
+        "same_dex_member_access_flags": true,
+        "same_dex_member_kind": true
+      },
+      "original_classfile_flags": 1,
+      "prior_903_dex_flags": 65537,
+      "reference": {
+        "declaring": "Lkotlinx/coroutines/CancellableContinuationImpl;",
+        "descriptor": "(Lkotlin/coroutines/Continuation;I)V",
+        "kind": "methods",
+        "name": "<init>",
+        "owner": "Lkotlinx/coroutines/CancellableContinuationImpl;"
+      },
+      "spacing_dex_flags": 65537
+    },
+    {
+      "checks": {
+        "class_access_kind_match": true,
+        "identity_supported": true,
+        "same_dex_declaring_class_flags": true,
+        "same_dex_declaring_parents": false,
+        "same_dex_member_access_flags": true,
+        "same_dex_member_kind": true
+      },
+      "original_classfile_flags": 17,
+      "prior_903_dex_flags": 17,
+      "reference": {
+        "declaring": "Lkotlinx/coroutines/CancellableContinuationImpl;",
+        "descriptor": "()Ljava/lang/Object;",
+        "kind": "methods",
+        "name": "getResult",
+        "owner": "Lkotlinx/coroutines/CancellableContinuationImpl;"
+      },
+      "spacing_dex_flags": 17
+    },
+    {
+      "checks": {
+        "class_access_kind_match": true,
+        "identity_supported": true,
+        "same_dex_declaring_class_flags": true,
+        "same_dex_declaring_parents": false,
+        "same_dex_member_access_flags": true,
+        "same_dex_member_kind": true
+      },
+      "original_classfile_flags": 1,
+      "prior_903_dex_flags": 1,
+      "reference": {
+        "declaring": "Lkotlinx/coroutines/CancellableContinuationImpl;",
+        "descriptor": "()V",
+        "kind": "methods",
+        "name": "initCancellability",
+        "owner": "Lkotlinx/coroutines/CancellableContinuationImpl;"
+      },
+      "spacing_dex_flags": 1
+    },
+    {
+      "checks": {
+        "abstract_public": true,
+        "class_access_kind_match": true,
+        "identity_supported": true,
+        "interface": true,
+        "no_code": true,
+        "no_incoming": true,
+        "no_outgoing": true,
+        "nonsynthetic": true,
+        "same_dex_declaring_class_flags": true,
+        "same_dex_declaring_parents": true,
+        "same_dex_member_access_flags": true,
+        "same_dex_member_kind": true
+      },
+      "original_classfile_flags": 1025,
+      "prior_903_dex_flags": 1025,
+      "reference": {
+        "declaring": "Lkotlinx/coroutines/Deferred;",
+        "descriptor": "(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+        "kind": "methods",
+        "name": "await",
+        "owner": "Lkotlinx/coroutines/Deferred;"
+      },
+      "spacing_dex_flags": 1025
+    },
+    {
+      "checks": {
+        "class_access_kind_match": true,
+        "identity_supported": true,
+        "same_dex_declaring_class_flags": true,
+        "same_dex_declaring_parents": true,
+        "same_dex_member_access_flags": true,
+        "same_dex_member_kind": true
+      },
+      "original_classfile_flags": 25,
+      "prior_903_dex_flags": 25,
+      "reference": {
+        "declaring": "Lkotlinx/coroutines/Dispatchers;",
+        "descriptor": "()Lkotlinx/coroutines/MainCoroutineDispatcher;",
+        "kind": "methods",
+        "name": "getMain",
+        "owner": "Lkotlinx/coroutines/Dispatchers;"
+      },
+      "spacing_dex_flags": 25
+    },
+    {
+      "checks": {
+        "class_access_kind_match": true,
+        "identity_supported": true,
+        "same_dex_declaring_class_flags": true,
+        "same_dex_declaring_parents": true,
+        "same_dex_member_access_flags": true,
+        "same_dex_member_kind": true
+      },
+      "original_classfile_flags": 25,
+      "prior_903_dex_flags": 25,
+      "reference": {
+        "declaring": "Lkotlinx/coroutines/Dispatchers;",
+        "descriptor": "()Lkotlinx/coroutines/CoroutineDispatcher;",
+        "kind": "methods",
+        "name": "getUnconfined",
+        "owner": "Lkotlinx/coroutines/Dispatchers;"
+      },
+      "spacing_dex_flags": 25
+    },
+    {
+      "checks": {
+        "class_access_kind_match": true,
+        "identity_supported": true,
+        "same_dex_declaring_class_flags": true,
+        "same_dex_declaring_parents": true,
+        "same_dex_member_access_flags": true,
+        "same_dex_member_kind": true
+      },
+      "original_classfile_flags": 25,
+      "prior_903_dex_flags": 25,
+      "reference": {
+        "declaring": "Lkotlinx/coroutines/ExecutorsKt;",
+        "descriptor": "(Ljava/util/concurrent/Executor;)Lkotlinx/coroutines/CoroutineDispatcher;",
+        "kind": "methods",
+        "name": "from",
+        "owner": "Lkotlinx/coroutines/ExecutorsKt;"
+      },
+      "spacing_dex_flags": 25
+    },
+    {
+      "checks": {
+        "class_access_kind_match": true,
+        "identity_supported": true,
+        "same_dex_declaring_class_flags": true,
+        "same_dex_declaring_parents": true,
+        "same_dex_member_access_flags": true,
+        "same_dex_member_kind": true
+      },
+      "original_classfile_flags": 4105,
+      "prior_903_dex_flags": 4105,
+      "reference": {
+        "declaring": "Lkotlinx/coroutines/Job$DefaultImpls;",
+        "descriptor": "(Lkotlinx/coroutines/Job;Ljava/util/concurrent/CancellationException;ILjava/lang/Object;)V",
+        "kind": "methods",
+        "name": "cancel$default",
+        "owner": "Lkotlinx/coroutines/Job$DefaultImpls;"
+      },
+      "spacing_dex_flags": 4105
+    },
+    {
+      "checks": {
+        "class_access_kind_match": true,
+        "identity_supported": true,
+        "same_dex_declaring_class_flags": true,
+        "same_dex_declaring_parents": true,
+        "same_dex_member_access_flags": true,
+        "same_dex_member_kind": true
+      },
+      "original_classfile_flags": 25,
+      "prior_903_dex_flags": 25,
+      "reference": {
+        "declaring": "Lkotlinx/coroutines/TimeoutKt;",
+        "descriptor": "(JLkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+        "kind": "methods",
+        "name": "withTimeout-KLykuaI",
+        "owner": "Lkotlinx/coroutines/TimeoutKt;"
+      },
+      "spacing_dex_flags": 25
+    },
+    {
+      "checks": {
+        "class_access_kind_match": true,
+        "identity_supported": true,
+        "no_incoming": true,
+        "no_outgoing": true,
+        "nonsynthetic": true,
+        "same_dex_declaring_class_flags": true,
+        "same_dex_declaring_parents": true,
+        "same_dex_member_access_flags": true,
+        "same_dex_member_kind": true,
+        "storage_kind": true
+      },
+      "original_classfile_flags": 16409,
+      "prior_903_dex_flags": 16409,
+      "reference": {
+        "declaring": "Landroidx/concurrent/futures/DirectExecutor;",
+        "descriptor": "Landroidx/concurrent/futures/DirectExecutor;",
+        "kind": "fields",
+        "name": "INSTANCE",
+        "owner": "Landroidx/concurrent/futures/DirectExecutor;"
+      },
+      "spacing_dex_flags": 16409
+    },
+    {
+      "checks": {
+        "class_access_kind_match": true,
+        "identity_supported": true,
+        "no_incoming": true,
+        "no_outgoing": true,
+        "nonsynthetic": true,
+        "same_dex_declaring_class_flags": true,
+        "same_dex_declaring_parents": true,
+        "same_dex_member_access_flags": true,
+        "same_dex_member_kind": true,
+        "storage_kind": true
+      },
+      "original_classfile_flags": 16409,
+      "prior_903_dex_flags": 16409,
+      "reference": {
+        "declaring": "Landroidx/lifecycle/Lifecycle$State;",
+        "descriptor": "Landroidx/lifecycle/Lifecycle$State;",
+        "kind": "fields",
+        "name": "CREATED",
+        "owner": "Landroidx/lifecycle/Lifecycle$State;"
+      },
+      "spacing_dex_flags": 16409
+    },
+    {
+      "checks": {
+        "class_access_kind_match": true,
+        "identity_supported": true,
+        "no_incoming": true,
+        "no_outgoing": true,
+        "nonsynthetic": true,
+        "same_dex_declaring_class_flags": true,
+        "same_dex_declaring_parents": true,
+        "same_dex_member_access_flags": true,
+        "same_dex_member_kind": true,
+        "storage_kind": true
+      },
+      "original_classfile_flags": 16409,
+      "prior_903_dex_flags": 16409,
+      "reference": {
+        "declaring": "Landroidx/lifecycle/Lifecycle$State;",
+        "descriptor": "Landroidx/lifecycle/Lifecycle$State;",
+        "kind": "fields",
+        "name": "DESTROYED",
+        "owner": "Landroidx/lifecycle/Lifecycle$State;"
+      },
+      "spacing_dex_flags": 16409
+    },
+    {
+      "checks": {
+        "class_access_kind_match": true,
+        "identity_supported": true,
+        "no_incoming": true,
+        "no_outgoing": true,
+        "nonsynthetic": true,
+        "same_dex_declaring_class_flags": true,
+        "same_dex_declaring_parents": true,
+        "same_dex_member_access_flags": true,
+        "same_dex_member_kind": true,
+        "storage_kind": true
+      },
+      "original_classfile_flags": 16409,
+      "prior_903_dex_flags": 16409,
+      "reference": {
+        "declaring": "Landroidx/lifecycle/Lifecycle$State;",
+        "descriptor": "Landroidx/lifecycle/Lifecycle$State;",
+        "kind": "fields",
+        "name": "RESUMED",
+        "owner": "Landroidx/lifecycle/Lifecycle$State;"
+      },
+      "spacing_dex_flags": 16409
+    },
+    {
+      "checks": {
+        "class_access_kind_match": true,
+        "identity_supported": true,
+        "no_incoming": true,
+        "no_outgoing": true,
+        "nonsynthetic": true,
+        "same_dex_declaring_class_flags": true,
+        "same_dex_declaring_parents": true,
+        "same_dex_member_access_flags": true,
+        "same_dex_member_kind": true,
+        "storage_kind": true
+      },
+      "original_classfile_flags": 16409,
+      "prior_903_dex_flags": 16409,
+      "reference": {
+        "declaring": "Landroidx/lifecycle/Lifecycle$State;",
+        "descriptor": "Landroidx/lifecycle/Lifecycle$State;",
+        "kind": "fields",
+        "name": "STARTED",
+        "owner": "Landroidx/lifecycle/Lifecycle$State;"
+      },
+      "spacing_dex_flags": 16409
+    },
+    {
+      "checks": {
+        "class_access_kind_match": true,
+        "identity_supported": true,
+        "no_incoming": true,
+        "no_outgoing": true,
+        "nonsynthetic": true,
+        "same_dex_declaring_class_flags": true,
+        "same_dex_declaring_parents": true,
+        "same_dex_member_access_flags": true,
+        "same_dex_member_kind": true,
+        "storage_kind": true
+      },
+      "original_classfile_flags": 25,
+      "prior_903_dex_flags": 25,
+      "reference": {
+        "declaring": "Lkotlin/Result;",
+        "descriptor": "Lkotlin/Result$Companion;",
+        "kind": "fields",
+        "name": "Companion",
+        "owner": "Lkotlin/Result;"
+      },
+      "spacing_dex_flags": 25
+    },
+    {
+      "checks": {
+        "class_access_kind_match": true,
+        "identity_supported": true,
+        "no_incoming": true,
+        "no_outgoing": true,
+        "nonsynthetic": true,
+        "same_dex_declaring_class_flags": true,
+        "same_dex_declaring_parents": true,
+        "same_dex_member_access_flags": true,
+        "same_dex_member_kind": true,
+        "storage_kind": true
+      },
+      "original_classfile_flags": 25,
+      "prior_903_dex_flags": 25,
+      "reference": {
+        "declaring": "Lkotlin/Unit;",
+        "descriptor": "Lkotlin/Unit;",
+        "kind": "fields",
+        "name": "INSTANCE",
+        "owner": "Lkotlin/Unit;"
+      },
+      "spacing_dex_flags": 25
+    },
+    {
+      "checks": {
+        "class_access_kind_match": true,
+        "identity_supported": true,
+        "no_incoming": true,
+        "no_outgoing": true,
+        "nonsynthetic": true,
+        "same_dex_declaring_class_flags": true,
+        "same_dex_declaring_parents": true,
+        "same_dex_member_access_flags": true,
+        "same_dex_member_kind": true,
+        "storage_kind": true
+      },
+      "original_classfile_flags": 25,
+      "prior_903_dex_flags": 25,
+      "reference": {
+        "declaring": "Lkotlin/coroutines/EmptyCoroutineContext;",
+        "descriptor": "Lkotlin/coroutines/EmptyCoroutineContext;",
+        "kind": "fields",
+        "name": "INSTANCE",
+        "owner": "Lkotlin/coroutines/EmptyCoroutineContext;"
+      },
+      "spacing_dex_flags": 25
+    },
+    {
+      "checks": {
+        "class_access_kind_match": true,
+        "identity_supported": true,
+        "no_incoming": true,
+        "no_outgoing": true,
+        "nonsynthetic": true,
+        "same_dex_declaring_class_flags": true,
+        "same_dex_declaring_parents": false,
+        "same_dex_member_access_flags": true,
+        "same_dex_member_kind": true,
+        "storage_kind": true
+      },
+      "original_classfile_flags": 20,
+      "prior_903_dex_flags": 20,
+      "reference": {
+        "declaring": "Lkotlin/jvm/internal/CallableReference;",
+        "descriptor": "Ljava/lang/Object;",
+        "kind": "fields",
+        "name": "receiver",
+        "owner": "Lkotlin/jvm/internal/FunctionReferenceImpl;"
+      },
+      "spacing_dex_flags": 20
+    },
+    {
+      "checks": {
+        "class_access_kind_match": true,
+        "identity_supported": true,
+        "no_incoming": true,
+        "no_outgoing": true,
+        "nonsynthetic": true,
+        "same_dex_declaring_class_flags": true,
+        "same_dex_declaring_parents": true,
+        "same_dex_member_access_flags": true,
+        "same_dex_member_kind": true,
+        "storage_kind": true
+      },
+      "original_classfile_flags": 1,
+      "prior_903_dex_flags": 1,
+      "reference": {
+        "declaring": "Lkotlin/jvm/internal/Ref$ObjectRef;",
+        "descriptor": "Ljava/lang/Object;",
+        "kind": "fields",
+        "name": "element",
+        "owner": "Lkotlin/jvm/internal/Ref$ObjectRef;"
+      },
+      "spacing_dex_flags": 1
+    },
+    {
+      "checks": {
+        "class_access_kind_match": true,
+        "identity_supported": true,
+        "no_incoming": true,
+        "no_outgoing": true,
+        "nonsynthetic": true,
+        "same_dex_declaring_class_flags": true,
+        "same_dex_declaring_parents": true,
+        "same_dex_member_access_flags": true,
+        "same_dex_member_kind": true,
+        "storage_kind": true
+      },
+      "original_classfile_flags": 25,
+      "prior_903_dex_flags": 25,
+      "reference": {
+        "declaring": "Lkotlin/jvm/internal/StringCompanionObject;",
+        "descriptor": "Lkotlin/jvm/internal/StringCompanionObject;",
+        "kind": "fields",
+        "name": "INSTANCE",
+        "owner": "Lkotlin/jvm/internal/StringCompanionObject;"
+      },
+      "spacing_dex_flags": 25
+    },
+    {
+      "checks": {
+        "class_access_kind_match": true,
+        "identity_supported": true,
+        "no_incoming": true,
+        "no_outgoing": true,
+        "nonsynthetic": true,
+        "same_dex_declaring_class_flags": true,
+        "same_dex_declaring_parents": true,
+        "same_dex_member_access_flags": true,
+        "same_dex_member_kind": true,
+        "storage_kind": true
+      },
+      "original_classfile_flags": 25,
+      "prior_903_dex_flags": 25,
+      "reference": {
+        "declaring": "Lkotlin/time/Duration;",
+        "descriptor": "Lkotlin/time/Duration$Companion;",
+        "kind": "fields",
+        "name": "Companion",
+        "owner": "Lkotlin/time/Duration;"
+      },
+      "spacing_dex_flags": 25
+    },
+    {
+      "checks": {
+        "class_access_kind_match": true,
+        "identity_supported": true,
+        "no_incoming": true,
+        "no_outgoing": true,
+        "nonsynthetic": true,
+        "same_dex_declaring_class_flags": true,
+        "same_dex_declaring_parents": true,
+        "same_dex_member_access_flags": true,
+        "same_dex_member_kind": true,
+        "storage_kind": true
+      },
+      "original_classfile_flags": 16409,
+      "prior_903_dex_flags": 16409,
+      "reference": {
+        "declaring": "Lkotlin/time/DurationUnit;",
+        "descriptor": "Lkotlin/time/DurationUnit;",
+        "kind": "fields",
+        "name": "SECONDS",
+        "owner": "Lkotlin/time/DurationUnit;"
+      },
+      "spacing_dex_flags": 16409
+    },
+    {
+      "checks": {
+        "class_access_kind_match": true,
+        "identity_supported": true,
+        "no_incoming": true,
+        "no_outgoing": true,
+        "nonsynthetic": true,
+        "same_dex_declaring_class_flags": true,
+        "same_dex_declaring_parents": true,
+        "same_dex_member_access_flags": true,
+        "same_dex_member_kind": true,
+        "storage_kind": true
+      },
+      "original_classfile_flags": 16409,
+      "prior_903_dex_flags": 16409,
+      "reference": {
+        "declaring": "Lkotlinx/coroutines/CoroutineStart;",
+        "descriptor": "Lkotlinx/coroutines/CoroutineStart;",
+        "kind": "fields",
+        "name": "DEFAULT",
+        "owner": "Lkotlinx/coroutines/CoroutineStart;"
+      },
+      "spacing_dex_flags": 16409
+    },
+    {
+      "checks": {
+        "class_access_kind_match": true,
+        "identity_supported": true,
+        "no_incoming": true,
+        "no_outgoing": true,
+        "nonsynthetic": true,
+        "same_dex_declaring_class_flags": true,
+        "same_dex_declaring_parents": true,
+        "same_dex_member_access_flags": true,
+        "same_dex_member_kind": true,
+        "storage_kind": true
+      },
+      "original_classfile_flags": 16409,
+      "prior_903_dex_flags": 16409,
+      "reference": {
+        "declaring": "Lkotlinx/coroutines/CoroutineStart;",
+        "descriptor": "Lkotlinx/coroutines/CoroutineStart;",
+        "kind": "fields",
+        "name": "UNDISPATCHED",
+        "owner": "Lkotlinx/coroutines/CoroutineStart;"
+      },
+      "spacing_dex_flags": 16409
+    }
+  ],
+  "observer": {
+    "bytes": 836385,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/usb-composite-observer-rd/.tmp/usb-composite-observer-20261124/artifacts/control-usb-observer-signed.apk",
+    "sha256": "06fcdc3421bffbac24b8e434a33c5d3f2c23f0bec83feb21c8e4d9c8d869c03c"
+  },
+  "prior_app": {
+    "bytes": 34568537,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/final-lifecycle-qa-rd/.tmp/qa-build-final-lifecycle-20261125/artifacts/control-uiqa-signed.apk",
+    "sha256": "903efdfcfa1a6ef4c01ab0a161da31dfe3c228f211e714021a72945a17bfe51f"
+  },
+  "prior_proof": {
+    "path": "/mnt/downloads/dev/ai/control/.tmp/bd555487-two-app-proof-heis/canonical-06/original-symbol-review-bd555-06.json",
+    "sha256": "4972d15b8e03e04debdd672ac0ffe633dc89d893699ac9666c211925aaacd41f"
+  },
+  "raw_classfile_flag_differences": 10,
+  "reference_count": 67,
+  "runtime_or_performance_acceptance": false,
+  "status": "UNRESOLVED",
+  "strict_cross_format_result": {
+    "passed": false,
+    "path": "/mnt/downloads/dev/ai/control/.tmp/observer06-srgb-channel-host-review-20261125-01/review-01/identity.json",
+    "sha256": "4b538a46a9fdd62a1e90a72fa1601939979e44837fcab3ec3129bad50750bc8a"
+  }
+}

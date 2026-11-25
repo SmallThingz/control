@@ -1,0 +1,35 @@
+[
+  [
+    "link",
+    [
+      "/usr/bin/python3",
+      "-B",
+      "/mnt/downloads/dev/ai/control/.tmp/observer06-srgb-channel-host-review-20261125-01/review-01/qa_shared_abi.py",
+      "check",
+      "--app-apk",
+      "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/artifacts/control-uiqa-signed.apk",
+      "--test-apk",
+      "/mnt/downloads/dev/ai/control/.worktree/usb-composite-observer-rd/.tmp/usb-composite-observer-20261124/artifacts/control-usb-observer-signed.apk",
+      "--android-jar",
+      "/home/a/.android/sdk/platforms/android-37.0/android.jar",
+      "--output",
+      "/mnt/downloads/dev/ai/control/.tmp/observer06-srgb-channel-host-review-20261125-01/spacing-link.json"
+    ]
+  ],
+  [
+    "identity",
+    [
+      "/usr/bin/python3",
+      "-B",
+      "/mnt/downloads/dev/ai/control/.tmp/observer06-srgb-channel-host-review-20261125-01/review-01/review-spacing.py"
+    ]
+  ],
+  [
+    "reconcile",
+    [
+      "/usr/bin/python3",
+      "-B",
+      "/mnt/downloads/dev/ai/control/.tmp/observer06-srgb-channel-host-review-20261125-01/review-01/reconcile-flags.py"
+    ]
+  ]
+]

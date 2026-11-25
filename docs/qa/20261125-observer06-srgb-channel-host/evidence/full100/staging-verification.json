@@ -1,0 +1,93 @@
+{
+  "all_metric_files_unchanged": true,
+  "all_seal_and_parent_review_inputs_unchanged": true,
+  "attempt_absent": true,
+  "build_actions": false,
+  "decoder_invocations": 0,
+  "device_actions": false,
+  "directory_mode": "0o700",
+  "driver_executed": false,
+  "existing_pins_verified": {
+    "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/launch-floating-usb-6ef7fbb5.py": {
+      "bytes": 37828,
+      "sha256": "6ef7fbb57aef5e5f12dca093005f137ab4c248c79f94f6c5227021c8c8e1dc71"
+    },
+    "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/lifecycle-diagnostic-86fb2372-v1/analyzer/analyze.py": {
+      "bytes": 34834,
+      "sha256": "9d798ee95e3f42ba11f73a49899861149af24fa085a4fac55dacb649ffa995ae"
+    },
+    "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/lifecycle-diagnostic-86fb2372-v1/analyzer/analyze_metric_eligibility.py": {
+      "bytes": 19342,
+      "sha256": "26d92e389d2fc5d43da85e0e84183d2a9d76f8678d158027ea0355ac43df32be"
+    },
+    "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/lifecycle-diagnostic-86fb2372-v1/analyzer/analyze_recordings.py": {
+      "bytes": 59815,
+      "sha256": "8b5d1b5526003b27f0ce197f54ac78dd7bc4227ffaed122af11f99b4b001218f"
+    },
+    "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/lifecycle-diagnostic-86fb2372-v1/analyzer/check_floating_runner.py": {
+      "bytes": 6526,
+      "sha256": "a5dc7a8632a701a75c715e9d7086b9ec2e27a5da4847f3e986afb21a461df282"
+    },
+    "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/lifecycle-diagnostic-86fb2372-v1/analyzer/floating_profiles.py": {
+      "bytes": 5387,
+      "sha256": "c7903c3b0b2e9843dd99af076fd055fcbc887cebcb066ee4ab07181eca712f71"
+    },
+    "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/lifecycle-diagnostic-86fb2372-v1/analyzer/retrieve.py": {
+      "bytes": 7201,
+      "sha256": "af2bfc3e045e2ac68c73017be064dfc40906234254a55840aa34345aa43738d0"
+    },
+    "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/lifecycle-diagnostic-86fb2372-v1/analyzer/usb-v4-lifecycle-observer-profile.json": {
+      "bytes": 786,
+      "sha256": "a4fdcda144d9fb2689fc374631ef62baa96829a1df9c200cfc3da6b080cb64a9"
+    },
+    "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/lifecycle-diagnostic-86fb2372-v1/analyzer/usb_campaign_order.py": {
+      "bytes": 629,
+      "sha256": "7b4be89b1cbd2c4d142b5b00e1e227b978290f43e0e431d2448685113f865f8f"
+    },
+    "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/run-interface-f07dfda6.py": {
+      "bytes": 14932,
+      "sha256": "f07dfda6c5a4a8818d23d78dd5f72c4a27df266fef8dfcfcdd7451e4aecdadad"
+    },
+    "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/usb-stage-install-f6f85f45.py": {
+      "bytes": 26989,
+      "sha256": "f6f85f45fe94c493c2634990c8f60b4331051532acd99c1421e4c8607eb542e6"
+    }
+  },
+  "files": {
+    "analysis-binding.json": {
+      "bytes": 6080,
+      "mode": "0o600",
+      "sha256": "294e9dfc3d93549b2ec7fba8429cefbe2ef84d15786cd9aa82fda449a4161d94"
+    },
+    "driver-delta.json": {
+      "bytes": 1620,
+      "mode": "0o600",
+      "sha256": "a6a7f185b0921e151c14945ee98ead7e9afb56023b21262373101c9f099d8a5b"
+    },
+    "full100-profile.json": {
+      "bytes": 972,
+      "mode": "0o600",
+      "sha256": "1b36629e9c5e30fec02b3633be6f69dc117305f57edb4c2ace6b9d3677c098d4"
+    },
+    "host-controls.json": {
+      "bytes": 1275,
+      "mode": "0o600",
+      "sha256": "097f47eb7d42121d3db33b226c48fbc03f3c242bdab9d0d1c8e290ce79e66891"
+    },
+    "run-root-only.sh": {
+      "bytes": 1153,
+      "mode": "0o600",
+      "sha256": "0850c402206b59297789e5d3826e7a88b9d70141fe4e033fc1d7ab39eeed2896"
+    },
+    "run-srgb-channel-full100.py": {
+      "bytes": 13918,
+      "mode": "0o600",
+      "sha256": "610399b5b9a6b2eb04acb1d0e084ea1d9e8b77f2276702c7b8ab8bca76de1774"
+    }
+  },
+  "inspect_attempt_invocations": 0,
+  "prepared_attempt": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-srgb-channel-full100-01",
+  "profile_mode": "0o600",
+  "retained_platform_and_hidden_method_limits": true,
+  "root_native_cleanup_and_fresh_fit_pending": true
+}

@@ -1,0 +1,322 @@
+{
+  "build_actions": false,
+  "device_actions": false,
+  "handoff": {
+    "bytes": 3802,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/qa-signing-handoff.json",
+    "sha256": "48df0069bfb83bf985bb44a246e33bfa08fd8b06e5d497d47e97e828b05b213a"
+  },
+  "scope": "Sealed QA handoff only; release and numeric fixture remain separate producer work",
+  "verified": {
+    "audit": {
+      "bytes": 11725,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/signing/app-audit.json",
+      "sha256": "efcb447d2296138e27ba5622ab9f449f389471fc4ea6a8f70b751ec06efd1464"
+    },
+    "jvm_summary": {
+      "bytes": 2979,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/jvm-summary.json",
+      "sha256": "3d4a7bf56474423c992af4e3c132586191620e59a1cbc290f0ac47b01327a868"
+    },
+    "packet/app-test-models-classes.tar.gz": {
+      "bytes": 140152,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/packet/app-test-models-classes.tar.gz",
+      "sha256": "62f0f002de9a8be84777a979f16e62bd8d9634fe2f34035ce26da3bbad4a8f59"
+    },
+    "packet/app-test-models-classes.tar.gz.members.json": {
+      "bytes": 34389,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/packet/app-test-models-classes.tar.gz.members.json",
+      "sha256": "6765713ecd462a63df37e3c5939f4d909ec1a5bc59ee379259e66487c23b1a84"
+    },
+    "packet/cache-copy-receipt.json": {
+      "bytes": 291,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/packet/cache-copy-receipt.json",
+      "sha256": "2cfff53c9ba93f6a272c492fb3a56142cd3441de596cfb41e5eada3d64ba8ab3"
+    },
+    "packet/candidate-test-inventory.json": {
+      "bytes": 568,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/packet/candidate-test-inventory.json",
+      "sha256": "ed2e067df371735d14561970d19e1dc735724f1bd0578330d01f61356e0212e6"
+    },
+    "packet/capture-build.py": {
+      "bytes": 19477,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/packet/capture-build.py",
+      "sha256": "7a64a66c6d83af0d2fed2c3c06f18c5c53551b433512a0e04960f58ffab7139d"
+    },
+    "packet/capture-start.json": {
+      "bytes": 248,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/packet/capture-start.json",
+      "sha256": "866637bd65b2967df53621bb631c363b131bac4c57e229e0c353285247d3503b"
+    },
+    "packet/configuration.txt.gz": {
+      "bytes": 8576,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/packet/configuration.txt.gz",
+      "sha256": "f3ca80d8ffca595b1c655cc14bc613955436fe555e5f1ea6c08a070031bf4d15"
+    },
+    "packet/focused-jvm-results.tar.gz": {
+      "bytes": 2573,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/packet/focused-jvm-results.tar.gz",
+      "sha256": "9713c95cde32d0904509bea62e5b1baae26525bf5f6c924286766338d5a6c96e"
+    },
+    "packet/focused-jvm-results.tar.gz.members.json": {
+      "bytes": 3175,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/packet/focused-jvm-results.tar.gz.members.json",
+      "sha256": "c6ea3dac009de160f8459ba7ed82659dddbf194760ca877401ba66dd96ccc27c"
+    },
+    "packet/historical-jvm-reference.json": {
+      "bytes": 602,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/packet/historical-jvm-reference.json",
+      "sha256": "aad9e77e47727fe44e260086f150d0307348c2e49dd719c92c620114a0371103"
+    },
+    "packet/jvm-command.json": {
+      "bytes": 1045,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/packet/jvm-command.json",
+      "sha256": "06db7239c89b8a7eb49594f4c65f0d482c9a128ac06e1b53096bde55c31c47ae"
+    },
+    "packet/jvm-result.json": {
+      "bytes": 1197,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/packet/jvm-result.json",
+      "sha256": "2a72f7926cdad12160983c1a4f28a1f6396221fae23dd669462c2ed28f683b2a"
+    },
+    "packet/jvm-summary.json": {
+      "bytes": 2979,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/packet/jvm-summary.json",
+      "sha256": "3d4a7bf56474423c992af4e3c132586191620e59a1cbc290f0ac47b01327a868"
+    },
+    "packet/library-import-receipt.json": {
+      "bytes": 706,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/packet/library-import-receipt.json",
+      "sha256": "d7ea7b8e022a28b6c5ca89f62bb75e4c83eb1b34fcade124c3976f9afc5717bb"
+    },
+    "packet/library-source-hashes.json": {
+      "bytes": 125864,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/packet/library-source-hashes.json",
+      "sha256": "14e2675675bec0071f3dfacd6485c426c63c0a09ca287526e9eb36c715e07030"
+    },
+    "packet/lint-results-uiQa.txt.gz": {
+      "bytes": 10208,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/packet/lint-results-uiQa.txt.gz",
+      "sha256": "19a8e531059409b5fd310bb80faca7409e7103308ca93037781359bcc6b32766"
+    },
+    "packet/lint-results-uiQa.xml": {
+      "bytes": 161265,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/packet/lint-results-uiQa.xml",
+      "sha256": "0dec3813004c0067655118cc548d9359108c39e38bcc7f798f4936b3c87704dc"
+    },
+    "packet/lint-scope.json": {
+      "bytes": 600,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/packet/lint-scope.json",
+      "sha256": "b4babb81879540ae9c3b3af82c90fd41096b98e8a7b7f6c4675d83cbc6bd9857"
+    },
+    "packet/logs/jvm.log.gz": {
+      "bytes": 3972,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/packet/logs/jvm.log.gz",
+      "sha256": "4378c354355d3231c5dc50d9b3a92dcaabf0d94045e9d608c890b37e8277f3af"
+    },
+    "packet/logs/qa.log.gz": {
+      "bytes": 2182,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/packet/logs/qa.log.gz",
+      "sha256": "14999d120d5f9a92ffab1e012f9688132df04b555455f00b9e9947df3466abde"
+    },
+    "packet/mapping.txt.gz": {
+      "bytes": 1499423,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/packet/mapping.txt.gz",
+      "sha256": "ad78ba3c8d7947a160066ad6eae57948e0c83c22c539c8bc7dd484d8bab54999"
+    },
+    "packet/native-ui-compiled-delta.json": {
+      "bytes": 2988,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/packet/native-ui-compiled-delta.json",
+      "sha256": "ec4be2148be67772406078c9bacfcd4d5e6d3b94116bb440fc20a2e581ff4deb"
+    },
+    "packet/native-ui-source.json": {
+      "bytes": 127877,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/packet/native-ui-source.json",
+      "sha256": "281febb0e01dfa6375321855b6612fde5294a204797cec1f6ce6b546d936b10c"
+    },
+    "packet/pin-preparer-verification.json": {
+      "bytes": 271,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/packet/pin-preparer-verification.json",
+      "sha256": "80d87cdfbcdb5984889f6d42153f0071aa094282d3f6db96bf98603d0b201fa5"
+    },
+    "packet/preservation-check.json": {
+      "bytes": 141,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/packet/preservation-check.json",
+      "sha256": "7d5e8aa7f93a43a856886229677a7381746cb58b232fe94d139d0dec673b30fb"
+    },
+    "packet/provenance-start.json": {
+      "bytes": 3352,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/packet/provenance-start.json",
+      "sha256": "5131cf56e6ac2fac300c0a9db24793e7f5231c9d770bbcc17fcf83d146fd8aa7"
+    },
+    "packet/provenance.json": {
+      "bytes": 6821,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/packet/provenance.json",
+      "sha256": "0e29a3a514be726dcca25c1d7be8c7649799ff80068d2ba4d30a2f8fc9c4f04c"
+    },
+    "packet/qa-app-proguard-rules.pro": {
+      "bytes": 10103,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/packet/qa-app-proguard-rules.pro",
+      "sha256": "10e2abe6308fb4dc2cf7c2e9420e8cf44a06c779ed31620517313a68ea7515ee"
+    },
+    "packet/qa-command.json": {
+      "bytes": 996,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/packet/qa-command.json",
+      "sha256": "7cedc8c7b0714665a7b9f506bd45e0e3e222da893fc86c15cb6ce406d92e8adf"
+    },
+    "packet/qa-result.json": {
+      "bytes": 1148,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/packet/qa-result.json",
+      "sha256": "1ef1a09a501214c4e5da4ab79867437cefc86001a47da9273127979f56ca6034"
+    },
+    "packet/r8-tool.json": {
+      "bytes": 1436,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/packet/r8-tool.json",
+      "sha256": "003c032d8a0cb86e9a94b2a291b6a6e34e601e1653ef2d091f3534a319c02a98"
+    },
+    "packet/r8-version.json": {
+      "bytes": 893,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/packet/r8-version.json",
+      "sha256": "134a7cce6ce85f343dcd2952c452f55a23bd05ec24137a8b5c610aa41a03b5b9"
+    },
+    "packet/r8-version.txt": {
+      "bytes": 273,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/packet/r8-version.txt",
+      "sha256": "47699d495ea6d024439bcc84f92de7af9988d4cac2d024cc708a8488ccab0a7d"
+    },
+    "packet/resolved-model/final-shared-jar-proof.json": {
+      "bytes": 121800,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/packet/resolved-model/final-shared-jar-proof.json",
+      "sha256": "708086546ba350f9a6a65dafce1e68969c27b03de8fe82e908a1ad71e63fd98e"
+    },
+    "packet/resolved-model/module.xml": {
+      "bytes": 667,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/packet/resolved-model/module.xml",
+      "sha256": "6d954cabd120a743d758dc649d31c32c650fcd919191a5a39ebe24aef311bb66"
+    },
+    "packet/resolved-model/transfer-receipt.json": {
+      "bytes": 3837,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/packet/resolved-model/transfer-receipt.json",
+      "sha256": "f171764843d09dc4fff7aee5efa07fa63d59f109fd7deb7c5631dff4609136f2"
+    },
+    "packet/resolved-model/uiQa-artifact-dependencies.xml": {
+      "bytes": 17158,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/packet/resolved-model/uiQa-artifact-dependencies.xml",
+      "sha256": "8c94618d28c38d9ce97de77cb9ebcfa9b8a25b2e1f94b41e44b8331e55ee4b66"
+    },
+    "packet/resolved-model/uiQa-artifact-libraries.xml": {
+      "bytes": 31042,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/packet/resolved-model/uiQa-artifact-libraries.xml",
+      "sha256": "fefd78b01c3b47931aea359d9ecb48fecaffbf297fe3aaf8406d67b30a458862"
+    },
+    "packet/resolved-model/uiQa.xml": {
+      "bytes": 1857,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/packet/resolved-model/uiQa.xml",
+      "sha256": "e73dc542759eecd61eb978c74a0b8249974c874f1699785f0cc1d46a83a3967c"
+    },
+    "packet/retained-final-shared-jar-request.json": {
+      "bytes": 6977,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/packet/retained-final-shared-jar-request.json",
+      "sha256": "1224f3060fcf0f3948b1c9e14eb25d44f52b47f459bb9efec0c091672a6e36bf"
+    },
+    "packet/retained-library-host-tests.json": {
+      "bytes": 11290,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/packet/retained-library-host-tests.json",
+      "sha256": "60aa5ff1789a3c0f635dea64ca848efc2b488649e725f5b68fbfd90fc36ff3a9"
+    },
+    "packet/run-build.py": {
+      "bytes": 12710,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/packet/run-build.py",
+      "sha256": "cd5a67043da3c9be75f17cf7b836c6e96f0f36f8edb35585d7c271dab4d0ca4c"
+    },
+    "packet/seed-output-inventory.json": {
+      "bytes": 5094,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/packet/seed-output-inventory.json",
+      "sha256": "e85a26f0d14c6b0c861a3da57758ed4e22fc2718019319fa270733e66dff85ed"
+    },
+    "packet/setup-receipt.json": {
+      "bytes": 1614,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/packet/setup-receipt.json",
+      "sha256": "8b7dc7b1e2934fb6867c1648067973e8b814c114e4f6a5f897fc139b838c7274"
+    },
+    "packet/snapshot.json": {
+      "bytes": 42768,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/packet/snapshot.json",
+      "sha256": "4077f5cf6fd3d59600cb3c9b590262c02162057832ba7af15e82b9014ff00a20"
+    },
+    "packet/source-delta.json": {
+      "bytes": 705,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/packet/source-delta.json",
+      "sha256": "370fea59ea07aa7d9dee0ec1b579afa5032dc1c6b2aff0bd23f9f2d8e8986193"
+    },
+    "packet/source-freeze.json": {
+      "bytes": 2203,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/packet/source-freeze.json",
+      "sha256": "55d814f184f9f2fd77cd0508a7bf7b62a6c6db7c2b21803405ac61d63d255148"
+    },
+    "packet/source-hashes-end.json": {
+      "bytes": 239842,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/packet/source-hashes-end.json",
+      "sha256": "12b15898aad6108318c90057f6b9c9f2a984e45a4ac652cae886c749f47225b9"
+    },
+    "packet/source-hashes.json": {
+      "bytes": 239842,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/packet/source-hashes.json",
+      "sha256": "12b15898aad6108318c90057f6b9c9f2a984e45a4ac652cae886c749f47225b9"
+    },
+    "packet/source-import-receipt.json": {
+      "bytes": 490,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/packet/source-import-receipt.json",
+      "sha256": "5ba4f8af9a07c75a766bf41bc0198e6fc536a6daeaa425f2d8e365dcbf2f9ca0"
+    },
+    "packet/terminal.json": {
+      "bytes": 5020,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/packet/terminal.json",
+      "sha256": "738dd94774d8a370f6492046fea30c7136b25e7bd959d2db3c859acb0b71bd32"
+    },
+    "packet/toolchains.json": {
+      "bytes": 3431,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/packet/toolchains.json",
+      "sha256": "77c7cda7fcc2639d1388fb591af7afb5aeaf39b733bfbb22d51aa717e6a8b82c"
+    },
+    "packet/transfer-manifest.json": {
+      "bytes": 8951,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/packet/transfer-manifest.json",
+      "sha256": "0fc877917e375d5fffa9afa11671452dfa2be45458cdccbdc93529c1fe0d4b1e"
+    },
+    "packet/unsigned-qa-apk.json": {
+      "bytes": 21315,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/packet/unsigned-qa-apk.json",
+      "sha256": "705d0c18158da69928f3bfe8e33bccb87e5b3cb175f6fa071165fced622ac240"
+    },
+    "packet/unsigned-qa-manifest.json": {
+      "bytes": 764,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/packet/unsigned-qa-manifest.json",
+      "sha256": "483b4adc637eecb4de72392d5b469544036cb9c2bcf960936142f1ac108e2afe"
+    },
+    "packet/unsigned-qa-manifest.txt": {
+      "bytes": 6226,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/packet/unsigned-qa-manifest.txt",
+      "sha256": "4f1ead571790a692f2d8cc97f55a42ab0eeb71f35dbf8c42fa7f8e6db4829b3a"
+    },
+    "qa_result": {
+      "bytes": 1148,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/qa-result.json",
+      "sha256": "1ef1a09a501214c4e5da4ab79867437cefc86001a47da9273127979f56ca6034"
+    },
+    "signed_apk": {
+      "bytes": 34552153,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/artifacts/control-uiqa-signed.apk",
+      "sha256": "d3e8eef41bdec5c3f07b9323b3bad8417de0d38e781acd29c575086f9deee52f"
+    },
+    "signer": {
+      "bytes": 1151,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/signing/signer-verification.txt",
+      "sha256": "1f6344a59ca8c2d16352c1ceb94fa18fbb75d5b92a03342043be24a4113abce0"
+    },
+    "signing": {
+      "bytes": 737,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/signing/signing-receipt.json",
+      "sha256": "a3ad3ecdb46b7119744dd2b44f7be4495217f7e6258023d7d5bd1b6d230dfe30"
+    }
+  }
+}

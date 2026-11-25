@@ -1,0 +1,43 @@
+{
+  "original": {
+    "path": "docs/qa/20261125-observer06-hidden-controller-host/run-hidden-controller-full100.py",
+    "sha256": "8c0007a86f9d1ffc828ad5978c703fdfe15cd963964a1e52b699c23c40012289"
+  },
+  "new": {
+    "path": "run-srgb-channel-full100.py",
+    "sha256": "610399b5b9a6b2eb04acb1d0e084ea1d9e8b77f2276702c7b8ab8bca76de1774"
+  },
+  "literal_replacements": [
+    [
+      "One hidden-controller-target USB full100 perf-active diagnostic; retained observer, no qualification verdict.",
+      "One srgb-channel-target USB full100 perf-active diagnostic; retained observer, no qualification verdict."
+    ],
+    [
+      "1037856f948024f5040f8ac4d6b29741d91a9a0f9b23a49bfbf747bd7a55d2c8",
+      "d3e8eef41bdec5c3f07b9323b3bad8417de0d38e781acd29c575086f9deee52f"
+    ],
+    [
+      "b4d1fae436b01b18ee74a29929b34837977dbbaa",
+      "7530138778fd37429fe5d9f00834b32426edfd2e"
+    ],
+    [
+      "d3aced695a49d193f32edfb9abb21236c5147bfc",
+      "7e4b0c382d255d4251e60c81306c35a2eeb1977d"
+    ],
+    [
+      "candidate-usb-hidden-controller-perf-active-diagnostic",
+      "candidate-usb-srgb-channel-perf-active-diagnostic"
+    ],
+    [
+      "control-usb-physical-active-hidden-controller-diagnostic-profile-v1",
+      "control-usb-physical-active-srgb-channel-diagnostic-profile-v1"
+    ],
+    [
+      "control-usb-physical-active-hidden-controller-diagnostic-admission-v1",
+      "control-usb-physical-active-srgb-channel-diagnostic-admission-v1"
+    ]
+  ],
+  "all_function_asts_unchanged": true,
+  "profile_sha256": "1b36629e9c5e30fec02b3633be6f69dc117305f57edb4c2ace6b9d3677c098d4",
+  "device_actions": false
+}
