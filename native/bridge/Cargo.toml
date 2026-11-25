@@ -16,6 +16,8 @@ path = "src/main.rs"
 required-features = ["cli"]
 
 [dependencies]
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls-webpki-roots"] }
+httpdate = "1"
 anyhow = "1"
 tempfile = "3"
 tracing = "0.1"
@@ -36,6 +38,7 @@ url = "=2.5.8"
 jni-sys = "=0.3.1"
 
 [dev-dependencies]
+tokio = { version = "1", features = ["test-util"] }
 tower = { version = "0.5", features = ["util"] }
 
 [profile.release]
