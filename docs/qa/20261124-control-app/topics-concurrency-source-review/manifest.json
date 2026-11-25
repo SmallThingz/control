@@ -1,0 +1,40 @@
+{
+  "files": [
+    {
+      "bytes": 3416,
+      "path": "README.md",
+      "sha256": "2ead530918c482f6786b9edd2efe12a12bb7ce225a4b92ce3eb690908a796e33"
+    },
+    {
+      "byte_exact_original": true,
+      "bytes": 3275,
+      "original_path": "/workspace/control/.tmp/control-topic-concurrency-review-kant-v1/receipt-scan-probe.json",
+      "path": "receipt-scan-probe.json",
+      "sha256": "d51cc895a571fc893bf99ba75fe6265ea423c1a088b01e1ffafb11855661f527"
+    },
+    {
+      "byte_exact_original": true,
+      "bytes": 4903,
+      "original_path": "/workspace/control/.tmp/control-topic-concurrency-review-kant-v1/receipt_scan_probe.py",
+      "path": "receipt_scan_probe.py",
+      "sha256": "a6e94722e389909e7f9e565e620bfa33580b8c883bfb592ca697d906be6fc416"
+    },
+    {
+      "byte_exact_original": true,
+      "bytes": 9470,
+      "original_path": "/workspace/control/.tmp/control-topic-concurrency-review-kant-v1/review.json",
+      "path": "review.json",
+      "sha256": "a9e22b76288384020c6541c151f8893eb775fae749b9b01192cf39816246784b"
+    }
+  ],
+  "indexed_bytes": 21064,
+  "live_database_or_device_actions": false,
+  "original_evidence_bytes": 17648,
+  "original_evidence_files": 3,
+  "probe_rerun": false,
+  "production_source_changes": false,
+  "qualification_acceptance": false,
+  "schema": "control-topics-review-archive-v1",
+  "source_commit": "bd555487b3c746c65006b606fe1dab2ac7197977",
+  "status": "CLOSED_NO_PRODUCT_PATCH_NO_LIVE_DC_ATTRIBUTION"
+}

@@ -1,0 +1,138 @@
+{
+  "cases": [
+    {
+      "delete_ms": [
+        0.004657,
+        0.001512,
+        0.000852
+      ],
+      "deleted_rows": 0,
+      "hypothetical_index": false,
+      "median_delete_ms": 0.001512,
+      "plan": [
+        [
+          3,
+          0,
+          216,
+          "SCAN receipts"
+        ]
+      ],
+      "retained_rows": 0,
+      "sqlite_vm_instructions": 8
+    },
+    {
+      "delete_ms": [
+        0.003445,
+        0.000922,
+        0.000741
+      ],
+      "deleted_rows": 0,
+      "hypothetical_index": true,
+      "median_delete_ms": 0.000922,
+      "plan": [
+        [
+          4,
+          0,
+          187,
+          "SEARCH receipts USING INDEX diagnostic_receipts_created (created<?)"
+        ]
+      ],
+      "retained_rows": 0,
+      "sqlite_vm_instructions": 8
+    },
+    {
+      "delete_ms": [
+        0.321782,
+        0.308211,
+        0.325036
+      ],
+      "deleted_rows": 0,
+      "hypothetical_index": false,
+      "median_delete_ms": 0.321782,
+      "plan": [
+        [
+          3,
+          0,
+          216,
+          "SCAN receipts"
+        ]
+      ],
+      "retained_rows": 10000,
+      "sqlite_vm_instructions": 40008
+    },
+    {
+      "delete_ms": [
+        0.006249,
+        0.001102,
+        0.001031
+      ],
+      "deleted_rows": 0,
+      "hypothetical_index": true,
+      "median_delete_ms": 0.001102,
+      "plan": [
+        [
+          4,
+          0,
+          187,
+          "SEARCH receipts USING INDEX diagnostic_receipts_created (created<?)"
+        ]
+      ],
+      "retained_rows": 10000,
+      "sqlite_vm_instructions": 12
+    },
+    {
+      "delete_ms": [
+        3.713317,
+        3.477664,
+        3.664333
+      ],
+      "deleted_rows": 0,
+      "hypothetical_index": false,
+      "median_delete_ms": 3.664333,
+      "plan": [
+        [
+          3,
+          0,
+          216,
+          "SCAN receipts"
+        ]
+      ],
+      "retained_rows": 100000,
+      "sqlite_vm_instructions": 400008
+    },
+    {
+      "delete_ms": [
+        0.008533,
+        0.001543,
+        0.000861
+      ],
+      "deleted_rows": 0,
+      "hypothetical_index": true,
+      "median_delete_ms": 0.001543,
+      "plan": [
+        [
+          4,
+          0,
+          187,
+          "SEARCH receipts USING INDEX diagnostic_receipts_created (created<?)"
+        ]
+      ],
+      "retained_rows": 100000,
+      "sqlite_vm_instructions": 12
+    }
+  ],
+  "hypothetical_index_changes_archive_schema": true,
+  "limits": [
+    "Synthetic retained receipts; no expired rows; no concurrent workers.",
+    "No I/O, WAL, Android CPython or live DC broker latency attribution.",
+    "Index comparison is diagnostic, not an archive-compatible migration."
+  ],
+  "method": "Three no-op expiry deletions inside BEGIN IMMEDIATE/ROLLBACK per point; separate exact SQLite VM instruction count; hypothetical index only in memory.",
+  "probe_sha256": "a6e94722e389909e7f9e565e620bfa33580b8c883bfb592ca697d906be6fc416",
+  "source": "/workspace/control/app/src/main/python/topics.py",
+  "source_sha256": "f134aa175d0c1f2650544a70786ff28c0b07570a68d807cce2a27b23bd228c25",
+  "source_unchanged": true,
+  "sql": "DELETE FROM receipts WHERE created<=?",
+  "sqlite_version": "3.53.1",
+  "storage": ":memory: only; no file database, WAL, live data or device"
+}
