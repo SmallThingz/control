@@ -1,0 +1,39 @@
+{
+  "execution": {
+    "chunk_id": "chunk-6272",
+    "exit_code": 0,
+    "original_token_count": 244,
+    "output": "{\n  \"scope\": \"host-only historical AMS contract preview; no fresh admission\",\n  \"parser_source_sha256\": \"1f742ae2d8b662cb9ebe71293aac40e0cfa1ff0f86b155c48ebfcfe2cde004cf\",\n  \"extracted_functions\": [\n    \"need\",\n    \"profiler\"\n  ],\n  \"input\": {\n    \"path\": \"/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/b13-close-readonly-reconcile-03/processes.txt\",\n    \"bytes\": 2701184,\n    \"sha256\": \"073974c7f09b6914cdef8f057655be0522000361a33d9629a36966abef3d5e55\"\n  },\n  \"stable_file_stat\": true,\n  \"network\": \"socket forbidden\",\n  \"device_calls\": false,\n  \"fresh_admission\": false,\n  \"parser_passed\": true,\n  \"owner\": null,\n  \"format\": {\n    \"first_line\": \"ACTIVITY MANAGER RUNNING PROCESSES (dumpsys activity processes)\",\n    \"last_line\": \"  mForceBackgroundCheck=false\",\n    \"lines\": 40540,\n    \"profile_field_lines\": 0,\n    \"active_instrumentation_heading\": false,\n    \"final_force_background_fields\": 1\n  },\n  \"input_rehash_unchanged\": true\n}\n",
+    "wall_time_seconds": 0.290700151
+  },
+  "interpretation": {
+    "scope": "host-only historical AMS contract preview; no fresh admission",
+    "parser_source_sha256": "1f742ae2d8b662cb9ebe71293aac40e0cfa1ff0f86b155c48ebfcfe2cde004cf",
+    "extracted_functions": [
+      "need",
+      "profiler"
+    ],
+    "input": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/b13-close-readonly-reconcile-03/processes.txt",
+      "bytes": 2701184,
+      "sha256": "073974c7f09b6914cdef8f057655be0522000361a33d9629a36966abef3d5e55"
+    },
+    "stable_file_stat": true,
+    "network": "socket forbidden",
+    "device_calls": false,
+    "fresh_admission": false,
+    "parser_passed": true,
+    "owner": null,
+    "format": {
+      "first_line": "ACTIVITY MANAGER RUNNING PROCESSES (dumpsys activity processes)",
+      "last_line": "  mForceBackgroundCheck=false",
+      "lines": 40540,
+      "profile_field_lines": 0,
+      "active_instrumentation_heading": false,
+      "final_force_background_fields": 1
+    },
+    "input_rehash_unchanged": true,
+    "interpretation": "Historical format compatibility only. The v1 parser returned null, but missing conditional profiler fields does not establish OEM visibility or idle. Reviewer subsequently identified this as a start-admission gap; no device admission follows.",
+    "source_review_finding": "Absent fields must be UNKNOWN unless a current device/boot-bound OEM profiler visibility contract is explicitly qualified and source-pinned."
+  }
+}
