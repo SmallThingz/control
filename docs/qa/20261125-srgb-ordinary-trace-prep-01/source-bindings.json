@@ -1,0 +1,247 @@
+{
+  "schema": "control-753-ordinary-source-bindings-v1",
+  "pairs": [
+    {
+      "source": "/workspace/control/docs/qa/20261125-b4-ordinary-trace-prep-01/fit/driver.py",
+      "source_rd": "/mnt/downloads/control-usb-b4-ordinary-prep-20261125-01/fit/driver.py",
+      "source_sha256": "acb5d128bde1763648b7465360fc9e7e91a592ac1d3711519fe0c1b41a0e13b5",
+      "destination": "fit/driver.py",
+      "sha256": "44f13ebb40a6ee48b550b03793bf3ee458d33912cf110fc29d8726df3d935390",
+      "bytes": 13898,
+      "replacements": [
+        {
+          "old": "1037856f948024f5040f8ac4d6b29741d91a9a0f9b23a49bfbf747bd7a55d2c8",
+          "new": "d3e8eef41bdec5c3f07b9323b3bad8417de0d38e781acd29c575086f9deee52f",
+          "occurrences": 1
+        },
+        {
+          "old": "b4d1fae436b01b18ee74a29929b34837977dbbaa",
+          "new": "7530138778fd37429fe5d9f00834b32426edfd2e",
+          "occurrences": 1
+        },
+        {
+          "old": "d3aced695a49d193f32edfb9abb21236c5147bfc",
+          "new": "7e4b0c382d255d4251e60c81306c35a2eeb1977d",
+          "occurrences": 1
+        }
+      ],
+      "all_function_class_AST_unchanged": true,
+      "function_class_count": 7,
+      "whole_module_AST_only_string_literals_changed": true
+    },
+    {
+      "source": "/workspace/control/docs/qa/20261125-b4-ordinary-trace-prep-01/fit/settings-close.py",
+      "source_rd": "/mnt/downloads/control-usb-b4-ordinary-prep-20261125-01/fit/settings-close.py",
+      "source_sha256": "2f35c02e2ee1fe230b342d592c8d30185425d4e700253d06b6140a61956633b5",
+      "destination": "fit/settings-close.py",
+      "sha256": "1ce74978abd882452bc399ce1d0575c5bbe807dcff8dbe94740d88d0f7579e13",
+      "bytes": 9823,
+      "replacements": [
+        {
+          "old": "1037856f948024f5040f8ac4d6b29741d91a9a0f9b23a49bfbf747bd7a55d2c8",
+          "new": "d3e8eef41bdec5c3f07b9323b3bad8417de0d38e781acd29c575086f9deee52f",
+          "occurrences": 1
+        },
+        {
+          "old": "acb5d128bde1763648b7465360fc9e7e91a592ac1d3711519fe0c1b41a0e13b5",
+          "new": "44f13ebb40a6ee48b550b03793bf3ee458d33912cf110fc29d8726df3d935390",
+          "occurrences": 1
+        }
+      ],
+      "all_function_class_AST_unchanged": true,
+      "function_class_count": 11,
+      "whole_module_AST_only_string_literals_changed": true
+    },
+    {
+      "source": "/workspace/control/docs/qa/20261125-b4-ordinary-trace-prep-01/root-b4-normal-fit-01.py",
+      "source_rd": "/mnt/downloads/control-usb-b4-ordinary-prep-20261125-01/root-b4-normal-fit-01.py",
+      "source_sha256": "fa0350319dd4c9dbe90e4afa05a360fc389535b76ce2ab717c88c49eda32f02e",
+      "destination": "root-753-normal-fit-01.py",
+      "sha256": "a2fdb23cae891ebdf22aa684149a3533805d6b4ca72c860a80b0f24903ad39d7",
+      "bytes": 3163,
+      "replacements": [
+        {
+          "old": "/mnt/downloads/control-usb-b4-ordinary-prep-20261125-01",
+          "new": "/mnt/downloads/control-usb-753-ordinary-prep-20261125-01",
+          "occurrences": 2
+        },
+        {
+          "old": "acb5d128bde1763648b7465360fc9e7e91a592ac1d3711519fe0c1b41a0e13b5",
+          "new": "44f13ebb40a6ee48b550b03793bf3ee458d33912cf110fc29d8726df3d935390",
+          "occurrences": 1
+        },
+        {
+          "old": "2f35c02e2ee1fe230b342d592c8d30185425d4e700253d06b6140a61956633b5",
+          "new": "1ce74978abd882452bc399ce1d0575c5bbe807dcff8dbe94740d88d0f7579e13",
+          "occurrences": 1
+        },
+        {
+          "old": "b4-planck",
+          "new": "srgb753-pascal",
+          "occurrences": 1
+        }
+      ],
+      "all_function_class_AST_unchanged": true,
+      "function_class_count": 2,
+      "whole_module_AST_only_string_literals_changed": true
+    },
+    {
+      "source": "/workspace/control/docs/qa/20261125-b4-ordinary-trace-prep-01/root-b4-continue-01.py",
+      "source_rd": "/mnt/downloads/control-usb-b4-ordinary-prep-20261125-01/root-b4-continue-01.py",
+      "source_sha256": "1ba43d5ffcd83be59d5174bca681538d157d277dda79413894ede026e368542c",
+      "destination": "root-753-continue-01.py",
+      "sha256": "288e10dffd4e29bef9a2c2d615aee9e16f894019692222d6e80a9c64341034f6",
+      "bytes": 1885,
+      "replacements": [
+        {
+          "old": "/mnt/downloads/control-usb-b4-ordinary-prep-20261125-01",
+          "new": "/mnt/downloads/control-usb-753-ordinary-prep-20261125-01",
+          "occurrences": 2
+        },
+        {
+          "old": "acb5d128bde1763648b7465360fc9e7e91a592ac1d3711519fe0c1b41a0e13b5",
+          "new": "44f13ebb40a6ee48b550b03793bf3ee458d33912cf110fc29d8726df3d935390",
+          "occurrences": 1
+        },
+        {
+          "old": "2f35c02e2ee1fe230b342d592c8d30185425d4e700253d06b6140a61956633b5",
+          "new": "1ce74978abd882452bc399ce1d0575c5bbe807dcff8dbe94740d88d0f7579e13",
+          "occurrences": 1
+        },
+        {
+          "old": "b4-planck",
+          "new": "srgb753-pascal",
+          "occurrences": 6
+        }
+      ],
+      "all_function_class_AST_unchanged": true,
+      "function_class_count": 1,
+      "whole_module_AST_only_string_literals_changed": true
+    },
+    {
+      "source": "/workspace/control/docs/qa/20261125-b4-ordinary-trace-prep-01/root-b4-normal-navigation-01.py",
+      "source_rd": "/mnt/downloads/control-usb-b4-ordinary-prep-20261125-01/root-b4-normal-navigation-01.py",
+      "source_sha256": "c92a4ea90ce3310f3d4a7680ecea821082d03a89867aa2223025f38395ed323a",
+      "destination": "root-753-normal-navigation-01.py",
+      "sha256": "50ed60fc13ba61a95d13887f108ceece85384af94829a9bff77897f7f419f3a3",
+      "bytes": 3318,
+      "replacements": [
+        {
+          "old": "/mnt/downloads/control-usb-b4-ordinary-prep-20261125-01",
+          "new": "/mnt/downloads/control-usb-753-ordinary-prep-20261125-01",
+          "occurrences": 2
+        },
+        {
+          "old": "acb5d128bde1763648b7465360fc9e7e91a592ac1d3711519fe0c1b41a0e13b5",
+          "new": "44f13ebb40a6ee48b550b03793bf3ee458d33912cf110fc29d8726df3d935390",
+          "occurrences": 1
+        },
+        {
+          "old": "2f35c02e2ee1fe230b342d592c8d30185425d4e700253d06b6140a61956633b5",
+          "new": "1ce74978abd882452bc399ce1d0575c5bbe807dcff8dbe94740d88d0f7579e13",
+          "occurrences": 1
+        },
+        {
+          "old": "b4-planck",
+          "new": "srgb753-pascal",
+          "occurrences": 3
+        }
+      ],
+      "all_function_class_AST_unchanged": true,
+      "function_class_count": 1,
+      "whole_module_AST_only_string_literals_changed": true
+    },
+    {
+      "source": "/workspace/control/docs/qa/20261125-b4-ordinary-trace-prep-01/trace-control.py",
+      "source_rd": "/mnt/downloads/control-usb-b4-ordinary-prep-20261125-01/trace-control.py",
+      "source_sha256": "6ed70f09d355a2941eaec786a306047bc4ffe3dda7179250b8a4313a26380eee",
+      "destination": "trace-control.py",
+      "sha256": "2ceff3fbdec8233a2a38e9c45024457ebbb93e0db984bfca559981de97d4f23b",
+      "bytes": 14608,
+      "replacements": [
+        {
+          "old": "/mnt/downloads/control-usb-b4-ordinary-prep-20261125-01",
+          "new": "/mnt/downloads/control-usb-753-ordinary-prep-20261125-01",
+          "occurrences": 1
+        },
+        {
+          "old": "b4-planck",
+          "new": "srgb753-pascal",
+          "occurrences": 6
+        }
+      ],
+      "all_function_class_AST_unchanged": true,
+      "function_class_count": 5,
+      "whole_module_AST_only_string_literals_changed": true
+    }
+  ],
+  "packet_rd": "/mnt/downloads/control-usb-753-ordinary-prep-20261125-01",
+  "runtime_prefix": "srgb753-pascal-",
+  "source_commit": "7530138778fd37429fe5d9f00834b32426edfd2e",
+  "library_commit": "7e4b0c382d255d4251e60c81306c35a2eeb1977d",
+  "app": {
+    "bytes": 34552153,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/artifacts/control-uiqa-signed.apk",
+    "sha256": "d3e8eef41bdec5c3f07b9323b3bad8417de0d38e781acd29c575086f9deee52f"
+  },
+  "mapping": {
+    "bytes": 18446065,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/app/build/outputs/mapping/uiQa/mapping.txt",
+    "sha256": "5d9d2bfe7d5ccd2135714a31baf73ddb2902b730a173fdc0ba34cd3d5835abf9"
+  },
+  "mapping_gzip": {
+    "bytes": 1499423,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/packet/mapping.txt.gz",
+    "sha256": "ad78ba3c8d7947a160066ad6eae57948e0c83c22c539c8bc7dd484d8bab54999"
+  },
+  "signing": {
+    "app-audit.json": {
+      "bytes": 11725,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/signing/app-audit.json",
+      "sha256": "efcb447d2296138e27ba5622ab9f449f389471fc4ea6a8f70b751ec06efd1464"
+    },
+    "manifest.txt": {
+      "bytes": 24079,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/signing/manifest.txt",
+      "sha256": "97f1fcfb8479926470de47b675921f5dc16f4a763479b09cd8124a1ea0a28080"
+    },
+    "payload-pairing.json": {
+      "bytes": 20389,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/signing/payload-pairing.json",
+      "sha256": "5af555374e0d0ea536cf735808ccdcd161c7bb09a713bda9a9da83cfda801f31"
+    },
+    "signed-r8-pairing.json": {
+      "bytes": 646,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/signing/signed-r8-pairing.json",
+      "sha256": "48f1623060c5e7fd72b70e882e92d941aa66c902262550c947d198ba7218250c"
+    },
+    "signer-verification.txt": {
+      "bytes": 1151,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/signing/signer-verification.txt",
+      "sha256": "1f6344a59ca8c2d16352c1ceb94fa18fbb75d5b92a03342043be24a4113abce0"
+    },
+    "signing-receipt.json": {
+      "bytes": 737,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/signing/signing-receipt.json",
+      "sha256": "a3ad3ecdb46b7119744dd2b44f7be4495217f7e6258023d7d5bd1b6d230dfe30"
+    }
+  },
+  "producer_handoff_sha256": "feec95a7798df9b21b41cb607db32777a6fec2a292077f3fe703d5c37fcb891c",
+  "prior_manifest": {
+    "path": "/workspace/control/docs/qa/20261125-b4-ordinary-trace-prep-01/manifest.json",
+    "sha256": "a8369722c9f1f0dce2f81556ad795a31cf7aed5d26a6cdfb17488192da8f853c"
+  },
+  "prior_controls": {
+    "path": "/workspace/control/docs/qa/20261125-b4-ordinary-trace-prep-01/host-controls-01.result.json",
+    "sha256": "6fbc24bff104f05c87db0c0cf9e67a36320a20725d090d605fa5e086bbc4bd52",
+    "historical_only_not_rerun": true
+  },
+  "engine_sha256": "f6f85f45fe94c493c2634990c8f60b4331051532acd99c1421e4c8607eb542e6",
+  "reader_sha256": "6ef7fbb57aef5e5f12dca093005f137ab4c248c79f94f6c5227021c8c8e1dc71",
+  "controller_boot_expectation": "0fb741cc-14ad-4b55-983b-835b55278692",
+  "boot_limit": "Retained required equality, not a fresh observation. Changed boot holds.",
+  "full_apk_hashing_between_inputs": false,
+  "runtime_imports_or_execution": false,
+  "controls_rerun": false,
+  "device_actions": false
+}

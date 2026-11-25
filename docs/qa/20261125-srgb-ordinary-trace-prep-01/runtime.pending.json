@@ -1,0 +1,49 @@
+{
+  "schema": "control-753-ordinary-runtime-pending-v1",
+  "status": "UNBOUND_NOT_RUNTIME_ADMISSION",
+  "app": {
+    "bytes": 34552153,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/artifacts/control-uiqa-signed.apk",
+    "sha256": "d3e8eef41bdec5c3f07b9323b3bad8417de0d38e781acd29c575086f9deee52f"
+  },
+  "source_commit": "7530138778fd37429fe5d9f00834b32426edfd2e",
+  "library_commit": "7e4b0c382d255d4251e60c81306c35a2eeb1977d",
+  "mapping": {
+    "bytes": 18446065,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/app/build/outputs/mapping/uiQa/mapping.txt",
+    "sha256": "5d9d2bfe7d5ccd2135714a31baf73ddb2902b730a173fdc0ba34cd3d5835abf9"
+  },
+  "observer_sha256": "06fcdc3421bffbac24b8e434a33c5d3f2c23f0bec83feb21c8e4d9c8d869c03c",
+  "root_admission": false,
+  "fresh_fit": {
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/srgb753-pascal-observer06-normal-fit-01",
+    "before_sha256": null,
+    "guard_sha256": null,
+    "owned_sha256": null
+  },
+  "fresh_caller": null,
+  "fresh_task_activity_window": null,
+  "fresh_boot_id": null,
+  "app_process": null,
+  "surfaceflinger_process": null,
+  "fresh_home_image_sha256": null,
+  "settings_point": null,
+  "trace": null,
+  "actual_navigation": false,
+  "performance_acceptance": false,
+  "geometry": {
+    "rect": [
+      40,
+      300,
+      1040,
+      1900
+    ],
+    "density": 421,
+    "rotation": 0,
+    "display": 0
+  },
+  "capture_root": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/srgb753-pascal-normal-trace-01",
+  "navigation_root": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/srgb753-pascal-normal-navigation-diagnostic-01",
+  "expected_config_sha256": "2cb4b5bd4ecfb9760dbc3a8c6ff26db9877898cb12210e21a132b04faff5209d",
+  "condition": "ROOT_ONLY_IF_ACTUAL_753_FULL100_FAILS"
+}
