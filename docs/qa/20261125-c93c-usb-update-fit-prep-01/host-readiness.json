@@ -1,0 +1,26 @@
+{
+  "status": "HOST_PROFILE_AND_PINS_READY",
+  "prepare_passed": true,
+  "wrapper_sha256": "fd45aacad9b85d1ebaf5263204babd70cf54982be6157f92ce0aac1bc486d240",
+  "profile_sha256": "5f454cd01ca9d072442ad7fdfce102eeeed4b676a462e383b08c6f9b4d0734bc",
+  "modules_host_byte_verified": {
+    "engine": "f6f85f45fe94c493c2634990c8f60b4331051532acd99c1421e4c8607eb542e6",
+    "lifecycle": "10197bb97a55c608bade4c76a2e4e6e39998065ab9ad2c99f58a47192160ac90",
+    "reader": "6ef7fbb57aef5e5f12dca093005f137ab4c248c79f94f6c5227021c8c8e1dc71",
+    "updater": "bdd16867b46461355e5f3d4fd5c348b1226f49cf022a5d7ecab02b56521ce655"
+  },
+  "new_attempts_absent": [
+    "/mnt/downloads/control-usb-c93c-update-fit-prep-20261125-01/root-c93-app-operation-01",
+    "/mnt/downloads/control-usb-c93c-update-fit-prep-20261125-01/c93-app-update-01",
+    "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/c93c-observer06-normal-fit-01",
+    "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/c93c-observer06-settings-click-01",
+    "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/c93c-observer06-settings-view-01",
+    "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/c93c-observer06-back-home-01",
+    "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/c93c-observer06-home-return-view-01",
+    "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/c93c-observer06-owned-close-01"
+  ],
+  "phase_scripts_executed": false,
+  "device_adb_socket_calls": false,
+  "observer_install": false,
+  "runtime_or_performance_acceptance": false
+}
