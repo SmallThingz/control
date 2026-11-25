@@ -1,0 +1,12 @@
+{
+  "status": "owned_focus_restored",
+  "tap_attempted": true,
+  "action": "Focus existing visible QA blank Settings title; no semantic control",
+  "original_direct07_passed": false,
+  "hierarchy_sha256": "433035ecc4a24e63eacabd27f02e5f093769a84f501aa735fe88601cf1d1cf35",
+  "screenshot": {
+    "path": "/data/local/.tmp/control-cm-provider-e4-20261124/cm-qab4-focus-owned8888-title-01/screen-private.png",
+    "sha256": "b19f335c65c00d0caaaf730f6e45543cb87ebc51da615d5ecf084605e3c74a2b",
+    "bytes": 2415505
+  }
+}

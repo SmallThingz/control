@@ -1,0 +1,150 @@
+{
+  "files": [
+    {
+      "bytes": 1928,
+      "path": "README.md",
+      "sha256": "8f4fe140ab581fca26e862147395b4e8decf52f0231c75aefb3e65bb582f69a6"
+    },
+    {
+      "bytes": 2336,
+      "path": "outcome.json",
+      "sha256": "69cf89440334852b4b928514f55609f241ed5f091def7f150736fe9691925d8b"
+    },
+    {
+      "bytes": 53,
+      "path": "receipts/cm-qab4-close8888-after-settings-01/closure-terminal.json",
+      "sha256": "0765c95806b10addb2925536a0666d0b35b8703c31ba49a46d8b52c83412f8be"
+    },
+    {
+      "bytes": 801,
+      "path": "receipts/cm-qab4-close8888-after-settings-01/public-private-comparison.json",
+      "sha256": "5e959a3011864b8922cfc0236c3b0b01445333cf1650af1c79d9575504768e65"
+    },
+    {
+      "bytes": 643,
+      "path": "receipts/cm-qab4-close8888-after-settings-01/result.json",
+      "sha256": "a7a5ad9b0c60667a06bced5cf94ecd2c0ebfad49f3c30af92154015e8495cf0a"
+    },
+    {
+      "bytes": 801,
+      "path": "receipts/cm-qab4-close8888-reconcile-01/comparison.json",
+      "sha256": "5e959a3011864b8922cfc0236c3b0b01445333cf1650af1c79d9575504768e65"
+    },
+    {
+      "bytes": 1253,
+      "path": "receipts/cm-qab4-close8888-reconcile-01/result.json",
+      "sha256": "dfc74848a3ed1ca56bf9ce6c74b89b660f1e281cbc940c30b65f292b26ae8af5"
+    },
+    {
+      "bytes": 516,
+      "path": "receipts/cm-qab4-focus-owned8888-title-01/result.json",
+      "sha256": "31d5c13f07c534631a6c1ab798f1e2b2a7fe0e32e15946c06da5c03cf24a0782"
+    },
+    {
+      "bytes": 146,
+      "path": "receipts/cm-qab4-focus-owned8888-title-01/tap-terminal.json",
+      "sha256": "d7d5a0b74be907ac1fb652a18a9a098057cd0e734f3282a89eaa65173b1790c0"
+    },
+    {
+      "bytes": 802,
+      "path": "receipts/cm-qab4-inactive-update-01/comparison.json",
+      "sha256": "dce3502281c00be7ee01e3189fd845dde7b86647054c5f6b94a386c8d024e1ae"
+    },
+    {
+      "bytes": 62,
+      "path": "receipts/cm-qab4-inactive-update-01/install-terminal.json",
+      "sha256": "f532f6f6b06499a93b842c83a0e4b62782dc34d1604bee154d9ca0478f46f532"
+    },
+    {
+      "bytes": 1455,
+      "path": "receipts/cm-qab4-inactive-update-01/result.json",
+      "sha256": "189b70c5c70af96617c991d3233046046a6e446a6e98b4b27e36fb3645bc38b7"
+    },
+    {
+      "bytes": 801,
+      "path": "receipts/cm-qab4-normal-open-01/comparison.json",
+      "sha256": "5e959a3011864b8922cfc0236c3b0b01445333cf1650af1c79d9575504768e65"
+    },
+    {
+      "bytes": 1862,
+      "path": "receipts/cm-qab4-normal-open-01/result.json",
+      "sha256": "2be72af00f3f0f2139c148e9c68da4ccc6f8f8dfa7d5d610f739f461eb1e1fa6"
+    },
+    {
+      "bytes": 224,
+      "path": "receipts/cm-qab4-own-provider-draft-undo-02/result.json",
+      "sha256": "c620a3cb7744b545e4d679e0907aa8492be7b9f12d833bb992d91cc7b7cc0820"
+    },
+    {
+      "bytes": 967,
+      "path": "receipts/cm-qab4-own-provider-draft-undo-03/result.json",
+      "sha256": "6ed322e8053d237421e98750cf363649ef0a9e8a15bd1ba70a3f8ef5317015d3"
+    },
+    {
+      "bytes": 146,
+      "path": "receipts/cm-qab4-own-provider-draft-undo-03/tap-terminal.json",
+      "sha256": "ce389e6a2f6abe6a14049c03822a6c0c198baa806cde4702820e2fcdf84beb0a"
+    },
+    {
+      "bytes": 801,
+      "path": "receipts/cm-qab4-owned8888-resize-01/comparison.json",
+      "sha256": "5e959a3011864b8922cfc0236c3b0b01445333cf1650af1c79d9575504768e65"
+    },
+    {
+      "bytes": 174,
+      "path": "receipts/cm-qab4-owned8888-resize-01/resize-terminal.json",
+      "sha256": "ede4dea51a8b78911c50744c293777de0eb88556aa4ea88fd000d7f691f8c441"
+    },
+    {
+      "bytes": 2753,
+      "path": "receipts/cm-qab4-owned8888-resize-01/result.json",
+      "sha256": "df75e03a5fa4dde79cb0549389eab65ff43ac451b19f37ac4597b5ae43924578"
+    },
+    {
+      "bytes": 466,
+      "path": "receipts/cm-qab4-prior-admission-01/result.json",
+      "sha256": "84c2d3f12931bf1b7e056d4af20970876c540f7ed7471146077b763fc5321943"
+    },
+    {
+      "bytes": 954,
+      "path": "receipts/cm-qab4-provider-cloudflare-draft-01/result.json",
+      "sha256": "893a285dc886843b17357989fdee0fee92081e33f590196ec8745692ee5f04eb"
+    },
+    {
+      "bytes": 80,
+      "path": "receipts/cm-qab4-provider-cloudflare-draft-01/semantic-target.json",
+      "sha256": "6b25ef9383298e2d14509bede48c193943fc300cf087d4ae2b98ca0ff3edff9f"
+    },
+    {
+      "bytes": 148,
+      "path": "receipts/cm-qab4-provider-cloudflare-draft-01/tap-terminal.json",
+      "sha256": "187ea432dd834fb168ccd0901dbd87bd17c706ac2370fe516911f757a32dac45"
+    },
+    {
+      "bytes": 912,
+      "path": "receipts/cm-qab4-settings-open-02/result.json",
+      "sha256": "5337422c44d24f2bdd8e261b61032ff4825893d34a39612a2f42904abf18e575"
+    },
+    {
+      "bytes": 909,
+      "path": "receipts/cm-qab4-settings-scroll-01/result.json",
+      "sha256": "157b229b1ffec2a08697fd115f62f03cd001745ccad66cab6d511895875fbd31"
+    },
+    {
+      "bytes": 507,
+      "path": "receipts/undo1-pre-input-source-binding-failure.json",
+      "sha256": "477071395d1b61847e7a2b4b3f1ade777fc01c5a7fc2463fa08419651abea733"
+    },
+    {
+      "bytes": 2729,
+      "path": "source-bindings.json",
+      "sha256": "1f4a3eaa8306d340acff25f279710009eaa91f622198849ad3cb2df524ea71f5"
+    },
+    {
+      "bytes": 4145,
+      "path": "terminal-eof-index.json",
+      "sha256": "43e1b6066132e2df030e4cd7da0769bd2e21e754cf68c6cd167340b7b4b51ead"
+    }
+  ],
+  "schema": 1
+}

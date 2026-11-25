@@ -1,0 +1,31 @@
+{
+  "status": "normal_provider_draft_terminal_observed",
+  "tap_attempted": true,
+  "action": "Select Cloudflare provider draft without committing settings",
+  "original_direct07_passed": false,
+  "provider_cloudflare_selected": true,
+  "terminal": {
+    "argv": [
+      "/system/bin/input",
+      "-d",
+      "0",
+      "tap",
+      "1005",
+      "1034"
+    ],
+    "exit_code": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  "screenshot": {
+    "path": "/data/local/.tmp/control-cm-provider-e4-20261124/cm-qab4-provider-cloudflare-draft-01/screen-private.png",
+    "sha256": "f2012a8cf9bd0a8a2313419825bcaf6a58a78023860fb1ee7eed2ae2d41c1847",
+    "bytes": 2802731
+  },
+  "hierarchy": {
+    "path": "/data/local/.tmp/control-cm-provider-e4-20261124/cm-qab4-provider-cloudflare-draft-01/hierarchy-private.xml",
+    "exists": true,
+    "sha256": "433035ecc4a24e63eacabd27f02e5f093769a84f501aa735fe88601cf1d1cf35"
+  },
+  "visual_settings_acceptance": false
+}

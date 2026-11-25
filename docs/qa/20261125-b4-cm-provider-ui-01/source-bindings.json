@@ -1,0 +1,72 @@
+{
+  "app_source_changed": false,
+  "committer": "root serialized integration; no Averroes main commit",
+  "schema": 1,
+  "source_only_files": [
+    {
+      "bytes": 6921,
+      "path": ".tmp/control-cm-provider-b4-20261125/close-owned8888-once.py",
+      "sha256": "3d77425f5f6c81a80980f400627de5f9429b7925bcfe4445c377002b98501efd"
+    },
+    {
+      "bytes": 1559,
+      "path": ".tmp/control-cm-provider-b4-20261125/export-public-receipts.py",
+      "sha256": "cee6ecd59f642add8f7b7f3e755f362b5ae908b715f799664a0a5186f3608790"
+    },
+    {
+      "bytes": 5028,
+      "path": ".tmp/control-cm-provider-b4-20261125/focus-owned8888-title-once.py",
+      "sha256": "b312ebca663198cfb2596654e1ea71a1b514e0f7d85d9db6496dea72ea345bbb"
+    },
+    {
+      "bytes": 5985,
+      "path": ".tmp/control-cm-provider-b4-20261125/open-qab4-normal-01.py",
+      "sha256": "8cb99bdd0091fe9bfe15bb503390c9169d873203410d3090016afad68f7f920c"
+    },
+    {
+      "bytes": 5055,
+      "path": ".tmp/control-cm-provider-b4-20261125/open-settings-owned8888.py",
+      "sha256": "88b3d463a52ddcf2637843beef00745562cc60c3bad5c9991f6432bf7102636c"
+    },
+    {
+      "bytes": 1624,
+      "path": ".tmp/control-cm-provider-b4-20261125/reconcile-close8888.py",
+      "sha256": "5f605b05a829e83736175bc013701a75dfd8f3a09cc29e609aafe0df590e538b"
+    },
+    {
+      "bytes": 4112,
+      "path": ".tmp/control-cm-provider-b4-20261125/resize-owned8888-once.py",
+      "sha256": "187d2056fa26ed8ee29b1f66ecdce6bf057b82f1b3c90b0333b347cc22afdaee"
+    },
+    {
+      "bytes": 4471,
+      "path": ".tmp/control-cm-provider-b4-20261125/scroll-provider-owned8888-01.py",
+      "sha256": "5fc299790321f9368d51d0d8b653026054e7d368ec9eacaa64706945018acedc"
+    },
+    {
+      "bytes": 5523,
+      "path": ".tmp/control-cm-provider-b4-20261125/select-provider-cloudflare-owned8888.py",
+      "sha256": "478c9a47e3b84016f5f29cd17b8a1f55adb5c0828d20e4e3c5117b1298a1c311"
+    },
+    {
+      "bytes": 5323,
+      "path": ".tmp/control-cm-provider-b4-20261125/undo-provider-owned8888-v2.py",
+      "sha256": "1c02e861bd8bd677bfe3e3e780129231121947ce334e35f2a3a0f5ebe6ae8ed1"
+    },
+    {
+      "bytes": 5319,
+      "path": ".tmp/control-cm-provider-b4-20261125/undo-provider-owned8888-v3.py",
+      "sha256": "a171cd0c409aace6ba24fc5fa8a8c75bac8e5e2a45a8d94c6c585f61a81d1be4"
+    },
+    {
+      "bytes": 5323,
+      "path": ".tmp/control-cm-provider-b4-20261125/undo-provider-owned8888.py",
+      "sha256": "78fd996317e50e6d7c27df8d8548ed255e96a57a10b8ef5f9e9719714ac23c70"
+    },
+    {
+      "bytes": 6286,
+      "path": ".tmp/control-cm-provider-b4-20261125/update-qab4-once.py",
+      "sha256": "34140202b0d2af0252acd44cc021d409c1982cda3a4b7ccc184b3f819180da8a"
+    }
+  ]
+}

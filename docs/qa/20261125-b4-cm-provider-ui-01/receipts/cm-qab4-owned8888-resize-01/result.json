@@ -1,0 +1,99 @@
+{
+  "status": "same_task_resize_observed_fit_pending",
+  "resize_attempted": true,
+  "relaunch_attempted": false,
+  "input_tap_performed": false,
+  "visual_fit_accepted": false,
+  "original_direct07_passed": false,
+  "terminal": {
+    "argv": [
+      "/system/bin/am",
+      "task",
+      "resize",
+      "8888",
+      "64",
+      "350",
+      "1624",
+      "1570"
+    ],
+    "exit_code": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  "owned": {
+    "schema": "control-cm-current-owned-continuation-v1",
+    "binding_sha256": "816e6db25d3ada95241fb7188007aa6716f16dc303883c90665c92500a782eed",
+    "task": 8888,
+    "task_token": "85a8d04",
+    "activity": "164281521",
+    "component": "app.smallthingz.control.uiqa.cloud/dev.aicore.app.phone.PhoneActivity",
+    "uid": 10716,
+    "focus": {
+      "window": "a166890",
+      "token": "164281521",
+      "user": 0,
+      "component": "app.smallthingz.control.uiqa.cloud/dev.aicore.app.phone.PhoneActivity",
+      "task": "8888",
+      "rotation": 0
+    },
+    "input": {
+      "uid": 10716,
+      "pid": 28021,
+      "frame": [
+        64,
+        350,
+        1156,
+        1204
+      ]
+    },
+    "logical_bounds": [
+      64,
+      350,
+      1624,
+      1570
+    ],
+    "input_sha256": "fbe600f742a77cb605d8f3dde8034ce53fd4274c8556eb464d2b97f8a1c0ccc1",
+    "display0_transform": [
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      1.0
+    ],
+    "snapshot_sha256": "9b8d0fb16fac13a50a85ea34921aefd9048276fcd491e80c94e55a22bf499032",
+    "original_preservation_reclassified": false,
+    "input_point_authorized": false,
+    "visual_fit_accepted": false
+  },
+  "comparison": {
+    "schema": 1,
+    "checks": {
+      "same_boot": true,
+      "qa_uid_preserved": true,
+      "qa_uid_isolated": true,
+      "qa_after_hash_expected": true,
+      "onboarding_hash_observed": true,
+      "qa_stable_file_hashes_preserved": true,
+      "production_public_identity_preserved": true,
+      "production_process_samples_equal": true,
+      "production_listener_samples_equal": true,
+      "production_listeners_observed": true,
+      "production_process_observed": true,
+      "inactive_before_and_after": true
+    },
+    "checks_passed": true,
+    "changed_qa_files": [],
+    "same_apk_reinstall": true,
+    "runtime_recovery_established": false,
+    "limits": "File equality is byte equality, not semantic migration acceptance. Active recovery also needs authenticated operations. Production equality covers samples only."
+  },
+  "screenshot": {
+    "path": "/data/local/.tmp/control-cm-provider-e4-20261124/cm-qab4-owned8888-resize-01/screen-private.png",
+    "bytes": 2822236,
+    "sha256": "82238e45f8a9d203e0c8d4f387f8cc3c09562b91ec58b7dd8e134fb8f4f1dcbe"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "argv": [
+    "/system/bin/input",
+    "-d",
+    "0",
+    "tap",
+    "610",
+    "484"
+  ],
+  "exit_code": 0,
+  "stdout": "",
+  "stderr": ""
+}

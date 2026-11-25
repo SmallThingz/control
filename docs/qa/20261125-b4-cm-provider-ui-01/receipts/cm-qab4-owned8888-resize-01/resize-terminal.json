@@ -1,0 +1,15 @@
+{
+  "argv": [
+    "/system/bin/am",
+    "task",
+    "resize",
+    "8888",
+    "64",
+    "350",
+    "1624",
+    "1570"
+  ],
+  "exit_code": 0,
+  "stdout": "",
+  "stderr": ""
+}

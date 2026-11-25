@@ -1,0 +1,30 @@
+{
+  "status": "normal_settings_open_terminal_observed",
+  "tap_attempted": true,
+  "action": "Open normal Settings to inspect b4 Settings before Provider/Theme padding regression",
+  "original_direct07_passed": false,
+  "terminal": {
+    "argv": [
+      "/system/bin/input",
+      "-d",
+      "0",
+      "tap",
+      "1080",
+      "484"
+    ],
+    "exit_code": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  "screenshot": {
+    "path": "/data/local/.tmp/control-cm-provider-e4-20261124/cm-qab4-settings-open-02/screen-private.png",
+    "sha256": "db789f2e63e0781e3e89f3b9e9020a9f48f5315778e3ea91321758f6fe7e9166",
+    "bytes": 2810557
+  },
+  "hierarchy": {
+    "path": "/data/local/.tmp/control-cm-provider-e4-20261124/cm-qab4-settings-open-02/hierarchy-private.xml",
+    "exists": true,
+    "sha256": "66349b67db2e8e364e46531e0d749943e2de2ecb9eb9555fd7b8c72c37d94aa2"
+  },
+  "visual_settings_acceptance": false
+}
