@@ -1,0 +1,31 @@
+{
+  "schema": "control-cm-current-owned-continuation-v1",
+  "core_sha256": "91adffd3b8cc0615a99c7b1ca9b34a67620f77b3262555b33e899d92879c6e10",
+  "boot_id": null,
+  "qa_sha256": "903efdfcfa1a6ef4c01ab0a161da31dfe3c228f211e714021a72945a17bfe51f",
+  "qa_uid": 10716,
+  "task": null,
+  "task_token": null,
+  "activity": null,
+  "launch_terminal_sha256": null,
+  "dispatch_sha256": null,
+  "status": "PENDING_ACTUAL_NEW_TASK_NOT_INPUT_ADMISSION",
+  "guard_sha256": "8830631288581b3165c289199a65ea052553cb5cc34f8286d934778d9c7c4e00",
+  "expected_source_commit": "bd555487b3c746c65006b606fe1dab2ac7197977",
+  "expected_library_commit": "a0e6cc74e6a5b16e4a4717e614d08aadab02ba88",
+  "installation_reported_by_operator": {
+    "terminal_exit_code": 0,
+    "comparisons_true": 12,
+    "uid_preserved": 10716,
+    "independently_reobserved_by_author": false
+  },
+  "new_launch_observed": false,
+  "input_authorized": false,
+  "original_direct07_preservation_passed": false,
+  "notes": [
+    "Use only the new903 launch-terminal and dispatch-admission records, never direct07 receipts or task8851.",
+    "Populate boot/task/task_token/activity from the new owned launch and fresh current metadata. Guard observe takes fresh raw activities/displays/input/ime and rt.snapshot; no historical focus pin.",
+    "launch_terminal_sha256 and dispatch_sha256 are continuation_guard.digest(parsed JSON), not raw-file hashes; retain raw-file descriptors separately.",
+    "Call observe only after replacing pending fields with actual values. Original failures remain immutable. Nonzero rotation or unknown/nonidentity Display0 transforms remain held for input_point."
+  ]
+}
