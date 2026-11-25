@@ -1,0 +1,134 @@
+{
+  "schema": "control-cm-wide-short-reference-v1",
+  "preference": "Prefer wider/shorter normal floating Control windows; preserve newer user position, size and scale.",
+  "future_use": "Observed starting reference only. Current user adjustments and fresh actual ownership/display/input evidence take precedence.",
+  "provenance": {
+    "operator": "Averroes",
+    "image_viewed_by_operator": true,
+    "halley_viewed_image": false,
+    "basis": [
+      "Direct actual resize/visual handoff",
+      "Locally read operator status"
+    ],
+    "operator_status": {
+      "path": "/workspace/control/.tmp/.cm-averroes-private/operator-status-live.json",
+      "sha256": "bd21640dc4dd93c9c1fefecdf4cb18a2d68976222202359a5c1dd47ee4fdd40f",
+      "bytes": 2905,
+      "updated_at_utc": "2026-11-25T01:16:33.435298+00:00"
+    },
+    "display_size_density_focus": "1220x2712/464dpi/QA focus from explicit operator handoff; status supplies bounds/rotation/scale and visual result."
+  },
+  "target": {
+    "apk_sha256": "903efdfcfa1a6ef4c01ab0a161da31dfe3c228f211e714021a72945a17bfe51f",
+    "source_commit": "bd555487b3c746c65006b606fe1dab2ac7197977",
+    "library_commit": "a0e6cc74e6a5b16e4a4717e614d08aadab02ba88",
+    "uid": 10716
+  },
+  "observed_owner": {
+    "task": 8866,
+    "task_token": "e7d5420",
+    "activity": "65308754",
+    "window": "1774870",
+    "pid": 11380,
+    "uid": 10716
+  },
+  "observed_geometry": {
+    "display_id": 0,
+    "display_size": [
+      1220,
+      2712
+    ],
+    "rotation": 0,
+    "display_transform": "ROT_0 IDENTITY",
+    "density_dpi": 464,
+    "logical_bounds": [
+      64,
+      350,
+      1624,
+      1570
+    ],
+    "logical_size": [
+      1560,
+      1220
+    ],
+    "physical_input_frame": [
+      64,
+      350,
+      1156,
+      1204
+    ],
+    "physical_size": [
+      1092,
+      854
+    ],
+    "freeform_scale": [
+      0.7,
+      0.7
+    ]
+  },
+  "operation_operator_reported": {
+    "argv": [
+      "am",
+      "task",
+      "resize",
+      "8866",
+      "64",
+      "350",
+      "1624",
+      "1570"
+    ],
+    "attempt": "resize02",
+    "exit_code": 0,
+    "stream_bytes": 2266,
+    "resize_dispatched": true,
+    "relaunch": false,
+    "checks_passed": 12,
+    "empty_closed_eof_observed": true,
+    "same_activity_window_pid": true,
+    "global_settings_changed": false
+  },
+  "visual_operator_reported": {
+    "sha256": "f85ba11e4115e632f2579c38877825b82d191004a309da54ee045ad399f4f2da",
+    "bytes": 1153644,
+    "home_settings_start_visible": true,
+    "android_selected": true,
+    "obscured": false,
+    "private_directory": "/data/local/.tmp/control-cm-provider-e4-20261124/cm-qa903-owned8866-resize-02",
+    "Home_fit": true,
+    "Settings_page_fit_claimed": false
+  },
+  "source_descriptors": [
+    {
+      "path": "/workspace/control/.tmp/control-cm-provider-e4/resize-qa903-owned8866-once.py",
+      "sha256": "24f6287274d882ea09fdeb1e5d8cbdce40be56fa77d88daa1cb6dc836fa83532",
+      "bytes": 4161
+    },
+    {
+      "path": "/workspace/control/.tmp/control-cm-provider-e4/resize-qa903-owned8866-02.py",
+      "sha256": "60b1455ef229a49bffccdf1ed277dc468540fc5b4062ac8891384d9fee466366",
+      "bytes": 4163
+    },
+    {
+      "path": "/workspace/control/.tmp/control-cm-provider-ui-support/continuation_guard.py",
+      "sha256": "30c01d8b74d66ec2d95101465505072c477fae040128e3199866683eff798ff4",
+      "bytes": 8330
+    }
+  ],
+  "preserved_failures": [
+    "resize01 malformed62-character pin held before dispatch; resize02 corrected pin alone per operator",
+    "direct07 missing8831 and geometry preservation remain failed"
+  ],
+  "limits": [
+    "No independent device recollection or raw terminal reread by Halley.",
+    "No Settings/provider/recovery/performance or production acceptance.",
+    "Historical owner IDs must not be reused as fresh ownership.",
+    "No CM plugin guide update claimed; persistent guidance is this committed repository record."
+  ],
+  "guidance": {
+    "path": "/workspace/control/.tmp/control-cm-provider-ui-support/CM_FLOATING_WINDOW_GUIDANCE.md",
+    "sha256": "d19a3396951d00ca4d82a2bc96d21930ba0e221b38ea1fdbebcab9addbc61ad4",
+    "bytes": 3443
+  },
+  "device_calls_by_halley": false,
+  "tests_rerun": false
+}
