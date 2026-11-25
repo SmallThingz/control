@@ -1,0 +1,41 @@
+{
+  "actual_readonly_reconciliation": {
+    "chunk": "24935",
+    "exit_code": 0,
+    "helper_sha256": "6032ffbb88921a62d56ff38c6ae12438bcdb616a01b3b7fc2a48991fd22fcec9"
+  },
+  "actual_return_topic": 27384,
+  "claim_release": true,
+  "current_app_sha256": "d2431d544d7692289cb354c6bba3ca931efc092e049b43b3cf1dd322981037b4",
+  "current_test_sha256": "8122fb5a6ea8b0b41df1953a27254feedf6af5f09ebde43a94093d45b259c459",
+  "failed_terminal": {
+    "chunk": "24853",
+    "exit_code": 1,
+    "reason": "Errno28 No space left on device"
+  },
+  "host_failure": {
+    "available_bytes_observed": 0,
+    "device_apk_storage_failure": false,
+    "path": "/dev/shm"
+  },
+  "initial_to_current_point_comparisons": {
+    "device": true,
+    "external_activities": true,
+    "focus": true,
+    "ime": true,
+    "input_rows": true,
+    "observer": true,
+    "production": true,
+    "target": true
+  },
+  "install_pm_journals": [],
+  "new_install_or_runtime_acceptance": false,
+  "no_pending_owned_phone_job": true,
+  "no_theme_edit": true,
+  "no_ui_launch": true,
+  "preserved_host_archive": "/mnt/downloads/control-major-6ea-storage-reconciliation-20261125-01/prior-host-evidence",
+  "raw_relocation_only": true,
+  "schema": 1,
+  "source_order": "updater.py207 install.admission observe precedes210 attempted=true and211 install-pm mutation; admissionraw partial, afterraw/final zero retained",
+  "status": "HOST_STORAGE_FAILURE_BEFORE_PM_WITH_CURRENT_OLD_TEST_CONFIRMED"
+}

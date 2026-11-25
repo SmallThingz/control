@@ -3,8 +3,8 @@
   "files": [
     {
       "path": "README.md",
-      "bytes": 11061,
-      "sha256": "9b583fd1ad4f82ba3b8c0048899c8d25977d5d00cd95d95109c57bedbdfac6b7"
+      "bytes": 11807,
+      "sha256": "f1da992cbf0da9b56d088bc3b45444c614833b168534d3ba539742db5491bc78"
     },
     {
       "path": "browser-app-update-public.json",
@@ -90,6 +90,11 @@
       "path": "description-checks.json",
       "bytes": 785,
       "sha256": "d09ec49b11898c05c6cc432e787442fb89cb9196baf60cae288226152d4f7160"
+    },
+    {
+      "path": "diagnostic-test-storage-reconciliation.json",
+      "bytes": 1459,
+      "sha256": "fd0ec58834c5602b01551624e81f9647d09b6872bff48c43a82cff4d584d593f"
     },
     {
       "path": "diagnostic6ea-build-terminal.json",
