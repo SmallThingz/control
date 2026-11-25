@@ -1,0 +1,15 @@
+{
+  "exit_code": 0,
+  "seconds": 0.03126032499130815,
+  "stdout": {
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/b13-java-sampling-02/planck-method-analysis-01/query.stdout",
+    "bytes": 1086701,
+    "sha256": "12c142ec281c4a89e698b7d353b2a79599ccd1f363d3e99b264c7fca93cb5d90"
+  },
+  "stderr": {
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/b13-java-sampling-02/planck-method-analysis-01/query.stderr",
+    "bytes": 205,
+    "sha256": "4b5975c089cd3979416546ced5ef55a955446b73d137ae5fb0ae2d52601cf324"
+  },
+  "trace_unchanged": true
+}

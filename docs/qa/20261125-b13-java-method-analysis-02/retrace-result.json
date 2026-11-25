@@ -1,0 +1,13 @@
+{
+  "exit_code": 0,
+  "stdout": {
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/b13-java-sampling-02/planck-method-analysis-01/retrace.stdout",
+    "bytes": 820,
+    "sha256": "179f8570dd47ea7b432c2ab2c2a175c221f374e73bbf82df44d395ff1cc601fc"
+  },
+  "stderr": {
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/b13-java-sampling-02/planck-method-analysis-01/retrace.stderr",
+    "bytes": 182,
+    "sha256": "5416185223a43d538faf7e06b94f1adf598217101630d5cc758dd829e97bb9bc"
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "argv": [
+    "/home/a/.gradle/jdks/jetbrains_s_r_o_-21-amd64-linux.2/bin/java",
+    "-cp",
+    "/mnt/downloads/dev/ai/control/.worktree/settings-status-qa-rd/.tmp/gradle-home/caches/modules-2/files-2.1/com.android.tools.build/builder/9.5.0/a4c80a399819c3b217c52608a7d9efe96a1e937b/builder-9.5.0.jar",
+    "com.android.tools.r8.retrace.Retrace",
+    "/mnt/downloads/dev/ai/control/.worktree/settings-status-qa-rd/app/build/outputs/mapping/uiQa/mapping.txt",
+    "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/b13-java-sampling-02/planck-method-analysis-01/retrace-input.txt"
+  ],
+  "tool": {
+    "path": "/mnt/downloads/dev/ai/control/.worktree/settings-status-qa-rd/.tmp/gradle-home/caches/modules-2/files-2.1/com.android.tools.build/builder/9.5.0/a4c80a399819c3b217c52608a7d9efe96a1e937b/builder-9.5.0.jar",
+    "bytes": 17901541,
+    "sha256": "9345243b3461be7aa4778d064689f279d7ec3133d79c98820e6516a4571a099b"
+  },
+  "java": {
+    "path": "/home/a/.gradle/jdks/jetbrains_s_r_o_-21-amd64-linux.2/bin/java",
+    "bytes": 23456,
+    "sha256": "4f2f0066d49b352d05a39a87221a5292f741e9aff59627b5f25ca364570a7d2d"
+  },
+  "mapping": {
+    "path": "/mnt/downloads/dev/ai/control/.worktree/settings-status-qa-rd/app/build/outputs/mapping/uiQa/mapping.txt",
+    "bytes": 18434910,
+    "sha256": "0a087099b9c58c6109a6721193a2e6603d72dd43d6ae9c795c5b1997f5190f0d"
+  },
+  "input": {
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/b13-java-sampling-02/planck-method-analysis-01/retrace-input.txt",
+    "bytes": 472,
+    "sha256": "29887b0b0376011822762a72449e67b2f62fa74c367e06783e90e262eea78c47"
+  },
+  "no_line_numbers": "All alternatives retained; do not pick one alias from a merged frame",
+  "outcome": "unknown"
+}

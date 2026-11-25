@@ -1,0 +1,28 @@
+{
+  "argv": [
+    "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/perfetto-v49/trace_processor_shell",
+    "-Q",
+    "SELECT hex(json_object(\n 'slices',(SELECT json_group_array(json_object('id',id,'ts',ts,'dur',dur,'depth',depth,'parent_id',parent_id,'track_id',track_id,'name',name)) FROM slice),\n 'tracks',(SELECT json_group_array(json_object('id',id,'utid',utid,'upid',upid,'type',type,'name',name)) FROM __intrinsic_track),\n 'threads',(SELECT json_group_array(json_object('utid',utid,'tid',tid,'name',name,'upid',upid,'is_main_thread',is_main_thread)) FROM thread),\n 'processes',(SELECT json_group_array(json_object('upid',upid,'pid',pid,'name',name)) FROM process),\n 'stats_nonzero',(SELECT json_group_array(json_object('name',name,'idx',idx,'severity',severity,'source',source,'value',value)) FROM stats WHERE value!=0)\n)) AS payload",
+    "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/b13-java-sampling-02/export-01/trace.stdout"
+  ],
+  "outcome": "unknown",
+  "inputs": {
+    "trace": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/b13-java-sampling-02/export-01/trace.stdout",
+      "bytes": 200005,
+      "sha256": "abf6105757d2236f6411e49ff43e069200bb0fa5a79e0a193ad5c8ada40f2386"
+    },
+    "processor": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/perfetto-v49/trace_processor_shell",
+      "bytes": 10935344,
+      "sha256": "6af6f87e6521eec186e74c68c0c6eeeeb557556e368d0e4f563be5ce5d9d936b"
+    },
+    "mapping": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/settings-status-qa-rd/app/build/outputs/mapping/uiQa/mapping.txt",
+      "bytes": 18434910,
+      "sha256": "0a087099b9c58c6109a6721193a2e6603d72dd43d6ae9c795c5b1997f5190f0d"
+    }
+  },
+  "clock_join": false,
+  "validation_replayed": false
+}
