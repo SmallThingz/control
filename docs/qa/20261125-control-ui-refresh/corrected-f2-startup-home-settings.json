@@ -1,0 +1,105 @@
+{
+  "schema": "control-f2-root-manual-observation-v1",
+  "source_commit": "f2d8f4b7cbafbea53068a59754f070d4d6608b6e",
+  "app_sha256": "88e032bb281a5b044e56eca1882b06990b058406669a11c59b8a7bcadd8017b8",
+  "test_installed": false,
+  "observer_unchanged": "06fcdc3421bffbac24b8e434a33c5d3f2c23f0bec83feb21c8e4d9c8d869c03c",
+  "app_install_terminal": {
+    "exit_code": 0,
+    "chunk": 8534,
+    "status": "replacement_verified"
+  },
+  "first_launch": {
+    "exit_code": 0,
+    "chunk": 8745,
+    "task": 37420,
+    "bounds": [
+      40,
+      300,
+      1040,
+      1082
+    ],
+    "density_dpi": 421,
+    "rotation": 0
+  },
+  "root_visual_observations": [
+    "Home rendered launcher artwork, grouped two-permission notice and bottom-attached Start dock.",
+    "Settings rendered Auto selected and a disabled Apply control; Theme heading aligns with Provider.",
+    "Back returned exactly the original Home owned RGBA pixels."
+  ],
+  "home_owned_rgba_sha256": "505c73f15dee223d4f56ffbda70248f1f206501d2070bf6c81d7e917c6ac0246",
+  "settings_owned_rgba_sha256": "23a069118ef2138fe3d07822d10168da51bc46c0576ed0d6ee6645a5ff322516",
+  "settings_terminal": {
+    "exit_code": 0,
+    "chunk": 8989
+  },
+  "back_terminal": {
+    "exit_code": 0,
+    "chunk": 9017
+  },
+  "closure": {
+    "exit_code": 0,
+    "chunk": 9035,
+    "status": "owned_task_closed_and_samples_restored",
+    "raw_remove_drained": true,
+    "raw_stdout_bytes": 0,
+    "raw_stderr_bytes": 0
+  },
+  "claim_released": true,
+  "actual_return_topic_id": 26295,
+  "inputs": [
+    "Settings tap",
+    "Back",
+    "owned task close"
+  ],
+  "no_start_apply_permission_or_global_settings_changes": true,
+  "descriptors": [
+    {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/newui-f2d8-88e-manual-owned-pixels-observer06-normal-fit-01/guard.json",
+      "sha256": "5c9c470c84ee9f83ae168bcf38fdcae3d606f878218f1a7632b0e7ae4bffac14",
+      "bytes": 870
+    },
+    {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/newui-f2d8-88e-manual-owned-pixels-observer06-normal-fit-01/owned.json",
+      "sha256": "9e00a0fc5556f4074689d88808aa720112c315a33eaefb70e7f9fdc973ac3032",
+      "bytes": 941
+    },
+    {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/newui-f2d8-88e-manual-owned-pixels-observer06-normal-fit-01/root-context.json",
+      "sha256": "dac18c11e0c6d238744846379281634b63fa845f7c1befce46d8bdd0cbcb839d",
+      "bytes": 232
+    },
+    {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/newui-f2d8-88e-manual-owned-pixels-capture-home-settings-01/screen.image.json",
+      "sha256": "f2e21752edd0defa1a32a8425679abd4aa5820d9710bfeeacfe803f86ddc00da",
+      "bytes": 647
+    },
+    {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/newui-f2d8-88e-manual-owned-pixels-act-home-settings-01/after-screen.image.json",
+      "sha256": "3a42969464367f15be57327069aa1a8992b16e5d09cb93e14a38808c294ee8d5",
+      "bytes": 659
+    },
+    {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/newui-f2d8-88e-manual-owned-pixels-act-settings-back-01/after-screen.image.json",
+      "sha256": "5a97c79f8d207256e15111bf6ffeff9047e7d9c94e6c808f301805ff5eeeba3c",
+      "bytes": 659
+    },
+    {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/newui-f2d8-88e-manual-owned-pixels-owned-close-01/closed.json",
+      "sha256": "8b1021ef577cba25077fd0f3de8f78fbdb652a50cc1c1ee58b648c568c582485",
+      "bytes": 151
+    },
+    {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/newui-f2d8-88e-manual-owned-pixels-owned-close-01/remove.terminal.json",
+      "sha256": "0d049f78471e0beab905de3fd4d2741567922a0d1ebc1280272f01e1089afb8b",
+      "bytes": 272
+    }
+  ],
+  "limitations": [
+    "Small USB window is about 380x297dp, not preferred CM geometry.",
+    "Static screenshots do not establish transition smoothness or all content scroll access.",
+    "Browser, expanded notices, normal theme Apply/recreation and active-session handoff not exercised.",
+    "New regression APK not installed or run; performance and production readiness not accepted."
+  ],
+  "production_ready": false
+}
