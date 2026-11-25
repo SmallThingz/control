@@ -1,5 +1,5 @@
 {
-  "base_commit": "25d0f27cc6c7f0d36429e0a8ff0afeb6121ac1e1",
+  "base_commit": "428f0619a64ea0d724455fc95a54eb4c9c2a061d",
   "files": {
     "build.gradle": "2f31914f6f4db667d97415dbb93d6e022f7dd46ff62d2a9ded67f427ae2a79de",
     "gradle.properties": "b6675914bd7206b986e5d1a2418ac8500d3a806757afe64e9c57ce3f1dee4b7b",
@@ -53,6 +53,7 @@
     "src/androidTest/java/smallthingz/ui/components/NativeSurfaceLabelIntegrationTest.kt": "c74ca7efb927771875e2999cfc0ee90936996d8638d82419eaf2c770539dd1de",
     "src/androidTest/java/smallthingz/ui/components/NativeTextSurfaceCompatibilityIntegrationTest.kt": "c9dac3a6bd3d0c399d7901c08ac7ceb13b2b4a9e02f4f069c5c56cbf42a9c19b",
     "src/androidTest/java/smallthingz/ui/components/NativeTextSurfaceIntegrationTest.kt": "9f13840b567944889661db8ddc105c05ac244a8a0a7ad163e9b415d25bef0b35",
+    "src/androidTest/java/smallthingz/ui/components/NativeThemeSelectorInsetIntegrationTest.kt": "c77b4dda586b54b6bd58fc21e53f61f140a59004d0205e84844b2c87c3b63f20",
     "src/androidTest/java/smallthingz/ui/components/NativeThemeSelectorIntegrationTest.kt": "763e256bd6063299b672a8c594f2c87bc2eee052bf0c061186b06f28450b515f",
     "src/androidTest/java/smallthingz/ui/components/NativeToolbarPaletteIntegrationTest.kt": "7ba908d233c752eb45046b06cda3b3493c572a8518be4364f2c006f66fd9ebb4",
     "src/androidTest/java/smallthingz/ui/components/NativeTopBarAccessibilityIntegrationTest.kt": "5bd771680d958ce9d0341bdd12a4898484542805e077f5f4383ab91a3cf4329b",
@@ -304,7 +305,7 @@
     "src/main/kotlin/smallthingz/ui/components/NativeTextFieldPlaceholder.kt": "ce15e25232ce97e8f09a626ae67809b6a1db591de6fd048815a7168a767132e3",
     "src/main/kotlin/smallthingz/ui/components/NativeTextSurface.kt": "146855d53fe6540508820cfd01f176f2c03d81c52fd15ed04bc61e3a8989748c",
     "src/main/kotlin/smallthingz/ui/components/NativeThemeIconDrawable.kt": "1df8e3bd978b8d618f33b00dc6885e2099e1f722bb544d3c5245137059dd1a3d",
-    "src/main/kotlin/smallthingz/ui/components/NativeThemeSelector.kt": "5d10dc80416b5086cdea048e4207f59dd50ebec5f26998cf19dc7ca6be331006",
+    "src/main/kotlin/smallthingz/ui/components/NativeThemeSelector.kt": "56d3e1e5507fdceeab711489ee3c7bb281c85c4ba527f6e20bad21c0a550385d",
     "src/main/kotlin/smallthingz/ui/components/NativeThemedToolbarAction.kt": "a5faede65ac90db904c19f01eb3ab80b23e71b40af70f3662b06fe345ead29ba",
     "src/main/kotlin/smallthingz/ui/components/NativeTileIcon.kt": "fea096b6319b4a56044adbc81dc569eea584611c575a6d7d006c4032adc0666a",
     "src/main/kotlin/smallthingz/ui/components/NativeToggleRow.kt": "4e4925d492b08c522421026cba74cb4e8337a3ccecde393bf0ed7a34ea723e6b",
@@ -315,7 +316,7 @@
     "src/main/kotlin/smallthingz/ui/components/NativeTopBarGeometry.kt": "4a851108daa90a5de1d43027ba7970cc67c45395d7a61836e77ded9dd2a38da1",
     "src/main/kotlin/smallthingz/ui/components/NativeTopBarLayout.kt": "699cf7e295554894a1057a14e6527cec7888603430482cbc33120357f4d16ab5",
     "src/main/kotlin/smallthingz/ui/components/NativeTrailingActionPair.kt": "145b7fe47021c1f056c7ea4ac72065b9ce7e7095bc0bcce989d65818c7f2a81a",
-    "src/main/kotlin/smallthingz/ui/components/NativeUiAppearance.kt": "a103be352d64db2dfa12e2998c1b77fb875bc7f0b499406d036d0d1ba6f06b2e",
+    "src/main/kotlin/smallthingz/ui/components/NativeUiAppearance.kt": "c6fe52a7d450f18e53a4109905626571159034a55ae81380c1d3aa540b6455a4",
     "src/main/kotlin/smallthingz/ui/components/NativeWindowInsetsBinding.kt": "54f23136864c321abbe9a500310bfc2c1308925c4c3bdfa5fcdf35dcb49ad479",
     "src/main/kotlin/smallthingz/ui/components/NativeWindowOutline.kt": "97a0d861b1f4395189d5da5ed506957a6105214ce058def4b7599ed0ab1950fe",
     "src/main/kotlin/smallthingz/ui/components/RangeSliderGrid.kt": "a583709338dac80c65dc0abb976d508c46e0293d0c606edff11efded8a504316",
