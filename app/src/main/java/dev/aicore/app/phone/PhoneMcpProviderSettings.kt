@@ -1,6 +1,7 @@
 package dev.aicore.app.phone
 
 import android.app.Activity
+import android.graphics.drawable.Drawable
 import android.os.Handler
 import android.os.Looper
 import android.os.UserManager
@@ -148,7 +149,7 @@ internal class PhoneMcpProviderSettings(
                 else -> 0
             }
             ReverbInformationToggle(provider.id, entry.label, entry.detail,
-                checked, toggleEnabled, if (state == 0) null else activity.getString(state))
+                checked, toggleEnabled, if (state == 0) null else activity.getString(state), appIcon = entry.icon)
         }
         val message = if (notice != 0) notice else when {
             current != null -> R.string.rc_mcp_provider_waiting
@@ -173,6 +174,8 @@ internal class PhoneMcpProviderSettings(
         providers.forEach { provider ->
             rows[provider.id] = (previous[provider.id] ?: ProviderRow(provider)).also {
                 it.provider = provider
+                it.icon = runCatching { activity.packageManager.getApplicationIcon(provider.packageName) }
+                    .getOrElse { activity.packageManager.defaultActivityIcon }
                 it.label = provider.label.trim().ifEmpty { provider.packageName }
                 val identity = if (duplicates.getValue(provider.label to provider.packageName) > 1) provider.id else provider.packageName
                 it.detail = withPhoneIntegrationDescription(identity, provider.description) { description ->
@@ -183,6 +186,7 @@ internal class PhoneMcpProviderSettings(
     }
 
     private class ProviderRow(var provider: AndroidMcpProvider) {
+        var icon: Drawable? = null
         var label = ""
         var detail = ""
     }
