@@ -1,0 +1,88 @@
+{
+  "schema": "control-usb-srgb-update-fit-packet-v1",
+  "RD_packet": "/mnt/downloads/control-usb-srgb-update-fit-prep-20261125-01",
+  "files": {
+    "RUN.md": {
+      "bytes": 6496,
+      "sha256": "260ad4487d9695ad3c8dc6b4126967194430ae5fd5903ef7cab51e6007169ba9"
+    },
+    "app-profile.json": {
+      "bytes": 2317,
+      "sha256": "460be46618fdec5801a048bc70015ca25be30f91b1004ac01aa52bc8b9de12b5"
+    },
+    "app_update.py": {
+      "bytes": 13338,
+      "sha256": "afb385d78a3718d2d97d42f3f7501323ed48d09ce50d708e13dd593c9ed74107"
+    },
+    "diff/app_update.py.diff": {
+      "bytes": 1500,
+      "sha256": "ced56d28148d6b5116c8e4d50333fae1e19f396bd556c2d43ac3b6f94159e9b3"
+    },
+    "diff/fit__driver.py.diff": {
+      "bytes": 952,
+      "sha256": "5a65360eb83538621322f28d2f79c57d7587df182e34570fe4fb4a168eabdcb7"
+    },
+    "diff/fit__settings-close.py.diff": {
+      "bytes": 509,
+      "sha256": "ebf269db71a5df7cfe232223d1b761c03f460599bcb56d79f0af9e0974f32793"
+    },
+    "diff/root-app-phase-01.py.diff": {
+      "bytes": 2422,
+      "sha256": "8f4be089af4e96ddae870d5e371771243ea0c86e1d2241f556491183b1cfc0bb"
+    },
+    "diff/root-srgb-channel-continue-01.py.diff": {
+      "bytes": 2480,
+      "sha256": "84f8a1e7b8ef67387f50d3b86a0cf7bbbde17eefcc5a8b076810a1524561895c"
+    },
+    "diff/root-srgb-channel-normal-fit-01.py.diff": {
+      "bytes": 1547,
+      "sha256": "387301e7b186cb62f136955b1393d4e78e69cb324ab190e62c5da6bd9e7252f3"
+    },
+    "diff/root-srgb-channel-settings-lower-01.py.diff": {
+      "bytes": 2074,
+      "sha256": "a2307b1793cd5641550bde2395244a6e9dea022905b759fdac4c935bdecae15a"
+    },
+    "fit/driver.py": {
+      "bytes": 13925,
+      "sha256": "1f2bd481c98022ef3072d3589129f3634ec4a6ba26c8e8ea417ac9ee93f3ae9d"
+    },
+    "fit/settings-close.py": {
+      "bytes": 9823,
+      "sha256": "56189051e36bcdc2df1f6d8db3c607e6138a8de67fbef7f41ce793c07de3906d"
+    },
+    "host_prepare.py": {
+      "bytes": 7781,
+      "sha256": "4d5d07d3611d848857ac32df54875c0a0d7ca1360ec9696a7acf0f971771cd8b"
+    },
+    "predecessor-completed-handoff.json": {
+      "bytes": 13707,
+      "sha256": "444fa7017d5d465b47cf098dc3498bd309cb911e3ddda6fe5192d157dd373f49"
+    },
+    "producer-completed-handoff.json": {
+      "bytes": 12933,
+      "sha256": "feec95a7798df9b21b41cb607db32777a6fec2a292077f3fe703d5c37fcb891c"
+    },
+    "root-app-phase-01.py": {
+      "bytes": 2774,
+      "sha256": "bf8b68f1f4025eb71b1a5fc5cfa5e81e18ab0e44b4ab3aaddebb5d4c5009f48c"
+    },
+    "root-srgb-channel-continue-01.py": {
+      "bytes": 1879,
+      "sha256": "87ed65cdaf147496ab188491b10c3d957001822b77687897079c766530f35606"
+    },
+    "root-srgb-channel-normal-fit-01.py": {
+      "bytes": 3167,
+      "sha256": "c441d62ee390b3387bfafa27894655c7edd530e1bbaef49cdbb0d6cb1fe54be8"
+    },
+    "root-srgb-channel-settings-lower-01.py": {
+      "bytes": 1767,
+      "sha256": "7bfedd908092835f058d45be8a18bd1dd7cc264834f81c9f692ad14110417e3c"
+    },
+    "source-binding-checks.json": {
+      "bytes": 5692,
+      "sha256": "82bd4e4ef85037b70386e827740dd6cafec36e32a095b7ffa5b3f59085d63bc1"
+    }
+  },
+  "device_actions": false,
+  "runtime_admission": false
+}

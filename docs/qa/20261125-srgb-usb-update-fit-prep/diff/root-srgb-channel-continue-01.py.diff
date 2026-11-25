@@ -1,0 +1,35 @@
+--- root-hidden-controller-continue-01.py
++++ root-srgb-channel-continue-01.py
+@@ -10,24 +10,24 @@
+ 
+ os.umask(0o077)
+ B=Path('/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124')
+-p=Path('/mnt/downloads/control-usb-hidden-controller-update-fit-prep-20261125-01/fit/driver.py')
++p=Path('/mnt/downloads/control-usb-srgb-update-fit-prep-20261125-01/fit/driver.py')
+ raw=p.read_bytes()
+-assert hashlib.sha256(raw).hexdigest()=='e7881b95656ccf28182e8485052d1b92840b7d86abfa8c023aab2a603b9de09d'
++assert hashlib.sha256(raw).hexdigest()=='1f2bd481c98022ef3072d3589129f3634ec4a6ba26c8e8ea417ac9ee93f3ae9d'
+ d=types.ModuleType('root_f1_continue');d.__file__=str(p);exec(compile(raw,str(p),'exec'),d.__dict__)
+ e=d.module(B/'usb-stage-install-f6f85f45.py',d.ENGINE)
+ m=d.module(B/'launch-floating-usb-6ef7fbb5.py',d.READER)
+-h=d.module(Path('/mnt/downloads/control-usb-hidden-controller-update-fit-prep-20261125-01/fit/settings-close.py'),'b786e21174c4001d958e1da2defd216d32483706cc37ab3c34aa6cd306d1327e')
+-root=B/'hidden-controller-observer06-normal-fit-01'
++h=d.module(Path('/mnt/downloads/control-usb-srgb-update-fit-prep-20261125-01/fit/settings-close.py'),'56189051e36bcdc2df1f6d8db3c607e6138a8de67fbef7f41ce793c07de3906d')
++root=B/'srgb-channel-observer06-normal-fit-01'
+ expected=json.loads(sys.argv[2])
+ ctx=h.pinned_context(e,root,expected)
+ b=e.Adb();a=m.Adb();a.admit();reader=m.Reader(a)
+ mode=sys.argv[1]
+ if mode=='settings':
+- h.settings_click(d,e,m,b,reader,ctx,B/'hidden-controller-observer06-settings-click-01',int(sys.argv[3]),int(sys.argv[4]),root/'home.png',sys.argv[5])
+- h.view(d,e,m,b,reader,ctx,B/'hidden-controller-observer06-settings-view-01')
++ h.settings_click(d,e,m,b,reader,ctx,B/'srgb-channel-observer06-settings-click-01',int(sys.argv[3]),int(sys.argv[4]),root/'home.png',sys.argv[5])
++ h.view(d,e,m,b,reader,ctx,B/'srgb-channel-observer06-settings-view-01')
+ elif mode=='back':
+- back_to_home(h,d,e,m,b,reader,ctx,B/'hidden-controller-observer06-back-home-01',B/'hidden-controller-observer06-home-return-view-01')
++ back_to_home(h,d,e,m,b,reader,ctx,B/'srgb-channel-observer06-back-home-01',B/'srgb-channel-observer06-home-return-view-01')
+ elif mode=='close':
+- h.close(d,e,m,b,reader,ctx,B/'hidden-controller-observer06-owned-close-01')
++ h.close(d,e,m,b,reader,ctx,B/'srgb-channel-observer06-owned-close-01')
+ else:raise ValueError('unknown mode')
+ print(json.dumps({'mode':mode,'status':'terminal_success'}),flush=True)

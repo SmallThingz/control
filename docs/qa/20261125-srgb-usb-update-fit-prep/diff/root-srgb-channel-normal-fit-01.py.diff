@@ -1,0 +1,18 @@
+--- root-hidden-controller-normal-fit-01.py
++++ root-srgb-channel-normal-fit-01.py
+@@ -2,12 +2,12 @@
+ from pathlib import Path
+ os.umask(0o077)
+ B=Path('/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124')
+-p=Path('/mnt/downloads/control-usb-hidden-controller-update-fit-prep-20261125-01/fit/driver.py');raw=p.read_bytes();assert hashlib.sha256(raw).hexdigest()=='e7881b95656ccf28182e8485052d1b92840b7d86abfa8c023aab2a603b9de09d'
++p=Path('/mnt/downloads/control-usb-srgb-update-fit-prep-20261125-01/fit/driver.py');raw=p.read_bytes();assert hashlib.sha256(raw).hexdigest()=='1f2bd481c98022ef3072d3589129f3634ec4a6ba26c8e8ea417ac9ee93f3ae9d'
+ d=types.ModuleType('root_f1_fit');d.__file__=str(p);exec(compile(raw,str(p),'exec'),d.__dict__)
+ e=d.module(B/'usb-stage-install-f6f85f45.py',d.ENGINE)
+ m=d.module(B/'launch-floating-usb-6ef7fbb5.py',d.READER)
+-h=d.module(Path('/mnt/downloads/control-usb-hidden-controller-update-fit-prep-20261125-01/fit/settings-close.py'),'b786e21174c4001d958e1da2defd216d32483706cc37ab3c34aa6cd306d1327e')
+-out=B/'hidden-controller-observer06-normal-fit-01';out.mkdir(mode=0o700,exist_ok=False)
++h=d.module(Path('/mnt/downloads/control-usb-srgb-update-fit-prep-20261125-01/fit/settings-close.py'),'56189051e36bcdc2df1f6d8db3c607e6138a8de67fbef7f41ce793c07de3906d')
++out=B/'srgb-channel-observer06-normal-fit-01';out.mkdir(mode=0o700,exist_ok=False)
+ save=lambda name,value:e.save(out,name,value)
+ start=time.time()
+ def fresh():assert 0<=time.time()-start<90,'dispatch admission expired'

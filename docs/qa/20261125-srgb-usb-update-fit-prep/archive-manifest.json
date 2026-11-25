@@ -1,0 +1,145 @@
+{
+  "schema": "control-usb-srgb-update-fit-public-archive-v1",
+  "source_packet_manifest_sha256": "f0f8f1a7bcf5ab3c061c3e78ed945e34a93c44dac270630797b6ae8408a6aede",
+  "files": {
+    "README.md": {
+      "bytes": 2734,
+      "sha256": "527d63f9a98a57f8dd792ee5747e710ff604b720fdd5c705bdbfa532c2ca54ba"
+    },
+    "RUN.md": {
+      "bytes": 6496,
+      "sha256": "260ad4487d9695ad3c8dc6b4126967194430ae5fd5903ef7cab51e6007169ba9"
+    },
+    "app-profile.json": {
+      "bytes": 2317,
+      "sha256": "460be46618fdec5801a048bc70015ca25be30f91b1004ac01aa52bc8b9de12b5"
+    },
+    "app_update.py": {
+      "bytes": 13338,
+      "sha256": "afb385d78a3718d2d97d42f3f7501323ed48d09ce50d708e13dd593c9ed74107"
+    },
+    "diff/app_update.py.diff": {
+      "bytes": 1500,
+      "sha256": "ced56d28148d6b5116c8e4d50333fae1e19f396bd556c2d43ac3b6f94159e9b3"
+    },
+    "diff/fit__driver.py.diff": {
+      "bytes": 952,
+      "sha256": "5a65360eb83538621322f28d2f79c57d7587df182e34570fe4fb4a168eabdcb7"
+    },
+    "diff/fit__settings-close.py.diff": {
+      "bytes": 509,
+      "sha256": "ebf269db71a5df7cfe232223d1b761c03f460599bcb56d79f0af9e0974f32793"
+    },
+    "diff/root-app-phase-01.py.diff": {
+      "bytes": 2422,
+      "sha256": "8f4be089af4e96ddae870d5e371771243ea0c86e1d2241f556491183b1cfc0bb"
+    },
+    "diff/root-srgb-channel-continue-01.py.diff": {
+      "bytes": 2480,
+      "sha256": "84f8a1e7b8ef67387f50d3b86a0cf7bbbde17eefcc5a8b076810a1524561895c"
+    },
+    "diff/root-srgb-channel-normal-fit-01.py.diff": {
+      "bytes": 1547,
+      "sha256": "387301e7b186cb62f136955b1393d4e78e69cb324ab190e62c5da6bd9e7252f3"
+    },
+    "diff/root-srgb-channel-settings-lower-01.py.diff": {
+      "bytes": 2074,
+      "sha256": "a2307b1793cd5641550bde2395244a6e9dea022905b759fdac4c935bdecae15a"
+    },
+    "fit/driver.py": {
+      "bytes": 13925,
+      "sha256": "1f2bd481c98022ef3072d3589129f3634ec4a6ba26c8e8ea417ac9ee93f3ae9d"
+    },
+    "fit/settings-close.py": {
+      "bytes": 9823,
+      "sha256": "56189051e36bcdc2df1f6d8db3c607e6138a8de67fbef7f41ce793c07de3906d"
+    },
+    "handoff.json": {
+      "bytes": 4657,
+      "sha256": "20b0a9671a3e6487df842e6d69dab3ab63223d10ba148e9940a0f4a9e304ae54"
+    },
+    "host-controls/result.json": {
+      "bytes": 18808,
+      "sha256": "dc45b363ea0cb80519edaed6fdb632cf6d4e55d131a1792855506d38a907f9a8"
+    },
+    "host-controls/wrong_candidate.json": {
+      "bytes": 2113,
+      "sha256": "90cbf23b5009c11acff2bd7fb6c59f947a0eeadff47e4e154ae7b9125e17295b"
+    },
+    "host-controls/wrong_engine_pin.json": {
+      "bytes": 2113,
+      "sha256": "cb5ddb7580443d41ce2e6c0d4bd127d96e4eb3e9323010aa8a3f4fcd45b95c2b"
+    },
+    "host-controls/wrong_geometry.json": {
+      "bytes": 2113,
+      "sha256": "d3f6443fbb06f888aeea7c5b7091cdbcacf141108665c174710746e8c3f29fab"
+    },
+    "host-controls/wrong_library.json": {
+      "bytes": 2113,
+      "sha256": "c956eb3a2e16934efb131521ea4452b6cbeaf0e7fbe23b3b05cbfb04cb0abac2"
+    },
+    "host-controls/wrong_observer.json": {
+      "bytes": 2113,
+      "sha256": "48b3b3f4a39c974c2687e449c16c575bca56e0b47a67874712a8428b72d187bc"
+    },
+    "host-controls/wrong_predecessor.json": {
+      "bytes": 2113,
+      "sha256": "b42c26a49c978a6cd7ac27b935d793408afd07612c5b71f0ff66d25565590eb7"
+    },
+    "host-controls/wrong_size.json": {
+      "bytes": 2113,
+      "sha256": "c21931a63a8af3a4e20539c500c9e236147611084d76727b506892e684ec7643"
+    },
+    "host-controls/wrong_source.json": {
+      "bytes": 2113,
+      "sha256": "88b5dd76e75d46a5d6340c8bb6796054cfeeb402261ed52558cc1e5ab62685f5"
+    },
+    "host-prepare-exit.json": {
+      "bytes": 74,
+      "sha256": "0dcfcaa3dc7ff32777c8a79017b6bd49512fcd600bb9c6091deb504e64558acd"
+    },
+    "host-prepare.log": {
+      "bytes": 260,
+      "sha256": "160550e6a575daf9ce39f3480ed1e8bfedf86412bf8ca065ebc09961db120920"
+    },
+    "host_prepare.py": {
+      "bytes": 7781,
+      "sha256": "4d5d07d3611d848857ac32df54875c0a0d7ca1360ec9696a7acf0f971771cd8b"
+    },
+    "manifest.json": {
+      "bytes": 3172,
+      "sha256": "f0f8f1a7bcf5ab3c061c3e78ed945e34a93c44dac270630797b6ae8408a6aede"
+    },
+    "predecessor-completed-handoff.json": {
+      "bytes": 13707,
+      "sha256": "444fa7017d5d465b47cf098dc3498bd309cb911e3ddda6fe5192d157dd373f49"
+    },
+    "producer-completed-handoff.json": {
+      "bytes": 12933,
+      "sha256": "feec95a7798df9b21b41cb607db32777a6fec2a292077f3fe703d5c37fcb891c"
+    },
+    "root-app-phase-01.py": {
+      "bytes": 2774,
+      "sha256": "bf8b68f1f4025eb71b1a5fc5cfa5e81e18ab0e44b4ab3aaddebb5d4c5009f48c"
+    },
+    "root-srgb-channel-continue-01.py": {
+      "bytes": 1879,
+      "sha256": "87ed65cdaf147496ab188491b10c3d957001822b77687897079c766530f35606"
+    },
+    "root-srgb-channel-normal-fit-01.py": {
+      "bytes": 3167,
+      "sha256": "c441d62ee390b3387bfafa27894655c7edd530e1bbaef49cdbb0d6cb1fe54be8"
+    },
+    "root-srgb-channel-settings-lower-01.py": {
+      "bytes": 1767,
+      "sha256": "7bfedd908092835f058d45be8a18bd1dd7cc264834f81c9f692ad14110417e3c"
+    },
+    "source-binding-checks.json": {
+      "bytes": 5692,
+      "sha256": "82bd4e4ef85037b70386e827740dd6cafec36e32a095b7ffa5b3f59085d63bc1"
+    }
+  },
+  "phone_actions": false,
+  "runtime_admission": false,
+  "host_controls_rerun_for_archive": false
+}

@@ -1,0 +1,87 @@
+{
+  "host_result": {
+    "path": "/mnt/downloads/control-usb-srgb-update-fit-prep-20261125-01/host-controls/result.json",
+    "bytes": 18808,
+    "sha256": "dc45b363ea0cb80519edaed6fdb632cf6d4e55d131a1792855506d38a907f9a8"
+  },
+  "source_packet_manifest_sha256": "f0f8f1a7bcf5ab3c061c3e78ed945e34a93c44dac270630797b6ae8408a6aede",
+  "source_unchanged_after_host_prepare": true,
+  "actual_root_or_device_calls": false,
+  "host_exit": 0,
+  "cloud_RAM_packet": "/dev/shm/control-usb-srgb-update-fit-pascal-20261125-01/.tmp/packet",
+  "RD_packet": "/mnt/downloads/control-usb-srgb-update-fit-prep-20261125-01",
+  "programs": [
+    {
+      "bytes": 13338,
+      "function_class_ast_exact": true,
+      "function_class_count": 11,
+      "path": "/mnt/downloads/control-usb-srgb-update-fit-prep-20261125-01/app_update.py",
+      "prior_path": "/mnt/downloads/control-usb-hidden-controller-update-fit-prep-20261125-01/app_update.py",
+      "prior_sha256": "6864c9b6b679ddfa6bdac7b5745660694ea00a7a5a243844f21511ed84172244",
+      "sha256": "afb385d78a3718d2d97d42f3f7501323ed48d09ce50d708e13dd593c9ed74107",
+      "whole_module_ast_only_scalar_literals_changed": true
+    },
+    {
+      "bytes": 13925,
+      "function_class_ast_exact": true,
+      "function_class_count": 7,
+      "path": "/mnt/downloads/control-usb-srgb-update-fit-prep-20261125-01/fit/driver.py",
+      "prior_path": "/mnt/downloads/control-usb-hidden-controller-update-fit-prep-20261125-01/fit/driver.py",
+      "prior_sha256": "e7881b95656ccf28182e8485052d1b92840b7d86abfa8c023aab2a603b9de09d",
+      "sha256": "1f2bd481c98022ef3072d3589129f3634ec4a6ba26c8e8ea417ac9ee93f3ae9d",
+      "whole_module_ast_only_scalar_literals_changed": true
+    },
+    {
+      "bytes": 9823,
+      "function_class_ast_exact": true,
+      "function_class_count": 11,
+      "path": "/mnt/downloads/control-usb-srgb-update-fit-prep-20261125-01/fit/settings-close.py",
+      "prior_path": "/mnt/downloads/control-usb-hidden-controller-update-fit-prep-20261125-01/fit/settings-close.py",
+      "prior_sha256": "b786e21174c4001d958e1da2defd216d32483706cc37ab3c34aa6cd306d1327e",
+      "sha256": "56189051e36bcdc2df1f6d8db3c607e6138a8de67fbef7f41ce793c07de3906d",
+      "whole_module_ast_only_scalar_literals_changed": true
+    },
+    {
+      "bytes": 2774,
+      "function_class_ast_exact": true,
+      "function_class_count": 1,
+      "path": "/mnt/downloads/control-usb-srgb-update-fit-prep-20261125-01/root-app-phase-01.py",
+      "prior_path": "/mnt/downloads/control-usb-hidden-controller-update-fit-prep-20261125-01/root-app-phase-01.py",
+      "prior_sha256": "4b396b389d2a5470f0da1298122c68b7d98858663215f58e824beb77aadb3c68",
+      "sha256": "bf8b68f1f4025eb71b1a5fc5cfa5e81e18ab0e44b4ab3aaddebb5d4c5009f48c",
+      "whole_module_ast_only_scalar_literals_changed": true
+    },
+    {
+      "bytes": 3167,
+      "function_class_ast_exact": true,
+      "function_class_count": 2,
+      "path": "/mnt/downloads/control-usb-srgb-update-fit-prep-20261125-01/root-srgb-channel-normal-fit-01.py",
+      "prior_path": "/mnt/downloads/control-usb-hidden-controller-update-fit-prep-20261125-01/root-hidden-controller-normal-fit-01.py",
+      "prior_sha256": "46d9e9affe3579b5beb597941cc0e4d872f7fc32ed0172244384cee0563d294e",
+      "sha256": "c441d62ee390b3387bfafa27894655c7edd530e1bbaef49cdbb0d6cb1fe54be8",
+      "whole_module_ast_only_scalar_literals_changed": true
+    },
+    {
+      "bytes": 1879,
+      "function_class_ast_exact": true,
+      "function_class_count": 1,
+      "path": "/mnt/downloads/control-usb-srgb-update-fit-prep-20261125-01/root-srgb-channel-continue-01.py",
+      "prior_path": "/mnt/downloads/control-usb-hidden-controller-update-fit-prep-20261125-01/root-hidden-controller-continue-01.py",
+      "prior_sha256": "e155fcd0a4112273f0a10d63f10c5261175472e86377df9d54ae34469578ad52",
+      "sha256": "87ed65cdaf147496ab188491b10c3d957001822b77687897079c766530f35606",
+      "whole_module_ast_only_scalar_literals_changed": true
+    },
+    {
+      "bytes": 1767,
+      "function_class_ast_exact": true,
+      "function_class_count": 1,
+      "path": "/mnt/downloads/control-usb-srgb-update-fit-prep-20261125-01/root-srgb-channel-settings-lower-01.py",
+      "prior_path": "/mnt/downloads/control-usb-hidden-controller-update-fit-prep-20261125-01/root-hidden-controller-settings-lower-01.py",
+      "prior_sha256": "122344736937c82f2d060dfc1a43d3bf2c6e6de010276b0a27ec4bdb3183525b",
+      "sha256": "7bfedd908092835f058d45be8a18bd1dd7cc264834f81c9f692ad14110417e3c",
+      "whole_module_ast_only_scalar_literals_changed": true
+    }
+  ],
+  "runtime_admission": false,
+  "fresh_contexts": null
+}
