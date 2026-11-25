@@ -1,0 +1,886 @@
+use crate::oauth::{OAuthConfig, OAuthState};
+use axum::{
+    Router,
+    body::{Body, to_bytes},
+    http::{Request, StatusCode, header},
+    routing::get,
+};
+use base64::{Engine as _, engine::general_purpose::URL_SAFE_NO_PAD};
+use sha2::{Digest, Sha256};
+use std::{path::PathBuf, sync::Arc};
+use tower::ServiceExt;
+const INTERNAL: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+const OWNER: &str = "synthetic-owner-key-for-tests-0123456789";
+const ORIGIN: &str = "https://rc.example.com";
+const CALLBACK: &str = "https://chatgpt.com/connector_platform_oauth_redirect";
+fn setup() -> (tempfile::TempDir, Arc<OAuthState>, Router) {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("owner.key");
+    std::fs::write(&path, OWNER).unwrap();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(dir.path(), std::fs::Permissions::from_mode(0o700)).unwrap();
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600)).unwrap();
+    }
+    let (state, app) = reopen(dir.path());
+    (dir, state, app)
+}
+fn config(dir: &std::path::Path) -> OAuthConfig {
+    OAuthConfig {
+        public_origin: ORIGIN.into(),
+        owner_key_file: dir.join("owner.key"),
+        token_state_file: Some(dir.join("oauth-tokens.json")),
+    }
+}
+fn reopen(dir: &std::path::Path) -> (Arc<OAuthState>, Router) {
+    let state = OAuthState::new(config(dir), INTERNAL.into()).unwrap();
+    let app = crate::authenticated_mcp(
+        Router::new().route("/mcp", get(|| async { "protected" })),
+        INTERNAL.into(),
+        Some(state.clone()),
+    );
+    (state, app)
+}
+fn form(pairs: &[(&str, &str)]) -> String {
+    url::form_urlencoded::Serializer::new(String::new())
+        .extend_pairs(pairs.iter().copied())
+        .finish()
+}
+async fn post(
+    app: &Router,
+    path: &str,
+    pairs: &[(&str, &str)],
+    cookie: Option<&str>,
+) -> axum::response::Response {
+    post_with_origin(app, path, pairs, cookie, Some(ORIGIN)).await
+}
+async fn post_with_origin(
+    app: &Router,
+    path: &str,
+    pairs: &[(&str, &str)],
+    cookie: Option<&str>,
+    origin: Option<&str>,
+) -> axum::response::Response {
+    let mut b = Request::builder()
+        .method("POST")
+        .uri(path)
+        .header(header::CONTENT_TYPE, "application/x-www-form-urlencoded");
+    if let Some(origin) = origin {
+        b = b.header(header::ORIGIN, origin);
+    }
+    if let Some(c) = cookie {
+        b = b.header(header::COOKIE, c);
+    }
+    app.clone()
+        .oneshot(b.body(Body::from(form(pairs))).unwrap())
+        .await
+        .unwrap()
+}
+fn authorization_query(verifier: &str, callback: &str) -> String {
+    let challenge = URL_SAFE_NO_PAD.encode(Sha256::digest(verifier.as_bytes()));
+    form(&[
+        ("client_id", "remote-control"),
+        ("redirect_uri", callback),
+        ("response_type", "code"),
+        ("code_challenge", &challenge),
+        ("code_challenge_method", "S256"),
+        ("state", "client-state"),
+        ("resource", "https://rc.example.com/mcp"),
+        ("scope", "remote-control"),
+    ])
+}
+async fn begin(app: &Router, verifier: &str) -> (String, String) {
+    let query = authorization_query(verifier, CALLBACK);
+    let r = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri(format!("/oauth/authorize?{query}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(r.status(), StatusCode::OK);
+    // Fetch's append-Origin algorithm sends null for form POSTs under no-referrer.
+    // Keep query values out of Referer while allowing the exact HTTPS Origin below.
+    assert_eq!(r.headers()[header::REFERRER_POLICY], "strict-origin");
+    assert_eq!(r.headers()[header::CACHE_CONTROL], "no-store");
+    assert_eq!(
+        r.headers()[header::CONTENT_SECURITY_POLICY]
+            .to_str()
+            .unwrap(),
+        format!(
+            "default-src 'none'; form-action 'self' {CALLBACK}; frame-ancestors 'none'; base-uri 'none'"
+        )
+    );
+    let cookie = r.headers()[header::SET_COOKIE]
+        .to_str()
+        .unwrap()
+        .split(';')
+        .next()
+        .unwrap()
+        .to_string();
+    let id = cookie.split_once('=').unwrap().1.to_string();
+    (cookie, id)
+}
+async fn code(app: &Router, verifier: &str) -> String {
+    let (c, id) = begin(app, verifier).await;
+    let r = post(
+        app,
+        "/oauth/approve",
+        &[("transaction", &id), ("owner_key", OWNER)],
+        Some(&c),
+    )
+    .await;
+    assert_eq!(r.status(), StatusCode::SEE_OTHER);
+    let u = url::Url::parse(r.headers()[header::LOCATION].to_str().unwrap()).unwrap();
+    assert!(u.query_pairs().any(|(k, v)| k == "iss" && v == ORIGIN));
+    assert!(
+        u.query_pairs()
+            .any(|(k, v)| k == "state" && v == "client-state")
+    );
+    u.query_pairs()
+        .find(|(k, _)| k == "code")
+        .unwrap()
+        .1
+        .to_string()
+}
+#[tokio::test]
+async fn owner_pkce_token_and_rotating_refresh_flow() {
+    let (_d, _s, app) = setup();
+    let verifier = "a".repeat(43);
+    let code = code(&app, &verifier).await;
+    let params = [
+        ("grant_type", "authorization_code"),
+        ("client_id", "remote-control"),
+        ("resource", "https://rc.example.com/mcp"),
+        ("code", &code),
+        ("code_verifier", &verifier),
+        ("redirect_uri", CALLBACK),
+    ];
+    let r = post(&app, "/oauth/token", &params, None).await;
+    assert_eq!(r.status(), StatusCode::OK);
+    let tokens: serde_json::Value =
+        serde_json::from_slice(&to_bytes(r.into_body(), 65536).await.unwrap()).unwrap();
+    let r = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri("/mcp")
+                .header(
+                    header::AUTHORIZATION,
+                    format!("Bearer {}", tokens["access_token"].as_str().unwrap()),
+                )
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(r.status(), StatusCode::OK);
+    assert_eq!(
+        post(&app, "/oauth/token", &params, None).await.status(),
+        StatusCode::BAD_REQUEST
+    );
+    let refresh = [
+        ("grant_type", "refresh_token"),
+        ("client_id", "remote-control"),
+        ("resource", "https://rc.example.com/mcp"),
+        ("refresh_token", tokens["refresh_token"].as_str().unwrap()),
+    ];
+    assert_eq!(
+        post(&app, "/oauth/token", &refresh, None).await.status(),
+        StatusCode::OK
+    );
+    assert_eq!(
+        post(&app, "/oauth/token", &refresh, None).await.status(),
+        StatusCode::BAD_REQUEST
+    );
+}
+#[tokio::test]
+async fn anonymous_internal_key_and_unknown_tokens_rejected() {
+    let (_d, _s, app) = setup();
+    for key in [None, Some(INTERNAL), Some("unknown")] {
+        let mut r = Request::builder().uri("/mcp");
+        if let Some(k) = key {
+            r = r.header(header::AUTHORIZATION, format!("Bearer {k}"));
+        }
+        let response = app
+            .clone()
+            .oneshot(r.body(Body::empty()).unwrap())
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
+        assert!(response.headers().contains_key(header::WWW_AUTHENTICATE));
+    }
+}
+#[tokio::test]
+async fn wrong_owner_and_missing_csrf_cookie_rejected() {
+    let (_d, _s, app) = setup();
+    let v = "a".repeat(43);
+    let (c, id) = begin(&app, &v).await;
+    assert_eq!(
+        post(
+            &app,
+            "/oauth/approve",
+            &[("transaction", &id), ("owner_key", OWNER)],
+            None
+        )
+        .await
+        .status(),
+        StatusCode::BAD_REQUEST
+    );
+    assert_eq!(
+        post(
+            &app,
+            "/oauth/approve",
+            &[("transaction", &id), ("owner_key", "wrong")],
+            Some(&c)
+        )
+        .await
+        .status(),
+        StatusCode::UNAUTHORIZED
+    );
+    assert_eq!(
+        post(
+            &app,
+            "/oauth/approve",
+            &[("transaction", &id), ("owner_key", OWNER)],
+            Some(&c)
+        )
+        .await
+        .status(),
+        StatusCode::BAD_REQUEST
+    );
+}
+#[tokio::test]
+async fn browser_form_origin_and_cookie_guards_remain_strict() {
+    let (_dir, _state, app) = setup();
+    let (cookie, transaction) = begin(&app, &"a".repeat(43)).await;
+    let params = [("transaction", transaction.as_str()), ("owner_key", OWNER)];
+    for origin in [
+        None,
+        Some("null"),
+        Some("https://other.example"),
+        Some("https://rc.example.com.evil.example"),
+    ] {
+        assert_eq!(
+            post_with_origin(&app, "/oauth/approve", &params, Some(&cookie), origin)
+                .await
+                .status(),
+            StatusCode::BAD_REQUEST
+        );
+    }
+    assert_eq!(
+        post(
+            &app,
+            "/oauth/approve",
+            &params,
+            Some("__Host-rc-login=wrong-transaction")
+        )
+        .await
+        .status(),
+        StatusCode::BAD_REQUEST
+    );
+    // Rejected CSRF attempts neither authorize nor consume the valid pending consent.
+    assert_eq!(
+        post(&app, "/oauth/approve", &params, Some(&cookie))
+            .await
+            .status(),
+        StatusCode::SEE_OTHER
+    );
+}
+#[tokio::test]
+async fn authorization_rejects_every_non_exact_callback() {
+    let (_dir, _state, app) = setup();
+    for callback in [
+        "https://evil.example/connector_platform_oauth_redirect",
+        "http://chatgpt.com/connector_platform_oauth_redirect",
+        "https://chatgpt.com/another-path",
+        "https://chatgpt.com/connector_platform_oauth_redirect/extra",
+        "https://chatgpt.com/connector_platform_oauth_redirect?extra=1",
+        "https://chatgpt.com/connector_platform_oauth_redirect#fragment",
+    ] {
+        let query = authorization_query(&"a".repeat(43), callback);
+        let response = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .uri(format!("/oauth/authorize?{query}"))
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+        assert!(!response.headers().contains_key(header::SET_COOKIE));
+    }
+}
+#[tokio::test]
+async fn wrong_verifier_audience_and_redirect_rejected() {
+    let (_d, _s, app) = setup();
+    let v = "a".repeat(43);
+    for failure in ["verifier", "audience", "redirect"] {
+        let c = code(&app, &v).await;
+        let wrong = "b".repeat(43);
+        let params = [
+            ("grant_type", "authorization_code"),
+            ("client_id", "remote-control"),
+            (
+                "resource",
+                if failure == "audience" {
+                    "https://other.example/mcp"
+                } else {
+                    "https://rc.example.com/mcp"
+                },
+            ),
+            ("code", &c),
+            (
+                "code_verifier",
+                if failure == "verifier" { &wrong } else { &v },
+            ),
+            (
+                "redirect_uri",
+                if failure == "redirect" {
+                    "https://evil.example/"
+                } else {
+                    CALLBACK
+                },
+            ),
+        ];
+        assert_eq!(
+            post(&app, "/oauth/token", &params, None).await.status(),
+            StatusCode::BAD_REQUEST
+        );
+    }
+}
+#[test]
+fn rejects_non_https_or_non_origin_issuer() {
+    for origin in [
+        "http://rc.example.com",
+        "https://rc.example.com/",
+        "https://rc.example.com/path",
+        "https://user@rc.example.com",
+        "https://rc.example.com?x=y",
+        "https://rc.example.com\n",
+        "https://rc.exa\tmple.com",
+    ] {
+        assert!(
+            OAuthConfig {
+                public_origin: origin.into(),
+                owner_key_file: PathBuf::new(),
+                token_state_file: None,
+            }
+            .validate()
+            .is_err()
+        );
+    }
+}
+
+async fn issue(app: &Router) -> serde_json::Value {
+    let verifier = "a".repeat(43);
+    let code = code(app, &verifier).await;
+    let response = post(
+        app,
+        "/oauth/token",
+        &[
+            ("grant_type", "authorization_code"),
+            ("client_id", "remote-control"),
+            ("resource", "https://rc.example.com/mcp"),
+            ("code", &code),
+            ("code_verifier", &verifier),
+            ("redirect_uri", CALLBACK),
+        ],
+        None,
+    )
+    .await;
+    assert_eq!(response.status(), StatusCode::OK);
+    serde_json::from_slice(&to_bytes(response.into_body(), 65536).await.unwrap()).unwrap()
+}
+async fn refresh(app: &Router, value: &str) -> axum::response::Response {
+    post(
+        app,
+        "/oauth/token",
+        &[
+            ("grant_type", "refresh_token"),
+            ("client_id", "remote-control"),
+            ("resource", "https://rc.example.com/mcp"),
+            ("refresh_token", value),
+        ],
+        None,
+    )
+    .await
+}
+async fn access(app: &Router, value: &str) -> StatusCode {
+    app.clone()
+        .oneshot(
+            Request::builder()
+                .uri("/mcp")
+                .header(header::AUTHORIZATION, format!("Bearer {value}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap()
+        .status()
+}
+#[tokio::test]
+async fn tokens_and_refresh_rotation_survive_restart_without_plaintext_storage() {
+    let (dir, state, app) = setup();
+    let tokens = issue(&app).await;
+    let original = std::fs::read_to_string(dir.path().join("oauth-tokens.json")).unwrap();
+    for field in ["access_token", "refresh_token"] {
+        assert!(!original.contains(tokens[field].as_str().unwrap()));
+    }
+    assert!(!original.contains(OWNER));
+    assert!(
+        OAuthState::new(config(dir.path()), "other".into()).is_err(),
+        "exclusive state lock"
+    );
+    drop(app);
+    drop(state);
+    let (state, app) = reopen(dir.path());
+    assert_eq!(
+        access(&app, tokens["access_token"].as_str().unwrap()).await,
+        StatusCode::OK
+    );
+    assert_eq!(
+        std::fs::read_to_string(dir.path().join("oauth-tokens.json")).unwrap(),
+        original,
+        "reload must not extend expiration"
+    );
+    let response = refresh(&app, tokens["refresh_token"].as_str().unwrap()).await;
+    assert_eq!(response.status(), StatusCode::OK);
+    let rotated: serde_json::Value =
+        serde_json::from_slice(&to_bytes(response.into_body(), 65536).await.unwrap()).unwrap();
+    drop(app);
+    drop(state);
+    let (_state, app) = reopen(dir.path());
+    assert_eq!(
+        refresh(&app, tokens["refresh_token"].as_str().unwrap())
+            .await
+            .status(),
+        StatusCode::BAD_REQUEST
+    );
+    assert_eq!(
+        access(&app, rotated["access_token"].as_str().unwrap()).await,
+        StatusCode::OK
+    );
+    assert_eq!(
+        refresh(&app, rotated["refresh_token"].as_str().unwrap())
+            .await
+            .status(),
+        StatusCode::OK
+    );
+}
+#[tokio::test]
+async fn expired_durable_tokens_remain_expired_after_restart() {
+    let (dir, state, app) = setup();
+    let tokens = issue(&app).await;
+    drop(app);
+    drop(state);
+    let path = dir.path().join("oauth-tokens.json");
+    let mut snapshot: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+    for field in ["access", "refresh"] {
+        snapshot[field][0]["expires"] = 1.into();
+    }
+    std::fs::write(&path, serde_json::to_vec(&snapshot).unwrap()).unwrap();
+    let (_state, app) = reopen(dir.path());
+    assert_eq!(
+        access(&app, tokens["access_token"].as_str().unwrap()).await,
+        StatusCode::UNAUTHORIZED
+    );
+    assert_eq!(
+        refresh(&app, tokens["refresh_token"].as_str().unwrap())
+            .await
+            .status(),
+        StatusCode::BAD_REQUEST
+    );
+}
+#[tokio::test]
+async fn malformed_unsafe_and_mismatched_state_is_preserved_and_rejected() {
+    use std::os::unix::fs::{PermissionsExt, symlink};
+    let (dir, state, app) = setup();
+    issue(&app).await;
+    drop(app);
+    drop(state);
+    let path = dir.path().join("oauth-tokens.json");
+    let original = std::fs::read(&path).unwrap();
+    for failure in [
+        "corrupt",
+        "version",
+        "origin",
+        "owner",
+        "hash",
+        "duplicate",
+        "future",
+        "limit",
+    ] {
+        let mut data: serde_json::Value = serde_json::from_slice(&original).unwrap();
+        match failure {
+            "version" => data["version"] = 99.into(),
+            "origin" => data["origin"] = "https://other.example".into(),
+            "owner" => data["owner_hash"] = "wrong-owner".into(),
+            "hash" => data["access"][0]["hash"] = "not-a-digest".into(),
+            "duplicate" => {
+                let entry = data["refresh"][0].clone();
+                data["refresh"].as_array_mut().unwrap().push(entry);
+            }
+            "future" => data["access"][0]["expires"] = u64::MAX.into(),
+            "limit" => {
+                data["refresh"] = serde_json::Value::Array(vec![data["refresh"][0].clone(); 1025])
+            }
+            _ => {}
+        }
+        let bytes = if failure == "corrupt" {
+            b"invalid-json synthetic-secret".to_vec()
+        } else {
+            serde_json::to_vec(&data).unwrap()
+        };
+        std::fs::write(&path, &bytes).unwrap();
+        let result = OAuthState::new(config(dir.path()), "other".into());
+        assert!(result.is_err(), "{failure}");
+        assert!(
+            !result
+                .err()
+                .unwrap()
+                .to_string()
+                .contains("synthetic-secret")
+        );
+        assert_eq!(std::fs::read(&path).unwrap(), bytes);
+    }
+    std::fs::write(&path, &original).unwrap();
+    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o644)).unwrap();
+    assert!(OAuthState::new(config(dir.path()), "other".into()).is_err());
+    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600)).unwrap();
+    let target = dir.path().join("preserved.json");
+    std::fs::rename(&path, &target).unwrap();
+    symlink(&target, &path).unwrap();
+    assert!(OAuthState::new(config(dir.path()), "other".into()).is_err());
+    assert_eq!(std::fs::read(&target).unwrap(), original);
+    std::fs::remove_file(&path).unwrap();
+    std::fs::rename(&target, &path).unwrap();
+    std::fs::set_permissions(dir.path(), std::fs::Permissions::from_mode(0o755)).unwrap();
+    assert!(OAuthState::new(config(dir.path()), "other".into()).is_err());
+    std::fs::set_permissions(dir.path(), std::fs::Permissions::from_mode(0o700)).unwrap();
+}
+#[tokio::test]
+async fn refresh_write_failure_issues_nothing_and_fails_closed_until_restart() {
+    use std::os::unix::fs::MetadataExt;
+    let (dir, state, app) = setup();
+    let tokens = issue(&app).await;
+    let path = dir.path().join("oauth-tokens.json");
+    let original = std::fs::read(&path).unwrap();
+    assert_eq!(std::fs::metadata(&path).unwrap().mode() & 0o777, 0o600);
+    // Make storage unavailable without modifying its committed contents. Unlike
+    // chmod, this also exercises failure under a container with DAC override.
+    let offline = tempfile::tempdir_in(dir.path().parent().unwrap()).unwrap();
+    let moved = offline.path().join("state");
+    std::fs::rename(dir.path(), &moved).unwrap();
+    let response = refresh(&app, tokens["refresh_token"].as_str().unwrap()).await;
+    std::fs::rename(&moved, dir.path()).unwrap();
+    assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+    let result: serde_json::Value =
+        serde_json::from_slice(&to_bytes(response.into_body(), 65536).await.unwrap()).unwrap();
+    assert_eq!(
+        result,
+        serde_json::json!({"error": "temporarily_unavailable"})
+    );
+    assert_eq!(std::fs::read(&path).unwrap(), original);
+    assert_eq!(
+        access(&app, tokens["access_token"].as_str().unwrap()).await,
+        StatusCode::UNAUTHORIZED
+    );
+    drop(app);
+    drop(state);
+    let (_state, app) = reopen(dir.path());
+    // The failed refresh never consumed the durable input or issued replacements.
+    assert_eq!(
+        refresh(&app, tokens["refresh_token"].as_str().unwrap())
+            .await
+            .status(),
+        StatusCode::OK
+    );
+}
+
+#[test]
+fn default_state_path_and_private_lock_guards() {
+    use std::os::unix::fs::{PermissionsExt, symlink};
+    let (dir, state, app) = setup();
+    drop(app);
+    drop(state);
+    let mut cfg = config(dir.path());
+    cfg.token_state_file = None;
+    let state = OAuthState::new(cfg.clone(), "origin".into()).unwrap();
+    drop(state);
+    let path = dir.path().join("oauth-tokens.json");
+    let lock = dir.path().join("oauth-tokens.json.lock");
+    let bytes = std::fs::read(&path).unwrap();
+    std::fs::set_permissions(&lock, std::fs::Permissions::from_mode(0o644)).unwrap();
+    assert!(OAuthState::new(cfg.clone(), "origin".into()).is_err());
+    std::fs::set_permissions(&lock, std::fs::Permissions::from_mode(0o600)).unwrap();
+    let alias = dir.path().join("alias");
+    std::fs::hard_link(&path, &alias).unwrap();
+    assert!(OAuthState::new(cfg.clone(), "origin".into()).is_err());
+    std::fs::remove_file(&alias).unwrap();
+    std::fs::remove_file(&lock).unwrap();
+    symlink(&path, &lock).unwrap();
+    assert!(OAuthState::new(cfg, "origin".into()).is_err());
+    assert_eq!(std::fs::read(&path).unwrap(), bytes);
+}
+
+#[tokio::test]
+async fn externally_corrupted_live_state_is_not_overwritten() {
+    let (dir, _state, app) = setup();
+    let tokens = issue(&app).await;
+    let path = dir.path().join("oauth-tokens.json");
+    let bytes = b"malformed-external-state";
+    std::fs::write(&path, bytes).unwrap();
+    let response = refresh(&app, tokens["refresh_token"].as_str().unwrap()).await;
+    assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+    assert_eq!(std::fs::read(&path).unwrap(), bytes);
+    assert_eq!(
+        access(&app, tokens["access_token"].as_str().unwrap()).await,
+        StatusCode::UNAUTHORIZED
+    );
+}
+
+#[test]
+fn explicit_native_config_has_no_missing_or_malformed_static_fallback() {
+    use crate::bridge_auth::BridgeAuthConfig;
+    for json in [
+        "null",
+        "{}",
+        r#"{"mode":"unknown"}"#,
+        r#"{"mode":"static","publicOrigin":"https://rc.example.com"}"#,
+        r#"{"mode":"static","mode":"cloudflare_oauth"}"#,
+        r#"{"mode":"cloudflare_oauth"}"#,
+        r#"{"mode":"cloudflare_oauth","publicOrigin":"https://rc.example.com","ownerKeyFile":"/private/owner.key"}"#,
+        r#"{"mode":"cloudflare_oauth","publicOrigin":"https://rc.example.com","ownerKeyFile":"/private/owner.key","tokenStateFile":"/private/state.json","clientSecret":"synthetic-private-value"}"#,
+    ] {
+        let result = BridgeAuthConfig::from_json(json);
+        assert!(result.is_err());
+        assert!(
+            !result
+                .err()
+                .unwrap()
+                .to_string()
+                .contains("synthetic-private-value")
+        );
+    }
+    assert!(BridgeAuthConfig::from_json(&" ".repeat(16385)).is_err());
+    assert!(
+        BridgeAuthConfig::from_json(r#"{"mode":"static"}"#)
+            .unwrap()
+            .prepare(INTERNAL)
+            .unwrap()
+            .is_none()
+    );
+    assert!(
+        BridgeAuthConfig::from_json(r#"{"mode":"static"}"#)
+            .unwrap()
+            .prepare("invalid")
+            .is_err()
+    );
+}
+
+fn native_config(dir: &std::path::Path) -> crate::bridge_auth::BridgeAuthConfig {
+    crate::bridge_auth::BridgeAuthConfig::from_json(
+        &serde_json::json!({
+            "mode": "cloudflare_oauth", "publicOrigin": ORIGIN,
+            "ownerKeyFile": dir.join("owner.key"),
+            "tokenStateFile": dir.join("oauth-tokens.json"),
+        })
+        .to_string(),
+    )
+    .unwrap()
+}
+
+#[tokio::test]
+async fn native_preparation_fails_locked_or_corrupt_and_releases_on_shutdown() {
+    let (dir, state, app) = setup();
+    assert!(native_config(dir.path()).prepare(INTERNAL).is_err());
+    drop(app);
+    drop(state);
+    let prepared = native_config(dir.path())
+        .prepare(INTERNAL)
+        .unwrap()
+        .unwrap();
+    assert!(native_config(dir.path()).prepare(INTERNAL).is_err());
+    drop(prepared);
+    let path = dir.path().join("oauth-tokens.json");
+    std::fs::write(&path, b"synthetic-corrupt-state").unwrap();
+    assert!(native_config(dir.path()).prepare(INTERNAL).is_err());
+    assert_eq!(std::fs::read(&path).unwrap(), b"synthetic-corrupt-state");
+    assert!(
+        native_config(std::path::Path::new("relative"))
+            .prepare(INTERNAL)
+            .is_err()
+    );
+}
+
+#[tokio::test]
+async fn static_auth_keeps_existing_key_and_has_no_oauth_login_routes() {
+    let app = crate::authenticated_mcp(
+        Router::new().route("/mcp", get(|| async { "protected" })),
+        INTERNAL.into(),
+        None,
+    );
+    assert_eq!(access(&app, INTERNAL).await, StatusCode::OK);
+    assert_eq!(access(&app, OWNER).await, StatusCode::UNAUTHORIZED);
+    assert_eq!(
+        access(&app, &"b".repeat(64)).await,
+        StatusCode::UNAUTHORIZED
+    );
+    for path in [
+        "/oauth/authorize",
+        "/.well-known/oauth-authorization-server",
+    ] {
+        let result = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .uri(path)
+                    .header(header::AUTHORIZATION, format!("Bearer {INTERNAL}"))
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(result.status(), StatusCode::NOT_FOUND);
+    }
+}
+
+#[tokio::test]
+async fn oauth_discovery_describes_public_pkce_client_and_no_pair_or_health_routes() {
+    let (_dir, _state, app) = setup();
+    for (path, expected) in [
+        ("/.well-known/oauth-protected-resource/mcp", "resource"),
+        ("/.well-known/oauth-authorization-server", "issuer"),
+    ] {
+        let response = app
+            .clone()
+            .oneshot(Request::builder().uri(path).body(Body::empty()).unwrap())
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        let value: serde_json::Value =
+            serde_json::from_slice(&to_bytes(response.into_body(), 65536).await.unwrap()).unwrap();
+        if expected == "resource" {
+            assert_eq!(value[expected], format!("{ORIGIN}/mcp"));
+        } else {
+            assert_eq!(value[expected], ORIGIN);
+            assert_eq!(
+                value["token_endpoint_auth_methods_supported"],
+                serde_json::json!(["none"])
+            );
+            assert_eq!(
+                value["code_challenge_methods_supported"],
+                serde_json::json!(["S256"])
+            );
+        }
+    }
+    for path in ["/health", "/phone/session"] {
+        let response = app
+            .clone()
+            .oneshot(Request::builder().uri(path).body(Body::empty()).unwrap())
+            .await
+            .unwrap();
+        assert_ne!(response.status(), StatusCode::OK);
+    }
+    for key in [OWNER, INTERNAL, &"b".repeat(64)] {
+        assert_eq!(access(&app, key).await, StatusCode::UNAUTHORIZED);
+    }
+}
+
+#[tokio::test]
+async fn exact_client_resource_scope_and_pkce_are_required_before_owner_login() {
+    let (_dir, _state, app) = setup();
+    let valid = authorization_query(&"a".repeat(43), CALLBACK);
+    for (field, invalid) in [
+        ("client_id", "other-client"),
+        ("resource", "https://other.example/mcp"),
+        ("scope", "other-scope"),
+        ("code_challenge_method", "plain"),
+        ("state", ""),
+        ("response_type", "token"),
+    ] {
+        let mut pairs: Vec<(String, String)> = url::form_urlencoded::parse(valid.as_bytes())
+            .into_owned()
+            .collect();
+        pairs.iter_mut().find(|(key, _)| key == field).unwrap().1 = invalid.into();
+        let query = url::form_urlencoded::Serializer::new(String::new())
+            .extend_pairs(pairs)
+            .finish();
+        let response = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .uri(format!("/oauth/authorize?{query}"))
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::BAD_REQUEST, "{field}");
+        assert!(!response.headers().contains_key(header::SET_COOKIE));
+    }
+}
+
+#[test]
+fn owner_file_rejects_links_non_regular_or_non_private_and_preserves_state() {
+    use std::os::unix::fs::{PermissionsExt, symlink};
+    let (dir, state, app) = setup();
+    drop(app);
+    drop(state);
+    let owner = dir.path().join("owner.key");
+    let target = dir.path().join("preserved-owner.key");
+    let state_path = dir.path().join("oauth-tokens.json");
+    let original = std::fs::read(&state_path).unwrap();
+    std::fs::rename(&owner, &target).unwrap();
+    symlink(&target, &owner).unwrap();
+    assert!(native_config(dir.path()).prepare(INTERNAL).is_err());
+    std::fs::remove_file(&owner).unwrap();
+    std::fs::hard_link(&target, &owner).unwrap();
+    assert!(native_config(dir.path()).prepare(INTERNAL).is_err());
+    std::fs::remove_file(&owner).unwrap();
+    std::fs::create_dir(&owner).unwrap();
+    assert!(native_config(dir.path()).prepare(INTERNAL).is_err());
+    std::fs::remove_dir(&owner).unwrap();
+    std::fs::rename(&target, &owner).unwrap();
+    std::fs::set_permissions(&owner, std::fs::Permissions::from_mode(0o644)).unwrap();
+    assert!(native_config(dir.path()).prepare(INTERNAL).is_err());
+    std::fs::set_permissions(&owner, std::fs::Permissions::from_mode(0o600)).unwrap();
+    std::fs::write(&owner, "x".repeat(1025)).unwrap();
+    assert!(native_config(dir.path()).prepare(INTERNAL).is_err());
+    assert_eq!(std::fs::read(&state_path).unwrap(), original);
+}
+
+#[test]
+fn owner_rotation_requires_explicit_fresh_state_and_preserves_old_hashes() {
+    let (dir, state, app) = setup();
+    drop(app);
+    drop(state);
+    let path = dir.path().join("oauth-tokens.json");
+    let before = std::fs::read(&path).unwrap();
+    std::fs::write(
+        dir.path().join("owner.key"),
+        "rotated-synthetic-owner-key-0123456789",
+    )
+    .unwrap();
+    assert!(native_config(dir.path()).prepare(INTERNAL).is_err());
+    assert_eq!(std::fs::read(&path).unwrap(), before);
+    let fresh = crate::bridge_auth::BridgeAuthConfig::from_json(
+        &serde_json::json!({
+            "mode": "cloudflare_oauth", "publicOrigin": ORIGIN,
+            "ownerKeyFile": dir.path().join("owner.key"),
+            "tokenStateFile": dir.path().join("explicit-new-state.json"),
+        })
+        .to_string(),
+    )
+    .unwrap();
+    assert!(fresh.prepare(INTERNAL).unwrap().is_some());
+    assert_eq!(std::fs::read(&path).unwrap(), before);
+}

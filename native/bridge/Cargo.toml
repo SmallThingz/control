@@ -16,11 +16,15 @@ path = "src/main.rs"
 required-features = ["cli"]
 
 [dependencies]
+anyhow = "1"
+tempfile = "3"
+tracing = "0.1"
+zeroize = "1"
 base64 = "0.23"
 chrono = { version = "=0.4.45", default-features = false, features = ["clock"] }
 libc = "0.2"
 sha2 = "0.10"
-axum = { version = "0.8", default-features = false, features = ["http1", "json", "tokio"] }
+axum = { version = "0.8", default-features = false, features = ["http1", "json", "tokio", "form", "query"] }
 getrandom = "0.4"
 rmcp = { version = "=3.8.0", default-features = false, features = ["server", "transport-streamable-http-server"] }
 serde = { version = "1", features = ["derive"] }
@@ -30,6 +34,9 @@ subtle = "2"
 tokio = { version = "1", features = ["rt", "macros", "net", "time"] }
 url = "=2.5.8"
 jni-sys = "=0.3.1"
+
+[dev-dependencies]
+tower = { version = "0.5", features = ["util"] }
 
 [profile.release]
 opt-level = "s"

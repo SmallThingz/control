@@ -1,7 +1,8 @@
-#[cfg(target_os = "android")]
+#[cfg(any(target_os = "android", test))]
 mod android_topics;
 mod app_tools;
 mod binary_transfer;
+pub mod bridge_auth;
 mod cat_image;
 pub mod files;
 mod lifecycle;
@@ -10,6 +11,9 @@ pub mod local_child;
 mod mcp_provider;
 mod memory;
 mod messaging;
+pub mod oauth;
+#[cfg(test)]
+mod oauth_tests;
 #[cfg(target_os = "android")]
 mod policy_jni;
 mod process;
@@ -267,7 +271,29 @@ pub async fn serve(
     mcp_token: String,
     pair_token: String,
 ) -> io::Result<()> {
-    serve_with_app_tools(mcp, device, mcp_token, pair_token, None).await
+    serve_with_app_tools(mcp, device, mcp_token, pair_token, None, None).await
+}
+
+fn authenticated_mcp(
+    app: Router,
+    mcp_token: String,
+    oauth: Option<Arc<oauth::OAuthState>>,
+) -> Router {
+    let app = app.layer(middleware::from_fn_with_state(
+        Arc::new(format!("Bearer {mcp_token}")),
+        bearer,
+    ));
+    match oauth {
+        Some(state) => app
+            // OAuth validates the external bearer before supplying the internal key.
+            // No static-key fallback exists in this mode, including on loopback.
+            .layer(middleware::from_fn_with_state(
+                state.clone(),
+                oauth::authenticate,
+            ))
+            .merge(state.routes()),
+        None => app,
+    }
 }
 
 pub(crate) async fn serve_with_app_tools(
@@ -276,6 +302,7 @@ pub(crate) async fn serve_with_app_tools(
     mcp_token: String,
     pair_token: String,
     app_tools: Option<Arc<app_tools::AppTools>>,
+    oauth: Option<Arc<oauth::OAuthState>>,
 ) -> io::Result<()> {
     if !valid_token(&mcp_token)
         || !valid_token(&pair_token)
@@ -298,13 +325,11 @@ pub(crate) async fn serve_with_app_tools(
         Arc::new(LocalSessionManager::default()),
         config,
     );
-    let mcp_app =
-        Router::new()
-            .nest_service("/mcp", service)
-            .layer(middleware::from_fn_with_state(
-                Arc::new(format!("Bearer {mcp_token}")),
-                bearer,
-            ));
+    let mcp_app = authenticated_mcp(
+        Router::new().nest_service("/mcp", service),
+        mcp_token,
+        oauth,
+    );
     let mut app = Router::new();
     for path in [
         "session",

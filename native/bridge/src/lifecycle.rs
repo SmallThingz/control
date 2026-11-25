@@ -17,7 +17,7 @@ fn listener_addresses(
     ))
 }
 
-#[cfg(target_os = "android")]
+#[cfg(any(target_os = "android", test))]
 mod android {
     use crate::app_tools::{
         AppTools, FileSnapshotAuthority, FileSnapshotRetirement, TopicDispatcher,
@@ -99,6 +99,62 @@ mod android {
         mcp_port: jint,
         pair_port: jint,
     ) -> jboolean {
+        unsafe {
+            start_with_auth(
+                env,
+                mcp,
+                pair,
+                files_dir,
+                topics_bridge,
+                mcp_port,
+                pair_port,
+                crate::bridge_auth::BridgeAuthConfig::Static {},
+            )
+        }
+    }
+
+    #[unsafe(no_mangle)]
+    pub unsafe extern "system" fn Java_dev_aicore_app_phone_PhoneBridgeNative_startWithAuth(
+        env: *mut JNIEnv,
+        _: jclass,
+        mcp: jstring,
+        pair: jstring,
+        files_dir: jstring,
+        topics_bridge: jclass,
+        mcp_port: jint,
+        pair_port: jint,
+        auth_json: jstring,
+    ) -> jboolean {
+        let Some(json) = (unsafe { java_string(env, auth_json, 16 * 1024) }) else {
+            return 0;
+        };
+        let Ok(auth) = crate::bridge_auth::BridgeAuthConfig::from_json(&json) else {
+            return 0;
+        };
+        unsafe {
+            start_with_auth(
+                env,
+                mcp,
+                pair,
+                files_dir,
+                topics_bridge,
+                mcp_port,
+                pair_port,
+                auth,
+            )
+        }
+    }
+
+    unsafe fn start_with_auth(
+        env: *mut JNIEnv,
+        mcp: jstring,
+        pair: jstring,
+        files_dir: jstring,
+        topics_bridge: jclass,
+        mcp_port: jint,
+        pair_port: jint,
+        auth: crate::bridge_auth::BridgeAuthConfig,
+    ) -> jboolean {
         let Some((mcp_address, pair_address)) = super::listener_addresses(mcp_port, pair_port)
         else {
             return 0;
@@ -145,6 +201,11 @@ mod android {
         let thread = thread::Builder::new()
             .name("phone-bridge".into())
             .spawn(move || {
+                // Validate and acquire the durable OAuth store before reporting readiness.
+                // Any failure closes the acknowledgement channel; no listener is exposed.
+                let Ok(oauth) = auth.prepare(&mcp) else {
+                    return;
+                };
                 let Ok(rt) = tokio::runtime::Builder::new_current_thread()
                     .enable_all()
                     .build()
@@ -164,7 +225,7 @@ mod android {
                     if ready.send(()).is_err() {
                         return;
                     }
-                    tokio::select! {_=crate::serve_with_app_tools(m,p,mcp,pair,listener_tools)=>{},_=done=>{}}
+                    tokio::select! {_=crate::serve_with_app_tools(m,p,mcp,pair,listener_tools,oauth)=>{},_=done=>{}}
                 });
             });
         let Ok(thread) = thread else {
@@ -223,7 +284,7 @@ mod android {
     }
 }
 
-#[cfg(target_os = "android")]
+#[cfg(any(target_os = "android", test))]
 pub(crate) use android::java_string;
 
 #[cfg(test)]
