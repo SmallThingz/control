@@ -1,5 +1,5 @@
 {
-  "base_commit": "a0e6cc74e6a5b16e4a4717e614d08aadab02ba88",
+  "base_commit": "d3aced695a49d193f32edfb9abb21236c5147bfc",
   "files": {
     "build.gradle": "4147c79c063f84801655405ddf01c2b223bcbb3a996266be972fba8ae46477ec",
     "gradle.properties": "b6675914bd7206b986e5d1a2418ac8500d3a806757afe64e9c57ce3f1dee4b7b",
@@ -18,6 +18,7 @@
     "src/androidTest/java/smallthingz/ui/components/NativePermissionRowIntegrationTest.kt": "e9b6e2f198abf875d05d150e84963715e8400078d3f407609b7fadd1f6c82694",
     "src/androidTest/java/smallthingz/ui/components/NativeRangeSliderBehaviorTest.kt": "223a094d13ab21a532a769af64c4fa2cb2c40a8db56e485806c71054fd1f49b6",
     "src/androidTest/java/smallthingz/ui/components/NativeSegmentedIntegrationTest.kt": "0dab298023f06d8588033c099493adaa3f72603156ee62989614d30d8dbb5ffd",
+    "src/androidTest/java/smallthingz/ui/components/NativeSegmentedSpacingIntegrationTest.kt": "036ab6605825d0bca89a8dcf56c851c737fa3c68892db1aac43188ca87c1d672",
     "src/androidTest/java/smallthingz/ui/components/NativeSettingsRowIntegrationTest.kt": "fe04dd09b843cedc954a818c21f2fc0c9f78a95a7058ceb304a9d0eb4cbda809",
     "src/androidTest/java/smallthingz/ui/components/NativeSliderReadmissionTest.kt": "02861ee5a6d27e38f549a76b9af2515948552e13f02930116567546db6b44f86",
     "src/androidTest/java/smallthingz/ui/components/NativeStandaloneSharedControlsIntegrationTest.kt": "c9af9a3ef98d456e9fe44218cab17800d10c9d720aa7501d05d06734b6b102c1",
@@ -197,7 +198,7 @@
     "src/main/kotlin/smallthingz/ui/components/NativeRangeSlider.kt": "e544a239719896a59585982a6bc0daf606b96e88b9874c979450ef97ee24a73e",
     "src/main/kotlin/smallthingz/ui/components/NativeRoundedClipLayout.kt": "81ec468cf6f93fb6870367915b65b5be9039a3419b530348dc5933203306c06e",
     "src/main/kotlin/smallthingz/ui/components/NativeRoundedControlSurface.kt": "ed1c6ba622e81ccc3c81b92241145f99cc89b87d6f20809e91cec04b277ea84c",
-    "src/main/kotlin/smallthingz/ui/components/NativeSegmentedControl.kt": "fe960562cfeee2d528be8729cc96cec6e09eec45d792abbc21c8249f68dee3d4",
+    "src/main/kotlin/smallthingz/ui/components/NativeSegmentedControl.kt": "ec796f33c79cdb5faac8b3c7996356c41ba78cbde8ee46859280a1b4d17eb856",
     "src/main/kotlin/smallthingz/ui/components/NativeSelectionForeground.kt": "cf2f7f45372fd7fa57f9d9b57cd302e437aac04fcaadd1c45c30c1e3150a042e",
     "src/main/kotlin/smallthingz/ui/components/NativeSelectionIndicator.kt": "ea6655a6b219e0e8458765d1a1a84b70fbb19f0e0b9a32a27c7e72a40703f99d",
     "src/main/kotlin/smallthingz/ui/components/NativeSelectionTopBarLayout.kt": "87f513e3c409baaf37a2e8188da9a3614a802d155e280f80f3e18067e9d29f1e",
