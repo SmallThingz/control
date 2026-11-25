@@ -1,0 +1,354 @@
+{
+  "classification": "known successful command exits are distinct from daemon settlement and final cleanup confirmation",
+  "empty_trigger_admission": {
+    "current": {
+      "init_rc_sha256": "757876dc3c2c849394c600b5b823d7a1cd45cb8ba63923c90020be45525341eb",
+      "states": {
+        "init.svc.traced_perf": "running",
+        "persist.traced_perf.enable": "",
+        "sys.init.perf_lsm_hooks": "1",
+        "traced.lazy.traced_perf": ""
+      }
+    },
+    "native_owner": {
+      "cmdline_sha256": "8d3a051e73333b1fa2f30c8bfab02ba5dfa210e76cdcf01a95d8c91092eee781",
+      "pid": 5074,
+      "start_ticks": 93890335,
+      "uid": 9999
+    },
+    "no_direct_signal": true,
+    "no_lazy_lsm_kernel_security_write": true,
+    "purpose": "Explicit same-empty property change to reevaluate reviewed OEM stop trigger after known normalization; not a replay of an unknown command",
+    "source": "B/native-cpu-normal-trace-v4-01/root-native-empty-reconcile-01/admission.json"
+  },
+  "explicit_empty_trigger_terminal": {
+    "drained": true,
+    "exit_code": 0,
+    "original_argv": [
+      "/system/bin/setprop",
+      "persist.traced_perf.enable",
+      ""
+    ],
+    "source": "B/native-cpu-normal-trace-v4-01/root-native-empty-reconcile-01/persistent-empty-trigger.json",
+    "stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "terminal": true,
+    "time_ns": 1795581346551191461
+  },
+  "guarded_ordinary_ctl_stop_terminal": {
+    "drained": true,
+    "exit_code": 0,
+    "original_argv": [
+      "/system/bin/setprop",
+      "ctl.stop",
+      "traced_perf"
+    ],
+    "source": "B/native-cpu-normal-trace-v4-01/root-owned-init-stop-01/init-stop.json",
+    "stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "terminal": true,
+    "time_ns": 1795581378024119322
+  },
+  "limits": [
+    "Property normalization and explicit empty trigger each exited 0 but did not stop the owned native daemon.",
+    "Root separately admitted one ordinary ctl.stop of the exact owned service after known failed settlement; this is not a property-only cleanup success or an unknown-command replay.",
+    "Final accepted initialized-stopped transition is not byte equality with the initial unset service state.",
+    "Original failed, false, and pending flags remain unchanged."
+  ],
+  "ordinary_init_stop_admission": {
+    "current": {
+      "init_rc_sha256": "757876dc3c2c849394c600b5b823d7a1cd45cb8ba63923c90020be45525341eb",
+      "states": {
+        "init.svc.traced_perf": "running",
+        "persist.traced_perf.enable": "",
+        "sys.init.perf_lsm_hooks": "1",
+        "traced.lazy.traced_perf": ""
+      }
+    },
+    "native_owner": {
+      "cmdline_sha256": "8d3a051e73333b1fa2f30c8bfab02ba5dfa210e76cdcf01a95d8c91092eee781",
+      "pid": 5074,
+      "start_ticks": 93890335,
+      "uid": 9999
+    },
+    "no_direct_pid_signal": true,
+    "no_lazy_lsm_kernel_security_write": true,
+    "no_unknown_replay": true,
+    "owned_service": "traced_perf",
+    "prior_empty_trigger_known_terminal": true,
+    "prior_normalization_known_terminal": true,
+    "purpose": "Request ordinary init stop of exactly the service started by this attempt after property lifecycle did not settle",
+    "source": "B/native-cpu-normal-trace-v4-01/root-owned-init-stop-01/admission.json"
+  },
+  "original_result_receipts": [
+    {
+      "receipt": {
+        "daemon_readiness_pending": true,
+        "force_enable_terminal": true,
+        "previous": {
+          "init_rc_sha256": "757876dc3c2c849394c600b5b823d7a1cd45cb8ba63923c90020be45525341eb",
+          "states": {
+            "init.svc.traced_perf": "",
+            "persist.traced_perf.enable": "false",
+            "sys.init.perf_lsm_hooks": "1",
+            "traced.lazy.traced_perf": ""
+          }
+        },
+        "service_ownership_pending": true
+      },
+      "source": "B/native-cpu-normal-trace-v4-01/native-enable/result.json"
+    },
+    {
+      "receipt": {
+        "no_direct_process_signal": true,
+        "owner": {
+          "argv": [
+            "/system/bin/traced_perf"
+          ],
+          "cmdline_sha256": "8d3a051e73333b1fa2f30c8bfab02ba5dfa210e76cdcf01a95d8c91092eee781",
+          "pid": 5074,
+          "start_ticks": 93890335,
+          "uid": 9999
+        },
+        "settlement_pending": true,
+        "stop_normalize_terminal": true
+      },
+      "source": "B/native-cpu-normal-trace-v4-01/native-stop/result.json"
+    },
+    {
+      "receipt": {
+        "cleanup_mode": "normal_owner",
+        "native": {
+          "init_rc_sha256": "757876dc3c2c849394c600b5b823d7a1cd45cb8ba63923c90020be45525341eb",
+          "states": {
+            "init.svc.traced_perf": "running",
+            "persist.traced_perf.enable": "",
+            "sys.init.perf_lsm_hooks": "1",
+            "traced.lazy.traced_perf": ""
+          }
+        },
+        "stopped_and_normalized": false,
+        "tracing_states": {
+          "init.svc.traced": "stopped",
+          "init.svc.traced_probes": "stopped",
+          "init.svc.traced_relay": "stopped",
+          "persist.traced.enable": "false"
+        }
+      },
+      "source": "B/native-cpu-normal-trace-v4-01/native-stop-check/result.json"
+    },
+    {
+      "receipt": {
+        "cleanup_mode": "normal_owner",
+        "native": {
+          "init_rc_sha256": "757876dc3c2c849394c600b5b823d7a1cd45cb8ba63923c90020be45525341eb",
+          "states": {
+            "init.svc.traced_perf": "running",
+            "persist.traced_perf.enable": "",
+            "sys.init.perf_lsm_hooks": "1",
+            "traced.lazy.traced_perf": ""
+          }
+        },
+        "stopped_and_normalized": false,
+        "tracing_states": {
+          "init.svc.traced": "stopped",
+          "init.svc.traced_probes": "stopped",
+          "init.svc.traced_relay": "stopped",
+          "persist.traced.enable": "false"
+        }
+      },
+      "source": "B/native-cpu-normal-trace-v4-01/native-stop-check-1/result.json"
+    },
+    {
+      "receipt": {
+        "empty_trigger_acknowledged": true,
+        "original_failure_preserved": true,
+        "settlement_pending": true,
+        "terminal": true
+      },
+      "source": "B/native-cpu-normal-trace-v4-01/root-native-empty-reconcile-01/result.json"
+    },
+    {
+      "receipt": {
+        "cleanup_mode": "normal_owner",
+        "native": {
+          "init_rc_sha256": "757876dc3c2c849394c600b5b823d7a1cd45cb8ba63923c90020be45525341eb",
+          "states": {
+            "init.svc.traced_perf": "running",
+            "persist.traced_perf.enable": "",
+            "sys.init.perf_lsm_hooks": "1",
+            "traced.lazy.traced_perf": ""
+          }
+        },
+        "stopped_and_normalized": false,
+        "tracing_states": {
+          "init.svc.traced": "stopped",
+          "init.svc.traced_probes": "stopped",
+          "init.svc.traced_relay": "stopped",
+          "persist.traced.enable": "false"
+        }
+      },
+      "source": "B/native-cpu-normal-trace-v4-01/native-stop-check-2/result.json"
+    },
+    {
+      "receipt": {
+        "exit_code": 0,
+        "known_terminal": true,
+        "original_failures_preserved": true,
+        "settlement_pending": true
+      },
+      "source": "B/native-cpu-normal-trace-v4-01/root-owned-init-stop-01/result.json"
+    },
+    {
+      "receipt": {
+        "cleanup_mode": "normal_owner",
+        "native": {
+          "init_rc_sha256": "757876dc3c2c849394c600b5b823d7a1cd45cb8ba63923c90020be45525341eb",
+          "states": {
+            "init.svc.traced_perf": "stopped",
+            "persist.traced_perf.enable": "",
+            "sys.init.perf_lsm_hooks": "1",
+            "traced.lazy.traced_perf": ""
+          }
+        },
+        "stopped_and_normalized": true,
+        "tracing_states": {
+          "init.svc.traced": "stopped",
+          "init.svc.traced_probes": "stopped",
+          "init.svc.traced_relay": "stopped",
+          "persist.traced.enable": "false"
+        }
+      },
+      "source": "B/native-cpu-normal-trace-v4-01/native-stop-check-3/result.json"
+    },
+    {
+      "receipt": {
+        "cleanup_mode": "normal_owner",
+        "final_check_pending": true,
+        "original_value": "false",
+        "persistent_property_restored": true,
+        "service_initialized_stopped": true
+      },
+      "source": "B/native-cpu-normal-trace-v4-01/native-property-restore/result.json"
+    },
+    {
+      "receipt": {
+        "native": {
+          "init_rc_sha256": "757876dc3c2c849394c600b5b823d7a1cd45cb8ba63923c90020be45525341eb",
+          "states": {
+            "init.svc.traced_perf": "running",
+            "persist.traced_perf.enable": "1",
+            "sys.init.perf_lsm_hooks": "1",
+            "traced.lazy.traced_perf": ""
+          }
+        },
+        "native_lifecycle_complete": false,
+        "native_restoration": {
+          "accepted": false,
+          "owned_initialized_stopped_transition": false,
+          "properties_exact": false,
+          "service_state_byte_equal": false
+        },
+        "pre_capture_abort_complete": false,
+        "restoration_confirmed": false,
+        "states": {
+          "init.svc.traced": "stopped",
+          "init.svc.traced_probes": "stopped",
+          "init.svc.traced_relay": "stopped",
+          "persist.traced.enable": "false"
+        }
+      },
+      "source": "B/native-cpu-normal-trace-v4-01/restore-check/result.json"
+    },
+    {
+      "receipt": {
+        "native": {
+          "init_rc_sha256": "757876dc3c2c849394c600b5b823d7a1cd45cb8ba63923c90020be45525341eb",
+          "states": {
+            "init.svc.traced_perf": "stopped",
+            "persist.traced_perf.enable": "false",
+            "sys.init.perf_lsm_hooks": "1",
+            "traced.lazy.traced_perf": ""
+          }
+        },
+        "native_lifecycle_complete": true,
+        "native_restoration": {
+          "accepted": true,
+          "owned_initialized_stopped_transition": true,
+          "properties_exact": true,
+          "service_state_byte_equal": false
+        },
+        "pre_capture_abort_complete": false,
+        "restoration_confirmed": true,
+        "states": {
+          "init.svc.traced": "stopped",
+          "init.svc.traced_probes": "stopped",
+          "init.svc.traced_relay": "stopped",
+          "persist.traced.enable": "false"
+        }
+      },
+      "source": "B/native-cpu-normal-trace-v4-01/restore-check-1/result.json"
+    }
+  ],
+  "property_restore_terminal": {
+    "drained": true,
+    "exit_code": 0,
+    "original_argv": [
+      "/system/bin/setprop",
+      "persist.traced_perf.enable",
+      "false"
+    ],
+    "source": "B/native-cpu-normal-trace-v4-01/native-property-restore/native-persistent-restore.json",
+    "stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "terminal": true,
+    "time_ns": 1795581387725632655
+  },
+  "property_zero_terminal": {
+    "drained": true,
+    "exit_code": 0,
+    "original_argv": [
+      "/system/bin/setprop",
+      "persist.traced_perf.enable",
+      "0"
+    ],
+    "source": "B/native-cpu-normal-trace-v4-01/native-stop/native-stop-normalize.json",
+    "stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "terminal": true,
+    "time_ns": 1795581239850435272
+  },
+  "schema": 1,
+  "transition": {
+    "cleanup_accepted": true,
+    "final_native_service_state": "stopped",
+    "initial_native_service_state": "",
+    "measurement_accepted": false,
+    "persistent_property_restored_exactly": true,
+    "service_state_byte_equal": false
+  }
+}

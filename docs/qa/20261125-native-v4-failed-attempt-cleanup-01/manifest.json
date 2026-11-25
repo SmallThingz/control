@@ -1,0 +1,63 @@
+{
+  "files": [
+    {
+      "bytes": 7229,
+      "path": "README.md",
+      "sha256": "cf23ec13955349649050835e64dd7d6180e9be90e077f1d9efa23abe6074d046"
+    },
+    {
+      "bytes": 12141,
+      "path": "evidence/cleanup-fallbacks.json",
+      "sha256": "f1d4788148ec7d7e1a3934b2f4b68da21520985b16ddc7b8551757d0559c18ec"
+    },
+    {
+      "bytes": 1905,
+      "path": "evidence/diagnostic-export.json",
+      "sha256": "b96a34c7c24e1ba15453eeffa987449d1524572569e07044d67430f8ea5c8200"
+    },
+    {
+      "bytes": 8515,
+      "path": "evidence/failed-attempt.json",
+      "sha256": "d70748703b3c9d38075b64511ead6183520fc99cf568b96a2e318d3b7b50f58b"
+    },
+    {
+      "bytes": 9471,
+      "path": "evidence/owned-fit-and-cleanup.json",
+      "sha256": "d1387688d0f41d3a90a14d128d8d639982064bb8bc868bc636e3eacdf84db320"
+    },
+    {
+      "bytes": 1401,
+      "path": "evidence/root-fit-review.json",
+      "sha256": "cf11bc36aee3cab16a13f07c1cb240b41e2e63ff9a2e4ff53349d9340ba7115b"
+    },
+    {
+      "bytes": 1660,
+      "path": "evidence/root-postchecks.json",
+      "sha256": "23fec1807b725399721283740d0a6e40731ba6f03b7b7e6c3f773522f9c87d21"
+    },
+    {
+      "bytes": 1381,
+      "path": "evidence/root-terminal-journal.json",
+      "sha256": "d4c152aa035f094adfa31df768427c12f8a48ca4b70e599a25103579c050400e"
+    },
+    {
+      "bytes": 4971,
+      "path": "evidence/source-and-binding.json",
+      "sha256": "8a3ff4dcfb9b7e8bf546b56a02281199300979b031d12eb9c510065182866411"
+    },
+    {
+      "bytes": 1910,
+      "path": "integrity.json",
+      "sha256": "eb77571818f5f83e1021e7192beaf669496207bea4d52b208be2be1af2b89b35"
+    },
+    {
+      "bytes": 15120,
+      "path": "source-manifest.json",
+      "sha256": "1cda693c0a5bdaea7d95954d65c731c3a4311d5ed8c1d4fdb382f43da5e5c55a"
+    }
+  ],
+  "payload_bytes": 65704,
+  "payload_file_count": 11,
+  "schema": 1,
+  "scope": "Archive payload files; excludes this manifest. Original source hashes are in source-manifest.json."
+}

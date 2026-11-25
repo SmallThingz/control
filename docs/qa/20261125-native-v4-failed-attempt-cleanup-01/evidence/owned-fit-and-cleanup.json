@@ -1,0 +1,287 @@
+{
+  "before_source": "B/b4-native-observer06-normal-fit-01/before.json",
+  "caller_before": {
+    "activity": "49513882",
+    "component": "app.smallthingz.reverb.qualification/app.smallthingz.reverb.MainActivity",
+    "task": 37175,
+    "user": 0,
+    "window": "a5de599"
+  },
+  "close_wrapper_attribution": {
+    "chunk": "chunk-7429",
+    "drained_reported_by_root": true,
+    "exit": 0,
+    "session": 281474976710657,
+    "source": "B/native-cpu-normal-trace-v4-01/root-terminal-journal.json"
+  },
+  "guard_source": "B/b4-native-observer06-normal-fit-01/guard.json",
+  "images": [
+    {
+      "image": {
+        "bytes": 1954463,
+        "sha256": "96cfd52084484e215f386dd671777f9ed17c6ed36d2110c00d517406dcf123c0",
+        "source": "B/b4-native-observer06-normal-fit-01/home.png"
+      },
+      "original_receipt": {
+        "bytes": 1954463,
+        "exit_code": 0,
+        "manual_visual_fit": false,
+        "sha256": "96cfd52084484e215f386dd671777f9ed17c6ed36d2110c00d517406dcf123c0"
+      },
+      "original_receipt_source": "B/b4-native-observer06-normal-fit-01/home-capture.json",
+      "view": "Home"
+    },
+    {
+      "image": {
+        "bytes": 1642352,
+        "sha256": "c28687977794991a8443700e673f4cc750555bca450fb04587ecff7a9d940281",
+        "source": "B/b4-native-observer06-settings-view-01/screen.stdout"
+      },
+      "original_receipt": {
+        "hierarchy_semantics_reviewed": false,
+        "manual_visual_fit": false,
+        "png": "screen.stdout"
+      },
+      "original_receipt_source": "B/b4-native-observer06-settings-view-01/view.json",
+      "screen_terminal": {
+        "drained": true,
+        "exit_code": 0,
+        "source": "B/b4-native-observer06-settings-view-01/screen.terminal.json",
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 1642352,
+          "sha256": "c28687977794991a8443700e673f4cc750555bca450fb04587ecff7a9d940281"
+        }
+      },
+      "view": "Settings"
+    },
+    {
+      "image": {
+        "bytes": 1954818,
+        "sha256": "23c8faee9fff9fbdea1ec150d7ffd0103be54588d01cd6c3e5b013c1bf6d93aa",
+        "source": "B/b4-native-observer06-home-return-view-01/screen.stdout"
+      },
+      "original_receipt": {
+        "hierarchy_semantics_reviewed": false,
+        "manual_visual_fit": false,
+        "png": "screen.stdout"
+      },
+      "original_receipt_source": "B/b4-native-observer06-home-return-view-01/view.json",
+      "screen_terminal": {
+        "drained": true,
+        "exit_code": 0,
+        "source": "B/b4-native-observer06-home-return-view-01/screen.terminal.json",
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 1954818,
+          "sha256": "23c8faee9fff9fbdea1ec150d7ffd0103be54588d01cd6c3e5b013c1bf6d93aa"
+        }
+      },
+      "view": "returned Home"
+    }
+  ],
+  "launch_terminals": [
+    {
+      "drained": true,
+      "exit_code": 0,
+      "source": "B/b4-native-observer06-normal-fit-01/probe.terminal.json",
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 487,
+        "sha256": "18ac032c01336bba9c101024b508a4275a6a216fb9dbd710f5f135f34a12c9b9"
+      }
+    },
+    {
+      "drained": true,
+      "exit_code": 0,
+      "source": "B/b4-native-observer06-normal-fit-01/launch.terminal.json",
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 488,
+        "sha256": "4a6dedf96de4aab93f4541fd078653f6757ce1053abba04e24b9c635f35345e7"
+      }
+    },
+    {
+      "drained": true,
+      "exit_code": 0,
+      "source": "B/b4-native-observer06-normal-fit-01/home-screen.terminal.json",
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 1954463,
+        "sha256": "96cfd52084484e215f386dd671777f9ed17c6ed36d2110c00d517406dcf123c0"
+      }
+    }
+  ],
+  "owned": {
+    "classification": "qa_visible_freeform_observed",
+    "content_px": [
+      1000,
+      1600
+    ],
+    "current_focus": {
+      "activity": "71812684",
+      "component": "app.smallthingz.control.uiqa.cloud/dev.aicore.app.phone.PhoneActivity",
+      "task": 37361,
+      "user": 0,
+      "window": "c1e4c86"
+    },
+    "density_dpi": 421,
+    "logical_bounds": [
+      40,
+      300,
+      1040,
+      1900
+    ],
+    "onboarding_complete": false,
+    "permission_prompt": null,
+    "physical_frame": [
+      40,
+      300,
+      1040,
+      1900
+    ],
+    "qa_input_visible_observed": true,
+    "qa_root": {
+      "activity": "71812684",
+      "component": "app.smallthingz.control.uiqa.cloud/dev.aicore.app.phone.PhoneActivity",
+      "display": 0,
+      "launcher_package": "com.android.shell",
+      "launcher_uid": 2000,
+      "task": 37361,
+      "uid": 11519
+    },
+    "qa_window_visible_observed": true,
+    "rotation_degrees": 0,
+    "ui_test_pass_claimed": false,
+    "unobscured_fit_verified": false
+  },
+  "owned_source": "B/b4-native-observer06-normal-fit-01/owned.json",
+  "pinned_record_sha256": {
+    "before": "2ccb78b9136ca8f7a8b97d31c7f9205828e6cea15e0063d639ede0610df9acba",
+    "guard": "1a799c62d54a97e67d3f9ee660314b75ab9e1feb0b2add53995411d0c00698e8",
+    "owned": "cc7688fbc8f68d2a9f65763770fe6c0d7520b404ee8e2acb17660f28333c732b"
+  },
+  "root_report_source": "P/fresh-binding-01/root-fit-review.json",
+  "schema": 1,
+  "scope": "warm Home/Settings/Home only; no measured navigation",
+  "visual_attribution": "Root individually reviewed only warm Home/Settings/Home, retained in exact P/fresh-binding-01/root-fit-review.json; no image viewed by this archive lane.",
+  "warmup_and_close": [
+    {
+      "host_derived_checks": {
+        "device_identity_equal": true,
+        "geometry_equal": true,
+        "ime_equal": true,
+        "owned_focus_equal": true,
+        "owned_root_equal": true,
+        "production_public_samples_equal": true
+      },
+      "name": "settings-click-01",
+      "sources": {
+        "after": "B/b4-native-observer06-settings-click-01/after.json",
+        "before": "B/b4-native-observer06-settings-click-01/before.json",
+        "context": "B/b4-native-observer06-settings-click-01/context.json"
+      },
+      "terminal": {
+        "drained": true,
+        "exit_code": 0,
+        "source": "B/b4-native-observer06-settings-click-01/input.terminal.json",
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      }
+    },
+    {
+      "host_derived_checks": {
+        "device_identity_equal": true,
+        "geometry_equal": true,
+        "ime_equal": true,
+        "owned_focus_equal": true,
+        "owned_root_equal": true,
+        "production_public_samples_equal": true
+      },
+      "name": "back-home-01",
+      "sources": {
+        "after": "B/b4-native-observer06-back-home-01/after.json",
+        "before": "B/b4-native-observer06-back-home-01/before.json",
+        "context": "B/b4-native-observer06-back-home-01/context.json"
+      },
+      "terminal": {
+        "drained": true,
+        "exit_code": 0,
+        "source": "B/b4-native-observer06-back-home-01/back.terminal.json",
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      }
+    },
+    {
+      "closed": {
+        "private_data_preservation_claimed": false,
+        "status": "owned_task_closed_and_samples_restored",
+        "task": 37361,
+        "visual_fit_claimed": false
+      },
+      "closed_source": "B/b4-native-observer06-owned-close-01/closed.json",
+      "host_derived_checks": {
+        "device_identity_equal": true,
+        "external_activity_sha256_equal": true,
+        "focus_equal": true,
+        "ime_equal": true,
+        "observer_equal": true,
+        "production_public_samples_equal": true,
+        "target_equal": true
+      },
+      "name": "owned-close-01",
+      "restored_focus": {
+        "activity": "49513882",
+        "component": "app.smallthingz.reverb.qualification/app.smallthingz.reverb.MainActivity",
+        "task": 37175,
+        "user": 0,
+        "window": "a5de599"
+      },
+      "sources": {
+        "after": "B/b4-native-observer06-owned-close-01/after.json",
+        "before": "B/b4-native-observer06-owned-close-01/before.json",
+        "context": "B/b4-native-observer06-owned-close-01/context.json"
+      },
+      "terminal": {
+        "drained": true,
+        "exit_code": 0,
+        "source": "B/b4-native-observer06-owned-close-01/remove.terminal.json",
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      }
+    }
+  ]
+}

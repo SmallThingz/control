@@ -1,0 +1,41 @@
+{
+  "actual_return": 25415,
+  "close_chunk": "chunk-7429",
+  "close_exit": 0,
+  "close_session": 281474976710657,
+  "final_claim": "0cae46f4-3b46-4097-b193-84b5ff935098",
+  "host_only_restore_typo": {
+    "chunk": "chunk-7392",
+    "exit_code": 1,
+    "failure": "FileNotFoundError before phase directory/device call; corrected invocation chunk7393 restore0",
+    "path": "/mnt/downloads/control-usb4-native-fit-prep-20261125-01/actual-binding.json",
+    "unknown_replay": false
+  },
+  "no_measured_navigation_inputs": true,
+  "original_low_level_pending_flags_unchanged": true,
+  "performance_acceptance": false,
+  "phases": {
+    "enable-stage": 0,
+    "export": 0,
+    "native-enable": 0,
+    "native-property-restore": 0,
+    "native-ready": 0,
+    "native-stop": 0,
+    "native-stop-check": 0,
+    "native-stop-check-1": 0,
+    "native-stop-check-2": 0,
+    "native-stop-check-3": 0,
+    "process-before": 1,
+    "ready": 0,
+    "restore": 0,
+    "restore-check": 0,
+    "restore-check-1": 0,
+    "root-native-empty-reconcile-01": 0,
+    "root-owned-init-stop-01": 0,
+    "start": 0,
+    "stop": 0
+  },
+  "process_before_failure": "assertion expected traced.lazy.traced_perf 1, actual empty; failed before target/SF process receipt completion; navigation never dispatched",
+  "release_result": "INVALID_ARGUMENT expired, nottrue",
+  "source": "root observed tool terminals"
+}

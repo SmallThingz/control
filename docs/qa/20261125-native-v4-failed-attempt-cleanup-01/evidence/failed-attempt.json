@@ -1,0 +1,242 @@
+{
+  "baseline": {
+    "native": {
+      "init_rc_sha256": "757876dc3c2c849394c600b5b823d7a1cd45cb8ba63923c90020be45525341eb",
+      "states": {
+        "init.svc.traced_perf": "",
+        "persist.traced_perf.enable": "false",
+        "sys.init.perf_lsm_hooks": "1",
+        "traced.lazy.traced_perf": ""
+      }
+    },
+    "original_property": "false",
+    "original_services": "stopped"
+  },
+  "baseline_source": "B/native-cpu-normal-trace-v4-01/enable-stage/baseline.json",
+  "capture_start": {
+    "capture_active": true,
+    "config": {
+      "bytes": 1454,
+      "config_path": "/data/misc/perfetto-configs/control-native-cpu-v4-01.pbtxt",
+      "original_property": "false",
+      "sha256": "e10d097560cb1451f5bb521fec6f056f12151be38bf91c1eeffcd8fe753c6ba7",
+      "trace_path": "/data/misc/perfetto-traces/control-native-cpu-v4-01.pftrace"
+    },
+    "owner": {
+      "argv": [
+        "/system/bin/perfetto",
+        "--background-wait",
+        "--txt",
+        "-c",
+        "/data/misc/perfetto-configs/control-native-cpu-v4-01.pbtxt",
+        "-o",
+        "/data/misc/perfetto-traces/control-native-cpu-v4-01.pftrace"
+      ],
+      "cmdline_sha256": "0043abcbf0eda8c7c49f0ccff9bde0a59d2b50e6e48d44d25fc8ad7ac7737939",
+      "pid": 5209,
+      "start_ticks": 93891360,
+      "uid": 2000
+    },
+    "performance_acceptance": false,
+    "source_start_acknowledged": true
+  },
+  "capture_start_source": "B/native-cpu-normal-trace-v4-01/start/ready.json",
+  "capture_start_stop_restore_terminals": [
+    {
+      "drained": true,
+      "exit_code": 0,
+      "source": "B/native-cpu-normal-trace-v4-01/start/start.json",
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 5,
+        "sha256": "8c4533445df7910748662e4fba56fd529df8b2b4603a6b3364309b20c3965436"
+      },
+      "terminal": true,
+      "time_ns": 1795581212035517382
+    },
+    {
+      "drained": true,
+      "exit_code": 0,
+      "source": "B/native-cpu-normal-trace-v4-01/stop/term.json",
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "terminal": true,
+      "time_ns": 1795581222104289375
+    },
+    {
+      "drained": true,
+      "exit_code": 0,
+      "source": "B/native-cpu-normal-trace-v4-01/stop/exit-stat-0.json",
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 297,
+        "sha256": "da05dc3f107df83ad383d9879c97e0edb8631d9f4661ca1abd2f1cb17816bf7b"
+      },
+      "terminal": true,
+      "time_ns": 1795581222129577244
+    },
+    {
+      "drained": true,
+      "exit_code": 1,
+      "source": "B/native-cpu-normal-trace-v4-01/stop/exit-stat-1.json",
+      "stderr": {
+        "bytes": 48,
+        "sha256": "7a12e0e073cd1b8c8e2c78d48e8e583cb682831ee3dbc6ef7c2bdaed47c6bba3"
+      },
+      "stdout": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "terminal": true,
+      "time_ns": 1795581222409330131
+    },
+    {
+      "drained": true,
+      "exit_code": 0,
+      "source": "B/native-cpu-normal-trace-v4-01/restore/stop-services.json",
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "terminal": true,
+      "time_ns": 1795581230509671879
+    },
+    {
+      "drained": true,
+      "exit_code": 0,
+      "source": "B/native-cpu-normal-trace-v4-01/restore/restore-property.json",
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "terminal": true,
+      "time_ns": 1795581230536358511
+    }
+  ],
+  "capture_stop": {
+    "capture_sessions_remaining": 0,
+    "owned_capture_pid": 5209,
+    "owned_capture_process_end": "absent"
+  },
+  "capture_stop_source": "B/native-cpu-normal-trace-v4-01/stop/result.json",
+  "classification": "failed attempt with diagnostic capture only; no measured navigation or measurement acceptance",
+  "general_restore_source": "B/native-cpu-normal-trace-v4-01/restore/result.json",
+  "host_only_restore_typo": {
+    "chunk": "chunk-7392",
+    "exit_code": 1,
+    "failure": "FileNotFoundError before phase directory/device call; corrected invocation chunk7393 restore0",
+    "path": "/mnt/downloads/control-usb4-native-fit-prep-20261125-01/actual-binding.json",
+    "unknown_replay": false
+  },
+  "host_only_restore_typo_attribution": "Exact root journal; no standalone traceback receipt supplied in this archive. Failure precedes phase directory/device call, not an unknown device replay.",
+  "native_registration_only": {
+    "native": {
+      "init_rc_sha256": "757876dc3c2c849394c600b5b823d7a1cd45cb8ba63923c90020be45525341eb",
+      "states": {
+        "init.svc.traced_perf": "running",
+        "persist.traced_perf.enable": "1",
+        "sys.init.perf_lsm_hooks": "1",
+        "traced.lazy.traced_perf": ""
+      }
+    },
+    "owner": {
+      "argv": [
+        "/system/bin/traced_perf"
+      ],
+      "cmdline_sha256": "8d3a051e73333b1fa2f30c8bfab02ba5dfa210e76cdcf01a95d8c91092eee781",
+      "pid": 5074,
+      "start_ticks": 93890335,
+      "uid": 9999
+    },
+    "ready": true,
+    "registration_and_service_only": true,
+    "sampling_success": false
+  },
+  "native_registration_source": "B/native-cpu-normal-trace-v4-01/native-ready/result.json",
+  "original_general_restore_receipt": {
+    "capture_sessions_remaining": 0,
+    "original_property": "false",
+    "owned_capture_pid": 5209,
+    "owned_capture_process_end": "absent",
+    "restoration_commands_terminal": true,
+    "service_settlement_pending": true
+  },
+  "original_staging_receipt": {
+    "enabled": true,
+    "no_capture_started": true,
+    "original_property": "false",
+    "readiness_pending": true,
+    "staged": true
+  },
+  "process_before_hold": {
+    "actual_lazy_property": "",
+    "actual_lazy_query_terminal": {
+      "drained": true,
+      "exit_code": 0,
+      "source": "B/native-cpu-normal-trace-v4-01/process-before/native-active-traced.lazy.traced_perf.json",
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 1,
+        "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+      },
+      "terminal": true,
+      "time_ns": 1795581216871274655
+    },
+    "actual_lazy_stdout_source": "B/native-cpu-normal-trace-v4-01/process-before/native-active-traced.lazy.traced_perf.stdout",
+    "expected_lazy_property": "1",
+    "failure": "assertion expected traced.lazy.traced_perf 1, actual empty; failed before target/SF process receipt completion; navigation never dispatched",
+    "measured_navigation_inputs": 0,
+    "phase_exit": 1,
+    "root_journal_source": "B/native-cpu-normal-trace-v4-01/root-terminal-journal.json",
+    "saved_phase_json_inventory": [
+      "binding-descriptor.json",
+      "identity.json",
+      "native-active-cmdline.json",
+      "native-active-init-rc.json",
+      "native-active-init.svc.traced_perf.json",
+      "native-active-persist.traced_perf.enable.json",
+      "native-active-pidof.json",
+      "native-active-stat.json",
+      "native-active-status.json",
+      "native-active-sys.init.perf_lsm_hooks.json",
+      "native-active-traced.lazy.traced_perf.json"
+    ],
+    "target_SF_process_receipt_completion_claimed": false
+  },
+  "readiness": {
+    "ready": true,
+    "receipt": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/native-cpu-normal-trace-v4-01/ready/result.json",
+    "states": {
+      "init.svc.traced": "running",
+      "init.svc.traced_probes": "running",
+      "init.svc.traced_relay": "stopped",
+      "persist.traced.enable": "1"
+    }
+  },
+  "readiness_source": "B/native-cpu-normal-trace-v4-01/readiness.json",
+  "schema": 1,
+  "staging_source": "B/native-cpu-normal-trace-v4-01/enable-stage/result.json"
+}

@@ -1,0 +1,37 @@
+{
+  "actual_return_AllDoc": 25415,
+  "all_selected_source_hashes_stable_on_recheck": true,
+  "authoritative_journal_sha256": "d4c152aa035f094adfa31df768427c12f8a48ca4b70e599a25103579c050400e",
+  "base_commit": "8e975e9742a230d13f460bd6050d65c1250f07f0",
+  "binding_copies_match": true,
+  "classification": "native V4 failed attempt / diagnostic-only capture / cleanup completed",
+  "export_binds_final_restore_check_1": true,
+  "final_cleanup_confirmation": true,
+  "host_source_hashes_verified": 5,
+  "initial_unset_to_stopped_service_byte_equal": false,
+  "lease_release_result": "INVALID_ARGUMENT expired, nottrue",
+  "lease_release_success": false,
+  "limits": [
+    "No device/ADB/UI/process-control calls, queries, reruns, builds, protected-PID inspection/existence/signals or broad process scans.",
+    "No trace analysis, parser, metric query, or controller fix; Planck and Halley retain their lanes.",
+    "No raw traces, screenshots, private UI/device dumps or APKs copied to Git.",
+    "No shared RD edits, prior archive edits, replay, runtime/deadline caps or native measurement acceptance.",
+    "Historical failed/false/pending receipts and host-only typo remain intact; accepted cleanup is not sampling success.",
+    "Point sample equality is not continuous isolation or private-data preservation proof."
+  ],
+  "measurement_acceptance": false,
+  "no_measured_inputs": true,
+  "original_source_bytes": 6375884,
+  "original_source_files": 77,
+  "raw_qa_registry_sha256_equal": false,
+  "root_postchecks_sha256": "23fec1807b725399721283740d0a6e40731ba6f03b7b7e6c3f773522f9c87d21",
+  "schema": 1,
+  "semantic_cleanup_checks_recomputed_true": 14,
+  "trace_bytes_and_hash_match_export_terminal": true,
+  "verbatim_root_reports": [
+    "evidence/root-terminal-journal.json",
+    "evidence/root-postchecks.json",
+    "evidence/root-fit-review.json"
+  ],
+  "warmup_image_hashes_match_root_report": 3
+}
