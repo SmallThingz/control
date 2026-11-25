@@ -1,0 +1,18 @@
+{
+  "original_files_verified": 34,
+  "original_text_bytes": 91047,
+  "before_after_inputs_identical": true,
+  "template_only_declared_substitutions": true,
+  "metric_functions_modified": false,
+  "root_expanded_checks": 14,
+  "raw_registry_dump_preservation": false,
+  "decoder_invocations": 1,
+  "inspect_attempt_invocations": 1,
+  "pre_decoder_syntax_failure_retained": true,
+  "failed_dispatch_statements_executed": 0,
+  "dispatch_correction_only_receipt_key": true,
+  "unattributed_frames": 3,
+  "frame_reassignment": false,
+  "validation_did_not_rerun_analysis": true,
+  "device_actions": false
+}

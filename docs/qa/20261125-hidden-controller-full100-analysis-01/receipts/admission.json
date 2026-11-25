@@ -1,0 +1,43 @@
+{
+  "allowed": true,
+  "attempt_id": "active-hidden-controller-full100-01",
+  "checks": {
+    "helper_reviewed": true,
+    "manual_home_settings_fit": true,
+    "no_conflicting_input_or_recording": true,
+    "no_external_change": true,
+    "notification_normal_choice": true,
+    "observer_audit_and_symbol_proof": true,
+    "onboarding_complete": true,
+    "unused_empty_editors": true
+  },
+  "compatibility_receipt_sha256": "2853567dd4ecf5f32df4cbbf78894384f0026dc8464e6c52ded2f582401dd5b8",
+  "device": {
+    "boot_id": "0fb741cc-14ad-4b55-983b-835b55278692",
+    "sdk": "36",
+    "serial": "MZONCYTO5DW8Y9S8",
+    "shell_uid": "2000",
+    "transport": {
+      "serial": "MZONCYTO5DW8Y9S8",
+      "transport_id": 1,
+      "usb": "3-2"
+    },
+    "user": "0"
+  },
+  "driver_sha256": "8c0007a86f9d1ffc828ad5978c703fdfe15cd963964a1e52b699c23c40012289",
+  "fit_sha256": "f6ef4a1e1b1e7de30f46a8155c462a77a24d46c9c11aceb96d9a2a08428a1758",
+  "focus": {
+    "activity": "49513882",
+    "component": "app.smallthingz.reverb.qualification/app.smallthingz.reverb.MainActivity",
+    "task": 37175,
+    "user": 0,
+    "window": "94c2496"
+  },
+  "issued_host_wall_ns": 1795579214058811299,
+  "mode": "perf-active",
+  "not_after_host_wall_ns": 1795579304058811299,
+  "profile_sha256": "e41f018158a608b1c09c8ef3be9b2248432670650f20f027ef9c80a6d2bb221d",
+  "purpose": "candidate-usb-hidden-controller-perf-active-diagnostic",
+  "schema": "control-usb-physical-active-hidden-controller-diagnostic-admission-v1",
+  "selected_ime": "org.futo.inputmethod.latin.playstore/org.futo.inputmethod.latin.LatinIME"
+}

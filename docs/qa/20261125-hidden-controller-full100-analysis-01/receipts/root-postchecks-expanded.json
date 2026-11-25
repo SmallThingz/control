@@ -1,0 +1,27 @@
+{
+  "after_sha256": "c4ec3d2055a9f0102814ee7a3dfccfa6c5e72bb43481c4180509cb7058967b32",
+  "before_sha256": "758decd91a8b60292ed1c257e7bf4e839f501eafe44e055fd85c0b678e2bcfe6",
+  "check_count": 14,
+  "checks": {
+    "device_identity_equal": true,
+    "external_activity_sha256_equal": true,
+    "focus_equal": true,
+    "ime_equal": true,
+    "observer_equal": true,
+    "production_apk_equal": true,
+    "production_package_equal": true,
+    "production_processes_equal": true,
+    "production_services_equal": true,
+    "production_uid_equal": true,
+    "qa_0_including_retained_equal": true,
+    "qa_0_installed_equal": true,
+    "qa_global_registry_equal": true,
+    "target_equal": true
+  },
+  "passed": true,
+  "performance_acceptance": false,
+  "raw_global_registry_sha256_equal": false,
+  "raw_whole_dump_preservation_claimed": false,
+  "root_observation": "Knownterminal session281474976710657 exit0/drained; before and after inactive QA guards completed; no owned UI/job/profiler/restoration debt. Exact Reverb37175/activity49513882/window94c2496 restored. Two JUnit tests 145.361s; timing analysis pending.",
+  "schema": "root-hidden-controller-full100-postchecks-v1"
+}

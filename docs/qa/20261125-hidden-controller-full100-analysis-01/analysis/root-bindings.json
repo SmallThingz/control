@@ -1,0 +1,69 @@
+{
+  "device_actions": false,
+  "inputs_before": [
+    {
+      "bytes": 4255169,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-hidden-controller-full100-01/instrument.stdout",
+      "sha256": "1cb02af98b2ccfca2855199cd2675bcb074d724f0ee781e9e40d6da253f79e18"
+    },
+    {
+      "bytes": 0,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-hidden-controller-full100-01/instrument.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 451,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-hidden-controller-full100-01/terminal.json",
+      "sha256": "caa6fb8074c2eb531e8ff926188958e71965b2c2d638adf93ad6ce19ba6f193c"
+    },
+    {
+      "bytes": 1179,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-hidden-controller-full100-01/root-postchecks-expanded.json",
+      "sha256": "cc71df2595d0113edeafd3f79ccddaf9b7a8c85697661e8e7fd896f75a897a34"
+    },
+    {
+      "bytes": 3471,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-hidden-controller-full100-01/before.json",
+      "sha256": "758decd91a8b60292ed1c257e7bf4e839f501eafe44e055fd85c0b678e2bcfe6"
+    },
+    {
+      "bytes": 3471,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-hidden-controller-full100-01/after.json",
+      "sha256": "c4ec3d2055a9f0102814ee7a3dfccfa6c5e72bb43481c4180509cb7058967b32"
+    },
+    {
+      "bytes": 4572,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-hidden-controller-full100-01/invocation.json",
+      "sha256": "91133b258c2376ae9ab804a5a3483908c1eb1ac06dbffc624905bb71736b55bb"
+    },
+    {
+      "bytes": 2387,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-hidden-controller-full100-01/fit.json",
+      "sha256": "f6ef4a1e1b1e7de30f46a8155c462a77a24d46c9c11aceb96d9a2a08428a1758"
+    },
+    {
+      "bytes": 1593,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-hidden-controller-full100-01/admission.json",
+      "sha256": "1bf93e0b5fdf3716fd7033a1bd8d8430d41234004a6cbdb94ae7ce7039a7805f"
+    },
+    {
+      "bytes": 982,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-hidden-controller-full100-01/profile.json",
+      "sha256": "e41f018158a608b1c09c8ef3be9b2248432670650f20f027ef9c80a6d2bb221d"
+    }
+  ],
+  "known_terminal": true,
+  "raw_registry_bytes_equal": false,
+  "root_authorization": {
+    "bytes": 888,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-hidden-controller-full100-01/export-inspection-01/root-authorization.json",
+    "sha256": "c4b3f0f17230e9d90d336333fa4b96f7fb88d0637ff7c6e965bb2f0ac7f023d5"
+  },
+  "root_expanded_check_count": 14,
+  "root_yield_report": {
+    "lease_release": "expired INVALID_ARGUMENT, not success",
+    "message_id": 25311,
+    "normal_trace": "ROOT awaits AllDoc peer handback",
+    "source": "User follow-up"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "dc_chunk": "chunk-7070",
+  "exit_code": 1,
+  "phase": "Python parse; no statements executed",
+  "error": "SyntaxError: invalid syntax at reserved keyword yield in dict keyword argument",
+  "decoder_invocations": 0,
+  "inspect_attempt_invocations": 0,
+  "correction": "Rename only receipt keyword yield to yield_report; preserve original failed dispatch"
+}
