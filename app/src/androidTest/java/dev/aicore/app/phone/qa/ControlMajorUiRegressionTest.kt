@@ -46,6 +46,8 @@ import java.io.File
 import java.io.FileOutputStream
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.nio.charset.StandardCharsets
+import java.nio.file.Files
 import java.security.MessageDigest
 import java.util.UUID
 import kotlin.math.min
@@ -432,8 +434,16 @@ class ControlMajorUiRegressionTest {
     ): String {
         var directory: File? = null
         return try {
-            fun digest(bytes: ByteArray): String = MessageDigest.getInstance("SHA-256").digest(bytes)
-                .joinToString("") { byte -> (byte.toInt() and 255).toString(16).padStart(2, '0') }
+            fun digest(bytes: ByteArray): String {
+                val hash = MessageDigest.getInstance("SHA-256").digest(bytes)
+                val hex = "0123456789abcdef"
+                val result = StringBuilder(hash.size * 2)
+                for (byte in hash) {
+                    val value = byte.toInt() and 255
+                    result.append(hex[value ushr 4]).append(hex[value and 15])
+                }
+                return result.toString()
+            }
             fun nativePixels(bitmap: Bitmap): ByteArray = ByteArray(bitmap.byteCount).also {
                 bitmap.copyPixelsToBuffer(ByteBuffer.wrap(it))
             }
@@ -443,13 +453,18 @@ class ControlMajorUiRegressionTest {
                 .put("intrinsic_width", drawable.intrinsicWidth).put("intrinsic_height", drawable.intrinsicHeight)
                 .put("level", drawable.level).put("layout_direction", drawable.layoutDirection)
                 .put("color_filter_class", drawable.colorFilter?.javaClass?.name ?: JSONObject.NULL)
-                .put("state", JSONArray(drawable.state.toList()))
-            val samples = listOf("actual" to actual, "expected" to expected, "canonical" to canonical)
-            check(samples.all { (_, bitmap) -> bitmap.width == 96 && bitmap.height == 96 &&
-                bitmap.config == Bitmap.Config.ARGB_8888 && bitmap.byteCount <= 96 * 96 * 8 })
+                .put("state", JSONArray().also { values ->
+                    for (value in drawable.state) values.put(value)
+                })
+            val names = arrayOf("actual", "expected", "canonical")
+            val samples = arrayOf(actual, expected, canonical)
+            for (bitmap in samples) {
+                check(bitmap.width == 96 && bitmap.height == 96 &&
+                    bitmap.config == Bitmap.Config.ARGB_8888 && bitmap.byteCount <= 96 * 96 * 8)
+            }
             val observedAt = SystemClock.elapsedRealtimeNanos()
-            val generations = samples.map { (_, bitmap) -> bitmap.generationId }
-            val before = samples.map { (_, bitmap) -> nativePixels(bitmap) }
+            val generations = IntArray(samples.size) { samples[it].generationId }
+            val before = Array(samples.size) { nativePixels(samples[it]) }
             val matrix = FloatArray(9).also { mark.imageMatrix.getValues(it) }
             val metadata = JSONObject()
                 .put("schema", "control-launcher-render-artifacts-v1")
@@ -461,7 +476,9 @@ class ControlMajorUiRegressionTest {
                 .put("view", JSONObject().put("width", mark.width).put("height", mark.height)
                     .put("left", mark.left).put("top", mark.top).put("right", mark.right).put("bottom", mark.bottom)
                     .put("padding", JSONArray(listOf(mark.paddingLeft, mark.paddingTop, mark.paddingRight, mark.paddingBottom)))
-                    .put("scale_type", mark.scaleType.name).put("image_matrix", JSONArray(matrix.toList()))
+                    .put("scale_type", mark.scaleType.name).put("image_matrix", JSONArray().also { values ->
+                        for (value in matrix) values.put(value.toDouble())
+                    })
                     .put("image_alpha", mark.imageAlpha).put("view_alpha", mark.alpha)
                     .put("hardware_accelerated", mark.isHardwareAccelerated).put("laid_out", mark.isLaidOut)
                     .put("image_tint_present", mark.imageTintList != null)
@@ -490,12 +507,13 @@ class ControlMajorUiRegressionTest {
                 Os.chmod(file.path, 0x180) // 0600
                 FileOutputStream(file).use { output -> write(output); output.fd.sync() }
                 files.put(JSONObject().put("name", name).put("bytes", file.length())
-                    .put("sha256", digest(file.readBytes())))
+                    .put("sha256", digest(Files.readAllBytes(file.toPath()))))
             }
             val sampleMetadata = JSONArray()
             var unchanged = true
-            for ((index, entry) in samples.withIndex()) {
-                val (name, bitmap) = entry
+            for (index in samples.indices) {
+                val name = names[index]
+                val bitmap = samples[index]
                 writeArtifact("$name.native-pixels") { it.write(before[index]) }
                 val pixels = IntArray(bitmap.width * bitmap.height)
                 bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
@@ -516,8 +534,8 @@ class ControlMajorUiRegressionTest {
                     .put("native_before_sha256", digest(before[index])).put("argb_sha256", digest(argb)))
             }
             // Re-read all three after every export; validate raw bytes, not another render or tolerance.
-            for ((index, entry) in samples.withIndex()) {
-                val bitmap = entry.second
+            for (index in samples.indices) {
+                val bitmap = samples[index]
                 val after = nativePixels(bitmap)
                 val same = before[index].contentEquals(after) && generations[index] == bitmap.generationId
                 unchanged = unchanged && same
@@ -532,7 +550,7 @@ class ControlMajorUiRegressionTest {
                 .put("samples_unchanged_after_export", unchanged)
                 .put("artifact_collection_complete", true)
             // Commit the manifest last; an absent manifest means incomplete collection, never success.
-            val manifest = metadata.toString(2).toByteArray(Charsets.UTF_8)
+            val manifest = metadata.toString(2).toByteArray(StandardCharsets.UTF_8)
             writeArtifact("metadata.json") { it.write(manifest) }
             "${dir.absolutePath}; samplesUnchanged=$unchanged"
         } catch (failure: Throwable) {
