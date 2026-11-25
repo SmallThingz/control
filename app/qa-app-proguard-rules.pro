@@ -92,11 +92,107 @@
 }
 -keep class dev.aicore.app.R {
 }
+-keep class dev.aicore.app.phone.BackgroundRunStore {
+  public <init>(android.content.Context);
+  public boolean hasUnrevokedGrant();
+}
+-keep class dev.aicore.app.phone.BridgeAvailabilityService$Companion {
+  public boolean canNotify(android.content.Context);
+  public java.lang.String profileId(android.content.Context);
+  public boolean restoringSession();
+}
+-keep class dev.aicore.app.phone.BridgeAvailabilityService {
+  dev.aicore.app.phone.BridgeAvailabilityService$Companion Companion;
+}
+-keep class dev.aicore.app.phone.CloudflareOAuthConfig {
+  public java.lang.String getOwnerKey();
+  public java.lang.String getPublicOrigin();
+}
+-keep class dev.aicore.app.phone.CommittedPhoneSettings {
+  public java.lang.Object access(kotlin.jvm.functions.Function0);
+  dev.aicore.app.phone.CommittedPhoneSettings INSTANCE;
+}
+-keep class dev.aicore.app.phone.ControlImportKt {
+  public static boolean settingsRouteRecoveryRequired(android.content.Context);
+}
+-keep class dev.aicore.app.phone.ControlStorage {
+  public <init>(android.content.Context);
+  public boolean exists(java.lang.String);
+  public byte[] read(java.lang.String, int);
+}
+-keep class dev.aicore.app.phone.McpBearer {
+}
 -keep class dev.aicore.app.phone.PhoneActivity {
+}
+-keep class dev.aicore.app.phone.PhoneBridgeAuthentication {
+  public boolean isOAuthRunning();
+  dev.aicore.app.phone.PhoneBridgeAuthentication INSTANCE;
+}
+-keep class dev.aicore.app.phone.PhoneBridgeNative {
+  public static boolean isRunning();
+}
+-keep class dev.aicore.app.phone.PhoneRuntimeEndpoints$Companion {
+  public dev.aicore.app.phone.PhoneRuntimeEndpoints getCurrent();
+}
+-keep class dev.aicore.app.phone.PhoneRuntimeEndpoints {
+  public int getMcpPort();
+  public int getPairPort();
+  dev.aicore.app.phone.PhoneRuntimeEndpoints$Companion Companion;
+}
+-keep class dev.aicore.app.phone.PhoneSession$Companion {
+  public dev.aicore.app.phone.PhoneSession getCurrent();
+}
+-keep class dev.aicore.app.phone.PhoneSession {
+  public boolean backgroundActive();
+  public boolean getActive();
+  public dev.aicore.app.phone.crossapp.SessionCrossAppTransport getAppControl();
+  public dev.aicore.app.phone.McpBearer getMcp();
+  public java.util.Set getTargets();
+  public boolean isConnectedForBackground();
+  dev.aicore.app.phone.PhoneSession$Companion Companion;
 }
 -keep class dev.aicore.app.phone.PhoneTheme {
   public smallthingz.ui.components.NativeThemeMode mode(android.content.Context);
   dev.aicore.app.phone.PhoneTheme INSTANCE;
+}
+-keep enum dev.aicore.app.phone.PhoneTunnel$State {
+  dev.aicore.app.phone.PhoneTunnel$State CONNECTED;
+  dev.aicore.app.phone.PhoneTunnel$State STOPPED;
+}
+-keep class dev.aicore.app.phone.PhoneTunnel {
+  public dev.aicore.app.phone.PhoneTunnel$State getState();
+  public dev.aicore.app.phone.TunnelProvider provider(android.content.Context);
+  dev.aicore.app.phone.PhoneTunnel INSTANCE;
+}
+-keep class dev.aicore.app.phone.RememberedControllerStore {
+  public <init>(android.content.Context);
+  public java.lang.Object withTransferRecords(kotlin.jvm.functions.Function1);
+}
+-keep class dev.aicore.app.phone.StoredCloudflareOAuth {
+  public dev.aicore.app.phone.CloudflareOAuthConfig getConfig();
+}
+-keep class dev.aicore.app.phone.TunnelConfigStore {
+  public <init>(android.content.Context);
+  public dev.aicore.app.phone.StoredCloudflareOAuth cloudflareOAuthForExport();
+  public java.lang.String cloudflareTokenForExport();
+  public java.lang.Object withTransferRecords(kotlin.jvm.functions.Function1);
+}
+-keep enum dev.aicore.app.phone.TunnelProvider {
+  dev.aicore.app.phone.TunnelProvider CLOUDFLARE;
+}
+-keep class dev.aicore.app.phone.crossapp.CrossAppAccessibilityServiceKt {
+  public static java.lang.Boolean crossAppPermissionGranted(android.content.Context);
+}
+-keep class dev.aicore.app.phone.crossapp.CrossAppSessionService$Companion {
+  public boolean getOwnsSession();
+  public dev.aicore.app.phone.crossapp.CrossAppStatus setupStatus(android.content.Context);
+}
+-keep class dev.aicore.app.phone.crossapp.CrossAppSessionService {
+  dev.aicore.app.phone.crossapp.CrossAppSessionService$Companion Companion;
+}
+-keep enum dev.aicore.app.phone.crossapp.CrossAppStatus {
+}
+-keep class dev.aicore.app.phone.crossapp.SessionCrossAppTransport {
 }
 -keep @interface kotlin.Deprecated {
   public java.lang.String message();
@@ -127,6 +223,10 @@
 -keep class kotlin.NoWhenBranchMatchedException {
   public <init>();
 }
+-keep class kotlin.Pair {
+  public java.lang.Object getFirst();
+  public java.lang.Object getSecond();
+}
 -keep class kotlin.Result$Companion {
 }
 -keep class kotlin.Result {
@@ -138,12 +238,25 @@
   public static java.lang.Object createFailure(java.lang.Throwable);
   public static void throwOnFailure(java.lang.Object);
 }
+-keep class kotlin.TuplesKt {
+  public static kotlin.Pair to(java.lang.Object, java.lang.Object);
+}
 -keep class kotlin.Unit {
   kotlin.Unit INSTANCE;
+}
+-keep class kotlin.collections.ArraysKt {
+}
+-keep class kotlin.collections.ArraysKt___ArraysJvmKt {
+  public static void fill$default(byte[], byte, int, int, int, java.lang.Object);
+}
+-keep class kotlin.collections.ArraysKt___ArraysKt {
+  public static java.lang.String joinToString$default(byte[], java.lang.CharSequence, java.lang.CharSequence, java.lang.CharSequence, int, java.lang.CharSequence, kotlin.jvm.functions.Function1, int, java.lang.Object);
 }
 -keep class kotlin.collections.CollectionsKt {
 }
 -keep class kotlin.collections.CollectionsKt__CollectionsJVMKt {
+  public static java.util.List build(java.util.List);
+  public static java.util.List createListBuilder();
   public static java.util.List listOf(java.lang.Object);
 }
 -keep class kotlin.collections.CollectionsKt__CollectionsKt {
@@ -157,6 +270,12 @@
   public static java.util.List dropLast(java.util.List, int);
   public static java.util.List plus(java.util.Collection, java.lang.Iterable);
   public static java.util.List plus(java.util.Collection, java.lang.Object);
+  public static java.lang.Object singleOrNull(java.util.List);
+}
+-keep class kotlin.collections.MapsKt {
+}
+-keep class kotlin.collections.MapsKt__MapsKt {
+  public static java.util.Map plus(java.util.Map, java.util.Map);
 }
 -keep interface kotlin.coroutines.Continuation {
   public kotlin.coroutines.CoroutineContext getContext();
@@ -279,6 +398,9 @@
   public static java.lang.Object firstOrNull(kotlin.sequences.Sequence);
   public static kotlin.sequences.Sequence plus(kotlin.sequences.Sequence, kotlin.sequences.Sequence);
   public static java.lang.Object single(kotlin.sequences.Sequence);
+}
+-keep class kotlin.text.Charsets {
+  java.nio.charset.Charset US_ASCII;
 }
 -keep class kotlin.time.Duration$Companion {
 }
@@ -476,6 +598,10 @@
 -keep,allowshrinking class kotlin.collections.CollectionsKt__ReversedViewsKt {
 }
 -keep,allowshrinking class kotlin.collections.CollectionsKt___CollectionsJvmKt {
+}
+-keep,allowshrinking class kotlin.collections.MapsKt___MapsJvmKt {
+}
+-keep,allowshrinking class kotlin.collections.MapsKt___MapsKt {
 }
 -keep,allowshrinking class kotlin.sequences.SequencesKt___SequencesJvmKt {
 }
