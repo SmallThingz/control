@@ -1,0 +1,48 @@
+{
+  "schema": "cm-owned-qa-home-visual-v1",
+  "candidate_sha256": "903efdfcfa1a6ef4c01ab0a161da31dfe3c228f211e714021a72945a17bfe51f",
+  "source_revision": "bd555487b3c746c65006b606fe1dab2ac7197977",
+  "library_revision": "a0e6cc74e6a5b16e4a4717e614d08aadab02ba88",
+  "uid": 10716,
+  "task": 8866,
+  "task_token": "e7d5420",
+  "activity": "65308754",
+  "window": "1774870",
+  "display": 0,
+  "rotation": 0,
+  "logical_bounds": [
+    290,
+    130,
+    1510,
+    2082
+  ],
+  "input_frame": [
+    290,
+    130,
+    1144,
+    1496
+  ],
+  "screenshot": {
+    "sha256": "8c0b0c624c4382193248b1e72fea99e4049226b1d6b421867166704cab62818d",
+    "bytes": 1473091,
+    "retention": "private phone capture; no public image or foreign UI text"
+  },
+  "actual_visual": {
+    "home_readable": true,
+    "settings_visible": true,
+    "start_visible": true,
+    "android_selected": true,
+    "termux_selected": false,
+    "no_panel_obscuring_home_controls": true,
+    "wide_short_preference_satisfied": false
+  },
+  "capture_exit_code": 0,
+  "capture_stream_bytes": 1277,
+  "empty_eof_observed_at_this_receipt": false,
+  "input_performed": false,
+  "normal_provider_started": false,
+  "original_direct07_preservation_passed": false,
+  "qualification_passed": false,
+  "prior_matrix_parser_hold_retained": true,
+  "receipt_created_at_utc": "2026-11-25T01:11:13.757621+00:00"
+}

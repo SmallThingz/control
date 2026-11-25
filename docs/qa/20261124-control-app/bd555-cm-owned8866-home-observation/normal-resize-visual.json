@@ -1,0 +1,100 @@
+{
+  "schema": "cm-owned-normal-resize-visual-v1",
+  "receipt_created_at_utc": "2026-11-25T01:16:50.822436+00:00",
+  "candidate": "903efdfcfa1a6ef4c01ab0a161da31dfe3c228f211e714021a72945a17bfe51f",
+  "source": "bd555487b3c746c65006b606fe1dab2ac7197977",
+  "library": "a0e6cc74e6a5b16e4a4717e614d08aadab02ba88",
+  "task": 8866,
+  "activity": "65308754",
+  "window": "1774870",
+  "normal_command": {
+    "argv": [
+      "/system/bin/am",
+      "task",
+      "resize",
+      "8866",
+      "64",
+      "350",
+      "1624",
+      "1570"
+    ],
+    "exit_code": 0,
+    "stderr": "",
+    "stdout": ""
+  },
+  "logical_bounds": [
+    64,
+    350,
+    1624,
+    1570
+  ],
+  "physical_frame": [
+    64,
+    350,
+    1156,
+    1204
+  ],
+  "display_size": [
+    1220,
+    2712
+  ],
+  "rotation": 0,
+  "effective_density_dpi": 464,
+  "observed_scale": [
+    0.7,
+    0.7
+  ],
+  "input_transform": [
+    1,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    1
+  ],
+  "preservation": {
+    "changed_qa_files": [],
+    "checks": {
+      "inactive_before_and_after": true,
+      "onboarding_hash_observed": true,
+      "production_listener_samples_equal": true,
+      "production_listeners_observed": true,
+      "production_process_observed": true,
+      "production_process_samples_equal": true,
+      "production_public_identity_preserved": true,
+      "qa_after_hash_expected": true,
+      "qa_stable_file_hashes_preserved": true,
+      "qa_uid_isolated": true,
+      "qa_uid_preserved": true,
+      "same_boot": true
+    },
+    "checks_passed": true,
+    "limits": "File equality is byte equality, not semantic migration acceptance. Active recovery also needs authenticated operations. Production equality covers samples only.",
+    "runtime_recovery_established": false,
+    "same_apk_reinstall": true,
+    "schema": 1
+  },
+  "terminal_exit_code": 0,
+  "stream_bytes": 2266,
+  "closed_empty_eof_observed": true,
+  "screenshot_sha256": "f85ba11e4115e632f2579c38877825b82d191004a309da54ee045ad399f4f2da",
+  "screenshot_bytes": 1153644,
+  "screenshot_retention": "private; public metadata only",
+  "actual_visual_review": {
+    "home_readable": true,
+    "wide_short_preference_met": true,
+    "settings_visible": true,
+    "android_selected": true,
+    "start_unobscured": true,
+    "mode_rows_visible": true
+  },
+  "no_relaunch": true,
+  "global_settings_changed": false,
+  "old8831_reopened": false,
+  "original_direct07_failed": true,
+  "provider_or_recovery_accepted": false,
+  "usage_limit": "Starting reference only; current user placement/orientation takes precedence. No force restoration or relaunch solely to restore dimensions."
+}
