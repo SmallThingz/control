@@ -1,0 +1,26 @@
+{
+  "schema": "control-ui-refresh-e8-runtime-failure-v1",
+  "source_revision": "a35e859cfaa412283e73162452669cdff33a28ff",
+  "library_revision": "5c443299e9c7a2917222850431cc4ebec5e7e8e9",
+  "app_sha256": "e8f2a1dada76ecf0fa965197e927d2d9736a2be25935437dd02f155f6df55226",
+  "test_sha256": "be446846c9b8dd67b241ffb11cba193d46bb9fbe12edfdb7fd544ff962f09e42",
+  "runtime_result": "FAILED_BEFORE_HOME",
+  "exception": "IllegalAccessError",
+  "inaccessible_superclass": "kotlin.collections.CollectionsKt__IterablesKt",
+  "subclass_dex_name": "qd",
+  "trace_sha256": "7b4d51507854049fbffc1b0e4520b532f3fb323641a27f9b9962c7b0961cee74",
+  "trace_bytes": 6587,
+  "trace_is_uid_scoped_buffer_with_two_fatal_blocks": true,
+  "operator_external_launches": 1,
+  "test_apk_installed": false,
+  "instrumentation_executed": false,
+  "cleanup_terminal": {
+    "chunk": "chunk-5914",
+    "exit_code": 0
+  },
+  "native_release": true,
+  "actual_return_topic_message": 26072,
+  "remaining_device_debt": false,
+  "runtime_acceptance": false,
+  "production_ready": false
+}

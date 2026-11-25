@@ -1,6 +1,6 @@
 # Control UI refresh — 25 November 2026
 
-Implementation is integrated and pushed as `c435074ab39edebadae1b0f5c0b095fee9384813` on `codex/resume-control-ui`, following the user's new UI request. The combined build, 108 selected JVM tests, Android test compilation and lint have passed. Signing and artifact audits passed; physical runtime validation remains pending. This work supersedes the previous UI candidate for visual acceptance; earlier runtime results remain historical evidence, not validation of these changes.
+Current implementation is integrated and pushed at `3c79b578` on `codex/resume-control-ui`, with shared UI `5c443299e9c7a2917222850431cc4ebec5e7e8e9`. The combined `a35e859c` candidate compiled, signed and passed its existing artifact audits, but **failed its first physical launch** with a Kotlin superclass access error. Runtime qualification is blocked pending the packaging fix and a new verified candidate. No production-readiness claim is made.
 
 ## Required behavior
 
@@ -24,7 +24,7 @@ No production-readiness claim is made by this document. Candidate hashes, valida
 
 ## Integrated source
 
-Shared UI is pinned to `8cd954dfe5c7c102f0dc70a5eb3faaee3a78c172`, published on `codex/control-ui-library-integration-20261125`. It descends from the latest published/Reverb-consumed baseline `fbb3445f89dc0881351ef43771f833c2c8a12624`. The fresh preparation fetch and all 1,022 manifest input hashes passed.
+The initial shared UI pin `8cd954dfe5c7c102f0dc70a5eb3faaee3a78c172` descends from the published/Reverb-consumed baseline `fbb3445f89dc0881351ef43771f833c2c8a12624`. Its follow-up `5c443299e9c7a2917222850431cc4ebec5e7e8e9` removes only the Theme selector's outer 16dp horizontal inset, preserving internal chip padding and all 19 earlier owner paths. Both are published on `codex/control-ui-library-integration-20261125`; library main is unchanged. The new pin's fresh published fetch and all 1,022 input hashes passed (manifest `829311189e13e87439ae6dacfd331d1c9c5f82f0cdfee411cf3852039ae4fdda`).
 
 App changes include integration icons (`62e0df51`), explicit theme resolution (`f5671453`), browser transitions/insets (`6d4c4291`), localized Cloudflare/plugin guidance (`89fa7564`), permission notice binding (`268529c0`), Home/frame integration (`d9741ca9`), request-overlay entry (`4e5d8fb3`) and the final library pin (`c435074a`).
 
@@ -54,4 +54,32 @@ The reviewed physical regression and runner are integrated separately from the i
 
 Actual Android compilation passed for the new test. Precise ABI generation used the actual app and shared-library JARs plus 56 compiled test classes, producing 126 exact retained types (189 added lines, no blanket keep rules). The generator's optional target-JAR support retains strict missing-definition diagnostics. Initial analysis rejected an inherited JVM informational banner; the same analysis passed with that environment variable unset, without weakening diagnostics or recompiling.
 
-The resulting QA app/test pair build at producer `99a81e7e5e37f3ece796a80edb4e7184547bb99e` completed successfully (terminal 0/chunk 1608), including lint and the actual APK-pair ABI check. Production app source and library pin are identical to `c435074a`; QA retention and test sources differ. Signing and exact pair binding are still pending. Neither the pair nor its recreation campaign has executed on a phone. The initial `4b439` manual APK must not substitute for the new test target.
+The QA app/test pair build at producer `99a81e7e5e37f3ece796a80edb4e7184547bb99e` completed successfully (terminal 0/chunk 1608), including lint and the actual APK-pair ABI check. Both APKs were signed and audited: app `06b8e8ce96a2c0636caf64df59383c058294f1543dc08f6b5661b07bd6dc510b` (34,646,434 bytes), test `42b56e612d903d479642f8d241a4f476ab0c2d7c19cd7eb1088593caf6384275` (889,633 bytes). Root independently verified both files and all 14 handoff descriptors. This immutable pair admits only the older tall CM geometries and has not executed on a phone. The initial `4b439` manual APK must not substitute for its test target.
+
+The reviewed geometry descendant adds only four major-UI profiles: 1560×1220 at 464dpi/display 0 with rotation 0, 1 or 3 (dimensions not swapped), and 1000×782 at 421dpi/rotation 0/display 0. Legacy IME/performance profiles and all ownership/recreation guards remain unchanged. The retained 400 focused controls passed; this is policy admission, not proof of runtime fit. Combined producer `a35e859cfaa412283e73162452669cdff33a28ff` includes this descendant and the Theme spacing fix; root independently compared all relevant app/test/build/pin inputs with `3c79b578` and found no differences.
+
+## Actual small USB window observations
+
+The first manual turn used the initial `4b439` APK and a distinct helper `5fb14ee5c6f9d00eb6b5999670fe769b8655396bc2ea7d9a4ae0f564bd730cdd`. Actual AM/WM/Input observations agreed on logical and physical bounds `(40,300)-(1040,1082)`, 1000×782 pixels at 421dpi/rotation 0. This is about 380×297dp, a smaller viewport than the preferred CM window; no scaling or CM-equivalence claim is made.
+
+Root viewed actual Home and Settings screenshots. Launcher artwork, the grouped two-permission notice and the bottom-attached Start action were visible. Home → Settings → Back completed; no Start, Apply, permission response or settings edit occurred. Root found the Theme row inset 42px farther than Provider at this density, leading to the shared three-line fix above. Lower settings, browser screens, expanded notices, complete scrolling access and performance were not verified by this turn.
+
+The positively owned task 37401 was removed once. Closure terminal 0/chunk 2987 verified caller/public-sample restoration; the native claim was released successfully and actual return published as topic message 25904. Home PNG SHA256 is `b2560d2ea75e7cf5dab43bdec2f8424033b73b3e17b8999abb19d36794bfc3e1`; Settings PNG is `4898a44288d0b82e16cae44f24a188b0a8847794752b8128b726cbeff9b647d9`. Original capture fields remain `manual_visual_fit=false`; these bounded visual observations do not rewrite them into blanket acceptance.
+
+A second independent CM admission stopped at the still-present foreign hidden task 8901, before any transfer/install/input. It reached terminal 1/closed EOF and actual return 1714. The task remains untouched; no further automatic retries are planned.
+
+## Combined candidate: startup failure and completed cleanup
+
+Producer `a35e859cfaa412283e73162452669cdff33a28ff` / library `5c443299e9c7a2917222850431cc4ebec5e7e8e9` completed precompilation, fresh ABI-rule generation, lint and app/test assembly at terminal 0/chunk 4155. The 126-type rules were byte-identical to `423dada553af8f09ab52f16d77003d6628082d40d1c2b4a1b02a6641418d7d0e`; the earlier 108 JVM tests were retained, not rerun. Lint retained 150 warnings. The initial setup attempt failed before compilation because its file-set comparison included non-build files; that failure remains preserved.
+
+The signed app is `e8f2a1dada76ecf0fa965197e927d2d9736a2be25935437dd02f155f6df55226` (34,646,434 bytes); the signed test is `be446846c9b8dd67b241ffb11cba193d46bb9fbe12edfdb7fd544ff962f09e42` (893,729 bytes), both using the existing QA certificate. Root independently verified both APKs and all 24 descriptors in handoff `d4faa1c41d6d624d93ff23e097ff44ae1f8cfb4b58c664d447a851666650c24d`. The presence-only signed-pair ABI audit passed; it did not check JVM/DEX access legality or execute the app.
+
+The app-only USB replacement completed once at terminal 0/chunk 5374 with preservation checks passing. The previous observer APK remained installed; the new regression test APK was not installed or executed. One external floating launch then failed before Home appeared. The downstream observation `post_density_missing` is not the crash diagnosis.
+
+The retained UID-scoped crash log is SHA256 `7b4d51507854049fbffc1b0e4520b532f3fb323641a27f9b9962c7b0961cee74` (6,587 bytes). It reports `IllegalAccessError`: `kotlin.collections.CollectionsKt__IterablesKt` is inaccessible to its subclass `qd`, during AndroidX Startup / OkHttp initialization before `PhoneActivity`. The builder's exact mapping and signed-DEX review identify `qd` as `CollectionsKt__MutableCollectionsJVMKt`, moved outside its package-private parent's package. A precise generated-rule correction and an inheritance-access regression check are being prepared. The failed APK and all earlier seals remain immutable.
+
+The system error window and active QA Activity disappeared without operator input. Root then removed only the positively identified failed launch's remaining Recents task 37406, once. Terminal 0/chunk 5914 confirms QA absence and unchanged caller/focus, selected IME, external activities, target/observer identities and public samples. The cooperative lease was released successfully and actual return published as topic 26072. No tap, Start, Apply, permission change or relaunch occurred; no phone cleanup debt remains. A recent-only record caused an intermediate read-only endpoint check to hold before this removal; that failed check is retained.
+
+The reviewed regression operator remains on runtime hold. Its source/host controls do not qualify the failed app. Browser behavior, theme recreation, short-window notices, real-page previews and performance still require successful physical verification with a corrected candidate.
+
+Separately, source review found that active-session theme recreation reads `lastNonConfigurationInstance` too late in the lifecycle. Its isolated fix is in progress. The existing three-Apply regression has no active-session handoff coverage; neither the build nor that test establishes active-session preservation.

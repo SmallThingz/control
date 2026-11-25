@@ -1,6 +1,6 @@
 # Control production qualification — active work
 
-The latest UI implementation is now `c435074ab39edebadae1b0f5c0b095fee9384813` with shared UI `8cd954dfe5c7c102f0dc70a5eb3faaee3a78c172`. Its initial 108 selected JVM tests, compilation, lint and QA assembly passed; signing/audits passed; device validation is pending. [Current UI refresh status](CONTROL_UI_REFRESH_20261125.md) supersedes older UI source pins below. Earlier performance failures remain evidence; the new candidate has no performance acceptance yet.
+The latest integrated UI source is `3c79b578`, matching the relevant producer `a35e859c` inputs with shared UI `5c443299`. Its signed `e8f2` QA app **failed physical startup** with an inaccessible Kotlin superclass despite successful compilation, lint, signing and presence-only ABI checks. Root completed owned-task cleanup and restored the original endpoint; no new instrumentation ran. A packaging/access-check correction and a separate active-session recreation fix are in progress. [Current UI refresh status](CONTROL_UI_REFRESH_20261125.md) supersedes the historical source/device snapshots below. Earlier performance failures remain evidence; the new candidate has no runtime or performance acceptance and is not production-ready.
 
 The user rejected a handoff-only stopping point and explicitly requested a
 working, highly performant, production-ready application. The prior cloud

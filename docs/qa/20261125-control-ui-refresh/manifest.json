@@ -1,0 +1,45 @@
+{
+  "schema": "control-ui-refresh-public-root-evidence-v1",
+  "artifacts": {
+    "e8-failed-launch-close-terminal.json": {
+      "sha256": "0d049f78471e0beab905de3fd4d2741567922a0d1ebc1280272f01e1089afb8b",
+      "bytes": 272
+    },
+    "e8-failed-launch-owned-close.json": {
+      "sha256": "a3c1243b1e3a219d529ca57f6ac7f8dc994c425120a45661195047e076f4fe0c",
+      "bytes": 160
+    },
+    "e8-failed-launch-restoration-comparison.json": {
+      "sha256": "2a58c8fffdf19c445617f1a8238ace6d84d8cc8a3dd9aa0db06b6ce17ee7ed56",
+      "bytes": 239
+    },
+    "e8-runtime-failure.json": {
+      "sha256": "93f91762d141504c8bc7126db74f2979d399c75bcb63f6a2b99c56203ab51706",
+      "bytes": 1052
+    },
+    "initial-manual-apk-verification.json": {
+      "sha256": "b86f491d5b0eb501d1111655b8a8ae5e8ce65b6fb705e884bc88d63e92f9c587",
+      "bytes": 1015
+    },
+    "initial-usb-install-reconciliation.json": {
+      "sha256": "432c601128b83e21b29a518d2133357c7d9551b73fa450f175f22d72cd84bb6d",
+      "bytes": 2038
+    },
+    "legacy-geometry-pair-verification.json": {
+      "sha256": "dbc12335b2c5edd18b96fb0f85d06e4ce472c5ccd84e597acd0abf3ebd992944",
+      "bytes": 7239
+    },
+    "regression-source-equivalence.json": {
+      "sha256": "8a5cbc47f8dad6c69e76c3d4107b1db33cc94f17f2a713e8c64fb8cd940c9e75",
+      "bytes": 986
+    }
+  },
+  "runtime_acceptance": false,
+  "production_ready": false,
+  "notes": [
+    "These are artifact/receipt/source checks; no phone screenshots or private credentials.",
+    "The USB install receipt does not qualify visual layout or performance.",
+    "The 99a81 pair admits only retained tall CM geometries; wide geometry needs a distinct test-source descendant.",
+    "The a35/e8 candidate failed physical startup; its access-error diagnosis and completed owned-task cleanup are recorded separately from passing build and presence-only ABI checks."
+  ]
+}
