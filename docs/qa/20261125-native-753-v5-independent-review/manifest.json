@@ -1,0 +1,18 @@
+{
+  "device_actions": false,
+  "files": {
+    "README.md": {
+      "bytes": 3241,
+      "sha256": "4ff5f00b985cc8e517473ef36aa752a8de82a3318f85d49325243a3d9d779656"
+    },
+    "review.json": {
+      "bytes": 9540,
+      "sha256": "7bd4d72e17629c4848889e51ca70dd01e0e1e1e2fdb9977e217032c1ac829c4a"
+    }
+  },
+  "large_payloads_copied": false,
+  "original_review_path": "/dev/shm/control-native-753-v5-review-pascal-20261125/.tmp/review.json",
+  "review_receipt_copied_exactly": true,
+  "schema": 1,
+  "tests_rerun_for_packaging": false
+}

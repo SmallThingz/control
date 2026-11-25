@@ -1,0 +1,193 @@
+{
+  "schema": "control-native-753-v5-independent-source-review-v1",
+  "reviewer": "Pascal",
+  "reviewed_utc": "2026-11-25T04:58:19.109576+00:00",
+  "verdict": "CLEAR_EXACT_SOURCE_AND_RETAINED_HOST_CONTROLS_WITH_LIMITS",
+  "concrete_blockers": [],
+  "commit": "e8ae5e3fa7e499a8432574c4087a93947308026c",
+  "parent": "0af025a97c2188660b5d2367d16d80c825ac9b81",
+  "candidate": {
+    "source_commit": "7530138778fd37429fe5d9f00834b32426edfd2e",
+    "library_commit": "7e4b0c382d255d4251e60c81306c35a2eeb1977d",
+    "signed_apk_sha256": "d3e8eef41bdec5c3f07b9323b3bad8417de0d38e781acd29c575086f9deee52f",
+    "bytes": 34552153,
+    "uid": 11519
+  },
+  "inputs": {
+    "native_cpu_753_v5.py": {
+      "path": "/dev/shm/control-plugin-discovery-docs-v1-preserved/.tmp/native-cpu-attribution-753-v5/native_cpu_753_v5.py",
+      "bytes": 42799,
+      "sha256": "f6f3d3b37f316c7bae92875a40026b2c139ee5f41ed1318e5e0ea4e52d3dc10b"
+    },
+    "native-cpu-753-v5.pending.pbtxt": {
+      "path": "/dev/shm/control-plugin-discovery-docs-v1-preserved/.tmp/native-cpu-attribution-753-v5/native-cpu-753-v5.pending.pbtxt",
+      "bytes": 1414,
+      "sha256": "af4e5e0f7b2284305dbaabba6f30a4db4a4a691fbc9b0f65779406353ed77aca"
+    },
+    "root_native_cpu_four_inputs_753_v5.py": {
+      "path": "/dev/shm/control-plugin-discovery-docs-v1-preserved/.tmp/native-cpu-attribution-753-v5/root_native_cpu_four_inputs_753_v5.py",
+      "bytes": 4686,
+      "sha256": "9833510e99656e1cd5af4768438be495e35b76f8f086b1d0ad142124bb273cf1"
+    },
+    "binding.pending.json": {
+      "path": "/dev/shm/control-plugin-discovery-docs-v1-preserved/.tmp/native-cpu-attribution-753-v5/binding.pending.json",
+      "bytes": 1063,
+      "sha256": "e9bf8cc6314e6878beb34e8710e57898c070317ef0a27d89b9a9cadb90565708"
+    },
+    "manifest.json": {
+      "path": "/dev/shm/control-plugin-discovery-docs-v1-preserved/.tmp/native-cpu-attribution-753-v5/manifest.json",
+      "bytes": 2969,
+      "sha256": "39c8241ac794967f9c1a146de7e4234d9ccbc6c281972a6f4d5f2d3a28dbfaff"
+    },
+    "validation.json": {
+      "path": "/dev/shm/control-plugin-discovery-docs-v1-preserved/.tmp/native-cpu-attribution-753-v5/validation.json",
+      "bytes": 2716,
+      "sha256": "824c34f304342eaf1b8fab084be97ba19466320dd1109fe43b1207e1f0734eb7"
+    },
+    "controller.diff": {
+      "path": "/dev/shm/control-plugin-discovery-docs-v1-preserved/.tmp/native-cpu-attribution-753-v5/controller.diff",
+      "bytes": 11417,
+      "sha256": "054d308879854974e0dd6b39d11b8e4e5ee0215d95466745e5aed3db1bfc7bca"
+    },
+    "config.diff": {
+      "path": "/dev/shm/control-plugin-discovery-docs-v1-preserved/.tmp/native-cpu-attribution-753-v5/config.diff",
+      "bytes": 795,
+      "sha256": "97313bc3664776327b7484bc36c6bcc17ca51b08beee647d7aaa0bdba3a1165e"
+    },
+    "inputs.diff": {
+      "path": "/dev/shm/control-plugin-discovery-docs-v1-preserved/.tmp/native-cpu-attribution-753-v5/inputs.diff",
+      "bytes": 1713,
+      "sha256": "159c185c79444409f56dfced2d34ee2625a1a4751474848ebe121a7422822185"
+    },
+    "controls-01/result.json": {
+      "path": "/dev/shm/control-plugin-discovery-docs-v1-preserved/.tmp/native-cpu-attribution-753-v5/controls-01/result.json",
+      "bytes": 370,
+      "sha256": "0d4e1a8461a934a7fd70efe274638a01a989c1e2c957c875d6b6a0d004c9518d"
+    },
+    "controls-01.stderr": {
+      "path": "/dev/shm/control-plugin-discovery-docs-v1-preserved/.tmp/native-cpu-attribution-753-v5/controls-01.stderr",
+      "bytes": 2829,
+      "sha256": "dad1740732a66675159a5cc95b0f39b0e2e4577501daa6e1a170c42c4cad3af9"
+    },
+    "active-controls-01/result.json": {
+      "path": "/dev/shm/control-plugin-discovery-docs-v1-preserved/.tmp/native-cpu-attribution-753-v5/active-controls-01/result.json",
+      "bytes": 318,
+      "sha256": "cf2d43166f0e60f6b9757d5219b21f23766024e7df2368003530ac12d4281062"
+    },
+    "active-controls-01.stderr": {
+      "path": "/dev/shm/control-plugin-discovery-docs-v1-preserved/.tmp/native-cpu-attribution-753-v5/active-controls-01.stderr",
+      "bytes": 955,
+      "sha256": "ef4164985e1003f235d8b1716d567d2d04b66b74c5e8030ce7faf7281fe8b2fa"
+    }
+  },
+  "independent_read_checks": {
+    "manifest_hash_size_rows": 19,
+    "commit_byte_matches": 20,
+    "exact_diff_regenerations": 3,
+    "unchanged_existing_functions": 17,
+    "changed_existing_functions": [
+      "readiness",
+      "validate_binding"
+    ],
+    "added_functions": [
+      "real_perf_registration",
+      "bind_real_registration",
+      "forced_native_available"
+    ],
+    "unchanged_cleanup_phase_bodies": [
+      "stop",
+      "restore",
+      "native-abort",
+      "native-stop",
+      "native-init-stop",
+      "native-stop-check",
+      "native-property-restore",
+      "restore-check",
+      "export"
+    ],
+    "canonical_public_producer_metadata_hash_matches": 3
+  },
+  "reviewed_properties": [
+    {
+      "lines": "99-147,421-454",
+      "finding": "Unique real perfetto.traced_perf producer ID joins exactly one linux.perf source row; the row PID/UID must equal the exact native_process owner, UID9999. Builtin traced alone is insufficient. Duplicate, foreign, alias, ID-drift and malformed native rows hold. Native-ready and start bind already captured query bytes with SHA256."
+    },
+    {
+      "lines": "155-168,217-234,455-483",
+      "finding": "Exact native PID/birth/cmdline and capture-client PID/UID2000/birth/cmdline are read in active phases. Target remains exact package/PID/UID11519/birth/cmdline. Query registration is honestly labeled pre-start, rehashed and tied to the same owner; it is not claimed as an in-session requery."
+    },
+    {
+      "lines": "149-153,459-472",
+      "finding": "Active lazy empty or1 is recorded, never set to force a gate. Unknown lazy values hold after native observation is saved. Running service/persist1/LSM1/exact init.rc hash remain required. target_sampling_proven is false."
+    },
+    {
+      "lines": "382-386; config scope",
+      "finding": "Hash-pinned sibling config substitutes one positive fresh PID placeholder. target_cmdline is removed, so no PID/cmdline OR broadening. SW_CPU_CLOCK100Hz/BOOTTIME/userspaceDWARF/no kernel frames,16MiB DISCARD/file streaming remain; no file/duration cap added."
+    },
+    {
+      "lines": "256-347,484-680",
+      "finding": "Known-terminal cleanup preserved byte-for-byte at AST level. Init-stop requires exact successful drained normalization receipt, restored general tracing, two matching exact owned native process/state observations, and the known normalized inactive state. Unknown init-stop results cannot satisfy cleanup records. Actual stop/PID absence/property restoration and final checks remain separate."
+    },
+    {
+      "lines": "19,36-47,349-364; four-input source",
+      "finding": "Fresh unique V5 host/phone names; exclusive phase directories and binding byte equality prevent automatic replay. Only readonly settlement phases accept fresh suffixes. New source/library/APK assertions bind the four-input entrypoint, whose structural guard and complete loop remain unchanged. Retained b13 modules supply pure context/structural/streaming functions here; their old APP constants are not used to admit this candidate."
+    }
+  ],
+  "retained_real_query_review": {
+    "origin_sha256": "54ce966350672f34ac364082dae58abd1e1f111c73dec65de3070af5f8a2f3f7",
+    "bytes": 11222,
+    "producer_rows": 29,
+    "builtin": {
+      "producer_id": 1,
+      "pid": 4996,
+      "uid": 9999,
+      "name": "traced"
+    },
+    "real_native": {
+      "producer_id": 29,
+      "pid": 5074,
+      "uid": 9999,
+      "name": "perfetto.traced_perf"
+    },
+    "source_rows": [
+      "linux.perf traced (1)",
+      "linux.perf perfetto.traced_perf (29)"
+    ],
+    "source_format_matches_reviewed_parser": true,
+    "historical_only": true,
+    "controller_parser_executed_by_reviewer": false
+  },
+  "retained_controls_review": {
+    "registration_state_binding": 28,
+    "active_phase": 9,
+    "failures": 0,
+    "errors": 0,
+    "source_and_test_hashes_match": true,
+    "result_counts_and_raw_OK_logs_match": true,
+    "test_bodies_read": true,
+    "synthetic_scope": "Exact extracted AST with synthetic query/proc/state I/O; no actual runtime capability or broad suite claim.",
+    "rerun_by_reviewer": false
+  },
+  "limits": [
+    "Fresh device/boot/target PID/birth/fit/image binding remains null and required from root; no admission provided by this review.",
+    "Registration/running producer/client and cleanup success are not target sampling capability. Fresh actual target samples/stacks, lifetime/scope and loss/errors still need observation.",
+    "Human-readable v51.2 query schema is closed to the retained format; unknown format holds.",
+    "Point checks and later service/PID actions are not atomic; root exclusive actual-operation ownership remains necessary.",
+    "No source-call attribution or performance claim; original V4 lazy failure,8104 NOT_IN_SCOPE skips/no target samples and no_flush/DISCARD concerns remain.",
+    "Outline93 and corrected40b5 are separate source lanes; this review clears neither outline artifact."
+  ],
+  "reviewer_actions": {
+    "source_reads": true,
+    "hash_and_AST_comparison": true,
+    "controller_or_device_module_import": false,
+    "tests_run": false,
+    "device_calls": false,
+    "SQL_or_trace_reanalysis": false,
+    "RD_staging": false,
+    "producer_source_edits": false,
+    "git_writes": false
+  },
+  "runtime_acceptance": false,
+  "performance_acceptance": false,
+  "extra_gate_on_753_full100": false
+}
