@@ -1,6 +1,10 @@
 {
   "schema": "control-ui-refresh-public-root-evidence-v1",
   "artifacts": {
+    "corrected-f2-signed-pair-verification.json": {
+      "sha256": "c4f081eab9b2bc7e3c25ee2c5ab29a681b49a47278d0e1e1531a6b804969c60b",
+      "bytes": 906
+    },
     "e8-failed-launch-close-terminal.json": {
       "sha256": "0d049f78471e0beab905de3fd4d2741567922a0d1ebc1280272f01e1089afb8b",
       "bytes": 272
@@ -40,6 +44,7 @@
     "These are artifact/receipt/source checks; no phone screenshots or private credentials.",
     "The USB install receipt does not qualify visual layout or performance.",
     "The 99a81 pair admits only retained tall CM geometries; wide geometry needs a distinct test-source descendant.",
-    "The a35/e8 candidate failed physical startup; its access-error diagnosis and completed owned-task cleanup are recorded separately from passing build and presence-only ABI checks."
+    "The a35/e8 candidate failed physical startup; its access-error diagnosis and completed owned-task cleanup are recorded separately from passing build and presence-only ABI checks.",
+    "Corrected f2 signed pair passes direct-parent access and symbolic ABI checks; physical startup remains pending."
   ]
 }
