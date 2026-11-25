@@ -193,6 +193,9 @@ class ControlPhysicalCloudflareTest {
         need(BridgeAvailabilityService.canNotify(app), "CF_EXISTING_NOTIFICATIONS_REQUIRED")
         stage = "ADMISSION_ACCESSIBILITY_GRANT"
         need(app.crossAppPermissionGranted() == true, "CF_EXISTING_ACCESSIBILITY_GRANT_REQUIRED")
+        stage = "ADMISSION_BINDING_PERMITTED"
+        need(CrossAppSessionService.setupStatus(app) == null || CrossAppSessionService.permittedBindingPending(app),
+            "CF_EXISTING_CROSS_APP_CAPABILITY_REQUIRED")
         stage = "ADMISSION_PRIVATE_RECORD_SNAPSHOT"
         originalProvider = PhoneTunnel.provider(app).name
         CommittedPhoneSettings.access {
