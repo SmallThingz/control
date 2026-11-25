@@ -1,0 +1,296 @@
+{
+  "analysis_rerun": false,
+  "attempt": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-outline-full100-01",
+  "decoder_invocations": 1,
+  "deduplication": false,
+  "device_actions": false,
+  "files": [
+    {
+      "bytes": 962,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-outline-full100-01/profile.json",
+      "relative_path": "receipts/profile.json",
+      "sha256": "916caa80de7d0a00d00015e06258d6ac5218952b1f34f09dca6fc6b0ae38a62e"
+    },
+    {
+      "bytes": 2474,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-outline-full100-01/fit.json",
+      "relative_path": "receipts/fit.json",
+      "sha256": "d4463a7ea33ebcc0e04b692daede7870734bd06a20d2628133a04d9872afc87a"
+    },
+    {
+      "bytes": 1517,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-outline-full100-01/admission.json",
+      "relative_path": "receipts/admission.json",
+      "sha256": "8ef1adf55276910270c2c71c36faad97d79fabfb4cdadeea4d95f30b1f7a56ce"
+    },
+    {
+      "bytes": 4562,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-outline-full100-01/invocation.json",
+      "relative_path": "receipts/invocation.json",
+      "sha256": "f6d8ba9b3d557311346eb1adbb6b2550754db1b851d11b54ff79a1a10d9e4484"
+    },
+    {
+      "bytes": 428,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-outline-full100-01/probe.unknown.json",
+      "relative_path": "receipts/probe.unknown.json",
+      "sha256": "3fc7345b050bcf639695c80aaadcf9b490476576706174259af09731f966e535"
+    },
+    {
+      "bytes": 567,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-outline-full100-01/probe.terminal.json",
+      "relative_path": "receipts/probe.terminal.json",
+      "sha256": "83cce39bd6ddd30304498b5ae0afb3939393b4cb121092ba4989a08aafc144d6"
+    },
+    {
+      "bytes": 1338,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-outline-full100-01/instrument.unknown.json",
+      "relative_path": "receipts/instrument.unknown.json",
+      "sha256": "c997c11103a2b60c7797ba96ce8b975e66e0b102a067ff21f938e699cccf8b27"
+    },
+    {
+      "bytes": 429,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-outline-full100-01/launch.unknown.json",
+      "relative_path": "receipts/launch.unknown.json",
+      "sha256": "8a65d20e1c9497a8517ca2ac7bde500b478f51eab2f55081f554ff250f9abda0"
+    },
+    {
+      "bytes": 568,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-outline-full100-01/launch.terminal.json",
+      "relative_path": "receipts/launch.terminal.json",
+      "sha256": "adced0eeb9ef2439e0b37237b664c3899c4ccfffd6a8f1c0d5a4772de35b6ab6"
+    },
+    {
+      "bytes": 441,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-outline-full100-01/terminal.json",
+      "relative_path": "receipts/terminal.json",
+      "sha256": "a4114dfda80b64fe1ea0624d7811679c977d953a6c60ee3bd99ec788d222ae41"
+    },
+    {
+      "bytes": 1235,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-outline-full100-01/root-postchecks.json",
+      "relative_path": "receipts/root-postchecks.json",
+      "sha256": "b71b41f06a068c3759bd5ab6c1071474542fdffa9f00faab0c24b9bc73f2e73d"
+    },
+    {
+      "bytes": 1396,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-outline-full100-01/export-inspection-01/invocation.json",
+      "relative_path": "decode/invocation.json",
+      "sha256": "10125ae523c10f12944018b215d8bc5aae6f18e9859f8c607cec4dc0649469bd"
+    },
+    {
+      "bytes": 2799,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-outline-full100-01/export-inspection-01/invocation.stdout",
+      "relative_path": "decode/invocation.stdout",
+      "sha256": "5f3680d0c4e51de478019be9297060b9c4656b6ce3e6a3cdd479857f54551318"
+    },
+    {
+      "bytes": 0,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-outline-full100-01/export-inspection-01/invocation.stderr",
+      "relative_path": "decode/invocation.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 942,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-outline-full100-01/export-inspection-01/terminal.json",
+      "relative_path": "decode/terminal.json",
+      "sha256": "e26726d430b8254a31d49a47edeeb30ac8be459833c13ecac6d2490285dd93f7"
+    },
+    {
+      "bytes": 2458,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-outline-full100-01/export-inspection-01/root-inputs.json",
+      "relative_path": "decode/root-inputs.json",
+      "sha256": "40979381bcb146332dab782558ed772da935c8fab1f46f0fb4975b6b58a24ef9"
+    },
+    {
+      "bytes": 1062,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-outline-full100-01/export-inspection-01/root-authorization.json",
+      "relative_path": "decode/root-authorization.json",
+      "sha256": "f118c1370f85c80b32029362622f24d1fe919229ac2aca3dc707702a4292d12f"
+    },
+    {
+      "bytes": 2906,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-outline-full100-01/export-inspection-01/control-perf-export-fgfy_4yu/retrieval.json",
+      "relative_path": "decode/retrieval.json",
+      "sha256": "e546cc61490df2c45e3589ffc5ea10aff4153884527cae13d08e7aa526ee92eb"
+    },
+    {
+      "bytes": 1082,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-outline-full100-01/strict-analysis-outline-c790-01/code-manifest.json",
+      "relative_path": "analysis/code-manifest.json",
+      "sha256": "712bb0baf14a3b7a4535fd7b77d402f96030808a02fdf646e7d616bb3295bf79"
+    },
+    {
+      "bytes": 304,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-outline-full100-01/strict-analysis-outline-c790-01/execution-invocation.json",
+      "relative_path": "analysis/execution-invocation.json",
+      "sha256": "8c6129f388567999a2916751cd3cc2e4058ffd58f0303e2f59a396329885014e"
+    },
+    {
+      "bytes": 707,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-outline-full100-01/strict-analysis-outline-c790-01/execution-terminal.json",
+      "relative_path": "analysis/execution-terminal.json",
+      "sha256": "900a5509f6ad7c7c9cc4b3170c2ce69475c3c193a3b6cc167658636be1238289"
+    },
+    {
+      "bytes": 0,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-outline-full100-01/strict-analysis-outline-c790-01/execution.stderr",
+      "relative_path": "analysis/execution.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 5043,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-outline-full100-01/strict-analysis-outline-c790-01/execution.stdout",
+      "relative_path": "analysis/execution.stdout",
+      "sha256": "eb19bb5d2ff62473cda7a3a957c0712e5f25c2cceb3b70b8131ce2a85fb72011"
+    },
+    {
+      "bytes": 5526,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-outline-full100-01/strict-analysis-outline-c790-01/inputs-after.json",
+      "relative_path": "analysis/inputs-after.json",
+      "sha256": "ed73e13b0335e34dca836f7246339333dd89ad8ba7129f97e0cf2ae29af6fc31"
+    },
+    {
+      "bytes": 5526,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-outline-full100-01/strict-analysis-outline-c790-01/inputs-before.json",
+      "relative_path": "analysis/inputs-before.json",
+      "sha256": "ed73e13b0335e34dca836f7246339333dd89ad8ba7129f97e0cf2ae29af6fc31"
+    },
+    {
+      "bytes": 1734,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-outline-full100-01/strict-analysis-outline-c790-01/invocation.json",
+      "relative_path": "analysis/invocation.json",
+      "sha256": "4633f004063fd969c537e38d446eaf12bac25a020957bce2236a4d47e88e6903"
+    },
+    {
+      "bytes": 19985,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-outline-full100-01/strict-analysis-outline-c790-01/result.json",
+      "relative_path": "analysis/result.json",
+      "sha256": "fe28bae7bb6fb39fdb8484bcb4d9fa054e8d498d235336025fadacc1d94914f5"
+    },
+    {
+      "bytes": 3236,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-outline-full100-01/strict-analysis-outline-c790-01/root-bindings.json",
+      "relative_path": "analysis/root-bindings.json",
+      "sha256": "495a3398fa61cee78f568188419c03dfb105c08b7787891f91e72a4722ac7cdc"
+    },
+    {
+      "bytes": 7506,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-outline-full100-01/strict-analysis-outline-c790-01/run.py",
+      "relative_path": "analysis/run.py",
+      "sha256": "d4ca8667409f75b9e9d1a1f559b553ce542f3fdf99f4cb05789d03fccf3e9f21"
+    },
+    {
+      "bytes": 994,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-outline-full100-01/strict-analysis-outline-c790-01/source-adaptation.json",
+      "relative_path": "analysis/source-adaptation.json",
+      "sha256": "f39800cac1323d10e9b1877a6d9fadc361c2ebcb83c1f09191b120ddc834b79d"
+    },
+    {
+      "bytes": 4662,
+      "path": "/mnt/downloads/dev/ai/control/.tmp/outline-full100-analysis-prep-20261125-01/decode-dispatch-01.sh",
+      "relative_path": "dispatch/decode-dispatch-01.sh",
+      "sha256": "f8288e95392eff8eae224d52627c1c8b814cb8458922ba6a41b843684946317c"
+    },
+    {
+      "bytes": 3495,
+      "path": "/mnt/downloads/dev/ai/control/.tmp/outline-full100-analysis-prep-20261125-01/inspect-dispatch-01.sh",
+      "relative_path": "dispatch/inspect-dispatch-01.sh",
+      "sha256": "532d90f36a3bca3361a494077e2e91eed8f17b148eabad9b972765e80fd1cbc3"
+    },
+    {
+      "bytes": 3840,
+      "path": "/mnt/downloads/dev/ai/control/.tmp/outline-full100-analysis-prep-20261125-01/archive-public.py",
+      "relative_path": "dispatch/archive-public.py",
+      "sha256": "ab7c62e17769bdad431c848cf3ef2660e458f4cfd56523896a6175b1bb6c9584"
+    },
+    {
+      "bytes": 7508,
+      "path": "/mnt/downloads/dev/ai/control/.tmp/outline-full100-analysis-prep-20261125-01/run.py.pending",
+      "relative_path": "preparation/run.py.pending",
+      "sha256": "5b68ca43abf73e1b0bfe6d0222e9f141d1150666cbb96e8316246494b347e245"
+    },
+    {
+      "bytes": 1932,
+      "path": "/mnt/downloads/dev/ai/control/.tmp/outline-full100-analysis-prep-20261125-01/source-adaptation.json",
+      "relative_path": "preparation/source-adaptation.json",
+      "sha256": "c27e5763e3c99b83d002bd31e0ece5dc8b2fa7db739aa494379eb08a103a13e9"
+    },
+    {
+      "bytes": 6301,
+      "path": "/mnt/downloads/dev/ai/control/.tmp/outline-full100-analysis-prep-20261125-01/pending-binding.json",
+      "relative_path": "preparation/pending-binding.json",
+      "sha256": "1122b1294f5135315a28c88f3c55727da2b3a40b4f5867614f5b8630a6ab8a6b"
+    }
+  ],
+  "frame_reassignment": false,
+  "frames_retained": 2864,
+  "inspect_attempt_invocations": 1,
+  "lease_released_true_claimed": false,
+  "lease_response_literal": null,
+  "lease_structured_error_code": null,
+  "metric_functions_modified": false,
+  "qualification": "insufficient",
+  "raw_registry_bytes_equal": false,
+  "retained_RD_only": [
+    {
+      "bytes": 4252193,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-outline-full100-01/instrument.stdout",
+      "sha256": "50d81cdf1dacc2f536565a58864cd2d3f2bab001e215ffaf28e9457cdb711d67"
+    },
+    {
+      "bytes": 0,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-outline-full100-01/instrument.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 3471,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-outline-full100-01/before.json",
+      "sha256": "cb546fe519e3c4c741d9aef1b9425931403906f048a256450aff7559202e56fa"
+    },
+    {
+      "bytes": 3471,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-outline-full100-01/after.json",
+      "sha256": "62e274e51315563f4817177317c8890a3f46d6a810379bcc6818ebdd493bb2ef"
+    },
+    {
+      "bytes": 3471,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-outline-full100-01/pre-dispatch.json",
+      "sha256": "564996e36e10e87d2e5071e149148a46abe093ad887bd130062037d1318f355f"
+    },
+    {
+      "bytes": 292876,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-outline-full100-01/strict-analysis-outline-c790-01/strict-attempt.json",
+      "sha256": "352ef5208140d3748a39d129a4b1e0db4ab9a73e49b7e0d2e0773ab60c60966c"
+    },
+    {
+      "bytes": 1559767,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-outline-full100-01/export-inspection-01/control-perf-export-fgfy_4yu/records.jsonl",
+      "sha256": "59a178b9c01010fb6b2e4a8d5145bfce0b338243fca479cd27330e21dcd676b0"
+    },
+    {
+      "bytes": 6344,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-outline-full100-01/export-inspection-01/control-perf-export-fgfy_4yu/summary.json",
+      "sha256": "f68e5500c350e7c0d03b639b8050b3351c9adee029a2a954e93078c4a5bbd6d8"
+    },
+    {
+      "bytes": 178188,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-outline-full100-01/export-inspection-01/control-perf-export-fgfy_4yu/workload.json",
+      "sha256": "80a04d8e0977c2dbe52a9d900ef561952bd1fc50a93794c7485538828902cff6"
+    },
+    {
+      "bytes": 1354457,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-outline-full100-01/export-inspection-01/control-perf-export-fgfy_4yu/home.png",
+      "sha256": "a6d55886de8a3ed92053a34ace98a403d50db9b8c2acb1c01eda643e506073be"
+    },
+    {
+      "bytes": 1042591,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-outline-full100-01/export-inspection-01/control-perf-export-fgfy_4yu/settings.png",
+      "sha256": "6476da296846455bbac74580c6816d7de5fc60f26ad2e19b06dd91d654b02010"
+    }
+  ],
+  "root_actual_return_message": null,
+  "root_actual_return_reported": true,
+  "root_postchecks": 14,
+  "schema": "control-usb-full100-public-analysis-transfer-v1",
+  "unattributed_callbacks_retained": 0
+}

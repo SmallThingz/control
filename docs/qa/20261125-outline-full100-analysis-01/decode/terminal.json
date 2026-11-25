@@ -1,0 +1,21 @@
+{
+  "decoder_invocations": 1,
+  "ended_wall_ns": 1795585761991163395,
+  "exit_code": 0,
+  "inputs_unchanged": true,
+  "source_after": {
+    "bytes": 4252193,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-outline-full100-01/instrument.stdout",
+    "sha256": "50d81cdf1dacc2f536565a58864cd2d3f2bab001e215ffaf28e9457cdb711d67"
+  },
+  "stderr": {
+    "bytes": 0,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-outline-full100-01/export-inspection-01/invocation.stderr",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "stdout": {
+    "bytes": 2799,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-outline-full100-01/export-inspection-01/invocation.stdout",
+    "sha256": "5f3680d0c4e51de478019be9297060b9c4656b6ce3e6a3cdd479857f54551318"
+  }
+}

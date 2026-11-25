@@ -1,0 +1,63 @@
+{
+  "transport_complete": true,
+  "session": "control-perf-1d5d3f46-e13f-4cea-8042-b761430fb65d",
+  "files": {
+    "records.jsonl": {
+      "bytes": 1559767,
+      "sha256": "59a178b9c01010fb6b2e4a8d5145bfce0b338243fca479cd27330e21dcd676b0"
+    },
+    "summary.json": {
+      "bytes": 6344,
+      "sha256": "f68e5500c350e7c0d03b639b8050b3351c9adee029a2a954e93078c4a5bbd6d8"
+    },
+    "workload.json": {
+      "bytes": 178188,
+      "sha256": "80a04d8e0977c2dbe52a9d900ef561952bd1fc50a93794c7485538828902cff6"
+    },
+    "home.png": {
+      "bytes": 1354457,
+      "sha256": "a6d55886de8a3ed92053a34ace98a403d50db9b8c2acb1c01eda643e506073be"
+    },
+    "settings.png": {
+      "bytes": 1042591,
+      "sha256": "6476da296846455bbac74580c6816d7de5fc60f26ad2e19b06dd91d654b02010"
+    }
+  },
+  "absent": [],
+  "capture_receipt": {
+    "admitted_existing_ime": "org.futo.inputmethod.latin.playstore/org.futo.inputmethod.latin.LatinIME",
+    "controlqa_geometry": "1000x1600@0",
+    "operator_library_revision": "40b5aaf710af213eee30a5b2da619ee18d1e5da7",
+    "operator_source_revision": "c73aef34ddfb4e1be5cac5e36cd4a0a62b79460f",
+    "perf_failures_json": "[]",
+    "perf_functional_work_complete": "true",
+    "perf_idle_status": "not_scheduled",
+    "perf_intended_geometry": "1000x1600@0",
+    "perf_mode": "perf-active",
+    "perf_recorder_closed": "true",
+    "perf_tasks_closed": "true",
+    "perf_workload_complete": "true",
+    "perf_workload_version": "control-physical-workload-v3",
+    "physical_display": "0",
+    "physical_floating_reference": "{\"version\":\"external-floating-fresh-v4\",\"nonce\":\"142212ae808f5b86c5078148d07e55cf\",\"reference_sha256\":\"d4463a7ea33ebcc0e04b692daede7870734bd06a20d2628133a04d9872afc87a\",\"content_width_px\":1000,\"content_height_px\":1600,\"density_dpi\":421,\"rotation\":0,\"display_id\":0}",
+    "physical_launch_scope": "external_new_task_fresh_instrumentation_process",
+    "physical_performance_acceptance": "false",
+    "physical_window_contract": "external-floating-fresh-v4",
+    "qa_artifact_verifier": "control-normal-app-v1",
+    "qa_contract": "control-physical-perf-v2",
+    "qa_elapsed_ms": "943400176",
+    "qa_mode": "perf-active",
+    "qa_phase": "perf_capture_finished",
+    "qa_selection": "dev.aicore.app.phone.qa.ControlPhysicalPerfTest",
+    "qa_sequence": "341",
+    "qa_target_package": "app.smallthingz.control.uiqa.cloud",
+    "qa_target_uid": "11519",
+    "qa_test_package": "app.smallthingz.control.uiqa.cloud.test",
+    "qa_uptime_ms": "943400176",
+    "qa_wall_ms": "1795585697813",
+    "verified_app_sha256": "3cb65a6924f157a7dd09143d97bb2d705aaa21df77b7693bb1f62aaee640fd78",
+    "verified_certificate_sha256": "52e99e059ac6720c9e09ff33766dca5eb90d97cead0ffa3566c60f18c7d01654",
+    "verified_test_sha256": "06fcdc3421bffbac24b8e434a33c5d3f2c23f0bec83feb21c8e4d9c8d869c03c"
+  },
+  "physical_performance_acceptance": false
+}

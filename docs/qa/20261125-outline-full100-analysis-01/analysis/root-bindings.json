@@ -1,0 +1,71 @@
+{
+  "device_actions": false,
+  "inputs_before": [
+    {
+      "bytes": 4252193,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-outline-full100-01/instrument.stdout",
+      "sha256": "50d81cdf1dacc2f536565a58864cd2d3f2bab001e215ffaf28e9457cdb711d67"
+    },
+    {
+      "bytes": 0,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-outline-full100-01/instrument.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 441,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-outline-full100-01/terminal.json",
+      "sha256": "a4114dfda80b64fe1ea0624d7811679c977d953a6c60ee3bd99ec788d222ae41"
+    },
+    {
+      "bytes": 1235,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-outline-full100-01/root-postchecks.json",
+      "sha256": "b71b41f06a068c3759bd5ab6c1071474542fdffa9f00faab0c24b9bc73f2e73d"
+    },
+    {
+      "bytes": 3471,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-outline-full100-01/before.json",
+      "sha256": "cb546fe519e3c4c741d9aef1b9425931403906f048a256450aff7559202e56fa"
+    },
+    {
+      "bytes": 3471,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-outline-full100-01/after.json",
+      "sha256": "62e274e51315563f4817177317c8890a3f46d6a810379bcc6818ebdd493bb2ef"
+    },
+    {
+      "bytes": 4562,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-outline-full100-01/invocation.json",
+      "sha256": "f6d8ba9b3d557311346eb1adbb6b2550754db1b851d11b54ff79a1a10d9e4484"
+    },
+    {
+      "bytes": 2474,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-outline-full100-01/fit.json",
+      "sha256": "d4463a7ea33ebcc0e04b692daede7870734bd06a20d2628133a04d9872afc87a"
+    },
+    {
+      "bytes": 1517,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-outline-full100-01/admission.json",
+      "sha256": "8ef1adf55276910270c2c71c36faad97d79fabfb4cdadeea4d95f30b1f7a56ce"
+    },
+    {
+      "bytes": 962,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-outline-full100-01/profile.json",
+      "sha256": "916caa80de7d0a00d00015e06258d6ac5218952b1f34f09dca6fc6b0ae38a62e"
+    }
+  ],
+  "known_terminal": true,
+  "raw_registry_bytes_equal": false,
+  "root_actual_return": {
+    "lease_release_success_claimed": false,
+    "lease_response": null,
+    "lease_structured_error_code": null,
+    "message_id": null,
+    "reported_sent": true,
+    "source": "User authorization"
+  },
+  "root_authorization": {
+    "bytes": 1062,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-outline-full100-01/export-inspection-01/root-authorization.json",
+    "sha256": "f118c1370f85c80b32029362622f24d1fe919229ac2aca3dc707702a4292d12f"
+  },
+  "root_explicit_check_count": 14
+}

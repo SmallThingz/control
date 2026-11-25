@@ -1,0 +1,50 @@
+{
+  "app": "3cb65a6924f157a7dd09143d97bb2d705aaa21df77b7693bb1f62aaee640fd78",
+  "bounds": [
+    40,
+    300,
+    1040,
+    1900
+  ],
+  "geometry": {
+    "content_height_px": 1600,
+    "content_width_px": 1000,
+    "density_dpi": 421,
+    "display_id": 0,
+    "rotation": 0
+  },
+  "images": {
+    "fields": {
+      "bytes": 1858846,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/outline-observer06-settings-lower-view-01/screen.stdout",
+      "root_individually_viewed": true,
+      "sha256": "55fd9b6aa96dd9e149b46485bea888034f0ee9a8df3793e28064540446f9b7ab"
+    },
+    "home": {
+      "bytes": 1894999,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/outline-observer06-normal-fit-01/home.png",
+      "root_individually_viewed": true,
+      "sha256": "f3d3835f25a9dc50e4603722face1daf2d7747b0c064cccb40388c4a87b5e04a"
+    },
+    "home_return": {
+      "bytes": 1895577,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/outline-observer06-home-return-view-01/screen.stdout",
+      "root_individually_viewed": true,
+      "sha256": "37519aafa85ba9afd7d3366aaba99a74e3425d5394930f307250af05fef44d00"
+    },
+    "settings": {
+      "bytes": 1584570,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/outline-observer06-settings-view-01/screen.stdout",
+      "root_individually_viewed": true,
+      "sha256": "f7c306cb157b517fcc2550e307ff12eee9c248094cd6b4539220a6e18eebc65a"
+    }
+  },
+  "library": "40b5aaf710af213eee30a5b2da619ee18d1e5da7",
+  "notification_normal_choice": "historical normal Allow retained on same UID; current Settings checked",
+  "observations": "Root individually viewed fresh Home/Settings/lower fields/returned Home. Readable controls and separated Provider labels. Tunnel ID and Runtime key placeholders empty; Request notifications OFF, Built-in browser selected. No Start/credential/Apply input. Normal Back returned Home. Owned37368/window2145e6/activity73469062 closed once; exact original Reverb37175/windowf6274d6/activity49513882 restored; foreign microphone explanation sheet untouched.",
+  "onboarding_complete": true,
+  "performance_acceptance": false,
+  "postcheck_sha256": "ec8d6fa69fb5529f82ffbf53d61632567609d94b1de36eec183926ab174c7922",
+  "schema": "control-root-outline-manual-fit-v1",
+  "source": "c73aef34ddfb4e1be5cac5e36cd4a0a62b79460f"
+}

@@ -1,0 +1,74 @@
+{
+  "all_archive_members_equal_local_original_files": true,
+  "archive_members": 37,
+  "budgets_changed": false,
+  "completed_utc": "2026-11-25T05:59:47.901621+00:00",
+  "decoder_invocations_this_transfer": 0,
+  "decoder_invocations_total": 1,
+  "device_actions": false,
+  "historical_transfer_failure": {
+    "initial_receipt_commit": "11331887183cfce14404039deb896db7b38094cc",
+    "path": "archive-transfer-status.json",
+    "preserved_unchanged": true,
+    "sha256": "bc92b16914a6d268c276d0dca36189e6f4a339303badc00b0a1fcf809886adcf"
+  },
+  "immutable_export_metadata": {
+    "bytes": 24975,
+    "expiresInMs": 300000,
+    "mimeType": "application/gzip",
+    "name": "public-analysis.tar.gz",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-outline-full100-01/strict-analysis-outline-c790-01/public-archive/public-analysis.tar.gz",
+    "sha256": "917e66e462b7c54166ef6d599b162b2b3bcce00085cf4ce32139d0cd83d190dd"
+  },
+  "inspect_attempt_invocations_this_transfer": 0,
+  "inspect_attempt_invocations_total": 1,
+  "lease_released_true_claimed": false,
+  "lease_response_literal": null,
+  "local_archive": "public-analysis.tar.gz",
+  "local_checks": {
+    "host_summary_matches_canonical_result": [
+      "absolute_frame_budget_limits",
+      "absolute_frame_budget_observations",
+      "all_inputs_unchanged",
+      "failures",
+      "frame_identity",
+      "issues",
+      "junit_lines",
+      "qualification",
+      "raw_counts",
+      "recorder_counts",
+      "workload_counts"
+    ],
+    "input_inventories_identical": true,
+    "pending_to_runnable_only_declared_guard_and_literal_changes": true
+  },
+  "metric_functions_executed_this_transfer": false,
+  "original_archive": {
+    "bytes": 24975,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-outline-full100-01/strict-analysis-outline-c790-01/public-archive/public-analysis.tar.gz",
+    "sha256": "917e66e462b7c54166ef6d599b162b2b3bcce00085cf4ce32139d0cd83d190dd"
+  },
+  "other_agents_collectors_executed": false,
+  "prior_native_text_recovery": {
+    "all_sizes_and_sha256_verified": true,
+    "empty_files_reconstructed_from_pinned_descriptors": 2,
+    "nonempty_numbered_file_reads": 34,
+    "original_files": 36,
+    "original_text_bytes": 105465
+  },
+  "qualification": "insufficient",
+  "raw_rows_screenshots_full_strict_retained_RD_only": true,
+  "root_actual_return_message_id": null,
+  "schema": "control-public-archive-transfer-completion-v1",
+  "status": "COMPLETE_EXACT_ORIGINAL_PUBLIC_PAYLOADS_AND_ARCHIVE",
+  "transfer_manifest": {
+    "path": "transfer-manifest.json",
+    "sha256": "b07237293c858f20b25177d6d18c1181c790daf41aadd33ac4b88433b5b5d923"
+  },
+  "transport": {
+    "chunk_id": "chunk-8441",
+    "exit_code": 0,
+    "method": "read-only base64 transfer of existing sealed archive",
+    "remote_generation_or_mutation": false
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "actual_return_message_id": null,
+  "actual_return_reported": true,
+  "device_actions": false,
+  "lease_release_success_claimed": false,
+  "lease_response": null,
+  "lease_structured_error_code": null,
+  "no_raw_registry_preservation_claim": true,
+  "postchecks": {
+    "bytes": 1235,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-outline-full100-01/root-postchecks.json",
+    "sha256": "b71b41f06a068c3759bd5ab6c1071474542fdffa9f00faab0c24b9bc73f2e73d"
+  },
+  "reported_cleanup": "14 scoped checks true; Reverb37175/activity49513882/windowf6274d6 restored; root postchecks explicitly report no owned QA task/window/instrumentation and no USB job/UI/profiler/restoration debt",
+  "reported_drained": true,
+  "reported_exit_code": 0,
+  "reported_terminal_chunk": 8128,
+  "return_note": "ROOT reports actual return just sent; exact message ID not supplied in authorization",
+  "root_session_id": 281474976710658,
+  "source": "User authorizes exact one decode and strict inspect of terminal c73 full100"
+}

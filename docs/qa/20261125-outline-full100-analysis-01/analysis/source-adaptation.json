@@ -1,0 +1,19 @@
+{
+  "guard_removed": "raise SystemExit(\"PENDING_ACTUAL_DECODE_BINDING; do not execute this template\")\n",
+  "metric_functions_modified": false,
+  "runnable": {
+    "bytes": 7506,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-outline-full100-01/strict-analysis-outline-c790-01/run.py",
+    "sha256": "d4ca8667409f75b9e9d1a1f559b553ce542f3fdf99f4cb05789d03fccf3e9f21"
+  },
+  "substitutions": {
+    "__CANDIDATE_DECODED_RELATIVE_DIRECTORY__": "export-inspection-01/control-perf-export-fgfy_4yu",
+    "__CANDIDATE_RETRIEVAL_SHA256__": "e546cc61490df2c45e3589ffc5ea10aff4153884527cae13d08e7aa526ee92eb",
+    "__ROOT_CLOSED_STDOUT_SHA256__": "50d81cdf1dacc2f536565a58864cd2d3f2bab001e215ffaf28e9457cdb711d67"
+  },
+  "template": {
+    "bytes": 7508,
+    "path": "/mnt/downloads/dev/ai/control/.tmp/outline-full100-analysis-prep-20261125-01/run.py.pending",
+    "sha256": "5b68ca43abf73e1b0bfe6d0222e9f141d1150666cbb96e8316246494b347e245"
+  }
+}
