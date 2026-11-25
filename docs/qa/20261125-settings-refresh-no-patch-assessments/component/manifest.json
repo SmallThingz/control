@@ -1,0 +1,14 @@
+{
+  "files": [
+    {
+      "path": "README.md",
+      "bytes": 3558,
+      "sha256": "6c715f25517c0f48bda4d4ae9d50724d425bb8790960d537b1d7f1feea45fd1c"
+    },
+    {
+      "path": "assessment.json",
+      "bytes": 5819,
+      "sha256": "63557d8d1ac645b879bb0d50fc30126e4b2b934df0848866b7598129484ffe4e"
+    }
+  ]
+}

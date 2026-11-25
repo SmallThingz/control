@@ -1,0 +1,117 @@
+{
+  "schema": "control-owned-field-refresh-source-assessment-v1",
+  "status": "UNSUPPORTED_FOR_PRODUCTION_OPTIMIZATION",
+  "base_commit": "40b5aaf710af213eee30a5b2da619ee18d1e5da7",
+  "scope": "NativeLabeledTextField enabled/visual refresh and direct NativeTextField helper",
+  "source_files": [
+    {
+      "path": "src/main/kotlin/smallthingz/ui/components/NativeLabeledTextField.kt",
+      "bytes": 43939,
+      "sha256": "a4c37a0dbc9496591bdd981815517fde309ab020847022d873ff63022196a901"
+    },
+    {
+      "path": "src/main/kotlin/smallthingz/ui/components/NativeControls.kt",
+      "bytes": 27117,
+      "sha256": "8830c55fe1b69397d14ac95c2c4b6b1fe794d72c708fd9374e2ea4fabe133ea4"
+    },
+    {
+      "path": "src/main/kotlin/smallthingz/ui/common/CredentialFieldGroup.kt",
+      "bytes": 15088,
+      "sha256": "b975a665e259f2710bee48a11debeb73cc364465368eff48e4d5c774c5e7d474"
+    },
+    {
+      "path": "src/androidTest/java/smallthingz/ui/common/CredentialFieldGroupIntegrationTest.kt",
+      "bytes": 56755,
+      "sha256": "c46b7a9919746d0f1fdd1c83a0399e916062aa610d3e7fd21ba8c0ea39ca152a"
+    },
+    {
+      "path": "src/androidTest/java/smallthingz/ui/components/NativeStandaloneSharedControlsIntegrationTest.kt",
+      "bytes": 18937,
+      "sha256": "c9af9a3ef98d456e9fe44218cab17800d10c9d720aa7501d05d06734b6b102c1"
+    }
+  ],
+  "framework_sources": [
+    {
+      "url": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/android16-qpr2-release/core/java/android/widget/TextView.java?format=TEXT",
+      "whole_sha256": "d2ebe3031bd099a04f324693ac09bd8f5078ee780a639366b0b1c37a1169bbb5",
+      "whole_bytes": 678838,
+      "first_line": 2508,
+      "excerpt_sha256": "58527dece5e183863b28495902e67efaca8288a8e46a732211258b387c0f0bbe"
+    },
+    {
+      "url": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/android16-qpr2-release/core/java/android/view/View.java?format=TEXT",
+      "whole_sha256": "045388317a903a86248ebed8f713595bc0745a22c20f2866af16b17216f0cb70",
+      "whole_bytes": 1436327,
+      "first_line": 13939,
+      "excerpt_sha256": "c0e6985eb66d3cf88aa36e3126264e523c8476e9a4238b714502a862c826bf5f"
+    }
+  ],
+  "new_component_analysis": true,
+  "prior_app_counterexample_suite_reused": false,
+  "production_patch": null,
+  "tests_run": false,
+  "parent_failing_regression": null,
+  "android_compile_or_execution": false,
+  "build_device_profile_trace_actions": false,
+  "source_derived_counterexamples_not_executed": [
+    {
+      "guard": "return when requested enabled value is unchanged",
+      "counterexample": "Caller changes public retained editor.isEnabled out of band; the next identical request must repair the delivered child state."
+    },
+    {
+      "guard": "return when delivered enabled already equals parent && requested",
+      "counterexample": "Parent is disabled; setEditorEnabled(false) must record false even though child is already false, so parent reenable does not revive it."
+    },
+    {
+      "guard": "omit updateVisualState when enabled did not change",
+      "counterexample": "A placeholder transition is running toward the same requested state; updatePlaceholder(show, animate=false) must close the driver and snap opacity, whereas an early return leaves the transition running."
+    },
+    {
+      "guard": "skip accessibility rebinding because prior requested visual fields match",
+      "counterexample": "Detach releases field accessibility ownership/state; the existing later refresh restores metadata or rejects conflicting ownership. A last-request cache cannot establish delivered ownership."
+    },
+    {
+      "guard": "skip equal setEnabled invocation for every retained editor",
+      "counterexample": "NativeTextField is open and supplied by the caller; a subclass override may have observable behavior/errors. The exact framework implementation already has the equal-state guard."
+    }
+  ],
+  "already_guarded": [
+    {
+      "owner": "Android TextView.setEnabled / View.setEnabled",
+      "predicate": "requested == delivered isEnabled",
+      "effect": "return before IME/cursor/drawable/accessibility work"
+    },
+    {
+      "owner": "NativeLabeledTextField.updateVisualState",
+      "predicate": "ready and not updatingState; changed live focus/effective enabled",
+      "effect": "paint only when changed; finally clears reentrancy marker"
+    },
+    {
+      "owner": "NativeLabeledTextField.updateVisualState",
+      "predicate": "labelMotion.targetValue differs",
+      "effect": "label retarget/snap only when target changes"
+    },
+    {
+      "owner": "NativeLabeledTextField.updatePlaceholder",
+      "predicate": "same requested visibility/target and settled or animation allowed",
+      "effect": "returns on true equivalent motion state; otherwise finishes or retargets"
+    },
+    {
+      "owner": "NativeTextField.bindFieldAccessibility",
+      "predicate": "owner validated then metadata equality",
+      "effect": "no duplicate notification; owner validation remains live"
+    },
+    {
+      "owner": "CredentialFieldGroup.bindField",
+      "predicate": "actual text/mask equality and component placeholder/support/error equality",
+      "effect": "retains Editable/selection when equal; avoids equivalent content changes"
+    }
+  ],
+  "limits": [
+    "Source analysis only; source-derived counterexamples were not executed and are not observed device bugs.",
+    "No new parent-failing regression or quantitative redundant-work result; therefore no concrete optimization proposed.",
+    "The sampled enabled/paint transition may be necessary; no per-method time/CPU attribution.",
+    "Framework snapshot is upstream Android16-qpr2, not a claim about exact OEM binary internals.",
+    "Existing Android integration test sources were read, not compiled or rerun."
+  ]
+}

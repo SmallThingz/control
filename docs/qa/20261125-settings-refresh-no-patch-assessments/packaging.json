@@ -1,0 +1,17 @@
+{
+  "schema": "control-no-patch-assessment-packaging-v1",
+  "original_copies": 5,
+  "original_copy_hashes_verified": 5,
+  "library_commit_byte_matches": 3,
+  "library_manifest_rows_verified": 2,
+  "new_source_audit": false,
+  "new_behavioral_tests": false,
+  "build_or_device_or_trace_actions": false,
+  "production_patch": false,
+  "performance_acceptance": false,
+  "initial_staging_attempt": {
+    "result": "NOT_STAGED_SPARSE_PATH",
+    "detail": "Exact new docs path was outside this owned worktree sparse-checkout definition; git add omitted all9 files and commit reported nothing added. No commit or original input changed.",
+    "resolution": "git add --sparse for only the new owned docs directory; no checkout expansion"
+  }
+}

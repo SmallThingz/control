@@ -1,0 +1,47 @@
+{
+  "schema": "control-evidence-file-manifest-v1",
+  "files": [
+    {
+      "path": "README.md",
+      "bytes": 3308,
+      "sha256": "01aa748f2383aff1089ccbf1da9a7cf43d13aeb7a013cf75f6971aa69c01a92a"
+    },
+    {
+      "path": "app/FINDINGS.md",
+      "bytes": 3395,
+      "sha256": "d981810757b146b91aaf84511c658a77d43d3e3a895e18d5852e003dd65cd3d2"
+    },
+    {
+      "path": "app/assessment.json",
+      "bytes": 4567,
+      "sha256": "5e52019219e44d5302d417c2f753e35408f4baac91b4eba3c42e7defed4742e3"
+    },
+    {
+      "path": "component/README.md",
+      "bytes": 3558,
+      "sha256": "6c715f25517c0f48bda4d4ae9d50724d425bb8790960d537b1d7f1feea45fd1c"
+    },
+    {
+      "path": "component/assessment.json",
+      "bytes": 5819,
+      "sha256": "63557d8d1ac645b879bb0d50fc30126e4b2b934df0848866b7598129484ffe4e"
+    },
+    {
+      "path": "component/manifest.json",
+      "bytes": 314,
+      "sha256": "75018fe8aa5fb64f483ec05d09e5a3075673b6569753aa611d232aa8be13befc"
+    },
+    {
+      "path": "origins.json",
+      "bytes": 2150,
+      "sha256": "0ef178e86a8213840ee0d2b9ccb9efff2a8c5a68c0aa339b3d1b89dfbf74a328"
+    },
+    {
+      "path": "packaging.json",
+      "bytes": 737,
+      "sha256": "949d5c4cb41b00230057420da120833eea72f6ac01a2f0a069654227f1fbf80e"
+    }
+  ],
+  "file_count": 8,
+  "indexed_bytes": 23848
+}
