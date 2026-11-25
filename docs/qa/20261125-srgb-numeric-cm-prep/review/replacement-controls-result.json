@@ -1,0 +1,325 @@
+{
+  "status": "PASS",
+  "tests": 46,
+  "passed": 46,
+  "controls": [
+    {
+      "name": "unbound_check_zero_operations",
+      "passed": true,
+      "commands": 0,
+      "reason": "artifact_bindings_pending_or_invalid"
+    },
+    {
+      "name": "unbound_replace_zero_operations",
+      "passed": true,
+      "commands": 0,
+      "reason": "artifact_bindings_pending_or_invalid"
+    },
+    {
+      "name": "missing_APK_zero_operations",
+      "passed": true,
+      "commands": 0,
+      "reason": "exact_new_payload_path_required"
+    },
+    {
+      "name": "missing_APK_SHA_zero_operations",
+      "passed": true,
+      "commands": 0,
+      "reason": "artifact_bindings_pending_or_invalid"
+    },
+    {
+      "name": "missing_APK_BYTES_zero_operations",
+      "passed": true,
+      "commands": 0,
+      "reason": "new_payload_identity_required"
+    },
+    {
+      "name": "missing_QA_SHA_zero_operations",
+      "passed": true,
+      "commands": 0,
+      "reason": "artifact_bindings_pending_or_invalid"
+    },
+    {
+      "name": "missing_AUDITED_CERTIFICATE_SHA_zero_operations",
+      "passed": true,
+      "commands": 0,
+      "reason": "same_certificate_audit_required"
+    },
+    {
+      "name": "missing_SEALED_HANDOFF_SHA_zero_operations",
+      "passed": true,
+      "commands": 0,
+      "reason": "artifact_bindings_pending_or_invalid"
+    },
+    {
+      "name": "missing_ARTIFACT_RECEIPT_SHA_zero_operations",
+      "passed": true,
+      "commands": 0,
+      "reason": "artifact_bindings_pending_or_invalid"
+    },
+    {
+      "name": "bad_hash_zero_operations",
+      "passed": true,
+      "commands": 0,
+      "reason": "artifact_bindings_pending_or_invalid"
+    },
+    {
+      "name": "wrong_payload_path_zero_operations",
+      "passed": true,
+      "commands": 0,
+      "reason": "exact_new_payload_path_required"
+    },
+    {
+      "name": "bool_payload_size_zero_operations",
+      "passed": true,
+      "commands": 0,
+      "reason": "new_payload_identity_required"
+    },
+    {
+      "name": "not_new_payload_zero_operations",
+      "passed": true,
+      "commands": 0,
+      "reason": "new_payload_identity_required"
+    },
+    {
+      "name": "wrong_certificate_audit_zero_operations",
+      "passed": true,
+      "commands": 0,
+      "reason": "same_certificate_audit_required"
+    },
+    {
+      "name": "check_zero_commands",
+      "passed": true,
+      "commands": 0,
+      "reason": null
+    },
+    {
+      "name": "replacement_exactly_one_preserving_pm",
+      "passed": true,
+      "commands": 1,
+      "reason": null
+    },
+    {
+      "name": "initial_device_identity_drift",
+      "passed": true,
+      "commands": 0,
+      "reason": "synthetic_identity_drift"
+    },
+    {
+      "name": "initial_new_payload_drift",
+      "passed": true,
+      "commands": 0,
+      "reason": "synthetic_payload_drift"
+    },
+    {
+      "name": "initial_old_uid_drift",
+      "passed": true,
+      "commands": 0,
+      "reason": "existing_test_uid_changed"
+    },
+    {
+      "name": "initial_old_sha256_drift",
+      "passed": true,
+      "commands": 0,
+      "reason": "installed_apk_changed"
+    },
+    {
+      "name": "initial_old_bytes_drift",
+      "passed": true,
+      "commands": 0,
+      "reason": "installed_apk_changed"
+    },
+    {
+      "name": "initial_old_runner_drift",
+      "passed": true,
+      "commands": 0,
+      "reason": "self_runner_changed"
+    },
+    {
+      "name": "late_device_identity_drift",
+      "passed": true,
+      "commands": 0,
+      "reason": "synthetic_identity_drift"
+    },
+    {
+      "name": "late_new_payload_drift",
+      "passed": true,
+      "commands": 0,
+      "reason": "synthetic_payload_drift"
+    },
+    {
+      "name": "late_old_uid_drift",
+      "passed": true,
+      "commands": 0,
+      "reason": "existing_test_uid_changed"
+    },
+    {
+      "name": "late_old_sha256_drift",
+      "passed": true,
+      "commands": 0,
+      "reason": "installed_apk_changed"
+    },
+    {
+      "name": "late_old_bytes_drift",
+      "passed": true,
+      "commands": 0,
+      "reason": "installed_apk_changed"
+    },
+    {
+      "name": "late_old_runner_drift",
+      "passed": true,
+      "commands": 0,
+      "reason": "self_runner_changed"
+    },
+    {
+      "name": "late_old_record_equality_guard",
+      "passed": true,
+      "commands": 0,
+      "reason": "old_test_identity_changed_before_replace"
+    },
+    {
+      "name": "old_split_payload_refused",
+      "passed": true,
+      "commands": 0,
+      "reason": "apk_path_unknown"
+    },
+    {
+      "name": "post_uid_drift_not_success",
+      "passed": true,
+      "commands": 1,
+      "reason": "existing_test_uid_changed"
+    },
+    {
+      "name": "post_sha256_drift_not_success",
+      "passed": true,
+      "commands": 1,
+      "reason": "installed_apk_changed"
+    },
+    {
+      "name": "pre_qa_uid_isolation",
+      "passed": true,
+      "commands": 0,
+      "reason": "old_uid_not_isolated"
+    },
+    {
+      "name": "pre_production_uid_isolation",
+      "passed": true,
+      "commands": 0,
+      "reason": "old_uid_not_isolated"
+    },
+    {
+      "name": "post_qa_uid_isolation",
+      "passed": true,
+      "commands": 1,
+      "reason": "replacement_uid_not_preserved"
+    },
+    {
+      "name": "post_production_uid_isolation",
+      "passed": true,
+      "commands": 1,
+      "reason": "replacement_uid_not_preserved"
+    },
+    {
+      "name": "false_comparison_saved_and_returned",
+      "passed": true,
+      "commands": 1,
+      "reason": "preservation_checks_failed"
+    },
+    {
+      "name": "existing_before.json_preserved",
+      "passed": true,
+      "commands": 0,
+      "reason": "FileExistsError"
+    },
+    {
+      "name": "existing_install-unknown.json_preserved",
+      "passed": true,
+      "commands": 0,
+      "reason": "FileExistsError"
+    },
+    {
+      "name": "existing_installed-identity.json_preserved",
+      "passed": true,
+      "commands": 1,
+      "reason": "FileExistsError"
+    },
+    {
+      "name": "terminal_exit_not_success_no_postwork",
+      "passed": true,
+      "commands": 1,
+      "reason": "install_terminal_not_success"
+    },
+    {
+      "name": "terminal_stdout_not_success_no_postwork",
+      "passed": true,
+      "commands": 1,
+      "reason": "install_terminal_not_success"
+    },
+    {
+      "name": "terminal_stderr_not_success_no_postwork",
+      "passed": true,
+      "commands": 1,
+      "reason": "install_terminal_not_success"
+    },
+    {
+      "name": "terminal_unknown_code_not_success_no_postwork",
+      "passed": true,
+      "commands": 1,
+      "reason": "install_terminal_not_success"
+    },
+    {
+      "name": "unknown_once_no_postwork_or_replay",
+      "passed": true,
+      "commands": 1,
+      "reason": "OSError"
+    },
+    {
+      "name": "interrupt_once_propagates_no_postwork_or_replay",
+      "passed": true,
+      "commands": 1,
+      "reason": null
+    }
+  ],
+  "source": "/workspace/control/.worktree/srgb-cm-headless-prep/docs/qa/20261125-srgb-numeric-cm-prep/source/replace_nativeui_srgb.py",
+  "source_sha256": "570960bd128d99998d8d52f6281990dd0fcafac5afa88112f17a9d48ef26ffcd",
+  "controls_sha256": "5f0445a6a44d745f9361d2ea74990ba7741e8139322e60e23e4807837bfb4fc7",
+  "parent_sha256": "f78f028fc89deed6af92eafb2928303e7f57b84e8be05fb82e9dbd15f2dda379",
+  "inherited_methods_ast_identical": {
+    "command": true,
+    "save": true,
+    "__init__": true,
+    "payload": true,
+    "snapshot": true,
+    "compare": true
+  },
+  "reused_transport": {
+    "path": "/workspace/control/docs/qa/20261125-segmented-spacing-cm-headless/review/command-delta-result.json",
+    "sha256": "d41806c635cfe9dc8210f45a1314b6c1acfd74eea7368fbecf6d487819242de2",
+    "tests": 5,
+    "passed": 5,
+    "rerun": false
+  },
+  "source_binding_globals_all_none": true,
+  "main_validation_precedes_runtime": true,
+  "selected_ast": [
+    "Hold",
+    "need",
+    "validate_bindings",
+    "install_argv",
+    "run",
+    "Runtime.installed"
+  ],
+  "synthetic_identity_scheme": "sha256(\"SYNTHETIC ONLY; NO APK: \" + label); old/new bytes 101/202",
+  "driver_imported": false,
+  "runtime_instantiated": false,
+  "subprocess_calls": 0,
+  "device_calls": false,
+  "apk_identity_bound": false,
+  "source_unchanged": true,
+  "limits": [
+    "In-memory replacement control flow and installed identity parsing only.",
+    "Transport evidence reused by exact parent hash and command AST equality; no Popen controls rerun.",
+    "Payload drift is injected; unchanged payload/snapshot/compare helpers and real metadata are not executed.",
+    "No APK, certificate, device, install, preservation, ART, or runtime acceptance claim."
+  ]
+}

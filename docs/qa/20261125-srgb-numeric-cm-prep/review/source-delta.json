@@ -1,0 +1,27 @@
+{
+  "headless": {
+    "source_sha256": "d5a6a3ab4fd95ca158e5974601f50624cd416c0b90aa3e38e95adc3f0ce69f39",
+    "parent_sha256": "b60cd2338ef64b6c328569b98c787f144457c30063f047a3ece308651d55fb2a",
+    "changed_functions": [
+      "reserve_attempt",
+      "validate_stdout"
+    ],
+    "all_other_functions_ast_identical": true,
+    "reserve_only_attempt_prefix_changed": true,
+    "parser_only_count_index_metadata_changes": true
+  },
+  "replacement": {
+    "source_sha256": "570960bd128d99998d8d52f6281990dd0fcafac5afa88112f17a9d48ef26ffcd",
+    "parent_sha256": "f78f028fc89deed6af92eafb2928303e7f57b84e8be05fb82e9dbd15f2dda379",
+    "runtime_changed_methods": [
+      "installed"
+    ],
+    "runtime_removed_methods": [
+      "absent"
+    ],
+    "all_other_runtime_methods_ast_identical": true,
+    "stream_command_ast_identical": true
+  },
+  "no_driver_import_or_device_calls": true,
+  "static_check_note": "Initial host AST comparison normalizer visited tuple before its numeric literals; corrected checker traversal only. No operational source change or parser control rerun."
+}
