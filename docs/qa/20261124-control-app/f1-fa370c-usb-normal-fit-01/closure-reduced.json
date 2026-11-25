@@ -1,0 +1,40 @@
+{
+  "source_descriptors": {
+    "f1-normal-fit-01/before.json": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/f1-normal-fit-01/before.json",
+      "bytes": 3428,
+      "sha256": "7b475554b84e5696697cb3f2a269f0a11c2df52762fe162d25cf1dc35c2c3fc3"
+    },
+    "f1-owned-close-01/after.json": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/f1-owned-close-01/after.json",
+      "bytes": 3428,
+      "sha256": "506f54b24f7ac55b96a5fcc4c32684c9ebf8d207e0a64f00fc4147754ee27d5d"
+    },
+    "f1-owned-close-01/post-projection.json": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/f1-owned-close-01/post-projection.json",
+      "bytes": 10773,
+      "sha256": "1d96643510e6737464167520df32292782064c4a2935957d076a8bc8f3f94192"
+    }
+  },
+  "compared_fields_equal": {
+    "target": true,
+    "observer": true,
+    "focus": true,
+    "ime": true,
+    "external_activity_sha256": true
+  },
+  "incoming_caller_label": "ZFM",
+  "caller_component_equal": true,
+  "target_uid": 11519,
+  "observer_uid": 11522,
+  "target_apk_sha256": "e0477f3824f6d75fea817844c328527701163b0003fe84be5ac483d495b61e53",
+  "observer_apk_sha256": "9b752d1cc2ad53cd0ec13a736d34eb35631da5462e5b267c3be1a68c88ba6f6f",
+  "closed_receipt": {
+    "private_data_preservation_claimed": false,
+    "status": "owned_task_closed_and_samples_restored",
+    "task": 37203,
+    "visual_fit_claimed": false
+  },
+  "private_data_preservation_claimed": false,
+  "public_sample_checks": "Original exact a8f2078 helper requires every public comparison before writing closed.json; no device or helper execution by archivist."
+}

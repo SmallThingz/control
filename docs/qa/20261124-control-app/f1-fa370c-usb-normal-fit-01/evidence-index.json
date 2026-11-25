@@ -1,0 +1,111 @@
+{
+  "schema": 1,
+  "source_base": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124",
+  "root_fit_sha256": "6994e9a387edd6a55df3c27446dfcc4991713f1ce797d5f11668ed05bf895261",
+  "exact_public_receipts": [
+    {
+      "relative_path": "f1-root-admission-01/fit.json",
+      "bytes": 2187,
+      "sha256": "6994e9a387edd6a55df3c27446dfcc4991713f1ce797d5f11668ed05bf895261"
+    },
+    {
+      "relative_path": "f1-normal-fit-01/owned.json",
+      "bytes": 940,
+      "sha256": "73d4fc188b1ad3237dd3baadd8d469507ed6d59b0225fd80c260a14d1082f545"
+    },
+    {
+      "relative_path": "f1-normal-fit-01/launch.terminal.json",
+      "bytes": 274,
+      "sha256": "c6252a3b946cbd30300f2f9581a7e9b01d7f7558f3bbb751f3642e8577a69b18"
+    },
+    {
+      "relative_path": "f1-normal-fit-01/probe.terminal.json",
+      "bytes": 274,
+      "sha256": "a6967b54f08bd2dad6aadf4f6259763bf56bfd246b3198e4fa9d6dcf49cb7706"
+    },
+    {
+      "relative_path": "f1-settings-view-01/view.json",
+      "bytes": 100,
+      "sha256": "3bb80bd7f5d748d6cbcf48c12ea4d30a9ef64dc4442d80a81f96ac3ec27998c8"
+    },
+    {
+      "relative_path": "f1-settings-view-01/hierarchy.terminal.json",
+      "bytes": 273,
+      "sha256": "4b38166e8b287794075c12f22fa0695bb8b98523ce56cedc3c912f59b43a7333"
+    },
+    {
+      "relative_path": "f1-settings-lower-view-01/hierarchy.terminal.json",
+      "bytes": 276,
+      "sha256": "a4bc80d3e1e1b89eed0400995bcb19bc1161b14c44a217b31116ea9f06664045"
+    },
+    {
+      "relative_path": "f1-settings-lower-view-01/dump.terminal.json",
+      "bytes": 273,
+      "sha256": "86d14742d61b0f0ebdc4d92508f1eeea998d4f33ee3be8822977512c109d4936"
+    },
+    {
+      "relative_path": "f1-owned-close-01/closed.json",
+      "bytes": 151,
+      "sha256": "63d96181460df557f73314f1fc5343e7a7f4b19ee19feb19c43511db190f155e"
+    },
+    {
+      "relative_path": "f1-owned-close-01/remove.terminal.json",
+      "bytes": 272,
+      "sha256": "0d049f78471e0beab905de3fd4d2741567922a0d1ebc1280272f01e1089afb8b"
+    }
+  ],
+  "private_evidence_descriptors": {
+    "f1-normal-fit-01/home.png": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/f1-normal-fit-01/home.png",
+      "bytes": 2093118,
+      "sha256": "b8fef2c3879344da9d6ee64f7a4650aa1b504917486caf5cc786046cf93381ae"
+    },
+    "f1-owned-close-01/after.json": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/f1-owned-close-01/after.json",
+      "bytes": 3428,
+      "sha256": "506f54b24f7ac55b96a5fcc4c32684c9ebf8d207e0a64f00fc4147754ee27d5d"
+    },
+    "f1-owned-close-01/closed.json": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/f1-owned-close-01/closed.json",
+      "bytes": 151,
+      "sha256": "63d96181460df557f73314f1fc5343e7a7f4b19ee19feb19c43511db190f155e"
+    },
+    "f1-settings-lower-view-01/hierarchy.stdout": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/f1-settings-lower-view-01/hierarchy.stdout",
+      "bytes": 27862,
+      "sha256": "0692daf340f91652d097cf9d360b68d0f25fc3f16d6511597a8538ea252b4bb2"
+    },
+    "f1-settings-lower-view-01/screen.stdout": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/f1-settings-lower-view-01/screen.stdout",
+      "bytes": 2035525,
+      "sha256": "236eaa2a3cc9612f11c3a8bf104f2b249701b5dfc2b20dfcaa7108673cad4b95"
+    },
+    "f1-settings-view-01/screen.stdout": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/f1-settings-view-01/screen.stdout",
+      "bytes": 1789065,
+      "sha256": "2cd45b6957107f40a235e374dd47fc73ef0034bee18c7df0ee54edd3c83727b6"
+    },
+    "f1-settings-view-01/hierarchy.stdout": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/f1-settings-view-01/hierarchy.stdout",
+      "bytes": 33,
+      "sha256": "c2147cc54c0d6fa195fb43b9e2471e4f714db73de8a0d3771f9be22b921e58ed"
+    },
+    "f1-settings-view-01/hierarchy.stderr": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/f1-settings-view-01/hierarchy.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "f1-settings-lower-view-01/dump.stdout": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/f1-settings-lower-view-01/dump.stdout",
+      "bytes": 76,
+      "sha256": "59acb9b1bae18d629265191bdd5032b4ef0a36c8a0041388aa5f9d8618499050"
+    }
+  },
+  "raw_screens_xml_or_foreign_ui_exported": false,
+  "qa_derived_semantics_reduced_to_booleans": true,
+  "archivist_device_calls": false,
+  "independent_visual_review_by_archivist": false,
+  "visual_observations_authority": "Root actual PNG/XML review, retained in exact fit.json; not a new archive-agent visual claim.",
+  "screenshot_and_actual_xml_payloads_read_for_hash_only": true,
+  "other_private_metadata_reduced_without_ui_content_export": true
+}

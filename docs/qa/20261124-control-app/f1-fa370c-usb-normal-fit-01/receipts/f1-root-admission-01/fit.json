@@ -1,0 +1,47 @@
+{
+  "app_sha256": "e0477f3824f6d75fea817844c328527701163b0003fe84be5ac483d495b61e53",
+  "dimensions": {
+    "content_height_px": 1600,
+    "content_width_px": 1000,
+    "density_dpi": 421,
+    "display_id": 0,
+    "rotation": 0
+  },
+  "evidence": {
+    "f1-normal-fit-01/home.png": "b8fef2c3879344da9d6ee64f7a4650aa1b504917486caf5cc786046cf93381ae",
+    "f1-owned-close-01/after.json": "506f54b24f7ac55b96a5fcc4c32684c9ebf8d207e0a64f00fc4147754ee27d5d",
+    "f1-owned-close-01/closed.json": "63d96181460df557f73314f1fc5343e7a7f4b19ee19feb19c43511db190f155e",
+    "f1-settings-lower-view-01/hierarchy.stdout": "0692daf340f91652d097cf9d360b68d0f25fc3f16d6511597a8538ea252b4bb2",
+    "f1-settings-lower-view-01/screen.stdout": "236eaa2a3cc9612f11c3a8bf104f2b249701b5dfc2b20dfcaa7108673cad4b95",
+    "f1-settings-view-01/screen.stdout": "2cd45b6957107f40a235e374dd47fc73ef0034bee18c7df0ee54edd3c83727b6"
+  },
+  "helper_sha256": "8ad24562bf0d4c66a221744b9f6670f56003989783ff20ec0bc580cf32401284",
+  "launch_rect": [
+    40,
+    300,
+    1040,
+    1900
+  ],
+  "library_revision": "a0e6cc74e6a5b16e4a4717e614d08aadab02ba88",
+  "manual_guard_source_sha256": "a8f2078babb9ffd25448a8dfe07dbf1f9395794cb84a82d28616eb51b82375d6",
+  "observations": {
+    "apply_disabled": true,
+    "credentials_entered": false,
+    "home_readable": true,
+    "notification_permission_preserved_from_prior_normal_allow": true,
+    "onboarding_complete": true,
+    "owned_task_closed_and_caller_restored": true,
+    "request_notifications_unchecked": true,
+    "settings_readable_with_normal_scroll": true,
+    "unused_tunnel_id_and_runtime_key_empty_hints": true
+  },
+  "observer_sha256": "9b752d1cc2ad53cd0ec13a736d34eb35631da5462e5b267c3be1a68c88ba6f6f",
+  "owned_task": 37203,
+  "retained_limits": [
+    "original v3 parser held on non-channel Android system input sink; reconciled same task with exact v4 classifier",
+    "uiautomator /dev/tty returned acknowledgement only; lower view used unique normal dump path with actual XML",
+    "fit is not performance or production acceptance"
+  ],
+  "schema": "control-root-actual-f1-floating-fit-v1",
+  "source_revision": "fa370c215c4c441ea05ada59a601b2ed08c8e484"
+}

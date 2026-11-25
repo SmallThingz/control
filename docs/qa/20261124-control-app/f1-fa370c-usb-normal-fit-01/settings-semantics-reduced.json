@@ -1,0 +1,12 @@
+{
+  "source": {
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/f1-settings-lower-view-01/qa-semantics.json",
+    "bytes": 4745,
+    "sha256": "6bef95a24737e8291fb60735fb0c8b15c6753a94297149f9e86047b6b145398e"
+  },
+  "apply_unique_disabled": true,
+  "two_enabled_hint_editors": true,
+  "request_notifications_unique_unchecked": true,
+  "actual_empty_value_interpretation": "Root visual/XML review attested empty hints; semantic text labels alone do not prove credential absence.",
+  "raw_xml_or_screens_exported": false
+}
