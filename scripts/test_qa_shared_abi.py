@@ -5,15 +5,15 @@ from pathlib import Path
 import unittest
 import zipfile
 
-from qa_shared_abi import Definition, allowed_diagnostic, apk, classfile, dex, resolves
+from qa_shared_abi import Definition, allowed_diagnostic, apk, classfile, dex, inheritance_access_errors, resolves
 
 SCRATCH = Path(__file__).resolve().parents[1] / '.tmp'
 SCRATCH.mkdir(exist_ok=True)
 
 
-def fixture_dex(owner='Lfixture/Child;'):
+def fixture_dex(owner='Lfixture/Child;', parent='Ljava/lang/Object;', access_flags=1):
     # One declared constructor/field, plus an UNDEFINED method-table reference.
-    strings = [owner, 'Ljava/lang/Object;', 'V', 'I', '<init>', 'missing', 'value']
+    strings = [owner, parent, 'V', 'I', '<init>', 'missing', 'value']
     data = bytearray(112)
     data[:8] = b'dex\n039\0'
     struct.pack_into('<I', data, 40, 0x12345678)
@@ -30,7 +30,7 @@ def fixture_dex(owner='Lfixture/Child;'):
     table(72, [(2, 2, 0)], 'III')
     table(80, [(0, 3, 6)], 'HHI')
     table(88, [(0, 0, 4), (0, 0, 5)], 'HHI')
-    classes = table(96, [(0, 1, 1, 0, 0xffffffff, 0, 0, 0)], 'IIIIIIII')
+    classes = table(96, [(0, access_flags, 1, 0, 0xffffffff, 0, 0, 0)], 'IIIIIIII')
     for i, value in enumerate(strings):
         struct.pack_into('<I', data, string_table + i * 4, len(data))
         data.extend(bytes([len(value)]) + value.encode() + b'\0')
@@ -42,6 +42,34 @@ def fixture_dex(owner='Lfixture/Child;'):
 
 
 class QaSharedAbiTests(unittest.TestCase):
+    def test_actual_relocated_child_cannot_extend_package_private_abi_parent(self):
+        # The e8 startup failure: the child was moved to the default package,
+        # but the exact kept Kotlin ABI ancestor remained package-private.
+        parent = 'Lkotlin/collections/CollectionsKt__IterablesKt;'
+        definitions = {**dex(fixture_dex('Lqd;', parent, 0x401))[0],
+                       **dex(fixture_dex(parent, access_flags=0))[0]}
+        self.assertEqual(inheritance_access_errors(definitions, definitions), [
+            dict(child='Lqd;', parent=parent, child_access_flags=0x401, parent_access_flags=0)])
+        self.assertEqual(definitions[parent].access_flags, 0)
+
+    def test_parent_access_allows_same_package_or_public_parent_only(self):
+        parent = 'Lcollections/Base;'
+        for child, flags, allowed in [('Lcollections/Child;', 0, True),
+                                      ('Lother/Child;', 1, True),
+                                      ('Lother/Child;', 0, False)]:
+            with self.subTest(child=child, parent_flags=flags):
+                definitions = {**dex(fixture_dex(child, parent))[0],
+                               **dex(fixture_dex(parent, access_flags=flags))[0]}
+                self.assertEqual(not inheritance_access_errors(definitions, definitions), allowed)
+
+    def test_parent_access_checks_interfaces_and_app_as_well_as_test_classes(self):
+        parent = 'Lhidden/Interface;'
+        definitions = {parent: Definition(access_flags=0x600),
+                       'Lapp/Child;': Definition(('Ljava/lang/Object;', parent)),
+                       'Ltests/Child;': Definition((parent,))}
+        errors = inheritance_access_errors(definitions, definitions)
+        self.assertEqual({e['child'] for e in errors}, {'Lapp/Child;', 'Ltests/Child;'})
+
     def test_dex_reference_is_not_mistaken_for_a_definition(self):
         definitions, types, methods, fields = dex(fixture_dex())
         self.assertIn(('Lfixture/Child;', 'missing', '()V'), methods)
@@ -96,6 +124,9 @@ class QaSharedAbiTests(unittest.TestCase):
         name, definition, refs = classfile(data)
         self.assertEqual(name, 'Lfixture/Child;')
         self.assertEqual(definition.parents, ('Ljava/lang/Object;',))
+        self.assertEqual(definition.access_flags, 1)
+        package_private = data[:-14] + b'\x00\x00' + data[-12:]
+        self.assertEqual(classfile(package_private)[1].access_flags, 0)
         self.assertIn('Lkotlin/ReplaceWith;', refs)
 
     def test_missing_runtime_dependency_is_never_an_accepted_diagnostic(self):

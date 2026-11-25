@@ -3,7 +3,8 @@
 
 Offline only. Reads existing lint dependency models, classfiles and APKs; never
 invokes Gradle, a compiler, a device or a network client. The DEX check proves
-type/member-descriptor presence, not runtime behavior, reflection or access.
+type/member-descriptor presence and direct parent-class package access, not
+member access, invocation behavior, class-loader identity or reflection.
 """
 import argparse
 from dataclasses import dataclass, field
@@ -25,6 +26,7 @@ class Definition:
     methods: set = field(default_factory=set)
     fields: set = field(default_factory=set)
     annotation: bool = False
+    access_flags: int = 0x1
 
 
 def sha(path):
@@ -103,7 +105,7 @@ def classfile(data):
             refs.update(descriptor_types(value))
         elif isinstance(value, tuple) and value[0] == 7:
             refs.update(descriptor_types(name(index)))
-    return name(this), Definition(tuple(parents), methods, fields, bool(flags & 0x2000)), refs
+    return name(this), Definition(tuple(parents), methods, fields, bool(flags & 0x2000), flags), refs
 
 
 def jar_definitions(paths):
@@ -162,7 +164,7 @@ def dex(data):
     definitions = {}
     for owner, flags, parent, interfaces, _, _, class_data, _ in table(96, 'IIIIIIII'):
         parents = (() if parent == 0xffffffff else (types[parent],)) + type_list(interfaces)
-        definition = Definition(parents, annotation=bool(flags & 0x2000))
+        definition = Definition(parents, annotation=bool(flags & 0x2000), access_flags=flags)
         if class_data:
             sizes, pos = [], class_data
             for _ in range(4):
@@ -213,6 +215,26 @@ def resolves(definitions, owner, member, kind, visited=None):
     return any(resolves(definitions, p, member, kind, visited) for p in definition.parents)
 
 
+def inheritance_access_errors(program, definitions):
+    """Check actual superclass/interface edges in both app and test DEX.
+
+    A public child cannot make a package-private parent accessible across
+    packages. Symbol presence alone missed this when R8 relocated a Kotlin
+    collection implementation while retaining its non-public ABI ancestor.
+    Matching package names do not prove runtime class-loader identity.
+    """
+    errors = []
+    for child, definition in sorted(program.items()):
+        for parent in definition.parents:
+            target = definitions.get(parent)
+            if (target is not None and not target.access_flags & 0x1
+                    and child.rpartition('/')[0] != parent.rpartition('/')[0]):
+                errors.append(dict(child=child, parent=parent,
+                                   child_access_flags=definition.access_flags,
+                                   parent_access_flags=target.access_flags))
+    return errors
+
+
 # These five AndroidX delegation overloads are inherited hidden framework APIs,
 # absent from android.jar. They are reported separately, never called by this
 # checker, and never treated as evidence of device support.
@@ -243,6 +265,7 @@ def check(args):
     if app.keys() & tests.keys():
         raise ValueError('App/test DEX define duplicate classes')
     definitions = {**platform, **app, **tests}
+    inaccessible_parents = inheritance_access_errors({**app, **tests}, definitions)
     missing_types = sorted({t for value in types for t in descriptor_types(value)
                             if t not in definitions and t not in VM_METADATA})
     missing_methods = sorted(m for m in methods if m not in HIDDEN_METHODS and
@@ -251,14 +274,15 @@ def check(args):
     missing_fields = sorted(f for f in fields if not resolves(definitions, f[0], f[1:], 'fields'))
     report = dict(app_sha256=sha(args.app_apk), test_sha256=sha(args.test_apk),
                   missing_types=missing_types, missing_methods=missing_methods, missing_fields=missing_fields,
+                  inaccessible_parents=inaccessible_parents,
                   sdk_hidden_methods_unverified=sorted(methods & HIDDEN_METHODS),
                   vm_metadata_types=sorted(types & VM_METADATA),
                   platform_jars={str(p): sha(p) for p in platform_jars(args.android_jar)},
                   app_classes=len(app), test_classes=len(tests),
-                  scope='DEX symbolic type/member presence with superclass/interface lookup; not access, invocation kind, reflection or execution')
-    report['passed'] = not (missing_types or missing_methods or missing_fields)
+                  scope='DEX symbolic type/member presence with superclass/interface lookup and direct parent package access; not member access, class-loader identity, invocation kind, reflection or execution')
+    report['passed'] = not (missing_types or missing_methods or missing_fields or inaccessible_parents)
     Path(args.output).write_text(json.dumps(report, indent=2) + '\n')
-    print(json.dumps({k: len(report[k]) for k in ('missing_types', 'missing_methods', 'missing_fields')}, sort_keys=True))
+    print(json.dumps({k: len(report[k]) for k in ('missing_types', 'missing_methods', 'missing_fields', 'inaccessible_parents')}, sort_keys=True))
     return 0 if report['passed'] else 1
 
 
