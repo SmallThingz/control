@@ -54,6 +54,12 @@
   public boolean set(java.lang.Object);
   public boolean setException(java.lang.Throwable);
 }
+-keep class androidx.core.graphics.Insets {
+  public static androidx.core.graphics.Insets of(int, int, int, int);
+}
+-keep class androidx.core.view.ViewGroupKt {
+  public static kotlin.sequences.Sequence getDescendants(android.view.ViewGroup);
+}
 -keep enum androidx.lifecycle.Lifecycle$State {
   public static androidx.lifecycle.Lifecycle$State[] values();
   androidx.lifecycle.Lifecycle$State CREATED;
@@ -71,9 +77,31 @@
 -keep interface com.google.common.util.concurrent.ListenableFuture {
   public void addListener(java.lang.Runnable, java.util.concurrent.Executor);
 }
+-keep class dev.aicore.app.R$mipmap {
+  int ic_launcher;
+}
+-keep class dev.aicore.app.R$string {
+  int rc_about_control;
+  int rc_back_to_control;
+  int rc_settings_apply;
+  int rc_settings_title;
+}
+-keep class dev.aicore.app.R {
+}
+-keep class dev.aicore.app.phone.PhoneActivity {
+}
+-keep class dev.aicore.app.phone.PhoneTheme {
+  public smallthingz.ui.components.NativeThemeMode mode(android.content.Context);
+  dev.aicore.app.phone.PhoneTheme INSTANCE;
+}
 -keep @interface kotlin.Deprecated {
   public java.lang.String message();
   public kotlin.ReplaceWith replaceWith();
+}
+-keep class kotlin.ExceptionsKt {
+}
+-keep class kotlin.ExceptionsKt__ExceptionsKt {
+  public static void addSuppressed(java.lang.Throwable, java.lang.Throwable);
 }
 -keep @interface kotlin.ExtensionFunctionType {
 }
@@ -92,6 +120,9 @@
   public int[] mv();
   public int xi();
 }
+-keep class kotlin.NoWhenBranchMatchedException {
+  public <init>();
+}
 -keep class kotlin.Result$Companion {
 }
 -keep class kotlin.Result {
@@ -105,6 +136,23 @@
 }
 -keep class kotlin.Unit {
   kotlin.Unit INSTANCE;
+}
+-keep class kotlin.collections.CollectionsKt {
+}
+-keep class kotlin.collections.CollectionsKt__CollectionsJVMKt {
+  public static java.util.List listOf(java.lang.Object);
+}
+-keep class kotlin.collections.CollectionsKt__CollectionsKt {
+  public static java.util.List listOf(java.lang.Object[]);
+  public static java.util.List mutableListOf(java.lang.Object[]);
+}
+-keep class kotlin.collections.CollectionsKt__IterablesKt {
+  public static int collectionSizeOrDefault(java.lang.Iterable, int);
+}
+-keep class kotlin.collections.CollectionsKt___CollectionsKt {
+  public static java.util.List dropLast(java.util.List, int);
+  public static java.util.List plus(java.util.Collection, java.lang.Iterable);
+  public static java.util.List plus(java.util.Collection, java.lang.Object);
 }
 -keep interface kotlin.coroutines.Continuation {
   public kotlin.coroutines.CoroutineContext getContext();
@@ -149,6 +197,8 @@
   public kotlin.coroutines.Continuation create(java.lang.Object, kotlin.coroutines.Continuation);
   protected java.lang.Object invokeSuspend(java.lang.Object);
 }
+-keep interface kotlin.enums.EnumEntries {
+}
 -keep class kotlin.io.CloseableKt {
   public static void closeFinally(java.io.Closeable, java.lang.Throwable);
 }
@@ -169,17 +219,29 @@
 -keep class kotlin.jvm.internal.CallableReference {
   java.lang.Object receiver;
 }
+-keep class kotlin.jvm.internal.DefaultConstructorMarker {
+}
 -keep class kotlin.jvm.internal.FunctionReferenceImpl {
   public <init>(int, java.lang.Object, java.lang.Class, java.lang.String, java.lang.String, int);
 }
 -keep class kotlin.jvm.internal.Intrinsics {
   public static boolean areEqual(java.lang.Object, java.lang.Object);
   public static void checkNotNull(java.lang.Object);
+  public static void checkNotNull(java.lang.Object, java.lang.String);
   public static void checkNotNullExpressionValue(java.lang.Object, java.lang.String);
   public static void checkNotNullParameter(java.lang.Object, java.lang.String);
+  public static void throwUninitializedPropertyAccessException(java.lang.String);
 }
 -keep class kotlin.jvm.internal.Lambda {
   public <init>(int);
+}
+-keep class kotlin.jvm.internal.Ref$BooleanRef {
+  public <init>();
+  boolean element;
+}
+-keep class kotlin.jvm.internal.Ref$IntRef {
+  public <init>();
+  int element;
 }
 -keep class kotlin.jvm.internal.Ref$ObjectRef {
   public <init>();
@@ -192,6 +254,26 @@
 }
 -keep class kotlin.jvm.internal.StringCompanionObject {
   kotlin.jvm.internal.StringCompanionObject INSTANCE;
+}
+-keep class kotlin.math.MathKt {
+}
+-keep class kotlin.math.MathKt__MathJVMKt {
+  public static int roundToInt(float);
+}
+-keep interface kotlin.sequences.Sequence {
+  public java.util.Iterator iterator();
+}
+-keep class kotlin.sequences.SequencesKt {
+}
+-keep class kotlin.sequences.SequencesKt__SequencesKt {
+  public static kotlin.sequences.Sequence emptySequence();
+  public static kotlin.sequences.Sequence generateSequence(java.lang.Object, kotlin.jvm.functions.Function1);
+  public static kotlin.sequences.Sequence sequenceOf(java.lang.Object);
+}
+-keep class kotlin.sequences.SequencesKt___SequencesKt {
+  public static kotlin.sequences.Sequence filter(kotlin.sequences.Sequence, kotlin.jvm.functions.Function1);
+  public static kotlin.sequences.Sequence plus(kotlin.sequences.Sequence, kotlin.sequences.Sequence);
+  public static java.lang.Object single(kotlin.sequences.Sequence);
 }
 -keep class kotlin.time.Duration$Companion {
 }
@@ -252,6 +334,113 @@
 -keep @interface org.jetbrains.annotations.NotNull {
 }
 -keep @interface org.jetbrains.annotations.Nullable {
+}
+-keep class smallthingz.ui.R$string {
+  int reverb_permission_notices_hide;
+  int reverb_permission_notices_review;
+}
+-keep class smallthingz.ui.R {
+}
+-keep class smallthingz.ui.components.NativeBackdropStyle {
+  public smallthingz.ui.graphics.NoiseDrawable pageBackground(smallthingz.ui.components.NativeColorScheme);
+}
+-keep class smallthingz.ui.components.NativeColorScheme {
+}
+-keep class smallthingz.ui.components.NativeMaterialButtonView {
+  public void close();
+}
+-keep class smallthingz.ui.components.NativeStandardIconButtonView$ActionVisual {
+  public android.view.View getGlyph();
+}
+-keep class smallthingz.ui.components.NativeStandardIconButtonView {
+  public smallthingz.ui.components.NativeStandardIconButtonView$ActionVisual getVisual();
+}
+-keep class smallthingz.ui.components.NativeText {
+}
+-keep enum smallthingz.ui.components.NativeThemeMode {
+  public static kotlin.enums.EnumEntries getEntries();
+  public int getLabelRes();
+  public static smallthingz.ui.components.NativeThemeMode[] values();
+  smallthingz.ui.components.NativeThemeMode DARK;
+  smallthingz.ui.components.NativeThemeMode LIGHT;
+  smallthingz.ui.components.NativeThemeMode SYSTEM;
+}
+-keep class smallthingz.ui.components.NativeThemeSelector {
+  public boolean getAcceptsNativeInput();
+}
+-keep class smallthingz.ui.components.NativeUiAppearance {
+  public smallthingz.ui.components.NativeBackdropStyle getBackdrops();
+}
+-keep class smallthingz.ui.graphics.NoiseDrawable {
+  public long getPaintedTextSurface();
+}
+-keep class smallthingz.ui.reverb.ReverbBottomActionDock {
+  public smallthingz.ui.components.NativeMaterialButtonView getAction();
+  public int getMinimumActionHeightPx();
+  public int getSafeBottomInset();
+  public float getTopCornerRadiusPx();
+}
+-keep class smallthingz.ui.reverb.ReverbBrowserPanelTab {
+  public <init>(java.lang.Object, java.lang.String, java.lang.String, android.graphics.Bitmap, android.graphics.drawable.Drawable, boolean, java.lang.String, java.lang.String, boolean, int, kotlin.jvm.internal.DefaultConstructorMarker);
+}
+-keep class smallthingz.ui.reverb.ReverbBrowserPanelTabs {
+  public <init>(android.content.Context, smallthingz.ui.reverb.ReverbTheme, java.lang.String, java.lang.String, java.lang.String);
+  public void applySafeInsets(androidx.core.graphics.Insets);
+  public void bindTabs(java.lang.String, java.util.List);
+  public void close();
+  public int getFooterHeight();
+  public android.graphics.Rect tabPreviewBounds(java.lang.Object);
+}
+-keep class smallthingz.ui.reverb.ReverbControlScreenFrame {
+  public <init>(android.content.Context, smallthingz.ui.reverb.ReverbTheme, android.view.View, android.view.View, android.widget.ScrollView, android.view.View, android.view.View, smallthingz.ui.components.NativeMaterialButtonView);
+  public void applySafeInsets(androidx.core.graphics.Insets);
+  public void cancelTransition();
+  public android.widget.FrameLayout getBrowserHost();
+  public androidx.core.graphics.Insets getBrowserSafeInsets();
+  public android.widget.FrameLayout getContent();
+  public android.widget.LinearLayout getControlsContent();
+  public smallthingz.ui.reverb.ReverbBottomActionDock getPrimaryActionDock();
+  public smallthingz.ui.components.NativeText getStatus();
+  public boolean isTransitionRunning();
+  public void showPrimaryAction(boolean);
+  public void transitionTo(java.lang.Object);
+}
+-keep class smallthingz.ui.reverb.ReverbControlScreenSections {
+  public <init>(android.content.Context, smallthingz.ui.reverb.ReverbEnvironment);
+  public smallthingz.ui.components.NativeMaterialButtonView action(java.lang.String, boolean, kotlin.jvm.functions.Function0);
+}
+-keep class smallthingz.ui.reverb.ReverbDesign {
+  public smallthingz.ui.components.NativeUiAppearance getAppearance();
+  public smallthingz.ui.reverb.ReverbTheme theme(android.content.Context, boolean);
+  smallthingz.ui.reverb.ReverbDesign INSTANCE;
+}
+-keep class smallthingz.ui.reverb.ReverbEnvironment {
+  public <init>(android.content.Context, boolean);
+  public smallthingz.ui.reverb.ReverbEnvironment forSettings();
+}
+-keep class smallthingz.ui.reverb.ReverbPermissionNotices {
+  public <init>(android.content.Context, smallthingz.ui.reverb.ReverbTheme, kotlin.jvm.functions.Function1);
+  public static void bind$default(smallthingz.ui.reverb.ReverbPermissionNotices, java.util.List, boolean, int, java.lang.Object);
+  public void close();
+  public android.view.View getSummaryView();
+  public android.view.ViewGroup getView();
+  public boolean isExpanded();
+  public android.view.View noticeView(smallthingz.ui.reverb.ReverbPermissionOnboardingKind);
+}
+-keep enum smallthingz.ui.reverb.ReverbPermissionOnboardingKind {
+  public static kotlin.enums.EnumEntries getEntries();
+}
+-keep class smallthingz.ui.reverb.ReverbPermissionOnboardingState {
+  public <init>(smallthingz.ui.reverb.ReverbPermissionOnboardingKind, java.lang.String, java.lang.String, java.lang.String, java.lang.Boolean, java.lang.String, boolean);
+}
+-keep class smallthingz.ui.reverb.ReverbProductTopBar {
+}
+-keep class smallthingz.ui.reverb.ReverbSettingsTopBar {
+}
+-keep class smallthingz.ui.reverb.ReverbStandardIconButtonView {
+}
+-keep class smallthingz.ui.reverb.ReverbTheme {
+  public smallthingz.ui.components.NativeColorScheme getPalette();
 }
 -keeppackagenames androidx.concurrent.futures
 -keep @interface kotlin.ReplaceWith {
