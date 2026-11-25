@@ -3,7 +3,7 @@ package dev.aicore.app.phone
 import android.content.Context
 import dev.aicore.app.R
 import smallthingz.ui.reverb.ReverbPermissionOnboardingKind
-import smallthingz.ui.reverb.ReverbPermissionOnboardingRows
+import smallthingz.ui.reverb.ReverbPermissionNotices
 import smallthingz.ui.reverb.ReverbPermissionOnboardingScreen
 import smallthingz.ui.reverb.ReverbPermissionOnboardingState
 
@@ -13,14 +13,17 @@ internal class PhonePermissionRows(
     openNotifications: () -> Unit,
     openAccessibility: () -> Unit,
     openBatteryOptimization: () -> Unit,
-    manageGranted: Boolean = false,
-) {
-    private val permissions = ReverbPermissionOnboardingRows(context, style.reverbTheme, manageGranted,
+    @Suppress("UNUSED_PARAMETER") manageGranted: Boolean = false,
+) : AutoCloseable {
+    private val permissions = ReverbPermissionNotices(context, style.reverbTheme,
         permissionRequest(openNotifications, openAccessibility, openBatteryOptimization))
     val view get() = permissions.view
 
-    fun bind(notificationsAllowed: Boolean, accessibilityAllowed: Boolean, batteryExempt: Boolean?, canOpen: Boolean) {
-        permissions.bind(permissionStates(context, notificationsAllowed, accessibilityAllowed, batteryExempt, canOpen))
+    override fun close() = permissions.close()
+
+    fun bind(notificationsAllowed: Boolean, accessibilityAllowed: Boolean, batteryExempt: Boolean?,
+        canOpen: Boolean, shown: Boolean = true) {
+        permissions.bind(permissionStates(context, notificationsAllowed, accessibilityAllowed, batteryExempt, canOpen), shown)
     }
 }
 
@@ -34,7 +37,7 @@ internal class PhonePermissionScreen(
 ) : ReverbPermissionOnboardingScreen(context, style.reverbTheme,
     context.getString(R.string.rc_settings_access), context.getString(R.string.rc_onboarding_continue),
     context.getString(R.string.rc_cross_app_prerequisite_unavailable),
-    permissionRequest(openNotifications, openAccessibility, openBatteryOptimization), finish) {
+    permissionRequest(openNotifications, openAccessibility, openBatteryOptimization), finish, groupMissingPermissions = true) {
     fun bind(notificationsAllowed: Boolean, accessibilityAllowed: Boolean, batteryExempt: Boolean?,
         canRequest: Boolean, canContinue: Boolean) {
         bindPermissions(permissionStates(context, notificationsAllowed, accessibilityAllowed, batteryExempt, canRequest), canContinue)
