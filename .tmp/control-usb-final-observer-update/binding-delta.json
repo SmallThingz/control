@@ -1,0 +1,32 @@
+{
+  "schema": "control-final-updater-actual-binding-v1",
+  "role": "observer",
+  "predecessor_source_sha256": "1cfae395d2baec3fdf11901bf1a74afc64e71846bc4d76ec12aac09bae340be5",
+  "source_sha256": "2bc08523ca73776c18cb0a3374a7d3c6bd8b70caa79acbcc46be1a9fd4749c07",
+  "profile_sha256": "1c426a280a99d64f29f3db03663cd9b4d5b1989dec82512c700a73a004063c4c",
+  "only_source_change": "PROFILE_SHA256 None to exact actual profile pin",
+  "normalized_module_ast_equal": true,
+  "actual_proofs": [
+    {
+      "key": "original_symbols",
+      "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/bd555487-two-app-proof/canonical-06/original-symbol-review-bd555-06.json",
+      "sha256": "4972d15b8e03e04debdd672ac0ffe633dc89d893699ac9666c211925aaacd41f",
+      "bytes": 17582
+    },
+    {
+      "key": "binder",
+      "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/bd555487-two-app-proof/canonical-06/original-symbol-review-bd555-06-binder.json",
+      "sha256": "38e857ae2c8019aced2ec22f1224c1f2bb60502efd334a421808f780e21fa207",
+      "bytes": 19124
+    },
+    {
+      "key": "proof_result",
+      "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/bd555487-two-app-proof/canonical-06/proof-result.json",
+      "sha256": "e2511b117f05e02693b49c43e4176cf637bdacea92ed169a9bbfd0ecca013321",
+      "bytes": 6915
+    }
+  ],
+  "selected_for_current_update": true,
+  "observer_runtime_qualified": false,
+  "device_actions": false
+}

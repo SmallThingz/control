@@ -1,0 +1,134 @@
+{
+  "schema": "control-final-updater-host-control-result-v1",
+  "role": "observer",
+  "command": [
+    "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+    "-B",
+    "/workspace/control/.tmp/control-usb-final-observer-update/test_observer_update.py",
+    "Controls.test_actual_profile_audit_manifest_signer_and_final_proofs",
+    "Controls.test_old_proof_build_relabel_and_binder_drift_rejected",
+    "Controls.test_check_stage_then_one_observer_install_preserves_final_target",
+    "Controls.test_preinstall_target_or_observer_drift_prevents_pm",
+    "Controls.test_preinstall_observer_uid_drift_prevents_pm",
+    "Controls.test_postinstall_target_change_is_not_success",
+    "Controls.test_unknown_preserves_output_and_no_replay",
+    "Controls.test_prior_profile_mismatch_blocks_before_samples",
+    "Controls.test_old_f1_profile_schema_is_rejected",
+    "Controls.test_old_f1_admission_schema_is_rejected",
+    "Controls.test_old_9b_or_f1_proof_cannot_authorize_new_pair"
+  ],
+  "exit_code": 0,
+  "selected_tests": [
+    "Controls.test_actual_profile_audit_manifest_signer_and_final_proofs",
+    "Controls.test_old_proof_build_relabel_and_binder_drift_rejected",
+    "Controls.test_check_stage_then_one_observer_install_preserves_final_target",
+    "Controls.test_preinstall_target_or_observer_drift_prevents_pm",
+    "Controls.test_preinstall_observer_uid_drift_prevents_pm",
+    "Controls.test_postinstall_target_change_is_not_success",
+    "Controls.test_unknown_preserves_output_and_no_replay",
+    "Controls.test_prior_profile_mismatch_blocks_before_samples",
+    "Controls.test_old_f1_profile_schema_is_rejected",
+    "Controls.test_old_f1_admission_schema_is_rejected",
+    "Controls.test_old_9b_or_f1_proof_cannot_authorize_new_pair"
+  ],
+  "elapsed_seconds": 0.692845202,
+  "source_before": [
+    {
+      "path": "/workspace/control/.tmp/control-usb-final-observer-update/observer_update.py",
+      "bytes": 16495,
+      "sha256": "2bc08523ca73776c18cb0a3374a7d3c6bd8b70caa79acbcc46be1a9fd4749c07"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-usb-final-observer-update/profile.actual.json",
+      "bytes": 3602,
+      "sha256": "1c426a280a99d64f29f3db03663cd9b4d5b1989dec82512c700a73a004063c4c"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-usb-final-observer-update/test_observer_update.py",
+      "bytes": 17729,
+      "sha256": "cf1ef91c14819839a5db8b4cc5838221ae369cc0a1dd90247baaf137fe8975ca"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-usb-final-observer-update/host-controls-spec.json",
+      "bytes": 1473,
+      "sha256": "67d4c67c8232e3847f02286eb909c5c3839de95dac6c1acdaef2ba99316a71b9"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-usb-e4/usb_stage_install.py",
+      "bytes": 26989,
+      "sha256": "f6f85f45fe94c493c2634990c8f60b4331051532acd99c1421e4c8607eb542e6"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-usb-physical/observer-update.py",
+      "bytes": 14302,
+      "sha256": "bdd16867b46461355e5f3d4fd5c348b1226f49cf022a5d7ecab02b56521ce655"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-usb-physical/run_ime.py",
+      "bytes": 12938,
+      "sha256": "10197bb97a55c608bade4c76a2e4e6e39998065ab9ad2c99f58a47192160ac90"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-usb-e4/launch-floating-usb-v1.py",
+      "bytes": 37828,
+      "sha256": "6ef7fbb57aef5e5f12dca093005f137ab4c248c79f94f6c5227021c8c8e1dc71"
+    }
+  ],
+  "source_after": [
+    {
+      "path": "/workspace/control/.tmp/control-usb-final-observer-update/observer_update.py",
+      "bytes": 16495,
+      "sha256": "2bc08523ca73776c18cb0a3374a7d3c6bd8b70caa79acbcc46be1a9fd4749c07"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-usb-final-observer-update/profile.actual.json",
+      "bytes": 3602,
+      "sha256": "1c426a280a99d64f29f3db03663cd9b4d5b1989dec82512c700a73a004063c4c"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-usb-final-observer-update/test_observer_update.py",
+      "bytes": 17729,
+      "sha256": "cf1ef91c14819839a5db8b4cc5838221ae369cc0a1dd90247baaf137fe8975ca"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-usb-final-observer-update/host-controls-spec.json",
+      "bytes": 1473,
+      "sha256": "67d4c67c8232e3847f02286eb909c5c3839de95dac6c1acdaef2ba99316a71b9"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-usb-e4/usb_stage_install.py",
+      "bytes": 26989,
+      "sha256": "f6f85f45fe94c493c2634990c8f60b4331051532acd99c1421e4c8607eb542e6"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-usb-physical/observer-update.py",
+      "bytes": 14302,
+      "sha256": "bdd16867b46461355e5f3d4fd5c348b1226f49cf022a5d7ecab02b56521ce655"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-usb-physical/run_ime.py",
+      "bytes": 12938,
+      "sha256": "10197bb97a55c608bade4c76a2e4e6e39998065ab9ad2c99f58a47192160ac90"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-usb-e4/launch-floating-usb-v1.py",
+      "bytes": 37828,
+      "sha256": "6ef7fbb57aef5e5f12dca093005f137ab4c248c79f94f6c5227021c8c8e1dc71"
+    }
+  ],
+  "sources_unchanged": true,
+  "actual_profile_used": true,
+  "stdout": {
+    "path": "/dev/shm/control-final-update-controls-20261125/.tmp/observer-01/stdout",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "stderr": {
+    "path": "/dev/shm/control-final-update-controls-20261125/.tmp/observer-01/stderr",
+    "bytes": 1496,
+    "sha256": "c7e6ce6cdbfe72a62536afcdf2c417bb4f867447fa81dcbf3d8c88007acee88e"
+  },
+  "fixture_output": "/dev/shm/control-final-update-controls-20261125/.tmp/observer-01/cases",
+  "sockets_forbidden_in_each_test": true,
+  "limits": "Only selected host binding and mock-device phase controls; no device/build/proof/runtime acceptance."
+}

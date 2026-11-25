@@ -9,15 +9,16 @@ source equality. Transport f6, phase engine bdd, lifecycle10197 and reader6ef
 remain unchanged. The observer audit still binds its actual **3d8c/e17** source
 and **e4/f233** build target. The new runtime target is independently **bd555/a0/903e**.
 
-The draft has `PROFILE_SHA256=None`; `profile.pending.json` cannot admit any
-operation. Fresh **06/bd555 + baseline** proof is required. Old F1/06 proof and
-the new app-step **9b/bd555** proof are not interchangeable with this binding.
+The original unbound draft and `profile.pending.json` are retained. Current
+source pins `profile.actual.json` (`1c426a280a99d64f29f3db03663cd9b4d5b1989dec82512c700a73a004063c4c`),
+including fresh **06/bd555 + baseline** proof. Old F1/06 proof and the app-step
+**9b/bd555** proof are not interchangeable with this binding.
 
-Focused host control selection is in `host-controls-spec.json`; results must
-be read from retained actual result receipts. The independent source review
-does not imply a host suite, proof, installation or runtime result. Actual
-profile/audit/proof prepare is separately checked by the sibling preparation
-lane with sockets forbidden and no phase execution.
+Eleven selected controls passed in 0.569s on the final source, using actual
+audit/proof inputs with the device boundary mocked. Actual cloud/RAM and RD
+profile prepare separately passed with sockets forbidden and no phase
+execution. The retained controls and source review establish neither an
+installation nor runtime acceptance.
 
 Root alone creates fresh check/stage/install admissions and operates the
 device. The historical F1/9b measurement requirement remains explicit and root

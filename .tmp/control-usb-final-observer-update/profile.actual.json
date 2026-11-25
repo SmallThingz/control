@@ -1,0 +1,68 @@
+{
+  "schema": "control-usb-composite-observer-final-replacement-v1",
+  "observer_source_commit": "3d8c0c57e83ab33636f6cac4164e55d814f6aa90",
+  "observer_library_commit": "e17bec64e38a2d4f1758f993dc1199a57b321a1a",
+  "observer_build_target_source_commit": "e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9",
+  "observer_build_target_sha256": "f23305fa1652303d7d1855ffece459188a9dafc9c168459f54f138badf023c4e",
+  "predecessor_sha256": "9b752d1cc2ad53cd0ec13a736d34eb35631da5462e5b267c3be1a68c88ba6f6f",
+  "target_sha256": "903efdfcfa1a6ef4c01ab0a161da31dfe3c228f211e714021a72945a17bfe51f",
+  "target_source_commit": "bd555487b3c746c65006b606fe1dab2ac7197977",
+  "target_library_commit": "a0e6cc74e6a5b16e4a4717e614d08aadab02ba88",
+  "geometry": {
+    "content_width_px": 1000,
+    "content_height_px": 1600,
+    "density_dpi": 421,
+    "rotation": 0,
+    "display_id": 0
+  },
+  "candidate": {
+    "apk_sha256": "06fcdc3421bffbac24b8e434a33c5d3f2c23f0bec83feb21c8e4d9c8d869c03c",
+    "apk_bytes": 836385,
+    "host_apk": "/mnt/downloads/dev/ai/control/.worktree/usb-composite-observer-rd/.tmp/usb-composite-observer-20261124/artifacts/control-usb-observer-signed.apk",
+    "runner": "dev.aicore.app.phone.qa.ControlPhysicalRunner"
+  },
+  "modules": {
+    "engine": {
+      "path": "/mnt/downloads/dev/ai/control/.tmp/f1-usb-app-update-20261124/source/usb_stage_install.py",
+      "sha256": "f6f85f45fe94c493c2634990c8f60b4331051532acd99c1421e4c8607eb542e6"
+    },
+    "updater": {
+      "path": "/mnt/downloads/dev/ai/control/.tmp/f1-usb-app-update-20261124/source/observer-update.py",
+      "sha256": "bdd16867b46461355e5f3d4fd5c348b1226f49cf022a5d7ecab02b56521ce655"
+    },
+    "lifecycle": {
+      "path": "/mnt/downloads/dev/ai/control/.tmp/f1-usb-app-update-20261124/source/run_ime.py",
+      "sha256": "10197bb97a55c608bade4c76a2e4e6e39998065ab9ad2c99f58a47192160ac90"
+    },
+    "reader": {
+      "path": "/mnt/downloads/dev/ai/control/.tmp/f1-usb-app-update-20261124/source/launch-floating-usb-v1.py",
+      "sha256": "6ef7fbb57aef5e5f12dca093005f137ab4c248c79f94f6c5227021c8c8e1dc71"
+    }
+  },
+  "receipts": {
+    "observer_audit": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-composite-observer-rd/.tmp/usb-composite-observer-20261124/signing/signed-observer-audit.json",
+      "sha256": "e966d913d321e1081d343df491a2e364a6cc8b2f4cdcb7ffd968f017722b2f8a"
+    },
+    "manifest": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-composite-observer-rd/.tmp/usb-composite-observer-20261124/signing/manifest.txt",
+      "sha256": "277e501b9c9e0a80c583d9ce7adbb9fb12a1ea871c0aac7193eac1e972bdbe1b"
+    },
+    "signer": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-composite-observer-rd/.tmp/usb-composite-observer-20261124/signing/signer-verification.txt",
+      "sha256": "47a91e2fb985d3623de084607cc9c41fa52306f3bf8f5418f8f596df5c20c71c"
+    },
+    "original_symbols": {
+      "path": "/mnt/downloads/dev/ai/control/.tmp/bd555487-two-app-proof-heis/canonical-06/original-symbol-review-bd555-06.json",
+      "sha256": "4972d15b8e03e04debdd672ac0ffe633dc89d893699ac9666c211925aaacd41f"
+    },
+    "binder": {
+      "path": "/mnt/downloads/dev/ai/control/.tmp/bd555487-two-app-proof-heis/canonical-06/original-symbol-review-bd555-06-binder.json",
+      "sha256": "38e857ae2c8019aced2ec22f1224c1f2bb60502efd334a421808f780e21fa207"
+    },
+    "proof_result": {
+      "path": "/mnt/downloads/dev/ai/control/.tmp/bd555487-two-app-proof-heis/canonical-06/proof-result.json",
+      "sha256": "e2511b117f05e02693b49c43e4176cf637bdacea92ed169a9bbfd0ecca013321"
+    }
+  }
+}

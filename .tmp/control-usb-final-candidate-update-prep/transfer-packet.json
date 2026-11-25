@@ -1,0 +1,9 @@
+{
+  "path": "/dev/shm/control-final-dual-update-transfer-20261125/.tmp/packet.tar.gz",
+  "sha256": "15db276a9d20f93abe0df0811f239faf2986ffa8e17d42bf362315d265446464",
+  "bytes": 27947,
+  "members": 23,
+  "manifest_sha256": "994cb9f00dc145e3e6fa17c0ad8bfe7c9555fa7351a45e519d9d566e5b83e449",
+  "rd_packet": "/mnt/downloads/dev/ai/control/.tmp/final-usb-dual-update-903e-20261125.tar.gz",
+  "rd_directory": "/mnt/downloads/dev/ai/control/.tmp/final-usb-dual-update-903e-20261125"
+}

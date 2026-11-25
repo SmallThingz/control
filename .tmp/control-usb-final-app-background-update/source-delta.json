@@ -1,0 +1,24 @@
+{
+  "predecessor_source_sha256": "88ac22727949fbfa36c67f0958b63257ecfe4e915e05a5303a53bdbf2bcf41d6",
+  "source_sha256": "1f5ae0ebb5c2539677936c6dcd3db63b67e8c60cfd14d528e90b68d4a9605fde",
+  "profile_sha256": "342417c7b7c8f4c98a7968d3ca8fa4b301743bbbc3251d5e54373cd770ce5374",
+  "unchanged_functions": [
+    "need",
+    "sha",
+    "strict_json",
+    "absolute",
+    "verified",
+    "document",
+    "module",
+    "main"
+  ],
+  "changed_functions": [
+    "prepare",
+    "configure",
+    "run"
+  ],
+  "removed_proof_validation_sha256": "9c3ede8ec8de190e54fdbd8bbf78181c37ca34d15768899f0b204cae13d7bc53",
+  "scope": "Root explicitly requests app-only background install independent of unused observer runtime qualification. Exact signedAPK/audit, installed9b preservation, inactivity, phase admission, public checks retained. No launch or instrumentation path added.",
+  "runtime_qualification": false,
+  "root_operation": false
+}

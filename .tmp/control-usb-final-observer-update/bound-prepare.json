@@ -1,0 +1,97 @@
+{
+  "schema": "control-final-updater-bound-prepare-v1",
+  "status": "BOUND_PREPARE_PASS_NO_DEVICE",
+  "role": "observer",
+  "source_sha256": "2bc08523ca73776c18cb0a3374a7d3c6bd8b70caa79acbcc46be1a9fd4749c07",
+  "profile_sha256": "1c426a280a99d64f29f3db03663cd9b4d5b1989dec82512c700a73a004063c4c",
+  "actual_apk": {
+    "path": "/dev/shm/control-usb-composite-observer-20261124/.tmp/control-usb-observer.apk",
+    "sha256": "06fcdc3421bffbac24b8e434a33c5d3f2c23f0bec83feb21c8e4d9c8d869c03c",
+    "bytes": 836385
+  },
+  "verified_inputs": [
+    {
+      "bound_path": "/workspace/control/.tmp/control-usb-final-observer-update/profile.actual.json",
+      "read_path": "/workspace/control/.tmp/control-usb-final-observer-update/profile.actual.json",
+      "sha256": "1c426a280a99d64f29f3db03663cd9b4d5b1989dec82512c700a73a004063c4c",
+      "bytes": 3602
+    },
+    {
+      "bound_path": "/mnt/downloads/dev/ai/control/.tmp/f1-usb-app-update-20261124/source/usb_stage_install.py",
+      "read_path": "/workspace/control/.tmp/control-usb-e4/usb_stage_install.py",
+      "sha256": "f6f85f45fe94c493c2634990c8f60b4331051532acd99c1421e4c8607eb542e6",
+      "bytes": 26989
+    },
+    {
+      "bound_path": "/mnt/downloads/dev/ai/control/.tmp/f1-usb-app-update-20261124/source/observer-update.py",
+      "read_path": "/workspace/control/.tmp/control-usb-physical/observer-update.py",
+      "sha256": "bdd16867b46461355e5f3d4fd5c348b1226f49cf022a5d7ecab02b56521ce655",
+      "bytes": 14302
+    },
+    {
+      "bound_path": "/mnt/downloads/dev/ai/control/.tmp/f1-usb-app-update-20261124/source/run_ime.py",
+      "read_path": "/workspace/control/.tmp/control-usb-physical/run_ime.py",
+      "sha256": "10197bb97a55c608bade4c76a2e4e6e39998065ab9ad2c99f58a47192160ac90",
+      "bytes": 12938
+    },
+    {
+      "bound_path": "/mnt/downloads/dev/ai/control/.tmp/f1-usb-app-update-20261124/source/launch-floating-usb-v1.py",
+      "read_path": "/workspace/control/.tmp/control-usb-e4/launch-floating-usb-v1.py",
+      "sha256": "6ef7fbb57aef5e5f12dca093005f137ab4c248c79f94f6c5227021c8c8e1dc71",
+      "bytes": 37828
+    },
+    {
+      "bound_path": "/mnt/downloads/dev/ai/control/.worktree/usb-composite-observer-rd/.tmp/usb-composite-observer-20261124/signing/signed-observer-audit.json",
+      "read_path": "/dev/shm/control-usb-composite-observer-20261124/.tmp/signed-observer-audit.json",
+      "sha256": "e966d913d321e1081d343df491a2e364a6cc8b2f4cdcb7ffd968f017722b2f8a",
+      "bytes": 2193
+    },
+    {
+      "bound_path": "/mnt/downloads/dev/ai/control/.tmp/bd555487-two-app-proof-heis/canonical-06/original-symbol-review-bd555-06.json",
+      "read_path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/bd555487-two-app-proof/canonical-06/original-symbol-review-bd555-06.json",
+      "sha256": "4972d15b8e03e04debdd672ac0ffe633dc89d893699ac9666c211925aaacd41f",
+      "bytes": 17582
+    },
+    {
+      "bound_path": "/mnt/downloads/dev/ai/control/.tmp/bd555487-two-app-proof-heis/canonical-06/original-symbol-review-bd555-06-binder.json",
+      "read_path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/bd555487-two-app-proof/canonical-06/original-symbol-review-bd555-06-binder.json",
+      "sha256": "38e857ae2c8019aced2ec22f1224c1f2bb60502efd334a421808f780e21fa207",
+      "bytes": 19124
+    },
+    {
+      "bound_path": "/mnt/downloads/dev/ai/control/.tmp/bd555487-two-app-proof-heis/canonical-06/proof-result.json",
+      "read_path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/bd555487-two-app-proof/canonical-06/proof-result.json",
+      "sha256": "e2511b117f05e02693b49c43e4176cf637bdacea92ed169a9bbfd0ecca013321",
+      "bytes": 6915
+    },
+    {
+      "bound_path": "/mnt/downloads/dev/ai/control/.worktree/usb-composite-observer-rd/.tmp/usb-composite-observer-20261124/signing/signed-observer-audit.json",
+      "read_path": "/dev/shm/control-usb-composite-observer-20261124/.tmp/signed-observer-audit.json",
+      "sha256": "e966d913d321e1081d343df491a2e364a6cc8b2f4cdcb7ffd968f017722b2f8a",
+      "bytes": 2193
+    },
+    {
+      "bound_path": "/mnt/downloads/dev/ai/control/.worktree/usb-composite-observer-rd/.tmp/usb-composite-observer-20261124/signing/manifest.txt",
+      "read_path": "/dev/shm/control-usb-composite-observer-20261124/.tmp/manifest.txt",
+      "sha256": "277e501b9c9e0a80c583d9ce7adbb9fb12a1ea871c0aac7193eac1e972bdbe1b",
+      "bytes": 3523
+    },
+    {
+      "bound_path": "/mnt/downloads/dev/ai/control/.worktree/usb-composite-observer-rd/.tmp/usb-composite-observer-20261124/signing/signer-verification.txt",
+      "read_path": "/dev/shm/control-usb-composite-observer-20261124/.tmp/signer-verification.txt",
+      "sha256": "47a91e2fb985d3623de084607cc9c41fa52306f3bf8f5418f8f596df5c20c71c",
+      "bytes": 1162
+    },
+    {
+      "bound_path": "/mnt/downloads/dev/ai/control/.tmp/f1-usb-app-update-20261124/source/observer-update.py",
+      "read_path": "/workspace/control/.tmp/control-usb-physical/observer-update.py",
+      "sha256": "bdd16867b46461355e5f3d4fd5c348b1226f49cf022a5d7ecab02b56521ce655",
+      "bytes": 14302
+    }
+  ],
+  "network_forbidden": true,
+  "phase_engine_executed": false,
+  "admission_created": false,
+  "independent_rd_read": false,
+  "limits": "Only hash-identical cloud/RAM inputs mapped from declared RD paths; no phase, staging, install, runtime or performance claim."
+}

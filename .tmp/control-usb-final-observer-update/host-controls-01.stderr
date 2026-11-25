@@ -1,0 +1,16 @@
+test_actual_profile_audit_manifest_signer_and_final_proofs (__main__.Controls.test_actual_profile_audit_manifest_signer_and_final_proofs) ... ok
+test_old_proof_build_relabel_and_binder_drift_rejected (__main__.Controls.test_old_proof_build_relabel_and_binder_drift_rejected) ... ok
+test_check_stage_then_one_observer_install_preserves_final_target (__main__.Controls.test_check_stage_then_one_observer_install_preserves_final_target) ... ok
+test_preinstall_target_or_observer_drift_prevents_pm (__main__.Controls.test_preinstall_target_or_observer_drift_prevents_pm) ... ok
+test_preinstall_observer_uid_drift_prevents_pm (__main__.Controls.test_preinstall_observer_uid_drift_prevents_pm) ... ok
+test_postinstall_target_change_is_not_success (__main__.Controls.test_postinstall_target_change_is_not_success) ... ok
+test_unknown_preserves_output_and_no_replay (__main__.Controls.test_unknown_preserves_output_and_no_replay) ... ok
+test_prior_profile_mismatch_blocks_before_samples (__main__.Controls.test_prior_profile_mismatch_blocks_before_samples) ... ok
+test_old_f1_profile_schema_is_rejected (__main__.Controls.test_old_f1_profile_schema_is_rejected) ... ok
+test_old_f1_admission_schema_is_rejected (__main__.Controls.test_old_f1_admission_schema_is_rejected) ... ok
+test_old_9b_or_f1_proof_cannot_authorize_new_pair (__main__.Controls.test_old_9b_or_f1_proof_cannot_authorize_new_pair) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 0.569s
+
+OK

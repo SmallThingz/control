@@ -1,0 +1,11 @@
+{
+  "status": "HISTORICAL_UNSELECTED_UNSTAGED",
+  "source_sha256": "1f5ae0ebb5c2539677936c6dcd3db63b67e8c60cfd14d528e90b68d4a9605fde",
+  "profile_sha256": "342417c7b7c8f4c98a7968d3ca8fa4b301743bbbc3251d5e54373cd770ce5374",
+  "root_authorized_preparation": true,
+  "host_controls": "14PASS0.646s; actualprepareseparate",
+  "root_current_choice": "existingrevieweddualproof747f/2bc",
+  "observer_runtime_qualified": false,
+  "rd_staged": false,
+  "device_actions": false
+}

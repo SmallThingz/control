@@ -14,7 +14,7 @@ import stat
 import time
 import types
 
-PROFILE_SHA256 = None  # Fresh 06/bd555 proof binding pending.
+PROFILE_SHA256 = '1c426a280a99d64f29f3db03663cd9b4d5b1989dec82512c700a73a004063c4c'  # Exact actual signed/audit and distinct fresh proof binding.
 SOURCE = "3d8c0c57e83ab33636f6cac4164e55d814f6aa90"
 LIBRARY = "e17bec64e38a2d4f1758f993dc1199a57b321a1a"
 BUILD_TARGET_SOURCE = "e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9"

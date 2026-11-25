@@ -1,0 +1,21 @@
+{
+  "schema": "control-final-background-install-host-controls-v1",
+  "test_sha256": "4ea954e4a80cd2e5ace6f52806b6dcd3a35637ad7bc607552ac6fa83eb05fe6f",
+  "selected_tests": [
+    "Controls.test_bound_exact_signing_audit_without_proof_pass",
+    "Controls.test_stale_signing_source_or_certificate_rejected_before_io",
+    "Controls.test_normal_app_replacement_uses_r_and_preserves_observer",
+    "Controls.test_check_and_stage_do_not_replace_app",
+    "Controls.test_active_lifecycle_at_admission_blocks_pm",
+    "Controls.test_observer_or_app_uid_drift_blocks_pm",
+    "Controls.test_production_drift_before_pm_blocks",
+    "Controls.test_post_install_observer_drift_is_not_success",
+    "Controls.test_expiry_at_service_request_prevents_pm",
+    "Controls.test_receipt_drift_at_service_request_prevents_pm",
+    "Controls.test_unknown_keeps_raw_output_and_no_retry",
+    "Controls.test_prior_profile_mismatch_holds_without_sampling",
+    "Controls.test_proof_gated_profile_schema_is_rejected",
+    "Controls.test_proof_gated_admission_schema_is_rejected"
+  ],
+  "fixture_scope": "Synthetic signed/audit data, real frozen phaseengine, mocked device, no proof data required or implied."
+}

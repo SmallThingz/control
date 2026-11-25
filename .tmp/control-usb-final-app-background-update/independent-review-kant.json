@@ -1,0 +1,152 @@
+{
+  "actual_binding": {
+    "all_seven_mapped_inputs_rehashed": true,
+    "bound_prepare_producer_status": "BOUND_PREPARE_PASS_NO_DEVICE",
+    "certificate": "52e99e059ac6720c9e09ff33766dca5eb90d97cead0ffa3566c60f18c7d01654",
+    "independent_rd_read": false,
+    "independently_rehashed_local_apk": {
+      "bytes": 34568537,
+      "path": "/dev/shm/control-final-lifecycle-signing-20261125/.tmp/control-uiqa.apk",
+      "sha256": "903efdfcfa1a6ef4c01ab0a161da31dfe3c228f211e714021a72945a17bfe51f"
+    },
+    "reviewer_reran_prepare": false,
+    "signing_and_audit_read_and_match_candidate": true,
+    "verified_producer_script_scope": "prepare(profile) with socket/create_connection forbidden and hash-identical local/RAM path mapping; separate streamed APK hash. No run/CLI phase or device."
+  },
+  "artifacts": {
+    "admission.pending.json": {
+      "bytes": 693,
+      "path": "/workspace/control/.tmp/control-usb-final-app-background-update/admission.pending.json",
+      "sha256": "4b4c3ab01b7e88705581811caf1135233020d78539821b8dfb5b8bf10b415765"
+    },
+    "app_update.py": {
+      "bytes": 13483,
+      "path": "/workspace/control/.tmp/control-usb-final-app-background-update/app_update.py",
+      "sha256": "1f5ae0ebb5c2539677936c6dcd3db63b67e8c60cfd14d528e90b68d4a9605fde"
+    },
+    "bound-prepare.json": {
+      "bytes": 3104,
+      "path": "/workspace/control/.tmp/control-usb-final-app-background-update/bound-prepare.json",
+      "sha256": "1dae47bfe6e3beb42da740f957c0ca1b4be9e90800ac8bfbb3aa3c1be1bcfb16"
+    },
+    "host-controls-01.result.json": {
+      "bytes": 6222,
+      "path": "/workspace/control/.tmp/control-usb-final-app-background-update/host-controls-01.result.json",
+      "sha256": "e45c7ab7e7362a849ea9b90f5ae476390f02abf1b338a8c3d1a1450b317e255a"
+    },
+    "host-controls-01.stderr": {
+      "bytes": 1793,
+      "path": "/workspace/control/.tmp/control-usb-final-app-background-update/host-controls-01.stderr",
+      "sha256": "7e968ffed7c1f3402aa916ed02e4a9b8ffa7dd97a88119b30c45eb9fca2c2b52"
+    },
+    "host-controls-spec.json": {
+      "bytes": 1187,
+      "path": "/workspace/control/.tmp/control-usb-final-app-background-update/host-controls-spec.json",
+      "sha256": "fabf7484fdcec4f4cdff5d963c3fddbc0ed613617b9637aed2cfb1d37dfb5710"
+    },
+    "profile.actual.json": {
+      "bytes": 2344,
+      "path": "/workspace/control/.tmp/control-usb-final-app-background-update/profile.actual.json",
+      "sha256": "342417c7b7c8f4c98a7968d3ca8fa4b301743bbbc3251d5e54373cd770ce5374"
+    },
+    "source-delta.json": {
+      "bytes": 926,
+      "path": "/workspace/control/.tmp/control-usb-final-app-background-update/source-delta.json",
+      "sha256": "e0228bb5f5e9499cdd12a3a8fa5572faba624b8a9076babeef24154bccd30f8b"
+    },
+    "source-delta.patch": {
+      "bytes": 6174,
+      "path": "/workspace/control/.tmp/control-usb-final-app-background-update/source-delta.patch",
+      "sha256": "41969cf463194c78c06e83cdffa1de8c66a4474973d35eef91d90fb1d9843ae5"
+    },
+    "test_app_update.py": {
+      "bytes": 17711,
+      "path": "/workspace/control/.tmp/control-usb-final-app-background-update/test_app_update.py",
+      "sha256": "4ea954e4a80cd2e5ace6f52806b6dcd3a35637ad7bc607552ac6fa83eb05fe6f"
+    },
+    "verify_binding.py": {
+      "bytes": 4243,
+      "path": "/workspace/control/.tmp/control-usb-final-app-background-update/verify_binding.py",
+      "sha256": "725e03fe0b98080f498ddcfa0c767ad8094d9a7518f7b0c3fccb50dd2f89823c"
+    }
+  },
+  "authorization": "Root explicitly authorized separate metadata-only normal app update without observer runtime proof. Original proof-gated88ac+10 controls preserved; no compatibility acceptance inferred.",
+  "concrete_install_blockers": [],
+  "predecessor": {
+    "bytes": 14731,
+    "path": "/workspace/control/.tmp/control-usb-final-app-update/app_update.py",
+    "sha256": "88ac22727949fbfa36c67f0958b63257ecfe4e915e05a5303a53bdbf2bcf41d6"
+  },
+  "remaining": "Root alone owns fresh per-phase admission and actual check/stage/install. Preserved unused9b remains runtime/compatibility unqualified against new target; subsequent observer update/run remains separate.",
+  "retained_controls": {
+    "all_eight_current_inputs_match_before_after": true,
+    "count": 14,
+    "producer_wall_seconds": 0.754149805,
+    "ram_logs_equal_local_copies": true,
+    "reporting_clarification": "Producer result actual_profile_used=true derives solely from profile.actual.json existence/capture in run_host_controls.py. Test setUp still creates synthetic metadata. Interpret as actual profile captured, not actual receipts used in phase fixtures. Actual inputs are separately covered by bound-prepare.json1dae. Original result e45 retained untouched; clarification sent owner. Not installation blocker.",
+    "scope": "Synthetic signed/audit data, real f6/bdd phase code with device/lifecycle boundary mocked; not physical parser or actual device validation.",
+    "selected_tests": [
+      "Controls.test_bound_exact_signing_audit_without_proof_pass",
+      "Controls.test_stale_signing_source_or_certificate_rejected_before_io",
+      "Controls.test_normal_app_replacement_uses_r_and_preserves_observer",
+      "Controls.test_check_and_stage_do_not_replace_app",
+      "Controls.test_active_lifecycle_at_admission_blocks_pm",
+      "Controls.test_observer_or_app_uid_drift_blocks_pm",
+      "Controls.test_production_drift_before_pm_blocks",
+      "Controls.test_post_install_observer_drift_is_not_success",
+      "Controls.test_expiry_at_service_request_prevents_pm",
+      "Controls.test_receipt_drift_at_service_request_prevents_pm",
+      "Controls.test_unknown_keeps_raw_output_and_no_retry",
+      "Controls.test_prior_profile_mismatch_holds_without_sampling",
+      "Controls.test_proof_gated_profile_schema_is_rejected",
+      "Controls.test_proof_gated_admission_schema_is_rejected"
+    ],
+    "subprocess_exit": 0,
+    "unittest_seconds": 0.646
+  },
+  "review_limits": {
+    "device_actions": false,
+    "git_writes": false,
+    "production_or_performance_acceptance": false,
+    "source_edits": false,
+    "test_or_prepare_reruns": false
+  },
+  "reviewer": "Kant",
+  "schema": "control-final-background-app-update-review-v1",
+  "source_review": {
+    "all_six_nested_callbacks_ast_unchanged": {
+      "admitted_observe": true,
+      "comparisons": true,
+      "exact_sample": true,
+      "fresh": true,
+      "guarded_request": true,
+      "observe": true
+    },
+    "delta": "prepare removes only original-symbol/binder/proof-result receipt requirements and validation; own bound profile/schema/admission audit-label/remote namespace and explicit installation-only limits. No observer launch or phase-engine behavior added.",
+    "identities": {
+      "app_bytes": 34568537,
+      "app_candidate": "903efdfcfa1a6ef4c01ab0a161da31dfe3c228f211e714021a72945a17bfe51f",
+      "app_predecessor": "e0477f3824f6d75fea817844c328527701163b0003fe84be5ac483d495b61e53",
+      "app_uid": 11519,
+      "library": "a0e6cc74e6a5b16e4a4717e614d08aadab02ba88",
+      "observer_library": "e17bec64e38a2d4f1758f993dc1199a57b321a1a",
+      "observer_source": "adffb568dc02518e9e5538bf7fd04a9063756d4e",
+      "observer_uid": 11522,
+      "preserved_observer": "9b752d1cc2ad53cd0ec13a736d34eb35631da5462e5b267c3be1a68c88ba6f6f",
+      "source": "bd555487b3c746c65006b606fe1dab2ac7197977"
+    },
+    "preserved": "Existing bound transport-ID, private exclusive0700/0600 evidence, one-shot PM-r, unknown-before-dispatch, streamed partial output, terminal outcome/no replay, fresh <=120s per-phase admission, exact predecessor/candidate/9b/UID, inactivity/public/external/focus/IME checks remain.",
+    "signing_and_audit_checks_byte_identical": true,
+    "unchanged_top_level_functions": [
+      "need",
+      "sha",
+      "strict_json",
+      "absolute",
+      "verified",
+      "document",
+      "module",
+      "main"
+    ]
+  },
+  "verdict": "CLEAR_EXACT_SOURCE_PROFILE_ACTUAL_BOUND_PREPARE_AND_RETAINED_HOST_CONTROLS_FOR_APP_INSTALLATION_ONLY"
+}

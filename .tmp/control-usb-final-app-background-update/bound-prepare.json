@@ -1,0 +1,61 @@
+{
+  "schema": "control-final-updater-bound-prepare-v1",
+  "status": "BOUND_PREPARE_PASS_NO_DEVICE",
+  "role": "app",
+  "source_sha256": "1f5ae0ebb5c2539677936c6dcd3db63b67e8c60cfd14d528e90b68d4a9605fde",
+  "profile_sha256": "342417c7b7c8f4c98a7968d3ca8fa4b301743bbbc3251d5e54373cd770ce5374",
+  "actual_apk": {
+    "path": "/dev/shm/control-final-lifecycle-signing-20261125/.tmp/control-uiqa.apk",
+    "sha256": "903efdfcfa1a6ef4c01ab0a161da31dfe3c228f211e714021a72945a17bfe51f",
+    "bytes": 34568537
+  },
+  "verified_inputs": [
+    {
+      "bound_path": "/workspace/control/.tmp/control-usb-final-app-background-update/profile.actual.json",
+      "read_path": "/workspace/control/.tmp/control-usb-final-app-background-update/profile.actual.json",
+      "sha256": "342417c7b7c8f4c98a7968d3ca8fa4b301743bbbc3251d5e54373cd770ce5374",
+      "bytes": 2344
+    },
+    {
+      "bound_path": "/mnt/downloads/dev/ai/control/.tmp/f1-usb-app-update-20261124/source/usb_stage_install.py",
+      "read_path": "/workspace/control/.tmp/control-usb-e4/usb_stage_install.py",
+      "sha256": "f6f85f45fe94c493c2634990c8f60b4331051532acd99c1421e4c8607eb542e6",
+      "bytes": 26989
+    },
+    {
+      "bound_path": "/mnt/downloads/dev/ai/control/.tmp/f1-usb-app-update-20261124/source/observer-update.py",
+      "read_path": "/workspace/control/.tmp/control-usb-physical/observer-update.py",
+      "sha256": "bdd16867b46461355e5f3d4fd5c348b1226f49cf022a5d7ecab02b56521ce655",
+      "bytes": 14302
+    },
+    {
+      "bound_path": "/mnt/downloads/dev/ai/control/.tmp/f1-usb-app-update-20261124/source/run_ime.py",
+      "read_path": "/workspace/control/.tmp/control-usb-physical/run_ime.py",
+      "sha256": "10197bb97a55c608bade4c76a2e4e6e39998065ab9ad2c99f58a47192160ac90",
+      "bytes": 12938
+    },
+    {
+      "bound_path": "/mnt/downloads/dev/ai/control/.tmp/f1-usb-app-update-20261124/source/launch-floating-usb-v1.py",
+      "read_path": "/workspace/control/.tmp/control-usb-e4/launch-floating-usb-v1.py",
+      "sha256": "6ef7fbb57aef5e5f12dca093005f137ab4c248c79f94f6c5227021c8c8e1dc71",
+      "bytes": 37828
+    },
+    {
+      "bound_path": "/mnt/downloads/dev/ai/control/.worktree/final-lifecycle-qa-rd/.tmp/qa-build-final-lifecycle-20261125/signing/signing-receipt.json",
+      "read_path": "/dev/shm/control-final-lifecycle-signing-20261125/.tmp/signing-receipt.json",
+      "sha256": "ab9b737692a664e2e2c5f9aa46906286ef06d9dbf27cd7c23030a0d132cf1e42",
+      "bytes": 737
+    },
+    {
+      "bound_path": "/mnt/downloads/dev/ai/control/.worktree/final-lifecycle-qa-rd/.tmp/qa-build-final-lifecycle-20261125/signing/app-audit.json",
+      "read_path": "/dev/shm/control-final-lifecycle-signing-20261125/.tmp/app-audit.json",
+      "sha256": "081e064cb4674da74ece34164ed8b6f4b415862523ee6695f03b40ae549979ff",
+      "bytes": 11727
+    }
+  ],
+  "network_forbidden": true,
+  "phase_engine_executed": false,
+  "admission_created": false,
+  "independent_rd_read": false,
+  "limits": "Only hash-identical cloud/RAM inputs mapped from declared RD paths; no phase, staging, install, runtime or performance claim."
+}

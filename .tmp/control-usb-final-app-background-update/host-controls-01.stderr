@@ -1,0 +1,19 @@
+test_bound_exact_signing_audit_without_proof_pass (__main__.Controls.test_bound_exact_signing_audit_without_proof_pass) ... ok
+test_stale_signing_source_or_certificate_rejected_before_io (__main__.Controls.test_stale_signing_source_or_certificate_rejected_before_io) ... ok
+test_normal_app_replacement_uses_r_and_preserves_observer (__main__.Controls.test_normal_app_replacement_uses_r_and_preserves_observer) ... ok
+test_check_and_stage_do_not_replace_app (__main__.Controls.test_check_and_stage_do_not_replace_app) ... ok
+test_active_lifecycle_at_admission_blocks_pm (__main__.Controls.test_active_lifecycle_at_admission_blocks_pm) ... ok
+test_observer_or_app_uid_drift_blocks_pm (__main__.Controls.test_observer_or_app_uid_drift_blocks_pm) ... ok
+test_production_drift_before_pm_blocks (__main__.Controls.test_production_drift_before_pm_blocks) ... ok
+test_post_install_observer_drift_is_not_success (__main__.Controls.test_post_install_observer_drift_is_not_success) ... ok
+test_expiry_at_service_request_prevents_pm (__main__.Controls.test_expiry_at_service_request_prevents_pm) ... ok
+test_receipt_drift_at_service_request_prevents_pm (__main__.Controls.test_receipt_drift_at_service_request_prevents_pm) ... ok
+test_unknown_keeps_raw_output_and_no_retry (__main__.Controls.test_unknown_keeps_raw_output_and_no_retry) ... ok
+test_prior_profile_mismatch_holds_without_sampling (__main__.Controls.test_prior_profile_mismatch_holds_without_sampling) ... ok
+test_proof_gated_profile_schema_is_rejected (__main__.Controls.test_proof_gated_profile_schema_is_rejected) ... ok
+test_proof_gated_admission_schema_is_rejected (__main__.Controls.test_proof_gated_admission_schema_is_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 14 tests in 0.646s
+
+OK

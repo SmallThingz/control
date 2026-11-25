@@ -15,7 +15,7 @@ import stat
 import time
 import types
 
-PROFILE_SHA256 = None  # Actual 903e audit plus fresh 9b/bd555 proof binding pending.
+PROFILE_SHA256 = '6aeede362dd4ff7d6882d6238d179377fdbbf1d6377ca391ecd2c30571b71b36'  # Exact actual signed/audit and distinct fresh proof binding.
 SOURCE = "bd555487b3c746c65006b606fe1dab2ac7197977"
 LIBRARY = "a0e6cc74e6a5b16e4a4717e614d08aadab02ba88"
 QA = "app.smallthingz.control.uiqa.cloud"

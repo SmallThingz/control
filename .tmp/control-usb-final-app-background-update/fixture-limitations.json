@@ -1,0 +1,7 @@
+{
+  "original_result_sha256": "e45c7ab7e7362a849ea9b90f5ae476390f02abf1b338a8c3d1a1450b317e255a",
+  "original_result_unchanged": true,
+  "actual_profile_used_field_meaning": "The actual profile file existed and was captured/hash-bound before and after. Phase fixture profiles/signing/audit are explicitly synthetic, as test source and original limits state.",
+  "actual_input_verification": "Separate bound-prepare.json SHA1dae47bfe6e3beb42da740f957c0ca1b4be9e90800ac8bfbb3aa3c1be1bcfb16 uses actual signedAPK/signing/audit through hash-identical local path mapping.",
+  "device_actions": false
+}
