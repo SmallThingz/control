@@ -1,0 +1,168 @@
+{
+  "schema": "control-provider-marker-independent-source-review-v1",
+  "verdict": "NO_CONCRETE_REGRESSION_FOUND_IN_EXACT_TWO_LINE_DELTA",
+  "source_commit": "462b65bd6051c9054e83221171ecb40f87e6358c",
+  "parent_commit": "bd555487b3c746c65006b606fe1dab2ac7197977",
+  "main_cherry_commit": "b3a81892c5a3ef366d077909903987d581f849cf",
+  "library_commit": "a0e6cc74e6a5b16e4a4717e614d08aadab02ba88",
+  "source_descriptors": [
+    {
+      "path": "app/src/main/java/dev/aicore/app/phone/ControlImport.kt",
+      "sha256": "9a6d596cccee7fd1ec2169088d64edecd20dd49472a2043f60512de2864337af",
+      "bytes": 34506,
+      "cherry_bytes_match": true
+    },
+    {
+      "path": "app/src/main/java/dev/aicore/app/phone/ControlSettingsTransaction.kt",
+      "sha256": "9f8f2cc9331c082088060f77e8bf8f50357332d6e3487f27bfde030927139f1b",
+      "bytes": 5080,
+      "cherry_bytes_match": true
+    },
+    {
+      "path": "app/src/main/java/dev/aicore/app/phone/PhoneTunnel.kt",
+      "sha256": "12e76d728467596f30b0ebc46169d3a78ba57cdcf8aa973adc1225ebb99845c3",
+      "bytes": 13196,
+      "cherry_bytes_match": true
+    },
+    {
+      "path": "app/src/main/java/dev/aicore/app/phone/ControlStorage.kt",
+      "sha256": "b6c0c65088374b968927d0b997b07960d4a56785eb4f389fd7662cee3b7e845e",
+      "bytes": 1922,
+      "cherry_bytes_match": true
+    }
+  ],
+  "findings": [],
+  "semantic_checks": [
+    {
+      "file": "app/src/main/java/dev/aicore/app/phone/ControlImport.kt",
+      "lines": [
+        318,
+        320,
+        321,
+        322,
+        337,
+        338,
+        339
+      ],
+      "conclusion": "Non-null pending is an available CE journal path, not proof a transaction directory exists. The new null local marker selects the same readCommittedSettingsString(pending,...) branch as the old pending!=null condition; it does not skip the pending journal."
+    },
+    {
+      "file": "app/src/main/java/dev/aicore/app/phone/ControlSettingsTransaction.kt",
+      "lines": [
+        19,
+        21,
+        22,
+        23,
+        26,
+        27,
+        29,
+        38
+      ],
+      "conclusion": "The same reentrant transaction monitor and rollbackOriginal(pending) precedence remain. Missing rollback marker permits current(); present or inaccessible marker selects original.json."
+    },
+    {
+      "file": "app/src/main/java/dev/aicore/app/phone/ControlImport.kt",
+      "lines": [
+        324,
+        325,
+        327,
+        328,
+        329,
+        330,
+        337,
+        340,
+        341
+      ],
+      "conclusion": "Unreadable/missing/oversized or keyless original still yields null, without falling through to current preferences. With pending==null the DP lookup/presence predicate and 16-byte marker read are unchanged; read failure still yields null."
+    },
+    {
+      "file": "app/src/main/java/dev/aicore/app/phone/PhoneTunnel.kt",
+      "lines": [
+        51,
+        54,
+        55,
+        57,
+        65,
+        68,
+        77
+      ],
+      "conclusion": "The existing null/invalid-name fallback to CHATGPT is unchanged. Configuration remains gated by unchanged settingsRouteRecoveryRequired; no new default-provider or route bypass is introduced."
+    },
+    {
+      "file": "app/src/main/java/dev/aicore/app/phone/ControlImport.kt",
+      "lines": [
+        336,
+        337,
+        348,
+        349,
+        622
+      ],
+      "conclusion": "Only unused DP context/noBackupFilesDir resolution, its side effects and exceptions disappear for non-null pending. The marker is still resolved on locked reads, recovery-route checks, and marker writes. No cross-call provider cache or synchronization change."
+    }
+  ],
+  "retained_evidence": {
+    "host_result": {
+      "path": "/workspace/control/.tmp/control-product-provider-marker-v1/host-controls-01/result.json",
+      "sha256": "7e15bbdd196c69f6ca6f61042f563ee8a324c1b71277567259392e6c658c65a2",
+      "bytes": 12587
+    },
+    "host_fixture": {
+      "path": "/workspace/control/.tmp/control-product-provider-marker-v1/MarkerFixture.kt",
+      "sha256": "bdd2e28e40681bd4c2fd47dac15596ec12e497a5dffbe2df23af9516f2da6f52",
+      "bytes": 7424
+    },
+    "host_runner": {
+      "path": "/workspace/control/.tmp/control-product-provider-marker-v1/run_host_controls.py",
+      "sha256": "fde3fc4976e0d1d3a7e12f24c2238913e29b29ec788db592f909edf638c8e691",
+      "bytes": 5831
+    },
+    "generated_fixture_gzip": {
+      "path": "/workspace/control/.tmp/control-product-provider-marker-v1/host-controls-01/MarkerFixture.kt.gz",
+      "sha256": "44ba26171dd3631a3ae55a7e9261dae1b8fad00fe3f375c542a368724561895f",
+      "bytes": 3521
+    },
+    "host_verification": "Fixture and runner pins verified; generated helper/branch bodies independently reconstructed byte-identical from exact parent/candidate source; all10 compile/run stdout/stderr hashes and sizes verified. No compilation or tests executed.",
+    "host_results": {
+      "candidate_passed": 19,
+      "candidate_failed": 0,
+      "original_eager_work_control_failed": 3,
+      "skip_locked_marker_failed": 8,
+      "skip_rollback_failed": 5,
+      "compile_exit_code": 0
+    },
+    "jvm_result": {
+      "path": "/workspace/control/.worktree/usb-v4-analyzer-profile/docs/qa/20261125-provider-marker-build/qa/jvm-result.json",
+      "sha256": "bebc86fba73f7b0b7d21d78cba0ec6932d05d8e3189e2a7aee7b4cb56619bdc5",
+      "bytes": 1321
+    },
+    "jvm_summary": {
+      "path": "/workspace/control/.worktree/usb-v4-analyzer-profile/docs/qa/20261125-provider-marker-build/qa/jvm-summary.json",
+      "sha256": "e25936519428a24e55e0170498f1fc8b81bc44a3ca062da72ac9c2b9be95eba2",
+      "bytes": 9344
+    },
+    "jvm_scope": {
+      "path": "/workspace/control/.worktree/usb-v4-analyzer-profile/docs/qa/20261125-provider-marker-build/qa/jvm-scope-clarification.json",
+      "sha256": "65cd42da0b89303834fb3632febe9d250b86fbd83071247ae3765c65d196f56c",
+      "bytes": 367
+    },
+    "jvm_verification": "Read/rehashed producer receipts bound to462/a0:158 tests,0 failures/errors/skips,exit0;15 settings-import plus143 lifecycle/recovery. Source of relevant rollback/DirectBoot/monitor tests read. XML results were not fetched or independently recomputed."
+  },
+  "limits": [
+    "Source/retained-host-evidence review only; no Android/OEM locked-storage execution or speedup claim.",
+    "Suppressing unused DP getter side effects/exceptions on the non-null branch is an intentional observable change, not equivalence for arbitrary Context implementations.",
+    "Host Context is a double and JsonReader is a host Gson API; production parser remains unchanged."
+  ],
+  "reviewer_validation_history": [
+    {
+      "attempt": "retained-log index selection",
+      "outcome": "KeyError commands: reviewer used wrong result key before any log checks/test execution",
+      "correction": "Read operations key from retained runner/schema; all10 hashes then verified on unchanged evidence."
+    }
+  ],
+  "tests_executed": false,
+  "source_modified": false,
+  "main_tracked_files_touched": false,
+  "device_calls": false,
+  "network_requests": false,
+  "issuer_requests": false
+}
