@@ -144,7 +144,7 @@ internal class AgentRequestOverlay(
 
     init {
         panel.surface.addOnAttachStateChangeListener(entryAttachment)
-        holder.addView(panel.surface, FrameLayout.LayoutParams(-1, -2))
+        holder.addView(panel.surface, ReverbRequestWindowPlacement.contentParameters())
     }
 
     private fun createPanel(context: Context, generation: Long) = AgentRequestPanel(context, request) { response ->
@@ -190,7 +190,7 @@ internal class AgentRequestOverlay(
                 val themed = PhoneTheme.wrap(app, next.mode)
                 windows.updateViewLayout(holder, parameters(themed))
                 panel = createPanel(themed, generation)
-                holder.addView(panel.surface, FrameLayout.LayoutParams(-1, -2))
+                holder.addView(panel.surface, ReverbRequestWindowPlacement.contentParameters())
                 panel.surface.requestApplyInsets()
             })
         } catch (_: RuntimeException) {
