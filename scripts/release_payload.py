@@ -28,7 +28,7 @@ PYTHON_APP_FILES = frozenset({"topics.py", "control_topics_adapter.py", "control
 SQLITE_EXTENSION = "_sqlite3.cpython-313-aarch64-linux-android.so"
 SQLITE_SHA256 = "962445ae677bb3ed18360dee871dbf23fcc094772acb1e7daeb4c0ad58704f65"
 # Digest of the Control-patched engine. See topics/PROVENANCE.md for the upstream pin.
-TOPICS_SHA256 = "f134aa175d0c1f2650544a70786ff28c0b07570a68d807cce2a27b23bd228c25"
+TOPICS_SHA256 = "bc52b8bca1a3dcfba3dfbabfcc60f1f97cd03303746dd3202c1002c740f2fb68"
 TUNNEL_BINARIES = {
     ABI_DIR + "librc_openai_tunnel.so": "5f1d01a0ee50afd17608bef2a844f4bd6ff3eecf727c38994523a7c21e1cc9d1",
     ABI_DIR + "librc_cloudflared.so": "be226f356c308a3e66511650185cdc4008e92a81227d7c787a31cec062f29a02",

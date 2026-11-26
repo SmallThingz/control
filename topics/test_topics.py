@@ -3,6 +3,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from topics import Topics
 
@@ -125,70 +126,216 @@ class TopicsTest(unittest.TestCase):
         self.call(actor, 'release', topic='phone', token=winner['token'])
         self.assertTrue(self.call('other', 'claim', topic='phone', request_id='new')['acquired'])
 
-    def test_claim_retry_expiry_and_bounded_renewal(self):
+    def seed_legacy_lease(self, topic, seconds=3600, receipt_seconds=300):
+        """Persist an old-format row/receipt, independent of the new admission policy."""
+        self.call('a', 'create', topic=topic)
+        tid = self.bus.topic(topic)['id']
+        token = 'synthetic-legacy-token'
+        self.bus.db.execute('INSERT INTO leases VALUES(?,?,?,?,?)',
+                            (tid, 'a', token, self.now, self.now + seconds))
+        result = {'acquired': True, 'token': token, 'expires_at': self.now + seconds}
+        self.bus.db.execute('INSERT INTO receipts VALUES(?,?,?,?,?)',
+                            ('a', 'legacy', json.dumps(['claim', tid, receipt_seconds]),
+                             json.dumps(result), self.now))
+        return tid, token
+
+    def test_every_topic_name_defaults_to_sixty_seconds(self):
+        names = ['phone', 'device/phone', 'resource/control-phone-rpc',
+                 'custom/my-ui', 'resource/android-build', 'unrelated']
+        claims = []
+        for index, name in enumerate(names):
+            self.call('a', 'create', topic=name)
+            lease = self.call('a', 'claim', topic=name, request_id='first-' + str(index))
+            self.assertTrue(lease['acquired'])
+            self.assertEqual(1060, lease['expires_at'])
+            self.assertEqual(1300, lease['lease_deadline'])
+            claims.append((name, lease))
+        self.now = 1030
+        for name, lease in claims:
+            renewed = self.call('a', 'renew', topic=name, token=lease['token'])
+            self.assertEqual(1090, renewed['expires_at'])
+            self.assertEqual(1300, renewed['lease_deadline'])
+
+    def test_all_aliases_reject_claim_and_renew_over_sixty(self):
+        for index, name in enumerate(['phone', 'resource/control-phone-rpc', 'custom/alias', 'resource/build']):
+            self.call('a', 'create', topic=name)
+            for value in [61, 120, 300, 3600, 4, True, 60.0]:
+                with self.subTest(topic=name, seconds=value):
+                    with self.assertRaises(ValueError):
+                        self.call('a', 'claim', topic=name, request_id='invalid', lease_seconds=value)
+            lease = self.call('a', 'claim', topic=name, request_id='valid-' + str(index), lease_seconds=60)
+            self.assertEqual(1060, lease['expires_at'])
+            for value in [61, 120, 300, 3600, 4, True, 60.0]:
+                with self.subTest(topic=name, renew_seconds=value):
+                    with self.assertRaises(ValueError):
+                        self.call('a', 'renew', topic=name, token=lease['token'], lease_seconds=value)
+            row = self.bus.db.execute('SELECT * FROM leases WHERE topic_id=?', (self.bus.topic(name)['id'],)).fetchone()
+            self.assertEqual(1060, row['expires'])
+            self.assertEqual(1000, row['started'])
+
+    def test_five_second_claim_is_valid_and_expires_at_boundary(self):
+        first = self.call('a', 'claim', topic='phone', request_id='minimum', lease_seconds=5)
+        self.assertEqual(1005, first['expires_at'])
+        self.now = 1005
+        self.assertTrue(self.call('b', 'claim', topic='phone', request_id='next')['acquired'])
+        with self.assertRaises(ValueError):
+            self.call('a', 'renew', topic='phone', token=first['token'])
+
+    def test_renewals_keep_original_start_and_stop_at_five_minutes(self):
+        name = 'custom/not-a-phone-alias'
+        self.call('a', 'create', topic=name)
+        first = self.call('a', 'claim', topic=name, request_id='first')
+        for now in [1050, 1100, 1150, 1200, 1250, 1299]:
+            self.now = now
+            renewed = self.call('a', 'renew', topic=name, token=first['token'])
+            self.assertEqual(min(now + 60, 1300), renewed['expires_at'])
+            self.assertEqual(1300, renewed['lease_deadline'])
+            row = self.bus.db.execute('SELECT started FROM leases').fetchone()
+            self.assertEqual(1000, row['started'])
+        self.now = 1300
+        with self.assertRaisesRegex(ValueError, 'lease ended') as error:
+            self.call('a', 'renew', topic=name, token=first['token'])
+        self.assertNotIn(first['token'], str(error.exception))
+        # Failed renewal must commit expiry housekeeping rather than revive the hold.
+        self.assertEqual(0, self.bus.db.execute('SELECT COUNT(*) FROM leases').fetchone()[0])
+        self.assertTrue(self.call('b', 'claim', topic=name, request_id='next')['acquired'])
+        replay = self.call('a', 'claim', topic=name, request_id='first')
+        self.assertFalse(replay['acquired'])
+        self.assertNotIn('token', replay)
+        self.assertEqual('b', replay['current_owner']['actor'])
+
+    def test_replay_reports_current_expiry_without_renewing(self):
         first = self.call('a', 'claim', topic='phone', request_id='c1')
+        self.now = 1040
+        self.call('a', 'renew', topic='phone', token=first['token'], lease_seconds=60)
+        self.now = 1050
         again = self.call('a', 'claim', topic='phone', request_id='c1')
         self.assertEqual(first['token'], again['token'])
+        self.assertTrue(again['replayed_receipt'])
+        self.assertTrue(again['original_acquired'])
+        self.assertTrue(again['acquired'])
+        self.assertEqual(1100, again['expires_at'])
         with self.assertRaises(ValueError):
             self.call('a', 'claim', topic='phone', request_id='c1', lease_seconds=30)
-        self.now += 50
-        renewed = self.call('a', 'renew', topic='phone', token=first['token'], lease_seconds=120)
-        self.assertEqual(1120, renewed['expires_at'])
-        self.now += 71
-        new = self.call('b', 'claim', topic='phone', request_id='c2')
-        self.assertTrue(new['acquired'])
+        self.now = 1100
+        ended = self.call('a', 'claim', topic='phone', request_id='c1')
+        self.assertFalse(ended['acquired'])
+        self.assertIsNone(ended['expires_at'])
+        self.assertIsNone(ended['current_owner'])
+        self.assertNotIn('token', ended)
+        self.assertEqual(0, self.bus.db.execute('SELECT COUNT(*) FROM leases').fetchone()[0])
+        fresh = self.call('a', 'claim', topic='phone', request_id='fresh')
+        self.assertNotEqual(first['token'], fresh['token'])
         self.assertFalse(self.call('a', 'claim', topic='phone', request_id='c1')['acquired'])
-        with self.assertRaises(ValueError):
-            self.call('a', 'release', topic='phone', token=first['token'])
 
-    def test_control_phone_topic_lease_defaults_and_limits(self):
-        topic = 'resource/control-phone-rpc'
-        self.call('a', 'create', topic=topic)
-        with self.assertRaises(ValueError):
-            self.call('a', 'claim', topic=topic, request_id='too-long', lease_seconds=121)
-        first = self.call('a', 'claim', topic=topic, request_id='short')
-        self.assertEqual(1060, first['expires_at'])
-        self.now += 30
-        with self.assertRaises(ValueError):
-            self.call('a', 'renew', topic=topic, token=first['token'], lease_seconds=121)
-        renewed = self.call('a', 'renew', topic=topic, token=first['token'])
-        self.assertEqual(1090, renewed['expires_at'])
-        renewed = self.call('a', 'renew', topic=topic, token=first['token'], lease_seconds=120)
-        self.assertEqual(1120, renewed['expires_at'])
-        self.now = 1121
-        self.assertTrue(self.call('b', 'claim', topic=topic, request_id='next')['acquired'])
-
-    def test_control_phone_topic_replays_legacy_default_receipt(self):
-        from unittest.mock import patch
-
-        topic = 'resource/control-phone-rpc'
-        self.call('a', 'create', topic=topic)
-        with patch('topics.PHONE_TOPICS', {'phone', 'device/phone'}):
-            first = self.call('a', 'claim', topic=topic, request_id='legacy')
-        self.assertEqual(1300, first['expires_at'])
-        self.now = 1301
-        replay = self.call('a', 'claim', topic=topic, request_id='legacy')
-        self.assertTrue(replay['replayed_receipt'])
-        self.assertTrue(replay['original_acquired'])
+    def test_denied_receipt_does_not_claim_after_owner_expires(self):
+        self.call('a', 'claim', topic='phone', request_id='owner')
+        denied = self.call('b', 'claim', topic='phone', request_id='denied')
+        self.assertFalse(denied['acquired'])
+        self.assertNotIn('token', denied)
+        self.now = 1060
+        replay = self.call('b', 'claim', topic='phone', request_id='denied')
+        self.assertFalse(replay['original_acquired'])
         self.assertFalse(replay['acquired'])
+        self.assertIsNone(replay['current_owner'])
+        self.assertTrue(self.call('b', 'claim', topic='phone', request_id='fresh')['acquired'])
+
+    def test_legacy_migration_clamps_long_hold_without_restarting_it(self):
+        tid, token = self.seed_legacy_lease('custom/old-long-hold')
+        self.now = 1050
+        listed = self.call('b', 'list')['topics']
+        row = next(t for t in listed if t['name'] == 'custom/old-long-hold')
+        self.assertEqual(1300, row['lease_expires_at'])
+        self.bus.close()
+        self.bus = Topics(self.path, lambda: self.now)
+        stored = self.bus.db.execute('SELECT * FROM leases WHERE topic_id=?', (tid,)).fetchone()
+        self.assertEqual((1000, 1300), (stored['started'], stored['expires']))
+        self.assertFalse(self.call('b', 'claim', topic='custom/old-long-hold', request_id='blocked')['acquired'])
+        renewed = self.call('a', 'renew', topic='custom/old-long-hold', token=token)
+        self.assertEqual(1110, renewed['expires_at'])
+        self.assertEqual(1300, renewed['lease_deadline'])
+
+    def test_migration_never_extends_an_existing_short_expiry(self):
+        tid, token = self.seed_legacy_lease('custom/short', seconds=40, receipt_seconds=40)
+        self.now = 1030
+        self.call('a', 'gc')
+        self.assertEqual(1040, self.bus.db.execute('SELECT expires FROM leases WHERE topic_id=?', (tid,)).fetchone()[0])
+        self.now = 1040
+        with self.assertRaises(ValueError):
+            self.call('a', 'release', topic='custom/short', token=token)
+        self.assertEqual(0, self.bus.db.execute('SELECT COUNT(*) FROM leases').fetchone()[0])
+
+    def test_gc_removes_legacy_3600_hold_at_original_300_deadline(self):
+        self.seed_legacy_lease('resource/build', receipt_seconds=3600)
+        self.now = 1300
+        self.call('b', 'gc')
+        self.assertEqual(0, self.bus.db.execute('SELECT COUNT(*) FROM leases').fetchone()[0])
+        self.assertTrue(self.call('b', 'claim', topic='resource/build', request_id='new')['acquired'])
+
+    def test_legacy_default_retry_for_custom_name_uses_clamped_current_lease(self):
+        topic = 'custom/renamed-ui'
+        self.seed_legacy_lease(topic)
+        self.now = 1050
+        replay = self.call('a', 'claim', topic=topic, request_id='legacy')
+        self.assertTrue(replay['acquired'])
+        self.assertEqual(1300, replay['expires_at'])
+        self.assertEqual(1300, replay['lease_deadline'])
+        # A new explicit value is not the historical omitted default fingerprint.
         with self.assertRaises(ValueError):
             self.call('a', 'claim', topic=topic, request_id='legacy', lease_seconds=60)
-        self.assertEqual(1361, self.call('b', 'claim', topic=topic, request_id='new')['expires_at'])
+        self.now = 1300
+        replay = self.call('a', 'claim', topic=topic, request_id='legacy')
+        self.assertTrue(replay['original_acquired'])
+        self.assertFalse(replay['acquired'])
+        self.assertIsNone(replay['expires_at'])
+        self.assertNotIn('token', replay)
+        self.assertEqual(1360, self.call('b', 'claim', topic=topic, request_id='new')['expires_at'])
 
-    def test_nonphone_resource_hold_expires_after_owner_stops(self):
-        self.call('a', 'create', topic='resource/android-build')
-        first = self.call('a', 'claim', topic='resource/android-build', request_id='build1', lease_seconds=600)
-        self.assertTrue(first['acquired'])
-        self.now += 590
-        renewed = self.call('a', 'renew', topic='resource/android-build', token=first['token'], lease_seconds=3600)
-        self.assertEqual(4600, renewed['expires_at'])
-        self.now = 4601
-        second = self.call('b', 'claim', topic='resource/android-build', request_id='build2')
-        self.assertTrue(second['acquired'])
+    def test_old_explicit_overlong_retry_rejected_but_hold_cleaned(self):
+        self.seed_legacy_lease('custom/old-explicit', receipt_seconds=3600)
+        self.now = 1301
         with self.assertRaises(ValueError):
-            self.call('a', 'release', topic='resource/android-build', token=first['token'])
-        with self.assertRaises(ValueError):
-            self.call('b', 'claim', topic='phone', request_id='too-long', lease_seconds=600)
+            self.call('a', 'claim', topic='custom/old-explicit', request_id='legacy', lease_seconds=3600)
+        self.assertEqual(0, self.bus.db.execute('SELECT COUNT(*) FROM leases').fetchone()[0])
+
+    def test_failed_validation_still_expires_or_clamps_every_alias(self):
+        stale_tid, _ = self.seed_legacy_lease('custom/stale')
+        self.now = 1300
+        self.call('a', 'create', topic='custom/live')
+        live_tid = self.bus.topic('custom/live')['id']
+        failures = [('a', []), ('', {'action': 'list'}), ('a', {'action': []}),
+                    ('a', {'action': 'inbox', 'extra': True}),
+                    ('a', {'action': 'claim', 'topic': 'phone', 'request_id': 'bad', 'lease_seconds': 61}),
+                    ('a', {'action': 'release', 'topic': 'phone', 'token': 'not-owned'})]
+        for actor, args in failures:
+            with self.subTest(args=args):
+                self.bus.db.execute('INSERT OR REPLACE INTO leases VALUES(?,?,?,?,?)', (stale_tid,'a','old',1000,4600))
+                self.bus.db.execute('INSERT OR REPLACE INTO leases VALUES(?,?,?,?,?)', (live_tid,'a','live',1250,4850))
+                with self.assertRaises(ValueError):
+                    self.bus.dispatch(actor, args)
+                rows = self.bus.db.execute('SELECT topic_id,started,expires FROM leases').fetchall()
+                self.assertEqual([(live_tid,1250,1550)], [tuple(row) for row in rows])
+
+    def test_request_mutations_rollback_but_expiry_housekeeping_commits(self):
+        tid, _ = self.seed_legacy_lease('custom/stale')
+        self.now = 1300
+        original = self.bus.execute
+        def fail_after_write(*args):
+            original(*args)
+            raise RuntimeError('synthetic failure after request writes')
+        for action, args in [('send', {'text': 'pending', 'request_id': 'send-failed'}),
+                             ('claim', {'request_id': 'claim-failed'})]:
+            with self.subTest(action=action):
+                self.bus.db.execute('INSERT OR REPLACE INTO leases VALUES(?,?,?,?,?)', (tid,'a','old',1000,4600))
+                with patch.object(self.bus, 'execute', side_effect=fail_after_write):
+                    with self.assertRaises(RuntimeError):
+                        self.call('b', action, topic='custom/stale', **args)
+                self.assertFalse(self.bus.db.in_transaction)
+                self.assertEqual(0, self.bus.db.execute('SELECT COUNT(*) FROM leases').fetchone()[0])
+                self.assertEqual(0, self.bus.db.execute('SELECT COUNT(*) FROM messages').fetchone()[0])
+                self.assertEqual(0, self.bus.db.execute("SELECT COUNT(*) FROM receipts WHERE actor='b'").fetchone()[0])
+                self.assertEqual(1000, self.bus.topic('custom/stale')['last_activity'])
+        self.assertTrue(self.call('b', 'claim', topic='custom/stale', request_id='after-rollback')['acquired'])
 
     def test_partial_batch_expiry_preserves_live_topic_messages(self):
         self.call('a', 'configure', topic='phone', ttl_seconds=60)
