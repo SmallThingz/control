@@ -1,5 +1,17 @@
 # Control UI and Android Cloudflare — current handoff
 
+## Current checkpoint — 27 November 2026 (Australia/Brisbane)
+
+The [current coordination/release checkpoint](qa/20261127-coordination-release/README.md)
+supersedes the older installation and connection status below. Source4473 is
+pushed to sole remote `main`; its lease fix passed tests and is built/signed.
+The current QA app and test are installed. A normal production update actually
+ran and was rejected by Android because the selected release key differs from
+the installed app's signing identity; the existing app/data/CM remain intact.
+No UI lease blocks installation. Production deployment requires legitimate
+signing continuity, not forced cleanup or a reset. Full UI/live OAuth/performance
+acceptance remains open. The following sections retain historical evidence.
+
 **Whole verdict: NOT ACCEPTED.** Source/build closure and bounded Home observation do not establish production or whole-UI acceptance. This checkpoint records the exact built candidate; a later documentation commit does not change its source identity.
 
 Source `26fbff6d896cd2ed2464f6bc63ff3c16d93ddc57`, library `8a1784e2a700e6a4b8daece65cc34e9a7d884987` (1129 verified inputs). QA e583 and production e61f have distinct seals below. K1 fixes unowned repeated key-down rearming: real-controller JVM evidence is 28 parent failures/41 cases versus 41 candidate passes, not Android key replay acceptance.

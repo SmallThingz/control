@@ -1,0 +1,23 @@
+{
+  "device_execution": false,
+  "exit_code": 0,
+  "finished": 1795714775.5654113,
+  "installed": false,
+  "installed_compatibility": "unknown",
+  "key_generated": false,
+  "key_replaced": false,
+  "published": false,
+  "receipt": {
+    "bytes": 9280,
+    "path": "/dev/shm/control-coordination-4473-signed-20261127/release.json",
+    "sha256": "3747e37517964c40ab3ef0766630efd81fff0245f7772ab8ae31f5bc39d521a9"
+  },
+  "signed": {
+    "bytes": 35764563,
+    "path": "/dev/shm/control-coordination-4473-signed-20261127/control-arm64-v8a.apk",
+    "sha256": "c4a426b3357286d08202d567435f8e67129f61f02e182de384f7f4987b3a03c6"
+  },
+  "signing_executed": true,
+  "started": 1795714757.4138398,
+  "status": "ACTUAL_SIGNED_ORDINARY_RELEASE_AUDITS_PASS"
+}

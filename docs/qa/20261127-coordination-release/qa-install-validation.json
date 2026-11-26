@@ -1,0 +1,57 @@
+{
+  "schema": "control-qa73-install-validation-v1",
+  "status": "APP_AND_TEST_INSTALLED_VERIFIED_UI_NOT_QUALIFIED",
+  "source": "73f19a26a73021fbe82a989a889b555634d741b6",
+  "library": "cb8aac89a46c5ae3fe2e76e3e7c376c34f768fb3",
+  "app_sha256": "8cefa17ef77c8db76b219c670d6806d4e7b10ac4371d6f04927f5bcde1184912",
+  "test_sha256": "9bb5801693532ffa7ff99d222866af77c0c1d18779438d51f2146070792a92c5",
+  "ui_claim_required_for_install": false,
+  "install_tests_not_run": true,
+  "retained_evidence_check": {
+    "status": "retained_install_observation_reconciled",
+    "content": {
+      "schema": "control-process-inventory-observed-tail-content-v1",
+      "status": "CONTENT_PARSED",
+      "content_shape_valid": true,
+      "inventory_absent": null,
+      "listed_entry_count": 0,
+      "instrumentation_evidence_detected": false,
+      "listed_instrumentation_in_supplied_content": false,
+      "capture_transport_validated": false,
+      "command_and_terminal_validated": false,
+      "safe_session_proven": false,
+      "mutation_admitted": false,
+      "limit": "AMS inventory point sample only; no continuous inactivity, safe-session, ownership, lease, install or instrumentation-run admission.",
+      "stdout": {
+        "bytes": 608765,
+        "sha256": "903de168b7ac4dfcb62707f90cf6de336873d9241d6622734892281ed858c2e9"
+      },
+      "content_variant": "aosp16_observed_mCastPid_numeric_tail_v1"
+    },
+    "original_command_exit": 0,
+    "original_stderr_empty": true,
+    "capture_method": "subprocess.run stdout/stderr pipes consumed to return, retained complete JSON; not a reconstructed direct CM dumpsys stream",
+    "qa_pid_result_valid": true,
+    "qa_pid_unchanged": true,
+    "new_device_query": false,
+    "new_install": false
+  },
+  "reconciliation_exit": 0,
+  "reconciliation_eof": true,
+  "preserved_failures": [
+    "Historical uid collector over-escaped regex; empty arrays not used as absence; exact PM installed/-u lists subsequently captured",
+    "Test updater review identified weak generic diagnostics and unvalidated pidof result; original source preserved. Actual full captured body and actual exit0 numeric before/after PID revalidated by stronger parser without mutation replay.",
+    "Large inline readonly validator rejected by CM argument validation; uploaded same source and ran supported file invocation; no install/query rerun."
+  ],
+  "phone_UI_observation": {
+    "first_launch": "new owned task9110 accepted in freeform; first-run notification prompt observed in activity metadata; subsequent captured Connection setup loaded",
+    "user_changes": "Later external/user use visited accessibility and changed task to fullscreen; preserved, no root tap/resize/close after launch",
+    "unverified": [
+      "Home installed rendered appearance",
+      "physical keyboard/TalkBack",
+      "theme campaign",
+      "live Cloudflare OAuth",
+      "equivalent performance baseline"
+    ]
+  }
+}

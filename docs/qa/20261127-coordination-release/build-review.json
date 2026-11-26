@@ -1,0 +1,89 @@
+{
+  "schema": "release-source-review-closure-v1",
+  "reviewed_at_utc": "2026-11-26T17:39:01.582346+00:00",
+  "to": [
+    "Dalton",
+    "root"
+  ],
+  "status": "CLOSED_IN_SOURCE_NO_NEW_CORRECTNESS_FINDINGS",
+  "closed_finding": "POST_BUILD_VALIDATION_NOT_REFLECTED_IN_TERMINAL",
+  "original_review": {
+    "path": "/workspace/.tmp/control-coordination-release-20261127/release-source-review.json",
+    "bytes": 10787,
+    "sha256": "3921ae9722e5ffe58c39101536f6a5367677d12874ca48a34a4ed2c33b68ec41"
+  },
+  "reviewed_delta": {
+    "run-release.py": {
+      "path": "/workspace/.tmp/control-coordination-release-20261127/run-release.py",
+      "bytes": 6409,
+      "sha256": "fcce2866acdca3512cf81ad594df36e47f49a90b23040273b0f2d517b07ef1e4"
+    },
+    "verify-post-build.py": {
+      "path": "/workspace/.tmp/control-coordination-release-20261127/verify-post-build.py",
+      "bytes": 6501,
+      "sha256": "8459f2012752ad46d622309082326319d384a03ff3efc0514f2ccb5ba283a823"
+    },
+    "post-build-start-bindings.json": {
+      "path": "/workspace/.tmp/control-coordination-release-20261127/post-build-start-bindings.json",
+      "bytes": 2038,
+      "sha256": "8c6db0b08722ee9651b28fcaecc3101f3709d6c03c955751c356335ff70c346e"
+    },
+    "finalize-signing.py": {
+      "path": "/workspace/.tmp/control-coordination-release-20261127/finalize-signing.py",
+      "bytes": 5643,
+      "sha256": "9ee4361aa83f4f1e1c49909ca51ca195fcabc4de9069e949d4cf13b80e191edc"
+    },
+    "sign-release-4473.py.in": {
+      "path": "/workspace/.tmp/control-coordination-release-20261127/sign-release-4473.py.in",
+      "bytes": 6774,
+      "sha256": "304907b23796a31f0fc04d19b9e9849adfaa742c73050cd548a3e3a7e43abf1f"
+    }
+  },
+  "active_wrapper_preserved": {
+    "session_id": 63950,
+    "unchanged": true,
+    "sha256": "fcce2866acdca3512cf81ad594df36e47f49a90b23040273b0f2d517b07ef1e4",
+    "no_execution_or_edit_by_reviewer": true
+  },
+  "closure_basis": [
+    "Standalone verify-post-build.py requires the retained actual root outer terminal exit0 for session63950/final chunk0533c3; Gradle subprocess exit0 is separately checked and cannot substitute for the overall wrapper outcome.",
+    "Hash-pinned start bindings retain original wrapper, command, source, provenance, evidence and preservation JSON identities. Successful verification is tied to exact clean4473 HEAD/tree and the same native/library source joins.",
+    "Verifier rechecks frozen source/build pins, sealed73 outputs, all five preserved predecessor byte joins, and complete file-path/size/SHA/mode inventories of all three exact old physical native trees. This includes merged_jni_libs, which the original signer did not fully cover.",
+    "Additive PASS/postconditions_passed receipt is created only after all checks complete. It records the verifier hash and actual outer/Gradle terminal descriptors; it neither modifies the old terminal nor reruns the producer.",
+    "finalize-signing pins the verifier hash and calls check_receipt before emitting binding/config/script outputs. The binding includes both verifier and post-build receipt descriptors.",
+    "Signer template independently pins the verifier, verifies the two binding descriptors, calls check_receipt again (which reruns read-only postconditions), and adds the verified evidence files to the existing frozen-input set before inherited signing-material access.",
+    "check_receipt compares the retained PASS evidence to newly computed postconditions and the current verifier bytes. A bare exit0 terminal, missing additive receipt, failed postcondition, changed source or modified preservation evidence cannot satisfy the new acceptance path."
+  ],
+  "actual_outer_terminal": {
+    "descriptor": {
+      "path": "/workspace/.tmp/control-coordination-release-20261127/release-01/outer-terminal.json",
+      "bytes": 234,
+      "sha256": "feda12c440d54a28c6c1b956a1a9acac2acd30291cc2f314512323a96f9c16cd"
+    },
+    "value": {
+      "schema": "root-exec-outer-terminal-v1",
+      "session_id": 63950,
+      "final_chunk": "0533c3",
+      "exit_code": 0,
+      "observed_wall_ns": 1795714645742540921,
+      "source": "actual tools.write_stdin completed result; no session remains"
+    },
+    "evidence_scope": "Read the root-retained actual terminal receipt; reviewer did not observe/replay the process or fabricate its result."
+  },
+  "runtime_disposition": {
+    "verifier_executed_by_reviewer": false,
+    "post_build_receipt_present_at_review": true,
+    "meaning": "Source-level closure of the review finding. Actual additive verification/finalization/signing remain root-owned steps; no success of those steps is inferred and no extra approval gate is introduced."
+  },
+  "coordination": {
+    "method": "Direct shared-file review of Dalton delta; terminal-closure-review-request.json communicated the narrow criteria, and this file returns closure.",
+    "request": {
+      "path": "/workspace/.tmp/control-coordination-release-20261127/terminal-closure-review-request.json",
+      "bytes": 948,
+      "sha256": "b2615649622379fc52300d4b786bd844decd157964406ed515594fae642787d0"
+    },
+    "producer_ownership": "Dalton/root unchanged"
+  },
+  "validation": "Read source and actual public start/outer receipts; AST-parsed verifier/finalizer/signer template without importing or executing them. No Gradle rerun, build, tests, sign, device calls, credential reads or original-file edits.",
+  "scope_limit": "Only the additive terminal/postcondition fix and its finalizer/signer requirements were reviewed this turn. Original review and active-wrapper evidence remain intact."
+}

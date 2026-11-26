@@ -1,0 +1,35 @@
+{
+  "install": {
+    "install": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "Success\n"
+    },
+    "installed": {
+      "bytes": 35924704,
+      "sha256": "8cefa17ef77c8db76b219c670d6806d4e7b10ac4371d6f04927f5bcde1184912",
+      "uid": 10772
+    },
+    "preserved": {
+      "boot": "38dbc44a-275f-4a97-8b1f-1a597938efaa",
+      "production": {
+        "bytes": 34241223,
+        "sha256": "c3bf3651366b3e34338917894afec88111561c5bdc7bb4633744d465ae5b6709",
+        "uid": 10382
+      },
+      "test": {
+        "bytes": 832289,
+        "sha256": "bf76b282748ace5f28b88cd596ad5b751209fe932db77121308736d45a6561cb",
+        "uid": 10710
+      }
+    },
+    "status": "installed_verified",
+    "ui_input": false
+  },
+  "process": {
+    "exit": 0,
+    "closed": true,
+    "lost_before": 0
+  },
+  "emptyEOF": true
+}

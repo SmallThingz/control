@@ -1,0 +1,85 @@
+{
+  "files": {
+    "release.json": {
+      "bytes": 9280,
+      "sha256": "3747e37517964c40ab3ef0766630efd81fff0245f7772ab8ae31f5bc39d521a9",
+      "original": "/dev/shm/control-coordination-4473-signed-20261127/release.json"
+    },
+    "release-audit.json": {
+      "bytes": 11920,
+      "sha256": "c145a37a3f86df600bb5cbfa731f7fdc8357f621c7eac27bc4dcf16a25ea2d7b",
+      "original": "/dev/shm/control-coordination-4473-signed-20261127/ordinary-signed-release-audit.json"
+    },
+    "parent-access-audit.json": {
+      "bytes": 4252,
+      "sha256": "7c88e475e7837de2b4cacf4809f17b7202f819e25f05f0ee152c67830643bcd8",
+      "original": "/dev/shm/control-coordination-4473-signed-20261127/ordinary-signed-parents.json"
+    },
+    "signing-terminal.json": {
+      "bytes": 748,
+      "sha256": "e604fabb5d3820e7640572c40dfd2762eb592ca25b501821404398aecbbbf564",
+      "original": "/dev/shm/control-coordination-4473-signed-20261127/terminal.json"
+    },
+    "native-terminal.json": {
+      "bytes": 748,
+      "sha256": "2cda6c8897a97a7f601863b42a01a092e8295beb1c53686db447f9fe83b905da",
+      "original": "/workspace/.tmp/control-coordination-release-20261127/native-01/terminal.json"
+    },
+    "gradle-terminal.json": {
+      "bytes": 285,
+      "sha256": "644e61ec7d2503438b6233819e7e645e6309218304afced1aa6ffd1914f95f5c",
+      "original": "/workspace/.tmp/control-coordination-release-20261127/release-01/terminal.json"
+    },
+    "outer-terminal.json": {
+      "bytes": 234,
+      "sha256": "feda12c440d54a28c6c1b956a1a9acac2acd30291cc2f314512323a96f9c16cd",
+      "original": "/workspace/.tmp/control-coordination-release-20261127/release-01/outer-terminal.json"
+    },
+    "post-build-verification.json": {
+      "bytes": 33186,
+      "sha256": "09d48544c3698292b724f8372c2ec4158dbb03bafa3c890fcdb99be7c16c1877",
+      "original": "/workspace/.tmp/control-coordination-release-20261127/release-01/post-build-verification.json"
+    },
+    "build-review.json": {
+      "bytes": 5599,
+      "sha256": "f7e0ae68f0ee0cd378ada8c364b589db56ab55ba5c7ee72d66f9905b7182bf43",
+      "original": "/workspace/.tmp/control-coordination-release-20261127/release-source-review-closure.json"
+    },
+    "delivery.json": {
+      "bytes": 5328,
+      "sha256": "97e3244ab9a5972d50a865b773aba93a198a11212022aecd5188d209f6641d46",
+      "original": "/workspace/.tmp/control-coordination-release-20261127/delivery.json"
+    },
+    "production-update-result.json": {
+      "bytes": 1921,
+      "sha256": "b7ba6247640c3abd28ee21083c9bcd52535f93cacf7f9e1b2902febbc3512339",
+      "original": "/workspace/.tmp/control-coordination-release-20261127/production-update-result.json"
+    },
+    "known-keystore-public-certificates.json": {
+      "bytes": 551,
+      "sha256": "c27fc8d9592f7ffbdb12414ef947d97495a5ae6ac7800aeec66ff03680d9af12",
+      "original": "/workspace/.tmp/control-coordination-release-20261127/known-keystore-public-certificates.json"
+    },
+    "qa-install-receipt.json": {
+      "bytes": 821,
+      "sha256": "e777c9fa4c20d76aef3d5bca2299e4a8f512d16ea3a8d09e0aa5e84e2ef830b5",
+      "original": "/workspace/.tmp/control-qa73-fresh-install-20261127/receipt.json"
+    },
+    "qa-test-install-result.json": {
+      "bytes": 719,
+      "sha256": "31b1b00626d80ca38a6b754ae815e77193d2358ef0e3135c41c22be624e076d8",
+      "original": "/workspace/.tmp/control-qa73-fresh-install-20261127/test-update-result.json"
+    },
+    "qa-install-validation.json": {
+      "bytes": 2930,
+      "sha256": "ecc6ab27ef0768e903a03f64ee3725a43e2a8632e39f1b1ad8c8a9fc8ccb91eb",
+      "original": "/workspace/.tmp/control-qa73-fresh-install-20261127/validation.json"
+    },
+    "policy-status.json": {
+      "bytes": 21498,
+      "sha256": "4c41e0b04c5d01948c13e70409607a8634c318d4a8412614c42def1b9b15c622",
+      "original": "/workspace/.tmp/control-coordination-policy-20261127/status.json"
+    }
+  },
+  "scope": "Public receipts only; no credentials, private proofs, APKs, mapping or screen images"
+}
