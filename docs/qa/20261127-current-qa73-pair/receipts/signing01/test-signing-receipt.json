@@ -1,0 +1,24 @@
+{
+  "certificate_sha256": "52e99e059ac6720c9e09ff33766dca5eb90d97cead0ffa3566c60f18c7d01654",
+  "new_signature_entries": [
+    "META-INF/ANDROIDD.RSA",
+    "META-INF/ANDROIDD.SF",
+    "META-INF/MANIFEST.MF"
+  ],
+  "non_signature_payload_identical": true,
+  "number_of_signers": 1,
+  "previous_signature_entries": [],
+  "signed": {
+    "bytes": 1053473,
+    "canonical_path": "/dev/shm/control-qa73-current-01/signing01/control-uiqa-androidTest.apk",
+    "path": "/dev/shm/control-qa73-current-01/signing01/control-uiqa-androidTest.apk",
+    "sha256": "9bb5801693532ffa7ff99d222866af77c0c1d18779438d51f2146070792a92c5"
+  },
+  "unsigned": {
+    "bytes": 1043529,
+    "canonical_path": "/dev/shm/control-qa73-current-01/signing01/control-uiqa-androidTest-unsigned.apk",
+    "path": "/dev/shm/control-qa73-current-01/signing01/control-uiqa-androidTest-unsigned.apk",
+    "sha256": "da622300f26cae4e2318de31cf6fde94cd73d9833218d0ded71d71cc3389e9dc"
+  },
+  "zipalign_16k_pass": true
+}

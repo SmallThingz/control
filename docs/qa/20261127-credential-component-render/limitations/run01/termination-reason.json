@@ -1,0 +1,1 @@
+{"pid": 429227, "time": 1795710207.815753, "reason": "Owned host fixture stuck in Robolectric looper/vsync and ViewColorTransition on windowFocusChanged(false); thread sample retained. No production/device failure inferred.", "signal": "SIGTERM"}

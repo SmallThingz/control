@@ -1,0 +1,53 @@
+{
+  "id": "dark-compact-font2",
+  "status": "assertions_passed",
+  "api": 36,
+  "densityDpi": 160,
+  "fontScale": 2,
+  "viewportPx": [
+    320,
+    240
+  ],
+  "night": true,
+  "syntheticPublicValuesOnly": true,
+  "nativeSoftwareBitmap": true,
+  "wholePhoneActivity": false,
+  "clipboardAccess": false,
+  "artifacts": [
+    {
+      "file": "dark-compact-font2-focused.png",
+      "bytes": 55262,
+      "sha256": "8f152eabcd1ce38c0f0242bbf09ac6b9f8c76bba0c39ef511e8db2c84d4dc269",
+      "width": 320,
+      "height": 240
+    },
+    {
+      "file": "dark-compact-font2-window-unfocused.png",
+      "bytes": 55262,
+      "sha256": "8f152eabcd1ce38c0f0242bbf09ac6b9f8c76bba0c39ef511e8db2c84d4dc269",
+      "width": 320,
+      "height": 240
+    },
+    {
+      "file": "dark-compact-font2-scrolled-bottom.png",
+      "bytes": 55104,
+      "sha256": "dfa6d48e38f6034e6b053da058253a9568d681ce5eca9e3b511cd43a715f169f",
+      "width": 320,
+      "height": 240
+    }
+  ],
+  "manualFrameDelayMs": 16,
+  "framesPerSettle": 12,
+  "configurationWidthDp": 320,
+  "configurationHeightDp": 240,
+  "decorWidthPx": 320,
+  "decorHeightPx": 240,
+  "copyCallbackCount": 1,
+  "editCallbackCount": 1,
+  "scrollY": 363,
+  "contentHeight": 603,
+  "focusLossAlphaAndTextPaletteUnchanged": true,
+  "readOnlySetTextRejected": true,
+  "copyWhileWindowUnfocusedRejected": true,
+  "limits": "Component-only native software drawing. No whole PhoneActivity, actual credentials, clipboard, IME, physical keyboard, TalkBack or GPU\/window validation. No whole-bitmap equality assertion: focus\/cursor decoration may change legitimately."
+}

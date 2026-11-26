@@ -1,0 +1,36 @@
+{
+  "assembly_executed": false,
+  "device_execution": false,
+  "exit_code": 0,
+  "finished": 1795710389.3833857,
+  "generator_executed": true,
+  "generator_exit_code": 0,
+  "log": {
+    "bytes": 68,
+    "canonical_path": "/dev/shm/control-qa73-current-01/abi/driver.log",
+    "path": "/dev/shm/control-qa73-current-01/abi/driver.log",
+    "sha256": "1e7f92511795345a16b72bcddf4cdf82f9b1346780e1c9a1da43b5e86f3789af"
+  },
+  "native_compilation": false,
+  "outputs": {
+    "bytes": 41223,
+    "canonical_path": "/dev/shm/control-qa73-current-01/abi/outputs.json",
+    "path": "/dev/shm/control-qa73-current-01/abi/outputs.json",
+    "sha256": "d3e1c4ab7931539580e176aabbd1c2fc2cfc363edb24635b9cc526d25d0f21d4"
+  },
+  "rules_identical": true,
+  "signing": false,
+  "source": {
+    "checkout_head": "39c498d9c6eaabf235533e597a582f1f802de939",
+    "checkout_tree": "b1879a9845fb33d9b3d5f1862b9f0b3fd3fc6484",
+    "docs_only_delta": true,
+    "library": "cb8aac89a46c5ae3fe2e76e3e7c376c34f768fb3",
+    "native_compile_source": "860b5a6ab83867a1cdf7da413b3659d6ba49287a",
+    "native_tree": "7e6517a0646d770e59b4872316eef1d8f716fdb1",
+    "production_source": "73f19a26a73021fbe82a989a889b555634d741b6",
+    "production_tree": "9b8e8fb55d991efb1d01d7525cbbabb7d42d2583"
+  },
+  "source_unchanged": true,
+  "started": 1795710380.8758192,
+  "status": "ABI_RULES_MATCH_READY_FOR_SEPARATE_ASSEMBLY"
+}

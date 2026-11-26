@@ -1,0 +1,23 @@
+{
+  "status": "DOCUMENTATION_SCOPE_CORRECTED",
+  "changed": [
+    "README.md",
+    "evidence.json"
+  ],
+  "actual_seal_sha256": "b13e53262b6dcf1359a93a299d1ddb4c5977d9ae433445b1940811fdfb46b55f",
+  "actual_seal_bytes": 11746,
+  "receipt_copies_edited": false,
+  "common_admission_executed": false,
+  "present_checkout_source_pass_claimed": false,
+  "render05_evidence": "root-reported 2 tests PASS, images good, JVM cleanup pending; no local render receipt consumed",
+  "documents": [
+    {
+      "path": "/workspace/.tmp/control-resume-20261127/qa-docs-ready/README.md",
+      "sha256": "57c6b90bd11d2f991523b5629097d2e39e72d4b2f0f6e5c27fe7989772e01a88"
+    },
+    {
+      "path": "/workspace/.tmp/control-resume-20261127/qa-docs-ready/evidence.json",
+      "sha256": "b7ea79a030b729b42cb03eacd6e460e1ea815019a412ae1ba93a6f99a506a990"
+    }
+  ]
+}

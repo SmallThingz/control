@@ -1,0 +1,19 @@
+{
+  "stage": "render",
+  "exit_code": 0,
+  "started": 1795711337.8524003,
+  "finished": 1795711345.5384696,
+  "source_sha256": "6e2972361a6d3857153dd37eaebe8885b49f5f44c6d85c94c6c4ff9462c75b69",
+  "app_source": "73f19a26a73021fbe82a989a889b555634d741b6",
+  "library": "cb8aac89a46c5ae3fe2e76e3e7c376c34f768fb3",
+  "device_execution": false,
+  "helper_sha256": "ef499ee95579a3ca71f0cea8bca60a8dae6154f0dcb4ebdd3b3072fb7419032f",
+  "selected_methods": [
+    "lightCompactFont2",
+    "darkCompactFont2"
+  ],
+  "expected_test_count": 2,
+  "compiled_fixture_reused_from": "/workspace/.tmp/control-resume-20261127/credential-run-05/classes",
+  "reuse_bindings_sha256": "081468fa3aa628766608b6ab0534340e5c1da8828df2b043c1335728e2a1c99f",
+  "compile_scope": "new_helper_only"
+}

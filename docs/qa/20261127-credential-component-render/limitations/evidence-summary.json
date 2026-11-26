@@ -1,0 +1,35 @@
+{
+  "run01": {
+    "actual_render_exit": 143,
+    "failure": "Window-focus fixture loop from animation clock mismatch; owned SIGTERM. Original thread sample descriptor retained; no production failure inferred."
+  },
+  "run02": {
+    "actual_render_exit": 1,
+    "failures": 4,
+    "failure": "Initial window focus before paused-Choreographer attachment completed; bounded pre-focus frame pumping corrected fixture."
+  },
+  "run03": {
+    "actual_render_exit": 1,
+    "failures": 4,
+    "failure": "Wrong semantic copy target: role-only leaf is suppressed in standalone mode. Corrected to public ActionVisual with installed production delegate, preserving label/click/enabled checks."
+  },
+  "run04": {
+    "actual_render_exit": 0,
+    "semantic_passes": 4,
+    "visual_limit": "Direct ScrollView draw did not qualify compact scrolled viewport; those PNGs are excluded and described. All four original case JSON receipts remain; their compact image references point to retained external evidence, not bundled images."
+  },
+  "run05": {
+    "actual_render_exit": 143,
+    "semantic_passes": 2,
+    "visual_result": "Root inspected correct parent/decor scrolled captures. Test methods completed, but helper returned without success System.exit; parked non-daemon threads kept process alive. Owned stop and original jstack copied; exit143 is not a clean render exit."
+  },
+  "run06": {
+    "actual_compile_exit": 0,
+    "compile_scope": "new_helper_only",
+    "actual_render_exit": 0,
+    "semantic_passes": 2,
+    "ignored": 0,
+    "capture": "Actual attached DecorView draws existing parent chain; no manual crop/translation or custom rasterizer. Both bottom PNGs independently inspected while preparing this bundle: owner field and copy icon visible.",
+    "lifecycle": "Unconditional System.exit(success?0:1) after both requests and count checks, matching normal JUnitCore.main."
+  }
+}

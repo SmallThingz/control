@@ -1,0 +1,37 @@
+{
+  "app": "73f19a26a73021fbe82a989a889b555634d741b6",
+  "artifacts": {
+    "bytes": 32620,
+    "canonical_path": "/dev/shm/control-qa73-current-01/assembly02/artifacts.json",
+    "path": "/dev/shm/control-qa73-current-01/assembly02/artifacts.json",
+    "sha256": "8d98286da7bdf35286d1e16ed0aa9622a2e117b9961c34209c93f665726d19f1"
+  },
+  "assembly_executed": true,
+  "checkout_head": "39c498d9c6eaabf235533e597a582f1f802de939",
+  "device_execution": false,
+  "exit_code": 0,
+  "finished": 1795711136.04958,
+  "gradle_exit_code": 0,
+  "library": "cb8aac89a46c5ae3fe2e76e3e7c376c34f768fb3",
+  "log_sha256": "df497ef3464adbfd8dd955917204dc0d3555b2533c27bda1bc41360d36311162",
+  "native_compilation": false,
+  "native_verification_passed": true,
+  "ordinary_release_unchanged": true,
+  "rules_identical": true,
+  "runtime_acceptance": false,
+  "signing": false,
+  "source": {
+    "checkout_head": "39c498d9c6eaabf235533e597a582f1f802de939",
+    "checkout_tree": "b1879a9845fb33d9b3d5f1862b9f0b3fd3fc6484",
+    "docs_only_delta": true,
+    "library": "cb8aac89a46c5ae3fe2e76e3e7c376c34f768fb3",
+    "native_compile_source": "860b5a6ab83867a1cdf7da413b3659d6ba49287a",
+    "native_tree": "7e6517a0646d770e59b4872316eef1d8f716fdb1",
+    "production_source": "73f19a26a73021fbe82a989a889b555634d741b6",
+    "production_tree": "9b8e8fb55d991efb1d01d7525cbbabb7d42d2583"
+  },
+  "source_unchanged": true,
+  "started": 1795710816.2911246,
+  "status": "QA_ASSEMBLY_UNSIGNED_PAIR_ABI_PASS_SIGNING_PENDING",
+  "tests_executed": false
+}

@@ -1,0 +1,15 @@
+{
+  "candidate_source": "73f19a26a73021fbe82a989a889b555634d741b6",
+  "library": "cb8aac89a46c5ae3fe2e76e3e7c376c34f768fb3",
+  "qa_build_and_signed_pair_static_audits": "passed",
+  "lint_warnings": 149,
+  "runtime_acceptance": false,
+  "remaining": [
+    "Installed Android UI and keyboard/accessibility flows",
+    "Actual clipboard and permission flows",
+    "Android Cloudflare tunnel and ChatGPT OAuth/tool connection",
+    "Equivalent live-preview performance baseline"
+  ],
+  "dependency": "Supported current device instrumentation observation and fresh safe device admission; no close, force-stop, install, permission or authentication mutation was performed by this continuation.",
+  "existing_release_rebuilt": false
+}

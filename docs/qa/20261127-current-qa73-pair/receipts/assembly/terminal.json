@@ -1,0 +1,30 @@
+{
+  "app": "73f19a26a73021fbe82a989a889b555634d741b6",
+  "assembly_executed": true,
+  "checkout_head": "39c498d9c6eaabf235533e597a582f1f802de939",
+  "device_execution": false,
+  "error": "QA Gradle assembly failed",
+  "error_type": "RuntimeError",
+  "exit_code": 1,
+  "finished": 1795710533.5619564,
+  "gradle_exit_code": 1,
+  "library": "cb8aac89a46c5ae3fe2e76e3e7c376c34f768fb3",
+  "log_sha256": "c9d671c3e18250ccf13b07853e40ec24af6610f58e501743bb4948062b19d8e5",
+  "native_compilation": false,
+  "ordinary_release_unchanged": true,
+  "runtime_acceptance": false,
+  "signing": false,
+  "source": {
+    "checkout_head": "39c498d9c6eaabf235533e597a582f1f802de939",
+    "checkout_tree": "b1879a9845fb33d9b3d5f1862b9f0b3fd3fc6484",
+    "docs_only_delta": true,
+    "library": "cb8aac89a46c5ae3fe2e76e3e7c376c34f768fb3",
+    "native_compile_source": "860b5a6ab83867a1cdf7da413b3659d6ba49287a",
+    "native_tree": "7e6517a0646d770e59b4872316eef1d8f716fdb1",
+    "production_source": "73f19a26a73021fbe82a989a889b555634d741b6",
+    "production_tree": "9b8e8fb55d991efb1d01d7525cbbabb7d42d2583"
+  },
+  "started": 1795710514.6426933,
+  "status": "FAILED_PRESERVED_NO_RETRY",
+  "tests_executed": false
+}

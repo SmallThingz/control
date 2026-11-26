@@ -1,0 +1,10 @@
+{
+  "stage": "render",
+  "exit_code": 1,
+  "started": 1795710471.3784506,
+  "finished": 1795710479.109475,
+  "source_sha256": "6bb755cf7c06ef64d9c796511b6ef18d593a5fa1acb29fa1e5886495183c1b0e",
+  "app_source": "73f19a26a73021fbe82a989a889b555634d741b6",
+  "library": "cb8aac89a46c5ae3fe2e76e3e7c376c34f768fb3",
+  "device_execution": false
+}

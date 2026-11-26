@@ -1,0 +1,16 @@
+{
+  "stage": "compile",
+  "exit_code": 0,
+  "started": 1795711179.1780574,
+  "finished": 1795711180.8159502,
+  "source_sha256": "6e2972361a6d3857153dd37eaebe8885b49f5f44c6d85c94c6c4ff9462c75b69",
+  "app_source": "73f19a26a73021fbe82a989a889b555634d741b6",
+  "library": "cb8aac89a46c5ae3fe2e76e3e7c376c34f768fb3",
+  "device_execution": false,
+  "helper_sha256": "541fe40e7f3d71c9bc0ca93b42f74b2ef36af7c303e3a99a4fdee196fa19b8ca",
+  "selected_methods": [
+    "lightCompactFont2",
+    "darkCompactFont2"
+  ],
+  "expected_test_count": 2
+}

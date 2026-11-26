@@ -1,0 +1,10 @@
+{
+  "stage": "compile",
+  "exit_code": 0,
+  "started": 1795710143.3544745,
+  "finished": 1795710145.0531712,
+  "source_sha256": "5ffed648101816acfc1a4068f8a4ab6c61bc8c27912de0ea6517408ae2921472",
+  "app_source": "73f19a26a73021fbe82a989a889b555634d741b6",
+  "library": "cb8aac89a46c5ae3fe2e76e3e7c376c34f768fb3",
+  "device_execution": false
+}
