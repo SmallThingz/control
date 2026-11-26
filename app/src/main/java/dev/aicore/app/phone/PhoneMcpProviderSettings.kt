@@ -26,6 +26,7 @@ internal class PhoneMcpProviderSettings(
     private val canEdit: () -> Boolean,
     private val onChanged: () -> Unit,
     private val onDraftEdited: () -> Unit,
+    private val onFeedback: (Int) -> Unit,
 ) : AutoCloseable {
     private enum class Discovery { INITIAL, READY, UNAVAILABLE }
     private enum class EnableStep { PREPARING, WAITING_FOR_CONSENT, CONSENT_RETURNED, COMPLETING }
@@ -43,7 +44,7 @@ internal class PhoneMcpProviderSettings(
     private val presentation = ReverbInformationToggleList<String>(activity, style.reverbTheme) { id, enabled ->
         val provider = rows[id]?.provider
         if (provider != null && canEdit() && !busy && discovery == Discovery.READY) {
-            notice = 0
+            pendingFeedback = 0
             if (enabled && !provider.enabled) {
                 startEnable(id)
             } else if (draft.edit(provider.id, provider.enabled, enabled)) {
@@ -56,7 +57,7 @@ internal class PhoneMcpProviderSettings(
 
     private var discovery = Discovery.INITIAL
     private var attempt: EnableAttempt? = null
-    private var notice = 0
+    private var pendingFeedback = 0
     private var closed = false
     private var details: ReverbInformationDetailsSheet? = null
     private var detailedProvider: AndroidMcpProvider? = null
@@ -92,7 +93,7 @@ internal class PhoneMcpProviderSettings(
     fun discardDraft() {
         abandonAttempt()
         draft.clear()
-        notice = 0
+        pendingFeedback = 0
         finishVerification(null)
     }
 
@@ -106,14 +107,12 @@ internal class PhoneMcpProviderSettings(
         val changes = draft.changesForInstallations(rows.mapValues { it.value.provider.enabled },
             rows.mapValues { it.value.provider.installationIdentity })
         if (closed || !canEdit() || discovery != Discovery.READY || changes == null) {
-            notice = R.string.rc_mcp_provider_unavailable
             finishVerification(null)
             return
         }
         val admission = AtomicBoolean(true)
         applyAdmission = admission
-        consentWork({ failure ->
-            notice = failureNotice(failure)
+        consentWork({ _ ->
             finishVerification(null)
             onChanged()
         }) {
@@ -128,7 +127,6 @@ internal class PhoneMcpProviderSettings(
                         if (draft.rejectEnable(id)) edited = true
                     }
                     if (edited) onDraftEdited()
-                    notice = failureNotice(result.exceptionOrNull())
                     finishVerification(null)
                 } else {
                     finishVerification(changes)
@@ -175,7 +173,7 @@ internal class PhoneMcpProviderSettings(
             ReverbInformationToggle(provider.id, title, entry.detail,
                 checked, toggleEnabled, if (state == 0) null else activity.getString(state), appIcon = entry.icon)
         }
-        val message = if (notice != 0) notice else when {
+        val message = when {
             current != null -> enableNotice(current.step)
             applyFinished != null -> R.string.rc_mcp_provider_verifying
             discovery == Discovery.INITIAL -> R.string.rc_mcp_providers_loading
@@ -184,6 +182,7 @@ internal class PhoneMcpProviderSettings(
             else -> 0
         }
         presentation.bind(items, if (message == 0) null else activity.getString(message))
+        deliverPendingFeedback()
     }
 
     private fun enableNotice(step: EnableStep) = when (step) {
@@ -201,7 +200,7 @@ internal class PhoneMcpProviderSettings(
                 it.id == current.providerId && it.installationIdentity == current.installationIdentity
             }) {
             abandonAttempt()
-            notice = R.string.rc_mcp_provider_unavailable
+            queueFeedback(R.string.rc_mcp_provider_unavailable)
             finishVerification(null)
         }
         val previous = rows.toMap()
@@ -246,7 +245,7 @@ internal class PhoneMcpProviderSettings(
         detailedProvider = provider
         runCatching { shown.show() }.onFailure {
             if (details === shown) closeDetails()
-            notice = R.string.rc_mcp_provider_unavailable
+            queueFeedback(R.string.rc_mcp_provider_unavailable)
             onChanged()
         }
     }
@@ -263,13 +262,13 @@ internal class PhoneMcpProviderSettings(
         if (closed || !canEdit() || attempt != null || discovery != Discovery.READY ||
             rows[providerId]?.provider?.enabled != false || identity.isNullOrBlank()
         ) {
-            notice = R.string.rc_mcp_provider_unavailable
+            queueFeedback(R.string.rc_mcp_provider_unavailable)
             finishVerification(null)
             return
         }
         val next = EnableAttempt(providerId, identity)
         attempt = next
-        notice = 0
+        pendingFeedback = 0
         onChanged()
         consentWork({ fail(next, it) }) {
             if (!next.admitted.get()) return@consentWork
@@ -356,10 +355,23 @@ internal class PhoneMcpProviderSettings(
         if (closed || attempt !== current) return
         abandonAttempt()
         if (draft.rejectEnable(current.providerId)) onDraftEdited()
-        notice = failureNotice(error)
+        queueFeedback(failureNotice(error))
         finishVerification(null)
         refresh(force = true)
         onChanged()
+    }
+
+    /** Terminal feedback is an event, never persistent integration-row copy. */
+    private fun queueFeedback(message: Int) {
+        if (!closed && available()) pendingFeedback = message
+    }
+
+    private fun deliverPendingFeedback() {
+        // Consent may return before onResume/focus. Keep one event for this Settings owner.
+        if (closed || !available() || !canEdit()) return
+        val message = pendingFeedback
+        pendingFeedback = 0 // Retire before a host callback can synchronously render again.
+        if (message != 0) onFeedback(message)
     }
 
     private fun failureNotice(error: Throwable?) = when ((error as? AndroidMcpException)?.code) {

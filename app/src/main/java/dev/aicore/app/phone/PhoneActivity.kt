@@ -429,6 +429,7 @@ class PhoneActivity : Activity() {
         providerSettings = PhoneMcpProviderSettings(
             this, style, consentWorker = worker, available = ::providerSettingsAvailable,
             canEdit = ::canEditProviderSettings, onChanged = ::render, onDraftEdited = ::onSettingsEdited,
+            onFeedback = { showFeedback(it, NativeFeedbackTone.ERROR) },
         )
         advanced.addView(screenSections.integrations(getString(R.string.rc_settings_integrations), providerSettings.view))
         val controller = screenSections.controller()
