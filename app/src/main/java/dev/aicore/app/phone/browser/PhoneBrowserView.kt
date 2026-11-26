@@ -57,6 +57,7 @@ import dev.aicore.app.phone.PhoneStyle
 import dev.aicore.app.phone.phoneActionUnlocked
 import dev.aicore.app.phone.browserAdExceptionsAfterChange
 import java.io.ByteArrayInputStream
+import java.lang.ref.WeakReference
 import org.json.JSONObject
 import smallthingz.ui.components.NativePermissionDialog
 import smallthingz.ui.components.NativeSettingsRow
@@ -111,8 +112,9 @@ internal class PhoneBrowserView(
                 origin = value?.let(BrowserAddress::httpsOrigin)
             }
         var title: String? = null
-        var status: String? = null
-        var locationWarning = false
+        var restorationNotice: String? = null
+        var httpDiagnostic: String? = null
+        var failure: PageFailure? = null
         val loadingProgress = BrowserLoadingProgress()
         var loadingOperation = 0L
         var loadingFailed = false
@@ -124,6 +126,15 @@ internal class PhoneBrowserView(
         var restoredDraft = false
         var savedAddress: BrowserAddressBinding.Snapshot? = null
     }
+
+    /** Immutable failure ownership; presentation never owns a navigation. */
+    private class PageFailure(
+        val message: String,
+        val web: WebView?,
+        val document: String?,
+        val operation: Long,
+        val retryUrl: String?,
+    )
 
     private val initialTab = Tab()
     private var activeTab = initialTab
@@ -153,6 +164,7 @@ internal class PhoneBrowserView(
         var confirmed = false
         var awaitingAndroid = false
         var androidDenied = false
+        var locationNoticeDelivered = false
     }
 
     private var browserSettings: SettingsPresentation? = null
@@ -188,9 +200,14 @@ internal class PhoneBrowserView(
     private var browserForeground = false
     private var resumedPage: WebView? = null
     var onBrowserDebugging: (() -> Unit)? = null
+    var onFeedback: ((String) -> Unit)? = null
+    var onFeedbackRetired: (() -> Unit)? = null
+    private var feedbackRevision = 0L
     private val pageContainer = pageHost
     private val fullscreen = BrowserFullscreen(pageContainer, ::renderFullscreenChrome)
     private var startPage: ReverbBrowserChromeStartPage? = null
+    private var failurePage: ReverbBrowserChromeFailurePage? = null
+    private var presentedFailure: PageFailure? = null
     private val tabSelector = tabsAction
     private val menu = menuAction
     private val siteButton = siteAction
@@ -224,7 +241,6 @@ internal class PhoneBrowserView(
             true
         }
     }
-    private var debugFeedback: String? = null
     private var cdpInvalidation: (() -> Unit)? = null
     private lateinit var formControls: BrowserControls
     private val downloads = (context as? Activity)?.let(::BrowserDownloads)
@@ -313,7 +329,7 @@ internal class PhoneBrowserView(
                 savedAddress = saved.address
                 val pageRestored = saved.history?.let { restoreHistory(this, it) } == true
                 val addressTooLong = saved.address?.tooLong == true
-                status = when {
+                restorationNotice = when {
                     saved.hadPage && !pageRestored && addressTooLong -> context.getString(R.string.rc_browser_restore_page_address_failed)
                     saved.hadPage && !pageRestored -> context.getString(R.string.rc_browser_restore_page_failed)
                     addressTooLong -> context.getString(R.string.rc_browser_restore_address_too_long)
@@ -334,6 +350,8 @@ internal class PhoneBrowserView(
     }
 
     private fun showTab(tab: Tab) {
+        retireFeedback()
+        removeFailurePage()
         fullscreen.dismiss()
         if (tab !== activeTab) {
             dismissBrowserModal()
@@ -350,6 +368,11 @@ internal class PhoneBrowserView(
         activeTab = tab
         tab.page?.let(::attachPage)
         renderStartPage()
+        renderFailurePage()
+        tab.restorationNotice?.let { message ->
+            tab.restorationNotice = null
+            showFeedback(message, tab)
+        }
         syncPageLifecycle()
         val url = tab.pageAddress.orEmpty()
         val text = saved?.restoredText(tab.pageAddress) ?: url
@@ -364,7 +387,6 @@ internal class PhoneBrowserView(
         saved?.selectionIn(text)?.let { (start, end) -> address.setSelection(start, end) }
         alignCommittedAddress()
         updateAddressGlyph()
-        renderStatus()
         renderLoadingProgress()
         updateTabSelector()
         transitionToPage()
@@ -437,7 +459,7 @@ internal class PhoneBrowserView(
         invalidateCdpPage()
         val tab = Tab(saved.popupProvenance, restoredPopupLineage = true)
         if (saved.history?.let { restoreHistory(tab, it) } != true && saved.hadPage) {
-            tab.status = context.getString(R.string.rc_browser_restore_closed_page_failed)
+            tab.restorationNotice = context.getString(R.string.rc_browser_restore_closed_page_failed)
         }
         if (saved.wasLast && tabs.singleOrNull() === initialTab && initialTab.page == null &&
             initialTab.pageAddress == null && initialTab.savedAddress?.draft != true) {
@@ -495,7 +517,7 @@ internal class PhoneBrowserView(
         activeTab.restoredDraft = false
         updateAddressGlyph()
         // Same-document history does not pass through onPageStarted.
-        if (activeTab.status == invalidAddressNotice) showStatus(null)
+        retireFeedback()
         // Write the accepted URL before the synchronous blur handler can see the old edit.
         bindAddress(url)
         if (address.hasFocus()) requestFocus()
@@ -526,13 +548,13 @@ internal class PhoneBrowserView(
         if (!canPresentPage() || !hasWindowFocus() || chromeModalShowing || fullscreen.isShowing ||
             !browserActionOwnerPresent(address) || sitePermissionRequest != null || fileSelection != null) return
         val url = BrowserAddress.fromOmnibox(input, contentSettings.searchEngine)
-        if (url == null) showStatus(invalidAddressNotice) else openUrl(url)
+        if (url == null) showFeedback(invalidAddressNotice) else openUrl(url)
     }
 
     fun navigate(input: String): Boolean {
         val url = BrowserAddress.fromInput(input)
         if (url == null) {
-            showStatus(invalidAddressNotice)
+            showFeedback(invalidAddressNotice)
             return false
         }
         return openUrl(url)
@@ -541,7 +563,7 @@ internal class PhoneBrowserView(
     private fun openUrl(url: String): Boolean {
         if (removeBrowserSettings() != null) syncPageLifecycle()
         if (tabOverview != null) openTabFromOverview(activeTab)
-        val web = page ?: createPage() ?: return false
+        val web = page ?: createPage(retryUrl = url) ?: return false
         clearDownloadActivation(activeTab)
         startLoading(activeTab, url, explicitNavigation = true)
         activeTab.downloadProvenance.authorize(web, url, BrowserAddress.httpsOrigin(url))
@@ -565,6 +587,7 @@ internal class PhoneBrowserView(
         cancelFileSelection()
         clearDownloadActivation(activeTab)
         activeTab.pageAddress?.let(::acceptNavigationAddress)
+        retireFailure(activeTab)
         invalidateSharedPage()
         web.goBack()
         return true
@@ -579,6 +602,7 @@ internal class PhoneBrowserView(
         cancelFileSelection()
         clearDownloadActivation(activeTab)
         activeTab.pageAddress?.let(::acceptNavigationAddress)
+        retireFailure(activeTab)
         invalidateSharedPage()
         web.goForward()
         return true
@@ -595,7 +619,7 @@ internal class PhoneBrowserView(
     }
 
     fun scrollPage(direction: Int): Boolean {
-        if (fullscreen.isShowing || tabOverview != null || browserSettings != null ||
+        if (fullscreen.isShowing || tabOverview != null || browserSettings != null || activeTab.failure != null ||
             sitePermissionRequest != null || fileSelection != null) return false
         val web = page ?: return false
         return when (direction) {
@@ -606,6 +630,9 @@ internal class PhoneBrowserView(
     }
 
     fun dispose() {
+        retireFeedback()
+        onFeedback = null
+        onFeedbackRetired = null
         screenTransition.close()
         fullscreen.dismiss()
         dismissBrowserModal()
@@ -623,7 +650,10 @@ internal class PhoneBrowserView(
     }
 
     private fun destroyPage(tab: Tab) {
+        retireFailure(tab, restoreRenderer = false)
+        if (tab === activeTab) retireFeedback()
         tab.externalNavigation.clear()
+        tab.httpDiagnostic = null
         if (sitePermissionRequest?.tab === tab) cancelSitePermissionRequests()
         if (fileSelection?.web === tab.page) cancelFileSelection()
         clearDownloadActivation(tab)
@@ -645,7 +675,6 @@ internal class PhoneBrowserView(
         tab.navigationListener = null
         tab.permissionGrants.clear()
         tab.permissionDenials.clear()
-        tab.locationWarning = false
         tab.pageReady = false
         tab.committedPermissionUrl = null
         if (resumedPage === web) resumedPage = null
@@ -676,9 +705,11 @@ internal class PhoneBrowserView(
         return if (::formControls.isInitialized) formControls.invalidate() else false
     }
 
-    fun showDebugFeedback(message: String?) {
-        debugFeedback = message
-        renderStatus()
+    /** Capture before an asynchronous action, not when its result arrives. */
+    fun feedbackForCurrentPage(): (String) -> Unit {
+        val owner = feedbackOwner(activeTab)
+        val browser = WeakReference(this)
+        return { message -> browser.get()?.deliverFeedback(owner, message); Unit }
     }
 
     fun requestVisibleSnapshot(admitted: () -> Boolean, onResult: (String, JSONObject?) -> Unit) =
@@ -719,7 +750,6 @@ internal class PhoneBrowserView(
             applyAddressKeyboardHideWhenFocused()
             resolveSitePermissionWhenVisible()
             resolveFileSelectionWhenVisible()
-            if (activeTab.locationWarning) renderStatus()
         }
     }
 
@@ -736,6 +766,7 @@ internal class PhoneBrowserView(
     }
 
     internal fun leaveBrowserScreen() {
+        retireFeedback()
         cancelSitePermissionRequests()
     }
 
@@ -748,6 +779,7 @@ internal class PhoneBrowserView(
         val theme = style.reverbTheme
         bindTheme(theme)
         startPage?.bindTheme(theme)
+        failurePage?.bindTheme(theme)
         tabOverview?.bindTheme(theme)
         browserSettings?.screen?.bindTheme(theme)
     }
@@ -814,7 +846,7 @@ internal class PhoneBrowserView(
         model.row(context.getString(R.string.rc_browser_history), symbol = BrowserSymbol.HISTORY, action = ::showHistory)
         if (externalAddress != null) model.row(context.getString(R.string.browser_open_in_another_browser), symbol = BrowserSymbol.WEB) {
             if (tab === activeTab && tab.pageAddress == externalAddress && verifiedSiteOrigin() != null &&
-                !openInExternalBrowser(context, externalAddress)) showStatus(context.getString(R.string.browser_external_browser_unavailable), tab)
+                !openInExternalBrowser(context, externalAddress)) showFeedback(context.getString(R.string.browser_external_browser_unavailable), tab)
         }
         model.row(context.getString(R.string.browser_settings), symbol = BrowserSymbol.SETTINGS, action = ::showBrowserSettings)
         downloads?.takeIf { it.isActive }?.let { manager ->
@@ -830,7 +862,7 @@ internal class PhoneBrowserView(
                     tab.pageAddress != document || tab.loadingOperation != operation) return
                 // A retained menu may outlive its capability; never reuse its old authorization.
                 val request = onBrowserDebugging
-                if (request != null) request() else showDebugFeedback(context.getString(R.string.rc_debug_unavailable))
+                if (request != null) request() else showFeedback(context.getString(R.string.rc_debug_unavailable))
             }
             model.row(context.getString(R.string.rc_browser_debugging), enabled = canEnableCdp) {
                 if (hasWindowFocus()) requestDebugging() else pendingModalAction = ::requestDebugging
@@ -841,6 +873,7 @@ internal class PhoneBrowserView(
 
     private fun showTabs() {
         if (!canPresentPage() || !hasWindowFocus()) return
+        retireFeedback()
         dismissTabUndo()
         activeTab.externalNavigation.clear()
         fullscreen.dismiss()
@@ -860,7 +893,6 @@ internal class PhoneBrowserView(
         bindSafeInsets()
         browserToolbar.visibility = View.GONE
         pageContainer.visibility = View.GONE
-        renderStatus()
         renderLoadingProgress()
         syncPageLifecycle()
         attachBrowserPanel(overview)
@@ -989,6 +1021,7 @@ internal class PhoneBrowserView(
         val identity = BrowserSiteIdentity(tab.origin, verifiedSiteOrigin())
         val model = BrowserMenuModel(ReverbBrowserChromeMenuKind.SITE, context.getString(R.string.browser_site_information))
         val verified = identity.verifiedOrigin != null
+        model.detail = tab.httpDiagnostic
         model.site = ReverbBrowserChromeSite(identity.origin ?: context.getString(R.string.browser_no_site),
             identity.origin?.let { context.getString(if (verified) R.string.browser_secure_connection else R.string.browser_unverified_connection) },
             (if (verified) BrowserSymbol.LOCK else BrowserSymbol.WEB).chromeIcon())
@@ -1010,11 +1043,8 @@ internal class PhoneBrowserView(
             val next = draft.pending
             if (next.allowCookies != previous.allowCookies &&
                 runCatching { CookieManager.getInstance().setAcceptCookie(next.allowCookies) }.isFailure) {
-                screen.showFeedback(context.getString(R.string.browser_cookies_unavailable))
+                showSettingsFeedback(screen, context.getString(R.string.browser_cookies_unavailable))
                 return
-            }
-            if (next.allowCookies != previous.allowCookies) {
-                screen.clearFeedback(context.getString(R.string.browser_cookies_unavailable))
             }
             val adsWereBlocked = blocksAds(activeTab.origin)
             preferences.edit().putBrowserContentSettings(next).apply()
@@ -1092,11 +1122,11 @@ internal class PhoneBrowserView(
                 screen.toggle(R.string.browser_block_ads, checked = { blocksAds(origin) }, enabled = blocking,
                     detail = if (blocking) null else { _ -> R.string.browser_global_ad_blocking_off }) { enabled ->
                     if (!currentSite()) {
-                        screen.showFeedback(context.getString(R.string.browser_site_changed))
+                        showSettingsFeedback(screen, context.getString(R.string.browser_site_changed))
                     } else {
                         val updated = browserAdExceptionsAfterChange(unblockedOrigins, origin, blockAds = enabled)
                         if (updated == null) {
-                            screen.showFeedback(context.getString(R.string.browser_ad_exceptions_full))
+                            showSettingsFeedback(screen, context.getString(R.string.browser_ad_exceptions_full))
                         } else if (updated != unblockedOrigins) {
                             unblockedOrigins = updated
                             preferences.edit().putStringSet("unblocked_origins", updated).apply()
@@ -1115,13 +1145,13 @@ internal class PhoneBrowserView(
                     current = { sitePermissions.choice(origin, permission) },
                     openAndroidSettings = { recovery ->
                         if (currentSite()) openPermissionSettings(screen, recovery)
-                        else screen.showFeedback(context.getString(R.string.browser_site_changed))
+                        else showSettingsFeedback(screen, context.getString(R.string.browser_site_changed))
                     },
                 ) { choice ->
                     if (currentSite()) {
                         setSitePermission(origin, permission, choice)
                     } else {
-                        screen.showFeedback(context.getString(R.string.browser_site_changed))
+                        showSettingsFeedback(screen, context.getString(R.string.browser_site_changed))
                         false
                     }
                 }
@@ -1140,14 +1170,15 @@ internal class PhoneBrowserView(
         try {
             context.startActivity(intent)
         } catch (_: ActivityNotFoundException) {
-            screen.showFeedback(context.getString(R.string.browser_android_settings_unavailable))
+            showSettingsFeedback(screen, context.getString(R.string.browser_android_settings_unavailable))
         } catch (_: SecurityException) {
-            screen.showFeedback(context.getString(R.string.browser_android_settings_unavailable))
+            showSettingsFeedback(screen, context.getString(R.string.browser_android_settings_unavailable))
         }
     }
 
     private fun openBrowserSettings(title: Int, opener: View): SettingsPresentation? {
         if (!canPresentPage()) return null
+        retireFeedback()
         dismissTabUndo()
         activeTab.externalNavigation.clear()
         fullscreen.dismiss()
@@ -1163,7 +1194,6 @@ internal class PhoneBrowserView(
         browserSettings = settings
         browserToolbar.visibility = View.GONE
         pageContainer.visibility = View.GONE
-        renderStatus()
         renderLoadingProgress()
         syncPageLifecycle()
         attachBrowserPanel(screen)
@@ -1180,6 +1210,7 @@ internal class PhoneBrowserView(
 
     private fun removeBrowserSettings(): SettingsPresentation? {
         val settings = browserSettings ?: return null
+        retireFeedback()
         dismissBrowserModal()
         browserSettings = null
         settings.contentDraft?.discard()
@@ -1187,7 +1218,6 @@ internal class PhoneBrowserView(
         settings.screen.close()
         browserToolbar.visibility = View.VISIBLE
         pageContainer.visibility = View.VISIBLE
-        renderStatus()
         renderLoadingProgress()
         transitionToPage()
         return settings
@@ -1241,15 +1271,14 @@ internal class PhoneBrowserView(
     private fun showSitePermissionSaveFailure(messageId: Int = R.string.browser_site_permissions_full) {
         val message = context.getString(messageId)
         val settings = browserSettings
-        if (settings != null) settings.screen.showFeedback(message) else showStatus(message)
+        if (settings != null) showSettingsFeedback(settings.screen, message) else showFeedback(message)
     }
 
     private fun clearSessionCookies(screen: BrowserSettings) {
         invalidateSharedPage()
         val error = context.getString(R.string.browser_cookies_unavailable)
         runCatching { CookieManager.getInstance().removeSessionCookies(null) }
-            .onSuccess { screen.clearFeedback(error) }
-            .onFailure { screen.showFeedback(error) }
+            .onFailure { showSettingsFeedback(screen, error) }
     }
 
     private fun confirmBrowserAction(
@@ -1292,7 +1321,7 @@ internal class PhoneBrowserView(
 
     private fun renderStartPage() {
         removeStartPage()
-        if (activeTab.page != null || activeTab.pageAddress != null) return
+        if (activeTab.failure != null || activeTab.page != null || activeTab.pageAddress != null) return
         val tab = activeTab
         val recent = localHistory.recent(4)
         val callbacks = linkedMapOf<String, () -> Unit>()
@@ -1503,10 +1532,11 @@ internal class PhoneBrowserView(
             return
         }
         if (BrowserSitePermission.LOCATION in request.permissions &&
-            BrowserSitePermission.LOCATION.androidRecovery(context) == BrowserPermissionRecovery.DEVICE_LOCATION) {
-            // WebView still owns the provider error after receiving the site's Allow.
-            request.tab.locationWarning = true
-            renderStatus()
+            BrowserSitePermission.LOCATION.androidRecovery(context) == BrowserPermissionRecovery.DEVICE_LOCATION &&
+            !request.locationNoticeDelivered) {
+            // Recovery remains in Site Settings; deliver this request's notice only once.
+            request.locationNoticeDelivered = true
+            showFeedback(context.getString(R.string.browser_device_location_off_recovery), request.tab)
         }
         if (!request.confirmed) {
             if (request.permissions.all {
@@ -1519,13 +1549,15 @@ internal class PhoneBrowserView(
             return
         }
         if (request.androidDenied || request.permissions.any { !it.androidAllows(context) }) {
+            val feedback = feedbackForCurrentPage()
             finishSitePermissionRequest(allowed = false)
-            showStatus(context.getString(R.string.browser_android_permission_denied))
+            feedback(context.getString(R.string.browser_android_permission_denied))
             return
         }
         if (sitePermissions.setChoices(request.origin, request.permissions, BrowserPermissionChoice.ALLOW) == null) {
+            val feedback = feedbackForCurrentPage()
             finishSitePermissionRequest(allowed = false)
-            showSitePermissionSaveFailure()
+            feedback(context.getString(R.string.browser_site_permissions_full))
             return
         }
         finishSitePermissionRequest(allowed = true)
@@ -1571,7 +1603,7 @@ internal class PhoneBrowserView(
             fileSelection != null || sitePermissionRequest != null) return false
         val intent = browserFilePickerIntent(params)
         if (intent == null) {
-            showStatus(context.getString(R.string.browser_upload_files_only))
+            showFeedback(context.getString(R.string.browser_upload_files_only))
             return false
         }
         val activity = context as? PhoneActivity ?: return false
@@ -1589,7 +1621,7 @@ internal class PhoneBrowserView(
         }
         if (!started) {
             pendingFilePicker.current = null
-            showStatus(context.getString(R.string.browser_upload_picker_unavailable))
+            showFeedback(context.getString(R.string.browser_upload_picker_unavailable))
         }
         return started
     }
@@ -1601,9 +1633,10 @@ internal class PhoneBrowserView(
             cancelFileSelection()
             return
         }
+        val feedback = feedbackForCurrentPage()
         pendingFilePicker.current = null
         request.respond.onReceiveValue(request.result)
-        if (request.invalidResult) showStatus(context.getString(R.string.browser_upload_invalid_selection))
+        if (request.invalidResult) feedback(context.getString(R.string.browser_upload_invalid_selection))
     }
 
     private fun cancelFileSelection() = pendingFilePicker.cancel()
@@ -1652,7 +1685,7 @@ internal class PhoneBrowserView(
             cdpInvalidation != null || sitePermissionRequest != null || fileSelection != null) return
         val request = get?.let { BrowserDownloadRequest.from(url, userAgent, disposition, mime, it.cookieOrigin) }
         if (request == null) {
-            showStatus(context.getString(R.string.browser_download_unavailable))
+            showFeedback(context.getString(R.string.browser_download_unavailable))
             return
         }
         fun visibleDocument(): BrowserDownloadConfirmationDocument {
@@ -1674,9 +1707,10 @@ internal class PhoneBrowserView(
                 context.getString(R.string.browser_download_description, request.name, request.sourceOrigin),
                 context.getString(R.string.browser_confirm_download_action)) {
                 if (canConfirm()) {
+                    val owner = feedbackOwner(tab)
                     val failure = BrowserDownloadFailureDelivery(
-                        this, tab, PhoneBrowserView::downloadFailureTabs, PhoneBrowserView::showDownloadFailure,
-                    )
+                        this, tab, PhoneBrowserView::downloadFailureTabs,
+                    ) { browser, _, message -> browser.deliverFeedback(owner, message) }
                     manager.start(request, failure)
                 }
             }
@@ -1684,8 +1718,6 @@ internal class PhoneBrowserView(
     }
 
     private fun downloadFailureTabs(): List<Tab> = if (downloads?.disposed == false) tabs else emptyList()
-
-    private fun showDownloadFailure(tab: Tab, message: String) = showStatus(message, tab)
 
     @Suppress("DEPRECATION")
     private fun documentBeforeNavigation(tab: Tab): BrowserDocumentBeforeDownload? {
@@ -1739,13 +1771,13 @@ internal class PhoneBrowserView(
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, contentSettings.acceptThirdPartyCookies)
     }
 
-    private fun createPage(tab: Tab = activeTab): WebView? {
+    private fun createPage(tab: Tab = activeTab, retryUrl: String? = tab.pageAddress): WebView? {
         if (ControlExports.browserBusy) return null
         val web = try {
             WebView.setWebContentsDebuggingEnabled(false)
             WebView(context)
         } catch (_: RuntimeException) {
-            showStatus(context.getString(R.string.rc_browser_webview_unavailable), tab)
+            failLoading(tab, context.getString(R.string.rc_browser_webview_unavailable), retryUrl)
             return null
         }
         web.isSaveEnabled = false
@@ -1830,6 +1862,7 @@ internal class PhoneBrowserView(
         web.setDownloadListener { url, userAgent, disposition, mime, _ ->
             offerDownload(tab, web, url, userAgent, disposition, mime)
         }
+        retireFailure(tab, restoreRenderer = false)
         tab.page = web
         observeDocumentReadiness(tab, web)
         if (tab === activeTab) attachPage(web)
@@ -1855,11 +1888,12 @@ internal class PhoneBrowserView(
         tab.page?.let { fullscreen.dismiss(it) }
         if (tab === activeTab) { dismissBrowserModal(); invalidateSharedPage() }
         tab.permissionDenials.clear()
-        tab.locationWarning = false
         tab.pageReady = false
         tab.committedPermissionUrl = null
         tab.loadingFailed = false
-        showStatus(null, tab)
+        tab.httpDiagnostic = null
+        retireFailure(tab)
+        if (tab === activeTab) retireFeedback()
         if (tab.pageAddress != url) tab.title = null
         tabPreviews.remove(tab)
         if (explicitNavigation) acceptNavigationAddress(url) else updateAddress(tab, url)
@@ -1875,7 +1909,6 @@ internal class PhoneBrowserView(
             View.GONE else View.VISIBLE
         if (fullscreen.isShowing) hideAddressKeyboard()
         invalidateSharedPage()
-        renderStatus()
         renderLoadingProgress()
         if (canPresentPage()) transitionToPage()
     }
@@ -1936,7 +1969,10 @@ internal class PhoneBrowserView(
         clearDownloadActivation(tab)
         tab.attachmentNavigation = null
         tab.pageReady = !tab.loadingFailed && BrowserAddress.httpsOrigin(url) != null
-        if (tab.pageReady) web.title?.let { updateTabTitle(tab, it) }
+        if (tab.pageReady) {
+            retireFailure(tab)
+            web.title?.let { updateTabTitle(tab, it) }
+        }
         if (tab === activeTab) {
             resolveSitePermissionWhenVisible()
             updateAddressGlyph()
@@ -1951,28 +1987,91 @@ internal class PhoneBrowserView(
         if (tab.loadingProgress.reconcile(web.progress, web.url, tab.pageAddress) && tab === activeTab) renderLoadingProgress()
     }
 
-    private fun showStatus(message: String?, tab: Tab = activeTab) {
-        tab.status = message
-        if (tab === activeTab) renderStatus()
+    private fun feedbackOwner(tab: Tab) = BrowserFeedbackLease(
+        tab, tab.page, tab.pageAddress, tab.loadingOperation, browserSettings, feedbackRevision,
+    )
+
+    private fun deliverFeedback(owner: BrowserFeedbackLease, message: String) {
+        if (panelClosed || activeTab !in tabs || tabOverview != null ||
+            !owner.takeIfCurrent(activeTab, activeTab.page, activeTab.pageAddress, activeTab.loadingOperation,
+                browserSettings, feedbackRevision)) return
+        // The Activity validates its current route; its controller queues while paused/unfocused.
+        onFeedback?.invoke(message)
     }
 
-    private fun renderStatus() {
-        val locationWarning = if (activeTab.locationWarning &&
-            BrowserSitePermission.LOCATION.androidRecovery(context) == BrowserPermissionRecovery.DEVICE_LOCATION) {
-            context.getString(R.string.browser_device_location_off_recovery)
-        } else {
-            activeTab.locationWarning = false
-            null
+    private fun showFeedback(message: String, tab: Tab = activeTab) =
+        deliverFeedback(feedbackOwner(tab), message)
+
+    private fun showSettingsFeedback(screen: BrowserSettings, message: String) {
+        if (browserSettings?.screen === screen) showFeedback(message)
+    }
+
+    private fun retireFeedback() {
+        feedbackRevision++
+        onFeedbackRetired?.invoke()
+    }
+
+    private fun removeFailurePage() {
+        val previous = failurePage
+        failurePage = null
+        presentedFailure = null
+        if (previous != null) {
+            pageContainer.removeView(previous)
+            previous.close()
         }
-        val message = listOfNotNull(locationWarning, activeTab.status, debugFeedback).joinToString("\n")
-        bindBrowserStatus(message, !fullscreen.isShowing && tabOverview == null && browserSettings == null)
     }
 
-    private fun failLoading(tab: Tab, message: String) {
+    private fun retireFailure(tab: Tab, restoreRenderer: Boolean = true) {
+        tab.failure = null
+        if (tab !== activeTab || failurePage == null) return
+        removeFailurePage()
+        if (restoreRenderer) tab.page?.takeIf { it.parent == null }?.let(::attachPage)
+    }
+
+    private fun ownsFailure(tab: Tab, failure: PageFailure) = !panelClosed && tab === activeTab && tab in tabs &&
+        tab.failure === failure && tab.page === failure.web && tab.pageAddress == failure.document &&
+        tab.loadingOperation == failure.operation
+
+    private fun renderFailurePage() {
+        val tab = activeTab
+        val failure = tab.failure ?: return
+        if (!ownsFailure(tab, failure) || presentedFailure === failure) return
+        removeFailurePage()
+        removeStartPage()
+        tab.page?.takeIf { it.parent === pageContainer }?.let(pageContainer::removeView)
+        fun canRetry() = ownsFailure(tab, failure) && canPresentPage() && hasWindowFocus() &&
+            !fullscreen.isShowing && !chromeModalShowing && sitePermissionRequest == null && fileSelection == null
+        val retryLabel = if (failure.retryUrl == null) R.string.rc_browser_new_tab else R.string.rc_browser_reload
+        val content = ReverbBrowserChromeFailurePage(context, style.reverbTheme, failure.message,
+            context.getString(retryLabel), inputAllowed = ::canRetry,
+            onRetry = {
+                if (canRetry()) {
+                    when {
+                        failure.web != null && failure.retryUrl != null -> reload()
+                        failure.retryUrl != null -> openUrl(failure.retryUrl)
+                        else -> {
+                            // No recoverable URL (for example a lost blank renderer): return to New Tab.
+                            destroyPage(tab)
+                            renderStartPage()
+                        }
+                    }
+                }
+            })
+        failurePage = content
+        presentedFailure = failure
+        attachFailurePage(content)
+    }
+
+    private fun failLoading(tab: Tab, message: String, retryUrl: String? = tab.pageAddress) {
+        val web = tab.page
+        val document = tab.pageAddress
+        val operation = tab.loadingOperation
         tab.externalNavigation.clear()
         tab.page?.let { fullscreen.dismiss(it) }
         if (sitePermissionRequest?.tab === tab) cancelSitePermissionRequests()
         if (fileSelection?.web === tab.page) cancelFileSelection()
+        // Permission/upload cancellation can synchronously navigate or replace its renderer.
+        if (tab.page !== web || tab.pageAddress != document || tab.loadingOperation != operation) return
         clearDownloadActivation(tab)
         tab.attachmentNavigation = null
         if (tab === activeTab) invalidateSharedPage()
@@ -1986,12 +2085,23 @@ internal class PhoneBrowserView(
             renderLoadingProgress()
             updateAddressGlyph()
         }
-        showStatus(message, tab)
+        val previous = tab.failure
+        if (previous == null || previous.message != message || previous.web !== tab.page ||
+            previous.document != tab.pageAddress || previous.operation != tab.loadingOperation || previous.retryUrl != retryUrl) {
+            tab.failure = PageFailure(message, tab.page, tab.pageAddress, tab.loadingOperation, retryUrl)
+        }
+        if (tab === activeTab) {
+            retireFeedback()
+            renderFailurePage()
+        }
     }
 
     private fun updateAddress(tab: Tab, url: String) {
         if (BrowserAddress.navigationUri(url) == null) return
         if (tab.pageAddress != url) {
+            retireFailure(tab)
+            tab.httpDiagnostic = null
+            if (tab === activeTab) retireFeedback()
             val originChanged = tab.origin != BrowserAddress.httpsOrigin(url)
             if (originChanged) tab.page?.let { fullscreen.dismiss(it) }
             tabPreviews.remove(tab)
@@ -2057,7 +2167,7 @@ internal class PhoneBrowserView(
                         if (current() && hasWindowFocus()) {
                             tab.externalNavigation.clear()
                             if (!openExternalLink(context, target)) {
-                                showStatus(context.getString(R.string.browser_external_link_no_app), tab)
+                                showFeedback(context.getString(R.string.browser_external_link_no_app), tab)
                                 link.fallback?.let { offerExternalLink(tab, view, source, BrowserExternalLink(null, it)) }
                             }
                         }
@@ -2091,7 +2201,7 @@ internal class PhoneBrowserView(
                 val link = document?.takeIf { canOfferExternalLink(tab, view) && hasWindowFocus() && !chromeModalShowing }
                     ?.let { browserExternalLink(address) }
                 if (link == null || document == null) {
-                    showStatus(context.getString(R.string.browser_external_link_blocked), tab)
+                    showFeedback(context.getString(R.string.browser_external_link_blocked), tab)
                 } else {
                     val pending = tab.attachmentNavigation?.takeIf {
                         it.previousDocument?.url == document
@@ -2198,7 +2308,8 @@ internal class PhoneBrowserView(
 
         override fun onReceivedHttpError(view: WebView, request: WebResourceRequest, errorResponse: WebResourceResponse) {
             if (view === tab.page && request.isForMainFrame && request.url.toString() == tab.pageAddress) {
-                showStatus(context.getString(R.string.rc_browser_http_error, errorResponse.statusCode), tab)
+                // Keep the server's useful error document. Diagnostics belong to Site Details.
+                tab.httpDiagnostic = context.getString(R.string.rc_browser_http_error, errorResponse.statusCode)
             }
         }
 
@@ -2277,4 +2388,30 @@ private fun BrowserSymbol.chromeIcon(): ReverbBrowserChromeIcon = when (this) {
     BrowserSymbol.WEB -> ReverbBrowserChromeIcon.Shared(ReverbIcon.Browser)
     BrowserSymbol.SETTINGS -> ReverbBrowserChromeIcon.Shared(ReverbIcon.Settings)
     else -> ReverbBrowserChromeIcon.Resource(drawable)
+}
+
+/** UI-thread, one-result lease. Weak references never keep an Activity/WebView alive for a download. */
+internal class BrowserFeedbackLease(
+    tab: Any,
+    web: Any?,
+    private val document: String?,
+    private val operation: Long,
+    presentation: Any?,
+    private val revision: Long,
+) {
+    private val tab = WeakReference(tab)
+    private val web = web?.let { WeakReference(it) }
+    private val presentation = presentation?.let { WeakReference(it) }
+    private var consumed = false
+
+    fun takeIfCurrent(
+        tab: Any, web: Any?, document: String?, operation: Long, presentation: Any?, revision: Long,
+    ): Boolean {
+        if (consumed) return false
+        consumed = true
+        return this.tab.get() === tab && this.web?.get() === web &&
+            (this.web == null || this.web.get() != null) && this.document == document &&
+            this.operation == operation && this.presentation?.get() === presentation &&
+            (this.presentation == null || this.presentation.get() != null) && this.revision == revision
+    }
 }

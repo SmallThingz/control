@@ -596,11 +596,12 @@ class PhoneActivity : Activity() {
         val view = browser ?: return
         if (!foreground || !hasWindowFocus() || isFinishing || isDestroyed || visibleBrowser() !== view) return
         if (cdp.isEnabled) { cdp.disable(); render(); return }
+        val feedback = view.feedbackForCurrentPage()
         val availability = availability()
         if ("android" !in allowed || !availability.canOfferBrowserDebugging ||
             !view.canEnableCdp || savedBrowserBackend() != BrowserBackend.BUILT_IN) {
             debugConfirmation = false
-            view.showDebugFeedback(getString(R.string.rc_debug_unavailable))
+            feedback(getString(R.string.rc_debug_unavailable))
             render()
             return
         }
@@ -614,7 +615,7 @@ class PhoneActivity : Activity() {
                     execution.shizukuState() in setOf("permission_required", "denied") -> R.string.rc_debug_needs_permission
                     else -> R.string.rc_debug_unavailable
                 }
-                view.showDebugFeedback(message?.let(::getString))
+                message?.let { feedback(getString(it)) }
                 render()
             }
         }
@@ -2526,6 +2527,13 @@ class PhoneActivity : Activity() {
             onTabCountChanged = ::render,
         ).also {
             browser = it
+            val owner = it
+            it.onFeedback = { message ->
+                if (browser === owner && screen == Screen.BROWSER && !isFinishing && !isDestroyed) showFeedback(message)
+            }
+            it.onFeedbackRetired = {
+                if (browser === owner && screen == Screen.BROWSER) dismissFeedback()
+            }
             it.applySafeInsets(screenFrame.browserSafeInsets)
             it.setBrowserForeground(foreground)
             it.attachToBrowserHost(browserHost)
