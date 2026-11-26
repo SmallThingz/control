@@ -431,7 +431,7 @@ class ControlMajorUiRegressionTest {
             markBounds.exactCenterX(), 1f)
     }
 
-    // Failure-only local export. No View/Drawable draw, bitmap write, clone or normalization.
+    // Failure-only export. No live View/Drawable draw, sample write, clone or normalization.
     // Public current state cannot reconstruct previous framework/native raster history.
     private fun retainLauncherRenderArtifacts(
         activity: Activity, mark: ImageView, actual: Bitmap, expected: Bitmap, canonical: Bitmap,
@@ -538,6 +538,14 @@ class ControlMajorUiRegressionTest {
                     .put("has_alpha", bitmap.hasAlpha()).put("color_space", bitmap.colorSpace?.name ?: JSONObject.NULL)
                     .put("generation_before", generations[index])
                     .put("native_before_sha256", digest(before[index])).put("argb_sha256", digest(argb)))
+            }
+            // The nine original sample files are already retained. This bounded independent
+            // software probe cannot alter the original assertion, artifact order or cleanup path.
+            try {
+                metadata.put("current_geometry_probe", ControlLauncherCurrentGeometryProbe.observe(
+                    mark, actual, expected, canonical))
+            } catch (_: Throwable) {
+                // Missing probe metadata means unavailable; original sample checks still run below.
             }
             // Re-read all three after every export; validate raw bytes, not another render or tolerance.
             for (index in samples.indices) {
