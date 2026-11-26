@@ -60,9 +60,6 @@ internal class BrowserSettings(
         draftBindings.forEach { it() }
     }
 
-    fun showFeedback(message: String) = showMessage(message)
-    fun clearFeedback(message: String) = clearMessage(message)
-
     fun group(@StringRes label: Int?, vararg rows: View) {
         addGroup(label?.let(context::getString), rows.map {
             this.rows[it] ?: (it as? ReverbBrowserPanelRow)
