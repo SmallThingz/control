@@ -252,6 +252,7 @@
 }
 -keep class kotlin.collections.ArraysKt___ArraysKt {
   public static java.lang.String joinToString$default(byte[], java.lang.CharSequence, java.lang.CharSequence, java.lang.CharSequence, int, java.lang.CharSequence, kotlin.jvm.functions.Function1, int, java.lang.Object);
+  public static java.util.List toList(int[]);
 }
 -keep class kotlin.collections.CollectionsKt {
 }
