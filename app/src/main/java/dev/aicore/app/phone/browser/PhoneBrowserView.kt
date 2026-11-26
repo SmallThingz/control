@@ -979,6 +979,9 @@ internal class PhoneBrowserView(
                 screen.showFeedback(context.getString(R.string.browser_cookies_unavailable))
                 return
             }
+            if (next.allowCookies != previous.allowCookies) {
+                screen.clearFeedback(context.getString(R.string.browser_cookies_unavailable))
+            }
             val adsWereBlocked = blocksAds(activeTab.origin)
             preferences.edit().putBrowserContentSettings(next).apply()
             contentSettings = next

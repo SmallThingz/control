@@ -56,7 +56,10 @@ internal fun phoneTunnelCredentialGroup(
     onAction: (CredentialActionTarget<PhoneTunnelCredentialField>) -> Unit,
     onEdit: (PhoneTunnelCredentialField, String) -> Unit,
 ): CredentialFieldGroup<PhoneTunnelCredentialField> {
+    // Keep setup inputs together before applied/client information. This is presentation
+    // order only: draft snapshots retain the enum's editable-field order below.
     val fields = PhoneTunnelCredentialField.entries.filter { it.provider == provider }
+        .sortedBy { !it.editable }
     return CredentialFieldGroup(context, theme,
         fields.map { CredentialFieldSpec(it, context.getString(it.label),
             editable = it.editable, maxInputLength = it.maxInputLength, keyboard = it.keyboard) },
