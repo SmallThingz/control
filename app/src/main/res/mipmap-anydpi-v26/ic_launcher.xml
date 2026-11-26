@@ -1,4 +1,4 @@
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-    <background android:drawable="@drawable/native_amoled_foreground_background" />
+    <background android:drawable="@drawable/reverb_brand_plate" />
     <foreground android:drawable="@drawable/ic_rc_foreground" />
 </adaptive-icon>
