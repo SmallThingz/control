@@ -14,6 +14,8 @@ import android.net.Uri
 import android.net.http.SslError
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.os.Message
 import android.os.Parcel
 import android.os.SystemClock
@@ -42,6 +44,7 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.annotation.MainThread
+import androidx.annotation.WorkerThread
 import androidx.core.graphics.Insets
 import androidx.core.view.doOnLayout
 import androidx.core.widget.doAfterTextChanged
@@ -63,6 +66,8 @@ import java.io.ByteArrayInputStream
 import java.io.IOException
 import java.io.OutputStream
 import java.lang.ref.WeakReference
+import java.util.concurrent.Executor
+import java.util.concurrent.atomic.AtomicBoolean
 import org.json.JSONObject
 import smallthingz.ui.components.NativePermissionDialog
 import smallthingz.ui.components.NativeSettingsRow
@@ -237,6 +242,86 @@ internal class PhoneBrowserView(
             length += count
         }
     }
+    // Static nested work: never captures a View, Activity, live WebView or published Bitmap.
+    // epoch is read/written only on main; cancellation is the only cross-thread mutable flag.
+    private class PreviewEncodeWork(
+        owner: PhoneBrowserView,
+        val identity: PreviewIdentity,
+        overview: BrowserTabOverview,
+        var epoch: Long,
+        val pixels: IntArray,
+        val height: Int,
+        val main: Handler,
+    ) : Runnable {
+        val owner = WeakReference(owner)
+        val overview = WeakReference(overview)
+        val cancelled = AtomicBoolean(false)
+        val deliveryFailed = AtomicBoolean(false)
+
+        @WorkerThread
+        override fun run() {
+            var bitmap: Bitmap? = null
+            var output: PreviewOutput? = null
+            var encoded = false
+            try {
+                if (!cancelled.get()) {
+                    // This private bitmap is never published. Only this worker may recycle it.
+                    val scratch = Bitmap.createBitmap(pixels, 256, height, Bitmap.Config.ARGB_8888)
+                        .also { bitmap = it }
+                    pixels.fill(0)
+                    if (!cancelled.get()) {
+                        val sink = PreviewOutput().also { output = it }
+                        encoded = scratch.compress(Bitmap.CompressFormat.PNG, 100, sink) &&
+                            !sink.overflow && sink.length > 0 && !cancelled.get()
+                    }
+                }
+            } catch (_: IOException) {
+                // Fixed-cap overflow is an optional-preview failure, never buffer growth.
+            } catch (_: RuntimeException) {
+                // No renderer or UI recovery work belongs on this thread.
+            } catch (_: OutOfMemoryError) {
+                // Native codec scratch is transient and is not covered by the byte cap.
+            } finally {
+                pixels.fill(0)
+                bitmap?.recycle()
+                if (!encoded) {
+                    output?.bytes?.fill(0)
+                    output = null
+                }
+            }
+            // Posting failure must release the output too. Never call UI cleanup on this worker.
+            var posted = false
+            try {
+                posted = main.post(PreviewEncodeCompletion(this, output))
+            } catch (_: RuntimeException) {
+                // The main owner observes failure at its next retention/recovery entry point.
+            } catch (_: OutOfMemoryError) {
+                // No UI access is safe here, even to reset its in-flight flag.
+            } finally {
+                if (!posted) {
+                    output?.bytes?.fill(0)
+                    cancelled.set(true)
+                    deliveryFailed.set(true)
+                }
+            }
+        }
+    }
+
+    private class PreviewEncodeCompletion(
+        private val work: PreviewEncodeWork,
+        private val output: PreviewOutput?,
+    ) : Runnable {
+        @MainThread
+        override fun run() {
+            val owner = work.owner.get()
+            if (owner == null) output?.bytes?.fill(0)
+            else owner.finishPreviewEncode(work, output)
+        }
+    }
+
+    // Controlled scheduling seam for ownership tests; production always starts a worker thread.
+    private var previewEncodeExecutor: Executor = Executor { Thread(it, "BrowserPreviewEncoder").start() }
+    private var pendingPreviewEncode: PreviewEncodeWork? = null
     private var capturedPreviewIdentity: PreviewIdentity? = null
     private var encodedPreview: EncodedPreview? = null
     // The window owner must opt in and revoke BEFORE setting FLAG_SECURE. Fail closed until wired.
@@ -899,6 +984,7 @@ internal class PhoneBrowserView(
     private fun invalidateRetainedPreview(tab: Tab? = null) {
         if (tab != null && capturedPreviewIdentity?.tab?.get() !== tab && encodedPreview?.identity?.tab?.get() !== tab) return
         previewWorkEpoch++
+        pendingPreviewEncode?.cancelled?.set(true)
         encodedPreview?.bytes?.fill(0)
         encodedPreview = null
         capturedPreviewIdentity = null
@@ -915,7 +1001,18 @@ internal class PhoneBrowserView(
     private fun previewPresentationUnblocked() = browserSettings == null && !ControlExports.browserBusy &&
         !fullscreen.isShowing && !chromeModalShowing && sitePermissionRequest == null && fileSelection == null
 
+    @MainThread
+    private fun releaseUndeliveredPreviewEncode() {
+        val work = pendingPreviewEncode ?: return
+        if (work.deliveryFailed.get()) {
+            pendingPreviewEncode = null
+            previewCodecRunning = false
+        }
+    }
+
+    @MainThread
     private fun retainCurrentPreview() {
+        releaseUndeliveredPreviewEncode()
         val overview = tabOverview
         val identity = capturedPreviewIdentity
         if (overview == null || identity == null || !currentPreviewIdentity(identity) || !previewPresentationUnblocked()) {
@@ -928,34 +1025,70 @@ internal class PhoneBrowserView(
             it.bytes.fill(0)
             encodedPreview = null
         }
+        pendingPreviewEncode?.let {
+            // Only this immediately repeated trim may carry the same work into its new epoch.
+            // Other lifecycle/capture/privacy changes still make the eventual completion stale.
+            if (!it.cancelled.get() && it.epoch == previewWorkEpoch - 1 &&
+                it.identity === identity && it.overview.get() === overview) it.epoch = previewWorkEpoch
+            return
+        }
         val bitmap = tabPreviews.get(activeTab) ?: return
         if (previewCodecRunning || bitmap.isRecycled || bitmap.width != 256 || bitmap.height !in 1..256 ||
             bitmap.config != Bitmap.Config.ARGB_8888 || bitmap.allocationByteCount > MAX_ENCODED_TAB_PREVIEW_BYTES) return
-        val epoch = previewWorkEpoch
-        var output: PreviewOutput? = null
-        var retained = false
-        previewCodecRunning = true
+        var pixels: IntArray? = null
+        var started = false
         try {
-            val sink = PreviewOutput().also { output = it }
-            // Only already captured cache pixels; no WebView draw, renderer resume or asynchronous bitmap owner.
-            if (!bitmap.compress(Bitmap.CompressFormat.PNG, 100, sink) || sink.overflow || sink.length == 0) return
-            if (epoch != previewWorkEpoch || tabOverview !== overview || capturedPreviewIdentity !== identity ||
-                !currentPreviewIdentity(identity) || !previewPresentationUnblocked()) return
-            encodedPreview = EncodedPreview(identity, overview, sink.bytes, sink.length)
-            retained = true
-        } catch (_: IOException) {
-            // Cap rejection is a fallback, never a larger buffer or truncated image.
+            // Bounded pixel copy on main. The published bitmap itself never leaves this call.
+            val copy = IntArray(256 * bitmap.height).also { pixels = it }
+            bitmap.getPixels(copy, 0, 256, 0, 0, 256, bitmap.height)
+            val work = PreviewEncodeWork(this, identity, overview, previewWorkEpoch, copy,
+                bitmap.height, Handler(Looper.getMainLooper()))
+            pendingPreviewEncode = work
+            previewCodecRunning = true
+            // One in-flight job per owner; no executor queue retaining old snapshots or owners.
+            previewEncodeExecutor.execute(work)
+            started = true
         } catch (_: RuntimeException) {
-            // Optional history art must not prevent releasing bitmap owners.
+            // An unavailable worker cannot prevent releasing published bitmap owners.
         } catch (_: OutOfMemoryError) {
-            // Codec scratch is not covered by the encoded-byte cap; fail closed under pressure.
+            // A bounded copy can still fail under pressure; optional art fails closed.
+        } finally {
+            if (!started) {
+                pixels?.fill(0)
+                pendingPreviewEncode = null
+                previewCodecRunning = false
+            }
+        }
+    }
+
+    @MainThread
+    private fun finishPreviewEncode(work: PreviewEncodeWork, output: PreviewOutput?) {
+        var retained = false
+        try {
+            if (pendingPreviewEncode !== work) return
+            pendingPreviewEncode = null
+            previewCodecRunning = false
+            if (output == null || work.cancelled.get()) return
+            val overview = work.overview.get() ?: return
+            if (work.epoch != previewWorkEpoch || tabOverview !== overview ||
+                capturedPreviewIdentity !== work.identity || !currentPreviewIdentity(work.identity) ||
+                !previewPresentationUnblocked()) return
+            encodedPreview = EncodedPreview(work.identity, overview, output.bytes, output.length)
+            retained = true
+            // A foreground return may precede compression. The existing visibility/focus gates
+            // decide whether to restore now; hidden completion only retains bounded encoded bytes.
+            restoreRetainedPreview()
+        } catch (_: RuntimeException) {
+            // Optional history must not disrupt the UI if its owner disappeared meanwhile.
+        } catch (_: OutOfMemoryError) {
+            // Do not retry allocation under pressure.
         } finally {
             if (!retained) output?.bytes?.fill(0)
-            previewCodecRunning = false
         }
     }
 
     private fun restoreRetainedPreview() {
+        releaseUndeliveredPreviewEncode()
         val saved = encodedPreview ?: return
         if (!currentPreviewIdentity(saved.identity) || saved.overview.get() !== tabOverview) {
             invalidateRetainedPreview()

@@ -3,12 +3,7 @@
         <item name="android:windowActionModeOverlay">true</item>
     </style>
     <!-- Only the phone window exposes the Home dock's gutters and rounded top cutouts. -->
-    <style name="Theme.RC.Phone" parent="Theme.RC">
-        <item name="android:windowIsTranslucent">true</item>
-        <item name="android:windowIsFloating">false</item>
-        <item name="android:windowBackground">@android:color/transparent</item>
-        <item name="android:windowBackgroundFallback">@android:color/transparent</item>
-        <item name="android:backgroundDimEnabled">false</item>
-        <item name="android:enforceNavigationBarContrast">false</item>
+    <style name="Theme.RC.Phone" parent="ReverbCutoutHostTheme">
+        <item name="android:windowActionModeOverlay">true</item>
     </style>
 </resources>

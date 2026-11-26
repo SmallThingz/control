@@ -18,4 +18,6 @@
     <string name="rc_tunnel_guide_open_cloudflare_route">打开已发布应用路由说明</string>
     <string name="rc_tunnel_guide_link_unavailable">无法打开此链接。请在浏览器可用时重试。</string>
     <string name="rc_tunnel_guide_open_chatgpt_plugins">打开 ChatGPT 插件连接说明</string>
+    <string name="rc_tunnel_guide_cloudflare_temporary">Android 临时试用：准备一个托管在 Cloudflare 上的域名，并在你的 Cloudflare 账户中使用试用专用的命名隧道和未使用的主机名。请使用此应用显示的服务地址，按照下方步骤进行设置。Control 会在 Android 上运行连接器。临时是指你在试用结束后自行移除试用资源；这些资源不会自动过期。Control 不会创建无需账户的 Quick Tunnel URL。</string>
+    <string name="rc_tunnel_guide_cloudflare_cleanup">6. 试用结束后，在 Control 中停止会话。移除 ChatGPT 中的试用插件，以及 Cloudflare 中试用专用的已发布应用路由、试用 DNS 记录和隧道。停止会话不会删除这些远程资源或已保存的应用设置。要单独移除本地设置，请在 Control 设置中使用“移除已保存的 Cloudflare 连接”；这会清除此应用中保存的连接器令牌、公开源站地址和所有者登录密钥。本地移除不会删除远程资源，也不会在 Cloudflare 端撤销连接器令牌。仅移除为此次试用创建的资源。</string>
 </resources>

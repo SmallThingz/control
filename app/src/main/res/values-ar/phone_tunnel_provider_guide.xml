@@ -18,4 +18,6 @@
     <string name="rc_tunnel_guide_open_cloudflare_route">فتح تعليمات مسار التطبيق المنشور</string>
     <string name="rc_tunnel_guide_link_unavailable">تعذّر فتح هذا الرابط. حاول مجددًا عندما يتوفر متصفح.</string>
     <string name="rc_tunnel_guide_open_chatgpt_plugins">فتح تعليمات توصيل إضافات ChatGPT</string>
+    <string name="rc_tunnel_guide_cloudflare_temporary">تجربة مؤقتة على Android: استخدم نفقًا مسمّى مخصصًا واسم مضيف غير مستخدم في حسابك على Cloudflare، مع نطاق على Cloudflare. اتبع خطوات الإعداد أدناه باستخدام عنوان الخدمة المعروض في هذا التطبيق. يشغّل Control الموصل على Android. تعني كلمة مؤقتة أنك تزيل موارد التجربة بعد انتهائها؛ فهي لا تنتهي صلاحيتها تلقائيًا. لا ينشئ Control عناوين URL لخدمة Quick Tunnel دون حساب.</string>
+    <string name="rc_tunnel_guide_cloudflare_cleanup">6. عند انتهاء التجربة، أوقف الجلسة في Control. أزل إضافة التجربة في ChatGPT ومسار التطبيق المنشور المخصص وسجل DNS الخاص بالتجربة والنفق في Cloudflare. إيقاف الجلسة لا يحذف هذه الموارد البعيدة أو إعدادات التطبيق المحفوظة. لإزالة الإعدادات المحلية بشكل منفصل، استخدم «إزالة اتصال Cloudflare المحفوظ» في إعدادات Control؛ يؤدي ذلك إلى مسح رمز الموصل وعنوان الأصل العام ومفتاح تسجيل دخول المالك المحفوظة في هذا التطبيق. الإزالة المحلية لا تحذف الموارد البعيدة ولا تُبطل رمز الموصل لدى Cloudflare. أزل فقط الموارد التي أُنشئت لهذه التجربة.</string>
 </resources>

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rc_tunnel_guide_cloudflare_temporary">Android 임시 시험: Cloudflare에 등록된 도메인과 함께 Cloudflare 계정의 시험 전용 명명된 터널 및 사용하지 않는 호스트 이름을 사용하세요. 이 앱에 표시된 서비스 주소를 사용하여 아래 설정 단계를 따르세요. Control은 Android에서 커넥터를 실행합니다. 임시란 시험 후 시험 리소스를 직접 삭제한다는 뜻이며, 리소스가 자동으로 만료되지는 않습니다. Control은 계정 없이 사용하는 Quick Tunnel URL을 만들지 않습니다.</string>
+    <string name="rc_tunnel_guide_cloudflare_cleanup">6. 시험이 끝나면 Control에서 세션을 중지하세요. ChatGPT의 시험 플러그인과 Cloudflare의 시험 전용 게시된 애플리케이션 경로, 시험 DNS 레코드 및 터널을 삭제하세요. 중지해도 이러한 원격 리소스나 저장된 앱 설정은 삭제되지 않습니다. 로컬 설정을 별도로 삭제하려면 Control 설정에서 «저장된 Cloudflare 연결 삭제»를 사용하세요. 그러면 이 앱에 저장된 커넥터 토큰, 공개 오리진 및 소유자 로그인 키가 지워집니다. 로컬 삭제는 원격 리소스를 삭제하거나 Cloudflare에서 커넥터 토큰을 폐기하지 않습니다. 이 시험을 위해 만든 리소스만 삭제하세요.</string>
+</resources>
