@@ -19,7 +19,8 @@ if (!nativeUiDirectory.isDirectory()) {
     }.result.get().assertNormalExitValue()
 }
 def inputs = [:]
-['build.gradle', 'gradle.properties'].each { name ->
+['build.gradle', 'gradle.properties',
+ 'scripts/foreground-resource-exporter/ExportNativeForegroundResources.kt'].each { name ->
     inputs[name] = new File(nativeUiDirectory, name)
 }
 def sources = new File(nativeUiDirectory, 'src')

@@ -394,9 +394,11 @@ class ControlMajorUiRegressionTest {
         // Keep the launcher's actual colored foreground, without its adaptive-mask padding.
         val actualDrawable = requireNotNull(mark.drawable)
         val actual = renderDrawable(actualDrawable)
-        val launcher = activity.getDrawable(activity.applicationInfo.icon) as AdaptiveIconDrawable
+        // Launcher artwork follows application/system resources, not the forced Activity theme.
+        val launcherResources = activity.applicationContext.resources
+        val launcher = launcherResources.getDrawable(activity.applicationInfo.icon, null) as AdaptiveIconDrawable
         val expected = renderDrawable(launcher.foreground)
-        val canonicalDrawable = requireNotNull(activity.getDrawable(R.drawable.ic_rc_foreground))
+        val canonicalDrawable = requireNotNull(launcherResources.getDrawable(R.drawable.ic_rc_foreground, null))
         val canonical = renderDrawable(canonicalDrawable)
         try {
             assertTrue("Canonical resource remains the launcher foreground", canonical.sameAs(expected))
