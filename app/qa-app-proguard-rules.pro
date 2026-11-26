@@ -61,6 +61,8 @@
 -keep class androidx.core.view.ViewGroupKt {
   public static kotlin.sequences.Sequence getDescendants(android.view.ViewGroup);
 }
+-keep class androidx.core.widget.NestedScrollView {
+}
 -keep enum androidx.lifecycle.Lifecycle$State {
   public static androidx.lifecycle.Lifecycle$State[] values();
   androidx.lifecycle.Lifecycle$State CREATED;
@@ -86,7 +88,12 @@
 }
 -keep class dev.aicore.app.R$string {
   int rc_about_control;
+  int rc_accessibility_permission;
   int rc_back_to_control;
+  int rc_battery_optimization_exemption;
+  int rc_cross_app_accessibility_settings;
+  int rc_cross_app_notification_settings;
+  int rc_notifications_permission;
   int rc_settings_apply;
   int rc_settings_title;
 }
@@ -131,6 +138,18 @@
 -keep class dev.aicore.app.phone.PhoneBridgeNative {
   public static boolean isRunning();
 }
+-keep class dev.aicore.app.phone.PhonePermissionRows {
+  public <init>(android.content.Context, dev.aicore.app.phone.PhoneStyle, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, boolean, int, kotlin.jvm.internal.DefaultConstructorMarker);
+  public static void bind$default(dev.aicore.app.phone.PhonePermissionRows, boolean, java.lang.Boolean, java.lang.Boolean, boolean, boolean, int, java.lang.Object);
+  public void bind(boolean, java.lang.Boolean, java.lang.Boolean, boolean, boolean);
+  public void close();
+  public smallthingz.ui.components.NativeGroupLayout getView();
+  public android.view.View noticeView(smallthingz.ui.reverb.ReverbPermissionOnboardingKind);
+}
+-keep class dev.aicore.app.phone.PhonePermissionScreen {
+  public <init>(android.content.Context, dev.aicore.app.phone.PhoneStyle, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0);
+  public void bind(boolean, java.lang.Boolean, java.lang.Boolean, boolean, boolean);
+}
 -keep class dev.aicore.app.phone.PhoneRuntimeEndpoints$Companion {
   public dev.aicore.app.phone.PhoneRuntimeEndpoints getCurrent();
 }
@@ -150,6 +169,9 @@
   public java.util.Set getTargets();
   public boolean isConnectedForBackground();
   dev.aicore.app.phone.PhoneSession$Companion Companion;
+}
+-keep class dev.aicore.app.phone.PhoneStyle {
+  public <init>(android.content.Context, smallthingz.ui.components.NativeThemeMode, int, kotlin.jvm.internal.DefaultConstructorMarker);
 }
 -keep class dev.aicore.app.phone.PhoneTheme {
   public smallthingz.ui.components.NativeThemeMode mode(android.content.Context);
@@ -239,6 +261,12 @@
   public static java.lang.Object createFailure(java.lang.Throwable);
   public static void throwOnFailure(java.lang.Object);
 }
+-keep class kotlin.Triple {
+  public <init>(java.lang.Object, java.lang.Object, java.lang.Object);
+  public java.lang.Object getFirst();
+  public java.lang.Object getSecond();
+  public java.lang.Object getThird();
+}
 -keep class kotlin.TuplesKt {
   public static kotlin.Pair to(java.lang.Object, java.lang.Object);
 }
@@ -264,19 +292,24 @@
 -keep class kotlin.collections.CollectionsKt__CollectionsKt {
   public static java.util.List listOf(java.lang.Object[]);
   public static java.util.List mutableListOf(java.lang.Object[]);
+  public static void throwIndexOverflow();
 }
 -keep class kotlin.collections.CollectionsKt__IterablesKt {
   public static int collectionSizeOrDefault(java.lang.Iterable, int);
 }
 -keep class kotlin.collections.CollectionsKt___CollectionsKt {
+  public static java.util.List distinct(java.lang.Iterable);
   public static java.util.List dropLast(java.util.List, int);
-  public static java.util.List plus(java.util.Collection, java.lang.Iterable);
+  public static java.lang.Object last(java.util.List);
   public static java.util.List plus(java.util.Collection, java.lang.Object);
+  public static java.lang.Object single(java.util.List);
   public static java.lang.Object singleOrNull(java.util.List);
+  public static java.util.List toList(java.lang.Iterable);
 }
 -keep class kotlin.collections.MapsKt {
 }
 -keep class kotlin.collections.MapsKt__MapsKt {
+  public static java.lang.Object getValue(java.util.Map, java.lang.Object);
   public static java.util.Map plus(java.util.Map, java.util.Map);
 }
 -keep interface kotlin.coroutines.Continuation {
@@ -400,6 +433,7 @@
   public static java.lang.Object firstOrNull(kotlin.sequences.Sequence);
   public static kotlin.sequences.Sequence plus(kotlin.sequences.Sequence, kotlin.sequences.Sequence);
   public static java.lang.Object single(kotlin.sequences.Sequence);
+  public static java.util.List toList(kotlin.sequences.Sequence);
 }
 -keep class kotlin.text.Charsets {
   java.nio.charset.Charset US_ASCII;
@@ -467,10 +501,6 @@
 -keep class smallthingz.ui.R$drawable {
   int native_amoled_foreground_background;
 }
--keep class smallthingz.ui.R$string {
-  int reverb_permission_notices_hide;
-  int reverb_permission_notices_review;
-}
 -keep class smallthingz.ui.R {
 }
 -keep class smallthingz.ui.components.NativeBackdropStyle {
@@ -496,11 +526,19 @@
 -keep class smallthingz.ui.components.NativeGrainPreset {
   public <init>(float, float);
 }
+-keep class smallthingz.ui.components.NativeGroupLayout$LayoutParams {
+  public boolean getDividerTop();
+}
 -keep class smallthingz.ui.components.NativeGroupLayout {
   public android.view.ViewGroup getPointerContent();
 }
 -keep class smallthingz.ui.components.NativeMaterialButtonView {
   public void close();
+}
+-keep class smallthingz.ui.components.NativePermissionRow {
+}
+-keep class smallthingz.ui.components.NativeRetentionSectionLayout {
+  public int getSideInsetDp();
 }
 -keep class smallthingz.ui.components.NativeSegmentedChoice {
   public java.lang.String getSelectedId();
@@ -526,6 +564,7 @@
 -keep class smallthingz.ui.components.NativeSettingsSelectorStyle {
   public static smallthingz.ui.components.NativeSegmentedControl createSegmentedControl$default(smallthingz.ui.components.NativeSettingsSelectorStyle, android.content.Context, smallthingz.ui.controls.ControlPalette, float, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function1, int, java.lang.Object);
   public static smallthingz.ui.components.NativeSegmentedPresentation createSegmentedPresentation$default(smallthingz.ui.components.NativeSettingsSelectorStyle, android.content.Context, kotlin.jvm.functions.Function1, int, java.lang.Object);
+  public smallthingz.ui.components.NativeRetentionSectionLayout getRetentionSection();
   public smallthingz.ui.components.NativeSegmentedStyle getSegmented();
 }
 -keep class smallthingz.ui.components.NativeStandardIconButtonView$ActionVisual {
@@ -585,7 +624,6 @@
   public <init>(android.content.Context, smallthingz.ui.reverb.ReverbTheme, android.view.View, android.view.View, android.widget.ScrollView, android.view.View, android.view.View, smallthingz.ui.components.NativeMaterialButtonView);
   public void applySafeInsets(androidx.core.graphics.Insets);
   public void cancelTransition();
-  public android.widget.FrameLayout getBrowserHost();
   public androidx.core.graphics.Insets getBrowserSafeInsets();
   public android.widget.FrameLayout getContent();
   public android.widget.LinearLayout getControlsContent();
@@ -608,20 +646,12 @@
   public <init>(android.content.Context, boolean);
   public smallthingz.ui.reverb.ReverbEnvironment forSettings();
 }
--keep class smallthingz.ui.reverb.ReverbPermissionNotices {
-  public <init>(android.content.Context, smallthingz.ui.reverb.ReverbTheme, kotlin.jvm.functions.Function1);
-  public static void bind$default(smallthingz.ui.reverb.ReverbPermissionNotices, java.util.List, boolean, int, java.lang.Object);
-  public void close();
-  public android.view.View getSummaryView();
-  public android.view.ViewGroup getView();
-  public boolean isExpanded();
-  public android.view.View noticeView(smallthingz.ui.reverb.ReverbPermissionOnboardingKind);
-}
 -keep enum smallthingz.ui.reverb.ReverbPermissionOnboardingKind {
   public static kotlin.enums.EnumEntries getEntries();
-}
--keep class smallthingz.ui.reverb.ReverbPermissionOnboardingState {
-  public <init>(smallthingz.ui.reverb.ReverbPermissionOnboardingKind, java.lang.String, java.lang.String, java.lang.String, java.lang.Boolean, java.lang.String, boolean);
+  public static smallthingz.ui.reverb.ReverbPermissionOnboardingKind[] values();
+  smallthingz.ui.reverb.ReverbPermissionOnboardingKind ACCESSIBILITY;
+  smallthingz.ui.reverb.ReverbPermissionOnboardingKind BATTERY;
+  smallthingz.ui.reverb.ReverbPermissionOnboardingKind NOTIFICATIONS;
 }
 -keep class smallthingz.ui.reverb.ReverbProductTopBar {
 }
@@ -631,6 +661,11 @@
 }
 -keep class smallthingz.ui.reverb.ReverbTheme {
   public smallthingz.ui.components.NativeColorScheme getPalette();
+}
+-keep class smallthingz.ui.reverb.settings.ReverbSettingsPermissionReviewRow {
+}
+-keep class smallthingz.ui.text.view.ParagraphView {
+  public java.lang.String getText();
 }
 -keeppackagenames androidx.concurrent.futures
 -keep @interface kotlin.ReplaceWith {
