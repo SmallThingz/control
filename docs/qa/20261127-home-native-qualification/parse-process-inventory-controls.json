@@ -1,0 +1,75 @@
+{
+  "status": "PASS_CONTENT_ONLY_SYNTHETIC_CONTROLS",
+  "count": 11,
+  "cases": [
+    {
+      "name": "zero_entries_is_content_only",
+      "passed": true,
+      "status": "CONTENT_PARSED"
+    },
+    {
+      "name": "listed_entries_is_content_only",
+      "passed": true,
+      "status": "CONTENT_PARSED"
+    },
+    {
+      "name": "finished_still_counted",
+      "passed": true,
+      "status": "CONTENT_PARSED"
+    },
+    {
+      "name": "missing_prefix_partial",
+      "passed": true,
+      "status": "CONTENT_INCONCLUSIVE"
+    },
+    {
+      "name": "missing_tail_partial",
+      "passed": true,
+      "status": "CONTENT_INCONCLUSIVE"
+    },
+    {
+      "name": "denial",
+      "passed": true,
+      "status": "CONTENT_INCONCLUSIVE"
+    },
+    {
+      "name": "timeout",
+      "passed": true,
+      "status": "CONTENT_INCONCLUSIVE"
+    },
+    {
+      "name": "oem_tail_unrecognized",
+      "passed": true,
+      "status": "CONTENT_INCONCLUSIVE"
+    },
+    {
+      "name": "invalid_utf8",
+      "passed": true,
+      "status": "CONTENT_INCONCLUSIVE"
+    },
+    {
+      "name": "wrong_type",
+      "passed": true,
+      "status": "CONTENT_INCONCLUSIVE"
+    },
+    {
+      "name": "syntactically_valid_unverified_fragment",
+      "passed": true,
+      "status": "CONTENT_PARSED"
+    }
+  ],
+  "parser_sha256": "cad1c9c1f8235ede0c0cc799a7a4443d48dac6034b1b2319b07b17c2c577bc50",
+  "existing_validator_sha256": "d7169d8fa98a8cd69b219915e67b7a9e3aae6f75f260f803f5e9850619fceb9a",
+  "existing_validator_unchanged": true,
+  "fake_stream_receipts_created": false,
+  "file_transport_validator_created": false,
+  "provided_alternative": "Pure parse_inventory(bytes) API independent of transport.",
+  "actual_phone_or_capture_reads": 0,
+  "prior_loss": {
+    "source": "root user report, not newly verified",
+    "stdout_bytes": 602588,
+    "lost_before": 537052,
+    "status": "INCONCLUSIVE_RETAINED_PARTIAL"
+  },
+  "file_capture_boundary": "Root must validate actual command/terminal/file size+SHA and immutable-hash offset pages separately. No file receipt is converted to stream evidence."
+}

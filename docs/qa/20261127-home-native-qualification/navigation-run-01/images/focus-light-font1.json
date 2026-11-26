@@ -1,0 +1,16 @@
+{
+  "id": "focus-light-font1",
+  "status": "failed",
+  "wholePhoneActivity": false,
+  "hardwareKeyboard": false,
+  "scope": "Actual public shared Home controls; controlled target availability and callbacks",
+  "artifacts": [],
+  "checks": [],
+  "viewport": [
+    380,
+    297
+  ],
+  "fontScale": 1,
+  "actionCount": 8,
+  "error": "java.lang.AssertionError: Root semantic node"
+}

@@ -1,0 +1,46 @@
+{
+  "schema": "control-readonly-device-observation-closeout-v1",
+  "no_app_mutations": true,
+  "process_command": "/system/bin/dumpsys activity processes",
+  "supported_standard_command": true,
+  "categorical_unsupported_claim_retracted": true,
+  "stream_attempt": {
+    "terminal_exit": 0,
+    "closed_empty_eof": true,
+    "total_produced_bytes": 602588,
+    "lost_before": 537052,
+    "acceptance": "INCONCLUSIVE_TRANSPORT_LOSS"
+  },
+  "file_attempt": {
+    "stdout_bytes": 602305,
+    "stdout_sha256": "e787eac1b274906eb0553c2c9f84a3938e0b4da5904ca2d7c500b5266568d2a0",
+    "capture_exit": 0,
+    "capture_closed_empty_eof": true,
+    "separate_stderr_bytes": 0,
+    "exit_file": "0\n",
+    "complete_file_sha_verified": true,
+    "selected_read_pages": 37,
+    "claim_release": true,
+    "inventory_acceptance": "INCONCLUSIVE_OEM_SUFFIX",
+    "actual_suffix_field": "mCastPid",
+    "live_command_execution": true,
+    "app_ui_execution": false
+  },
+  "preserved_errors": [
+    "Initial claim sent sender field: INVALID_ARGUMENT before acquisition; corrected claim fields acquired.",
+    "Oversized process read limit65536 rejected before read; documented toolruntime max16384 used thereafter.",
+    "First claim expired; releaseINVALID_ARGUMENT not credited. Later capture claim explicitly releasedTRUE.",
+    "One queued file-read proof not retained by orchestration; statusreadinvalid; immutable sameoffset retrieved through new readonlyfile request.",
+    "EOF omits next_offset; null-only loop made2redundant readonlyprefix reads. Complete37pages selected by actualEOF; duplicates not included in reconstruction.",
+    "Metadata writer TextEncoder unavailable after raw file completed; metadata-only reconciliation preservedraw and wholehash matched.",
+    "Earlier topic read HTTP502; separate latercoordination read completed."
+  ],
+  "holds": [
+    "No current QA9051 task-absence or unsaved-state clearance established by this process query.",
+    "Empty or expired cooperative lease not user-session or device-inactivity proof.",
+    "No phone install/launch/input/close/force-stop/grant/OAuth/permission changes authorized or executed this follow-up.",
+    "OEM inventory acceptance requires source-backed schema reconciliation; no suffix stripping or alternatefilter for a pass."
+  ],
+  "private_raw_retained": true,
+  "raw_in_public_docs": false
+}

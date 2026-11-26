@@ -1,0 +1,351 @@
+{
+  "schema": "control-device-observation-dependency-review-v1",
+  "reviewed_at_utc": "2026-11-26T16:49:47.627Z",
+  "status": "RECONCILED_OBSERVATION_LIMITS_ACTUAL_INSTRUMENTATION_DENIAL_RECEIPT_UNAVAILABLE",
+  "conclusion": "Retained evidence supports historical protected task9051 presence and a later reported QA-activity absence point. Neither proves safe session state or instrumentation inactivity. Current documentation supports window observation and generic process execution; it does not establish that the exact instrumentation observation is denied or universally unsupported.",
+  "scope": {
+    "local_retained_receipts_read": true,
+    "current_tool_metadata_read": true,
+    "documentation_discovery_calls": [
+      {
+        "tool": "mcp__codex_apps__cm_mcp_get",
+        "arguments": {
+          "show_tools": true
+        },
+        "count": 2,
+        "purpose": "Read-only catalog/schema discovery; second response retained for bounded extraction after initial output truncation."
+      }
+    ],
+    "phone_command_context_claim_exec_input_install_calls": 0,
+    "phone_mode_calls": 0,
+    "device_observation_calls": 0,
+    "network_security_probes": 0,
+    "source_edits": 0,
+    "holds_changed": 0,
+    "credentials_read": false,
+    "only_file_written": "/workspace/.tmp/control-home-qualification-20261127/device-capability-review.json"
+  },
+  "evidence": [
+    {
+      "path": "/workspace/.tmp/control-cloud-ui-compile-20261126/ui-corrections-integration/ux-followup-20261126/cm-current-prep/CURRENT-HOLD.json",
+      "bytes": 1404,
+      "sha256": "ddd99d12b781ac5ccf1a93c716d783a54922a9e878440020688310d313987a05"
+    },
+    {
+      "path": "/workspace/.tmp/control-cloud-ui-compile-20261126/ui-corrections-integration/ux-followup-20261126/cm-current-prep/qa-task-memory-actual-hold-01.json",
+      "bytes": 2430,
+      "sha256": "238f34b3e95ffba4d2dd091ffbfa02a1f5fca8dcc23025a47b701428fb62da81"
+    },
+    {
+      "path": "/workspace/.tmp/control-cloud-ui-compile-20261126/ui-corrections-integration/ux-followup-20261126/cm-current-prep/qa-task-read-inconclusive.json",
+      "bytes": 732,
+      "sha256": "4d6fcd4d3045e2781b92224f6b8909235c1b8c78a879a558c32d583d65fefe4e"
+    },
+    {
+      "path": "/workspace/.tmp/control-resume-20261127/phone-readonly-reconciliation.json",
+      "bytes": 4120,
+      "sha256": "0a305e0cbd2501c4f5e63a06a0122306bc7a8273f2459a2afefe589994fd72b9"
+    },
+    {
+      "path": "/workspace/.tmp/control-resume-20261127/coordination-reconciliation.json",
+      "bytes": 668,
+      "sha256": "bd20e163f2c304f2b53ff122fd6d58187f5321b8bc24cb95ef5443f8e0dc1f52"
+    },
+    {
+      "path": "/workspace/.tmp/control-resume-20261127/FINAL-CONTINUATION.json",
+      "bytes": 2754,
+      "sha256": "bd8bba59897fc0970f978b5037721c00eabdb43fc61ab06acea06c2163db092a"
+    },
+    {
+      "path": "/run/codex-docker/user/control-db6-artifacts-20261126/reverb-overhaul-20261126/control-integration/docs/qa/20261126-ui-corrections/HANDOFF.md",
+      "bytes": 9851,
+      "sha256": "3aaf1524c257eef6db06f192ff86ad133d36b3655ce5bd214f3f0bbae9e30d38"
+    }
+  ],
+  "historical_hold": {
+    "recorded_utc": "2026-11-26T13:09:26.149820+00:00",
+    "receipt": "cm-current-prep/qa-task-memory-actual-hold-01.json",
+    "task": "9051",
+    "qa_activities": 2,
+    "visible": false,
+    "requested": false,
+    "mode": "fullscreen",
+    "capture": {
+      "command": [
+        "/system/bin/dumpsys",
+        "activity",
+        "activities"
+      ],
+      "exit_code": 0,
+      "stdout_bytes": 175762,
+      "stderr_bytes": 0,
+      "stdout_eof": true,
+      "stderr_eof": true,
+      "transport_bytes": 1204,
+      "transport_closed": true,
+      "lost_before": 0
+    },
+    "interpretation": "Complete historical ATMS point sample established protected task presence despite hidden/nonresumed state. It did not infer ownership, backend inactivity or permission to interrupt. Historical CURRENT-HOLD forbade mutation and further probes in that lane; it is a retained preservation decision, not a platform instrumentation-observation denial."
+  },
+  "fresh_reconciliation": {
+    "path": "/workspace/.tmp/control-resume-20261127/phone-readonly-reconciliation.json",
+    "timing_limit": "Receipt has no explicit observation timestamp or command/source binding. Freshness is relative to the retained historical hold and root's continuation account; not a newly observed live state in this review.",
+    "attempts": [
+      {
+        "key": "qaTaskObserveReceipt",
+        "exit_code": 1,
+        "text": "",
+        "interpretation": "Unsuccessful empty result; no reason or instrumentation denial can be inferred."
+      },
+      {
+        "key": "qaObserve02ReadResult",
+        "exit_code": 0,
+        "diagnostic": "/system/bin/printf: Argument list too long (twice); target_match_exit=1",
+        "interpretation": "Output-producing command failed despite overall exit0. The printed 0/match miss does not establish absence. EOF closure does not repair capture validity."
+      },
+      {
+        "key": "qaObserve03Receipt",
+        "exit_code": 0,
+        "text": "activity_header_count=1 lines=1620 target_records=0\n",
+        "closed": true,
+        "lost_before": 0,
+        "next_cursor": 52,
+        "final_eof_cursor": 52,
+        "final_eof_empty": true,
+        "interpretation": "A clean later summary reports zero matching target records. Root interprets targets as QA9051/ControlQA. The retained file omits exact submitted argv/parser and target predicate, so this reviewer cannot independently prove every selection/coverage detail."
+      }
+    ],
+    "window_inventory": {
+      "focused_package": "dev.codextracked.mobile",
+      "other_package": "app.smallthingz.reverb",
+      "interpretation": "Reported windows at that point do not establish complete task/process/instrumentation inventory or absence of unsaved state."
+    },
+    "supported_conclusion": "Later reported target-activity absence point; historical existence evidence remains valid for its earlier time.",
+    "not_proved": [
+      "How or why9051 disappeared; normal closure or saved drafts.",
+      "Current exclusive ownership, safe interruption, no conflicting user activity or process.",
+      "No active Android instrumentation.",
+      "Admission to install, launch, force-stop, close, input, or run tests."
+    ]
+  },
+  "coordination": {
+    "path": "/workspace/.tmp/control-resume-20261127/coordination-reconciliation.json",
+    "observed_utc": "2026-11-26T16:23:00Z",
+    "rd_android_build_lease_owner": null,
+    "cm_native_phone_lease_owner": null,
+    "cm_qa_topic_lease_owner": null,
+    "meaning": "No recorded cooperative lease owner in those inspected topics at that time. Lease-empty is neither device idle nor safe-session proof. No stale hold needed deletion; no forced release occurred.",
+    "previous_return_report": "Prior owner terminal0/closed-empty/released:true is a retained coordination report, not current device-state certification."
+  },
+  "actual_denial": {
+    "located": false,
+    "receipt": null,
+    "exact_rejected_operation": null,
+    "denying_layer": null,
+    "reason_code": null,
+    "statement": "An actual instrumentation-observation restriction/denial receipt was unavailable in the bounded local evidence examined. No denied tool submission or service rejection for that operation was found. Do not turn 'supported observation still required' into 'instrumentation observation unsupported'.",
+    "not_denial_evidence": [
+      "The historical task-preservation hold is a session-protection decision.",
+      "The historical read-inconclusive receipt reports a label-punctuation validation rejection and a lossy ATMS capture; neither is an instrumentation-observation denial.",
+      "Fresh printf Argument-list-too-long diagnostics are capture failures.",
+      "Current HANDOFF.md and FINAL-CONTINUATION.json state an unresolved supported-observation prerequisite, without identifying a rejected operation or denial response."
+    ],
+    "search_scope": [
+      "Named historical cm-current-prep receipts and fresh control-resume receipts.",
+      "Control ui-corrections-integration retained JSON/Markdown/text/log files up to2MiB, excluding checkout/source/build duplicates for targeted denial search.",
+      "Canonical integration docs/scripts JSON/Markdown/text up to2MiB for instrumentation-denial/restriction wording.",
+      "Current built-in CM metadata and read-only mcp_get catalog."
+    ],
+    "search_limit": "This is not a claim that no denial ever occurred. A nonretained conversation/tool result, differently named external receipt, or excluded large file may contain it; none was substituted with a guess."
+  },
+  "documented_capabilities": {
+    "catalog_sources": [
+      {
+        "source": "files",
+        "tools": [
+          "upload",
+          "download",
+          "image"
+        ]
+      },
+      {
+        "source": "ui",
+        "tools": [
+          "windows",
+          "show_controls",
+          "open_termux",
+          "browser_open",
+          "browser_back",
+          "browser_forward",
+          "browser_reload",
+          "browser_scroll",
+          "browser_links",
+          "browser_follow",
+          "browser_snapshot",
+          "browser_click",
+          "browser_fill",
+          "browser_enter",
+          "cdp_status",
+          "cdp_open",
+          "cdp_back",
+          "cdp_forward",
+          "cdp_reload",
+          "cdp_snapshot",
+          "cdp_click",
+          "cdp_fill",
+          "cdp_enter",
+          "cdp_scroll",
+          "cdp_tabs",
+          "cdp_select",
+          "snapshot",
+          "click",
+          "scroll_forward",
+          "scroll_backward",
+          "set_text",
+          "press_enter",
+          "back",
+          "home",
+          "recents"
+        ]
+      },
+      {
+        "source": "requests",
+        "tools": [
+          "show",
+          "status",
+          "cancel"
+        ]
+      },
+      {
+        "source": "apps",
+        "tools": [
+          "providers",
+          "discover",
+          "request_enable",
+          "respond_enable",
+          "tools",
+          "call"
+        ]
+      }
+    ],
+    "exact_observation_schemas": [
+      {
+        "source": "ui",
+        "description": "List app windows. Retain initial ref_proof via ref_continuation.",
+        "inputSchema": {
+          "additionalProperties": false,
+          "properties": {
+            "cancel_continuation": {
+              "description": "Return a private pre-claim cancellation proof.",
+              "type": "boolean"
+            },
+            "receipt_continuation": {
+              "default": true,
+              "description": "Return a private receipt proof.",
+              "type": "boolean"
+            },
+            "ref_continuation": {
+              "description": "Return ref_proof now for later calls.",
+              "type": "boolean"
+            },
+            "request_key": {
+              "description": "Private same-request recovery key.",
+              "pattern": "^[0-9a-f]{32}\\.[0-9]{1,20}\\.[0-9a-f]{64}$",
+              "type": "string"
+            }
+          },
+          "required": [],
+          "type": "object"
+        },
+        "name": "windows"
+      },
+      {
+        "source": "ui",
+        "description": "Inspect active or selected app window.",
+        "inputSchema": {
+          "additionalProperties": false,
+          "dependentRequired": {
+            "ref_proof": [
+              "snapshot_id",
+              "window_ref"
+            ],
+            "snapshot_id": [
+              "ref_proof",
+              "window_ref"
+            ]
+          },
+          "properties": {
+            "cancel_continuation": {
+              "description": "Return a private pre-claim cancellation proof.",
+              "type": "boolean"
+            },
+            "receipt_continuation": {
+              "default": true,
+              "description": "Return a private receipt proof.",
+              "type": "boolean"
+            },
+            "ref_continuation": {
+              "description": "Return ref_proof now for later calls.",
+              "type": "boolean"
+            },
+            "ref_proof": {
+              "description": "Initial windows proof; absent from job receipts.",
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            "request_key": {
+              "description": "Private same-request recovery key.",
+              "pattern": "^[0-9a-f]{32}\\.[0-9]{1,20}\\.[0-9a-f]{64}$",
+              "type": "string"
+            },
+            "snapshot_id": {
+              "description": "Initial windows job id.",
+              "type": "string"
+            },
+            "window_ref": {
+              "description": "From windows; forward its initial id/ref_proof. Omit for active window.",
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          "required": [],
+          "type": "object"
+        },
+        "name": "snapshot"
+      }
+    ],
+    "generic_process_metadata": [
+      {
+        "name": "mcp__codex_apps__cm_exec",
+        "description": "Start a process and return its job and run key. This tool is part of plugin `CM`.\n\nControl users Mobile Phone\n\nMCP server instructions: Check mode first. Use job with id and receipt_proof for queued work. Check file_result.status, process_result.type, or mcp_result.status. Use ctx after successful cd. Keep ctx, run, request keys and proofs private. Recover a lost submission with identical arguments and request_key within five minutes. Format request_key as request_scope.request_time.64 secure random lowercase hex. Shizuku uses its approved broker UID.\n\nexec tool declaration:\n```ts\ndeclare const tools: { mcp__codex_apps__cm_exec(args: {\n  // Caller-reported display label. Does not authenticate.\n  agent?: string;\n  argv: Array<string>;\n  // Return a private pre-claim cancellation proof.\n  cancel_continuation?: boolean;\n  // Private context from successful cd. Omit mode and cwd.\n  ctx?: string;\n  // Absolute directory required with mode.\n  cwd?: string;\n  // Absolute executable path.\n  executable: string;\n  // Initial page size in child bytes.\n  limit?: number;\n  // Backend from allowed_modes or process_modes for exec. Omit with ctx.\n  mode?: \"termux\" | \"android\" | \"shizuku\" | \"root\";\n  // Return a private receipt proof.\n  receipt_continuation?: boolean;\n  // Private same-request recovery key.\n  request_key?: string;\n  // Maximum wait for initial output or exit.\n  yield_ms?: number;\n}): Promise<CallToolResult>; };\n```"
+      },
+      {
+        "name": "mcp__codex_apps__cm_interact",
+        "description": "Read output, write stdin, close stdin, or stop. Drain to a closed empty page. Check delivered_seq and input_error after input acknowledgment. This tool is part of plugin `CM`.\n\nControl users Mobile Phone\n\nMCP server instructions: Check mode first. Use job with id and receipt_proof for queued work. Check file_result.status, process_result.type, or mcp_result.status. Use ctx after successful cd. Keep ctx, run, request keys and proofs private. Recover a lost submission with identical arguments and request_key within five minutes. Format request_key as request_scope.request_time.64 secure random lowercase hex. Shizuku uses its approved broker UID.\n\nexec tool declaration:\n```ts\ndeclare const tools: { mcp__codex_apps__cm_interact(args: {\n  // Return a private pre-claim cancellation proof.\n  cancel_continuation?: boolean;\n  // Byte cursor. Use 0 or next_cursor.\n  cursor?: number;\n  // Read limit in child bytes.\n  limit?: number;\n  op: \"read\" | \"write\" | \"eof\" | \"stop\";\n  // Return a private receipt proof.\n  receipt_continuation?: boolean;\n  // Private same-request recovery key.\n  request_key?: string;\n  // Private run key from exec.\n  run: string;\n  // Write/EOF sequence starts at 0. Increment after acceptance. Exact retry reuses the sequence.\n  seq?: number;\n  // Stdin text. 1–16,384 UTF-8 bytes.\n  text?: string;\n}): Promise<CallToolResult>; };\n```"
+      },
+      {
+        "name": "mcp__codex_apps__cm_job",
+        "description": "Get a receipt or cancel unclaimed work. This tool is part of plugin `CM`.\n\nControl users Mobile Phone\n\nMCP server instructions: Check mode first. Use job with id and receipt_proof for queued work. Check file_result.status, process_result.type, or mcp_result.status. Use ctx after successful cd. Keep ctx, run, request keys and proofs private. Recover a lost submission with identical arguments and request_key within five minutes. Format request_key as request_scope.request_time.64 secure random lowercase hex. Shizuku uses its approved broker UID.\n\nexec tool declaration:\n```ts\ndeclare const tools: { mcp__codex_apps__cm_job(args: {\n  // Private cancellation proof.\n  cancel_proof?: string;\n  id: string;\n  op?: \"get\" | \"cancel\";\n  // Private receipt proof.\n  receipt_proof?: string;\n}): Promise<CallToolResult>; };\n```"
+      },
+      {
+        "name": "mcp__codex_apps__cm_mode",
+        "description": "Connection and backends. Android/Termux su -c needs usable su and that app's root grant. Root mode is separate. This tool is part of plugin `CM`.\n\nControl users Mobile Phone\n\nMCP server instructions: Check mode first. Use job with id and receipt_proof for queued work. Check file_result.status, process_result.type, or mcp_result.status. Use ctx after successful cd. Keep ctx, run, request keys and proofs private. Recover a lost submission with identical arguments and request_key within five minutes. Format request_key as request_scope.request_time.64 secure random lowercase hex. Shizuku uses its approved broker UID.\n\nexec tool declaration:\n```ts\ndeclare const tools: { mcp__codex_apps__cm_mode(args: {}): Promise<CallToolResult>; };\n```"
+      }
+    ],
+    "interpretation": [
+      "ui/windows explicitly lists app windows; ui/snapshot inspects active or selected app window. Neither description promises an active-instrumentation inventory.",
+      "For a selected window, snapshot documents the windows reference and paired snapshot_id/ref_proof dependency. Proofs are private and absent from subsequent job receipts; this review acquires none.",
+      "CM exec documents absolute executable plus argv and backend/context, with queued receipt and process-output handling. It is a generic process facility, not evidence that a particular command is admitted on the current device.",
+      "No dedicated active-instrumentation inventory tool is advertised in the discovered files/ui/requests/apps catalog. This narrow catalog fact does not prove absence of any supported generic or separately documented route.",
+      "mode documents connection/backend discovery but was not invoked. Current allowed_modes/process_modes, grants and exact observation-command authorization remain unverified.",
+      "No command, alternate backend, USB reader, privilege/security change or permission bypass is proposed to work around an unverified restriction."
+    ]
+  },
+  "missing_information": [
+    "The original instrumentation-observation attempt's exact tool/operation and sanitized arguments, associated timestamp, full terminal/denial result and denying layer, if such a receipt exists.",
+    "A documented supported read-only operation whose result explicitly covers active instrumentation, including scope, completeness/error semantics and required current backend. Generic exec availability alone is insufficient.",
+    "Exact command/source/parser/target predicate for qaObserve03 if independently proving the fresh activity-absence coverage is required.",
+    "At any later authorized device action, applicable current ownership/user-state and preservation evidence remains distinct from a lease-empty or activity-absence sample."
+  ],
+  "root_handoff": "No new approval gate or blanket unsupported conclusion. Root can continue the cloud keyboard fixture. Device instrumentation dependency remains precisely unverified; recover existing denial/contract evidence before deciding what route is supported. This review itself authorizes no phone action."
+}

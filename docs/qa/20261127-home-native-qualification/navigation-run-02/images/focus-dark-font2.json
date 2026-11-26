@@ -1,0 +1,142 @@
+{
+  "id": "focus-dark-font2",
+  "status": "assertions_passed",
+  "wholePhoneActivity": false,
+  "hardwareKeyboard": false,
+  "scope": "Actual public shared Home controls; controlled target availability and callbacks",
+  "artifacts": [
+    {
+      "file": "focus-dark-font2-Browser-before.png",
+      "sha256": "580c0ac7504d90089e2f6db9a224d6d8b0d4f86fb7523a1e27e0ef5d7d363c81",
+      "bytes": 1042
+    },
+    {
+      "file": "focus-dark-font2-Browser-focused.png",
+      "sha256": "37a19056867a2d70bf47699a5ab160acd019f00acfe7eefb375909a173e036a5",
+      "bytes": 1112
+    },
+    {
+      "file": "focus-dark-font2-About-before.png",
+      "sha256": "4f3951cb0e9a1e5b740333d83b55b8b89b474b889a3b0d566d0bc9a83d420a3b",
+      "bytes": 3456
+    },
+    {
+      "file": "focus-dark-font2-About-focused.png",
+      "sha256": "098fff01a2dd6f38a3ed12eea5be3afeaec660cd0e773b1d15f5658f3ca9e5ff",
+      "bytes": 3455
+    },
+    {
+      "file": "focus-dark-font2-Settings-before.png",
+      "sha256": "8834e7238ab0e3307135dc0c8fc421c2173ed994e96ab9a047f33cd22273c3c1",
+      "bytes": 771
+    },
+    {
+      "file": "focus-dark-font2-Settings-focused.png",
+      "sha256": "9ce9990cd3ffb3791f82df750ca89ee45b6668c3b327e96c905597d1801371cb",
+      "bytes": 856
+    },
+    {
+      "file": "focus-dark-font2-Termux-before.png",
+      "sha256": "f189133e24a0a8a05906537e8f75cac96882bc9433a06ce36af7d2fa712d62f2",
+      "bytes": 4709
+    },
+    {
+      "file": "focus-dark-font2-Termux-focused.png",
+      "sha256": "ed16496d26469016bebfa8a1a0d4cbf9d9a2a2a0ee9b07c01e258e562eb0a386",
+      "bytes": 4643
+    },
+    {
+      "file": "focus-dark-font2-Android-before.png",
+      "sha256": "d678c4b45d37023ccb4ee7ddfc68844c446a0fa71f5bbd618b9438c62b1899d6",
+      "bytes": 4870
+    },
+    {
+      "file": "focus-dark-font2-Android-focused.png",
+      "sha256": "2b04df6d1d43ac653da6adccd3509c33b767c2510471c91f8f06b1b4ad597866",
+      "bytes": 4780
+    },
+    {
+      "file": "focus-dark-font2-Shizuku-before.png",
+      "sha256": "5afa94a7ef7daa719d4dfd89029899a8daffd3573442cae6ffd6a6026d71e6bd",
+      "bytes": 4888
+    },
+    {
+      "file": "focus-dark-font2-Shizuku-focused.png",
+      "sha256": "31604516bc4adb45fb191d0601c569804645cef3d550fa6e51cecf7b5cb279ad",
+      "bytes": 4780
+    },
+    {
+      "file": "focus-dark-font2-Root-before.png",
+      "sha256": "8c5b0b34ee090c6691b7a5eb07e87eace17409ff021e12202099e9a546ba94e2",
+      "bytes": 4293
+    },
+    {
+      "file": "focus-dark-font2-Root-focused.png",
+      "sha256": "7acf15d6eb4fbfdb30f249574b8055baebeb0dcb89606b437755f6c013ab0dd8",
+      "bytes": 4290
+    },
+    {
+      "file": "focus-dark-font2-Start-before.png",
+      "sha256": "4262725a875fb692b9849e1e49ba5dcf57a93b7e0a72c734202e334abb9f051e",
+      "bytes": 31330
+    },
+    {
+      "file": "focus-dark-font2-Start-focused.png",
+      "sha256": "b4da7e5363406509cf0857ac0145daecc525e640393d60936fc1391c31cf2b06",
+      "bytes": 29178
+    },
+    {
+      "file": "focus-dark-font2-home.png",
+      "sha256": "3731bc3ae9d2807aa5e9fb91f5e5be3d448a7493be45d23b63ba258493134b03",
+      "bytes": 117674
+    }
+  ],
+  "checks": [
+    {
+      "action": "Browser",
+      "focusPixelChanges": 2116,
+      "visible": "[14,6][60,52]"
+    },
+    {
+      "action": "About",
+      "focusPixelChanges": 1874,
+      "visible": "[166,5][214,53]"
+    },
+    {
+      "action": "Settings",
+      "focusPixelChanges": 2116,
+      "visible": "[320,6][366,52]"
+    },
+    {
+      "action": "Termux",
+      "focusPixelChanges": 22000,
+      "visible": "[16,58][364,122]"
+    },
+    {
+      "action": "Android",
+      "focusPixelChanges": 21630,
+      "visible": "[16,122][364,186]"
+    },
+    {
+      "action": "Shizuku",
+      "focusPixelChanges": 21602,
+      "visible": "[16,169][364,233]"
+    },
+    {
+      "action": "Root",
+      "focusPixelChanges": 21748,
+      "visible": "[16,169][364,233]"
+    },
+    {
+      "action": "Start",
+      "focusPixelChanges": 22272,
+      "visible": "[16,233][364,297]"
+    }
+  ],
+  "viewport": [
+    380,
+    297
+  ],
+  "fontScale": 2,
+  "actionCount": 8
+}

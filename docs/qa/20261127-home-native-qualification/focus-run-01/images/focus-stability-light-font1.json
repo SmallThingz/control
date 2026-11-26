@@ -1,0 +1,318 @@
+{
+  "id": "focus-stability-light-font1",
+  "status": "assertions_passed",
+  "wholePhoneActivity": false,
+  "hardwareKeyboard": false,
+  "scope": "Actual public shared Home controls; controlled target availability and callbacks",
+  "artifacts": [
+    {
+      "file": "focus-stability-light-font1-Browser-off.png",
+      "sha256": "381077927bfd2b573dab86a312cb6f983c3a4a889c5290422bfc3185603829c5",
+      "bytes": 1038
+    },
+    {
+      "file": "focus-stability-light-font1-Browser-off-control.png",
+      "sha256": "381077927bfd2b573dab86a312cb6f983c3a4a889c5290422bfc3185603829c5",
+      "bytes": 1038
+    },
+    {
+      "file": "focus-stability-light-font1-Browser-on.png",
+      "sha256": "e10c0fd3bbcfe88a438ab883019b379b4b3e616b33f59b6dd31b1492c1889cdf",
+      "bytes": 1156
+    },
+    {
+      "file": "focus-stability-light-font1-Browser-on-control.png",
+      "sha256": "e10c0fd3bbcfe88a438ab883019b379b4b3e616b33f59b6dd31b1492c1889cdf",
+      "bytes": 1156
+    },
+    {
+      "file": "focus-stability-light-font1-Browser-focused-window.png",
+      "sha256": "1c4954c14a22fc9cd3d2ee4885f0a8b99cfe016157cd520bf56fe1edeb9bbd7c",
+      "bytes": 136671
+    },
+    {
+      "file": "focus-stability-light-font1-About-off.png",
+      "sha256": "4f3951cb0e9a1e5b740333d83b55b8b89b474b889a3b0d566d0bc9a83d420a3b",
+      "bytes": 3456
+    },
+    {
+      "file": "focus-stability-light-font1-About-off-control.png",
+      "sha256": "4f3951cb0e9a1e5b740333d83b55b8b89b474b889a3b0d566d0bc9a83d420a3b",
+      "bytes": 3456
+    },
+    {
+      "file": "focus-stability-light-font1-About-on.png",
+      "sha256": "f296547cccb86a6f9ab014130f870207fa84b4b9cd878cfe38aad1e14a4ac49f",
+      "bytes": 3344
+    },
+    {
+      "file": "focus-stability-light-font1-About-on-control.png",
+      "sha256": "f296547cccb86a6f9ab014130f870207fa84b4b9cd878cfe38aad1e14a4ac49f",
+      "bytes": 3344
+    },
+    {
+      "file": "focus-stability-light-font1-About-focused-window.png",
+      "sha256": "8ddb7f0205323b47c34b824a13248e1bb4a23f18c3d83ccfd6591426f14ae124",
+      "bytes": 134945
+    },
+    {
+      "file": "focus-stability-light-font1-Settings-off.png",
+      "sha256": "6f8697de6cf5905c7b9b3da00f36db5e53668de1db6bddba5d7c6b1540c40598",
+      "bytes": 773
+    },
+    {
+      "file": "focus-stability-light-font1-Settings-off-control.png",
+      "sha256": "6f8697de6cf5905c7b9b3da00f36db5e53668de1db6bddba5d7c6b1540c40598",
+      "bytes": 773
+    },
+    {
+      "file": "focus-stability-light-font1-Settings-on.png",
+      "sha256": "324c1a1205bbde47c45dc8e95f736aebf08e50373b2edbd3e21f61d2a0fa626d",
+      "bytes": 864
+    },
+    {
+      "file": "focus-stability-light-font1-Settings-on-control.png",
+      "sha256": "324c1a1205bbde47c45dc8e95f736aebf08e50373b2edbd3e21f61d2a0fa626d",
+      "bytes": 864
+    },
+    {
+      "file": "focus-stability-light-font1-Settings-focused-window.png",
+      "sha256": "6d53ac43c30f157704c1fc78f0f6fcb61191a79a9bb8c1dad61171b1f6722507",
+      "bytes": 136090
+    },
+    {
+      "file": "focus-stability-light-font1-Termux-off.png",
+      "sha256": "2c82c35216efaf607d1399095d81bd346590f6fcc3fcf677534cd80b9808f137",
+      "bytes": 4555
+    },
+    {
+      "file": "focus-stability-light-font1-Termux-off-control.png",
+      "sha256": "2c82c35216efaf607d1399095d81bd346590f6fcc3fcf677534cd80b9808f137",
+      "bytes": 4555
+    },
+    {
+      "file": "focus-stability-light-font1-Termux-on.png",
+      "sha256": "abff81c9dff9145ba3f02ebc943b75913be76e426463b58598d6fd4bf6065989",
+      "bytes": 4581
+    },
+    {
+      "file": "focus-stability-light-font1-Termux-on-control.png",
+      "sha256": "abff81c9dff9145ba3f02ebc943b75913be76e426463b58598d6fd4bf6065989",
+      "bytes": 4581
+    },
+    {
+      "file": "focus-stability-light-font1-Termux-focused-window.png",
+      "sha256": "b6bf988298de9c227ade7080f5e2df1c56572d26c4e1b072a58374f3da7a4051",
+      "bytes": 137841
+    },
+    {
+      "file": "focus-stability-light-font1-Android-off.png",
+      "sha256": "d0ab02918ee029e09c5570a50af985051904ac1bebea693b98afd5fb16f0866a",
+      "bytes": 4599
+    },
+    {
+      "file": "focus-stability-light-font1-Android-off-control.png",
+      "sha256": "d0ab02918ee029e09c5570a50af985051904ac1bebea693b98afd5fb16f0866a",
+      "bytes": 4599
+    },
+    {
+      "file": "focus-stability-light-font1-Android-on.png",
+      "sha256": "bf65c312c5b46fae62187628773bcabccde3f34792bee8745e508b98fbe1c952",
+      "bytes": 4634
+    },
+    {
+      "file": "focus-stability-light-font1-Android-on-control.png",
+      "sha256": "bf65c312c5b46fae62187628773bcabccde3f34792bee8745e508b98fbe1c952",
+      "bytes": 4634
+    },
+    {
+      "file": "focus-stability-light-font1-Android-focused-window.png",
+      "sha256": "8bb4539f3f239e8cf39713fd8e0f6bb5630ad61c1b5744845a76d93861549285",
+      "bytes": 138114
+    },
+    {
+      "file": "focus-stability-light-font1-Shizuku-off.png",
+      "sha256": "6e78916221516f1ac73fb42826955dd5462eaf69f27ff77df48bce5cd9495fa5",
+      "bytes": 4644
+    },
+    {
+      "file": "focus-stability-light-font1-Shizuku-off-control.png",
+      "sha256": "6e78916221516f1ac73fb42826955dd5462eaf69f27ff77df48bce5cd9495fa5",
+      "bytes": 4644
+    },
+    {
+      "file": "focus-stability-light-font1-Shizuku-on.png",
+      "sha256": "ea8fc6f65a5a60829d57738b8d01b5443a8c6b4978e36e646118768d71cc6429",
+      "bytes": 4658
+    },
+    {
+      "file": "focus-stability-light-font1-Shizuku-on-control.png",
+      "sha256": "ea8fc6f65a5a60829d57738b8d01b5443a8c6b4978e36e646118768d71cc6429",
+      "bytes": 4658
+    },
+    {
+      "file": "focus-stability-light-font1-Shizuku-focused-window.png",
+      "sha256": "6e4206b37880e5e4b6ce618e41a17b162c03e377dfa34a71b8f11053723614b4",
+      "bytes": 138019
+    },
+    {
+      "file": "focus-stability-light-font1-Root-off.png",
+      "sha256": "b742b46f9dd68f4b8d59c907ceb083f93696e34c02fc58e862f10e9ac14c8d78",
+      "bytes": 4377
+    },
+    {
+      "file": "focus-stability-light-font1-Root-off-control.png",
+      "sha256": "b742b46f9dd68f4b8d59c907ceb083f93696e34c02fc58e862f10e9ac14c8d78",
+      "bytes": 4377
+    },
+    {
+      "file": "focus-stability-light-font1-Root-on.png",
+      "sha256": "b79feb2b870e2be5044edb75c8f8a8857738d391717a58edd1f7507b32effcc2",
+      "bytes": 4442
+    },
+    {
+      "file": "focus-stability-light-font1-Root-on-control.png",
+      "sha256": "b79feb2b870e2be5044edb75c8f8a8857738d391717a58edd1f7507b32effcc2",
+      "bytes": 4442
+    },
+    {
+      "file": "focus-stability-light-font1-Root-focused-window.png",
+      "sha256": "24ab76a88a805cde1b546de2ea746b8392ba1bd9c59402fa72eb6e9d44015a1d",
+      "bytes": 137933
+    },
+    {
+      "file": "focus-stability-light-font1-Start-off.png",
+      "sha256": "38e687d8d5c54defc9e5df2278444836315cacf6c32007d6ffe009574ec501b8",
+      "bytes": 31659
+    },
+    {
+      "file": "focus-stability-light-font1-Start-off-control.png",
+      "sha256": "38e687d8d5c54defc9e5df2278444836315cacf6c32007d6ffe009574ec501b8",
+      "bytes": 31659
+    },
+    {
+      "file": "focus-stability-light-font1-Start-on.png",
+      "sha256": "eed73af58828ec86611808967fa92be4c10304acd0186fcc5d9eb5c06c0e08e0",
+      "bytes": 32142
+    },
+    {
+      "file": "focus-stability-light-font1-Start-on-control.png",
+      "sha256": "eed73af58828ec86611808967fa92be4c10304acd0186fcc5d9eb5c06c0e08e0",
+      "bytes": 32142
+    },
+    {
+      "file": "focus-stability-light-font1-Start-focused-window.png",
+      "sha256": "94f36da85538fd88d7390d9553a2750f46dbd95c2a02b9bee4a376726595a78b",
+      "bytes": 135228
+    }
+  ],
+  "checks": [
+    {
+      "action": "Browser",
+      "status": "assertions_passed",
+      "offUnchangedFocusPixelChanges": 0,
+      "focusOnPixelChanges": 2116,
+      "visibleFocusOnPixelChanges": 2116,
+      "comparedVisibleLocalRect": "[0,0][46,46]",
+      "onUnchangedFocusPixelChanges": 0,
+      "focusedGlobalVisibleRect": "[14,6][60,52]",
+      "offReturnVsStableBaselinePixelChanges": 0,
+      "onReturnVsStableFocusedPixelChanges": 0
+    },
+    {
+      "action": "About",
+      "status": "assertions_passed",
+      "offUnchangedFocusPixelChanges": 0,
+      "focusOnPixelChanges": 1430,
+      "visibleFocusOnPixelChanges": 1430,
+      "comparedVisibleLocalRect": "[0,0][48,48]",
+      "onUnchangedFocusPixelChanges": 0,
+      "focusedGlobalVisibleRect": "[166,5][214,53]",
+      "offReturnVsStableBaselinePixelChanges": 0,
+      "onReturnVsStableFocusedPixelChanges": 0
+    },
+    {
+      "action": "Settings",
+      "status": "assertions_passed",
+      "offUnchangedFocusPixelChanges": 0,
+      "focusOnPixelChanges": 2116,
+      "visibleFocusOnPixelChanges": 2116,
+      "comparedVisibleLocalRect": "[0,0][46,46]",
+      "onUnchangedFocusPixelChanges": 0,
+      "focusedGlobalVisibleRect": "[320,6][366,52]",
+      "offReturnVsStableBaselinePixelChanges": 0,
+      "onReturnVsStableFocusedPixelChanges": 0
+    },
+    {
+      "action": "Termux",
+      "status": "assertions_passed",
+      "offUnchangedFocusPixelChanges": 0,
+      "focusOnPixelChanges": 22272,
+      "visibleFocusOnPixelChanges": 22272,
+      "comparedVisibleLocalRect": "[0,0][348,64]",
+      "onUnchangedFocusPixelChanges": 0,
+      "focusedGlobalVisibleRect": "[16,58][364,122]",
+      "offReturnVsStableBaselinePixelChanges": 0,
+      "onReturnVsStableFocusedPixelChanges": 0
+    },
+    {
+      "action": "Android",
+      "status": "assertions_passed",
+      "offUnchangedFocusPixelChanges": 0,
+      "focusOnPixelChanges": 22272,
+      "visibleFocusOnPixelChanges": 22272,
+      "comparedVisibleLocalRect": "[0,0][348,64]",
+      "onUnchangedFocusPixelChanges": 0,
+      "focusedGlobalVisibleRect": "[16,122][364,186]",
+      "offReturnVsStableBaselinePixelChanges": 0,
+      "onReturnVsStableFocusedPixelChanges": 0
+    },
+    {
+      "action": "Shizuku",
+      "status": "assertions_passed",
+      "offUnchangedFocusPixelChanges": 0,
+      "focusOnPixelChanges": 22272,
+      "visibleFocusOnPixelChanges": 22272,
+      "comparedVisibleLocalRect": "[0,0][348,64]",
+      "onUnchangedFocusPixelChanges": 0,
+      "focusedGlobalVisibleRect": "[16,169][364,233]",
+      "offReturnVsStableBaselinePixelChanges": 0,
+      "onReturnVsStableFocusedPixelChanges": 0
+    },
+    {
+      "action": "Root",
+      "status": "assertions_passed",
+      "offUnchangedFocusPixelChanges": 0,
+      "focusOnPixelChanges": 22272,
+      "visibleFocusOnPixelChanges": 22272,
+      "comparedVisibleLocalRect": "[0,0][348,64]",
+      "onUnchangedFocusPixelChanges": 0,
+      "focusedGlobalVisibleRect": "[16,169][364,233]",
+      "offReturnVsStableBaselinePixelChanges": 0,
+      "onReturnVsStableFocusedPixelChanges": 0
+    },
+    {
+      "action": "Start",
+      "status": "assertions_passed",
+      "offUnchangedFocusPixelChanges": 0,
+      "focusOnPixelChanges": 22215,
+      "visibleFocusOnPixelChanges": 22215,
+      "comparedVisibleLocalRect": "[0,0][348,64]",
+      "onUnchangedFocusPixelChanges": 0,
+      "focusedGlobalVisibleRect": "[16,233][364,297]",
+      "offReturnVsStableBaselinePixelChanges": 0,
+      "onReturnVsStableFocusedPixelChanges": 0
+    }
+  ],
+  "unchangedFocusControlMs": 256,
+  "counterfactualOffOn": true,
+  "wholeWindowCaptures": true,
+  "viewport": [
+    380,
+    297
+  ],
+  "fontScale": 1,
+  "actionCount": 8,
+  "fixtureCallbacksInvoked": false,
+  "limits": "Public programmatic focus transitions in native software host rendering. Pixel stability and reversible visual difference do not measure contrast\/readability or prove keyboard traversal, real hardware\/device focus, TalkBack, pointer-input delivery, GPU\/PixelCopy or complete PhoneActivity behavior."
+}

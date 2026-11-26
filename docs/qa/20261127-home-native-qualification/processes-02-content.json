@@ -1,0 +1,19 @@
+{
+  "capture_transport_validated": false,
+  "command_and_terminal_validated": false,
+  "content_shape_valid": false,
+  "inventory_absent": null,
+  "limit": "Content-only parse; completeness, provenance and live absence require separate actual evidence.",
+  "listed_entry_count": null,
+  "listed_instrumentation_in_supplied_content": null,
+  "mutation_admitted": false,
+  "reason": "footer_missing_or_unknown_tail",
+  "safe_session_proven": false,
+  "schema": "control-process-inventory-content-v1",
+  "status": "CONTENT_INCONCLUSIVE",
+  "stderr_validated": false,
+  "stdout": {
+    "bytes": 602305,
+    "sha256": "e787eac1b274906eb0553c2c9f84a3938e0b4da5904ca2d7c500b5266568d2a0"
+  }
+}

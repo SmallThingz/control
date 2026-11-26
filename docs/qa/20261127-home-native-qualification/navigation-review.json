@@ -1,0 +1,390 @@
+{
+  "status": "STATIC_REVIEW_COMPLETE_WITH_QUALIFICATION_GAPS",
+  "run": "/workspace/.tmp/control-home-qualification-20261127/navigation-run-02",
+  "review_scope": "Read exact source/receipts, inspected selected existing PNGs, checked existing image receipt hashes. No compile, test/JVM, device, source edit or pipeline execution.",
+  "evidence": {
+    "source": {
+      "path": "/workspace/.tmp/control-home-qualification-20261127/navigation-run-02/HomeNavigationRenderTest.java",
+      "bytes": 13999,
+      "sha256": "ffd68485c39071485b37cf1f9d3926fb53cd13f8f9e49596b4b356ba1eb3c94f"
+    },
+    "render_terminal": {
+      "path": "/workspace/.tmp/control-home-qualification-20261127/navigation-run-02/render-terminal.json",
+      "bytes": 303,
+      "sha256": "c0b8511abb6dc1b90c55b8070dae42cc0f1a56382fa7e4b165b3c887ae1c56b8"
+    },
+    "compile_terminal": {
+      "path": "/workspace/.tmp/control-home-qualification-20261127/navigation-run-02/compile-terminal.json",
+      "bytes": 302,
+      "sha256": "d1471f230be48d057f9349596732eb3c8b74c07f749c83d488c7c8ee6190cdff"
+    },
+    "stdout": {
+      "path": "/workspace/.tmp/control-home-qualification-20261127/navigation-run-02/render-stdout.txt",
+      "bytes": 53,
+      "sha256": "f7870e855763b902aaf761c44b423eafdce94dafb60c877093e72af818f555f9"
+    },
+    "source_hash_matches_terminal": true,
+    "exit_code": 0,
+    "junit": "OK (4 tests)",
+    "test_reports": [
+      {
+        "path": "/workspace/.tmp/control-home-qualification-20261127/navigation-run-02/images/focus-dark-font2.json",
+        "bytes": 4079,
+        "sha256": "769d6737819052b5c751948c87916f2a07bf4ba51e7643a2d8be91746753dfd5"
+      },
+      {
+        "path": "/workspace/.tmp/control-home-qualification-20261127/navigation-run-02/images/focus-light-font1.json",
+        "bytes": 4097,
+        "sha256": "160a5199231894ada97d1510e96019023de102cad56d5c527a09aabaa3ff970a"
+      },
+      {
+        "path": "/workspace/.tmp/control-home-qualification-20261127/navigation-run-02/images/navigation-dark-font2.json",
+        "bytes": 1106,
+        "sha256": "2032f8133d70f48845413ffa737be24971b72a9cd259f07841c01e5eacb91ea6"
+      },
+      {
+        "path": "/workspace/.tmp/control-home-qualification-20261127/navigation-run-02/images/navigation-light-font1.json",
+        "bytes": 1109,
+        "sha256": "f4c76ae1a937bae67cf826481afbec341b91ef9fd8b12b4322d908f8dec67bc1"
+      }
+    ],
+    "image_receipts_match": true,
+    "image_count": 38,
+    "visually_inspected": [
+      {
+        "path": "/workspace/.tmp/control-home-qualification-20261127/navigation-run-02/images/navigation-dark-font2-about.png",
+        "bytes": 101665,
+        "sha256": "9b094d734a38e859dcffc5514ff68625a7369ba6918b256a5717bfa949e501c4"
+      },
+      {
+        "path": "/workspace/.tmp/control-home-qualification-20261127/navigation-run-02/images/navigation-light-font1-about.png",
+        "bytes": 121566,
+        "sha256": "056c5baa250d30ee67e0d5c56be9cadd86f62dce85b7d663597b4fa9cbf75201"
+      },
+      {
+        "path": "/workspace/.tmp/control-home-qualification-20261127/navigation-run-02/images/navigation-dark-font2-about-return.png",
+        "bytes": 119894,
+        "sha256": "eb922a0693e04cbb73b879c5d239b7ae500ceee9b23605db47aff3079cc57804"
+      },
+      {
+        "path": "/workspace/.tmp/control-home-qualification-20261127/navigation-run-02/images/focus-dark-font2-Root-before.png",
+        "bytes": 4293,
+        "sha256": "8c5b0b34ee090c6691b7a5eb07e87eace17409ff021e12202099e9a546ba94e2"
+      },
+      {
+        "path": "/workspace/.tmp/control-home-qualification-20261127/navigation-run-02/images/focus-dark-font2-Root-focused.png",
+        "bytes": 4290,
+        "sha256": "7acf15d6eb4fbfdb30f249574b8055baebeb0dcb89606b437755f6c013ab0dd8"
+      },
+      {
+        "path": "/workspace/.tmp/control-home-qualification-20261127/navigation-run-02/images/focus-light-font1-About-before.png",
+        "bytes": 3456,
+        "sha256": "4f3951cb0e9a1e5b740333d83b55b8b89b474b889a3b0d566d0bc9a83d420a3b"
+      },
+      {
+        "path": "/workspace/.tmp/control-home-qualification-20261127/navigation-run-02/images/focus-light-font1-About-focused.png",
+        "bytes": 3344,
+        "sha256": "f296547cccb86a6f9ab014130f870207fa84b4b9cd878cfe38aad1e14a4ac49f"
+      },
+      {
+        "path": "/workspace/.tmp/control-home-qualification-20261127/navigation-run-02/images/focus-dark-font2-home.png",
+        "bytes": 117674,
+        "sha256": "3731bc3ae9d2807aa5e9fb91f5e5be3d448a7493be45d23b63ba258493134b03"
+      }
+    ]
+  },
+  "supported_claims": [
+    "Two compact 380x297dp cases: light/font1 and dark/font2, native software rendering of actual shared controls, synthetic availability/actions; not a complete cross-product of themes/font scales.",
+    "Both forward-focus walks record Browser -> About -> Settings -> Termux -> Android -> Shizuku -> Root -> Start. The loop actually uses frame.focusSearch and requestFocus. Non-About targets receive DecorView DPAD_CENTER down/up with exactly one fixture callback increment.",
+    "All eight target views accept explicit focus requests and equal decor.findFocus after settling. Each has a nonempty globally visible rectangle and a changed before/after local render.",
+    "Actual shared About opens via keyboard activation of the trigger; public NativeFloatingDialog.requestDismiss closes it, fires one dismissal callback and returns framework focus to the original About action.",
+    "Disabled Termux rejects ACTION_CLICK with no callback, is not focusable; reenabling restores isFocusable=true."
+  ],
+  "findings": [
+    {
+      "id": "about-font2-reachability",
+      "severity": "qualification_gap",
+      "source_lines": "HomeNavigationRenderTest.java:119-124",
+      "observed": "navigation-dark-font2-about.png cuts through the lower Source code card/repository label at the 297px viewport bottom; unlike font1, the full lower card/handle is not visible in this initial capture.",
+      "interpretation": "A scrollable initial viewport is not itself a production defect. The test never scrolls About, focuses/activates its repository action, or asserts full content reachability. Its passing About result establishes open/dismiss/focus-return only.",
+      "bounded_followup": "Using the actual dialog view tree, find the public NativeVerticalViewport and repository action through public view/semantic traversal. Record saveScrollPosition before/after; request the repository rectangle into view or use supported public scroll input; settle bounded frames, assert the complete required card/text bounds lie inside the visible viewport, and capture. If testing repository-error presentation, keep existing callback returning false, trigger via public action and prove the new error is reachable. No private reflection, bigger fake viewport or network required.",
+      "reference": "ReverbAboutContentView.kt:237-249 uses NativeVerticalViewport; viewport exposes saveScrollPosition and requestChildRectangleOnScreen. This is not an android.widget.ScrollView."
+    },
+    {
+      "id": "focus-pixel-strength",
+      "severity": "scope_limit",
+      "source_lines": "HomeNavigationRenderTest.java:90-102",
+      "observed": "changed>0 compares the entire local view render after time advances; visibility only requires a positive visible rectangle, not full containment. Root before/after visibly changes to a light filled surface. About crop difference is subtle at normal size.",
+      "interpretation": "Sufficient for focused-view identity and a local changed render; insufficient alone for perceptible/high-contrast focus indicators throughout the visible window. No unchanged-focus timing control or focus-region localization excludes unrelated animation/grain changes.",
+      "bounded_followup": "Describe as focused-state pixel change, not contrast/readability certification. If stronger qualification is required, compare a stationary same-focus control and visible clipped region; inspect complete window captures for each focus target."
+    },
+    {
+      "id": "traversal-transport",
+      "severity": "scope_limit",
+      "source_lines": "HomeNavigationRenderTest.java:109-118",
+      "observed": "Forward traversal explicitly uses focusSearch/requestFocus, activation uses DecorView DPAD_CENTER. Report already distinguishes this from physical/system TAB.",
+      "interpretation": "Keep the existing transport caveat. No TAB/Shift-TAB dispatch, reverse traversal, directional arrows, real keyboard/IME or modal focus containment is established. Whole PhoneActivity navigation/start/toggle behavior is not executed."
+    },
+    {
+      "id": "dismiss-wording",
+      "severity": "scope_limit",
+      "source_lines": "HomeNavigationRenderTest.java:122-124",
+      "observed": "aboutUserDismissed=true comes from direct public requestDismiss(), not an injected Back/Escape/touch gesture.",
+      "interpretation": "This exercises the shared user-dismissal code path and framework focus return. Label it public dismissal-path/focus-return coverage; do not claim a real Back/gesture keyboard interaction."
+    },
+    {
+      "id": "disabled-recovery-strength",
+      "severity": "scope_limit",
+      "source_lines": "HomeNavigationRenderTest.java:125-129",
+      "observed": "No second focusSearch walk occurs while Termux is disabled; no activation occurs after it is reenabled.",
+      "interpretation": "disabledActionRejectedAndRecovered means rejection plus focusability restoration, not proven removal from every traversal path or successful callback after recovery."
+    },
+    {
+      "id": "fixture-isolation",
+      "severity": "test_hygiene",
+      "source_lines": "HomeNavigationRenderTest.java:55,133-136",
+      "observed": "Non-touch mode is set globally through instrumentation without saving/restoring prior mode. Per-case JSON is written before teardown, and a write/close failure could prevent remaining cleanup.",
+      "interpretation": "Four-test JUnit exit0 supports this actual run completed. Keep pass status tied to the process terminal; future fixture reports alone do not guarantee cleanup. A future focused fix can preserve/restore input mode and use nested-finally cleanup."
+    }
+  ],
+  "visual_notes": [
+    "Dark/font2 Home captures are scrolled so Termux is outside the current viewport; this is consistent with per-target reveal in the test, not evidence that every target fits simultaneously.",
+    "Source card is fully legible in inspected font1 About capture; dark/font2 lower content is visibly clipped, making explicit scroll reachability the main missing About assertion.",
+    "No hardware GPU/PixelCopy, system accessibility service/TalkBack, signed-app runtime or physical focus navigation claim follows from these captures."
+  ],
+  "limits": [
+    "Result headers carry app73/libcb8 identity; runner source also checks existing harness-classpath bindings and the resource APK hash. Review did not rerun those admissions.",
+    "Static review does not establish device behavior, real source-link opening, callback side effects, app focus lifecycle, or scroll/error reachability not exercised.",
+    "Review is separate from corrected HomeState fixture; failed state-run-01 remains preserved."
+  ],
+  "artifact_descriptors": [
+    {
+      "path": "/workspace/.tmp/control-home-qualification-20261127/navigation-run-02/images/focus-dark-font2-Browser-before.png",
+      "bytes": 1042,
+      "sha256": "580c0ac7504d90089e2f6db9a224d6d8b0d4f86fb7523a1e27e0ef5d7d363c81",
+      "receipt_matches": true
+    },
+    {
+      "path": "/workspace/.tmp/control-home-qualification-20261127/navigation-run-02/images/focus-dark-font2-Browser-focused.png",
+      "bytes": 1112,
+      "sha256": "37a19056867a2d70bf47699a5ab160acd019f00acfe7eefb375909a173e036a5",
+      "receipt_matches": true
+    },
+    {
+      "path": "/workspace/.tmp/control-home-qualification-20261127/navigation-run-02/images/focus-dark-font2-About-before.png",
+      "bytes": 3456,
+      "sha256": "4f3951cb0e9a1e5b740333d83b55b8b89b474b889a3b0d566d0bc9a83d420a3b",
+      "receipt_matches": true
+    },
+    {
+      "path": "/workspace/.tmp/control-home-qualification-20261127/navigation-run-02/images/focus-dark-font2-About-focused.png",
+      "bytes": 3455,
+      "sha256": "098fff01a2dd6f38a3ed12eea5be3afeaec660cd0e773b1d15f5658f3ca9e5ff",
+      "receipt_matches": true
+    },
+    {
+      "path": "/workspace/.tmp/control-home-qualification-20261127/navigation-run-02/images/focus-dark-font2-Settings-before.png",
+      "bytes": 771,
+      "sha256": "8834e7238ab0e3307135dc0c8fc421c2173ed994e96ab9a047f33cd22273c3c1",
+      "receipt_matches": true
+    },
+    {
+      "path": "/workspace/.tmp/control-home-qualification-20261127/navigation-run-02/images/focus-dark-font2-Settings-focused.png",
+      "bytes": 856,
+      "sha256": "9ce9990cd3ffb3791f82df750ca89ee45b6668c3b327e96c905597d1801371cb",
+      "receipt_matches": true
+    },
+    {
+      "path": "/workspace/.tmp/control-home-qualification-20261127/navigation-run-02/images/focus-dark-font2-Termux-before.png",
+      "bytes": 4709,
+      "sha256": "f189133e24a0a8a05906537e8f75cac96882bc9433a06ce36af7d2fa712d62f2",
+      "receipt_matches": true
+    },
+    {
+      "path": "/workspace/.tmp/control-home-qualification-20261127/navigation-run-02/images/focus-dark-font2-Termux-focused.png",
+      "bytes": 4643,
+      "sha256": "ed16496d26469016bebfa8a1a0d4cbf9d9a2a2a0ee9b07c01e258e562eb0a386",
+      "receipt_matches": true
+    },
+    {
+      "path": "/workspace/.tmp/control-home-qualification-20261127/navigation-run-02/images/focus-dark-font2-Android-before.png",
+      "bytes": 4870,
+      "sha256": "d678c4b45d37023ccb4ee7ddfc68844c446a0fa71f5bbd618b9438c62b1899d6",
+      "receipt_matches": true
+    },
+    {
+      "path": "/workspace/.tmp/control-home-qualification-20261127/navigation-run-02/images/focus-dark-font2-Android-focused.png",
+      "bytes": 4780,
+      "sha256": "2b04df6d1d43ac653da6adccd3509c33b767c2510471c91f8f06b1b4ad597866",
+      "receipt_matches": true
+    },
+    {
+      "path": "/workspace/.tmp/control-home-qualification-20261127/navigation-run-02/images/focus-dark-font2-Shizuku-before.png",
+      "bytes": 4888,
+      "sha256": "5afa94a7ef7daa719d4dfd89029899a8daffd3573442cae6ffd6a6026d71e6bd",
+      "receipt_matches": true
+    },
+    {
+      "path": "/workspace/.tmp/control-home-qualification-20261127/navigation-run-02/images/focus-dark-font2-Shizuku-focused.png",
+      "bytes": 4780,
+      "sha256": "31604516bc4adb45fb191d0601c569804645cef3d550fa6e51cecf7b5cb279ad",
+      "receipt_matches": true
+    },
+    {
+      "path": "/workspace/.tmp/control-home-qualification-20261127/navigation-run-02/images/focus-dark-font2-Root-before.png",
+      "bytes": 4293,
+      "sha256": "8c5b0b34ee090c6691b7a5eb07e87eace17409ff021e12202099e9a546ba94e2",
+      "receipt_matches": true
+    },
+    {
+      "path": "/workspace/.tmp/control-home-qualification-20261127/navigation-run-02/images/focus-dark-font2-Root-focused.png",
+      "bytes": 4290,
+      "sha256": "7acf15d6eb4fbfdb30f249574b8055baebeb0dcb89606b437755f6c013ab0dd8",
+      "receipt_matches": true
+    },
+    {
+      "path": "/workspace/.tmp/control-home-qualification-20261127/navigation-run-02/images/focus-dark-font2-Start-before.png",
+      "bytes": 31330,
+      "sha256": "4262725a875fb692b9849e1e49ba5dcf57a93b7e0a72c734202e334abb9f051e",
+      "receipt_matches": true
+    },
+    {
+      "path": "/workspace/.tmp/control-home-qualification-20261127/navigation-run-02/images/focus-dark-font2-Start-focused.png",
+      "bytes": 29178,
+      "sha256": "b4da7e5363406509cf0857ac0145daecc525e640393d60936fc1391c31cf2b06",
+      "receipt_matches": true
+    },
+    {
+      "path": "/workspace/.tmp/control-home-qualification-20261127/navigation-run-02/images/focus-dark-font2-home.png",
+      "bytes": 117674,
+      "sha256": "3731bc3ae9d2807aa5e9fb91f5e5be3d448a7493be45d23b63ba258493134b03",
+      "receipt_matches": true
+    },
+    {
+      "path": "/workspace/.tmp/control-home-qualification-20261127/navigation-run-02/images/focus-light-font1-Browser-before.png",
+      "bytes": 1038,
+      "sha256": "381077927bfd2b573dab86a312cb6f983c3a4a889c5290422bfc3185603829c5",
+      "receipt_matches": true
+    },
+    {
+      "path": "/workspace/.tmp/control-home-qualification-20261127/navigation-run-02/images/focus-light-font1-Browser-focused.png",
+      "bytes": 1156,
+      "sha256": "e10c0fd3bbcfe88a438ab883019b379b4b3e616b33f59b6dd31b1492c1889cdf",
+      "receipt_matches": true
+    },
+    {
+      "path": "/workspace/.tmp/control-home-qualification-20261127/navigation-run-02/images/focus-light-font1-About-before.png",
+      "bytes": 3456,
+      "sha256": "4f3951cb0e9a1e5b740333d83b55b8b89b474b889a3b0d566d0bc9a83d420a3b",
+      "receipt_matches": true
+    },
+    {
+      "path": "/workspace/.tmp/control-home-qualification-20261127/navigation-run-02/images/focus-light-font1-About-focused.png",
+      "bytes": 3344,
+      "sha256": "f296547cccb86a6f9ab014130f870207fa84b4b9cd878cfe38aad1e14a4ac49f",
+      "receipt_matches": true
+    },
+    {
+      "path": "/workspace/.tmp/control-home-qualification-20261127/navigation-run-02/images/focus-light-font1-Settings-before.png",
+      "bytes": 773,
+      "sha256": "6f8697de6cf5905c7b9b3da00f36db5e53668de1db6bddba5d7c6b1540c40598",
+      "receipt_matches": true
+    },
+    {
+      "path": "/workspace/.tmp/control-home-qualification-20261127/navigation-run-02/images/focus-light-font1-Settings-focused.png",
+      "bytes": 864,
+      "sha256": "324c1a1205bbde47c45dc8e95f736aebf08e50373b2edbd3e21f61d2a0fa626d",
+      "receipt_matches": true
+    },
+    {
+      "path": "/workspace/.tmp/control-home-qualification-20261127/navigation-run-02/images/focus-light-font1-Termux-before.png",
+      "bytes": 4555,
+      "sha256": "2c82c35216efaf607d1399095d81bd346590f6fcc3fcf677534cd80b9808f137",
+      "receipt_matches": true
+    },
+    {
+      "path": "/workspace/.tmp/control-home-qualification-20261127/navigation-run-02/images/focus-light-font1-Termux-focused.png",
+      "bytes": 4581,
+      "sha256": "abff81c9dff9145ba3f02ebc943b75913be76e426463b58598d6fd4bf6065989",
+      "receipt_matches": true
+    },
+    {
+      "path": "/workspace/.tmp/control-home-qualification-20261127/navigation-run-02/images/focus-light-font1-Android-before.png",
+      "bytes": 4599,
+      "sha256": "d0ab02918ee029e09c5570a50af985051904ac1bebea693b98afd5fb16f0866a",
+      "receipt_matches": true
+    },
+    {
+      "path": "/workspace/.tmp/control-home-qualification-20261127/navigation-run-02/images/focus-light-font1-Android-focused.png",
+      "bytes": 4634,
+      "sha256": "bf65c312c5b46fae62187628773bcabccde3f34792bee8745e508b98fbe1c952",
+      "receipt_matches": true
+    },
+    {
+      "path": "/workspace/.tmp/control-home-qualification-20261127/navigation-run-02/images/focus-light-font1-Shizuku-before.png",
+      "bytes": 4644,
+      "sha256": "6e78916221516f1ac73fb42826955dd5462eaf69f27ff77df48bce5cd9495fa5",
+      "receipt_matches": true
+    },
+    {
+      "path": "/workspace/.tmp/control-home-qualification-20261127/navigation-run-02/images/focus-light-font1-Shizuku-focused.png",
+      "bytes": 4658,
+      "sha256": "ea8fc6f65a5a60829d57738b8d01b5443a8c6b4978e36e646118768d71cc6429",
+      "receipt_matches": true
+    },
+    {
+      "path": "/workspace/.tmp/control-home-qualification-20261127/navigation-run-02/images/focus-light-font1-Root-before.png",
+      "bytes": 4377,
+      "sha256": "b742b46f9dd68f4b8d59c907ceb083f93696e34c02fc58e862f10e9ac14c8d78",
+      "receipt_matches": true
+    },
+    {
+      "path": "/workspace/.tmp/control-home-qualification-20261127/navigation-run-02/images/focus-light-font1-Root-focused.png",
+      "bytes": 4442,
+      "sha256": "b79feb2b870e2be5044edb75c8f8a8857738d391717a58edd1f7507b32effcc2",
+      "receipt_matches": true
+    },
+    {
+      "path": "/workspace/.tmp/control-home-qualification-20261127/navigation-run-02/images/focus-light-font1-Start-before.png",
+      "bytes": 31659,
+      "sha256": "38e687d8d5c54defc9e5df2278444836315cacf6c32007d6ffe009574ec501b8",
+      "receipt_matches": true
+    },
+    {
+      "path": "/workspace/.tmp/control-home-qualification-20261127/navigation-run-02/images/focus-light-font1-Start-focused.png",
+      "bytes": 32142,
+      "sha256": "eed73af58828ec86611808967fa92be4c10304acd0186fcc5d9eb5c06c0e08e0",
+      "receipt_matches": true
+    },
+    {
+      "path": "/workspace/.tmp/control-home-qualification-20261127/navigation-run-02/images/focus-light-font1-home.png",
+      "bytes": 135587,
+      "sha256": "1056df3cbe878cb2613e986cb7f93a0a406e8aee220b0c9136630f6debd9fa45",
+      "receipt_matches": true
+    },
+    {
+      "path": "/workspace/.tmp/control-home-qualification-20261127/navigation-run-02/images/navigation-dark-font2-about.png",
+      "bytes": 101665,
+      "sha256": "9b094d734a38e859dcffc5514ff68625a7369ba6918b256a5717bfa949e501c4",
+      "receipt_matches": true
+    },
+    {
+      "path": "/workspace/.tmp/control-home-qualification-20261127/navigation-run-02/images/navigation-dark-font2-about-return.png",
+      "bytes": 119894,
+      "sha256": "eb922a0693e04cbb73b879c5d239b7ae500ceee9b23605db47aff3079cc57804",
+      "receipt_matches": true
+    },
+    {
+      "path": "/workspace/.tmp/control-home-qualification-20261127/navigation-run-02/images/navigation-light-font1-about.png",
+      "bytes": 121566,
+      "sha256": "056c5baa250d30ee67e0d5c56be9cadd86f62dce85b7d663597b4fa9cbf75201",
+      "receipt_matches": true
+    },
+    {
+      "path": "/workspace/.tmp/control-home-qualification-20261127/navigation-run-02/images/navigation-light-font1-about-return.png",
+      "bytes": 135300,
+      "sha256": "4a12113964fc64ba54c33d30c6f60305d5b9269d9f10d98f0461c88035f47621",
+      "receipt_matches": true
+    }
+  ]
+}

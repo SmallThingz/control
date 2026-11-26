@@ -1,0 +1,1 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="app.smallthingz.control"><uses-sdk android:minSdkVersion="28" android:targetSdkVersion="37"/><application android:theme="@android:style/Theme.Material.Light.NoActionBar"/></manifest>

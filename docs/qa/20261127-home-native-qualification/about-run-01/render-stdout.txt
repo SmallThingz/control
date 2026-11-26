@@ -1,0 +1,13 @@
+JUnit version 4.13.2
+.E
+Time: 5.743
+There was 1 failure:
+1) compactFont2RepositoryAndErrorReachable(AboutReachabilityRenderTest)
+java.lang.NullPointerException
+	at java.base/java.util.Objects.requireNonNull(Objects.java:233)
+	at org.robolectric.android.controller.ActivityController.windowFocusChanged(ActivityController.java:248)
+	at AboutReachabilityRenderTest.compactFont2RepositoryAndErrorReachable(AboutReachabilityRenderTest.java:120)
+
+FAILURES!!!
+Tests run: 1,  Failures: 1
+

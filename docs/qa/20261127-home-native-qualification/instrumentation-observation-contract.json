@@ -1,0 +1,259 @@
+{
+  "schema": "control-aosp36-instrumentation-observation-contract-v1",
+  "reviewed_at_utc": "2026-11-26T16:52:36.232Z",
+  "status": "AOSP16_READ_ONLY_COMMAND_PROVEN_CURRENT_DEVICE_EXECUTION_NOT_VALIDATED",
+  "conclusion": "AOSP Android16/API36 exposes active instrumentation through the text process-state dump: /system/bin/dumpsys activity processes. No dedicated instrumentation dump argument is needed. This establishes the standard service contract, not current CM permission/admission or current phone inactivity.",
+  "version": {
+    "release_tag": "android-16.0.0_r1",
+    "api_level": 36,
+    "basis": "Tagged Build.VERSION_CODES.BAKLAVA=36 plus tagged AMS/ProcessList implementation.",
+    "device_oem_equivalence": "Not observed or certified. OEM output differences require an explicitly documented parser contract; historical OEM allowances do not silently broaden the AOSP contract."
+  },
+  "command": {
+    "executable": "/system/bin/dumpsys",
+    "argv": [
+      "activity",
+      "processes"
+    ],
+    "display": "/system/bin/dumpsys activity processes",
+    "effect": "Read-only diagnostic inventory query. The proven dispatch path dumps process/instrumentation metadata; it does not start, finish, stop or install instrumentation.",
+    "service": "activity",
+    "service_argument": "processes",
+    "package_filter": null,
+    "scope": "All entries in AMS mActiveInstrumentation at the locked dump point, without package filtering. This is a service inventory, not a continuous exclusion lock or proof of safe user-session state.",
+    "not_a_phone_invocation": true,
+    "argument_notes": [
+      "The documented abbreviated process argument is p; the explicit processes argument is used here.",
+      "The i abbreviation selects pending intents, not instrumentation.",
+      "processes PACKAGE and activity -p PACKAGE processes filter records. For instrumentation the filter matches either the instrumentation component package or target application package. Their absence result is package-scoped.",
+      "The selected exact command has no package/user/display/priority/proto filter and no shell pipeline."
+    ],
+    "source_ids": [
+      "AMS",
+      "ProcessList",
+      "AM-shell-help"
+    ]
+  },
+  "primary_sources": [
+    {
+      "id": "Build",
+      "version": "android-16.0.0_r1",
+      "url": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/os/Build.java",
+      "fetch_url": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/os/Build.java?format=TEXT",
+      "decoded_bytes": 89178,
+      "decoded_sha256": "850e24a7450b7f6f67abb02cc7e787e39b7c2284ad07995e1b253e0f84a0e863",
+      "lines": "1270-1274",
+      "proves": "Build.VERSION_CODES.BAKLAVA is36."
+    },
+    {
+      "id": "AM-shell-help",
+      "version": "android-16.0.0_r1",
+      "url": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/services/core/java/com/android/server/am/ActivityManagerShellCommand.java",
+      "fetch_url": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/services/core/java/com/android/server/am/ActivityManagerShellCommand.java?format=TEXT",
+      "decoded_bytes": 207165,
+      "decoded_sha256": "7389671a0e1bfc9549b6628e7ead632d679c105bcfeb43b6c2d945214edfdacf",
+      "lines": "4323-4357",
+      "proves": "Dump help documents p[rocesses] [PACKAGE_NAME], i[ntents] and -p PACKAGE."
+    },
+    {
+      "id": "AMS",
+      "version": "android-16.0.0_r1",
+      "url": "https://android.googlesource.com/platform/frameworks/base/+/refs/tags/android-16.0.0_r1/services/core/java/com/android/server/am/ActivityManagerService.java",
+      "fetch_url": "https://android.googlesource.com/platform/frameworks/base/+/refs/tags/android-16.0.0_r1/services/core/java/com/android/server/am/ActivityManagerService.java?format=TEXT",
+      "decoded_bytes": 866627,
+      "decoded_sha256": "17f37fce2a7b3b044df00fe7cafb485c79ff3d943f8b5b135feb870e45ad24f2",
+      "lines": "10627-10701;10862-10878;11193-11217;11458-11459",
+      "proves": "Permission checks; argument dispatch under AMS/mProcLock; conditional instrumentation list and package filter; final process-dump marker."
+    },
+    {
+      "id": "ProcessList",
+      "version": "android-16.0.0_r1",
+      "url": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/services/core/java/com/android/server/am/ProcessList.java",
+      "fetch_url": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/services/core/java/com/android/server/am/ProcessList.java?format=TEXT",
+      "decoded_bytes": 272173,
+      "decoded_sha256": "2faefc787442d6f54c801cf21609d9319d932b39aae8156c0e5c34577b70f62e",
+      "lines": "4494-4500;4546;4579-4581",
+      "proves": "Text process dump emits header, unconditionally calls dumpActiveInstruments, then dumpOtherProcessesInfoLSP."
+    },
+    {
+      "id": "ActiveInstrumentation",
+      "version": "android-16.0.0_r1",
+      "url": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/services/core/java/com/android/server/am/ActiveInstrumentation.java",
+      "fetch_url": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/services/core/java/com/android/server/am/ActiveInstrumentation.java?format=TEXT",
+      "decoded_bytes": 6035,
+      "decoded_sha256": "c876e28fccb6eb39bebf7cec93043ccf07cb442ea9de7c6d253bdc4aaa7300d7",
+      "lines": "86-107;110-140",
+      "proves": "Entry fields and FINISHED semantics; removal from list only when running-process list becomes empty."
+    },
+    {
+      "id": "DumpUtils",
+      "version": "android-16.0.0_r1",
+      "url": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/com/android/internal/util/DumpUtils.java",
+      "fetch_url": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/com/android/internal/util/DumpUtils.java?format=TEXT",
+      "decoded_bytes": 14333,
+      "decoded_sha256": "608a7afee9e4a94d2ffba92cd580cc00ab14535a26f58ffcf75a36172ce24829",
+      "lines": "98-107;120-163;176-178",
+      "proves": "Dump/usage-stats authorization and explicit denial diagnostics."
+    },
+    {
+      "id": "Android-dumpsys-doc",
+      "url": "https://developer.android.com/tools/dumpsys",
+      "version": "Living Android Developers documentation, read this turn",
+      "section": "Syntax / Command-line options",
+      "proves": "Service arguments are forwarded to the selected service; documented default timeout is10seconds; -t sets a timeout in seconds. This is documentation, not a proposed device or transport change."
+    }
+  ],
+  "inventory_semantics": {
+    "header": "ACTIVITY MANAGER RUNNING PROCESSES (dumpsys activity processes)",
+    "conditional_heading": "  Active instrumentation:",
+    "entry_prefix": "    Instrumentation #",
+    "empty_behavior": "No explicit zero-count/none line is emitted. With no entries, the instrumentation heading and entries are omitted. With a package filter, the same omission can mean only that no entry matched that package.",
+    "entry_fields": [
+      "instrumentation component mClass",
+      "mFinished",
+      "mRunningProcesses",
+      "mTargetProcesses",
+      "mTargetInfo",
+      "optional profile/watcher/UI-automation fields",
+      "mArguments"
+    ],
+    "finished_behavior": "mFinished=true or FINISHED does not mean the list is empty. removeProcess marks finished and removes an entry from the AMS list only when its remaining running-process list is empty. Do not ignore a listed FINISHED entry when proving no listed instrumentation.",
+    "consistency": "The process dump is invoked while holding AMS and mProcLock; dumpActiveInstruments is guarded by AMS. The claim is about that dump point, not future dispatch or activity after the locks are released.",
+    "privacy": "The raw process dump is broader than instrumentation and can include arguments/application metadata. Its public projection need not expose raw contents; any later capture remains subject to the existing evidence/privacy scope."
+  },
+  "completeness_contract": {
+    "classification": "Derived from tagged source and retained fail-closed collector, not a new approval gate.",
+    "success_requires": [
+      "Exact known command/service arguments and known expected platform text schema.",
+      "A known terminal result and complete stdout/stderr delivery to EOF, without timeout, signal, cancellation, transport loss, dropped prefix/suffix, output clipping or failed capture.",
+      "Expected process header exactly once; reject empty/header-only output and unknown/duplicate structure.",
+      "For this AOSP tag, the final nonempty process-dump line is mForceBackgroundCheck=true or false with two leading spaces, exactly once. This follows the final call from ProcessList to dumpOtherProcessesInfoLSP; it is a version-specific completion marker, not a universal Android/OEM invariant.",
+      "No denial, error, exception, service failure or timeout diagnostics. The retained collectors also require exit0 and empty stderr; exit0 alone is never accepted as complete/authorized inventory.",
+      "Inspect the complete validated output for the conditional instrumentation heading/entries. Only then may a missing block be reported as zero listed instrumentation at that sample."
+    ],
+    "footer_regex": "^  mForceBackgroundCheck=(true|false)$",
+    "header_only_or_grep_miss": "INCONCLUSIVE, not absent.",
+    "presence": "PRESENT if validated output lists instrumentation; preserve scope and entries, including FINISHED entries.",
+    "absence": "ABSENT_AT_SAMPLE only if unfiltered complete source-compatible dump has no instrumentation block.",
+    "unknown_schema_or_capture_error": "INCONCLUSIVE with retained error evidence; do not substitute activity/window absence or an empty cooperative lease.",
+    "transport_limit": "A closed empty final page is necessary for a paged capture but insufficient by itself if earlier pages were lost or source capture failed.",
+    "source_ids": [
+      "AMS",
+      "ProcessList",
+      "DumpUtils"
+    ]
+  },
+  "error_semantics": {
+    "service_permission": "AMS doDump first calls checkDumpAndUsageStatsPermission and returns on false. DumpUtils writes Permission Denial diagnostics identifying missing DUMP/usage permission or usage app-op failure. This is diagnostic content, not an empty inventory.",
+    "permission_scope": "The source's caller authorization checks are documented; no grants, alternate UID/backend or privilege changes are proposed.",
+    "argument_errors": [
+      "Missing -p package argument prints an error and returns.",
+      "Unknown option prints Unknown argument and returns.",
+      "Unknown data command can fall through to activity/shell parsing; therefore use the exact proven processes argument."
+    ],
+    "return_code_limit": "AMS dump is a void service dump whose permission/argument failures return after printing. Numeric process exit0 by itself does not prove permission or inventory completeness. Exact dumpsys native CLI return-code mapping was not independently established in this review.",
+    "timeout": "Official documentation gives a10second default. Any timeout/truncation makes absence inconclusive. Retained collector rejects DUMP TIMEOUT / DUMP SERVICE TIMEOUT; those spellings are collector evidence, not newly verified native16 implementation literals.",
+    "retrieval_limit": "Tagged frameworks/native cmds/dumpsys/dumpsys.cpp retrieval returned HTTP503 at two Gitiles tag spellings; the web reader also could not open it. No native CLI implementation semantics are invented from those fetch failures. AMS/service contract and official timeout documentation were independently obtained.",
+    "actual_device_denial": "No new device receipt or denial exists from this review; prior reconciliation found no actual instrumentation-observation denial receipt."
+  },
+  "existing_collectors": {
+    "search_scope": "Canonical repository scripts and docs, plus retained cm-current-prep source; read only, no imports or collector execution.",
+    "unfiltered_match": {
+      "path": "/run/codex-docker/user/control-db6-artifacts-20261126/reverb-overhaul-20261126/control-integration/docs/qa/20261125-b13-java-sampling-capture-02/sources/b13-java-sampling-v5-private-parent.py",
+      "sha256": "41cf6ca8f01f5b9cd773ebab445f226110cb0bc60dfd64718c15347eae523dd0",
+      "relevant_lines": "28;61-70;148-180",
+      "contract": "AMS constant is the exact unfiltered command. profiler(raw) uses strict UTF-8, unique header, unique final marker, denial/error/exception/timeout rejection and rejects any active-instrumentation heading. Capture.run retains both streams and demands terminal transport/allowed exit/empty stderr before parsing.",
+      "historical_evidence": "Capture02 README describes actual root execution; runtime-reduced.json preserves six AMS samples, all with expected header/footer and no instrumentation heading. Source hash matches README pin.",
+      "samples": 6,
+      "approval_limit": "Previously executed/reviewed historical sampler component, not a standalone approved current CM collector. The complete script also performs profiler/process/file operations and must not be run merely to obtain this inventory. No alternative transport is proposed."
+    },
+    "cm_scoped_match": {
+      "path": "/run/codex-docker/user/control-db6-artifacts-20261126/reverb-overhaul-20261126/control-integration/docs/qa/20261125-srgb-cm-01/source/fixture-inactivity-prefix.py",
+      "sha256": "6dbeb65a477ace9ca1cdec632dbf43fa814707205f77ee298ccb114ef8e4947c",
+      "relevant_lines": "21-43",
+      "command": [
+        "/system/bin/dumpsys",
+        "activity",
+        "-p",
+        "app.smallthingz.control.nativeui.tests",
+        "processes"
+      ],
+      "contract": "Captures stdout/stderr, stores receipts, requires exit0/empty stderr, rejects diagnostic text, checks header/completion marker and conditional heading. Recognizes a pinned historical OEM prefix and optional mCastPid tail.",
+      "historical_result": {
+        "status": "scoped_fixture_instrumentation_absent",
+        "exit_code": 0,
+        "stderr_bytes": 0,
+        "stdout_bytes": 2479,
+        "stdout_sha256": "159eb6ba8d664576e35d1646115ce9969d1b51c59e3164195769c8ab5b333de8"
+      },
+      "scope_limit": "Only the named nativeui fixture package, not phone-wide or ControlQA-wide absence. Historical read-only system query collector writes its own phone receipt files; it is not an authorized zero-write current action.",
+      "approval_limit": "README records prior reviewed preparation and actual scoped checks. Existing bytes/pins/UID/backend/package assumptions are historical; this review does not approve adaptation or execution."
+    },
+    "exact_current_cm_unfiltered_standalone_collector_found": false,
+    "evidence": [
+      {
+        "path": "/run/codex-docker/user/control-db6-artifacts-20261126/reverb-overhaul-20261126/control-integration/docs/qa/20261125-b13-java-sampling-capture-02/sources/b13-java-sampling-v5-private-parent.py",
+        "bytes": 18859,
+        "sha256": "41cf6ca8f01f5b9cd773ebab445f226110cb0bc60dfd64718c15347eae523dd0"
+      },
+      {
+        "path": "/run/codex-docker/user/control-db6-artifacts-20261126/reverb-overhaul-20261126/control-integration/docs/qa/20261125-b13-java-sampling-capture-02/README.md",
+        "bytes": 7821,
+        "sha256": "4be72cda17a7ce02b16ea1f4bc800e0b3789fa718b4eba343f3fbe41bebcca61"
+      },
+      {
+        "path": "/run/codex-docker/user/control-db6-artifacts-20261126/reverb-overhaul-20261126/control-integration/docs/qa/20261125-b13-java-sampling-capture-02/runtime-reduced.json",
+        "bytes": 10799,
+        "sha256": "686b7fb9281dfe8697845fdc19df5d74bb26c1eb9987ed9cb348fb796ed6f0cd"
+      },
+      {
+        "path": "/run/codex-docker/user/control-db6-artifacts-20261126/reverb-overhaul-20261126/control-integration/docs/qa/20261125-srgb-cm-01/source/fixture-inactivity-prefix.py",
+        "bytes": 2388,
+        "sha256": "6dbeb65a477ace9ca1cdec632dbf43fa814707205f77ee298ccb114ef8e4947c"
+      },
+      {
+        "path": "/run/codex-docker/user/control-db6-artifacts-20261126/reverb-overhaul-20261126/control-integration/docs/qa/20261125-srgb-cm-01/README.md",
+        "bytes": 4231,
+        "sha256": "b7582562ec2ad0dc44ee0d901c9784b90b4550aa28fd64204c80e1c52bfdf671"
+      },
+      {
+        "path": "/run/codex-docker/user/control-db6-artifacts-20261126/reverb-overhaul-20261126/control-integration/docs/qa/20261125-srgb-cm-01/receipts/cm-nativeui-srgb-admission-check-01/request.json",
+        "bytes": 176,
+        "sha256": "65ada3fa21de0377e0cb92b7f44fc39351555abf1dbdb91fdf5881c5b57ee8f8"
+      },
+      {
+        "path": "/run/codex-docker/user/control-db6-artifacts-20261126/reverb-overhaul-20261126/control-integration/docs/qa/20261125-srgb-cm-01/receipts/cm-nativeui-srgb-admission-check-01/result.json",
+        "bytes": 214,
+        "sha256": "9c70998b9f48eac5babf6ea55a464fe2eca7b71af5e42231570f540727bde8af"
+      },
+      {
+        "path": "/run/codex-docker/user/control-db6-artifacts-20261126/reverb-overhaul-20261126/control-integration/docs/qa/20261125-srgb-cm-01/receipts/cm-nativeui-srgb-admission-check-01/terminal.json",
+        "bytes": 143,
+        "sha256": "1ee74725a58dcc87bd031320577168225428ead9da5baecc06f4dc005e958884"
+      }
+    ]
+  },
+  "reconciliation": {
+    "previous_review": "/workspace/.tmp/control-home-qualification-20261127/device-capability-review.json",
+    "newly_resolved": "Standard AOSP36 read-only command, exact argument, conditional-empty semantics, scope and version-specific completeness marker.",
+    "still_unverified": [
+      "Current device/OEM conformance to that source contract.",
+      "Current CM admission for this exact command and complete output transport.",
+      "Any current instrumentation inventory.",
+      "Fresh safe-session/user-state proof independent of QA-activity absence and lease-empty."
+    ],
+    "root_handoff": "Root may continue the cloud keyboard fixture. This file is a documentation/source contract only; it performs no phone action and supplies no new privilege, backend, workaround or permission-bypass proposal."
+  },
+  "actions": {
+    "phone_calls": 0,
+    "commands_on_device": 0,
+    "probes": 0,
+    "collector_imports": 0,
+    "collector_runs": 0,
+    "builds": 0,
+    "tests": 0,
+    "source_edits": 0,
+    "public_primary_source_reads": true,
+    "only_file_written": "/workspace/.tmp/control-home-qualification-20261127/instrumentation-observation-contract.json"
+  }
+}

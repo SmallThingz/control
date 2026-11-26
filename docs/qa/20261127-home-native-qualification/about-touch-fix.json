@@ -1,0 +1,6 @@
+{
+  "failure": "run02 activitydecor remainedtouchmode after late fixture touchmode assignment",
+  "fix": "same preActivity instrumentation.setInTouchMode(false) as passingnavigationfixture; no productchange",
+  "before": "c892d60a2d8b023b7dd346402d694ae81a3642cd3f3f76b3631d4c2f38aa5b11",
+  "after": "c1d1359e92d1c5c682ee233690831bf392a6ef2b29e69cdbe3a34120c0ac798e"
+}

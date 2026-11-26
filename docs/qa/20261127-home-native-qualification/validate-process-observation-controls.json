@@ -1,0 +1,467 @@
+{
+  "status": "PASS_SYNTHETIC_CONTROLS",
+  "count": 74,
+  "cases": [
+    {
+      "name": "complete_absence",
+      "expected": "ABSENT_AT_SAMPLE",
+      "actual": "ABSENT_AT_SAMPLE",
+      "passed": true
+    },
+    {
+      "name": "separate_empty_stderr",
+      "expected": "ABSENT_AT_SAMPLE",
+      "actual": "ABSENT_AT_SAMPLE",
+      "passed": true
+    },
+    {
+      "name": "complete_presence",
+      "expected": "PRESENT_AT_SAMPLE",
+      "actual": "PRESENT_AT_SAMPLE",
+      "passed": true
+    },
+    {
+      "name": "finished_entry_is_still_present",
+      "expected": "PRESENT_AT_SAMPLE",
+      "actual": "PRESENT_AT_SAMPLE",
+      "passed": true
+    },
+    {
+      "name": "utf8_cursor_counts_bytes",
+      "expected": "ABSENT_AT_SAMPLE",
+      "actual": "ABSENT_AT_SAMPLE",
+      "passed": true
+    },
+    {
+      "name": "multiple_pages_terminal_then_empty_eof",
+      "expected": "ABSENT_AT_SAMPLE",
+      "actual": "ABSENT_AT_SAMPLE",
+      "passed": true
+    },
+    {
+      "name": "empty",
+      "expected": "INCONCLUSIVE",
+      "actual": "INCONCLUSIVE",
+      "passed": true
+    },
+    {
+      "name": "header_only",
+      "expected": "INCONCLUSIVE",
+      "actual": "INCONCLUSIVE",
+      "passed": true
+    },
+    {
+      "name": "wrong_header",
+      "expected": "INCONCLUSIVE",
+      "actual": "INCONCLUSIVE",
+      "passed": true
+    },
+    {
+      "name": "prefix_rejected",
+      "expected": "INCONCLUSIVE",
+      "actual": "INCONCLUSIVE",
+      "passed": true
+    },
+    {
+      "name": "duplicate_header",
+      "expected": "INCONCLUSIVE",
+      "actual": "INCONCLUSIVE",
+      "passed": true
+    },
+    {
+      "name": "footer_removed",
+      "expected": "INCONCLUSIVE",
+      "actual": "INCONCLUSIVE",
+      "passed": true
+    },
+    {
+      "name": "footer_wrong_type",
+      "expected": "INCONCLUSIVE",
+      "actual": "INCONCLUSIVE",
+      "passed": true
+    },
+    {
+      "name": "footer_duplicate",
+      "expected": "INCONCLUSIVE",
+      "actual": "INCONCLUSIVE",
+      "passed": true
+    },
+    {
+      "name": "unknown_oem_tail",
+      "expected": "INCONCLUSIVE",
+      "actual": "INCONCLUSIVE",
+      "passed": true
+    },
+    {
+      "name": "footer_followed_by_content",
+      "expected": "INCONCLUSIVE",
+      "actual": "INCONCLUSIVE",
+      "passed": true
+    },
+    {
+      "name": "nul",
+      "expected": "INCONCLUSIVE",
+      "actual": "INCONCLUSIVE",
+      "passed": true
+    },
+    {
+      "name": "carriage_return",
+      "expected": "INCONCLUSIVE",
+      "actual": "INCONCLUSIVE",
+      "passed": true
+    },
+    {
+      "name": "heading_without_entry",
+      "expected": "INCONCLUSIVE",
+      "actual": "INCONCLUSIVE",
+      "passed": true
+    },
+    {
+      "name": "heading_wrong_indent",
+      "expected": "INCONCLUSIVE",
+      "actual": "INCONCLUSIVE",
+      "passed": true
+    },
+    {
+      "name": "orphan_entry",
+      "expected": "INCONCLUSIVE",
+      "actual": "INCONCLUSIVE",
+      "passed": true
+    },
+    {
+      "name": "entry_index_gap",
+      "expected": "INCONCLUSIVE",
+      "actual": "INCONCLUSIVE",
+      "passed": true
+    },
+    {
+      "name": "entry_bad_type",
+      "expected": "INCONCLUSIVE",
+      "actual": "INCONCLUSIVE",
+      "passed": true
+    },
+    {
+      "name": "diagnostic_0",
+      "expected": "INCONCLUSIVE",
+      "actual": "INCONCLUSIVE",
+      "passed": true
+    },
+    {
+      "name": "diagnostic_1",
+      "expected": "INCONCLUSIVE",
+      "actual": "INCONCLUSIVE",
+      "passed": true
+    },
+    {
+      "name": "diagnostic_2",
+      "expected": "INCONCLUSIVE",
+      "actual": "INCONCLUSIVE",
+      "passed": true
+    },
+    {
+      "name": "diagnostic_3",
+      "expected": "INCONCLUSIVE",
+      "actual": "INCONCLUSIVE",
+      "passed": true
+    },
+    {
+      "name": "diagnostic_4",
+      "expected": "INCONCLUSIVE",
+      "actual": "INCONCLUSIVE",
+      "passed": true
+    },
+    {
+      "name": "diagnostic_5",
+      "expected": "INCONCLUSIVE",
+      "actual": "INCONCLUSIVE",
+      "passed": true
+    },
+    {
+      "name": "diagnostic_6",
+      "expected": "INCONCLUSIVE",
+      "actual": "INCONCLUSIVE",
+      "passed": true
+    },
+    {
+      "name": "diagnostic_7",
+      "expected": "INCONCLUSIVE",
+      "actual": "INCONCLUSIVE",
+      "passed": true
+    },
+    {
+      "name": "diagnostic_8",
+      "expected": "INCONCLUSIVE",
+      "actual": "INCONCLUSIVE",
+      "passed": true
+    },
+    {
+      "name": "diagnostic_9",
+      "expected": "INCONCLUSIVE",
+      "actual": "INCONCLUSIVE",
+      "passed": true
+    },
+    {
+      "name": "diagnostic_10",
+      "expected": "INCONCLUSIVE",
+      "actual": "INCONCLUSIVE",
+      "passed": true
+    },
+    {
+      "name": "diagnostic_11",
+      "expected": "INCONCLUSIVE",
+      "actual": "INCONCLUSIVE",
+      "passed": true
+    },
+    {
+      "name": "diagnostic_12",
+      "expected": "INCONCLUSIVE",
+      "actual": "INCONCLUSIVE",
+      "passed": true
+    },
+    {
+      "name": "diagnostic_13",
+      "expected": "INCONCLUSIVE",
+      "actual": "INCONCLUSIVE",
+      "passed": true
+    },
+    {
+      "name": "diagnostic_14",
+      "expected": "INCONCLUSIVE",
+      "actual": "INCONCLUSIVE",
+      "passed": true
+    },
+    {
+      "name": "nonempty_separate_stderr",
+      "expected": "INCONCLUSIVE",
+      "actual": "INCONCLUSIVE",
+      "passed": true
+    },
+    {
+      "name": "receipt_exit_code_False",
+      "expected": "INCONCLUSIVE",
+      "actual": "INCONCLUSIVE",
+      "passed": true
+    },
+    {
+      "name": "receipt_exit_code_1",
+      "expected": "INCONCLUSIVE",
+      "actual": "INCONCLUSIVE",
+      "passed": true
+    },
+    {
+      "name": "receipt_exit_code_None",
+      "expected": "INCONCLUSIVE",
+      "actual": "INCONCLUSIVE",
+      "passed": true
+    },
+    {
+      "name": "receipt_running_0",
+      "expected": "INCONCLUSIVE",
+      "actual": "INCONCLUSIVE",
+      "passed": true
+    },
+    {
+      "name": "receipt_output_closed_1",
+      "expected": "INCONCLUSIVE",
+      "actual": "INCONCLUSIVE",
+      "passed": true
+    },
+    {
+      "name": "receipt_lost_before_False",
+      "expected": "INCONCLUSIVE",
+      "actual": "INCONCLUSIVE",
+      "passed": true
+    },
+    {
+      "name": "receipt_lost_before_1",
+      "expected": "INCONCLUSIVE",
+      "actual": "INCONCLUSIVE",
+      "passed": true
+    },
+    {
+      "name": "receipt_cursor_False",
+      "expected": "INCONCLUSIVE",
+      "actual": "INCONCLUSIVE",
+      "passed": true
+    },
+    {
+      "name": "receipt_cursor_1",
+      "expected": "INCONCLUSIVE",
+      "actual": "INCONCLUSIVE",
+      "passed": true
+    },
+    {
+      "name": "receipt_next_cursor_True",
+      "expected": "INCONCLUSIVE",
+      "actual": "INCONCLUSIVE",
+      "passed": true
+    },
+    {
+      "name": "receipt_uid_True",
+      "expected": "INCONCLUSIVE",
+      "actual": "INCONCLUSIVE",
+      "passed": true
+    },
+    {
+      "name": "receipt_uid_2000",
+      "expected": "INCONCLUSIVE",
+      "actual": "INCONCLUSIVE",
+      "passed": true
+    },
+    {
+      "name": "receipt_signal_15",
+      "expected": "INCONCLUSIVE",
+      "actual": "INCONCLUSIVE",
+      "passed": true
+    },
+    {
+      "name": "receipt_input_error_private",
+      "expected": "INCONCLUSIVE",
+      "actual": "INCONCLUSIVE",
+      "passed": true
+    },
+    {
+      "name": "receipt_accepted_seq_0",
+      "expected": "INCONCLUSIVE",
+      "actual": "INCONCLUSIVE",
+      "passed": true
+    },
+    {
+      "name": "receipt_delivered_seq_0",
+      "expected": "INCONCLUSIVE",
+      "actual": "INCONCLUSIVE",
+      "passed": true
+    },
+    {
+      "name": "receipt_type_write",
+      "expected": "INCONCLUSIVE",
+      "actual": "INCONCLUSIVE",
+      "passed": true
+    },
+    {
+      "name": "receipt_runner_id_other",
+      "expected": "INCONCLUSIVE",
+      "actual": "INCONCLUSIVE",
+      "passed": true
+    },
+    {
+      "name": "missing_signal",
+      "expected": "INCONCLUSIVE",
+      "actual": "INCONCLUSIVE",
+      "passed": true
+    },
+    {
+      "name": "missing_input_error",
+      "expected": "INCONCLUSIVE",
+      "actual": "INCONCLUSIVE",
+      "passed": true
+    },
+    {
+      "name": "missing_accepted_seq",
+      "expected": "INCONCLUSIVE",
+      "actual": "INCONCLUSIVE",
+      "passed": true
+    },
+    {
+      "name": "missing_delivered_seq",
+      "expected": "INCONCLUSIVE",
+      "actual": "INCONCLUSIVE",
+      "passed": true
+    },
+    {
+      "name": "missing_exit_code",
+      "expected": "INCONCLUSIVE",
+      "actual": "INCONCLUSIVE",
+      "passed": true
+    },
+    {
+      "name": "missing_separate_eof",
+      "expected": "INCONCLUSIVE",
+      "actual": "INCONCLUSIVE",
+      "passed": true
+    },
+    {
+      "name": "open_final_page",
+      "expected": "INCONCLUSIVE",
+      "actual": "INCONCLUSIVE",
+      "passed": true
+    },
+    {
+      "name": "nonempty_final_page",
+      "expected": "INCONCLUSIVE",
+      "actual": "INCONCLUSIVE",
+      "passed": true
+    },
+    {
+      "name": "same_length_receipt_content_mismatch",
+      "expected": "INCONCLUSIVE",
+      "actual": "INCONCLUSIVE",
+      "passed": true
+    },
+    {
+      "name": "package_filter_not_unfiltered",
+      "expected": "INCONCLUSIVE",
+      "actual": "INCONCLUSIVE",
+      "passed": true
+    },
+    {
+      "name": "different_executable",
+      "expected": "INCONCLUSIVE",
+      "actual": "INCONCLUSIVE",
+      "passed": true
+    },
+    {
+      "name": "wrong_receipt_type",
+      "expected": "INCONCLUSIVE",
+      "actual": "INCONCLUSIVE",
+      "passed": true
+    },
+    {
+      "name": "wrong_raw_type",
+      "expected": "INCONCLUSIVE",
+      "actual": "INCONCLUSIVE",
+      "passed": true
+    },
+    {
+      "name": "invalid_utf8",
+      "expected": "INCONCLUSIVE",
+      "actual": "INCONCLUSIVE",
+      "passed": true
+    },
+    {
+      "name": "invalid_page_unicode",
+      "expected": "INCONCLUSIVE",
+      "actual": "INCONCLUSIVE",
+      "passed": true
+    },
+    {
+      "name": "running_after_terminal",
+      "expected": "INCONCLUSIVE",
+      "actual": "INCONCLUSIVE",
+      "passed": true
+    },
+    {
+      "name": "duplicate_json_key_rejected",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    }
+  ],
+  "validator_sha256": "fc256d751d6c83b8a3cf67563d0eca583c83bd753a88b9806b9abe8aa4f7278c",
+  "real_dump_read": false,
+  "device_calls": 0,
+  "builds": 0,
+  "invocation": [
+    "python3",
+    "-B",
+    "/workspace/.tmp/control-home-qualification-20261127/validate-process-observation.py",
+    "--stdout",
+    "PRIVATE_RAW_FILE",
+    "--receipt",
+    "PRIVATE_RECEIPT_JSON",
+    "--output",
+    "NEW_SUMMARY_JSON"
+  ],
+  "receipt_contract": "See validator module docstring; actual process_result pages, not reconstructed evidence.",
+  "limits": "Synthetic controls verify validator behavior, not a live observation or native CM admission."
+}

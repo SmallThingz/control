@@ -1,0 +1,5 @@
+{
+  "parent_sha256": "1eb0f49129359e5256c972a878e84b648a6af656022b8320d4ea2aacb882b10e",
+  "child_sha256": "ffd68485c39071485b37cf1f9d3926fb53cd13f8f9e49596b4b356ba1eb3c94f",
+  "reason": "Root toggle lies below compact viewport; merged semantic node is legitimately absent when clipped. Reveal each actual control through public requestRectangleOnScreen before requiring its accessible node. No source or assertion weakening; run01four failures retained."
+}

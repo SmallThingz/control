@@ -1,0 +1,41 @@
+{
+  "id": "navigation-light-font1",
+  "status": "assertions_passed",
+  "wholePhoneActivity": false,
+  "hardwareKeyboard": false,
+  "scope": "Actual public shared Home controls; controlled target availability and callbacks",
+  "artifacts": [
+    {
+      "file": "navigation-light-font1-about.png",
+      "sha256": "056c5baa250d30ee67e0d5c56be9cadd86f62dce85b7d663597b4fa9cbf75201",
+      "bytes": 121566
+    },
+    {
+      "file": "navigation-light-font1-about-return.png",
+      "sha256": "4a12113964fc64ba54c33d30c6f60305d5b9269d9f10d98f0461c88035f47621",
+      "bytes": 135300
+    }
+  ],
+  "checks": [],
+  "viewport": [
+    380,
+    297
+  ],
+  "fontScale": 1,
+  "actionCount": 8,
+  "frameworkForwardFocusOrder": [
+    "Browser",
+    "About",
+    "Settings",
+    "Termux",
+    "Android",
+    "Shizuku",
+    "Root",
+    "Start"
+  ],
+  "traversalTransport": "Android focusSearch\/requestFocus; activation through actual DecorView key dispatch, not physical\/system TAB delivery",
+  "aboutOpened": true,
+  "aboutUserDismissed": true,
+  "aboutFocusReturned": true,
+  "disabledActionRejectedAndRecovered": true
+}

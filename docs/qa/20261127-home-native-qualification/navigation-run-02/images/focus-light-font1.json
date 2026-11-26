@@ -1,0 +1,142 @@
+{
+  "id": "focus-light-font1",
+  "status": "assertions_passed",
+  "wholePhoneActivity": false,
+  "hardwareKeyboard": false,
+  "scope": "Actual public shared Home controls; controlled target availability and callbacks",
+  "artifacts": [
+    {
+      "file": "focus-light-font1-Browser-before.png",
+      "sha256": "381077927bfd2b573dab86a312cb6f983c3a4a889c5290422bfc3185603829c5",
+      "bytes": 1038
+    },
+    {
+      "file": "focus-light-font1-Browser-focused.png",
+      "sha256": "e10c0fd3bbcfe88a438ab883019b379b4b3e616b33f59b6dd31b1492c1889cdf",
+      "bytes": 1156
+    },
+    {
+      "file": "focus-light-font1-About-before.png",
+      "sha256": "4f3951cb0e9a1e5b740333d83b55b8b89b474b889a3b0d566d0bc9a83d420a3b",
+      "bytes": 3456
+    },
+    {
+      "file": "focus-light-font1-About-focused.png",
+      "sha256": "f296547cccb86a6f9ab014130f870207fa84b4b9cd878cfe38aad1e14a4ac49f",
+      "bytes": 3344
+    },
+    {
+      "file": "focus-light-font1-Settings-before.png",
+      "sha256": "6f8697de6cf5905c7b9b3da00f36db5e53668de1db6bddba5d7c6b1540c40598",
+      "bytes": 773
+    },
+    {
+      "file": "focus-light-font1-Settings-focused.png",
+      "sha256": "324c1a1205bbde47c45dc8e95f736aebf08e50373b2edbd3e21f61d2a0fa626d",
+      "bytes": 864
+    },
+    {
+      "file": "focus-light-font1-Termux-before.png",
+      "sha256": "2c82c35216efaf607d1399095d81bd346590f6fcc3fcf677534cd80b9808f137",
+      "bytes": 4555
+    },
+    {
+      "file": "focus-light-font1-Termux-focused.png",
+      "sha256": "abff81c9dff9145ba3f02ebc943b75913be76e426463b58598d6fd4bf6065989",
+      "bytes": 4581
+    },
+    {
+      "file": "focus-light-font1-Android-before.png",
+      "sha256": "d0ab02918ee029e09c5570a50af985051904ac1bebea693b98afd5fb16f0866a",
+      "bytes": 4599
+    },
+    {
+      "file": "focus-light-font1-Android-focused.png",
+      "sha256": "bf65c312c5b46fae62187628773bcabccde3f34792bee8745e508b98fbe1c952",
+      "bytes": 4634
+    },
+    {
+      "file": "focus-light-font1-Shizuku-before.png",
+      "sha256": "6e78916221516f1ac73fb42826955dd5462eaf69f27ff77df48bce5cd9495fa5",
+      "bytes": 4644
+    },
+    {
+      "file": "focus-light-font1-Shizuku-focused.png",
+      "sha256": "ea8fc6f65a5a60829d57738b8d01b5443a8c6b4978e36e646118768d71cc6429",
+      "bytes": 4658
+    },
+    {
+      "file": "focus-light-font1-Root-before.png",
+      "sha256": "b742b46f9dd68f4b8d59c907ceb083f93696e34c02fc58e862f10e9ac14c8d78",
+      "bytes": 4377
+    },
+    {
+      "file": "focus-light-font1-Root-focused.png",
+      "sha256": "b79feb2b870e2be5044edb75c8f8a8857738d391717a58edd1f7507b32effcc2",
+      "bytes": 4442
+    },
+    {
+      "file": "focus-light-font1-Start-before.png",
+      "sha256": "38e687d8d5c54defc9e5df2278444836315cacf6c32007d6ffe009574ec501b8",
+      "bytes": 31659
+    },
+    {
+      "file": "focus-light-font1-Start-focused.png",
+      "sha256": "eed73af58828ec86611808967fa92be4c10304acd0186fcc5d9eb5c06c0e08e0",
+      "bytes": 32142
+    },
+    {
+      "file": "focus-light-font1-home.png",
+      "sha256": "1056df3cbe878cb2613e986cb7f93a0a406e8aee220b0c9136630f6debd9fa45",
+      "bytes": 135587
+    }
+  ],
+  "checks": [
+    {
+      "action": "Browser",
+      "focusPixelChanges": 2116,
+      "visible": "[14,6][60,52]"
+    },
+    {
+      "action": "About",
+      "focusPixelChanges": 1430,
+      "visible": "[166,5][214,53]"
+    },
+    {
+      "action": "Settings",
+      "focusPixelChanges": 2116,
+      "visible": "[320,6][366,52]"
+    },
+    {
+      "action": "Termux",
+      "focusPixelChanges": 22272,
+      "visible": "[16,58][364,122]"
+    },
+    {
+      "action": "Android",
+      "focusPixelChanges": 22272,
+      "visible": "[16,122][364,186]"
+    },
+    {
+      "action": "Shizuku",
+      "focusPixelChanges": 22272,
+      "visible": "[16,169][364,233]"
+    },
+    {
+      "action": "Root",
+      "focusPixelChanges": 22272,
+      "visible": "[16,169][364,233]"
+    },
+    {
+      "action": "Start",
+      "focusPixelChanges": 22215,
+      "visible": "[16,233][364,297]"
+    }
+  ],
+  "viewport": [
+    380,
+    297
+  ],
+  "fontScale": 1,
+  "actionCount": 8
+}
