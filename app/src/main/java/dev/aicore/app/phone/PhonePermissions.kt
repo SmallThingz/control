@@ -42,6 +42,9 @@ internal class PhonePermissionScreen(
         canRequest: Boolean, canContinue: Boolean) {
         bindPermissions(permissionStates(context, notificationsAllowed, accessibilityAllowed, batteryExempt, canRequest), canContinue)
     }
+
+    /** A permission UI launch succeeded; this says nothing about whether access was granted. */
+    fun permissionUiOpened() = clearUnavailable()
 }
 
 private fun permissionRequest(notifications: () -> Unit, accessibility: () -> Unit, battery: () -> Unit):

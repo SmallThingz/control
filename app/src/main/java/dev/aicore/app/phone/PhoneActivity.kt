@@ -1806,6 +1806,7 @@ class PhoneActivity : Activity() {
         requestingNotifications = true
         render()
         runCatching { requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), BACKGROUND_NOTIFICATION_REQUEST) }
+            .onSuccess { if (screen == Screen.ONBOARDING) onboarding.permissionUiOpened() }
             .onFailure {
                 requestingNotifications = false
                 if (screen == Screen.ONBOARDING) onboarding.showUnavailable()
@@ -1842,7 +1843,9 @@ class PhoneActivity : Activity() {
     private fun launchPermissionSettings(intent: Intent): Boolean {
         visitingPermissionSettings = true
         return runCatching { startActivity(intent) }.isSuccess.also {
-            if (!it) visitingPermissionSettings = false
+            if (it) {
+                if (screen == Screen.ONBOARDING) onboarding.permissionUiOpened()
+            } else visitingPermissionSettings = false
         }
     }
 
