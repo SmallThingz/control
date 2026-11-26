@@ -1,0 +1,21 @@
+{
+  "observed_at": 1795717197.47859,
+  "source": "64723c7915d50742a2a7149273dcf00fbfe0da5d",
+  "library": "0798d2478786deffeffb5fe93e86c88f6d0e6ead",
+  "failure": "Gradle build daemon disappeared during native-ui:lintVitalAnalyzeRelease",
+  "diagnosis": "Memory pressure is consistent with near-limit prior observations and cumulative OOM events; no per-run OOM baseline, so exact cause not proven. No source/compiler error in tail.",
+  "original_terminal": {
+    "path": "/workspace/.tmp/control-settings-detail-20261127/release-pending/release-01/terminal.json",
+    "bytes": 754,
+    "sha256": "d954fbaa471eeb05c3dd8d5c7bf2c2fbd8a1a2632b181b80ee1ab53f4fba90e6"
+  },
+  "original_log": {
+    "path": "/workspace/.tmp/control-settings-detail-20261127/release-pending/release-01/build.log",
+    "bytes": 42871,
+    "sha256": "549e727e7ccb09e704ffe05d360a383484f53a24d6a253c6d62ac79f572c1291"
+  },
+  "cgroup_events": "low 0\nhigh 0\nmax 2069352\noom 4\noom_kill 3\noom_group_kill 0\n",
+  "memory_current_after": "6081859584",
+  "next_action": "New separate release02 process,768MiBheap/384MiBmetaspace, reuse successful task outputs via normalGradle up-to-date checks; no task exclusions or audit bypass",
+  "device_actions": false
+}
