@@ -138,7 +138,7 @@ class PhoneActivity : Activity() {
     private lateinit var settingsHeader: ReverbSettingsTopBar
     private lateinit var headerTheme: ReverbTheme
     // Share the complete adaptive launcher icon, including the library's textured surface.
-    private val productIdentity = ReverbProductIdentity.Launcher(R.mipmap.ic_launcher)
+    private val productIdentity = ReverbProductIdentity.Launcher(R.mipmap.ic_launcher, circularOutline = true)
     private var commandCounts = 0L to 0L
     private val compactCommandCount by lazy {
         android.icu.text.CompactDecimalFormat.getInstance(resources.configuration.locales[0],
