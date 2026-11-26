@@ -731,6 +731,7 @@ impl Hub {
             self.disconnect();
             self.lease_expired_session = expired;
         } else if let Some(session) = &mut self.session {
+            session.submissions.prune_expired();
             session.runs.retain(|run| {
                 run.uid.is_some() || self.jobs.iter().any(|job| job.id == run.id && job.active())
             });

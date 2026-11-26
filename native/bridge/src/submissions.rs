@@ -200,6 +200,25 @@ impl Submissions {
         self.clock.elapsed()
     }
 
+    pub(super) fn prune_expired(&mut self) {
+        // Expiry uses our anchored Unix clock, not Hub's elapsed pairing duration.
+        if let Some(now) = self.time() {
+            self.prune_expired_at(now);
+        }
+    }
+
+    fn prune_expired_at(&mut self, now: u64) {
+        // Completed replies only: in-flight tickets own their reservations separately.
+        // next_expiry keeps ordinary polls O(1) until a completed reply is due.
+        if self.next_expiry.is_some_and(|expiry| expiry <= now) {
+            self.replies.retain(|_, cached| cached.expires_at > now);
+            self.next_expiry = self.replies.values().map(|cached| cached.expires_at).min();
+            if self.replies.is_empty() {
+                self.replies = HashMap::new();
+            }
+        }
+    }
+
     pub fn check(
         &mut self,
         key: &str,
@@ -236,12 +255,7 @@ impl Submissions {
         if issued_at > now || expires_at <= now {
             return Err("Request key has expired or is from the future");
         }
-        // No scan on the common path. Expiry is lazy at the next valid check;
-        // dropping expired entries releases their count and byte charges.
-        if self.next_expiry.is_some_and(|expiry| expiry <= now) {
-            self.replies.retain(|_, cached| cached.expires_at > now);
-            self.next_expiry = self.replies.values().map(|cached| cached.expires_at).min();
-        }
+        self.prune_expired_at(now);
         let key = Sha256::digest(key).into();
         let fingerprint = fingerprint(tool, args);
         if let Some(cached) = self.replies.get(&key) {
@@ -323,6 +337,8 @@ mod tests {
         state::{AppControlAdmission, Continuations, Hub},
     };
     use std::sync::atomic::{AtomicU64, Ordering};
+
+    mod idle_prune;
 
     fn key(scope: &str, issued_at: u64, nonce: usize) -> String {
         format!("{scope}.{issued_at}.{nonce:064x}")
