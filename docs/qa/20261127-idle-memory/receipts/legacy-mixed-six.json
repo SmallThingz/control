@@ -1,0 +1,14 @@
+{
+  "exit_code": 1,
+  "started": 1795719044.3700185,
+  "finished": 1795719054.1938097,
+  "inputs_unchanged": true,
+  "exception": null,
+  "graphics_mode": "LEGACY",
+  "expected_tests": 6,
+  "device_execution": false,
+  "native_asset_restore": true,
+  "native_asset_directories_observed": [
+    "$ROBOLECTRIC_RUNTIME/tmp/robolectric-nativeruntime-assets"
+  ]
+}

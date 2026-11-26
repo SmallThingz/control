@@ -1,0 +1,14 @@
+JUnit version 4.13.2
+.E
+Time: 3.403
+There was 1 failure:
+1) traceActualDrawRecoveryAdmission(NoiseTextureTrimDiagnostic)
+java.lang.AssertionError: grain Paint alpha must admit prepareGrain; see paint-control trace
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at NoiseTextureTrimDiagnostic.traceActualDrawRecoveryAdmission(NoiseTextureTrimDiagnostic.java:57)
+	Suppressed: org.robolectric.android.internal.AndroidTestEnvironment$UnExecutedRunnablesException: Main looper has queued unexecuted runnables. This might be the cause of the test failure. You might need a shadowOf(Looper.getMainLooper()).idle() call.
+
+FAILURES!!!
+Tests run: 1,  Failures: 1
+

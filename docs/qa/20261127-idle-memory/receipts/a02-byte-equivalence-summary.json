@@ -1,0 +1,46 @@
+{
+  "status": "SOURCE_AND_COMPILED_BYTES_IDENTICAL_OUTSIDE_THREE_NATIVE_FILES",
+  "source": "a02f62e21132c87c972e9cd089e8e00f9475df09",
+  "parent": "ffd6d0e7a9b06b2ec877a2514e42cf327e096d14",
+  "changed_paths": [
+    "native/bridge/src/state.rs",
+    "native/bridge/src/submissions.rs",
+    "native/bridge/src/submissions/tests/idle_prune.rs"
+  ],
+  "app_tree": "8a713d7dc63905419635f753651cff1fe352e830",
+  "parent_app_tree": "8a713d7dc63905419635f753651cff1fe352e830",
+  "library": "8c1a9127b2c6f2cccf8a47e67dbd99fbc7f51921",
+  "retained_tests": 78,
+  "new_native_tests": 3,
+  "total_distinct_tests": 81,
+  "evidence": [
+    {
+      "path": "$TASK/recompile-fixture-byte-equivalence.json",
+      "bytes": 211,
+      "sha256": "62bc8f4befd7e5235dc43fa2626a41661a8df7c32cc3097adf0af4882735009a"
+    },
+    {
+      "path": "$TASK/qualification-summary.json",
+      "bytes": 2415,
+      "sha256": "698f4d18e096e8f70094dc4f2e0b7673ab24015719b3b2d40317c702b25402d9"
+    },
+    {
+      "path": "$TASK/unit-summary.json",
+      "bytes": 1618,
+      "sha256": "be7129906b30fe56e65b284159759ebce515571f85a070019827e8542ea45b1b"
+    },
+    {
+      "path": "$TASK/native-host-01/result.json",
+      "bytes": 434,
+      "sha256": "b77fc03d6c4772990e7312876b6d5e96001ea8702555ff623fdf2ed835b7940c"
+    },
+    {
+      "path": "$TASK/browser-fixture/run-memory-native-01/input-bindings.json",
+      "bytes": 255356,
+      "sha256": "77e8eb3cd2976b346c01140780188983406e3f0a7133be086df192b3b731d486"
+    }
+  ],
+  "tests_executed_by_preparer": false,
+  "compiled_input_count": 786,
+  "compiled_inventory_omitted": "Full786-entry class inventory retained by root, omitted from public packet; full source receipt SHA256 bound in manifest."
+}

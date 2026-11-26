@@ -1,0 +1,118 @@
+{
+  "status": "SOURCE_REVIEW_PASS_PENDING_ROOT_EXECUTED_NATIVE_TESTS_AND_PRODUCER",
+  "commit": "a02f62e21132c87c972e9cd089e8e00f9475df09",
+  "base": "ffd6d0e7a9b06b2ec877a2514e42cf327e096d14",
+  "patch": {
+    "path": "$TASK/native-idle.patch",
+    "bytes": 10584,
+    "sha256": "dd44ac584c69580e8fb10336db6f18e368c2828c75be84f9ee22e34cdb277070"
+  },
+  "findings": [],
+  "conclusion": "No concrete defect found in the bounded expiry cleanup. The patch addresses completed reply retention during normal polling without changing unexpired replay or pending-ticket ownership.",
+  "checks": [
+    {
+      "path": "native/bridge/src/submissions.rs",
+      "line": 203,
+      "anchor": "pub(super) fn prune_expired(",
+      "finding": "Uses self.time(), which derives Unix-anchor seconds from RequestClock. It does not pass Hub pairing elapsed Duration into expires_at comparisons."
+    },
+    {
+      "path": "native/bridge/src/submissions.rs",
+      "line": 124,
+      "anchor": "fn elapsed(&self)",
+      "finding": "RequestClock uses checked monotonic/boottime delta from the original anchor. Missing or backward readings return None; the new helper does nothing in that case. Existing Hub missing-clock disconnect behavior is unchanged."
+    },
+    {
+      "path": "native/bridge/src/submissions.rs",
+      "line": 213,
+      "anchor": "if self.next_expiry.is_some_and",
+      "finding": "The common poll path only checks next_expiry until an entry is due. Due pruning retains strictly expires_at>now, matching the existing check_at rejection boundary expires_at<=now."
+    },
+    {
+      "path": "native/bridge/src/submissions.rs",
+      "line": 214,
+      "anchor": "self.replies.retain(",
+      "finding": "Only the completed Cached map is traversed. Cached drops its boxed payload and its committed Reservation; Drop releases precisely that entry's existing key/byte charge."
+    },
+    {
+      "path": "native/bridge/src/submissions.rs",
+      "line": 89,
+      "anchor": "impl Drop for Reservation",
+      "finding": "Reservation implementation is unchanged. In-flight Ticket owns its reservation outside replies; prune does not modify Usage.pending or drop pending tickets, even if their issue window has expired."
+    },
+    {
+      "path": "native/bridge/src/submissions.rs",
+      "line": 217,
+      "anchor": "self.replies = HashMap::new();",
+      "finding": "Runs only when due pruning leaves the completed map empty. Replaces and drops empty bucket allocation, giving fresh zero-capacity replies. No shrinking/replacement of a map that still has unexpired replies; pending set capacity remains unchanged by design."
+    },
+    {
+      "path": "native/bridge/src/submissions.rs",
+      "line": 206,
+      "anchor": "self.prune_expired_at(now);",
+      "finding": "The valid submission path now shares the same helper. Validation, scope/fingerprint checks, TTL, replay lookup and admission budgets remain unchanged. next_expiry is recomputed from surviving completed entries."
+    },
+    {
+      "path": "native/bridge/src/state.rs",
+      "line": 734,
+      "anchor": "session.submissions.prune_expired();",
+      "finding": "Called from the retained-session branch of the existing Hub sweep, after existing lease-expiry handling. No new timer/thread, connection teardown or user/auth state mutation is introduced."
+    },
+    {
+      "path": "native/bridge/src/submissions.rs",
+      "line": 283,
+      "anchor": "pub fn remember(",
+      "finding": "An old in-flight ticket may still complete normally. remember commits and records its expiry; the next sweep can then drop that completed expired entry. Unexpired replies remain replayable."
+    }
+  ],
+  "test_source_review": [
+    {
+      "path": "native/bridge/src/submissions/tests/idle_prune.rs",
+      "line": 52,
+      "anchor": "fn idle_polls_drop_expired_payloads",
+      "finding": "Meaningful regression exercises actual Hub authenticate/poll heartbeat sequence without new submissions, distinct Unix/elapsed origins, 299s retention/exact300s release, empty-map capacity, budget counters and unchanged live pairing/targets."
+    },
+    {
+      "path": "native/bridge/src/submissions/tests/idle_prune.rs",
+      "line": 97,
+      "anchor": "fn idle_sweep_preserves_live_reply",
+      "finding": "Mixed expired/unexpired completed entries plus an aged pending ticket; verifies reservation totals, unchanged partial-map capacity, live replay, late completion followed by pruning and continued pairing."
+    },
+    {
+      "path": "native/bridge/src/submissions/tests/idle_prune.rs",
+      "line": 150,
+      "anchor": "fn unavailable_clock_preserves",
+      "finding": "Missing/backward clock helper behavior preserves payloads/reservations; later valid clock clears completed entries while pending charge remains until ticket drop. This tests helper behavior, not a claim that Hub preserves sessions on clock failure."
+    }
+  ],
+  "limits": [
+    "No tests, compiler or native producer invoked by this reviewer; root owns actual qualification.",
+    "Reply-map bucket and expired boxed-payload ownership is released; allocator return-to-OS or RSS reduction is not measured.",
+    "Dropping a completed recovery reply does not terminate its referenced operation/job; existing separate live job/process records remain.",
+    "Old4473 output inventory/dedup is outside this patch review and must remain independently verified in the new producer/consumer chain."
+  ],
+  "files_verified_against_freeze": [
+    {
+      "path": "native/bridge/src/state.rs",
+      "sha256": "4dd4bc7831b93e364d5916a82641fc82cf0273afe2749444ef8b1280ead393f8",
+      "blob": "0a3ca3c5e2138ac536ca35be44a8ee6f84f95da6"
+    },
+    {
+      "path": "native/bridge/src/submissions.rs",
+      "sha256": "54b7752ed0a1073d765fedd85826c4a977e3f5c0a7a495a7dc764f546716a740",
+      "blob": "74cf76ae6943732721fc7a0174fd034355ea78e5"
+    },
+    {
+      "path": "native/bridge/src/submissions/tests/idle_prune.rs",
+      "sha256": "1a54f89f1326ea7bc76e98a15dc04525d2f12303cd1d1243a01a3c0bd94c7e7c",
+      "blob": "d3042cc73566026d89147faeef9db39b169941e5"
+    }
+  ],
+  "actions": {
+    "source_edits": false,
+    "build_or_test_or_sign_jobs": false,
+    "cleanup": false,
+    "private_access": false,
+    "existing_prep_mutation": false
+  }
+}

@@ -1,0 +1,127 @@
+{
+  "android_execution": false,
+  "android_jar": {
+    "bytes": 43044472,
+    "path": "$ANDROID_TOOLCHAIN/sdk/platforms/android-37.0/android.jar",
+    "sha256": "bf1b4387cc7ca94fc6ef684f040d9d16fbf16248e181819f020736ea2053f177"
+  },
+  "apk": {
+    "bytes": 35772755,
+    "path": "$SHM/control-idle-a02-signed02-20261127/control-arm64-v8a.apk",
+    "sha256": "fd3083bdeeeb390419ed3d0072fd0fed8d3be76615a23a5ad8efc987056c43a4"
+  },
+  "app_classes": 2255,
+  "app_direct_edges": 3319,
+  "auditor": {
+    "bytes": 4678,
+    "path": "$PRODUCTION_AUDIT/release-continuation-02/audit_release_parents.py",
+    "sha256": "63d93a420d75502aa97de6f9d0aca47d083c32f6697592038c55a791870d2719"
+  },
+  "classifier": {
+    "bytes": 2845,
+    "path": "$PRODUCTION_AUDIT/release-continuation-02/platform_stubs.py",
+    "sha256": "586b4480eef40a2e05f89040431208387fa969290cbb9fc21b341bb99980ef85"
+  },
+  "inaccessible_parents": {
+    "packaged": [],
+    "sdk_effective": []
+  },
+  "mapping": {
+    "bytes": 20220191,
+    "path": "$SHM/control-idle-a02-signed02-20261127/mapping.txt",
+    "sha256": "9ad3fd25e97f766f44bb234178462717731c598f65ef1e67db225e2c9b2140d9"
+  },
+  "mapping_id": "34e8bd29b60233db3d4118d33055322580aa51476f14f1bb8a2955a7c0204091",
+  "missing_direct_parents": {
+    "packaged": [],
+    "sdk_effective": []
+  },
+  "parser": {
+    "bytes": 22603,
+    "path": "$SOURCE/scripts/qa_shared_abi.py",
+    "sha256": "f8652b52ed7bdf8b25d8d188def731a47ff4d30a6c61381c0fda991a91ebfdf2"
+  },
+  "passed": true,
+  "qa_apk_used": false,
+  "qa_keep_rules_used": false,
+  "r8_markers": [
+    {
+      "backend": "dex",
+      "compilation-mode": "release",
+      "has-checksums": false,
+      "min-api": 28,
+      "min-api-major": 28,
+      "min-api-minor": 0,
+      "pg-map-id": "34e8bd29b60233db3d4118d33055322580aa51476f14f1bb8a2955a7c0204091",
+      "r8-mode": "full",
+      "version": "9.5.28"
+    }
+  ],
+  "recognized_minimal_api_stub_declarations": [
+    {
+      "app_flags": 4097,
+      "app_parents": [
+        "Ljavax/net/ssl/SSLException;"
+      ],
+      "class": "Landroid/net/ssl/InvalidEchDataException;",
+      "platform_flags": 33,
+      "platform_parents": [
+        "Ljavax/net/ssl/SSLException;"
+      ],
+      "reasons": []
+    },
+    {
+      "app_flags": 4097,
+      "app_parents": [
+        "Ljava/lang/Object;"
+      ],
+      "class": "Landroid/view/WindowInsetsAnimation$Callback;",
+      "platform_flags": 1057,
+      "platform_parents": [
+        "Ljava/lang/Object;"
+      ],
+      "reasons": []
+    },
+    {
+      "app_flags": 5633,
+      "app_parents": [
+        "Ljava/lang/Object;"
+      ],
+      "class": "Landroid/view/translation/ViewTranslationCallback;",
+      "platform_flags": 1537,
+      "platform_parents": [
+        "Ljava/lang/Object;"
+      ],
+      "reasons": []
+    },
+    {
+      "app_flags": 5633,
+      "app_parents": [
+        "Ljava/lang/Object;",
+        "Landroid/window/OnBackInvokedCallback;"
+      ],
+      "class": "Landroid/window/OnBackAnimationCallback;",
+      "platform_flags": 1537,
+      "platform_parents": [
+        "Ljava/lang/Object;",
+        "Landroid/window/OnBackInvokedCallback;"
+      ],
+      "reasons": []
+    },
+    {
+      "app_flags": 5633,
+      "app_parents": [
+        "Ljava/lang/Object;"
+      ],
+      "class": "Landroid/window/OnBackInvokedCallback;",
+      "platform_flags": 1537,
+      "platform_parents": [
+        "Ljava/lang/Object;"
+      ],
+      "reasons": []
+    }
+  ],
+  "rejected_platform_overlaps": [],
+  "scope": "All actual app superclass/interface edges checked with both packaged and SDK-preferred definitions. Minimal platform overlap recognition requires exact identity/synthetic mapping, linked R8 map ID, public matching parents/type kind and clinit-only declarations. This does not inspect initializer bytecode, prove API-level availability, member access, runtime class-loader behavior, reflection or successful startup.",
+  "source_commit": "a02f62e21132c87c972e9cd089e8e00f9475df09"
+}

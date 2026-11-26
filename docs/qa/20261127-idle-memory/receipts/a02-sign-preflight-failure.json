@@ -1,0 +1,16 @@
+{
+  "consumer_native_compilation_executed": false,
+  "device_execution": false,
+  "error_type": "RuntimeError",
+  "exit_code": 1,
+  "finished": 1795720764.5486872,
+  "installed": false,
+  "installed_compatibility": "known_prior_PM_signature_rejection_signing_continuity_unresolved",
+  "key_generated": false,
+  "key_replaced": false,
+  "native_compile_source": "a02f62e21132c87c972e9cd089e8e00f9475df09",
+  "published": false,
+  "signing_executed": false,
+  "started": 1795720764.4874218,
+  "status": "FAILED_PRESERVED_NO_RETRY"
+}

@@ -1,0 +1,62 @@
+[
+  {
+    "run": "run-memory-02",
+    "original_receipt_sha256": "85cdb1a80bec0280bd952af6127161e953557ae78a1726e02d99ceb1de1037c9",
+    "selected_inputs": [
+      {
+        "role": "fixture source",
+        "name": "BrowserTabOverviewTrimTest.java",
+        "bytes": 13644,
+        "sha256": "79dff586e86f9979840938f15fb7ee2d1e6b462d80b3ae20796774cff4344879"
+      },
+      {
+        "role": "fixture source",
+        "name": "NoiseTextureTrimTest.java",
+        "bytes": 16119,
+        "sha256": "1a0efb25b63bbc7d22bc50b54925fb74d32c22a4766e91bd88311d15d6cec29d"
+      },
+      {
+        "role": "compiled shared library",
+        "name": "classes.jar",
+        "bytes": 12477372,
+        "sha256": "72372016d2930817fcfe4f3ff7a8e8657bffbd5820e42492dc61f1e1ec8b99f4"
+      },
+      {
+        "role": "resource IDs",
+        "name": "R.jar",
+        "bytes": 85388,
+        "sha256": "2d6da9fd40f5fc2f26de1f7b90a85777c0c8eb5e61826d3a35ecf0950c8f5ca1"
+      }
+    ]
+  },
+  {
+    "run": "run-memory-native-01",
+    "original_receipt_sha256": "77e8eb3cd2976b346c01140780188983406e3f0a7133be086df192b3b731d486",
+    "selected_inputs": [
+      {
+        "role": "fixture source",
+        "name": "BrowserTabOverviewTrimTest.java",
+        "bytes": 13644,
+        "sha256": "79dff586e86f9979840938f15fb7ee2d1e6b462d80b3ae20796774cff4344879"
+      },
+      {
+        "role": "fixture source",
+        "name": "NoiseTextureTrimNativeTest.java",
+        "bytes": 16116,
+        "sha256": "3ba7d5fa2e2e6dfa9d5790e2b6f16df85d1faae25f0ac482be4334edbeadecb1"
+      },
+      {
+        "role": "compiled shared library",
+        "name": "classes.jar",
+        "bytes": 12477372,
+        "sha256": "72372016d2930817fcfe4f3ff7a8e8657bffbd5820e42492dc61f1e1ec8b99f4"
+      },
+      {
+        "role": "resource IDs",
+        "name": "R.jar",
+        "bytes": 85388,
+        "sha256": "2d6da9fd40f5fc2f26de1f7b90a85777c0c8eb5e61826d3a35ecf0950c8f5ca1"
+      }
+    ]
+  }
+]

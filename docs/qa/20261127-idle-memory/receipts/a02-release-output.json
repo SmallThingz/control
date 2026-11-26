@@ -1,0 +1,41 @@
+{
+  "status": "REBUILT_UNSIGNED_RELEASE_NATIVE_JOIN_VERIFIED",
+  "source": "a02f62e21132c87c972e9cd089e8e00f9475df09",
+  "library": "8c1a9127b2c6f2cccf8a47e67dbd99fbc7f51921",
+  "native_compile_source": "a02f62e21132c87c972e9cd089e8e00f9475df09",
+  "raw": {
+    "path": "$BUILD/app-build/outputs/apk/release/app-release-unsigned.apk",
+    "bytes": 35756340,
+    "sha256": "ba2c840f4d03c395ea04a45a69239bb37fedff1c88e39f414443f25ae12eff4c"
+  },
+  "mapping": {
+    "path": "$BUILD/app-build/outputs/mapping/release/mapping.txt",
+    "bytes": 20220191,
+    "sha256": "9ad3fd25e97f766f44bb234178462717731c598f65ef1e67db225e2c9b2140d9"
+  },
+  "metadata": {
+    "path": "$BUILD/app-build/outputs/apk/release/output-metadata.json",
+    "bytes": 741,
+    "sha256": "24a3288265ea9051fb3eddb70d01a118c1b5758941b224e8dc7e3b6971ece15d"
+  },
+  "native_members": [
+    {
+      "member": "lib/arm64-v8a/libphone_bridge.so",
+      "bytes": 6841536,
+      "sha256": "98b9baea22ad479f26ac91441fe8c553e2e46387a19f2355172157db3e083672"
+    },
+    {
+      "member": "lib/arm64-v8a/librc_files.so",
+      "bytes": 1316656,
+      "sha256": "45e798a793bbacca49742834c6be5874229b2735adaf2fcff7d6540214fc6d6e"
+    },
+    {
+      "member": "lib/arm64-v8a/librc_run.so",
+      "bytes": 1117632,
+      "sha256": "7f89b813bdde523fb4c285a9e540a5e23b0eedded883442c523213c2c877cfbc"
+    }
+  ],
+  "signed": false,
+  "installed": false,
+  "production_signing_continuity": "UNRESOLVED_SEPARATE_FROM_BUILD"
+}

@@ -1,0 +1,12 @@
+JUnit version 4.13.2
+....E..
+Time: 9.411
+There was 1 failure:
+1) clearsEveryShaderOwnerAndDrawRegeneratesEveryDeterministicPixel(NoiseTextureTrimTest)
+java.lang.AssertionError: actual NoiseTexture shader was not ready within 5 seconds
+	at NoiseTextureTrimTest.awaitPublishedTile(NoiseTextureTrimTest.java:269)
+	at NoiseTextureTrimTest.clearsEveryShaderOwnerAndDrawRegeneratesEveryDeterministicPixel(NoiseTextureTrimTest.java:107)
+
+FAILURES!!!
+Tests run: 6,  Failures: 1
+

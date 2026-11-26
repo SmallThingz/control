@@ -1,0 +1,242 @@
+{
+  "head": "a02f62e21132c87c972e9cd089e8e00f9475df09",
+  "tree": "d52e25616e5d40074c136e6f5a3de0b6196b3a76",
+  "native_tree": "76d126553cafcdaf4f847e1f80d35f5d17d4de56",
+  "command": [
+    "/bin/sh",
+    "$SOURCE/native/bridge/build-android.sh",
+    "$SHM/control-idle-a02-native-20261127/jni",
+    "$ANDROID_TOOLCHAIN/sdk/ndk/29.0.14206865"
+  ],
+  "target": "$SHM/control-idle-a02-native-20261127",
+  "mutable_cache": "$SHM/control-coordination-4473-native-20261127/cargo",
+  "inputs": [
+    {
+      "path": "$SOURCE/native/bridge/Cargo.lock",
+      "bytes": 47449,
+      "sha256": "1c93d88e7d78974c2a7b08f652b286dfd92749515b6e51b58a987d72d9793f1b"
+    },
+    {
+      "path": "$SOURCE/native/bridge/Cargo.toml",
+      "bytes": 1220,
+      "sha256": "2de23e0584c59f076d4d3eacc682640896d62d14ae7aff76346486a24e137f78"
+    },
+    {
+      "path": "$SOURCE/native/bridge/build-android.sh",
+      "bytes": 1976,
+      "sha256": "d16edd641ac816465ec7528045ba1af8d6b741d26ba8fbc03a972eadaa32d701"
+    },
+    {
+      "path": "$SOURCE/native/bridge/src/android_topics.rs",
+      "bytes": 9000,
+      "sha256": "951e881bc959d084b2ac4c250e4aa0e33e88ae5f047890e1a36593712f8d98d9"
+    },
+    {
+      "path": "$SOURCE/native/bridge/src/app_tools.rs",
+      "bytes": 6603,
+      "sha256": "c7f2885a054b8ac2250dd9495b5fd6aec6331454cb6993a228dbe95a9921161d"
+    },
+    {
+      "path": "$SOURCE/native/bridge/src/bin/phone-files.rs",
+      "bytes": 1064,
+      "sha256": "0ec48067a3bf544436f83aa982f9895466bba4c5cc8eb7031f12d5fc5a1e5071"
+    },
+    {
+      "path": "$SOURCE/native/bridge/src/bin/phone-run.rs",
+      "bytes": 21147,
+      "sha256": "b1411064509b699846a858c3453e4813202c4f8a48e8176c305edd9d726b5152"
+    },
+    {
+      "path": "$SOURCE/native/bridge/src/binary_transfer.rs",
+      "bytes": 7819,
+      "sha256": "39d2fc82918b0b2d4e99c96774e4a404b1c5c5b5c472067062e2e332824cb3da"
+    },
+    {
+      "path": "$SOURCE/native/bridge/src/bridge_auth.rs",
+      "bytes": 1998,
+      "sha256": "f7034b3951d348ab4a32316f78dc8c0e875611aea5a6aee4bd8e795f9727f918"
+    },
+    {
+      "path": "$SOURCE/native/bridge/src/cat_image.rs",
+      "bytes": 2789,
+      "sha256": "461ee58382730ff06780ee8e2df6579bd356e30dfda7d7a6a3d694eb2c524aab"
+    },
+    {
+      "path": "$SOURCE/native/bridge/src/create_skills.md",
+      "bytes": 2519,
+      "sha256": "9be60da848d6bfaeb75abdc490166676bf5dd2c72061902ea9d01c4ac68660f3"
+    },
+    {
+      "path": "$SOURCE/native/bridge/src/files/backend/binary.rs",
+      "bytes": 7817,
+      "sha256": "161ce04a1bd979d6b5e46bc91c25c8c416d1a6f9e8d3d217160dd455d4f62975"
+    },
+    {
+      "path": "$SOURCE/native/bridge/src/files/backend.rs",
+      "bytes": 48330,
+      "sha256": "59e5780421e098acd4de2643ce69eed1adbe0f5853ca68f5378d19c4132fae2c"
+    },
+    {
+      "path": "$SOURCE/native/bridge/src/files.rs",
+      "bytes": 22279,
+      "sha256": "2be7a63a12811929a2b4181e6e10f677c45fc7562676344f25eeafc775d62adc"
+    },
+    {
+      "path": "$SOURCE/native/bridge/src/floating_windows_skill.md",
+      "bytes": 4976,
+      "sha256": "738c00085eabe0fcc44b892561da3a006bfcd4f39751e0df71dc5172148b0bb7"
+    },
+    {
+      "path": "$SOURCE/native/bridge/src/lib.rs",
+      "bytes": 14838,
+      "sha256": "07dd31786733af6f3affa2d76139f677d34f863d1773cb8847fcec18f6d0debb"
+    },
+    {
+      "path": "$SOURCE/native/bridge/src/lifecycle.rs",
+      "bytes": 10691,
+      "sha256": "3219335a13aab70e59b6a682b078d95213474736e95a56b46527abc1078d18b4"
+    },
+    {
+      "path": "$SOURCE/native/bridge/src/local_child.rs",
+      "bytes": 5636,
+      "sha256": "8e757c1b7f347c99ce64d09555a2c5a3f937ca5f4247aa0a083961971e4dccbd"
+    },
+    {
+      "path": "$SOURCE/native/bridge/src/main.rs",
+      "bytes": 1310,
+      "sha256": "17a18be6a9293c5ffea52cdffeb03169b298f8ff4b1ba95cc12d5d14706d421f"
+    },
+    {
+      "path": "$SOURCE/native/bridge/src/mcp_provider.rs",
+      "bytes": 60189,
+      "sha256": "1efa5f97eb662b6ff9675d5673fce3ebf2900f43912cf409987c67e006d78658"
+    },
+    {
+      "path": "$SOURCE/native/bridge/src/memory/LICENSE",
+      "bytes": 1070,
+      "sha256": "65d15ccbe8e8875d7e4f64371e833a4662e6000cab53625cc8a19edaf7c9f124"
+    },
+    {
+      "path": "$SOURCE/native/bridge/src/memory/mod.rs",
+      "bytes": 14447,
+      "sha256": "9f487ae2da3f6b30e9c5b189dfe78af187d8798e832840da36ecab29fb8ed6ab"
+    },
+    {
+      "path": "$SOURCE/native/bridge/src/memory/tests.rs",
+      "bytes": 17138,
+      "sha256": "69381e0e604c8f0f6dfd6310ba837a4980fa6abd9d334c7f56790668f26a481d"
+    },
+    {
+      "path": "$SOURCE/native/bridge/src/messaging.rs",
+      "bytes": 8685,
+      "sha256": "eec291547467af3c4d362f875b2146c9d59a1df49ea701eab8993c6d709bbc5f"
+    },
+    {
+      "path": "$SOURCE/native/bridge/src/oauth.rs",
+      "bytes": 18991,
+      "sha256": "b411cca13e444c42a9d5598ebd99244ba0fe7e6abbebe5afdef5202f1fd5ec8d"
+    },
+    {
+      "path": "$SOURCE/native/bridge/src/oauth_client.rs",
+      "bytes": 18552,
+      "sha256": "1467011a6c6a7a6056452eb380782e90be57b2a7c658066f17c9efa0aff2bfe1"
+    },
+    {
+      "path": "$SOURCE/native/bridge/src/oauth_client_tests.rs",
+      "bytes": 16260,
+      "sha256": "20d39c4aaafbb17cdec4fd6202dd40cbcc2f47c9d9ed7773ff88c4a0c954c84b"
+    },
+    {
+      "path": "$SOURCE/native/bridge/src/oauth_store.rs",
+      "bytes": 11836,
+      "sha256": "330e2fbc2244844e4b8211999ffecf476124902be4d2b6b5bea94e97d1ad154e"
+    },
+    {
+      "path": "$SOURCE/native/bridge/src/oauth_tests.rs",
+      "bytes": 58582,
+      "sha256": "1891e1825661737852b6fa5c332f3a1ab16f172adf4bb210485fc122cbd97e5e"
+    },
+    {
+      "path": "$SOURCE/native/bridge/src/policy_jni.rs",
+      "bytes": 1057,
+      "sha256": "bf4409db125d3a7bd5a3db383c353975af4de66ad80e0e4144f321e513fb645f"
+    },
+    {
+      "path": "$SOURCE/native/bridge/src/process.rs",
+      "bytes": 11538,
+      "sha256": "091bf69ec1a34b6c7796c43b95eebcf037cc854bc7cabd13f2d3ea66260f4f2e"
+    },
+    {
+      "path": "$SOURCE/native/bridge/src/report.rs",
+      "bytes": 25952,
+      "sha256": "7ba8dea7604cc99e01b4ecb4c7bc7e177373bc8f1f683b573c4eacc51fb47e51"
+    },
+    {
+      "path": "$SOURCE/native/bridge/src/skills.rs",
+      "bytes": 34955,
+      "sha256": "f3b0cb7d935a0db25f9eaf31a61444cd476b24bef0aafb2c25d2e1a91e507ba9"
+    },
+    {
+      "path": "$SOURCE/native/bridge/src/state/tests/request_enable_public.rs",
+      "bytes": 17488,
+      "sha256": "0990e0d17dcdd25d43defaa271a9ec0efad47bb9402d9971156a4b03d3ee930c"
+    },
+    {
+      "path": "$SOURCE/native/bridge/src/state.rs",
+      "bytes": 167935,
+      "sha256": "4dd4bc7831b93e364d5916a82641fc82cf0273afe2749444ef8b1280ead393f8"
+    },
+    {
+      "path": "$SOURCE/native/bridge/src/submissions/tests/idle_prune.rs",
+      "bytes": 7264,
+      "sha256": "1a54f89f1326ea7bc76e98a15dc04525d2f12303cd1d1243a01a3c0bd94c7e7c"
+    },
+    {
+      "path": "$SOURCE/native/bridge/src/submissions.rs",
+      "bytes": 27534,
+      "sha256": "54b7752ed0a1073d765fedd85826c4a977e3f5c0a7a495a7dc764f546716a740"
+    },
+    {
+      "path": "$SOURCE/native/bridge/src/tools/modules.rs",
+      "bytes": 31175,
+      "sha256": "c7b717b5472ce44be21256482c3abea9d86479bdddc16f3097c03cf7c6016a20"
+    },
+    {
+      "path": "$SOURCE/native/bridge/src/tools.rs",
+      "bytes": 53853,
+      "sha256": "2e375bfb81b14b3d58b890dc89cabdf2f1643d2224e5f2181cf4bf879730196a"
+    },
+    {
+      "path": "$SOURCE/native/bridge/src/ui_testing_skill.md",
+      "bytes": 1531,
+      "sha256": "94db63ac017e9896fe9a4724f8f273f2d7305ccefe13e778c726e983a7176912"
+    },
+    {
+      "path": "$SOURCE/native/bridge/src/user_request.rs",
+      "bytes": 8854,
+      "sha256": "bdf5fb64b03d63ed268f1382002a03ee4c03d92404c683005111de98f33491e0"
+    }
+  ],
+  "environment_overrides": {
+    "PATH": "$RUSTUP/toolchains/stable-x86_64-unknown-linux-gnu/bin:/usr/local/bin:/usr/bin:/bin",
+    "CARGO_HOME": "$CARGO_HOME",
+    "RUSTUP_HOME": "$RUSTUP",
+    "CARGO_TARGET_DIR": "$SHM/control-coordination-4473-native-20261127/cargo",
+    "CARGO_NET_OFFLINE": "true",
+    "CARGO_BUILD_JOBS": "1",
+    "CARGO_INCREMENTAL": "0",
+    "TMPDIR": "$SHM/control-idle-a02-native-20261127/tmp"
+  },
+  "tools": [
+    {
+      "path": "$RUSTUP/toolchains/stable-x86_64-unknown-linux-gnu/bin/rustc",
+      "bytes": 647568,
+      "sha256": "5073422953727c9427a76b7fce03aa9404da46315e5a1e4965389512a41e8db0"
+    },
+    {
+      "path": "$RUSTUP/toolchains/stable-x86_64-unknown-linux-gnu/bin/cargo",
+      "bytes": 36100400,
+      "sha256": "84d55d77232a921da96bcf2e1f78532ef5c5221803aae4448d9e220d48ebd808"
+    }
+  ]
+}
