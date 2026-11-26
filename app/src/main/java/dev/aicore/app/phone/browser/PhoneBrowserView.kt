@@ -739,6 +739,19 @@ internal class PhoneBrowserView(
         cancelSitePermissionRequests()
     }
 
+    /** Called after the retained PhoneStyle refresh; no navigation or editor/model rebinding. */
+    fun refreshAppearance() {
+        if (panelClosed) return
+        // Every publication path, including SYSTEM configuration changes, silently retires
+        // captured-theme menus/confirmations and pending responses before repainting.
+        dismissBrowserModal()
+        val theme = style.reverbTheme
+        bindTheme(theme)
+        startPage?.bindTheme(theme)
+        tabOverview?.bindTheme(theme)
+        browserSettings?.screen?.bindTheme(theme)
+    }
+
     fun setBrowserForeground(foreground: Boolean) {
         if (browserForeground == foreground) return
         browserForeground = foreground

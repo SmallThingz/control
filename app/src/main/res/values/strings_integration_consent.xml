@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rc_mcp_provider_checking">Checking provider access…</string>
+    <string name="rc_mcp_provider_verifying">Verifying provider permission…</string>
+    <string name="rc_mcp_provider_title_with_state">%1$s — %2$s</string>
+</resources>

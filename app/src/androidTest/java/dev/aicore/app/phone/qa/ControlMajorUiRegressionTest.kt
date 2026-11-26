@@ -44,6 +44,8 @@ import smallthingz.ui.components.NativeGroupLayout
 import smallthingz.ui.components.NativePermissionRow
 import smallthingz.ui.components.NativeThemeMode
 import smallthingz.ui.components.NativeThemeSelector
+import smallthingz.ui.components.NativeToolbarActionTone
+import smallthingz.ui.controls.textSurfaceForeground
 import smallthingz.ui.graphics.NoiseDrawable
 import smallthingz.ui.reverb.*
 import smallthingz.ui.reverb.settings.ReverbSettingsPermissionReviewRow
@@ -62,7 +64,8 @@ import kotlin.math.roundToInt
 /**
  * Actual PhoneActivity routes/theme transaction; synthetic permission component evidence is
  * explicitly separated below. No editor inspection, private reflection, shell or global input.
- * Requires ControlPhysicalRunner's one-shot theme-Apply recreation admission.
+ * Requires control-major-ui-regression-v2: one owned Activity, zero recreation tickets.
+ * Preview, normal Undo and normal Apply retain that Activity; presentation Views may rebind.
  * Exact-original restoration is certified only on success. Failures report durable restoration
  * debt without claiming preservation: no recovery write, retry or fourth Apply.
  * Fixture finally blocks close only temporary components; the runner owns Activity cleanup.
@@ -75,7 +78,7 @@ class ControlMajorUiRegressionTest {
             ?: error("Exact physical QA runner required")
 
     @Test
-    fun launcherDockRoutesAndThemeApplyRestoreAcrossOwnedRecreation() {
+    fun launcherDockRoutesAndThemePreviewApplyRestoreInPlace() {
         val r = runner
         var campaignFailure: Throwable? = null
         var capturedOriginal: NativeThemeMode? = null
@@ -83,11 +86,12 @@ class ControlMajorUiRegressionTest {
         var normalRestoreVerified = false
         var campaignSucceeded = false
         var themeEditAttempted = false
-        var applyTicketAttempted = false
+        var applyActionAttempted = false
+        var capturedEffectiveNight: Int? = null
         val artworkFailures = ControlArtworkFailureDeferral()
         val completedStages = ArrayList<String>()
         try {
-            var current = r.launch()
+            val current = r.launch()
             await("initial owned PhoneActivity ready") {
                 r.readyActivity() === current && frame(current).isLaidOut
             }
@@ -99,8 +103,10 @@ class ControlMajorUiRegressionTest {
             // Application resources have not received PhoneTheme.wrap's Activity-only override.
             val originalSystemNight = main { night(current.applicationContext.resources.configuration) }
             val originalEffectiveNight = expectedNight(original, originalSystemNight)
+            capturedEffectiveNight = originalEffectiveNight
             val nonce = main { requireNotNull(r.taskNonce(current)) }
             val task = main { current.taskId }
+            val ownerFrame = main { frame(current) }
             main {
                 assertTrue(nonce.isNotEmpty())
                 assertCommitted(current, original, originalEffectiveNight)
@@ -125,82 +131,97 @@ class ControlMajorUiRegressionTest {
             val visits = listOf(NativeThemeMode.LIGHT, NativeThemeMode.DARK, NativeThemeMode.SYSTEM)
                 .filter { it != original } + original
             assertEquals(3, visits.size)
-            val generations = mutableListOf(current)
             var applies = 0
             for (mode in visits) {
                 // No pre-existing dirty draft is admitted; only the Theme selector is edited.
                 await("normal Settings clean and theme editable") {
-                    r.readyActivity() === current && selector(current).acceptsNativeInput &&
+                    assertSame("Campaign lost its admitted owner", current, r.readyActivity())
+                    selector(current).acceptsNativeInput &&
                         !action(settingsHeader(current), current.getString(R.string.rc_settings_apply)).isEnabled
                 }
-                val previous = current
-                val before = main { appearance(previous) }
-                val saved = main { PhoneTheme.mode(previous) }
+                val saved = main { PhoneTheme.mode(current) }
+                val savedNight = expectedNight(saved, originalSystemNight)
+                awaitPresented(current, savedNight)
+                val before = main { appearance(current) }
                 main {
                     assertNotEquals(saved, mode)
-                    val choice = action(selector(previous), previous.getString(mode.labelRes))
-                    choice.requestRectangleOnScreen(Rect(0, 0, choice.width, choice.height), true)
+                    assertOwnedInPlace(current, task, nonce, originalSystemNight, ownerFrame)
                 }
-                await("theme choice visible") {
-                    visible(action(selector(previous), previous.getString(mode.labelRes)))
+                // A semantic request can replace every presentation View. Helpers reacquire them.
+                themeEditAttempted = true // Conservative debt even if semantic dispatch fails.
+                selectTheme(current, mode)
+                awaitPresented(current, expectedNight(mode, originalSystemNight))
+                main {
+                    assertOwnedInPlace(current, task, nonce, originalSystemNight, ownerFrame)
+                    assertSelected(current, mode)
+                    assertEquals("Preview must not persist", saved, PhoneTheme.mode(current))
+                    assertPresented(current, expectedNight(mode, originalSystemNight))
+                    completedStages.add("preview_${mode.name}_in_place_verified")
+                    click(current, action(settingsHeader(current), current.getString(R.string.rc_settings_undo)))
+                }
+                awaitPresented(current, savedNight)
+                await("Undo restores clean Settings in place") {
+                    assertSame("Undo lost its admitted owner", current, r.readyActivity())
+                    selector(current).acceptsNativeInput &&
+                        !action(settingsHeader(current), current.getString(R.string.rc_settings_apply)).isEnabled
                 }
                 main {
-                    themeEditAttempted = true // Conservative debt even if semantic dispatch fails.
-                    click(previous, action(selector(previous), previous.getString(mode.labelRes)))
-                    assertSelected(previous, mode)
-                    assertEquals("Draft must not persist", saved, PhoneTheme.mode(previous))
-                    assertEquals("Draft must not recolor current resources or visible page", before, appearance(previous))
-                    assertEquals(originalSystemNight, night(previous.applicationContext.resources.configuration))
+                    assertOwnedInPlace(current, task, nonce, originalSystemNight, ownerFrame)
+                    assertSelected(current, saved)
+                    assertCommitted(current, saved, savedNight)
+                    assertEquals("Undo restores actual prior appearance", before, appearance(current))
+                    completedStages.add("undo_${mode.name}_in_place_verified")
                 }
-                await("normal Apply enabled for theme-only draft") {
-                    action(settingsHeader(previous), previous.getString(R.string.rc_settings_apply)).isEnabled
+                // Undo is deliberately global, so this campaign admitted no unrelated dirty draft.
+                selectTheme(current, mode)
+                awaitPresented(current, expectedNight(mode, originalSystemNight))
+                await("normal Apply enabled for theme-only preview") {
+                    assertSame("Preview lost its admitted owner", current, r.readyActivity())
+                    action(settingsHeader(current), current.getString(R.string.rc_settings_apply)).isEnabled
                 }
                 main {
-                    // Recheck after deferred rendering, immediately before the real Apply action.
-                    assertEquals(saved, PhoneTheme.mode(previous))
-                    assertEquals(before, appearance(previous))
-                    val apply = action(settingsHeader(previous), previous.getString(R.string.rc_settings_apply))
-                    assertClickable(previous, apply)
-                    applyTicketAttempted = true
-                    r.armThemeApplyRecreation(previous)
+                    assertOwnedInPlace(current, task, nonce, originalSystemNight, ownerFrame)
+                    assertEquals("Reselected preview must not persist", saved, PhoneTheme.mode(current))
+                    assertSelected(current, mode)
+                    assertPresented(current, expectedNight(mode, originalSystemNight))
+                    val apply = action(settingsHeader(current), current.getString(R.string.rc_settings_apply))
+                    assertClickable(current, apply)
+                    applyActionAttempted = true
                     assertTrue("Normal Apply accessibility action", apply.performAccessibilityAction(
                         AccessibilityNodeInfo.ACTION_CLICK, null))
                     applies++
                 }
-                await("Apply destroys old owner and resumes focused replacement") {
-                    val next = r.readyActivity()
-                    previous.isDestroyed && next != null && next !== previous && frame(next).isLaidOut &&
-                        !frame(next).isTransitionRunning
+                await("Apply persists and returns HOME on the same owner") {
+                    assertSame("Apply lost its admitted owner", current, r.readyActivity())
+                    PhoneTheme.mode(current) == mode &&
+                        productHeader(current).isShown && frame(current).isLaidOut && !frame(current).isTransitionRunning
                 }
-                current = main { requireNotNull(r.readyActivity()) }
-                generations.add(current)
+                awaitPresented(current, expectedNight(mode, originalSystemNight))
                 main {
-                    assertTrue(current is PhoneActivity)
-                    assertFalse(generations.dropLast(1).any { it === current })
-                    assertTrue(previous.isDestroyed)
-                    assertEquals(task, current.taskId)
-                    assertEquals(nonce, r.taskNonce(current))
-                    assertEquals(originalSystemNight, night(current.applicationContext.resources.configuration))
+                    assertOwnedInPlace(current, task, nonce, originalSystemNight, ownerFrame)
                     assertCommitted(current, mode, expectedNight(mode, originalSystemNight))
                     lastVerifiedCurrent = mode
                     assertHomeDock(current)
                     assertSettled(frame(current))
                 }
                 openSettings(current)
+                awaitPresented(current, expectedNight(mode, originalSystemNight))
                 main {
+                    assertOwnedInPlace(current, task, nonce, originalSystemNight, ownerFrame)
                     assertSelected(current, mode)
+                    assertFalse(action(settingsHeader(current), current.getString(R.string.rc_settings_apply)).isEnabled)
                     assertEqualSettingsRoute(current)
-                    completedStages.add("apply_${applies}_replacement_and_settings_verified")
+                    completedStages.add("apply_${applies}_in_place_and_settings_verified")
                 }
             }
             main {
                 assertEquals(3, applies)
-                assertEquals(4, generations.size)
-                assertEquals(4, r.ownLifecycleDiagnostics().getInt("physical_owned_count"))
-                assertTrue(generations.dropLast(1).all { it.isDestroyed })
+                assertOwnedInPlace(current, task, nonce, originalSystemNight, ownerFrame)
                 assertCommitted(current, original, originalEffectiveNight)
+                assertSelected(current, original)
+                assertFalse(action(settingsHeader(current), current.getString(R.string.rc_settings_apply)).isEnabled)
                 normalRestoreVerified = true
-                completedStages.add("original_mode_verified_three_applies_four_generations")
+                completedStages.add("original_presented_and_committed_mode_verified_three_applies_one_owner")
             }
             backHome(current)
             checkPermissionComponentEvidence(current)
@@ -212,7 +233,7 @@ class ControlMajorUiRegressionTest {
             ControlSelectionVisibilityFixture(r, current).verify()
             completedStages.add("attached_selection_visibility_and_retirement")
             main {
-                assertSame(current, r.readyActivity())
+                assertOwnedInPlace(current, task, nonce, originalSystemNight, ownerFrame)
                 assertCommitted(current, original, originalEffectiveNight)
                 assertLauncherIdentity(current) { failure ->
                     artworkFailures.retain(failure)
@@ -246,7 +267,7 @@ class ControlMajorUiRegressionTest {
             }
             try {
                 val evidence = restorationEvidence(capturedOriginal, lastVerifiedCurrent, normalRestoreVerified,
-                    campaignSucceeded, themeEditAttempted, applyTicketAttempted)
+                    campaignSucceeded, themeEditAttempted, applyActionAttempted, capturedEffectiveNight)
                 val required = evidence.getBoolean("restoration_required")
                 if (required && finalizationFailure == null) retainFailure(AssertionError(
                     "Theme restoration is unverified: root must hold for a fresh safe normal-UI restore"))
@@ -268,14 +289,20 @@ class ControlMajorUiRegressionTest {
 
     /** Reads only a presently ready positive owner, before runner cleanup. UNKNOWN is never SYSTEM. */
     private fun restorationEvidence(original: NativeThemeMode?, lastVerified: NativeThemeMode?,
-        restored: Boolean, succeeded: Boolean, edited: Boolean, ticketAttempted: Boolean): Bundle {
+        restored: Boolean, succeeded: Boolean, edited: Boolean, applyAttempted: Boolean,
+        originalEffectiveNight: Int?): Bundle {
         var current: NativeThemeMode? = null
+        var originalPresentationVerified = false
         var observation = "NO_READY_OWNED_ACTIVITY"
         try {
             main {
                 val owner = runner.readyActivity()
                 if (owner is PhoneActivity) {
                     current = PhoneTheme.mode(owner)
+                    if (originalEffectiveNight != null) {
+                        assertPresented(owner, originalEffectiveNight)
+                        originalPresentationVerified = true
+                    }
                     observation = "READY_OWNED_ACTIVITY"
                 }
             }
@@ -283,8 +310,9 @@ class ControlMajorUiRegressionTest {
             current = null
             observation = "OWNERSHIP_OR_MODE_OBSERVATION_FAILED"
         }
-        val required = (edited || ticketAttempted) &&
-            (!succeeded || !restored || original == null || current == null || current != original)
+        val required = (edited || applyAttempted) &&
+            (!succeeded || !restored || original == null || current == null || current != original ||
+                !originalPresentationVerified)
         return Bundle().apply {
             putString("original_choice", original?.name ?: "UNKNOWN")
             putString("current_choice", current?.name ?: "UNKNOWN")
@@ -294,7 +322,10 @@ class ControlMajorUiRegressionTest {
             putBoolean("normal_restore_verified", restored)
             putBoolean("campaign_body_succeeded", succeeded)
             putBoolean("theme_edit_attempted", edited)
-            putBoolean("apply_ticket_attempted", ticketAttempted)
+            putBoolean("apply_ticket_attempted", false)
+            putBoolean("apply_action_attempted", applyAttempted)
+            putBoolean("original_presentation_verified", originalPresentationVerified)
+            putString("theme_test_contract", "control-major-ui-regression-v2")
             putBoolean("restoration_required", required)
             putBoolean("root_fresh_safe_restore_hold", required)
             putString("restoration_action", if (required) "HOLD_FOR_ROOT_FRESH_SAFE_NORMAL_UI_RESTORE" else
@@ -378,20 +409,93 @@ class ControlMajorUiRegressionTest {
         assertEquals(dock.width - 2 * gutter, dock.action.width)
     }
 
-    private data class Appearance(val night: Int, val surface: Long, val statusInk: Int)
-    private fun appearance(activity: Activity) = frame(activity).let {
-        Appearance(night(activity.resources.configuration), (it.background as NoiseDrawable).paintedTextSurface,
-            it.status.currentTextColor)
+    private data class Appearance(val night: Int, val surface: Long, val foregroundInk: Int)
+    private fun appearance(activity: Activity): Appearance {
+        val control = foregroundControl(activity)
+        return Appearance(night(activity.resources.configuration),
+            (frame(activity).background as NoiseDrawable).paintedTextSurface,
+            textSurfaceForeground(ReverbTextSurface.sample(control.visual), control.sampledIconTint))
+    }
+
+    /** Public paint sample from the current visible ordinary Back/Undo or HOME Settings glyph. */
+    private fun foregroundControl(activity: Activity): ReverbToolbarActionView {
+        val settings = settingsHeader(activity).isShown
+        val header: View = if (settings) settingsHeader(activity) else productHeader(activity)
+        val labels = if (settings) setOf(activity.getString(R.string.rc_back_to_control),
+            activity.getString(R.string.rc_settings_undo)) else setOf(activity.getString(R.string.rc_settings_title))
+        val semantic = views(header).filter { view ->
+            if (!view.isClickable || !visible(view)) false else {
+                val node = requiredNode(view)
+                try { labels.any { node.text?.toString() == it || node.contentDescription?.toString() == it } }
+                finally { node.recycle() }
+            }
+        }.single()
+        val control = views(header).filterIsInstance<ReverbToolbarActionView>()
+            .single { it.accessibilityAction === semantic }
+        assertClickable(activity, semantic)
+        assertTrue(control.visual.isAttachedToWindow && visible(control.visual))
+        return control
+    }
+
+    private fun selectTheme(activity: Activity, mode: NativeThemeMode) {
+        main {
+            assertSame(activity, runner.readyActivity())
+            val choice = action(selector(activity), activity.getString(mode.labelRes))
+            choice.requestRectangleOnScreen(Rect(0, 0, choice.width, choice.height), true)
+        }
+        await("current theme choice visible") {
+            assertSame("Preview campaign lost its admitted owner", activity, runner.readyActivity())
+            visible(action(selector(activity), activity.getString(mode.labelRes)))
+        }
+        main { click(activity, action(selector(activity), activity.getString(mode.labelRes))) }
+    }
+
+    /** Observe normal shared color settling; never disable animations or mutate palette state. */
+    private fun awaitPresented(activity: Activity, effectiveNight: Int) {
+        await("in-place canonical resource and paint presentation") {
+            assertSame("Preview campaign lost its admitted owner", activity, runner.readyActivity())
+            val currentFrame = frame(activity)
+            if (!currentFrame.isLaidOut || currentFrame.isTransitionRunning ||
+                night(activity.resources.configuration) != effectiveNight) false else {
+                val palette = ReverbDesign.theme(activity, effectiveNight == Configuration.UI_MODE_NIGHT_YES).palette
+                val control = foregroundControl(activity)
+                (currentFrame.background as NoiseDrawable).paintedTextSurface ==
+                    ReverbDesign.appearance.backdrops.pageBackground(palette).paintedTextSurface &&
+                    control.sampledIconTint == ReverbDesign.appearance.toolbars.actionTint(palette, NativeToolbarActionTone.MUTED)
+            }
+        }
+    }
+
+    private fun assertOwnedInPlace(activity: Activity, task: Int, nonce: String, systemNight: Int,
+        ownerFrame: ReverbControlScreenFrame) {
+        assertSame(activity, runner.readyActivity())
+        assertTrue(activity is PhoneActivity)
+        assertFalse(activity.isDestroyed || activity.isFinishing)
+        assertSame("Retained screen frame owner", ownerFrame, frame(activity))
+        assertEquals(task, activity.taskId)
+        assertEquals(nonce, runner.taskNonce(activity))
+        assertEquals(systemNight, night(activity.applicationContext.resources.configuration))
+        assertEquals(1, runner.ownLifecycleDiagnostics().getInt("physical_owned_count"))
     }
 
     private fun assertCommitted(activity: Activity, mode: NativeThemeMode, effectiveNight: Int) {
-        assertSame(activity, runner.readyActivity()) // runner requires resumed, attached, shown and focused.
         assertEquals(mode, PhoneTheme.mode(activity))
+        assertPresented(activity, effectiveNight)
+    }
+
+    private fun assertPresented(activity: Activity, effectiveNight: Int) {
+        assertSame(activity, runner.readyActivity()) // runner requires resumed, attached, shown and focused.
         assertEquals(effectiveNight, night(activity.resources.configuration))
         val palette = ReverbDesign.theme(activity, effectiveNight == Configuration.UI_MODE_NIGHT_YES).palette
         val expected = ReverbDesign.appearance.backdrops.pageBackground(palette).paintedTextSurface
         assertTrue(frame(activity).isShown)
         assertEquals("Actual painted page palette", expected, appearance(activity).surface)
+        val control = foregroundControl(activity)
+        val expectedTint = ReverbDesign.appearance.toolbars.actionTint(palette, NativeToolbarActionTone.MUTED)
+        assertEquals("Actual settled visible toolbar foreground", expectedTint, control.sampledIconTint)
+        assertEquals("Actual visible glyph contrast against its current painted surface",
+            textSurfaceForeground(ReverbTextSurface.sample(control.visual), expectedTint), appearance(activity).foregroundInk)
+        // This samples the actual renderer state/contrast recipe, not screenshot pixel acceptance.
         // SYSTEM can legitimately resolve to the preceding palette; no inequality is required.
     }
 

@@ -130,7 +130,10 @@ internal class SettingsBrowserDraft {
 }
 
 /** Main-thread completion retained across an Activity change, after user consent has settled. */
-internal class SettingsApplyOperation {
+internal class SettingsApplyOperation(
+    val successFeedback: Int? = null,
+    val failureFeedback: Int? = null,
+) {
     private var outcome: Boolean? = null
     private var owner: Any? = null
     private var listener: ((Boolean) -> Unit)? = null
@@ -201,7 +204,7 @@ internal class RetainedPhoneSettingsDraft(
     val theme: NativeThemeMode?,
     val provider: TunnelProvider?,
     val credentials: Map<TunnelProvider, List<String>>,
-    val integrations: Map<String, Boolean>,
+    val integrations: RetainedSettingsIntegrationConsent,
     val applyOperation: SettingsApplyOperation?,
     val clientTokenRotation: ClientTokenRotation?,
     val browser: RetainedBrowserDraft,

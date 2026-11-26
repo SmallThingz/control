@@ -1,6 +1,7 @@
 package dev.aicore.app.phone
 
 import android.content.Context
+import android.content.ContextWrapper
 import android.content.res.Configuration
 import android.graphics.drawable.Drawable
 import android.view.View
@@ -17,20 +18,31 @@ import kotlin.math.roundToInt
 
 internal class PhoneStyle(
     private val context: Context,
-    themeMode: NativeThemeMode = PhoneTheme.mode(context),
+    themeMode: NativeThemeMode = PhoneTheme.windowMode(context),
 ) {
     val appearance = ReverbDesign.appearance
     // A supplied window/dialog context can still carry the previous appearance. Resolve
     // the selected mode explicitly instead of assuming its resource override survived.
-    val dark = PhoneTheme.isDark(themeMode, context.resources.configuration.uiMode)
-    val colors = appearance.resolveColorScheme(context, dark)
+    var dark = PhoneTheme.isDark(themeMode, context.resources.configuration.uiMode)
+        private set
+    var colors = appearance.resolveColorScheme(context, dark)
+        private set
     val componentPalette get() = colors.pageControls
     val settingsSelectionPalette get() = colors.settingsControls
     val textDensity = Density(context)
     val fontResolver by lazy { createFontFamilyResolver(context) }
-    val reverbTheme by lazy { ReverbDesign.windowTheme(textDensity, fontResolver, colors) }
+    var reverbTheme = ReverbDesign.windowTheme(textDensity, fontResolver, colors)
+        private set
 
-    private val widgets by lazy { ReverbApplicationWidgets(context, reverbTheme) }
+    private var widgets = ReverbApplicationWidgets(context, reverbTheme)
+
+    /** Keep the style identity held by live owners; replace only immutable presentation recipes. */
+    fun refreshAppearance() {
+        dark = PhoneTheme.isDark(PhoneTheme.windowMode(context), context.resources.configuration.uiMode)
+        colors = appearance.resolveColorScheme(context, dark)
+        reverbTheme = ReverbDesign.windowTheme(textDensity, fontResolver, colors)
+        widgets = ReverbApplicationWidgets(context, reverbTheme)
+    }
 
     fun dp(value: Int) = dp(value.toFloat())
     fun dp(value: Float) = (value * textDensity.density).roundToInt()
@@ -105,6 +117,18 @@ internal object PhoneTheme {
             context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).getString(MODE, null)
         }
         return NativeThemeMode.entries.firstOrNull { it.name == saved } ?: NativeThemeMode.SYSTEM
+    }
+
+    /** Dialog/sheet factories inherit the selected window preview, never a global draft. */
+    fun windowMode(context: Context): NativeThemeMode {
+        var current = context
+        while (current is ContextWrapper) {
+            if (current is PhoneAppearance) return current.mode
+            val next = current.baseContext
+            if (next === current) break
+            current = next
+        }
+        return mode(context)
     }
 
     fun select(context: Context, mode: NativeThemeMode) {

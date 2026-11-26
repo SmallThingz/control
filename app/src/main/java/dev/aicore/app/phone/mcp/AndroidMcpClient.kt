@@ -27,6 +27,8 @@ internal data class AndroidMcpProvider(
     val label: String,
     val enabled: Boolean,
     val description: String = "",
+    /** Local discovery identity, not an access grant or user-visible provider description. */
+    internal val installationIdentity: String? = null,
 )
 
 internal data class AndroidMcpIntegration(
@@ -151,6 +153,7 @@ internal class AndroidMcpClient private constructor(private val context: Context
                 provider.label,
                 state.isEnabled(provider.id, provider.identity),
                 provider.description,
+                installationIdentity = provider.identity,
             )
         }
     }

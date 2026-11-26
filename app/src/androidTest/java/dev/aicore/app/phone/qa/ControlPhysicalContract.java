@@ -17,10 +17,10 @@ final class ControlPhysicalContract {
     static final String RUNNER = "dev.aicore.app.phone.qa.ControlPhysicalRunner";
     static final String SELECTION = "dev.aicore.app.phone.qa.ControlPhysicalImeSmokeTest";
     static final String PERF_CONTRACT = "control-physical-perf-v2";
-    static final String MAJOR_UI_CONTRACT = "control-major-ui-regression-v1";
+    static final String MAJOR_UI_CONTRACT = "control-major-ui-regression-v2";
     static final String MAJOR_UI_MODE = "major-ui-regression";
     static final String MAJOR_UI_SELECTION = "dev.aicore.app.phone.qa.ControlMajorUiRegressionTest"
-            + "#launcherDockRoutesAndThemeApplyRestoreAcrossOwnedRecreation";
+            + "#launcherDockRoutesAndThemePreviewApplyRestoreInPlace";
     static final String GEOMETRY = "controlqa_geometry";
     static final String PERF_SELECTION = "dev.aicore.app.phone.qa.ControlPhysicalPerfTest";
     /** Fixed whole-workload presets only; no caller duration, cycle count or case filter. */

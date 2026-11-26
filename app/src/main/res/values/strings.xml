@@ -155,6 +155,8 @@
     <string name="rc_mcp_provider_waiting">Waiting for provider permission</string>
     <string name="rc_mcp_provider_enabled_locally">Enabled in Control</string>
     <string name="rc_mcp_provider_description">From this integration: %1$s</string>
+    <string name="rc_mcp_provider_package">Package: %1$s</string>
+    <string name="rc_mcp_provider_details_action">Show integration details</string>
     <string name="rc_mcp_provider_denied">The provider requires permission before it can be enabled.</string>
     <string name="rc_mcp_provider_consent_in_app">Grant Control access in the provider app, then try again.</string>
     <string name="rc_mcp_provider_changed">The provider changed. Turn it on again to verify access.</string>

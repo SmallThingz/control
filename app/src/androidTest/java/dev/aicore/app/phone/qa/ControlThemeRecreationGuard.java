@@ -10,25 +10,28 @@ final class ControlThemeRecreationGuard {
         boolean resumed, ready, transitioned, destroyed;
     }
     static final class Snapshot {
+        final int requiredRecreations;
         final int requested, consumed, pending, creations, destructions, owned, rejected, unowned, taskId;
         final int closeRequests, unownedCleanupDebt;
         final boolean closeDispatchReturned;
         final boolean sameTask, poisoned, cleanup, complete;
         Snapshot(ControlThemeRecreationGuard g) {
+            requiredRecreations = g.requiredRecreations;
             requested = g.requested; consumed = g.consumed; pending = g.ticket == null ? 0 : 1;
             creations = g.creations; destructions = g.destructions; owned = g.generations.size();
             rejected = g.rejected; unowned = g.unowned; taskId = g.taskId;
             closeRequests = g.closeRequests; unownedCleanupDebt = g.cleanupDebt.size();
             closeDispatchReturned = g.closeDispatchReturned;
             sameTask = g.sameTask; poisoned = g.poisoned; cleanup = g.cleanup;
-            complete = cleanup && !poisoned && sameTask && requested == REQUIRED_TICKETS
-                    && consumed == REQUIRED_TICKETS && pending == 0 && creations == 4
-                    && destructions == 4 && owned == 4 && rejected == 0 && unowned == 0
+            complete = cleanup && !poisoned && sameTask && requested == requiredRecreations
+                    && consumed == requiredRecreations && pending == 0 && creations == requiredRecreations + 1
+                    && destructions == requiredRecreations + 1 && owned == requiredRecreations + 1 && rejected == 0 && unowned == 0
                     && closeRequests == 1 && closeDispatchReturned && unownedCleanupDebt == 0
                     && g.generations.values().stream().allMatch(v -> v.ready && v.destroyed);
         }
     }
     private final String component, nonce;
+    private final int requiredRecreations;
     private final Map<Object, Generation> generations = new IdentityHashMap<>();
     private final Map<Object, Boolean> destroyedObjects = new IdentityHashMap<>();
     private final Map<Object, Boolean> cleanupDebt = new IdentityHashMap<>();
@@ -39,8 +42,16 @@ final class ControlThemeRecreationGuard {
     private boolean sameTask = true, poisoned, cleanup;
 
     ControlThemeRecreationGuard(String component, String nonce) {
+        this(component, nonce, REQUIRED_TICKETS);
+    }
+
+    /** Only the reviewed in-place workload or the retained three-recreation workload. */
+    ControlThemeRecreationGuard(String component, String nonce, int requiredRecreations) {
         if (component == null || nonce == null || nonce.isEmpty()) throw new IllegalArgumentException("Identity required");
+        if (requiredRecreations != 0 && requiredRecreations != REQUIRED_TICKETS)
+            throw new IllegalArgumentException("Only zero or three recreations are reviewed");
         this.component = component; this.nonce = nonce;
+        this.requiredRecreations = requiredRecreations;
     }
 
     /** Counts every observed create, including duplicates and post-cleanup arrivals. */
@@ -71,7 +82,7 @@ final class ControlThemeRecreationGuard {
             boolean freshTask, String component, String nonce) {
         Generation g = generations.get(token);
         if (poisoned || cleanup || token != current || g == null || !g.ready || !g.resumed
-                || g.destroyed || !positivelyReady || ticket != null || requested >= REQUIRED_TICKETS
+                || g.destroyed || !positivelyReady || ticket != null || requested >= requiredRecreations
                 || task != taskId || !root || !freshTask || !this.component.equals(component)
                 || !this.nonce.equals(nonce)) throw fail("Recreation arm requires the current ready owned generation");
         ticket = token;
@@ -105,6 +116,8 @@ final class ControlThemeRecreationGuard {
         Generation g = generations.get(token);
         if (g == null) { unowned++; throw fail("Unowned destruction"); }
         g.destroyed = true; g.resumed = false;
+        if (requiredRecreations == 0 && changingConfigurations)
+            throw fail("In-place theme workload cannot destroy for configuration recreation");
         if (!cleanup && (ticket != token || !g.transitioned || !changingConfigurations)) throw fail("Unticketed destruction");
     }
 

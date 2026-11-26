@@ -107,7 +107,7 @@ class PhoneActivity : Activity() {
     private var appControlObserver: AutoCloseable? = null
     private var backgroundObserver: AutoCloseable? = null
     private var commandObserver: AutoCloseable? = null
-    private var showingBackgroundRecovery = false
+    private var displayedRecoveryMessage: Int? = null
     private val controllerStore by lazy { RememberedControllerStore(applicationContext) }
     private var controllerRead: RememberedControllerRead<RememberedControllerProfile>? = null
     private var controllerReadRevision = -1L
@@ -171,7 +171,7 @@ class PhoneActivity : Activity() {
     private val firstConnectionSetup get() = screen == Screen.SETTINGS &&
         !onboardingPreferences.getBoolean(ONBOARDING_COMPLETE, false)
     private lateinit var themeSelector: NativeThemeSelector
-    private val themeChoices by lazy { themeSelector.descendants.filterIsInstance<NativeSegmentedChoice>().firstOrNull() }
+    private val themeChoices get() = themeSelector.descendants.filterIsInstance<NativeSegmentedChoice>().firstOrNull()
     private lateinit var settingsEnvironment: ReverbEnvironment
     private lateinit var screenFrame: ReverbControlScreenFrame
     private lateinit var screenSections: ReverbControlScreenSections
@@ -184,7 +184,10 @@ class PhoneActivity : Activity() {
     private val settingsBackConfirmation = PhoneSettingsDiscardConfirmation()
     private val themeDraft = SettingsThemeDraft<NativeThemeMode>()
     private var renderedTheme: NativeThemeMode? = null
-    private lateinit var activityTheme: NativeThemeMode
+    private lateinit var appearance: PhoneAppearance
+    private var publishingAppearance = false
+    private var appearancePending = false
+    private var appearanceRevision = 0L
     private val tunnelRestoration = PhoneTunnelDraftRestoration()
     private var settingsApplyOperation: SettingsApplyOperation? = null
     private lateinit var removeCloudflareButton: NativeMaterialButtonView
@@ -225,7 +228,7 @@ class PhoneActivity : Activity() {
     private var termuxPermissionNotice: TermuxPermissionNotice? = null
     private lateinit var origin: EditText
     private lateinit var secret: EditText
-    private lateinit var status: TextView
+    private lateinit var feedback: PhoneFeedbackController
     private var displayedTunnelError: PhoneTunnel.State? = null
     private lateinit var cloudflareFields: CredentialFieldGroup<PhoneTunnelCredentialField>
     private var savedClientToken: RememberedControllerRead<RememberedControllerCredentials>? = null
@@ -243,13 +246,21 @@ class PhoneActivity : Activity() {
     private lateinit var controllerNote: TextView
     private lateinit var forgetControllerButton: NativeMaterialButtonView
 
-    override fun attachBaseContext(newBase: Context) = super.attachBaseContext(PhoneTheme.wrap(newBase))
+    override fun attachBaseContext(newBase: Context) {
+        appearance = PhoneAppearance(newBase, PhoneTheme.mode(newBase))
+        super.attachBaseContext(appearance)
+    }
+
+    // ContextThemeWrapper caches Resources/Theme. Resolve through the window owner so
+    // every newly bound native view and resource drawable sees the preview's uiMode.
+    override fun getResources() = if (::appearance.isInitialized) appearance.resources else super.getResources()
+    override fun getAssets() = if (::appearance.isInitialized) appearance.assets else super.getAssets()
+    override fun getTheme() = if (::appearance.isInitialized) appearance.theme else super.getTheme()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // Android clears lastNonConfigurationInstance before onResume.
         incomingAppearanceSession = lastNonConfigurationInstance as? RetainedAppearanceSession
-        activityTheme = PhoneTheme.mode(this)
         exports = ControlExports(this, savedInstanceState, ::closeBrowser, { preparedToken?.value }, ::render)
         ControlExports.takeImportedPreparedBearer()?.let { preparedToken = McpBearer.supplied(it) }
         PhoneTunnel.initialize(this)
@@ -263,33 +274,110 @@ class PhoneActivity : Activity() {
         termuxPermissionNotice = TermuxPermissionNotice.entries.firstOrNull { it.name == savedTermuxPermissionNotice }
         WindowCompat.setDecorFitsSystemWindows(window, false)
         title = getString(R.string.app_name)
+        buildAppearanceContent()
+        cdp = OwnedCdpSession(
+            this,
+            canAuthorize = { execution.shizukuAccess().uid == ANDROID_SHELL_UID },
+            isAuthorized = { execution.shizukuAccess().matchesCommandUid(ANDROID_SHELL_UID) },
+            requestAuthorization = { execution.requestPermission(ANDROID_SHELL_UID) },
+            currentBackend = ::savedBrowserBackend,
+        ) {
+            handler.post {
+                if (foreground && !isFinishing && !isDestroyed && !cdp.isEnabled) {
+                    render()
+                }
+            }
+        }
+        val activity = WeakReference(this)
+        val activityHandler = handler
+        execution = PhoneExecution(applicationContext) { activityHandler.post {
+            activity.get()?.takeUnless { it.isDestroyed }?.let { owner ->
+                owner.refreshShizukuRequest()
+                if (owner.foreground) {
+                    owner.refreshBrowserAccess()
+                    owner.render()
+                }
+            }
+        } }
+        val restoredTargets = savedInstanceState?.getStringArrayList(SELECTED_TARGETS)
+            ?: selectionPreferences.getStringSet(SELECTED_TARGETS, null)?.toList()
+        allowed.addAll(restoredTargets?.filter(targets::containsKey) ?: availability().initialSelection())
+        selectedShizukuUid = (savedInstanceState?.getInt(SELECTED_SHIZUKU_UID, -1)
+            ?: selectionPreferences.getInt(SELECTED_SHIZUKU_UID, -1)).takeIf(::isShizukuBrokerUid)
+        rootShellOptIn = selectionPreferences.getBoolean(ROOT_SELECTED, false)
+        appControlObserver = CrossAppSessionService.observe { if (foreground && !isDestroyed) render() }
+        commandTranscript.restore(savedInstanceState?.getBundle("command_transcript"))
+        commandObserver = PhoneCommandTranscript.observe(::bindCommandTranscript)
+        backgroundObserver = BridgeAvailabilityService.observe {
+            if (foreground && !isDestroyed) {
+                refreshBackgroundPresentation()
+                render()
+            }
+        }
+        readController()
+        if (screen == Screen.SETTINGS) {
+            val retainedSettings = lastNonConfigurationInstance as? RetainedPhoneSettingsDraft
+            retainedSettings?.let { tunnelRestoration.restore(it.provider, it.credentials) }
+            settingsApplyOperation = retainedSettings?.applyOperation ?: inFlightSettingsApply
+            savingTunnelConfig = settingsApplyOperation != null
+            themeDraft.restore(retainedSettings?.theme, PhoneTheme.mode(this))
+            retainedSettings?.integrations?.let(providerSettings::restoreDraft)
+            clientTokenDraft.restore(retainedSettings?.clientTokenRotation)
+            browserDraft.restore(retainedSettings?.browser, savedBrowserPreferences())
+            requestDraft.restore(retainedSettings?.requestPreferences, requestSettings.snapshot())
+            publishAppearance()
+        }
+        (lastNonConfigurationInstance as? PhoneBrowserView.RecreationState)?.let {
+            if (!ControlExports.browserBusy) openBrowser()?.restoreAfterRecreation(it) ?: render() else render()
+        } ?: render()
+    }
+
+    /** Rebuild only presentation. Settings values and live session owners stay on this Activity. */
+    private fun buildAppearanceContent(rebinding: Boolean = false) {
+        targetChoices.clear()
+        targetLabels.clear()
+        renderedTheme = null
         headerTheme = ReverbDesign.theme(this, style.dark)
         settingsEnvironment = ReverbEnvironment(this, style.dark).forSettings()
         screenSections = ReverbControlScreenSections(this, settingsEnvironment)
-        productHeader = ReverbProductTopBar(this, headerTheme)
-        settingsHeader = ReverbSettingsTopBar(this, headerTheme)
-        controlsScroll = ReverbBrowserChromeControlsScroll(this, headerTheme)
-        commandTranscript = PhoneCommandTranscriptView(this, style)
-        commandTranscript.view.visibility = View.GONE
-        onboarding = PhonePermissionScreen(this, style, ::openNotificationPermission, ::openAccessibilityPermission,
-            ::openBatteryOptimizationPermission, ::finishOnboarding)
-        startButton = button(getString(R.string.rc_home_start), true, ::toggleSession)
-        screenFrame = ReverbControlScreenFrame(this, headerTheme, productHeader, settingsHeader,
-            controlsScroll, commandTranscript.view, onboarding, startButton)
-        screenFrame.bindWindow(window, style.dark)
-        ViewCompat.setOnApplyWindowInsetsListener(screenFrame) { _, insets ->
-            screenFrame.updateSystemBarInsets(insets)
-            val edges = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout() or WindowInsetsCompat.Type.ime())
-            screenFrame.applySafeInsets(edges)
-            browser?.applySafeInsets(screenFrame.browserSafeInsets)
-            insets
+        if (!rebinding) {
+            productHeader = ReverbProductTopBar(this, headerTheme)
+            settingsHeader = ReverbSettingsTopBar(this, headerTheme)
+            controlsScroll = ReverbBrowserChromeControlsScroll(this, headerTheme)
+            commandTranscript = PhoneCommandTranscriptView(this, style)
+            commandTranscript.view.visibility = View.GONE
+            onboarding = PhonePermissionScreen(this, style, ::openNotificationPermission, ::openAccessibilityPermission,
+                ::openBatteryOptimizationPermission, ::finishOnboarding)
+            startButton = button(getString(R.string.rc_home_start), true, ::toggleSession)
+            screenFrame = ReverbControlScreenFrame(this, headerTheme, productHeader, settingsHeader,
+                controlsScroll, commandTranscript.view, onboarding, startButton)
+            screenFrame.bindWindow(window, style.dark)
+            ViewCompat.setOnApplyWindowInsetsListener(screenFrame) { _, insets ->
+                screenFrame.updateSystemBarInsets(insets)
+                val edges = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout() or WindowInsetsCompat.Type.ime())
+                screenFrame.applySafeInsets(edges)
+                browser?.applySafeInsets(screenFrame.browserSafeInsets)
+                insets
+            }
+            browserHost = screenFrame.browserHost
+            screenContent = screenFrame.content
+            setContentView(screenFrame)
+            feedback = PhoneFeedbackController(findViewById(android.R.id.content), headerTheme)
+            bindFeedback()
+        } else {
+            controlsScroll.bindTheme(headerTheme)
+            screenFrame.bindTheme(headerTheme)
+            screenFrame.bindWindow(window, style.dark)
+            val oldTranscript = commandTranscript.view
+            commandTranscript = PhoneCommandTranscriptView(this, style)
+            replaceAppearanceView(oldTranscript, commandTranscript.view)
+            val oldOnboarding = onboarding
+            onboarding = PhonePermissionScreen(this, style, ::openNotificationPermission, ::openAccessibilityPermission,
+                ::openBatteryOptimizationPermission, ::finishOnboarding)
+            replaceAppearanceView(oldOnboarding, onboarding)
         }
-        browserHost = screenFrame.browserHost
-        screenContent = screenFrame.content
-        status = screenFrame.status
-        status.text = if (showReconnectNotice) getString(R.string.rc_session_reconnect) else ""
         val panel = screenFrame.controlsContent
-        setContentView(screenFrame)
+        panel.removeAllViews()
         setup = column(); panel.addView(setup)
         for ((key, label) in targets) {
             val title = style.text(label)
@@ -308,7 +396,7 @@ class PhoneActivity : Activity() {
                             refreshShizukuRequest()
                         }.onFailure {
                             requestingShizukuUid = null
-                            status.setText(if (execution.shizukuNeedsPermissionSettings())
+                            showFeedback(if (execution.shizukuNeedsPermissionSettings())
                                 R.string.rc_shizuku_access_help else R.string.rc_shizuku_request_failed)
                         }
                     }
@@ -374,60 +462,6 @@ class PhoneActivity : Activity() {
         state.addView(controllerNote)
         forgetControllerButton = button(getString(R.string.rc_controller_forget)) { forgetController() }; state.addView(forgetControllerButton)
         buildExportSettings(advanced)
-        cdp = OwnedCdpSession(
-            this,
-            canAuthorize = { execution.shizukuAccess().uid == ANDROID_SHELL_UID },
-            isAuthorized = { execution.shizukuAccess().matchesCommandUid(ANDROID_SHELL_UID) },
-            requestAuthorization = { execution.requestPermission(ANDROID_SHELL_UID) },
-            currentBackend = ::savedBrowserBackend,
-        ) {
-            handler.post {
-                if (foreground && !isFinishing && !isDestroyed && !cdp.isEnabled) {
-                    render()
-                }
-            }
-        }
-        val activity = WeakReference(this)
-        val activityHandler = handler
-        execution = PhoneExecution(applicationContext) { activityHandler.post {
-            activity.get()?.takeUnless { it.isDestroyed }?.let { owner ->
-                owner.refreshShizukuRequest()
-                if (owner.foreground) {
-                    owner.refreshBrowserAccess()
-                    owner.render()
-                }
-            }
-        } }
-        val restoredTargets = savedInstanceState?.getStringArrayList(SELECTED_TARGETS)
-            ?: selectionPreferences.getStringSet(SELECTED_TARGETS, null)?.toList()
-        allowed.addAll(restoredTargets?.filter(targets::containsKey) ?: availability().initialSelection())
-        selectedShizukuUid = (savedInstanceState?.getInt(SELECTED_SHIZUKU_UID, -1)
-            ?: selectionPreferences.getInt(SELECTED_SHIZUKU_UID, -1)).takeIf(::isShizukuBrokerUid)
-        rootShellOptIn = selectionPreferences.getBoolean(ROOT_SELECTED, false)
-        appControlObserver = CrossAppSessionService.observe { if (foreground && !isDestroyed) render() }
-        commandTranscript.restore(savedInstanceState?.getBundle("command_transcript"))
-        commandObserver = PhoneCommandTranscript.observe(::bindCommandTranscript)
-        backgroundObserver = BridgeAvailabilityService.observe {
-            if (foreground && !isDestroyed) {
-                refreshBackgroundPresentation()
-                render()
-            }
-        }
-        readController()
-        if (screen == Screen.SETTINGS) {
-            val retainedSettings = lastNonConfigurationInstance as? RetainedPhoneSettingsDraft
-            retainedSettings?.let { tunnelRestoration.restore(it.provider, it.credentials) }
-            settingsApplyOperation = retainedSettings?.applyOperation ?: inFlightSettingsApply
-            savingTunnelConfig = settingsApplyOperation != null
-            themeDraft.restore(retainedSettings?.theme, PhoneTheme.mode(this))
-            retainedSettings?.integrations?.let(providerSettings::restoreDraft)
-            clientTokenDraft.restore(retainedSettings?.clientTokenRotation)
-            browserDraft.restore(retainedSettings?.browser, savedBrowserPreferences())
-            requestDraft.restore(retainedSettings?.requestPreferences, requestSettings.snapshot())
-        }
-        (lastNonConfigurationInstance as? PhoneBrowserView.RecreationState)?.let {
-            if (!ControlExports.browserBusy) openBrowser()?.restoreAfterRecreation(it) ?: render() else render()
-        } ?: render()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -466,9 +500,7 @@ class PhoneActivity : Activity() {
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
-        headerTheme = ReverbDesign.theme(this, style.dark)
-        settingsEnvironment = ReverbEnvironment(this, style.dark).forSettings()
-        screenFrame.bindTheme(headerTheme)
+        publishAppearance()
         resetSettingsStatus(draftChanged = false)
         render()
     }
@@ -480,7 +512,7 @@ class PhoneActivity : Activity() {
             if (savingTunnelConfig) return true
             if (hasSettingsDraft() && !settingsBackConfirmation.confirm()) {
                 settingsHeader.showPendingCue()
-                status.setText(R.string.rc_settings_discard_warning)
+                showFeedback(R.string.rc_settings_discard_warning)
                 render()
             } else {
                 showScreen(Screen.HOME)
@@ -512,6 +544,7 @@ class PhoneActivity : Activity() {
     private fun showScreen(next: Screen) {
         if (next != screen) {
             if (screen == Screen.SETTINGS && savingTunnelConfig) return
+            dismissFeedback()
             hideTabUndo()
             closeAbout()
             cancelControllerStart()
@@ -540,6 +573,7 @@ class PhoneActivity : Activity() {
                 val inFlight = inFlightSettingsApply
                 if (inFlight == null) readTunnelInputs() else observeSettingsApply(inFlight)
             }
+            publishAppearance(preserveViewport = false)
             controlsScroll.scrollTo(0, 0)
         }
         render()
@@ -589,8 +623,10 @@ class PhoneActivity : Activity() {
     private fun visibleClientToken() =
         clientTokenDraft.rotation?.bearer ?: (savedClientToken as? RememberedControllerRead.Ready)?.value?.bearer
 
-    private fun canRevealClientToken() = foreground && hasWindowFocus() && screen == Screen.SETTINGS &&
+    private fun clientTokenRevealAvailable() = screen == Screen.SETTINGS &&
         selectedTunnelProvider() == TunnelProvider.CLOUDFLARE && !savingTunnelConfig && !exports.busy
+
+    private fun canRevealClientToken() = foreground && hasWindowFocus() && clientTokenRevealAvailable()
 
     private fun toggleClientTokenReveal() {
         if (!canRevealClientToken() || visibleClientToken() == null) return
@@ -599,10 +635,12 @@ class PhoneActivity : Activity() {
         render()
     }
 
-    private fun canStageClientToken() = canRevealClientToken() && controllerMetadataReady &&
+    private fun clientTokenRotationAvailable() = clientTokenRevealAvailable() && controllerMetadataReady &&
         !controllerChanging && controllerStart == null && preparedToken == null &&
         (savedClientToken is RememberedControllerRead.Ready || savedClientToken == RememberedControllerRead.Missing) &&
         canRotateLocalClientToken(this)
+
+    private fun canStageClientToken() = canRevealClientToken() && clientTokenRotationAvailable()
 
     private fun stageClientToken() {
         if (!canStageClientToken()) return
@@ -635,13 +673,11 @@ class PhoneActivity : Activity() {
             val clipboard = getSystemService(ClipboardManager::class.java)
             clipboard?.setPrimaryClip(clip)
             clipboard != null
-        } catch (_: SecurityException) {
+        } catch (_: RuntimeException) {
             false
         }
-        if (!copied) {
-            status.setText(R.string.rc_token_copy_failed)
-            renderStatus(visibleScreen = true)
-        }
+        showFeedback(if (copied) R.string.rc_token_copied else R.string.rc_copy_failed,
+            if (copied) NativeFeedbackTone.SUCCESS else NativeFeedbackTone.ERROR)
     }
 
     private fun clearPreparation() {
@@ -704,13 +740,13 @@ class PhoneActivity : Activity() {
                 controllerStart = null
                 controllerMessage = 0
                 if (!admitted() || !canStartController()) {
-                    status.text = getString(R.string.rc_main_start_cancelled)
+                    showFeedback(getString(R.string.rc_main_start_cancelled))
                     readController(); render(); return@post
                 }
                 if (loaded is RememberedControllerRead.Ready) use(loaded.value)
                 else {
                     controllerMessage = R.string.rc_controller_load_failed
-                    status.text = getString(R.string.rc_main_credential_read_failed)
+                    showFeedback(getString(R.string.rc_main_credential_read_failed))
                     readController()
                     render()
                 }
@@ -816,11 +852,11 @@ class PhoneActivity : Activity() {
         if (granted) {
             selectShizukuTarget(expectedUid)
         } else if (isShizukuBrokerUid(shizuku.uid) && shizuku.uid != expectedUid) {
-            status.setText(R.string.rc_shizuku_enable_current_mode)
+            showFeedback(R.string.rc_shizuku_enable_current_mode)
         } else if (shizuku.state == "denied" && !shizuku.needsPermissionSettings) {
-            status.setText(R.string.rc_shizuku_denied)
+            showFeedback(R.string.rc_shizuku_denied)
         } else if (shizuku.state == "permission_required") {
-            status.setText(R.string.rc_shizuku_request_failed)
+            showFeedback(R.string.rc_shizuku_request_failed)
         }
     }
 
@@ -828,10 +864,8 @@ class PhoneActivity : Activity() {
         selectedShizukuUid = uid
         allowed.add("shizuku")
         saveTargets()
-        if (getString(R.string.rc_shizuku_request_failed).contentEquals(status.text) ||
-            getString(R.string.rc_shizuku_denied).contentEquals(status.text) ||
-            getString(R.string.rc_shizuku_access_help).contentEquals(status.text) ||
-            getString(R.string.rc_shizuku_enable_current_mode).contentEquals(status.text)) status.text = ""
+        intArrayOf(R.string.rc_shizuku_request_failed, R.string.rc_shizuku_denied,
+            R.string.rc_shizuku_access_help, R.string.rc_shizuku_enable_current_mode).forEach(::dismissFeedback)
     }
 
     private fun saveTargets() = selectionPreferences.edit()
@@ -851,11 +885,11 @@ class PhoneActivity : Activity() {
                     if (termuxVerified) {
                         allowed.add("termux")
                         saveTargets()
-                        if (termuxProbeFailure?.contentEquals(status.text) == true) status.text = ""
+                        termuxProbeFailure?.let(::dismissFeedback)
                         termuxProbeFailure = null
                     } else {
                         termuxProbeFailure = message
-                        status.text = message
+                        showFeedback(message)
                     }
                     render()
                 }
@@ -863,7 +897,7 @@ class PhoneActivity : Activity() {
             else -> if (requestAccess) {
                 val message = getString(R.string.rc_main_termux_enable_required)
                 termuxProbeFailure = message
-                status.text = message
+                showFeedback(message)
             }
         }
         render()
@@ -911,11 +945,11 @@ class PhoneActivity : Activity() {
         preparedToken == null && !savingTunnelConfig &&
         !exports.busy && !providerSettings.busy && secret.text.isEmpty()
 
-    private fun canChangeTheme() = foreground && hasWindowFocus() && themeSettingsAvailable()
+    private fun canChangeTheme() = foreground && hasWindowFocus() && !publishingAppearance && themeSettingsAvailable()
 
     private fun buildThemeSettings(): View {
         themeSelector = style.appearance.settingsSelectors.createThemeSelectorInInsetSection(
-            this, style.colors.settingsControls, PhoneTheme.mode(this), style.textDensity, style.fontResolver,
+            this, style.colors.settingsControls, themeDraft.displayed(PhoneTheme.mode(this)), style.textDensity, style.fontResolver,
             inputAllowed = ::canChangeTheme, onSelectionRequest = ::requestTheme,
         ).apply { filterTouchesWhenObscured = true }
         return themeSelector
@@ -925,6 +959,7 @@ class PhoneActivity : Activity() {
         if (!canChangeTheme()) return false
         if (themeDraft.select(mode, PhoneTheme.mode(this))) {
             onSettingsEdited()
+            publishAppearance()
             render()
         }
         return true
@@ -948,8 +983,10 @@ class PhoneActivity : Activity() {
         BridgeAvailabilityService.profileId(this) == null && PhoneTunnel.state == PhoneTunnel.State.STOPPED &&
         controllerMetadataReady && controllerStart == null && !controllerChanging && !savingTunnelConfig && !exports.busy && savedTunnelInputs != null
 
-    private fun canUseTunnelSettings() = foreground && hasWindowFocus() && screen == Screen.SETTINGS &&
+    private fun tunnelCredentialActionsAvailable() = screen == Screen.SETTINGS &&
         !isFinishing && !isDestroyed && !savingTunnelConfig && !exports.busy
+
+    private fun canUseTunnelSettings() = foreground && hasWindowFocus() && tunnelCredentialActionsAvailable()
 
     private fun canEditTunnelSettings() = canUseTunnelSettings() && tunnelSettingsAvailable()
 
@@ -998,7 +1035,7 @@ class PhoneActivity : Activity() {
                 val uid = access.uid?.takeIf(::isShizukuBrokerUid)
                 if (uid != null && !access.matchesCommandUid(uid)) {
                     runCatching { execution.requestPermission(uid) }.onFailure {
-                        status.setText(if (execution.shizukuNeedsPermissionSettings())
+                        showFeedback(if (execution.shizukuNeedsPermissionSettings())
                             R.string.rc_shizuku_access_help else R.string.rc_shizuku_request_failed)
                         render()
                     }
@@ -1059,23 +1096,13 @@ class PhoneActivity : Activity() {
         PhoneChromiumFeedback.NO_BROWSER -> getString(R.string.rc_settings_browser_empty)
     }
 
-    private fun showingChromiumFeedback(): Boolean =
-        PhoneChromiumFeedback.entries.any { chromiumFeedbackMessage(it).contentEquals(status.text) }
-
     private fun clearChromiumFeedback() {
-        if (!showingChromiumFeedback()) return
-        status.text = ""
-        screenFrame.showStatus(show = false, actionRequired = false)
+        PhoneChromiumFeedback.entries.forEach { dismissFeedback(chromiumFeedbackMessage(it)) }
     }
 
     private fun showChromiumFeedback(reason: PhoneChromiumFeedback) {
         if (!canEditBrowserAndRequests() || isFinishing || isDestroyed) return
-        val message = chromiumFeedbackMessage(reason)
-        val repeated = message.contentEquals(status.text)
-        status.text = message
-        screenFrame.showStatus(show = true, actionRequired = false)
-        // The shared status is a polite live region; repeated requests also need a response.
-        if (repeated) status.announceForAccessibility(message)
+        showFeedback(chromiumFeedbackMessage(reason))
     }
 
     private fun showChromiumPicker() {
@@ -1083,14 +1110,28 @@ class PhoneActivity : Activity() {
             val selection = browserDraft.displayed(savedBrowserPreferences()).packageName
             showPhoneChromiumPicker(chromiumPackageChoice, candidates, selection,
                 canSelect = {
-                    foreground && !isFinishing && !isDestroyed && browserAndRequestSettingsAvailable() &&
-                        installedCdpAccessAvailable(this)
+                    val ownerAvailable = foreground && !isFinishing && !isDestroyed &&
+                        browserAndRequestSettingsAvailable()
+                    val accessAvailable = installedCdpAccessAvailable(this)
+                    if (ownerAvailable && !accessAvailable) {
+                        // Admission runs for this user's open/selection, never a passive render.
+                        // The transient presenter waits for the picker to return host focus.
+                        showFeedback(chromiumFeedbackMessage(if (installedCdpAccessChecking())
+                            PhoneChromiumFeedback.CHECKING else PhoneChromiumFeedback.ACCESS_REQUIRED))
+                    }
+                    ownerAvailable && accessAvailable
                 },
             ) { packageName ->
-                // The focused popup owns window focus; Activity.hasWindowFocus() is false here.
-                if (foreground && !isFinishing && !isDestroyed && browserAndRequestSettingsAvailable() &&
-                    installedCdpAccessAvailable(this) &&
-                    chromiumPickerCandidates().any { it.packageName == packageName }) {
+                // The focused popup owns window focus; Activity.hasWindowFocus() may return later.
+                if (!foreground || isFinishing || isDestroyed || !browserAndRequestSettingsAvailable()) {
+                    return@showPhoneChromiumPicker
+                }
+                if (!installedCdpAccessAvailable(this)) {
+                    showFeedback(chromiumFeedbackMessage(if (installedCdpAccessChecking())
+                        PhoneChromiumFeedback.CHECKING else PhoneChromiumFeedback.ACCESS_REQUIRED))
+                } else if (chromiumPickerCandidates().none { it.packageName == packageName }) {
+                    showFeedback(getString(R.string.rc_settings_browser_unavailable, packageName))
+                } else {
                     editBrowserSettings { it.copy(packageName = packageName) }
                 }
             }
@@ -1129,7 +1170,6 @@ class PhoneActivity : Activity() {
     // This renders capability state only. Input and Apply independently revalidate actual access.
     private fun renderBrowserSelection(accessAvailable: Boolean) {
         val available = browserAndRequestSettingsAvailable()
-        val editable = canEditBrowserAndRequests()
         val browserSettings = browserDraft.displayed(savedBrowserPreferences())
         val selected = browserSettings.packageName
         browserChoices.bind(
@@ -1154,35 +1194,24 @@ class PhoneActivity : Activity() {
         val needsBrowserGrant = !accessAvailable && chosen != null &&
             browserAccess.uid?.let { isShizukuBrokerUid(it) && !browserAccess.matchesCommandUid(it) } == true
         browserAuthorization.visibility = if (needsBrowserGrant) View.VISIBLE else View.GONE
-        style.bindButton(browserAuthorization, editable && !requestingShizuku)
-        // Only refresh feedback requested by the user; never replace unrelated status.
-        if (showingChromiumFeedback()) {
-            val reason = when {
-                !accessAvailable -> if (installedCdpAccessChecking()) PhoneChromiumFeedback.CHECKING
-                    else PhoneChromiumFeedback.ACCESS_REQUIRED
-                chromiumPickerCandidates().isEmpty() -> PhoneChromiumFeedback.NO_BROWSER
-                else -> null
-            }
-            if (reason == null) clearChromiumFeedback() else status.text = chromiumFeedbackMessage(reason)
-        }
+        style.bindButton(browserAuthorization, available && !requestingShizuku)
     }
 
     private fun renderBrowserAndRequestSettings() {
         if (screen != Screen.SETTINGS) return
         renderBrowserSelection(installedCdpAccessAvailable(this))
         val available = browserAndRequestSettingsAvailable()
-        val editable = canEditBrowserAndRequests()
         val requests = requestDraft.displayed(requestSettings.snapshot())
         style.bindToggle(requestChoice, requests.enabled, available)
         style.bindToggle(requestOverlayChoice, requests.overlayEnabled, available && requests.enabled)
         requestNotificationPermission.visibility = if (requests.enabled && !AgentRequestSettings.notificationsAvailable(this)) {
             View.VISIBLE
         } else View.GONE
-        style.bindButton(requestNotificationPermission, editable && !requestingNotifications)
+        style.bindButton(requestNotificationPermission, available && !requestingNotifications)
         requestOverlayPermission.visibility = if (requests.enabled && requests.overlayEnabled &&
             !AgentRequestSettings.overlayAvailable(this)) View.VISIBLE else View.GONE
-        style.bindButton(requestOverlayPermission, editable && !requestingNotifications)
-        style.bindButton(skipConnectionSetup, editable)
+        style.bindButton(requestOverlayPermission, available && !requestingNotifications)
+        style.bindButton(skipConnectionSetup, available)
     }
 
     private fun buildTunnelSettings(parent: LinearLayout) {
@@ -1241,7 +1270,7 @@ class PhoneActivity : Activity() {
         if (!hasWindowFocus() || !cloudflareRemovalAvailable() || cloudflareRemovalSheet != null) return
         val snapshot = runCatching { prepareCloudflareRemoval(applicationContext) }.getOrNull()
         if (snapshot == null) {
-            tunnelSettingsNote.setText(R.string.rc_cloudflare_remove_failed)
+            showFeedback(R.string.rc_cloudflare_remove_failed, NativeFeedbackTone.ERROR)
             render()
             return
         }
@@ -1257,7 +1286,10 @@ class PhoneActivity : Activity() {
                     cloudflareRemovalSnapshot = null
                     // Shared sheet admitted its own focus; Activity focus need not have returned yet.
                     if (!cloudflareRemovalAvailable()) snapshot.close() else {
-                        val operation = SettingsApplyOperation()
+                        val operation = SettingsApplyOperation(
+                            successFeedback = R.string.rc_cloudflare_removed,
+                            failureFeedback = R.string.rc_cloudflare_remove_failed,
+                        )
                         inFlightSettingsApply = operation
                         observeSettingsApply(operation)
                         hideTunnelCredentials()
@@ -1270,9 +1302,6 @@ class PhoneActivity : Activity() {
                             handler.post {
                                 if (inFlightSettingsApply === operation) inFlightSettingsApply = null
                                 operation.finish(saved)
-                                if (foreground && !isDestroyed) android.widget.Toast.makeText(app,
-                                    if (saved) R.string.rc_cloudflare_removed else R.string.rc_cloudflare_remove_failed,
-                                    android.widget.Toast.LENGTH_LONG).show()
                             }
                         }
                     }
@@ -1282,7 +1311,7 @@ class PhoneActivity : Activity() {
         cloudflareRemovalSnapshot = snapshot
         try { sheet.show() } catch (_: RuntimeException) {
             dismissCloudflareRemoval()
-            tunnelSettingsNote.setText(R.string.rc_cloudflare_remove_failed)
+            showFeedback(R.string.rc_cloudflare_remove_failed, NativeFeedbackTone.ERROR)
             render()
         }
     }
@@ -1321,10 +1350,13 @@ class PhoneActivity : Activity() {
         }
     }
 
-    private fun canRevealTunnelCredential(field: PhoneTunnelCredentialField) =
+    private fun tunnelCredentialRevealAvailable(field: PhoneTunnelCredentialField) =
         field.editable && field.keyboard == smallthingz.ui.common.CredentialKeyboard.PASSWORD &&
-            canUseTunnelSettings() && tunnelProviderVisible(field.provider) &&
+            tunnelCredentialActionsAvailable() && tunnelProviderVisible(field.provider) &&
             tunnelValues[field].isNotEmpty()
+
+    private fun canRevealTunnelCredential(field: PhoneTunnelCredentialField) =
+        canUseTunnelSettings() && tunnelCredentialRevealAvailable(field)
 
     private fun connectionFieldValue(field: PhoneTunnelCredentialField): String = when (field) {
         PhoneTunnelCredentialField.CLOUDFLARE_SERVER_URL -> savedTunnelInputs?.get(TunnelProvider.CLOUDFLARE)
@@ -1334,10 +1366,13 @@ class PhoneActivity : Activity() {
         else -> tunnelValues[field]
     }
 
-    private fun canCopyConnectionField(field: PhoneTunnelCredentialField): Boolean =
-        field.provider == TunnelProvider.CLOUDFLARE && canUseTunnelSettings() &&
+    private fun connectionFieldCopyAvailable(field: PhoneTunnelCredentialField): Boolean =
+        field.provider == TunnelProvider.CLOUDFLARE && tunnelCredentialActionsAvailable() &&
             tunnelProviderVisible(field.provider) && connectionFieldValue(field).isNotEmpty() &&
             (field.keyboard != smallthingz.ui.common.CredentialKeyboard.PASSWORD || field in revealedTunnelFields)
+
+    private fun canCopyConnectionField(field: PhoneTunnelCredentialField) =
+        canUseTunnelSettings() && connectionFieldCopyAvailable(field)
 
     private fun copyConnectionField(field: PhoneTunnelCredentialField) {
         if (!canCopyConnectionField(field)) return
@@ -1345,15 +1380,19 @@ class PhoneActivity : Activity() {
             if (field.keyboard == smallthingz.ui.common.CredentialKeyboard.PASSWORD)
                 description.extras = PersistableBundle().apply { putBoolean("android.content.extra.IS_SENSITIVE", true) }
         }
-        val copied = runCatching {
+        val copied = try {
             getSystemService(ClipboardManager::class.java)?.let { it.setPrimaryClip(clip); true } ?: false
-        }.getOrDefault(false)
-        if (!copied) { status.setText(R.string.rc_token_copy_failed); renderStatus(visibleScreen = true) }
+        } catch (_: RuntimeException) {
+            false
+        }
+        showFeedback(if (copied) R.string.rc_token_copied else R.string.rc_copy_failed,
+            if (copied) NativeFeedbackTone.SUCCESS else NativeFeedbackTone.ERROR)
     }
 
     private fun bindTunnelCredentials(provider: TunnelProvider) {
         val group = if (provider == TunnelProvider.CHATGPT) chatGptFields else cloudflareFields
-        val canEdit = canEditTunnelSettings() && tunnelProviderVisible(provider)
+        // Paint reflects availability; callbacks separately require foreground window focus.
+        val editable = tunnelSettingsAvailable() && tunnelProviderVisible(provider)
         val clientValue = visibleClientToken()
         val clientRevealed = clientTokenVisible && clientValue != null
         val placeholder = getString(when (savedClientToken) {
@@ -1366,7 +1405,7 @@ class PhoneActivity : Activity() {
             if (field == PhoneTunnelCredentialField.CLIENT_TOKEN) CredentialFieldState(field,
                 maskedClientTokenText(clientValue, clientRevealed),
                 revealed = clientRevealed, placeholder = placeholder)
-            else CredentialFieldState(field, connectionFieldValue(field), enabled = canEdit || !field.editable,
+            else CredentialFieldState(field, connectionFieldValue(field), enabled = editable || !field.editable,
                 revealed = field in revealedTunnelFields,
                 error = tunnelValidation?.errorFor(field)?.let { getString(it) })
         }
@@ -1377,17 +1416,17 @@ class PhoneActivity : Activity() {
             if (field == PhoneTunnelCredentialField.CLIENT_TOKEN) {
                 actions.add(action(CredentialFieldAction.REVEAL,
                     if (clientRevealed) R.string.rc_client_token_hide else R.string.rc_client_token_show,
-                    canRevealClientToken() && clientValue != null))
-                if (clientRevealed) actions.add(action(CredentialFieldAction.COPY, R.string.rc_token_copy, canRevealClientToken()))
+                    clientTokenRevealAvailable() && clientValue != null))
+                if (clientRevealed) actions.add(action(CredentialFieldAction.COPY, R.string.rc_token_copy, clientTokenRevealAvailable()))
                 actions.add(action(CredentialFieldAction.REROLL,
                     if (clientValue == null) R.string.rc_client_token_generate else R.string.rc_client_token_regenerate,
-                    canStageClientToken()))
+                    clientTokenRotationAvailable()))
             } else {
                 if (field.provider == TunnelProvider.CLOUDFLARE && field != PhoneTunnelCredentialField.CLOUDFLARE_NO_SECRET)
-                    actions.add(action(CredentialFieldAction.COPY, R.string.rc_connection_copy, canCopyConnectionField(field)))
+                    actions.add(action(CredentialFieldAction.COPY, R.string.rc_connection_copy, connectionFieldCopyAvailable(field)))
                 if (field == PhoneTunnelCredentialField.CLOUDFLARE_OWNER_KEY)
                     actions.add(action(CredentialFieldAction.REROLL, if (tunnelValues[field].isEmpty())
-                        R.string.rc_cloudflare_owner_generate else R.string.rc_cloudflare_owner_regenerate, canEdit))
+                        R.string.rc_cloudflare_owner_generate else R.string.rc_cloudflare_owner_regenerate, editable))
                 if (tunnelValues[field].isEmpty() || field.keyboard != smallthingz.ui.common.CredentialKeyboard.PASSWORD) continue
                 val revealed = field in revealedTunnelFields
                 val label = if (field == PhoneTunnelCredentialField.CLOUDFLARE_CONNECTOR) {
@@ -1395,7 +1434,7 @@ class PhoneActivity : Activity() {
                 } else getString(if (revealed) R.string.rc_tunnel_hide_field else R.string.rc_tunnel_show_field,
                     getString(field.label))
                 actions.add(CredentialActionState(CredentialActionTarget(field, CredentialFieldAction.REVEAL),
-                    label, canRevealTunnelCredential(field)))
+                    label, tunnelCredentialRevealAvailable(field)))
             }
         }
         group.bindTheme(settingsEnvironment.theme.controls)
@@ -1498,10 +1537,11 @@ class PhoneActivity : Activity() {
     private fun resetSettingsStatus(draftChanged: Boolean) {
         settingsBackConfirmation.reset()
         settingsHeader.clearPendingCue()
-        if (shouldClearSettingsDraftStatus(status.text,
-                getString(R.string.rc_settings_discard_warning),
-                getString(R.string.rc_settings_integration_apply_failed),
-                getString(R.string.rc_tunnel_apply_failed), draftChanged)) status.text = ""
+        dismissFeedback(R.string.rc_settings_discard_warning)
+        if (draftChanged) {
+            dismissFeedback(R.string.rc_settings_integration_apply_failed)
+            dismissFeedback(R.string.rc_tunnel_apply_failed)
+        }
     }
 
     private fun dismissTunnelKeyboard() {
@@ -1525,7 +1565,8 @@ class PhoneActivity : Activity() {
         hideClientToken()
         tunnelSettingsNote.text = ""
         if (savedTunnelInputs == null) readTunnelInputs()
-        if (activityTheme != PhoneTheme.mode(this)) recreate() else render()
+        publishAppearance()
+        render()
     }
 
     private fun tunnelProviderVisible(provider: TunnelProvider) =
@@ -1595,17 +1636,16 @@ class PhoneActivity : Activity() {
         hideTunnelCredentials()
         hideClientToken()
         savingTunnelConfig = true
-        status.text = ""
         providerSettings.verifyDraft { integrations ->
             if (integrations == null) {
                 savingTunnelConfig = false
-                status.setText(R.string.rc_settings_integration_apply_failed)
+                showFeedback(R.string.rc_settings_integration_apply_failed)
                 render()
                 return@verifyDraft
             }
             if (rotation != null && (preparedToken != null || exports.busy)) {
                 savingTunnelConfig = false
-                status.setText(R.string.rc_tunnel_apply_failed)
+                showFeedback(R.string.rc_tunnel_apply_failed)
                 render()
                 return@verifyDraft
             }
@@ -1666,8 +1706,9 @@ class PhoneActivity : Activity() {
                 showScreen(Screen.HOME)
                 if (!controllerMetadataReady) readController()
                 applyCommittedAppearance()
+                operation.successFeedback?.let { showFeedback(it, NativeFeedbackTone.SUCCESS) }
             } else {
-                status.setText(R.string.rc_tunnel_apply_failed)
+                showFeedback(operation.failureFeedback ?: R.string.rc_tunnel_apply_failed, NativeFeedbackTone.ERROR)
                 if (savedTunnelInputs == null) readTunnelInputs()
                 render()
             }
@@ -1675,13 +1716,82 @@ class PhoneActivity : Activity() {
     }
 
     private fun applyCommittedAppearance() {
-        if (activityTheme == PhoneTheme.mode(this)) return
-        pairing?.let { session ->
-            session.beginAppearanceRecreation(sessionPresentation)?.let { token ->
-                appearanceSession = RetainedAppearanceSession(session, token)
-            }
+        publishAppearance()
+        render()
+    }
+
+    /**
+     * Reverb separates preview from persistence. The current Control widget factories
+     * capture immutable themes, so replace their presentation without recreating this
+     * Activity (which would pause/revoke foreground-only sessions). No draft is applied.
+     */
+    private fun publishAppearance(preserveViewport: Boolean = true) {
+        if (publishingAppearance || !::screenFrame.isInitialized) return
+        if (savingTunnelConfig || exports.busy || providerSettings.busy) {
+            appearancePending = true
+            return
         }
-        recreate()
+        appearancePending = false
+        val selected = if (screen == Screen.SETTINGS) themeDraft.displayed(PhoneTheme.mode(this))
+            else PhoneTheme.mode(this)
+        if (!appearance.select(selected)) return
+        publishingAppearance = true
+        try {
+            val integrations = providerSettings.retainDraft()
+            val transcript = commandTranscript.save()
+            val revision = ++appearanceRevision
+            val route = screen
+            val viewport = if (preserveViewport)
+                PhoneAppearanceViewport.capture(controlsScroll, chatGptForm, cloudflareForm, origin, secret) else null
+            val originalOrigin = origin.text.toString()
+            val originalSecret = secret.text.toString()
+            val originalNote = tunnelSettingsNote.text
+            screenFrame.cancelTransition()
+            closeAbout()
+            dismissCloudflareRemoval()
+            // These owners contain only the replaced presentation or an idle Settings
+            // discovery operation. Input admission excludes an in-flight provider apply.
+            providerSettings.close()
+            themeSelector.close()
+            permissionRows.close()
+            tunnelProviderChoice.close()
+            chatGptFields.close()
+            cloudflareFields.close()
+            providerGuide.close()
+            browserChoices.close()
+            chromiumPackageChoice.close()
+            style.refreshAppearance()
+            browser?.refreshAppearance()
+            buildAppearanceContent(rebinding = true)
+            // Keep an existing tab Undo expiry/callback; only its native surface changes.
+            tabUndoNotice?.let { notice ->
+                notice.close()
+                tabUndoNotice = createTabUndoNotice()
+            }
+            providerSettings.restoreDraft(integrations)
+            origin.setText(originalOrigin)
+            secret.setText(originalSecret)
+            tunnelSettingsNote.text = originalNote
+            commandTranscript.restore(transcript)
+            // No PhoneSession, PhoneExecution, OwnedCdpSession, draft/value owner, import
+            // operation or observer is replaced. Credential bind reuses the same values.
+            render()
+            viewport?.restore(controlsScroll, chatGptForm, cloudflareForm, origin, secret) {
+                appearanceRevision == revision && screen == route
+            }
+            ViewCompat.requestApplyInsets(screenFrame)
+        } finally {
+            publishingAppearance = false
+        }
+    }
+
+    private fun replaceAppearanceView(previous: View, next: View) {
+        val parent = previous.parent as android.view.ViewGroup
+        val index = parent.indexOfChild(previous)
+        val params = previous.layoutParams
+        next.visibility = previous.visibility
+        parent.removeView(previous)
+        parent.addView(next, index, params)
     }
 
     private fun restoreAppearanceSession(): Boolean {
@@ -1770,7 +1880,7 @@ class PhoneActivity : Activity() {
         }.getOrDefault(false)
         if (!opened) {
             closeAbout()
-            status.setText(R.string.rc_about_unavailable)
+            showFeedback(R.string.rc_about_unavailable)
             render()
         }
     }
@@ -1789,9 +1899,9 @@ class PhoneActivity : Activity() {
         val notifications = BridgeAvailabilityService.canNotify(this)
         val accessibility = crossAppPermissionGranted()
         val batteryExempt = batteryOptimization.exempt()
-        permissionRows.bind(notifications, accessibility, batteryExempt, canOpenPermissions(),
+        permissionRows.bind(notifications, accessibility, batteryExempt, permissionSettingsAvailable(),
             shown = screen == Screen.SETTINGS)
-        onboarding.bind(notifications, accessibility, batteryExempt, canOpenPermissions(), !requestingNotifications)
+        onboarding.bind(notifications, accessibility, batteryExempt, permissionSettingsAvailable(), !requestingNotifications)
     }
 
     private fun finishOnboarding() {
@@ -1817,7 +1927,7 @@ class PhoneActivity : Activity() {
             .onFailure {
                 requestingNotifications = false
                 if (screen == Screen.ONBOARDING) onboarding.showUnavailable()
-                else status.setText(R.string.rc_cross_app_prerequisite_unavailable)
+                else showFeedback(R.string.rc_cross_app_prerequisite_unavailable)
                 render()
             }
     }
@@ -1859,7 +1969,7 @@ class PhoneActivity : Activity() {
     private fun showPermissionSettingsUnavailable() {
         if (screen == Screen.ONBOARDING) onboarding.showUnavailable()
         else {
-            status.setText(R.string.rc_cross_app_prerequisite_unavailable)
+            showFeedback(R.string.rc_cross_app_prerequisite_unavailable)
             render()
         }
     }
@@ -1896,6 +2006,7 @@ class PhoneActivity : Activity() {
     }
 
     private fun render() {
+        if (appearancePending && !publishingAppearance) publishAppearance()
         val appControlOwned = CrossAppSessionService.ownsSession
         val running = pairing != null || appControlOwned || BridgeAvailabilityService.restoringSession()
         val openingController = controllerStart != null || requestingNotifications || controllerChanging ||
@@ -1936,7 +2047,8 @@ class PhoneActivity : Activity() {
         renderTunnelSettings()
         providerSettings.render()
         exports.renderSettings()
-        renderStatus(inHome || inSettings)
+        bindFeedback()
+        refreshTunnelFeedback()
         fields.visibility = visible(externalBridge && !running)
         renderPermissions()
 
@@ -2080,7 +2192,6 @@ class PhoneActivity : Activity() {
     private fun verifyRoot(onSuccess: () -> Unit) {
         if (verifyingRoot || !foreground || pairing != null || execution.rootState() == "unavailable") return
         verifyingRoot = true
-        status.text = ""
         render()
         execution.verifyRoot rootCheck@ { verification ->
             verifyingRoot = false
@@ -2088,7 +2199,7 @@ class PhoneActivity : Activity() {
             if (verification.identity == RootShell.Identity.VERIFIED) {
                 onSuccess()
             } else {
-                status.text = verification.displayMessage(this)
+                showFeedback(verification.displayMessage(this))
             }
             refreshBrowserAccess()
             render()
@@ -2098,7 +2209,7 @@ class PhoneActivity : Activity() {
     private fun start(local: Boolean = !externalBridge) {
         if (!controllerMetadataReady && !controllerChanging) { readController(); render(); return }
         if (!canStartController()) {
-            status.text = getString(R.string.rc_main_start_failed)
+            showFeedback(getString(R.string.rc_main_start_failed))
             render(); return
         }
         if (local) ensureTunnelConfigured { startConfigured(local = true) }
@@ -2125,7 +2236,7 @@ class PhoneActivity : Activity() {
             if (bearer != null) {
                 rememberController(RememberedControllerKind.ON_DEVICE_MCP, null, bearer.value) { saved ->
                     if (!saved) {
-                        status.setText(R.string.rc_controller_save_failed)
+                        showFeedback(R.string.rc_controller_save_failed)
                     } else if (preparedToken === bearer) {
                         val profile = savedController(RememberedControllerKind.ON_DEVICE_MCP)
                         if (profile != null && canStartController()) {
@@ -2135,7 +2246,7 @@ class PhoneActivity : Activity() {
                 }
                 render()
             } else if (controllerRead == RememberedControllerRead.Unavailable) {
-                status.text = getString(R.string.rc_main_controller_unavailable); render(); return
+                showFeedback(getString(R.string.rc_main_controller_unavailable)); render(); return
             } else {
                 val label = getString(R.string.rc_controller_local)
                 loadController({ admitted -> controllerStore.loadOrCreateNative(label, admitted) { randomToken() } }) { saved ->
@@ -2153,7 +2264,7 @@ class PhoneActivity : Activity() {
         val activeTargets = effective.filterTo(linkedSetOf(), capabilities::canUse)
         if (uid == null) activeTargets.remove("shizuku")
         if (activeTargets.isEmpty()) {
-            status.text = getString(R.string.rc_main_targets_unavailable)
+            showFeedback(getString(R.string.rc_main_targets_unavailable))
             render()
             return
         }
@@ -2161,7 +2272,7 @@ class PhoneActivity : Activity() {
         val endpoint = address ?: PhoneRuntimeEndpoints.current.pairOrigin
         val token = if (local) randomToken() else requireNotNull(bridgeBearer)
         val api = try { PhoneTransport(endpoint, token) }
-            catch (e: IllegalArgumentException) { status.text = e.localizedMessage; render(); return }
+            catch (e: IllegalArgumentException) { showFeedback(e.localizedMessage); render(); return }
         rememberController = false
         clearPreparation()
         val notificationsMissing = backgroundController != null && !BridgeAvailabilityService.canNotify(this)
@@ -2170,7 +2281,7 @@ class PhoneActivity : Activity() {
         showReconnectNotice = false
         pairing = session
         secret.text.clear()
-        status.text = ""
+        dismissFeedback()
         if (save) {
             val kind = if (local) RememberedControllerKind.ON_DEVICE_MCP else RememberedControllerKind.EXISTING_BRIDGE_PAIRING
             rememberController(kind, address, mcp?.value ?: token)
@@ -2246,34 +2357,53 @@ class PhoneActivity : Activity() {
         if (!session.backgroundActive() || !session.attach(sessionPresentation)) return
         showReconnectNotice = false
         pairing = session
-        status.text = ""
+        dismissFeedback()
     }
 
-    private fun renderStatus(visibleScreen: Boolean) {
-        val previous = displayedTunnelError
+    private fun bindFeedback() {
+        if (::feedback.isInitialized) feedback.bind(headerTheme,
+            foreground && !isFinishing && !isDestroyed, screen,
+            bottomClearanceDp = if (screen == Screen.HOME) 104 else 20)
+    }
+
+    private fun showFeedback(resourceId: Int, tone: NativeFeedbackTone = NativeFeedbackTone.INFO) =
+        showFeedback(getString(resourceId), tone)
+
+    private fun showFeedback(message: CharSequence?, tone: NativeFeedbackTone = NativeFeedbackTone.INFO) {
+        if (message.isNullOrBlank() || isFinishing || isDestroyed || !::feedback.isInitialized) return
+        feedback.show(message, tone)
+    }
+
+    private fun dismissFeedback() {
+        if (::feedback.isInitialized) feedback.dismiss()
+    }
+
+    private fun dismissFeedback(resourceId: Int) = dismissFeedback(getString(resourceId))
+
+    private fun dismissFeedback(message: CharSequence) {
+        if (::feedback.isInitialized) feedback.dismiss(message)
+    }
+
+    private fun refreshTunnelFeedback() {
         val current = if (pairing?.mcp == null) null else when (val state = PhoneTunnel.state) {
             PhoneTunnel.State.RETRYING, PhoneTunnel.State.MISSING, PhoneTunnel.State.NOT_CONFIGURED -> state
             else -> null
         }
-        if (previous != current) {
+        if (displayedTunnelError != current) {
+            displayedTunnelError?.let { dismissFeedback(it.label(this)) }
             displayedTunnelError = current
-            if (current != null) status.text = current.label(this)
-            else if (previous?.label(this)?.contentEquals(status.text) == true) status.text = ""
+            if (current != null) showFeedback(current.label(this))
         }
-        screenFrame.showStatus(visibleScreen,
-            actionRequired = getString(R.string.rc_settings_discard_warning).contentEquals(status.text))
     }
 
     private fun refreshBackgroundPresentation() {
         attachServiceSession()
-        val recoveryMessage = BridgeAvailabilityService.recoveryMessage()
-        if (pairing != null) showingBackgroundRecovery = false
-        else if (recoveryMessage != null) {
-            showingBackgroundRecovery = true
-            status.setText(recoveryMessage)
-        } else if (showingBackgroundRecovery) {
-            showingBackgroundRecovery = false
-            status.text = ""
+        val recoveryMessage = BridgeAvailabilityService.recoveryMessage().takeIf { pairing == null }
+        val previous = displayedRecoveryMessage
+        if (recoveryMessage != previous) {
+            displayedRecoveryMessage = recoveryMessage
+            previous?.let(::dismissFeedback)
+            if (recoveryMessage != null) showFeedback(recoveryMessage)
         }
     }
 
@@ -2407,10 +2537,7 @@ class PhoneActivity : Activity() {
     private fun showTabUndo() {
         hideTabUndo()
         if (!foreground || !closedBrowserTab.available) return
-        val notice = ReverbBrowserChromeUndoNotice(this, headerTheme, getString(R.string.browser_tab_closed),
-            getString(R.string.browser_undo_close_tab), ::reopenClosedTab)
-        tabUndoNotice = notice
-        notice.attachToContentHost(screenContent, browser?.tabUndoBottomInset ?: 0)
+        tabUndoNotice = createTabUndoNotice()
         val accessibility = getSystemService(AccessibilityManager::class.java)
         val timeout = if (Build.VERSION.SDK_INT >= 29 && accessibility != null) {
             accessibility.getRecommendedTimeoutMillis(5000,
@@ -2418,6 +2545,11 @@ class PhoneActivity : Activity() {
         } else 5000
         handler.postDelayed(dismissTabUndo, timeout.toLong())
     }
+
+    private fun createTabUndoNotice() = ReverbBrowserChromeUndoNotice(
+        this, headerTheme, getString(R.string.browser_tab_closed),
+        getString(R.string.browser_undo_close_tab), ::reopenClosedTab,
+    ).also { it.attachToContentHost(screenContent, browser?.tabUndoBottomInset ?: 0) }
 
     private fun hideTabUndo() {
         handler.removeCallbacks(dismissTabUndo)
@@ -2459,8 +2591,8 @@ class PhoneActivity : Activity() {
         hideClientToken()
         secret.text.clear()
         val recoveryMessage = BridgeAvailabilityService.recoveryMessage()?.takeIf { message.isEmpty() }
-        showingBackgroundRecovery = recoveryMessage != null
-        if (recoveryMessage != null) status.setText(recoveryMessage) else status.text = message
+        displayedRecoveryMessage = recoveryMessage
+        if (recoveryMessage != null) showFeedback(recoveryMessage) else showFeedback(message)
         render()
         if (session?.active == true && pendingReview != null) {
             session.result(pendingReview.id, if (unobservedBrowserInput) "unknown" else "cancelled")
@@ -2566,6 +2698,11 @@ class PhoneActivity : Activity() {
 
     override fun onResume() {
         super.onResume(); foreground = true; protectWhilePaused = false
+        bindFeedback()
+        if (showReconnectNotice) {
+            showReconnectNotice = false
+            showFeedback(R.string.rc_session_reconnect)
+        }
         visitingPermissionSettings = false
         exports.onResume()
         if (screen == Screen.SETTINGS && savedTunnelInputs == null && !savingTunnelConfig && !exports.busy) readTunnelInputs()
@@ -2594,6 +2731,7 @@ class PhoneActivity : Activity() {
         settingsApplyOperation?.let(::observeSettingsApply)
     }
     override fun onPause() {
+        if (::feedback.isInitialized) feedback.bind(headerTheme, false, screen)
         dismissCloudflareRemoval()
         screenFrame.cancelTransition()
         pairing?.markAppControlSettingsVisitAway(sessionPresentation)
@@ -2604,7 +2742,7 @@ class PhoneActivity : Activity() {
         settingsApplyOperation?.detach(this)
         settingsBackConfirmation.reset()
         settingsHeader.clearPendingCue()
-        if (getString(R.string.rc_settings_discard_warning).contentEquals(status.text)) status.text = ""
+        dismissFeedback(R.string.rc_settings_discard_warning)
         providerSettings.onPause()
         exports.dismissConfirmation()
         browser?.setBrowserForeground(false)
@@ -2622,6 +2760,7 @@ class PhoneActivity : Activity() {
     }
 
     override fun onDestroy() {
+        if (::feedback.isInitialized) feedback.close()
         dismissCloudflareRemoval()
         incomingAppearanceSession = null
         screenFrame.cancelTransition()

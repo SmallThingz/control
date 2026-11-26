@@ -67,9 +67,7 @@ public final class ControlPhysicalRunner extends AndroidJUnitRunner {
                 // Raw selection only routes verification; it does NOT authorize an extra tuple.
                 // This must return after strict selection, argument, runner and artifact checks.
                 identity = ControlPhysicalContract.verify(this, selection);
-                ControlMajorUiFloatingGuard.VerifiedSelection verified = ControlMajorUiFloatingGuard.fromVerifiedReceipt(
-                        identity.getString("qa_mode"), identity.getString("qa_contract"),
-                        identity.getString("qa_selection"), identity.getString(ControlPhysicalContract.GEOMETRY));
+                ControlMajorUiFloatingGuard.VerifiedSelection verified = verifiedMajorUiGeometryV2();
                 floating = FloatingReference.parseVerifiedMajorUi(arguments.getString(FLOATING), verified);
             } else if (ControlPhysicalContract.isCloudflareSelection(selection)) {
                 identity = ControlPhysicalContract.verify(this, selection);
@@ -105,7 +103,7 @@ public final class ControlPhysicalRunner extends AndroidJUnitRunner {
                 identity.putString("qa_contract", "control-physical-floating-contract-v2");
             }
             if (ControlPhysicalContract.MAJOR_UI_MODE.equals(identity.getString("qa_mode")))
-                recreation = new ControlThemeRecreationGuard(ControlQaContract.ACTIVITY, floating.nonce);
+                recreation = new ControlThemeRecreationGuard(ControlQaContract.ACTIVITY, floating.nonce, 0);
             if (ControlPhysicalContract.PerfMode.fromArgument(identity.getString("qa_mode")) != null || recreation != null || browserPreview != null)
                 ControlPhysicalContract.require(floating.geometry().equals(arguments.getString(ControlPhysicalContract.GEOMETRY)),
                         "Performance geometry differs from this fixed floating contract");
@@ -133,6 +131,23 @@ public final class ControlPhysicalRunner extends AndroidJUnitRunner {
             if (failure instanceof Error) throw (Error) failure;
             throw new IllegalStateException("Physical QA startup failed at " + stage, failure);
         }
+    }
+
+    /**
+     * Only full exact v2 verification can reach this private adapter. The retained pure guard
+     * stores geometry only; its fixed legacy names select that unchanged geometry policy,
+     * not a v1 test or lifecycle. Never rewrite actual arguments or the emitted v2 identity.
+     */
+    private ControlMajorUiFloatingGuard.VerifiedSelection verifiedMajorUiGeometryV2() {
+        ControlPhysicalContract.require(identity != null
+                && ControlPhysicalContract.MAJOR_UI_MODE.equals(identity.getString("qa_mode"))
+                && ControlPhysicalContract.MAJOR_UI_CONTRACT.equals(identity.getString("qa_contract"))
+                && ControlPhysicalContract.MAJOR_UI_SELECTION.equals(identity.getString("qa_selection")),
+                "Exact verified in-place v2 receipt required for geometry policy");
+        return ControlMajorUiFloatingGuard.fromVerifiedReceipt("major-ui-regression",
+                "control-major-ui-regression-v1", "dev.aicore.app.phone.qa.ControlMajorUiRegressionTest"
+                    + "#launcherDockRoutesAndThemeApplyRestoreAcrossOwnedRecreation",
+                identity.getString(ControlPhysicalContract.GEOMETRY));
     }
 
     @Override protected boolean shouldWaitForActivitiesToComplete() {
@@ -345,10 +360,8 @@ public final class ControlPhysicalRunner extends AndroidJUnitRunner {
     }
 
     /**
-     * Main thread, immediately before the test's normal semantic Apply click. Does not click,
-     * recreate, launch, or wait. Exactly three one-use tickets; old readiness ends immediately.
-     * The selected test captures LIGHT/DARK/SYSTEM, visits the two other modes in that order,
-     * then applies the exact captured original. A ticket alone proves no theme value or UI action.
+     * Retained API for detecting obsolete recreation callers. Live v2 has a zero-ticket ledger:
+     * any call fails and poisons the run. Apply/preview/Undo must keep the same ready Activity.
      */
     public void armThemeApplyRecreation(Activity current) {
         requireMain();
@@ -466,6 +479,7 @@ public final class ControlPhysicalRunner extends AndroidJUnitRunner {
     private Bundle recreationEvidence() {
         ControlThemeRecreationGuard.Snapshot s = recreation.snapshot();
         Bundle b = new Bundle();
+        b.putInt("physical_recreation_required", s.requiredRecreations);
         b.putInt("physical_recreation_requested", s.requested);
         b.putInt("physical_recreation_consumed", s.consumed);
         b.putInt("physical_recreation_pending", s.pending);
