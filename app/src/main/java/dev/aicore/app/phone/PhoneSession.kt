@@ -1436,7 +1436,7 @@ internal class PhoneSession(
     companion object {
         var current: PhoneSession? = null
             private set
-        private val worker = Executors.newSingleThreadExecutor()
+        private val worker = newIdleSerialWorker()
         private val connectionChecks = newIdleSerialWorker()
     }
 }
