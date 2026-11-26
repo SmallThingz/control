@@ -1,0 +1,38 @@
+{
+  "schema": "control-cf-phase-continuity-scope-v1",
+  "verdict": "NO_CODE_BLOCKER_FOUND_FOR_UNUSED_LATER_STEPS_ON_SAME_LIVE_OWNED_TASK_UNDER_STATED_CONTINUITY",
+  "scope": "Explicit release/reacquisition between peer-agreed finite phases, without interleaving input, configuration/user change or task replacement. Root coordination separately pending; no runtime continuity established.",
+  "resource_rule_basis": "Root-provided native skill summary: release between short turns; fresh custody/current controls before later input; no mandatory task close per phase. Skill text not independently fetched.",
+  "source_facts": [
+    {
+      "path": "packet/host/run_step.py:38-65,103-115",
+      "fact": "Admission binds step/profile/context/app/test, same_owned_draft/exclusive_usb_turn assertions and its own fresh issued/not_after interval <=120s. records() binds accepted/postguard results to context. No original prefix claim expiry/ID check. Exact predecessors and exclusive new step leaf remain mandatory."
+    },
+    {
+      "path": "packet/host/run_continuation_step.py:38-64,102-112",
+      "fact": "Same independent admission/context binding; existing flow selects an unused named step. Completed same-context prefix results are legitimate prerequisites, not forbidden prior-context reuse."
+    },
+    {
+      "path": "/workspace/.tmp/control-click-repeat-build-20261126/install-packet/manual/fit/settings-close.py:62-114",
+      "fact": "Original launch-record hashes remain pinned. Live guards recheck artifacts/UID/USB, grants/public state, exact task/activity/window/focus/geometry, IME, foreign activities and inactivity. No absolute context age or original broker expiry. Capture/action leaves stay exclusive."
+    },
+    {
+      "path": "packet/host/root_public_prefix.py:162-169,241-297",
+      "fact": "Prefix alone binds its original expiry before each child, rejects existing ledgers and owns exclusive public-prefix journal. All six steps finish in one claim. No partial-prefix resume."
+    }
+  ],
+  "continuation_boundary": [
+    "Prefix must have actual terminal/EOF/raw/postguard success and no live job/unknown action. Release custody explicitly; preserve the same live task/context/draft under peer agreement. No input while unclaimed.",
+    "Later root obtains a NEW claim and checks current broker/current controls. Original context hashes/results stay immutable. Each unused named step receives a NEW admission under its proper existing profile and current custody; expired admissions and old claim authority are never reused.",
+    "Root reviews a CURRENT post-provider image before editor baselines. Scroll/capture/private steps remain individually selected. All-three positive empty baselines must belong to this same untouched draft before ANY SET; current editor-empty/action guards stay unchanged."
+  ],
+  "actual_holds": [
+    "Closed/recreated task or changed window/context cannot continue.",
+    "Changed focus/IME/foreign activity/public state or failed guard holds; fresh custody waives nothing.",
+    "Reserved/failed/unknown steps, missing results or existing leaves cannot be retried/reset. No partial-prefix restart.",
+    "If no-interleaving/same_owned_draft cannot truthfully be established, fresh admission alone is insufficient."
+  ],
+  "limits": "Point-in-time guards do not prove an unobserved interval was untouched. Peer preservation and root continuity accounting supply that premise; matching context hash/new claim alone do not. Broker release itself does not close the task or invoke app lifecycle in this packet. Android task preservation across a gap is not guaranteed.",
+  "prior_note_precision": "Earlier COMMAND_BUDGET_SOURCE_NOTE blanket no-supported-handoff conclusion was too broad for this now-explicit peer-preserved LIVE-task scope. Closed-task/no-baseline-transfer and no-partial-prefix-resume conclusions remain correct. No private automation or new approval gate.",
+  "actions": "This note only; no packet/operator/guard edits, tests, imports, broker/RD/device/network calls or private-value reads."
+}

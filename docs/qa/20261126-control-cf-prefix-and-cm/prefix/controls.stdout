@@ -1,0 +1,38 @@
+PASS six_ordered_and_disabled_apply_absent_undo_are_valid calls=6 status=public_prefix_complete
+PASS home_review_missing calls=0 status=public_prefix_hold
+PASS wrong_expected_actor calls=0 status=public_prefix_hold
+PASS foreign_broker_owner calls=0 status=public_prefix_hold
+PASS missing_broker_owner calls=0 status=public_prefix_hold
+PASS original_expiry_changed calls=0 status=public_prefix_hold
+PASS expired_claim calls=0 status=public_prefix_hold
+PASS reserve_below35 calls=0 status=public_prefix_hold
+PASS owner_lost_before_third calls=2 status=public_prefix_hold
+PASS renewed_expiry_before_fourth_rejected calls=3 status=public_prefix_hold
+PASS nonzero_terminal calls=2 status=public_prefix_hold
+PASS diagnostic_hold_terminal calls=3 status=public_prefix_hold
+PASS malformed_stdout calls=1 status=public_prefix_hold
+PASS unknown_response calls=2 status=public_prefix_hold
+PASS unactionable_provider_no_click calls=5 status=public_prefix_hold
+PASS apply_enabled_reject calls=3 status=public_prefix_hold
+PASS undo_present_reject calls=4 status=public_prefix_hold
+PASS missing_eof calls=1 status=public_prefix_hold
+PASS missing_raw calls=1 status=public_prefix_hold
+PASS original_helper_receipt_mismatch calls=1 status=public_prefix_hold
+PASS preexisting_steps calls=0 status=public_prefix_hold
+PASS preexisting_exchanges calls=0 status=public_prefix_hold
+PASS preexisting_admissions calls=0 status=public_prefix_hold
+PASS context_hash_stream_not_response_size_cap calls=6 status=public_prefix_complete
+PASS native_adapter_six_fresh_reads_with_exact_argv_stdin calls=6 status=public_prefix_complete
+PASS remaining_time_drops_before_third calls=2 status=public_prefix_hold
+PASS native_single_exact_topic native_reads=1
+PASS native_null_lease native_reads=1
+PASS native_missing_lease native_reads=1
+PASS native_duplicate_topic native_reads=1
+PASS native_wrong_topic native_reads=1
+PASS native_recreated_topic_id native_reads=1
+PASS native_nonzero native_reads=1
+PASS native_stderr native_reads=1
+PASS native_duplicate_json_keys native_reads=1
+PASS native_malformed native_reads=1
+PASS reserve_exact35_boundary
+RESULT {"cases": [{"calls": 6, "name": "six_ordered_and_disabled_apply_absent_undo_are_valid", "status": "public_prefix_complete"}, {"calls": 0, "name": "home_review_missing", "status": "public_prefix_hold"}, {"calls": 0, "name": "wrong_expected_actor", "status": "public_prefix_hold"}, {"calls": 0, "name": "foreign_broker_owner", "status": "public_prefix_hold"}, {"calls": 0, "name": "missing_broker_owner", "status": "public_prefix_hold"}, {"calls": 0, "name": "original_expiry_changed", "status": "public_prefix_hold"}, {"calls": 0, "name": "expired_claim", "status": "public_prefix_hold"}, {"calls": 0, "name": "reserve_below35", "status": "public_prefix_hold"}, {"calls": 2, "name": "owner_lost_before_third", "status": "public_prefix_hold"}, {"calls": 3, "name": "renewed_expiry_before_fourth_rejected", "status": "public_prefix_hold"}, {"calls": 2, "name": "nonzero_terminal", "status": "public_prefix_hold"}, {"calls": 3, "name": "diagnostic_hold_terminal", "status": "public_prefix_hold"}, {"calls": 1, "name": "malformed_stdout", "status": "public_prefix_hold"}, {"calls": 2, "name": "unknown_response", "status": "public_prefix_hold"}, {"calls": 5, "name": "unactionable_provider_no_click", "status": "public_prefix_hold"}, {"calls": 3, "name": "apply_enabled_reject", "status": "public_prefix_hold"}, {"calls": 4, "name": "undo_present_reject", "status": "public_prefix_hold"}, {"calls": 1, "name": "missing_eof", "status": "public_prefix_hold"}, {"calls": 1, "name": "missing_raw", "status": "public_prefix_hold"}, {"calls": 1, "name": "original_helper_receipt_mismatch", "status": "public_prefix_hold"}, {"calls": 0, "name": "preexisting_steps", "status": "public_prefix_hold"}, {"calls": 0, "name": "preexisting_exchanges", "status": "public_prefix_hold"}, {"calls": 0, "name": "preexisting_admissions", "status": "public_prefix_hold"}, {"calls": 6, "name": "context_hash_stream_not_response_size_cap", "status": "public_prefix_complete"}, {"calls": 6, "name": "native_adapter_six_fresh_reads_with_exact_argv_stdin", "status": "public_prefix_complete"}, {"calls": 2, "name": "remaining_time_drops_before_third", "status": "public_prefix_hold"}, {"expected": "accept", "name": "native_single_exact_topic", "native_reads": 1}, {"expected": "hold", "name": "native_null_lease", "native_reads": 1}, {"expected": "hold", "name": "native_missing_lease", "native_reads": 1}, {"expected": "hold", "name": "native_duplicate_topic", "native_reads": 1}, {"expected": "hold", "name": "native_wrong_topic", "native_reads": 1}, {"expected": "hold", "name": "native_recreated_topic_id", "native_reads": 1}, {"expected": "hold", "name": "native_nonzero", "native_reads": 1}, {"expected": "hold", "name": "native_stderr", "native_reads": 1}, {"expected": "hold", "name": "native_duplicate_json_keys", "native_reads": 1}, {"expected": "hold", "name": "native_malformed", "native_reads": 1}, {"expected": "35 accepts;34.999 rejects", "name": "reserve_exact35_boundary"}], "passed": 37, "prefix_sha256": "1e4cbab8df064c5cbe484a9ae37a136c8c71cc85b9f26e0f591601e465581e07", "tests": "real prefix orchestration with mocked broker and child; no Android/RD execution"}

@@ -1,0 +1,42 @@
+{
+  "schema": "cm-availability-public-projection-addendum-v1",
+  "status": "HIDDEN_QA_PRIMARY_RECORD_PRESENT_INSTALL_NOT_ADMITTED",
+  "original_projection": {
+    "path": "/workspace/.tmp/control-cm-k1-update-20261126/CURRENT_PUBLIC_PROJECTION.json",
+    "bytes": 1988,
+    "sha256": "58e708a7087a0acaff4ef55c21db690c9195a6c06fe4514d650ee8b0ce452536"
+  },
+  "original_projection_unchanged": true,
+  "raw_descriptor": {
+    "path": "/workspace/.tmp/control-cm-availability-20261126-03/raw.json",
+    "bytes": 1016593,
+    "sha256": "f1ab8f0160fd3f15753bc347ac41a313035d74423fad714b212d1bfd2ac8599e"
+  },
+  "qa_primary_inventory": {
+    "source_line": 402,
+    "primary_inventory_boundary_line": 1160,
+    "task_id": 8995,
+    "task_token": "a9dd6de",
+    "task_mode": "fullscreen",
+    "task_visible": false,
+    "task_visible_requested": false,
+    "activity_token": "57213283",
+    "component": "app.smallthingz.control.uiqa.cloud/dev.aicore.app.phone.PhoneActivity",
+    "user": 0,
+    "uid_from_task_affinity": 10716,
+    "activity_state": "DESTROYED",
+    "activity_visible_requested": false,
+    "activity_visible": false,
+    "activity_client_visible": false,
+    "app_stopped": true,
+    "finishing": false
+  },
+  "meaning": "An ActivityRecord exists in primary Hist inventory before ActivityTaskSupervisor, not merely a recent-task summary. DESTROYED/hidden does not satisfy the retained updater requirement of zero QA Activity records. No assertion that a live Java Activity or active QA service exists.",
+  "root_correction": {
+    "classification": "ROOT_INSPECTION_PREDICATE_ERROR_NOT_APP_DEFECT",
+    "incorrect_heuristic": "Literal Hist # missed variable spacing in actual Hist records.",
+    "correct_observation": "The earlier projection activity_Hist_lines_present=true was correct. QA-specific whitespace-aware matching finds line402. Root acknowledged and corrected its inspection; no field overwritten."
+  },
+  "current_other_public_state": "NotificationShade focus bee4f0b; focused Launcher71510830/task2; IME not shown; r0/464dpi/font0.9. These remain sample facts, not fresh install admission.",
+  "actions": "No phone probe, cleanup, dismissal, process kill, install or source parser change."
+}

@@ -1,0 +1,47 @@
+{
+  "schema": "cm-availability-public-projection-v1",
+  "status": "HISTORICAL_CURRENT_SAMPLE_ONLY_NOT_ADMISSION",
+  "raw_descriptor": {
+    "path": "/workspace/.tmp/control-cm-availability-20261126-03/raw.json",
+    "bytes": 1016593,
+    "sha256": "f1ab8f0160fd3f15753bc347ac41a313035d74423fad714b212d1bfd2ac8599e"
+  },
+  "all_captured_commands_exit0_stderr_empty_and_channel_hashes_valid": true,
+  "sample_started_ns": 1795661376789477417,
+  "sample_finished_ns": 1795661378231841115,
+  "collector_uid": 0,
+  "device": "amethyst",
+  "boot_id": "38dbc44a-275f-4a97-8b1f-1a597938efaa",
+  "current_user": 0,
+  "qa": {
+    "package": "app.smallthingz.control.uiqa.cloud",
+    "uid": 10716,
+    "sha256": "3cb65a6924f157a7dd09143d97bb2d705aaa21df77b7693bb1f62aaee640fd78",
+    "bytes": 34552153,
+    "activity_Hist_lines_present": true,
+    "primary_window_lines_present": false
+  },
+  "qa_test_uid_from_package_listing": 10710,
+  "focus": {
+    "window_token": "bee4f0b",
+    "window_name": "NotificationShade",
+    "focused_activity_token": "71510830",
+    "component": "com.miui.home/.launcher.Launcher",
+    "task_id": 2
+  },
+  "configuration": {
+    "rotation": 0,
+    "density_dpi": 464,
+    "font_scale": 0.9
+  },
+  "input_method_shown": false,
+  "input_eligible": false,
+  "admitted": false,
+  "production_unchanged": null,
+  "limitations": [
+    "NotificationShade is a system-window focus, not an eligible application caller merely because Launcher is mFocusedApp. Do not dismiss it or normalize it to Launcher.",
+    "QA primary Activity/window absence is not backend/service/listener/private-state absence; no complete inactive-update admission inferred.",
+    "No before/after production preservation comparison performed by this projection. Root reports outer terminal0/emptyEOF/releaseTRUE1992; projection validates inner retained records only.",
+    "No raw window/input/process/notification content emitted; only exact allowlisted public identity/configuration facts."
+  ]
+}

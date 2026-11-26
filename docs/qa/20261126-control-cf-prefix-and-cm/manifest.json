@@ -1,0 +1,76 @@
+{
+  "files": [
+    {
+      "path": "prefix/source.py",
+      "sha256": "1e4cbab8df064c5cbe484a9ae37a136c8c71cc85b9f26e0f591601e465581e07",
+      "bytes": 15272
+    },
+    {
+      "path": "prefix/controls.py",
+      "sha256": "ea5055c73105f774adbf9bb8d1fa4107f1a2b9d85e9803dc373a766f69368a39",
+      "bytes": 12727
+    },
+    {
+      "path": "prefix/controls.stdout",
+      "sha256": "64243c82e35396e201252129473b4497920129cf04ebea653bffd91b5f9de1cc",
+      "bytes": 5271
+    },
+    {
+      "path": "prefix/controls.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "prefix/controls.json",
+      "sha256": "ca7e7f1ef584a57effc4a79662d78ae4938d7fc369893cc421a2eedf73756d08",
+      "bytes": 7073
+    },
+    {
+      "path": "prefix/review.json",
+      "sha256": "f66d73fd353c15742fee41a572e5e4e638ee2a436a1440f9849ee09df33936db",
+      "bytes": 17015
+    },
+    {
+      "path": "prefix/source-freeze.json",
+      "sha256": "eb8a885cca2bf7e39841cea75fc5d2c37cebcc55680af45963a873155bd9ac2e",
+      "bytes": 3087
+    },
+    {
+      "path": "prefix/ready.json",
+      "sha256": "432410652b7289af8b93bc6fc743ef30341c998c351ddc63cdd66e13a2d057a4",
+      "bytes": 2122
+    },
+    {
+      "path": "prefix/staging.json",
+      "sha256": "e32b4669992c45e22777fd660358007ac3d980dc30a95bfe884449c0a2e6b137",
+      "bytes": 606
+    },
+    {
+      "path": "prefix/phase-continuity.json",
+      "sha256": "2ddfc42a52bb978fc95dc22c83a204fa6b5c2ce0f4b20ed2fede3a7fc233bfdf",
+      "bytes": 4074
+    },
+    {
+      "path": "cm/mode.json",
+      "sha256": "e03887972960689a4c54c3c9a2dea8c710553d00f31b7c727028cbf0ccc7a26e",
+      "bytes": 353
+    },
+    {
+      "path": "cm/projection.json",
+      "sha256": "58e708a7087a0acaff4ef55c21db690c9195a6c06fe4514d650ee8b0ce452536",
+      "bytes": 1988
+    },
+    {
+      "path": "cm/projection-addendum.json",
+      "sha256": "74ba0e7c03df2126279370c6ca50dc3001f98cb7f18e2377a1498e786042a543",
+      "bytes": 2219
+    },
+    {
+      "path": "cm/root-correction.json",
+      "sha256": "b032d7ef8dbe186a4bc8d11373fe914bcf13d9a89a383ca2f18ecbf4936ccb77",
+      "bytes": 736
+    }
+  ],
+  "source_copy_only": true,
+  "device_runtime_pass": false
+}

@@ -1,0 +1,20 @@
+{
+  "status": "EXISTING_UNOWNED_HIDDEN_QA_PRESERVED",
+  "root_initial_error": "Literal substring Hist # missed the actual differently spaced Hist line; initial commentary incorrectly claimed hidden QA absent.",
+  "corrected_on_same_retained_raw": true,
+  "raw_sha256": "f1ab8f0160fd3f15753bc347ac41a313035d74423fad714b212d1bfd2ac8599e",
+  "qa_task": 8995,
+  "qa_activity": "57213283",
+  "qa_task_token": "a9dd6de",
+  "qa_visible": false,
+  "qa_visible_requested": false,
+  "qa_windowing_mode": "fullscreen",
+  "installed_candidate": false,
+  "source_apk_upload_only": true,
+  "new_probe_or_replay": false,
+  "phone_input": false,
+  "actual_process_exit": 0,
+  "empty_closed_eof": true,
+  "release": true,
+  "runtime_admission": false
+}

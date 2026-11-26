@@ -1,0 +1,19 @@
+{
+  "allowed_modes": [
+    "android",
+    "termux",
+    "root"
+  ],
+  "connected": true,
+  "command_admission": "ready_background",
+  "process_modes": [
+    "android",
+    "termux",
+    "root"
+  ],
+  "openai_session_present": true,
+  "user_requests_supported": true,
+  "observed_at": "2026-11-26T02:48:32Z",
+  "device_read": false,
+  "custody": false
+}
