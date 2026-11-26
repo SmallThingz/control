@@ -1,0 +1,29 @@
+{
+  "receipt": {
+    "accepted": true,
+    "actual_exit_and_socket_eof": true,
+    "dispatched": true,
+    "raw_fully_retained": true,
+    "retry_allowed": false,
+    "source": "cf-normal-ui-private-shell-v2-v1",
+    "terminal": "accepted"
+  },
+  "result": {
+    "actionable": false,
+    "bounds": [
+      883,
+      317,
+      1004,
+      438
+    ],
+    "cleaned": true,
+    "enabled": false,
+    "found": true,
+    "id": "a7105f304cb84ad18af1f11c00000003",
+    "issued": false,
+    "ok": true,
+    "operation": "readpublicstate",
+    "unknown": false,
+    "visible": true
+  }
+}

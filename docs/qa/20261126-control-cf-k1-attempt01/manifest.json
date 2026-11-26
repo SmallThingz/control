@@ -1,0 +1,83 @@
+{
+  "export_chunk": "chunk-72559",
+  "files": [
+    {
+      "relative_path": "cf76-normal-ui-visible-fields-01/owned.json",
+      "original_path": "/mnt/downloads/control-cf-k1-normal-ui-20261126-01/runtime-01/cf76-normal-ui-visible-fields-01/owned.json",
+      "bytes": 941,
+      "sha256": "6195fee4a8c630a25ad4497acdd9d469eca10ba984e41121889fd3e86dcc2695"
+    },
+    {
+      "relative_path": "cf76-normal-ui-visible-fields-01/home-capture.json",
+      "original_path": "/mnt/downloads/control-cf-k1-normal-ui-20261126-01/runtime-01/cf76-normal-ui-visible-fields-01/home-capture.json",
+      "bytes": 151,
+      "sha256": "fcddab9b0dd9949e2b264b66d87ee2ebc7d3e528ba4521b72a6def9a38431b50"
+    },
+    {
+      "relative_path": "cf76-normal-ui-visible-fields-01/launch.terminal.json",
+      "original_path": "/mnt/downloads/control-cf-k1-normal-ui-20261126-01/runtime-01/cf76-normal-ui-visible-fields-01/launch.terminal.json",
+      "bytes": 274,
+      "sha256": "6f6b93fc77271a35e0d631a12d6e87199cec76828e7bfe4f9eae96a76d4a8c80"
+    },
+    {
+      "relative_path": "cf76-normal-ui-visible-fields-01/probe.terminal.json",
+      "original_path": "/mnt/downloads/control-cf-k1-normal-ui-20261126-01/runtime-01/cf76-normal-ui-visible-fields-01/probe.terminal.json",
+      "bytes": 274,
+      "sha256": "c8dcd7d5a922afb42989e126f23738a1031247220a0a81d01bddc3baafafe030"
+    },
+    {
+      "relative_path": "cf76-normal-ui-visible-fields-01/home-screen.terminal.json",
+      "original_path": "/mnt/downloads/control-cf-k1-normal-ui-20261126-01/runtime-01/cf76-normal-ui-visible-fields-01/home-screen.terminal.json",
+      "bytes": 278,
+      "sha256": "480ac6c4b8fe845b0bf13f7e58647505dc1ea494987f8913f034d19ede3e5fa8"
+    },
+    {
+      "relative_path": "steps/lookup-settings/result.json",
+      "original_path": "/mnt/downloads/control-cf-k1-normal-ui-20261126-01/runtime-01/steps/lookup-settings/result.json",
+      "bytes": 535,
+      "sha256": "693b5ab44f3b0264d14838d53b310aea0011bc88c11d79bbfd0646a1a243e04c"
+    },
+    {
+      "relative_path": "steps/lookup-settings/transport.json",
+      "original_path": "/mnt/downloads/control-cf-k1-normal-ui-20261126-01/runtime-01/steps/lookup-settings/transport.json",
+      "bytes": 578,
+      "sha256": "3d335e3b28fddb4af943a8d585b5aaa641170e05321a5c84b926c9d4af5d0b0b"
+    },
+    {
+      "relative_path": "steps/click-settings/result.json",
+      "original_path": "/mnt/downloads/control-cf-k1-normal-ui-20261126-01/runtime-01/steps/click-settings/result.json",
+      "bytes": 523,
+      "sha256": "7a4ddb87d2b9af0fcf06ac94649a7a849c322ca1ca7c9fa1f6b5ac2c2ce4ef45"
+    },
+    {
+      "relative_path": "steps/click-settings/transport.json",
+      "original_path": "/mnt/downloads/control-cf-k1-normal-ui-20261126-01/runtime-01/steps/click-settings/transport.json",
+      "bytes": 567,
+      "sha256": "747d436a2e7370de508af391ab072034aa19f5ca7cc5ea677eb0194b5c292544"
+    },
+    {
+      "relative_path": "steps/baseline-apply/result.json",
+      "original_path": "/mnt/downloads/control-cf-k1-normal-ui-20261126-01/runtime-01/steps/baseline-apply/result.json",
+      "bytes": 536,
+      "sha256": "ec82bbe805ea6a14f1f05823bf5c04c9ae810cdeeb39e4df5b442e21e3bcf707"
+    },
+    {
+      "relative_path": "steps/baseline-apply/transport.json",
+      "original_path": "/mnt/downloads/control-cf-k1-normal-ui-20261126-01/runtime-01/steps/baseline-apply/transport.json",
+      "bytes": 580,
+      "sha256": "8aefa2005cb8817473820e33092bec1ec1a2808cefdea60b40bc20a402bd35bb"
+    },
+    {
+      "relative_path": "cf76-normal-ui-visible-fields-owned-close-01/remove.terminal.json",
+      "original_path": "/mnt/downloads/control-cf-k1-normal-ui-20261126-01/runtime-01/cf76-normal-ui-visible-fields-owned-close-01/remove.terminal.json",
+      "bytes": 272,
+      "sha256": "0d049f78471e0beab905de3fd4d2741567922a0d1ebc1280272f01e1089afb8b"
+    },
+    {
+      "relative_path": "cf76-normal-ui-visible-fields-owned-close-01/closed.json",
+      "original_path": "/mnt/downloads/control-cf-k1-normal-ui-20261126-01/runtime-01/cf76-normal-ui-visible-fields-owned-close-01/closed.json",
+      "bytes": 151,
+      "sha256": "08787032795ca0f62791e0b24f14714682bf25ce40d1cf7ef5f3a4d849470563"
+    }
+  ]
+}
