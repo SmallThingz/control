@@ -1,0 +1,1208 @@
+{
+  "schema": "control-latest-requirements-source-audit-v1",
+  "recorded_utc": "2026-11-26T01:27:41.723955+00:00",
+  "status": "BOUNDED_SOURCE_COVERAGE_WITH_EMERALD_REQUIREMENT_LIMIT",
+  "checkout": {
+    "path": "/workspace/control",
+    "reviewed_HEAD": "d49361cc6fac16d19c8a226d031b800f228a4660",
+    "app_source": "76d0d7f771733a52bbcd2f5a058f7606fb26ac22",
+    "library": "6ef55ae2dd4b34fad92ff48ea5eff8d8f712e409",
+    "app_native_pin_diff_76_to_d493": "empty",
+    "upcoming_K1": "Not integrated or certified by this audit; a controller-only successor should leave these appearance/feature sources unchanged, subject to final exact pin verification."
+  },
+  "scope": "Independent code-path audit of the latest listed requirements, not a replay of EVIDENCE_GAPS. Local source and existing test source only; no edits, tests, imports, build, network, RD or device. No runtime, all-screen or whole-task pass.",
+  "concrete_findings": [
+    {
+      "id": "REQ-EMERALD",
+      "kind": "REQUIREMENT_LIMIT_NOT_DEVICE_OBSERVATION",
+      "evidence": [
+        "style",
+        "appearance",
+        "palette",
+        "colors",
+        "launcher_colors"
+      ],
+      "finding": "Fixed emerald is not enforced by current source. Control uses ReverbDesign/NativeDefaultColorScheme: Android31+ dynamic system Material colors; older SDK fallback primary is purple6750A4/light orD0BCFF/dark. Launcher palette is separately fixed purple/dark/light artwork. Therefore an invariant emerald accent cannot be asserted from code, and the current handset accent is unknown to this review.",
+      "interpretation": "If emerald means the chosen shared/system accent, source consistently delegates that choice; if it means emerald independent of system palette, that requirement is not implemented. This is a precise policy distinction, not evidence of a missing grain layer or a rendered color failure.",
+      "action": "Record for root/user reconciliation before any palette or contrast modification, as already required. No palette/contrast change or new approval flow performed."
+    }
+  ],
+  "requirements": [
+    {
+      "requirement": "Shared emerald/theme and noise grain on foreground/custom surfaces",
+      "source_status": "SHARED_GRAIN_WIRING_PRESENT_FIXED_EMERALD_NOT_GUARANTEED",
+      "coverage": [
+        "PhoneStyle resolves one shared appearance and window theme; semantic buttons/groups/fields/panels use shared widgets. NativeUiAppearance defaults to NativeDefaultColorScheme; ReverbDesign only overrides compact toolbar height in inspected construction.",
+        "Shared AMOLED policy supplies backgroundGrain1/foregroundGrain0.5; light mode retains those grain intensities with its own backdrop and Material accent roles.",
+        "ReverbControlScreenFrame attaches and rebinds page backdrop; NativeForeground exposes grain-aware foreground backgrounds and surface binding; NativeForegroundGrain supports bounded caller-painted fills without altering geometry; inspected group/button/dock paths bind foreground grain. Dock derives grain from its actual action container.",
+        "Bounded app scan found no local Paint/onDraw/dispatchDraw/flat color override in phone Kotlin sources; PhoneBrowserView Canvas use is thumbnail capture. This supports shared ownership, not an exhaustive transitive proof that every foreground state is textured."
+      ],
+      "evidence": [
+        "style",
+        "appearance",
+        "design",
+        "palette",
+        "colors",
+        "grain_preset",
+        "screen",
+        "foreground",
+        "manual_grain",
+        "group",
+        "button",
+        "dock"
+      ],
+      "runtime_gap": "No all-surfaces light/dark/system screenshot or pixel verification here. Runtime state, opacity/clipping, dialogs/menus, field focus/selection, notifications, Browser and theme-recreation coverage remain to be observed on actual candidate. App icons/launcher artwork and arbitrary web content preserve their own imagery; this review does not reinterpret them as theme-painted surfaces.",
+      "concrete_missing_grain_code": "None established in bounded inspected paths; universal coverage remains unproven."
+    },
+    {
+      "requirement": "Home uses launcher colored icon, larger and centered",
+      "source_status": "IMPLEMENTED_SOURCE_PATH",
+      "coverage": [
+        "Manifest icon and adaptive launcher foreground both point to ic_rc_foreground; Home uses that same resource via ReverbProductIdentity.Launcher with canonical ink bounds34/108,26/108,74/108,82/108.",
+        "Launcher rendering clears tint/filter; original vector colors are retained. Themed launcher monochrome layer remains separate from the Home colored foreground.",
+        "Shared launcher-only top-bar slot measures48dp and centers within safe side insets; artwork matrix fits/centers ink rather than including adaptive padding."
+      ],
+      "evidence": [
+        "activity",
+        "manifest",
+        "launcher",
+        "artwork",
+        "launcher_colors",
+        "identity",
+        "topbar"
+      ],
+      "runtime_gap": "Exact screenshot/bitmap equality, current density/geometry/font/RTL layout and centered visible ink require actual observation. Source confirms48dp behavior, not a measured increase over every historical run. No new bitmap pass claimed."
+    },
+    {
+      "requirement": "Integration description limit and installed app icons",
+      "source_status": "IMPLEMENTED_SOURCE_PATH",
+      "coverage": [
+        "Provider descriptions normalize to at most500 Unicode code points and512 UTF-8 bytes, scanning at most4096 input code units. Whitespace/control/bidi/surrogate handling keeps plain bounded text; multibyte text can be shorter than500 characters.",
+        "Settings rows preserve installed identity and append attributed description; approval text uses same normalization after Control disclosure. No truncation of identity/disclosure by the description budget.",
+        "PackageManager application icon (fallback defaultActivityIcon) reaches ReverbInformationToggle.appIcon and shared FIT_CENTER ImageView; decorative/nonfocusable identity does not add a competing action."
+      ],
+      "evidence": [
+        "providers",
+        "description",
+        "approval",
+        "provider_icon",
+        "description_tests"
+      ],
+      "runtime_gap": "Need populated-provider rendering, real package icon loading/fallback, long/multibyte descriptions and accessible row/approval layout. Existing test-source assertions are evidence of intended controls, not rerun results.",
+      "concrete_missing_code": null
+    },
+    {
+      "requirement": "Chromium without Root/Shizuku gives feedback",
+      "source_status": "IMPLEMENTED_SOURCE_PATH",
+      "coverage": [
+        "Without available CDP authorization, requestPhoneChromiumCandidates reports ACCESS_REQUIRED or CHECKING and returnsfalse before package query or selection. Empty permitted inventory reports NO_BROWSER.",
+        "Activity renders shared status, repeats accessibility announcement for identical repeated feedback, and maps missing authorization to Enable Root or Shizuku access to use Chromium. Draft remains unchanged because selection callback runs only on permitted nonempty candidates.",
+        "Availability/cache presentation is distinct from separately revalidated authority; in-flight checking is not itself a grant."
+      ],
+      "evidence": [
+        "chromium",
+        "chromium_access",
+        "activity",
+        "chromium_message",
+        "chromium_tests"
+      ],
+      "runtime_gap": "No new no-grant/checking/repeated-tap or accessible-announcement result. Verify actual unavailable feedback and unchanged Built-in/Apply state under genuine current access conditions.",
+      "concrete_missing_code": null
+    },
+    {
+      "requirement": "Cloudflare Android Settings credentials and copyable connection metadata",
+      "source_status": "IMPLEMENTED_SOURCE_PATH",
+      "coverage": [
+        "Cloudflare form contains editable connector token, public HTTPS origin and owner login key; read-only applied MCP URL, manual fallback client ID, no-secret declaration and local client token also exist. Three edited values are validated together.",
+        "Connector/owner secrets have reveal/copy guards; owner and local client token provide generation actions. Metadata origin/server URL/client ID are copyable; no-secret is informational with no action. Secret clipboard copies mark IS_SENSITIVE.",
+        "Server URL derives from saved/applied origin, not uncommitted draft, and its label explicitly says applied settings. Owner key must be independent of local client/pairing tokens; validation and startup both enforce separation.",
+        "Startup uses committed encrypted-store OAuth configuration and per-generation private owner/token-state paths, then startWithAuth; user draft is not native startup configuration."
+      ],
+      "evidence": [
+        "fields",
+        "activity",
+        "cf_labels",
+        "cf_config",
+        "bridge_auth",
+        "cf_tests"
+      ],
+      "runtime_gap": "Need actual visible three-editor baseline, normal edit/reveal/copy/Apply/Undo, secure-window behavior and startup/Stop results. Source wiring does not imply any current field is empty or credentials were entered.",
+      "concrete_missing_code": null
+    },
+    {
+      "requirement": "Cloudflare OAuth discovery / URL-only ChatGPT setup",
+      "source_status": "IMPLEMENTED_SOURCE_PATH",
+      "coverage": [
+        "Android guide explicitly instructs MCP URL+OAuth with advanced client ID/secret unset for CIMD; remote-control/no-secret is labeled manual fallback.",
+        "Native router serves protected-resource metadata including /mcp suffix and authorization-server metadata advertising code/refresh, none client auth, S256 and client_id_metadata_document_supported=true.",
+        "Authorization accepts only supported client IDs, requires exact resource/S256, resolves supported metadata client and validates its redirect; existing test source covers discovery and strict CIMD resource/callback guards."
+      ],
+      "evidence": [
+        "guide",
+        "cf_labels",
+        "oauth",
+        "oauth_tests"
+      ],
+      "runtime_gap": "No live hostname routing, discovery fetch, ChatGPT consent, authenticated mode call or Android app-control acceptance. Public route/metadata implementation is not proof of deployment or an available connection.",
+      "concrete_missing_code": null
+    }
+  ],
+  "source_provenance_note": "Cached NativeUiAppearance was not current6ef (hash mismatch), so it was excluded and exact6ef blob read from local library-repo Git object instead. All other cited cached shared files match the current manifest. All cited app/native files equal both76 andd493 blobs. No source was downloaded or modified.",
+  "privacy_and_design_boundary": "No private settings or credential contents read. No palette/contrast change; existing requirement to consult before such changes retained. No additional runtime admission or approval gate introduced.",
+  "evidence": {
+    "style": {
+      "path": "/workspace/control/app/src/main/java/dev/aicore/app/phone/PhoneStyle.kt",
+      "source_commit": "76d0d7f771733a52bbcd2f5a058f7606fb26ac22",
+      "matches_checkout_d493": true,
+      "bytes": 7811,
+      "sha256": "b97856cea463f146f1462f82ba1b28f0d46935959186a2d9724f900c224d7730",
+      "anchors": [
+        {
+          "text": "val appearance =",
+          "lines": [
+            22
+          ]
+        },
+        {
+          "text": "val colors =",
+          "lines": [
+            26
+          ]
+        },
+        {
+          "text": "fun background",
+          "lines": [
+            38
+          ]
+        },
+        {
+          "text": "fun floatingPanel",
+          "lines": [
+            41
+          ]
+        },
+        {
+          "text": "internal object PhoneTheme",
+          "lines": [
+            99
+          ]
+        }
+      ]
+    },
+    "activity": {
+      "path": "/workspace/control/app/src/main/java/dev/aicore/app/phone/PhoneActivity.kt",
+      "source_commit": "76d0d7f771733a52bbcd2f5a058f7606fb26ac22",
+      "matches_checkout_d493": true,
+      "bytes": 134321,
+      "sha256": "c46e9b3d14703fc510fac5db77b2fe91473a285456d5502d4af4fc7c9cc1d767",
+      "anchors": [
+        {
+          "text": "private val productIdentity",
+          "lines": [
+            140
+          ]
+        },
+        {
+          "text": "requestPhoneChromiumCandidates(",
+          "lines": [
+            1039
+          ]
+        },
+        {
+          "text": "private fun showChromiumFeedback",
+          "lines": [
+            1064
+          ]
+        },
+        {
+          "text": "cloudflareFields =",
+          "lines": [
+            1206
+          ]
+        },
+        {
+          "text": "private fun connectionFieldValue",
+          "lines": [
+            1256
+          ]
+        },
+        {
+          "text": "private fun canCopyConnectionField",
+          "lines": [
+            1264
+          ]
+        },
+        {
+          "text": "private fun copyConnectionField",
+          "lines": [
+            1269
+          ]
+        },
+        {
+          "text": "cloudflareOAuth.ownerKey == visibleClientToken()",
+          "lines": [
+            1513
+          ]
+        }
+      ]
+    },
+    "appearance": {
+      "path": "/workspace/.tmp/control-click-repeat-20261126/library-repo/src/main/kotlin/smallthingz/ui/components/NativeUiAppearance.kt",
+      "source_path": "src/main/kotlin/smallthingz/ui/components/NativeUiAppearance.kt",
+      "source_commit": "6ef55ae2dd4b34fad92ff48ea5eff8d8f712e409",
+      "read_mode": "local_git_object_not_worktree_file",
+      "repository": "/workspace/.tmp/control-click-repeat-20261126/library-repo",
+      "bytes": 13497,
+      "sha256": "2a099efb50c55914ee3574c5d9b85e8564c2f3c59b90822c5727aa164998f3cc",
+      "anchors": [
+        {
+          "text": "val colorScheme:",
+          "lines": [
+            24
+          ]
+        },
+        {
+          "text": "fun resolveColorScheme",
+          "lines": [
+            131
+          ]
+        },
+        {
+          "text": "fun createSegmentedPresentation",
+          "lines": [
+            157
+          ]
+        }
+      ]
+    },
+    "design": {
+      "path": "/dev/shm/control-selection-presentation-api-20261125/prepared-published/src/main/kotlin/smallthingz/ui/reverb/ReverbDesign.kt",
+      "source_path": "src/main/kotlin/smallthingz/ui/reverb/ReverbDesign.kt",
+      "source_commit": "6ef55ae2dd4b34fad92ff48ea5eff8d8f712e409",
+      "read_mode": "manifest_verified_cached_file",
+      "bytes": 4203,
+      "sha256": "7fb45f5f6b8382c913734c432547eb279b83ed5d73a200f912da270c2e65254b",
+      "anchors": [
+        {
+          "text": "val appearance:",
+          "lines": [
+            17,
+            61
+          ]
+        },
+        {
+          "text": "fun windowBackdrop",
+          "lines": [
+            26
+          ]
+        },
+        {
+          "text": "fun windowTheme",
+          "lines": [
+            52
+          ]
+        }
+      ]
+    },
+    "palette": {
+      "path": "/dev/shm/control-selection-presentation-api-20261125/prepared-published/src/main/kotlin/smallthingz/ui/components/NativeDefaultColorScheme.kt",
+      "source_path": "src/main/kotlin/smallthingz/ui/components/NativeDefaultColorScheme.kt",
+      "source_commit": "6ef55ae2dd4b34fad92ff48ea5eff8d8f712e409",
+      "read_mode": "manifest_verified_cached_file",
+      "bytes": 1244,
+      "sha256": "4983be97ede0588a354d77e943811aa6d05fda9775129472fb9bb70543a0ab9f",
+      "anchors": [
+        {
+          "text": "private val darkColors",
+          "lines": [
+            17
+          ]
+        },
+        {
+          "text": "override fun resolve",
+          "lines": [
+            22
+          ]
+        }
+      ]
+    },
+    "colors": {
+      "path": "/dev/shm/control-selection-presentation-api-20261125/prepared-published/src/main/kotlin/smallthingz/ui/components/NativeColorScheme.kt",
+      "source_path": "src/main/kotlin/smallthingz/ui/components/NativeColorScheme.kt",
+      "source_commit": "6ef55ae2dd4b34fad92ff48ea5eff8d8f712e409",
+      "read_mode": "manifest_verified_cached_file",
+      "bytes": 24049,
+      "sha256": "ec8efd5f3a9c9d502a1e9c98495baf9e744147759f3885b998226973779a7a5d",
+      "anchors": [
+        {
+          "text": "sdkInt >= 34",
+          "lines": [
+            128
+          ]
+        },
+        {
+          "text": "sdkInt >= 31",
+          "lines": [
+            129
+          ]
+        },
+        {
+          "text": "else -> fallback",
+          "lines": [
+            130
+          ]
+        },
+        {
+          "text": "primary = 0xFF6750A4",
+          "lines": [
+            136
+          ]
+        },
+        {
+          "text": "primary = 0xFFD0BCFF",
+          "lines": [
+            187
+          ]
+        }
+      ]
+    },
+    "grain_preset": {
+      "path": "/dev/shm/control-selection-presentation-api-20261125/prepared-published/src/main/kotlin/smallthingz/ui/components/NativeDarkSurfacePreset.kt",
+      "source_path": "src/main/kotlin/smallthingz/ui/components/NativeDarkSurfacePreset.kt",
+      "source_commit": "6ef55ae2dd4b34fad92ff48ea5eff8d8f712e409",
+      "read_mode": "manifest_verified_cached_file",
+      "bytes": 1909,
+      "sha256": "3987250028594a5a4e519974543b7b1d3b1d227b90aa9b6785eb02fc78815272",
+      "anchors": [
+        {
+          "text": "val Amoled",
+          "lines": [
+            37
+          ]
+        },
+        {
+          "text": "foregroundGrain = .5f",
+          "lines": [
+            39
+          ]
+        },
+        {
+          "text": "fun colorScheme",
+          "lines": [
+            27
+          ]
+        }
+      ]
+    },
+    "screen": {
+      "path": "/dev/shm/control-selection-presentation-api-20261125/prepared-published/src/main/kotlin/smallthingz/ui/reverb/ReverbControlScreenFrame.kt",
+      "source_path": "src/main/kotlin/smallthingz/ui/reverb/ReverbControlScreenFrame.kt",
+      "source_commit": "6ef55ae2dd4b34fad92ff48ea5eff8d8f712e409",
+      "read_mode": "manifest_verified_cached_file",
+      "bytes": 6939,
+      "sha256": "7a749cd6dd6269a12bcd39deeb1156f984ee43b1b061aa519f1634536121b3f7",
+      "anchors": [
+        {
+          "text": "private val backdrop",
+          "lines": [
+            66
+          ]
+        },
+        {
+          "text": "fun bindTheme",
+          "lines": [
+            152
+          ]
+        }
+      ]
+    },
+    "foreground": {
+      "path": "/dev/shm/control-selection-presentation-api-20261125/prepared-published/src/main/kotlin/smallthingz/ui/components/NativeForeground.kt",
+      "source_path": "src/main/kotlin/smallthingz/ui/components/NativeForeground.kt",
+      "source_commit": "6ef55ae2dd4b34fad92ff48ea5eff8d8f712e409",
+      "read_mode": "manifest_verified_cached_file",
+      "bytes": 4582,
+      "sha256": "d9b1731ecce159f6430ed8c66809cbb2e23eddd49dd31c8516cb1664323f1866",
+      "anchors": [
+        {
+          "text": "fun foregroundBackground",
+          "lines": [
+            62
+          ]
+        },
+        {
+          "text": "fun bindForegroundBackground",
+          "lines": [
+            65
+          ]
+        },
+        {
+          "text": "fun bindSurface",
+          "lines": [
+            73,
+            83
+          ]
+        }
+      ]
+    },
+    "manual_grain": {
+      "path": "/dev/shm/control-selection-presentation-api-20261125/prepared-published/src/main/kotlin/smallthingz/ui/components/NativeForegroundGrain.kt",
+      "source_path": "src/main/kotlin/smallthingz/ui/components/NativeForegroundGrain.kt",
+      "source_commit": "6ef55ae2dd4b34fad92ff48ea5eff8d8f712e409",
+      "read_mode": "manifest_verified_cached_file",
+      "bytes": 1766,
+      "sha256": "a9b35c73744fd44ba42e762d54f3d4fd629e80f08cc699d171afd3b3c98ff0f7",
+      "anchors": [
+        {
+          "text": "fun bind(",
+          "lines": [
+            17
+          ]
+        },
+        {
+          "text": "fun draw(",
+          "lines": [
+            26,
+            31
+          ]
+        },
+        {
+          "text": "bindGrainLayer",
+          "lines": [
+            9,
+            39
+          ]
+        }
+      ]
+    },
+    "group": {
+      "path": "/dev/shm/control-selection-presentation-api-20261125/prepared-published/src/main/kotlin/smallthingz/ui/components/NativeGroupLayout.kt",
+      "source_path": "src/main/kotlin/smallthingz/ui/components/NativeGroupLayout.kt",
+      "source_commit": "6ef55ae2dd4b34fad92ff48ea5eff8d8f712e409",
+      "read_mode": "manifest_verified_cached_file",
+      "bytes": 24492,
+      "sha256": "47a45d3f253ccb5b9ca8b3dadb73b5ccf0d8b4e3d972e04772d3d70053f060df",
+      "anchors": [
+        {
+          "text": "internal fun setSurfacePreset",
+          "lines": [
+            200
+          ]
+        },
+        {
+          "text": "bindGrainLayer(grain",
+          "lines": [
+            213
+          ]
+        }
+      ]
+    },
+    "button": {
+      "path": "/dev/shm/control-selection-presentation-api-20261125/prepared-published/src/main/kotlin/smallthingz/ui/components/NativeMaterialButtonView.kt",
+      "source_path": "src/main/kotlin/smallthingz/ui/components/NativeMaterialButtonView.kt",
+      "source_commit": "6ef55ae2dd4b34fad92ff48ea5eff8d8f712e409",
+      "read_mode": "manifest_verified_cached_file",
+      "bytes": 24172,
+      "sha256": "6d31c7d133c75ff1281a8411af36e4f0ab89f99d0543d3d77d92d03fe6292275",
+      "anchors": [
+        {
+          "text": "preset?.foregroundGrain",
+          "lines": [
+            310
+          ]
+        },
+        {
+          "text": "bindGrainLayer(grain",
+          "lines": [
+            313
+          ]
+        }
+      ]
+    },
+    "dock": {
+      "path": "/dev/shm/control-selection-presentation-api-20261125/prepared-published/src/main/kotlin/smallthingz/ui/components/NativeBottomActionDock.kt",
+      "source_path": "src/main/kotlin/smallthingz/ui/components/NativeBottomActionDock.kt",
+      "source_commit": "6ef55ae2dd4b34fad92ff48ea5eff8d8f712e409",
+      "read_mode": "manifest_verified_cached_file",
+      "bytes": 5634,
+      "sha256": "c32bd94c1243b0aa165834c3bf25545000bf0e31420a4dc31d305e6a784d6941",
+      "anchors": [
+        {
+          "text": "action.sampledContainerGrainIntensity",
+          "lines": [
+            37
+          ]
+        },
+        {
+          "text": "bindGrainLayer(null",
+          "lines": [
+            102
+          ]
+        }
+      ]
+    },
+    "manifest": {
+      "path": "/workspace/control/app/src/main/AndroidManifest.xml",
+      "source_commit": "76d0d7f771733a52bbcd2f5a058f7606fb26ac22",
+      "matches_checkout_d493": true,
+      "bytes": 7782,
+      "sha256": "82bfe4ee7e6744ef0836e6c1ccaba6f17d13407e9220f00db1068d330258d317",
+      "anchors": [
+        {
+          "text": "android:icon=\"@mipmap/ic_launcher\"",
+          "lines": [
+            75
+          ]
+        }
+      ]
+    },
+    "launcher": {
+      "path": "/workspace/control/app/src/main/res/mipmap-anydpi-v33/ic_launcher.xml",
+      "source_commit": "76d0d7f771733a52bbcd2f5a058f7606fb26ac22",
+      "matches_checkout_d493": true,
+      "bytes": 286,
+      "sha256": "dd859d691cc580c79cf5aa0c94d5aa54b864901197f30ff9ed176bb0d3a588a2",
+      "anchors": [
+        {
+          "text": "<foreground",
+          "lines": [
+            3
+          ]
+        },
+        {
+          "text": "<monochrome",
+          "lines": [
+            4
+          ]
+        }
+      ]
+    },
+    "artwork": {
+      "path": "/workspace/control/app/src/main/res/drawable/ic_rc_foreground.xml",
+      "source_commit": "76d0d7f771733a52bbcd2f5a058f7606fb26ac22",
+      "matches_checkout_d493": true,
+      "bytes": 846,
+      "sha256": "9c31a25b1fd841792591385ca41bc004b0e63183238e808eb99649285ce44cdb",
+      "anchors": [
+        {
+          "text": "fillColor",
+          "lines": [
+            3,
+            5
+          ]
+        },
+        {
+          "text": "strokeColor",
+          "lines": [
+            7,
+            9
+          ]
+        }
+      ]
+    },
+    "launcher_colors": {
+      "path": "/workspace/control/app/src/main/res/values/launcher_colors.xml",
+      "source_commit": "76d0d7f771733a52bbcd2f5a058f7606fb26ac22",
+      "matches_checkout_d493": true,
+      "bytes": 180,
+      "sha256": "984241addef2ade4eb91ea5edf7866a53752ba2d41b6c5203989f4e459e4d1da",
+      "anchors": [
+        {
+          "text": "rc_icon_foreground",
+          "lines": [
+            3
+          ]
+        },
+        {
+          "text": "rc_icon_accent",
+          "lines": [
+            4
+          ]
+        }
+      ]
+    },
+    "identity": {
+      "path": "/dev/shm/control-selection-presentation-api-20261125/prepared-published/src/main/kotlin/smallthingz/ui/reverb/ReverbProductIdentity.kt",
+      "source_path": "src/main/kotlin/smallthingz/ui/reverb/ReverbProductIdentity.kt",
+      "source_commit": "6ef55ae2dd4b34fad92ff48ea5eff8d8f712e409",
+      "read_mode": "manifest_verified_cached_file",
+      "bytes": 3588,
+      "sha256": "5784bd1620b0bccfd58ad6f2eb877795f78ca36b669c49496f1196c6cfa03d3d",
+      "anchors": [
+        {
+          "text": "fun alignArtwork",
+          "lines": [
+            27
+          ]
+        },
+        {
+          "text": "imageTintList = null",
+          "lines": [
+            76
+          ]
+        },
+        {
+          "text": "clearColorFilter",
+          "lines": [
+            79
+          ]
+        }
+      ]
+    },
+    "topbar": {
+      "path": "/dev/shm/control-selection-presentation-api-20261125/prepared-published/src/main/kotlin/smallthingz/ui/reverb/ReverbTopBar.kt",
+      "source_path": "src/main/kotlin/smallthingz/ui/reverb/ReverbTopBar.kt",
+      "source_commit": "6ef55ae2dd4b34fad92ff48ea5eff8d8f712e409",
+      "read_mode": "manifest_verified_cached_file",
+      "bytes": 9653,
+      "sha256": "041bca576e412a9c1dd1121a09777f371240d91b3ed9d59a1dfb016dcbba5712",
+      "anchors": [
+        {
+          "text": "val size = (48f",
+          "lines": [
+            45
+          ]
+        },
+        {
+          "text": "val x = leftInsetPx",
+          "lines": [
+            61
+          ]
+        },
+        {
+          "text": "slots.bindLauncherIdentity",
+          "lines": [
+            132
+          ]
+        }
+      ]
+    },
+    "providers": {
+      "path": "/workspace/control/app/src/main/java/dev/aicore/app/phone/PhoneMcpProviderSettings.kt",
+      "source_commit": "76d0d7f771733a52bbcd2f5a058f7606fb26ac22",
+      "matches_checkout_d493": true,
+      "bytes": 12965,
+      "sha256": "eb27f043a88d75d92c10014f55c910074f0e786ef781337e4e7bcebe24a85a68",
+      "anchors": [
+        {
+          "text": "ReverbInformationToggle(",
+          "lines": [
+            151
+          ]
+        },
+        {
+          "text": "getApplicationIcon",
+          "lines": [
+            177
+          ]
+        },
+        {
+          "text": "withPhoneIntegrationDescription",
+          "lines": [
+            181
+          ]
+        }
+      ]
+    },
+    "description": {
+      "path": "/workspace/control/app/src/main/java/dev/aicore/app/phone/mcp/AndroidMcpDescription.kt",
+      "source_commit": "76d0d7f771733a52bbcd2f5a058f7606fb26ac22",
+      "matches_checkout_d493": true,
+      "bytes": 2118,
+      "sha256": "2d6202aca69d82dbc0fa9daa6f88d5fbd5c45ed2bbeebd5071b78110efe4d748",
+      "anchors": [
+        {
+          "text": "ANDROID_MCP_DESCRIPTION_MAX_CHARACTERS =",
+          "lines": [
+            4
+          ]
+        },
+        {
+          "text": "MAX_DESCRIPTION_BYTES =",
+          "lines": [
+            5
+          ]
+        },
+        {
+          "text": "MAX_DESCRIPTION_INPUT_UNITS =",
+          "lines": [
+            6
+          ]
+        },
+        {
+          "text": "Character.isISOControl",
+          "lines": [
+            26
+          ]
+        },
+        {
+          "text": "result.appendCodePoint",
+          "lines": [
+            41
+          ]
+        }
+      ]
+    },
+    "approval": {
+      "path": "/workspace/control/app/src/main/java/dev/aicore/app/phone/PhoneIntegrationApproval.kt",
+      "source_commit": "76d0d7f771733a52bbcd2f5a058f7606fb26ac22",
+      "matches_checkout_d493": true,
+      "bytes": 9912,
+      "sha256": "ca80f4eacfbb128abfae53a90d8f6717f43f7c774084e4f1436767a28a8b9d3c",
+      "anchors": [
+        {
+          "text": "val message = withPhoneIntegrationDescription",
+          "lines": [
+            66
+          ]
+        },
+        {
+          "text": "internal fun withPhoneIntegrationDescription",
+          "lines": [
+            218
+          ]
+        }
+      ]
+    },
+    "provider_icon": {
+      "path": "/dev/shm/control-selection-presentation-api-20261125/prepared-published/src/main/kotlin/smallthingz/ui/reverb/settings/ReverbSettingsToggle.kt",
+      "source_path": "src/main/kotlin/smallthingz/ui/reverb/settings/ReverbSettingsToggle.kt",
+      "source_commit": "6ef55ae2dd4b34fad92ff48ea5eff8d8f712e409",
+      "read_mode": "manifest_verified_cached_file",
+      "bytes": 5027,
+      "sha256": "0a223aa1c474c70ad58d3f3d83b2195f857d62dc7307e91acbf079578d78b099",
+      "anchors": [
+        {
+          "text": "fun bindAppIcon",
+          "lines": [
+            69
+          ]
+        },
+        {
+          "text": "scaleType =",
+          "lines": [
+            76
+          ]
+        },
+        {
+          "text": "importantForAccessibility =",
+          "lines": [
+            77,
+            110
+          ]
+        },
+        {
+          "text": "image.setImageDrawable",
+          "lines": [
+            80
+          ]
+        }
+      ]
+    },
+    "chromium": {
+      "path": "/workspace/control/app/src/main/java/dev/aicore/app/phone/PhoneChromiumPicker.kt",
+      "source_commit": "76d0d7f771733a52bbcd2f5a058f7606fb26ac22",
+      "matches_checkout_d493": true,
+      "bytes": 1685,
+      "sha256": "e8ce3a65cd7c677f7cf5e7479e45c1371bfbdc3553b3b2153bd2969851bd57ef",
+      "anchors": [
+        {
+          "text": "internal fun <T> requestPhoneChromiumCandidates",
+          "lines": [
+            10
+          ]
+        },
+        {
+          "text": "if (!accessAvailable)",
+          "lines": [
+            19
+          ]
+        },
+        {
+          "text": "if (installed.isEmpty())",
+          "lines": [
+            24
+          ]
+        },
+        {
+          "text": "available(installed)",
+          "lines": [
+            28
+          ]
+        }
+      ]
+    },
+    "chromium_access": {
+      "path": "/workspace/control/app/src/main/java/dev/aicore/app/phone/browser/cdp/InstalledCdpAccess.kt",
+      "source_commit": "76d0d7f771733a52bbcd2f5a058f7606fb26ac22",
+      "matches_checkout_d493": true,
+      "bytes": 4228,
+      "sha256": "5e56da91cfd0ce0ec2e62a9062e38041f32f1bfe837e792b1ae509bfe5a8da65",
+      "anchors": [
+        {
+          "text": "internal fun installedCdpAccessAvailable",
+          "lines": [
+            29
+          ]
+        },
+        {
+          "text": "internal fun installedCdpAccessChecking",
+          "lines": [
+            33
+          ]
+        },
+        {
+          "text": "internal fun installedCdpShizukuGranted",
+          "lines": [
+            46
+          ]
+        }
+      ]
+    },
+    "chromium_message": {
+      "path": "/workspace/control/app/src/main/res/values/strings_browser_access.xml",
+      "source_commit": "76d0d7f771733a52bbcd2f5a058f7606fb26ac22",
+      "matches_checkout_d493": true,
+      "bytes": 258,
+      "sha256": "516e7cd8754f00720f5b0acfba4d1d90576562150abd7427ba2a388e5c84b0fc",
+      "anchors": [
+        {
+          "text": "rc_settings_browser_access_required",
+          "lines": [
+            3
+          ]
+        }
+      ]
+    },
+    "fields": {
+      "path": "/workspace/control/app/src/main/java/dev/aicore/app/phone/PhoneSettingsConnectionSections.kt",
+      "source_commit": "76d0d7f771733a52bbcd2f5a058f7606fb26ac22",
+      "matches_checkout_d493": true,
+      "bytes": 8000,
+      "sha256": "861f6eafd32d9a0f9ee426746a1c5808f8e5df1f02df7beb904ed00a360c47e0",
+      "anchors": [
+        {
+          "text": "CLOUDFLARE_CONNECTOR(",
+          "lines": [
+            39
+          ]
+        },
+        {
+          "text": "CLOUDFLARE_ORIGIN(",
+          "lines": [
+            40
+          ]
+        },
+        {
+          "text": "CLOUDFLARE_SERVER_URL(",
+          "lines": [
+            42
+          ]
+        },
+        {
+          "text": "CLOUDFLARE_CLIENT_ID(",
+          "lines": [
+            44
+          ]
+        },
+        {
+          "text": "CLOUDFLARE_NO_SECRET(",
+          "lines": [
+            46
+          ]
+        },
+        {
+          "text": "CLOUDFLARE_OWNER_KEY(",
+          "lines": [
+            48
+          ]
+        },
+        {
+          "text": "CLIENT_TOKEN(",
+          "lines": [
+            49
+          ]
+        },
+        {
+          "text": "val actions = when",
+          "lines": [
+            64
+          ]
+        },
+        {
+          "text": "values.size != 3",
+          "lines": [
+            162
+          ]
+        }
+      ]
+    },
+    "cf_config": {
+      "path": "/workspace/control/app/src/main/java/dev/aicore/app/phone/CloudflareOAuthConfig.kt",
+      "source_commit": "76d0d7f771733a52bbcd2f5a058f7606fb26ac22",
+      "matches_checkout_d493": true,
+      "bytes": 3336,
+      "sha256": "009fd31f4f8c1855a2e5fd64a0275c301fee55f4ce8e2980c300fb28a215ffe7",
+      "anchors": [
+        {
+          "text": "const val CLIENT_ID",
+          "lines": [
+            12
+          ]
+        },
+        {
+          "text": "val serverUrl",
+          "lines": [
+            9
+          ]
+        },
+        {
+          "text": "fun validOrigin",
+          "lines": [
+            16
+          ]
+        },
+        {
+          "text": "fun validOwnerKey",
+          "lines": [
+            41
+          ]
+        },
+        {
+          "text": "fun forCommit",
+          "lines": [
+            54
+          ]
+        }
+      ]
+    },
+    "bridge_auth": {
+      "path": "/workspace/control/app/src/main/java/dev/aicore/app/phone/PhoneBridgeAuthentication.kt",
+      "source_commit": "76d0d7f771733a52bbcd2f5a058f7606fb26ac22",
+      "matches_checkout_d493": true,
+      "bytes": 4174,
+      "sha256": "63d5a7af3e1421c412b1da5d3ecf342fd3e09c927c9fba1b206ff4c2227cb8c4",
+      "anchors": [
+        {
+          "text": "val stored =",
+          "lines": [
+            24
+          ]
+        },
+        {
+          "text": "ownerKey != bearer",
+          "lines": [
+            25
+          ]
+        },
+        {
+          "text": "put(\"ownerKeyFile\"",
+          "lines": [
+            51
+          ]
+        },
+        {
+          "text": "PhoneBridgeNative.startWithAuth",
+          "lines": [
+            58
+          ]
+        }
+      ]
+    },
+    "guide": {
+      "path": "/workspace/control/app/src/main/res/values/phone_tunnel_provider_guide.xml",
+      "source_commit": "76d0d7f771733a52bbcd2f5a058f7606fb26ac22",
+      "matches_checkout_d493": true,
+      "bytes": 3406,
+      "sha256": "56eb04e1cc26dd6d488354d5940db9b7078e9b111d1932984359261e9b4a1933",
+      "anchors": [
+        {
+          "text": "rc_tunnel_guide_cloudflare_apply",
+          "lines": [
+            11
+          ]
+        },
+        {
+          "text": "rc_tunnel_guide_cloudflare_client",
+          "lines": [
+            12
+          ]
+        }
+      ]
+    },
+    "oauth": {
+      "path": "/workspace/control/native/bridge/src/oauth.rs",
+      "source_commit": "76d0d7f771733a52bbcd2f5a058f7606fb26ac22",
+      "matches_checkout_d493": true,
+      "bytes": 17848,
+      "sha256": "41ee9f47c2c66b9029ba1c008d09875bd11ffe5921ed10a3bd036b6db906a686",
+      "anchors": [
+        {
+          "text": "\"/.well-known/oauth-protected-resource/mcp\"",
+          "lines": [
+            217
+          ]
+        },
+        {
+          "text": "async fn server_metadata",
+          "lines": [
+            235
+          ]
+        },
+        {
+          "text": "client_id_metadata_document_supported",
+          "lines": [
+            238
+          ]
+        },
+        {
+          "text": "q.code_challenge_method != \"S256\"",
+          "lines": [
+            256
+          ]
+        },
+        {
+          "text": "q.resource != s.resource()",
+          "lines": [
+            264
+          ]
+        },
+        {
+          "text": "s.clients.resolve",
+          "lines": [
+            271
+          ]
+        }
+      ]
+    },
+    "cf_labels": {
+      "path": "/workspace/control/app/src/main/res/values/phone_cloudflare_oauth.xml",
+      "source_commit": "76d0d7f771733a52bbcd2f5a058f7606fb26ac22",
+      "matches_checkout_d493": true,
+      "bytes": 1336,
+      "sha256": "ef81f762fda9e0d4e007ebda71e941d570165e4bdd119769a060c7b949bd6042",
+      "anchors": [
+        {
+          "text": "rc_cloudflare_server_url",
+          "lines": [
+            4
+          ]
+        },
+        {
+          "text": "rc_cloudflare_oauth_client_id",
+          "lines": [
+            5
+          ]
+        },
+        {
+          "text": "rc_cloudflare_no_secret",
+          "lines": [
+            7
+          ]
+        }
+      ]
+    },
+    "description_tests": {
+      "path": "/workspace/control/app/src/test/java/dev/aicore/app/phone/PhoneIntegrationDescriptionTest.kt",
+      "source_commit": "76d0d7f771733a52bbcd2f5a058f7606fb26ac22",
+      "matches_checkout_d493": true,
+      "bytes": 2832,
+      "sha256": "838d0d7f5fb7dcd374af9d3ce5daf016c441d8e80831e4162f617dd393ccbae4",
+      "anchors": [
+        {
+          "text": "longDescriptionIsBounded",
+          "lines": [
+            43
+          ]
+        },
+        {
+          "text": "multibyteLimitKeepsComplete",
+          "lines": [
+            50
+          ]
+        },
+        {
+          "text": "markupLinksCommands",
+          "lines": [
+            57
+          ]
+        }
+      ]
+    },
+    "chromium_tests": {
+      "path": "/workspace/control/app/src/test/java/dev/aicore/app/phone/PhoneChromiumFeedbackTest.kt",
+      "source_commit": "76d0d7f771733a52bbcd2f5a058f7606fb26ac22",
+      "matches_checkout_d493": true,
+      "bytes": 3562,
+      "sha256": "269bb6b55ba7320003de360880e31c6a1bddc6d8bcd6ccd7b1daa68c58d7a6c6",
+      "anchors": [
+        {
+          "text": "unavailableAndChecking",
+          "lines": [
+            9
+          ]
+        },
+        {
+          "text": "anEmptyInventory",
+          "lines": [
+            35
+          ]
+        },
+        {
+          "text": "returningAccess",
+          "lines": [
+            47
+          ]
+        }
+      ]
+    },
+    "cf_tests": {
+      "path": "/workspace/control/app/src/test/java/dev/aicore/app/phone/CloudflareOAuthConfigTest.kt",
+      "source_commit": "76d0d7f771733a52bbcd2f5a058f7606fb26ac22",
+      "matches_checkout_d493": true,
+      "bytes": 3433,
+      "sha256": "a466022f05cc2e71d654be8229d75bcdbee669b4af6c0a1fbd3c9d483603eab0",
+      "anchors": [
+        {
+          "text": "publicConnectionUses",
+          "lines": [
+            13
+          ]
+        },
+        {
+          "text": "unchangedApplyKeeps",
+          "lines": [
+            39
+          ]
+        },
+        {
+          "text": "importingEvenAnIdentical",
+          "lines": [
+            52
+          ]
+        }
+      ]
+    },
+    "oauth_tests": {
+      "path": "/workspace/control/native/bridge/src/oauth_tests.rs",
+      "source_commit": "76d0d7f771733a52bbcd2f5a058f7606fb26ac22",
+      "matches_checkout_d493": true,
+      "bytes": 42526,
+      "sha256": "823844cecbd8c647264e0adf76ac3db842aaaca925c8edd02f7bd1de3c9f7d00",
+      "anchors": [
+        {
+          "text": "async fn discovery_advertises_complete_cimd",
+          "lines": [
+            95
+          ]
+        },
+        {
+          "text": "async fn cimd_keeps_exact_callback",
+          "lines": [
+            163
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,869 @@
+{
+  "schema": "control-cloudflare-security-reconciliation-v1",
+  "recorded_utc": "2026-11-26T02:06:59.085625+00:00",
+  "status": "BOUNDED_SOURCE_RECONCILED_NO_NEW_CONCRETE_PRODUCTION_DEFECT; LIVE_ACCEPTANCE_OPEN",
+  "scope": "Exact26fb/8a Android Cloudflare OAuth, credential UI/storage and ordinary Stop/recovery source plus retained evidence. Local read-only audit; one report written. No claim of complete security audit.",
+  "identity": {
+    "control_commit": "26fbff6d896cd2ed2464f6bc63ff3c16d93ddc57",
+    "control_tree": "12a946968ee235feb986e114db9141060af4f925",
+    "library_commit": "8a1784e2a700e6a4b8daece65cc34e9a7d884987",
+    "library_tree": "281b1db3a1afc0f71370a8c04c9b9d74136223dd",
+    "pin": {
+      "path": "/workspace/control/third_party/native-ui/source.json",
+      "bytes": 157140,
+      "sha256": "8e6448709be831238d88654e936dd034a935554c291f43b1a23273de19e8c787"
+    },
+    "qa_app_sha256": "e583edeea0c311837037567b70dc20cd8c5ec66494939362e8d241181743c3c6",
+    "pair_seal": {
+      "path": "/workspace/.tmp/control-click-repeat-build-20261126/evidence/pair-handoff.json",
+      "bytes": 9929,
+      "sha256": "8f1c8279f43a3974d39c92078953731f15f1ed9f0107448d6831d2c6c07511c4"
+    },
+    "apk_rehashed_this_audit": false
+  },
+  "source_binding": {
+    "checkout_tracked_clean": true,
+    "unchanged_trees": {
+      "native": {
+        "tree": "f13e6145711cab436af8646a96786eea906c072c",
+        "equal_to_commit": "3f90c141444ce4368226fb0220d985d83e028bc6"
+      },
+      "app/src/main": {
+        "tree": "fc086fbb51373025a073188ca91956f4ebd4d469",
+        "equal_to_commit": "76d0d7f771733a52bbcd2f5a058f7606fb26ac22"
+      },
+      "app/src/test": {
+        "tree": "8177984a5437464a3ce3d8955ff16fec76ec08db",
+        "equal_to_commit": "76d0d7f771733a52bbcd2f5a058f7606fb26ac22"
+      },
+      "app/src/androidTest": {
+        "tree": "10e9d8864c3f8538e9b6c3268f86b58f853447eb",
+        "equal_to_commit": "76d0d7f771733a52bbcd2f5a058f7606fb26ac22"
+      }
+    },
+    "library_delta_from_6ef": [
+      "src/main/kotlin/smallthingz/ui/interaction/view/ViewClickController.kt",
+      "tools/qa/fresh-keydown/Os.kt",
+      "tools/qa/fresh-keydown/README.md",
+      "tools/qa/fresh-keydown/RepeatControls.kt",
+      "tools/qa/fresh-keydown/View.kt"
+    ],
+    "selected_source_blobs": [
+      {
+        "path": "/workspace/control/native/bridge/src/oauth.rs",
+        "bytes": 17848,
+        "sha256": "41ee9f47c2c66b9029ba1c008d09875bd11ffe5921ed10a3bd036b6db906a686",
+        "equals_committed_26fb": true
+      },
+      {
+        "path": "/workspace/control/native/bridge/src/oauth_client.rs",
+        "bytes": 18552,
+        "sha256": "1467011a6c6a7a6056452eb380782e90be57b2a7c658066f17c9efa0aff2bfe1",
+        "equals_committed_26fb": true
+      },
+      {
+        "path": "/workspace/control/native/bridge/src/oauth_store.rs",
+        "bytes": 11836,
+        "sha256": "330e2fbc2244844e4b8211999ffecf476124902be4d2b6b5bea94e97d1ad154e",
+        "equals_committed_26fb": true
+      },
+      {
+        "path": "/workspace/control/native/bridge/src/oauth_tests.rs",
+        "bytes": 42526,
+        "sha256": "823844cecbd8c647264e0adf76ac3db842aaaca925c8edd02f7bd1de3c9f7d00",
+        "equals_committed_26fb": true
+      },
+      {
+        "path": "/workspace/control/native/bridge/src/oauth_client_tests.rs",
+        "bytes": 16260,
+        "sha256": "20d39c4aaafbb17cdec4fd6202dd40cbcc2f47c9d9ed7773ff88c4a0c954c84b",
+        "equals_committed_26fb": true
+      },
+      {
+        "path": "/workspace/control/native/bridge/src/lib.rs",
+        "bytes": 14838,
+        "sha256": "07dd31786733af6f3affa2d76139f677d34f863d1773cb8847fcec18f6d0debb",
+        "equals_committed_26fb": true
+      },
+      {
+        "path": "/workspace/control/native/bridge/src/lifecycle.rs",
+        "bytes": 10691,
+        "sha256": "3219335a13aab70e59b6a682b078d95213474736e95a56b46527abc1078d18b4",
+        "equals_committed_26fb": true
+      },
+      {
+        "path": "/workspace/control/native/bridge/src/bridge_auth.rs",
+        "bytes": 1998,
+        "sha256": "f7034b3951d348ab4a32316f78dc8c0e875611aea5a6aee4bd8e795f9727f918",
+        "equals_committed_26fb": true
+      },
+      {
+        "path": "/workspace/control/app/src/main/java/dev/aicore/app/phone/CloudflareOAuthConfig.kt",
+        "bytes": 3336,
+        "sha256": "009fd31f4f8c1855a2e5fd64a0275c301fee55f4ce8e2980c300fb28a215ffe7",
+        "equals_committed_26fb": true
+      },
+      {
+        "path": "/workspace/control/app/src/main/java/dev/aicore/app/phone/PhoneSettingsConnectionSections.kt",
+        "bytes": 8000,
+        "sha256": "861f6eafd32d9a0f9ee426746a1c5808f8e5df1f02df7beb904ed00a360c47e0",
+        "equals_committed_26fb": true
+      },
+      {
+        "path": "/workspace/control/app/src/main/java/dev/aicore/app/phone/PhoneActivity.kt",
+        "bytes": 134321,
+        "sha256": "c46e9b3d14703fc510fac5db77b2fe91473a285456d5502d4af4fc7c9cc1d767",
+        "equals_committed_26fb": true
+      },
+      {
+        "path": "/workspace/control/app/src/main/java/dev/aicore/app/phone/PhoneTunnel.kt",
+        "bytes": 13296,
+        "sha256": "695d39d0279f8a9ff8f380e7a2ac7fea1f6231c7ffd1e6b2843bd67269638b54",
+        "equals_committed_26fb": true
+      },
+      {
+        "path": "/workspace/control/app/src/main/java/dev/aicore/app/phone/PhoneSession.kt",
+        "bytes": 78143,
+        "sha256": "1442712d7adb289f39fd225fbe7af46e64b7abe4904fa597dc796036338aacbc",
+        "equals_committed_26fb": true
+      },
+      {
+        "path": "/workspace/control/app/src/main/java/dev/aicore/app/phone/LocalPhoneBridge.kt",
+        "bytes": 3558,
+        "sha256": "d2daa225fae2bf23c54e75819ef9be2d2cc31c57c40190fec12ac3147cd31147",
+        "equals_committed_26fb": true
+      },
+      {
+        "path": "/workspace/control/app/src/main/java/dev/aicore/app/phone/PhoneBridgeAuthentication.kt",
+        "bytes": 4174,
+        "sha256": "63d5a7af3e1421c412b1da5d3ecf342fd3e09c927c9fba1b206ff4c2227cb8c4",
+        "equals_committed_26fb": true
+      },
+      {
+        "path": "/workspace/control/app/src/main/java/dev/aicore/app/phone/TunnelConfigStore.kt",
+        "bytes": 5880,
+        "sha256": "ed80b9b67a2420d1aa63054ce083aba10e333e6d398f9f771cd667c2684dc2f2",
+        "equals_committed_26fb": true
+      },
+      {
+        "path": "/workspace/control/app/src/main/java/dev/aicore/app/phone/ControlStorage.kt",
+        "bytes": 1922,
+        "sha256": "b6c0c65088374b968927d0b997b07960d4a56785eb4f389fd7662cee3b7e845e",
+        "equals_committed_26fb": true
+      },
+      {
+        "path": "/workspace/control/app/src/main/java/dev/aicore/app/phone/ControlImport.kt",
+        "bytes": 35379,
+        "sha256": "8082434a9f821212156c28f0f5a30f5a0df3910fef58d9b4a922d8205040f739",
+        "equals_committed_26fb": true
+      },
+      {
+        "path": "/workspace/control/app/src/main/java/dev/aicore/app/phone/ControlSettingsTransaction.kt",
+        "bytes": 5080,
+        "sha256": "9f8f2cc9331c082088060f77e8bf8f50357332d6e3487f27bfde030927139f1b",
+        "equals_committed_26fb": true
+      },
+      {
+        "path": "/workspace/control/app/src/main/java/dev/aicore/app/phone/PhoneSettingsDraft.kt",
+        "bytes": 6744,
+        "sha256": "c68ecde913be0fb0ffe3fb7128885b92a19620c2acd8424b388115c5e6601aba",
+        "equals_committed_26fb": true
+      },
+      {
+        "path": "/workspace/control/app/src/main/java/dev/aicore/app/phone/BackgroundRunStore.kt",
+        "bytes": 6221,
+        "sha256": "ecd680d363fa413f727d8daa941a37a9ee46e041d8087ff06da1010858fe727a",
+        "equals_committed_26fb": true
+      },
+      {
+        "path": "/workspace/control/app/src/main/java/dev/aicore/app/phone/BackgroundRunGrant.kt",
+        "bytes": 6518,
+        "sha256": "dae5b4609948cf9b2328ae2c8bb10c6c93c5a6246d634d3bd24c9276d6b35049",
+        "equals_committed_26fb": true
+      },
+      {
+        "path": "/workspace/control/app/src/main/java/dev/aicore/app/phone/BridgeAvailabilityService.kt",
+        "bytes": 35173,
+        "sha256": "5953ee1829912cc123e32e1c3c0cdc261b174df01c2edec4736516b6e31410e6",
+        "equals_committed_26fb": true
+      },
+      {
+        "path": "/workspace/control/app/src/test/java/dev/aicore/app/phone/CloudflareOAuthConfigTest.kt",
+        "bytes": 3433,
+        "sha256": "a466022f05cc2e71d654be8229d75bcdbee669b4af6c0a1fbd3c9d483603eab0",
+        "equals_committed_26fb": true
+      },
+      {
+        "path": "/workspace/control/app/src/test/java/dev/aicore/app/phone/CloudflareOAuthCanonicalOriginTest.kt",
+        "bytes": 3213,
+        "sha256": "fe28261da2cf2cc0920d424a570e3d254cfb11b1b9eeb04beaaec6288971490e",
+        "equals_committed_26fb": true
+      },
+      {
+        "path": "/workspace/control/app/src/test/java/dev/aicore/app/phone/CloudflareSettingsCommitTest.kt",
+        "bytes": 2072,
+        "sha256": "bf131b0de8ca11f62e585ed73c9999af720bdc580338a785554603a4e903977b",
+        "equals_committed_26fb": true
+      },
+      {
+        "path": "/workspace/control/app/src/test/java/dev/aicore/app/phone/PhoneSettingsApplicationStateTest.kt",
+        "bytes": 9066,
+        "sha256": "77a2b61d775f8f0407b12c1699eae38ca1962c5f04b65a71ba03e0334cb57c5f",
+        "equals_committed_26fb": true
+      },
+      {
+        "path": "/workspace/control/app/src/test/java/dev/aicore/app/phone/LocalPhoneBridgeTest.kt",
+        "bytes": 4530,
+        "sha256": "22cf0f553853247d90cad5431c9e716af35f35b92840a0471b72042a8e455bf6",
+        "equals_committed_26fb": true
+      },
+      {
+        "path": "/workspace/control/app/src/test/java/dev/aicore/app/phone/PhoneSessionTransportRecoveryTest.kt",
+        "bytes": 6438,
+        "sha256": "8fc223312f511e641d4fd7862fb4275ce9baf433f9b53d0295a61ed3c5e65811",
+        "equals_committed_26fb": true
+      },
+      {
+        "path": "/workspace/control/app/src/test/java/dev/aicore/app/phone/PhoneSessionOpeningRecoveryTest.kt",
+        "bytes": 11681,
+        "sha256": "2e1605615840fa6a2bae7a37d4db796a2b48ff2f87617b6dca4fc178b77554d4",
+        "equals_committed_26fb": true
+      },
+      {
+        "path": "/workspace/control/app/src/main/res/values/phone_cloudflare_oauth.xml",
+        "bytes": 1336,
+        "sha256": "ef81f762fda9e0d4e007ebda71e941d570165e4bdd119769a060c7b949bd6042",
+        "equals_committed_26fb": true
+      },
+      {
+        "path": "/workspace/control/app/src/main/res/values/phone_tunnel_provider_guide.xml",
+        "bytes": 3406,
+        "sha256": "56eb04e1cc26dd6d488354d5940db9b7078e9b111d1932984359261e9b4a1933",
+        "equals_committed_26fb": true
+      }
+    ],
+    "statement": "Historical native43 evidence applies to identical complete native tree. K1 changes library key-down ownership only; no OAuth/app-source change. App assembly/ABI seal is build evidence, not live OAuth acceptance."
+  },
+  "retained_evidence": {
+    "native43": {
+      "result": {
+        "path": "/workspace/.tmp/control-cloudflare-combined-20261125/CIMD_HOST_TEST_RESULT.json",
+        "bytes": 10691,
+        "sha256": "134672d47446cf7ad22b918facc9f527ce7cbe82b6416484d8a77a2413584347"
+      },
+      "join": {
+        "path": "/workspace/.tmp/control-cloudflare-combined-20261125/CIMD_ROOT_HOST_JOIN.json",
+        "bytes": 520,
+        "sha256": "1ab795129c5d79caa0ee9ef04245bee7d07862f92a178541d0b70bae44213b2f"
+      },
+      "source": "3f90c141444ce4368226fb0220d985d83e028bc6",
+      "resolver_passed": 17,
+      "core_passed": 26,
+      "raw_evidence_files_rehashed": 11,
+      "stdout": [
+        {
+          "path": "/workspace/.tmp/control-cimd-combined-build-20261125/host-01/raw/suite-1.stdout",
+          "bytes": 1835,
+          "sha256": "229e79bbb0395b7d598a5de76fce0c06cf7db6e07a0d951c055e38b03e595624"
+        },
+        {
+          "path": "/workspace/.tmp/control-cimd-combined-build-20261125/host-01/raw/suite-2.stdout",
+          "bytes": 2310,
+          "sha256": "3a13d31451382f8eebe395b83f641af5713f6a02aaf7be668da77c555d969c9c"
+        }
+      ],
+      "scope": "Historical fixture-only host execution; no live production fetch/Android execution; not rerun."
+    },
+    "canonical_origin_fix": {
+      "finding": "CF-01",
+      "fix_commit": "4335f905dba6f027c82adb086651b070bf2147a2",
+      "source_and_test_sha_match_fix": true,
+      "parent": {
+        "tests": 8,
+        "failures": 5,
+        "compile_exit": 0,
+        "test_exit": 1
+      },
+      "child": {
+        "tests": 8,
+        "failures": 0,
+        "compile_exit": 0,
+        "test_exit": 0
+      },
+      "receipt": {
+        "path": "/workspace/.tmp/control-cloudflare-android-flow-20261125/CF01_RESULTS.json",
+        "bytes": 4650,
+        "sha256": "65c39e2163dbcadfb29b007dc4501b7659ab088bd0c0bc5bf67e222338fad50a"
+      },
+      "closure": {
+        "path": "/workspace/.tmp/control-cloudflare-android-flow-20261125/CF01_CLOSURE.json",
+        "bytes": 4851,
+        "sha256": "30a7ad0b3e06d23831231e61d17d997ca671ff7bca2174cae04cdfac3f835f67"
+      },
+      "meaning": "Previously accepted uppercase/default-port/noncanonical aliases now rejected before Apply. Eight focused controls had5 parent failures and0 child failures. Native remains final validator; no exhaustive URL-parser parity claim."
+    },
+    "android_model29": {
+      "result": {
+        "path": "/workspace/.tmp/control-cloudflare-combined-build-20261125/precompile-evidence/focused-unit-result.json",
+        "bytes": 2078,
+        "sha256": "09a29b24710a9341ecbc47b32154eef74ca2b0d97c75fbe699f2671707d883e6"
+      },
+      "source": "00c58b9e7109961dbf64d86209b78643880f52d7",
+      "suites": [
+        {
+          "suite": "dev.aicore.app.phone.CloudflareOAuthCanonicalOriginTest",
+          "tests": 8,
+          "log": {
+            "path": "/workspace/.tmp/control-cloudflare-combined-build-20261125/precompile-evidence/unit-results/TEST-dev.aicore.app.phone.CloudflareOAuthCanonicalOriginTest.xml",
+            "bytes": 1496,
+            "sha256": "9ce03578500dd57fd40b849a739fe6fe100494d255626da5a1c39ac2ca8d51f5"
+          }
+        },
+        {
+          "suite": "dev.aicore.app.phone.CloudflareOAuthConfigTest",
+          "tests": 7,
+          "log": {
+            "path": "/workspace/.tmp/control-cloudflare-combined-build-20261125/precompile-evidence/unit-results/TEST-dev.aicore.app.phone.CloudflareOAuthConfigTest.xml",
+            "bytes": 1332,
+            "sha256": "c0a3dbc2efae4756499f00a2ec74a8081580168aef8cc182f5d464b8725a3586"
+          }
+        },
+        {
+          "suite": "dev.aicore.app.phone.CloudflareSettingsCommitTest",
+          "tests": 2,
+          "log": {
+            "path": "/workspace/.tmp/control-cloudflare-combined-build-20261125/precompile-evidence/unit-results/TEST-dev.aicore.app.phone.CloudflareSettingsCommitTest.xml",
+            "bytes": 645,
+            "sha256": "b48c805c78a7de16503e62d10deadf8914470c0ce1385ba5fc9be1f20949d053"
+          }
+        },
+        {
+          "suite": "dev.aicore.app.phone.PhoneSettingsApplicationStateTest",
+          "tests": 12,
+          "log": {
+            "path": "/workspace/.tmp/control-cloudflare-combined-build-20261125/precompile-evidence/unit-results/TEST-dev.aicore.app.phone.PhoneSettingsApplicationStateTest.xml",
+            "bytes": 2331,
+            "sha256": "788c1c8b391ce88d525dbd841f6a381d11abea0105bb16d904dc398f917b28ae"
+          }
+        }
+      ],
+      "unchanged_source_comparison": [
+        {
+          "path": "/workspace/control/app/src/main/java/dev/aicore/app/phone/CloudflareOAuthConfig.kt",
+          "equal_to_historical_test_source": true
+        },
+        {
+          "path": "/workspace/control/app/src/main/java/dev/aicore/app/phone/ControlSettingsTransaction.kt",
+          "equal_to_historical_test_source": true
+        },
+        {
+          "path": "/workspace/control/app/src/main/java/dev/aicore/app/phone/ControlImport.kt",
+          "equal_to_historical_test_source": true
+        },
+        {
+          "path": "/workspace/control/app/src/main/java/dev/aicore/app/phone/PhoneSettingsDraft.kt",
+          "equal_to_historical_test_source": true
+        },
+        {
+          "path": "/workspace/control/app/src/main/java/dev/aicore/app/phone/PhoneSettingsConnectionSections.kt",
+          "equal_to_historical_test_source": true
+        },
+        {
+          "path": "/workspace/control/app/src/main/java/dev/aicore/app/phone/TunnelConfigStore.kt",
+          "equal_to_historical_test_source": true
+        },
+        {
+          "path": "/workspace/control/app/src/test/java/dev/aicore/app/phone/CloudflareOAuthConfigTest.kt",
+          "equal_to_historical_test_source": true
+        },
+        {
+          "path": "/workspace/control/app/src/test/java/dev/aicore/app/phone/CloudflareOAuthCanonicalOriginTest.kt",
+          "equal_to_historical_test_source": true
+        },
+        {
+          "path": "/workspace/control/app/src/test/java/dev/aicore/app/phone/CloudflareSettingsCommitTest.kt",
+          "equal_to_historical_test_source": true
+        },
+        {
+          "path": "/workspace/control/app/src/test/java/dev/aicore/app/phone/PhoneSettingsApplicationStateTest.kt",
+          "equal_to_historical_test_source": true
+        }
+      ],
+      "scope": "Historical29 JVM tests; selected model/transaction sources and test files byte-identical. This is not a fresh26fb run or actual Android Settings/Stop execution. Commit tests use temporary file transaction fixtures, not a real Android credential store."
+    },
+    "source_reviews": [
+      {
+        "path": "/workspace/.tmp/control-cloudflare-auth-review-20261125/SOURCE_REVIEW.json",
+        "bytes": 16163,
+        "sha256": "0af13d801c2effd3d43ed7b1e8092cc8c1eb5024af75c7ddf6279bbbbc3f7f1f"
+      },
+      {
+        "path": "/workspace/.tmp/control-cimd-combined-build-20261125/evidence/CIMD_SOURCE_REVIEW_1.json",
+        "bytes": 6897,
+        "sha256": "206e857b5130f4cd44bfcd88a4877e14f09aae3865781f5a4bda1a2cbb1526eb"
+      },
+      {
+        "path": "/workspace/.tmp/control-cimd-combined-build-20261125/evidence/CIMD_SOURCE_REVIEW_2.json",
+        "bytes": 11718,
+        "sha256": "21dfbb9efbc0769d5731bb57c42121807102639d69032b5b7d10408cfc22afe2"
+      },
+      {
+        "path": "/workspace/.tmp/control-cimd-combined-build-20261125/evidence/CIMD_SOURCE_REVIEW_3.json",
+        "bytes": 18734,
+        "sha256": "1c1d2ec3d87164bd0c033cfb95b8ec7c5624fca428553696fdfcd0b1b798f36f"
+      }
+    ],
+    "old_auth_src_01": "Historical b0 static-wrapper arity validation blocker closed at e64; current native includes the static wrapper and explicit auth-aware JNI path. Not an open authentication defect.",
+    "current_build": {
+      "precompile": {
+        "path": "/workspace/.tmp/control-click-repeat-build-20261126/evidence/precompile/precompile-result.json",
+        "bytes": 376,
+        "sha256": "001668da07c4ed4cc6faf9b9a47bbe696c51abf3bcf4738e88b349d0b0f7ca76"
+      },
+      "native_reuse": {
+        "path": "/workspace/.tmp/control-click-repeat-build-20261126/evidence/precompile/native-reuse-provenance.json",
+        "bytes": 713,
+        "sha256": "eac9774a745ce7b3b8ebc7bc60f1c9937bc049bc2b43a5d191efd1b02f1ac641"
+      },
+      "limits": "Retained build reports fresh compilation/ABI and native3f90 reuse; explicitly no JVM rerun or runtime acceptance. No APK/native rebuild or extraction this audit."
+    }
+  },
+  "claims": [
+    {
+      "area": "three Cloudflare UI inputs and applied metadata",
+      "verdict": "IMPLEMENTED_SOURCE; normal UI acceptance pending",
+      "references": [
+        {
+          "path": "/workspace/control/app/src/main/java/dev/aicore/app/phone/PhoneSettingsConnectionSections.kt",
+          "lines": [
+            30,
+            73
+          ]
+        },
+        {
+          "path": "/workspace/control/app/src/main/java/dev/aicore/app/phone/PhoneSettingsConnectionSections.kt",
+          "lines": [
+            154,
+            170
+          ]
+        },
+        {
+          "path": "/workspace/control/app/src/main/java/dev/aicore/app/phone/PhoneActivity.kt",
+          "lines": [
+            1255,
+            1279
+          ]
+        },
+        {
+          "path": "/workspace/control/app/src/main/java/dev/aicore/app/phone/PhoneActivity.kt",
+          "lines": [
+            1491,
+            1518
+          ]
+        },
+        {
+          "path": "/workspace/control/app/src/main/java/dev/aicore/app/phone/PhoneActivity.kt",
+          "lines": [
+            1549,
+            1576
+          ]
+        },
+        {
+          "path": "/workspace/control/app/src/main/java/dev/aicore/app/phone/ControlImport.kt",
+          "lines": [
+            515,
+            542
+          ]
+        },
+        {
+          "path": "/workspace/control/app/src/main/res/values/phone_tunnel_provider_guide.xml",
+          "lines": [
+            10,
+            19
+          ]
+        }
+      ],
+      "claim": "Exactly three editable Cloudflare inputs are connector token, canonical public HTTPS origin and independent owner login key. They are not three OAuth API secrets. The MCP URL derives from applied origin; client ID remote-control is manual fallback and client secret is explicitly not required. Guide says URL + OAuth, advanced ID/secret unset for CIMD. Apply validates all three values and persists through the stopped-session settings transaction.",
+      "limit": "No current values inspected. Unit transaction fixtures do not establish live editor, Apply or Android file-I/O success."
+    },
+    {
+      "area": "discovery and metadata",
+      "verdict": "NO_NEW_CONCRETE_DEFECT_FOUND",
+      "references": [
+        {
+          "path": "/workspace/control/native/bridge/src/oauth.rs",
+          "lines": [
+            210,
+            240
+          ]
+        },
+        {
+          "path": "/workspace/control/native/bridge/src/lib.rs",
+          "lines": [
+            277,
+            297
+          ]
+        }
+      ],
+      "claim": "Protected resource metadata exists at both well-known root and /mcp suffix; advertises origin/mcp resource and issuer. Authorization metadata advertises code/refresh, public none authentication, S256, issuer response and CIMD support. OAuth authentication wraps internal MCP bearer middleware; public discovery/login routes are intentionally merged outside bearer protection. No dynamic-registration claim or static-key fallback in OAuth mode.",
+      "limit": "Source routes are not proof Cloudflare publishes all required paths or that ChatGPT can fetch them."
+    },
+    {
+      "area": "CIMD fetch and cache",
+      "verdict": "NO_NEW_CONCRETE_DEFECT_FOUND",
+      "references": [
+        {
+          "path": "/workspace/control/native/bridge/src/oauth_client.rs",
+          "lines": [
+            27,
+            35
+          ]
+        },
+        {
+          "path": "/workspace/control/native/bridge/src/oauth_client.rs",
+          "lines": [
+            71,
+            141
+          ]
+        },
+        {
+          "path": "/workspace/control/native/bridge/src/oauth_client.rs",
+          "lines": [
+            142,
+            234
+          ]
+        },
+        {
+          "path": "/workspace/control/native/bridge/src/oauth_client.rs",
+          "lines": [
+            250,
+            286
+          ]
+        },
+        {
+          "path": "/workspace/control/native/bridge/src/oauth_client.rs",
+          "lines": [
+            303,
+            430
+          ]
+        },
+        {
+          "path": "/workspace/control/native/bridge/src/oauth_client.rs",
+          "lines": [
+            444,
+            484
+          ]
+        }
+      ],
+      "claim": "Only fixed ChatGPT client URL is fetched. Metadata requires exact client identity, supported callback membership and code/public-none flow. Plural auth-method metadata is authoritative; singular none is fallback only when plural absent. Returned callback set remains singleton. DNS answers are bounded and public-address checked before pinned TLS with original hostname; no proxies, redirects, retries, supplied auth/cookies or metadata-linked fetches. Fetch/body/cache bounds and no stale success remain in current bytes.",
+      "limit": "Historical fixtures, not a new fetch of the current public document. Fixed callback, DNS and cache policies intentionally hold unsupported conditions; no broadening justified by retained failures."
+    },
+    {
+      "area": "PKCE, owner consent and redirect binding",
+      "verdict": "NO_NEW_CONCRETE_DEFECT_FOUND",
+      "references": [
+        {
+          "path": "/workspace/control/native/bridge/src/oauth.rs",
+          "lines": [
+            252,
+            301
+          ]
+        },
+        {
+          "path": "/workspace/control/native/bridge/src/oauth.rs",
+          "lines": [
+            303,
+            378
+          ]
+        },
+        {
+          "path": "/workspace/control/native/bridge/src/oauth.rs",
+          "lines": [
+            390,
+            448
+          ]
+        }
+      ],
+      "claim": "Exact supported client, stable HTTPS callback, resource, response type, S256 challenge and bounded state checked before owner form. Approval requires exact Origin, transaction cookie and constant-time owner hash check. Cookie is Secure/HttpOnly/SameSite=Lax; responses no-store; CSP constrains form action and framing. Callback contains issuer. Token exchange binds code to client, redirect, resource and PKCE verifier. A different client cannot consume another client code; refresh records are client-bound.",
+      "limit": "Bearer tokens are bearer credentials, not sender-constrained credentials. Retained callback-ID observation occurred while discovery failed; it does not establish a callback compatibility bug after successful issuer discovery."
+    },
+    {
+      "area": "secret exposure and storage",
+      "verdict": "NO_NEW_CONCRETE_EXPOSURE_FOUND_IN_REVIEWED_PATHS",
+      "references": [
+        {
+          "path": "/workspace/control/app/src/main/java/dev/aicore/app/phone/PhoneTunnel.kt",
+          "lines": [
+            179,
+            215
+          ]
+        },
+        {
+          "path": "/workspace/control/app/src/main/java/dev/aicore/app/phone/TunnelConfigStore.kt",
+          "lines": [
+            70,
+            100
+          ]
+        },
+        {
+          "path": "/workspace/control/app/src/main/java/dev/aicore/app/phone/ControlStorage.kt",
+          "lines": [
+            9,
+            38
+          ]
+        },
+        {
+          "path": "/workspace/control/app/src/main/java/dev/aicore/app/phone/PhoneBridgeAuthentication.kt",
+          "lines": [
+            17,
+            61
+          ]
+        },
+        {
+          "path": "/workspace/control/app/src/main/java/dev/aicore/app/phone/PhoneActivity.kt",
+          "lines": [
+            1265,
+            1279
+          ]
+        },
+        {
+          "path": "/workspace/control/native/bridge/src/oauth.rs",
+          "lines": [
+            165,
+            209
+          ]
+        },
+        {
+          "path": "/workspace/control/native/bridge/src/oauth.rs",
+          "lines": [
+            327,
+            354
+          ]
+        },
+        {
+          "path": "/workspace/control/native/bridge/src/oauth.rs",
+          "lines": [
+            449,
+            486
+          ]
+        }
+      ],
+      "claim": "Tunnel credential enters child environment (TUNNEL_TOKEN), not its argv; stdout/stderr go to /dev/null. Reviewed launch diagnostics log provider/stage/exception class, not exception messages or credentials. Owner credential is private 0600 file in a checked 0700 generation directory; JNI auth config carries file paths, not owner value. OAuth token persistence contains hashes, not bearer/refresh plaintext. Public metadata does not include private values. Deliberate user reveal/copy uses access/reveal gating and sensitive clipboard marking.",
+      "correction_to_prior_audit": "ControlStorage is device-protected app-private noBackupFilesDir + AtomicFile + 0600, with plaintext application records. It is not an application-level encrypted credential vault. Android storage encryption, process UID isolation and trusted user/root are separate boundaries. No claim of secrecy from privileged process/environment/memory inspection or from user-authorized export/copy.",
+      "limit": "No credential files, process environment, private runtime logs or clipboard inspected; no global leak-free claim."
+    },
+    {
+      "area": "durable OAuth recovery and migration",
+      "verdict": "NO_NEW_CONCRETE_DEFECT_FOUND",
+      "references": [
+        {
+          "path": "/workspace/control/native/bridge/src/oauth_store.rs",
+          "lines": [
+            43,
+            98
+          ]
+        },
+        {
+          "path": "/workspace/control/native/bridge/src/oauth_store.rs",
+          "lines": [
+            101,
+            168
+          ]
+        },
+        {
+          "path": "/workspace/control/native/bridge/src/oauth_store.rs",
+          "lines": [
+            177,
+            277
+          ]
+        },
+        {
+          "path": "/workspace/control/native/bridge/src/oauth_store.rs",
+          "lines": [
+            279,
+            344
+          ]
+        },
+        {
+          "path": "/workspace/control/native/bridge/src/oauth.rs",
+          "lines": [
+            165,
+            209
+          ]
+        },
+        {
+          "path": "/workspace/control/app/src/main/java/dev/aicore/app/phone/CloudflareOAuthConfig.kt",
+          "lines": [
+            48,
+            65
+          ]
+        },
+        {
+          "path": "/workspace/control/app/src/main/java/dev/aicore/app/phone/PhoneBridgeAuthentication.kt",
+          "lines": [
+            17,
+            61
+          ]
+        },
+        {
+          "path": "/workspace/control/native/bridge/src/lifecycle.rs",
+          "lines": [
+            199,
+            240
+          ]
+        }
+      ],
+      "claim": "Strict v1/v2 decode, supported client identity, owner/origin binding and private-file ownership/permissions checks remain. Legacy records migrate only to legacy client, after validation and under writer lock. Save checks externally changed committed bytes and writes synced atomic replacement. Token publication follows durable save; uncertain save disables live token use until restart. Startup prepares store before listener readiness. Configuration changes/import select fresh state generation; transaction rollback does not restore rotating token snapshots.",
+      "limit": "v2 migration is not an older-binary rollback guarantee. Post-rename I/O failure can leave authoritative new disk state; no claim all failures preserve old bytes. Actual Android process restart/update recovery remains unqualified."
+    },
+    {
+      "area": "normal Stop and recovery admission",
+      "verdict": "SOURCE_PATH_PRESENT; no actual normal-Stop failure established by retained CF attempts",
+      "references": [
+        {
+          "path": "/workspace/control/app/src/main/java/dev/aicore/app/phone/PhoneActivity.kt",
+          "lines": [
+            547,
+            558
+          ]
+        },
+        {
+          "path": "/workspace/control/app/src/main/java/dev/aicore/app/phone/PhoneSession.kt",
+          "lines": [
+            729,
+            769
+          ]
+        },
+        {
+          "path": "/workspace/control/app/src/main/java/dev/aicore/app/phone/BridgeAvailabilityService.kt",
+          "lines": [
+            668,
+            700
+          ]
+        },
+        {
+          "path": "/workspace/control/app/src/main/java/dev/aicore/app/phone/BackgroundRunStore.kt",
+          "lines": [
+            75,
+            85
+          ]
+        },
+        {
+          "path": "/workspace/control/app/src/main/java/dev/aicore/app/phone/BackgroundRunGrant.kt",
+          "lines": [
+            139,
+            143
+          ]
+        },
+        {
+          "path": "/workspace/control/app/src/main/java/dev/aicore/app/phone/LocalPhoneBridge.kt",
+          "lines": [
+            60,
+            95
+          ]
+        },
+        {
+          "path": "/workspace/control/app/src/main/java/dev/aicore/app/phone/PhoneBridgeAuthentication.kt",
+          "lines": [
+            64,
+            66
+          ]
+        },
+        {
+          "path": "/workspace/control/native/bridge/src/lifecycle.rs",
+          "lines": [
+            274,
+            284
+          ]
+        },
+        {
+          "path": "/workspace/control/app/src/main/java/dev/aicore/app/phone/PhoneTunnel.kt",
+          "lines": [
+            79,
+            103
+          ]
+        },
+        {
+          "path": "/workspace/control/app/src/main/java/dev/aicore/app/phone/PhoneTunnel.kt",
+          "lines": [
+            218,
+            229
+          ]
+        }
+      ],
+      "claim": "Ordinary Stop revokes session admission before cancellation and asks availability service to persist Stop. Service clears grant/admission/restore state; tombstone, removal and persisted veto are fallbacks. Total persistence failure has explicit user warning. Worker disconnect closes owned local listener; native stop sends cancellation and joins listener thread. listenerChanged(null) asynchronously retires tunnel generation and child. A still-live child holds RETRYING and schedules bounded later cleanup rather than claiming STOPPED.",
+      "limit": "Visual session detachment precedes asynchronous listener/tunnel completion. Neither owned Activity close nor a Start label proves native/tunnel termination. Persistent-storage failure cannot be upgraded to durable no-resurrection. These are explicit acceptance boundaries, not a newly demonstrated production defect.",
+      "test_source_only": [
+        {
+          "path": "/workspace/control/app/src/test/java/dev/aicore/app/phone/LocalPhoneBridgeTest.kt",
+          "lines": [
+            29,
+            109
+          ]
+        },
+        {
+          "path": "/workspace/control/app/src/test/java/dev/aicore/app/phone/PhoneSessionTransportRecoveryTest.kt",
+          "lines": [
+            90,
+            147
+          ]
+        },
+        {
+          "path": "/workspace/control/app/src/test/java/dev/aicore/app/phone/PhoneSessionOpeningRecoveryTest.kt",
+          "lines": [
+            44,
+            89
+          ]
+        }
+      ],
+      "test_limit": "Recovery test sources inspected; no new execution or historical passing count asserted for these suites."
+    }
+  ],
+  "concrete_unresolved_production_defects": [],
+  "proposed_production_patch": null,
+  "non_defect_or_unproven_observations": [
+    {
+      "observation": "Historical callback-ID URL versus fixed callback",
+      "disposition": "Compatibility remains pending successful discovery. Do not loosen exact callback/PKCE/resource constraints based on failed discovery with tunnel off.",
+      "evidence": {
+        "path": "/workspace/.tmp/control-cloudflare-combined-20261125/CHATGPT_CALLBACK_COMPATIBILITY.json",
+        "bytes": 6691,
+        "sha256": "862e55736b919fd9288537300de91387602766f90a088cde74c8325ecee4413b"
+      }
+    },
+    {
+      "observation": "ACCESSIBILITY_BINDING_TIMEOUT / TREE_CHILD / NODE_SEMANTIC",
+      "disposition": "Runner/helper admission failures occurred before credentials, Apply or Start. They neither test nor establish production OAuth/Stop failure. Existing packet/helper work remains separate and frozen.",
+      "evidence": {
+        "path": "/workspace/control/docs/control-ui-cloudflare-handoff.md",
+        "bytes": 11653,
+        "sha256": "2c0716168b610e50dca6edc22d1abfc1740fc40048cd4607c1b5c75012e4b31a"
+      }
+    },
+    {
+      "observation": "Normal owned Activity close",
+      "disposition": "Not equivalent to Stop of an active Cloudflare OAuth session. Root reports e583 install and normal Home then owned closure; no Settings/Apply/Start in that visit. Latest CF packet reviewPASS/staged71635 is preparation only.",
+      "provenance": "Latest user/root messages; not reobserved by this audit."
+    }
+  ],
+  "open_runtime_gaps": [
+    "Current installed e583: all-three positive empty editor baseline, each intended UI write, completed Apply and read-only applied public metadata; no credential values should enter evidence.",
+    "Ordinary Start: actual native OAuth/listener and tunnel readiness, exact public hostname routing for /mcp, /.well-known and /oauth; distinct from foreground Home display.",
+    "MCP-URL-only ChatGPT discovery with advanced client fields unset; actual current CIMD fetch, supported callback selection, owner consent, S256 exchange and authenticated read-only mode result. No live compatibility result inferred from fixtures.",
+    "Normal Stop after that active session: admission revoked, service grant durably stopped, native listener/tunnel actually terminated, stale connection cannot act, and no recovery resurrection. Preserve cleanup failure as failure, not merely UI stopped.",
+    "Android durable token refresh/restart, owner/origin rotation, active update/service/process recovery and compatible rollback need their own evidence. Inactive install/owned close and historical host persistence tests do not prove these.",
+    "OAuth/MCP transport acceptance and optional Android app-control/permission readiness are separate. QA source/build evidence is not production-release deployment acceptance."
+  ],
+  "actions": {
+    "new_report_only": true,
+    "production_or_packet_changes": false,
+    "credentials_read": false,
+    "network": false,
+    "device_or_rd": false,
+    "builds": false,
+    "tests_executed": false,
+    "target_imports": false,
+    "broad_reruns": false,
+    "local_checks": "Git object/tree equality, selected source hashes, existing receipt/log hashes and XML counts only."
+  }
+}

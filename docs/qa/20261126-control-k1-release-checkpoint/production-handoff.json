@@ -1,0 +1,112 @@
+{
+  "corrected_raw_and_signed_direct_parent_audit_pass": true,
+  "created_utc": "2026-11-26T02:03:24.321068+00:00",
+  "descriptors": [
+    {
+      "bytes": 35657843,
+      "path": "/mnt/downloads/dev/ai/control/.tmp/control-click-repeat-8a1784e-build-20261126/release-reconcile-01/artifacts/control-arm64-v8a.apk",
+      "sha256": "e61f7c6c24d0608ec9e89d70c0f9394ac51e4a5e3bc405ab3cd6bfbc5b44a176"
+    },
+    {
+      "bytes": 1565363,
+      "path": "/mnt/downloads/dev/ai/control/.tmp/control-click-repeat-8a1784e-build-20261126/release-reconcile-01/artifacts/control-arm64-v8a-mapping.txt.gz",
+      "sha256": "a15817f1fbe79f6fafd0cbccbfd0eed8eb5ea1cd492e34e80a2046c07e6b9a62"
+    },
+    {
+      "bytes": 12070,
+      "path": "/mnt/downloads/dev/ai/control/.tmp/control-click-repeat-8a1784e-build-20261126/release-reconcile-01/artifacts/control-arm64-v8a-current-audit.json",
+      "sha256": "4e00d5c0eada7e5c24985a8fe35fffc356bf04704ea0b5c7cdc2668aa9f68c3b"
+    },
+    {
+      "bytes": 12824,
+      "path": "/mnt/downloads/dev/ai/control/.tmp/control-click-repeat-8a1784e-build-20261126/release-reconcile-01/artifacts/control-arm64-v8a-release.json",
+      "sha256": "8cd55dd8175375f2af3571f4d7b8bc14c00c74a6544f33dfecc7b3445b63675b"
+    },
+    {
+      "bytes": 1058,
+      "path": "/mnt/downloads/dev/ai/control/.tmp/control-click-repeat-8a1784e-build-20261126/release-reconcile-01/signing-terminal.json",
+      "sha256": "4ef44da5e64581a115a4c32aaf4f112febe3c445a18b5e7339f65f1374a1b6df"
+    },
+    {
+      "bytes": 4917,
+      "path": "/mnt/downloads/dev/ai/control/.tmp/control-click-repeat-8a1784e-build-20261126/release-reconcile-01/signed-release-source-receipt.json",
+      "sha256": "2f92c93836bc8731b21ce770ed93d861c023c49e6728ca755fe6f8bf6f739f23"
+    },
+    {
+      "bytes": 20383,
+      "path": "/mnt/downloads/dev/ai/control/.tmp/control-click-repeat-8a1784e-build-20261126/release-reconcile-01/signed-payload-pairing.json",
+      "sha256": "5e7082222b8ea5c1cb1b1359cd4e7e10fce47185bae6af8b6cd3e08f2ad9cbe4"
+    },
+    {
+      "bytes": 4279,
+      "path": "/mnt/downloads/dev/ai/control/.tmp/control-click-repeat-8a1784e-build-20261126/release-reconcile-01/signed-release-dex-parents.json",
+      "sha256": "a6dcbce2df8e96345bbeb4fbf49d5b5001276e08b2c45b5b5b3cc803665798a3"
+    },
+    {
+      "bytes": 10051,
+      "path": "/mnt/downloads/dev/ai/control/.tmp/control-click-repeat-8a1784e-build-20261126/release-reconcile-01/provenance.json",
+      "sha256": "a562a892157ee307d3abc5f68424432670c64071915b17b49ef124b1329f19c5"
+    },
+    {
+      "bytes": 1407,
+      "path": "/mnt/downloads/dev/ai/control/.tmp/control-click-repeat-8a1784e-build-20261126/release-reconcile-01/terminal.json",
+      "sha256": "eadd8421bd0789d0005b0930f8fefacac57e7091a9ecfdf378d2ff550648c112"
+    },
+    {
+      "bytes": 534,
+      "path": "/mnt/downloads/dev/ai/control/.tmp/control-click-repeat-8a1784e-build-20261126/release-01/terminal.json",
+      "sha256": "11fe8258679b7103c483b784df764bc1afabcdbefa862a6f77016597f42bcae9"
+    },
+    {
+      "bytes": 889,
+      "path": "/mnt/downloads/dev/ai/control/.tmp/control-click-repeat-8a1784e-build-20261126/release-01/release-result.json",
+      "sha256": "d8e3da036df1f91ea25596fab6a257e18da63b6fadb8d84a264165eca4897840"
+    },
+    {
+      "bytes": 5994,
+      "path": "/mnt/downloads/dev/ai/control/.tmp/control-click-repeat-8a1784e-build-20261126/release-01/native-apk-binding.json",
+      "sha256": "798bf226b3fef89fbdf30e55397b0c8575ab1ed0072e2ad0253f013971262eff"
+    },
+    {
+      "bytes": 10705,
+      "path": "/mnt/downloads/dev/ai/control/.tmp/control-click-repeat-8a1784e-build-20261126/release-01/native-entry-16k.json",
+      "sha256": "aebedfefb05792f844d86288b6432cf6e2223129eb213ce9555f338a040493c9"
+    },
+    {
+      "bytes": 21,
+      "path": "/mnt/downloads/dev/ai/control/.tmp/control-click-repeat-8a1784e-build-20261126/release-01/lint-summary.json",
+      "sha256": "419ba5fcce0dc9ff6d24634dc51c56e69db66a2421856afb64180d95ba157e40"
+    },
+    {
+      "bytes": 4266,
+      "path": "/mnt/downloads/dev/ai/control/.tmp/control-click-repeat-8a1784e-build-20261126/release-parent-audit-02/actual-release-parent-audit.json",
+      "sha256": "46fe810b9df0dc4a887b70f299e92148e65239943dcbef3bbbcdeb5d490014e4"
+    }
+  ],
+  "library_commit": "8a1784e2a700e6a4b8daece65cc34e9a7d884987",
+  "no_rebuild_for_audit_fix": true,
+  "original_build_exit_code": 0,
+  "original_pipeline_exit_code": 1,
+  "original_pipeline_failure": "Blanket platform duplicate audit; original preserved",
+  "postbuild_reconciliation_exit_code": 0,
+  "production_deployed": false,
+  "release_sign_audit_pass": true,
+  "remaining": [
+    "Production runtime without disrupting live transport",
+    "Android Cloudflare to ChatGPT OAuth and normal Stop",
+    "Whole UI and accessibility",
+    "Equivalent sustained performance and budget pass",
+    "Whole-task council verdict"
+  ],
+  "runtime_acceptance": false,
+  "schema": "control-production-release-handoff-v1",
+  "signed_apk": {
+    "bytes": 35657843,
+    "path": "/mnt/downloads/dev/ai/control/.tmp/control-click-repeat-8a1784e-build-20261126/release-reconcile-01/artifacts/control-arm64-v8a.apk",
+    "sha256": "e61f7c6c24d0608ec9e89d70c0f9394ac51e4a5e3bc405ab3cd6bfbc5b44a176"
+  },
+  "signer_certificate_sha256": "7ec1120aabe42899d857c04fe90e24d4586cf3c4201b8a05b5dbcfb4ce49ffea",
+  "source_commit": "26fbff6d896cd2ed2464f6bc63ff3c16d93ddc57",
+  "source_tree": "12a946968ee235feb986e114db9141060af4f925",
+  "whole_task_acceptance": false
+}

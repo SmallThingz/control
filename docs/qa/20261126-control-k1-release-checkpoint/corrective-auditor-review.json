@@ -1,0 +1,182 @@
+{
+  "status": "PASS_NARROW_SOURCE_AND_RETAINED_CONTROLS_REVIEW",
+  "reviewed_utc": "2026-11-26T01:54:20.166894+00:00",
+  "blockers": [],
+  "scope": "Frozen declaration-only corrective auditor and retained eight focused control results. Local reads/hash/AST parse only. No target import, control rerun, audit execution, build/signing, device/RD/network or frozen-source modification.",
+  "source_freeze": {
+    "path": "/workspace/.tmp/control-click-repeat-20261126/release-parent-audit-02/SOURCE_FREEZE.json",
+    "bytes": 1361,
+    "sha256": "6cc5a677ecb4c41f7849c1573819c8b6e4c949825a83b9ad0a25ff5c7a793881"
+  },
+  "files_verified": [
+    {
+      "path": "/workspace/.tmp/control-click-repeat-20261126/release-parent-audit-02/audit_release_parents.py",
+      "bytes": 4678,
+      "sha256": "63d93a420d75502aa97de6f9d0aca47d083c32f6697592038c55a791870d2719"
+    },
+    {
+      "path": "/workspace/.tmp/control-click-repeat-20261126/release-parent-audit-02/controls.stderr.txt",
+      "bytes": 1056,
+      "sha256": "36db577ef01a60e2550c23c857a8725137c86d3b680d70839865c26b82263445"
+    },
+    {
+      "path": "/workspace/.tmp/control-click-repeat-20261126/release-parent-audit-02/controls.stdout.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/workspace/.tmp/control-click-repeat-20261126/release-parent-audit-02/platform_stubs.py",
+      "bytes": 2845,
+      "sha256": "586b4480eef40a2e05f89040431208387fa969290cbb9fc21b341bb99980ef85"
+    },
+    {
+      "path": "/workspace/.tmp/control-click-repeat-20261126/release-parent-audit-02/test_platform_stubs.py",
+      "bytes": 4398,
+      "sha256": "aa5ff6d5e1051109b340ecf3ce26cee481618503d2ffde627b86e96a09574156"
+    }
+  ],
+  "parser_binding": {
+    "file": {
+      "path": "/workspace/control/scripts/qa_shared_abi.py",
+      "bytes": 22603,
+      "sha256": "f8652b52ed7bdf8b25d8d188def731a47ff4d30a6c61381c0fda991a91ebfdf2"
+    },
+    "expected": "f8652b52ed7bdf8b25d8d188def731a47ff4d30a6c61381c0fda991a91ebfdf2",
+    "matches_production_auditor_and_control_import_now": true,
+    "historical_control_import_limit": "Test harness imports /workspace/control/scripts/qa_shared_abi.py directly; freeze does not independently record its hash at control execution. Current bytes match the production-pinned parser; no historical execution hash claim added."
+  },
+  "source_assessment": [
+    {
+      "result": "PASS",
+      "topic": "Constrained overlap recognition",
+      "evidence": [
+        "platform_stubs.py:8-27",
+        "platform_stubs.py:42-64"
+      ],
+      "finding": "Requires exact identity-mapped output class and exact class synthesized marker, sole mapped void <clinit>() plus its synthesized marker; duplicate mapping output names reject. Actual DEX declaration must be public synthetic class0x1001 or public abstract synthetic interface0x1601, android namespace, exactly clinit()V with no fields. SDK counterpart must be public, same interface/class kind, identical direct-parent tuple. Any unrecognized overlap contributes rejection; no blind android-namespace skip."
+    },
+    {
+      "result": "PASS",
+      "topic": "Mapping and every parsed standard DEX identity",
+      "evidence": [
+        "audit_release_parents.py:42-64",
+        "platform_stubs.py:30-39"
+      ],
+      "finding": "Hash-pinned parser and stable pre/post input descriptors bind exact APK/SDK/mapping/parser. Each classes*.dex entry matched by the auditor must have exactly one R8 marker; duplicate ZIP names reject. Exactly one mapping pg_map_id and compiler_version required, and every marker must match both with backend dex and compilation-mode release. Missing/ambiguous identities fail closed. Known parser standard DEX filename set is covered by the broader marker filename expression."
+    },
+    {
+      "result": "PASS",
+      "topic": "Both graphs retain actual app edges and access check",
+      "evidence": [
+        "audit_release_parents.py:65-78",
+        "/workspace/control/scripts/qa_shared_abi.py:218-235"
+      ],
+      "finding": "Builds packaged app-preferred and SDK-preferred definition dictionaries. For each, checks every actual app superclass/interface edge for missing parent and calls unchanged cross-package nonpublic-parent rejection. Overlapping nodes are not dropped. Because admitted overlap parent tuples match SDK, SDK-preferred parent resolution is explicit while packaged declaration obligations remain checked. Rejected overlaps, missing edges or access failures prevent passed=true."
+    },
+    {
+      "result": "PASS",
+      "topic": "Correct claim boundary",
+      "evidence": [
+        "audit_release_parents.py:74-86",
+        "platform_stubs.py:1,8-13"
+      ],
+      "finding": "Output names recognized minimal API-stub declarations and reports flags/parents, both error maps, actual hashes, marker identities and source label. It explicitly excludes initializer code, API-level availability, member access, class-loader behavior, reflection and startup. App4097 versus abstract SDK1057 is tolerated only under this declaration scope, not asserted to be full class equivalence."
+    },
+    {
+      "result": "PASS",
+      "topic": "Existing artifact and failure preservation",
+      "evidence": [
+        "audit_release_parents.py:16-29,38-48,72-86"
+      ],
+      "finding": "Only reads input artifacts and executes the pinned declaration parser, then writes a new exclusive report. No compiler, APK change, signer or device operation. Existing output rejects; original failed release namespace/report is not rewritten by this auditor."
+    }
+  ],
+  "retained_controls": {
+    "reported_command": [
+      "python3",
+      "-B",
+      "-m",
+      "unittest",
+      "-v",
+      "test_platform_stubs"
+    ],
+    "recorded_exit_code": 0,
+    "recorded_tests": 8,
+    "stderr": {
+      "path": "/workspace/.tmp/control-click-repeat-20261126/release-parent-audit-02/controls.stderr.txt",
+      "bytes": 1056,
+      "sha256": "36db577ef01a60e2550c23c857a8725137c86d3b680d70839865c26b82263445"
+    },
+    "stdout": {
+      "path": "/workspace/.tmp/control-click-repeat-20261126/release-parent-audit-02/controls.stdout.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "independent_read": "Retained stderr lists all eight tests ok, Ran8, OK. Source shows direct classifier/mapping functions and actual parser inheritance helper; reviewer did not execute them.",
+    "coverage": [
+      "Minimal synthetic class and interface accepted.",
+      "Independent invalid synthetic/public/kind/parent/field/method declarations rejected.",
+      "Missing either synthesized marker, nonidentity mapping or wrong initializer mapping rejected.",
+      "Ordinary platform duplicate and non-Android synthetic duplicate rejected.",
+      "Wrong map ID/version/backend/mode, no markers and ambiguous map ID rejected.",
+      "Duplicate mapping output rejected.",
+      "Original qd-to-nonpublic-kotlin-parent negative rejected with both graph orders."
+    ],
+    "limits": [
+      "Focused declaration controls, not a production APK/CLI integration test or initializer bytecode test.",
+      "Control suite does not directly exercise duplicate/missing markers inside actual ZIP files, artifact-change checks, every input error, or actual old-SDK execution; those branches were read as source only.",
+      "Original qd negative retained via parser Definition fixture; no claim of rerunning original Android failure."
+    ]
+  },
+  "binding_and_semantic_limits": [
+    "Auditor is reusable: source_commit CLI input is checked for40hex format and reported; it does not independently prove the APK was built from that commit. Root must join actual input hashes/map identity/parser/source to retained build evidence, as already scoped. This is not a new approval gate.",
+    "Recognition is structural, not a hardcoded list of five names or fixed compiler9.5.28. Other android overlaps meeting all exact predicates are recognizable; anything outside that shape is rejected. Actual recognized-name census remains visible in the report.",
+    "Mapping/marker agreement links artifacts but does not inspect clinit instructions or prove R8-only origin against deliberately forged artifacts. Trusted build custody remains the provenance basis.",
+    "On SDK versions where the framework class is absent, packaged stub execution/initialization and guarded API reachability remain unproven. SDK37 public-parent resolution is not universal API availability or runtime validation.",
+    "Neither graph check validates all method/field references, abstract method obligations, final-parent constraints, invocation kinds or runtime package/loader identity. Same package spelling alone is not same runtime package.",
+    "Freeze lists an R8 primary-source URL. Root owns that research; reviewer did not browse the URL and does not present it as independently inspected evidence."
+  ],
+  "root_actual_updates": {
+    "71175": "Root reports all five overlaps have only clinit and no fields.",
+    "71187": {
+      "root_reported_compiler_version": "9.5.28",
+      "root_reported_mapping_id": "51a06b91caee8c5a120412e955647f667496ce3ed2f182e15bf1ec4ae36a6afc",
+      "root_reported_markers": "class and clinit synthesized markers"
+    },
+    "71253": {
+      "root_reported_exit_code": 0,
+      "root_reported_report_bytes": 4266,
+      "root_reported_report_hash_abbreviated": "46fe810b...14e4",
+      "root_reported_result": "recognized5, rejected0, missing/access empty in both graphs",
+      "local_report_inspected": false,
+      "reason": "Small report not yet present under local K or Kbuild at inspection. Abbreviated hash is not expanded or invented."
+    },
+    "existing_raw_release": {
+      "root_reported_sha256": "3c676b328075ebf0f778b2f21d533752b043dc76e3a4ea66e627cd1843914c30",
+      "bytes": 35638028,
+      "independently_rehashed_here": false
+    }
+  },
+  "prior_review_and_runtime_failure": {
+    "original_static_review": {
+      "path": "/workspace/.tmp/control-click-repeat-20261126/RELEASE_FINAL_REVIEW.json",
+      "bytes": 12520,
+      "sha256": "0f449e2a6598f658a3447c239b61c71813a4e019b8efe692cccaf1cbf1ad882d"
+    },
+    "additive_failure_diagnosis": {
+      "path": "/workspace/.tmp/control-click-repeat-20261126/RELEASE_OVERLAP_FINDING.json",
+      "bytes": 7471,
+      "sha256": "630f463443243f85be19d8b2eba5ab732fc55d369ab95ae6acb6fe26bdfff18d"
+    },
+    "meaning": "Original blanket-overlap assertion missed by earlier static review remains recorded as actual postbuild failure. This is a new source-only assessment of the corrective auditor; it neither erases that failure nor declares production release/signing/runtime complete."
+  },
+  "install_packet_priority": {
+    "review": {
+      "path": "/workspace/.tmp/control-click-repeat-build-20261126/INSTALL_PACKET_REVIEW.json",
+      "bytes": 20252,
+      "sha256": "1163d0a2d410cae7466969ab915e46183b0078c68f004ee5864ba83af78f72d6"
+    },
+    "status": "Completed PASS before this source review; root reports observed and staging next. No install or staging performed by reviewer."
+  },
+  "disposition": "No concrete blocker in the stated declaration-only corrective source. Preserve original failure and all frozen bytes; actual artifact report/signing/admission outcomes remain separate root records."
+}

@@ -1,0 +1,151 @@
+{
+  "schema": "control-public-checkpoint-v1",
+  "created_utc": "2026-11-26T02:10:10.242223+00:00",
+  "artifact_source": "26fbff6d896cd2ed2464f6bc63ff3c16d93ddc57",
+  "runtime_acceptance": false,
+  "files": [
+    {
+      "path": "qa-pair-handoff.json",
+      "original_path": "/workspace/.tmp/control-click-repeat-build-20261126/evidence/pair-handoff.json",
+      "bytes": 9929,
+      "sha256": "8f1c8279f43a3974d39c92078953731f15f1ed9f0107448d6831d2c6c07511c4"
+    },
+    {
+      "path": "qa-pair-review.json",
+      "original_path": "/workspace/.tmp/control-click-repeat-build-20261126/PAIR_BINDING_REVIEW.json",
+      "bytes": 18581,
+      "sha256": "391bed66552814c441df766d290b6ebb520752a59e2846156f263602797f5bee"
+    },
+    {
+      "path": "qa-install-home-close.json",
+      "original_path": "/workspace/.tmp/control-click-repeat-build-20261126/evidence/install-runtime-01.json",
+      "bytes": 1343,
+      "sha256": "c2b3b375b897cac13dfd835dc23ecf02e154f9cdd42900a52698d42b3266aaa7"
+    },
+    {
+      "path": "production-handoff.json",
+      "original_path": "/workspace/.tmp/control-click-repeat-build-20261126/release-evidence/release-reconcile-01/production-handoff.json",
+      "bytes": 5531,
+      "sha256": "85afd84fd57d3f210bcd53ebeb9fa513da1f4fa74db8b763c7e791ba2ee58efc"
+    },
+    {
+      "path": "production-binding-review.json",
+      "original_path": "/workspace/.tmp/control-click-repeat-build-20261126/RELEASE_BINDING_REVIEW.json",
+      "bytes": 17442,
+      "sha256": "86a713287a6f82a27b3e7e9a0e0c47705714e86cc3adfb590af865c87779395a"
+    },
+    {
+      "path": "original-release-pipeline-failure.json",
+      "original_path": "/workspace/.tmp/control-click-repeat-build-20261126/release-evidence/release-01/terminal.json",
+      "bytes": 534,
+      "sha256": "11fe8258679b7103c483b784df764bc1afabcdbefa862a6f77016597f42bcae9"
+    },
+    {
+      "path": "original-release-gradle-success.json",
+      "original_path": "/workspace/.tmp/control-click-repeat-build-20261126/release-evidence/release-01/release-result.json",
+      "bytes": 889,
+      "sha256": "d8e3da036df1f91ea25596fab6a257e18da63b6fadb8d84a264165eca4897840"
+    },
+    {
+      "path": "signed-release-parent-audit.json",
+      "original_path": "/workspace/.tmp/control-click-repeat-build-20261126/release-evidence/release-reconcile-01/signed-release-dex-parents.json",
+      "bytes": 4279,
+      "sha256": "a6dcbce2df8e96345bbeb4fbf49d5b5001276e08b2c45b5b5b3cc803665798a3"
+    },
+    {
+      "path": "corrective-auditor-review.json",
+      "original_path": "/workspace/.tmp/control-click-repeat-20261126/release-parent-audit-02/REVIEW.json",
+      "bytes": 11405,
+      "sha256": "f545a32ab572809e64c765dfd1125338ca7f25ff4b6a658030122108b5acf60b"
+    },
+    {
+      "path": "reconcile-signer-review.json",
+      "original_path": "/workspace/.tmp/control-click-repeat-20261126/RELEASE_RECONCILE_REVIEW.json",
+      "bytes": 14310,
+      "sha256": "18511753e73356b26c874b7a06f135fcc40a33cc9d1c49df4670f67220520c32"
+    },
+    {
+      "path": "lint-disposition.json",
+      "original_path": "/workspace/.tmp/control-click-repeat-build-20261126/LINT_DISPOSITION.json",
+      "bytes": 75092,
+      "sha256": "c35382c5531afe1617a97edbb9616436b101d9ef436c9f2aeae96c874a70374d"
+    },
+    {
+      "path": "lint-exact-reconciliation.json",
+      "original_path": "/workspace/.tmp/control-click-repeat-build-20261126/LINT_EXACT_RECONCILIATION.json",
+      "bytes": 5676,
+      "sha256": "a026c9d44729ffd6fd67edf17cd213f111b8bed65ad23c5a2e05c3ff03de85d2"
+    },
+    {
+      "path": "termux-lifecycle-review.json",
+      "original_path": "/workspace/.tmp/control-click-repeat-build-20261126/TERMUX_CONTEXT_LIFECYCLE_REVIEW.json",
+      "bytes": 6930,
+      "sha256": "8e8420e704d850135e9c7f2d4ff7ac2f75e27acbcd05145f0732a551b4b66db9"
+    },
+    {
+      "path": "cloudflare-source-review.json",
+      "original_path": "/workspace/.tmp/control-production-readiness-20261126/CLOUDFLARE_SECURITY_RECONCILIATION.json",
+      "bytes": 37648,
+      "sha256": "738c5d7547747e0a2024ba007a2c31df5e3c3e72d0b89e0f33ba3ba8cb80028e"
+    },
+    {
+      "path": "requirements-source-audit.json",
+      "original_path": "/workspace/.tmp/control-production-readiness-20261126/LATEST_REQUIREMENTS_SOURCE_AUDIT.json",
+      "bytes": 39755,
+      "sha256": "531255e3b2635c6e6ade852e6f2ff14ebaa8fdfdfc66ed4bb6af401525e19bb1"
+    },
+    {
+      "path": "requirements-source-correction.json",
+      "original_path": "/workspace/.tmp/control-production-readiness-20261126/LATEST_REQUIREMENTS_SOURCE_AUDIT_CORRECTION.json",
+      "bytes": 2677,
+      "sha256": "c5e2a0cb33d3157450d9bbd7f4309ca31f871aa7839f579ad4a2b7d21aeb8512"
+    },
+    {
+      "path": "cf-binding-review.json",
+      "original_path": "/workspace/.tmp/control-cf-k1-normal-ui-20261126/FINAL_BINDING_REVIEW.json",
+      "bytes": 25060,
+      "sha256": "f15d61296a73362515f1fe883867da06ff2c1ad008c2f7d7910091fc66aa5f33"
+    },
+    {
+      "path": "perf-rd-binding-review.json",
+      "original_path": "/workspace/.tmp/control-perf-k1-prep-20261126/RD_BINDING_REVIEW.json",
+      "bytes": 10513,
+      "sha256": "060fcfcfeb358b323771c5f2fa0213587c5525c347da3d730be58784117c8f24"
+    },
+    {
+      "path": "auditor/audit_release_parents.py",
+      "original_path": "/workspace/.tmp/control-click-repeat-20261126/release-parent-audit-02/audit_release_parents.py",
+      "bytes": 4678,
+      "sha256": "63d93a420d75502aa97de6f9d0aca47d083c32f6697592038c55a791870d2719"
+    },
+    {
+      "path": "auditor/platform_stubs.py",
+      "original_path": "/workspace/.tmp/control-click-repeat-20261126/release-parent-audit-02/platform_stubs.py",
+      "bytes": 2845,
+      "sha256": "586b4480eef40a2e05f89040431208387fa969290cbb9fc21b341bb99980ef85"
+    },
+    {
+      "path": "auditor/test_platform_stubs.py",
+      "original_path": "/workspace/.tmp/control-click-repeat-20261126/release-parent-audit-02/test_platform_stubs.py",
+      "bytes": 4398,
+      "sha256": "aa5ff6d5e1051109b340ecf3ce26cee481618503d2ffde627b86e96a09574156"
+    },
+    {
+      "path": "auditor/source-freeze.json",
+      "original_path": "/workspace/.tmp/control-click-repeat-20261126/release-parent-audit-02/SOURCE_FREEZE.json",
+      "bytes": 1361,
+      "sha256": "6cc5a677ecb4c41f7849c1573819c8b6e4c949825a83b9ad0a25ff5c7a793881"
+    },
+    {
+      "path": "prior-handoff.md",
+      "original_path": "/workspace/control/docs/control-ui-cloudflare-handoff.md",
+      "bytes": 11653,
+      "sha256": "2c0716168b610e50dca6edc22d1abfc1740fc40048cd4607c1b5c75012e4b31a"
+    },
+    {
+      "path": "README.md",
+      "bytes": 1255,
+      "sha256": "df58441254ce1d12f25de84fe1fdfe059c32ea66181caf91f25db62339e6ba97"
+    }
+  ]
+}

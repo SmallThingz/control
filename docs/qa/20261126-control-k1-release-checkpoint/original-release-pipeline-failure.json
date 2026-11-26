@@ -1,0 +1,16 @@
+{
+  "build_executed": true,
+  "deployed": false,
+  "device_execution": false,
+  "error_type": "AssertionError",
+  "exit_code": 1,
+  "finished": "2026-11-26T01:46:07.502234+00:00",
+  "library_commit": "8a1784e2a700e6a4b8daece65cc34e9a7d884987",
+  "production_acceptance": false,
+  "published": false,
+  "signing_executed": false,
+  "source_commit": "26fbff6d896cd2ed2464f6bc63ff3c16d93ddc57",
+  "source_tree": "12a946968ee235feb986e114db9141060af4f925",
+  "started": "2026-11-26T01:41:34.156778+00:00",
+  "state": "FAILED_PRESERVED"
+}

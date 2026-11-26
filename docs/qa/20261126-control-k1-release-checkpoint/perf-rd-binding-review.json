@@ -1,0 +1,189 @@
+{
+  "status": "PASS_NARROW_OFFLINE_RD_PATH_BINDING_REVIEW",
+  "reviewed_utc": "2026-11-26T02:08:08.534945+00:00",
+  "blockers": [],
+  "scope": "Independent local path/literal/full-AST/hash/template review against bound26-sealed and FINAL_BINDING_REVIEW. No target imports, tests, workload/audit reruns, network, RD/device access, build or frozen-source edits.",
+  "ready": {
+    "path": "/workspace/.tmp/control-perf-k1-prep-20261126/rd-bound/READY.json",
+    "bytes": 3663,
+    "sha256": "0f10cc80fc3c0a1643cc5a5497b6aa2476b762f67747449c1498ad76d59193b1"
+  },
+  "manifest": {
+    "path": "/workspace/.tmp/control-perf-k1-prep-20261126/rd-bound/MANIFEST.json",
+    "bytes": 10887,
+    "sha256": "2b9eb9a929c7cadb5976a5f268c8027ce864cd84fc44809ce9cbc0f66d1800ce"
+  },
+  "binding_report": {
+    "path": "/workspace/.tmp/control-perf-k1-prep-20261126/rd-bound/RD_BINDING.json",
+    "bytes": 22358,
+    "sha256": "0dc1552ccd1bae0f3d491e1516677e87f7a834179ee47069808647dc41a55224"
+  },
+  "parent_review": {
+    "path": "/workspace/.tmp/control-perf-k1-prep-20261126/FINAL_BINDING_REVIEW.json",
+    "bytes": 13464,
+    "sha256": "48d8125d34c151a3658e1da72be7d396a86ef29b3a55d74b83a3554703ea9c16"
+  },
+  "RD_destination": "/mnt/downloads/control-perf-k1-26fb-prep-20261126-01",
+  "verification": {
+    "manifest_payload_files": 28,
+    "manifest_files_all_exact": true,
+    "manifest_and_READY_self_excluded_metadata": true,
+    "unchanged_parent_manifest_files_rehashed": 23,
+    "unchanged_parent_copies_byte_compared": 18,
+    "prior_review_copy_byte_identical": true,
+    "full_diff_independently_reconstructed": true,
+    "all_transitive_outer_DEPS_pins_match": true
+  },
+  "profile_path_changes_only": [
+    {
+      "field": "pair_handoff",
+      "old": "/workspace/.tmp/control-perf-k1-prep-20261126/bound26-sealed/evidence/pair-handoff.json",
+      "new": "/mnt/downloads/control-perf-k1-26fb-prep-20261126-01/evidence/pair-handoff.json",
+      "sha256": "8f1c8279f43a3974d39c92078953731f15f1ed9f0107448d6831d2c6c07511c4",
+      "bytes": 9929
+    },
+    {
+      "field": "signed_pair_abi",
+      "old": "/workspace/.tmp/control-perf-k1-prep-20261126/bound26-sealed/evidence/signed-pair-abi.json",
+      "new": "/mnt/downloads/control-perf-k1-26fb-prep-20261126-01/evidence/signed-pair-abi.json",
+      "sha256": "be269846cd59ad7d38984ca9bcd6b2838d73c07aeaf28a9780cfec361b48e540",
+      "bytes": 2973
+    },
+    {
+      "field": "checker_provenance",
+      "old": "/workspace/.tmp/control-perf-k1-prep-20261126/bound26-sealed/evidence/checker-provenance.json",
+      "new": "/mnt/downloads/control-perf-k1-26fb-prep-20261126-01/evidence/checker-provenance.json",
+      "sha256": "df0b23d9804fec46585b416a956697dd9a219ed50e16d56b09bb890babfe9838",
+      "bytes": 2446
+    },
+    {
+      "field": "producer_source_freeze",
+      "old": "/workspace/.tmp/control-perf-k1-prep-20261126/bound26-sealed/evidence/producer-source-freeze.json",
+      "new": "/mnt/downloads/control-perf-k1-26fb-prep-20261126-01/evidence/producer-source-freeze.json",
+      "sha256": "f21831236972210466eeeb386a367cc758b7565bcd30db7c732d6603fbd213fd",
+      "bytes": 1357
+    },
+    {
+      "field": "production_equivalence",
+      "old": "/workspace/.tmp/control-perf-k1-prep-20261126/bound26-sealed/evidence/production-equivalence.json",
+      "new": "/mnt/downloads/control-perf-k1-26fb-prep-20261126-01/evidence/production-equivalence.json",
+      "sha256": "191c1808a725a3987fb027fa3c145155c47e86625706f843ddcf243eb3b920ab",
+      "bytes": 7350
+    }
+  ],
+  "python_literal_derivations": [
+    {
+      "file": "perf/deps/perf_wide_binding.py",
+      "parent": {
+        "path": "/workspace/.tmp/control-perf-k1-prep-20261126/bound26-sealed/perf/deps/perf_wide_binding.py",
+        "bytes": 4776,
+        "sha256": "e8398b66fc5507025abc54266531fb7808a75ed78fdd65c98c34132140c10a8e"
+      },
+      "child": {
+        "path": "/workspace/.tmp/control-perf-k1-prep-20261126/rd-bound/perf/deps/perf_wide_binding.py",
+        "bytes": 4776,
+        "sha256": "264588fa39289074102f9c0ea5b98b78b1534fbc588a65bfad5bfbf41126b9a0"
+      },
+      "changed_constant_path": "module.body[12].value",
+      "from": "37fa44ad8d74eef8155f785bf22a3d8b5796ae8656dcd11a0c7d51bccecc8002",
+      "to": "f72e1ad73177b2ca01f850f3d0a08640bea3cc5297dce26eb0dddfdc211d5cc5",
+      "whole_module_AST_unchanged_except_one_literal": true,
+      "reverse_bytes_identical": true
+    },
+    {
+      "file": "perf/run_perf_wide_once.py",
+      "parent": {
+        "path": "/workspace/.tmp/control-perf-k1-prep-20261126/bound26-sealed/perf/run_perf_wide_once.py",
+        "bytes": 24694,
+        "sha256": "33c98eaaae559ce6922084e623b4fb1ca5d281edabc5fa781b1e1b1ed1f1ede3"
+      },
+      "child": {
+        "path": "/workspace/.tmp/control-perf-k1-prep-20261126/rd-bound/perf/run_perf_wide_once.py",
+        "bytes": 24694,
+        "sha256": "25ca1b98298a3723df6e361754237bf5be5b7efbd3b10e34abd38243aa37fe78"
+      },
+      "changed_constant_path": "module.body[25].value.values[3]",
+      "from": "e8398b66fc5507025abc54266531fb7808a75ed78fdd65c98c34132140c10a8e",
+      "to": "264588fa39289074102f9c0ea5b98b78b1534fbc588a65bfad5bfbf41126b9a0",
+      "whole_module_AST_unchanged_except_one_literal": true,
+      "reverse_bytes_identical": true
+    }
+  ],
+  "pin_chain": {
+    "profile": {
+      "path": "/workspace/.tmp/control-perf-k1-prep-20261126/rd-bound/perf/profile.actual.json",
+      "bytes": 2118,
+      "sha256": "f72e1ad73177b2ca01f850f3d0a08640bea3cc5297dce26eb0dddfdc211d5cc5"
+    },
+    "binding": {
+      "path": "/workspace/.tmp/control-perf-k1-prep-20261126/rd-bound/perf/deps/perf_wide_binding.py",
+      "bytes": 4776,
+      "sha256": "264588fa39289074102f9c0ea5b98b78b1534fbc588a65bfad5bfbf41126b9a0"
+    },
+    "operator": {
+      "path": "/workspace/.tmp/control-perf-k1-prep-20261126/rd-bound/perf/run_perf_wide_once.py",
+      "bytes": 24694,
+      "sha256": "25ca1b98298a3723df6e361754237bf5be5b7efbd3b10e34abd38243aa37fe78"
+    }
+  },
+  "assessment": [
+    {
+      "topic": "Identity and source/function preservation",
+      "result": "PASS",
+      "finding": "Only five evidence descriptor paths change in profile; all identity/size/hash/geometry/source/certificate/workload fields equal bound26-sealed. Binding changes PROFILE_SHA256 only; outer changes its binding dependency hash only. Both complete ASTs otherwise identical and exact literal-span reversal reconstructs full parent bytes. No function/class body, deadline, duration, workload or parser changes."
+    },
+    {
+      "topic": "Evidence and provenance references",
+      "result": "PASS",
+      "finding": "Mapped top-level evidence files and all other copied evidence/dependencies remain byte-identical. Nested /workspace and canonical RD paths remain historical provenance references, not relocated runtime artifacts. Their immutable-copy status is correct; no spurious requirement to rewrite them. Priorreview48d8125d is copied exactly. Actual staged availability of retained external provenance is outside this local review."
+    },
+    {
+      "topic": "Fresh admission and fit deliberately absent",
+      "result": "PASS",
+      "finding": "Admission allowed/checks/current device/focus/UID/IME/attempt/fit-hash/expiry values remain null. Fit measured geometry/evidence/visual-fit fields remain null. Exact e583/0319 and new profile/operator hashes are populated as static identity only. Existing validator313-330 requires actual true checks, fit and matching context, so templates cannot authorize execution. No runtime/admission/fit/attempt or stage receipt is fabricated."
+    },
+    {
+      "topic": "CLI and namespace",
+      "result": "PASS_TEMPLATE_ONLY",
+      "finding": "CLI references new RD operator, separate runtime/admission and fit paths and unused proposed B26-perf-active-01 leaf; actual_attempt_id is null. Existing exclusive attempt creation and no retry/kill/install behavior unchanged. Parent directories are root-owned staging prerequisites; reviewer did not create, probe or stage them. Closed historical task37979 is not reused as current context."
+    },
+    {
+      "topic": "Duration and absolute budget preservation",
+      "result": "PASS_UNCHANGED",
+      "finding": "All nine original dependency modules including analyzers/parser/registry are byte-identical. Current-context policy preserves100/100/100 cycles,250ms settle,301 active snapshots and full perf-record600000ms idle plus drain/export/cleanup. Freshness expiry is not converted into a workload cap. p95<=0 and p99<=T at actual refresh and all other original thresholds remain unchanged. No current measurement or pass exists."
+    },
+    {
+      "topic": "B-only versus baseline and runtime",
+      "result": "PASS_SCOPE",
+      "finding": "Prepared B perf-active template is not scheduled execution or paired A/B analysis. Baseline9785 remains preserved; no downgrade, A run/order, paired ratio, current runtime baseline or performance acceptance follows from this binding. Root-reported e583 installation/Home/close remains history, not fresh custody or visual-fit admission."
+    }
+  ],
+  "template_descriptors": {
+    "admission.template.json": {
+      "path": "/workspace/.tmp/control-perf-k1-prep-20261126/rd-bound/templates/admission.template.json",
+      "bytes": 1284,
+      "sha256": "241b8e1ed4317267dc4bee1c8f450be676d867c72729af776aa8c6f442f82da7"
+    },
+    "fit.template.json": {
+      "path": "/workspace/.tmp/control-perf-k1-prep-20261126/rd-bound/templates/fit.template.json",
+      "bytes": 234,
+      "sha256": "b6eeab8d778fe8ba69a891707e93fe954d7fda89e34f8c2efb0ab20ae8c80540"
+    },
+    "ONE_STEP_CLI.json": {
+      "path": "/workspace/.tmp/control-perf-k1-prep-20261126/rd-bound/templates/ONE_STEP_CLI.json",
+      "bytes": 2895,
+      "sha256": "9896e40be104cb67e09b49719f1840d6b2da1a3b6b90354bce7a0d0efc4d3827"
+    }
+  },
+  "not_claimed": {
+    "RD_stage_verified": false,
+    "current_device_context": false,
+    "fresh_fit": false,
+    "runtime_admission": false,
+    "performance_result": false,
+    "baseline_current_runtime": false,
+    "whole_task_pass": false
+  },
+  "disposition": "No concrete local binding mismatch found. Existing fresh runtime requirements remain; no extra approval gate, duration cap, budget change, replay or test run requested.",
+  "preservation": "Only parent RD_BINDING_REVIEW.json written outside frozen rd-bound. Original bound26-sealed, prior review, pending metadata, histories and all rd-bound bytes preserved."
+}

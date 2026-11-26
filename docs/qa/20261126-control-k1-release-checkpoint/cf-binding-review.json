@@ -1,0 +1,516 @@
+{
+  "CF_runtime_acceptance": false,
+  "blockers": [],
+  "command_templates": {
+    "active_admissions": false,
+    "argv_shell_roundtrip_verified": true,
+    "count": 14,
+    "single_root_invocations_not_sequence_runner": true
+  },
+  "derivations": [
+    {
+      "file": {
+        "bytes": 3862,
+        "path": "/workspace/.tmp/control-cf-k1-normal-ui-20261126/packet/manual/root-launch.py",
+        "sha256": "fc444a9e54e71cca0314190e6cde92d025c6666778e80dcd6f4c38de324d3285"
+      },
+      "literal_changes": [
+        {
+          "from": "9785f8f1cdd448116fc7b4d6bdd4ad11f6dd043c70277a5453cd7f811c11a543",
+          "line": 1,
+          "path": "module.body[0].value",
+          "to": "e583edeea0c311837037567b70dc20cd8c5ec66494939362e8d241181743c3c6"
+        },
+        {
+          "from": "/mnt/downloads/control-cf-normal-ui-visible-fields-20261126-01/runtime-01",
+          "line": 7,
+          "path": "module.body[5].value.args[0]",
+          "to": "/mnt/downloads/control-cf-k1-normal-ui-20261126-01/runtime-01"
+        },
+        {
+          "from": "/mnt/downloads/control-latest-ui-6ef55-app-manual-prep-20261126-01/manual/fit/driver.py",
+          "line": 8,
+          "path": "module.body[6].value.args[0]",
+          "to": "/mnt/downloads/control-k1-8a-app-manual-prep-20261126-01/manual/fit/driver.py"
+        },
+        {
+          "from": "427c4e02461cb70ba2580850bee52008b808be90eaa7a2bb0baab2c564050d52",
+          "line": 8,
+          "path": "module.body[8].test.comparators[0]",
+          "to": "c5b8d60d8ea56cc7abfc0f80cdf5013f9d0de1d17262a209a570d696e8cb8154"
+        },
+        {
+          "from": "/mnt/downloads/control-latest-ui-6ef55-app-manual-prep-20261126-01/manual/pillow_dependency.py",
+          "line": 10,
+          "path": "module.body[12].value.args[0].args[0]",
+          "to": "/mnt/downloads/control-k1-8a-app-manual-prep-20261126-01/manual/pillow_dependency.py"
+        },
+        {
+          "from": "/mnt/downloads/control-latest-ui-6ef55-app-manual-prep-20261126-01/manual/deps/engine.py",
+          "line": 12,
+          "path": "module.body[14].value.args[0].args[0]",
+          "to": "/mnt/downloads/control-k1-8a-app-manual-prep-20261126-01/manual/deps/engine.py"
+        },
+        {
+          "from": "/mnt/downloads/control-latest-ui-6ef55-app-manual-prep-20261126-01/manual/fit/settings-close.py",
+          "line": 14,
+          "path": "module.body[16].value.args[0].args[0]",
+          "to": "/mnt/downloads/control-k1-8a-app-manual-prep-20261126-01/manual/fit/settings-close.py"
+        },
+        {
+          "from": "73cbfb41f02d25e837995294716499fa03bef98c398fea1c3090aa6fd8e5c235",
+          "line": 14,
+          "path": "module.body[16].value.args[1]",
+          "to": "faef0eacede8e1bbef91d90bd812440b70c199d78c877f491c0b56ec5f85f36d"
+        }
+      ],
+      "parent": {
+        "bytes": 3914,
+        "path": "/workspace/.tmp/control-cf-normal-ui-semantic-20261126/semantic-followup/packet/manual/root-launch.py",
+        "sha256": "7389ca012a7e13f84030d294edcd1e2d524d1c80810297db5b1345c905634b1d"
+      },
+      "whole_AST_only_declared_strings": true
+    },
+    {
+      "file": {
+        "bytes": 3302,
+        "path": "/workspace/.tmp/control-cf-k1-normal-ui-20261126/packet/manual/root-manual.py",
+        "sha256": "30241de1f0163244a416f1c65ad8efdcaf3ca4b1f0ac886b6f87ba6ed709e926"
+      },
+      "literal_changes": [
+        {
+          "from": "9785f8f1cdd448116fc7b4d6bdd4ad11f6dd043c70277a5453cd7f811c11a543",
+          "line": 1,
+          "path": "module.body[0].value",
+          "to": "e583edeea0c311837037567b70dc20cd8c5ec66494939362e8d241181743c3c6"
+        },
+        {
+          "from": "/mnt/downloads/control-latest-ui-6ef55-app-manual-prep-20261126-01/manual",
+          "line": 7,
+          "path": "module.body[4].value.args[0]",
+          "to": "/mnt/downloads/control-k1-8a-app-manual-prep-20261126-01/manual"
+        },
+        {
+          "from": "/mnt/downloads/control-cf-normal-ui-visible-fields-20261126-01/runtime-01",
+          "line": 8,
+          "path": "module.body[5].value.args[0]",
+          "to": "/mnt/downloads/control-cf-k1-normal-ui-20261126-01/runtime-01"
+        },
+        {
+          "from": "427c4e02461cb70ba2580850bee52008b808be90eaa7a2bb0baab2c564050d52",
+          "line": 9,
+          "path": "module.body[6].value",
+          "to": "c5b8d60d8ea56cc7abfc0f80cdf5013f9d0de1d17262a209a570d696e8cb8154"
+        },
+        {
+          "from": "73cbfb41f02d25e837995294716499fa03bef98c398fea1c3090aa6fd8e5c235",
+          "line": 10,
+          "path": "module.body[7].value",
+          "to": "faef0eacede8e1bbef91d90bd812440b70c199d78c877f491c0b56ec5f85f36d"
+        },
+        {
+          "from": "/mnt/downloads/control-latest-ui-6ef55-app-manual-prep-20261126-01/manual/manual_actions.py",
+          "line": 36,
+          "path": "module.body[10].body[14].value.args[0].args[0]",
+          "to": "/mnt/downloads/control-k1-8a-app-manual-prep-20261126-01/manual/manual_actions.py"
+        },
+        {
+          "from": "/mnt/downloads/control-latest-ui-6ef55-app-manual-prep-20261126-01/manual/deps/engine.py",
+          "line": 47,
+          "path": "module.body[10].body[18].value.args[0].args[0]",
+          "to": "/mnt/downloads/control-k1-8a-app-manual-prep-20261126-01/manual/deps/engine.py"
+        }
+      ],
+      "parent": {
+        "bytes": 3344,
+        "path": "/workspace/.tmp/control-cf-normal-ui-semantic-20261126/semantic-followup/packet/manual/root-manual.py",
+        "sha256": "49c7603f8b7857be7e4bec6c6063670c9e2b666c76cf66be6d059e2bd3537e73"
+      },
+      "whole_AST_only_declared_strings": true
+    },
+    {
+      "file": {
+        "bytes": 9164,
+        "path": "/workspace/.tmp/control-cf-k1-normal-ui-20261126/packet/host/run_step.py",
+        "sha256": "13e3eca4bbe821a1b7b8f053d2cb548a82e92c61c7c9897ec9190c9c1af96670"
+      },
+      "literal_changes": [
+        {
+          "from": "14b906a4535aafd3f6cb127bc89152bf061ad094852e26e8ca09bd73716b31ee",
+          "line": 14,
+          "path": "module.body[12].value",
+          "to": "4eca228d912adda5975e6f8820a7eee42165f7c137b06bc81ebf7c55ff294db1"
+        },
+        {
+          "from": "/mnt/downloads/control-cf-normal-ui-visible-fields-20261126-01",
+          "line": 15,
+          "path": "module.body[13].value.args[0]",
+          "to": "/mnt/downloads/control-cf-k1-normal-ui-20261126-01"
+        },
+        {
+          "from": "/mnt/downloads/control-cf-normal-ui-visible-fields-20261126-01/runtime-01/cf76-normal-ui-visible-fields-01",
+          "line": 16,
+          "path": "module.body[14].value.args[0]",
+          "to": "/mnt/downloads/control-cf-k1-normal-ui-20261126-01/runtime-01/cf76-normal-ui-visible-fields-01"
+        },
+        {
+          "from": "cf76-visible-fields-owner-key-01",
+          "line": 72,
+          "path": "module.body[22].body[1].body[1].value.args[0]",
+          "to": "cf-k1-normal-ui-owner-key-01"
+        }
+      ],
+      "parent": {
+        "bytes": 9192,
+        "path": "/workspace/.tmp/control-cf-normal-ui-semantic-20261126/semantic-followup/packet/host/run_step.py",
+        "sha256": "75770ec0d617bf8e5aa3bc09327fb5bed2dee72188e90957cf861f07667f8a1f"
+      },
+      "whole_AST_only_declared_strings": true
+    },
+    {
+      "file": {
+        "bytes": 8069,
+        "path": "/workspace/.tmp/control-cf-k1-normal-ui-20261126/packet/host/run_continuation_step.py",
+        "sha256": "abe4aec2b7ecaa86170c55e31364c1c17eaf4261cc79d33d623bdf609f22b7c6"
+      },
+      "literal_changes": [
+        {
+          "from": "b1c54ff2f5b301edca576d59ffccd18b49de4f1965675b5583ef9c2d3c4ae6f0",
+          "line": 14,
+          "path": "module.body[12].value",
+          "to": "54260de23291bfbbb105e47eb6137947c28747fb2b6abcc1df1046e7c29ec4e7"
+        },
+        {
+          "from": "/mnt/downloads/control-cf-normal-ui-visible-fields-20261126-01",
+          "line": 15,
+          "path": "module.body[13].value.args[0]",
+          "to": "/mnt/downloads/control-cf-k1-normal-ui-20261126-01"
+        },
+        {
+          "from": "/mnt/downloads/control-cf-normal-ui-visible-fields-20261126-01/runtime-01/cf76-normal-ui-visible-fields-01",
+          "line": 16,
+          "path": "module.body[14].value.args[0]",
+          "to": "/mnt/downloads/control-cf-k1-normal-ui-20261126-01/runtime-01/cf76-normal-ui-visible-fields-01"
+        },
+        {
+          "from": "cf76-visible-fields-owner-key-01",
+          "line": 71,
+          "path": "module.body[21].body[1].body[1].value.args[0]",
+          "to": "cf-k1-normal-ui-owner-key-01"
+        }
+      ],
+      "parent": {
+        "bytes": 8097,
+        "path": "/workspace/.tmp/control-cf-normal-ui-semantic-20261126/semantic-followup/packet/host/run_continuation_step.py",
+        "sha256": "1d566376f8f088bbb7915547eb7fc794d3c6e3d019322c2008b620da30a1762c"
+      },
+      "whole_AST_only_declared_strings": true
+    }
+  ],
+  "edits_to_frozen_packet": false,
+  "freshness": {
+    "fresh_owner_leaf": "cf-k1-normal-ui-owner-key-01; exclusive0600 creation only at explicit set-owner, no value read/generated in prep.",
+    "host_root": "/mnt/downloads/control-cf-k1-normal-ui-20261126-01",
+    "immutable_old_paths": "Existing83 helper and byte-pinned host flow/transport/guard/decoder are reused as code; their runtime output roots are supplied as new STATE.",
+    "no_actual_admissions_or_context_records_supplied": true,
+    "old_cf76_leaf_spelling": "Historical label only; absolute root is new. No path to old context/steps/exchanges or closed37979 as fallback.",
+    "runtime_parent_plan_verified": true,
+    "shared_new_context": "/mnt/downloads/control-cf-k1-normal-ui-20261126-01/runtime-01/cf76-normal-ui-visible-fields-01",
+    "shared_steps_exchanges": "Both entrypoints use identical new STATE under that root; each consumed step is exclusive and result must bind same context."
+  },
+  "helper_reuse": {
+    "build_receipt": {
+      "bytes": 2096,
+      "path": "/workspace/.tmp/control-cf-normal-ui-semantic-20261126/semantic-followup/BUILD_RECEIPT.json",
+      "sha256": "9ed1f5677de66702a393563c52cd6321347685b2f98932900ac9773321aac21b"
+    },
+    "control_subtrees_verified_equal": [
+      "app/src/main",
+      "app/src/androidTest",
+      "native",
+      "scripts"
+    ],
+    "five_fixed_diagnostic_stages_decoder_unchanged": true,
+    "form_source_files_verified": 5,
+    "jar": {
+      "bytes": 22708,
+      "path": "/workspace/.tmp/control-cf-normal-ui-semantic-20261126/semantic-followup/packet/helper/helper-dex.jar",
+      "sha256": "83df6c767555bcaf436d75b62386302d5607037f00ca271072828d4e609639a3"
+    },
+    "no_helper_rebuild_or_restage_added": true,
+    "only_changed_manifest_input": "ViewClickController.kt; reviewed fresh keyboard DOWN ownership fix. No form/role/public action contract change.",
+    "protocol_byte_identical": true,
+    "same_opaque_IDs_and_success_schema": true,
+    "source_contract_supported_not_runtime_pass": true,
+    "sources": [
+      {
+        "bytes": 26526,
+        "path": "/workspace/.tmp/control-cf-normal-ui-semantic-20261126/semantic-followup/ControlCfNormalUi.java",
+        "sha256": "ab11272236b5168a75c497b11c11789bda6d302af75aa939a5f43a88fcf7a0cc"
+      },
+      {
+        "bytes": 18405,
+        "path": "/workspace/.tmp/control-cf-normal-ui-semantic-20261126/semantic-followup/NormalUiCore.java",
+        "sha256": "7492a222f841f74e0c8c08f836e56b2e5d7e3c848fb14d67e7b9cc0e400344c5"
+      },
+      {
+        "bytes": 2536,
+        "path": "/workspace/.tmp/control-cf-normal-ui-semantic-20261126/semantic-followup/SemanticSelection.java",
+        "sha256": "7cd5744e1633d87cfe00ea9f25907d7e0e5cbd421e09c341db001a1043836e2e"
+      },
+      {
+        "bytes": 4537,
+        "path": "/workspace/.tmp/control-cf-normal-ui-semantic-20261126/semantic-followup/FailureDiagnostic.java",
+        "sha256": "768dd8a062da672b859a0a6a016359463e30deeb5002a8f6e36dfd4616e7b225"
+      }
+    ],
+    "unchanged_shared_role_source_pins_verified": 17
+  },
+  "identity": {
+    "app": "e583edeea0c311837037567b70dc20cd8c5ec66494939362e8d241181743c3c6",
+    "library": "8a1784e2a700e6a4b8daece65cc34e9a7d884987",
+    "pair_seal": {
+      "bytes": 9929,
+      "path": "/workspace/.tmp/control-click-repeat-build-20261126/evidence/pair-handoff.json",
+      "sha256": "8f1c8279f43a3974d39c92078953731f15f1ed9f0107448d6831d2c6c07511c4"
+    },
+    "retained_test": "0319c83d8ccfdfb664cfe05e18bbd8131d57791b106bfcdba1f55535b2407066",
+    "source": "26fbff6d896cd2ed2464f6bc63ff3c16d93ddc57"
+  },
+  "limitations": [
+    "Existing83 runtime TREE_CHILD/census/visibility behavior remains to be observed on actual current app; source review does not remove any hold.",
+    "Only source/receipt identities were reviewed; target helper existence/mode and current live grants/UI are checked by existing root runtime workflow.",
+    "Prior closed Home context37979 cannot be reused; all field baselines and continuation belong to the fresh CF context."
+  ],
+  "manifest": {
+    "bytes": 7896,
+    "path": "/workspace/.tmp/control-cf-k1-normal-ui-20261126/packet/MANIFEST.json",
+    "sha256": "a0621cd721495bb1c4aa21cef9def59a96a2d8d7ff57d467cd7114078ba4ee79"
+  },
+  "normal_flow_guards": {
+    "apply_start_stop": "Original finite policy requires all three SET completions before Apply lookup/click and Apply before Start. Normal UI click only; no instrumentation or no-restart lifecycle path. Running guard only after same-context acknowledged Start; normal Stop returns to idle ownership guard before close.",
+    "business_scope": "Helper action acceptance is not OAuth, callback readiness, app-control readiness or successful backend session proof.",
+    "diagnostic": "Exact fixed six public route steps then token/origin/owner baseline; exact prefix records required. No SET branch reachable through diagnostic step admission.",
+    "helper_semantics": "Typed source-bound EditText hint matching; exactly three distinct editor witnesses and one selected Cloudflare witness. Only requested editor empty boolean is read; no value conversion/echo/post-write read. Node/root/window/form identity and exact action geometry/action advertisement are revalidated before performAction.",
+    "manual_scroll": "Root fresh owned-image capture/review plus exact pixel hash before finite ordinary scroll; no autoscroll, offscreen bypass, new selectors or reset slots.",
+    "private_transport": "Unchanged stdin-framed request, public-only fixed argv, exclusive private raw sinks, actual exit+socket EOF and full-retention acceptance. Schema-validated safe response only; fixed enum decoder cannot expose arbitrary malformed helper data.",
+    "retained_ownership": "Driver/manual/app-test identities, same task/root/window/geometry/focus/IME/canonical grants/external state and live package hashes unchanged except exact candidate binding; immutable guard/Pillow/actions modules match parent pins.",
+    "three_fields": "Every baseline accepted only when found/empty/visible/actionable; all three same-context guarded baseline records precede any SET. Each SET requires its own fresh selected editable still known-empty before dispatch."
+  },
+  "observed_utc": "2026-11-26T02:00:43.809895+00:00",
+  "payload_count_verified": 14,
+  "profiles": {
+    "continuation-profile.json": {
+      "bytes": 4420,
+      "path": "/workspace/.tmp/control-cf-k1-normal-ui-20261126/packet/continuation-profile.json",
+      "sha256": "54260de23291bfbbb105e47eb6137947c28747fb2b6abcc1df1046e7c29ec4e7"
+    },
+    "profile.json": {
+      "bytes": 4259,
+      "path": "/workspace/.tmp/control-cf-k1-normal-ui-20261126/packet/profile.json",
+      "sha256": "4eca228d912adda5975e6f8820a7eee42165f7c137b06bc81ebf7c55ff294db1"
+    }
+  },
+  "ready": {
+    "bytes": 8589,
+    "path": "/workspace/.tmp/control-cf-k1-normal-ui-20261126/READY.json",
+    "sha256": "1d84ae898376762ae4b3186d22edfbc07184fd0e44d5027441f1b8f008c5f629"
+  },
+  "review_bookkeeping": "Initial comparison used field-qualified AST paths where producer records node paths; normalized that local comparison convention. No source defect or source edit resulted.",
+  "root_actual_prerequisite_report": {
+    "Home": 71446,
+    "install": 71431,
+    "owned_close": 71468,
+    "release_true": 31601,
+    "scope": "Root-reported actual installed e583 and closed normal Home, not independently observed here and not CF acceptance; next turn still needs fresh live guards."
+  },
+  "scope": "Independent static source/hash/full-module AST review only. No target import, tests, helper/compiler/build, network, RD/device or private-value access.",
+  "source_freeze": {
+    "bytes": 1482,
+    "path": "/workspace/.tmp/control-cf-k1-normal-ui-20261126/SOURCE_FREEZE.json",
+    "sha256": "efc9bc4a3a7fb8b10ad360d9bde9d05dc4158725d444cbecda8f1430e132bf0d"
+  },
+  "status": "PASS_NARROW_FINAL_CF_BINDING_NO_CONCRETE_BLOCKER",
+  "transitive_modules": [
+    {
+      "local_source": {
+        "bytes": 15632,
+        "path": "/workspace/.tmp/control-click-repeat-build-20261126/install-packet/manual/fit/driver.py",
+        "sha256": "c5b8d60d8ea56cc7abfc0f80cdf5013f9d0de1d17262a209a570d696e8cb8154"
+      },
+      "module": "driver",
+      "profile": "profile.json",
+      "rd_or_existing_path": "/mnt/downloads/control-k1-8a-app-manual-prep-20261126-01/manual/fit/driver.py"
+    },
+    {
+      "local_source": {
+        "bytes": 27861,
+        "path": "/workspace/.tmp/control-click-repeat-build-20261126/install-packet/manual/deps/engine.py",
+        "sha256": "1b1f8f18f2e2bf1c829b30a1e28379b0311b7da3f6c8f5c3d3506f031ce1d6ac"
+      },
+      "module": "engine",
+      "profile": "profile.json",
+      "rd_or_existing_path": "/mnt/downloads/control-k1-8a-app-manual-prep-20261126-01/manual/deps/engine.py"
+    },
+    {
+      "local_source": {
+        "bytes": 5002,
+        "path": "/workspace/.tmp/control-cf-normal-ui-semantic-20261126/semantic-followup/packet/host/flow.py",
+        "sha256": "c98251f18b41658cf3544f9d467dd32e1e3b9ea2d6663a5b6dc16c59246032dc"
+      },
+      "module": "flow",
+      "profile": "profile.json",
+      "rd_or_existing_path": "/mnt/downloads/control-cf-normal-ui-visible-fields-20261126-01/host/flow.py"
+    },
+    {
+      "local_source": {
+        "bytes": 7489,
+        "path": "/workspace/.tmp/control-cf-normal-ui-semantic-20261126/semantic-followup/packet/host/guard.py",
+        "sha256": "1f73061ee4eeed0b560d607da8a63b97ad28eb242569694c508cbba1dbb52c52"
+      },
+      "module": "guard",
+      "profile": "profile.json",
+      "rd_or_existing_path": "/mnt/downloads/control-cf-normal-ui-visible-fields-20261126-01/host/guard.py"
+    },
+    {
+      "local_source": {
+        "bytes": 10181,
+        "path": "/workspace/.tmp/control-click-repeat-build-20261126/install-packet/manual/fit/settings-close.py",
+        "sha256": "faef0eacede8e1bbef91d90bd812440b70c199d78c877f491c0b56ec5f85f36d"
+      },
+      "module": "manual",
+      "profile": "profile.json",
+      "rd_or_existing_path": "/mnt/downloads/control-k1-8a-app-manual-prep-20261126-01/manual/fit/settings-close.py"
+    },
+    {
+      "local_source": {
+        "bytes": 37828,
+        "path": "/workspace/.tmp/control-click-repeat-build-20261126/install-packet/update/deps/reader.py",
+        "sha256": "6ef7fbb57aef5e5f12dca093005f137ab4c248c79f94f6c5227021c8c8e1dc71"
+      },
+      "module": "reader",
+      "profile": "profile.json",
+      "rd_or_existing_path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/launch-floating-usb-6ef7fbb5.py"
+    },
+    {
+      "local_source": {
+        "bytes": 13097,
+        "path": "/dev/shm/control-02c5-final-operator-bindings-20261125/bound-02c5/private-stager/stage_connector_once.py",
+        "sha256": "cbaddfe4f1ec71cfc2379c55b6ea4057c7c1ce40278ff692d90c80900e4a3eed"
+      },
+      "module": "stager",
+      "profile": "profile.json",
+      "rd_or_existing_path": "/dev/shm/control-02c5-final-operator-bindings-20261125/bound-02c5/private-stager/stage_connector_once.py"
+    },
+    {
+      "local_source": {
+        "bytes": 14992,
+        "path": "/workspace/.tmp/control-cf-normal-ui-semantic-20261126/semantic-followup/packet/host/transport.py",
+        "sha256": "5de6aaedd261faf46bfb43451335a94105b1473d05b9839d6767c127bc16018a"
+      },
+      "module": "transport",
+      "profile": "profile.json",
+      "rd_or_existing_path": "/mnt/downloads/control-cf-normal-ui-visible-fields-20261126-01/host/transport.py"
+    },
+    {
+      "local_source": {
+        "bytes": 4360,
+        "path": "/workspace/.tmp/control-cf-normal-ui-semantic-20261126/semantic-followup/packet/host/failure_decoder.py",
+        "sha256": "67bbb2aa245e2fbd41317713dd462599dcad37e2210f4e27783fde54602ac198"
+      },
+      "module": "failure_decoder",
+      "profile": "profile.json",
+      "rd_or_existing_path": "/mnt/downloads/control-cf-normal-ui-visible-fields-20261126-01/host/failure_decoder.py"
+    },
+    {
+      "local_source": {
+        "bytes": 15632,
+        "path": "/workspace/.tmp/control-click-repeat-build-20261126/install-packet/manual/fit/driver.py",
+        "sha256": "c5b8d60d8ea56cc7abfc0f80cdf5013f9d0de1d17262a209a570d696e8cb8154"
+      },
+      "module": "driver",
+      "profile": "continuation-profile.json",
+      "rd_or_existing_path": "/mnt/downloads/control-k1-8a-app-manual-prep-20261126-01/manual/fit/driver.py"
+    },
+    {
+      "local_source": {
+        "bytes": 27861,
+        "path": "/workspace/.tmp/control-click-repeat-build-20261126/install-packet/manual/deps/engine.py",
+        "sha256": "1b1f8f18f2e2bf1c829b30a1e28379b0311b7da3f6c8f5c3d3506f031ce1d6ac"
+      },
+      "module": "engine",
+      "profile": "continuation-profile.json",
+      "rd_or_existing_path": "/mnt/downloads/control-k1-8a-app-manual-prep-20261126-01/manual/deps/engine.py"
+    },
+    {
+      "local_source": {
+        "bytes": 5002,
+        "path": "/workspace/.tmp/control-cf-normal-ui-semantic-20261126/semantic-followup/packet/host/flow.py",
+        "sha256": "c98251f18b41658cf3544f9d467dd32e1e3b9ea2d6663a5b6dc16c59246032dc"
+      },
+      "module": "flow",
+      "profile": "continuation-profile.json",
+      "rd_or_existing_path": "/mnt/downloads/control-cf-normal-ui-visible-fields-20261126-01/host/flow.py"
+    },
+    {
+      "local_source": {
+        "bytes": 7489,
+        "path": "/workspace/.tmp/control-cf-normal-ui-semantic-20261126/semantic-followup/packet/host/guard.py",
+        "sha256": "1f73061ee4eeed0b560d607da8a63b97ad28eb242569694c508cbba1dbb52c52"
+      },
+      "module": "guard",
+      "profile": "continuation-profile.json",
+      "rd_or_existing_path": "/mnt/downloads/control-cf-normal-ui-visible-fields-20261126-01/host/guard.py"
+    },
+    {
+      "local_source": {
+        "bytes": 10181,
+        "path": "/workspace/.tmp/control-click-repeat-build-20261126/install-packet/manual/fit/settings-close.py",
+        "sha256": "faef0eacede8e1bbef91d90bd812440b70c199d78c877f491c0b56ec5f85f36d"
+      },
+      "module": "manual",
+      "profile": "continuation-profile.json",
+      "rd_or_existing_path": "/mnt/downloads/control-k1-8a-app-manual-prep-20261126-01/manual/fit/settings-close.py"
+    },
+    {
+      "local_source": {
+        "bytes": 37828,
+        "path": "/workspace/.tmp/control-click-repeat-build-20261126/install-packet/update/deps/reader.py",
+        "sha256": "6ef7fbb57aef5e5f12dca093005f137ab4c248c79f94f6c5227021c8c8e1dc71"
+      },
+      "module": "reader",
+      "profile": "continuation-profile.json",
+      "rd_or_existing_path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/launch-floating-usb-6ef7fbb5.py"
+    },
+    {
+      "local_source": {
+        "bytes": 13097,
+        "path": "/dev/shm/control-02c5-final-operator-bindings-20261125/bound-02c5/private-stager/stage_connector_once.py",
+        "sha256": "cbaddfe4f1ec71cfc2379c55b6ea4057c7c1ce40278ff692d90c80900e4a3eed"
+      },
+      "module": "stager",
+      "profile": "continuation-profile.json",
+      "rd_or_existing_path": "/dev/shm/control-02c5-final-operator-bindings-20261125/bound-02c5/private-stager/stage_connector_once.py"
+    },
+    {
+      "local_source": {
+        "bytes": 14992,
+        "path": "/workspace/.tmp/control-cf-normal-ui-semantic-20261126/semantic-followup/packet/host/transport.py",
+        "sha256": "5de6aaedd261faf46bfb43451335a94105b1473d05b9839d6767c127bc16018a"
+      },
+      "module": "transport",
+      "profile": "continuation-profile.json",
+      "rd_or_existing_path": "/mnt/downloads/control-cf-normal-ui-visible-fields-20261126-01/host/transport.py"
+    },
+    {
+      "local_source": {
+        "bytes": 4360,
+        "path": "/workspace/.tmp/control-cf-normal-ui-semantic-20261126/semantic-followup/packet/host/failure_decoder.py",
+        "sha256": "67bbb2aa245e2fbd41317713dd462599dcad37e2210f4e27783fde54602ac198"
+      },
+      "module": "failure_decoder",
+      "profile": "continuation-profile.json",
+      "rd_or_existing_path": "/mnt/downloads/control-cf-normal-ui-visible-fields-20261126-01/host/failure_decoder.py"
+    }
+  ]
+}

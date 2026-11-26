@@ -1,0 +1,145 @@
+{
+  "schema": "control-lint-exact-reconciliation-v1",
+  "status": "EXACT_QA_RECONCILED_RELEASE_VARIANT_DELTA_CLASSIFIED",
+  "source_commit": "26fbff6d896cd2ed2464f6bc63ff3c16d93ddc57",
+  "library_commit": "8a1784e2a700e6a4b8daece65cc34e9a7d884987",
+  "export_receipt": {
+    "path": "/workspace/.tmp/control-click-repeat-build-20261126/lint-exact-export/receipt.json",
+    "sha256": "dbb15ed8f4fdab11cd7b3c852e3741ad63bdb1b71e64df8319abccb7a132817e",
+    "bytes": 678
+  },
+  "provenance_scope": "current retained own checkout HEAD26fb, release capture immutable original packet; no build rerun",
+  "prior_dispositions": [
+    {
+      "path": "/workspace/.tmp/control-click-repeat-build-20261126/LINT_DISPOSITION.json",
+      "sha256": "c35382c5531afe1617a97edbb9616436b101d9ef436c9f2aeae96c874a70374d",
+      "bytes": 75092
+    },
+    {
+      "path": "/workspace/.tmp/control-click-repeat-20261126/LINT_DISPOSITION.json",
+      "sha256": "c35382c5531afe1617a97edbb9616436b101d9ef436c9f2aeae96c874a70374d",
+      "bytes": 75092
+    }
+  ],
+  "additive_only": true,
+  "inputs": {
+    "qa": {
+      "path": "/workspace/.tmp/control-click-repeat-build-20261126/lint-exact-export/lint-results-uiQa.xml",
+      "sha256": "a13f9f76e1da1f3fdfd3ded9d5fc0c953b2cb11ae5233d3dbdd9e5e61de6a1f6",
+      "bytes": 163191
+    },
+    "release": {
+      "path": "/workspace/.tmp/control-click-repeat-build-20261126/lint-exact-export/lint-results-release.xml",
+      "sha256": "bae5ca60cd1c24744df4a66347a23d48f15c004fcda2214a645552d8a7f0336e",
+      "bytes": 162855
+    },
+    "historical_qa": {
+      "path": "/workspace/.tmp/control-cimd-combined-build-20261125/evidence/build/lint/lint-results-uiQa.xml",
+      "sha256": "a13f9f76e1da1f3fdfd3ded9d5fc0c953b2cb11ae5233d3dbdd9e5e61de6a1f6",
+      "bytes": 163191
+    }
+  },
+  "normalization": "Counter of (id,severity,message,ordered location list of app-relative file,line,column). Only absolute checkout prefix removed; no message/code/line collapsing; multiplicity preserved.",
+  "historical_to_current_qa": {
+    "byte_identical": true,
+    "added": [],
+    "removed": []
+  },
+  "qa_to_release": {
+    "common_findings": 150,
+    "added": [
+      {
+        "finding": {
+          "id": "MonochromeLauncherIcon",
+          "locations": [
+            {
+              "column": "1",
+              "file": "app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml",
+              "line": "1"
+            }
+          ],
+          "message": "The application adaptive icon is missing a monochrome tag",
+          "severity": "Warning"
+        },
+        "multiplicity": 1
+      }
+    ],
+    "removed": [
+      {
+        "finding": {
+          "id": "UnusedAttribute",
+          "locations": [
+            {
+              "column": "22",
+              "file": "app/src/uiQa/AndroidManifest.xml",
+              "line": "4"
+            }
+          ],
+          "message": "Attribute `shell` is only used in API level 29 and higher (current min is 28)",
+          "severity": "Warning"
+        },
+        "multiplicity": 1
+      }
+    ]
+  },
+  "counts": {
+    "qa": {
+      "severity": {
+        "Warning": 151
+      },
+      "codes": {
+        "BatteryLife": 1,
+        "ChromeOsAbiSupport": 1,
+        "DataExtractionRules": 1,
+        "GradleDependency": 1,
+        "ObsoleteSdkInt": 1,
+        "PrivateApi": 1,
+        "SdCardPath": 2,
+        "StaticFieldLeak": 10,
+        "Typos": 2,
+        "UnusedAttribute": 2,
+        "UnusedResources": 72,
+        "UseKtx": 50,
+        "ViewConstructor": 6,
+        "Wakelock": 1
+      }
+    },
+    "release": {
+      "severity": {
+        "Warning": 151
+      },
+      "codes": {
+        "BatteryLife": 1,
+        "ChromeOsAbiSupport": 1,
+        "DataExtractionRules": 1,
+        "GradleDependency": 1,
+        "MonochromeLauncherIcon": 1,
+        "ObsoleteSdkInt": 1,
+        "PrivateApi": 1,
+        "SdCardPath": 2,
+        "StaticFieldLeak": 10,
+        "Typos": 2,
+        "UnusedAttribute": 1,
+        "UnusedResources": 72,
+        "UseKtx": 50,
+        "ViewConstructor": 6,
+        "Wakelock": 1
+      }
+    }
+  },
+  "release_delta_disposition": {
+    "removed": "uiQa-only profileable android:shell warning is absent from release, as expected for the variant.",
+    "added": "MonochromeLauncherIcon: adaptive icon contains background/foreground only, with no monochrome element. Themed-launcher-icon presentation limitation, not a demonstrated authorization/data-handling defect. No icon change or warning suppression.",
+    "new_vs_retained": "New relative to QA warning multiset; source icon object is unchanged since3f90. No prior exact release XML compared, so first appearance in release history is not asserted.",
+    "icon_source": {
+      "path": "app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml",
+      "git_object_3f90_and_26fb": "8c5fd1b8b50f8634d49e66aa81a9465b43f3c906"
+    }
+  },
+  "resolved_prior_limit": "Current exported QA report multiset is exactly historical; actual original release report has150 common findings and the classified1-for-1 variant delta. Missing-report limitation in earlier disposition is now resolved by this additive receipt.",
+  "remaining_disposition": "Prior per-code production-impact analysis remains applicable to the150 common findings. BatteryLife distribution eligibility, PrivateApi portability, legacy backup/transfer behavior and bounded lifecycle review are not cleared by zero lint errors.",
+  "security_clearance": false,
+  "warning_suppression_added": false,
+  "runtime_claim": false,
+  "actions": "Local hash/size validation, XML multiset comparison and immutable Git-object reads only; no build/test/device/RD/network/source mutation."
+}
