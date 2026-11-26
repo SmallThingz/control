@@ -1,0 +1,12 @@
+[
+  {
+    "path": "/mnt/downloads/dev/ai/control/.tmp/control-click-repeat-8a1784e-build-20261126/assembly-01/artifacts/control-uiqa-signed.apk",
+    "sha256": "e583edeea0c311837037567b70dc20cd8c5ec66494939362e8d241181743c3c6",
+    "bytes": 35797426
+  },
+  {
+    "path": "/mnt/downloads/dev/ai/control/.tmp/control-click-repeat-8a1784e-build-20261126/assembly-01/artifacts/control-uiqa-androidTest-signed.apk",
+    "sha256": "0319c83d8ccfdfb664cfe05e18bbd8131d57791b106bfcdba1f55535b2407066",
+    "bytes": 1016609
+  }
+]

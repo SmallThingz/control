@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.aicore.app.phone.CloudflareOAuthConfigTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-11-26T04:02:33.666Z" hostname="dc-box" time="0.467">
+  <properties/>
+  <testcase name="publicConnectionUsesTheDesktopClientAndExactAppliedOrigin" classname="dev.aicore.app.phone.CloudflareOAuthConfigTest" time="0.462"/>
+  <testcase name="unchangedApplyKeepsTheLiveDurableTokenGeneration" classname="dev.aicore.app.phone.CloudflareOAuthConfigTest" time="0.001"/>
+  <testcase name="importingEvenAnIdenticalOwnerCannotRestoreOldRefreshCredentials" classname="dev.aicore.app.phone.CloudflareOAuthConfigTest" time="0.0"/>
+  <testcase name="rejectsStatePathTraversal" classname="dev.aicore.app.phone.CloudflareOAuthConfigTest" time="0.0"/>
+  <testcase name="ownerKeyMustBeIndependentPrintableBoundedMaterial" classname="dev.aicore.app.phone.CloudflareOAuthConfigTest" time="0.0"/>
+  <testcase name="ownerAndOriginChangesNeverReuseAnOldTokenState" classname="dev.aicore.app.phone.CloudflareOAuthConfigTest" time="0.001"/>
+  <testcase name="rejectsOriginsThatCouldRedirectCredentialsOrChangeTheResource" classname="dev.aicore.app.phone.CloudflareOAuthConfigTest" time="0.0"/>
+  <testcase name="removingSavedConfigurationPreventsIdenticalReconfigurationFromReusingGrants" classname="dev.aicore.app.phone.CloudflareOAuthConfigTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

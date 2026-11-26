@@ -2,8 +2,8 @@
   "files": [
     {
       "path": "README.md",
-      "sha256": "544ad0be1c87aa1df66838e01bf0efbed9ed4f30b1e94511946367fb9d50e9cb",
-      "bytes": 3274
+      "sha256": "e60b31fe01e82495aa93dbd7604b0e3b93ab5261b1cadd001554e7b9c8a95c98",
+      "bytes": 3890
     },
     {
       "path": "cf03-public-result.json",
@@ -71,6 +71,66 @@
       "bytes": 2756
     },
     {
+      "path": "focused-jvm/TEST-dev.aicore.app.phone.BackgroundRunGrantTest.xml",
+      "sha256": "32698439b1a4c9740732e1f0366344d9dbed480061efcb6a10cd2074a6869edc",
+      "bytes": 2712
+    },
+    {
+      "path": "focused-jvm/TEST-dev.aicore.app.phone.CloudflareOAuthConfigTest.xml",
+      "sha256": "b9bc90aabdd0224e1662a1f33d70ffcd60c936be616ec6b54605e1b9b9aa377d",
+      "bytes": 1496
+    },
+    {
+      "path": "focused-jvm/TEST-dev.aicore.app.phone.CloudflareRemovalSnapshotTest.xml",
+      "sha256": "257c234590f672a427595d946646079b4e234862650d33dca5390847fff505e5",
+      "bytes": 780
+    },
+    {
+      "path": "focused-jvm/TEST-dev.aicore.app.phone.CloudflareSettingsCommitTest.xml",
+      "sha256": "2274192995ef4e3d7cc63742f2c36b0c5ce36bae98670749d0bba751576bfdb2",
+      "bytes": 1090
+    },
+    {
+      "path": "focused-jvm/compile-tests-command.json",
+      "sha256": "8aac203f3cd382cf2b9e9261468f5e054748f37c7d48c56bc14576063553332b",
+      "bytes": 915
+    },
+    {
+      "path": "focused-jvm/compile-tests-terminal.json",
+      "sha256": "0b7f1dde8cfa131e63add5dd733dfb2bfddc8beed236a75610b6748057f1df93",
+      "bytes": 304
+    },
+    {
+      "path": "focused-jvm/compile-tests.log.export.gz",
+      "sha256": "237e1da1ae9eb026b003a9433e7f25a826f80c36b6c35ed36459240b844a93b8",
+      "bytes": 3587
+    },
+    {
+      "path": "focused-jvm/prepare-library-terminal.json",
+      "sha256": "e4efb19cf7ec4c350f51e454a343fa8046950386fe119e08890357b44bc75316",
+      "bytes": 253
+    },
+    {
+      "path": "focused-jvm/preserved-candidate.json",
+      "sha256": "1c9238df1a0f6b230ec2b25142516b231786182473a12723432f6e110563a598",
+      "bytes": 520
+    },
+    {
+      "path": "focused-jvm/source-verification.json",
+      "sha256": "786c988cfbbc7345be5b3e5b338f72debae1eafa28e1dd91f196b72cad42ccf0",
+      "bytes": 2720
+    },
+    {
+      "path": "focused-jvm/terminal.json",
+      "sha256": "f953655b214393658a924f2042ada68f30ef000bd96c4e98bd7f7a04993d13cd",
+      "bytes": 418
+    },
+    {
+      "path": "focused-jvm/test-summary.json",
+      "sha256": "3be14f7b4ab7f2730b11dc7b703480c3b400ea6f4c7b33393c34af4ca9a5efc6",
+      "bytes": 1786
+    },
+    {
       "path": "latest-db6-migration-review.json",
       "sha256": "76c1aed61d23bdcc52200068fe5cf53455a6e63d6ebc7709b92a52ec0091bfda",
       "bytes": 11728
@@ -112,5 +172,9 @@
     }
   ],
   "runtime_acceptance": false,
-  "unit_tests": "NOT_DISPATCHED"
+  "unit_tests": {
+    "source": "a075e4f240657332b6b0487abf0f424669bfd257",
+    "passed": 32,
+    "new_tests_included": 7
+  }
 }

@@ -1,0 +1,54 @@
+{
+  "classes": [
+    {
+      "class": "CloudflareRemovalSnapshotTest",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "report": {
+        "path": "/mnt/downloads/dev/ai/control/.tmp/control-cloudflare-removal-20261126/unit-db6-01/TEST-dev.aicore.app.phone.CloudflareRemovalSnapshotTest.xml",
+        "sha256": "257c234590f672a427595d946646079b4e234862650d33dca5390847fff505e5",
+        "bytes": 780
+      }
+    },
+    {
+      "class": "CloudflareOAuthConfigTest",
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "report": {
+        "path": "/mnt/downloads/dev/ai/control/.tmp/control-cloudflare-removal-20261126/unit-db6-01/TEST-dev.aicore.app.phone.CloudflareOAuthConfigTest.xml",
+        "sha256": "b9bc90aabdd0224e1662a1f33d70ffcd60c936be616ec6b54605e1b9b9aa377d",
+        "bytes": 1496
+      }
+    },
+    {
+      "class": "CloudflareSettingsCommitTest",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "report": {
+        "path": "/mnt/downloads/dev/ai/control/.tmp/control-cloudflare-removal-20261126/unit-db6-01/TEST-dev.aicore.app.phone.CloudflareSettingsCommitTest.xml",
+        "sha256": "2274192995ef4e3d7cc63742f2c36b0c5ce36bae98670749d0bba751576bfdb2",
+        "bytes": 1090
+      }
+    },
+    {
+      "class": "BackgroundRunGrantTest",
+      "tests": 16,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "report": {
+        "path": "/mnt/downloads/dev/ai/control/.tmp/control-cloudflare-removal-20261126/unit-db6-01/TEST-dev.aicore.app.phone.BackgroundRunGrantTest.xml",
+        "sha256": "32698439b1a4c9740732e1f0366344d9dbed480061efcb6a10cd2074a6869edc",
+        "bytes": 2712
+      }
+    }
+  ],
+  "tests": 32,
+  "old_full_suite_rerun": false
+}
