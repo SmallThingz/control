@@ -42,7 +42,6 @@
     <string name="rc_command_title_full">Szczegóły polecenia</string>
     <string name="rc_command_needs_user_short">Wymaga działania</string>
     <string name="rc_command_unknown_short">Nieznane</string>
-    <string name="rc_command_succeeded">Ukończone</string>
     <string name="rc_command_failed">Niepowodzenie</string>
     <string name="rc_command_cancelled">Anulowane</string>
     <string name="rc_command_denied">Odrzucone</string>

@@ -101,6 +101,7 @@ private val chatGptGuide = listOf(
 )
 
 private val cloudflareGuide = listOf(
+    GuideStep(R.string.rc_tunnel_guide_cloudflare_temporary),
     GuideStep(R.string.rc_tunnel_guide_cloudflare_tunnel, GuideLink(
         R.string.rc_tunnel_guide_open_cloudflare_tunnels, "https://dash.cloudflare.com/?to=/:account/tunnels",
     )),
@@ -115,6 +116,7 @@ private val cloudflareGuide = listOf(
         R.string.rc_tunnel_guide_open_chatgpt_plugins,
         "https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt",
     )),
+    GuideStep(R.string.rc_tunnel_guide_cloudflare_cleanup),
 )
 
 private val TunnelProvider.guideSteps: List<GuideStep>

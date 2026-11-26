@@ -88,7 +88,6 @@
     <string name="rc_command_title_full">कमांड का विवरण</string>
     <string name="rc_command_needs_user_short">कार्रवाई चाहिए</string>
     <string name="rc_command_unknown_short">अज्ञात</string>
-    <string name="rc_command_succeeded">पूरा हुआ</string>
     <string name="rc_command_failed">विफल</string>
     <string name="rc_command_cancelled">रद्द</string>
     <string name="rc_command_denied">अनुमति नहीं मिली</string>

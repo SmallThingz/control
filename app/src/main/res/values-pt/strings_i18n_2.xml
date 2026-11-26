@@ -90,7 +90,6 @@
     <string name="rc_command_run">Executar comando</string>
     <string name="rc_command_running">Em execução</string>
     <string name="rc_command_signal">Sinal %1$d</string>
-    <string name="rc_command_succeeded">Concluído</string>
     <string name="rc_command_title_full">Detalhes do comando</string>
     <string name="rc_command_transcript_empty">À espera de comandos</string>
     <string name="rc_command_transcript_title">Registo de comandos</string>

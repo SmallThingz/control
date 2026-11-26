@@ -204,7 +204,6 @@
     <string name="rc_command_run">ਕਮਾਂਡ ਚਲਾਓ</string>
     <string name="rc_command_running">ਚੱਲ ਰਹੀ ਹੈ</string>
     <string name="rc_command_signal">ਸਿਗਨਲ %1$d</string>
-    <string name="rc_command_succeeded">ਪੂਰੀ ਹੋਈ</string>
     <string name="rc_command_title_full">ਕਮਾਂਡ ਦੇ ਵੇਰਵੇ</string>
     <string name="rc_command_transcript_empty">ਕਮਾਂਡਾਂ ਦੀ ਉਡੀਕ ਹੈ</string>
     <string name="rc_command_transcript_title">ਕਮਾਂਡ ਰਿਕਾਰਡ</string>

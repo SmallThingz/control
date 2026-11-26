@@ -2,6 +2,7 @@ package dev.aicore.app.phone.qa
 
 import android.animation.ValueAnimator
 import android.app.Activity
+import android.app.NotificationManager
 import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -13,6 +14,7 @@ import android.graphics.drawable.Drawable
 import android.os.Bundle
 import android.os.Process
 import android.os.SystemClock
+import android.provider.Settings
 import android.system.Os
 import android.system.OsConstants
 import android.view.ContextThemeWrapper
@@ -30,7 +32,9 @@ import androidx.core.view.descendants
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.aicore.app.R
+import dev.aicore.app.phone.AgentRequests
 import dev.aicore.app.phone.PhoneActivity
+import dev.aicore.app.phone.PhonePermissionCard
 import dev.aicore.app.phone.PhonePermissionRows
 import dev.aicore.app.phone.PhonePermissionScreen
 import dev.aicore.app.phone.PhoneStyle
@@ -44,6 +48,7 @@ import smallthingz.ui.components.NativeGroupLayout
 import smallthingz.ui.components.NativePermissionRow
 import smallthingz.ui.components.NativeThemeMode
 import smallthingz.ui.components.NativeThemeSelector
+import smallthingz.ui.components.NativeToggleRow
 import smallthingz.ui.components.NativeToolbarActionTone
 import smallthingz.ui.controls.textSurfaceForeground
 import smallthingz.ui.graphics.NoiseDrawable
@@ -831,24 +836,31 @@ class ControlMajorUiRegressionTest {
     private fun checkPermissionComponentEvidence(activity: Activity) {
         // Actual public hierarchy: route visibility and parentage, without reading permission editors
         // or changing real grants. Supplied missing-state/action evidence is isolated below.
-        val actualRows = main {
-            views(frame(activity)).filterIsInstance<ReverbSettingsPermissionReviewRow>().toList().also {
-                assertEquals(3, it.size)
-                assertTrue("Permission reminders must never appear on Home", it.none { row -> row.isShown })
+        val census = main {
+            permissionCensus(frame(activity)).also {
+                assertTrue("All five permission rows must be hidden on Home", it.all.none { row -> row.isShown })
             }
         }
+        val actualRows = census.all
         openSettings(activity)
         main {
+            assertEquals("Route entry must retain all semantic permission handles", census, permissionCensus(frame(activity)))
             val page = actualRows.map { permissionPage(it) }.distinct().single()
             actualRows.forEach { row ->
                 assertTrue(ancestors(row).any { it === frame(activity).controlsContent })
                 assertTrue(ancestors(row).any { it === page })
                 assertFalse(row.parent === frame(activity))
-                if (row.visibility == View.VISIBLE) assertTrue(row.isShown)
             }
+            census.general.values.forEach { row ->
+                assertEquals("General rows hide individually when access is allowed", row.visibility == View.VISIBLE, row.isShown)
+            }
+            checkActualRequestPermissionVisibility(activity, census)
         }
         backHome(activity)
-        main { assertTrue("Returning Home hides every Settings permission action", actualRows.none { it.isShown }) }
+        main {
+            assertEquals(census, permissionCensus(frame(activity)))
+            assertTrue("Returning Home hides all five permission actions", actualRows.none { it.isShown })
+        }
 
         lateinit var notices: PhonePermissionRows
         lateinit var mount: FrameLayout
@@ -888,6 +900,7 @@ class ControlMajorUiRegressionTest {
             }
             main {
                 checkDirectPermissionOnboarding(mount.context, PhoneStyle(mount.context))
+                checkRequestPermissionCardVisibility(mount.context, PhoneStyle(mount.context))
                 assertEquals(2f, mount.resources.configuration.fontScale, 0f)
                 assertTrue(views(notices.view).none { it is ScrollView || it is androidx.core.widget.NestedScrollView })
                 val rows = kinds.map { requireNotNull(notices.noticeView(it)) }
@@ -989,6 +1002,123 @@ class ControlMajorUiRegressionTest {
         }
     }
 
+    private enum class RequestPermissionKind(val titleResource: Int, val actionDescriptionResource: Int) {
+        NOTIFICATIONS(R.string.rc_settings_request_notification_access, R.string.rc_settings_request_notification_access_detail),
+        OVERLAY(R.string.rc_settings_overlay_access, R.string.rc_settings_overlay_access_detail),
+    }
+
+    private data class PermissionCensus(
+        val general: Map<ReverbPermissionOnboardingKind, ReverbSettingsPermissionReviewRow>,
+        val requests: Map<RequestPermissionKind, ReverbSettingsPermissionReviewRow>,
+    ) {
+        val all get() = general.values.toList() + requests.values
+    }
+
+    /** Public row type plus localized title; stable even when a whole warning card is GONE. */
+    private fun permissionRow(root: View, titleResource: Int): ReverbSettingsPermissionReviewRow {
+        val title = root.context.getString(titleResource)
+        return views(root).filterIsInstance<ReverbSettingsPermissionReviewRow>().single { row ->
+            views(row).filterIsInstance<ParagraphView>().any { it.getText().toString() == title }
+        }
+    }
+
+    private fun permissionSurface(row: View) = ancestors(row).filterIsInstance<NativeGroupLayout>().first()
+
+    private fun permissionTitleResource(kind: ReverbPermissionOnboardingKind): Int = when (kind) {
+        ReverbPermissionOnboardingKind.NOTIFICATIONS -> R.string.rc_notifications_permission
+        ReverbPermissionOnboardingKind.ACCESSIBILITY -> R.string.rc_accessibility_permission
+        ReverbPermissionOnboardingKind.BATTERY -> R.string.rc_battery_optimization_exemption
+    }
+
+    private fun permissionCensus(root: View): PermissionCensus {
+        val census = PermissionCensus(
+            ReverbPermissionOnboardingKind.entries.associateWith { permissionRow(root, permissionTitleResource(it)) },
+            RequestPermissionKind.entries.associateWith { permissionRow(root, it.titleResource) },
+        )
+        assertEquals("Three general permission kinds", 3, census.general.size)
+        assertEquals("Two feature-specific permission kinds", 2, census.requests.size)
+        assertEquals("Every permission kind has a distinct row", 5, census.all.toSet().size)
+        val actual = views(root).filterIsInstance<ReverbSettingsPermissionReviewRow>().toList()
+        assertEquals("No extra or missing permission rows", 5, actual.size)
+        assertEquals(actual.toSet(), census.all.toSet())
+        val generalSurface = census.general.values.map(::permissionSurface).distinct().single()
+        val requestSurfaces = census.requests.values.map(::permissionSurface)
+        assertEquals("Request cards must have separate surfaces", 2, requestSurfaces.distinct().size)
+        requestSurfaces.forEach { assertNotSame("Request cards must not join the general group", generalSurface, it) }
+        return census
+    }
+
+    /** Observe displayed preferences through public switch semantics; never toggle them. */
+    private fun permissionPreferenceChecked(activity: Activity, titleResource: Int): Boolean {
+        val title = activity.getString(titleResource)
+        val row = views(frame(activity)).filterIsInstance<NativeToggleRow>().single { toggle ->
+            views(toggle).filterIsInstance<TextView>().any { it.text.toString() == title }
+        }
+        val page = permissionPage(row)
+        val scrollX = page.scrollX
+        val scrollY = page.scrollY
+        try {
+            // Standalone semantics exist only inside the visible viewport. Reveal the
+            // named switch without changing its state, then restore the page position.
+            row.requestRectangleOnScreen(Rect(0, 0, row.width, row.height), true)
+            val node = requiredNode(row)
+            return try { assertTrue(node.isCheckable); node.isChecked } finally { node.recycle() }
+        } finally { page.scrollTo(scrollX, scrollY) }
+    }
+
+    private fun checkActualRequestPermissionVisibility(activity: Activity, census: PermissionCensus) {
+        // openSettings establishes ordinary Settings, not first connection setup. Read-only
+        // platform observations are used only when root runs this Android campaign.
+        val enabled = permissionPreferenceChecked(activity, R.string.rc_settings_agent_requests)
+        val overlayEnabled = permissionPreferenceChecked(activity, R.string.rc_settings_agent_overlays)
+        val notifications = activity.getSystemService(NotificationManager::class.java)
+        val appAllowed = runCatching { notifications?.areNotificationsEnabled() == true }.getOrDefault(false)
+        val channelAllowed = runCatching {
+            appAllowed && notifications?.getNotificationChannel(AgentRequests.CHANNEL)?.importance != NotificationManager.IMPORTANCE_NONE
+        }.getOrNull()
+        val overlayAllowed = runCatching { Settings.canDrawOverlays(activity) }.getOrNull()
+        val expected = mapOf(
+            RequestPermissionKind.NOTIFICATIONS to (enabled && appAllowed && channelAllowed != true),
+            RequestPermissionKind.OVERLAY to (enabled && overlayEnabled && overlayAllowed != true),
+        )
+        census.requests.forEach { (kind, row) ->
+            val shown = expected.getValue(kind)
+            assertEquals("$kind card visibility follows displayed preference and observed access",
+                if (shown) View.VISIBLE else View.GONE, permissionSurface(row).visibility)
+            // Child visibility can remain VISIBLE inside a GONE warning card.
+            assertEquals("$kind effective visibility includes its card", shown, row.isShown)
+        }
+    }
+
+    /** Synthetic state only: no permission launch, real toggle, or grant mutation. */
+    private fun checkRequestPermissionCardVisibility(context: android.content.Context, style: PhoneStyle) {
+        RequestPermissionKind.entries.forEach { kind ->
+            var requests = 0
+            val card = PhonePermissionCard(context, style, kind.titleResource, kind.actionDescriptionResource) { requests++ }
+            try {
+                val row = permissionRow(card.view, kind.titleResource)
+                assertSame(card.view, permissionSurface(row))
+                // Standalone accessibility nodes require attachment. Keep the public action
+                // description handle for this deliberately detached synthetic fixture.
+                val request = views(row).single {
+                    it.contentDescription?.toString() == context.getString(kind.actionDescriptionResource)
+                }
+                for (allowed in listOf<Boolean?>(null, false, true)) {
+                    for (shown in listOf(false, true)) {
+                        for (canOpen in listOf(false, true)) {
+                            card.bind(allowed, canOpen, shown)
+                            assertSame("Binding must retain the semantic row", row, permissionRow(card.view, kind.titleResource))
+                            assertEquals(if (shown && allowed != true) View.VISIBLE else View.GONE, card.view.visibility)
+                            assertEquals(shown && allowed == false && canOpen, request.isEnabled)
+                            request.performAccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK, null)
+                            assertEquals("Detached permission actions never dispatch", 0, requests)
+                        }
+                    }
+                }
+            } finally { card.close() }
+        }
+    }
+
     private fun ancestors(view: View): Sequence<View> =
         generateSequence(view.parent as? View) { it.parent as? View }
 
@@ -1015,7 +1145,8 @@ class ControlMajorUiRegressionTest {
         measure(onboarding, dp(onboarding, 538), dp(onboarding, 421))
         val page = views(onboarding).filterIsInstance<ScrollView>().single()
         val rows = views(onboarding).filterIsInstance<NativePermissionRow>().toList()
-        assertEquals("Onboarding presents every permission without a Review expander", 3, rows.size)
+        // Current adapter coverage only: the missing overlay onboarding offer is tracked as P16-02.
+        assertEquals("Current Control adapter presents its three supplied kinds without an expander", 3, rows.size)
         assertTrue(views(onboarding).none { it is androidx.core.widget.NestedScrollView })
         val titles = listOf(R.string.rc_notifications_permission, R.string.rc_accessibility_permission,
             R.string.rc_battery_optimization_exemption)
@@ -1106,15 +1237,17 @@ class ControlMajorUiRegressionTest {
         if (requirePreview) assertTrue("Usable preview required in this host", preview.height() > 0)
 
         // Detached hosts expose no accessibility nodes. Use named public components and their
-        // public parent relationships; the target is the whole 48dp component, not its 40dp visual.
+        // public parent relationships; both the target and its action visual must fill 48dp.
         val close = views(panel).filterIsInstance<ReverbStandardIconButtonView>().single {
             it.visual.glyph.contentDescription?.toString() == "Close synthetic tab"
         }
-        val header = close.parent as? FrameLayout ?: error("Close must have a dedicated header")
-        val row = views(header).filterIsInstance<ReverbBrowserPanelSettingRow>().single {
+        val row = views(panel).filterIsInstance<ReverbBrowserPanelSettingRow>().single {
             it.titleView.text.toString() == "Synthetic tab"
         }
-        assertSame("SELECT and CLOSE must be header siblings", header, row.parent)
+        val header = row.parent as? FrameLayout ?: error("SELECT must belong to its header")
+        val cardContent = close.parent as? FrameLayout ?: error("Close must belong to common card content")
+        assertTrue("Common card content contains the SELECT header", ancestors(header).any { it === cardContent })
+        assertTrue("Common card content contains CLOSE", ancestors(close).any { it === cardContent })
         assertEquals(direction, header.layoutDirection)
         val closeBounds = relativeBounds(panel, close)
         val rowBounds = relativeBounds(panel, row)
@@ -1122,12 +1255,22 @@ class ControlMajorUiRegressionTest {
         val headerBounds = relativeBounds(panel, header)
         assertEquals(dp(panel, 48), closeBounds.width())
         assertEquals(dp(panel, 48), closeBounds.height())
+        assertEquals("The actual CLOSE input visual fills its complete target", closeBounds, relativeBounds(panel, close.visual))
+        assertEquals(dp(panel, 48), close.visual.width)
+        assertEquals(dp(panel, 48), close.visual.height)
+        assertEquals("Title retains compact 14sp at the configured font scale",
+            android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, 14f,
+                panel.resources.displayMetrics), row.titleView.textSize, .05f)
+        assertEquals(dp(panel, 24), close.visual.glyph.width)
+        assertEquals(dp(panel, 24), close.visual.glyph.height)
+        assertEquals("Only the glyph scales to 20dp", 20f / 24f, close.visual.glyph.scaleX, 0f)
+        assertEquals(20f / 24f, close.visual.glyph.scaleY, 0f)
         assertEquals("Compact SELECT reserves only the adjacent 48dp CLOSE slot",
             headerBounds.width() - closeBounds.width(), rowBounds.width())
         assertEquals(dp(panel, 8), row.paddingStart)
         assertEquals(0, row.paddingEnd)
-        assertEquals(dp(panel, 4), row.paddingTop)
-        assertEquals(dp(panel, 4), row.paddingBottom)
+        assertEquals(dp(panel, 2), row.paddingTop)
+        assertEquals(dp(panel, 2), row.paddingBottom)
         assertEquals(dp(panel, 48), row.minimumHeight)
         assertEquals("Header grows with actual text, not a fixed 64dp budget",
             maxOf(rowBounds.height(), closeBounds.height()), headerBounds.height())
@@ -1153,7 +1296,9 @@ class ControlMajorUiRegressionTest {
             .filterIsInstance<NativeGroupLayout>().firstOrNull()
             ?: error("Body must belong to the public group surface")
         assertSame("Body belongs to the group's public content layer", card.pointerContent, body.parent)
-        val gesture = card.parent as? ViewGroup ?: error("Card must belong to its gesture container")
+        assertSame("Rounded surface and CLOSE share common card content", cardContent, card.parent)
+        assertFalse("CLOSE must be outside the rounded surface's pointer clip", ancestors(close).any { it === card })
+        val gesture = cardContent.parent as? ViewGroup ?: error("Card content must belong to its gesture container")
         val grid = gesture.parent as? GridLayout ?: error("Card must belong to the tab grid")
         val scroll = grid.parent as? ScrollView ?: error("Tab grid must be scrollable")
         val footer = views(panel).filterIsInstance<ReverbBottomActionDock>().single()

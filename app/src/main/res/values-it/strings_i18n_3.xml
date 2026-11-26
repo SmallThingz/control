@@ -24,7 +24,6 @@
     <string name="rc_command_title_full">Dettagli del comando</string>
     <string name="rc_command_needs_user_short">Azione richiesta</string>
     <string name="rc_command_unknown_short">Sconosciuto</string>
-    <string name="rc_command_succeeded">Completato</string>
     <string name="rc_command_failed">Non riuscito</string>
     <string name="rc_command_cancelled">Annullato</string>
     <string name="rc_command_denied">Negato</string>

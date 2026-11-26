@@ -13,6 +13,7 @@ internal fun normalizeAndroidMcpDescription(value: CharSequence): String {
     var characters = 0
     var index = 0
     var space = false
+    var hasContent = false
     while (index < inputEnd && characters < ANDROID_MCP_DESCRIPTION_MAX_CHARACTERS) {
         val first = value[index]
         val codePoint = if (Character.isHighSurrogate(first) && index + 1 < inputEnd &&
@@ -39,9 +40,12 @@ internal fun normalizeAndroidMcpDescription(value: CharSequence): String {
             characters + separatorBytes + 1 > ANDROID_MCP_DESCRIPTION_MAX_CHARACTERS) break
         if (space) result.append(' ')
         result.appendCodePoint(codePoint)
+        // Keep format characters in meaningful text (including script/emoji joiners),
+        // but let format-only metadata use the caller's empty-description fallback.
+        if (Character.getType(codePoint) != Character.FORMAT.toInt()) hasContent = true
         bytes += separatorBytes + size
         characters += separatorBytes + 1
         space = false
     }
-    return result.toString()
+    return if (hasContent) result.toString() else ""
 }

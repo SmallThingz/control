@@ -20,7 +20,7 @@ internal class PhoneAppearance(base: Context, initialMode: NativeThemeMode) : Co
     private var themed = themedContext()
     private val inflater by lazy { LayoutInflater.from(base).cloneInContext(this) }
 
-    private fun themedContext() = ContextThemeWrapper(PhoneTheme.wrap(baseContext, mode), R.style.Theme_RC)
+    private fun themedContext() = ContextThemeWrapper(PhoneTheme.wrap(baseContext, mode), R.style.Theme_RC_Phone)
 
     fun select(next: NativeThemeMode): Boolean {
         val current = baseContext.resources.configuration

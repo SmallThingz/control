@@ -71,12 +71,14 @@
             <data android:scheme="package" />
         </intent>
     </queries>
-    <application android:label="@string/app_name" android:theme="@style/Theme.RC"
+    <application android:name="dev.aicore.app.phone.ControlApplication"
+        android:label="@string/app_name" android:theme="@style/Theme.RC"
         android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher"
         android:allowBackup="false" android:dataExtractionRules="@xml/data_extraction_rules"
         android:supportsRtl="true" android:usesCleartextTraffic="false"
         android:networkSecurityConfig="@xml/rc_network_security">
         <activity android:name="dev.aicore.app.phone.PhoneActivity" android:exported="true"
+            android:theme="@style/Theme.RC.Phone"
             android:configChanges="orientation|screenSize" android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

@@ -288,7 +288,6 @@
     <string name="rc_command_title_full">Chi tiết lệnh</string>
     <string name="rc_command_needs_user_short">Cần thao tác</string>
     <string name="rc_command_unknown_short">Không rõ</string>
-    <string name="rc_command_succeeded">Hoàn tất</string>
     <string name="rc_command_failed">Thất bại</string>
     <string name="rc_command_cancelled">Đã hủy</string>
     <string name="rc_command_denied">Bị từ chối</string>

@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
 import android.net.Uri
@@ -43,6 +44,7 @@ import android.webkit.WebViewClient
 import androidx.annotation.MainThread
 import androidx.core.graphics.Insets
 import androidx.core.view.doOnLayout
+import androidx.core.widget.doAfterTextChanged
 import androidx.webkit.Navigation
 import androidx.webkit.NavigationListener
 import androidx.webkit.Page
@@ -58,6 +60,8 @@ import dev.aicore.app.phone.PhoneStyle
 import dev.aicore.app.phone.phoneActionUnlocked
 import dev.aicore.app.phone.browserAdExceptionsAfterChange
 import java.io.ByteArrayInputStream
+import java.io.IOException
+import java.io.OutputStream
 import java.lang.ref.WeakReference
 import org.json.JSONObject
 import smallthingz.ui.components.NativePermissionDialog
@@ -66,6 +70,7 @@ import smallthingz.ui.reverb.*
 import kotlin.math.roundToInt
 
 private const val MAX_PENDING_SITE_PERMISSIONS = 8
+private const val MAX_ENCODED_TAB_PREVIEW_BYTES = 256 * 1024
 
 internal class PhoneBrowserView(
     context: Context,
@@ -199,6 +204,46 @@ internal class PhoneBrowserView(
     private val tabPreviews = object : LruCache<Tab, Bitmap>(4 * 1024 * 1024) {
         override fun sizeOf(key: Tab, value: Bitmap) = value.allocationByteCount
     }
+    // Historical pixels only; these records never own a Bitmap, Drawable, Tab or WebView.
+    private class PreviewIdentity(tab: Tab, web: WebView, val document: String,
+        val operation: Long, val privacyEpoch: Long) {
+        val tab = WeakReference(tab)
+        val web = WeakReference(web)
+    }
+    private class EncodedPreview(val identity: PreviewIdentity, overview: BrowserTabOverview,
+        val bytes: ByteArray, val length: Int) {
+        val overview = WeakReference(overview)
+    }
+    private class PreviewOutput : OutputStream() {
+        val bytes = ByteArray(MAX_ENCODED_TAB_PREVIEW_BYTES)
+        var length = 0
+            private set
+        var overflow = false
+            private set
+        private fun reserve(count: Int) {
+            if (count > bytes.size - length) {
+                overflow = true
+                throw IOException("Tab preview exceeds memory budget")
+            }
+        }
+        override fun write(value: Int) {
+            reserve(1)
+            bytes[length++] = value.toByte()
+        }
+        override fun write(source: ByteArray, offset: Int, count: Int) {
+            if (offset < 0 || count < 0 || offset > source.size - count) throw IndexOutOfBoundsException()
+            reserve(count)
+            source.copyInto(bytes, length, offset, offset + count)
+            length += count
+        }
+    }
+    private var capturedPreviewIdentity: PreviewIdentity? = null
+    private var encodedPreview: EncodedPreview? = null
+    // The window owner must opt in and revoke BEFORE setting FLAG_SECURE. Fail closed until wired.
+    private var previewRetentionAllowed = false
+    private var previewPrivacyEpoch = 0L
+    private var previewWorkEpoch = 0L
+    private var previewCodecRunning = false
     private var addressKeyboardHidePending = false
     private var browserForeground = false
     private var resumedPage: WebView? = null
@@ -217,10 +262,11 @@ internal class PhoneBrowserView(
     private val browserToolbar = chromeToolbar
     private val address = addressEditor.apply {
         hint = context.getString(R.string.rc_browser_address_hint)
-        inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+        // The shared editor adds URI variation to EditorInfo only, preserving native word selection.
+        inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
         setSingleLine(true)
         setSelectAllOnFocus(true)
-        textDirection = View.TEXT_DIRECTION_LTR
+        textDirection = View.TEXT_DIRECTION_LOCALE
         importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO
         isSaveEnabled = false
         imeOptions = EditorInfo.IME_ACTION_GO or EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING
@@ -229,6 +275,7 @@ internal class PhoneBrowserView(
             if (!focused) syncCommittedAddress()
             updateAddressGlyph()
         }
+        doAfterTextChanged { updateAddressDirection() }
         setOnScrollChangeListener { _, x, _, _, _ -> if (x != 0) alignCommittedAddress() }
         setOnEditorActionListener { _, action, event ->
             if (event != null) {
@@ -325,6 +372,7 @@ internal class PhoneBrowserView(
     }
 
     fun restoreAfterRecreation(state: RecreationState) {
+        invalidateRetainedPreview()
         val restored = state.tabs.map { saved ->
             Tab(saved.popupProvenance, restoredPopupLineage = true).apply {
                 pageAddress = saved.pageUrl
@@ -353,6 +401,7 @@ internal class PhoneBrowserView(
     }
 
     private fun showTab(tab: Tab) {
+        if (tab !== activeTab) invalidateRetainedPreview()
         retireFeedback()
         removeFailurePage()
         fullscreen.dismiss()
@@ -416,7 +465,11 @@ internal class PhoneBrowserView(
 
     private fun newTab() {
         if (!canPresentBrowserUi() || browserSettings != null) return
-        if (tabOverview == null) saveAddress()
+        if (tabOverview == null) {
+            saveAddress()
+            // The menu retires its modal before dispatch; capture before detaching the outgoing page.
+            captureActiveTabPreview()
+        }
         invalidateCdpPage()
         val tab = Tab()
         tabs.add(tab)
@@ -516,6 +569,7 @@ internal class PhoneBrowserView(
     }
 
     private fun acceptNavigationAddress(url: String) {
+        if (activeTab.pageAddress != url) invalidateRetainedPreview(activeTab)
         activeTab.pageAddress = url
         activeTab.restoredDraft = false
         updateAddressGlyph()
@@ -633,6 +687,7 @@ internal class PhoneBrowserView(
     }
 
     fun dispose() {
+        invalidateRetainedPreview()
         retireFeedback()
         onFeedback = null
         onFeedbackRetired = null
@@ -662,6 +717,7 @@ internal class PhoneBrowserView(
         clearDownloadActivation(tab)
         tab.attachmentNavigation = null
         tabPreviews.remove(tab)
+        invalidateRetainedPreview(tab)
         tab.loadingProgress.end()
         updateTabOverview(tab)
         val web = tab.page ?: return
@@ -761,6 +817,7 @@ internal class PhoneBrowserView(
             applyAddressKeyboardHideWhenFocused()
             resolveSitePermissionWhenVisible()
             resolveFileSelectionWhenVisible()
+            restoreRetainedPreview()
         }
     }
 
@@ -770,6 +827,7 @@ internal class PhoneBrowserView(
             syncPageLifecycle()
             resolveSitePermissionWhenVisible()
             resolveFileSelectionWhenVisible()
+            restoreRetainedPreview()
         } else {
             if (browserForeground) cancelFileSelection()
             suspendBrowser()
@@ -777,6 +835,7 @@ internal class PhoneBrowserView(
     }
 
     internal fun leaveBrowserScreen() {
+        invalidateRetainedPreview()
         retireFeedback()
         cancelSitePermissionRequests()
     }
@@ -802,7 +861,9 @@ internal class PhoneBrowserView(
             syncPageLifecycle()
             resolveSitePermissionWhenVisible()
             resolveFileSelectionWhenVisible()
+            restoreRetainedPreview()
         } else {
+            previewWorkEpoch++
             suspendBrowser()
         }
     }
@@ -811,12 +872,130 @@ internal class PhoneBrowserView(
      * Host calls on the UI thread when the app is backgrounded. Drops only disposable tab art;
      * retains the overview, its scroll/focus, tabs and live WebViews. Safe to repeat.
      * Published bitmaps may still be referenced by rendering, so release references, never recycle.
-     * Previews regenerate through normal visible tab capture, without background rendering.
+     * Keep at most one bounded encoded historical current preview, never a background renderer.
      */
     @MainThread
     fun trimBackgroundResources() {
+        previewWorkEpoch++
+        retainCurrentPreview()
         tabPreviews.evictAll()
         tabOverview?.clearPreviews()
+    }
+
+    /** Window owner calls false before any secure transition, true only after protection clears. */
+    fun setPreviewRetentionAllowed(allowed: Boolean) {
+        if (!allowed) {
+            previewRetentionAllowed = false
+            previewPrivacyEpoch++
+            invalidateRetainedPreview()
+            tabPreviews.evictAll()
+            tabOverview?.clearPreviews()
+        } else if (!previewRetentionAllowed) {
+            previewRetentionAllowed = true
+            previewPrivacyEpoch++
+        }
+    }
+
+    private fun invalidateRetainedPreview(tab: Tab? = null) {
+        if (tab != null && capturedPreviewIdentity?.tab?.get() !== tab && encodedPreview?.identity?.tab?.get() !== tab) return
+        previewWorkEpoch++
+        encodedPreview?.bytes?.fill(0)
+        encodedPreview = null
+        capturedPreviewIdentity = null
+    }
+
+    private fun currentPreviewIdentity(identity: PreviewIdentity): Boolean {
+        val web = identity.web.get() ?: return false
+        return !panelClosed && previewRetentionAllowed && canUseTabPreviews() &&
+            identity.privacyEpoch == previewPrivacyEpoch && identity.tab.get() === activeTab &&
+            activeTab.page === web && activeTab.pageAddress == identity.document && web.url == identity.document &&
+            activeTab.loadingOperation == identity.operation && activeTab.pageReady && !activeTab.loadingFailed
+    }
+
+    private fun previewPresentationUnblocked() = browserSettings == null && !ControlExports.browserBusy &&
+        !fullscreen.isShowing && !chromeModalShowing && sitePermissionRequest == null && fileSelection == null
+
+    private fun retainCurrentPreview() {
+        val overview = tabOverview
+        val identity = capturedPreviewIdentity
+        if (overview == null || identity == null || !currentPreviewIdentity(identity) || !previewPresentationUnblocked()) {
+            invalidateRetainedPreview()
+            return
+        }
+        // Repeated hidden/stop trims have no bitmap to encode, but keep the same eligible bytes.
+        encodedPreview?.let {
+            if (it.identity === identity && it.overview.get() === overview) return
+            it.bytes.fill(0)
+            encodedPreview = null
+        }
+        val bitmap = tabPreviews.get(activeTab) ?: return
+        if (previewCodecRunning || bitmap.isRecycled || bitmap.width != 256 || bitmap.height !in 1..256 ||
+            bitmap.config != Bitmap.Config.ARGB_8888 || bitmap.allocationByteCount > MAX_ENCODED_TAB_PREVIEW_BYTES) return
+        val epoch = previewWorkEpoch
+        var output: PreviewOutput? = null
+        var retained = false
+        previewCodecRunning = true
+        try {
+            val sink = PreviewOutput().also { output = it }
+            // Only already captured cache pixels; no WebView draw, renderer resume or asynchronous bitmap owner.
+            if (!bitmap.compress(Bitmap.CompressFormat.PNG, 100, sink) || sink.overflow || sink.length == 0) return
+            if (epoch != previewWorkEpoch || tabOverview !== overview || capturedPreviewIdentity !== identity ||
+                !currentPreviewIdentity(identity) || !previewPresentationUnblocked()) return
+            encodedPreview = EncodedPreview(identity, overview, sink.bytes, sink.length)
+            retained = true
+        } catch (_: IOException) {
+            // Cap rejection is a fallback, never a larger buffer or truncated image.
+        } catch (_: RuntimeException) {
+            // Optional history art must not prevent releasing bitmap owners.
+        } catch (_: OutOfMemoryError) {
+            // Codec scratch is not covered by the encoded-byte cap; fail closed under pressure.
+        } finally {
+            if (!retained) output?.bytes?.fill(0)
+            previewCodecRunning = false
+        }
+    }
+
+    private fun restoreRetainedPreview() {
+        val saved = encodedPreview ?: return
+        if (!currentPreviewIdentity(saved.identity) || saved.overview.get() !== tabOverview) {
+            invalidateRetainedPreview()
+            return
+        }
+        if (previewCodecRunning || !canPresentBrowserUi() || !hasWindowFocus() ||
+            tabOverview == null || !previewPresentationUnblocked()) return
+        val overview = tabOverview
+        val epoch = previewWorkEpoch
+        // Consume once. Even failed decode releases the sole encoded buffer, without a retry loop.
+        encodedPreview = null
+        var bitmap: Bitmap? = null
+        var published = false
+        previewCodecRunning = true
+        try {
+            if (saved.bytes.size > MAX_ENCODED_TAB_PREVIEW_BYTES || saved.length !in 1..saved.bytes.size) return
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true; inScaled = false }
+            BitmapFactory.decodeByteArray(saved.bytes, 0, saved.length, bounds)
+            if (bounds.outMimeType != "image/png" || bounds.outWidth != 256 || bounds.outHeight !in 1..256) return
+            val options = BitmapFactory.Options().apply {
+                inScaled = false
+                inPreferredConfig = Bitmap.Config.ARGB_8888
+            }
+            val decoded = BitmapFactory.decodeByteArray(saved.bytes, 0, saved.length, options)?.also { bitmap = it } ?: return
+            if (decoded.width != bounds.outWidth || decoded.height != bounds.outHeight ||
+                decoded.config != Bitmap.Config.ARGB_8888 || decoded.allocationByteCount > MAX_ENCODED_TAB_PREVIEW_BYTES) return
+            if (epoch != previewWorkEpoch || tabOverview !== overview || !currentPreviewIdentity(saved.identity) ||
+                !canPresentBrowserUi() || !hasWindowFocus() || !previewPresentationUnblocked()) return
+            tabPreviews.put(activeTab, decoded)
+            published = true
+            updateTabOverview(activeTab)
+        } catch (_: RuntimeException) {
+            // Keep the existing fallback if the native decoder rejects the optional snapshot.
+        } catch (_: OutOfMemoryError) {
+            // Do not preserve bytes for repeated allocation attempts.
+        } finally {
+            if (!published) bitmap?.recycle()
+            saved.bytes.fill(0)
+            previewCodecRunning = false
+        }
     }
 
     private fun canPresentBrowserUi() = browserForeground && isAttachedToWindow && isShown &&
@@ -852,7 +1031,7 @@ internal class PhoneBrowserView(
 
     private fun updateTabSelector() {
         val count = tabs.size
-        bindTabCount(resources.getQuantityString(R.plurals.rc_browser_tab_count, count, count))
+        bindTabCount(count, resources.getQuantityString(R.plurals.rc_browser_tab_count, count, count))
     }
 
     private fun showNavigationMenu() {
@@ -976,6 +1155,7 @@ internal class PhoneBrowserView(
 
     private fun removeTabOverview() {
         val overview = tabOverview ?: return
+        invalidateRetainedPreview()
         dismissTabUndo()
         tabOverviewScrollY = overview.scrollPosition
         tabOverview = null
@@ -994,10 +1174,20 @@ internal class PhoneBrowserView(
 
     private fun captureActiveTabPreview() {
         // isShown alone does not cover a stopped window. Admit captures at the owning browser too.
-        if (!canPresentBrowserUi()) return
-        val web = page ?: return
-        if (fullscreen.isShowing || !canUseTabPreviews() || !activeTab.pageReady || web.url != activeTab.pageAddress ||
-            !web.isShown || web.width == 0 || web.height == 0) return
+        val tab = activeTab
+        val web = tab.page ?: return
+        val document = tab.pageAddress ?: return
+        val operation = tab.loadingOperation
+        val workEpoch = previewWorkEpoch
+        val privacyEpoch = previewPrivacyEpoch
+        fun captureReady() = previewRetentionAllowed && canPresentPage() && !chromeModalShowing &&
+            sitePermissionRequest == null && fileSelection == null &&
+            workEpoch == previewWorkEpoch && privacyEpoch == previewPrivacyEpoch &&
+            activeTab === tab && tab.page === web && tab.pageAddress == document &&
+            tab.loadingOperation == operation && tab.pageReady && !tab.loadingFailed &&
+            !fullscreen.isShowing && canUseTabPreviews() && web.url == document &&
+            web.parent === pageContainer && web.isShown && web.width > 0 && web.height > 0
+        if (!captureReady()) return
         val scale = 256f / web.width
         val height = (web.height * scale).roundToInt().coerceIn(1, 256)
         val bitmap = Bitmap.createBitmap(256, height, Bitmap.Config.ARGB_8888)
@@ -1017,8 +1207,17 @@ internal class PhoneBrowserView(
             bitmap.recycle()
             return
         }
+        if (!captureReady()) {
+            // Drawing may reenter the host. This unpublished bitmap belongs only to the captured owner.
+            bitmap.recycle()
+            return
+        }
         // Publication transfers this private capture into shared ownership. Never recycle after it.
-        tabPreviews.put(activeTab, bitmap)
+        tabPreviews.put(tab, bitmap)
+        invalidateRetainedPreview()
+        if (previewRetentionAllowed) {
+            capturedPreviewIdentity = PreviewIdentity(tab, web, document, operation, privacyEpoch)
+        }
     }
 
     private fun showHistory() {
@@ -1384,6 +1583,7 @@ internal class PhoneBrowserView(
     }
 
     private fun updateAddressGlyph() {
+        updateAddressDirection()
         val secure = !address.hasFocus() &&
             !activeTab.addressBinding.isDraft(address.text, activeTab.restoredDraft) && verifiedSiteOrigin() != null
         val icon = if (secure) BrowserSymbol.LOCK else BrowserSymbol.WEB
@@ -1924,6 +2124,7 @@ internal class PhoneBrowserView(
         if (tab === activeTab) retireFeedback()
         if (tab.pageAddress != url) tab.title = null
         tabPreviews.remove(tab)
+        invalidateRetainedPreview(tab)
         if (explicitNavigation) acceptNavigationAddress(url) else updateAddress(tab, url)
         updateTabOverview(tab)
         tab.loadingOperation = ++nextLoadingOperation
@@ -2108,6 +2309,7 @@ internal class PhoneBrowserView(
         tab.loadingFailed = true
         tab.loadingProgress.end()
         tabPreviews.remove(tab)
+        invalidateRetainedPreview(tab)
         updateTabOverview(tab)
         if (tab === activeTab) {
             renderLoadingProgress()
@@ -2133,6 +2335,7 @@ internal class PhoneBrowserView(
             val originChanged = tab.origin != BrowserAddress.httpsOrigin(url)
             if (originChanged) tab.page?.let { fullscreen.dismiss(it) }
             tabPreviews.remove(tab)
+            invalidateRetainedPreview(tab)
             tab.pageAddress = url
             if (originChanged) tab.title = null
             updateTabOverview(tab)
@@ -2161,7 +2364,17 @@ internal class PhoneBrowserView(
 
     private fun showBoundAddress(text: String) {
         if (!TextUtils.equals(address.text, text)) address.setText(text)
+        updateAddressDirection()
         alignCommittedAddress()
+    }
+
+    private fun updateAddressDirection() {
+        address.textDirection = when {
+            address.text.isNullOrEmpty() -> View.TEXT_DIRECTION_LOCALE
+            address.hasFocus() || activeTab.addressBinding.isDraft(address.text, activeTab.restoredDraft) ->
+                View.TEXT_DIRECTION_FIRST_STRONG
+            else -> View.TEXT_DIRECTION_LTR
+        }
     }
 
     private fun alignCommittedAddress() {

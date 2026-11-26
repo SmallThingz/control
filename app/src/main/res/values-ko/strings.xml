@@ -288,7 +288,6 @@
     <string name="rc_command_title_full">명령 세부정보</string>
     <string name="rc_command_needs_user_short">조치 필요</string>
     <string name="rc_command_unknown_short">알 수 없음</string>
-    <string name="rc_command_succeeded">완료</string>
     <string name="rc_command_failed">실패</string>
     <string name="rc_command_cancelled">취소됨</string>
     <string name="rc_command_denied">거부됨</string>

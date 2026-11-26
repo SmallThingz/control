@@ -169,7 +169,6 @@
     <string name="rc_command_title_full">指令詳情</string>
     <string name="rc_command_needs_user_short">需要操作</string>
     <string name="rc_command_unknown_short">未知</string>
-    <string name="rc_command_succeeded">已完成</string>
     <string name="rc_command_failed">失敗</string>
     <string name="rc_command_cancelled">已取消</string>
     <string name="rc_command_denied">已拒絕</string>

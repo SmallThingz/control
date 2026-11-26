@@ -120,7 +120,6 @@
     <string name="rc_command_title_full">Komut ayrıntıları</string>
     <string name="rc_command_needs_user_short">İşlem gerekli</string>
     <string name="rc_command_unknown_short">Bilinmiyor</string>
-    <string name="rc_command_succeeded">Tamamlandı</string>
     <string name="rc_command_failed">Başarısız</string>
     <string name="rc_command_cancelled">İptal edildi</string>
     <string name="rc_command_denied">Reddedildi</string>

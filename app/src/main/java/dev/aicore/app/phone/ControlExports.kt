@@ -21,8 +21,10 @@ import org.json.JSONObject
 import smallthingz.ui.reverb.ReverbConfirmationSheet
 import smallthingz.ui.reverb.ReverbTransferAction
 import smallthingz.ui.reverb.ReverbTransferDirection
+import smallthingz.ui.reverb.ReverbTransferProgress
 import smallthingz.ui.reverb.ReverbTransferSettings
 import smallthingz.ui.components.NativeGroupLayout
+import smallthingz.ui.components.NativeFeedbackTone
 import java.io.File
 import java.io.IOException
 import java.lang.ref.WeakReference
@@ -38,6 +40,7 @@ internal class ControlExports(
     private val closeBrowser: () -> Unit,
     private val preparedBearer: () -> String?,
     private val announce: () -> Unit,
+    private val showFeedback: (Int, NativeFeedbackTone) -> Unit,
 ) {
     enum class Kind(val title: Int, val detail: Int, val filename: String, val mimeType: String, val disclosure: Int) {
         SETTINGS(R.string.rc_transfer_export_app, R.string.rc_transfer_export_app_detail, "control-data.zip", "application/zip", R.string.rc_transfer_export_app_warning),
@@ -47,10 +50,6 @@ internal class ControlExports(
     private var confirmation: ReverbConfirmationSheet? = null
     private var pending = Kind.entries.firstOrNull { it.name == savedState?.getString(pendingKey) }
     private var pendingPreparedBearer = pending != null && pending != Kind.BROWSER && savedState?.getBoolean(preparedKey) == true
-    // Keep resource IDs across recreation so a system-language change also updates transfer feedback.
-    private var localStatus = if (savedState?.getBoolean(importReviewKey) == true) {
-        R.string.rc_transfer_import_interrupted
-    } else savedState?.getInt(statusKey) ?: 0
     private var operation = savedState?.getString(operationKey)
     private var importInPicker = savedState?.getBoolean(importPickerKey) == true
     private var importReading = false
@@ -61,21 +60,49 @@ internal class ControlExports(
     private val importRow get() = transfers.anchor(TransferAction.IMPORT)
     private lateinit var stillAllowed: () -> Boolean
     private lateinit var refreshSettings: () -> Unit
+    // A refresh callback requests Activity recreation. Its current feedback owner must not
+    // consume results intended for the replacement, even if it renders again before onDestroy.
+    private var feedbackRetiring = false
     val documentPickerInFlight get() = pending != null || importInPicker
     val busy get() = !launchChecked || settingsQueued || documentPickerInFlight || active != null || importReading || importDraft != null
-    val status: String
-        get() = when {
-            pending != null -> R.string.rc_transfer_waiting_location
-            active != null -> if (restoring) R.string.rc_transfer_restoring else R.string.rc_transfer_saving
-            importInPicker -> R.string.rc_transfer_waiting_backup
-            importReading -> R.string.rc_transfer_reading
-            importDraft != null -> R.string.rc_transfer_review
-            operation != null && operation == lastOperation -> lastResult
-            operation != null -> R.string.rc_transfer_interrupted
-            else -> localStatus.takeIf { it != 0 } ?: launchStatus
-        }.let { if (it == 0) "" else activity.getString(it) }
+    private val progress: ReverbTransferProgress<TransferAction>?
+        get() {
+            val current = when {
+                pending != null -> TransferAction.valueOf(pending!!.name) to R.string.rc_transfer_waiting_location
+                active != null -> if (restoring) TransferAction.IMPORT to R.string.rc_transfer_restoring
+                    else TransferAction.valueOf(active!!.name) to R.string.rc_transfer_saving
+                importInPicker -> TransferAction.IMPORT to R.string.rc_transfer_waiting_backup
+                importReading -> TransferAction.IMPORT to R.string.rc_transfer_reading
+                importDraft != null -> TransferAction.IMPORT to R.string.rc_transfer_review
+                settingsQueued -> TransferAction.IMPORT to R.string.rc_transfer_import_recovery
+                browserQueued -> TransferAction.IMPORT to R.string.rc_transfer_import_restart
+                else -> return null
+            }
+            return ReverbTransferProgress(current.first, activity.getString(current.second))
+        }
 
     init {
+        // Only public resource IDs and delivery sequence numbers enter saved state.
+        val newerOutcome = savedState?.containsKey(feedbackSequenceKey) == true &&
+            terminalFeedback.checkpoint().sequence > savedState.getLong(feedbackSequenceKey)
+        if (savedState?.containsKey(feedbackSequenceKey) == true) {
+            val sequences = savedState.getLongArray(feedbackPendingKey) ?: longArrayOf()
+            val messages = savedState.getIntArray(feedbackMessagesKey) ?: intArrayOf()
+            terminalFeedback.restore(ControlTransferFeedback.Checkpoint(
+                savedState.getLong(feedbackSequenceKey), savedState.getLong(feedbackConsumedKey),
+                sequences.zip(messages.toList()).map { (sequence, message) -> ControlTransferFeedback.Notice(sequence, message) },
+            ))
+        } else {
+            // Upgrade an older Activity snapshot without keeping its permanent result row.
+            terminalFeedback.offer(savedState?.getInt(statusKey) ?: 0)
+        }
+        // A pre-pause Bundle can outlive the cancellation/completion that followed it.
+        if (!newerOutcome && savedState?.getBoolean(importReviewKey) == true)
+            terminalFeedback.offer(R.string.rc_transfer_import_interrupted)
+        if (operation != null && active == null) {
+            if (!newerOutcome && operation != lastOperation) terminalFeedback.offer(R.string.rc_transfer_interrupted)
+            operation = null
+        }
         observers.add(WeakReference(this))
         recoverAtLaunch(activity.applicationContext)
     }
@@ -85,9 +112,12 @@ internal class ControlExports(
         state.putBoolean(importPickerKey, importInPicker)
         state.putBoolean(importReviewKey, importReading || importDraft != null)
         state.putBoolean(preparedKey, pendingPreparedBearer)
-        val complete = operation != null && operation == lastOperation
-        state.putInt(statusKey, if (complete) lastResult else localStatus)
-        state.putString(operationKey, operation.takeUnless { complete })
+        state.putString(operationKey, operation)
+        val feedback = terminalFeedback.checkpoint()
+        state.putLong(feedbackSequenceKey, feedback.sequence)
+        state.putLong(feedbackConsumedKey, feedback.consumedThrough)
+        state.putLongArray(feedbackPendingKey, feedback.pending.map { it.sequence }.toLongArray())
+        state.putIntArray(feedbackMessagesKey, feedback.pending.map { it.message }.toIntArray())
     }
 
     private fun dismissDialog() {
@@ -103,7 +133,7 @@ internal class ControlExports(
             discard(importDraft)
             importDraft = null
             importReading = false
-            localStatus = R.string.rc_transfer_import_cancelled
+            terminalFeedback.offer(R.string.rc_transfer_import_cancelled)
         }
     }
 
@@ -148,8 +178,13 @@ internal class ControlExports(
         if (importDraft != null && confirmation == null && activity.hasWindowFocus() &&
             (!stillAllowed() || !isUnlocked(activity))
         ) dismissConfirmation()
-        transfers.bind(transferActions(stillAllowed() && !busy), status)
+        transfers.bind(transferActions(stillAllowed() && !busy), progress)
         if (importDraft != null && confirmation == null && activity.hasWindowFocus()) reviewImport()
+        terminalFeedback.deliver(
+            allowed = { !feedbackRetiring && !activity.isFinishing && !activity.isDestroyed && isUnlocked(activity) &&
+                importRow.isAttachedToWindow && importRow.isShown && importRow.hasWindowFocus() && confirmation == null },
+            show = { message -> showFeedback(message, transferFeedbackTone(message)) },
+        )
     }
 
     fun confirm(anchor: View, kind: Kind, stillAllowed: () -> Boolean) {
@@ -188,7 +223,6 @@ internal class ControlExports(
         if (confirmation != null || busy || !stillAllowed() || !isUnlocked(activity)) return
         importInPicker = true
         operation = null
-        localStatus = 0
         try {
             activity.startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
                 addCategory(Intent.CATEGORY_OPENABLE)
@@ -198,7 +232,7 @@ internal class ControlExports(
             }, importRequestCode)
         } catch (_: Exception) {
             importInPicker = false
-            localStatus = R.string.rc_transfer_picker_failed
+            terminalFeedback.offer(R.string.rc_transfer_picker_failed)
         }
         announce()
     }
@@ -211,7 +245,7 @@ internal class ControlExports(
             !runCatching { DocumentsContract.isDocumentUri(activity, uri) }.getOrDefault(false) ||
             !isUnlocked(activity) || activity.isFinishing || activity.isDestroyed
         ) {
-            localStatus = if (result != Activity.RESULT_OK) 0 else R.string.rc_transfer_backup_unavailable
+            if (result == Activity.RESULT_OK) terminalFeedback.offer(R.string.rc_transfer_backup_unavailable)
             announce()
             return
         }
@@ -238,7 +272,7 @@ internal class ControlExports(
                 }
                 current.importReading = false
                 current.importDraft = draft
-                if (draft == null) current.localStatus = R.string.rc_transfer_backup_invalid
+                if (draft == null) terminalFeedback.offer(R.string.rc_transfer_backup_invalid)
                 current.announce()
             }
         }
@@ -251,7 +285,7 @@ internal class ControlExports(
         if (appData && !controlToolDataRestoreAllowed(activity)) {
             discard(draft)
             importDraft = null
-            localStatus = R.string.rc_transfer_import_stop
+            terminalFeedback.offer(R.string.rc_transfer_import_stop)
             announce()
             return
         }
@@ -270,18 +304,17 @@ internal class ControlExports(
         showConfirmation(importRow, title, detail, activity.getString(R.string.rc_transfer_import), onCancel = {
             discard(draft)
             importDraft = null
-            localStatus = 0
             announce()
         }) {
             importDraft = null
             val appDataBlocked = appData && !controlToolDataRestoreAllowed(activity)
             if (active != null || settingsQueued || browserQueued || !stillAllowed() || !isUnlocked(activity) || appDataBlocked) {
                 discard(draft)
-                localStatus = when {
+                terminalFeedback.offer(when {
                     appDataBlocked -> R.string.rc_transfer_import_stop
                     browser && browserQueued -> R.string.rc_transfer_import_restart
                     else -> R.string.rc_transfer_import_cancelled
-                }
+                })
                 announce()
             } else {
                 val context = activity.applicationContext
@@ -343,7 +376,6 @@ internal class ControlExports(
         pending = kind
         pendingPreparedBearer = kind != Kind.BROWSER && preparedBearer() != null
         operation = null
-        localStatus = 0
         try {
             activity.startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
                 addCategory(Intent.CATEGORY_OPENABLE)
@@ -353,7 +385,7 @@ internal class ControlExports(
         } catch (_: Exception) {
             pending = null
             pendingPreparedBearer = false
-            localStatus = R.string.rc_transfer_picker_failed
+            terminalFeedback.offer(R.string.rc_transfer_picker_failed)
         }
         announce()
     }
@@ -376,13 +408,13 @@ internal class ControlExports(
         if (uri == null || uri.scheme != ContentResolver.SCHEME_CONTENT ||
             !runCatching { DocumentsContract.isDocumentUri(activity, uri) }.getOrDefault(false)
         ) {
-            localStatus = R.string.rc_transfer_export_start_failed
+            terminalFeedback.offer(R.string.rc_transfer_export_start_failed)
             announce()
             return true
         }
         val context = activity.applicationContext
         if (!isUnlocked(context) || active != null || (kind == Kind.BROWSER && browserBusy) || activity.isFinishing || activity.isDestroyed) {
-            localStatus = R.string.rc_transfer_export_start_failed
+            terminalFeedback.offer(R.string.rc_transfer_export_start_failed)
             worker.execute { removeDocument(context, uri) }
             announce()
             return true
@@ -419,12 +451,16 @@ internal class ControlExports(
         private const val preparedKey = "control.export.preparedBearerPresent"
         private const val statusKey = "control.export.status"
         private const val operationKey = "control.export.operation"
+        private const val feedbackSequenceKey = "control.export.feedback.sequence"
+        private const val feedbackConsumedKey = "control.export.feedback.consumed"
+        private const val feedbackPendingKey = "control.export.feedback.pending"
+        private const val feedbackMessagesKey = "control.export.feedback.messages"
         private val main = Handler(Looper.getMainLooper())
         private val worker = Executors.newSingleThreadExecutor()
         // Main-thread state shared across activity recreation.
         private var active: Kind? = null
         private var lastOperation: String? = null
-        private var lastResult = 0
+        private val terminalFeedback = ControlTransferFeedback()
         private val observers = mutableListOf<WeakReference<ControlExports>>()
         private var restoring = false
         private var launchChecked = false
@@ -434,7 +470,6 @@ internal class ControlExports(
         fun markBrowserStarted() { browserStarted = true }
         private var settingsQueued = false
         private var browserQueued = false
-        private var launchStatus = 0
         val browserBusy get() = !launchChecked || restoring || settingsQueued || active == Kind.BROWSER || browserQueued
 
         private fun recoverAtLaunch(context: Context) {
@@ -459,7 +494,7 @@ internal class ControlExports(
                     settingsQueued = retrySettings
                     if (settings.isSuccess && settingsPending) importedPrepared = settings.getOrNull()
                     browserQueued = !browserOk
-                    launchStatus = when {
+                    val launchStatus = when {
                         settingsEdit && !browserPending && retrySettings -> R.string.rc_tunnel_apply_failed
                         settingsEdit && !browserPending && settings.isFailure -> R.string.rc_settings_interrupted
                         settingsEdit && !browserPending -> 0
@@ -482,17 +517,21 @@ internal class ControlExports(
             active = null
             restoring = false
             lastOperation = id
-            lastResult = message
+            val refreshOwners = if (refresh) observers.mapNotNull { it.get() }.filter {
+                it::refreshSettings.isInitialized && !it.activity.isFinishing && !it.activity.isDestroyed
+            } else emptyList()
+            // Mark every retiring presentation before any observer render can deliver the result.
+            // The process queue and saved checkpoint retain it for the fresh ControlExports owner.
+            refreshOwners.forEach { it.feedbackRetiring = true }
+            // One outcome per operation, not one per observer/rebind/recreation.
+            terminalFeedback.offer(message)
             for (observer in observers.mapNotNull { it.get() }) {
                 if (id == null || observer.operation == id || refresh) {
                     observer.operation = null
-                    observer.localStatus = message
                 }
             }
             updateObservers()
-            if (refresh) observers.mapNotNull { it.get() }.forEach {
-                if (it::refreshSettings.isInitialized && !it.activity.isFinishing && !it.activity.isDestroyed) it.refreshSettings()
-            }
+            refreshOwners.forEach { it.refreshSettings() }
         }
 
         private fun updateObservers() {
@@ -626,6 +665,60 @@ internal class ControlExports(
             }
         }
     }
+}
+
+/** Main-thread delivery facts only. Consumed results never retain Activity or credential data. */
+internal class ControlTransferFeedback {
+    data class Notice(val sequence: Long, val message: Int)
+    data class Checkpoint(val sequence: Long, val consumedThrough: Long, val pending: List<Notice>)
+
+    private var sequence = 0L
+    private var consumedThrough = 0L
+    private val pending = sortedMapOf<Long, Int>()
+    private var delivering = false
+
+    fun offer(message: Int) {
+        if (message != 0) pending[++sequence] = message
+    }
+
+    fun checkpoint() = Checkpoint(sequence, consumedThrough, pending.map { Notice(it.key, it.value) })
+
+    fun restore(saved: Checkpoint) {
+        sequence = maxOf(sequence, saved.sequence)
+        consumedThrough = maxOf(consumedThrough, saved.consumedThrough)
+        pending.keys.removeAll { it <= consumedThrough }
+        for (notice in saved.pending) {
+            if (notice.sequence > consumedThrough && notice.sequence <= sequence && notice.message != 0) {
+                pending.putIfAbsent(notice.sequence, notice.message)
+            }
+        }
+    }
+
+    /** Acknowledge only after the existing transient-feedback owner accepts the message. */
+    fun deliver(allowed: () -> Boolean, show: (Int) -> Unit) {
+        if (delivering) return
+        delivering = true
+        try {
+            while (pending.isNotEmpty() && allowed()) {
+                val notice = pending.entries.first()
+                val id = notice.key
+                show(notice.value)
+                pending.remove(id)
+                consumedThrough = maxOf(consumedThrough, id)
+            }
+        } finally {
+            delivering = false
+        }
+    }
+}
+
+private fun transferFeedbackTone(message: Int): NativeFeedbackTone = when (message) {
+    R.string.rc_transfer_import_browser_success, R.string.rc_transfer_import_app_success,
+    R.string.rc_transfer_import_settings_success, R.string.rc_transfer_restore_success,
+    R.string.rc_transfer_export_app_success, R.string.rc_transfer_export_browser_success -> NativeFeedbackTone.SUCCESS
+    R.string.rc_transfer_import_cancelled, R.string.rc_transfer_import_browser_ready,
+    R.string.rc_transfer_import_restart, R.string.rc_transfer_export_browser_partial -> NativeFeedbackTone.INFO
+    else -> NativeFeedbackTone.ERROR
 }
 
 private const val maxBrowserHistoryChars = 2 * 1024 * 1024

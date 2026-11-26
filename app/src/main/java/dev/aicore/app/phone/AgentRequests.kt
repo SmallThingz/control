@@ -1,5 +1,6 @@
 package dev.aicore.app.phone
 
+import android.app.Application
 import android.app.KeyguardManager
 import android.app.Notification
 import android.app.NotificationChannel
@@ -29,6 +30,7 @@ internal class AgentRequests private constructor(context: Context) {
     private val observers = mutableMapOf<String, MutableSet<() -> Unit>>()
     private var overlay: AgentRequestOverlay? = null
     private val visibleDialogs = mutableMapOf<String, Int>()
+    private val uiResources = AgentRequestUiResources.get(app as Application)
     private var monitorScheduled = false
     private val monitor = object : Runnable {
         override fun run() {
@@ -199,6 +201,7 @@ internal class AgentRequests private constructor(context: Context) {
                 val remaining = (visibleDialogs[id] ?: 1) - 1
                 if (remaining <= 0) visibleDialogs.remove(id) else visibleDialogs[id] = remaining
                 reconcileSettings()
+                uiResources.onWindowsChanged()
             }
         }
     }
@@ -253,7 +256,10 @@ internal class AgentRequests private constructor(context: Context) {
     private fun closeOverlay(current: AgentRequestOverlay) {
         current.close()
         // A failed removal is not absence. Keep a closed owner to prevent stacking new windows.
-        if (current.windowReleased && overlay === current) overlay = null
+        if (current.windowReleased && overlay === current) {
+            overlay = null
+            uiResources.onWindowsChanged()
+        }
     }
 
     private fun hideOverlay(current: AgentRequestOverlay, canNotify: Boolean) {

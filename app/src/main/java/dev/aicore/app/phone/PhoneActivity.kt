@@ -52,7 +52,6 @@ import smallthingz.ui.reverb.ReverbControlScreenSections
 import smallthingz.ui.reverb.ReverbDesign
 import smallthingz.ui.reverb.ReverbEnvironment
 import smallthingz.ui.reverb.ReverbHeaderAction
-import smallthingz.ui.reverb.ReverbHeaderCount
 import smallthingz.ui.reverb.ReverbProductIdentity
 import smallthingz.ui.reverb.ReverbProductTopBar
 import smallthingz.ui.reverb.ReverbConfirmationSheet
@@ -140,14 +139,6 @@ class PhoneActivity : Activity() {
     private lateinit var headerTheme: ReverbTheme
     // Share the complete adaptive launcher icon, including the library's textured surface.
     private val productIdentity = ReverbProductIdentity.Launcher(R.mipmap.ic_launcher, circularOutline = true)
-    private var commandCounts = 0L to 0L
-    private val compactCommandCount by lazy {
-        android.icu.text.CompactDecimalFormat.getInstance(resources.configuration.locales[0],
-            android.icu.text.CompactDecimalFormat.CompactStyle.SHORT)
-    }
-    private val exactCommandCount by lazy {
-        java.text.NumberFormat.getIntegerInstance(resources.configuration.locales[0])
-    }
     private var aboutOpen = false
     private lateinit var settingsPanel: View
     private lateinit var exports: ControlExports
@@ -263,7 +254,7 @@ class PhoneActivity : Activity() {
         super.onCreate(savedInstanceState)
         // Android clears lastNonConfigurationInstance before onResume.
         incomingAppearanceSession = lastNonConfigurationInstance as? RetainedAppearanceSession
-        exports = ControlExports(this, savedInstanceState, ::closeBrowser, { preparedToken?.value }, ::render)
+        exports = ControlExports(this, savedInstanceState, ::closeBrowser, { preparedToken?.value }, ::render, ::showFeedback)
         ControlExports.takeImportedPreparedBearer()?.let { preparedToken = McpBearer.supplied(it) }
         PhoneTunnel.initialize(this)
         showReconnectNotice = savedInstanceState?.getBoolean(RECONNECT_AFTER_FOREGROUND_SESSION) == true
@@ -635,7 +626,10 @@ class PhoneActivity : Activity() {
 
     private fun toggleClientTokenReveal() {
         if (!canRevealClientToken() || visibleClientToken() == null) return
-        if (!clientTokenVisible) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        if (!clientTokenVisible) {
+            browser?.setPreviewRetentionAllowed(false)
+            window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        }
         clientTokenVisible = !clientTokenVisible
         render()
     }
@@ -1361,6 +1355,7 @@ class PhoneActivity : Activity() {
             onCredentialEdit(target.field, randomToken())
         } else if (target.action == CredentialFieldAction.REVEAL && canRevealTunnelCredential(target.field)) {
             if (target.field in revealedTunnelFields) revealedTunnelFields.remove(target.field) else {
+                browser?.setPreviewRetentionAllowed(false)
                 window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
                 revealedTunnelFields.add(target.field)
             }
@@ -1997,19 +1992,9 @@ class PhoneActivity : Activity() {
 
     private fun bindCommandTranscript(entries: PhoneCommandSnapshot) {
         commandTranscript.bind(entries)
-        val nextCounts = entries.pendingCount to entries.completedCount
-        if (commandCounts == nextCounts) return
-        commandCounts = nextCounts
-        if (productHeader.visibility == View.VISIBLE && commandTranscript.view.visibility == View.VISIBLE) {
-            bindProductHeader(builtInBrowserAvailable(), showCounts = true)
-        }
     }
 
-    private fun bindProductHeader(browserAvailable: Boolean, showCounts: Boolean) {
-        fun count(labelId: Int, value: Long): ReverbHeaderCount {
-            val label = getString(labelId)
-            return ReverbHeaderCount(label, compactCommandCount.format(value), "$label: ${exactCommandCount.format(value)}")
-        }
+    private fun bindProductHeader(browserAvailable: Boolean) {
         productHeader.bind(
             theme = headerTheme,
             identity = productIdentity,
@@ -2019,10 +2004,6 @@ class PhoneActivity : Activity() {
                 getString(R.string.rc_open_browser), onClick = { if (!ControlExports.browserBusy) openBrowser() },
             ) else null,
             settings = ReverbHeaderAction(getString(R.string.rc_settings_title), onClick = { showScreen(Screen.SETTINGS) }),
-            counts = if (showCounts) listOf(
-                count(R.string.rc_target_pending, commandCounts.first),
-                count(R.string.rc_command_succeeded, commandCounts.second),
-            ) else emptyList(),
         )
     }
 
@@ -2048,7 +2029,7 @@ class PhoneActivity : Activity() {
         val showProductHeader = !inBrowser && !inOnboarding && !inSettings
         productHeader.visibility = visible(showProductHeader)
         settingsHeader.visibility = visible(inSettings)
-        if (showProductHeader) bindProductHeader(browserAvailable, showTranscript)
+        if (showProductHeader) bindProductHeader(browserAvailable)
         onboarding.visibility = visible(inOnboarding)
         browserHost.visibility = visible(inBrowser)
         val browserPrompt = inBrowser && debugConfirmation
@@ -2068,8 +2049,8 @@ class PhoneActivity : Activity() {
         renderThemeSettings()
         renderTunnelSettings()
         providerSettings.render()
-        exports.renderSettings()
         bindFeedback()
+        exports.renderSettings()
         refreshTunnelFeedback()
         fields.visibility = visible(externalBridge && !running)
         renderPermissions()
@@ -2166,8 +2147,12 @@ class PhoneActivity : Activity() {
     private fun updateWindowProtection() {
         if (protectWhilePaused || clientTokenVisible || tunnelKeysVisible ||
             (screen == Screen.SETTINGS && (hasTunnelInput() || (pairing == null && externalBridge)))) {
+            browser?.setPreviewRetentionAllowed(false)
             window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-        } else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        } else {
+            window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+            browser?.setPreviewRetentionAllowed(true)
+        }
     }
 
     private fun effectiveTargets(): Set<String> = availability().sessionTargets(allowed, rootShellOptIn, selectedShizukuUid)
@@ -2556,6 +2541,7 @@ class PhoneActivity : Activity() {
                 if (browser === owner && screen == Screen.BROWSER) dismissFeedback()
             }
             it.applySafeInsets(screenFrame.browserSafeInsets)
+            it.setPreviewRetentionAllowed(window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE == 0)
             it.setBrowserForeground(foreground)
             it.attachToBrowserHost(browserHost)
         }

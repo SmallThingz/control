@@ -169,7 +169,6 @@
     <string name="rc_command_title_full">コマンドの詳細</string>
     <string name="rc_command_needs_user_short">操作が必要</string>
     <string name="rc_command_unknown_short">不明</string>
-    <string name="rc_command_succeeded">完了</string>
     <string name="rc_command_failed">失敗</string>
     <string name="rc_command_cancelled">キャンセル済み</string>
     <string name="rc_command_denied">拒否</string>
