@@ -1,0 +1,308 @@
+[
+  {
+    "coordinate": "__local_aars__:/home/agent/.gradle/caches/modules-2/files-2.1/com.chaquo.python.runtime/chaquopy_java/17.2.0/5ad39ab4974c49416dab58ef5797aa5cf4efaee3/chaquopy_java-17.2.0.jar:unspecified@jar",
+    "path": "/home/agent/.gradle/caches/modules-2/files-2.1/com.chaquo.python.runtime/chaquopy_java/17.2.0/5ad39ab4974c49416dab58ef5797aa5cf4efaee3/chaquopy_java-17.2.0.jar",
+    "bytes": 33741,
+    "sha256": "9cf6f66ba74f89e334f9da3ffade49cfd3f48ed06030557299087216d7054c35"
+  },
+  {
+    "coordinate": "androidx.webkit:webkit:1.18.0@aar",
+    "path": "/home/agent/.gradle/caches/9.8.2/transforms/2fdc15d6935c75ee7b1dab83502c78fc/transformed/webkit-1.18.0/jars/classes.jar",
+    "bytes": 308176,
+    "sha256": "2b8112e33c3d5a801628a59948a700875d52e368ac9ca0781a1c2bf295a836a2"
+  },
+  {
+    "coordinate": "androidx.recyclerview:recyclerview:1.4.0@aar",
+    "path": "/home/agent/.gradle/caches/9.8.2/transforms/44517fd9bbd0c312b27591687b48ed20/transformed/recyclerview-1.4.0/jars/classes.jar",
+    "bytes": 458820,
+    "sha256": "081050e5e99f7be94009b60575aae3f298366a6b51b92f1d9d8d94643a1e57c0"
+  },
+  {
+    "coordinate": "androidx.emoji2:emoji2:1.4.0@aar",
+    "path": "/home/agent/.gradle/caches/9.8.2/transforms/d3c9ed4bd301e95b85c18887bd22a666/transformed/emoji2-1.4.0/jars/classes.jar",
+    "bytes": 87294,
+    "sha256": "3754ea9040ac7b657cf61a91ca707f6b90122f5ffac54bb871fcdc3234605652"
+  },
+  {
+    "coordinate": "androidx.emoji2:emoji2:1.4.0@aar",
+    "path": "/home/agent/.gradle/caches/9.8.2/transforms/d3c9ed4bd301e95b85c18887bd22a666/transformed/emoji2-1.4.0/jars/libs/repackaged.jar",
+    "bytes": 68235,
+    "sha256": "de10d78b35a33c1ade2607b63c29b3b70a856cad821b5bc711a9018eed9a43ab"
+  },
+  {
+    "coordinate": "androidx.customview:customview:1.0.0@aar",
+    "path": "/home/agent/.gradle/caches/9.8.2/transforms/fd7ca5d3ebcd90748fd5af948eb063b9/transformed/customview-1.0.0/jars/classes.jar",
+    "bytes": 33627,
+    "sha256": "319f904d5ee4b9fa9d4f0755fcc8549a0dd9a576510648e3e31afe10c2cf8fc0"
+  },
+  {
+    "coordinate": "androidx.core:core:1.19.1@aar",
+    "path": "/home/agent/.gradle/caches/9.8.2/transforms/2ab3d5c235dd196e14c12aeec4fdbaf1/transformed/core-1.19.1/jars/classes.jar",
+    "bytes": 1643756,
+    "sha256": "c970a9157d81e045f085f807d1054b8b63ab3e4a1725d9f1bb24c84241ff4ac3"
+  },
+  {
+    "coordinate": "androidx.core:core:1.19.1@aar",
+    "path": "/home/agent/.gradle/caches/9.8.2/transforms/2ab3d5c235dd196e14c12aeec4fdbaf1/transformed/core-1.19.1/jars/classes.jar",
+    "bytes": 1643756,
+    "sha256": "c970a9157d81e045f085f807d1054b8b63ab3e4a1725d9f1bb24c84241ff4ac3"
+  },
+  {
+    "coordinate": "androidx.activity:activity-ktx:1.13.0@aar",
+    "path": "/home/agent/.gradle/caches/9.8.2/transforms/8dc7fe43a548f7d2440ff9b5c18168f0/transformed/activity-ktx-1.13.0/jars/classes.jar",
+    "bytes": 199,
+    "sha256": "27f9d13cbb14946f50bc1797537c40121f619ee86ad9a6d6c6994d6c863fabfc"
+  },
+  {
+    "coordinate": "androidx.activity:activity:1.13.0@aar",
+    "path": "/home/agent/.gradle/caches/9.8.2/transforms/a7364de7514cf22b5b0738fde4bdea80/transformed/activity-1.13.0/jars/classes.jar",
+    "bytes": 220190,
+    "sha256": "10b1ce80d96f5eba6bf930e7233145636beff49598c72261300a7b5f18471c61"
+  },
+  {
+    "coordinate": "androidx.customview:customview-poolingcontainer:1.0.0@aar",
+    "path": "/home/agent/.gradle/caches/9.8.2/transforms/b57c52a78ffcf62bead9466e281fedbc/transformed/customview-poolingcontainer-1.0.0/jars/classes.jar",
+    "bytes": 5171,
+    "sha256": "0690e2d3b17755c30c52246078e82fa3f448ab652ca0f0f72da00a8c75c81d5f"
+  },
+  {
+    "coordinate": "androidx.savedstate:savedstate-ktx:1.4.0@aar",
+    "path": "/home/agent/.gradle/caches/9.8.2/transforms/7f621289703b1eaa517cdfe37aad8dea/transformed/savedstate-ktx-1.4.0/jars/classes.jar",
+    "bytes": 206,
+    "sha256": "2c3fb2fb23e3f9d300881e1e1d61789d923797f3f5a8b43a86ab3adad8c59dcb"
+  },
+  {
+    "coordinate": "androidx.lifecycle:lifecycle-livedata-core:2.10.0@aar",
+    "path": "/home/agent/.gradle/caches/9.8.2/transforms/608a7c397930371162d4404210003205/transformed/lifecycle-livedata-core-2.10.0/jars/classes.jar",
+    "bytes": 12204,
+    "sha256": "ea8c05ab1d133b3a4abe9c8122dcde6119f387634974d2642d93f9406253b48e"
+  },
+  {
+    "coordinate": "androidx.lifecycle:lifecycle-runtime-ktx-android:2.10.0@aar",
+    "path": "/home/agent/.gradle/caches/9.8.2/transforms/2ae7a10cf83ee7dd66c8bd880c3b6702/transformed/lifecycle-runtime-ktx/jars/classes.jar",
+    "bytes": 219,
+    "sha256": "428e6953adc645011962394427abf09d0e15904b7f189f9469f876ae238f0a05"
+  },
+  {
+    "coordinate": "androidx.lifecycle:lifecycle-common-jvm:2.10.0@jar",
+    "path": "/home/agent/.gradle/caches/modules-2/files-2.1/androidx.lifecycle/lifecycle-common-jvm/2.10.0/2b7a92c746f3339efc533a2da0024e596760f816/lifecycle-common-jvm-2.10.0.jar",
+    "bytes": 60791,
+    "sha256": "15943082d87bcd78830398fa377f2c8b12643de290d0906ed8e49a2d335ddb54"
+  },
+  {
+    "coordinate": "androidx.lifecycle:lifecycle-viewmodel-ktx:2.10.0@aar",
+    "path": "/home/agent/.gradle/caches/9.8.2/transforms/d9312537817cabdd70bb2d6cb501bcc5/transformed/lifecycle-viewmodel-ktx-2.10.0/jars/classes.jar",
+    "bytes": 223,
+    "sha256": "e5ec0e428993b81d86236221196d23637681fcbbdd5d5a2c7ef5f89eca78edb8"
+  },
+  {
+    "coordinate": "androidx.lifecycle:lifecycle-process:2.10.0@aar",
+    "path": "/home/agent/.gradle/caches/9.8.2/transforms/6c2a578156ef17054b4cfde72aafc653/transformed/lifecycle-process-2.10.0/jars/classes.jar",
+    "bytes": 14863,
+    "sha256": "491d87b762e32e6fb36735f26723dd6af8959fb1b060a10daa726b1b9086f241"
+  },
+  {
+    "coordinate": "androidx.lifecycle:lifecycle-viewmodel-android:2.10.0@aar",
+    "path": "/home/agent/.gradle/caches/9.8.2/transforms/9eb0310ff526765b4f5a081e3dab1b23/transformed/lifecycle-viewmodel/jars/classes.jar",
+    "bytes": 64641,
+    "sha256": "00d20868d48eda5be85a3f88ae5ad911b64d5746660b7190fa5316b8c807e356"
+  },
+  {
+    "coordinate": "androidx.lifecycle:lifecycle-runtime-android:2.10.0@aar",
+    "path": "/home/agent/.gradle/caches/9.8.2/transforms/27d4b4b1957a9255d0fb85f489a8dce2/transformed/lifecycle-runtime/jars/classes.jar",
+    "bytes": 50743,
+    "sha256": "78bbca42d83262eef1fbb3062cc2422b5e01fc1417f4242d0200d6b532576966"
+  },
+  {
+    "coordinate": "androidx.lifecycle:lifecycle-viewmodel-savedstate-android:2.10.0@aar",
+    "path": "/home/agent/.gradle/caches/9.8.2/transforms/73fe2614f621368592cf9b0cf35141f4/transformed/lifecycle-viewmodel-savedstate/jars/classes.jar",
+    "bytes": 55055,
+    "sha256": "26c47dc21d76709e1cd8b2996ec5fe01e6b35ce6573936c959f76bc3e340de8e"
+  },
+  {
+    "coordinate": "androidx.savedstate:savedstate-android:1.4.0@aar",
+    "path": "/home/agent/.gradle/caches/9.8.2/transforms/282bd3d11cb56ba87386533335537d47/transformed/savedstate/jars/classes.jar",
+    "bytes": 141483,
+    "sha256": "70e718fd5b47a440622e4ee587a137c865faeff3acb175a6a3db4aa58a90011f"
+  },
+  {
+    "coordinate": "androidx.core:core-ktx:1.19.1@aar",
+    "path": "/home/agent/.gradle/caches/9.8.2/transforms/3f552eb8c18abb4adcd88f968843bcee/transformed/core-ktx-1.19.1/jars/classes.jar",
+    "bytes": 183,
+    "sha256": "5b414190ff0fa5186477105e86e8c6badcf7854c4d07801f906946120c4853a7"
+  },
+  {
+    "coordinate": "androidx.navigationevent:navigationevent-android:1.0.0@aar",
+    "path": "/home/agent/.gradle/caches/9.8.2/transforms/267fe072fdcff53828c8fde6873e66a2/transformed/navigationevent/jars/classes.jar",
+    "bytes": 44461,
+    "sha256": "525d5f988236caa7985497e48614fd5db27b4c456998381af704c343d52e97c1"
+  },
+  {
+    "coordinate": "org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.9.0@jar",
+    "path": "/home/agent/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlinx/kotlinx-coroutines-core-jvm/1.9.0/9beade4c1c1569e4f36cbd2c37e02e3e41502601/kotlinx-coroutines-core-jvm-1.9.0.jar",
+    "bytes": 1463587,
+    "sha256": "ad89c2892235e670f222d819cb3d81188143cb19a05b59df9889ae4269f5c70a"
+  },
+  {
+    "coordinate": "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0@jar",
+    "path": "/home/agent/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlinx/kotlinx-coroutines-android/1.9.0/6cf3b8df5a2ce8c6b0dffe55657a827c405ee2fe/kotlinx-coroutines-android-1.9.0.jar",
+    "bytes": 19247,
+    "sha256": "bd783acd2f9738845d58380f46f45b5cde95d0cb03027d56725338b26bfc4d72"
+  },
+  {
+    "coordinate": "com.squareup.okhttp3:okhttp-android:5.5.1@aar",
+    "path": "/home/agent/.gradle/caches/9.8.2/transforms/f5767e80fd253006cbe6d538476ebfcc/transformed/okhttp/jars/classes.jar",
+    "bytes": 951897,
+    "sha256": "1dc59d283780d37a351698cc7b6f790fe8dab522c2a048541e625296bdf6e837"
+  },
+  {
+    "coordinate": "androidx.annotation:annotation-experimental:1.4.1@aar",
+    "path": "/home/agent/.gradle/caches/9.8.2/transforms/0014b6bdd8da3ce67804914475b9f50b/transformed/annotation-experimental-1.4.1/jars/classes.jar",
+    "bytes": 6304,
+    "sha256": "f97daae3e5fa12312593041412661117b7d82fa70ff2a1db45bb7092f1ce19ee"
+  },
+  {
+    "coordinate": "androidx.core:core-viewtree:1.0.0@aar",
+    "path": "/home/agent/.gradle/caches/9.8.2/transforms/d9a3a418b86a5ad75e0cbf9e1f9cd0aa/transformed/core-viewtree-1.0.0/jars/classes.jar",
+    "bytes": 1894,
+    "sha256": "0979a3d91da3a70dc42b5660d1d382424d2482b947a87f7a88ae1989622cdfd0"
+  },
+  {
+    "coordinate": "androidx.versionedparcelable:versionedparcelable:1.1.1@aar",
+    "path": "/home/agent/.gradle/caches/9.8.2/transforms/965cecb580c9f1933ee50016cd5627a9/transformed/versionedparcelable-1.1.1/jars/classes.jar",
+    "bytes": 31906,
+    "sha256": "4733ce6afbb1c7941989ae581ca7bfc28925c0afc8f91c3e5f5f0500da6c9f83"
+  },
+  {
+    "coordinate": "androidx.collection:collection-jvm:1.4.2@jar",
+    "path": "/home/agent/.gradle/caches/modules-2/files-2.1/androidx.collection/collection-jvm/1.4.2/bc60b5568a66d765a9fe8e266fd0c6c727e0b50b/collection-jvm-1.4.2.jar",
+    "bytes": 775789,
+    "sha256": "984ce9bd780055eafb8a105aca3f514686bf7b1b6272ec7c645a98ce40fc7db4"
+  },
+  {
+    "coordinate": "dev.rikka.shizuku:provider:13.1.5@aar",
+    "path": "/home/agent/.gradle/caches/9.8.2/transforms/e7896062a07d4ac3440acf425b9f73ef/transformed/provider-13.1.5/jars/classes.jar",
+    "bytes": 6671,
+    "sha256": "35aee86b938cb8d06b315c9d73c30f41ec7cfdc10009a5de83733bc5c4db5051"
+  },
+  {
+    "coordinate": "dev.rikka.shizuku:api:13.1.5@aar",
+    "path": "/home/agent/.gradle/caches/9.8.2/transforms/99b091da9cbe1f2961cd8e9b1e2ef5cf/transformed/api-13.1.5/jars/classes.jar",
+    "bytes": 25678,
+    "sha256": "4315fcd853f487321548be5a997749fe43105fa29aaaa6f6e7a8cdc958a38357"
+  },
+  {
+    "coordinate": "dev.rikka.shizuku:shared:13.1.5@aar",
+    "path": "/home/agent/.gradle/caches/9.8.2/transforms/2865be0f005c3b0fa170d73dcda7418c/transformed/shared-13.1.5/jars/classes.jar",
+    "bytes": 2130,
+    "sha256": "8557b8c715d374f8da18e148ca5b971d1c7435e91447e6d4f7664403c7328760"
+  },
+  {
+    "coordinate": "androidx.interpolator:interpolator:1.0.0@aar",
+    "path": "/home/agent/.gradle/caches/9.8.2/transforms/b899b955be50ea286db7e722ed5aeff6/transformed/interpolator-1.0.0/jars/classes.jar",
+    "bytes": 7661,
+    "sha256": "041d65e8566445b97a2ae741227ce05ab6783c783a83e6fb173d8abc9eabd55b"
+  },
+  {
+    "coordinate": "androidx.profileinstaller:profileinstaller:1.4.0@aar",
+    "path": "/home/agent/.gradle/caches/9.8.2/transforms/73e51fbcdc30d3cd25720ab998bace18/transformed/profileinstaller-1.4.0/jars/classes.jar",
+    "bytes": 50064,
+    "sha256": "4f5b02cc0ad1d10380a7764bdecb7d881e1202007c5633fd6618bb7ce6d32eb4"
+  },
+  {
+    "coordinate": "androidx.startup:startup-runtime:1.2.0@aar",
+    "path": "/home/agent/.gradle/caches/9.8.2/transforms/76b09bf1ae039c665d61c53bb50ed331/transformed/startup-runtime-1.2.0/jars/classes.jar",
+    "bytes": 7428,
+    "sha256": "c7049a3503ba8b9d68de20719a045b5dcc11f2a9086edb1d1b6cd9487d7cc5e6"
+  },
+  {
+    "coordinate": "androidx.tracing:tracing:1.2.0@aar",
+    "path": "/home/agent/.gradle/caches/9.8.2/transforms/07081a68a147c97674259ae0fd9bc408/transformed/tracing-1.2.0/jars/classes.jar",
+    "bytes": 4175,
+    "sha256": "ba2884d7e9f4e315fe99de295592280a8846a4c8bb4b7eefa5ed1aa52d6b468b"
+  },
+  {
+    "coordinate": "androidx.arch.core:core-runtime:2.2.0@aar",
+    "path": "/home/agent/.gradle/caches/9.8.2/transforms/8e8dbbe8c996a93c1dc797b70fcd8854/transformed/core-runtime-2.2.0/jars/classes.jar",
+    "bytes": 6270,
+    "sha256": "c57bea6797743219c1cacafcee2c835f79390996bca44f090f21f9a32810a549"
+  },
+  {
+    "coordinate": "androidx.arch.core:core-common:2.2.0@jar",
+    "path": "/home/agent/.gradle/caches/modules-2/files-2.1/androidx.arch.core/core-common/2.2.0/5e1b8b81dfd5f52c56a8d53b18ca759c19a301f3/core-common-2.2.0.jar",
+    "bytes": 11657,
+    "sha256": "65308a06b1c00ee186cb9e19321383f043b993813f1522c47f4a3e3303bdba41"
+  },
+  {
+    "coordinate": "androidx.concurrent:concurrent-futures:1.1.0@jar",
+    "path": "/home/agent/.gradle/caches/modules-2/files-2.1/androidx.concurrent/concurrent-futures/1.1.0/50b7fb98350d5f42a4e49704b03278542293ba48/concurrent-futures-1.1.0.jar",
+    "bytes": 25987,
+    "sha256": "0ce067c514a0d1049d1bebdf709e344ed3266fe9744275682937cdcb13334e9e"
+  },
+  {
+    "coordinate": "androidx.annotation:annotation-jvm:1.10.0@jar",
+    "path": "/home/agent/.gradle/caches/modules-2/files-2.1/androidx.annotation/annotation-jvm/1.10.0/388cfaa79001d0f024d28f6a13d5a3dfc2f0e18f/annotation-jvm-1.10.0.jar",
+    "bytes": 62171,
+    "sha256": "ddd072ddbb553178e205517ce777b2f05aa9e412982d9ecb4eedc74f1212f697"
+  },
+  {
+    "coordinate": "com.squareup.okio:okio-jvm:3.18.1@jar",
+    "path": "/home/agent/.gradle/caches/modules-2/files-2.1/com.squareup.okio/okio-jvm/3.18.1/a3a8128bb3a0157d23ecc18c17e8330d9c0ac96c/okio-jvm-3.18.1.jar",
+    "bytes": 392463,
+    "sha256": "b97b640557a650d15411f2be29aef558c4e422a83653cb18ba494311dbed18be"
+  },
+  {
+    "coordinate": "org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.7.3@jar",
+    "path": "/home/agent/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlinx/kotlinx-serialization-core-jvm/1.7.3/1f226780b845ff9206474c05159245d861556249/kotlinx-serialization-core-jvm-1.7.3.jar",
+    "bytes": 390987,
+    "sha256": "f0adde45864144475385cf4aa7e0b7feb27f61fcf9472665ed98cc971b06b1eb"
+  },
+  {
+    "coordinate": "androidx.compose.runtime:runtime-annotation-android:1.9.0@aar",
+    "path": "/home/agent/.gradle/caches/9.8.2/transforms/cd07711e71adb875d6c4b12f17143c93/transformed/runtime-annotation/jars/classes.jar",
+    "bytes": 4378,
+    "sha256": "c948b55857fee443e063b90df40b400ae804f27fe18b4e034f7ffa8c4b6cb984"
+  },
+  {
+    "coordinate": "org.jetbrains.kotlin:kotlin-stdlib:2.4.21@jar",
+    "path": "/home/agent/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-stdlib/2.4.21/c343e135bd1e7dd94b7ed76b4159068d888d09db/kotlin-stdlib-2.4.21.jar",
+    "bytes": 1853315,
+    "sha256": "bd8250210584cb659847dce9cda660f8e9906e5def7fbebcea93dc6dcb6a88a3"
+  },
+  {
+    "coordinate": "org.jetbrains:annotations:23.0.0@jar",
+    "path": "/home/agent/.gradle/caches/modules-2/files-2.1/org.jetbrains/annotations/23.0.0/8cc20c07506ec18e0834947b84a864bfc094484e/annotations-23.0.0.jar",
+    "bytes": 29371,
+    "sha256": "7b0f19724082cbfcbc66e5abea2b9bc92cf08a1ea11e191933ed43801eb3cd05"
+  },
+  {
+    "coordinate": "org.jspecify:jspecify:1.0.0@jar",
+    "path": "/home/agent/.gradle/caches/modules-2/files-2.1/org.jspecify/jspecify/1.0.0/7425a601c1c7ec76645a78d22b8c6a627edee507/jspecify-1.0.0.jar",
+    "bytes": 3819,
+    "sha256": "1fad6e6be7557781e4d33729d49ae1cdc8fdda6fe477bb0cc68ce351eafdfbab"
+  },
+  {
+    "coordinate": "dev.rikka.shizuku:aidl:13.1.5@aar",
+    "path": "/home/agent/.gradle/caches/9.8.2/transforms/047659ea040de7103e872bbd4278ce99/transformed/aidl-13.1.5/jars/classes.jar",
+    "bytes": 25083,
+    "sha256": "584945c98f21b0c4e3ccdb74b51528f89852174c30bb2a4786c43a8ca456e496"
+  },
+  {
+    "coordinate": "com.google.guava:listenablefuture:1.0@jar",
+    "path": "/home/agent/.gradle/caches/modules-2/files-2.1/com.google.guava/listenablefuture/1.0/c949a840a6acbc5268d088e47b04177bf90b3cad/listenablefuture-1.0.jar",
+    "bytes": 3149,
+    "sha256": "e4ad7607e5c0477c6f890ef26a49cb8d1bb4dffb650bab4502afee64644e3069"
+  },
+  {
+    "coordinate": "current_shared_ui_classes",
+    "path": "/workspace/.tmp/control-cloud-ui-compile-20261126/root-build/native-ui/native-ui/intermediates/runtime_library_classes_jar/release/bundleLibRuntimeToJarRelease/classes.jar",
+    "bytes": 12371350,
+    "sha256": "24a98fa5cb5f1a49c84ced22aa3672a898db193eaf177e9565fe420a32152142"
+  },
+  {
+    "coordinate": "actual_runtime_resource_ids",
+    "path": "/workspace/.tmp/control-cloud-ui-compile-20261126/app-build/intermediates/compile_and_runtime_r_class_jar/release/processReleaseResources/R.jar",
+    "bytes": 85250,
+    "sha256": "c5eced052b47064b9189c05bb9a86c1df1f9932931411bb26908a621e6239b57"
+  }
+]

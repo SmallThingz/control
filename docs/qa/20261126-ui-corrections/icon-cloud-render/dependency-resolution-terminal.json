@@ -1,0 +1,13 @@
+{
+  "exit_code": 1,
+  "phase": "renderer_dependency_resolution_only",
+  "reason": "Gradle Java HTTPS client reported Network is unreachable fetching the public Robolectric POM",
+  "log": {
+    "path": "/workspace/.tmp/control-icon-texture-update-20261127/render-qualification/dependency-resolution.log",
+    "sha256": "56c10bf6422aa35b87825cdc8a0654c18e191b8bdae75ece4b806d1ef7cad692",
+    "bytes": 1549
+  },
+  "release_build": false,
+  "device_actions": false,
+  "followup": "Stage identical public Maven artifacts via existing working Python downloader into an offline local repository; no network/security setting changes."
+}

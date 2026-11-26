@@ -1,0 +1,5 @@
+{
+  "reason": "Toolbar action exposes merged description through public AccessibilityNodeInfo, not raw clickable View.contentDescription. Query actual public semantic node. Assertions unchanged.",
+  "source": "NativeTopBarAction.kt NativeTopBarActionLeaf standalone merged accessibility",
+  "failed_run": "home-run-02"
+}

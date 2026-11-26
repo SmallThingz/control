@@ -1,0 +1,57 @@
+{
+  "id": "night-standard-421dpi-font2",
+  "status": "assertions_passed",
+  "api": 36,
+  "densityDpi": 421,
+  "fontScale": 2,
+  "viewportDp": [
+    380,
+    800
+  ],
+  "night": true,
+  "resourceApkExpectedSha256": "1ebe16ee1eb935122b8e37055998ab3d0aafb0c53fb0cb49e85596b8464feb50",
+  "sharedUiExpectedCommit": "cb8aac89a46c5ae3fe2e76e3e7c376c34f768fb3",
+  "renderer": "public shared views; Android native software Bitmap\/Canvas",
+  "wholePhoneActivity": false,
+  "hardwareWindow": false,
+  "launcherOrThemedIconCoverage": false,
+  "iconResource": "app.smallthingz.control:mipmap\/ic_launcher",
+  "appLabelResource": "app.smallthingz.control:string\/app_name",
+  "appLabel": "control",
+  "artifacts": [
+    {
+      "name": "night-standard-421dpi-font2-identity-plain.png",
+      "width": 126,
+      "height": 126,
+      "sha256": "8eefb4e7af2e3937c3b6cbb5516e895a1bfe412a2f5db035a3f2356f60ccca50"
+    },
+    {
+      "name": "night-standard-421dpi-font2-identity-outlined.png",
+      "width": 126,
+      "height": 126,
+      "sha256": "796833318cc411c1f5fa0012a6b7f5444ef4f3999dd7743af140c1fd81adc04a"
+    },
+    {
+      "name": "night-standard-421dpi-font2-precheck-home.png",
+      "width": 1000,
+      "height": 2105,
+      "sha256": "750efaa65ebf30ab968af46465deeef00825e136564cb3b79ab4b650da8780bc"
+    },
+    {
+      "name": "night-standard-421dpi-font2-home.png",
+      "width": 1000,
+      "height": 2105,
+      "sha256": "750efaa65ebf30ab968af46465deeef00825e136564cb3b79ab4b650da8780bc"
+    }
+  ],
+  "aboutNodeClass": "android.widget.Button",
+  "aboutNodeLabel": "About Control",
+  "aboutRequestFocus": false,
+  "settingsRequestFocus": false,
+  "headerBoundsPx": "[0,0][1000,238]",
+  "identityBoundsPx": "[437,15][563,141]",
+  "contentBoundsPx": "[0,238][1000,1937]",
+  "dockBoundsPx": "[0,1937][1000,2105]",
+  "canvasHardwareAccelerated": false,
+  "limits": "No launcher\/themed pipeline, GPU\/PixelCopy, TalkBack, keyboard traversal, About dialog\/focus return, app services or whole signed-app execution. Focus request result is observational; no focus-ring pixel assertion."
+}

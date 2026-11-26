@@ -1,0 +1,16 @@
+{
+  "cache_markers": {
+    "fonts": [
+      "/dev/shm/control-icon-render-runtime-20261127/tmp/robolectric-nativeruntime-assets/fonts-c0292d3fcd55bca2f426eeda9e2f27a9/.complete"
+    ],
+    "icu": [
+      "/dev/shm/control-icon-render-runtime-20261127/tmp/robolectric-nativeruntime-assets/icu-a3d8f93725997f73ef5d6286a779235c/.complete"
+    ],
+    "hyphen-data": [
+      "/dev/shm/control-icon-render-runtime-20261127/tmp/robolectric-nativeruntime-assets/hyphen-data-c0292d3fcd55bca2f426eeda9e2f27a9/.complete"
+    ]
+  },
+  "ram_free": 119357440,
+  "disk_free": 100896768,
+  "reason": "Reuse completed native-loader shared asset groups from icon-run-01; only per-process native library extraction and temp files remain. Reserve 80 MiB RAM-backed storage and 50 MiB overlay."
+}

@@ -1,0 +1,131 @@
+{
+  "schema": "control-keyboard-review-addendum-v1",
+  "reviewed_utc": "2026-11-26T15:56:41.109460+00:00",
+  "status": "single_fixture_focus_and_direct_key_activation_observed",
+  "history": {
+    "preserved_review": "/workspace/.tmp/control-icon-texture-update-20261127/render-qualification/home-visual-review.json",
+    "preserved_review_sha256": "edfbeb41c737eb261856eb2a584c6fc599086090d8454ae6e32968c7a300e402",
+    "meaning": "home-visual-review.json remains the original home-run-05 review with keyboard unqualified at that time. This separate addendum joins only the later keyboard-run-02 evidence. home05 focus outcomes and keyboard01 failure are not overwritten."
+  },
+  "candidate": {
+    "app_source": "73f19a26a73021fbe82a989a889b555634d741b6",
+    "library": "cb8aac89a46c5ae3fe2e76e3e7c376c34f768fb3",
+    "resource_apk_sha256": "1ebe16ee1eb935122b8e37055998ab3d0aafb0c53fb0cb49e85596b8464feb50"
+  },
+  "scope": {
+    "run": "keyboard-run-02",
+    "test_class": "HomeKeyboardRenderTest",
+    "sdk": 36,
+    "cases": 1,
+    "case": "day-compact-160dpi-font1",
+    "viewport_dp": [
+      380,
+      297
+    ],
+    "density_dpi": 160,
+    "font_scale": 1,
+    "night": false,
+    "renderer": "Actual shared public views and signed-candidate resources in Android native software Bitmap/Canvas; plain fixture Activity"
+  },
+  "retained_execution_evidence": {
+    "exit_code": 0,
+    "stdout": "OK (1 test), Time: 5.905",
+    "case_status": "assertions_passed",
+    "windowFocus": true,
+    "inTouchMode": false,
+    "aboutRequestFocus": true,
+    "settingsRequestFocus": true,
+    "keyDownConsumed": true,
+    "keyUpConsumed": true,
+    "aboutCallbackAfterKey": 2,
+    "stderr_empty": true,
+    "capture_hash_checks": [
+      {
+        "file": "day-compact-160dpi-font1-about-focused.png",
+        "sha256_matches": true
+      },
+      {
+        "file": "day-compact-160dpi-font1-home.png",
+        "sha256_matches": true
+      },
+      {
+        "file": "day-compact-160dpi-font1-identity-outlined.png",
+        "sha256_matches": true
+      },
+      {
+        "file": "day-compact-160dpi-font1-identity-plain.png",
+        "sha256_matches": true
+      },
+      {
+        "file": "day-compact-160dpi-font1-precheck-home.png",
+        "sha256_matches": true
+      },
+      {
+        "file": "day-compact-160dpi-font1-tree.json",
+        "sha256_matches": true
+      },
+      {
+        "file": "day-compact-160dpi-font1.json",
+        "sha256_matches": true
+      }
+    ]
+  },
+  "source_and_receipt_interpretation": [
+    "Inspected current HomeKeyboardRenderTest.java: public Instrumentation.setInTouchMode(false) precedes Activity creation. Later controller.windowFocusChanged(true) supplies the window-focus signal. No production focus flags are changed.",
+    "Retained receipt records windowFocus=true and inTouchMode=false. About requestFocus succeeds and its actual focus ownership is asserted.",
+    "DPAD_CENTER ACTION_DOWN and ACTION_UP are dispatched directly to the focused About View, both consumed. Source asserts exactly two total callbacks: one prior accessibility invocation plus exactly one keyboard invocation. This is direct View key-handler activation, not system input delivery or keyboard traversal.",
+    "Settings requestSettingsFocus returns true in the receipt; the corresponding branch asserts settings.hasFocus. Its success is observed in this single run, although the harness does not unconditionally require settingsRequestFocus=true.",
+    "Early session non-touch setup resolves the admission issue for this one fixture. It does not retroactively provide keyboard coverage for the 16 home05 configurations or invalidate the retained keyboard01 late-setup failure."
+  ],
+  "actual_png_review": {
+    "viewed_via": "view_image on both original retained PNGs",
+    "files": [
+      {
+        "path": "/workspace/.tmp/control-icon-texture-update-20261127/render-qualification/keyboard-run-02/images/day-compact-160dpi-font1-home.png",
+        "sha256": "af1bfe8fb7b4686f544f17f89a08e254b6341ca18273c32834d17f7e5da015c6"
+      },
+      {
+        "path": "/workspace/.tmp/control-icon-texture-update-20261127/render-qualification/keyboard-run-02/images/day-compact-160dpi-font1-about-focused.png",
+        "sha256": "af1bfe8fb7b4686f544f17f89a08e254b6341ca18273c32834d17f7e5da015c6"
+      }
+    ],
+    "observations": "Both captures show intact centered artwork, Browser/Settings actions, readable fixture text and visible bottom action; no new icon/header defect was apparent. The screenshot named about-focused is byte-identical to home, so it establishes no visible focus-ring change. Focus ownership is supported by the assertions/receipt, not by a visual difference.",
+    "focused_and_home_png_identical": true
+  },
+  "limits": [
+    "One day/compact 380x297dp, dpi160, font1 SDK36 fixture only. No extrapolation to night, font2, dpi421, standard height or all configurations.",
+    "No full keyboard navigation/traversal, system-delivered key injection, About dialog opening/dismissal or focus-return flow. Callback is the controlled fixture counter.",
+    "No visible focus indicator or contrast pass: the focused image is unchanged; native animation/frame timing and focus-ring rendering are not qualified.",
+    "No whole PhoneActivity or signed post-R8 app execution, system TalkBack, accessibility service traversal, GPU/window compositor, themed launcher or physical-device acceptance.",
+    "Existing home05 review and earlier failure history remain unchanged. Phone QA9051 hold remains unchanged. No further runs are proposed or performed."
+  ],
+  "evidence_files": [
+    {
+      "path": "/workspace/.tmp/control-icon-texture-update-20261127/render-qualification/keyboard-run-02/terminal.json",
+      "sha256": "b3939bef631fcfb214393f2fa719e408e01d17e28efe93a9da8f4d300c2fdb1e"
+    },
+    {
+      "path": "/workspace/.tmp/control-icon-texture-update-20261127/render-qualification/keyboard-run-02/stdout.txt",
+      "sha256": "f5baea1ffa2a20484b3bb5c662addc3994d59ec624ba12d229a09694c1fdda6b"
+    },
+    {
+      "path": "/workspace/.tmp/control-icon-texture-update-20261127/render-qualification/keyboard-run-02/stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/workspace/.tmp/control-icon-texture-update-20261127/render-qualification/keyboard-run-02/images/day-compact-160dpi-font1.json",
+      "sha256": "671719bfae6f063a8d4c07cd8b4741eb99448114c9e8b39df170bc8844124ac3"
+    },
+    {
+      "path": "/workspace/.tmp/control-icon-texture-update-20261127/render-qualification/harness/HomeKeyboardRenderTest.java",
+      "sha256": "a4080f784713daabc21ae95e21b7cc7c3eb3e5add2926609977b2ae88312231d"
+    }
+  ],
+  "reviewer_actions": {
+    "test_execution": false,
+    "source_edits": false,
+    "prior_review_modified": false,
+    "device_browser_network": false,
+    "only_written_file": "/workspace/.tmp/control-icon-texture-update-20261127/render-qualification/keyboard-review-addendum.json"
+  }
+}

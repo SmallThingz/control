@@ -1,0 +1,173 @@
+{
+  "schema": "control-home-visual-review-v1",
+  "reviewed_utc": "2026-11-26T15:55:41.842137+00:00",
+  "status": "bounded_shared_view_render_review_complete_keyboard_not_qualified",
+  "candidate": {
+    "app_source": "73f19a26a73021fbe82a989a889b555634d741b6",
+    "library": "cb8aac89a46c5ae3fe2e76e3e7c376c34f768fb3",
+    "resource_apk_sha256": "1ebe16ee1eb935122b8e37055998ab3d0aafb0c53fb0cb49e85596b8464feb50"
+  },
+  "execution_evidence": {
+    "run": "home-run-05",
+    "exit_code": 0,
+    "junit_stdout": "OK (4 tests), Time: 17.135",
+    "case_reports": 16,
+    "assertions_passed": 16,
+    "aboutRequestFocus_true": 0,
+    "settingsRequestFocus_true": 0,
+    "retained_capture_hashes_checked": 96,
+    "all_capture_hashes_match_terminal": true,
+    "reviewer_reran_tests": false
+  },
+  "visual_method": "Opened six original retained PNGs with view_image, including both day/night compact font2 densities and standard font2 dpi421. Other configurations were checked through result/terminal records, not claimed visually inspected.",
+  "viewed_pngs": [
+    {
+      "path": "/workspace/.tmp/control-icon-texture-update-20261127/render-qualification/home-run-05/images/day-compact-160dpi-font2-home.png",
+      "sha256": "e8ee3a15b21fcc6369ca785009b54daddfe676d289c16e018d8cf7f5a5f5d2a4"
+    },
+    {
+      "path": "/workspace/.tmp/control-icon-texture-update-20261127/render-qualification/home-run-05/images/night-compact-160dpi-font2-home.png",
+      "sha256": "4efa6f214e447863cb1cf09555ec1269533cb5051781d99222687e6b9dda5885"
+    },
+    {
+      "path": "/workspace/.tmp/control-icon-texture-update-20261127/render-qualification/home-run-05/images/day-compact-421dpi-font2-home.png",
+      "sha256": "ea91f42b524e1ac2b136945cff07bdb0f476c55b012efb3df892a86144c2eb89"
+    },
+    {
+      "path": "/workspace/.tmp/control-icon-texture-update-20261127/render-qualification/home-run-05/images/night-compact-421dpi-font2-home.png",
+      "sha256": "7d48177b4fa7cada4df4a75adedad356ca43b9b3f4f34b73ab99c4b244c0fdb6"
+    },
+    {
+      "path": "/workspace/.tmp/control-icon-texture-update-20261127/render-qualification/home-run-05/images/day-standard-421dpi-font2-home.png",
+      "sha256": "2eb0d76d26a9d1efe98abafc7f1244a0cbd98464b2e1784185d4812124ae2220"
+    },
+    {
+      "path": "/workspace/.tmp/control-icon-texture-update-20261127/render-qualification/home-run-05/images/night-standard-421dpi-font2-home.png",
+      "sha256": "750efaa65ebf30ab968af46465deeef00825e136564cb3b79ab4b650da8780bc"
+    }
+  ],
+  "visual_findings": [
+    "The complete Control icon is visibly centered between Browser and Settings in all six reviewed captures. Its glyph, dark plate and circular Home rim remain intact; no icon clipping, side-action overlap or missing side action was observed.",
+    "Day and night frames visibly switch their background, text and action colors while preserving the product artwork. Texture is visible, especially at dpi421. This is qualitative native software-render inspection, not measured color/contrast qualification.",
+    "The actual lowercase control label and fixture count 12 are visible. Large-font count/body labels remain readable. At 380x297dp font2, the body fills the scroll viewport tightly: the final line reaches the bottom clipping boundary immediately above the action dock, and a scrollbar is visible. Do not claim all content fits without scrolling or that scroll interaction was tested.",
+    "The fixed bottom action remains visible in the reviewed compact and standard captures. In standard height the large remaining empty region is the explicitly controlled fixture body, not evidence of missing production Home content.",
+    "No concrete icon/header product defect was identified in these captures. Compact overflow and fixture-only content limit whole-screen usability conclusions."
+  ],
+  "layout_record_examples": [
+    {
+      "id": "day-compact-160dpi-font2",
+      "headerBoundsPx": "[0,0][380,90]",
+      "contentBoundsPx": "[0,90][380,233]",
+      "dockBoundsPx": "[0,233][380,297]"
+    },
+    {
+      "id": "day-standard-421dpi-font2",
+      "headerBoundsPx": "[0,0][1000,238]",
+      "contentBoundsPx": "[0,238][1000,1937]",
+      "dockBoundsPx": "[0,1937][1000,2105]"
+    },
+    {
+      "id": "night-compact-421dpi-font2",
+      "headerBoundsPx": "[0,0][1000,238]",
+      "contentBoundsPx": "[0,238][1000,613]",
+      "dockBoundsPx": "[0,613][1000,781]"
+    }
+  ],
+  "focus_assessment": {
+    "observed": "All 16 reports have aboutRequestFocus=false and settingsRequestFocus=false. No focused screenshot or keyboard pass is established by home-run-05.",
+    "semantic_evidence": "The retained day-compact-160dpi-font2 tree shows About Control, Browser and Settings attached, shown, globally visible, enabled, clickable and focusable, with ACTION_FOCUS. About is a single named action and its decorative artwork descendants are excluded as asserted by the harness. Semantically focusable does not imply requestFocus succeeded.",
+    "public_component_contract": "ReverbProductTopBar.requestSettingsFocus delegates to attached/shown/enabled end.accessibilityAction.requestFocus. The About wrapper and side leaf set focusable when enabled; they do not opt into focusableInTouchMode. The library attached header test explicitly exits touch mode before requesting Settings keyboard focus.",
+    "missing_fixture_admission": "home-run-05 creates/resumes/visibles the Activity, but never explicitly leaves touch mode or calls controller.windowFocusChanged(true). These are missing fixture setup steps, not evidence that production components reject keyboard focus.",
+    "exact_local_robolectric_bytecode_findings": [
+      "Inspected existing 4.18.1 jars with javap only; no test/application class was executed.",
+      "ShadowWindowManagerGlobal.WindowSessionDelegate constructor initializes inTouchMode from ShadowView.useRealGraphics(). Native-graphics fixtures therefore need deliberate keyboard-mode setup.",
+      "ShadowInstrumentation.setInTouchMode delegates to ShadowWindowManagerGlobal.setInTouchMode; that delegate setter only assigns its session boolean and does not dispatch a touch-mode update to an already attached ViewRoot.",
+      "Public ActivityController.windowFocusChanged(boolean) reaches ShadowViewRootImpl.callWindowFocusChanged and drains the paused looper. For API>32, including SDK36, that bridge invokes windowFocusChanged(boolean) without passing the session touch-mode flag. Consequently, late setInTouchMode(false) plus window focus is not sufficient evidence of a non-touch attached root."
+    ],
+    "root_latest_coordination": "Root reports separate keyboard run01 confirmed late setup gives windowFocus=true but isInTouchMode=true and focus=false; root run02 moves public Instrumentation.setInTouchMode(false) before Activity creation. This review did not inspect or execute those keyboard runs and does not claim run02 passed.",
+    "minimal_supported_root_owned_setup": "Save ShadowWindowManagerGlobal.getInTouchMode(); call androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().setInTouchMode(false) BEFORE Activity/ViewRoot creation; create/start/resume/visible the plain Activity; bind and lay out actual decor/frame to the validated fixture extent; call controller.windowFocusChanged(true); verify about.hasWindowFocus() and !about.isInTouchMode() before requestFocus. Restore the session mode after Activity destruction. Root is already performing this; do not duplicate it.",
+    "required_future_observations": [
+      "record actual isInTouchMode and hasWindowFocus, enabled/focusable/focusableInTouchMode and global bounds",
+      "assert about.requestFocus and actual findFocus ownership",
+      "assert header.requestSettingsFocus and focused node description Settings",
+      "retain distinct focus evidence; keep fixture input focus separate from accessibility focus, TalkBack and full traversal"
+    ],
+    "do_not_change": [
+      "production focus flags",
+      "setFocusableInTouchMode on product controls",
+      "ViewRoot internals/reflection",
+      "labels or semantic node-presence gates"
+    ],
+    "conclusion": "The source supports a keyboard-focus API and identifies a concrete native-graphics fixture touch-mode admission issue. A supported early-session setup is feasible from the retained APIs, but actual keyboard acceptance still requires the separate root-owned run."
+  },
+  "claim_limits": [
+    "Current shared public Control frame/header classes plus exact signed-candidate resource APK in Robolectric native Android software graphics; not whole signed post-R8 APK or PhoneActivity execution.",
+    "Body text, count strip values and callbacks are controlled fixtures. About ACTION_CLICK increments a fixture counter; no actual About dialog or focus-return flow.",
+    "No keyboard pass, system TalkBack, GPU/hardware-window/PixelCopy, themed launcher, OEM adaptive-mask integration, physical device or production-readiness claim.",
+    "Only SDK36, en-US/LTR, zero fixture insets, 160/421dpi, font1/2 and the two declared fixture sizes. Earlier failed runs remain retained and are not converted into passes.",
+    "The inspected harness asserts density/fontScale and measures actual decor/frame, but does not explicitly assert effective Configuration.screenWidthDp/screenHeightDp or actual display size. Passing node geometry and images support these observed layouts, not a broader display-configuration assertion.",
+    "Phone QA9051 hold remains unchanged."
+  ],
+  "evidence_files": [
+    {
+      "path": "/workspace/.tmp/control-icon-texture-update-20261127/render-qualification/home-run-05/terminal.json",
+      "sha256": "2cc06eda2365a95295c882176ed3439fd73aec5069324fba5f33912fedab6772"
+    },
+    {
+      "path": "/workspace/.tmp/control-icon-texture-update-20261127/render-qualification/home-run-05/stdout.txt",
+      "sha256": "c79ae2740204f898e1ef8953592a78bc4a2acdab56ceb8f6f2aedfc8aee68ce1"
+    },
+    {
+      "path": "/workspace/.tmp/control-icon-texture-update-20261127/render-qualification/home-run-05/stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/workspace/.tmp/control-icon-texture-update-20261127/render-qualification/home-run-05/resource-admission.json",
+      "sha256": "5a8985620e02219967435f3178964fcc0cb3daed47630dbc5d969393d4b6cdf2"
+    },
+    {
+      "path": "/workspace/.tmp/control-icon-texture-update-20261127/render-qualification/harness/HomeRenderTest.java",
+      "sha256": "7c8645941d71ca60eb8fc079835110e07d3185dcdafee0d03ea0715e82f8dcfb"
+    },
+    {
+      "path": "/workspace/.tmp/control-icon-texture-update-20261127/render-qualification/home-run-05/images/day-compact-160dpi-font2-tree.json",
+      "sha256": "e399ca8847a83c7812ea5567f9986ad24f0cbfe50fd4096d389e0c58c082017b"
+    }
+  ],
+  "source_files": [
+    {
+      "id": "product_focus",
+      "path": "/home/agent/.gradle/caches/rc-kotlin-ui/cb8aac89a46c5ae3fe2e76e3e7c376c34f768fb3/src/main/kotlin/smallthingz/ui/reverb/ReverbProductTopBar.kt",
+      "sha256": "1fa0fa731a0de354cf8c3a781688a1dccdedfef3cfc9f583a85aec2515146324"
+    },
+    {
+      "id": "header_focus",
+      "path": "/home/agent/.gradle/caches/rc-kotlin-ui/cb8aac89a46c5ae3fe2e76e3e7c376c34f768fb3/src/main/kotlin/smallthingz/ui/reverb/ReverbTopBar.kt",
+      "sha256": "041bca576e412a9c1dd1121a09777f371240d91b3ed9d59a1dfb016dcbba5712"
+    },
+    {
+      "id": "about_action",
+      "path": "/home/agent/.gradle/caches/rc-kotlin-ui/cb8aac89a46c5ae3fe2e76e3e7c376c34f768fb3/src/main/kotlin/smallthingz/ui/components/NativeToolbarContentAction.kt",
+      "sha256": "ebf1b8cee3fce07351db2db6c46d00577dc98d377affc78034c7d322e1af6c3f"
+    },
+    {
+      "id": "side_action",
+      "path": "/home/agent/.gradle/caches/rc-kotlin-ui/cb8aac89a46c5ae3fe2e76e3e7c376c34f768fb3/src/main/kotlin/smallthingz/ui/components/NativeTopBarAction.kt",
+      "sha256": "329b91b58b31ae32d9e79ae86d1517189a1696aa7dced293bc31243bda576358"
+    },
+    {
+      "id": "attached_test",
+      "path": "/home/agent/.gradle/caches/rc-kotlin-ui/cb8aac89a46c5ae3fe2e76e3e7c376c34f768fb3/src/androidTest/java/smallthingz/ui/reverb/ReverbProductHeaderIntegrationTest.kt",
+      "sha256": "fca18a769a175899cbd2d9de28471eca9bdf2fc7397b5eaff56a393d68c4c2b1"
+    }
+  ],
+  "sidecar_actions": {
+    "source_edits": false,
+    "test_execution": false,
+    "build_or_sign": false,
+    "device_or_browser": false,
+    "network": false,
+    "static_jar_api_inspection": true,
+    "only_written_file": "/workspace/.tmp/control-icon-texture-update-20261127/render-qualification/home-visual-review.json"
+  }
+}

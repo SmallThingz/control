@@ -1,0 +1,29 @@
+{
+  "schema": "control-icon-cloud-qualification-v1",
+  "app_source": "73f19a26a73021fbe82a989a889b555634d741b6",
+  "library": "cb8aac89a46c5ae3fe2e76e3e7c376c34f768fb3",
+  "apk_sha256": "1ebe16ee1eb935122b8e37055998ab3d0aafb0c53fb0cb49e85596b8464feb50",
+  "isolated_native_android_resource_render_pass": true,
+  "shared_home_fixture_cases_passed": 16,
+  "keyboard_compact_fixture_pass": true,
+  "phone_installed_or_tested": false,
+  "release_rebuilt_resigned_republished": false,
+  "production_code_changed": false,
+  "retained_lint_warnings": 149,
+  "failures_retained": [
+    "Gradle dependency resolution Java Network is unreachable",
+    "home01 product label capitalization assumption",
+    "home02 raw View description lookup",
+    "home03 and04 attached portrait viewport clipping of Settings",
+    "keyboard01 input mode set after window creation remained touch mode"
+  ],
+  "remaining": [
+    "QA9051 close/install permission and fresh ownership",
+    "supported active-instrumentation observation",
+    "installed app startup/main flows/loading-empty-error states",
+    "launcher OEM masks and themed tint composition",
+    "whole-app keyboard traversal/TalkBack/dialog focus return",
+    "live Cloudflare/ChatGPT OAuth",
+    "equivalent live-preview performance baseline"
+  ]
+}

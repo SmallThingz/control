@@ -1,0 +1,179 @@
+{
+  "schema": "control-icon-visual-review-v1",
+  "reviewed_utc": "2026-11-26T15:51:53.058270+00:00",
+  "status": "no_visible_defect_identified_in_retained_isolated_icon_renders",
+  "candidate": {
+    "app_source": "73f19a26a73021fbe82a989a889b555634d741b6",
+    "library": "cb8aac89a46c5ae3fe2e76e3e7c376c34f768fb3",
+    "resource_apk_sha256": "1ebe16ee1eb935122b8e37055998ab3d0aafb0c53fb0cb49e85596b8464feb50"
+  },
+  "method": "Independently opened all 16 original PNGs with view_image; read retained terminal/result/stdout/stderr; rehashed retained captures without rerunning any renderer.",
+  "execution_evidence": {
+    "terminal_exit_code": 0,
+    "stdout": "OK (1 test)",
+    "stderr_empty": true,
+    "sdk": 36,
+    "recorded_backends": [
+      "org.robolectric.shadows.ShadowNativeBitmap",
+      "org.robolectric.shadows.ShadowNativeCanvas"
+    ],
+    "claims_basis": "Existing executed result/terminal, not source inference. APK itself not rehashed in this review."
+  },
+  "visual_observations": [
+    "All eight full adaptive captures show complete centered Control artwork, a pale body and blue/lavender plus against a dark textured plate. No missing layer, obvious crop, displaced glyph, ragged edge or conspicuous texture seam was visible.",
+    "The 48px image remains recognizable; grain is subtle at that size. Larger 96/126/253px captures make the low-contrast texture and clean curved edges easier to inspect. This is qualitative inspection, not a contrast or sampling-quality measurement.",
+    "Four 128px plate captures show fine dark grain without an obvious tile boundary or large stripe. They are isolated rectangular plate samples, not a Home background.",
+    "All four monochrome-layer captures show a white Control silhouette with transparent cutouts and generous padding. Its smaller apparent footprint than the composed adaptive icon is observable; isolated-layer bounds do not establish the final launcher-composed scale, so this is not classified as a product defect.",
+    "Every light/dark counterpart is byte-identical; the four plate captures are also byte-identical across both densities. The observed fixed appearance is established for these fixture configurations only."
+  ],
+  "concrete_visual_defects": [],
+  "coverage": {
+    "adaptive_resource": "API36, light/dark, dpi160/421, 48dp and 96dp",
+    "plate_resource": "API36, light/dark, dpi160/421 at fixed 128px bounds",
+    "monochrome_resource": "API36 raw VectorDrawable layer, light/dark, dpi160/421",
+    "original_pngs_viewed": 16
+  },
+  "limits": [
+    "These are actual Android native-graphics isolated resource renders from the retained run; they are not installed signed-app execution, launcher screenshots or hardware-window/GPU captures.",
+    "Only the mask visible in these adaptive outputs was inspected. OEM launcher masks, animation, tint/wallpaper palettes and themed-icon composition remain unqualified. Raw monochrome presence/appearance does not pass the themed launcher matrix row.",
+    "No shared Home header, circular Home outline, compact/font2 composition, focus/a11y, About dialog or app flow was rendered by icon-run-01. Root-owned Home work is separate.",
+    "Only API36 and these explicit density/size configurations are supported; no all-API or all-palette qualification, formal accessibility contrast result or production readiness acceptance follows.",
+    "Phone QA9051 hold remains unchanged. No rerun, source mutation, product change or device access occurred."
+  ],
+  "day_night_pairs": [
+    {
+      "light": "adaptive-light-dpi160-48dp.png",
+      "dark": "adaptive-dark-dpi160-48dp.png",
+      "bytes_identical": true
+    },
+    {
+      "light": "monochrome-layer-light-dpi160.png",
+      "dark": "monochrome-layer-dark-dpi160.png",
+      "bytes_identical": true
+    },
+    {
+      "light": "adaptive-light-dpi160-96dp.png",
+      "dark": "adaptive-dark-dpi160-96dp.png",
+      "bytes_identical": true
+    },
+    {
+      "light": "plate-light-dpi160.png",
+      "dark": "plate-dark-dpi160.png",
+      "bytes_identical": true
+    },
+    {
+      "light": "adaptive-light-dpi421-48dp.png",
+      "dark": "adaptive-dark-dpi421-48dp.png",
+      "bytes_identical": true
+    },
+    {
+      "light": "monochrome-layer-light-dpi421.png",
+      "dark": "monochrome-layer-dark-dpi421.png",
+      "bytes_identical": true
+    },
+    {
+      "light": "adaptive-light-dpi421-96dp.png",
+      "dark": "adaptive-dark-dpi421-96dp.png",
+      "bytes_identical": true
+    },
+    {
+      "light": "plate-light-dpi421.png",
+      "dark": "plate-dark-dpi421.png",
+      "bytes_identical": true
+    }
+  ],
+  "retained_capture_hash_checks": [
+    {
+      "file": "adaptive-dark-dpi160-48dp.png",
+      "sha256": "3d6fcdc9497ef3956349cbfc0b0ef0496c35cf905d8bd38b806eba38d9cdfed4",
+      "matches_terminal": true
+    },
+    {
+      "file": "adaptive-dark-dpi160-96dp.png",
+      "sha256": "be0bf02a8f458aea14fe1aba75337c1137d54faa524f213ee8090e94b6ea27db",
+      "matches_terminal": true
+    },
+    {
+      "file": "adaptive-dark-dpi421-48dp.png",
+      "sha256": "3da881d35c95b7eaa7f8466a45dfcea61b7dacd88fb45c15fc91436c5a5048d8",
+      "matches_terminal": true
+    },
+    {
+      "file": "adaptive-dark-dpi421-96dp.png",
+      "sha256": "339ac4a00753f32e7335beaf0f271a095398ae98894ad5165c541d24b7464374",
+      "matches_terminal": true
+    },
+    {
+      "file": "adaptive-light-dpi160-48dp.png",
+      "sha256": "3d6fcdc9497ef3956349cbfc0b0ef0496c35cf905d8bd38b806eba38d9cdfed4",
+      "matches_terminal": true
+    },
+    {
+      "file": "adaptive-light-dpi160-96dp.png",
+      "sha256": "be0bf02a8f458aea14fe1aba75337c1137d54faa524f213ee8090e94b6ea27db",
+      "matches_terminal": true
+    },
+    {
+      "file": "adaptive-light-dpi421-48dp.png",
+      "sha256": "3da881d35c95b7eaa7f8466a45dfcea61b7dacd88fb45c15fc91436c5a5048d8",
+      "matches_terminal": true
+    },
+    {
+      "file": "adaptive-light-dpi421-96dp.png",
+      "sha256": "339ac4a00753f32e7335beaf0f271a095398ae98894ad5165c541d24b7464374",
+      "matches_terminal": true
+    },
+    {
+      "file": "icon-result.json",
+      "sha256": "bcca1ef7f782be66be3e7e10a02b0c67dd908c8ad2b6bcd210de8a60210618ea",
+      "matches_terminal": true
+    },
+    {
+      "file": "monochrome-layer-dark-dpi160.png",
+      "sha256": "c094c9296942aae07e74f46d023abc24d12dd95d6dde0843aaf87959e49e903f",
+      "matches_terminal": true
+    },
+    {
+      "file": "monochrome-layer-dark-dpi421.png",
+      "sha256": "2d4c1fc3038b61313b156055f526b058deb513d8904f032aacea7322ce054a02",
+      "matches_terminal": true
+    },
+    {
+      "file": "monochrome-layer-light-dpi160.png",
+      "sha256": "c094c9296942aae07e74f46d023abc24d12dd95d6dde0843aaf87959e49e903f",
+      "matches_terminal": true
+    },
+    {
+      "file": "monochrome-layer-light-dpi421.png",
+      "sha256": "2d4c1fc3038b61313b156055f526b058deb513d8904f032aacea7322ce054a02",
+      "matches_terminal": true
+    },
+    {
+      "file": "plate-dark-dpi160.png",
+      "sha256": "46922e009e98f0d40b1c552c058f3a18ccf5b0bf85825cd656f445b692436501",
+      "matches_terminal": true
+    },
+    {
+      "file": "plate-dark-dpi421.png",
+      "sha256": "46922e009e98f0d40b1c552c058f3a18ccf5b0bf85825cd656f445b692436501",
+      "matches_terminal": true
+    },
+    {
+      "file": "plate-light-dpi160.png",
+      "sha256": "46922e009e98f0d40b1c552c058f3a18ccf5b0bf85825cd656f445b692436501",
+      "matches_terminal": true
+    },
+    {
+      "file": "plate-light-dpi421.png",
+      "sha256": "46922e009e98f0d40b1c552c058f3a18ccf5b0bf85825cd656f445b692436501",
+      "matches_terminal": true
+    }
+  ],
+  "evidence_files": [
+    "/workspace/.tmp/control-icon-texture-update-20261127/render-qualification/icon-run-01/terminal.json",
+    "/workspace/.tmp/control-icon-texture-update-20261127/render-qualification/icon-run-01/images/icon-result.json",
+    "/workspace/.tmp/control-icon-texture-update-20261127/render-qualification/icon-run-01/stdout.txt",
+    "/workspace/.tmp/control-icon-texture-update-20261127/render-qualification/icon-run-01/stderr.txt"
+  ],
+  "only_review_output": "/workspace/.tmp/control-icon-texture-update-20261127/render-qualification/icon-visual-review.json"
+}

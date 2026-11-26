@@ -10,6 +10,8 @@ The existing release key signed the new ordinary APK. Actual unsigned/signed par
 
 This successor has not been installed or visually tested on the phone. The existing QA session was not closed. The older QA/test/performance APKs below remain tied to `860b5a6a`; they are retained evidence, not current-library runtime qualification. All work for this update remained in the cloud environment.
 
+An additive [cloud-render qualification](icon-cloud-render/README.md) now covers the exact signed resources and matching shared Home components: adaptive/plate/monochrome resource renders, 16 Home configurations, and a separate compact keyboard activation fixture passed. Actual PNGs, source/runtime bindings, failures and independent visual reviews are retained. No concrete icon/header defect was identified. This uses Android native software graphics in Robolectric, not installed APK execution; the body is a controlled fixture. The existing release and its historical `runtime_visual_checked=false` record remain unchanged. Physical-device/main-flow, OAuth and performance acceptance remain open.
+
 ## Retained previous source and delivery
 
 The compiled application source is `860b5a6ab83867a1cdf7da413b3659d6ba49287a`, tree `1a6345b1885da4a360ab99af60a8d64edc516764`. The pinned shared UI library is `a0a12a5a72ec26c8a6f27c2fc40fe2650ccd9e36`; all 1,189 pinned inputs were verified. A later documentation-only commit does not change this APK source identity.

@@ -1,0 +1,8 @@
+{
+  "reason": "04 public geometry diagnosis: port qualifier normalized compact380x297 to297-wide display, clipping Settings beyond sandbox window. Correct orientation land for compact and port for standard, measure entire decor at intended extent before frame. No production or accessibility change.",
+  "failed_runs": [
+    "home-run-02",
+    "home-run-03",
+    "home-run-04"
+  ]
+}

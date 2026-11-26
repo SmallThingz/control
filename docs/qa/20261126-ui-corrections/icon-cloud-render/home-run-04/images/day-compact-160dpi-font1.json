@@ -1,0 +1,42 @@
+{
+  "id": "day-compact-160dpi-font1",
+  "status": "failed",
+  "api": 36,
+  "densityDpi": 160,
+  "fontScale": 1,
+  "viewportDp": [
+    380,
+    297
+  ],
+  "night": false,
+  "resourceApkExpectedSha256": "1ebe16ee1eb935122b8e37055998ab3d0aafb0c53fb0cb49e85596b8464feb50",
+  "sharedUiExpectedCommit": "cb8aac89a46c5ae3fe2e76e3e7c376c34f768fb3",
+  "renderer": "public shared views; Android native software Bitmap\/Canvas",
+  "wholePhoneActivity": false,
+  "hardwareWindow": false,
+  "launcherOrThemedIconCoverage": false,
+  "iconResource": "app.smallthingz.control:mipmap\/ic_launcher",
+  "appLabelResource": "app.smallthingz.control:string\/app_name",
+  "appLabel": "control",
+  "artifacts": [
+    {
+      "name": "day-compact-160dpi-font1-identity-plain.png",
+      "width": 48,
+      "height": 48,
+      "sha256": "745d7b6df8346a634b988a316e5e65fe8fa9df15f86360cee2d40f0ad640af46"
+    },
+    {
+      "name": "day-compact-160dpi-font1-identity-outlined.png",
+      "width": 48,
+      "height": 48,
+      "sha256": "96329367e46e55279ad0f974d9387930876b5dbf0b35f7462369efa7414a9779"
+    },
+    {
+      "name": "day-compact-160dpi-font1-precheck-home.png",
+      "width": 380,
+      "height": 297,
+      "sha256": "af1bfe8fb7b4686f544f17f89a08e254b6341ca18273c32834d17f7e5da015c6"
+    }
+  ],
+  "failure": "java.lang.AssertionError: One actionable node for Settings expected:<1> but was:<0>"
+}
