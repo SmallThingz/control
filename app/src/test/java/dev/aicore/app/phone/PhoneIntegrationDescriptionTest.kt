@@ -12,6 +12,28 @@ class PhoneIntegrationDescriptionTest {
     private fun attributed(description: String) =
         "From this integration: $description"
 
+    @Test fun integrationLabelsHaveTheSameBoundInSettingsAndApproval() {
+        assertEquals("x".repeat(64), phoneIntegrationLabel("x".repeat(4096), identity))
+    }
+
+    @Test fun labelBoundaryDoesNotSplitAnEmojiSurrogatePair() {
+        val expected = "x".repeat(63) + "😀"
+        val actual = phoneIntegrationLabel(expected + "suffix", identity)
+        assertEquals(expected, actual)
+        assertEquals(64, actual.codePointCount(0, actual.length))
+    }
+
+    @Test fun blankOrFormattingOnlyLabelsFallBackToTheInstalledIdentity() {
+        for (label in listOf("", " \t\n", "\u202E\u202C\u2066\u2069\u200B", "\uD800\u0000\uDFFF")) {
+            assertEquals(identity, phoneIntegrationLabel(label, identity))
+        }
+    }
+
+    @Test fun labelsKeepPlainUnicodeAndDropControlsAndFormatting() {
+        assertEquals("音楽 Example", phoneIntegrationLabel("\u2003音楽\t\u202EExample\u202C\u0000", identity))
+        assertEquals("Example", phoneIntegrationLabel("\uD800Example\uDFFF", identity))
+    }
+
     @Test fun missingDescriptionKeepsIdentityAndApprovalDisclosureUnchanged() {
         for (content in listOf(identity, disclosure)) {
             assertEquals(content, withPhoneIntegrationDescription(content, "") {

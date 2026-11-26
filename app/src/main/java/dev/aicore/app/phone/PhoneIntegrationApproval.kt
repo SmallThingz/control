@@ -60,8 +60,7 @@ internal class PhoneIntegrationApproval(private val activity: Activity, private 
     private fun show(session: PhoneSession, offer: PhoneIntegrationOffer) {
         val anchor = activity.window.decorView
         val title = activity.getString(R.string.rc_mcp_approval_title)
-        val label = offer.provider.label.filterNot { it.isISOControl() || Character.getType(it) == Character.FORMAT.toInt() }
-            .take(64)
+        val label = phoneIntegrationLabel(offer.provider.label, offer.provider.id)
         val disclosure = activity.getString(R.string.rc_mcp_approval_body, label, offer.provider.id)
         val message = withPhoneIntegrationDescription(disclosure, offer.provider.description) { description ->
             activity.getString(R.string.rc_mcp_provider_description, description)
@@ -212,6 +211,23 @@ internal class PhoneIntegrationApproval(private val activity: Activity, private 
     companion object {
         private var nextConsentCode = 0
     }
+}
+
+/** Installed labels are plain, bounded code points; an empty label never hides its identity. */
+internal fun phoneIntegrationLabel(label: String, fallback: String): String {
+    val normalized = normalizeAndroidMcpDescription(label)
+    val result = StringBuilder()
+    var index = 0
+    var characters = 0
+    while (index < normalized.length && characters < 64) {
+        val codePoint = normalized.codePointAt(index)
+        index += Character.charCount(codePoint)
+        // Keep the approval's existing format-character exclusion without splitting surrogate pairs.
+        if (Character.getType(codePoint) == Character.FORMAT.toInt()) continue
+        result.appendCodePoint(codePoint)
+        characters++
+    }
+    return result.toString().trim().ifEmpty { fallback }
 }
 
 /** Provider text stays plain, attributed data after Control's disclosure or installed identity. */

@@ -176,7 +176,7 @@ internal class PhoneMcpProviderSettings(
                 it.provider = provider
                 it.icon = runCatching { activity.packageManager.getApplicationIcon(provider.packageName) }
                     .getOrElse { activity.packageManager.defaultActivityIcon }
-                it.label = provider.label.trim().ifEmpty { provider.packageName }
+                it.label = phoneIntegrationLabel(provider.label, provider.packageName)
                 val identity = if (duplicates.getValue(provider.label to provider.packageName) > 1) provider.id else provider.packageName
                 it.detail = withPhoneIntegrationDescription(identity, provider.description) { description ->
                     activity.getString(R.string.rc_mcp_provider_description, description)
