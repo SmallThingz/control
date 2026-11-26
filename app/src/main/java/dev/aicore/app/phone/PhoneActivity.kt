@@ -1243,6 +1243,7 @@ class PhoneActivity : Activity() {
         sheet = ReverbConfirmationSheet(removeCloudflareButton, style.reverbTheme,
             getString(R.string.rc_cloudflare_remove_title), getString(R.string.rc_cloudflare_remove_detail),
             getString(R.string.rc_transfer_cancel), getString(R.string.rc_cloudflare_remove_confirm),
+            destructive = true,
             onCancel = { if (cloudflareRemovalSheet === sheet) dismissCloudflareRemoval() },
             onConfirm = {
                 if (cloudflareRemovalSheet === sheet) {

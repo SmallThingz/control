@@ -949,7 +949,8 @@ internal class PhoneBrowserView(
         else {
             model.row(context.getString(R.string.rc_browser_clear_history)) {
                 confirmBrowserAction(menu, context.getString(R.string.rc_browser_clear_history_title),
-                    context.getString(R.string.rc_browser_clear_history_message), context.getString(R.string.rc_browser_clear_history)) {
+                    context.getString(R.string.rc_browser_clear_history_message), context.getString(R.string.rc_browser_clear_history),
+                    destructive = true) {
                     localHistory.clear(); closedTab.clear(); dismissTabUndo(); renderStartPage(); showHistory()
                 }
             }
@@ -1026,7 +1027,7 @@ internal class PhoneBrowserView(
         clearCookies = screen.setting(R.string.browser_clear_session_cookies) {
             confirmBrowserAction(clearCookies, context.getString(R.string.browser_confirm_clear_session_cookies),
                 context.getString(R.string.browser_confirm_clear_session_cookies_detail),
-                context.getString(R.string.browser_clear_cookies), inSettings = true) {
+                context.getString(R.string.browser_clear_cookies), inSettings = true, destructive = true) {
                 clearSessionCookies(screen)
             }
         }
@@ -1232,7 +1233,8 @@ internal class PhoneBrowserView(
     }
 
     private fun confirmBrowserAction(
-        anchor: View, title: String, detail: String, label: String, inSettings: Boolean = false, action: () -> Unit,
+        anchor: View, title: String, detail: String, label: String, inSettings: Boolean = false,
+        destructive: Boolean = false, action: () -> Unit,
     ) {
         val settings = browserSettings
         val tab = activeTab
@@ -1250,6 +1252,7 @@ internal class PhoneBrowserView(
         lateinit var sheet: ReverbConfirmationSheet
         sheet = ReverbConfirmationSheet(anchor, style.reverbTheme, title, detail,
             context.getString(R.string.rc_browser_cancel), label,
+            destructive = destructive,
             onCancel = { if (confirmation === sheet) confirmation = null },
             onConfirm = {
                 if (confirmation === sheet) {
