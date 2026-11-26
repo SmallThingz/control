@@ -335,7 +335,7 @@ class PhoneActivity : Activity() {
         val theme = buildThemeSettings()
         permissionRows = PhonePermissionRows(this, style, ::openNotificationPermission, ::openAccessibilityPermission,
             ::openBatteryOptimizationPermission)
-        screenFrame.addView(permissionRows.view, 2)
+        settings.addView(permissionRows.view)
         val provider = column().also(::buildTunnelSettings)
         accessSettingsSection = theme
         settings.addView(accessSettingsSection)
@@ -1774,16 +1774,16 @@ class PhoneActivity : Activity() {
     }
 
     private fun permissionSettingsAvailable() = !isFinishing && !isDestroyed && !requestingNotifications &&
-        (screen == Screen.ONBOARDING || ((screen == Screen.HOME || screen == Screen.SETTINGS) && !exports.busy && !savingTunnelConfig))
+        (screen == Screen.ONBOARDING || (screen == Screen.SETTINGS && !exports.busy && !savingTunnelConfig))
 
     private fun canOpenPermissions() = foreground && hasWindowFocus() && permissionSettingsAvailable()
 
     private fun renderPermissions() {
         val notifications = BridgeAvailabilityService.canNotify(this)
-        val accessibility = crossAppPermissionGranted() == true
+        val accessibility = crossAppPermissionGranted()
         val batteryExempt = batteryOptimization.exempt()
         permissionRows.bind(notifications, accessibility, batteryExempt, canOpenPermissions(),
-            shown = screen == Screen.HOME || screen == Screen.SETTINGS)
+            shown = screen == Screen.SETTINGS)
         onboarding.bind(notifications, accessibility, batteryExempt, canOpenPermissions(), !requestingNotifications)
     }
 
