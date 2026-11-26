@@ -1,6 +1,16 @@
 # Control UI corrections — 26 November 2026
 
-## Source and delivery
+## Latest successor — shared library and icon texture
+
+Application source `73f19a26a73021fbe82a989a889b555634d741b6` updates the library to published main `cb8aac89a46c5ae3fe2e76e3e7c376c34f768fb3`; all 1,214 pinned input hashes match. Both adaptive launcher variants now use the library’s `reverb_brand_plate`. Home continues to display that same complete launcher drawable with its circular shared outline. The plate remains dark in every theme qualifier. Control’s symbol colors, monochrome artwork, and application/page background are unchanged.
+
+Cloud application/shared-library/Android-test compilation passed in 4m54. Ordinary release lint and assembly passed in 8m14, with zero lint errors and 149 warnings. The unchanged native tree and all forty native inputs were verified before reusing the previously compiled native binaries; no native rebuild was claimed. Existing shared plate exporter checks and four exporter tests passed. Actual unsigned and signed APK inspection confirmed both adaptive background references, the dark plate color, repeat/unfiltered grain settings, and exact 64×64 grain pixels against the shared source.
+
+The existing release key signed the new ordinary APK. Actual unsigned/signed parent, mapping, manifest, payload, certificate and alignment audits passed. Signed APK SHA-256: `1ebe16ee1eb935122b8e37055998ab3d0aafb0c53fb0cb49e85596b8464feb50`, 35,760,467 bytes. Delivery: `/workspace/control-delivery/Control-73f19a26-release.zip`, containing the APK, compressed mapping and public manifest; its separate receipt binds the verified archive. Evidence is under `/workspace/.tmp/control-icon-texture-update-20261127/`.
+
+This successor has not been installed or visually tested on the phone. The existing QA session was not closed. The older QA/test/performance APKs below remain tied to `860b5a6a`; they are retained evidence, not current-library runtime qualification. All work for this update remained in the cloud environment.
+
+## Retained previous source and delivery
 
 The compiled application source is `860b5a6ab83867a1cdf7da413b3659d6ba49287a`, tree `1a6345b1885da4a360ab99af60a8d64edc516764`. The pinned shared UI library is `a0a12a5a72ec26c8a6f27c2fc40fe2650ccd9e36`; all 1,189 pinned inputs were verified. A later documentation-only commit does not change this APK source identity.
 
