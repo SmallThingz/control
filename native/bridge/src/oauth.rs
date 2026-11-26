@@ -249,20 +249,27 @@ struct AuthQuery {
     resource: String,
     scope: Option<String>,
 }
+// Call only after client, callback, state bounds and CIMD have been validated.
+fn authorization_error(q: &AuthQuery, issuer: &str, code: &'static str) -> Response {
+    let mut callback = url::Url::parse(&q.redirect_uri).unwrap();
+    callback
+        .query_pairs_mut()
+        .append_pair("error", code)
+        .append_pair("state", &q.state)
+        .append_pair("iss", issuer);
+    let mut response = Redirect::to(callback.as_str()).into_response();
+    response
+        .headers_mut()
+        .insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    response
+}
 async fn authorize(State(s): State<Arc<OAuthState>>, Query(q): Query<AuthQuery>) -> Response {
+    // Never redirect an untrusted client/callback or reflect unbounded state.
+    // Missing/malformed required fields are still rejected locally by Query.
     if (q.client_id != CLIENT && q.client_id != client::CHATGPT_CLIENT_ID)
         || q.redirect_uri != CALLBACK
-        || q.response_type != "code"
-        || q.code_challenge_method != "S256"
-        || q.code_challenge.len() != 43
-        || !q
-            .code_challenge
-            .bytes()
-            .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
         || q.state.is_empty()
         || q.state.len() > 2048
-        || q.resource != s.resource()
-        || q.scope.as_deref().is_some_and(|v| v != SCOPE)
     {
         return error("invalid_request");
     }
@@ -276,11 +283,28 @@ async fn authorize(State(s): State<Arc<OAuthState>>, Query(q): Query<AuthQuery>)
             return error("invalid_request");
         }
     }
+    // Only this point has an exact trusted callback, including CIMD validation.
+    if q.response_type != "code" {
+        return authorization_error(&q, &s.config.public_origin, "unsupported_response_type");
+    }
+    if q.scope.as_deref().is_some_and(|v| v != SCOPE) {
+        return authorization_error(&q, &s.config.public_origin, "invalid_scope");
+    }
+    if q.code_challenge_method != "S256"
+        || q.code_challenge.len() != 43
+        || !q
+            .code_challenge
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
+        || q.resource != s.resource()
+    {
+        return authorization_error(&q, &s.config.public_origin, "invalid_request");
+    }
     let id = random();
     let mut store = s.store.lock().unwrap();
     store.prune();
     if store.pending.len() >= 1024 {
-        return error("temporarily_unavailable");
+        return authorization_error(&q, &s.config.public_origin, "temporarily_unavailable");
     }
     store.pending.insert(
         id.clone(),

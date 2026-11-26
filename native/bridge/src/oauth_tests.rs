@@ -642,7 +642,7 @@ async fn authorization_rejects_every_non_exact_callback() {
             )
             .await
             .unwrap();
-        assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+        assert_local_error(&response, StatusCode::BAD_REQUEST);
         assert!(!response.headers().contains_key(header::SET_COOKIE));
     }
 }
@@ -1153,7 +1153,16 @@ async fn exact_client_resource_scope_and_pkce_are_required_before_owner_login() 
             )
             .await
             .unwrap();
-        assert_eq!(response.status(), StatusCode::BAD_REQUEST, "{field}");
+        if matches!(field, "client_id" | "state") {
+            assert_local_error(&response, StatusCode::BAD_REQUEST);
+        } else {
+            let expected = match field {
+                "scope" => "invalid_scope",
+                "response_type" => "unsupported_response_type",
+                _ => "invalid_request",
+            };
+            assert_authorization_error(&response, expected, "client-state");
+        }
         assert!(!response.headers().contains_key(header::SET_COOKIE));
     }
 }
@@ -1212,4 +1221,204 @@ fn owner_rotation_requires_explicit_fresh_state_and_preserves_old_hashes() {
     .unwrap();
     assert!(fresh.prepare(INTERNAL).unwrap().is_some());
     assert_eq!(std::fs::read(&path).unwrap(), before);
+}
+
+fn assert_local_error(response: &axum::response::Response, status: StatusCode) {
+    assert_eq!(response.status(), status);
+    assert!(!response.headers().contains_key(header::LOCATION));
+    assert!(!response.headers().contains_key(header::SET_COOKIE));
+}
+
+fn assert_authorization_error(response: &axum::response::Response, error: &str, state: &str) {
+    assert_eq!(response.status(), StatusCode::SEE_OTHER);
+    assert_eq!(response.headers()[header::CACHE_CONTROL], "no-store");
+    assert!(!response.headers().contains_key(header::SET_COOKIE));
+    let mut callback =
+        url::Url::parse(response.headers()[header::LOCATION].to_str().unwrap()).unwrap();
+    let pairs: Vec<(String, String)> = callback.query_pairs().into_owned().collect();
+    // Exact keys, no code/tokens, no duplicate or unencoded state parameters.
+    assert_eq!(
+        pairs,
+        vec![
+            ("error".into(), error.into()),
+            ("state".into(), state.into()),
+            ("iss".into(), ORIGIN.into()),
+        ]
+    );
+    callback.set_query(None);
+    assert_eq!(callback.as_str(), CALLBACK);
+}
+
+async fn authorization_request(app: &Router, query: &str) -> axum::response::Response {
+    app.clone()
+        .oneshot(
+            Request::builder()
+                .uri(format!("/oauth/authorize?{query}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap()
+}
+
+#[tokio::test]
+async fn trusted_authorization_errors_preserve_encoded_state_and_issuer_for_both_clients() {
+    let state = "state &plus+percent%=fragment# slash/ unicode-é";
+    for client in ["remote-control", CIMD] {
+        let (dir, _state, app) = setup();
+        let initial_tokens = std::fs::read(dir.path().join("oauth-tokens.json")).unwrap();
+        for (field, value, expected) in [
+            ("response_type", "token", "unsupported_response_type"),
+            ("scope", "other-scope", "invalid_scope"),
+            ("resource", "https://other.example/mcp", "invalid_request"),
+            ("code_challenge_method", "plain", "invalid_request"),
+            ("code_challenge", "short", "invalid_request"),
+            (
+                "code_challenge",
+                "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!",
+                "invalid_request",
+            ),
+        ] {
+            let valid = authorization_query_for(&"a".repeat(43), CALLBACK, client);
+            let pairs: Vec<(String, String)> = url::form_urlencoded::parse(valid.as_bytes())
+                .into_owned()
+                .map(|(k, v)| {
+                    let v = if k == field {
+                        value.into()
+                    } else if k == "state" {
+                        state.into()
+                    } else {
+                        v
+                    };
+                    (k, v)
+                })
+                .collect();
+            let query = url::form_urlencoded::Serializer::new(String::new())
+                .extend_pairs(pairs)
+                .finish();
+            let response = authorization_request(&app, &query).await;
+            assert_authorization_error(&response, expected, state);
+            assert_eq!(std::fs::read(dir.path().join("oauth-tokens.json")).unwrap(), initial_tokens);
+        }
+        // Rejected requests must not prevent a subsequent valid consent/token flow.
+        let verifier = "b".repeat(43);
+        let code = code_for(&app, &verifier, client).await;
+        assert_eq!(
+            exchange_for(&app, client, &code, &verifier).await.status(),
+            StatusCode::OK
+        );
+    }
+}
+
+#[tokio::test]
+async fn trusted_authorization_capacity_failure_returns_error_callback() {
+    let (_dir, _state, app) = setup();
+    let query = authorization_query(&"a".repeat(43), CALLBACK);
+    for _ in 0..1024 {
+        assert_eq!(
+            authorization_request(&app, &query).await.status(),
+            StatusCode::OK
+        );
+    }
+    for client in ["remote-control", CIMD] {
+        let query = authorization_query_for(&"a".repeat(43), CALLBACK, client);
+        assert_authorization_error(
+            &authorization_request(&app, &query).await,
+            "temporarily_unavailable",
+            "client-state",
+        );
+    }
+}
+
+#[tokio::test]
+async fn extraction_and_untrusted_authorization_failures_stay_local() {
+    let (_dir, _state, app) = setup();
+    for client in ["remote-control", CIMD] {
+        let valid = authorization_query_for(&"a".repeat(43), CALLBACK, client);
+        let pairs: Vec<(String, String)> = url::form_urlencoded::parse(valid.as_bytes())
+            .into_owned()
+            .collect();
+        for missing in [
+            "client_id",
+            "redirect_uri",
+            "response_type",
+            "code_challenge",
+            "code_challenge_method",
+            "state",
+            "resource",
+        ] {
+            let query = url::form_urlencoded::Serializer::new(String::new())
+                .extend_pairs(pairs.iter().filter(|(k, _)| k != missing).cloned())
+                .finish();
+            assert_local_error(
+                &authorization_request(&app, &query).await,
+                StatusCode::BAD_REQUEST,
+            );
+        }
+        let oversized_state = "s".repeat(2049);
+        for (field, value) in [
+            ("client_id", "unknown"),
+            ("redirect_uri", "https://other.example/callback"),
+            ("state", ""),
+            ("state", oversized_state.as_str()),
+        ] {
+            let query = url::form_urlencoded::Serializer::new(String::new())
+                .extend_pairs(
+                    pairs
+                        .iter()
+                        .map(|(k, v)| (k.as_str(), if k == field { value } else { v.as_str() })),
+                )
+                .finish();
+            assert_local_error(
+                &authorization_request(&app, &query).await,
+                StatusCode::BAD_REQUEST,
+            );
+        }
+    }
+}
+
+#[tokio::test]
+async fn approval_csrf_transaction_and_owner_failures_stay_local() {
+    let (_dir, _state, app) = setup();
+    let (cookie, transaction) = begin(&app, &"a".repeat(43)).await;
+    let params = [("transaction", transaction.as_str()), ("owner_key", OWNER)];
+    for origin in [None, Some("null"), Some("https://other.example")] {
+        assert_local_error(
+            &post_with_origin(&app, "/oauth/approve", &params, Some(&cookie), origin).await,
+            StatusCode::BAD_REQUEST,
+        );
+    }
+    for cookie_value in [None, Some("__Host-rc-login=other")] {
+        assert_local_error(
+            &post(&app, "/oauth/approve", &params, cookie_value).await,
+            StatusCode::BAD_REQUEST,
+        );
+    }
+    assert_local_error(
+        &post(
+            &app,
+            "/oauth/approve",
+            &[("transaction", "missing"), ("owner_key", OWNER)],
+            Some("__Host-rc-login=missing"),
+        )
+        .await,
+        StatusCode::BAD_REQUEST,
+    );
+    assert_local_error(
+        &post(
+            &app,
+            "/oauth/approve",
+            &[
+                ("transaction", transaction.as_str()),
+                ("owner_key", "wrong"),
+            ],
+            Some(&cookie),
+        )
+        .await,
+        StatusCode::UNAUTHORIZED,
+    );
+    assert_local_error(
+        &post(&app, "/oauth/approve", &params, Some(&cookie)).await,
+        StatusCode::BAD_REQUEST,
+    );
 }
