@@ -20,7 +20,8 @@ if (!nativeUiDirectory.isDirectory()) {
 }
 def inputs = [:]
 ['build.gradle', 'gradle.properties',
- 'scripts/foreground-resource-exporter/ExportNativeForegroundResources.kt'].each { name ->
+ 'scripts/foreground-resource-exporter/ExportNativeForegroundResources.kt',
+ 'scripts/generate_reverb_brand_plate.py'].each { name ->
     inputs[name] = new File(nativeUiDirectory, name)
 }
 def sources = new File(nativeUiDirectory, 'src')

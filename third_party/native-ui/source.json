@@ -4,6 +4,7 @@
     "build.gradle": "b4ffdf14f9e8cfcfa6d3499c672e104f0ce002b00a752c30b56dbf2eae29a25d",
     "gradle.properties": "b6675914bd7206b986e5d1a2418ac8500d3a806757afe64e9c57ce3f1dee4b7b",
     "scripts/foreground-resource-exporter/ExportNativeForegroundResources.kt": "c38e19bb48288a457dd92c6300729948616e386dc64b0d9778a4288df8eb7112",
+    "scripts/generate_reverb_brand_plate.py": "44d37a0b6ca66e584d91db98f24181c45718b71fa8173f867f8ec93eb19b13c9",
     "src/androidTest/AndroidManifest.xml": "83079ddc7872409eb1041abb05830d7e1b9ef8717078405e5c09f0e3dabfaef4",
     "src/androidTest/java/smallthingz/ui/alldoc/AllDocHomeActionsIntegrationTest.kt": "d36a18b0cd4fc352eaad15b6ce94c62106712ae39526a2fdd88e244d47bf3d90",
     "src/androidTest/java/smallthingz/ui/alldoc/AllDocSelectionHandlePainterTest.kt": "4b49a278b995266f2abd7305db1211dad2b04ce736ff00ea49090731317f7886",
