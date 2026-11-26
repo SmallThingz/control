@@ -20,7 +20,7 @@ internal class PhonePermissionRows(
     openBatteryOptimization: () -> Unit,
     @Suppress("UNUSED_PARAMETER") manageGranted: Boolean = false,
 ) : AutoCloseable {
-    private val environment = ReverbEnvironment(style.reverbTheme).forSettings()
+    private val environment = ReverbEnvironment(style.textDensity, style.fontResolver, style.colors).forSettings()
     private val recipe = environment.appearance.groupSurfaces.settingsWarning
     val view = recipe.create(context, ReverbTextSurface::invalidate).also {
         recipe.bind(it, environment.palette)
