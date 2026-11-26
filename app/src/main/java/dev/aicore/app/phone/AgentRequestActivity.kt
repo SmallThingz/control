@@ -130,11 +130,11 @@ internal class AgentRequestOverlay(
     // This unstyled holder has no constructor-bound text, palette or density. Never replace its window.
     private val holder = FrameLayout(app)
     private var panel = createPanel(PhoneTheme.wrap(app, lifetime.appearance.mode), lifetime.generation)
-    private val entryMotion = ReverbScreenTransition(panel.surface).also { it.transitionTo("pending") }
+    private var entryMotion: ReverbScreenTransition? = ReverbScreenTransition(panel.surface).also { it.transitionTo("pending") }
     private val entryAttachment = object : View.OnAttachStateChangeListener {
         override fun onViewAttachedToWindow(view: View) {
             view.removeOnAttachStateChangeListener(this)
-            entryMotion.transitionTo("opened")
+            entryMotion?.transitionTo("opened")
         }
         override fun onViewDetachedFromWindow(view: View) = Unit
     }
@@ -201,7 +201,9 @@ internal class AgentRequestOverlay(
 
     private fun retirePanel() {
         panel.surface.removeOnAttachStateChangeListener(entryAttachment)
-        try { panel.close() } finally { entryMotion.close() }
+        val motion = entryMotion
+        entryMotion = null
+        try { panel.close() } finally { motion?.close() }
     }
 
     override fun close() {
