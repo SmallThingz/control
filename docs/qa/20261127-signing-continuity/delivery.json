@@ -1,0 +1,16 @@
+{
+  "path": "/dev/shm/control-idle-a02-rotated-release.zip",
+  "bytes": 35553478,
+  "sha256": "6d435b67208f36f099da2c7874677e912285a96f0ad2468b6f681fa477f37655",
+  "members": [
+    "control-arm64-v8a.apk",
+    "release-signing-lineage.bin",
+    "release.json",
+    "release-audit.json",
+    "payload-equality.json",
+    "installed-reconciliation.json",
+    "control-arm64-v8a-mapping.txt.gz"
+  ],
+  "all_member_hashes_verified": true,
+  "private_material_included": false
+}

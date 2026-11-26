@@ -1,0 +1,39 @@
+{
+  "status": "INSTALLED_IDENTITY_RECONCILED_CM_ROOT_RECOVERED",
+  "actual": {
+    "accepted_seq": null,
+    "cursor": 58,
+    "delivered_seq": null,
+    "exit_code": 0,
+    "input_error": null,
+    "lost_before": 0,
+    "next_cursor": 1720,
+    "output_closed": true,
+    "running": false,
+    "signal": null,
+    "text": "package:app.smallthingz.control.nativeui.tests uid:10743\npackage:app.smallthingz.control.uiqa.cloud.test uid:10710\npackage:app.smallthingz.control uid:10382\npackage:app.smallthingz.control.qa.mcpprovider uid:10714\npackage:app.smallthingz.control.uiqa.rd.settingsdelta uid:10676\npackage:app.smallthingz.control.uiqa.cloud uid:10772\nda773e123cd099a5b5a012a2630359857e1fffe1971348de9636a98fb861506e  /data/app/~~X2EQ-sH1nFhUKaUsjUSyQQ==/app.smallthingz.control-JBrS9wh2DfFIvDb9Z1rHhQ==/base.apk\n35780947\n    versionCode=36 minSdk=28 targetSdk=37\n    lastUpdateTime=2026-11-27 05:41:59\n    signatures=PackageSignatures{e1c4602 version:3, signatures:[be3d4fa1], past signatures:[55b42192 flags: 17, be3d4fa1 flags: 17]}\n    User 0: ceDataInode=565950 deDataInode=1160055 installed=true hidden=false suspended=false distractionFlags=0 stopped=false notLaunched=false enabled=0 instant=false virtual=false quarantined=false\n      firstInstallTime=2026-11-21 18:36:48\n    User 0:\n/data/local/tmp/control-idle-a02-rotation-update-20261127-01/before.json\n{\"candidate\": {\"bytes\": 35780947, \"sha256\": \"da773e123cd099a5b5a012a2630359857e1fffe1971348de9636a98fb861506e\"}, \"production\": {\"bytes\": 34241223, \"sha256\": \"c3bf3651366b3e34338917894afec88111561c5bdc7bb4633744d465ae5b6709\", \"uid\": 10382}, \"time_ns\": 1795722117536813257}\n/data/local/tmp/control-idle-a02-rotation-update-20261127-01/dispatch.json\n{\"argv\": [\"/system/bin/pm\", \"install\", \"-r\", \"--user\", \"0\", \"/data/local/tmp/control-idle-a02-rotated-da773e12.apk\"], \"clear_data\": false, \"retry\": false, \"status\": \"dispatched_outcome_unknown_until_receipt_or_installed_identity\", \"ui_input\": false, \"uninstall\": false}\n",
+    "type": "read",
+    "uid": 0
+  },
+  "mode": {
+    "connected": true,
+    "allowed_modes": [
+      "android",
+      "termux",
+      "root"
+    ],
+    "command_admission": "ready_background",
+    "app_control": true
+  },
+  "oldUid": 10382,
+  "newUid": 10382,
+  "sameCEDataInode": 565950,
+  "sameDEDataInode": 1160055,
+  "installedSHA256": "da773e123cd099a5b5a012a2630359857e1fffe1971348de9636a98fb861506e",
+  "bytes": 35780947,
+  "installResult": "Package replacement established by exact installed identity; PM client receipt lost on service replacement",
+  "uninstall": false,
+  "clearData": false,
+  "signatureBypass": false,
+  "manualDataCopy": false
+}

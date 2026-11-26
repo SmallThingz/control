@@ -1,0 +1,11 @@
+{
+  "phase": "read receipt for single install submission",
+  "error": "CM job MCP -32603 request timed out",
+  "replayed_install": false,
+  "subsequent_mode": {
+    "connected": true,
+    "root_ready": true,
+    "command_admission": "ready_background"
+  },
+  "outcome": "requires actual installed identity reconciliation"
+}

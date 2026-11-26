@@ -1,0 +1,13 @@
+{
+  "parent_sha256": "a1bb0e01f09a58cac103ea9f2c0057b55cea24b7337ce103eb245cad277dbc6d",
+  "sha256": "63ea553bef01ffa9daafb7ad509ae25cc4d027464ec1df91d0139349bf122342",
+  "literal_substitutions_only": {
+    "/data/local/tmp/control-4473-c4a426b3-release.apk": "/data/local/tmp/control-idle-a02-rotated-da773e12.apk",
+    "/data/local/tmp/control-4473-production-update-20261127-01": "/data/local/tmp/control-idle-a02-rotation-update-20261127-01",
+    "'bytes':35764563,'sha256':'c4a426b3357286d08202d567435f8e67129f61f02e182de384f7f4987b3a03c6'": "'bytes':35780947,'sha256':'da773e123cd099a5b5a012a2630359857e1fffe1971348de9636a98fb861506e'"
+  },
+  "reverse_exact": true,
+  "uninstall": false,
+  "clear_data": false,
+  "retry": false
+}

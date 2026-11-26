@@ -1,3 +1,5 @@
+> Update: signing continuity is restored and the a02 payload is installed. See [actual update evidence](../20261127-signing-continuity/README.md). Earlier blocked statements below are retained historical evidence.
+
 # Control idle-memory QA
 
 81 distinct test cases qualify app `a02f62e21132c87c972e9cd089e8e00f9475df09` and shared UI `8c1a9127b2c6f2cccf8a47e67dbd99fbc7f51921`: 78 existing app/shared/framework cases carried forward through [source and compiled-byte equivalence](receipts/a02-byte-equivalence-summary.json), plus three native tests actually executed at a02. No old tests were repeated for curation. The a02 ARM64 producer, normal Android release and actual signed ordinary release completed successfully. [Final release status and runtime limits](release-status.json).

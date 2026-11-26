@@ -154,17 +154,121 @@ def shell_profileable(manifest):
     return enabled and manifest_boolean(block, "shell")
 
 
-def audit(apk, sdk, expected, production, package, version):
+CERTIFICATE_FIELDS = {
+    "certificate DN", "certificate SHA-256 digest", "certificate SHA-1 digest",
+    "certificate MD5 digest",
+}
+PROFILE_FIELDS = CERTIFICATE_FIELDS | {
+    "key algorithm", "key size (bits)", "public key SHA-256 digest",
+    "public key SHA-1 digest", "public key MD5 digest",
+}
+LINEAGE_CAPABILITIES = {"installed data", "shared UID", "permission", "rollback", "auth"}
+
+
+def rotation_identity(signatures, lineage, expected, previous):
+    """Parse only the two-profile rotation policy, after both apksigner calls succeed."""
+    if expected is None or expected == previous:
+        raise ValueError("Rotation requires distinct expected current and previous certificates")
+    profiles, schemes, signer_counts, verified = {}, {}, [], 0
+    for line in signatures.splitlines():
+        if not line:
+            continue
+        if line == "Verifies":
+            verified += 1
+            continue
+        scheme = re.fullmatch(r"Verified using (v[\d.]+) scheme \([^\n]+\): (true|false)", line)
+        if scheme:
+            if scheme[1] in schemes:
+                raise ValueError("Duplicate verified signature scheme")
+            schemes[scheme[1]] = scheme[2] == "true"
+            continue
+        if line == "Verified for SourceStamp: false":
+            continue
+        count = re.fullmatch(r"Number of signers: (\d+)", line)
+        if count:
+            signer_counts.append(int(count[1]))
+            continue
+        record = re.fullmatch(
+            r"(V3\.[01]) Signer: \(minSdkVersion=(\d+), maxSdkVersion=(\d+)\) (.+?): (.+)", line)
+        if not record or record[4] not in PROFILE_FIELDS:
+            raise ValueError("Unexpected rotation signer profile or certificate output")
+        profile = profiles.setdefault((record[1], int(record[2]), int(record[3])), {})
+        if record[4] in profile:
+            raise ValueError("Duplicate rotation signer profile field")
+        profile[record[4]] = record[5]
+    if verified != 1 or signer_counts != [1] or {key for key, valid in schemes.items() if valid} != {"v3", "v3.1"}:
+        raise ValueError("Rotation requires one verified signer and only v3/v3.1 schemes")
+    if len(profiles) != 2:
+        raise ValueError("Rotation must have exactly two signer profiles")
+    current = profiles.get(("V3.1", 33, 2147483647))
+    legacy = [(bounds, fields) for bounds, fields in profiles.items()
+              if bounds[0] == "V3.0" and 1 <= bounds[1] <= 28 and bounds[2] == 32]
+    if current is None or len(legacy) != 1:
+        raise ValueError("Rotation signer SDK bounds do not match API 28/33 policy")
+    for fields, digest in ((current, expected), (legacy[0][1], previous)):
+        if not fields.get("certificate DN") or fields.get("certificate SHA-256 digest", "").lower() != digest:
+            raise ValueError("Rotation profile certificate does not match the expected digest")
+
+    signers = []
+    for line in lineage.splitlines():
+        if not line:
+            continue
+        record = re.fullmatch(r"Signer #(\d+) in lineage (.+?): (.+)", line)
+        if record:
+            number = int(record[1])
+            if number != len(signers):
+                if number != len(signers) + 1 or number > 2:
+                    raise ValueError("Unexpected embedded lineage signer order or count")
+                signers.append({"fields": {}, "capabilities": {}})
+            if not signers or record[2] not in CERTIFICATE_FIELDS or record[2] in signers[-1]["fields"]:
+                raise ValueError("Unexpected or duplicate embedded lineage certificate field")
+            signers[-1]["fields"][record[2]] = record[3]
+            continue
+        capability = re.fullmatch(r"Has (.+?) capability\s*: (true|false)", line)
+        if (not capability or not signers or capability[1] not in LINEAGE_CAPABILITIES
+                or capability[1] in signers[-1]["capabilities"]):
+            raise ValueError("Unexpected or duplicate embedded lineage capability")
+        signers[-1]["capabilities"][capability[1]] = capability[2] == "true"
+    if len(signers) != 2:
+        raise ValueError("Embedded lineage must have exactly two certificates")
+    for signer, digest in zip(signers, (previous, expected)):
+        fields, capabilities = signer["fields"], signer["capabilities"]
+        if not fields.get("certificate DN") or fields.get("certificate SHA-256 digest", "").lower() != digest:
+            raise ValueError("Embedded lineage certificate order does not match old-to-new rotation")
+        if capabilities.keys() != LINEAGE_CAPABILITIES or not capabilities["installed data"]:
+            raise ValueError("Embedded lineage requires installed data capability and complete capabilities")
+    return {
+        "previous_certificate_sha256": previous,
+        "lineage": [{"certificate_sha256": signer["fields"]["certificate SHA-256 digest"].lower(),
+                     "capabilities": signer["capabilities"]} for signer in signers],
+        "profiles": [{"scheme": bounds[0], "min_sdk": bounds[1], "max_sdk": bounds[2],
+                      "certificate_sha256": fields["certificate SHA-256 digest"].lower()}
+                     for bounds, fields in sorted(profiles.items())],
+    }
+
+
+def signing_identity(apksigner, apk, expected, previous=None):
+    signatures = tool([str(apksigner), "verify", "--verbose", "--print-certs", str(apk)])
+    rotation = None
+    if previous is not None:
+        # Read and cryptographically validate the lineage embedded in this APK, not a sidecar.
+        lineage = tool([str(apksigner), "lineage", "--in", str(apk), "--print-certs"])
+        rotation = rotation_identity(signatures, lineage, expected, previous)
+        digest = expected
+    else:
+        digests = set(re.findall(r"certificate SHA-256 digest: ([0-9a-fA-F]{64})", signatures))
+        if not re.search(r"^Number of signers: 1$", signatures, re.M) or len(digests) != 1:
+            raise ValueError("APK must have exactly one verified signing certificate")
+        digest = next(iter(digests)).lower()
+        if expected is not None and digest != expected:
+            raise ValueError("APK signing certificate does not match the expected digest")
+    return digest, re.findall(r"certificate DN: (.+)", signatures), rotation
+
+
+def audit(apk, sdk, expected, production, package, version, previous=None):
     require_credential_free_apk(apk)
     tools = sdk / "build-tools" / "37.0.0"
-    signatures = tool([str(tools / "apksigner"), "verify", "--verbose", "--print-certs", str(apk)])
-    digests = set(re.findall(r"certificate SHA-256 digest: ([0-9a-fA-F]{64})", signatures))
-    if not re.search(r"^Number of signers: 1$", signatures, re.M) or len(digests) != 1:
-        raise ValueError("APK must have exactly one verified signing certificate")
-    digest = next(iter(digests)).lower()
-    if expected is not None and digest != expected:
-        raise ValueError("APK signing certificate does not match the expected digest")
-    subjects = re.findall(r"certificate DN: (.+)", signatures)
+    digest, subjects, rotation = signing_identity(tools / "apksigner", apk, expected, previous)
     if production and any(re.search(r"(?:^|,)\s*CN\s*=\s*Android\s*Debug\s*(?:,|$)", subject, re.I) for subject in subjects):
         raise ValueError("Production APK uses an Android debug certificate")
     badging = tool([str(tools / "aapt"), "dump", "badging", str(apk)])
@@ -186,6 +290,7 @@ def audit(apk, sdk, expected, production, package, version):
         "path": str(apk), "bytes": apk.stat().st_size, "sha256": sha256(apk),
         "package": values["name"], "version_name": values["versionName"],
         "version_code": int(values["versionCode"]), "certificate_sha256": digest,
+        **({"signing_rotation": rotation} if rotation is not None else {}),
         "certificate_subjects": subjects, "debuggable": False, "test_only": False,
         "shell_profileable": shell_profileable(manifest),
         "bootstrap_credential_assets": [],
@@ -198,6 +303,8 @@ def main(argv=None):
     parser.add_argument("apk", nargs="+", type=Path)
     parser.add_argument("--sdk", type=Path, default=Path(os.environ.get("ANDROID_HOME", str(Path.home() / ".android/sdk"))))
     parser.add_argument("--expected-certificate", type=certificate_digest)
+    parser.add_argument("--expected-previous-certificate", type=certificate_digest,
+                        help="Explicitly require verified old-to-new lineage and API 33 v3.1 rotation")
     parser.add_argument("--production", action="store_true")
     parser.add_argument("--require-profileable", action="store_true")
     parser.add_argument("--package")
@@ -212,8 +319,12 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if args.production and args.expected_certificate is None:
         parser.error("--production requires --expected-certificate")
+    if args.expected_previous_certificate is not None and (
+            args.expected_certificate is None or args.expected_previous_certificate == args.expected_certificate):
+        parser.error("--expected-previous-certificate requires a distinct --expected-certificate")
     try:
-        rows = [audit(p.resolve(), args.sdk, args.expected_certificate, args.production, args.package, args.version) for p in args.apk]
+        rows = [audit(p.resolve(), args.sdk, args.expected_certificate, args.production, args.package, args.version,
+                      args.expected_previous_certificate) for p in args.apk]
         if args.minimum_version_code is not None:
             if args.minimum_version_code < 1 or any(row["version_code"] < args.minimum_version_code for row in rows):
                 raise ValueError("APK version code is below the required update floor")

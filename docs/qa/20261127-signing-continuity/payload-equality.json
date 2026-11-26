@@ -1,0 +1,20 @@
+{
+  "signed": {
+    "path": "/dev/shm/control-idle-a02-rotation-20261127/control-arm64-v8a.apk",
+    "bytes": 35780947,
+    "sha256": "da773e123cd099a5b5a012a2630359857e1fffe1971348de9636a98fb861506e"
+  },
+  "unsigned": {
+    "path": "/workspace/.tmp/control-cloud-ui-compile-20261126/app-build/outputs/apk/release/app-release-unsigned.apk",
+    "bytes": 35756340,
+    "sha256": "ba2c840f4d03c395ea04a45a69239bb37fedff1c88e39f414443f25ae12eff4c"
+  },
+  "prior": {
+    "path": "/dev/shm/control-idle-a02-signed02-20261127/control-arm64-v8a.apk",
+    "bytes": 35772755,
+    "sha256": "fd3083bdeeeb390419ed3d0072fd0fed8d3be76615a23a5ad8efc987056c43a4"
+  },
+  "all_payload_entries_identical": true,
+  "entries": 124,
+  "prior_parent_and_native_audits_reused_by_exact_payload": true
+}
