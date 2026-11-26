@@ -30,7 +30,7 @@ These are implementation and source-review results, not claims that every route 
 
 - Application, shared library, Android test Kotlin/Java and lint model compilation passed.
 - Fresh precise QA ABI rules matched the committed rules: `3684b3481a8030a34db110df91f8f67d9dfa644aa14fe89e02fd434bd9f695fc` (32,018 bytes).
-- Thirty OAuth host tests passed. Actual Android arm64 native compilation passed; both APK builds used the new native outputs.
+- Thirty OAuth host tests and seventeen separate client-metadata/recovery tests passed (47 distinct tests). The latter cover expiry/refetch, failed refresh, concurrency, timeout-lock recovery, metadata validation and network-free request construction using the retained current-source test binary. They do not prove live DNS/TLS or ChatGPT connectivity. Actual Android arm64 native compilation passed; both APK builds used the new native outputs.
 - QA assembly passed in 11m39; ordinary release assembly passed in 5m13. Lint reported zero errors and 149 warnings, which remain recorded.
 - Actual signed QA app/test symbol and direct-parent access audits passed. Ordinary unsigned/signed parent, manifest, payload, certificate, mapping and 16 KiB packaging checks passed.
 - Independent artifact reviewers verified the signed APK identities and the new native provenance. Static audits do not prove startup, member/reflection behavior or runtime class-loader behavior.
@@ -41,7 +41,7 @@ These are implementation and source-review results, not claims that every route 
 1. The fresh read-only phone observation found an existing hidden QA session. It was preserved. User permission to close it is pending because closing it could discard unsaved settings. No app was installed, launched or manipulated during this continuation.
 2. After permission and fresh ownership/inactivity checks, install the exact signed QA app and verify startup plus the requested wide floating-window presentation. Review Home, Settings, onboarding where legitimately available, dialogs, integrations, browser routes, tab actions, live theme/Undo, copy feedback and focus changes using actual images and outcomes.
 3. CM instrumentation additionally needs the supported active-instrumentation observation contract; a USB reader or static review is not a substitute. No Android test method is marked run.
-4. Runtime performance measurements and acceptance remain open. No performance threshold was waived.
+4. Runtime performance measurements and acceptance remain open. No performance threshold was waived. The retained older baseline defers theme rendering until Apply, whereas this candidate previews Select/Undo immediately. The same action counts therefore compare interaction cost across a feature change, not equivalent rendered work. A claim of equivalent rendered-work performance needs a separately evidenced live-preview baseline; the candidate must not silently serve as its own baseline.
 5. Exercise Android through the temporary Cloudflare connection and a temporary ChatGPT plugin, including discovery, consent, callbacks and credential UI. Host OAuth tests and source review do not establish this end-to-end flow. Do not store credentials in public evidence.
 6. Verify ordinary-release update compatibility against the installed application before installing the release APK. Do not reset or uninstall to bypass a signing mismatch.
 
