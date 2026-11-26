@@ -1,0 +1,48 @@
+# Control UI corrections — 26 November 2026
+
+## Source and delivery
+
+The compiled application source is `860b5a6ab83867a1cdf7da413b3659d6ba49287a`, tree `1a6345b1885da4a360ab99af60a8d64edc516764`. The pinned shared UI library is `a0a12a5a72ec26c8a6f27c2fc40fe2650ccd9e36`; all 1,189 pinned inputs were verified. A later documentation-only commit does not change this APK source identity.
+
+Control changes were pushed by normal fast-forward to `main`; the remote branch inventory contained only `main`. Development, compilation, signing and evidence storage for this continuation ran in the cloud environment, with no DC/RD calls.
+
+The signed ordinary release and compressed R8 map are packaged in `/workspace/control-delivery/Control-860b5a6a-release.zip`, with a public manifest and separate archive receipt. The ordinary package is `app.smallthingz.control`, version 36 / 0.1.0, arm64-v8a, non-debuggable, non-test-only, without instrumentation. Its existing release signing key was used; no key was created or replaced. Compatibility with the currently installed ordinary app has not been established.
+
+| Artifact | SHA-256 | Bytes |
+| --- | --- | ---: |
+| Ordinary release APK | `14887a5f0a4ea8324af1add4124ceb7951fbaea8187ea0804594b623147e89b2` | 36428171 |
+| QA app APK | `e9a1fdc996a27d3d9a98ff8cbef39c59f271a737dcf01fd1635702324474945c` | 36592408 |
+| QA test APK | `9bb5801693532ffa7ff99d222866af77c0c1d18779438d51f2146070792a92c5` | 1053473 |
+
+## Implemented and reviewed
+
+- Reverb theme/material/component migration and matching Home/launcher artwork, with the Home icon centered, round, bordered, and dark in either theme.
+- Immediate window-local LIGHT/DARK/SYSTEM preview; Undo restores the committed appearance, and Apply persists it while preserving application state.
+- Individual permission requests during onboarding, with denial/skip allowing continuation. Remaining requests appear only in Settings, in normal scrolling content; Home and pinned Review summaries are removed.
+- Persistent Home, Settings and browser status slots removed; transient feedback and scrollable page recovery replace them. Copy outcomes and unavailable Chromium access receive feedback. Losing focus does not dim otherwise available fields; action/privacy guards remain.
+- Integration icons, description-preferred summaries, four-line truncation, long-press details, bounded descriptions, and target-grant checks before enabling. Verified uncommitted changes remain pending Apply.
+- Browser toolbar/menu/tab presentation, title/close spacing, swipe/reordering, and padded bottom actions updated. Prepared browser-operation feedback is retained through completion.
+- Cloudflare credential/metadata settings and OAuth discovery/client identification paths are present. Trusted-client OAuth error redirects preserve state and issuer only after client and callback validation.
+
+These are implementation and source-review results, not claims that every route has passed visual or device testing.
+
+## Actual verification
+
+- Application, shared library, Android test Kotlin/Java and lint model compilation passed.
+- Fresh precise QA ABI rules matched the committed rules: `3684b3481a8030a34db110df91f8f67d9dfa644aa14fe89e02fd434bd9f695fc` (32,018 bytes).
+- Thirty OAuth host tests passed. Actual Android arm64 native compilation passed; both APK builds used the new native outputs.
+- QA assembly passed in 11m39; ordinary release assembly passed in 5m13. Lint reported zero errors and 149 warnings, which remain recorded.
+- Actual signed QA app/test symbol and direct-parent access audits passed. Ordinary unsigned/signed parent, manifest, payload, certificate, mapping and 16 KiB packaging checks passed.
+- Independent artifact reviewers verified the signed APK identities and the new native provenance. Static audits do not prove startup, member/reflection behavior or runtime class-loader behavior.
+- Earlier packaging-helper failures were retained and corrected without rebuilding the APKs or weakening checks. Earlier source/build/artifact evidence remains intact.
+
+## Remaining work — not complete
+
+1. The fresh read-only phone observation found an existing hidden QA session. It was preserved. User permission to close it is pending because closing it could discard unsaved settings. No app was installed, launched or manipulated during this continuation.
+2. After permission and fresh ownership/inactivity checks, install the exact signed QA app and verify startup plus the requested wide floating-window presentation. Review Home, Settings, onboarding where legitimately available, dialogs, integrations, browser routes, tab actions, live theme/Undo, copy feedback and focus changes using actual images and outcomes.
+3. CM instrumentation additionally needs the supported active-instrumentation observation contract; a USB reader or static review is not a substitute. No Android test method is marked run.
+4. Runtime performance measurements and acceptance remain open. No performance threshold was waived.
+5. Exercise Android through the temporary Cloudflare connection and a temporary ChatGPT plugin, including discovery, consent, callbacks and credential UI. Host OAuth tests and source review do not establish this end-to-end flow. Do not store credentials in public evidence.
+6. Verify ordinary-release update compatibility against the installed application before installing the release APK. Do not reset or uninstall to bypass a signing mismatch.
+
+The application is not yet claimed production-ready. Continue from the existing artifacts; do not rerun successful builds merely to resume.

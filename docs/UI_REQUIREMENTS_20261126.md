@@ -2,7 +2,7 @@
 
 These are the user's explicit requirements. They override earlier layout choices and synthetic tests that encoded those choices. Reverb is the reference for shared components, colors, materials and dialogs; it is not a reason to turn browser-specific chrome into a generic application toolbar.
 
-- Ask for permissions during onboarding, with the individual permission requests directly visible.
+- Ask for permissions during onboarding, with the individual permission requests directly visible. Denial or skipping a permission must not prevent continuing onboarding.
 - After onboarding, show missing permissions only in Settings. Never show permission notices on Home.
 - Each missing permission has its own adjoining block. All blocks are directly visible in the normal page flow and scroll away with Settings. No pinned summary, Review/Hide expander, or nested permission scroll area.
 - Use the current shared Reverb theme and foreground texture throughout. Do not independently change contrast or colors to “fix” visibility without asking the user; inspect Reverb's decisions first.
