@@ -2,9 +2,6 @@
 <resources>
     <string name="rc_cloudflare_public_origin">Genel HTTPS kaynak adresi</string>
     <string name="rc_cloudflare_server_url">MCP sunucu URL’si (uygulanan ayarlar)</string>
-    <string name="rc_cloudflare_oauth_client_id">OAuth istemci kimliği (elle kurulum alternatifi)</string>
-    <string name="rc_cloudflare_client_secret">OAuth istemci sırrı</string>
-    <string name="rc_cloudflare_no_secret">Gerekli değil — genel OAuth istemcisi</string>
     <string name="rc_cloudflare_owner_key">Sahip oturum açma anahtarı</string>
     <string name="rc_cloudflare_owner_generate">Sahip oturum açma anahtarı oluştur</string>
     <string name="rc_cloudflare_owner_regenerate">Değişiklikleri uygularken sahip oturum açma anahtarını değiştir</string>

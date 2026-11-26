@@ -2,9 +2,6 @@
 <resources>
     <string name="rc_cloudflare_public_origin">सार्वजनिक HTTPS ऑरिजिन</string>
     <string name="rc_cloudflare_server_url">MCP सर्वर URL (लागू की गई सेटिंग)</string>
-    <string name="rc_cloudflare_oauth_client_id">OAuth क्लाइंट ID (मैन्युअल विकल्प)</string>
-    <string name="rc_cloudflare_client_secret">OAuth क्लाइंट सीक्रेट</string>
-    <string name="rc_cloudflare_no_secret">ज़रूरी नहीं — सार्वजनिक OAuth क्लाइंट</string>
     <string name="rc_cloudflare_owner_key">मालिक की लॉगिन कुंजी</string>
     <string name="rc_cloudflare_owner_generate">मालिक की लॉगिन कुंजी बनाएँ</string>
     <string name="rc_cloudflare_owner_regenerate">बदलाव लागू करने पर मालिक की लॉगिन कुंजी बदलें</string>

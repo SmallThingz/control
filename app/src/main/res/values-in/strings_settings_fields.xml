@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rc_settings_credentials_manual_inputs">Masukkan secara manual</string>
+    <string name="rc_settings_credentials_generate">Buat di Control</string>
+    <string name="rc_settings_credentials_read_only">Hanya baca</string>
+    <string name="rc_settings_request_notification_access">Notifikasi permintaan</string>
+    <string name="rc_settings_request_notification_access_detail">Izinkan saluran notifikasi permintaan agen.</string>
+    <string name="rc_settings_overlay_access">Tampilkan di atas aplikasi lain</string>
+    <string name="rc_settings_overlay_access_detail">Izinkan permintaan agen muncul di atas aplikasi lain.</string>
+</resources>

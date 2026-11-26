@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rc_settings_credentials_manual_inputs">手動で入力</string>
+    <string name="rc_settings_credentials_generate">Controlで生成</string>
+    <string name="rc_settings_credentials_read_only">読み取り専用</string>
+    <string name="rc_settings_request_notification_access">リクエスト通知</string>
+    <string name="rc_settings_request_notification_access_detail">エージェントのリクエスト通知チャンネルを許可します。</string>
+    <string name="rc_settings_overlay_access">他のアプリの上に表示</string>
+    <string name="rc_settings_overlay_access_detail">エージェントのリクエストを他のアプリの上に表示できるようにします。</string>
+</resources>

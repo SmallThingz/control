@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rc_settings_credentials_manual_inputs">Introducir manualmente</string>
+    <string name="rc_settings_credentials_generate">Generar en Control</string>
+    <string name="rc_settings_credentials_read_only">Solo lectura</string>
+    <string name="rc_settings_request_notification_access">Notificaciones de solicitudes</string>
+    <string name="rc_settings_request_notification_access_detail">Permitir el canal de notificaciones de solicitudes del agente.</string>
+    <string name="rc_settings_overlay_access">Mostrar sobre otras apps</string>
+    <string name="rc_settings_overlay_access_detail">Permitir que las solicitudes del agente aparezcan sobre otras apps.</string>
+</resources>

@@ -323,8 +323,6 @@
     <string name="rc_settings_agent_notifications">Notifications des agents</string>
     <string name="rc_settings_agent_requests">Notifications des demandes</string>
     <string name="rc_settings_agent_overlays">Afficher les demandes par-dessus les autres applis</string>
-    <string name="rc_settings_agent_notification_permission">Paramètres de notification Android</string>
-    <string name="rc_settings_agent_overlay_permission">Paramètres Android de superposition</string>
     <string name="rc_transfer_export_app">Exporter les données de l’appli</string>
     <string name="rc_transfer_export_app_detail">Enregistrer paramètres, identifiants, compétences, mémoire et messages</string>
     <string name="rc_transfer_export_app_warning">Les paramètres, identifiants du contrôleur, jetons des tunnels, compétences, mémoire et messages locaux seront enregistrés dans un ZIP non chiffré. Quiconque possède ce ZIP peut utiliser ces identifiants. Conservez-le dans un endroit privé.</string>

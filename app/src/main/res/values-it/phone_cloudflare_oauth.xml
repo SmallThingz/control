@@ -2,9 +2,6 @@
 <resources>
     <string name="rc_cloudflare_public_origin">Origine HTTPS pubblica</string>
     <string name="rc_cloudflare_server_url">URL del server MCP (impostazioni applicate)</string>
-    <string name="rc_cloudflare_oauth_client_id">ID client OAuth (alternativa manuale)</string>
-    <string name="rc_cloudflare_client_secret">Segreto client OAuth</string>
-    <string name="rc_cloudflare_no_secret">Non richiesto — client OAuth pubblico</string>
     <string name="rc_cloudflare_owner_key">Chiave di accesso del proprietario</string>
     <string name="rc_cloudflare_owner_generate">Genera la chiave di accesso del proprietario</string>
     <string name="rc_cloudflare_owner_regenerate">Sostituisci la chiave del proprietario quando applichi le modifiche</string>

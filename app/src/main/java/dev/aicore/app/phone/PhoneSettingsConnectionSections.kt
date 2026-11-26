@@ -26,6 +26,13 @@ internal fun phoneSettingsProviderSection(
     guide: PhoneTunnelProviderGuide? = null,
 ): View = sections.connection(selector, body, guide?.view)
 
+/** Presentation groups do not determine editability or the retained draft's field order. */
+internal enum class PhoneTunnelCredentialSection(val label: Int) {
+    MANUAL_INPUTS(R.string.rc_settings_credentials_manual_inputs),
+    GENERATE(R.string.rc_settings_credentials_generate),
+    READ_ONLY(R.string.rc_settings_credentials_read_only),
+}
+
 /** Stable semantic IDs; limits apply to user edits, never to restored saved values. */
 internal enum class PhoneTunnelCredentialField(
     val provider: TunnelProvider,
@@ -33,6 +40,7 @@ internal enum class PhoneTunnelCredentialField(
     val maxInputLength: Int? = null,
     val editable: Boolean = true,
     val keyboard: CredentialKeyboard = CredentialKeyboard.PASSWORD,
+    val section: PhoneTunnelCredentialSection = PhoneTunnelCredentialSection.MANUAL_INPUTS,
 ) {
     CHATGPT_ID(TunnelProvider.CHATGPT, R.string.rc_tunnel_chatgpt_id, 248),
     CHATGPT_KEY(TunnelProvider.CHATGPT, R.string.rc_tunnel_chatgpt_key, 4097),
@@ -40,13 +48,41 @@ internal enum class PhoneTunnelCredentialField(
     CLOUDFLARE_ORIGIN(TunnelProvider.CLOUDFLARE, R.string.rc_cloudflare_public_origin, 2049,
         keyboard = CredentialKeyboard.URI),
     CLOUDFLARE_SERVER_URL(TunnelProvider.CLOUDFLARE, R.string.rc_cloudflare_server_url, editable = false,
-        keyboard = CredentialKeyboard.URI),
-    CLOUDFLARE_CLIENT_ID(TunnelProvider.CLOUDFLARE, R.string.rc_cloudflare_oauth_client_id, editable = false,
-        keyboard = CredentialKeyboard.TEXT),
-    CLOUDFLARE_NO_SECRET(TunnelProvider.CLOUDFLARE, R.string.rc_cloudflare_client_secret, editable = false,
-        keyboard = CredentialKeyboard.TEXT),
-    CLOUDFLARE_OWNER_KEY(TunnelProvider.CLOUDFLARE, R.string.rc_cloudflare_owner_key, 257),
-    CLIENT_TOKEN(TunnelProvider.CLOUDFLARE, R.string.rc_client_token, editable = false),
+        keyboard = CredentialKeyboard.URI, section = PhoneTunnelCredentialSection.READ_ONLY),
+    CLOUDFLARE_OWNER_KEY(TunnelProvider.CLOUDFLARE, R.string.rc_cloudflare_owner_key, 257,
+        section = PhoneTunnelCredentialSection.GENERATE),
+    CLIENT_TOKEN(TunnelProvider.CLOUDFLARE, R.string.rc_client_token, editable = false,
+        section = PhoneTunnelCredentialSection.GENERATE),
+}
+
+internal fun phoneTunnelCredentialPresentation(provider: TunnelProvider): List<PhoneTunnelCredentialField> =
+    PhoneTunnelCredentialSection.entries.flatMap { section ->
+        PhoneTunnelCredentialField.entries.filter { it.provider == provider && it.section == section }
+    }
+
+internal val PhoneTunnelCredentialField.actions: List<CredentialFieldAction>
+    get() = when (this) {
+        PhoneTunnelCredentialField.CHATGPT_ID, PhoneTunnelCredentialField.CHATGPT_KEY ->
+            listOf(CredentialFieldAction.REVEAL)
+        PhoneTunnelCredentialField.CLIENT_TOKEN, PhoneTunnelCredentialField.CLOUDFLARE_OWNER_KEY ->
+            listOf(CredentialFieldAction.REVEAL, CredentialFieldAction.COPY, CredentialFieldAction.REROLL)
+        PhoneTunnelCredentialField.CLOUDFLARE_CONNECTOR ->
+            listOf(CredentialFieldAction.REVEAL, CredentialFieldAction.COPY)
+        PhoneTunnelCredentialField.CLOUDFLARE_ORIGIN, PhoneTunnelCredentialField.CLOUDFLARE_SERVER_URL ->
+            listOf(CredentialFieldAction.COPY)
+    }
+
+internal fun phoneTunnelCredentialSpecs(
+    provider: TunnelProvider,
+    label: (Int) -> String,
+): List<CredentialFieldSpec<PhoneTunnelCredentialField>> {
+    val fields = phoneTunnelCredentialPresentation(provider)
+    return fields.mapIndexed { index, field ->
+        val startsGroup = index == 0 || fields[index - 1].section != field.section
+        CredentialFieldSpec(field, label(field.label), editable = field.editable,
+            maxInputLength = field.maxInputLength, keyboard = field.keyboard,
+            startsGroup = startsGroup, groupLabel = if (startsGroup) label(field.section.label) else null)
+    }
 }
 
 internal fun phoneTunnelCredentialGroup(
@@ -56,22 +92,11 @@ internal fun phoneTunnelCredentialGroup(
     onAction: (CredentialActionTarget<PhoneTunnelCredentialField>) -> Unit,
     onEdit: (PhoneTunnelCredentialField, String) -> Unit,
 ): CredentialFieldGroup<PhoneTunnelCredentialField> {
-    // Keep setup inputs together before applied/client information. This is presentation
-    // order only: draft snapshots retain the enum's editable-field order below.
-    val fields = PhoneTunnelCredentialField.entries.filter { it.provider == provider }
-        .sortedBy { !it.editable }
+    val fields = phoneTunnelCredentialSpecs(provider) { context.getString(it) }
     return CredentialFieldGroup(context, theme,
-        fields.map { CredentialFieldSpec(it, context.getString(it.label),
-            editable = it.editable, maxInputLength = it.maxInputLength, keyboard = it.keyboard) },
-        actions = fields.flatMap { field ->
-            val actions = when (field) {
-                PhoneTunnelCredentialField.CHATGPT_ID, PhoneTunnelCredentialField.CHATGPT_KEY -> listOf(CredentialFieldAction.REVEAL)
-                PhoneTunnelCredentialField.CLIENT_TOKEN, PhoneTunnelCredentialField.CLOUDFLARE_OWNER_KEY -> CredentialFieldAction.entries
-                PhoneTunnelCredentialField.CLOUDFLARE_NO_SECRET -> emptyList()
-                else -> if (field.keyboard == CredentialKeyboard.PASSWORD)
-                    listOf(CredentialFieldAction.REVEAL, CredentialFieldAction.COPY) else listOf(CredentialFieldAction.COPY)
-            }
-            actions.map { CredentialActionTarget(field, it) }
+        fields,
+        actions = fields.flatMap { spec ->
+            spec.id.actions.map { CredentialActionTarget(spec.id, it) }
         }.toSet(), onAction = onAction, onEdit = onEdit)
 }
 
@@ -96,8 +121,12 @@ internal class PhoneTunnelCredentialValues {
 
     fun clear() = values.clear()
 
-    private fun fields(provider: TunnelProvider) =
-        PhoneTunnelCredentialField.entries.filter { it.provider == provider && it.editable }
+    // Retained positional draft contract. Never derive this from presentation groups or enum order.
+    private fun fields(provider: TunnelProvider): List<PhoneTunnelCredentialField> = when (provider) {
+        TunnelProvider.CHATGPT -> listOf(PhoneTunnelCredentialField.CHATGPT_ID, PhoneTunnelCredentialField.CHATGPT_KEY)
+        TunnelProvider.CLOUDFLARE -> listOf(PhoneTunnelCredentialField.CLOUDFLARE_CONNECTOR,
+            PhoneTunnelCredentialField.CLOUDFLARE_ORIGIN, PhoneTunnelCredentialField.CLOUDFLARE_OWNER_KEY)
+    }
 }
 
 internal fun maskedClientTokenText(value: String?, revealed: Boolean): String = when {

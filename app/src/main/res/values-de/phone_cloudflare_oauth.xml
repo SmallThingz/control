@@ -2,9 +2,6 @@
 <resources>
     <string name="rc_cloudflare_public_origin">Öffentlicher HTTPS-Ursprung</string>
     <string name="rc_cloudflare_server_url">MCP-Server-URL (übernommene Einstellungen)</string>
-    <string name="rc_cloudflare_oauth_client_id">OAuth-Client-ID (manuelle Alternative)</string>
-    <string name="rc_cloudflare_client_secret">OAuth-Client-Geheimnis</string>
-    <string name="rc_cloudflare_no_secret">Nicht erforderlich — öffentlicher OAuth-Client</string>
     <string name="rc_cloudflare_owner_key">Anmeldeschlüssel des Eigentümers</string>
     <string name="rc_cloudflare_owner_generate">Anmeldeschlüssel des Eigentümers erzeugen</string>
     <string name="rc_cloudflare_owner_regenerate">Anmeldeschlüssel des Eigentümers beim Übernehmen ersetzen</string>

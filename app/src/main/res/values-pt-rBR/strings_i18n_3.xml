@@ -56,9 +56,7 @@
     <string name="rc_session_reconnect">A sessão anterior terminou. Inicie uma nova sessão para reconectar.</string>
     <string name="rc_session_stop">Parar e revogar sessão</string>
     <string name="rc_settings_access">Permissões</string>
-    <string name="rc_settings_agent_notification_permission">Configurações de notificações do Android</string>
     <string name="rc_settings_agent_notifications">Notificações de agentes</string>
-    <string name="rc_settings_agent_overlay_permission">Configurações de sobreposição do Android</string>
     <string name="rc_settings_agent_overlays">Exibir solicitações sobre outros apps</string>
     <string name="rc_settings_agent_requests">Notificações de solicitações</string>
     <string name="rc_settings_apply">Aplicar alterações</string>

@@ -156,13 +156,14 @@ class PhoneActivity : Activity() {
     private val requestSettings by lazy { AgentRequestSettings(this) }
     private lateinit var browserChoices: NativeSegmentedControl
     private lateinit var chromiumSettings: View
+    private lateinit var browserSettingsSection: View
     private lateinit var chromiumPackageChoice: PhoneChromiumChoice
     private lateinit var disableBuiltInChoice: NativeToggleRow
     private lateinit var browserAuthorization: NativeMaterialButtonView
     private lateinit var requestChoice: NativeToggleRow
     private lateinit var requestOverlayChoice: NativeToggleRow
-    private lateinit var requestNotificationPermission: NativeMaterialButtonView
-    private lateinit var requestOverlayPermission: NativeMaterialButtonView
+    private lateinit var requestNotificationPermission: PhonePermissionCard
+    private lateinit var requestOverlayPermission: PhonePermissionCard
     private lateinit var requestSettingsSection: View
     private lateinit var providerGuide: PhoneTunnelProviderGuide
     private lateinit var normalSettingsSections: View
@@ -427,8 +428,9 @@ class PhoneActivity : Activity() {
         val provider = column().also(::buildTunnelSettings)
         accessSettingsSection = theme
         settings.addView(accessSettingsSection)
+        buildBrowserSettings(settings)
         settings.addView(provider)
-        buildBrowserAndRequestSettings(settings)
+        buildRequestSettings(settings)
         skipConnectionSetup = button(getString(R.string.rc_onboarding_connection_later)) { backWithinRc() }
             .also(settings::addView)
         val advanced = column().also { normalSettingsSections = it; settings.addView(it) }
@@ -1004,7 +1006,7 @@ class PhoneActivity : Activity() {
 
     private fun canEditBrowserAndRequests() = foreground && hasWindowFocus() && browserAndRequestSettingsAvailable()
 
-    private fun buildBrowserAndRequestSettings(parent: LinearLayout) {
+    private fun buildBrowserSettings(parent: LinearLayout) {
         browserChoices = style.settingsSegments(::canEditBrowserAndRequests).apply {
             filterTouchesWhenObscured = true
             onSelectionRequest = { id ->
@@ -1048,14 +1050,19 @@ class PhoneActivity : Activity() {
             style.selectorRow(getString(R.string.rc_settings_browser_backend), browserChoices),
             chromiumPackageChoice, browserAuthorization, disableBuiltInChoice)
         chromiumSettings = browserSection.installedSettings
-        parent.addView(browserSection.view)
+        browserSettingsSection = browserSection.view
+        parent.addView(browserSettingsSection)
+    }
+
+    private fun buildRequestSettings(parent: LinearLayout) {
         requestChoice = style.toggle(getString(R.string.rc_settings_agent_requests)) { enabled ->
             editRequestSettings { it.copy(enabled = enabled) }
         }
         requestOverlayChoice = style.toggle(getString(R.string.rc_settings_agent_overlays)) { enabled ->
             editRequestSettings { it.copy(overlayEnabled = enabled) }
         }
-        requestNotificationPermission = button(getString(R.string.rc_settings_agent_notification_permission)) {
+        requestNotificationPermission = PhonePermissionCard(this, style,
+            R.string.rc_settings_request_notification_access, R.string.rc_settings_request_notification_access_detail) {
             if (canOpenPermissions()) {
                 val notifications = getSystemService(android.app.NotificationManager::class.java)
                 if (notifications?.areNotificationsEnabled() == true) {
@@ -1065,11 +1072,12 @@ class PhoneActivity : Activity() {
                 } else openNotificationPermission()
             }
         }
-        requestOverlayPermission = button(getString(R.string.rc_settings_agent_overlay_permission)) {
+        requestOverlayPermission = PhonePermissionCard(this, style,
+            R.string.rc_settings_overlay_access, R.string.rc_settings_overlay_access_detail) {
             if (canOpenPermissions()) openPermissionSettings(AgentRequestSettings.overlayPermissionIntent(this))
         }
         requestSettingsSection = screenSections.requests(getString(R.string.rc_settings_agent_notifications),
-            requestChoice, requestNotificationPermission, requestOverlayChoice, requestOverlayPermission)
+            requestChoice, requestNotificationPermission.view, requestOverlayChoice, requestOverlayPermission.view)
         parent.addView(requestSettingsSection)
     }
 
@@ -1206,13 +1214,21 @@ class PhoneActivity : Activity() {
         val requests = requestDraft.displayed(requestSettings.snapshot())
         style.bindToggle(requestChoice, requests.enabled, available)
         style.bindToggle(requestOverlayChoice, requests.overlayEnabled, available && requests.enabled)
-        requestNotificationPermission.visibility = if (requests.enabled && !AgentRequestSettings.notificationsAvailable(this)) {
-            View.VISIBLE
-        } else View.GONE
-        style.bindButton(requestNotificationPermission, available && !requestingNotifications)
-        requestOverlayPermission.visibility = if (requests.enabled && requests.overlayEnabled &&
-            !AgentRequestSettings.overlayAvailable(this)) View.VISIBLE else View.GONE
-        style.bindButton(requestOverlayPermission, available && !requestingNotifications)
+        // Missing app-wide notification access already has a Settings permission card.
+        // Keep the request-channel card only for a separately blocked channel.
+        val notificationsAllowed = runCatching {
+            getSystemService(android.app.NotificationManager::class.java)?.areNotificationsEnabled() == true
+        }.getOrDefault(false)
+        requestNotificationPermission.bind(
+            allowed = runCatching { AgentRequestSettings.notificationsAvailable(this) }.getOrNull(),
+            canOpen = permissionSettingsAvailable(),
+            shown = requests.enabled && notificationsAllowed && !firstConnectionSetup,
+        )
+        requestOverlayPermission.bind(
+            allowed = runCatching { AgentRequestSettings.overlayAvailable(this) }.getOrNull(),
+            canOpen = permissionSettingsAvailable(),
+            shown = requests.enabled && requests.overlayEnabled && !firstConnectionSetup,
+        )
         style.bindButton(skipConnectionSetup, available)
     }
 
@@ -1363,8 +1379,6 @@ class PhoneActivity : Activity() {
     private fun connectionFieldValue(field: PhoneTunnelCredentialField): String = when (field) {
         PhoneTunnelCredentialField.CLOUDFLARE_SERVER_URL -> savedTunnelInputs?.get(TunnelProvider.CLOUDFLARE)
             ?.getOrNull(1)?.takeIf { CloudflareOAuthConfig.validOrigin(it) }?.let { "$it/mcp" }.orEmpty()
-        PhoneTunnelCredentialField.CLOUDFLARE_CLIENT_ID -> CloudflareOAuthConfig.CLIENT_ID
-        PhoneTunnelCredentialField.CLOUDFLARE_NO_SECRET -> getString(R.string.rc_cloudflare_no_secret)
         else -> tunnelValues[field]
     }
 
@@ -1406,9 +1420,11 @@ class PhoneActivity : Activity() {
         val states = fields.map { field ->
             if (field == PhoneTunnelCredentialField.CLIENT_TOKEN) CredentialFieldState(field,
                 maskedClientTokenText(clientValue, clientRevealed),
-                revealed = clientRevealed, placeholder = placeholder)
+                revealed = clientRevealed, placeholder = placeholder,
+                supportingText = getString(R.string.rc_settings_credentials_read_only))
             else CredentialFieldState(field, connectionFieldValue(field), enabled = editable || !field.editable,
                 revealed = field in revealedTunnelFields,
+                supportingText = if (field.editable) null else getString(R.string.rc_settings_credentials_read_only),
                 error = tunnelValidation?.errorFor(field)?.let { getString(it) })
         }
         val actions = ArrayList<CredentialActionState<PhoneTunnelCredentialField>>()
@@ -1424,7 +1440,7 @@ class PhoneActivity : Activity() {
                     if (clientValue == null) R.string.rc_client_token_generate else R.string.rc_client_token_regenerate,
                     clientTokenRotationAvailable()))
             } else {
-                if (field.provider == TunnelProvider.CLOUDFLARE && field != PhoneTunnelCredentialField.CLOUDFLARE_NO_SECRET)
+                if (field.provider == TunnelProvider.CLOUDFLARE)
                     actions.add(action(CredentialFieldAction.COPY, R.string.rc_connection_copy, connectionFieldCopyAvailable(field)))
                 if (field == PhoneTunnelCredentialField.CLOUDFLARE_OWNER_KEY)
                     actions.add(action(CredentialFieldAction.REROLL, if (tunnelValues[field].isEmpty())
@@ -1756,6 +1772,8 @@ class PhoneActivity : Activity() {
             providerSettings.close()
             themeSelector.close()
             permissionRows.close()
+            requestNotificationPermission.close()
+            requestOverlayPermission.close()
             tunnelProviderChoice.close()
             chatGptFields.close()
             cloudflareFields.close()
@@ -2041,6 +2059,7 @@ class PhoneActivity : Activity() {
         browser?.applySafeInsets(screenFrame.browserSafeInsets)
         settingsPanel.visibility = visible(inSettings)
         accessSettingsSection.visibility = visible(!firstConnectionSetup)
+        browserSettingsSection.visibility = visible(!firstConnectionSetup)
         normalSettingsSections.visibility = visible(!firstConnectionSetup)
         requestSettingsSection.visibility = visible(!firstConnectionSetup)
         skipConnectionSetup.visibility = visible(firstConnectionSetup)
@@ -2798,6 +2817,8 @@ class PhoneActivity : Activity() {
         exports.close()
         themeSelector.close()
         permissionRows.close()
+        requestNotificationPermission.close()
+        requestOverlayPermission.close()
         tunnelProviderChoice.close()
         chatGptFields.close()
         cloudflareFields.close()

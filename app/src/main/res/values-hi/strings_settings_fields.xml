@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rc_settings_credentials_manual_inputs">मैन्युअल रूप से दर्ज करें</string>
+    <string name="rc_settings_credentials_generate">Control में जनरेट करें</string>
+    <string name="rc_settings_credentials_read_only">केवल पढ़ने के लिए</string>
+    <string name="rc_settings_request_notification_access">अनुरोधों की सूचनाएँ</string>
+    <string name="rc_settings_request_notification_access_detail">एजेंट के अनुरोधों के सूचना चैनल को अनुमति दें।</string>
+    <string name="rc_settings_overlay_access">दूसरे ऐप्स के ऊपर दिखाएँ</string>
+    <string name="rc_settings_overlay_access_detail">एजेंट के अनुरोधों को दूसरे ऐप्स के ऊपर दिखाने की अनुमति दें।</string>
+</resources>

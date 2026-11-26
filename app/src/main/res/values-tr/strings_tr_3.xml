@@ -27,8 +27,6 @@
     <string name="rc_settings_agent_notifications">Ajan bildirimleri</string>
     <string name="rc_settings_agent_requests">İstek bildirimleri</string>
     <string name="rc_settings_agent_overlays">İstekleri diğer uygulamaların üzerinde göster</string>
-    <string name="rc_settings_agent_notification_permission">Android bildirim ayarları</string>
-    <string name="rc_settings_agent_overlay_permission">Android diğer uygulamaların üzerinde gösterme ayarları</string>
     <string name="rc_diag_tunnel_stopped">Durduruldu</string>
     <string name="rc_diag_tunnel_connecting">Tünele bağlanılıyor…</string>
     <string name="rc_diag_tunnel_connected">Tünel bağlandı</string>

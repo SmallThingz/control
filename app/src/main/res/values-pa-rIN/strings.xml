@@ -345,9 +345,7 @@
     <string name="rc_session_reconnect">ਪਿਛਲਾ ਸੈਸ਼ਨ ਖ਼ਤਮ ਹੋ ਗਿਆ। ਮੁੜ ਜੁੜਨ ਲਈ ਨਵਾਂ ਸੈਸ਼ਨ ਸ਼ੁਰੂ ਕਰੋ।</string>
     <string name="rc_session_stop">ਸੈਸ਼ਨ ਰੋਕੋ ਅਤੇ ਇਸਦੀ ਪਹੁੰਚ ਵਾਪਸ ਲਵੋ</string>
     <string name="rc_settings_access">ਇਜਾਜ਼ਤਾਂ</string>
-    <string name="rc_settings_agent_notification_permission">Android ਸੂਚਨਾ ਸੈਟਿੰਗਾਂ</string>
     <string name="rc_settings_agent_notifications">ਏਜੰਟ ਸੂਚਨਾਵਾਂ</string>
-    <string name="rc_settings_agent_overlay_permission">Android ਦੀਆਂ ਹੋਰ ਐਪਾਂ ਉੱਤੇ ਦਿਖਾਉਣ ਦੀਆਂ ਸੈਟਿੰਗਾਂ</string>
     <string name="rc_settings_agent_overlays">ਬੇਨਤੀਆਂ ਹੋਰ ਐਪਾਂ ਉੱਤੇ ਦਿਖਾਓ</string>
     <string name="rc_settings_agent_requests">ਬੇਨਤੀਆਂ ਦੀਆਂ ਸੂਚਨਾਵਾਂ</string>
     <string name="rc_settings_apply">ਤਬਦੀਲੀਆਂ ਲਾਗੂ ਕਰੋ</string>

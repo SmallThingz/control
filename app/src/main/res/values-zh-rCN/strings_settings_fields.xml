@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rc_settings_credentials_manual_inputs">手动输入</string>
+    <string name="rc_settings_credentials_generate">在 Control 中生成</string>
+    <string name="rc_settings_credentials_read_only">只读</string>
+    <string name="rc_settings_request_notification_access">请求通知</string>
+    <string name="rc_settings_request_notification_access_detail">允许智能体请求通知渠道。</string>
+    <string name="rc_settings_overlay_access">在其他应用上层显示</string>
+    <string name="rc_settings_overlay_access_detail">允许智能体请求显示在其他应用上层。</string>
+</resources>

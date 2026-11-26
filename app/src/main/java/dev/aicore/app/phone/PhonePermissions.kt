@@ -12,6 +12,81 @@ import smallthingz.ui.reverb.ReverbPermissionOnboardingState
 import smallthingz.ui.reverb.ReverbTextSurface
 import smallthingz.ui.reverb.settings.ReverbSettingsPermissionReviewRow
 
+/** A missing Settings permission is separate from the preference which needs it. */
+internal class PhonePermissionCard(
+    context: Context,
+    style: PhoneStyle,
+    titleResource: Int,
+    descriptionResource: Int,
+    request: () -> Unit,
+) : AutoCloseable {
+    private val environment = ReverbEnvironment(style.textDensity, style.fontResolver, style.colors).forSettings()
+    private val recipe = environment.appearance.groupSurfaces.settingsWarning
+    private val admission = PhonePermissionCardAdmission()
+    val view = recipe.create(context, ReverbTextSurface::invalidate).also {
+        recipe.bind(it, environment.palette)
+        it.visibility = View.GONE
+        it.accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+    }
+    private val row = ReverbSettingsPermissionReviewRow(context, environment, { view },
+        ReverbIcon.BackgroundWarning, titleResource, smallthingz.ui.R.string.allow, descriptionResource,
+        request = {
+            admission.request(view.isAttachedToWindow, view.isShown, view.hasWindowFocus(), request)
+        }, standaloneAccessibility = true)
+
+    init {
+        view.addRow(row)
+        row.bind(environment, false, actionResource = R.string.rc_permission_unavailable)
+    }
+
+    /** Null means unknown, not missing. The caller owns observation and permission UI admission. */
+    fun bind(allowed: Boolean?, canOpen: Boolean, shown: Boolean = true) {
+        if (admission.isClosed) return
+        admission.bind(allowed, canOpen, shown)
+        row.bind(environment, admission.canRequest,
+            actionResource = if (allowed == null) R.string.rc_permission_unavailable else smallthingz.ui.R.string.allow)
+        view.visibility = if (admission.visible) View.VISIBLE else View.GONE
+        view.requestLayout()
+    }
+
+    override fun close() {
+        if (admission.isClosed) return
+        admission.close()
+        row.close()
+        view.visibility = View.GONE
+    }
+}
+
+/** Rechecked on action delivery, including when a previously enabled row loses its owner. */
+internal class PhonePermissionCardAdmission : AutoCloseable {
+    var isClosed = false
+        private set
+    private var allowed: Boolean? = null
+    private var canOpen = false
+    private var shown = false
+
+    val visible: Boolean get() = !isClosed && shown && allowed != true
+    val canRequest: Boolean get() = visible && allowed == false && canOpen
+
+    fun bind(allowed: Boolean?, canOpen: Boolean, shown: Boolean = true) {
+        if (isClosed) return
+        this.allowed = allowed
+        this.canOpen = canOpen
+        this.shown = shown
+    }
+
+    fun request(attached: Boolean, visible: Boolean, focused: Boolean, request: () -> Unit) {
+        if (canRequest && attached && visible && focused) request()
+    }
+
+    override fun close() {
+        isClosed = true
+        allowed = null
+        canOpen = false
+        shown = false
+    }
+}
+
 internal class PhonePermissionRows(
     private val context: Context,
     style: PhoneStyle,

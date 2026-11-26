@@ -363,8 +363,6 @@
     <string name="rc_settings_agent_notifications">에이전트 알림</string>
     <string name="rc_settings_agent_requests">요청 알림</string>
     <string name="rc_settings_agent_overlays">다른 앱 위에 요청 표시</string>
-    <string name="rc_settings_agent_notification_permission">Android 알림 설정</string>
-    <string name="rc_settings_agent_overlay_permission">Android 다른 앱 위에 표시 설정</string>
     <string name="rc_diag_tunnel_stopped">중지됨</string>
     <string name="rc_diag_tunnel_connecting">터널 연결 중…</string>
     <string name="rc_diag_tunnel_connected">터널 연결됨</string>

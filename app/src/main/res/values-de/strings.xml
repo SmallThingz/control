@@ -323,8 +323,6 @@
     <string name="rc_settings_agent_notifications">Agentenbenachrichtigungen</string>
     <string name="rc_settings_agent_requests">Anfragebenachrichtigungen</string>
     <string name="rc_settings_agent_overlays">Anfragen über anderen Apps anzeigen</string>
-    <string name="rc_settings_agent_notification_permission">Android-Benachrichtigungseinstellungen</string>
-    <string name="rc_settings_agent_overlay_permission">Android-Einstellungen für Einblendungen</string>
     <string name="rc_transfer_export_app">App-Daten exportieren</string>
     <string name="rc_transfer_export_app_detail">Einstellungen, Zugangsdaten, Skills, Erinnerungen und Nachrichten speichern</string>
     <string name="rc_transfer_export_app_warning">Einstellungen, Controller-Zugangsdaten, Tunnel-Token, Skills, Erinnerungen und lokale Nachrichten werden in einer unverschlüsselten ZIP-Datei gespeichert. Jeder mit Zugriff auf die ZIP-Datei könnte diese Zugangsdaten nutzen. Bewahren Sie sie privat auf.</string>
