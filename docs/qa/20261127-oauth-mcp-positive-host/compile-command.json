@@ -1,0 +1,17 @@
+{
+  "argv": [
+    "/home/agent/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/bin/cargo",
+    "test",
+    "--manifest-path",
+    "/dev/shm/control-oauth-positive-host-20261127-01/source/native/bridge/Cargo.toml",
+    "--locked",
+    "--offline",
+    "--lib",
+    "--no-run",
+    "--jobs",
+    "1",
+    "--message-format=json",
+    "-vv"
+  ],
+  "cwd": "/dev/shm/control-oauth-positive-host-20261127-01/source"
+}

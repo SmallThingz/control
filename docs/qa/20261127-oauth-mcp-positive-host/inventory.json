@@ -1,0 +1,199 @@
+{
+  "schema": "oauth-positive-host-proposed-docs-inventory-v1",
+  "created_utc": "2026-11-26T16:37:45.034404+00:00",
+  "proposed_repo_directory": "docs/qa/20261127-oauth-mcp-positive-host",
+  "status": "INTEGRATED_TEST_AND_DOCS_AFTER_SIGNING_COMPLETE",
+  "files": [
+    {
+      "bytes": 4093,
+      "sha256": "ee4bfe40092183d68f9021d05ed42558967bce1577fa43f82f6fb54f5cc77339",
+      "relative_path": "README.md"
+    },
+    {
+      "bytes": 415,
+      "sha256": "56964dc5772d877a4a1d6af8d896e57bd0bbf9ac8a6389fdac0b6026c60a2597",
+      "relative_path": "compile-command.json"
+    },
+    {
+      "bytes": 2407,
+      "sha256": "8f0641c3f2413e5e61fa01ddabddd61ae2f8ed22a119e786c76e779f77b72dcc",
+      "relative_path": "compile-reconciliation-summary.json"
+    },
+    {
+      "bytes": 529,
+      "sha256": "ccd6208e975e7398884381a92f38e2627a6a2e1878505f70ec0a77c0cd394597",
+      "relative_path": "compile-terminal.json"
+    },
+    {
+      "bytes": 473,
+      "sha256": "681197a5b588d6a34715dd26285229d4386c87a50b5d78a95fc10c2eaee634d9",
+      "relative_path": "original-runner-failed-terminal.json"
+    },
+    {
+      "bytes": 227,
+      "sha256": "84d0c52fe3eb51c3ce096eb2df32a5b729191732da6f0c16ce924af085da59bd",
+      "relative_path": "positive-test-command.json"
+    },
+    {
+      "bytes": 172,
+      "sha256": "65969ccb3ed82e3c8d436b219eb50e44ae20af51d7d774aa527a9f07bb898b3e",
+      "relative_path": "positive-test-terminal.json"
+    },
+    {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "relative_path": "positive-test.stderr"
+    },
+    {
+      "bytes": 183,
+      "sha256": "54edcd0e3b117cc9431b9a8b277c7eb18579fc6b55ea93f3d52faf57651cf63a",
+      "relative_path": "positive-test.stdout"
+    },
+    {
+      "bytes": 22174,
+      "sha256": "45c34c5950e712caea467133ad82a8251b626fee51df804815d56de48f1e7e6a",
+      "relative_path": "source-manifest.json"
+    }
+  ],
+  "inventory_self_hash": "Excluded to avoid self-reference; hash this inventory when copying the package.",
+  "exact_copy_map": [
+    {
+      "original": "/dev/shm/control-oauth-positive-host-20261127-01/receipts/source.json",
+      "package_relative_path": "source-manifest.json",
+      "sha256": "45c34c5950e712caea467133ad82a8251b626fee51df804815d56de48f1e7e6a"
+    },
+    {
+      "original": "/dev/shm/control-oauth-positive-host-20261127-01/receipts/compile-command.json",
+      "package_relative_path": "compile-command.json",
+      "sha256": "56964dc5772d877a4a1d6af8d896e57bd0bbf9ac8a6389fdac0b6026c60a2597"
+    },
+    {
+      "original": "/dev/shm/control-oauth-positive-host-20261127-01/receipts/compile-terminal.json",
+      "package_relative_path": "compile-terminal.json",
+      "sha256": "ccd6208e975e7398884381a92f38e2627a6a2e1878505f70ec0a77c0cd394597"
+    },
+    {
+      "original": "/dev/shm/control-oauth-positive-host-20261127-01/receipts/terminal.json",
+      "package_relative_path": "original-runner-failed-terminal.json",
+      "sha256": "681197a5b588d6a34715dd26285229d4386c87a50b5d78a95fc10c2eaee634d9"
+    },
+    {
+      "original": "/dev/shm/control-oauth-positive-host-20261127-01/receipts/positive-test-command.json",
+      "package_relative_path": "positive-test-command.json",
+      "sha256": "84d0c52fe3eb51c3ce096eb2df32a5b729191732da6f0c16ce924af085da59bd"
+    },
+    {
+      "original": "/dev/shm/control-oauth-positive-host-20261127-01/receipts/positive-test-terminal.json",
+      "package_relative_path": "positive-test-terminal.json",
+      "sha256": "65969ccb3ed82e3c8d436b219eb50e44ae20af51d7d774aa527a9f07bb898b3e"
+    },
+    {
+      "original": "/dev/shm/control-oauth-positive-host-20261127-01/receipts/positive-test.stdout",
+      "package_relative_path": "positive-test.stdout",
+      "sha256": "54edcd0e3b117cc9431b9a8b277c7eb18579fc6b55ea93f3d52faf57651cf63a"
+    },
+    {
+      "original": "/dev/shm/control-oauth-positive-host-20261127-01/receipts/positive-test.stderr",
+      "package_relative_path": "positive-test.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "original_immutable_descriptors": [
+    {
+      "path": "/dev/shm/control-oauth-positive-host-20261127-01/receipts/source.json",
+      "bytes": 22174,
+      "sha256": "45c34c5950e712caea467133ad82a8251b626fee51df804815d56de48f1e7e6a"
+    },
+    {
+      "path": "/dev/shm/control-oauth-positive-host-20261127-01/receipts/compile-command.json",
+      "bytes": 415,
+      "sha256": "56964dc5772d877a4a1d6af8d896e57bd0bbf9ac8a6389fdac0b6026c60a2597"
+    },
+    {
+      "path": "/dev/shm/control-oauth-positive-host-20261127-01/receipts/compile-terminal.json",
+      "bytes": 529,
+      "sha256": "ccd6208e975e7398884381a92f38e2627a6a2e1878505f70ec0a77c0cd394597"
+    },
+    {
+      "path": "/dev/shm/control-oauth-positive-host-20261127-01/receipts/compile.stdout",
+      "bytes": 1836961,
+      "sha256": "c78b618d81bd2a6f1cfb353137e632e90813dbd7d8acbe661000818b3294b169"
+    },
+    {
+      "path": "/dev/shm/control-oauth-positive-host-20261127-01/receipts/compile.stderr",
+      "bytes": 528490,
+      "sha256": "145306c232a7c0417f1d7009a4be10aa245c414a5248a0c9f9fe3186ec5e5576"
+    },
+    {
+      "path": "/dev/shm/control-oauth-positive-host-20261127-01/receipts/terminal.json",
+      "bytes": 473,
+      "sha256": "681197a5b588d6a34715dd26285229d4386c87a50b5d78a95fc10c2eaee634d9"
+    },
+    {
+      "path": "/dev/shm/control-oauth-positive-host-20261127-01/receipts/compile-reconciliation.json",
+      "bytes": 32495,
+      "sha256": "917cd46202e7408af3ffe0025695c14f996c9f7348c23e94e750a57f71a0366c"
+    },
+    {
+      "path": "/dev/shm/control-oauth-positive-host-20261127-01/receipts/positive-test-command.json",
+      "bytes": 227,
+      "sha256": "84d0c52fe3eb51c3ce096eb2df32a5b729191732da6f0c16ce924af085da59bd"
+    },
+    {
+      "path": "/dev/shm/control-oauth-positive-host-20261127-01/receipts/positive-test-terminal.json",
+      "bytes": 172,
+      "sha256": "65969ccb3ed82e3c8d436b219eb50e44ae20af51d7d774aa527a9f07bb898b3e"
+    },
+    {
+      "path": "/dev/shm/control-oauth-positive-host-20261127-01/receipts/positive-test.stdout",
+      "bytes": 183,
+      "sha256": "54edcd0e3b117cc9431b9a8b277c7eb18579fc6b55ea93f3d52faf57651cf63a"
+    },
+    {
+      "path": "/dev/shm/control-oauth-positive-host-20261127-01/receipts/positive-test.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/dev/shm/control-oauth-positive-host-20261127-01/receipts/cache-archive-completion.json",
+      "bytes": 327915,
+      "sha256": "bfbdac98d50af94c7c5c03b2e57fea1b207892dd43676add2d232c2eada93360"
+    },
+    {
+      "path": "/workspace/.tmp/control-resume-20261127/oauth-integration/oauth-positive-integration.patch",
+      "bytes": 8632,
+      "sha256": "0d4d3c82ad0bd2bff4b8c3ed84e9a4d476af56a32a0dc245ab084c53ea72fa52"
+    },
+    {
+      "path": "/workspace/.tmp/control-resume-20261127/oauth-integration/positive-test.rs",
+      "bytes": 8318,
+      "sha256": "3547c5aa67567c1dd3959b7c730441f259b6a118e4ec7aeaf8d53e81d056f13b"
+    },
+    {
+      "path": "/workspace/.tmp/control-resume-20261127/oauth-integration/oauth_tests.rs",
+      "bytes": 58582,
+      "sha256": "1891e1825661737852b6fa5c332f3a1ab16f172adf4bb210485fc122cbd97e5e"
+    },
+    {
+      "path": "/workspace/.tmp/control-resume-20261127/oauth-integration/run-positive-host.py",
+      "bytes": 10152,
+      "sha256": "c245bce299daafaba75ba9350fe9b044696ea3fbe06ce7f522f885e3b2ea33e0"
+    },
+    {
+      "path": "/dev/shm/control-oauth-positive-host-20261127-01/positive-test-binary",
+      "bytes": 38371104,
+      "sha256": "6521e9b95c536564ae878100892cd7d51fa8abcdc33165ad29d960f2dc810d6d"
+    }
+  ],
+  "large_artifacts": "Original compile.stdout/compile.stderr, full reconciliation and cache-completion manifest, patch/source/runner and binary are descriptor-only unless listed in exact_copy_map. No build log, raw runtime credential data, binary or cache is copied.",
+  "validation": "Copied receipts match original bytes; both original compile log hashes match compile-terminal,49 staged file hashes match source manifest, patch/runner hashes match source manifest, retained binary matches original reconciliation, exact one-test pass and empty stderr independently read. No reruns.",
+  "writes": "Prepared outside integration checkout, then copied by root after successful QA assembly/signing; only append-only test source and documentation changed.",
+  "integration": {
+    "README_preintegration_descriptor": {
+      "bytes": 3934,
+      "sha256": "679070fef5e183e3e208cb9c54f762504c9781a5116e05c5c7e2782e65410115",
+      "relative_path": "README.md"
+    },
+    "change": "README now records actual integration and later read-only QA activity absence. Exact copied execution receipts unchanged."
+  }
+}
