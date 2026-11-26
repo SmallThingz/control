@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rc_mcp_provider_package">패키지: %1$s</string>
+    <string name="rc_mcp_provider_details_action">통합 세부정보 보기</string>
+    <string name="rc_mcp_provider_checking">제공 앱에 대한 접근 상태 확인 중…</string>
+    <string name="rc_mcp_provider_verifying">제공 앱의 권한 검증 중…</string>
+    <string name="rc_token_copied">클립보드에 복사했습니다.</string>
+    <string name="rc_copy_failed">클립보드에 복사하지 못했습니다.</string>
+</resources>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rc_mcp_provider_package">Gói: %1$s</string>
+    <string name="rc_mcp_provider_details_action">Hiển thị chi tiết tích hợp</string>
+    <string name="rc_mcp_provider_checking">Đang kiểm tra khả năng truy cập nhà cung cấp…</string>
+    <string name="rc_mcp_provider_verifying">Đang xác minh quyền từ nhà cung cấp…</string>
+    <string name="rc_token_copied">Đã sao chép vào bảng nhớ tạm.</string>
+    <string name="rc_copy_failed">Không thể sao chép vào bảng nhớ tạm.</string>
+</resources>

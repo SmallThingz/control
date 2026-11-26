@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rc_mcp_provider_package">套件：%1$s</string>
+    <string name="rc_mcp_provider_details_action">顯示整合詳細資訊</string>
+    <string name="rc_mcp_provider_checking">正在檢查提供者的存取狀態…</string>
+    <string name="rc_mcp_provider_verifying">正在驗證提供者權限…</string>
+    <string name="rc_token_copied">已複製到剪貼簿。</string>
+    <string name="rc_copy_failed">無法複製到剪貼簿。</string>
+</resources>

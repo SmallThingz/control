@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rc_mcp_provider_package">パッケージ: %1$s</string>
+    <string name="rc_mcp_provider_details_action">連携の詳細を表示</string>
+    <string name="rc_mcp_provider_checking">プロバイダーへのアクセス状態を確認中…</string>
+    <string name="rc_mcp_provider_verifying">プロバイダーの権限を検証中…</string>
+    <string name="rc_token_copied">クリップボードにコピーしました。</string>
+    <string name="rc_copy_failed">クリップボードにコピーできませんでした。</string>
+</resources>

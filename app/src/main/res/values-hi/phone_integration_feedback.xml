@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rc_mcp_provider_package">पैकेज: %1$s</string>
+    <string name="rc_mcp_provider_details_action">इंटीग्रेशन का विवरण दिखाएँ</string>
+    <string name="rc_mcp_provider_checking">प्रदाता तक पहुँच की जाँच हो रही है…</string>
+    <string name="rc_mcp_provider_verifying">प्रदाता की अनुमति की पुष्टि हो रही है…</string>
+    <string name="rc_token_copied">क्लिपबोर्ड पर कॉपी किया गया।</string>
+    <string name="rc_copy_failed">क्लिपबोर्ड पर कॉपी नहीं किया जा सका।</string>
+</resources>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rc_mcp_provider_package">الحزمة: %1$s</string>
+    <string name="rc_mcp_provider_details_action">عرض تفاصيل التكامل</string>
+    <string name="rc_mcp_provider_checking">جارٍ التحقق من إمكانية الوصول إلى المزوّد…</string>
+    <string name="rc_mcp_provider_verifying">جارٍ التحقق من إذن المزوّد…</string>
+    <string name="rc_token_copied">تم النسخ إلى الحافظة.</string>
+    <string name="rc_copy_failed">تعذّر النسخ إلى الحافظة.</string>
+</resources>

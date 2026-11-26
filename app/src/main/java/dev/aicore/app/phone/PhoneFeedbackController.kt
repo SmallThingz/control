@@ -8,8 +8,6 @@ import android.view.ViewGroup
 import android.view.ViewTreeObserver
 import android.view.accessibility.AccessibilityManager
 import android.widget.FrameLayout
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
@@ -22,6 +20,7 @@ import smallthingz.ui.geometry.Rect
 import smallthingz.ui.input.phase.NativeWindowPointerCoordinates
 import smallthingz.ui.platform.AndroidUiDispatcher
 import smallthingz.ui.reverb.ReverbAppFeedbackHostView
+import smallthingz.ui.reverb.ReverbAppFeedbackOverlayLayout
 import smallthingz.ui.reverb.ReverbEnvironment
 import smallthingz.ui.reverb.ReverbFeedbackMessage
 import smallthingz.ui.reverb.ReverbTheme
@@ -30,8 +29,6 @@ import smallthingz.ui.text.view.NativePlainTextViewGeometry
 import smallthingz.ui.text.view.NativeSourceAccessibilityNode
 import smallthingz.ui.text.view.ParagraphView
 import smallthingz.ui.text.view.PlainTextAccessibilityWindowScope
-import kotlin.math.max
-import kotlin.math.roundToInt
 
 /**
  * Transient, passive Reverb feedback in an existing full-window content FrameLayout.
@@ -62,7 +59,7 @@ internal class PhoneFeedbackController(
     private val preDraw = ViewTreeObserver.OnPreDrawListener {
         val visible = current
         if (visible != null) {
-            if (!canDisplay()) hide() else visible.refreshInsets()
+            if (!canDisplay()) hide() else visible.refreshInsets(host)
         } else presentPending() // Visibility may return without a focus/attach/lifecycle event.
         true
     }
@@ -123,7 +120,7 @@ internal class PhoneFeedbackController(
         val revision = generation
         val overlay = Overlay()
         current = overlay
-        host.addView(overlay, FrameLayout.LayoutParams(-1, -1))
+        overlay.attachTo(host)
         overlay.renderer.setVisibilityAllowed(true)
         overlay.renderer.display(ReverbFeedbackMessage(event.text, event.tone))
         expiry = scope.launch {
@@ -216,10 +213,9 @@ internal class PhoneFeedbackController(
 
     private fun mainThread() = check(Looper.myLooper() === Looper.getMainLooper())
 
-    private inner class Overlay : ViewGroup(host.context) {
+    private inner class Overlay : ReverbAppFeedbackOverlayLayout(host.context) {
         private val pointer = NativeWindowPointerCoordinates { this }
         private var shieldGesture = false
-        private var safe = androidx.core.graphics.Insets.NONE
         val renderer = ReverbAppFeedbackHostView(context, environment(), this, scope) { content, clips ->
             val geometry = NativePlainTextViewGeometry(this, clips,
                 rootContentClip = { Rect(0f, 0f, width.toFloat(), height.toFloat()) })
@@ -240,30 +236,7 @@ internal class PhoneFeedbackController(
             importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
             clipChildren = false
             addView(renderer)
-            refreshInsets()
-        }
-
-        fun refreshInsets() {
-            val insets = ViewCompat.getRootWindowInsets(host)
-            val bars = insets?.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
-                ?: androidx.core.graphics.Insets.NONE
-            val ime = insets?.getInsets(WindowInsetsCompat.Type.ime()) ?: androidx.core.graphics.Insets.NONE
-            val next = androidx.core.graphics.Insets.of(bars.left, bars.top, bars.right, max(bars.bottom, ime.bottom))
-            if (next != safe) { safe = next; requestLayout() }
-        }
-
-        override fun onMeasure(w: Int, h: Int) {
-            val width = MeasureSpec.getSize(w)
-            val height = MeasureSpec.getSize(h)
-            renderer.measure(MeasureSpec.makeMeasureSpec((width - safe.left - safe.right - dp(36)).coerceAtLeast(0), MeasureSpec.AT_MOST),
-                MeasureSpec.makeMeasureSpec((height - safe.top - safe.bottom - dp(bottomClearanceDp)).coerceAtLeast(0), MeasureSpec.AT_MOST))
-            setMeasuredDimension(width, height)
-        }
-
-        override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
-            val x = safe.left + (width - safe.left - safe.right - renderer.measuredWidth) / 2
-            val bottom = height - safe.bottom - dp(bottomClearanceDp)
-            renderer.layout(x, bottom - renderer.measuredHeight, x + renderer.measuredWidth, bottom)
+            refreshInsets(host)
         }
 
         // Shield only the canonical rounded card. The rest of the overlay passes through.
@@ -280,7 +253,9 @@ internal class PhoneFeedbackController(
             return handled
         }
 
-        private fun dp(value: Int) = (value * theme.density.density).roundToInt()
+        override val feedbackView: View get() = renderer
+        override val feedbackDensity: Float get() = theme.density.density
+        override val feedbackBottomClearanceDp: Int get() = bottomClearanceDp
     }
 }
 

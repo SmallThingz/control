@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rc_mcp_provider_package">Paquet : %1$s</string>
+    <string name="rc_mcp_provider_details_action">Afficher les détails de l’intégration</string>
+    <string name="rc_mcp_provider_checking">Vérification de l’accès au fournisseur…</string>
+    <string name="rc_mcp_provider_verifying">Vérification de l’autorisation du fournisseur…</string>
+    <string name="rc_token_copied">Copié dans le presse-papiers.</string>
+    <string name="rc_copy_failed">Impossible de copier dans le presse-papiers.</string>
+</resources>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rc_mcp_provider_package">Пакет: %1$s</string>
+    <string name="rc_mcp_provider_details_action">Показать сведения об интеграции</string>
+    <string name="rc_mcp_provider_checking">Проверка доступа к провайдеру…</string>
+    <string name="rc_mcp_provider_verifying">Проверка разрешения провайдера…</string>
+    <string name="rc_token_copied">Скопировано в буфер обмена.</string>
+    <string name="rc_copy_failed">Не удалось скопировать в буфер обмена.</string>
+</resources>

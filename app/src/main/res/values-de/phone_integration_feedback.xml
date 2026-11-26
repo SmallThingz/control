@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rc_mcp_provider_package">Paket: %1$s</string>
+    <string name="rc_mcp_provider_details_action">Integrationsdetails anzeigen</string>
+    <string name="rc_mcp_provider_checking">Zugriff auf den Anbieter wird geprüft…</string>
+    <string name="rc_mcp_provider_verifying">Berechtigung des Anbieters wird überprüft…</string>
+    <string name="rc_token_copied">In die Zwischenablage kopiert.</string>
+    <string name="rc_copy_failed">Kopieren in die Zwischenablage nicht möglich.</string>
+</resources>
