@@ -30,11 +30,10 @@ import dev.aicore.app.R
 import dev.aicore.app.phone.crossapp.crossAppPermissionGranted
 import java.io.File
 import java.util.UUID
-import java.util.concurrent.Executors
 
 /** Keeps the authenticated listener available under an opt-in foreground service. */
 class BridgeAvailabilityService : Service() {
-    private val worker = Executors.newSingleThreadExecutor()
+    private val worker = newIdleSerialWorker()
     private val main = Handler(Looper.getMainLooper())
     @Volatile private var admission: BackgroundControllerAdmission? = null
     private var credentialRecovery: BackgroundControllerCredentialRecovery<RememberedControllerCredentials>? = null
@@ -90,6 +89,14 @@ class BridgeAvailabilityService : Service() {
             notifications.createNotificationChannel(NotificationChannel(CHANNEL,
                 getString(R.string.rc_background_title), NotificationManager.IMPORTANCE_LOW))
             updateNotification(notificationMessage)
+        }
+    }
+
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        // Also covers the listener surviving after the last Activity has been destroyed.
+        if (level >= android.content.ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN && !AgentRequests.retainsUiWindow()) {
+            smallthingz.ui.graphics.NoiseTexture.releaseUiResources()
         }
     }
 

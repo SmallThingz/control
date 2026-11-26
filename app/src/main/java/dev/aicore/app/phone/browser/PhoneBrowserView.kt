@@ -40,6 +40,7 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import androidx.annotation.MainThread
 import androidx.core.graphics.Insets
 import androidx.core.view.doOnLayout
 import androidx.webkit.Navigation
@@ -193,6 +194,8 @@ internal class PhoneBrowserView(
     private var tabSelectorHadFocus = false
     private var tabOverviewScrollY = 0
     private var nextLoadingOperation = 0L
+    // Published previews are shared with overview entries, card models and ImageView drawables.
+    // Eviction releases only this cache's reference; it must never recycle a published bitmap.
     private val tabPreviews = object : LruCache<Tab, Bitmap>(4 * 1024 * 1024) {
         override fun sizeOf(key: Tab, value: Bitmap) = value.allocationByteCount
     }
@@ -804,6 +807,18 @@ internal class PhoneBrowserView(
         }
     }
 
+    /**
+     * Host calls on the UI thread when the app is backgrounded. Drops only disposable tab art;
+     * retains the overview, its scroll/focus, tabs and live WebViews. Safe to repeat.
+     * Published bitmaps may still be referenced by rendering, so release references, never recycle.
+     * Previews regenerate through normal visible tab capture, without background rendering.
+     */
+    @MainThread
+    fun trimBackgroundResources() {
+        tabPreviews.evictAll()
+        tabOverview?.clearPreviews()
+    }
+
     private fun canPresentBrowserUi() = browserForeground && isAttachedToWindow && isShown &&
         windowVisibility == View.VISIBLE && !ControlExports.browserBusy
 
@@ -978,6 +993,8 @@ internal class PhoneBrowserView(
     }
 
     private fun captureActiveTabPreview() {
+        // isShown alone does not cover a stopped window. Admit captures at the owning browser too.
+        if (!canPresentBrowserUi()) return
         val web = page ?: return
         if (fullscreen.isShowing || !canUseTabPreviews() || !activeTab.pageReady || web.url != activeTab.pageAddress ||
             !web.isShown || web.width == 0 || web.height == 0) return
@@ -993,12 +1010,15 @@ internal class PhoneBrowserView(
                 bitmap.getPixel(bitmap.width / 2, height / 2) == Color.TRANSPARENT &&
                 bitmap.getPixel(bitmap.width - 1, height - 1) == Color.TRANSPARENT) {
                 bitmap.recycle()
-            } else {
-                tabPreviews.put(activeTab, bitmap)
+                return
             }
         } catch (_: RuntimeException) {
+            // Capture failed before publication: no cache, card or drawable owns this bitmap.
             bitmap.recycle()
+            return
         }
+        // Publication transfers this private capture into shared ownership. Never recycle after it.
+        tabPreviews.put(activeTab, bitmap)
     }
 
     private fun showHistory() {

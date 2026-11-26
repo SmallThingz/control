@@ -185,7 +185,7 @@ internal class PhoneExecution private constructor(
     }
 
     private val main = Handler(Looper.getMainLooper())
-    private val worker = java.util.concurrent.Executors.newSingleThreadExecutor()
+    private val worker = newIdleSerialWorker()
     @Volatile private var closed = false
     @Volatile private var deniedBinder: IBinder? = null
     private var permissionAttempt: ShizukuPermissionAttempt<IBinder>? = null

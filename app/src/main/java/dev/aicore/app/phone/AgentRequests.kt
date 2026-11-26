@@ -350,6 +350,13 @@ internal class AgentRequests private constructor(context: Context) {
         private val random = SecureRandom()
         private fun newId() = ByteArray(16).also(random::nextBytes).joinToString("") { "%02x".format(it.toInt() and 255) }
         private fun assertMain() = check(Looper.myLooper() == Looper.getMainLooper())
+        /** A service overlay can remain visible after the last Activity stops. Never create it here. */
+        fun retainsUiWindow(): Boolean {
+            assertMain()
+            return shared?.let { requests ->
+                requests.overlay?.windowReleased == false || requests.visibleDialogs.values.any { it > 0 }
+            } == true
+        }
         fun get(context: Context): AgentRequests {
             assertMain()
             return shared ?: AgentRequests(context).also { shared = it }

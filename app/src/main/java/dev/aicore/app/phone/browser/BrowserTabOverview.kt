@@ -66,6 +66,18 @@ internal class BrowserTabOverview(
         updateTab(content(entries.keys.indexOf(id), entry))
     }
 
+    /**
+     * Release entry, library card and drawable references in place. updateTab replaces the card's
+     * snapshot and binds its fallback icon, retaining keyed views, callbacks, order and scroll.
+     * Rendering may still hold a preview; the browser must not recycle published bitmaps.
+     */
+    fun clearPreviews() {
+        if (panelClosed) return
+        entries.values.toList().forEach { entry ->
+            if (entry.preview != null) update(entry.copy(preview = null))
+        }
+    }
+
     private fun content(index: Int, entry: Entry) = ReverbBrowserPanelTab(identities.getValue(entry.key), entry.title, entry.origin,
         entry.preview, context.getDrawable(if (entry.hasPage) BrowserSymbol.WEB.drawable else BrowserSymbol.TABS.drawable),
         entry.current, context.getString(R.string.rc_browser_current_tab),

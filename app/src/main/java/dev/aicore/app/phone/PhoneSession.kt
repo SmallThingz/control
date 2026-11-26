@@ -1437,7 +1437,7 @@ internal class PhoneSession(
         var current: PhoneSession? = null
             private set
         private val worker = Executors.newSingleThreadExecutor()
-        private val connectionChecks = Executors.newSingleThreadExecutor()
+        private val connectionChecks = newIdleSerialWorker()
     }
 }
 

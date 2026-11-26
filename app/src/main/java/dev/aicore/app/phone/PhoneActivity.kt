@@ -83,6 +83,7 @@ class PhoneActivity : Activity() {
     private var pairing: PhoneSession? = null
     private var reviewing: PhoneAction? = null
     @Volatile private var foreground = false
+    private var uiStopped = false
     private var focusGeneration = 0L
     private var browserAccessGeneration = 0L
     private val preparedClientToken = PreparedClientToken()
@@ -2722,6 +2723,29 @@ class PhoneActivity : Activity() {
         if (integrationApproval.onActivityResult(requestCode, resultCode)) return
         if (providerSettings.onActivityResult(requestCode, resultCode)) return
         exports.onActivityResult(requestCode, resultCode, data)
+    }
+
+    override fun onStart() {
+        super.onStart()
+        uiStopped = false
+    }
+
+    override fun onStop() {
+        super.onStop()
+        uiStopped = true
+        // A paused/unfocused floating window can still be visible. Release disposable artwork
+        // only once this Activity is hidden, keeping tabs, drafts and the live service intact.
+        browser?.trimBackgroundResources()
+    }
+
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (uiStopped && level >= android.content.ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) {
+            browser?.trimBackgroundResources()
+            // The process-hidden signal covers Activities; retain grain for an independently
+            // owned request overlay, including an overlay whose removal has not been confirmed.
+            if (!AgentRequests.retainsUiWindow()) smallthingz.ui.graphics.NoiseTexture.releaseUiResources()
+        }
     }
 
     override fun onResume() {
