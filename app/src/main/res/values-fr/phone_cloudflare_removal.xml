@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rc_cloudflare_remove">Supprimer la connexion Cloudflare enregistrée</string>
+    <string name="rc_cloudflare_remove_title">Supprimer la connexion Cloudflare enregistrée ?</string>
+    <string name="rc_cloudflare_remove_detail">Supprimer le jeton du connecteur, l’origine publique et la clé de connexion du propriétaire enregistrés dans cette application. Les autorisations existantes ne seront pas chargées lorsque vous configurerez une nouvelle connexion. Les autres connexions et les données de l’application resteront inchangées. Cette opération ne supprime pas votre tunnel Cloudflare et ne révoque pas son jeton auprès de Cloudflare.</string>
+    <string name="rc_cloudflare_remove_confirm">Supprimer la connexion</string>
+    <string name="rc_cloudflare_removed">Connexion Cloudflare enregistrée supprimée</string>
+    <string name="rc_cloudflare_remove_failed">Impossible de confirmer la suppression de la connexion Cloudflare enregistrée</string>
+</resources>

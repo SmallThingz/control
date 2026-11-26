@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rc_cloudflare_remove">Gespeicherte Cloudflare-Verbindung entfernen</string>
+    <string name="rc_cloudflare_remove_title">Gespeicherte Cloudflare-Verbindung entfernen?</string>
+    <string name="rc_cloudflare_remove_detail">Das in dieser App gespeicherte Connector-Token, den öffentlichen Ursprung und den Anmeldeschlüssel des Eigentümers entfernen. Vorhandene Autorisierungen werden beim Einrichten einer neuen Verbindung nicht geladen. Andere Verbindungen und App-Daten bleiben unverändert. Ihr Cloudflare-Tunnel wird dadurch nicht gelöscht und sein Token wird bei Cloudflare nicht widerrufen.</string>
+    <string name="rc_cloudflare_remove_confirm">Verbindung entfernen</string>
+    <string name="rc_cloudflare_removed">Gespeicherte Cloudflare-Verbindung entfernt</string>
+    <string name="rc_cloudflare_remove_failed">Das Entfernen der gespeicherten Cloudflare-Verbindung konnte nicht bestätigt werden</string>
+</resources>

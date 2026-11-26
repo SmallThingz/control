@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rc_cloudflare_remove">सहेजा गया Cloudflare कनेक्शन हटाएँ</string>
+    <string name="rc_cloudflare_remove_title">सहेजा गया Cloudflare कनेक्शन हटाएँ?</string>
+    <string name="rc_cloudflare_remove_detail">सिर्फ़ इस ऐप में सहेजे गए कनेक्टर टोकन, सार्वजनिक HTTPS ऑरिजिन और मालिक की लॉगिन कुंजी हटाएँ। नया कनेक्शन सेट अप करने पर मौजूदा एक्सेस अनुमतियाँ लोड नहीं की जाएँगी। दूसरे कनेक्शन और ऐप का डेटा नहीं बदलेंगे। इससे आपका Cloudflare टनल नहीं मिटेगा और न ही Cloudflare में उसका टोकन रद्द होगा।</string>
+    <string name="rc_cloudflare_remove_confirm">कनेक्शन हटाएँ</string>
+    <string name="rc_cloudflare_removed">सहेजा गया Cloudflare कनेक्शन हटा दिया गया</string>
+    <string name="rc_cloudflare_remove_failed">सहेजे गए Cloudflare कनेक्शन के हटने की पुष्टि नहीं हो सकी</string>
+</resources>

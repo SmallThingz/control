@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rc_cloudflare_remove">Hapus koneksi Cloudflare yang tersimpan</string>
+    <string name="rc_cloudflare_remove_title">Hapus koneksi Cloudflare yang tersimpan?</string>
+    <string name="rc_cloudflare_remove_detail">Hanya hapus token konektor, origin HTTPS publik, dan kunci login pemilik yang disimpan aplikasi ini. Otorisasi yang ada tidak akan dimuat saat Anda menyiapkan koneksi baru. Koneksi lain dan data aplikasi tidak berubah. Tindakan ini tidak menghapus tunnel Cloudflare Anda atau mencabut tokennya di Cloudflare.</string>
+    <string name="rc_cloudflare_remove_confirm">Hapus koneksi</string>
+    <string name="rc_cloudflare_removed">Koneksi Cloudflare yang tersimpan telah dihapus</string>
+    <string name="rc_cloudflare_remove_failed">Tidak dapat memastikan penghapusan koneksi Cloudflare yang tersimpan</string>
+</resources>

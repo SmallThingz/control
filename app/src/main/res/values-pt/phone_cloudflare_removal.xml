@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rc_cloudflare_remove">Remover ligação Cloudflare guardada</string>
+    <string name="rc_cloudflare_remove_title">Remover a ligação Cloudflare guardada?</string>
+    <string name="rc_cloudflare_remove_detail">Remover o token do conector, a origem pública e a chave de início de sessão do proprietário guardados nesta aplicação. As autorizações existentes não serão carregadas quando configurar uma nova ligação. As outras ligações e os dados da aplicação permanecerão inalterados. Esta operação não elimina o seu túnel Cloudflare nem revoga o respetivo token na Cloudflare.</string>
+    <string name="rc_cloudflare_remove_confirm">Remover ligação</string>
+    <string name="rc_cloudflare_removed">Ligação Cloudflare guardada removida</string>
+    <string name="rc_cloudflare_remove_failed">Não foi possível confirmar a remoção da ligação Cloudflare guardada</string>
+</resources>

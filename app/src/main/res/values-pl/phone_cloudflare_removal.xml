@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rc_cloudflare_remove">Usuń zapisane połączenie Cloudflare</string>
+    <string name="rc_cloudflare_remove_title">Usunąć zapisane połączenie Cloudflare?</string>
+    <string name="rc_cloudflare_remove_detail">Usuń token łącznika, publiczny adres bazowy i klucz logowania właściciela zapisane w tej aplikacji. Istniejące autoryzacje nie zostaną wczytane podczas konfigurowania nowego połączenia. Inne połączenia i dane aplikacji pozostaną bez zmian. Nie spowoduje to usunięcia tunelu Cloudflare ani unieważnienia jego tokena w Cloudflare.</string>
+    <string name="rc_cloudflare_remove_confirm">Usuń połączenie</string>
+    <string name="rc_cloudflare_removed">Usunięto zapisane połączenie Cloudflare</string>
+    <string name="rc_cloudflare_remove_failed">Nie udało się potwierdzić usunięcia zapisanego połączenia Cloudflare</string>
+</resources>

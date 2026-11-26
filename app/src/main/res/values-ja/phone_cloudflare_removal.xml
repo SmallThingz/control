@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rc_cloudflare_remove">保存済みの Cloudflare 接続を削除</string>
+    <string name="rc_cloudflare_remove_title">保存済みの Cloudflare 接続を削除しますか？</string>
+    <string name="rc_cloudflare_remove_detail">このアプリに保存されたコネクタートークン、公開 HTTPS オリジン、所有者ログインキーのみを削除します。新しい接続を設定する際、既存の認可情報は読み込まれなくなります。他の接続やアプリのデータは変更されません。Cloudflare のトンネルが削除されたり、Cloudflare 側でそのトークンが失効したりすることはありません。</string>
+    <string name="rc_cloudflare_remove_confirm">接続を削除</string>
+    <string name="rc_cloudflare_removed">保存済みの Cloudflare 接続を削除しました</string>
+    <string name="rc_cloudflare_remove_failed">保存済みの Cloudflare 接続の削除を確認できませんでした</string>
+</resources>

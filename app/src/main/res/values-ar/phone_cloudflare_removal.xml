@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rc_cloudflare_remove">إزالة اتصال Cloudflare المحفوظ</string>
+    <string name="rc_cloudflare_remove_title">إزالة اتصال Cloudflare المحفوظ؟</string>
+    <string name="rc_cloudflare_remove_detail">إزالة رمز الموصل وعنوان أصل HTTPS العام ومفتاح تسجيل دخول المالك المحفوظة في هذا التطبيق فقط. لن تُحمَّل التفويضات الحالية عند إعداد اتصال جديد. ستبقى الاتصالات الأخرى وبيانات التطبيق دون تغيير. لن يؤدي هذا إلى حذف نفق Cloudflare أو إبطال رمزه لدى Cloudflare.</string>
+    <string name="rc_cloudflare_remove_confirm">إزالة الاتصال</string>
+    <string name="rc_cloudflare_removed">تمت إزالة اتصال Cloudflare المحفوظ</string>
+    <string name="rc_cloudflare_remove_failed">تعذّر تأكيد إزالة اتصال Cloudflare المحفوظ</string>
+</resources>

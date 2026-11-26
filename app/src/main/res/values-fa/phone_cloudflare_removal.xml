@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rc_cloudflare_remove">حذف اتصال ذخیره‌شدهٔ Cloudflare</string>
+    <string name="rc_cloudflare_remove_title">حذف اتصال ذخیره‌شدهٔ Cloudflare؟</string>
+    <string name="rc_cloudflare_remove_detail">توکن اتصال‌دهنده، مبدأ عمومی HTTPS و کلید ورود مالک را فقط از اطلاعات ذخیره‌شدهٔ این برنامه حذف کنید. هنگام پیکربندی اتصال جدید، مجوزهای دسترسی موجود بارگذاری نمی‌شوند. سایر اتصال‌ها و داده‌های برنامه بدون تغییر می‌مانند. این کار تونل Cloudflare شما را حذف نمی‌کند و توکن آن را در Cloudflare باطل نمی‌کند.</string>
+    <string name="rc_cloudflare_remove_confirm">حذف اتصال</string>
+    <string name="rc_cloudflare_removed">اتصال ذخیره‌شدهٔ Cloudflare حذف شد</string>
+    <string name="rc_cloudflare_remove_failed">تأیید حذف اتصال ذخیره‌شدهٔ Cloudflare ممکن نشد</string>
+</resources>
