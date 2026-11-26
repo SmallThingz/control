@@ -1,6 +1,6 @@
 # Control UI and Android Cloudflare — current handoff
 
-Updated 26 November 2026, through host staging **66141** and semantic-helper compile/review. The new candidate is sealed and installed; **phone installation is complete; new-candidate runtime verification remains pending**. This is not production acceptance. Root owns device work after the shared phone’s earlier active turns.
+Updated 26 November 2026, through normal-UI attempt **68453** and owned closure **68467**. The new candidate is installed and normal Home/Settings navigation was observed; **Cloudflare setup and OAuth remain unverified**. This is not production acceptance.
 
 ## Candidate and installed state
 
@@ -29,6 +29,24 @@ Owned task37910 closed successfully **65768 → 65771**, restoring caller/sample
 
 The separate instrumentation case previously failed `ACCESSIBILITY_BINDING_TIMEOUT` before Settings/private input/Start. Its crashed-service evidence remains unresolved. The runner already applies accessibility-preserving UiAutomation flags; `--no-restart` was rejected for concrete lifecycle/teardown hazards. Neither flag changes nor longer waits are established fixes.
 
+## Latest helper staging outcome
+
+Actual staging **68189 → 68196** stopped before helper execution: two duplicated size checks still expected the older 21,374-byte helper, although the new artifact and `JAR_BYTES` were correctly bound to 22,589 bytes. The earlier source/binding reviews missed those two literals. The original failed stage and its unknown marker remain unchanged; the transfer was not repeated.
+
+Read-only reconciliation **68222 → 68230** verified the exact new public helper hash and size. A separate operation **68249 → 68253** checked its directory, owner, inode, size and hash before changing only that file's mode from 0666 to 0600. App/test identities, production public samples, caller/focus, IME, external activities and grants matched before and after. No helper execution, app launch, input, credential operation, Apply or Start occurred. The original claim released successfully and actual return31217 handed the phone back. See the [18 exact staging receipts and root record](/workspace/.tmp/control-cf-normal-ui-semantic-20261126/runtime-staging-01/ROOT_ACTUAL.json).
+
+The helper remains present with verified bytes and permissions. Do not rerun the consumed stager or transfer it again. A two-line child derives both checks from `JAR_BYTES`; focused host controls reproduce the old rejection, accept the corrected size and retain wrong-size rejection. Independent review passed. The frozen old packet remains unchanged. This helper-staging correction does not qualify the three-field query, tunnel or OAuth.
+
+## Updated-app normal UI observation
+
+Fresh launch **68373 → 68386**, exit 0, created owned floating task37949 at 1000×782 pixels, 421dpi, rotation0/display0. Root viewed the actual Home image: the colored icon was centered, the large bottom Start action was visible, and grain was visible. This is a bounded Home observation, not an all-screen layout or performance pass.
+
+Six public helper steps passed: Settings lookup/click, disabled Apply, absent Undo, and Cloudflare lookup/click. The first credential-field query **68453** then stopped with `NODE_SEMANTIC`, `issued=false`, `unknown=false`, `cleaned=true`, and a passing post-guard. No credential emptiness result was established. No private input, Apply, Start, tunnel or OAuth occurred. Exact owned closure **68464 → 68467** completed with exit0, and the claim released successfully; return31242. The [33 exact public receipts and root record](/workspace/.tmp/control-cf-normal-ui-semantic-20261126/runtime-normal-ui-01/ROOT_ACTUAL.json) retain the failed query and successful cleanup.
+
+The failure enum spans several semantic getters and assertions; the precise throwing expression remains unproved. Source review identified an unnecessary positive-screen-bounds requirement on every form witness, including fields outside the current scroll viewport. A narrow helper successor removes that coupling while keeping selected-target/action geometry strict. Independent source review passed; one javac/D8 build completed with exit0 (`15905`, terminal `d4f08b`). The new helper is `83df6c76…9639a3`, 22,708 bytes. Four new admission/geometry composition controls passed; they do not execute Android's census path or prove the prior exception's cause. The [build receipt](/workspace/.tmp/control-cf-normal-ui-semantic-20261126/semantic-followup/BUILD_RECEIPT.json) and [source review](/workspace/.tmp/control-cf-normal-ui-semantic-20261126/semantic-followup/SOURCE_REVIEW.json) retain those limits.
+
+Root will use ordinary image-bound scrolling to reveal each requested field before its once-only query, with all three positive empty checks still required before any credential entry. No consumed step or old context may be replayed. The new helper's device binding/staging and runtime checks remain pending; the installed app/test pair is unchanged.
+
 ## Implemented; still to verify
 
 Implemented UI includes shared theme/grain and system-accent policy, centered colored launcher artwork, responsive browser tabs, integration artwork and bounded descriptions, Chromium-unavailable feedback, and Cloudflare connection details with masked/revealable credentials. Preserve upstream palette decisions; bounded source review is not all-screen visual acceptance.
@@ -37,8 +55,8 @@ OAuth implementation supports MCP-URL-only ChatGPT setup with advanced client fi
 
 Next work remains separate and explicit:
 
-1. Root observes new-app normal floating Home/Settings fit and exact owned closure in a fresh shared-phone turn. Preserve prior seals and unknown/consumed journals.
-2. Stage the reviewed semantic helper on the phone and qualify the normal-UI query path on the updated app. The old diagnostic packet remains bound to02c5 and cannot be reused for the new artifact.
+1. Preserve the bounded Home/Settings result and exact owned closure; continue the remaining screen/fit checks without claiming them complete.
+2. Finish the narrow helper correction, then use a fresh context and ordinary scrolling to qualify all three Cloudflare fields. Preserve both failed queries and the failed staging reservation; do not replay them.
 3. Verify actual Android Cloudflare Start, ordinary ChatGPT OAuth/owner consent and a real connected read-only `mode {}` call, then normal Stop and owned cleanup. Keep the desktop tunnel untouched. MCP/OAuth transport and optional Android app-control readiness require separate truthful results.
 4. Continue Browser, populated integrations, permission states and remaining-screen visuals. Strict artwork and prior performance-threshold failures remain open. Performance admission is separate: the offscreen Key was unobserved, and private settings must not be reset to satisfy that test.
 
