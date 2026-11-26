@@ -31,6 +31,9 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.aicore.app.R
 import dev.aicore.app.phone.PhoneActivity
+import dev.aicore.app.phone.PhonePermissionRows
+import dev.aicore.app.phone.PhonePermissionScreen
+import dev.aicore.app.phone.PhoneStyle
 import dev.aicore.app.phone.PhoneTheme
 import org.json.JSONArray
 import org.json.JSONObject
@@ -38,10 +41,13 @@ import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
 import smallthingz.ui.components.NativeGroupLayout
+import smallthingz.ui.components.NativePermissionRow
 import smallthingz.ui.components.NativeThemeMode
 import smallthingz.ui.components.NativeThemeSelector
 import smallthingz.ui.graphics.NoiseDrawable
 import smallthingz.ui.reverb.*
+import smallthingz.ui.reverb.settings.ReverbSettingsPermissionReviewRow
+import smallthingz.ui.text.view.ParagraphView
 import java.io.File
 import java.io.FileOutputStream
 import java.nio.ByteBuffer
@@ -352,12 +358,24 @@ class ControlMajorUiRegressionTest {
         assertEquals(frame.height, dock.bottom)
         assertEquals(frame.paddingLeft, dock.left)
         assertEquals(frame.width - frame.paddingRight, dock.right)
+        // The container still spans the safe frame; only the painted/clickable action is inset.
+        assertDockActionInsets(dock)
         assertEquals(28f * activity.resources.displayMetrics.density, dock.topCornerRadiusPx, 0.01f)
         assertEquals(dock.height - dock.safeBottomInset, dock.action.bottom)
         assertEquals(0, dock.action.top)
         assertTrue(dock.action.height >= dock.minimumActionHeightPx)
         val node = requiredNode(dock.action)
         try { assertTrue(node.isClickable); assertTrue(node.isVisibleToUser) } finally { node.recycle() }
+    }
+
+    /** Both callers consume side safe-insets outside this dock; the shared design gutter remains. */
+    private fun assertDockActionInsets(dock: ReverbBottomActionDock) {
+        val gutter = dp(dock, ReverbDesign.appearance.settingsSelectors.retentionSection.sideInsetDp)
+        assertTrue("Shared Settings gutter must be nonzero", gutter > 0)
+        assertTrue("Qualified fixture must leave positive action width", dock.width > 2 * gutter)
+        assertEquals("Action begins after one shared gutter", gutter, dock.action.left)
+        assertEquals("Action ends before one shared gutter", dock.width - gutter, dock.action.right)
+        assertEquals(dock.width - 2 * gutter, dock.action.width)
     }
 
     private data class Appearance(val night: Int, val surface: Long, val statusInk: Int)
@@ -707,139 +725,205 @@ class ControlMajorUiRegressionTest {
     }
 
     private fun checkPermissionComponentEvidence(activity: Activity) {
-        lateinit var notices: ReverbPermissionNotices
-        lateinit var mount: LinearLayout
-        var requests = 0
+        // Actual public hierarchy: route visibility and parentage, without reading permission editors
+        // or changing real grants. Supplied missing-state/action evidence is isolated below.
+        val actualRows = main {
+            views(frame(activity)).filterIsInstance<ReverbSettingsPermissionReviewRow>().toList().also {
+                assertEquals(3, it.size)
+                assertTrue("Permission reminders must never appear on Home", it.none { row -> row.isShown })
+            }
+        }
+        openSettings(activity)
+        main {
+            val page = actualRows.map { permissionPage(it) }.distinct().single()
+            actualRows.forEach { row ->
+                assertTrue(ancestors(row).any { it === frame(activity).controlsContent })
+                assertTrue(ancestors(row).any { it === page })
+                assertFalse(row.parent === frame(activity))
+                if (row.visibility == View.VISIBLE) assertTrue(row.isShown)
+            }
+        }
+        backHome(activity)
+        main { assertTrue("Returning Home hides every Settings permission action", actualRows.none { it.isShown }) }
+
+        lateinit var notices: PhonePermissionRows
+        lateinit var mount: FrameLayout
+        lateinit var page: ScrollView
+        lateinit var body: LinearLayout
+        lateinit var following: TextView
+        val requests = ArrayList<ReverbPermissionOnboardingKind>()
+        val capturedActions = linkedMapOf<ReverbPermissionOnboardingKind, View>()
+        val kinds = ReverbPermissionOnboardingKind.entries
         main {
             val configured = activity.createConfigurationContext(Configuration(activity.resources.configuration).apply {
                 fontScale = 2f
             })
             val context = ContextThemeWrapper(configured, android.R.style.Theme_Material_Light_NoActionBar)
-            val theme = ReverbDesign.theme(context, night(context.resources.configuration) == Configuration.UI_MODE_NIGHT_YES)
-            notices = ReverbPermissionNotices(context, theme) { requests++ }
-            notices.bind(ReverbPermissionOnboardingKind.entries.map { kind ->
-                ReverbPermissionOnboardingState(kind, "Synthetic ${kind.name}",
-                    "Supplied missing status for large text; review this permission independently.",
-                    "Review synthetic ${kind.name}", false, "Missing", true)
-            })
-            mount = LinearLayout(context).apply {
+            val style = PhoneStyle(context)
+            notices = PhonePermissionRows(context, style,
+                { requests.add(ReverbPermissionOnboardingKind.NOTIFICATIONS) },
+                { requests.add(ReverbPermissionOnboardingKind.ACCESSIBILITY) },
+                { requests.add(ReverbPermissionOnboardingKind.BATTERY) })
+            notices.bind(false, false, false, canOpen = true)
+            following = TextView(context).apply {
+                text = "Synthetic following Settings section"
+                minimumHeight = dp(this, 842)
+            }
+            body = LinearLayout(context).apply {
                 orientation = LinearLayout.VERTICAL
                 addView(notices.view, LinearLayout.LayoutParams(-1, -2))
-                addView(View(context), LinearLayout.LayoutParams(-1, 0, 1f))
+                addView(following, LinearLayout.LayoutParams(-1, -2))
             }
-            // Temporary sibling, never replace or reparent the actual PhoneActivity frame.
-            activity.addContentView(mount, ViewGroup.LayoutParams(-1, -1))
+            page = ScrollView(context).apply { addView(body) }
+            mount = FrameLayout(context).apply { addView(page, FrameLayout.LayoutParams(-1, -1)) }
+            activity.addContentView(mount, ViewGroup.LayoutParams(-1, min(dp(mount, 421), frame(activity).height)))
         }
         try {
-            await("synthetic permission fixture attached and focused") {
-                mount.isAttachedToWindow && mount.hasWindowFocus() && notices.summaryView.isLaidOut
+            await("direct permission rows attached and laid out") {
+                mount.isAttachedToWindow && mount.hasWindowFocus() && !notices.view.isLayoutRequested && page.height > 0
             }
             main {
-                val review = activity.getString(smallthingz.ui.R.string.reverb_permission_notices_review)
-                val hide = activity.getString(smallthingz.ui.R.string.reverb_permission_notices_hide)
-                assertFalse(notices.isExpanded)
-                click(activity, action(notices.summaryView, review))
-                assertTrue(notices.isExpanded)
-                assertNotNull(action(notices.summaryView, hide))
+                checkDirectPermissionOnboarding(mount.context, PhoneStyle(mount.context))
+                assertEquals(2f, mount.resources.configuration.fontScale, 0f)
+                assertTrue(views(notices.view).none { it is ScrollView || it is androidx.core.widget.NestedScrollView })
+                val rows = kinds.map { requireNotNull(notices.noticeView(it)) }
+                assertEquals(3, rows.distinct().size)
+                assertEquals("Only the three direct permission blocks; no summary row", 3, notices.view.pointerContent.childCount)
+                assertEquals(rows, views(notices.view).filterIsInstance<ReverbSettingsPermissionReviewRow>().toList())
+                rows.forEachIndexed { index, row ->
+                    assertEquals(View.VISIBLE, row.visibility)
+                    assertTrue(row.width > 0 && row.height > 0)
+                    assertSame(page, permissionPage(row))
+                    assertEquals(index > 0, (row.layoutParams as NativeGroupLayout.LayoutParams).dividerTop)
+                    if (index > 0) {
+                        val previous = relativeBounds(body, rows[index - 1])
+                        assertTrue("Joined permission rows must not overlap", previous.bottom <= relativeBounds(body, row).top)
+                    }
+                }
+                assertTrue(page.canScrollVertically(1))
             }
-            await("expanded synthetic warning laid out") { !notices.view.isLayoutRequested }
+            for (kind in kinds) {
+                val row = main { requireNotNull(notices.noticeView(kind)) }
+                main { page.scrollTo(0, relativeBounds(body, row).top) }
+                await("direct permission action reachable: $kind") {
+                    visible(row) && !page.isLayoutRequested
+                }
+                main {
+                    val request = action(row, permissionActionLabel(activity, kind))
+                    val viewport = Rect().also { assertTrue(page.getGlobalVisibleRect(it)) }
+                    val target = Rect().also { assertTrue(request.getGlobalVisibleRect(it)) }
+                    assertEquals(request.width, target.width())
+                    assertEquals(request.height, target.height())
+                    assertTrue(viewport.contains(target))
+                    click(activity, request)
+                    assertEquals(kind, requests.last())
+                    capturedActions[kind] = request
+                    val accepted = requests.size
+                    notices.bind(false, false, false, canOpen = false)
+                    request.performAccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK, null)
+                    assertEquals(accepted, requests.size)
+                    notices.bind(false, false, false, canOpen = true)
+                }
+            }
+            main { assertEquals(kinds.toList(), requests) }
+            val beforeScroll = main {
+                page.scrollTo(0, 0)
+                Triple(page.scrollY, screenTop(notices.view), screenTop(following))
+            }
+            main { page.scrollTo(0, body.height) }
+            await("host page scroll moves permission group away") { page.scrollY > beforeScroll.first }
             main {
-                val hide = activity.getString(smallthingz.ui.R.string.reverb_permission_notices_hide)
-                click(activity, action(notices.summaryView, hide))
-                assertFalse(notices.isExpanded)
-                val review = activity.getString(smallthingz.ui.R.string.reverb_permission_notices_review)
-                click(activity, action(notices.summaryView, review))
-                assertTrue(notices.isExpanded)
-                assertEquals(0, requests)
-                (mount.parent as ViewGroup).removeView(mount)
-                assertFalse(mount.isAttachedToWindow)
-                // End mounted semantic evidence before moving this synthetic notice into a real frame.
-                mount.removeView(notices.view)
-                checkDetachedPermissionFrame(notices)
-                // Entire warning also respects half of a constrained offered height.
-                notices.view.measure(exact(dp(mount, 538)), View.MeasureSpec.makeMeasureSpec(
-                    dp(mount, 120), View.MeasureSpec.AT_MOST))
-                notices.view.layout(0, 0, notices.view.measuredWidth, notices.view.measuredHeight)
-                assertPermissionBounds(notices, dp(mount, 120))
-                assertEquals(0, requests)
+                val delta = page.scrollY - beforeScroll.first
+                assertEquals(beforeScroll.second - delta, screenTop(notices.view))
+                assertEquals(beforeScroll.third - delta, screenTop(following))
+                assertFalse("No pinned reminder remains when page scrolls past it", notices.view.getGlobalVisibleRect(Rect()))
+                assertTrue(following.getGlobalVisibleRect(Rect()))
+                val count = requests.size
+                notices.bind(false, false, false, canOpen = false)
+                kinds.forEach { kind ->
+                    val request = capturedActions.getValue(kind)
+                    request.performAccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK, null)
+                }
+                assertEquals(count, requests.size)
+                notices.bind(true, true, true, canOpen = true)
+                assertEquals(View.GONE, notices.view.visibility)
+                notices.bind(false, false, false, canOpen = true, shown = false)
+                assertEquals(View.GONE, notices.view.visibility)
+                assertEquals(count, requests.size)
+            }
+            for (unknown in listOf(ReverbPermissionOnboardingKind.ACCESSIBILITY, ReverbPermissionOnboardingKind.BATTERY)) {
+                main {
+                    notices.bind(true, if (unknown == ReverbPermissionOnboardingKind.ACCESSIBILITY) null else true,
+                        if (unknown == ReverbPermissionOnboardingKind.BATTERY) null else true, canOpen = true)
+                    page.scrollTo(0, 0)
+                }
+                await("unknown permission remains visible but unavailable: $unknown") {
+                    !notices.view.isLayoutRequested && visible(requireNotNull(notices.noticeView(unknown)))
+                }
+                main {
+                    kinds.forEach { kind ->
+                        assertEquals(if (kind == unknown) View.VISIBLE else View.GONE,
+                            requireNotNull(notices.noticeView(kind)).visibility)
+                    }
+                    val row = requireNotNull(notices.noticeView(unknown))
+                    assertFalse((row.layoutParams as NativeGroupLayout.LayoutParams).dividerTop)
+                    val request = capturedActions.getValue(unknown)
+                    assertTrue(visible(request))
+                    assertFalse(request.isEnabled)
+                    val node = requiredNode(request)
+                    try {
+                        assertFalse(node.isEnabled)
+                        assertFalse(node.actionList.any { it.id == AccessibilityNodeInfo.ACTION_CLICK })
+                    } finally { node.recycle() }
+                    val count = requests.size
+                    request.performAccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK, null)
+                    assertEquals(count, requests.size)
+                }
             }
         } finally {
             main { (mount.parent as? ViewGroup)?.removeView(mount); notices.close() }
         }
     }
 
-    /** Real frame composition, detached: no claim that the live Activity was resized or reconfigured. */
-    private fun checkDetachedPermissionFrame(notices: ReverbPermissionNotices) {
-        val context = notices.view.context
-        val dark = night(context.resources.configuration) == Configuration.UI_MODE_NIGHT_YES
-        val theme = ReverbDesign.theme(context, dark)
-        val sections = ReverbControlScreenSections(context, ReverbEnvironment(context, dark).forSettings())
-        val primary = sections.action("Synthetic primary", primary = true) { error("No primary activation") }
-        val productHeader = View(context)
-        val settingsHeader = View(context).apply { visibility = View.GONE }
-        val fixture = ReverbControlScreenFrame(context, theme, productHeader, settingsHeader,
-            ScrollView(context), View(context).apply { visibility = View.GONE },
-            View(context).apply { visibility = View.GONE }, primary)
-        try {
-            fixture.layoutDirection = View.LAYOUT_DIRECTION_LTR
-            productHeader.layoutParams = LinearLayout.LayoutParams(-1, dp(fixture, 58))
-            settingsHeader.layoutParams = LinearLayout.LayoutParams(-1, dp(fixture, 58))
-            fixture.browserHost.visibility = View.GONE
-            val body = TextView(context).apply { text = "Synthetic content" }
-            fixture.controlsContent.addView(body)
-            // Explicit host insertion contract, matching PhoneActivity; never index-based discovery.
-            fixture.addView(notices.view, 2, LinearLayout.LayoutParams(-1, -2))
-            fixture.showPrimaryAction(true)
-            measure(fixture, dp(fixture, 538), dp(fixture, 421))
-            assertFalse(fixture.isAttachedToWindow)
-            assertEquals(2f, fixture.resources.configuration.fontScale, 0f)
-            assertEquals(dp(fixture, 58), productHeader.height)
-            assertPermissionBounds(notices, fixture.height - productHeader.height)
-            assertTrue("Warning leaves positive real content height", fixture.content.height > 0)
-            assertTrue(body.height > 0)
-            val warningBounds = relativeBounds(fixture, notices.view)
-            val contentBounds = relativeBounds(fixture, fixture.content)
-            val bodyBounds = relativeBounds(fixture, body)
-            val dockBounds = relativeBounds(fixture, fixture.primaryActionDock)
-            assertEquals(productHeader.bottom, warningBounds.top)
-            assertTrue(warningBounds.bottom <= contentBounds.top)
-            assertTrue(contentBounds.bottom <= dockBounds.top)
-            assertTrue(contentBounds.contains(bodyBounds))
-            assertFalse(Rect.intersects(warningBounds, contentBounds))
-            assertFalse(Rect.intersects(warningBounds, dockBounds))
-            assertFalse(Rect.intersects(contentBounds, dockBounds))
-            assertEquals(fixture.height, dockBounds.bottom)
-            assertEquals(0, dockBounds.left)
-            assertEquals(fixture.width, dockBounds.right)
-            assertTrue(primary.height >= fixture.primaryActionDock.minimumActionHeightPx)
-            assertEquals(fixture.primaryActionDock.height, primary.bottom)
-        } finally {
-            fixture.removeView(notices.view)
-            fixture.cancelTransition()
-            primary.close()
-        }
+    private fun ancestors(view: View): Sequence<View> =
+        generateSequence(view.parent as? View) { it.parent as? View }
+
+    private fun permissionPage(row: View): ScrollView {
+        assertTrue(ancestors(row).none { it is androidx.core.widget.NestedScrollView })
+        return ancestors(row).filterIsInstance<ScrollView>().single()
     }
 
-    private fun assertPermissionBounds(notices: ReverbPermissionNotices, offered: Int) {
-        assertTrue(notices.isExpanded)
-        assertTrue(notices.view.height in 1..min(dp(notices.view, 168), offered / 2))
-        val scroll = views(notices.view).filterIsInstance<ScrollView>().single()
-        assertTrue(scroll.height > 0)
-        val viewport = relativeBounds(notices.view, scroll)
-        assertTrue(viewport.top >= 0 && viewport.bottom <= notices.view.height)
-        val paintedGroup = scroll.parent as View
-        val groupBounds = relativeBounds(notices.view, paintedGroup)
-        assertTrue(groupBounds.top >= 0 && groupBounds.bottom <= notices.view.height)
-        assertEquals(scroll.height, paintedGroup.height)
-        assertTrue(scroll.canScrollVertically(1))
-        // Summary and detail rows share the same bounded internal viewport. Natural rows may overflow.
-        val rows = listOf(notices.summaryView) + ReverbPermissionOnboardingKind.entries.map {
-            requireNotNull(notices.noticeView(it))
-        }
-        rows.forEach { row ->
-            assertTrue(generateSequence(row.parent as? View) { it.parent as? View }.any { it === scroll })
+    private fun screenTop(view: View): Int = IntArray(2).also(view::getLocationOnScreen)[1]
+
+    private fun permissionActionLabel(activity: Activity, kind: ReverbPermissionOnboardingKind): String =
+        activity.getString(when (kind) {
+            ReverbPermissionOnboardingKind.NOTIFICATIONS -> R.string.rc_cross_app_notification_settings
+            ReverbPermissionOnboardingKind.ACCESSIBILITY -> R.string.rc_cross_app_accessibility_settings
+            ReverbPermissionOnboardingKind.BATTERY -> R.string.rc_battery_optimization_exemption
+        })
+
+    /** Detached app onboarding composition; callbacks are synthetic, never OS requests. */
+    private fun checkDirectPermissionOnboarding(context: android.content.Context, style: PhoneStyle) {
+        var requests = 0
+        var continues = 0
+        val onboarding = PhonePermissionScreen(context, style, { requests++ }, { requests++ }, { requests++ }, { continues++ })
+        onboarding.bind(false, false, false, canRequest = true, canContinue = true)
+        measure(onboarding, dp(onboarding, 538), dp(onboarding, 421))
+        val page = views(onboarding).filterIsInstance<ScrollView>().single()
+        val rows = views(onboarding).filterIsInstance<NativePermissionRow>().toList()
+        assertEquals("Onboarding presents every permission without a Review expander", 3, rows.size)
+        assertTrue(views(onboarding).none { it is androidx.core.widget.NestedScrollView })
+        val titles = listOf(R.string.rc_notifications_permission, R.string.rc_accessibility_permission,
+            R.string.rc_battery_optimization_exemption)
+        rows.forEachIndexed { index, row ->
+            assertEquals(View.VISIBLE, row.visibility)
             assertTrue(row.width > 0 && row.height > 0)
+            assertSame(page, permissionPage(row))
+            assertTrue(views(row).filterIsInstance<ParagraphView>().any { it.getText().toString() == context.getString(titles[index]) })
         }
+        assertTrue(page.height > 0)
+        assertEquals(0, requests)
+        assertEquals(0, continues)
     }
 
     private fun checkDetachedFrameInsets(activity: Activity) = main {
@@ -934,6 +1018,15 @@ class ControlMajorUiRegressionTest {
         val headerBounds = relativeBounds(panel, header)
         assertEquals(dp(panel, 48), closeBounds.width())
         assertEquals(dp(panel, 48), closeBounds.height())
+        assertEquals("Compact SELECT reserves only the adjacent 48dp CLOSE slot",
+            headerBounds.width() - closeBounds.width(), rowBounds.width())
+        assertEquals(dp(panel, 8), row.paddingStart)
+        assertEquals(0, row.paddingEnd)
+        assertEquals(dp(panel, 4), row.paddingTop)
+        assertEquals(dp(panel, 4), row.paddingBottom)
+        assertEquals(dp(panel, 48), row.minimumHeight)
+        assertEquals("Header grows with actual text, not a fixed 64dp budget",
+            maxOf(rowBounds.height(), closeBounds.height()), headerBounds.height())
         assertTrue(headerBounds.contains(closeBounds))
         assertTrue(rowBounds.width() > 0 && rowBounds.height() > 0)
         assertTrue(titleBounds.width() > 0 && titleBounds.height() > 0)
@@ -942,9 +1035,11 @@ class ControlMajorUiRegressionTest {
         assertFalse("SELECT must not overlap CLOSE", Rect.intersects(rowBounds, closeBounds))
         assertFalse("Title must not run under CLOSE", Rect.intersects(titleBounds, closeBounds))
         if (direction == View.LAYOUT_DIRECTION_RTL) {
-            assertTrue("RTL close belongs at logical END", closeBounds.right <= rowBounds.left)
+            assertEquals("RTL close is flush with logical END", headerBounds.left, closeBounds.left)
+            assertEquals("No extra RTL SELECT/CLOSE gap", closeBounds.right, rowBounds.left)
         } else {
-            assertTrue("LTR close belongs at logical END", rowBounds.right <= closeBounds.left)
+            assertEquals("LTR close is flush with logical END", headerBounds.right, closeBounds.right)
+            assertEquals("No extra LTR SELECT/CLOSE gap", rowBounds.right, closeBounds.left)
         }
         assertTrue("Close remains above the actual image region", closeBounds.bottom <= preview.top)
         assertEquals("Preview starts below the complete header", headerBounds.bottom, preview.top)
@@ -967,6 +1062,10 @@ class ControlMajorUiRegressionTest {
         assertEquals(height, footerBounds.bottom)
         assertEquals(panel.footerHeight, footerBounds.height())
         assertEquals(bottomInset, footer.safeBottomInset)
+        assertDockActionInsets(footer)
+        assertEquals(0, footer.action.top)
+        assertEquals(footer.height - bottomInset, footer.action.bottom)
+        assertTrue(footer.action.height >= footer.minimumActionHeightPx)
         val margins = gesture.layoutParams as ViewGroup.MarginLayoutParams
         val available = Rect(viewport).apply {
             left += grid.paddingLeft + margins.leftMargin
