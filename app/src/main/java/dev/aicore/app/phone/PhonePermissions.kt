@@ -41,7 +41,7 @@ internal class PhonePermissionRows(
     )
 
     init {
-        rows.values.forEach { view.addRow(it, NativeGroupLayout.LayoutParams(-1, -2)) }
+        rows.values.forEach(view::addRow)
     }
 
     private fun row(kind: ReverbPermissionOnboardingKind, title: Int, description: Int) =

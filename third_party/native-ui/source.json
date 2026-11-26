@@ -1,5 +1,5 @@
 {
-  "base_commit": "f9d29bdbaadedd56f0f228141fd78707e5433c4a",
+  "base_commit": "dc5ed03a035872cabf2ad582c4657cbaf0033b88",
   "files": {
     "build.gradle": "2a84c5f9a5a82bf34ec4165116b1831c8ec79dcc6b8f175b16883a77cfa3a1dc",
     "gradle.properties": "b6675914bd7206b986e5d1a2418ac8500d3a806757afe64e9c57ce3f1dee4b7b",
@@ -277,7 +277,7 @@
     "src/main/kotlin/smallthingz/ui/components/NativeForeground.kt": "d9b1731ecce159f6430ed8c66809cbb2e23eddd49dd31c8516cb1664323f1866",
     "src/main/kotlin/smallthingz/ui/components/NativeForegroundGrain.kt": "a9b35c73744fd44ba42e762d54f3d4fd629e80f08cc699d171afd3b3c98ff0f7",
     "src/main/kotlin/smallthingz/ui/components/NativeFrequencyCurveView.kt": "39c5996387225f69269867ec7037cc0c4694a8cd526c76c48827bafec196e2f7",
-    "src/main/kotlin/smallthingz/ui/components/NativeGroupLayout.kt": "47a45d3f253ccb5b9ca8b3dadb73b5ccf0d8b4e3d972e04772d3d70053f060df",
+    "src/main/kotlin/smallthingz/ui/components/NativeGroupLayout.kt": "bd22c39812718e45fc1c8b768ae06f75ca11c57d5bd528c294e964322921fd4b",
     "src/main/kotlin/smallthingz/ui/components/NativeGroupSurfaceRecipes.kt": "a307ed886dc8ae4fb9bbd8dea1a57bfafc85f2c9588a94bf5a6b1085980b1feb",
     "src/main/kotlin/smallthingz/ui/components/NativeHorizontalSeparator.kt": "abb0529424f1504b4b90335f4670c2eb9b077ae1fb929b4d1a299d6ded70e7d5",
     "src/main/kotlin/smallthingz/ui/components/NativeIndeterminateLinearMotion.kt": "2dd755143bf0e95bad176d4dd0e911b3bd5bb91692c192bdcfc06cf306374e36",
