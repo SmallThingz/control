@@ -390,27 +390,34 @@ class ControlMajorUiRegressionTest {
         val mark = views(about).filterIsInstance<ImageView>().single { it.isShown && it.drawable != null }
         assertNull(mark.imageTintList)
         assertNull(mark.colorFilter)
+        assertEquals(255, mark.imageAlpha)
+        assertEquals(1f, mark.alpha, 0f)
         assertEquals(R.mipmap.ic_launcher, activity.applicationInfo.icon)
-        // Keep the launcher's actual colored foreground, without its adaptive-mask padding.
         val actualDrawable = requireNotNull(mark.drawable)
-        val actual = renderDrawable(actualDrawable)
-        // Launcher artwork follows application/system resources, not the forced Activity theme.
+        assertTrue("Home retains the complete adaptive launcher icon", actualDrawable is AdaptiveIconDrawable)
+        // Both full icons use application/system resources, never the forced Activity theme.
         val launcherResources = activity.applicationContext.resources
         val launcher = launcherResources.getDrawable(activity.applicationInfo.icon, null) as AdaptiveIconDrawable
-        val expected = renderDrawable(launcher.foreground)
-        val canonicalDrawable = requireNotNull(launcherResources.getDrawable(R.drawable.ic_rc_foreground, null))
+        val canonicalForegroundDrawable = requireNotNull(launcherResources.getDrawable(R.drawable.ic_rc_foreground, null))
+        val canonicalBackgroundDrawable = requireNotNull(launcherResources.getDrawable(
+            smallthingz.ui.R.drawable.native_amoled_foreground_background, null))
+        val canonicalDrawable = AdaptiveIconDrawable(canonicalBackgroundDrawable, canonicalForegroundDrawable)
+        val actual = renderDrawable(actualDrawable)
+        val expected = renderDrawable(launcher)
         val canonical = renderDrawable(canonicalDrawable)
         try {
-            assertTrue("Canonical resource remains the launcher foreground", canonical.sameAs(expected))
+            assertTrue("Manifest icon retains the canonical foreground and textured library background",
+                canonical.sameAs(expected))
             try {
-                assertTrue("Header retains colored launcher artwork", actual.sameAs(expected))
+                assertTrue("Home retains the complete launcher icon, including background and texture",
+                    actual.sameAs(expected))
             } catch (failure: AssertionError) {
-                // Observe only after the unchanged oracle fails; retain these exact three samples.
+                // Observe only after the exact full-icon oracle fails; retain these exact three samples.
                 val retained = retainLauncherRenderArtifacts(activity, mark, actual, expected, canonical,
-                    actualDrawable, launcher.foreground, canonicalDrawable)
+                    actualDrawable, launcher, canonicalDrawable)
                 val diagnosed = try {
                     AssertionError(launcherRenderDiagnostic(activity, mark, actual, expected, canonical,
-                        actualDrawable, launcher.foreground, canonicalDrawable) + "; artifacts=" + retained, failure)
+                        actualDrawable, launcher, canonicalDrawable) + "; artifacts=" + retained, failure)
                 } catch (_: Throwable) {
                     failure
                 }
@@ -418,16 +425,34 @@ class ControlMajorUiRegressionTest {
                 recordArtworkFailure(diagnosed)
             }
         } finally { actual.recycle(); expected.recycle(); canonical.recycle() }
-        assertEquals(ImageView.ScaleType.MATRIX, mark.scaleType)
-        val drawable = requireNotNull(mark.drawable)
-        val ink = RectF(drawable.intrinsicWidth * 34f / 108f, drawable.intrinsicHeight * 26f / 108f,
-            drawable.intrinsicWidth * 74f / 108f, drawable.intrinsicHeight * 82f / 108f)
-        mark.imageMatrix.mapRect(ink)
-        assertTrue("Canonical ink is contained", ink.left >= -1f && ink.top >= -1f &&
-            ink.right <= mark.width + 1f && ink.bottom <= mark.height + 1f)
-        assertEquals("Ink is horizontally centered", mark.width / 2f, ink.centerX(), 1f)
-        assertEquals("Ink is vertically centered", mark.height / 2f, ink.centerY(), 1f)
-        assertTrue("Ink fills the shared identity slot", ink.height() >= dp(mark, 48) - 1f)
+        // Check each unmasked layer too: the adaptive mask must not hide a changed foreground
+        // or a missing background color/texture. No tint, crop, normalization or pixel tolerance.
+        val foreground = renderDrawable(launcher.foreground)
+        val canonicalForeground = renderDrawable(canonicalForegroundDrawable)
+        try {
+            assertTrue("Canonical foreground vector remains the launcher foreground",
+                canonicalForeground.sameAs(foreground))
+        } finally { foreground.recycle(); canonicalForeground.recycle() }
+        val background = renderDrawable(launcher.background)
+        val canonicalBackground = renderDrawable(canonicalBackgroundDrawable)
+        try {
+            assertTrue("Launcher background retains the canonical library color and texture",
+                canonicalBackground.sameAs(background))
+        } finally { background.recycle(); canonicalBackground.recycle() }
+        assertEquals(ImageView.ScaleType.FIT_CENTER, mark.scaleType)
+        assertTrue("Full-icon identity slot is at least48dp wide", mark.width >= dp(mark, 48))
+        assertTrue("Full-icon identity slot is at least48dp high", mark.height >= dp(mark, 48))
+        assertTrue(actualDrawable.intrinsicWidth > 0 && actualDrawable.intrinsicHeight > 0)
+        val icon = RectF(0f, 0f, actualDrawable.intrinsicWidth.toFloat(), actualDrawable.intrinsicHeight.toFloat())
+        mark.imageMatrix.mapRect(icon)
+        icon.offset(mark.paddingLeft.toFloat(), mark.paddingTop.toFloat())
+        assertTrue("Complete adaptive icon is contained without cropping",
+            icon.left >= mark.paddingLeft - 1f && icon.top >= mark.paddingTop - 1f &&
+                icon.right <= mark.width - mark.paddingRight + 1f &&
+                icon.bottom <= mark.height - mark.paddingBottom + 1f)
+        assertEquals("Full icon is horizontally centered", mark.width / 2f, icon.centerX(), 1f)
+        assertEquals("Full icon is vertically centered", mark.height / 2f, icon.centerY(), 1f)
+        assertTrue("Full icon fills at least48dp", min(icon.width(), icon.height()) >= dp(mark, 48) - 1f)
         val markBounds = relativeBounds(productHeader(activity), mark)
         assertEquals("Identity is centered in the product header", productHeader(activity).width / 2f,
             markBounds.exactCenterX(), 1f)

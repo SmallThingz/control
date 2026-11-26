@@ -1,5 +1,5 @@
 <resources>
-    <color name="rc_icon_background">@android:color/system_neutral1_50</color>
-    <color name="rc_icon_foreground">@android:color/system_neutral1_900</color>
-    <color name="rc_icon_accent">@android:color/system_accent1_600</color>
+    <color name="rc_icon_background">@android:color/system_neutral1_900</color>
+    <color name="rc_icon_foreground">@android:color/system_neutral1_50</color>
+    <color name="rc_icon_accent">@android:color/system_accent1_200</color>
 </resources>

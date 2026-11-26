@@ -53,7 +53,6 @@ import smallthingz.ui.reverb.ReverbDesign
 import smallthingz.ui.reverb.ReverbEnvironment
 import smallthingz.ui.reverb.ReverbHeaderAction
 import smallthingz.ui.reverb.ReverbHeaderCount
-import smallthingz.ui.reverb.ReverbLauncherArtworkBounds
 import smallthingz.ui.reverb.ReverbProductIdentity
 import smallthingz.ui.reverb.ReverbProductTopBar
 import smallthingz.ui.reverb.ReverbConfirmationSheet
@@ -138,10 +137,8 @@ class PhoneActivity : Activity() {
     private lateinit var productHeader: ReverbProductTopBar
     private lateinit var settingsHeader: ReverbSettingsTopBar
     private lateinit var headerTheme: ReverbTheme
-    private val productIdentity = ReverbProductIdentity.Launcher(
-        R.drawable.ic_rc_foreground,
-        ReverbLauncherArtworkBounds(34f / 108f, 26f / 108f, 74f / 108f, 82f / 108f),
-    )
+    // Share the complete adaptive launcher icon, including the library's textured surface.
+    private val productIdentity = ReverbProductIdentity.Launcher(R.mipmap.ic_launcher)
     private var commandCounts = 0L to 0L
     private val compactCommandCount by lazy {
         android.icu.text.CompactDecimalFormat.getInstance(resources.configuration.locales[0],

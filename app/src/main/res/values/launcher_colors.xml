@@ -1,5 +1,5 @@
 <resources>
-    <color name="rc_icon_background">#E8E4ED</color>
-    <color name="rc_icon_foreground">#211C2B</color>
-    <color name="rc_icon_accent">#6750A4</color>
+    <color name="rc_icon_background">#242129</color>
+    <color name="rc_icon_foreground">#EDE6F3</color>
+    <color name="rc_icon_accent">#D0BCFF</color>
 </resources>
