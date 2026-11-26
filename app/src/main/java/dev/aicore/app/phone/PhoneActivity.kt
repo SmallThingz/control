@@ -560,10 +560,16 @@ class PhoneActivity : Activity() {
 
     private fun toggleDebugging() {
         val view = browser ?: return
+        if (!foreground || !hasWindowFocus() || isFinishing || isDestroyed || visibleBrowser() !== view) return
         if (cdp.isEnabled) { cdp.disable(); render(); return }
         val availability = availability()
-        if (!foreground || !hasWindowFocus() || "android" !in allowed || !availability.canOfferBrowserDebugging ||
-            !view.canEnableCdp || savedBrowserBackend() != BrowserBackend.BUILT_IN) return
+        if ("android" !in allowed || !availability.canOfferBrowserDebugging ||
+            !view.canEnableCdp || savedBrowserBackend() != BrowserBackend.BUILT_IN) {
+            debugConfirmation = false
+            view.showDebugFeedback(getString(R.string.rc_debug_unavailable))
+            render()
+            return
+        }
         if (!debugConfirmation) { debugConfirmation = true; render(); return }
         debugConfirmation = false
         render()

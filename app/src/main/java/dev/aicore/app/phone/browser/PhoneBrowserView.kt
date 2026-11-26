@@ -184,7 +184,6 @@ internal class PhoneBrowserView(
     private val tabPreviews = object : LruCache<Tab, Bitmap>(4 * 1024 * 1024) {
         override fun sizeOf(key: Tab, value: Bitmap) = value.allocationByteCount
     }
-    private var openDebuggingOnFocus = false
     private var addressKeyboardHidePending = false
     private var browserForeground = false
     private var resumedPage: WebView? = null
@@ -722,10 +721,6 @@ internal class PhoneBrowserView(
             resolveFileSelectionWhenVisible()
             if (activeTab.locationWarning) renderStatus()
         }
-        if (hasWindowFocus && openDebuggingOnFocus) {
-            openDebuggingOnFocus = false
-            if (isShown) onBrowserDebugging?.invoke()
-        }
     }
 
     override fun onVisibilityAggregated(isVisible: Boolean) {
@@ -781,7 +776,6 @@ internal class PhoneBrowserView(
         clearDownloadActivation(activeTab)
         if (sitePermissionRequest?.confirmed != true) cancelSitePermissionRequests()
         addressKeyboardHidePending = false
-        openDebuggingOnFocus = false
         dismissBrowserModal()
         invalidateCdpPage()
         invalidateSharedPage()
@@ -813,8 +807,21 @@ internal class PhoneBrowserView(
         downloads?.takeIf { it.isActive }?.let { manager ->
             model.row(context.getString(R.string.browser_download_cancel), action = manager::cancel)
         }
-        if (onBrowserDebugging != null) model.row(context.getString(R.string.rc_browser_debugging), enabled = canEnableCdp) {
-            if (hasWindowFocus()) onBrowserDebugging?.invoke() else openDebuggingOnFocus = true
+        if (onBrowserDebugging != null) {
+            val web = tab.page
+            val document = tab.pageAddress
+            val operation = tab.loadingOperation
+            fun requestDebugging() {
+                if (panelClosed || !canPresentPage() || !hasWindowFocus() || chromeModalShowing || fullscreen.isShowing ||
+                    sitePermissionRequest != null || fileSelection != null || activeTab !== tab || tab.page !== web ||
+                    tab.pageAddress != document || tab.loadingOperation != operation) return
+                // A retained menu may outlive its capability; never reuse its old authorization.
+                val request = onBrowserDebugging
+                if (request != null) request() else showDebugFeedback(context.getString(R.string.rc_debug_unavailable))
+            }
+            model.row(context.getString(R.string.rc_browser_debugging), enabled = canEnableCdp) {
+                if (hasWindowFocus()) requestDebugging() else pendingModalAction = ::requestDebugging
+            }
         }
         showPanel(menu, model)
     }
