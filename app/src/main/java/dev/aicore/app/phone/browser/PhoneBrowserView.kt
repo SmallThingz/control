@@ -834,7 +834,8 @@ internal class PhoneBrowserView(
         invalidateSharedPage()
         if (address.hasFocus()) requestFocus()
         hideAddressKeyboard()
-        val overview = BrowserTabOverview(context, style, onBack = ::returnFromTabOverview, onNewTab = ::newTab)
+        val overview = BrowserTabOverview(context, style, onBack = ::returnFromTabOverview,
+            onNewTab = ::newTab, onMove = ::moveTabFromOverview)
         tabOverview = overview
         bindSafeInsets()
         browserToolbar.visibility = View.GONE
@@ -847,6 +848,18 @@ internal class PhoneBrowserView(
         overview.restoreScrollPosition(tabOverviewScrollY)
         overview.focusBackAction()
         screenTransition.transitionTo(overview)
+    }
+
+    private fun moveTabFromOverview(key: Any, targetKey: Any) {
+        if (panelClosed || tabOverview == null || !canPresentBrowserUi() || !hasWindowFocus() ||
+            browserSettings != null || fullscreen.isShowing || chromeModalShowing ||
+            sitePermissionRequest != null || fileSelection != null) return
+        val tab = key as? Tab ?: return
+        val target = targetKey as? Tab ?: return
+        if (!moveBrowserTab(tabs, tab, target)) return
+        // Only order changes: activeTab, WebViews, drafts, previews and close-undo keep their identity.
+        // Recreation and toolbar navigation already read this same authoritative list.
+        bindTabOverview()
     }
 
     private fun bindTabOverview() {

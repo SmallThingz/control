@@ -14,6 +14,7 @@ internal class BrowserTabOverview(
     style: PhoneStyle,
     onBack: () -> Unit,
     onNewTab: () -> Unit,
+    onMove: (key: Any, targetKey: Any) -> Unit,
 ) : ReverbBrowserPanelTabs<Long>(context, style.reverbTheme, context.getString(R.string.rc_browser_tabs),
     context.getString(R.string.rc_browser_back_to_browser), context.getString(R.string.rc_browser_new_tab)) {
     data class Entry(
@@ -31,6 +32,12 @@ internal class BrowserTabOverview(
     private val identities = mutableMapOf<Any, Long>()
     private var nextIdentity = 0L
     init {
+        onTabMove = move@{ key, targetKey ->
+            if (panelClosed || key == targetKey) return@move
+            val source = entries[key] ?: return@move
+            val target = entries[targetKey] ?: return@move
+            onMove(source.key, target.key)
+        }
         onTabAction = { key, action ->
             when (action) {
                 ReverbBrowserPanelTabAction.BACK -> onBack()
@@ -66,6 +73,7 @@ internal class BrowserTabOverview(
 
     override fun close() {
         if (panelClosed) return
+        onTabMove = null
         super.close()
         entries.clear()
         identities.clear()
