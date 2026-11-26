@@ -464,6 +464,9 @@
 }
 -keep @interface org.jetbrains.annotations.Nullable {
 }
+-keep class smallthingz.ui.R$drawable {
+  int native_amoled_foreground_background;
+}
 -keep class smallthingz.ui.R$string {
   int reverb_permission_notices_hide;
   int reverb_permission_notices_review;
