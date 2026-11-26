@@ -1,0 +1,26 @@
+{
+  "recorded_utc": "2026-11-26T02:35:43.864875+00:00",
+  "staging_terminal": {
+    "chunk": 73296,
+    "exit_code": 0,
+    "files": 120,
+    "root": "/mnt/downloads/control-major-ui-k1-prep-20261126-01"
+  },
+  "archive": {
+    "sha256": "d404bc5dcd8c14c4653aad636efc57a6e74fe2432c81607ce9571717f432117e",
+    "bytes": 235656,
+    "members": 121
+  },
+  "external_mapping_stable_hash_terminal": {
+    "chunk": 73303,
+    "exit_code": 0
+  },
+  "independent_review": {
+    "path": "/workspace/.tmp/control-major-ui-k1-prep-20261126/FINAL_BINDING_REVIEW.json",
+    "sha256": "ce5c43f244e5cc80122f7e1c1bcf76c7b314ca74f80ff3d1f05cd530dc798fb0"
+  },
+  "runtime": false,
+  "fit": null,
+  "admission": null,
+  "phone_calls": false
+}

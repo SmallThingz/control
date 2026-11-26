@@ -1,0 +1,22 @@
+{
+  "receipt": {
+    "accepted": true,
+    "actual_exit_and_socket_eof": true,
+    "dispatched": true,
+    "raw_fully_retained": true,
+    "retry_allowed": false,
+    "source": "cf-normal-ui-private-shell-v2-v1",
+    "terminal": "accepted"
+  },
+  "result": {
+    "actionable": false,
+    "cleaned": true,
+    "enabled": false,
+    "found": false,
+    "issued": false,
+    "ok": true,
+    "operation": "readpublicstate",
+    "unknown": false,
+    "visible": false
+  }
+}

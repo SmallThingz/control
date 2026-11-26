@@ -1,0 +1,25 @@
+{
+  "accepted": true,
+  "business_state_verified": false,
+  "context_sha256": "c1475260da7b70346fde1cac266cb22e229c5a6792891c52e37ca0392ad4f31a",
+  "post_guard_ok": true,
+  "response": {
+    "actionable": true,
+    "bounds": [
+      883,
+      317,
+      1004,
+      438
+    ],
+    "cleaned": true,
+    "enabled": true,
+    "found": true,
+    "id": "a7105f304cb84ad18af1f11c00000001",
+    "issued": true,
+    "ok": true,
+    "operation": "click",
+    "unknown": false,
+    "visible": true
+  },
+  "step": "click-settings"
+}
