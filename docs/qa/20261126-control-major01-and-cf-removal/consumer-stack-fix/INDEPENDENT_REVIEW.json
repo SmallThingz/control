@@ -1,0 +1,98 @@
+{
+  "schema": "major-ui-consumer-stack-independent-review-v1",
+  "status": "PASS_NARROW_SOURCE_AND_RETAINED_CONTROLS_REVIEW",
+  "scope": "Independent local source/diff/AST/hash and retained evidence review. No target imports, extractor/evaluator/control reruns, tests, device/RD/network or source edits.",
+  "concrete_blockers": [],
+  "conclusion": "The child admits bounded ordinary selected-test failed-JUnit stack continuations while preserving protocol framing and whole-campaign rejection. Exact actual raw now exposes diagnostic artwork transport while still producing passed=false and negative_phase_anywhere. This is source clearance for future binding, not runtime admission or campaign acceptance.",
+  "bindings": {
+    "child": {
+      "path": "/workspace/.tmp/control-major-ui-k1-prep-20261126/consumer-stack-fix/major_ui_result.py",
+      "bytes": 20069,
+      "sha256": "e08b7df6721e63f90a6f0d67d1d3ba1464291c5ccfb477e2745afe82f92352ed"
+    },
+    "parent": {
+      "path": "/workspace/.tmp/control-major-ui-k1-prep-20261126/packet/major/deps/major_ui_result.py",
+      "bytes": 18287,
+      "sha256": "3380be55bcc3a8a893fcd26f16cd6d5821fb25573eb1d84952f4ce91a304de55"
+    },
+    "unchanged_artwork": {
+      "path": "/workspace/.tmp/control-major-ui-k1-prep-20261126/consumer-stack-fix/artwork_export.py",
+      "bytes": 17968,
+      "sha256": "4df7aebd5342603b12eef8b3cd46e4d55ccdacc4c2912e67485b1cfdda15d20f"
+    },
+    "controls": {
+      "path": "/workspace/.tmp/control-major-ui-k1-prep-20261126/consumer-stack-fix/controls.py",
+      "bytes": 14167,
+      "sha256": "1da8e0e09fedc2a6bdf079ec80c38cc18c4a8a5a80c56595bd373096877332c7"
+    },
+    "controls_result": {
+      "path": "/workspace/.tmp/control-major-ui-k1-prep-20261126/consumer-stack-fix/CONTROLS_RESULT.json",
+      "bytes": 10939,
+      "sha256": "d76374203e5fade4d742c948021598415445a0b2efd42cc3471c23251fd79bd7"
+    },
+    "actual_result": {
+      "path": "/workspace/.tmp/control-major-ui-k1-prep-20261126/consumer-stack-fix/ACTUAL_RESULT.json",
+      "bytes": 8440,
+      "sha256": "3d0ae2b5a72637dff13bb10aad2b9fb06af2eebb042a7a5668c546eb5f4f4a59"
+    },
+    "manifest": {
+      "path": "/workspace/.tmp/control-major-ui-k1-prep-20261126/consumer-stack-fix/MANIFEST.json",
+      "bytes": 2364,
+      "sha256": "641481657156b41816c3065bf2f09054a23e910e075f506124e833445200baa2"
+    }
+  },
+  "independent_preservation_checks": {
+    "all10_manifest_payloads_match": true,
+    "all11_locked_inputs_match": true,
+    "exact_diff_matches_parent_and_child": true,
+    "only_frames_source_span_changed": true,
+    "frames_signature_unchanged": true,
+    "all_other_module_bytes_unchanged": true,
+    "artwork_export_byte_identical": true,
+    "method": "Parsed source AST without execution; compared full text outside frames and exact generated unified diff. Rehashed every manifest/input descriptor. No production or frozen parent file written."
+  },
+  "parser_review": [
+    {
+      "lines": "121-145",
+      "finding": "Retains type/newline/framing checks and adds8MiB input bound. A stack field must be a nonempty status value, initially without qa_/physical_/artwork_/THEME fields. Initial stack bytes are bounded at65536."
+    },
+    {
+      "lines": "146-157",
+      "finding": "At status closure, whole-record exact allowlist requires class/test/current/numtests/id/stack, permits only optional stream, exact selected CLASS/METHOD, current1/numtests1, AndroidJUnitRunner and failure code-1/-2/-3/-4. Mixed or unknown fields inserted after stack are rejected too. Success/start codes cannot carry this stack."
+    },
+    {
+      "lines": "128-180",
+      "finding": "Protocol field/code prefixes are processed before continuation. Duplicate keys, malformed field names, status/result mixing, unknown INSTRUMENTATION_ prefixes, missing terminal and data after terminal reject. Stack continuation accepts only blank or Java at/ellipsis/Caused by/Suppressed shapes; max512 lines/65536 bytes. It does not consume or erase a real prefixed negative phase."
+    },
+    {
+      "lines": "198-318 unchanged",
+      "finding": "evaluate retains raw negative-phase scan even for malformed/late frames, negative_phase_anywhere, explicit failure markers, failure-only artwork campaign rejection, required success JUnit codes/summary, and full identity/theme/lifecycle/cleanup predicates. A parsed failed/skipped JUnit code still reaches rejection if earlier failures have not already rejected it."
+    },
+    {
+      "source": "artwork_export.py unchanged",
+      "finding": "Only framing support changes. EOF/closed/size/hash/loss/signal checks, JUnit/order/identity checks, chunk order/hash/length, metadata and sample qualification remain unchanged. Diagnostic transport validity is separate from campaign/pixel acceptance."
+    }
+  ],
+  "retained_control_assessment": {
+    "reported_passed": 62,
+    "reviewer_reran": false,
+    "source_and_result_consistent": true,
+    "coverage": "Actual parent rejection/child failed verdict and exact stack preservation;20 existing payload byte comparisons; selected failure fixture; wrong selection/runner/count; success/start stack rejection; mixed protocol fields before/after stack; duplicates/malformed/unknown prefixes; arbitrary continuations; terminal/newline/byte/line bounds; late/mixed negative retention; EOF/loss/hash/size/signal failures; chunk-order/payload corruption; immutable inputs.",
+    "assertion_quality": "reject requires the exact expected Hold reason and fails on acceptance. check raises on false; failed_evaluation requires passed=false plus expected reason and requested negative. Synthetic channel receipts are explicitly in-memory fixtures, not substituted actual capture evidence.",
+    "limit": "The small synthetic failure fixture lacks a complete successful campaign and is rejected at JUnit order; it alone does not isolate every success-path invariant. The complete evaluate function and success predicates are byte-identical to parent. No broad-suite or fresh-device claim."
+  },
+  "actual_saved_evidence": {
+    "raw_sha256": "b819b1070a7030c9c9f7961729c4ecb357b7f33ff04d755a464346a225c2b305",
+    "raw_bytes": 1126520,
+    "parent": "passed=false; artwork_transport:unframed_or_nonstream_continuation; negative restoration retained.",
+    "child": "passed=false; negative_phase_anywhere; major_ui_theme_restoration_required retained; artwork transport_valid=true/transfer_complete=true, campaign_acceptance=false/pixel_oracle_pass=false.",
+    "junit": "start1/end-2; Tests run:1 Failures:1; stack SHA6fadc75052408d123a6341396d3302f63c5248f83365afe3628989922925ab59.",
+    "payload": "Retained controls report20 byte-identical files/464220 bytes against existing extraction. This review verified source and descriptors; did not rerun decoding.",
+    "original_failures_preserved": "Frozen old packet and actual raw/evaluation/transport rejection remain unchanged. Child result is additive; outer75941->75953 exit1 and347-pixel JUnit failure are not replaced."
+  },
+  "limits": [
+    "No fresh runtime admission, install, build, pixel verdict, theme mutation or campaign pass.",
+    "Consumer remains bound to the existing selected method/profile constants; future operator needs its own exact transitive source binding. This review does not dispatch or modify that operator.",
+    "Review output is outside the listed frozen manifest; no nonce/context or raw private stack contents reproduced."
+  ]
+}

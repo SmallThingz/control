@@ -1,0 +1,58 @@
+{
+  "base": "26fbff6d896cd2ed2464f6bc63ff3c16d93ddc57",
+  "parent_patch_sha256": "eb5610453e32d3e8bfdefb61049712194565b11ff7fb55b82a566cba569adadc",
+  "review_sha256": "b17f3650ece5971d796286a9f10ae5e0d9ad1a4e921c87aa592476c5d27bade3",
+  "changes": {
+    "app/src/main/java/dev/aicore/app/phone/TunnelConfigStore.kt": {
+      "base_sha256": "ed80b9b67a2420d1aa63054ce083aba10e333e6d398f9f771cd667c2684dc2f2",
+      "proposed_sha256": "380d52d943385b9d6fb7eab4780b51bf382c2f44fe77ea8da0d32e7462057511",
+      "bytes": 6069
+    },
+    "app/src/main/java/dev/aicore/app/phone/CloudflareRemovalSnapshot.kt": {
+      "base_sha256": null,
+      "proposed_sha256": "7f34d7639121901b81ebadd2a93b0e170d889e7f03aa497b4f71bdbf42fd9e69",
+      "bytes": 829
+    },
+    "app/src/main/java/dev/aicore/app/phone/ControlImport.kt": {
+      "base_sha256": "8082434a9f821212156c28f0f5a30f5a0df3910fef58d9b4a922d8205040f739",
+      "proposed_sha256": "162dac5b2448368872f2f3910e0c7a54850d4184de45d41947e54a6d9e2c3d7e",
+      "bytes": 39639
+    },
+    "app/src/main/java/dev/aicore/app/phone/PhoneActivity.kt": {
+      "base_sha256": "c46e9b3d14703fc510fac5db77b2fe91473a285456d5502d4af4fc7c9cc1d767",
+      "proposed_sha256": "7edd23cedf06aa9b91ca232d36a64c8cc4e0b1396ca03f34f918004bf67e5270",
+      "bytes": 138551
+    },
+    "app/src/main/res/values/strings.xml": {
+      "base_sha256": "eb125b5080967d5f84174aba562d743138dfd570da3d300211b5f72f3ebaacf2",
+      "proposed_sha256": "f9abd127c67f60873ccb4db170b55428e45b9c46f5e1ec4f41e5019906f17517",
+      "bytes": 17276
+    },
+    "app/src/test/java/dev/aicore/app/phone/CloudflareRemovalSnapshotTest.kt": {
+      "base_sha256": null,
+      "proposed_sha256": "b0c6b90702db0d682a15453dbae425987c2c3670c806b8fef641c265d30065a4",
+      "bytes": 1736
+    },
+    "app/src/test/java/dev/aicore/app/phone/CloudflareOAuthConfigTest.kt": {
+      "base_sha256": "a466022f05cc2e71d654be8229d75bcdbee669b4af6c0a1fbd3c9d483603eab0",
+      "proposed_sha256": "b40b4e7b0c5d9e5eb9977eea0699d82eee9f556fd71e1568ccc8fa97f39db8cc",
+      "bytes": 3831
+    },
+    "app/src/test/java/dev/aicore/app/phone/CloudflareSettingsCommitTest.kt": {
+      "base_sha256": "bf131b0de8ca11f62e585ed73c9999af720bdc580338a785554603a4e903977b",
+      "proposed_sha256": "e77faa5712e05b400728033c387573a6fb3109bf5dd99701efc6e60af60ec294",
+      "bytes": 6595
+    },
+    "app/src/main/java/dev/aicore/app/phone/BackgroundRunStore.kt": {
+      "base_sha256": "ecd680d363fa413f727d8daa941a37a9ee46e041d8087ff06da1010858fe727a",
+      "proposed_sha256": "f095679e067cf6bb9113ed41c575fb60c1539f5a31d8a77a99697179a73226b0",
+      "bytes": 6503
+    }
+  },
+  "patch_sha256": "ac5f2574c2bd312ac98e314c08406de31d563b971862c2145f65e53524534aca",
+  "patch_bytes": 25803,
+  "additional_production_files": [
+    "app/src/main/java/dev/aicore/app/phone/BackgroundRunStore.kt"
+  ],
+  "prior_eight_files_byte_identical": true
+}

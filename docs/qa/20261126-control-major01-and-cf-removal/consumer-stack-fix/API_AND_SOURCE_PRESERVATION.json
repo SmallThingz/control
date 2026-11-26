@@ -1,0 +1,159 @@
+{
+  "artwork_child": {
+    "bytes": 17968,
+    "path": "/workspace/.tmp/control-major-ui-k1-prep-20261126/consumer-stack-fix/artwork_export.py",
+    "sha256": "4df7aebd5342603b12eef8b3cd46e4d55ccdacc4c2912e67485b1cfdda15d20f"
+  },
+  "artwork_export_byte_identical": true,
+  "artwork_parent": {
+    "bytes": 17968,
+    "path": "/workspace/.tmp/control-major-ui-k1-prep-20261126/packet/major/deps/artwork_export.py",
+    "sha256": "4df7aebd5342603b12eef8b3cd46e4d55ccdacc4c2912e67485b1cfdda15d20f"
+  },
+  "consumer_flow": "artwork_export.inspect calls evaluator.frames; child evaluate passes child frames through its existing WireApi. Decoder/chunk/order/hash/metadata checks unchanged. No original evaluator instance/global is patched.",
+  "frames_signature": "frames(raw) -> list[(kind, fields, code)] unchanged",
+  "functions": [
+    {
+      "child_lines": [
+        51,
+        52
+      ],
+      "child_sha256": "14f002635eb9fe4a4f85375419194ca636101694ceba57eb17bc349f65927f25",
+      "name": "Hold",
+      "parent_lines": [
+        51,
+        52
+      ],
+      "parent_sha256": "14f002635eb9fe4a4f85375419194ca636101694ceba57eb17bc349f65927f25",
+      "source_identical": true
+    },
+    {
+      "child_lines": [
+        55,
+        57
+      ],
+      "child_sha256": "1d3e871b38b272db780cf5acd09141ae03ba17cc4c6018a0a9080c29166af2c6",
+      "name": "need",
+      "parent_lines": [
+        55,
+        57
+      ],
+      "parent_sha256": "1d3e871b38b272db780cf5acd09141ae03ba17cc4c6018a0a9080c29166af2c6",
+      "source_identical": true
+    },
+    {
+      "child_lines": [
+        60,
+        61
+      ],
+      "child_sha256": "fc33541dab55897936faef1ad2869e455cbd6942f02508b99b41efdccc29be21",
+      "name": "sha",
+      "parent_lines": [
+        60,
+        61
+      ],
+      "parent_sha256": "fc33541dab55897936faef1ad2869e455cbd6942f02508b99b41efdccc29be21",
+      "source_identical": true
+    },
+    {
+      "child_lines": [
+        64,
+        69
+      ],
+      "child_sha256": "ecf66af1d0ea999b1bd1cf5f60d2232560ea03737e4e11206bc445ec0405b3aa",
+      "name": "load_profile",
+      "parent_lines": [
+        64,
+        69
+      ],
+      "parent_sha256": "ecf66af1d0ea999b1bd1cf5f60d2232560ea03737e4e11206bc445ec0405b3aa",
+      "source_identical": true
+    },
+    {
+      "child_lines": [
+        72,
+        73
+      ],
+      "child_sha256": "17ef494577c0589f5901b043216ec473a018aa1eccdd6b436a1a617b66443198",
+      "name": "exact_int",
+      "parent_lines": [
+        72,
+        73
+      ],
+      "parent_sha256": "17ef494577c0589f5901b043216ec473a018aa1eccdd6b436a1a617b66443198",
+      "source_identical": true
+    },
+    {
+      "child_lines": [
+        76,
+        118
+      ],
+      "child_sha256": "d4143c9a51f8a845e23f6f3f6d20ddef1505a9097aac0e7a33245ccdc2e8a4c8",
+      "name": "expected_identity",
+      "parent_lines": [
+        76,
+        118
+      ],
+      "parent_sha256": "d4143c9a51f8a845e23f6f3f6d20ddef1505a9097aac0e7a33245ccdc2e8a4c8",
+      "source_identical": true
+    },
+    {
+      "child_lines": [
+        121,
+        181
+      ],
+      "child_sha256": "0a81d600bc97be3953da731673388632da89dc98535e240e284ad72d38cd7f48",
+      "name": "frames",
+      "parent_lines": [
+        121,
+        155
+      ],
+      "parent_sha256": "c0e4f188182ef84111cbb7529765de1eec5b7469b11791d08348d103e421e908",
+      "source_identical": false
+    },
+    {
+      "child_lines": [
+        184,
+        185
+      ],
+      "child_sha256": "52d64fed05ae3a84f518b304d908868ace7213cba11c5085667c03d3204799c5",
+      "name": "same_fields",
+      "parent_lines": [
+        158,
+        159
+      ],
+      "parent_sha256": "52d64fed05ae3a84f518b304d908868ace7213cba11c5085667c03d3204799c5",
+      "source_identical": true
+    },
+    {
+      "child_lines": [
+        188,
+        195
+      ],
+      "child_sha256": "3a67500e68bf06574ae69548c607e5e48396fa10ebe2d897965f4c1a90b5236a",
+      "name": "theme",
+      "parent_lines": [
+        162,
+        169
+      ],
+      "parent_sha256": "3a67500e68bf06574ae69548c607e5e48396fa10ebe2d897965f4c1a90b5236a",
+      "source_identical": true
+    },
+    {
+      "child_lines": [
+        198,
+        318
+      ],
+      "child_sha256": "9bc6d340be06f3f458b9fd8f69e7490ec3e5b5bc472bb93dfac2e3417c75fa1e",
+      "name": "evaluate",
+      "parent_lines": [
+        172,
+        292
+      ],
+      "parent_sha256": "9bc6d340be06f3f458b9fd8f69e7490ec3e5b5bc472bb93dfac2e3417c75fa1e",
+      "source_identical": true
+    }
+  ],
+  "module_constants_imports_and_other_bytes_unchanged": true,
+  "status": "ONLY_frames_BODY_CHANGED"
+}

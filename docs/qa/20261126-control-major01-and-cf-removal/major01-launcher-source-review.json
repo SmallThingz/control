@@ -1,0 +1,33 @@
+{
+  "verdict": "STRICT_FAILURE_REPRODUCED_CURRENT_PAIR. Raster-history measurement artifact is a concrete source-supported hypothesis, not proven runtime cause. No app-local wrong-artwork/recoloring defect identified. No acceptance/tolerance/waiver.",
+  "scope": "Read-only receipts/exact sources/retained primary AOSP. No pixels processed, redraws, source edits, tests/build/device/RD/network. Chandra owns original-artifact extraction.",
+  "identity": {
+    "control": "26fbff6d896cd2ed2464f6bc63ff3c16d93ddc57",
+    "library": "8a1784e2a700e6a4b8daece65cc34e9a7d884987",
+    "apk": "e583edeea0c311837037567b70dc20cd8c5ec66494939362e8d241181743c3c6",
+    "test": "0319c83d8ccfdfb664cfe05e18bbd8131d57791b106bfcdba1f55535b2407066",
+    "binding": "actual-owner-binding.json/admission.json task38021. Six app/test/resource blobs equal exact26 git objects. Four shared blobs read from committed8a in /workspace/.tmp/control-click-repeat-20261126/library-repo match exact26 third_party/native-ui/source.json.",
+    "raw": "instrument.stdout independently verified1126520 bytes/SHA256 b819b1070a7030c9c9f7961729c4ecb357b7f33ff04d755a464346a225c2b305. instrument.terminal.json complete/no-loss EOF/exit0 is NOT test success."
+  },
+  "actual": {
+    "lines": "instrument.stdout:6486 initial,6509 restored;6520 completed-stage ledger;6773 FAILURES;6781 INSTRUMENTATION_CODE:-1. Later repeats are reporting copies.",
+    "samples": "Both96x96;347 differing pixels,160 differing alpha;nontransparent actual1726/expected1734/canonical1734. Actual pixelSHA f24633ae543bf05049b97713bdfc1b1ee86014dd149fdbe2ef0fa9777faaef55; expected=canonical 4f9734312dbb264ec51d802b81147615d71f0cd3379b738320534ed8fa6bdd72; samplesUnchanged=true.",
+    "state": "All VectorDrawable,alpha255,intrinsic284x284,level0,LTR,null public colorFilter,empty state. ImageAlpha255; contexts uiMode33/density421. Live restored bounds284x284; reference bounds0x0. These post-render/restored bounds do NOT mean unequal comparison destination sizes.",
+    "geometry": "Ledger reports initial_identity_geometry_and_home/restored_identity_geometry and three applies/four generations. Artwork failures remained deferred and rethrown. Campaign did not certify restoration; result.json remains held/theme UNVERIFIED.",
+    "consumer": "evaluation.json/artwork-transport.json reject unframed_or_nonstream_continuation. Separate consumer failure neither erases assertion in complete raw stdout nor validates offline artifact acceptance."
+  },
+  "app_library": [
+    "/workspace/control/app/src/main/java/dev/aicore/app/phone/PhoneActivity.kt:140-143,1799-1816 supplies R.drawable.ic_rc_foreground and ink bounds(34,26,74,82)/108. app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml:3 and v33 equivalent use the same foreground; drawable/ic_rc_foreground.xml:1-12 supplies original colored paths. Home omits adaptive outer background/mask padding; v33 monochrome is a distinct launcher option.",
+    "8a src/main/kotlin/smallthingz/ui/reverb/ReverbProductIdentity.kt:27-42,64-80 loads resource, clears imageTintList/colorFilter for Launcher, fits ink by uniform ImageView MATRIX; only Monochrome takes palette filter. ReverbLauncherArtwork.kt:18-29 centers ink; ReverbTopBar.kt:34-65 supplies centered48dp slot. These plus ReverbProductTopBar.kt match previously reviewed523 artwork source bytes; K1 does not change this path."
+  ],
+  "measurement": [
+    "app/src/androidTest/java/dev/aicore/app/phone/qa/ControlMajorUiRegressionTest.kt:387-432 renders live mark.drawable, freshly obtained adaptive foreground, then canonical resource. renderDrawable:666-672 uses96x96 fresh software bitmap and restores bounds. It does NOT draw ImageView/apply imageMatrix/composite background. Centering cannot directly affect this comparator through an unapplied transform; earlier drawable history can.",
+    "Same-directory ControlLauncherRasterHistoryFixture.kt:22-92 independently inflates XML and compares controlled192->96 histories; strict recolor/alpha negative controls retained. Current completed-stage ledger proves assertions returned, NOT unequalBefore=true (only diagnostic text on failure). Fixture never measures live cache maximum or certifies live artwork."
+  ],
+  "aosp": {
+    "primary_cache": "/dev/shm/control-launcher-render-diagnosis-20261125/aosp-analysis/; retained commit99b01a65cc4c104933788b3143285ab6bae65827. Four files rehashed equal to /workspace/.tmp/control-cf-normal-ui-20261125/HOME_ARTWORK_LIMITATION_REVIEW.json receipts.",
+    "mechanism": "VectorDrawable.h:589-603 retains per-axis maximum scaled size. VectorDrawable.cpp:407-450 derives request from bounds*canvas scale;454-478 software staging uses retained raster dimensions and bilinear-resamples to destination. VectorDrawable.java:415-433 calls native draw. ImageView.java:1281-1313 MATRIX keeps intrinsic bounds. Setting96 bounds does not reset maximum raster history.",
+    "limits": "284 intrinsic/restored size is NOT measured cache size; earlier canvas scale matters. Mixed-sign alpha deltas fit resampling rather than one global-opacity reduction. Equal reference/canonical output and identical mismatch across generations establish reproducibility, not cause. Vendor equivalence and live cache history remain unmeasured."
+  },
+  "next_check": "Chandra original offline extraction should validate both observation manifests/fixed artifacts, unchanged samples and exact raw/pixel identities, then classify all changed pixels and retained geometry without modifying samples. First8 cannot prove all347 are edges. If evidence cannot establish live history, retain unresolved cause. Synthetic equal-history success cannot waive live sameAs; no justified palette/production patch or guaranteed clone/warm/reset cure follows."
+}

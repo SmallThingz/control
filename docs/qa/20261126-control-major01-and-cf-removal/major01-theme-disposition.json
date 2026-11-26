@@ -1,0 +1,24 @@
+{
+  "schema": "control-major01-root-theme-disposition-v1",
+  "utc": "2026-11-26T03:49:53.047585+00:00",
+  "decision": "NARROW_THEME_STATE_RECONCILED_NO_ADDITIONAL_APPLY",
+  "review": {
+    "path": "/workspace/.tmp/control-major-ui-k1-prep-20261126/RESTORATION_RECONCILIATION_REVIEW.json",
+    "sha256": "03fc7808cec3645b6836d4b1030c74f6613d3d263470124232e411601b5d7d32",
+    "bytes": 5683
+  },
+  "basis": "Actual retained final assertions verify original SYSTEM, effective resource mode/painted palette in ready owned Activity, exactly3Apply/4generations; conservative restoration_required arises from failed artwork campaign. All4generations destroyed,0latecleanup/recreationdebt. Root independently observed endpoint and release75979 TRUE/FULL32094.",
+  "producer_and_outer_unchanged": true,
+  "junit_failures": 1,
+  "artwork_cause": "unresolved",
+  "campaign_acceptance": false,
+  "runtime_acceptance": false,
+  "new_device_action": false,
+  "new_settings_mutation": false,
+  "limits": [
+    "Not fresh device observation",
+    "No reboot/disk durability proof",
+    "No active-session coverage",
+    "No permission to reuse closed task or replay failed attempt"
+  ]
+}

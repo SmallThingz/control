@@ -1,0 +1,47 @@
+{
+  "app_bytes": 35797426,
+  "app_sha256": "e583edeea0c311837037567b70dc20cd8c5ec66494939362e8d241181743c3c6",
+  "app_source_revision": "26fbff6d896cd2ed2464f6bc63ff3c16d93ddc57",
+  "certificate_sha256": "52e99e059ac6720c9e09ff33766dca5eb90d97cead0ffa3566c60f18c7d01654",
+  "checker_provenance": {
+    "bytes": 2446,
+    "path": "/mnt/downloads/control-perf-k1-26fb-prep-20261126-01/evidence/checker-provenance.json",
+    "sha256": "df0b23d9804fec46585b416a956697dd9a219ed50e16d56b09bb890babfe9838"
+  },
+  "geometry": [
+    1000,
+    782,
+    421,
+    0,
+    0
+  ],
+  "library_revision": "8a1784e2a700e6a4b8daece65cc34e9a7d884987",
+  "operator_source_revision": "26fbff6d896cd2ed2464f6bc63ff3c16d93ddc57",
+  "pair_handoff": {
+    "bytes": 9929,
+    "path": "/mnt/downloads/control-perf-k1-26fb-prep-20261126-01/evidence/pair-handoff.json",
+    "sha256": "8f1c8279f43a3974d39c92078953731f15f1ed9f0107448d6831d2c6c07511c4"
+  },
+  "producer_source_freeze": {
+    "bytes": 1357,
+    "path": "/mnt/downloads/control-perf-k1-26fb-prep-20261126-01/evidence/producer-source-freeze.json",
+    "sha256": "f21831236972210466eeeb386a367cc758b7565bcd30db7c732d6603fbd213fd"
+  },
+  "production_equivalence": {
+    "bytes": 7350,
+    "path": "/mnt/downloads/control-perf-k1-26fb-prep-20261126-01/evidence/production-equivalence.json",
+    "sha256": "191c1808a725a3987fb027fa3c145155c47e86625706f843ddcf243eb3b920ab"
+  },
+  "schema": "control-perf-wide-exact-pair-v1",
+  "signed_pair_abi": {
+    "bytes": 2973,
+    "path": "/mnt/downloads/control-perf-k1-26fb-prep-20261126-01/evidence/signed-pair-abi.json",
+    "sha256": "be269846cd59ad7d38984ca9bcd6b2838d73c07aeaf28a9780cfec361b48e540"
+  },
+  "test_bytes": 1016609,
+  "test_sha256": "0319c83d8ccfdfb664cfe05e18bbd8131d57791b106bfcdba1f55535b2407066",
+  "test_source_revision": "26fbff6d896cd2ed2464f6bc63ff3c16d93ddc57",
+  "unchanged_metrics_sha256": "1a48573b8f0c51318f9b4f3cceeb53e382780e9c160e81525811232322cc851e",
+  "unchanged_workload_sha256": "f2b48d1f107b6523aabfaad9096222c96394e732fe09141245fce9803837179a",
+  "window_contract": "external-floating-perf-wide-short-v1"
+}

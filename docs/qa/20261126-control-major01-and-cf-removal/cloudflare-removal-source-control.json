@@ -1,0 +1,43 @@
+{
+  "scope": "SOURCE_ONLY_NO_RUNTIME_OR_SCHEDULER_EXECUTION",
+  "parent": {
+    "cycle": true,
+    "edges": [
+      [
+        "background",
+        "settings"
+      ],
+      [
+        "settings",
+        "background"
+      ]
+    ],
+    "recover_held_at_provider": [
+      "background"
+    ],
+    "durable_grant_and_native_checks_retained": true,
+    "expected_outcome": "FAIL_R1_LOCK_CYCLE"
+  },
+  "revision_02": {
+    "cycle": false,
+    "edges": [
+      [
+        "settings",
+        "background"
+      ]
+    ],
+    "recover_held_at_provider": [
+      "settings",
+      "background"
+    ],
+    "durable_grant_and_native_checks_retained": true,
+    "outcome": "PASS_BOUNDED_SOURCE_CONTROL"
+  },
+  "original_recovery_body_preserved": true,
+  "prior_eight_files_identical": true,
+  "weakened_admission_mutations_rejected": {
+    "durable_grant_removed": "durable_grant_check_removed",
+    "native_admission_removed": "grant_or_native_check_removed",
+    "grant_read_failure_admitted": "durable_grant_must_fail_closed"
+  }
+}

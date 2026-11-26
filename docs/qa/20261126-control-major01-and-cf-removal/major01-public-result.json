@@ -1,0 +1,112 @@
+{
+  "schema": "control-major01-public-outcome-v1",
+  "utc": "2026-11-26T03:37:32.423174+00:00",
+  "source": "26fbff6d896cd2ed2464f6bc63ff3c16d93ddc57",
+  "library": "8a1784e2a700e6a4b8daece65cc34e9a7d884987",
+  "app_sha256": "e583edeea0c311837037567b70dc20cd8c5ec66494939362e8d241181743c3c6",
+  "test_sha256": "0319c83d8ccfdfb664cfe05e18bbd8131d57791b106bfcdba1f55535b2407066",
+  "actual_dispatch": "75941",
+  "actual_terminal": "75953 exit1",
+  "junit": {
+    "tests": 1,
+    "failures": 1
+  },
+  "original_stdout": {
+    "sha256": "b819b1070a7030c9c9f7961729c4ecb357b7f33ff04d755a464346a225c2b305",
+    "bytes": 1126520
+  },
+  "child": {
+    "dispatched": true,
+    "exit_code": 0,
+    "outcome": "known_terminal_eof",
+    "retry_allowed": false,
+    "side_effect_feed_held": false,
+    "signal": null,
+    "stderr_bytes": 0,
+    "stderr_closed": true,
+    "stderr_delivered_bytes": 0,
+    "stderr_delivered_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stderr_eof_observed": true,
+    "stderr_lost_bytes": 0,
+    "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stderr_storage_complete": true,
+    "stderr_storage_errors": [],
+    "stdout_bytes": 1126520,
+    "stdout_closed": true,
+    "stdout_delivered_bytes": 1126520,
+    "stdout_delivered_sha256": "b819b1070a7030c9c9f7961729c4ecb357b7f33ff04d755a464346a225c2b305",
+    "stdout_eof_observed": true,
+    "stdout_lost_bytes": 0,
+    "stdout_sha256": "b819b1070a7030c9c9f7961729c4ecb357b7f33ff04d755a464346a225c2b305",
+    "stdout_storage_complete": true,
+    "stdout_storage_errors": []
+  },
+  "owned_task": 38021,
+  "endpoint_preservation": {
+    "caller": true,
+    "device_identity_equal": true,
+    "external_activities": true,
+    "ime": true,
+    "observer": true,
+    "production_public_samples_equal": true,
+    "target": true
+  },
+  "release": "75979 released:true",
+  "physical_return_topic": 32094,
+  "failure": {
+    "primary": "Header retains colored launcher artwork exact bitmap comparison",
+    "different_pixels": 347,
+    "different_alpha_pixels": 160,
+    "sample_dimensions": [
+      96,
+      96
+    ],
+    "same_mismatch_initial_and_restored": true,
+    "cause": "unresolved; renderer history hypothesis is not a product diagnosis"
+  },
+  "consumer_failure": "unframed_or_nonstream_continuation; diagnostic extraction pending, original rejected evaluation unchanged",
+  "completed_stage_ledger_not_campaign_acceptance": [
+    "synthetic_raster_and_failure_retention_controls",
+    "initial_artwork_failed",
+    "initial_identity_geometry_and_home",
+    "settings_home_settings_round_trip",
+    "apply_1_replacement_and_settings_verified",
+    "apply_2_replacement_and_settings_verified",
+    "apply_3_replacement_and_settings_verified",
+    "original_mode_verified_three_applies_four_generations",
+    "synthetic_permission_component",
+    "detached_frame_insets",
+    "detached_browser_preview",
+    "attached_selection_visibility_and_retirement",
+    "restored_artwork_failed",
+    "restored_identity_geometry"
+  ],
+  "reported_final_fields": {
+    "campaign_body_succeeded": "false",
+    "current_choice": "SYSTEM",
+    "current_observation": "READY_OWNED_ACTIVITY",
+    "last_verified_current_choice": "SYSTEM",
+    "normal_restore_verified": "true",
+    "original_choice": "SYSTEM",
+    "physical_cleanup_complete": "true",
+    "physical_recreation_actual_creations": "4",
+    "physical_recreation_actual_destructions": "4",
+    "physical_recreation_close_requests": "1",
+    "physical_recreation_pending": "0",
+    "physical_recreation_unowned": "0",
+    "physical_recreation_unowned_cleanup_debt": "0",
+    "restoration_action": "HOLD_FOR_ROOT_FRESH_SAFE_NORMAL_UI_RESTORE",
+    "restoration_required": "true",
+    "root_fresh_safe_restore_hold": "true"
+  },
+  "restoration_review": "Independent source/raw reconciliation pending; no extra Apply performed",
+  "runtime_acceptance": false,
+  "production_readiness": "NOT_DEMONSTRATED",
+  "limits": [
+    "No active backend/session handoff coverage",
+    "No performance result",
+    "No test replay or failure suppression",
+    "Endpoint does not assert final input-row equality",
+    "Physical ownership fully closed; conservative app-theme flag retained for host review"
+  ]
+}

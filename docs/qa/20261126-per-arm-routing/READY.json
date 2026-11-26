@@ -1,0 +1,76 @@
+{
+  "actual_capture_validated": false,
+  "authority": "Root handles source integration, Parfit closure/ZFM, phone/admission/order. No own phone job and no new approval gate.",
+  "blockers": [],
+  "campaign": {
+    "bytes": 9607,
+    "path": "/workspace/.tmp/control-perf-k1-prep-20261126/per-arm-proposal/campaign.py",
+    "sha256": "1faab12e24e51c03c8bf1d88ec81975432f3d6b63fd911683eb3d9aea806c9a1"
+  },
+  "code": {
+    "bytes": 9540,
+    "path": "/workspace/.tmp/control-perf-k1-prep-20261126/per-arm-proposal/routing.py",
+    "sha256": "5b8a22467ed86a2a1652f6534f43d679c7587a92f3e9d98440f17a84c554752a"
+  },
+  "controls": {
+    "bytes": 13785,
+    "path": "/workspace/.tmp/control-perf-k1-prep-20261126/per-arm-proposal/controls.py",
+    "sha256": "0cc0f98df32396c129a2761a3049e30e5d0dc4872dec435929b4e932fc275649"
+  },
+  "controls_result": {
+    "bytes": 4690,
+    "path": "/workspace/.tmp/control-perf-k1-prep-20261126/per-arm-proposal/CONTROLS_RESULT.json",
+    "sha256": "2efafc2d92535241fd1d9db652d3dcd078d1414227e53f6be5a181dbb8a33a65"
+  },
+  "frozen_B": {
+    "all_listed_files_unchanged": true,
+    "files_checked": 28,
+    "manifest": {
+      "bytes": 10887,
+      "path": "/workspace/.tmp/control-perf-k1-prep-20261126/rd-bound/MANIFEST.json",
+      "sha256": "2b9eb9a929c7cadb5976a5f268c8027ce864cd84fc44809ce9cbc0f66d1800ce"
+    }
+  },
+  "function_preservation": {
+    "bytes": 2943,
+    "path": "/workspace/.tmp/control-perf-k1-prep-20261126/per-arm-proposal/FUNCTION_PRESERVATION.json",
+    "sha256": "8cb03899871bf1cb530ca9bd21092677aa1a4b9175a9fed331d966dc996b3a55"
+  },
+  "host_validation": {
+    "command": [
+      "python",
+      "-B",
+      "/workspace/.tmp/control-perf-k1-prep-20261126/per-arm-proposal/controls.py"
+    ],
+    "exit_code": 0,
+    "network_process_device_calls": 0,
+    "passed": 45,
+    "scope": "Real unchanged inspectors with synthetic incomplete exports; no successful full capture/metric fixture. Valid routing does not mean capture validity.",
+    "synthetic_forbidden_audit_events_blocked": 3
+  },
+  "input_template": {
+    "bytes": 1930,
+    "path": "/workspace/.tmp/control-perf-k1-prep-20261126/per-arm-proposal/CAMPAIGN.template.json",
+    "sha256": "d9303fc24194a6aacd245ac9ce9b9f6a81441e52faf38482e73c7506c005a971"
+  },
+  "lock": {
+    "bytes": 6427,
+    "path": "/workspace/.tmp/control-perf-k1-prep-20261126/per-arm-proposal/LOCK.json",
+    "sha256": "b5b38f292a90af4f82c9051544b168c9e60f41cdd44d57ba01bbe57c6076f937"
+  },
+  "performance_result": null,
+  "provenance": "A test build76 and B test build26 yield same0319; retained installed observer02c5/lib523 origin is not rewritten. A/B signed seals/source receipts fixed, markers not APK attestations.",
+  "recorded_utc": "2026-11-26T03:25:04.972965+00:00",
+  "review_focus": [
+    "Four explicit campaign routing edits retain the entire original validation body.",
+    "Hash-pinned local imports isolated per arm; fixed role/profile/seal mapping; no monkeypatch/global identity switching.",
+    "Check exceptional paths preserve original recorded failures and incomplete results.",
+    "A identity-only profile/binder/equivalence join; B profile/staged packet untouched.",
+    "Focused synthetic coverage limits are explicit; independent review and later real raw evidence remain absent."
+  ],
+  "review_pending": true,
+  "routing_gap": "Fixed A/B offline role routing implemented here; previously staged B remains unchanged. No runtime collector or A execution operator added.",
+  "runtime": null,
+  "schema": "control-per-arm-proposal-ready-v1",
+  "status": "IMPLEMENTED_OFFLINE_PROPOSAL_FOCUSED_CONTROLS_PASS_REVIEW_PENDING"
+}

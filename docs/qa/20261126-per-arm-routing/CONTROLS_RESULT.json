@@ -1,0 +1,194 @@
+{
+  "audit": {
+    "forbidden_events_blocked": 3
+  },
+  "cases": [
+    {
+      "name": "campaign_all_original_checks_text_exact_except_four_routing_edits",
+      "status": "PASS"
+    },
+    {
+      "name": "isolated_modules_and_bound_globals",
+      "status": "PASS"
+    },
+    {
+      "name": "strict_inspect_and_metric_bytecode_unchanged_between_contexts",
+      "status": "PASS"
+    },
+    {
+      "name": "no_global_module_registration",
+      "status": "PASS"
+    },
+    {
+      "name": "valid_identity_routing_valid-A_4",
+      "status": "PASS"
+    },
+    {
+      "name": "valid_identity_routing_valid-B_5",
+      "status": "PASS"
+    },
+    {
+      "name": "valid_identity_routing_valid-A_6",
+      "status": "PASS"
+    },
+    {
+      "name": "A_B_A_does_not_switch_binder_identities",
+      "status": "PASS"
+    },
+    {
+      "name": "both_exact_profile_and_seal_bindings_accepted",
+      "status": "PASS"
+    },
+    {
+      "name": "wrong_arm_profile_rejected",
+      "status": "PASS"
+    },
+    {
+      "name": "wrong_arm_build_rejected",
+      "status": "PASS"
+    },
+    {
+      "name": "wrong_expected_observer_rejected",
+      "status": "PASS"
+    },
+    {
+      "name": "wrong_arm_seal_rejected",
+      "status": "PASS"
+    },
+    {
+      "name": "legacy_common_profile_rejected",
+      "status": "PASS"
+    },
+    {
+      "name": "profile_path_escape_rejected",
+      "status": "PASS"
+    },
+    {
+      "name": "wrong_routing_lock_rejected",
+      "status": "PASS"
+    },
+    {
+      "name": "legacy_window_route_rejected",
+      "status": "PASS"
+    },
+    {
+      "name": "wrong_observer_in_actual_parser_receipts_rejected",
+      "status": "PASS"
+    },
+    {
+      "name": "wrong_arm_in_actual_parser_receipts_rejected",
+      "status": "PASS"
+    },
+    {
+      "name": "partial_retrieval_and_final_cleanup_failure_retained",
+      "status": "PASS"
+    },
+    {
+      "name": "export_integrity_failure_retained",
+      "status": "PASS"
+    },
+    {
+      "name": "valid_global_routing_order_all_twelve_attempts_preserved",
+      "status": "PASS"
+    },
+    {
+      "name": "identity_valid_synthetic_minis_never_capture_or_acceptance_pass",
+      "status": "PASS"
+    },
+    {
+      "name": "reversed_pair_order_rejected_by_original_campaign",
+      "status": "PASS"
+    },
+    {
+      "name": "missing_slot_retained",
+      "status": "PASS"
+    },
+    {
+      "name": "duplicate_attempt_rejected",
+      "status": "PASS"
+    },
+    {
+      "name": "duplicate_sequence_rejected",
+      "status": "PASS"
+    },
+    {
+      "name": "recorded_failure_never_survivor_pooled",
+      "status": "PASS"
+    },
+    {
+      "name": "negative_wire_failure_retained",
+      "status": "PASS"
+    },
+    {
+      "name": "audit_denies_socket.connect",
+      "status": "PASS"
+    },
+    {
+      "name": "audit_denies_subprocess.Popen",
+      "status": "PASS"
+    },
+    {
+      "name": "audit_denies_open",
+      "status": "PASS"
+    },
+    {
+      "name": "source_unchanged_baseline_analyze",
+      "status": "PASS"
+    },
+    {
+      "name": "source_unchanged_baseline_analyze_recordings",
+      "status": "PASS"
+    },
+    {
+      "name": "source_unchanged_baseline_floating_profiles",
+      "status": "PASS"
+    },
+    {
+      "name": "source_unchanged_baseline_retrieve",
+      "status": "PASS"
+    },
+    {
+      "name": "source_unchanged_baseline_usb_campaign_order",
+      "status": "PASS"
+    },
+    {
+      "name": "source_unchanged_baseline_perf_wide_binding",
+      "status": "PASS"
+    },
+    {
+      "name": "source_unchanged_candidate_analyze",
+      "status": "PASS"
+    },
+    {
+      "name": "source_unchanged_candidate_analyze_recordings",
+      "status": "PASS"
+    },
+    {
+      "name": "source_unchanged_candidate_floating_profiles",
+      "status": "PASS"
+    },
+    {
+      "name": "source_unchanged_candidate_retrieve",
+      "status": "PASS"
+    },
+    {
+      "name": "source_unchanged_candidate_usb_campaign_order",
+      "status": "PASS"
+    },
+    {
+      "name": "source_unchanged_candidate_perf_wide_binding",
+      "status": "PASS"
+    },
+    {
+      "name": "source_unchanged_candidate_campaign",
+      "status": "PASS"
+    }
+  ],
+  "device_runtime": false,
+  "limit": "Valid routing/identity only; miniature exports deliberately fail capture completeness. No valid full capture or numerical performance qualification was fabricated. All strict inspectors/metric functions ran unchanged; no mocks or monkeypatches.",
+  "no_network_process_device": true,
+  "passed": 45,
+  "performance_acceptance": false,
+  "routing_sha256": "b5b38f292a90af4f82c9051544b168c9e60f41cdd44d57ba01bbe57c6076f937",
+  "status": "PASS_FOCUSED_SYNTHETIC_ROUTING_CONTROLS"
+}

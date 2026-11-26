@@ -1,0 +1,78 @@
+{
+  "schema": "major-ui-restoration-reconciliation-review-v1",
+  "status": "HOST_THEME_DEBT_RECONCILIATION_JUSTIFIED_CAMPAIGN_STILL_FAILED",
+  "base_path": "/workspace/.tmp/control-major-ui-k1-prep-20261126",
+  "scope": "Local source/full retained stream only. No target imports/tests/reruns/device/RD/network/source edits.",
+  "decision": {
+    "host_theme_debt_reconciliation_supported": true,
+    "fourth_apply_required": false,
+    "junit": "FAIL: 1 test, 1 failure",
+    "campaign_pass": false,
+    "basis": "Additive host reconciliation of THEME-state restoration is justified by positive original-state assertions and completed owned cleanup. Do not change producer flags, waive artwork/transport failures or authorize replay."
+  },
+  "sources": [
+    {
+      "path": "packet/evidence/historical-02c5/84-ControlMajorUiRegressionTest.kt",
+      "sha256": "4a7e3c4bfb0b45e4e8c6b0ca7bc63c178b254215c1aab3305d9b5b392e49be2d",
+      "manifest_match": true
+    },
+    {
+      "path": "packet/evidence/historical-02c5/76-ControlPhysicalRunner.java",
+      "sha256": "86a0d0ec66fb22af36bd2db1b147c8ba90e78e083503a1f648ca6e7f8763c5b3",
+      "manifest_match": true
+    }
+  ],
+  "source_reasoning": [
+    "Test191-198 checks exactly3 Applies/4 generations, older generations destroyed and assertCommitted(original), then sets normalRestoreVerified. Lines208-215 repeat ready-owner/assertCommitted(original) after component/selection work, before restored artwork and finish().",
+    "assertCommitted369-377 verifies ready Activity, PhoneTheme mode, resource effective night, shown frame and appearance.surface against the resource-selected page palette. Runner378-391 requires eligible owned resumed Activity, identity/window, attached/shown/focused decor and ready ledger. This exceeds endpoint equality alone.",
+    "Test217-218 calls deferred artwork finish BEFORE campaignSucceeded=true. Lines280-281 require restoration for edited/ticketed AND any of !succeeded, !restored, unknown original/current or mismatch. Here !succeeded alone triggers required despite original/current SYSTEM and restored=true. Whole-campaign certification intentionally remains negative.",
+    "Test237-259 retains reporting/cleanup/export exceptions as suppressed and independently attempts cleanup. Runner810-850 finishes owned Activities, checks IME and re-reads live ledger; late rejection callbacks remain active. No cleanup theme Apply."
+  ],
+  "observed_restoration": {
+    "lines": "909-960; results6647-6689",
+    "original_choice": "SYSTEM",
+    "current_choice": "SYSTEM",
+    "last_verified_current_choice": "SYSTEM",
+    "current_observation": "READY_OWNED_ACTIVITY",
+    "normal_restore_verified": true,
+    "campaign_body_succeeded": false,
+    "raw_restoration_required": true,
+    "raw_root_fresh_safe_restore_hold": true,
+    "apply_requested_consumed": [
+      3,
+      3
+    ],
+    "generations": 4,
+    "stages": "6520/6600/6732: all3 replacement/settings verifications, original_mode_verified_three_applies_four_generations, later selection retirement and restored_identity_geometry."
+  },
+  "full_stream_cleanup_review": {
+    "coverage": "All6781 stdout lines, empty stderr, all128 phase records, terminal JUnit/suppressed causes and final results after artwork export.",
+    "failure": "Initial/restored launcher artwork each347 differing pixels. Repeated stack presentations are one retained chain. Exception-header categories only artwork, campaign wrapper and completed-stages diagnostic.",
+    "negative_phase": "Only major_ui_theme_restoration_required; no late recreation/cleanup rejection.",
+    "final_lines": "6655-6678: cleanup_complete, launch_contract_complete, IME unchanged, recreation_complete, close_dispatch_returned alltrue; creations4/destructions4, close_requests1, pending0, rejected0, unowned0, debt0, poisonedfalse, same_tasktrue/task38021. All phase snapshots also debt0/rejected0/unowned0/poisonedfalse.",
+    "unaccounted_late_negative_cleanup_found": false,
+    "terminal": "JUnit status-2; FAILURES!!! / Tests run:1 Failures:1 at6773-6774; instrumentation code-1 at6781. Child exit0 does not mean JUnit success."
+  },
+  "evidence": {
+    "stdout": {
+      "path": "runtime-major01/instrument.stdout",
+      "bytes": 1126520,
+      "sha256": "b819b1070a7030c9c9f7961729c4ecb357b7f33ff04d755a464346a225c2b305",
+      "gzip_exact_equal": true
+    },
+    "integrity": "All11 transferred-metadata.json descriptors/base64 payloads match local files; both reviewed sources match frozen manifest.",
+    "terminal": "instrument.terminal.json bothEOF/storage complete, delivered hashes/bytes equal, loss0/errors[], childexit0. Original outer75941->75953/1 remains failed.",
+    "endpoints": "runtime-major01/endpoint-checks.json all7true, also result.json.",
+    "root_report_only": "Task38021 absent and release75979TRUE/FULL32094 are user-reported; separate raw task/release transcript not in this directory. No independent device verification."
+  },
+  "preserved_failures": [
+    "result.json held/UNVERIFIED/root_reconciliation_required=true.",
+    "evaluation.json/artwork-transport.json unframed_or_nonstream_continuation, transport_valid=false, pixel_oracle_pass=false; not waived.",
+    "JUnitFAIL and producer negative restoration phase remain immutable."
+  ],
+  "limits": [
+    "Observed endpoint, not a fresh device observation or disk durability/reboot proof. No whole UI/pixel/performance/release pass.",
+    "Root disposition must be additive; preserve evidence/frozen sources. No fourth Apply, helper/palette/oracle/threshold change needed for this narrow host reconciliation."
+  ],
+  "concrete_blockers_to_narrow_host_theme_reconciliation": []
+}

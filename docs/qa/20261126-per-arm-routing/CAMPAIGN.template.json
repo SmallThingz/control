@@ -1,0 +1,49 @@
+{
+  "attempts": [],
+  "builds": {
+    "baseline": {
+      "controlqa_app_sha256": "9785f8f1cdd448116fc7b4d6bdd4ad11f6dd043c70277a5453cd7f811c11a543",
+      "controlqa_library_revision": "6ef55ae2dd4b34fad92ff48ea5eff8d8f712e409",
+      "controlqa_source_revision": "76d0d7f771733a52bbcd2f5a058f7606fb26ac22",
+      "controlqa_test_sha256": "0319c83d8ccfdfb664cfe05e18bbd8131d57791b106bfcdba1f55535b2407066",
+      "receipt": {
+        "bytes": 10021,
+        "path": "seals/A-pair-handoff.json",
+        "sha256": "f48aa5b00b5199dc82adb7e34fe56b9f40febec54b304b6a2294c7b5fad889cc"
+      }
+    },
+    "candidate": {
+      "controlqa_app_sha256": "e583edeea0c311837037567b70dc20cd8c5ec66494939362e8d241181743c3c6",
+      "controlqa_library_revision": "8a1784e2a700e6a4b8daece65cc34e9a7d884987",
+      "controlqa_source_revision": "26fbff6d896cd2ed2464f6bc63ff3c16d93ddc57",
+      "controlqa_test_sha256": "0319c83d8ccfdfb664cfe05e18bbd8131d57791b106bfcdba1f55535b2407066",
+      "receipt": {
+        "bytes": 9929,
+        "path": "seals/B-pair-handoff.json",
+        "sha256": "8f1c8279f43a3974d39c92078953731f15f1ed9f0107448d6831d2c6c07511c4"
+      }
+    }
+  },
+  "data_kind": "android_capture",
+  "floating_window_contract": "external-floating-perf-wide-short-v1",
+  "intended_geometry": "1000x782@0",
+  "observer_profiles": {
+    "baseline": {
+      "bytes": 2141,
+      "path": "profiles/A-profile.json",
+      "sha256": "3a91c6965b091e34038606171e55980776137718188f447e12eab1ee5947896f"
+    },
+    "candidate": {
+      "bytes": 2118,
+      "path": "profiles/B-profile.json",
+      "sha256": "f72e1ad73177b2ca01f850f3d0a08640bea3cc5297dce26eb0dddfdc211d5cc5"
+    }
+  },
+  "per_arm_routing_sha256": "b5b38f292a90af4f82c9051544b168c9e60f41cdd44d57ba01bbe57c6076f937",
+  "protocol": {
+    "active_cpu_interpretation": null,
+    "collector_source": null,
+    "workload_document": null
+  },
+  "schema": "control-perf-campaign-v2"
+}

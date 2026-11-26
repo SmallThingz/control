@@ -1,0 +1,32 @@
+{
+  "verdict": "PASS_SOURCE_REVIEW_R1_RESOLVED",
+  "base": "26fbff6d896cd2ed2464f6bc63ff3c16d93ddc57",
+  "full_patch": {
+    "sha256": "ac5f2574c2bd312ac98e314c08406de31d563b971862c2145f65e53524534aca",
+    "bytes": 25803
+  },
+  "R1_only_patch": {
+    "sha256": "78aefe22d90e53965f2629bc51670bae68e510d015f5868e0007cd7974d2cc6b",
+    "bytes": 2896
+  },
+  "proposed_BackgroundRunStore_sha256": "f095679e067cf6bb9113ed41c575fb60c1539f5a31d8a77a99697179a73226b0",
+  "independent_checks": "Reconstructed parent/full revision/R1-only patch in memory against exact26 Git blobs; all hunks match. All eight parent proposed files byte-identical. Ninth file equals isolated delta; recovery body retains identical non-whitespace text. Read production store methods, grant policy and callers. Did not execute source_lock_order_control.py or any controls/test/build/device operations. Shared checkout untouched.",
+  "lock_verdict": "recover now acquires CommittedPhoneSettings before background-store monitor; PhoneTunnel.provider reenters the already-held settings lock on the same thread. Removal admission uses the same settings->background order. No background-only -> settings edge remains in the inspected BackgroundRunStore methods.",
+  "caller_review": [
+    {
+      "source": "BridgeAvailabilityService.kt:110-115,650-655",
+      "finding": "Both production recover entrypoints perform preceding route checks then call recover without holding the private background monitor. Wrapper now covers grant admission plus committed provider comparison."
+    },
+    {
+      "source": "BackgroundRunStore.kt:20-24,49-90 (revision line shift +4 after recover); BridgeAvailabilityService.kt:251-261,431,638-640,688",
+      "finding": "newGrant resolves provider without holding background monitor. save/contains/updateAppControl/stop/hasUnrevokedGrant hold background only and perform storage/policy/revocation work, not committed-provider reads or listener starts. Caller subsequent operations occur after those synchronized methods return."
+    },
+    {
+      "source": "BackgroundRunGrant.kt:116-145; ControlImport.kt:495-505 and proposed removal methods",
+      "finding": "Recovery revocation callback remains local store/persisted-veto work. Durable grant check stays inside settings admission; read failure remains conservative true, native listener must be absent, background profile/session/tunnel/unlock checks retained. No omission/hoist used to remove the cycle."
+    }
+  ],
+  "semantics": "Grant read, process/persisted revocation, boot/package/exit provenance, provider equality, copied grant and runCatching fallback unchanged. Stop and revocation durability are unchanged. Serialized recovery adds settings-lock duration during existing package/exit/boot reads; latency not measured. No new native API or broad lock-freedom claim.",
+  "parent_review": "R1 in ../INDEPENDENT_REVIEW.json is resolved for this exact revision. Other source-reviewed transaction/rollback/marker/import/one-use-confirmation/lifecycle findings carry forward because all eight files are identical. Narrow logical removal only; no secure erase/all-history purge.",
+  "limits": "Source review is not compilation, Android input/storage behavior, scheduler execution or runtime acceptance. Existing unexecuted proposed controls remain unexecuted by this reviewer. No new user approval gate."
+}

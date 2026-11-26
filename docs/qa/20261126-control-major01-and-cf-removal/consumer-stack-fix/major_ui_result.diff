@@ -1,0 +1,60 @@
+--- frozen/major_ui_result.py
++++ consumer-stack-fix/major_ui_result.py
+@@ -119,10 +119,12 @@
+ 
+ 
+ def frames(raw):
+-    """Strict am text framing. Only stream fields may have continuation lines."""
++    """Strict framing; bounded selected failed-JUnit stack is diagnostic only."""
+     need(type(raw) is bytes and raw.endswith(b'\n'), 'partial_stdout')
++    need(len(raw) <= 8*1024*1024, 'stdout_bound')
+     out, fields, kind, last = [], {}, None, None
+     terminal = False
++    stack_bytes = stack_lines = 0
+     for line in raw.decode('utf-8', 'strict').splitlines():
+         need(not terminal or not line.strip(), 'data_after_terminal')
+         prefix = next((p for p in ('INSTRUMENTATION_STATUS: ', 'INSTRUMENTATION_RESULT: ')
+@@ -133,12 +135,27 @@
+             kind = new
+             key, sep, value = line[len(prefix):].partition('=')
+             need(sep and re.fullmatch('[A-Za-z0-9_]+', key) and key not in fields, 'duplicate_or_bad_field')
++            if key == 'stack':
++                need(kind == 'status' and not any(k.startswith(('qa_', 'physical_', 'artwork_'))
++                     or k in THEME for k in fields), 'stack_outside_ordinary_junit')
++                need(bool(value.strip()), 'empty_junit_stack')
++                stack_bytes, stack_lines = len(value.encode('utf-8')), 1
++                need(stack_bytes <= 65536, 'junit_stack_bound')
+             fields[key], last = value, key
+         elif line.startswith('INSTRUMENTATION_STATUS_CODE: '):
+             need(kind == 'status' and fields, 'status_without_bundle')
+             code = line[len('INSTRUMENTATION_STATUS_CODE: '):]
+             need(re.fullmatch('-?[0-9]+', code), 'status_code')
++            if 'stack' in fields:
++                # Fields may arrive in normal Bundle order; validate the whole record.
++                required = {'class', 'test', 'current', 'numtests', 'id', 'stack'}
++                need(required <= set(fields) <= required | {'stream'}
++                     and all(fields.get(k) == v for k, v in {
++                         'class': CLASS, 'test': METHOD, 'current': '1', 'numtests': '1',
++                         'id': 'AndroidJUnitRunner'}.items())
++                     and code in ('-1', '-2', '-3', '-4'), 'stack_requires_selected_junit_failure')
+             out.append((kind, fields, code)); fields, kind, last = {}, None, None
++            stack_bytes = stack_lines = 0
+         elif line.startswith('INSTRUMENTATION_CODE: '):
+             need(kind == 'result' and fields, 'terminal_without_result')
+             code = line[len('INSTRUMENTATION_CODE: '):]
+@@ -147,6 +164,15 @@
+             terminal = True
+         elif kind and last == 'stream' and not line.startswith('INSTRUMENTATION_'):
+             fields['stream'] += '\n' + line
++        elif kind == 'status' and last == 'stack' and not line.startswith('INSTRUMENTATION_'):
++            need(not any(k.startswith(('qa_', 'physical_', 'artwork_')) or k in THEME for k in fields),
++                 'stack_outside_ordinary_junit')
++            need(not line.strip() or re.fullmatch(
++                r'\s*(?:at .+|\.\.\. [0-9]+ (?:more|trimmed)|(?:Caused by:|Suppressed:).*)', line),
++                'unexpected_junit_stack_continuation')
++            stack_bytes += 1 + len(line.encode('utf-8')); stack_lines += 1
++            need(stack_bytes <= 65536 and stack_lines <= 512, 'junit_stack_bound')
++            fields['stack'] += '\n' + line
+         elif not line.strip() and kind is None:
+             continue
+         else:

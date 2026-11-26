@@ -1,0 +1,116 @@
+{
+  "files": [
+    {
+      "path": "README.md",
+      "sha256": "544ad0be1c87aa1df66838e01bf0efbed9ed4f30b1e94511946367fb9d50e9cb",
+      "bytes": 3274
+    },
+    {
+      "path": "cf03-public-result.json",
+      "sha256": "1067690502f058a885a49327e4034181eb4cb6e1ed3b30989522e6cd79fe77f3",
+      "bytes": 10638
+    },
+    {
+      "path": "cloudflare-removal-initial-review.json",
+      "sha256": "b17f3650ece5971d796286a9f10ae5e0d9ad1a4e921c87aa592476c5d27bade3",
+      "bytes": 7038
+    },
+    {
+      "path": "cloudflare-removal-r1-review.json",
+      "sha256": "c0c8c88b4e274d656f6deea9f8f45c7527bec4ce3bdbfc87acd82fc8e1e38e37",
+      "bytes": 3366
+    },
+    {
+      "path": "cloudflare-removal-source-control.json",
+      "sha256": "41d8ddff9e36f486ab4e07a1acd16b94e4de93ebda316cf5f8313daf071c03e5",
+      "bytes": 1023
+    },
+    {
+      "path": "cloudflare-removal-source-manifest.json",
+      "sha256": "11ecc8c23b089e468ffb9a8319a28551b9f8aeba26483e2b99fa8b4e2f50fea8",
+      "bytes": 2906
+    },
+    {
+      "path": "consumer-stack-fix/API_AND_SOURCE_PRESERVATION.json",
+      "sha256": "036aee17ff11e5f67a39d2142285d34147da60d30e2642ee147035f68ab6af23",
+      "bytes": 4576
+    },
+    {
+      "path": "consumer-stack-fix/INDEPENDENT_REVIEW.json",
+      "sha256": "5e4474bd4c380143bcaf858ee642ca5a403f2609a754fcaf7c2cbf200f42087b",
+      "bytes": 7461
+    },
+    {
+      "path": "consumer-stack-fix/SCOPE.md",
+      "sha256": "52bf75d096c2f2d5dda44281a891d97e2f8da8f96c56957817ac335e03f877f7",
+      "bytes": 819
+    },
+    {
+      "path": "consumer-stack-fix/artwork_export.py",
+      "sha256": "4df7aebd5342603b12eef8b3cd46e4d55ccdacc4c2912e67485b1cfdda15d20f",
+      "bytes": 17968
+    },
+    {
+      "path": "consumer-stack-fix/controls.py",
+      "sha256": "1da8e0e09fedc2a6bdf079ec80c38cc18c4a8a5a80c56595bd373096877332c7",
+      "bytes": 14167
+    },
+    {
+      "path": "consumer-stack-fix/major_ui_result.diff",
+      "sha256": "263db2453fbb7584d47d0178414be2e07e81f1d5928cccded7d19f612c472904",
+      "bytes": 3525
+    },
+    {
+      "path": "consumer-stack-fix/major_ui_result.py",
+      "sha256": "e08b7df6721e63f90a6f0d67d1d3ba1464291c5ccfb477e2745afe82f92352ed",
+      "bytes": 20069
+    },
+    {
+      "path": "copied-evidence.json",
+      "sha256": "f384fc42943506221a6617837fa6b74796baf5fb0de185d452da1ebeff0ce11f",
+      "bytes": 2756
+    },
+    {
+      "path": "latest-db6-migration-review.json",
+      "sha256": "76c1aed61d23bdcc52200068fe5cf53455a6e63d6ebc7709b92a52ec0091bfda",
+      "bytes": 11728
+    },
+    {
+      "path": "library-pin-delta.json",
+      "sha256": "b4c7204138ce8c385c09ff1c9a71c307334798190133592cfacb293669f0a178",
+      "bytes": 1934
+    },
+    {
+      "path": "major01-launcher-source-review.json",
+      "sha256": "5b15304b1998f9dd5f25fde1f6445a9c54aa9771a76d3b95ed78adb8c4d6e086",
+      "bytes": 5763
+    },
+    {
+      "path": "major01-pixel-review.json",
+      "sha256": "df953117ed2d5c3fa4f62c786b40098ced3c68ebe95d70bc96449050e7cd02e8",
+      "bytes": 6449
+    },
+    {
+      "path": "major01-public-result.json",
+      "sha256": "2d3127dda25bedd59b787a6987d56d6b75499c69b1f70de3d63e154dfea78b6b",
+      "bytes": 4290
+    },
+    {
+      "path": "major01-theme-disposition.json",
+      "sha256": "1e2d3bfcaa6053c6939c92546a5707654b37984b484f673e17ff9b15b2d3accf",
+      "bytes": 1172
+    },
+    {
+      "path": "major01-theme-review.json",
+      "sha256": "03fc7808cec3645b6836d4b1030c74f6613d3d263470124232e411601b5d7d32",
+      "bytes": 5683
+    },
+    {
+      "path": "published-library-prepare.json",
+      "sha256": "85094058d8f439b1ba4ba9fa9da1f94fd0d348f983c4df25141817a129bd3a70",
+      "bytes": 473
+    }
+  ],
+  "runtime_acceptance": false,
+  "unit_tests": "NOT_DISPATCHED"
+}
