@@ -96,6 +96,7 @@
   int rc_notifications_permission;
   int rc_settings_apply;
   int rc_settings_title;
+  int rc_settings_undo;
 }
 -keep class dev.aicore.app.R {
 }
@@ -130,6 +131,11 @@
 -keep class dev.aicore.app.phone.McpBearer {
 }
 -keep class dev.aicore.app.phone.PhoneActivity {
+}
+-keep class dev.aicore.app.phone.PhoneAppearance {
+  public <init>(android.content.Context, smallthingz.ui.components.NativeThemeMode);
+  public android.content.res.Resources getResources();
+  public boolean select(smallthingz.ui.components.NativeThemeMode);
 }
 -keep class dev.aicore.app.phone.PhoneBridgeAuthentication {
   public boolean isOAuthRunning();
@@ -172,9 +178,13 @@
 }
 -keep class dev.aicore.app.phone.PhoneStyle {
   public <init>(android.content.Context, smallthingz.ui.components.NativeThemeMode, int, kotlin.jvm.internal.DefaultConstructorMarker);
+  public smallthingz.ui.components.NativeColorScheme getColors();
+  public boolean getDark();
+  public void refreshAppearance();
 }
 -keep class dev.aicore.app.phone.PhoneTheme {
   public smallthingz.ui.components.NativeThemeMode mode(android.content.Context);
+  public smallthingz.ui.components.NativeThemeMode windowMode(android.content.Context);
   dev.aicore.app.phone.PhoneTheme INSTANCE;
 }
 -keep enum dev.aicore.app.phone.PhoneTunnel$State {
@@ -189,6 +199,19 @@
 -keep class dev.aicore.app.phone.RememberedControllerStore {
   public <init>(android.content.Context);
   public java.lang.Object withTransferRecords(kotlin.jvm.functions.Function1);
+}
+-keep class dev.aicore.app.phone.SettingsIntegrationDraft {
+  public <init>();
+  public boolean edit(java.lang.String, boolean, boolean);
+  public java.util.Map retain();
+}
+-keep class dev.aicore.app.phone.SettingsThemeDraft {
+  public <init>();
+  public void discard();
+  public java.lang.Object displayed(java.lang.Object);
+  public java.lang.Object getSelected();
+  public boolean isDirty();
+  public boolean select(java.lang.Object, java.lang.Object);
 }
 -keep class dev.aicore.app.phone.StoredCloudflareOAuth {
   public dev.aicore.app.phone.CloudflareOAuthConfig getConfig();
@@ -291,7 +314,6 @@
 }
 -keep class kotlin.collections.CollectionsKt__CollectionsKt {
   public static java.util.List listOf(java.lang.Object[]);
-  public static java.util.List mutableListOf(java.lang.Object[]);
   public static void throwIndexOverflow();
 }
 -keep class kotlin.collections.CollectionsKt__IterablesKt {
@@ -299,7 +321,6 @@
 }
 -keep class kotlin.collections.CollectionsKt___CollectionsKt {
   public static java.util.List distinct(java.lang.Iterable);
-  public static java.util.List dropLast(java.util.List, int);
   public static java.lang.Object last(java.util.List);
   public static java.util.List plus(java.util.Collection, java.lang.Object);
   public static java.lang.Object single(java.util.List);
@@ -311,6 +332,14 @@
 -keep class kotlin.collections.MapsKt__MapsKt {
   public static java.lang.Object getValue(java.util.Map, java.lang.Object);
   public static java.util.Map plus(java.util.Map, java.util.Map);
+}
+-keep class kotlin.collections.SetsKt {
+}
+-keep class kotlin.collections.SetsKt__SetsJVMKt {
+  public static java.util.Set setOf(java.lang.Object);
+}
+-keep class kotlin.collections.SetsKt__SetsKt {
+  public static java.util.Set setOf(java.lang.Object[]);
 }
 -keep interface kotlin.coroutines.Continuation {
   public kotlin.coroutines.CoroutineContext getContext();
@@ -588,12 +617,27 @@
 -keep class smallthingz.ui.components.NativeThemeSelector {
   public boolean getAcceptsNativeInput();
 }
+-keep enum smallthingz.ui.components.NativeToolbarActionTone {
+  smallthingz.ui.components.NativeToolbarActionTone MUTED;
+}
+-keep class smallthingz.ui.components.NativeToolbarStyle {
+  public int actionTint(smallthingz.ui.components.NativeColorScheme, smallthingz.ui.components.NativeToolbarActionTone);
+}
+-keep class smallthingz.ui.components.NativeTopBarAction {
+  public android.view.View getAccessibilityAction();
+  public int getSampledIconTint();
+  public android.view.View getVisual();
+}
 -keep class smallthingz.ui.components.NativeUiAppearance {
   public smallthingz.ui.components.NativeBackdropStyle getBackdrops();
   public smallthingz.ui.components.NativeSettingsSelectorStyle getSettingsSelectors();
+  public smallthingz.ui.components.NativeToolbarStyle getToolbars();
 }
 -keep class smallthingz.ui.controls.ControlPalette {
   public static smallthingz.ui.controls.ControlPalette copy$default(smallthingz.ui.controls.ControlPalette, int, int, int, int, int, int, int, int, smallthingz.ui.components.NativeSurfacePreset, int, java.lang.Object);
+}
+-keep class smallthingz.ui.controls.TextSurfaceContrastKt {
+  public static int textSurfaceForeground(long, int);
 }
 -keep class smallthingz.ui.graphics.NoiseDrawable {
   public long getPaintedTextSurface();
@@ -628,7 +672,6 @@
   public android.widget.FrameLayout getContent();
   public android.widget.LinearLayout getControlsContent();
   public smallthingz.ui.reverb.ReverbBottomActionDock getPrimaryActionDock();
-  public smallthingz.ui.components.NativeText getStatus();
   public boolean isTransitionRunning();
   public void showPrimaryAction(boolean);
   public void transitionTo(java.lang.Object);
@@ -659,8 +702,14 @@
 }
 -keep class smallthingz.ui.reverb.ReverbStandardIconButtonView {
 }
+-keep class smallthingz.ui.reverb.ReverbTextSurface {
+  public long sample(android.view.View);
+  smallthingz.ui.reverb.ReverbTextSurface INSTANCE;
+}
 -keep class smallthingz.ui.reverb.ReverbTheme {
   public smallthingz.ui.components.NativeColorScheme getPalette();
+}
+-keep class smallthingz.ui.reverb.ReverbToolbarActionView {
 }
 -keep class smallthingz.ui.reverb.settings.ReverbSettingsPermissionReviewRow {
 }
@@ -688,6 +737,8 @@
 -keep,allowshrinking class kotlin.collections.MapsKt___MapsJvmKt {
 }
 -keep,allowshrinking class kotlin.collections.MapsKt___MapsKt {
+}
+-keep,allowshrinking class kotlin.collections.SetsKt___SetsKt {
 }
 -keep,allowshrinking class kotlin.sequences.SequencesKt___SequencesJvmKt {
 }
