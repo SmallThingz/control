@@ -608,14 +608,15 @@ class PhoneActivity : Activity() {
         if (!debugConfirmation) { debugConfirmation = true; render(); return }
         debugConfirmation = false
         render()
-        cdp.enable(view) { enabled ->
+        var resultFeedback = feedback
+        cdp.enable(view, onPrepared = { resultFeedback = view.feedbackForCurrentPage() }) { enabled ->
             if (foreground && visibleBrowser() === view) {
                 val message = when {
                     enabled && cdp.isEnabled -> null
                     execution.shizukuState() in setOf("permission_required", "denied") -> R.string.rc_debug_needs_permission
                     else -> R.string.rc_debug_unavailable
                 }
-                message?.let { feedback(getString(it)) }
+                message?.let { resultFeedback(getString(it)) }
                 render()
             }
         }

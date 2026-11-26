@@ -686,7 +686,15 @@ internal class PhoneBrowserView(
         // WebView debugging is process-wide, including detached background tabs.
         if (!canEnableCdp || !canPresentPage() || fullscreen.isShowing || cdpInvalidation != null ||
             sitePermissionRequest != null || fileSelection != null) return false
-        if (page == null && createPage() == null) return false
+        val tab = activeTab
+        val document = tab.pageAddress
+        val operation = tab.loadingOperation
+        val revision = feedbackRevision
+        val web = tab.page ?: createPage(tab) ?: return false
+        // Only this admitted tab/document may acquire the newly prepared renderer. Attachment and
+        // view callbacks must not turn preparation into ownership of a different route or document.
+        if (activeTab !== tab || tab.page !== web || tab.pageAddress != document ||
+            tab.loadingOperation != operation || feedbackRevision != revision || !canPresentPage()) return false
         cdpInvalidation = onInvalidated
         return true
     }

@@ -38,7 +38,7 @@ internal class OwnedCdpSession(
         if (currentBackend() != BrowserBackend.BUILT_IN) disable()
     }
 
-    fun enable(view: PhoneBrowserView, onResult: (Boolean) -> Unit) {
+    fun enable(view: PhoneBrowserView, onPrepared: () -> Unit = {}, onResult: (Boolean) -> Unit) {
         val shizukuBinder = Shizuku.getBinder()
         if (currentBackend() != BrowserBackend.BUILT_IN || activeToken != null || !visible(view) || shizukuBinder == null || !canAuthorize()) {
             onResult(false)
@@ -56,6 +56,8 @@ internal class OwnedCdpSession(
             onResult(false)
             return
         }
+        // Capture this attempt's result owner after its own renderer creation, before any service result.
+        onPrepared()
         activeToken = ownershipToken
         this.view = view
         connection = opening
