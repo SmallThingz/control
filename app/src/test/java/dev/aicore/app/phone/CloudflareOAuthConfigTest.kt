@@ -54,6 +54,13 @@ class CloudflareOAuthConfigTest {
         assertEquals(next, StoredCloudflareOAuth.forCommit(config(), saved, imported = true) { next }.generation)
     }
 
+    @Test fun removingSavedConfigurationPreventsIdenticalReconfigurationFromReusingGrants() {
+        val retained = StoredCloudflareOAuth(config(), first)
+        val afterRemoval = StoredCloudflareOAuth.forCommit(config(), previous = null, imported = false) { next }
+        assertNotEquals(retained.generation, afterRemoval.generation)
+        assertEquals(next, afterRemoval.generation)
+    }
+
     @Test fun rejectsStatePathTraversal() {
         for (generation in listOf("../oauth", "/tmp/oauth", "", "$first/../other")) {
             assertThrows(IllegalArgumentException::class.java) { StoredCloudflareOAuth(config(), generation) }

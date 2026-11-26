@@ -54,6 +54,10 @@ internal class TunnelConfigStore(context: Context) {
         action(mapOf(chatGptRecord to maxLength, cloudflareRecord to maxLength, cloudflareOAuthRecord to maxLength))
     }
 
+    fun <T> withCloudflareRecords(action: (Map<String, Int>) -> T): T = synchronized(lock) {
+        action(mapOf(cloudflareRecord to maxLength, cloudflareOAuthRecord to maxLength))
+    }
+
     fun chatGptForExport(): ChatGptTunnelConfig? = synchronized(lock) {
         storage.read(chatGptRecord, maxLength)?.let { requireNotNull(it.decodeChatGpt()) }
     }

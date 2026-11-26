@@ -357,8 +357,12 @@ internal fun settingsRouteRecoveryRequired(context: Context, pending: File?): Bo
 }
 
 private const val settingsEditMarker = "settings-edit"
+private const val cloudflareRemovalMarker = "remove-cloudflare"
 
-internal fun stageSettingsImport(context: Context, settings: JSONObject, settingsEdit: Boolean = false) {
+internal fun stageSettingsImport(context: Context, settings: JSONObject, settingsEdit: Boolean = false,
+    removeCloudflare: Boolean = false,
+) {
+    require(!removeCloudflare || settingsEdit && settings.length() == 0)
     val pending = pendingSettingsImport(context)
     check(!pending.exists())
     val cache = File(context.cacheDir, "control-import")
@@ -368,6 +372,7 @@ internal fun stageSettingsImport(context: Context, settings: JSONObject, setting
     try {
         writeTransferRecord(File(stage, "settings.json"), bytes)
         if (settingsEdit) writeTransferRecord(File(stage, settingsEditMarker), byteArrayOf(1))
+        if (removeCloudflare) writeTransferRecord(File(stage, cloudflareRemovalMarker), byteArrayOf(1))
         Files.move(stage.toPath(), pending.toPath(), java.nio.file.StandardCopyOption.ATOMIC_MOVE)
     } finally {
         bytes.fill(0)
@@ -512,6 +517,79 @@ internal fun stageAppDataImport(context: Context, directory: File) {
     syncTransferDirectory(requireNotNull(pending.parentFile))
 }
 
+// The settings lock excludes every production listener start through
+// PhoneBridgeAuthentication. Never acquire LocalPhoneBridge's monitor here.
+private fun requireCloudflareRemovalIdle(context: Context) {
+    check(context.getSystemService(UserManager::class.java)?.isUserUnlocked == true)
+    check(canRotateLocalClientToken(context) && !BridgeAvailabilityService.restoringSession())
+}
+
+private fun <T> withCloudflareRemovalRecords(context: Context,
+    records: Map<String, Int>, action: (Map<String, ByteArray?>) -> T,
+): T {
+    val values = mutableMapOf<String, ByteArray?>()
+    try {
+        val storage = ControlStorage(context)
+        records.forEach { (name, limit) -> values[name] = storage.read(name, limit) }
+        return action(values)
+    } finally {
+        values.values.forEach { it?.fill(0) }
+    }
+}
+
+internal fun prepareCloudflareRemoval(context: Context): CloudflareRemovalSnapshot = CommittedPhoneSettings.access {
+    requireCloudflareRemovalIdle(context)
+    check(!pendingSettingsImport(context).exists() && !settingsRouteRecoveryRequired(context))
+    TunnelConfigStore(context).withCloudflareRecords { records ->
+        withCloudflareRemovalRecords(context, records) { values ->
+            check(values.values.any { it != null })
+            CloudflareRemovalSnapshot(values)
+        }
+    }
+}
+
+internal fun removeSavedCloudflareConnection(context: Context, confirmed: CloudflareRemovalSnapshot) =
+    CommittedPhoneSettings.access {
+        requireCloudflareRemovalIdle(context)
+        check(!pendingSettingsImport(context).exists() && !settingsRouteRecoveryRequired(context))
+        TunnelConfigStore(context).withCloudflareRecords { records ->
+            withCloudflareRemovalRecords(context, records) { check(confirmed.consume(it)) }
+            // Internal intent is staged with settings-edit BEFORE the existing atomic rename.
+            // Null save values continue to mean "no change" everywhere else.
+            stageSettingsImport(context, JSONObject(), settingsEdit = true, removeCloudflare = true)
+            activateSettingsImport(context)
+        }
+    }
+
+private fun applyCloudflareRemoval(context: Context, pending: File) = CommittedPhoneSettings.access {
+    // Also required on launch recovery: never silently stop an intervening live session.
+    requireCloudflareRemovalIdle(context)
+    TunnelConfigStore(context).withCloudflareRecords { records ->
+        val storage = ControlStorage(context)
+        withSettingsDeviceMarker(settingsDeviceMarker(context), pending, PhoneTunnel.provider(context).name) {
+            transactControlSettings(pending, File(context.cacheDir, "control-import"), {
+                // Existing committed readers require the preference baseline during rollback.
+                // Only the two CF records are captured; preferences are never written below.
+                captureControlSettings(context, records, emptyMap(), includeBrowserContent = false)
+            }, {
+                records.keys.forEach(storage::remove)
+                syncTransferDirectory(deviceStorage(context).noBackupFilesDir)
+            }, { bytes ->
+                val original = bytes.inputStream().use { readControlJson(it, 64 * 1024) }
+                    .getJSONObject("originalCredentials")
+                for (name in records.keys) {
+                    val encoded = original.optionalString(name)
+                    if (encoded == null) storage.remove(name) else {
+                        val value = java.util.Base64.getDecoder().decode(encoded)
+                        try { storage.write(name, value) } finally { value.fill(0) }
+                    }
+                }
+                syncTransferDirectory(deviceStorage(context).noBackupFilesDir)
+            })
+        }
+    }
+}
+
 internal fun persistPhoneSettings(
     context: Context,
     theme: smallthingz.ui.components.NativeThemeMode?,
@@ -549,6 +627,11 @@ internal fun isPendingPhoneSettingsEdit(context: Context) =
 internal fun activateSettingsImport(context: Context): String? {
     val pending = pendingSettingsImport(context)
     val settings = File(pending, "settings.json").inputStream().use { readControlJson(it, 64 * 1024) }
+    if (File(pending, cloudflareRemovalMarker).isFile) {
+        check(isPendingPhoneSettingsEdit(context) && settings.length() == 0)
+        applyCloudflareRemoval(context, pending)
+        return null
+    }
     if (isPendingPhoneSettingsEdit(context)) {
         val integrations = settings.integrationOptIns()
         if (integrations.isNotEmpty() && !File(pending, "rollback").exists()) {

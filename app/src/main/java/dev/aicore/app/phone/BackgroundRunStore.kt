@@ -23,22 +23,26 @@ internal class BackgroundRunStore(context: Context) {
             Process.myPid(), System.currentTimeMillis(), packageInfo().lastUpdateTime, bootCount(), appControlAdmitted, appControlRevoked)
     }.getOrNull()
 
-    fun recover(origin: BackgroundRecoveryOrigin): BackgroundRunGrant? = synchronized(lock) {
-        runCatching {
-            val saved = read() ?: return@runCatching null
-            if (!isUnrevoked(saved.id)) return@runCatching null
-            val packageInfo = packageInfo()
-            val boot = bootCount()
-            val packageFlags = requireNotNull(packageInfo.applicationInfo).flags
-            val lastExit = if (Build.VERSION.SDK_INT >= 30) {
-                runCatching { previousExit(saved) }.getOrDefault(BackgroundPreviousExit.UNKNOWN)
-            } else BackgroundPreviousExit.UNKNOWN
-            val admitted = saved.admitsRecovery(origin, boot, packageInfo.lastUpdateTime,
-                packageFlags and ApplicationInfo.FLAG_STOPPED != 0, lastExit) { revoke(it) }
-            if (!admitted || saved.provider != PhoneTunnel.provider(app)) return@runCatching null
-            saved.copy(process = Process.myPid(), recordedAt = System.currentTimeMillis(),
-                packageUpdatedAt = packageInfo.lastUpdateTime, boot = boot)
-        }.getOrNull()
+    // Recovery resolves the committed provider while holding the grant-store monitor.
+    // Match settings mutation admission: settings -> background, never the reverse.
+    fun recover(origin: BackgroundRecoveryOrigin): BackgroundRunGrant? = CommittedPhoneSettings.access {
+        synchronized(lock) {
+            runCatching {
+                val saved = read() ?: return@runCatching null
+                if (!isUnrevoked(saved.id)) return@runCatching null
+                val packageInfo = packageInfo()
+                val boot = bootCount()
+                val packageFlags = requireNotNull(packageInfo.applicationInfo).flags
+                val lastExit = if (Build.VERSION.SDK_INT >= 30) {
+                    runCatching { previousExit(saved) }.getOrDefault(BackgroundPreviousExit.UNKNOWN)
+                } else BackgroundPreviousExit.UNKNOWN
+                val admitted = saved.admitsRecovery(origin, boot, packageInfo.lastUpdateTime,
+                    packageFlags and ApplicationInfo.FLAG_STOPPED != 0, lastExit) { revoke(it) }
+                if (!admitted || saved.provider != PhoneTunnel.provider(app)) return@runCatching null
+                saved.copy(process = Process.myPid(), recordedAt = System.currentTimeMillis(),
+                    packageUpdatedAt = packageInfo.lastUpdateTime, boot = boot)
+            }.getOrNull()
+        }
     }
 
     // A process-local Stop cannot authorize a restore if a restart could still recover the grant.

@@ -56,6 +56,7 @@ import smallthingz.ui.reverb.ReverbHeaderCount
 import smallthingz.ui.reverb.ReverbLauncherArtworkBounds
 import smallthingz.ui.reverb.ReverbProductIdentity
 import smallthingz.ui.reverb.ReverbProductTopBar
+import smallthingz.ui.reverb.ReverbConfirmationSheet
 import smallthingz.ui.reverb.ReverbSettingsTopBar
 import smallthingz.ui.reverb.ReverbTheme
 import smallthingz.ui.reverb.settings.ReverbLabeledSegmentedSelector
@@ -189,6 +190,9 @@ class PhoneActivity : Activity() {
     private lateinit var activityTheme: NativeThemeMode
     private val tunnelRestoration = PhoneTunnelDraftRestoration()
     private var settingsApplyOperation: SettingsApplyOperation? = null
+    private lateinit var removeCloudflareButton: NativeMaterialButtonView
+    private var cloudflareRemovalSheet: ReverbConfirmationSheet? = null
+    private var cloudflareRemovalSnapshot: CloudflareRemovalSnapshot? = null
     private var savedTunnelInputs: Map<TunnelProvider, List<String>>? = null
     private val tunnelValues = PhoneTunnelCredentialValues()
     private var tunnelValidation: PhoneTunnelValidationFailure? = null
@@ -1212,6 +1216,71 @@ class PhoneActivity : Activity() {
         providerGuide = PhoneTunnelProviderGuide(this, style)
         parent.addView(phoneSettingsProviderSection(screenSections, tunnelProviderChoice, connectionBody,
             guide = providerGuide))
+        removeCloudflareButton = button(getString(R.string.rc_cloudflare_remove), action = ::confirmCloudflareRemoval)
+        parent.addView(removeCloudflareButton)
+    }
+
+    private fun cloudflareRemovalAvailable() = tunnelSettingsAvailable() &&
+        foreground && !isFinishing && !isDestroyed && !hasSettingsDraft() &&
+        preparedToken == null && inFlightSettingsApply == null && !targetVerificationPending &&
+        !requestingNotifications && !BridgeAvailabilityService.restoringSession() &&
+        !tunnelRestoration.awaitingStorage && tunnelProviderVisible(TunnelProvider.CLOUDFLARE)
+
+    private fun dismissCloudflareRemoval() {
+        val sheet = cloudflareRemovalSheet
+        val snapshot = cloudflareRemovalSnapshot
+        cloudflareRemovalSheet = null
+        cloudflareRemovalSnapshot = null
+        try { sheet?.close() } finally { snapshot?.close() }
+    }
+
+    private fun confirmCloudflareRemoval() {
+        if (!hasWindowFocus() || !cloudflareRemovalAvailable() || cloudflareRemovalSheet != null) return
+        val snapshot = runCatching { prepareCloudflareRemoval(applicationContext) }.getOrNull()
+        if (snapshot == null) {
+            tunnelSettingsNote.setText(R.string.rc_cloudflare_remove_failed)
+            render()
+            return
+        }
+        lateinit var sheet: ReverbConfirmationSheet
+        sheet = ReverbConfirmationSheet(removeCloudflareButton, style.reverbTheme,
+            getString(R.string.rc_cloudflare_remove_title), getString(R.string.rc_cloudflare_remove_detail),
+            getString(R.string.rc_transfer_cancel), getString(R.string.rc_cloudflare_remove_confirm),
+            onCancel = { if (cloudflareRemovalSheet === sheet) dismissCloudflareRemoval() },
+            onConfirm = {
+                if (cloudflareRemovalSheet === sheet) {
+                    cloudflareRemovalSheet = null
+                    cloudflareRemovalSnapshot = null
+                    // Shared sheet admitted its own focus; Activity focus need not have returned yet.
+                    if (!cloudflareRemovalAvailable()) snapshot.close() else {
+                        val operation = SettingsApplyOperation()
+                        inFlightSettingsApply = operation
+                        observeSettingsApply(operation)
+                        hideTunnelCredentials()
+                        hideClientToken()
+                        render()
+                        val app = applicationContext
+                        worker.execute {
+                            val saved = try { runCatching { removeSavedCloudflareConnection(app, snapshot) }.isSuccess }
+                                finally { snapshot.close() }
+                            handler.post {
+                                if (inFlightSettingsApply === operation) inFlightSettingsApply = null
+                                operation.finish(saved)
+                                if (foreground && !isDestroyed) android.widget.Toast.makeText(app,
+                                    if (saved) R.string.rc_cloudflare_removed else R.string.rc_cloudflare_remove_failed,
+                                    android.widget.Toast.LENGTH_LONG).show()
+                            }
+                        }
+                    }
+                }
+            })
+        cloudflareRemovalSheet = sheet
+        cloudflareRemovalSnapshot = snapshot
+        try { sheet.show() } catch (_: RuntimeException) {
+            dismissCloudflareRemoval()
+            tunnelSettingsNote.setText(R.string.rc_cloudflare_remove_failed)
+            render()
+        }
     }
 
     private fun onCredentialEdit(field: PhoneTunnelCredentialField, value: String) {
@@ -1647,6 +1716,10 @@ class PhoneActivity : Activity() {
                 getString(R.string.rc_client_token_loading) else null)
         chatGptForm.visibility = if (tunnelProviderVisible(TunnelProvider.CHATGPT)) View.VISIBLE else View.GONE
         cloudflareForm.visibility = if (tunnelProviderVisible(TunnelProvider.CLOUDFLARE)) View.VISIBLE else View.GONE
+        removeCloudflareButton.visibility = cloudflareForm.visibility
+        style.bindButton(removeCloudflareButton, cloudflareRemovalAvailable() &&
+            savedTunnelInputs?.get(TunnelProvider.CLOUDFLARE)?.any(String::isNotEmpty) == true,
+            label = getString(R.string.rc_cloudflare_remove))
         bindTunnelCredentials(TunnelProvider.CHATGPT)
         renderClientToken()
         val showingRotation = clientTokenDraft.rotation != null
@@ -2514,6 +2587,7 @@ class PhoneActivity : Activity() {
         settingsApplyOperation?.let(::observeSettingsApply)
     }
     override fun onPause() {
+        dismissCloudflareRemoval()
         screenFrame.cancelTransition()
         pairing?.markAppControlSettingsVisitAway(sessionPresentation)
         foreground = false
@@ -2541,6 +2615,7 @@ class PhoneActivity : Activity() {
     }
 
     override fun onDestroy() {
+        dismissCloudflareRemoval()
         incomingAppearanceSession = null
         screenFrame.cancelTransition()
         ++browserAccessGeneration

@@ -199,4 +199,10 @@
     <string name="browser_tab_closed">Tab closed</string>
     <string name="browser_undo_close_tab">Undo</string>
     <string name="browser_reopen_closed_tab">Reopen closed tab</string>
+    <string name="rc_cloudflare_remove">Remove saved Cloudflare connection</string>
+    <string name="rc_cloudflare_remove_title">Remove saved Cloudflare connection?</string>
+    <string name="rc_cloudflare_remove_detail">Remove this app’s saved connector token, public origin and owner login key. Existing authorizations will not be loaded when you configure a new connection. Other connections and app data stay unchanged. This does not delete your Cloudflare tunnel or revoke its token at Cloudflare.</string>
+    <string name="rc_cloudflare_remove_confirm">Remove connection</string>
+    <string name="rc_cloudflare_removed">Saved Cloudflare connection removed</string>
+    <string name="rc_cloudflare_remove_failed">Could not confirm removal of the saved Cloudflare connection</string>
 </resources>
