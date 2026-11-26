@@ -510,8 +510,15 @@ class PhoneActivity : Activity() {
                 showFeedback(R.string.rc_settings_discard_warning)
                 render()
             } else {
+                val returnSettingsFocus = !screenFrame.isInTouchMode &&
+                    ((settingsHeader.isShown && settingsHeader.hasFocus()) ||
+                        (settingsPanel.isShown && settingsPanel.hasFocus()))
                 showScreen(Screen.HOME)
                 applyCommittedAppearance()
+                if (returnSettingsFocus && screen == Screen.HOME && foreground && hasWindowFocus() &&
+                    !isFinishing && !isDestroyed && !screenFrame.isInTouchMode) {
+                    productHeader.requestSettingsFocus()
+                }
             }
         } else if (browser?.goBack() != true) showScreen(Screen.HOME)
         return true
@@ -958,9 +965,16 @@ class PhoneActivity : Activity() {
     private fun requestTheme(mode: NativeThemeMode): Boolean {
         if (!canChangeTheme()) return false
         if (themeDraft.select(mode, PhoneTheme.mode(this))) {
+            val returnThemeFocus = !themeSelector.isInTouchMode &&
+                themeChoices?.choiceView(mode.name)?.let { it.isShown && it.hasFocus() } == true
             onSettingsEdited()
             publishAppearance()
             render()
+            if (returnThemeFocus && canChangeTheme() && !isFinishing && !isDestroyed &&
+                !themeSelector.isInTouchMode) {
+                themeChoices?.takeIf { it.selectedId == mode.name }?.choiceView(mode.name)
+                    ?.takeIf { it.isAttachedToWindow && it.isShown && it.isEnabled }?.requestFocus()
+            }
         }
         return true
     }
