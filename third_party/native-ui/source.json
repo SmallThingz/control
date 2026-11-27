@@ -1,5 +1,5 @@
 {
-  "base_commit": "42f51da80e4cc421f988dcc6f5fc6e9a4146e156",
+  "base_commit": "201fe55073ba9f09136d73280e4e029a13b7ebd3",
   "files": {
     "build.gradle": "780fd1706142e8a867023e91f37fc0d3c439dc20f0ac49429c3250b3cc9cee45",
     "gradle.properties": "b6675914bd7206b986e5d1a2418ac8500d3a806757afe64e9c57ce3f1dee4b7b",
@@ -191,6 +191,8 @@
     "src/main/adapters/kotlin/smallthingz/ui/gallery/GalleryHealControlsLayout.kt": "dfc735d249092d5b05d4bfc0664665675289aad77d4e5c8096e9ffedba2448a1",
     "src/main/adapters/kotlin/smallthingz/ui/gallery/GalleryHealControlsStyle.kt": "ac04a0aede609f5f3e925f4d0569eb58972e27cd96acf677d06dfadc8bfc284b",
     "src/main/adapters/kotlin/smallthingz/ui/gallery/GalleryHealStatusRow.kt": "b257aed9f42db3627c0388e828e92a32c05b359abcb08686e1c754bc984b688d",
+    "src/main/adapters/kotlin/smallthingz/ui/gallery/GalleryLibraryChromeLayout.kt": "841d8b225daac9c11adfe67c950e3f8cfe21ff29a2fb8797504ea7d85413b672",
+    "src/main/adapters/kotlin/smallthingz/ui/gallery/GalleryLibraryTabs.kt": "3ef3d0c06d02a00e246cdbc5f1b45f3dae33d182a993ffc66ce7d031bc329fcf",
     "src/main/adapters/kotlin/smallthingz/ui/gallery/GalleryLooksScrollView.kt": "e30d57560d30684e95366b26911d5008f93340ef800063793cf6f7291d0f8ba2",
     "src/main/adapters/kotlin/smallthingz/ui/gallery/GalleryNavigationBar.kt": "7757dfed701b0f252b24182f54ea35759e67576c03b750a24510147dabc02cf8",
     "src/main/adapters/kotlin/smallthingz/ui/gallery/GalleryPlatformScrollIndicator.kt": "c9d38ec4c2e3a909abac60487343d5f102483ec49f847ad6152bc0b332bbbfa3",
@@ -363,10 +365,10 @@
     "src/main/adapters/kotlin/smallthingz/ui/reverb/onboarding/NativePagerDirectionPhaseNode.kt": "78be82cb22219e637956e80a7d8762de35053f076dd31fce3ab9014dbd589f1d",
     "src/main/adapters/kotlin/smallthingz/ui/reverb/onboarding/NativePagerDragChannel.kt": "fa5bc78f54e763f66f8da9beeafc7ba1a04059495782310673aefeab8088b93c",
     "src/main/adapters/kotlin/smallthingz/ui/reverb/onboarding/OnboardingContentViews.kt": "ff560aa535aa7cf2562bac34013ef01dfa081540eeb2280322aae4fcafd55e61",
-    "src/main/adapters/kotlin/smallthingz/ui/reverb/onboarding/OnboardingFooterView.kt": "a7b11f7c0ae7dfaaf4ef6f4edcc0ceb96d68bd308a52170d111955823c07daef",
+    "src/main/adapters/kotlin/smallthingz/ui/reverb/onboarding/OnboardingFooterView.kt": "cd9fd96c2495b46bf3026004e752793c24cfdcf355d14fd342d6d516cd634a09",
     "src/main/adapters/kotlin/smallthingz/ui/reverb/onboarding/OnboardingPermissionGroup.kt": "dc79019cb0c9e394641600d52d98979ab4239dac65e39aa393374dcc6e452835",
     "src/main/adapters/kotlin/smallthingz/ui/reverb/onboarding/ReverbOnboardingPageLayout.kt": "4da0c02ff0608791fec4465dc68b5403f0b504d92c8aa9b72ce66155fc6ffe04",
-    "src/main/adapters/kotlin/smallthingz/ui/reverb/onboarding/ReverbOnboardingScreenHost.kt": "5efef7dac1953c196c33dcfbd7a712a8291267a9ab9effcab383127f5f786f81",
+    "src/main/adapters/kotlin/smallthingz/ui/reverb/onboarding/ReverbOnboardingScreenHost.kt": "e2fe3aae9432fea0abef2a3c0b6d7cee4c2dde9f4b12adff92db655f65716a42",
     "src/main/adapters/kotlin/smallthingz/ui/reverb/onboarding/ReverbOnboardingScreenLayout.kt": "cbb804e3e09463ea1774e128d005928406c2e17d8130ee31701ea1097b928011",
     "src/main/adapters/kotlin/smallthingz/ui/reverb/settings/ReverbAudioChoices.kt": "3eea50eb1999120970296bb8d4b2d5c58730fa4ef2059465744018e90e270657",
     "src/main/adapters/kotlin/smallthingz/ui/reverb/settings/ReverbCalibrationBodyLayout.kt": "f4ea09c1b4c405512d48d58ac17d5c7782f520f0b2b36a95d1f5db1293970ba2",
