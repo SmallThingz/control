@@ -14,7 +14,6 @@ import java.net.Proxy
 import java.net.ServerSocket
 import java.net.URL
 import java.nio.file.Files
-import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
 /** Owns the connector for the Android MCP listener, including its idle foreground service. */
@@ -33,7 +32,9 @@ internal object PhoneTunnel {
         fun port() = cloudflarePort ?: readHealthPort(directory.resolve("health.url"))
     }
 
-    private val worker = Executors.newSingleThreadScheduledExecutor()
+    private val worker = PhoneTunnelScheduler(stopped = {
+        state == State.STOPPED && bearer == null && running == null
+    })
     @Volatile private var app: Context? = null
     @Volatile var state: State = State.STOPPED
         private set
