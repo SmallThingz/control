@@ -74,7 +74,7 @@
     <string name="browser_block">Bloquer</string>
     <string name="browser_unavailable">Indisponible</string>
     <string name="browser_android_permission_required">Autorisation Android requise</string>
-    <string name="browser_android_permission_denied">Android a refusé l’accès. Ouvrez les paramètres du site pour vérifier les autorisations de l’appli.</string>
+    <string name="browser_android_permission_denied">L’accès sous Android n’a pas été accordé. Réessayez ou vérifiez les autorisations de l’appli dans les paramètres du site.</string>
     <string name="browser_device_location_off">La localisation de l’appareil est désactivée</string>
     <string name="browser_device_location_off_recovery">La localisation est désactivée. Ouvrez les paramètres du site pour vérifier l’accès à la position.</string>
     <string name="browser_open_app_permissions">Ouvrir les paramètres Android de l’appli</string>

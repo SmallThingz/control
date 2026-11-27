@@ -74,7 +74,7 @@
     <string name="browser_block">Блокировать</string>
     <string name="browser_unavailable">Недоступно</string>
     <string name="browser_android_permission_required">Требуется разрешение Android</string>
-    <string name="browser_android_permission_denied">Android запретил доступ. Откройте настройки сайта, чтобы проверить разрешения приложения.</string>
+    <string name="browser_android_permission_denied">Доступ в Android не был предоставлен. Повторите попытку или проверьте разрешения приложения в настройках сайта.</string>
     <string name="browser_device_location_off">Определение местоположения отключено</string>
     <string name="browser_device_location_off_recovery">Определение местоположения отключено. Откройте настройки сайта, чтобы проверить доступ.</string>
     <string name="browser_open_app_permissions">Открыть настройки приложения в Android</string>

@@ -74,7 +74,7 @@
     <string name="browser_block">रोकें</string>
     <string name="browser_unavailable">उपलब्ध नहीं</string>
     <string name="browser_android_permission_required">Android की अनुमति चाहिए</string>
-    <string name="browser_android_permission_denied">Android ने अनुमति नहीं दी। ऐप की अनुमतियाँ देखने के लिए साइट सेटिंग खोलें।</string>
+    <string name="browser_android_permission_denied">Android में ऐक्सेस की अनुमति नहीं मिली। फिर से कोशिश करें या साइट सेटिंग में ऐप की अनुमतियाँ देखें।</string>
     <string name="browser_device_location_off">डिवाइस की लोकेशन बंद है</string>
     <string name="browser_device_location_off_recovery">डिवाइस की लोकेशन बंद है। लोकेशन की अनुमति देखने के लिए साइट सेटिंग खोलें।</string>
     <string name="browser_open_app_permissions">Android ऐप सेटिंग खोलें</string>

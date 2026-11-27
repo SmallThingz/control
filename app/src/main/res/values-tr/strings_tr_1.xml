@@ -74,7 +74,7 @@
     <string name="browser_block">Engelle</string>
     <string name="browser_unavailable">Kullanılamıyor</string>
     <string name="browser_android_permission_required">Android izni gerekli</string>
-    <string name="browser_android_permission_denied">Android erişimi reddetti. Uygulama izinlerini incelemek için Site ayarlarını açın.</string>
+    <string name="browser_android_permission_denied">Android’de erişim izni verilmedi. Tekrar deneyin veya Site ayarlarından uygulama izinlerini inceleyin.</string>
     <string name="browser_device_location_off">Cihaz konumu kapalı</string>
     <string name="browser_device_location_off_recovery">Cihaz konumu kapalı. Konum erişimini incelemek için Site ayarlarını açın.</string>
     <string name="browser_open_app_permissions">Android uygulama ayarlarını aç</string>

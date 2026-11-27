@@ -43,7 +43,7 @@
     <string name="browser_block">الحظر</string>
     <string name="browser_unavailable">غير متاح</string>
     <string name="browser_android_permission_required">يلزم إذن Android</string>
-    <string name="browser_android_permission_denied">رفض Android الوصول. افتح إعدادات الموقع لمراجعة أذونات التطبيق.</string>
+    <string name="browser_android_permission_denied">لم يتم منح إذن الوصول في Android. حاول مرة أخرى أو راجع أذونات التطبيق في إعدادات الموقع.</string>
     <string name="browser_device_location_off">موقع الجهاز متوقف</string>
     <string name="browser_device_location_off_recovery">موقع الجهاز متوقف. افتح إعدادات الموقع لمراجعة الوصول إلى الموقع الجغرافي.</string>
     <string name="browser_open_app_permissions">فتح إعدادات التطبيق في Android</string>

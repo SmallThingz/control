@@ -74,7 +74,7 @@
     <string name="browser_block">Blocca</string>
     <string name="browser_unavailable">Non disponibile</string>
     <string name="browser_android_permission_required">È necessario il permesso Android</string>
-    <string name="browser_android_permission_denied">Android ha negato l’accesso. Apri le impostazioni del sito per controllare i permessi dell’app.</string>
+    <string name="browser_android_permission_denied">L’accesso su Android non è stato concesso. Riprova o controlla i permessi dell’app nelle impostazioni del sito.</string>
     <string name="browser_device_location_off">La posizione del dispositivo è disattivata</string>
     <string name="browser_device_location_off_recovery">La posizione del dispositivo è disattivata. Apri le impostazioni del sito per controllare l’accesso alla posizione.</string>
     <string name="browser_open_app_permissions">Apri impostazioni Android dell’app</string>

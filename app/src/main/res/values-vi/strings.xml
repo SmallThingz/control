@@ -74,7 +74,7 @@
     <string name="browser_block">Chặn</string>
     <string name="browser_unavailable">Không khả dụng</string>
     <string name="browser_android_permission_required">Cần quyền từ Android</string>
-    <string name="browser_android_permission_denied">Android đã từ chối quyền truy cập. Mở Cài đặt trang web để kiểm tra quyền của ứng dụng.</string>
+    <string name="browser_android_permission_denied">Quyền truy cập trên Android chưa được cấp. Hãy thử lại hoặc kiểm tra quyền của ứng dụng trong Cài đặt trang web.</string>
     <string name="browser_device_location_off">Vị trí thiết bị đang tắt</string>
     <string name="browser_device_location_off_recovery">Vị trí thiết bị đang tắt. Mở Cài đặt trang web để kiểm tra quyền truy cập vị trí.</string>
     <string name="browser_open_app_permissions">Mở cài đặt ứng dụng Android</string>

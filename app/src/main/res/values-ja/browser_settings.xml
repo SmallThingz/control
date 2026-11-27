@@ -43,7 +43,7 @@
     <string name="browser_block">ブロック</string>
     <string name="browser_unavailable">利用不可</string>
     <string name="browser_android_permission_required">Androidの権限が必要です</string>
-    <string name="browser_android_permission_denied">Androidによりアクセスが拒否されました。サイトの設定を開き、アプリの権限を確認してください。</string>
+    <string name="browser_android_permission_denied">Androidでアクセス権限が付与されませんでした。もう一度試すか、サイトの設定でアプリの権限を確認してください。</string>
     <string name="browser_device_location_off">端末の位置情報はオフです</string>
     <string name="browser_device_location_off_recovery">端末の位置情報はオフです。サイトの設定を開き、位置情報へのアクセスを確認してください。</string>
     <string name="browser_open_app_permissions">Androidのアプリ設定を開く</string>

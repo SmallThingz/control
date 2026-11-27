@@ -14,7 +14,7 @@
     <string name="browser_ad_exceptions_full">ਇਸ਼ਤਿਹਾਰ ਰੋਕਣ ਦੀਆਂ ਛੋਟਾਂ ਦੀ ਸੂਚੀ ਭਰ ਗਈ ਹੈ। ਨਵੀਂ ਛੋਟ ਜੋੜਨ ਤੋਂ ਪਹਿਲਾਂ ਕਿਸੇ ਹੋਰ ਸਾਈਟ ਲਈ ਇਸ਼ਤਿਹਾਰ ਰੋਕਣਾ ਚਾਲੂ ਕਰੋ।</string>
     <string name="browser_allow">ਆਗਿਆ ਦਿਓ</string>
     <string name="browser_allow_cookies">ਕੂਕੀਜ਼ ਦੀ ਆਗਿਆ ਦਿਓ</string>
-    <string name="browser_android_permission_denied">Android ਨੇ ਪਹੁੰਚ ਨਹੀਂ ਦਿੱਤੀ। ਐਪ ਦੀਆਂ ਇਜਾਜ਼ਤਾਂ ਵੇਖਣ ਲਈ ਸਾਈਟ ਸੈਟਿੰਗਾਂ ਖੋਲ੍ਹੋ।</string>
+    <string name="browser_android_permission_denied">Android ਵਿੱਚ ਪਹੁੰਚ ਦੀ ਇਜਾਜ਼ਤ ਨਹੀਂ ਮਿਲੀ। ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ ਜਾਂ ਸਾਈਟ ਸੈਟਿੰਗਾਂ ਵਿੱਚ ਐਪ ਦੀਆਂ ਇਜਾਜ਼ਤਾਂ ਵੇਖੋ।</string>
     <string name="browser_android_permission_required">Android ਦੀ ਇਜਾਜ਼ਤ ਚਾਹੀਦੀ ਹੈ</string>
     <string name="browser_android_settings_unavailable">Android ਸੈਟਿੰਗਾਂ ਨਹੀਂ ਖੁੱਲ੍ਹ ਸਕੀਆਂ।</string>
     <string name="browser_ask">ਪੁੱਛੋ</string>

@@ -74,7 +74,7 @@
     <string name="browser_block">مسدود کردن</string>
     <string name="browser_unavailable">در دسترس نیست</string>
     <string name="browser_android_permission_required">مجوز Android لازم است</string>
-    <string name="browser_android_permission_denied">Android دسترسی را رد کرد. برای بررسی مجوزهای برنامه، تنظیمات سایت را باز کنید.</string>
+    <string name="browser_android_permission_denied">دسترسی در Android اعطا نشد. دوباره تلاش کنید یا مجوزهای برنامه را در تنظیمات سایت بررسی کنید.</string>
     <string name="browser_device_location_off">مکان دستگاه خاموش است</string>
     <string name="browser_device_location_off_recovery">مکان دستگاه خاموش است. برای بررسی دسترسی به مکان، تنظیمات سایت را باز کنید.</string>
     <string name="browser_open_app_permissions">باز کردن تنظیمات برنامه در Android</string>

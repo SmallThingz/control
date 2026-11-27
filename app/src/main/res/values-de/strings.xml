@@ -74,7 +74,7 @@
     <string name="browser_block">Blockieren</string>
     <string name="browser_unavailable">Nicht verfügbar</string>
     <string name="browser_android_permission_required">Android-Berechtigung erforderlich</string>
-    <string name="browser_android_permission_denied">Android hat den Zugriff verweigert. Öffnen Sie die Website-Einstellungen, um die App-Berechtigungen zu prüfen.</string>
+    <string name="browser_android_permission_denied">Der Zugriff unter Android wurde nicht gewährt. Versuchen Sie es erneut oder prüfen Sie die App-Berechtigungen in den Website-Einstellungen.</string>
     <string name="browser_device_location_off">Gerätestandort ist deaktiviert</string>
     <string name="browser_device_location_off_recovery">Der Gerätestandort ist deaktiviert. Öffnen Sie die Website-Einstellungen, um den Standortzugriff zu prüfen.</string>
     <string name="browser_open_app_permissions">Android-App-Einstellungen öffnen</string>

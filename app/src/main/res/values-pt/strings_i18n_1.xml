@@ -14,7 +14,7 @@
     <string name="browser_ad_exceptions_full">O limite de exceções de anúncios foi atingido. Ative o bloqueio em outro site antes de adicionar uma exceção.</string>
     <string name="browser_allow">Permitir</string>
     <string name="browser_allow_cookies">Permitir cookies</string>
-    <string name="browser_android_permission_denied">O Android negou o acesso. Abra as definições do site para rever as permissões da aplicação.</string>
+    <string name="browser_android_permission_denied">O acesso no Android não foi concedido. Tente novamente ou reveja as permissões da aplicação nas definições do site.</string>
     <string name="browser_android_permission_required">Permissão do Android necessária</string>
     <string name="browser_android_settings_unavailable">Não foi possível abrir as definições do Android.</string>
     <string name="browser_ask">Perguntar</string>

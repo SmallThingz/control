@@ -43,7 +43,7 @@
     <string name="browser_block">阻止</string>
     <string name="browser_unavailable">不可用</string>
     <string name="browser_android_permission_required">需要 Android 权限</string>
-    <string name="browser_android_permission_denied">Android 已拒绝访问。请打开网站设置检查应用权限。</string>
+    <string name="browser_android_permission_denied">尚未获得 Android 访问权限。请重试，或在网站设置中检查应用权限。</string>
     <string name="browser_device_location_off">设备定位已关闭</string>
     <string name="browser_device_location_off_recovery">设备定位已关闭。请打开网站设置检查位置权限。</string>
     <string name="browser_open_app_permissions">打开 Android 应用设置</string>

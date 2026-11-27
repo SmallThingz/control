@@ -14,7 +14,7 @@
     <string name="browser_ad_exceptions_full">No caben más excepciones de anuncios. Activa el bloqueo en otro sitio antes de añadir una excepción.</string>
     <string name="browser_allow">Permitir</string>
     <string name="browser_allow_cookies">Permitir cookies</string>
-    <string name="browser_android_permission_denied">Android denegó el acceso. Abre los ajustes del sitio para revisar los permisos de la app.</string>
+    <string name="browser_android_permission_denied">No se concedió acceso en Android. Inténtalo de nuevo o revisa los permisos de la app en los ajustes del sitio.</string>
     <string name="browser_android_permission_required">Se requiere permiso de Android</string>
     <string name="browser_android_settings_unavailable">No se pudieron abrir los ajustes de Android.</string>
     <string name="browser_ask">Preguntar</string>

@@ -74,7 +74,7 @@
     <string name="browser_block">Blokir</string>
     <string name="browser_unavailable">Tidak tersedia</string>
     <string name="browser_android_permission_required">Memerlukan izin Android</string>
-    <string name="browser_android_permission_denied">Android menolak akses. Buka Setelan situs untuk meninjau izin aplikasi.</string>
+    <string name="browser_android_permission_denied">Akses di Android belum diberikan. Coba lagi atau tinjau izin aplikasi di Setelan situs.</string>
     <string name="browser_device_location_off">Lokasi perangkat nonaktif</string>
     <string name="browser_device_location_off_recovery">Lokasi perangkat nonaktif. Buka Setelan situs untuk meninjau akses lokasi.</string>
     <string name="browser_open_app_permissions">Buka setelan aplikasi Android</string>
