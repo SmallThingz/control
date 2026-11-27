@@ -1,0 +1,125 @@
+{
+  "status": "INDEPENDENT_PUBLIC_ARTIFACT_READBACK_PASS",
+  "source": "139ad206814ddbbf68b160ccb6454da620b0a514",
+  "library": "a7a746365a64c86733062ce59218cd3c56e9619b",
+  "signed_apk": {
+    "path": "/dev/shm/control-release-139ad206-a7-release-01/control-arm64-v8a.apk",
+    "bytes": 35842443,
+    "sha256": "f6ec4622d9edd3576b5284de8dcce59e3a4057120e126f9d55a0763759e7c673"
+  },
+  "delivery_zip": {
+    "path": "/dev/shm/control-release-139ad206-a7-release-01/control-release.zip",
+    "bytes": 35483402,
+    "sha256": "9f23489f1d248968aada96687a4dd7b930395d6e023993a4e965d374159c16c0"
+  },
+  "release": {
+    "path": "/dev/shm/control-release-139ad206-a7-release-01/release.json",
+    "bytes": 13762,
+    "sha256": "26c902b510a4c50d8a9e44fd1f7bd030dc8a896c559c51fde4ab60f3081ba332"
+  },
+  "supervisor_terminal": {
+    "path": "/dev/shm/control-signing-139ad206-a7-execution-01/terminal.json",
+    "bytes": 3163,
+    "sha256": "ee66cd1a3f278fcbd3e5b2b020be5171df6dcea9c9dd5d42125afea4c8cbbd46"
+  },
+  "signed_terminal": {
+    "path": "/dev/shm/control-release-139ad206-a7-release-01/terminal.json",
+    "bytes": 229,
+    "sha256": "8b703e5e0774d2e0a8966d7b89dffd7813b76d98ebbd2f759a708099392c1811"
+  },
+  "producer_terminal": {
+    "path": "/dev/shm/control-adversarial-council-20261128/release-01/terminal.json",
+    "bytes": 1013,
+    "sha256": "b68db9f33f999e5516ed2c9dbcaf6b4469336a945e5ac7333d80daa99ce10c41"
+  },
+  "signature": {
+    "scope": "Existing executed signature/audit receipts rehashed and joined; cryptographic audits not rerun",
+    "previous_certificate": "7ec1120aabe42899d857c04fe90e24d4586cf3c4201b8a05b5dbcfb4ce49ffea",
+    "current_certificate": "3866bc43d3dd58bc0cfa9c716a93aaa6f34abdfaa7315a3b924079397d1decfe",
+    "rotation_min_sdk": 33,
+    "api_receipts": [
+      28,
+      32,
+      33,
+      36,
+      37
+    ],
+    "lineage": {
+      "path": "/dev/shm/control-release-139ad206-a7-release-01/release-signing-lineage.bin",
+      "bytes": 2320,
+      "sha256": "a6d445a7a4858c84e39c8a540e3c3335eb5a312aa604066a9550ae5edf95a7ca"
+    },
+    "installed_data_preserved": true,
+    "rollback": false
+  },
+  "payload": {
+    "non_signature_members": 125,
+    "unsigned_signed_and_recorded_inventory_identical": true,
+    "inventory_receipt": {
+      "path": "/dev/shm/control-release-139ad206-a7-release-01/payload-equality.json",
+      "bytes": 20212,
+      "sha256": "2692f6f7afc5abc0e29fcc36420534becfbd2689c5a89abf7c34dd9b9f141452"
+    },
+    "delivery_members": 16,
+    "all_delivery_members_streamhash_verified": true
+  },
+  "mapping": {
+    "plain": {
+      "path": "/dev/shm/control-release-139ad206-a7-release-01/mapping.txt",
+      "bytes": 20622098,
+      "sha256": "21c38ba8d84223662a63774d36abf8f66fdaff2c21eadaad683d3742cd652eab"
+    },
+    "gzip": {
+      "path": "/dev/shm/control-release-139ad206-a7-release-01/control-arm64-v8a-mapping.txt.gz",
+      "bytes": 1679997,
+      "sha256": "fcfb8e4180505040b3932f4a0fca5f7c9ae2131337fad247edaa937ff1743108"
+    },
+    "full_decompressed_sha_and_bytes_match": true
+  },
+  "native": {
+    "compile_source": "c1e85eb482d99594753dfb9d66c2a891656c77ea",
+    "three_current_producer_strip_APK_joins": true,
+    "total_packaged_native_libraries": 15,
+    "only_abi": "arm64-v8a",
+    "recorded_ELF_alignment_min": 16384,
+    "consumption": {
+      "path": "/dev/shm/control-release-139ad206-a7-release-01/producer-native-audit.json",
+      "bytes": 10601,
+      "sha256": "e6eee8e17a2e0176d3bf7b812369075329eabbf2c3eb9d3fc939185a59d97888"
+    }
+  },
+  "access": {
+    "receipt": {
+      "path": "/dev/shm/control-release-139ad206-a7-release-01/ordinary-signed-parents.json",
+      "bytes": 4246,
+      "sha256": "90f21e2413d3902f1302c98417b104cc245767369a29e26e706f45845b3f39a2"
+    },
+    "inaccessible_parents": 0,
+    "missing_direct_parents": 0,
+    "rejected_platform_overlaps": 0,
+    "app_classes": 2283,
+    "direct_edges": 3354,
+    "scope": "All actual app superclass/interface edges checked with both packaged and SDK-preferred definitions. Minimal platform overlap recognition requires exact identity/synthetic mapping, linked R8 map ID, public matching parents/type kind and clinit-only declarations. This does not inspect initializer bytecode, prove API-level availability, member access, runtime class-loader behavior, reflection or successful startup.",
+    "old364f_separate_dex_access_receipt_not_reused": true
+  },
+  "lint": {
+    "xml": {
+      "path": "/dev/shm/control-adversarial-council-20261128/release-01/lint-release.xml",
+      "bytes": 172019,
+      "sha256": "dd481267c5a127fbaa2ae6332b634021a98467e8ca16b330ff71db89dbc484ee"
+    },
+    "severity_counts": {
+      "Warning": 153
+    },
+    "errors": 0,
+    "warnings": 153,
+    "actual_lint_task_did_work": true
+  },
+  "verified_regular_files": 53,
+  "audits_rerun": false,
+  "jvm": false,
+  "private_access": false,
+  "large_copies": false,
+  "device_actions": false,
+  "installed_or_phone_result_claimed": false
+}

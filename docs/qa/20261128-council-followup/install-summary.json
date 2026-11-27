@@ -1,0 +1,32 @@
+{
+  "status": "UPDATE_INSTALLED_READBACK_PASS",
+  "source": "139ad206814ddbbf68b160ccb6454da620b0a514",
+  "apk_sha256": "f6ec4622d9edd3576b5284de8dcce59e3a4057120e126f9d55a0763759e7c673",
+  "bytes": 35842443,
+  "original_dispatch": "141352",
+  "original_terminal": "141359",
+  "exit_code": 0,
+  "uid_preserved": true,
+  "public_grants_data_directory_first_install_time_preserved": true,
+  "foreground_window_preserved": true,
+  "private_app_data_read": false,
+  "data_reset": false,
+  "permission_grant": false,
+  "ui_input": false,
+  "temporary_uploaded_apk_removed": true,
+  "retained_raw_receipt": {
+    "path": "/workspace/.tmp/control-council-browser-memory-20261127/council-current-review/install-139-actual.json",
+    "sha256": "85075d2dea538d4504102e3368910c8f26789174e0fcf0d6dab4e88c301ec599",
+    "bytes": 6863
+  },
+  "prior_preflight_failure": {
+    "terminal": "141300",
+    "exit_code": 1,
+    "install_dispatched": false,
+    "cause": "OEM dumpsys window windows omitted current focus; full dumpsys window supplied it. Only the command argument changed, all preservation assertions retained."
+  },
+  "limits": [
+    "Installation and public-state preservation only; no startup, browser API, live credential or phone RAM acceptance.",
+    "Raw foreground title and package paths retained locally, omitted from public summary."
+  ]
+}

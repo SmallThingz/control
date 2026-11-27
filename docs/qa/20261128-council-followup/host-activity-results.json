@@ -1,0 +1,267 @@
+{
+  "schema": "139_A7_THREE_ACTUAL_ACTIVITY_HOST_RESULTS_V1",
+  "status": "THREE_SELECTED_ACTUAL_ACTIVITY_CASES_PASS",
+  "source": "139ad206814ddbbf68b160ccb6454da620b0a514",
+  "library": "a7a746365a64c86733062ce59218cd3c56e9619b",
+  "materialization": {
+    "path": "/dev/shm/control-onboarding-host-c1e85eb4-diagnostic-01/council-139ad206-01/materialization.json",
+    "bytes": 19914,
+    "sha256": "46dc363a7bd2e76da9985bc961f7feb056978486483787f2abeeaebf0a62895e"
+  },
+  "commands": {
+    "path": "/dev/shm/control-council-host-139ad206-20261128/fixture-prep-01/commands-02.json",
+    "bytes": 101093,
+    "sha256": "28220c06ab1cfd23403dba3089ebb0c51dd935c9ae7f2e2f8cd52e009cf5ad4b"
+  },
+  "source_freeze": {
+    "path": "/dev/shm/control-council-host-139ad206-20261128/fixture-prep-01/source-freeze.json",
+    "bytes": 1582,
+    "sha256": "a01956c03628dd94beb4973b1f41c561b7aa2961083478a04e7b2fe83927ece6"
+  },
+  "driver": {
+    "path": "/dev/shm/control-council-host-139ad206-20261128/fixture-prep-01/execute_fixture.py",
+    "bytes": 4372,
+    "sha256": "f823284b09cf56c6dc0413487b393f95f0bb3b9bb83c46f7326f2b2031c42408"
+  },
+  "compiled_freeze": {
+    "path": "/dev/shm/control-onboarding-host-c1e85eb4-diagnostic-01/council-139ad206-01/bound-freeze.json",
+    "bytes": 180916,
+    "sha256": "09c28b5d56c9355c9b029fcab4e35677d12b390b28df55a70181e42d605cdd20"
+  },
+  "compile_terminal": {
+    "path": "/dev/shm/control-onboarding-host-c1e85eb4-diagnostic-01/council-139ad206-01/fixture-compile/terminal.json",
+    "bytes": 13830,
+    "sha256": "c221bb1a93366c7d3f0859d0f730ff239c85324a665e3cbe5afdfd9b0f25ed58"
+  },
+  "compile_closure": {
+    "path": "/dev/shm/control-onboarding-host-c1e85eb4-diagnostic-01/council-139ad206-01/fixture-compile/closure.json",
+    "bytes": 414,
+    "sha256": "07f62b34d98dfd73087c96608928f4cc7addf076d8acd394b159e97591b2022d"
+  },
+  "fixture_prepared": {
+    "path": "/dev/shm/control-onboarding-host-c1e85eb4-diagnostic-01/council-139ad206-01/fixture-prepared.json",
+    "bytes": 5852,
+    "sha256": "738e7d1f6135b5e91b5db7768890b54b8293e001ec97dd1c5b71f600320403ee"
+  },
+  "compiled_class_count": 19,
+  "cases": [
+    {
+      "method": "setupLaterRetiresFooterAndTabActivatesHomeSettings",
+      "status": "PASS",
+      "terminal": {
+        "path": "/dev/shm/control-onboarding-host-c1e85eb4-diagnostic-01/council-139ad206-01/run-setupLaterRetiresFooterAndTabActivatesHomeSettings/terminal.json",
+        "bytes": 14019,
+        "sha256": "100f485583b7388fc950d1a2fe0a0f11de80c79985688d74df8a8ba45c388b94"
+      },
+      "closure": {
+        "path": "/dev/shm/control-onboarding-host-c1e85eb4-diagnostic-01/council-139ad206-01/run-setupLaterRetiresFooterAndTabActivatesHomeSettings/closure.json",
+        "bytes": 453,
+        "sha256": "6e907fd380c487fc5bfeb4b761673f1c49a6fa045f5349f28fd5c2cc022575c0"
+      },
+      "fixture_receipt": {
+        "path": "/dev/shm/control-onboarding-host-c1e85eb4-diagnostic-01/council-139ad206-01/run-setupLaterRetiresFooterAndTabActivatesHomeSettings/setupLaterRetiresFooterAndTabActivatesHomeSettings.json",
+        "bytes": 2457,
+        "sha256": "1b633ff64d075a697c43e18578c1b8dd3712a0e5ef2e478b1a216d048eb9752a"
+      },
+      "files": [
+        {
+          "path": "/dev/shm/control-onboarding-host-c1e85eb4-diagnostic-01/council-139ad206-01/run-setupLaterRetiresFooterAndTabActivatesHomeSettings/closure.json",
+          "bytes": 453,
+          "sha256": "6e907fd380c487fc5bfeb4b761673f1c49a6fa045f5349f28fd5c2cc022575c0"
+        },
+        {
+          "path": "/dev/shm/control-onboarding-host-c1e85eb4-diagnostic-01/council-139ad206-01/run-setupLaterRetiresFooterAndTabActivatesHomeSettings/command.json",
+          "bytes": 14468,
+          "sha256": "05b25646ec14a6c1c7cdb676507e826c7492827a960d73ecdaee4f2060e6e0f8"
+        },
+        {
+          "path": "/dev/shm/control-onboarding-host-c1e85eb4-diagnostic-01/council-139ad206-01/run-setupLaterRetiresFooterAndTabActivatesHomeSettings/owned-launch.json",
+          "bytes": 13743,
+          "sha256": "70e251e1d0fe424d08cd2b4f4c8a4917ce4a5bcd9046e3b5ea39ddec36b4cf42"
+        },
+        {
+          "path": "/dev/shm/control-onboarding-host-c1e85eb4-diagnostic-01/council-139ad206-01/run-setupLaterRetiresFooterAndTabActivatesHomeSettings/setupLaterRetiresFooterAndTabActivatesHomeSettings.json",
+          "bytes": 2457,
+          "sha256": "1b633ff64d075a697c43e18578c1b8dd3712a0e5ef2e478b1a216d048eb9752a"
+        },
+        {
+          "path": "/dev/shm/control-onboarding-host-c1e85eb4-diagnostic-01/council-139ad206-01/run-setupLaterRetiresFooterAndTabActivatesHomeSettings/stderr",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "/dev/shm/control-onboarding-host-c1e85eb4-diagnostic-01/council-139ad206-01/run-setupLaterRetiresFooterAndTabActivatesHomeSettings/stdout",
+          "bytes": 28,
+          "sha256": "cf969834d62a96a4ac1fc8e44088f57a8470478e14cb90e11adf7b87a9aeaad1"
+        },
+        {
+          "path": "/dev/shm/control-onboarding-host-c1e85eb4-diagnostic-01/council-139ad206-01/run-setupLaterRetiresFooterAndTabActivatesHomeSettings/terminal.json",
+          "bytes": 14019,
+          "sha256": "100f485583b7388fc950d1a2fe0a0f11de80c79985688d74df8a8ba45c388b94"
+        },
+        {
+          "path": "/dev/shm/control-onboarding-host-c1e85eb4-diagnostic-01/council-139ad206-01/run-setupLaterRetiresFooterAndTabActivatesHomeSettings/window-lifecycle.json",
+          "bytes": 194,
+          "sha256": "d4166e59e1556c8325b223b07faf0c200c706bb8ef831b44fa2394ef8325424d"
+        }
+      ]
+    },
+    {
+      "method": "chatGptIdAndKeyCopyExactSensitiveWithTransientFeedback",
+      "status": "PASS",
+      "terminal": {
+        "path": "/dev/shm/control-onboarding-host-c1e85eb4-diagnostic-01/council-139ad206-01/run-chatGptIdAndKeyCopyExactSensitiveWithTransientFeedback/terminal.json",
+        "bytes": 14069,
+        "sha256": "e0849c5d38bc57989774332055fa10b65222492a685ff681ff5213f3d567b6b5"
+      },
+      "closure": {
+        "path": "/dev/shm/control-onboarding-host-c1e85eb4-diagnostic-01/council-139ad206-01/run-chatGptIdAndKeyCopyExactSensitiveWithTransientFeedback/closure.json",
+        "bytes": 457,
+        "sha256": "1386a16673eb0a06f50c348091536bfbdb529271bd9d1b91d6ea9e8f8ce1b670"
+      },
+      "fixture_receipt": {
+        "path": "/dev/shm/control-onboarding-host-c1e85eb4-diagnostic-01/council-139ad206-01/run-chatGptIdAndKeyCopyExactSensitiveWithTransientFeedback/chatGptIdAndKeyCopyExactSensitiveWithTransientFeedback.json",
+        "bytes": 1307,
+        "sha256": "db3c20eb3bc8827e63ac2a1151e32d8102dedf795764ba5874afa393df48bc9b"
+      },
+      "files": [
+        {
+          "path": "/dev/shm/control-onboarding-host-c1e85eb4-diagnostic-01/council-139ad206-01/run-chatGptIdAndKeyCopyExactSensitiveWithTransientFeedback/chatGptIdAndKeyCopyExactSensitiveWithTransientFeedback.json",
+          "bytes": 1307,
+          "sha256": "db3c20eb3bc8827e63ac2a1151e32d8102dedf795764ba5874afa393df48bc9b"
+        },
+        {
+          "path": "/dev/shm/control-onboarding-host-c1e85eb4-diagnostic-01/council-139ad206-01/run-chatGptIdAndKeyCopyExactSensitiveWithTransientFeedback/closure.json",
+          "bytes": 457,
+          "sha256": "1386a16673eb0a06f50c348091536bfbdb529271bd9d1b91d6ea9e8f8ce1b670"
+        },
+        {
+          "path": "/dev/shm/control-onboarding-host-c1e85eb4-diagnostic-01/council-139ad206-01/run-chatGptIdAndKeyCopyExactSensitiveWithTransientFeedback/command.json",
+          "bytes": 14518,
+          "sha256": "d69b74a2aacaf4801bf425b853b3ebb8545143505e7490c2f0cb612c141f97c9"
+        },
+        {
+          "path": "/dev/shm/control-onboarding-host-c1e85eb4-diagnostic-01/council-139ad206-01/run-chatGptIdAndKeyCopyExactSensitiveWithTransientFeedback/owned-launch.json",
+          "bytes": 13793,
+          "sha256": "9fbb7138127bef15ab2c3742eaa1fb8e0ba5a8af76981060b60adab91eee97f5"
+        },
+        {
+          "path": "/dev/shm/control-onboarding-host-c1e85eb4-diagnostic-01/council-139ad206-01/run-chatGptIdAndKeyCopyExactSensitiveWithTransientFeedback/stderr",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "/dev/shm/control-onboarding-host-c1e85eb4-diagnostic-01/council-139ad206-01/run-chatGptIdAndKeyCopyExactSensitiveWithTransientFeedback/stdout",
+          "bytes": 42,
+          "sha256": "7c4e94fc075a031cd03f16173a80cfc65fbf9010764282a94216dc257f8c92ca"
+        },
+        {
+          "path": "/dev/shm/control-onboarding-host-c1e85eb4-diagnostic-01/council-139ad206-01/run-chatGptIdAndKeyCopyExactSensitiveWithTransientFeedback/terminal.json",
+          "bytes": 14069,
+          "sha256": "e0849c5d38bc57989774332055fa10b65222492a685ff681ff5213f3d567b6b5"
+        },
+        {
+          "path": "/dev/shm/control-onboarding-host-c1e85eb4-diagnostic-01/council-139ad206-01/run-chatGptIdAndKeyCopyExactSensitiveWithTransientFeedback/window-lifecycle.json",
+          "bytes": 194,
+          "sha256": "d4166e59e1556c8325b223b07faf0c200c706bb8ef831b44fa2394ef8325424d"
+        }
+      ]
+    },
+    {
+      "method": "chatGptCopyRejectedWhenHiddenEmptyUnfocusedOrWrongProvider",
+      "status": "PASS",
+      "terminal": {
+        "path": "/dev/shm/control-onboarding-host-c1e85eb4-diagnostic-01/council-139ad206-01/run-chatGptCopyRejectedWhenHiddenEmptyUnfocusedOrWrongProvider/terminal.json",
+        "bytes": 14085,
+        "sha256": "6237557cc3be7372db5ec0e52d31a217ac75735bb4ae3dde240a99e833d854c1"
+      },
+      "closure": {
+        "path": "/dev/shm/control-onboarding-host-c1e85eb4-diagnostic-01/council-139ad206-01/run-chatGptCopyRejectedWhenHiddenEmptyUnfocusedOrWrongProvider/closure.json",
+        "bytes": 461,
+        "sha256": "5b909926075051ef4e2796aac0f3b9d058821134dce61ef128e4d7bfe6983edb"
+      },
+      "fixture_receipt": {
+        "path": "/dev/shm/control-onboarding-host-c1e85eb4-diagnostic-01/council-139ad206-01/run-chatGptCopyRejectedWhenHiddenEmptyUnfocusedOrWrongProvider/chatGptCopyRejectedWhenHiddenEmptyUnfocusedOrWrongProvider.json",
+        "bytes": 2299,
+        "sha256": "25044ae797e23d1fff82d0f2cbd1de2babc138dd2d5958b3e619b76eb6f8655e"
+      },
+      "files": [
+        {
+          "path": "/dev/shm/control-onboarding-host-c1e85eb4-diagnostic-01/council-139ad206-01/run-chatGptCopyRejectedWhenHiddenEmptyUnfocusedOrWrongProvider/chatGptCopyRejectedWhenHiddenEmptyUnfocusedOrWrongProvider.json",
+          "bytes": 2299,
+          "sha256": "25044ae797e23d1fff82d0f2cbd1de2babc138dd2d5958b3e619b76eb6f8655e"
+        },
+        {
+          "path": "/dev/shm/control-onboarding-host-c1e85eb4-diagnostic-01/council-139ad206-01/run-chatGptCopyRejectedWhenHiddenEmptyUnfocusedOrWrongProvider/closure.json",
+          "bytes": 461,
+          "sha256": "5b909926075051ef4e2796aac0f3b9d058821134dce61ef128e4d7bfe6983edb"
+        },
+        {
+          "path": "/dev/shm/control-onboarding-host-c1e85eb4-diagnostic-01/council-139ad206-01/run-chatGptCopyRejectedWhenHiddenEmptyUnfocusedOrWrongProvider/command.json",
+          "bytes": 14534,
+          "sha256": "2dcbe2b2a4cc320256bd5345360a8e3c3a58c500088bb8ecd0d200f8abbc28d9"
+        },
+        {
+          "path": "/dev/shm/control-onboarding-host-c1e85eb4-diagnostic-01/council-139ad206-01/run-chatGptCopyRejectedWhenHiddenEmptyUnfocusedOrWrongProvider/owned-launch.json",
+          "bytes": 13809,
+          "sha256": "64b18be4f6f98f6c44423a95cb509ce3fcbab0bf8c885a7bd64910cf573e46d2"
+        },
+        {
+          "path": "/dev/shm/control-onboarding-host-c1e85eb4-diagnostic-01/council-139ad206-01/run-chatGptCopyRejectedWhenHiddenEmptyUnfocusedOrWrongProvider/stderr",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "/dev/shm/control-onboarding-host-c1e85eb4-diagnostic-01/council-139ad206-01/run-chatGptCopyRejectedWhenHiddenEmptyUnfocusedOrWrongProvider/stdout",
+          "bytes": 42,
+          "sha256": "7c4e94fc075a031cd03f16173a80cfc65fbf9010764282a94216dc257f8c92ca"
+        },
+        {
+          "path": "/dev/shm/control-onboarding-host-c1e85eb4-diagnostic-01/council-139ad206-01/run-chatGptCopyRejectedWhenHiddenEmptyUnfocusedOrWrongProvider/terminal.json",
+          "bytes": 14085,
+          "sha256": "6237557cc3be7372db5ec0e52d31a217ac75735bb4ae3dde240a99e833d854c1"
+        },
+        {
+          "path": "/dev/shm/control-onboarding-host-c1e85eb4-diagnostic-01/council-139ad206-01/run-chatGptCopyRejectedWhenHiddenEmptyUnfocusedOrWrongProvider/window-lifecycle.json",
+          "bytes": 194,
+          "sha256": "d4166e59e1556c8325b223b07faf0c200c706bb8ef831b44fa2394ef8325424d"
+        }
+      ]
+    }
+  ],
+  "owned_processes": [
+    {
+      "pid": 603214,
+      "start_ticks": 30023455,
+      "absent_at_summary": true
+    },
+    {
+      "pid": 603274,
+      "start_ticks": 30025543,
+      "absent_at_summary": true
+    },
+    {
+      "pid": 603342,
+      "start_ticks": 30027861,
+      "absent_at_summary": true
+    },
+    {
+      "pid": 603192,
+      "start_ticks": 30022465,
+      "absent_at_summary": true
+    }
+  ],
+  "native_tmp": "/dev/shm/control-three-owner-workers-seat7-20261128/parent/tmp",
+  "native_asset_count": 296,
+  "native_reuse": "Existing worker parent tmp; all296 exact ledger hashes checked before/after; no asset extraction/copy",
+  "next_owner": "Root",
+  "no_further_vm_by_this_lane": true,
+  "lock_scope": "Each own closure records release; Root has taken next slot. No assertion of currently globally free locks.",
+  "scope_limits": [
+    "ActualActivity host with isolation, synthetic strings and memory clipboard; no physical device/provider/backend acceptance",
+    "Negative copy dispatch proves end-to-end rejection, not each individual private guard invocation",
+    "Clipboard exception/error-tone path was not exercised",
+    "Feedback visible after gate then absent within timeout plus margin; not minimum full-duration persistence or detached-tree inventory"
+  ],
+  "historical_failures_untouched": true
+}

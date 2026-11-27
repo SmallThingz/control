@@ -1,0 +1,80 @@
+[
+  {
+    "path": "host-activity-results.json",
+    "source": "/dev/shm/control-onboarding-host-c1e85eb4-diagnostic-01/council-139ad206-01/host-results.json",
+    "bytes": 14186,
+    "sha256": "b2d169bc879e691eac3be3b13377548654e445ca259de2d197456887b7ba3955"
+  },
+  {
+    "path": "worker-results.json",
+    "source": "/workspace/.tmp/control-council-browser-memory-20261127/council-current-review/seat7-three-owner-workers-139ad206-summary.json",
+    "bytes": 7362,
+    "sha256": "ec8e76d8cab7e96fa345431503860c925e8858a5ee4617370de363dda1d3cc16"
+  },
+  {
+    "path": "artifact-readback.json",
+    "source": "/dev/shm/control-signing-139ad206-a7-public-readback-01.json",
+    "bytes": 4981,
+    "sha256": "cd2f3f4101850bcdb618cba0cd204dc8bf751e9c5389e61aa2b913a51523d63e"
+  },
+  {
+    "path": "compile-terminal.json",
+    "source": "/dev/shm/control-adversarial-council-20261128/compile-units-01/terminal.json",
+    "bytes": 1082,
+    "sha256": "ac503418c68c3f6d070f4d90c835c7653f5b614483ade865d7535a5dea32eb13"
+  },
+  {
+    "path": "release-terminal.json",
+    "source": "/dev/shm/control-adversarial-council-20261128/release-01/terminal.json",
+    "bytes": 1013,
+    "sha256": "b68db9f33f999e5516ed2c9dbcaf6b4469336a945e5ac7333d80daa99ce10c41"
+  },
+  {
+    "path": "shared-fix-handoff.json",
+    "source": "/dev/shm/control-browser-tab-origin-upstream-handoff-20261128/handoff.json",
+    "bytes": 3063,
+    "sha256": "49d51d00fbcdde686101eb7eaeeb7442e2edc5c31544faa5ca8b429e7b0ca527"
+  },
+  {
+    "path": "fixtures/ActualThreeOwnerWorkersTest.java",
+    "source": "/dev/shm/control-three-owner-workers-seat7-20261128/ActualThreeOwnerWorkersTest.java",
+    "bytes": 13089,
+    "sha256": "6f241b68cca2d774324d757cf4bddd60183dbcaceb0f259b2d303477f110ca77"
+  },
+  {
+    "path": "fixtures/ChatGptCopyActualActivityHostTest.java",
+    "source": "/dev/shm/control-chatgpt-copy-host-seat8-20261128/source-01/ChatGptCopyActualActivityHostTest.java",
+    "bytes": 21549,
+    "sha256": "8ccd2741d38924e81b777eecd7feb2cd6b3e93dd274217ab066e8d6330eba61f"
+  },
+  {
+    "path": "fixtures/SetupLaterKeyboardFocusHostTest.java",
+    "source": "/dev/shm/control-onboarding-later-focus-139ad206-prep-01/SetupLaterKeyboardFocusHostTest.java",
+    "bytes": 11868,
+    "sha256": "4884bd80aa41d747f709055b72348871008937c2c3d58567596745af6ba08c37"
+  },
+  {
+    "path": "cases/setupLaterRetiresFooterAndTabActivatesHomeSettings.json",
+    "source": "/dev/shm/control-onboarding-host-c1e85eb4-diagnostic-01/council-139ad206-01/run-setupLaterRetiresFooterAndTabActivatesHomeSettings/setupLaterRetiresFooterAndTabActivatesHomeSettings.json",
+    "bytes": 2457,
+    "sha256": "1b633ff64d075a697c43e18578c1b8dd3712a0e5ef2e478b1a216d048eb9752a"
+  },
+  {
+    "path": "cases/chatGptIdAndKeyCopyExactSensitiveWithTransientFeedback.json",
+    "source": "/dev/shm/control-onboarding-host-c1e85eb4-diagnostic-01/council-139ad206-01/run-chatGptIdAndKeyCopyExactSensitiveWithTransientFeedback/chatGptIdAndKeyCopyExactSensitiveWithTransientFeedback.json",
+    "bytes": 1307,
+    "sha256": "db3c20eb3bc8827e63ac2a1151e32d8102dedf795764ba5874afa393df48bc9b"
+  },
+  {
+    "path": "cases/chatGptCopyRejectedWhenHiddenEmptyUnfocusedOrWrongProvider.json",
+    "source": "/dev/shm/control-onboarding-host-c1e85eb4-diagnostic-01/council-139ad206-01/run-chatGptCopyRejectedWhenHiddenEmptyUnfocusedOrWrongProvider/chatGptCopyRejectedWhenHiddenEmptyUnfocusedOrWrongProvider.json",
+    "bytes": 2299,
+    "sha256": "25044ae797e23d1fff82d0f2cbd1de2babc138dd2d5958b3e619b76eb6f8655e"
+  },
+  {
+    "path": "credential-presentation-junit.xml",
+    "source": "/dev/shm/control-adversarial-council-20261128/compile-units-01/xml/testReleaseUnitTest/TEST-dev.aicore.app.phone.PhoneTunnelCredentialPresentationTest.xml",
+    "bytes": 1459,
+    "sha256": "e99b0caaeed737f507185bb4cc47ece54d3ada4d394d3f0602bb5d310a581808"
+  }
+]

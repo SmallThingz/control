@@ -1,0 +1,48 @@
+{
+  "phase": "release",
+  "library": "a7a746365a64c86733062ce59218cd3c56e9619b",
+  "natural_terminal": true,
+  "error": null,
+  "started_ns": 1795806212396688164,
+  "minimum_effective": 0,
+  "peak_protected_growth": 1803677696,
+  "exit_code": 0,
+  "status": "PASS",
+  "task_count": 129,
+  "all_owned_identities_absent": true,
+  "owned_remaining_including_zombies": [],
+  "owned_identities": [
+    {
+      "pid": 603420,
+      "start": "30031224"
+    },
+    {
+      "pid": 603455,
+      "start": "30031294"
+    },
+    {
+      "pid": 603693,
+      "start": "30059838"
+    }
+  ],
+  "owned_live_remaining": [],
+  "finished_ns": 1795806503577640765,
+  "after_memory": {
+    "current": 6681862144,
+    "limit": 8589934592,
+    "raw": 1908072448,
+    "clean": 307871744,
+    "credit": 39436288,
+    "effective": 1947508736,
+    "protected": 6373130240
+  },
+  "after_events": {
+    "low": 0,
+    "high": 0,
+    "max": 2172735,
+    "oom": 4,
+    "oom_kill": 3,
+    "oom_group_kill": 0
+  },
+  "both_locks_released": true
+}

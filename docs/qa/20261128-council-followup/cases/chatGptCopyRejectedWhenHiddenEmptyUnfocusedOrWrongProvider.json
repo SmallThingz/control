@@ -1,0 +1,98 @@
+{
+  "test": "chatGptCopyRejectedWhenHiddenEmptyUnfocusedOrWrongProvider",
+  "status": "PASS",
+  "failureClass": null,
+  "observations": [
+    {
+      "rejected": "empty-initial",
+      "clipboardUnchanged": true
+    },
+    {
+      "rejected": "empty-initial",
+      "clipboardUnchanged": true
+    },
+    {
+      "rejected": "hidden",
+      "clipboardUnchanged": true
+    },
+    {
+      "rejected": "hidden-after-reveal",
+      "clipboardUnchanged": true
+    },
+    {
+      "rejected": "empty-after-reveal",
+      "clipboardUnchanged": true
+    },
+    {
+      "rejected": "hidden",
+      "clipboardUnchanged": true
+    },
+    {
+      "rejected": "hidden-after-reveal",
+      "clipboardUnchanged": true
+    },
+    {
+      "rejected": "empty-after-reveal",
+      "clipboardUnchanged": true
+    },
+    {
+      "rejected": "window-unfocused",
+      "clipboardUnchanged": true
+    },
+    {
+      "rejected": "window-unfocused",
+      "clipboardUnchanged": true
+    },
+    {
+      "rejected": "wrong-provider",
+      "clipboardUnchanged": true
+    },
+    {
+      "rejected": "wrong-provider",
+      "clipboardUnchanged": true
+    },
+    {
+      "field": "CHATGPT_ID",
+      "exactCopy": true,
+      "sensitiveFlag": true
+    },
+    {
+      "phase": "actual-expiry-gate",
+      "field": "CHATGPT_ID",
+      "success": true,
+      "rendererWidth": 384,
+      "rendererHeight": 32,
+      "mainFrame1Nanos": 5540000000,
+      "mainFrame2Nanos": 5556000000,
+      "visibleGateWallMillis": 35,
+      "accessibleTimeoutMillis": 2800,
+      "dispatchMarginMillis": 1500,
+      "expiryWaitWallMillis": 2784,
+      "actualOverlayRemoved": true
+    },
+    {
+      "field": "CHATGPT_KEY",
+      "exactCopy": true,
+      "sensitiveFlag": true
+    },
+    {
+      "phase": "actual-expiry-gate",
+      "field": "CHATGPT_KEY",
+      "success": true,
+      "rendererWidth": 384,
+      "rendererHeight": 32,
+      "mainFrame1Nanos": 8548000000,
+      "mainFrame2Nanos": 8564000000,
+      "visibleGateWallMillis": 35,
+      "accessibleTimeoutMillis": 2800,
+      "dispatchMarginMillis": 1500,
+      "expiryWaitWallMillis": 2771,
+      "actualOverlayRemoved": true
+    }
+  ],
+  "actualPhoneActivity": true,
+  "syntheticCredentialsOnly": true,
+  "memoryClipboard": true,
+  "privateProductInvocation": false,
+  "device": false
+}
