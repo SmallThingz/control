@@ -156,8 +156,15 @@ class PhoneProcessesTest {
                         assertEquals("read", worker.receive().getString("op"))
                         worker.send(JSONObject().put("type", "read").put("text", "ready").put("running", true))
                         // This capable worker lost its beacon while the command was still active.
-                        worker.soTimeout = 2250
-                        assertThrows(SocketTimeoutException::class.java) { worker.getInputStream().read() }
+                        val liveUntil = now() + 2250
+                        while (now() < liveUntil) {
+                            worker.soTimeout = (liveUntil - now()).coerceAtLeast(1).toInt()
+                            try {
+                                // Lost status permits only a read-only completion probe, never stop.
+                                assertEquals("take_output", worker.receive().getString("op"))
+                                worker.send(JSONObject().put("type", "error").put("error", "output_open"))
+                            } catch (_: SocketTimeoutException) { break }
+                        }
                         worker.soTimeout = 3000
                         remainedLive.countDown()
                         val write = worker.receive()
@@ -581,6 +588,171 @@ class PhoneProcessesTest {
         }
     }
 
+    @Test fun lostTerminalRecoversNaturalCompletionWithoutControllerReads() {
+        val disconnected = CountDownLatch(1)
+        val text = "prefix\u0000😀tail"
+        withTermuxWorker(outputHandoff = true, peerScenario = { peer, terminal ->
+            terminal.close()
+            assertEquals("take_output", peer.receive().getString("op"))
+            peer.send(JSONObject().put("type", "error").put("error", "output_open"))
+            assertEquals("take_output", peer.receive().getString("op"))
+            peer.send(recoverySnapshot(text))
+            assertEquals(-1, peer.getInputStream().read())
+            disconnected.countDown()
+        }) { manager ->
+            assertTrue("Lost terminal must recover completed worker without controller reads",
+                disconnected.await(6, TimeUnit.SECONDS))
+            val retained = termuxOperation(manager, readAt(0))
+            assertEquals("completed", retained.outcome)
+            val page = requireNotNull(retained.report)
+            assertEquals(text, page.getString("text"))
+            assertEquals(17, page.getInt("exit_code"))
+            assertFalse(page.getBoolean("running"))
+            assertTrue(page.getBoolean("output_closed"))
+            assertEquals(0L, page.getLong("cursor"))
+            assertEquals(text.toByteArray(Charsets.UTF_8).size.toLong(), page.getLong("next_cursor"))
+            // Handoff does not acknowledge or discard unread output.
+            assertEquals(text, termuxOperation(manager, readAt(0)).report?.getString("text"))
+            manager.acceptTerminal(id, page, 0)
+            val end = page.getLong("next_cursor")
+            val empty = termuxOperation(manager, readAt(end))
+            assertEquals("", empty.report?.getString("text"))
+            manager.acceptTerminal(id, empty.report, end)
+            assertEquals("unavailable", termuxOperation(manager, readAt(end)).outcome)
+        }
+    }
+
+    @Test fun lostTerminalSlowProbePreservesLiveWorkerAndOrdersControllerInput() {
+        val partialHeader = CountDownLatch(1)
+        val releaseHeader = CountDownLatch(1)
+        val partialBody = CountDownLatch(1)
+        val releaseBody = CountDownLatch(1)
+        val written = CountDownLatch(1)
+        withTermuxWorker(outputHandoff = true, peerScenario = { peer, terminal ->
+            terminal.close()
+            assertEquals("take_output", peer.receive().getString("op"))
+            val bytes = JSONObject().put("type", "error").put("error", "output_open")
+                .toString().toByteArray(Charsets.UTF_8)
+            val header = java.nio.ByteBuffer.allocate(4).putInt(bytes.size).array()
+            val output = peer.getOutputStream()
+            output.write(header, 0, 2); output.flush(); partialHeader.countDown()
+            assertTrue(releaseHeader.await(4, TimeUnit.SECONDS))
+            output.write(header, 2, 2); output.write(bytes, 0, 7); output.flush(); partialBody.countDown()
+            assertTrue(releaseBody.await(5, TimeUnit.SECONDS))
+            // No duplicate probe or controller input may pass a pending response.
+            peer.soTimeout = 200
+            assertThrows(SocketTimeoutException::class.java) { peer.getInputStream().read() }
+            peer.soTimeout = 4000
+            output.write(bytes, 7, bytes.size - 7); output.flush()
+            var request = peer.receive()
+            while (request.getString("op") == "take_output") {
+                peer.send(JSONObject().put("type", "error").put("error", "output_open"))
+                request = peer.receive()
+            }
+            assertEquals("write", request.getString("op"))
+            assertEquals("still live", request.getString("text"))
+            assertEquals(0, request.getInt("seq"))
+            peer.send(JSONObject().put("type", "ack").put("seq", 0))
+            written.countDown()
+            assertEquals(-1, peer.getInputStream().read())
+        }) { manager ->
+            assertTrue(partialHeader.await(3, TimeUnit.SECONDS))
+            assertReadPending(termuxOperation(manager, readAt(0), waitMillis = 100))
+            val write = io(JSONObject().put("op", "write").put("seq", 0).put("text", "still live"))
+            assertEquals("cancelled", termuxOperation(manager, write, waitMillis = 100).outcome)
+            // Cancellation after admission must not discard an older read-only
+            // transfer or close a live worker; neither new operation was sent.
+            for (request in listOf(readAt(0), write)) {
+                var checks = 0
+                val cancelled = manager.run(id, "termux", 10533, request, now() + 1000,
+                    manager.admission(), operationAllowed = { ++checks < 3 })
+                assertEquals("Operation cancellation must preserve the pending recovery", "cancelled", cancelled.outcome)
+                assertEquals(3, checks)
+            }
+            // Pause at the existing pre-progress admission callback so interruption
+            // deterministically occurs before another socket operation/new input.
+            // InterruptedException takes the same catch path as the recovery sleep.
+            val interruptReady = CountDownLatch(1)
+            val interruptRelease = CountDownLatch(1)
+            val interruptedResult = AtomicReference<PhoneProcesses.Result>()
+            val interruptRestored = AtomicBoolean(false)
+            val interruptFailure = AtomicReference<Throwable?>()
+            val reader = thread(name = "interrupted-recovery-reader", isDaemon = true) {
+                var checks = 0
+                try {
+                    interruptedResult.set(manager.run(id, "termux", 10533, readAt(0), now() + 2000,
+                        manager.admission(), operationAllowed = {
+                            if (++checks == 3) {
+                                interruptReady.countDown()
+                                check(interruptRelease.await(2, TimeUnit.SECONDS))
+                            }
+                            true
+                        }))
+                    interruptRestored.set(Thread.currentThread().isInterrupted)
+                } catch (failure: Throwable) {
+                    interruptFailure.set(failure)
+                }
+            }
+            try {
+                assertTrue(interruptReady.await(1, TimeUnit.SECONDS))
+                reader.interrupt()
+                reader.join(1000)
+                assertFalse("Interrupted recovery reader did not return", reader.isAlive)
+                interruptFailure.get()?.let { throw it }
+                assertEquals("Interrupted unsent read must preserve the pending recovery",
+                    "cancelled", interruptedResult.get()?.outcome)
+                assertTrue("Recovery cancellation must restore the thread interrupt flag", interruptRestored.get())
+                assertReadPending(termuxOperation(manager, readAt(0), waitMillis = 100))
+            } finally {
+                interruptRelease.countDown()
+                reader.join(2500)
+            }
+            releaseHeader.countDown()
+            assertTrue(partialBody.await(3, TimeUnit.SECONDS))
+            assertReadPending(termuxOperation(manager, readAt(0), waitMillis = 100))
+            // Cross the old two-second watchdog interval without authorizing a kill.
+            Thread.sleep(2200)
+            assertReadPending(termuxOperation(manager, readAt(0), waitMillis = 100))
+            releaseBody.countDown()
+            assertEquals("ack", termuxOperation(manager, write, waitMillis = 1500).report?.getString("type"))
+            assertTrue(written.await(1, TimeUnit.SECONDS))
+        }
+    }
+
+    @Test fun lostTerminalSettlesPendingReadBeforeOutputHandoff() {
+        val noOvertake = CountDownLatch(1)
+        val releaseRead = CountDownLatch(1)
+        val disconnected = CountDownLatch(1)
+        withTermuxWorker(outputHandoff = true, peerScenario = { peer, terminal ->
+            assertEquals("read", peer.receive().getString("op"))
+            terminal.close()
+            peer.soTimeout = 400
+            assertThrows(SocketTimeoutException::class.java) { peer.getInputStream().read() }
+            peer.soTimeout = 4000
+            noOvertake.countDown()
+            assertTrue(releaseRead.await(3, TimeUnit.SECONDS))
+            peer.send(JSONObject().put("type", "read").put("text", "prefix"))
+            assertEquals("take_output", peer.receive().getString("op"))
+            peer.send(recoverySnapshot("prefix and unread tail"))
+            assertEquals(-1, peer.getInputStream().read())
+            disconnected.countDown()
+        }) { manager ->
+            assertReadPending(termuxOperation(manager, readAt(0), waitMillis = 100))
+            assertTrue(noOvertake.await(2, TimeUnit.SECONDS))
+            releaseRead.countDown()
+            assertTrue(disconnected.await(6, TimeUnit.SECONDS))
+            val output = requireNotNull(termuxOperation(manager, readAt(0)).report)
+            assertEquals("prefix and unread tail", output.getString("text"))
+            assertEquals(0L, output.getLong("cursor"))
+            assertEquals(0L, output.getLong("lost_before"))
+            assertEquals(17, output.getInt("exit_code"))
+        }
+    }
+
+    private fun recoverySnapshot(text: String) = JSONObject().put("type", "snapshot").put("text", text)
+        .put("replacement_widths", "").put("lost_before", 0).put("exit_code", 17).put("signal", JSONObject.NULL)
+        .put("accepted_seq", JSONObject.NULL).put("delivered_seq", JSONObject.NULL)
+
     private fun assertReadPending(result: PhoneProcesses.Result) {
         assertEquals("completed", result.outcome)
         val page = requireNotNull(result.report)
@@ -596,10 +768,11 @@ class PhoneProcessesTest {
         manager.run(id, "termux", 10533, request, now() + waitMillis, manager.admission())
 
     private fun withTermuxWorker(outputHandoff: Boolean = false, authorized: () -> Boolean = { true },
+        limits: PhoneProcesses.ResourceLimits = PhoneProcesses.ResourceLimits(),
         peerScenario: (Socket, Socket) -> Unit, exercise: (PhoneProcesses) -> Unit) {
         val ended = CountDownLatch(1)
         val failure = AtomicReference<Throwable?>()
-        PhoneProcesses(::now) { _, uid, config, _ ->
+        PhoneProcesses(::now, PhoneProcesses.Launcher { _, uid, config, _ ->
             val boot = JSONObject(config.toString(Charsets.UTF_8))
             val port = boot.getInt("port")
             val nonce = boot.getString("nonce")
@@ -625,7 +798,7 @@ class PhoneProcessesTest {
                 }
             }
             null
-        }.use { manager ->
+        }, limits).use { manager ->
             val started = manager.run(id, "termux", 10533, start(), now() + 3000, manager.admission(), authorized)
             assertEquals("completed", started.outcome)
             manager.acceptTerminal(id, started.report)
@@ -851,6 +1024,120 @@ class PhoneProcessesTest {
             }
             assertEquals(65536L, cursor)
         }
+
+    @Test fun defaultBudgetReservesLargestSnapshotWithoutIncreasingByteOrHandleCaps() {
+        val limits = PhoneProcesses.ResourceLimits()
+        val reservation = PhoneProcesses.ResourceLimits.outputReservationBytes
+        assertEquals(400L * 1024, reservation)
+        assertEquals(48L * 1024 * 1024, limits.outputBytes)
+        assertEquals(256, limits.runners)
+        assertEquals(122L, limits.outputBytes / reservation)
+        assertTrue(122L * reservation <= limits.outputBytes)
+        assertTrue(123L * reservation > limits.outputBytes)
+    }
+
+    @Test fun retirementClearsPendingBuffersAndKeepsChargeUntilInFlightHolderReturns() {
+        // The two ordered reader kinds must obey the same retirement invariant.
+        for (outputRecovery in listOf(false, true)) {
+            val allowed = AtomicBoolean(true)
+            val armed = AtomicBoolean(false)
+            val checks = java.util.concurrent.atomic.AtomicInteger()
+            val entered = CountDownLatch(1)
+            val release = CountDownLatch(1)
+            val partial = CountDownLatch(1)
+            val exchangeDone = CountDownLatch(1)
+            val reservation = PhoneProcesses.ResourceLimits.outputReservationBytes
+            var exchange: Thread? = null
+            val readerThread = if (outputRecovery) "phone-worker-output" else "pending-buffer-reader"
+            withTermuxWorker(outputHandoff = outputRecovery,
+                limits = PhoneProcesses.ResourceLimits(2, reservation),
+                authorized = {
+                    if (armed.get() && Thread.currentThread().name == readerThread && checks.incrementAndGet() == 2) {
+                        entered.countDown()
+                        check(release.await(3, TimeUnit.SECONDS))
+                    }
+                    allowed.get()
+                }, peerScenario = { peer, terminal ->
+                    if (outputRecovery) terminal.close()
+                    assertEquals(if (outputRecovery) "take_output" else "read", peer.receive().getString("op"))
+                    DataOutputStream(peer.getOutputStream()).apply {
+                        writeInt(if (outputRecovery) 400 * 1024 else 28 * 1024)
+                        write("{\"type\"".toByteArray())
+                        flush()
+                    }
+                    partial.countDown()
+                    assertEquals(-1, peer.getInputStream().read())
+                }) { manager ->
+                try {
+                    if (!outputRecovery) assertReadPending(termuxOperation(manager, readAt(0), 100))
+                    assertTrue(partial.await(3, TimeUnit.SECONDS))
+                    val runner = synchronized(registryLock(manager)) {
+                        @Suppress("UNCHECKED_CAST")
+                        (privateField(manager, "runs") as Map<String, Any>).getValue(id)
+                    }
+                    val field = if (outputRecovery) "pendingOutputTransfer" else "pendingTermuxRead"
+                    assertEventually("Pending body was not allocated") {
+                        val pending = privateField(runner, field)
+                        pending != null && privateField(privateField(pending, "response")!!, "body") != null
+                    }
+                    val pending = privateField(runner, field)!!
+                    armed.set(true)
+                    if (!outputRecovery) exchange = thread(name = readerThread, isDaemon = true) {
+                        try { termuxOperation(manager, readAt(0), 2000) }
+                        finally { exchangeDone.countDown() }
+                    }
+                    // Both paths have taken a local pending reference before this
+                    // authorization callback. Revocation must not refund it early.
+                    assertTrue(entered.await(3, TimeUnit.SECONDS))
+                    allowed.set(false)
+                    manager.revokeUnauthorized()
+                    assertEquals(null, privateField(runner, "pendingTermuxRead"))
+                    assertEquals(null, privateField(runner, "pendingOutputTransfer"))
+                    assertEquals(1, reservationCount(manager))
+                    val refused = manager.run("f".repeat(32), "termux", 10533, start(), now() + 1000, manager.admission())
+                    assertEquals(ProcessStartFailure.RESOURCE_CAPACITY, refused.startFailure)
+                    // Simulate a delayed publisher holding the old reference: the
+                    // closed guard must reject it and must not resurrect the field.
+                    val install = runner.javaClass.getDeclaredMethod(
+                        if (outputRecovery) "installOutput" else "installRead", pending.javaClass)
+                    install.isAccessible = true
+                    assertEquals(false, install.invoke(runner, pending))
+                    assertEquals(null, privateField(runner, field))
+                    release.countDown()
+                    if (!outputRecovery) assertTrue(exchangeDone.await(2, TimeUnit.SECONDS))
+                    assertEventually("Closed reader retained its output reservation") { reservationCount(manager) == 0 }
+                    assertEquals(null, privateField(runner, field))
+                    assertEventually("Revoked worker did not close its terminal channel") {
+                        manager.observations().retired.containsKey(id)
+                    }
+                    val retired = manager.observations()
+                    assertTrue(retired.retired.containsKey(id))
+                    manager.acceptObservations(retired)
+                    manager.acceptObservations(retired)
+                    assertEquals(0, reservationCount(manager))
+                } finally {
+                    armed.set(false)
+                    release.countDown()
+                    exchange?.join(2500)
+                }
+            }
+        }
+    }
+
+    private fun privateField(instance: Any, name: String): Any? =
+        instance.javaClass.getDeclaredField(name).apply { isAccessible = true }.get(instance)
+
+    private fun registryLock(manager: PhoneProcesses) = privateField(manager, "lock")!!
+
+    private fun reservationCount(manager: PhoneProcesses): Int = synchronized(registryLock(manager)) {
+        (privateField(manager, "outputReservations") as Set<*>).size
+    }
+
+    private fun assertEventually(message: String, condition: () -> Boolean) {
+        val until = now() + 2000
+        while (!condition() && now() < until) Thread.sleep(5)
+        assertTrue(message, condition())
+    }
 
     @Test fun resourceBudgetsRejectBeforeLaunchAndReleaseFailedHandshakeReservations() {
         val unit = PhoneProcesses.ResourceLimits.outputReservationBytes

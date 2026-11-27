@@ -95,19 +95,17 @@ internal class PhoneProcesses(
 ) : Closeable {
     constructor(now: () -> Long, launcher: Launcher) : this(now, launcher, ResourceLimits())
 
-    // Match the bridge's admission reservation. Each worker may retain 64 KiB
-    // of raw output, which can occupy 256 KiB as UTF-16 text + replacement widths.
-    // Reserve that worst case before launch, including for silent workers. The
-    // reservation survives exit/output handoff and is released only on accepted
-    // drain/stop, failed launch, or revocation. Retiring workers retain a count
-    // slot until their terminal observation is accepted, but no output quota.
-    // Smaller limits permit bounded host fixtures without launching 192 workers.
+    // Reserve the larger of a 400 KiB wire snapshot and 256 KiB decoded output
+    // before launch, including silent workers. 48 MiB admits 122 output owners;
+    // the separate handle ceiling remains 256. This is a retained payload budget,
+    // not total RSS: objects, sockets and serialized decode scratch are additional.
+    // Retired in-flight exchanges keep their charge until their last user returns.
     internal data class ResourceLimits(val runners: Int = 256, val outputBytes: Long = 48L * 1024 * 1024) {
         init {
             require(runners in 1..256 && outputBytes in outputReservationBytes..48L * 1024 * 1024)
         }
 
-        companion object { const val outputReservationBytes = 256L * 1024 }
+        companion object { const val outputReservationBytes = 400L * 1024 }
     }
     fun interface Launcher {
         // Null means the backend accepted launch. Validate the worker handshake separately.
@@ -136,6 +134,8 @@ internal class PhoneProcesses(
     private val lock = Any()
     private val runs = mutableMapOf<String, Runner>()
     private val retiring = mutableMapOf<String, Runner>()
+    private val outputReservations = mutableSetOf<Runner>()
+    private val outputDecodeLock = Any()
     private var closed = false
     private var generation = 0L
     private var workerWatch: ScheduledFuture<*>? = null
@@ -160,10 +160,14 @@ internal class PhoneProcesses(
             if (closed || generation != admitted) return Result("cancelled")
             if (id in runs || id in retiring) return Result("unavailable")
             if (runs.size + retiring.size >= limits.runners ||
-                (runs.size.toLong() + 1) * ResourceLimits.outputReservationBytes > limits.outputBytes) {
+                (outputReservations.size.toLong() + 1) * ResourceLimits.outputReservationBytes > limits.outputBytes) {
                 return Result("unavailable", startFailure = ProcessStartFailure.RESOURCE_CAPACITY)
             }
-            Runner(target, uid, authorized).also { runs[id] = it }
+            Runner(target, uid, authorized).also {
+                runs[id] = it
+                outputReservations.add(it)
+                it.outputUsers = 1 // Startup can hold a response while revocation closes its sockets.
+            }
         }
         var started = false
         var startAttempted = false
@@ -246,90 +250,223 @@ internal class PhoneProcesses(
             return incomplete()
         } finally {
             if (!started) discard(id, runner)
+            endOutputUse(runner)
         }
+    }
+
+    private fun beginOutputUse(id: String, runner: Runner): Boolean = synchronized(lock) {
+        if (runs[id] !== runner || !runner.isOpen()) false else {
+            runner.outputUsers++
+            true
+        }
+    }
+
+    private fun endOutputUse(runner: Runner) = synchronized(lock) {
+        check(runner.outputUsers > 0)
+        runner.outputUsers--
+        releaseUnusedReservation(runner)
+    }
+
+    // Called under the registry lock. A closed runner may still have a local
+    // pending-frame reference on an exchange stack, so removal alone is not enough.
+    private fun releaseUnusedReservation(runner: Runner) {
+        if (runner.outputUsers == 0 && !runner.isOpen() && runs.values.none { it === runner }) {
+            outputReservations.remove(runner)
+        }
+    }
+
+    private fun installRead(id: String, runner: Runner, pending: PendingTermuxRead) = synchronized(lock) {
+        check(runs[id] === runner && runner.installRead(pending))
+    }
+
+    private fun installOutput(id: String, runner: Runner, pending: PendingOutputTransfer) = synchronized(lock) {
+        check(runs[id] === runner && runner.installOutput(pending))
     }
 
     private fun interact(target: String, uid: Int, request: PhoneProcessRequest.Io, deadline: Long,
         operationAllowed: () -> Boolean): Result {
         val runner = synchronized(lock) { runs[request.runnerId] }
         if (runner == null || runner.target != target || runner.uid != uid) return Result("unavailable")
-        return runner.exchange.withLock {
-            if (!ownsGrant(request.runnerId, runner)) return Result("unavailable")
-            if (!operationAllowed() || now() >= deadline) return Result("cancelled")
-            val finished = runner.retainedOutput()
-            val socket = runner.control()
-            if (finished == null && socket == null) return Result("unavailable")
-            var attempted = false
-            var denied = false
-            val observed = if (target == "termux") ExchangeObservation(now()) else null
-            var resumedPending = false
-            fun checkAdmission() {
-                denied = !ownsGrant(request.runnerId, runner)
-                check(!denied && operationAllowed())
-            }
-            val beforeSend = {
-                checkAdmission()
-                attempted = true
-            }
-            try {
-                val response = when {
-                    finished != null -> finished.reply(request.frame)
-                    target == "termux" && (request.op == "read" || runner.pendingTermuxRead != null) -> {
-                        val control = checkNotNull(socket)
-                        val responseDeadline = minOf(deadline, now() + requestTimeout)
+        if (!beginOutputUse(request.runnerId, runner)) return Result("unavailable")
+        try {
+            return runner.exchange.withLock {
+                if (!ownsGrant(request.runnerId, runner)) return Result("unavailable")
+                if (!operationAllowed() || now() >= deadline) return Result("cancelled")
+                val initialOutput = runner.retainedOutput()
+                val socket = runner.control()
+                if (initialOutput == null && socket == null) return Result("unavailable")
+                var attempted = false
+                var denied = false
+                val observed = if (target == "termux") ExchangeObservation(now()) else null
+                var resumedPending = false
+                fun checkAdmission() {
+                    denied = !ownsGrant(request.runnerId, runner)
+                    check(!denied)
+                    if (!operationAllowed()) throw OperationCancelled()
+                }
+                val beforeSend = {
+                    checkAdmission()
+                    attempted = true
+                }
+                try {
+                    if (runner.pendingOutputTransfer != null) {
+                        resumedPending = true
                         try {
-                            termuxExchange(runner, control, request, responseDeadline, observed, beforeSend) {
-                                checkAdmission()
-                                resumedPending = true
-                                attempted = request.op == "read"
-                            }
+                            finishOutputTransfer(request.runnerId, runner, checkNotNull(socket), deadline, ::checkAdmission)
                         } catch (failure: SocketTimeoutException) {
-                            if (runner.pendingTermuxRead == null) throw failure
+                            checkAdmission()
                             when (request.op) {
-                                "read" -> JSONObject().put("type", "error").put("error", "read_pending")
-                                "stop" -> {
-                                    // The caller explicitly requested termination. No terminal status was verified.
-                                    attempted = true
-                                    throw failure
-                                }
+                                "read" -> return@withLock receipt(request.runnerId, uid,
+                                    JSONObject().put("type", "error").put("error", "read_pending"), runner)
+                                "stop" -> { attempted = true; throw failure }
                                 else -> return@withLock Result("cancelled")
                             }
                         }
                     }
-                    else -> query(checkNotNull(socket), request.frame, deadline, observation = observed,
-                        beforeSend = beforeSend)
+                    val finished = runner.retainedOutput()
+                    val response = when {
+                        finished != null -> finished.reply(request.frame)
+                        target == "termux" && (request.op == "read" || runner.pendingTermuxRead != null) -> {
+                            val control = checkNotNull(socket)
+                            val responseDeadline = minOf(deadline, now() + requestTimeout)
+                            try {
+                                termuxExchange(request.runnerId, runner, control, request, responseDeadline, observed, beforeSend) {
+                                    checkAdmission()
+                                    resumedPending = true
+                                    attempted = request.op == "read"
+                                }
+                            } catch (failure: SocketTimeoutException) {
+                                if (runner.pendingTermuxRead == null) throw failure
+                                when (request.op) {
+                                    "read" -> JSONObject().put("type", "error").put("error", "read_pending")
+                                    "stop" -> {
+                                        // The caller explicitly requested termination. No terminal status was verified.
+                                        attempted = true
+                                        throw failure
+                                    }
+                                    else -> return@withLock Result("cancelled")
+                                }
+                            }
+                        }
+                        else -> query(checkNotNull(socket), request.frame, deadline, observation = observed,
+                            beforeSend = beforeSend)
+                    }
+                    observed?.phase = ProcessIoPhase.CHECK_AUTHORIZATION
+                    try {
+                        checkAdmission()
+                    } catch (failure: Exception) {
+                        observed?.authorizationWithdrawn = true
+                        throw failure
+                    }
+                    observed?.phase = ProcessIoPhase.VALIDATE_RESPONSE
+                    val expected = when (request.op) {
+                        "read" -> "read"
+                        "stop" -> "stopped"
+                        else -> "ack"
+                    }
+                    check(response.opt("type") in setOf(expected, "error"))
+                    if (response.opt("type") == "stopped") runner.close()
+                    observed?.phase = ProcessIoPhase.BUILD_RECEIPT
+                    receipt(request.runnerId, uid, response, runner)
+                } catch (failure: Exception) {
+                    if (failure is InterruptedException) Thread.currentThread().interrupt()
+                    val outcome = when {
+                        (failure is OperationCancelled || failure is InterruptedException) && !attempted -> "cancelled"
+                        attempted -> "unknown"
+                        denied || socket?.isClosed == true || resumedPending &&
+                            (runner.pendingTermuxRead != null || runner.pendingOutputTransfer != null) -> "unavailable"
+                        else -> "cancelled"
+                    }
+                    val diagnostic = if (attempted) observed?.failure(failure, now()) else null
+                    if (outcome != "cancelled") discard(request.runnerId, runner)
+                    Result(outcome, ioFailure = diagnostic)
                 }
-                observed?.phase = ProcessIoPhase.CHECK_AUTHORIZATION
-                val authorized = ownsGrant(request.runnerId, runner) && operationAllowed()
-                if (!authorized) observed?.authorizationWithdrawn = true
-                check(authorized)
-                observed?.phase = ProcessIoPhase.VALIDATE_RESPONSE
-                val expected = when (request.op) {
-                    "read" -> "read"
-                    "stop" -> "stopped"
-                    else -> "ack"
-                }
-                check(response.opt("type") in setOf(expected, "error"))
-                if (response.opt("type") == "stopped") runner.close()
-                observed?.phase = ProcessIoPhase.BUILD_RECEIPT
-                receipt(request.runnerId, uid, response, runner)
-            } catch (failure: Exception) {
-                val outcome = when {
-                    attempted -> "unknown"
-                    denied || socket?.isClosed == true || resumedPending && runner.pendingTermuxRead != null -> "unavailable"
-                    else -> "cancelled"
-                }
-                val diagnostic = if (attempted) observed?.failure(failure, now()) else null
-                if (outcome != "cancelled") discard(request.runnerId, runner)
-                Result(outcome, ioFailure = diagnostic)
             }
+        } finally {
+            endOutputUse(runner)
         }
     }
+
+    private class OperationCancelled : Exception()
 
     // One response can be outstanding on the ordered socket. Only read-only requests are resumable.
     private data class PendingTermuxRead(val cursor: Long, val limit: Int?, val response: ResponseReader)
 
-    private fun termuxExchange(runner: Runner, socket: Socket, request: PhoneProcessRequest.Io, deadline: Long,
+    private data class PendingOutputTransfer(val request: ByteBuffer, val response: ResponseReader,
+        val terminalAtIssue: Termination?)
+
+    // A recovery probe is read-only, but its ordered reply must be settled before
+    // controller input can use the same channel. Partial writes and reads survive
+    // timeouts; only an explicit stop may close a slow, otherwise live worker.
+    private fun finishOutputTransfer(id: String, runner: Runner, socket: Socket, deadline: Long,
+        beforeProgress: () -> Unit) {
+        while (runner.pendingOutputTransfer != null) {
+            remaining(deadline)
+            beforeProgress()
+            try {
+                if (advanceOutputTransfer(id, runner, socket, minOf(deadline, now() + outputRecoverySlice))) return
+            } catch (_: SocketTimeoutException) {
+                // Keep the exact partially received response for the next slice.
+            }
+            Thread.sleep(5)
+        }
+    }
+
+    private fun advanceOutputTransfer(id: String, runner: Runner, socket: Socket, deadline: Long): Boolean {
+        val pending = runner.pendingOutputTransfer ?: return true
+        check(ownsGrant(id, runner))
+        if (pending.request.hasRemaining()) {
+            val channel = checkNotNull(socket.channel)
+            val blocking = channel.isBlocking
+            try {
+                channel.configureBlocking(false)
+                channel.write(pending.request)
+            } finally {
+                if (channel.isOpen) channel.configureBlocking(blocking)
+            }
+            if (pending.request.hasRemaining()) return false
+        }
+        // No withSocketDeadline: an unanswered probe does not authorize termination.
+        pending.response.receive(socket, deadline, null)
+        check(ownsGrant(id, runner))
+        val knownBeforeDecode = runner.observeTerminal()
+        // Only completed-frame decoding and parsing are serialized. Socket reads,
+        // ownership callbacks, publication and close all remain outside this lock.
+        val decoded: Pair<Termination, FinishedProcessOutput>? = synchronized(outputDecodeLock) {
+            try {
+                val frame = pending.response.decode()
+                if (frame.opt("type") == "error") {
+                    check(frame.opt("error") == "output_open")
+                    // A delayed output_open may precede a later terminal beacon.
+                    check(pending.terminalAtIssue == null)
+                    null
+                } else {
+                    val code = if (frame.isNull("exit_code")) null else checkNotNull(frame.opt("exit_code") as? Int)
+                    val signal = if (frame.isNull("signal")) null else checkNotNull(frame.opt("signal") as? Int)
+                    check(code != null && code in 0..255 && signal == null || signal != null && signal > 0 && code == null)
+                    val termination = Termination(code, signal)
+                    knownBeforeDecode?.let { check(it == termination) }
+                    termination to FinishedProcessOutput.parse(frame, termination)
+                }
+            } finally {
+                // Do not retain raw wire bytes/JSONObject alongside the parsed output.
+                pending.response.releasePayload()
+            }
+        }
+        check(ownsGrant(id, runner))
+        if (decoded != null) {
+            val (termination, output) = decoded
+            // Validate a beacon that arrived during decoding as well.
+            runner.observeTerminal()?.let { check(it == termination) }
+            runner.confirmTerminal(termination)
+            runner.retainOutput(output)
+            synchronized(lock) { runner.watch = false }
+        }
+        runner.finishOutput(pending)
+        return true
+    }
+
+    private fun termuxExchange(id: String, runner: Runner, socket: Socket, request: PhoneProcessRequest.Io, deadline: Long,
         observation: ExchangeObservation?, beforeSend: () -> Unit, beforeResume: () -> Unit): JSONObject {
         val cursor = request.frame.optLong("cursor")
         val limit = request.frame.optInt("limit").takeIf { request.frame.has("limit") }
@@ -346,7 +483,7 @@ internal class PhoneProcesses(
             writeFrame(socket, payload, observation)
         }
         val issued = PendingTermuxRead(cursor, limit, ResponseReader(maxResponseBytes))
-        runner.pendingTermuxRead = issued
+        installRead(id, runner, issued)
         // A read timeout leaves the partial response intact without disconnecting the worker.
         return finishPendingTermuxRead(runner, socket, issued, deadline, observation)
     }
@@ -357,7 +494,7 @@ internal class PhoneProcesses(
         if (now() >= deadline) throw SocketTimeoutException()
         observation?.phase = ProcessIoPhase.VALIDATE_RESPONSE
         check(reply.opt("type") == "read" || reply.opt("type") == "error")
-        runner.pendingTermuxRead = null
+        runner.finishRead(pending)
         return reply
     }
 
@@ -389,6 +526,7 @@ internal class PhoneProcesses(
         val workers = synchronized(lock) { runs.filterValues { it.watch } }
         for ((id, runner) in workers) {
             if (!runner.exchange.tryLock()) continue
+            if (!beginOutputUse(id, runner)) { runner.exchange.unlock(); continue }
             try {
                 val socket = runner.control()
                 if (socket == null) {
@@ -396,33 +534,36 @@ internal class PhoneProcesses(
                     continue
                 }
                 val termination = runner.observeTerminal()
+                if (termination == null && !runner.terminalObservationLost() && runner.pendingOutputTransfer == null) continue
                 if (termination == null) {
-                    // Losing the status channel cannot prove that closing control is safe.
-                    synchronized(lock) {
-                        if (runner.terminalObservationLost()) runner.watch = false
-                    }
-                    continue
+                    if (now() < runner.nextOutputRecovery) continue
+                    runner.nextOutputRecovery = now() + outputRecoveryInterval
                 }
                 if (!ownsGrant(id, runner)) continue
                 val pending = runner.pendingTermuxRead
                 if (pending != null) {
                     try {
-                        finishPendingTermuxRead(runner, socket, pending, now() + requestTimeout)
+                        finishPendingTermuxRead(runner, socket, pending, now() + outputRecoverySlice)
                     } catch (_: SocketTimeoutException) {
                         // Do not lose verified terminal output while an earlier read reply is still pending.
                         continue
                     }
                 }
-                val snapshot = query(socket, JSONObject().put("op", "take_output"),
-                    now() + requestTimeout, responseBytes = maxSnapshotBytes) {
-                    check(ownsGrant(id, runner))
+                if (runner.pendingOutputTransfer == null) {
+                    val payload = encodeFrame(JSONObject().put("op", "take_output"))
+                    val frame = ByteBuffer.allocate(Int.SIZE_BYTES + payload.size).putInt(payload.size).put(payload)
+                    frame.flip()
+                    installOutput(id, runner,
+                        PendingOutputTransfer(frame, ResponseReader(maxSnapshotBytes), termination))
                 }
-                runner.retainOutput(FinishedProcessOutput.parse(snapshot, termination))
-                synchronized(lock) { runner.watch = false }
+                advanceOutputTransfer(id, runner, socket, now() + outputRecoverySlice)
+            } catch (_: SocketTimeoutException) {
+                // Preserve a live worker and the ordered partial response without replay.
             } catch (_: Exception) {
                 retire(id, runner)
             } finally {
                 runner.exchange.unlock()
+                endOutputUse(runner)
             }
         }
         synchronized(lock) {
@@ -543,6 +684,12 @@ internal class PhoneProcesses(
 
         fun read(socket: Socket, deadline: Long, observation: ExchangeObservation?): JSONObject {
             decoded?.let { return it }
+            receive(socket, deadline, observation)
+            return decode(observation)
+        }
+
+        fun receive(socket: Socket, deadline: Long, observation: ExchangeObservation?) {
+            if (decoded != null) return
             val input = socket.getInputStream()
             fun fill(buffer: ByteBuffer) {
                 while (buffer.hasRemaining()) {
@@ -562,6 +709,15 @@ internal class PhoneProcesses(
             }
             observation?.phase = ProcessIoPhase.READ_BODY
             fill(payload)
+        }
+
+        // Only a fully consumed snapshot calls this; it is never resumed afterward.
+        fun releasePayload() { body = null; decoded = null }
+
+        fun decode(observation: ExchangeObservation? = null): JSONObject {
+            decoded?.let { return it }
+            val payload = checkNotNull(body)
+            check(!payload.hasRemaining())
             observation?.phase = ProcessIoPhase.DECODE_RESPONSE
             payload.flip()
             return JSONObject(Charsets.UTF_8.newDecoder().decode(payload).toString()).also { decoded = it }
@@ -587,7 +743,10 @@ internal class PhoneProcesses(
         val removed = synchronized(lock) {
             runs[id]?.takeIf { expected == null || it === expected }?.also { runs.remove(id) }
         }
-        removed?.close()
+        removed?.let {
+            it.close()
+            synchronized(lock) { releaseUnusedReservation(it) }
+        }
     }
 
     fun acceptTerminal(id: String, report: JSONObject?, requestedCursor: Long? = null) {
@@ -620,7 +779,10 @@ internal class PhoneProcesses(
                 null
             }
         }
-        drained?.close()
+        drained?.let {
+            it.close()
+            synchronized(lock) { releaseUnusedReservation(it) }
+        }
     }
 
     private fun JSONObject.processOffset(name: String): Long? = when (val value = opt(name)) {
@@ -654,7 +816,10 @@ internal class PhoneProcesses(
         synchronized(lock) {
             if (observations.generation != generation) return
             observations.finished.keys.forEach { runs[it]?.finished = true }
-            observations.retired.keys.forEach { retiring.remove(it)?.close() }
+            observations.retired.keys.forEach { id -> retiring.remove(id)?.let {
+                it.close()
+                releaseUnusedReservation(it)
+            } }
         }
     }
 
@@ -676,6 +841,7 @@ internal class PhoneProcesses(
             } else {
                 runner.close()
             }
+            releaseUnusedReservation(runner)
         }
     }
 
@@ -689,7 +855,10 @@ internal class PhoneProcesses(
                 retiring.clear()
             }
         }
-        previous.forEach(Runner::close)
+        previous.forEach {
+            it.close()
+            synchronized(lock) { releaseUnusedReservation(it) }
+        }
     }
 
     override fun close() {
@@ -704,7 +873,30 @@ internal class PhoneProcesses(
         var watch = false
         var outputHandoff = false
         val exchange = ReentrantLock()
-        var pendingTermuxRead: PendingTermuxRead? = null
+        var outputUsers = 0 // Registry lock; includes readers holding detached buffers.
+        @Volatile var pendingTermuxRead: PendingTermuxRead? = null
+            private set
+        @Volatile var pendingOutputTransfer: PendingOutputTransfer? = null
+            private set
+        @Synchronized fun installRead(value: PendingTermuxRead): Boolean {
+            if (closed) return false
+            check(pendingTermuxRead == null && pendingOutputTransfer == null)
+            pendingTermuxRead = value
+            return true
+        }
+        @Synchronized fun installOutput(value: PendingOutputTransfer): Boolean {
+            if (closed) return false
+            check(pendingTermuxRead == null && pendingOutputTransfer == null)
+            pendingOutputTransfer = value
+            return true
+        }
+        @Synchronized fun finishRead(value: PendingTermuxRead) {
+            if (pendingTermuxRead === value) pendingTermuxRead = null
+        }
+        @Synchronized fun finishOutput(value: PendingOutputTransfer) {
+            if (pendingOutputTransfer === value) pendingOutputTransfer = null
+        }
+        var nextOutputRecovery = 0L
         var coveredOutput = 0L
         fun isAuthorized() = runCatching(authorized).getOrDefault(false)
         private var closed = false
@@ -768,7 +960,14 @@ internal class PhoneProcesses(
         // Only revoked workers can retire without a confirmed termination.
         @Synchronized fun terminalObservationClosed() = terminal == null
         @Synchronized fun terminalObservationLost() = terminal == null && terminalConfirmed == null
-        @Synchronized fun revokeControl() { closed = true; output = null; closeServer(); closeSocket() }
+        @Synchronized fun revokeControl() {
+            closed = true
+            output = null
+            pendingTermuxRead = null
+            pendingOutputTransfer = null
+            closeServer()
+            closeSocket()
+        }
         @Synchronized fun closeServer() { server?.closeQuietly(); server = null }
         @Synchronized fun closeSocket() { socket?.closeQuietly(); socket = null }
         @Synchronized fun closeTerminal() { terminal?.closeQuietly(); terminal = null }
@@ -780,8 +979,10 @@ internal class PhoneProcesses(
         const val requestTimeout = 2_000
         const val maxRequestBytes = 256 * 1024
         const val maxResponseBytes = 28 * 1024
-        const val maxSnapshotBytes = 400 * 1024
+        val maxSnapshotBytes = ResourceLimits.outputReservationBytes.toInt()
         const val workerWatchInterval = 200L
+        const val outputRecoveryInterval = 2_000L
+        const val outputRecoverySlice = 50L
         const val maxObservationBytes = 24 * 1024
         val loopback: InetAddress = InetAddress.getByAddress(byteArrayOf(127, 0, 0, 1))
         val random = SecureRandom()
