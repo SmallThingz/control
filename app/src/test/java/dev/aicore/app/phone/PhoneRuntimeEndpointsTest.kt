@@ -10,20 +10,29 @@ import java.net.URI
 class PhoneRuntimeEndpointsTest {
     @Test fun compiledVariantKeepsProductionDefaultsAndIsolatesQa() {
         val endpoints = PhoneRuntimeEndpoints.current
-        if (BuildConfig.BUILD_TYPE == "uiQa") {
-            assertEquals("app.smallthingz.control.uiqa.cloud", BuildConfig.APPLICATION_ID)
-            assertEquals(18765, endpoints.pairPort)
-            assertEquals(18766, endpoints.mcpPort)
-            assertFalse(BuildConfig.DEBUG)
-        } else {
-            assertEquals(8765, endpoints.pairPort)
-            assertEquals(8766, endpoints.mcpPort)
+        val expectedPorts = when (BuildConfig.BUILD_TYPE) {
+            "uiQa" -> {
+                assertFalse(BuildConfig.DEBUG)
+                // The manual review adapter keeps uiQa but isolates its package and listeners.
+                when (BuildConfig.APPLICATION_ID) {
+                    "app.smallthingz.control.uiqa.cloud" -> 18765 to 18766
+                    "app.smallthingz.control.uiqa.review20261127" -> 28765 to 28766
+                    else -> throw AssertionError("Unexpected uiQa application ID: ${BuildConfig.APPLICATION_ID}")
+                }
+            }
+            "debug", "release", "privateQa" -> {
+                assertEquals("app.smallthingz.control", BuildConfig.APPLICATION_ID)
+                8765 to 8766
+            }
+            else -> throw AssertionError("Unexpected build type: ${BuildConfig.BUILD_TYPE}")
         }
+        assertEquals(expectedPorts.first, endpoints.pairPort)
+        assertEquals(expectedPorts.second, endpoints.mcpPort)
         assertEquals(BuildConfig.BUILD_TYPE == "privateQa", BuildConfig.PRIVATE_CHATGPT_BOOTSTRAP)
     }
 
     @Test fun derivesBothClientsFromTheSameImmutablePorts() {
-        for ((pairPort, mcpPort) in listOf(8765 to 8766, 18765 to 18766, 1024 to 65535)) {
+        for ((pairPort, mcpPort) in listOf(8765 to 8766, 18765 to 18766, 28765 to 28766, 1024 to 65535)) {
             val endpoints = PhoneRuntimeEndpoints(pairPort, mcpPort)
             val pair = URI(endpoints.pairOrigin)
             val mcp = URI(endpoints.mcpUrl)
