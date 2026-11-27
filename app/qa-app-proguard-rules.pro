@@ -94,7 +94,13 @@
   int rc_cross_app_accessibility_settings;
   int rc_cross_app_notification_settings;
   int rc_notifications_permission;
+  int rc_settings_agent_overlays;
+  int rc_settings_agent_requests;
   int rc_settings_apply;
+  int rc_settings_overlay_access;
+  int rc_settings_overlay_access_detail;
+  int rc_settings_request_notification_access;
+  int rc_settings_request_notification_access_detail;
   int rc_settings_title;
   int rc_settings_undo;
 }
@@ -143,6 +149,12 @@
 }
 -keep class dev.aicore.app.phone.PhoneBridgeNative {
   public static boolean isRunning();
+}
+-keep class dev.aicore.app.phone.PhonePermissionCard {
+  public <init>(android.content.Context, dev.aicore.app.phone.PhoneStyle, int, int, kotlin.jvm.functions.Function0);
+  public void bind(java.lang.Boolean, boolean, boolean);
+  public void close();
+  public smallthingz.ui.components.NativeGroupLayout getView();
 }
 -keep class dev.aicore.app.phone.PhonePermissionRows {
   public <init>(android.content.Context, dev.aicore.app.phone.PhoneStyle, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, boolean, int, kotlin.jvm.internal.DefaultConstructorMarker);
@@ -278,6 +290,7 @@
 -keep class kotlin.Result {
   public static java.lang.Object constructor-impl(java.lang.Object);
   public static java.lang.Throwable exceptionOrNull-impl(java.lang.Object);
+  public static boolean isFailure-impl(java.lang.Object);
   kotlin.Result$Companion Companion;
 }
 -keep class kotlin.ResultKt {
@@ -322,15 +335,21 @@
 -keep class kotlin.collections.CollectionsKt___CollectionsKt {
   public static java.util.List distinct(java.lang.Iterable);
   public static java.lang.Object last(java.util.List);
+  public static java.util.List plus(java.util.Collection, java.lang.Iterable);
   public static java.util.List plus(java.util.Collection, java.lang.Object);
   public static java.lang.Object single(java.util.List);
   public static java.lang.Object singleOrNull(java.util.List);
   public static java.util.List toList(java.lang.Iterable);
+  public static java.util.Set toSet(java.lang.Iterable);
 }
 -keep class kotlin.collections.MapsKt {
 }
+-keep class kotlin.collections.MapsKt__MapsJVMKt {
+  public static int mapCapacity(int);
+}
 -keep class kotlin.collections.MapsKt__MapsKt {
   public static java.lang.Object getValue(java.util.Map, java.lang.Object);
+  public static java.util.Map mapOf(kotlin.Pair[]);
   public static java.util.Map plus(java.util.Map, java.util.Map);
 }
 -keep class kotlin.collections.SetsKt {
@@ -385,6 +404,9 @@
   protected java.lang.Object invokeSuspend(java.lang.Object);
 }
 -keep interface kotlin.enums.EnumEntries {
+}
+-keep class kotlin.enums.EnumEntriesKt {
+  public static kotlin.enums.EnumEntries enumEntries(java.lang.Enum[]);
 }
 -keep class kotlin.io.CloseableKt {
   public static void closeFinally(java.io.Closeable, java.lang.Throwable);
@@ -447,6 +469,11 @@
 -keep class kotlin.math.MathKt__MathJVMKt {
   public static int roundToInt(float);
 }
+-keep class kotlin.ranges.RangesKt {
+}
+-keep class kotlin.ranges.RangesKt___RangesKt {
+  public static int coerceAtLeast(int, int);
+}
 -keep interface kotlin.sequences.Sequence {
   public java.util.Iterator iterator();
 }
@@ -459,6 +486,7 @@
 }
 -keep class kotlin.sequences.SequencesKt___SequencesKt {
   public static kotlin.sequences.Sequence filter(kotlin.sequences.Sequence, kotlin.jvm.functions.Function1);
+  public static java.lang.Object first(kotlin.sequences.Sequence);
   public static java.lang.Object firstOrNull(kotlin.sequences.Sequence);
   public static kotlin.sequences.Sequence plus(kotlin.sequences.Sequence, kotlin.sequences.Sequence);
   public static java.lang.Object single(kotlin.sequences.Sequence);
@@ -616,6 +644,8 @@
 }
 -keep class smallthingz.ui.components.NativeThemeSelector {
   public boolean getAcceptsNativeInput();
+}
+-keep class smallthingz.ui.components.NativeToggleRow {
 }
 -keep enum smallthingz.ui.components.NativeToolbarActionTone {
   smallthingz.ui.components.NativeToolbarActionTone MUTED;
