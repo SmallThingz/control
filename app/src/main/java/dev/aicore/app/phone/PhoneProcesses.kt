@@ -739,6 +739,45 @@ internal class PhoneProcesses(
 
     fun discard(id: String) = discard(id, null)
 
+    /** Enter only at the authorized START-result transport boundary, not at worker launch. */
+    fun withStartPublication(id: String, admitted: Long, report: JSONObject, send: () -> Unit) {
+        // An authenticated spawn_failed report is truthful even though startup
+        // already discarded its local runner. It must still be delivered normally.
+        if (report.opt("type") != "started") {
+            send()
+            return
+        }
+        val runner = synchronized(lock) {
+            if (closed || generation != admitted) throw PhoneResultAuthorizationLost()
+            runs[id] ?: throw PhoneResultAuthorizationLost()
+        }
+        if (!ownsGrant(id, runner)) throw PhoneResultAuthorizationLost()
+        synchronized(lock) {
+            if (closed || generation != admitted || runs[id] !== runner || !runner.isOpen()) {
+                throw PhoneResultAuthorizationLost()
+            }
+            runner.startPublicationAttempted = true
+            runner.startPublications++
+        }
+        try {
+            send()
+        } finally {
+            // This settles only the local send. A timed-out POST may still reach the bridge.
+            synchronized(lock) {
+                check(runner.startPublications > 0)
+                runner.startPublications--
+            }
+        }
+    }
+
+    fun withdrawStartPublication(id: String, admitted: Long) {
+        val runner = synchronized(lock) {
+            if (generation != admitted) return
+            runs[id]
+        } ?: return
+        retire(id, runner)
+    }
+
     private fun discard(id: String, expected: Runner?) {
         val removed = synchronized(lock) {
             runs[id]?.takeIf { expected == null || it === expected }?.also { runs.remove(id) }
@@ -803,6 +842,7 @@ internal class PhoneProcesses(
             finished[id] = terminal
         }
         for ((id, runner) in retiring) {
+            if (runner.startPublications != 0) continue
             val termination = runner.observeTerminal()
             if (!runner.terminalObservationClosed()) continue
             bytes += id.length + 64
@@ -834,9 +874,10 @@ internal class PhoneProcesses(
         synchronized(lock) {
             if (runs[id] !== runner) return
             runs.remove(id)
-            if (runner.accepted) {
+            if (runner.accepted || runner.startPublicationAttempted) {
                 runner.revokeControl()
-                // Keep the status channel until the owned helper confirms termination.
+                // A lost result ACK can leave a native run even before local acceptance.
+                // Keep its handle until terminal closure and acknowledged retirement.
                 retiring[id] = runner
             } else {
                 runner.close()
@@ -869,6 +910,8 @@ internal class PhoneProcesses(
     private class Runner(val target: String, val uid: Int, private val authorized: () -> Boolean) : Closeable {
         // These flags and output coverage are guarded by the registry lock.
         var accepted = false
+        var startPublicationAttempted = false
+        var startPublications = 0
         var finished = false
         var watch = false
         var outputHandoff = false

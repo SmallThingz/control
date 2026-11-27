@@ -670,11 +670,12 @@ internal class PhoneSession(
         onAccepted: () -> Unit = {}, reportAllowed: (() -> Boolean)? = null, processGeneration: Long? = null,
         retryReportAllowed: (() -> Boolean)? = reportAllowed, unauthorizedReportOutcome: String = "unknown",
         messageResource: Int? = null,
-        processStartFailure: ProcessStartFailure? = null, processIoFailure: (Boolean) -> ProcessIoFailure? = { null }) {
+        processStartFailure: ProcessStartFailure? = null, processIoFailure: (Boolean) -> ProcessIoFailure? = { null },
+        publishAllowedReport: (JSONObject, () -> Unit) -> Unit = { _, send -> send() }) {
         // Native receipt acknowledgement is idempotent only for the same report and generation.
         val deliveryApi = api
         val deliverySession = session
-        val delivery = PhoneResultDelivery(content, reportAllowed, retryReportAllowed)
+        val delivery = PhoneResultDelivery(content, reportAllowed, retryReportAllowed, publishAllowedReport)
         fun bridgeOutcome(status: String) =
             if (legacyWorkspaceResult && status == "unknown" && !workspaceUnknownSupported) "failed" else status
         request({
@@ -1237,6 +1238,10 @@ internal class PhoneSession(
                     "phase=${failure.phase.name} cause=${failure.cause.name} elapsed_ms=${failure.elapsedMillis}")
             }
             val publicationFailure = java.util.concurrent.atomic.AtomicReference<ProcessIoFailure?>()
+            fun withdrawReport() {
+                if (process is PhoneProcessRequest.Start) processes.withdrawStartPublication(runnerId, admitted)
+                else processes.discard(runnerId)
+            }
             val reportAllowed = {
                 val allowed = report.report == null || operationAllowed() && report.reportAuthorized()
                 if (!allowed) {
@@ -1246,7 +1251,7 @@ internal class PhoneSession(
                             processIoElapsedMillis(began, SystemClock.elapsedRealtime()),
                         ))
                     }
-                    processes.discard(runnerId)
+                    withdrawReport()
                 }
                 allowed
             }
@@ -1262,7 +1267,7 @@ internal class PhoneSession(
                     return@post
                 }
                 result(action.id, report.outcome, content = report.report, contentKey = "process_result",
-                    onWithdrawn = { processes.discard(runnerId) },
+                    onWithdrawn = ::withdrawReport,
                     onAccepted = {
                         if (processes.isCurrent(admitted)) {
                             val cursor = (process as? PhoneProcessRequest.Io)?.frame
@@ -1270,7 +1275,11 @@ internal class PhoneSession(
                             processes.acceptTerminal(runnerId, report.report, cursor)
                         }
                     }, reportAllowed = reportAllowed, processGeneration = admitted, processStartFailure = report.startFailure,
-                    processIoFailure = { allowed -> if (allowed) report.ioFailure else publicationFailure.get() })
+                    processIoFailure = { allowed -> if (allowed) report.ioFailure else publicationFailure.get() },
+                    publishAllowedReport = { packet, send ->
+                        if (process is PhoneProcessRequest.Start) processes.withStartPublication(runnerId, admitted, packet, send)
+                        else send()
+                    })
             }
         }
     }

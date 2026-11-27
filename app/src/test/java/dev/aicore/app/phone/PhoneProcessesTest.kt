@@ -3,6 +3,8 @@ package dev.aicore.app.phone
 import java.io.DataInputStream
 import java.io.DataOutputStream
 import java.io.EOFException
+import java.io.IOException
+import java.lang.reflect.InvocationTargetException
 import java.net.InetSocketAddress
 import java.net.Socket
 import java.net.SocketTimeoutException
@@ -354,6 +356,18 @@ class PhoneProcessesTest {
             assertEquals("spawn_failed", failed.report?.opt("error"))
             assertTrue(failed.reportAuthorized())
             assertTrue(disconnected.await(1, TimeUnit.SECONDS))
+            val failurePacket = checkNotNull(failed.report).toString()
+            val delivery = PhoneResultDelivery(failed.report, failed.reportAuthorized, failed.reportAuthorized)
+            var published = 0
+            assertTrue(delivery.send { allowed, packet ->
+                assertTrue(allowed)
+                publishStartForControl(manager, manager.admission(), checkNotNull(packet)) {
+                    assertEquals(failurePacket, packet.toString())
+                    published++
+                }
+            })
+            assertEquals(1, published)
+            assertTrue(manager.observations().retired.isEmpty())
             val read = PhoneProcessRequest.Io(id, "read", JSONObject().put("op", "read").put("cursor", 0))
             assertEquals("unavailable", manager.run(id, "android", 11316, read, now() + 1000, manager.admission()).outcome)
         }
@@ -1234,12 +1248,139 @@ class PhoneProcessesTest {
         }
     }
 
+    @Test fun lostStartResultAckRetiresBeforeLocalAcceptanceWithoutRepublishing() {
+        val allowed = AtomicBoolean(true)
+        lateinit var started: PhoneProcesses.Result
+        withFinishedWorker(text = "kept", widths = "", lostBefore = 0,
+            limits = PhoneProcesses.ResourceLimits(1, PhoneProcesses.ResourceLimits.outputReservationBytes),
+            authorized = allowed::get, acknowledgeStart = false, onStarted = { started = it }) { manager ->
+            val generation = manager.admission()
+            val delivery = PhoneResultDelivery(started.report, started.reportAuthorized, started.reportAuthorized)
+            var packets = 0
+            assertTrue(runCatching {
+                delivery.send { admitted, packet ->
+                    assertTrue(admitted)
+                    assertEquals("started", packet!!.getString("type"))
+                    assertTrue(packet.getBoolean("running"))
+                    publishStartForControl(manager, generation, packet) {
+                        packets++ // Fake bridge accepted this packet; its ACK was lost.
+                        throw IOException("lost START result acknowledgement")
+                    }
+                }
+            }.exceptionOrNull() is IOException)
+            allowed.set(false)
+            assertTrue(runCatching {
+                delivery.send { _, _ -> error("Never publish after grant withdrawal") }
+            }.exceptionOrNull() is PhoneResultAuthorizationLost)
+            withdrawStartForControl(manager, generation)
+            val retired = manager.observations()
+            assertTrue("Lost START result ACK must retain a retirement observation before local acceptance",
+                retired.retired.containsKey(id))
+            assertTrue(retired.finished.isEmpty())
+            assertEquals(1, packets)
+            val replacementId = "f".repeat(32)
+            assertEquals(ProcessStartFailure.RESOURCE_CAPACITY,
+                manager.run(replacementId, "android", 11316, start(), now() + 1000, generation).startFailure)
+            manager.acceptObservations(retired)
+            manager.acceptObservations(retired)
+            // A late START result ACK cannot resurrect the already retired local run.
+            manager.acceptTerminal(id, started.report)
+            assertTrue(manager.observations().retired.isEmpty())
+            // Passing the capacity gate is enough; deny this fake replacement before launch.
+            assertEquals(ProcessStartFailure.WORKER_LAUNCH_REJECTED,
+                manager.run(replacementId, "android", 11316, start(), now() + 1000, generation,
+                    authorized = { false }).startFailure)
+        }
+    }
+
+    @Test fun retirementWaitsOnlyForLocalPublicationThenKeepsItsTombstone() {
+        val allowed = AtomicBoolean(true)
+        withFinishedWorker(text = "kept", widths = "", lostBefore = 0,
+            authorized = allowed::get, acknowledgeStart = false) { manager ->
+            val generation = manager.admission()
+            assertTrue(runCatching {
+                publishStartForControl(manager, generation) {
+                    allowed.set(false)
+                    manager.revokeUnauthorized()
+                    assertTrue(manager.observations().retired.isEmpty())
+                    throw IOException("remote commit still unknown")
+                }
+            }.exceptionOrNull() is IOException)
+            val retired = manager.observations()
+            assertTrue(retired.retired.containsKey(id))
+            manager.acceptObservations(retired)
+            assertTrue(manager.observations().retired.isEmpty())
+        }
+    }
+
+    @Test fun neverPublishedStartAndPairRevocationDoNotLeaveTombstones() {
+        val allowed = AtomicBoolean(true)
+        withFinishedWorker(text = "kept", widths = "", lostBefore = 0,
+            authorized = allowed::get, acknowledgeStart = false) { manager ->
+            withdrawStartForControl(manager, manager.admission())
+            assertTrue(manager.observations().retired.isEmpty())
+        }
+        withFinishedWorker(text = "kept", widths = "", lostBefore = 0,
+            acknowledgeStart = false) { manager ->
+            val old = manager.admission()
+            publishStartForControl(manager, old) {
+                manager.revokeRuns()
+                assertFalse(manager.isCurrent(old))
+            }
+            withdrawStartForControl(manager, old)
+            assertTrue(manager.observations().retired.isEmpty())
+        }
+    }
+
+    @Test fun intactGrantRetriesIdenticalStartAndAcceptsNormally() {
+        lateinit var started: PhoneProcesses.Result
+        withFinishedWorker(text = "kept", widths = "", lostBefore = 0,
+            acknowledgeStart = false, onStarted = { started = it }) { manager ->
+            val generation = manager.admission()
+            val delivery = PhoneResultDelivery(started.report, started.reportAuthorized, started.reportAuthorized)
+            val packets = mutableListOf<String>()
+            assertTrue(runCatching {
+                delivery.send { _, packet -> publishStartForControl(manager, generation) {
+                    packets += packet.toString()
+                    throw IOException("lost ACK")
+                } }
+            }.exceptionOrNull() is IOException)
+            assertTrue(delivery.send { _, packet -> publishStartForControl(manager, generation) {
+                packets += packet.toString()
+            } })
+            assertEquals(2, packets.size)
+            assertEquals(packets[0], packets[1])
+            manager.acceptTerminal(id, started.report)
+            assertTrue(started.reportAuthorized())
+            assertTrue(manager.observations().retired.isEmpty())
+        }
+    }
+
+    // The negative control uses these identical test bytes with the parent manager.
+    // Absent APIs preserve the parent's send/discard path; assertions still demand retirement.
+    private fun publishStartForControl(manager: PhoneProcesses, generation: Long,
+        report: JSONObject = JSONObject().put("type", "started"), send: () -> Unit) {
+        val method = manager.javaClass.methods.singleOrNull { it.name == "withStartPublication" }
+        if (method == null) send() else try {
+            method.invoke(manager, id, generation, report, send)
+        } catch (failure: InvocationTargetException) { throw failure.targetException }
+    }
+
+    private fun withdrawStartForControl(manager: PhoneProcesses, generation: Long) {
+        val method = manager.javaClass.methods.singleOrNull { it.name == "withdrawStartPublication" }
+        if (method == null) manager.discard(id) else try {
+            method.invoke(manager, id, generation)
+        } catch (failure: InvocationTargetException) { throw failure.targetException }
+    }
+
     private fun withFinishedWorker(
         text: String = "\ufffd\ufffd\ufffd😀\u0000z",
         widths: String = "123",
         lostBefore: Int = 12,
         limits: PhoneProcesses.ResourceLimits = PhoneProcesses.ResourceLimits(),
         authorized: () -> Boolean = { true },
+        acknowledgeStart: Boolean = true,
+        onStarted: (PhoneProcesses.Result) -> Unit = {},
         test: (PhoneProcesses) -> Unit,
     ) {
         val finish = CountDownLatch(1)
@@ -1288,7 +1429,8 @@ class PhoneProcessesTest {
         }.use { manager ->
             val started = manager.run(id, "android", 11316, start(), now() + 3000, manager.admission(), authorized)
             assertEquals("completed", started.outcome)
-            manager.acceptTerminal(id, started.report)
+            if (acknowledgeStart) manager.acceptTerminal(id, started.report)
+            onStarted(started)
             finish.countDown()
             assertTrue("Finished worker kept its command socket open", disconnected.await(2, TimeUnit.SECONDS))
             caught.get()?.let { throw it }

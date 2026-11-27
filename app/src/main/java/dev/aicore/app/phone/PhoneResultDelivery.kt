@@ -7,6 +7,7 @@ internal class PhoneResultDelivery(
     report: JSONObject?,
     private val reportAllowed: (() -> Boolean)?,
     private val retryReportAllowed: (() -> Boolean)?,
+    private val publishAllowed: (JSONObject, () -> Unit) -> Unit = { _, send -> send() },
 ) {
     val content: JSONObject? = report?.let { JSONObject(it.toString()) }
     private var allowedFirstSend: Boolean? = null
@@ -17,7 +18,8 @@ internal class PhoneResultDelivery(
         if (previous == true && content != null && retryReportAllowed?.invoke() != true) {
             throw PhoneResultAuthorizationLost()
         }
-        deliver(allowed, content.takeIf { allowed })
+        if (allowed && content != null) publishAllowed(content) { deliver(true, content) }
+        else deliver(allowed, content.takeIf { allowed })
         return allowed
     }
 }

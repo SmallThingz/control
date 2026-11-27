@@ -1137,9 +1137,12 @@ impl Hub {
                     }
                 }
                 ProcessObservationState::Retired => {
+                    // A START result can arrive after its retirement poll when the
+                    // phone lost the result ACK. Remove even an unbound run; the
+                    // late result keeps its receipt but must not recreate a handle.
                     session
                         .runs
-                        .retain(|run| run.id != observation.id || run.uid.is_none());
+                        .retain(|run| run.id != observation.id);
                 }
             }
         }
@@ -4182,6 +4185,73 @@ mod tests {
         hub.finish(id, "completed", Some(report.clone()), Some(0))
             .unwrap();
         report
+    }
+
+    #[test]
+    fn process_retirement_before_or_after_start_result_never_recreates_handle() {
+        for result_first in [false, true] {
+            let mut hub = budget_hub();
+            hub.observe_process_generation(1).unwrap();
+            let started = budget_start(&mut hub).unwrap();
+            let id = started["id"].as_str().unwrap();
+            assert_eq!(hub.poll()["request"]["id"], id);
+            hub.claim(id).unwrap();
+            let other = budget_start(&mut hub).unwrap();
+            let report = Report::ProcessResult(
+                serde_json::from_value(json!({
+                    "runner_id":id,"uid":10001,"type":"started","text":"kept",
+                    "cursor":0,"next_cursor":4,"lost_before":0,
+                    "running":true,"output_closed":false,"exit_code":null
+                }))
+                .unwrap(),
+            );
+            let retirement = [ProcessObservation {
+                id: id.into(),
+                state: ProcessObservationState::Retired,
+            }];
+            assert_eq!(
+                hub.observe_processes(0, &retirement),
+                Err(StatusCode::CONFLICT)
+            );
+            assert_eq!(hub.session.as_ref().unwrap().runs.len(), 2);
+            if result_first {
+                hub.finish(id, "completed", Some(report.clone()), Some(1))
+                    .unwrap();
+            }
+            hub.observe_processes(1, &retirement).unwrap();
+            assert!(
+                hub.session.as_ref().unwrap().runs.iter().all(|run| run.id != id),
+                "Retirement must remove even a START awaiting its result"
+            );
+            // The late result stays truthful, but cannot reinsert the retired handle.
+            hub.finish(id, "completed", Some(report.clone()), Some(1))
+                .unwrap();
+            let receipt = hub.receipt("owner", id).unwrap();
+            assert_eq!(receipt["outcome"], "completed");
+            assert_eq!(receipt["process_result"]["text"], "kept");
+            for _ in 0..2 {
+                hub.observe_processes(1, &retirement).unwrap();
+                hub.finish(id, "completed", Some(report.clone()), Some(1))
+                    .unwrap();
+            }
+            let runs = &hub.session.as_ref().unwrap().runs;
+            assert_eq!(runs.len(), 1);
+            assert_eq!(runs[0].id, other["id"].as_str().unwrap());
+            assert_eq!(
+                runs.iter().filter(|run| run.drained.is_none()).count() * RUN_OUTPUT_RESERVATION,
+                RUN_OUTPUT_RESERVATION
+            );
+            assert_eq!(hub.receipt("owner", id).unwrap(), receipt);
+            assert_eq!(
+                hub.receipt_with_proof(id, started["receipt_proof"].as_str().unwrap()).unwrap(),
+                receipt
+            );
+            assert_eq!(
+                hub.interact("owner", started["run"].as_str().unwrap(), ProcessInput::Stop,
+                    Continuations::default()),
+                Err("Unknown run")
+            );
+        }
     }
 
     #[test]

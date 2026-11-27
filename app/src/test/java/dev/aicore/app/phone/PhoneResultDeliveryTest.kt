@@ -9,6 +9,45 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PhoneResultDeliveryTest {
+    @Test fun onlyAuthorizedNonemptyReportsEnterPublicationBoundary() {
+        var boundaries = 0
+        val packets = mutableListOf<Boolean>()
+        val boundary: (JSONObject, () -> Unit) -> Unit = { _, send -> boundaries++; send() }
+        PhoneResultDelivery(JSONObject("{}"), { false }, { false }, boundary).send { allowed, packet ->
+            assertFalse(allowed)
+            assertNull(packet)
+            packets += allowed
+        }
+        PhoneResultDelivery(null, { true }, { true }, boundary).send { allowed, packet ->
+            assertTrue(allowed)
+            assertNull(packet)
+            packets += allowed
+        }
+        assertEquals(0, boundaries)
+        PhoneResultDelivery(JSONObject("{}"), { true }, { true }, boundary).send { allowed, packet ->
+            assertTrue(allowed)
+            assertEquals("{}", packet.toString())
+            packets += allowed
+        }
+        assertEquals(1, boundaries)
+        assertEquals(listOf(false, true, true), packets)
+    }
+
+    @Test fun revokedRetryDoesNotReenterPublicationBoundary() {
+        var authorized = true
+        var boundaries = 0
+        val delivery = PhoneResultDelivery(JSONObject("{}"), { authorized }, { authorized },
+            { _, send -> boundaries++; send() })
+        assertTrue(runCatching {
+            delivery.send { _, _ -> throw IOException("lost result acknowledgement") }
+        }.exceptionOrNull() is IOException)
+        authorized = false
+        assertTrue(runCatching {
+            delivery.send { _, _ -> error("Revoked report must not be sent") }
+        }.exceptionOrNull() is PhoneResultAuthorizationLost)
+        assertEquals(1, boundaries)
+    }
+
     @Test fun retriesTheFrozenPacketAfterALostAcknowledgement() {
         val report = JSONObject("""{"text":"original"}""")
         val delivery = PhoneResultDelivery(report, null, { true })
