@@ -197,6 +197,7 @@ internal class PhoneBrowserView(
     ) {
         var awaitingAndroid = false
         var launched = false
+        var cancelTransport: AutoCloseable? = null
         var capture: BrowserCaptureOutput? = null
         var resultReceived = false
         var invalidResult = false
@@ -205,6 +206,9 @@ internal class PhoneBrowserView(
 
     private var cancelingFileSelection = false
     private val pendingFilePicker = PendingBrowserFilePicker(FileSelection::web) { request ->
+        val cancellation = request.cancelTransport
+        request.cancelTransport = null
+        cancellation?.close()
         request.capture?.close()
         request.capture = null
         cancelingFileSelection = true
@@ -2013,7 +2017,8 @@ internal class PhoneBrowserView(
         val started = try {
             request.capture = request.picker.captureMimeType?.let { BrowserCaptureOutput.create(context, it) }
             val intent = browserFilePickerIntent(request.picker, request.capture?.uri)
-            intent != null && (context as? PhoneActivity)?.launchBrowserFilePicker(intent) { resultCode, data ->
+            val cancellation = if (intent == null) null else (context as? PhoneActivity)?.launchBrowserFilePicker(intent) { resultCode, data ->
+                request.cancelTransport = null
                 if (pendingFilePicker.isCurrent(request)) {
                     val capture = request.capture
                     val revoked = capture?.revokeCameraAccess() ?: true
@@ -2035,7 +2040,13 @@ internal class PhoneBrowserView(
                     request.capture?.close()
                     request.capture = null
                 }
-            } == true
+            }
+            if (cancellation != null) {
+                // A launch can synchronously retire its request before returning the handle.
+                if (pendingFilePicker.isCurrent(request) && !request.resultReceived) request.cancelTransport = cancellation
+                else cancellation.close()
+            }
+            cancellation != null
         } catch (_: IOException) {
             false
         } catch (_: RuntimeException) {

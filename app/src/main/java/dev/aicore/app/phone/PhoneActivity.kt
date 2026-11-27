@@ -104,7 +104,11 @@ class PhoneActivity : Activity() {
     private var tabUndoNotice: ReverbBrowserChromeUndoNotice? = null
     private val dismissTabUndo = Runnable { hideTabUndo() }
     private var browserPermissionResult: ((Set<String>) -> Unit)? = null
-    private var browserFilePicker: Pair<Int, (Int, Intent?) -> Unit>? = null
+    private class BrowserFilePickerTransport(
+        val requestCode: Int,
+        var callback: ((Int, Intent?) -> Unit)?,
+    )
+    private var browserFilePicker: BrowserFilePickerTransport? = null
     private var appControlObserver: AutoCloseable? = null
     private var backgroundObserver: AutoCloseable? = null
     private var commandObserver: AutoCloseable? = null
@@ -2721,13 +2725,23 @@ class PhoneActivity : Activity() {
     }
 
     @Suppress("DEPRECATION")
-    internal fun launchBrowserFilePicker(intent: Intent, onResult: (Int, Intent?) -> Unit): Boolean {
-        if (!foreground || screen != Screen.BROWSER || isFinishing || isDestroyed || browserFilePicker != null) return false
+    internal fun launchBrowserFilePicker(intent: Intent, onResult: (Int, Intent?) -> Unit): AutoCloseable? {
+        if (!foreground || screen != Screen.BROWSER || isFinishing || isDestroyed || browserFilePicker != null) return null
         val requestCode = BROWSER_FILE_PICKER_PREFIX or (nextBrowserPickerCode.getAndIncrement() and BROWSER_FILE_PICKER_MASK)
-        browserFilePicker = requestCode to onResult
-        return runCatching { startActivityForResult(intent, requestCode) }.isSuccess.also { started ->
-            if (!started) browserFilePicker = null
+        val transport = BrowserFilePickerTransport(requestCode, onResult)
+        browserFilePicker = transport
+        val cancellation = AutoCloseable { retireBrowserFilePicker(transport) }
+        if (runCatching { startActivityForResult(intent, requestCode) }.isFailure) {
+            cancellation.close()
+            return null
         }
+        return cancellation
+    }
+
+    /** Retire only this launch; old handles cannot clear a replacement or retain its callback. */
+    private fun retireBrowserFilePicker(transport: BrowserFilePickerTransport): ((Int, Intent?) -> Unit)? {
+        if (browserFilePicker === transport) browserFilePicker = null
+        return transport.callback.also { transport.callback = null }
     }
 
     @Deprecated("Uses the platform Activity document picker result")
@@ -2735,9 +2749,9 @@ class PhoneActivity : Activity() {
         super.onActivityResult(requestCode, resultCode, data)
         if (browser?.handleDownloadPickerResult(requestCode, resultCode, data) == true) return
         if ((requestCode and BROWSER_FILE_PICKER_MASK.inv()) == BROWSER_FILE_PICKER_PREFIX) {
-            val request = browserFilePicker?.takeIf { it.first == requestCode } ?: return
-            browserFilePicker = null
-            if (!isFinishing && !isDestroyed) request.second(resultCode, data)
+            val request = browserFilePicker?.takeIf { it.requestCode == requestCode } ?: return
+            val callback = retireBrowserFilePicker(request)
+            if (!isFinishing && !isDestroyed) callback?.invoke(resultCode, data)
             return
         }
         if (integrationApproval.onActivityResult(requestCode, resultCode)) return
@@ -2839,7 +2853,7 @@ class PhoneActivity : Activity() {
         screenFrame.closeOnboardingFooter()
         ++browserAccessGeneration
         browserPermissionResult = null
-        browserFilePicker = null
+        browserFilePicker?.let(::retireBrowserFilePicker)
         closeAbout()
         settingsApplyOperation?.detach(this)
         settingsHeader.clearPendingCue()
