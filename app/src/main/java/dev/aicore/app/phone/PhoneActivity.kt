@@ -1860,7 +1860,9 @@ class PhoneActivity : Activity() {
         settingsHeader.bind(
             theme = headerTheme,
             title = getString(if (firstConnectionSetup) R.string.rc_onboarding_connection_title else R.string.rc_settings_title),
-            back = ReverbHeaderAction(getString(R.string.rc_back_to_control), onClick = { backWithinRc() }),
+            back = ReverbHeaderAction(getString(if (firstConnectionSetup)
+                smallthingz.ui.R.string.onboarding_back else R.string.rc_back_to_control),
+                onClick = { backWithinRc() }),
             undo = if (pending) ReverbHeaderAction(
                 getString(R.string.rc_settings_undo), ::resetTunnelDraft, enabled = !savingTunnelConfig,
             ) else null,
