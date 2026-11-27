@@ -30,7 +30,7 @@ class PhoneTunnelCredentialPresentationTest {
         val fields = phoneTunnelCredentialPresentation(TunnelProvider.CHATGPT)
         assertEquals(listOf(PhoneTunnelCredentialField.CHATGPT_ID, PhoneTunnelCredentialField.CHATGPT_KEY), fields)
         assertTrue(fields.all { it.section == PhoneTunnelCredentialSection.MANUAL_INPUTS && it.editable })
-        assertTrue(fields.all { it.actions == listOf(CredentialFieldAction.REVEAL) })
+        assertTrue(fields.all { it.actions == listOf(CredentialFieldAction.REVEAL, CredentialFieldAction.COPY) })
     }
 
     @Test fun sharedSpecsPutLocalizedHeadingsOnlyOnCategoryBoundaries() {

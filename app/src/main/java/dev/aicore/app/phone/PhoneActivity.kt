@@ -1412,7 +1412,7 @@ class PhoneActivity : Activity() {
     }
 
     private fun connectionFieldCopyAvailable(field: PhoneTunnelCredentialField): Boolean =
-        field.provider == TunnelProvider.CLOUDFLARE && tunnelCredentialActionsAvailable() &&
+        CredentialFieldAction.COPY in field.actions && tunnelCredentialActionsAvailable() &&
             tunnelProviderVisible(field.provider) && connectionFieldValue(field).isNotEmpty() &&
             (field.keyboard != smallthingz.ui.common.CredentialKeyboard.PASSWORD || field in revealedTunnelFields)
 
@@ -1469,7 +1469,7 @@ class PhoneActivity : Activity() {
                     if (clientValue == null) R.string.rc_client_token_generate else R.string.rc_client_token_regenerate,
                     clientTokenRotationAvailable()))
             } else {
-                if (field.provider == TunnelProvider.CLOUDFLARE)
+                if (CredentialFieldAction.COPY in field.actions)
                     actions.add(action(CredentialFieldAction.COPY, R.string.rc_connection_copy, connectionFieldCopyAvailable(field)))
                 if (field == PhoneTunnelCredentialField.CLOUDFLARE_OWNER_KEY)
                     actions.add(action(CredentialFieldAction.REROLL, if (tunnelValues[field].isEmpty())

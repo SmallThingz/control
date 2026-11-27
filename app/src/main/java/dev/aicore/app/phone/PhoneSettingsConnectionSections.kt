@@ -63,7 +63,7 @@ internal fun phoneTunnelCredentialPresentation(provider: TunnelProvider): List<P
 internal val PhoneTunnelCredentialField.actions: List<CredentialFieldAction>
     get() = when (this) {
         PhoneTunnelCredentialField.CHATGPT_ID, PhoneTunnelCredentialField.CHATGPT_KEY ->
-            listOf(CredentialFieldAction.REVEAL)
+            listOf(CredentialFieldAction.REVEAL, CredentialFieldAction.COPY)
         PhoneTunnelCredentialField.CLIENT_TOKEN, PhoneTunnelCredentialField.CLOUDFLARE_OWNER_KEY ->
             listOf(CredentialFieldAction.REVEAL, CredentialFieldAction.COPY, CredentialFieldAction.REROLL)
         PhoneTunnelCredentialField.CLOUDFLARE_CONNECTOR ->
