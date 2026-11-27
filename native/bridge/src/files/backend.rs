@@ -468,8 +468,10 @@ fn set_errno_zero() {
     }
 }
 
-/// Prefer anonymous staging; retain named staging on filesystems such as
-/// Android's emulated shared storage that do not implement O_TMPFILE.
+/// Android application identities use named staging upfront: creating an
+/// anonymous inode does not establish permission to publish it via procfs.
+/// Other identities prefer anonymous staging, with the existing unsupported-
+/// filesystem fallback. Neither route retries a permission-denied operation.
 /// Named staging has ordinary Drop cleanup, not a crash-recovery guarantee.
 struct StagedFile<'a> {
     file: File,
@@ -479,13 +481,58 @@ struct StagedFile<'a> {
 
 impl<'a> StagedFile<'a> {
     fn create(directory: &'a File) -> Result<Self, FileError> {
-        Self::create_with(directory, || {
+        Self::create_for_identity(
+            directory,
+            cfg!(target_os = "android"),
+            unsafe { libc::geteuid() },
+            || {
+                open_at(
+                    directory.as_raw_fd(),
+                    c".",
+                    libc::O_TMPFILE | libc::O_WRONLY,
+                    0o600,
+                )
+            },
+        )
+    }
+
+    fn create_for_identity(
+        directory: &'a File,
+        android: bool,
+        uid: u32,
+        anonymous: impl FnOnce() -> io::Result<File>,
+    ) -> Result<Self, FileError> {
+        // Android assigns application IDs 10000..19999 within each 100000-UID
+        // user/profile range. Do not classify a secondary user's root/system/
+        // shell or isolated identities as an ordinary installed application.
+        if android && (10_000..20_000).contains(&(uid % 100_000)) {
+            Self::create_named(directory)
+        } else {
+            Self::create_with(directory, anonymous)
+        }
+    }
+
+    fn create_named(directory: &'a File) -> Result<Self, FileError> {
+        Self::create_named_with(directory, |name| {
             open_at(
                 directory.as_raw_fd(),
-                c".",
-                libc::O_TMPFILE | libc::O_WRONLY,
+                name,
+                libc::O_WRONLY | libc::O_CREAT | libc::O_EXCL,
                 0o600,
             )
+        })
+    }
+
+    fn create_named_with(
+        directory: &'a File,
+        create: impl FnOnce(&CStr) -> io::Result<File>,
+    ) -> Result<Self, FileError> {
+        let name = stage_name()?;
+        let file = create(&name)?;
+        Ok(Self {
+            file,
+            directory,
+            name: Some(name),
         })
     }
 
@@ -499,20 +546,7 @@ impl<'a> StagedFile<'a> {
                 directory,
                 name: None,
             }),
-            Err(error) if anonymous_staging_unsupported(&error) => {
-                let name = stage_name()?;
-                let file = open_at(
-                    directory.as_raw_fd(),
-                    &name,
-                    libc::O_WRONLY | libc::O_CREAT | libc::O_EXCL,
-                    0o600,
-                )?;
-                Ok(Self {
-                    file,
-                    directory,
-                    name: Some(name),
-                })
-            }
+            Err(error) if anonymous_staging_unsupported(&error) => Self::create_named(directory),
             Err(error) => Err(error.into()),
         }
     }
@@ -1069,10 +1103,92 @@ mod tests {
     }
 
     #[test]
+    fn android_application_staging_skips_anonymous_for_each_profile() {
+        let sandbox = Sandbox::new();
+        let directory = open_directory(&sandbox.0, 0).unwrap();
+        for user in [0, 1, 10] {
+            for app_id in [10_000, 10_533, 19_999] {
+                let stage = StagedFile::create_for_identity(
+                    &directory,
+                    true,
+                    user * 100_000 + app_id,
+                    || panic!("Android application staging must not attempt O_TMPFILE"),
+                )
+                .unwrap();
+                assert!(stage.name.is_some());
+                assert_eq!(stage.file.metadata().unwrap().nlink(), 1);
+                assert_eq!(stage.file.metadata().unwrap().mode() & 0o777, 0o600);
+                assert_eq!(fs::read_dir(&sandbox.0).unwrap().count(), 1);
+                drop(stage);
+                assert_eq!(fs::read_dir(&sandbox.0).unwrap().count(), 0);
+            }
+        }
+    }
+
+    #[test]
+    fn other_platforms_and_android_non_application_ids_keep_anonymous_attempt() {
+        let sandbox = Sandbox::new();
+        let directory = open_directory(&sandbox.0, 0).unwrap();
+        for android in [false, true] {
+            for user in [0, 1, 10] {
+                for app_id in [
+                    0, 1_000, 2_000, 9_999, 10_000, 10_533, 19_999, 20_000, 99_000,
+                ] {
+                    if android && (10_000..20_000).contains(&app_id) {
+                        continue;
+                    }
+                    let mut calls = 0;
+                    let outcome = StagedFile::create_for_identity(
+                        &directory,
+                        android,
+                        user * 100_000 + app_id,
+                        || {
+                            calls += 1;
+                            Err(io::Error::from_raw_os_error(libc::EACCES))
+                        },
+                    );
+                    assert!(matches!(outcome, Err(FileError::PermissionDenied)));
+                    assert_eq!(calls, 1);
+                    assert_eq!(fs::read_dir(&sandbox.0).unwrap().count(), 0);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn named_staging_permission_denial_is_not_retried_or_reclassified() {
+        let sandbox = Sandbox::new();
+        let directory = open_directory(&sandbox.0, 0).unwrap();
+        for errno in [libc::EACCES, libc::EPERM] {
+            let mut calls = 0;
+            // Inject at the named-create syscall boundary so this negative
+            // control remains meaningful even when the test runner is root.
+            let outcome = StagedFile::create_named_with(&directory, |_| {
+                calls += 1;
+                Err(io::Error::from_raw_os_error(errno))
+            });
+            assert!(matches!(outcome, Err(FileError::PermissionDenied)));
+            assert_eq!(calls, 1);
+            assert!(!anonymous_staging_unsupported(
+                &io::Error::from_raw_os_error(errno)
+            ));
+            assert_eq!(fs::read_dir(&sandbox.0).unwrap().count(), 0);
+        }
+    }
+
+    #[test]
     fn staging_is_anonymous_until_publication() {
         let sandbox = Sandbox::new();
         let directory = open_directory(&sandbox.0, 0).unwrap();
-        let mut stage = StagedFile::create(&directory).unwrap();
+        let mut stage = StagedFile::create_with(&directory, || {
+            open_at(
+                directory.as_raw_fd(),
+                c".",
+                libc::O_TMPFILE | libc::O_WRONLY,
+                0o600,
+            )
+        })
+        .unwrap();
         stage.file.write_all(b"not approved").unwrap();
         assert_eq!(stage.file.metadata().unwrap().nlink(), 0);
         assert_eq!(fs::read_dir(&sandbox.0).unwrap().count(), 0);

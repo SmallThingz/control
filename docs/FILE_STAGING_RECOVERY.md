@@ -2,13 +2,18 @@
 
 ## Implemented behavior
 
-The file helper prefers `O_TMPFILE` staging. If creation reports unsupported
-operation/flags (`EOPNOTSUPP`, `EINVAL`, `EISDIR`, `ENOSYS`, or the old-kernel
-`ENOENT` case), it uses the original named-file strategy: a random `.rc-file-*`
-entry in the destination directory, opened with `O_CREAT|O_EXCL|O_NOFOLLOW`,
-initially mode 0600. Permission, capacity, and I/O failures are not retried as
-capability failures. There is no filesystem exclusion in the user-facing file
-contract and no mandatory anonymous-staging requirement.
+On Android, the file helper uses named staging upfront for ordinary application
+identities: effective UID modulo 100000 in 10000..19999, including secondary
+users/profiles. This policy covers upload, write, and patch; it does not attempt
+anonymous creation or publication first. Named staging creates a random
+`.rc-file-*` entry in the destination directory with
+`O_CREAT|O_EXCL|O_NOFOLLOW`, initially mode 0600. Linux and other Android
+identities, including root, shell, SDK sandbox, and isolated IDs, retain the
+`O_TMPFILE` preference and existing named fallback for unsupported creation
+(`EOPNOTSUPP`, `EINVAL`, `EISDIR`, `ENOSYS`, or the old-kernel `ENOENT` case).
+Permission, capacity, and I/O failures are not retried as capability failures.
+There is no filesystem exclusion in the user-facing file contract and no
+mandatory anonymous-staging requirement.
 
 The named path uses `renameat` for replacement and `renameat2(RENAME_NOREPLACE)`
 for create-only operations. It does not require hard links. Both paths retain
