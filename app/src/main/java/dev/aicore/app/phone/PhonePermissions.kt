@@ -172,6 +172,8 @@ internal class PhonePermissionScreen(
     context.getString(R.string.rc_settings_access), context.getString(R.string.rc_onboarding_continue),
     context.getString(R.string.rc_cross_app_prerequisite_unavailable),
     permissionRequest(openNotifications, openAccessibility, openBatteryOptimization), finish, groupMissingPermissions = false) {
+    init { useExternalFooter() }
+
     fun bind(notificationsAllowed: Boolean, accessibilityAllowed: Boolean?, batteryExempt: Boolean?,
         canRequest: Boolean, canContinue: Boolean) {
         bindPermissions(permissionStates(context, notificationsAllowed, accessibilityAllowed, batteryExempt, canRequest), canContinue)

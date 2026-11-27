@@ -57,6 +57,7 @@ import smallthingz.ui.reverb.ReverbProductTopBar
 import smallthingz.ui.reverb.ReverbConfirmationSheet
 import smallthingz.ui.reverb.ReverbSettingsTopBar
 import smallthingz.ui.reverb.ReverbTheme
+import smallthingz.ui.reverb.onboarding.OnboardingFooterPresentation
 import smallthingz.ui.reverb.settings.ReverbLabeledSegmentedSelector
 import smallthingz.ui.reverb.settings.ReverbSelectorHelp
 import androidx.core.view.children
@@ -160,7 +161,6 @@ class PhoneActivity : Activity() {
     private lateinit var providerGuide: PhoneTunnelProviderGuide
     private lateinit var normalSettingsSections: View
     private lateinit var accessSettingsSection: View
-    private lateinit var skipConnectionSetup: NativeMaterialButtonView
     private val firstConnectionSetup get() = screen == Screen.SETTINGS &&
         !onboardingPreferences.getBoolean(ONBOARDING_COMPLETE, false)
     private lateinit var themeSelector: NativeThemeSelector
@@ -367,6 +367,7 @@ class PhoneActivity : Activity() {
                 ::openBatteryOptimizationPermission, ::finishOnboarding)
             replaceAppearanceView(oldOnboarding, onboarding)
         }
+        screenFrame.configureOnboardingFooter(headerTheme, ::onboardingFooterBack, ::onboardingFooterContinue)
         val panel = screenFrame.controlsContent
         panel.removeAllViews()
         setup = column(); panel.addView(setup)
@@ -421,8 +422,6 @@ class PhoneActivity : Activity() {
         buildBrowserSettings(settings)
         settings.addView(provider)
         buildRequestSettings(settings)
-        skipConnectionSetup = button(getString(R.string.rc_onboarding_connection_later)) { backWithinRc() }
-            .also(settings::addView)
         val advanced = column().also { normalSettingsSections = it; settings.addView(it) }
         providerSettings = PhoneMcpProviderSettings(
             this, style, consentWorker = worker, available = ::providerSettingsAvailable,
@@ -498,25 +497,45 @@ class PhoneActivity : Activity() {
     private fun backWithinRc(): Boolean {
         if (screen == Screen.ONBOARDING) return false
         if (screen == Screen.HOME) return pairing?.backgroundProfile != null && moveTaskToBack(true)
-        if (screen == Screen.SETTINGS) {
-            if (savingTunnelConfig) return true
-            if (hasSettingsDraft() && !settingsBackConfirmation.confirm()) {
-                settingsHeader.showPendingCue()
-                showFeedback(R.string.rc_settings_discard_warning)
-                render()
-            } else {
-                val returnSettingsFocus = !screenFrame.isInTouchMode &&
-                    ((settingsHeader.isShown && settingsHeader.hasFocus()) ||
-                        (settingsPanel.isShown && settingsPanel.hasFocus()))
-                showScreen(Screen.HOME)
-                applyCommittedAppearance()
-                if (returnSettingsFocus && screen == Screen.HOME && foreground && hasWindowFocus() &&
-                    !isFinishing && !isDestroyed && !screenFrame.isInTouchMode) {
-                    productHeader.requestSettingsFocus()
-                }
-            }
-        } else if (browser?.goBack() != true) showScreen(Screen.HOME)
+        if (screen == Screen.SETTINGS) return leaveSettings(Screen.HOME)
+        else if (browser?.goBack() != true) showScreen(Screen.HOME)
         return true
+    }
+
+    /** Both onboarding Back and the existing Home return retain the same draft/save guard. */
+    private fun leaveSettings(destination: Screen): Boolean {
+        if (savingTunnelConfig) return true
+        if (hasSettingsDraft() && !settingsBackConfirmation.confirm()) {
+            settingsHeader.showPendingCue()
+            showFeedback(R.string.rc_settings_discard_warning)
+            render()
+        } else {
+            val returnSettingsFocus = destination == Screen.HOME && !screenFrame.isInTouchMode &&
+                ((settingsHeader.isShown && settingsHeader.hasFocus()) ||
+                    (settingsPanel.isShown && settingsPanel.hasFocus()))
+            showScreen(destination)
+            applyCommittedAppearance()
+            if (returnSettingsFocus && screen == Screen.HOME && foreground && hasWindowFocus() &&
+                !isFinishing && !isDestroyed && !screenFrame.isInTouchMode) {
+                productHeader.requestSettingsFocus()
+            }
+        }
+        return true
+    }
+
+    private fun onboardingFooterBack() {
+        if (!foreground || !hasWindowFocus() || isFinishing || isDestroyed ||
+            !firstConnectionSetup || !browserAndRequestSettingsAvailable()) return
+        leaveSettings(Screen.ONBOARDING)
+    }
+
+    private fun onboardingFooterContinue() {
+        if (screen == Screen.ONBOARDING) {
+            finishOnboarding()
+        } else if (foreground && hasWindowFocus() && !isFinishing && !isDestroyed &&
+            firstConnectionSetup && browserAndRequestSettingsAvailable()) {
+            backWithinRc()
+        }
     }
 
     // API 33+ uses the platform OnBackInvokedDispatcher; this is the API 28–32 fallback.
@@ -1239,7 +1258,6 @@ class PhoneActivity : Activity() {
             canOpen = permissionSettingsAvailable(),
             shown = requests.enabled && requests.overlayEnabled && !firstConnectionSetup,
         )
-        style.bindButton(skipConnectionSetup, available)
     }
 
     private fun buildTunnelSettings(parent: LinearLayout) {
@@ -1933,6 +1951,22 @@ class PhoneActivity : Activity() {
         permissionRows.bind(notifications, accessibility, batteryExempt, permissionSettingsAvailable(),
             shown = screen == Screen.SETTINGS)
         onboarding.bind(notifications, accessibility, batteryExempt, permissionSettingsAvailable(), !requestingNotifications)
+        val footer = when {
+            screen == Screen.ONBOARDING -> OnboardingFooterPresentation(
+                page = 0, backLabel = getString(smallthingz.ui.R.string.onboarding_back),
+                continueLabel = getString(R.string.rc_onboarding_continue),
+                backEnabled = false, continueEnabled = !requestingNotifications,
+                emphasized = notifications && accessibility == true && batteryExempt == true,
+            )
+            firstConnectionSetup -> OnboardingFooterPresentation(
+                page = 1, backLabel = getString(smallthingz.ui.R.string.onboarding_back),
+                continueLabel = getString(R.string.rc_onboarding_connection_later),
+                backEnabled = browserAndRequestSettingsAvailable(),
+                continueEnabled = browserAndRequestSettingsAvailable(),
+            )
+            else -> null
+        }
+        screenFrame.bindOnboardingFooter(footer)
     }
 
     private fun finishOnboarding() {
@@ -2059,7 +2093,6 @@ class PhoneActivity : Activity() {
         browserSettingsSection.visibility = visible(!firstConnectionSetup)
         normalSettingsSections.visibility = visible(!firstConnectionSetup)
         requestSettingsSection.visibility = visible(!firstConnectionSetup)
-        skipConnectionSetup.visibility = visible(firstConnectionSetup)
         renderBrowserAndRequestSettings()
         renderThemeSettings()
         renderTunnelSettings()
@@ -2118,6 +2151,8 @@ class PhoneActivity : Activity() {
         updateWindowProtection()
         renderController()
         screenFrame.transitionTo(when {
+            // Both onboarding steps retain one stationary footer; only the page body changes.
+            inOnboarding || firstConnectionSetup -> "ONBOARDING"
             showTranscript -> "HOME_TRANSCRIPT"
             browserPrompt -> "BROWSER_DISCLOSURE"
             else -> screen.name
@@ -2799,6 +2834,7 @@ class PhoneActivity : Activity() {
         dismissCloudflareRemoval()
         incomingAppearanceSession = null
         screenFrame.cancelTransition()
+        screenFrame.closeOnboardingFooter()
         ++browserAccessGeneration
         browserPermissionResult = null
         browserFilePicker = null
