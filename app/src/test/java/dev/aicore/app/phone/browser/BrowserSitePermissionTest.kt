@@ -1,6 +1,7 @@
 package dev.aicore.app.phone.browser
 
 import android.Manifest
+import android.content.SharedPreferences
 import android.webkit.PermissionRequest
 import dev.aicore.app.R
 import org.junit.Assert.assertEquals
@@ -8,6 +9,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.lang.reflect.Proxy
 
 class BrowserSitePermissionTest {
     @Test
@@ -140,8 +142,8 @@ class BrowserSitePermissionTest {
     }
 
     @Test
-    fun retainsProtectedMediaDefaultsAndExistingAllows() {
-        assertEquals(BrowserPermissionChoice.BLOCK,
+    fun asksForNewProtectedMediaOriginsAndRetainsLegacyAllows() {
+        assertEquals(BrowserPermissionChoice.ASK,
             defaultBrowserPermissionChoice(BrowserSitePermission.PROTECTED_MEDIA, legacyProtectedMediaAllowed = false))
         assertEquals(BrowserPermissionChoice.ALLOW,
             defaultBrowserPermissionChoice(BrowserSitePermission.PROTECTED_MEDIA, legacyProtectedMediaAllowed = true))
@@ -149,5 +151,37 @@ class BrowserSitePermissionTest {
             assertEquals(BrowserPermissionChoice.ASK,
                 defaultBrowserPermissionChoice(permission, legacyProtectedMediaAllowed = true))
         }
+    }
+
+    @Test fun savedProtectedMediaBlockWinsOverNewAskDefaultAndLegacyAllow() {
+        val origin = "https://media.example"
+        val key = browserSitePermissionKey(origin, BrowserSitePermission.PROTECTED_MEDIA)
+        val preferences = Proxy.newProxyInstance(SharedPreferences::class.java.classLoader,
+            arrayOf(SharedPreferences::class.java)) { _, method, args ->
+            when (method.name) {
+                "getString" -> if (args!![0] == key) "BLOCK" else args[1]
+                "getStringSet" -> setOf(origin)
+                else -> error("Unexpected preferences call: ${method.name}")
+            }
+        } as SharedPreferences
+        assertEquals(BrowserPermissionChoice.BLOCK,
+            BrowserSitePermissionStore(preferences).choice(origin, BrowserSitePermission.PROTECTED_MEDIA))
+        val change = requireNotNull(planBrowserSitePermissionChange(emptySet(), origin,
+            setOf(BrowserSitePermission.PROTECTED_MEDIA), BrowserPermissionChoice.BLOCK, false))
+        assertEquals(mapOf(key to "BLOCK"), change.overrides)
+    }
+
+    @Test fun fullStoreRevokesLegacyMediaAllowWithoutPretendingBlockWasSaved() {
+        val origin = "https://legacy.example"
+        val media = BrowserSitePermission.PROTECTED_MEDIA
+        val full = (1..maxBrowserSitePermissions).mapTo(mutableSetOf()) {
+            browserSitePermissionKey("https://site$it.example", BrowserSitePermission.CAMERA)
+        }
+        val change = requireNotNull(planBrowserSitePermissionChange(full, origin,
+            setOf(media), BrowserPermissionChoice.BLOCK, true))
+        assertTrue(change.revokeLegacyProtectedMedia)
+        assertEquals(BrowserPermissionChoice.ASK, change.appliedChoice)
+        assertEquals(mapOf(browserSitePermissionKey(origin, media) to null), change.overrides)
+        assertNull(planBrowserSitePermissionChange(full, origin, setOf(media), BrowserPermissionChoice.BLOCK, false))
     }
 }

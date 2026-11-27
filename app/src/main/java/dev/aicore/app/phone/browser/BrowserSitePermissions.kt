@@ -140,8 +140,10 @@ internal fun planBrowserSitePermissionChange(
         return BrowserSitePermissionChange(changes, revokeLegacy, applied)
             .takeIf { retainedCount + changes.values.count { it != null } <= limit }
     }
-    return plan(choice) ?: if (revokeLegacy && choice == BrowserPermissionChoice.ASK) {
-        plan(BrowserPermissionChoice.BLOCK)
+    return plan(choice) ?: if (revokeLegacy && choice == BrowserPermissionChoice.BLOCK) {
+        // At capacity still revoke the inherited grant. Ask needs no extra saved entry;
+        // the caller reports the fallback instead of claiming Block was persisted.
+        plan(BrowserPermissionChoice.ASK)
     } else {
         null
     }
@@ -152,7 +154,7 @@ internal fun defaultBrowserPermissionChoice(
     legacyProtectedMediaAllowed: Boolean,
 ): BrowserPermissionChoice = when (permission) {
     BrowserSitePermission.PROTECTED_MEDIA ->
-        if (legacyProtectedMediaAllowed) BrowserPermissionChoice.ALLOW else BrowserPermissionChoice.BLOCK
+        if (legacyProtectedMediaAllowed) BrowserPermissionChoice.ALLOW else BrowserPermissionChoice.ASK
     else -> BrowserPermissionChoice.ASK
 }
 

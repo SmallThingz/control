@@ -1,5 +1,6 @@
 package dev.aicore.app.phone.browser
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.ActivityNotFoundException
@@ -109,6 +110,8 @@ internal class PhoneBrowserView(
         val restoredPopupLineage: Boolean = false,
     ) {
         var page: WebView? = null
+        var webAuthenticationConfiguration: BrowserWebAuthenticationResult? = null
+        val captureOutputs = mutableListOf<BrowserCaptureOutput>()
         val downloadProvenance = BrowserDownloadProvenance()
         val externalNavigation = BrowserExternalNavigation()
         var attachmentNavigation: PendingAttachmentNavigation? = null
@@ -185,18 +188,31 @@ internal class PhoneBrowserView(
     private var permissionPrompt: BrowserPermissionPromptSession? = null
 
     private class FileSelection(
+        val tab: Tab,
         val web: WebView,
         val document: String,
-        val multiple: Boolean,
+        val loadingOperation: Long,
+        val picker: BrowserFilePickerRequest,
         val respond: ValueCallback<Array<Uri>>,
     ) {
+        var awaitingAndroid = false
+        var launched = false
+        var capture: BrowserCaptureOutput? = null
         var resultReceived = false
         var invalidResult = false
         var result: Array<Uri>? = null
     }
 
+    private var cancelingFileSelection = false
     private val pendingFilePicker = PendingBrowserFilePicker(FileSelection::web) { request ->
-        request.respond.onReceiveValue(null)
+        request.capture?.close()
+        request.capture = null
+        cancelingFileSelection = true
+        try {
+            request.respond.onReceiveValue(null)
+        } finally {
+            cancelingFileSelection = false
+        }
     }
     private val fileSelection get() = pendingFilePicker.current
     private var tabOverview: BrowserTabOverview? = null
@@ -793,6 +809,7 @@ internal class PhoneBrowserView(
     }
 
     private fun destroyPage(tab: Tab) {
+        retireCaptureOutputs(tab)
         retireFailure(tab, restoreRenderer = false)
         if (tab === activeTab) retireFeedback()
         tab.externalNavigation.clear()
@@ -808,6 +825,7 @@ internal class PhoneBrowserView(
         val web = tab.page ?: return
         fullscreen.dismiss(web)
         tab.page = null
+        tab.webAuthenticationConfiguration = null
         tab.documentReadiness.clear()
         tab.navigationListener?.let { listener ->
             runCatching {
@@ -1606,7 +1624,7 @@ internal class PhoneBrowserView(
             showSitePermissionSaveFailure()
             return false
         }
-        if (applied != choice) showSitePermissionSaveFailure(R.string.browser_legacy_permission_blocked)
+        if (applied != choice) showSitePermissionSaveFailure()
         tabs.filter { it.origin == origin }.forEach { it.permissionDenials.applySiteChoice(permissions, applied) }
         if (applied == BrowserPermissionChoice.ALLOW) return true
         val changed = permissions.filter { previous[it] != applied }
@@ -1960,47 +1978,109 @@ internal class PhoneBrowserView(
         respond: ValueCallback<Array<Uri>>,
     ): Boolean {
         val document = web.url ?: return false
-        if (!canActOnDocument(tab, web, document) || !hasWindowFocus() ||
+        if (!canActOnDocument(tab, web, document) || !hasWindowFocus() || cancelingFileSelection ||
             fileSelection != null || sitePermissionRequest != null) return false
-        val intent = browserFilePickerIntent(params)
-        if (intent == null) {
-            showFeedback(context.getString(R.string.browser_upload_files_only))
+        val picker = browserFilePickerRequest(params)
+        if (picker == null) {
+            showFeedback(context.getString(R.string.browser_file_mode_unavailable))
             return false
         }
         val activity = context as? PhoneActivity ?: return false
-        val request = FileSelection(web, document, params.mode == WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE, respond)
+        val request = FileSelection(tab, web, document, tab.loadingOperation, picker, respond)
         pendingFilePicker.current = request
         invalidateSharedPage()
-        val started = activity.launchBrowserFilePicker(intent) { resultCode, data ->
-            if (pendingFilePicker.isCurrent(request)) {
-                request.resultReceived = true
-                request.result = if (resultCode == Activity.RESULT_OK)
-                    browserSelectedDocuments(context, data, request.multiple) else null
-                request.invalidResult = resultCode == Activity.RESULT_OK && request.result == null
-                resolveFileSelectionWhenVisible()
+        if (picker.captureMimeType != null &&
+            context.checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+            request.awaitingAndroid = true
+            val started = activity.requestBrowserPermissions(arrayOf(Manifest.permission.CAMERA)) { granted ->
+                if (pendingFilePicker.isCurrent(request)) {
+                    request.awaitingAndroid = false
+                    if (Manifest.permission.CAMERA !in granted) request.resultReceived = true
+                    resolveFileSelectionWhenVisible()
+                }
             }
+            if (!started) {
+                pendingFilePicker.cancel()
+                showFeedback(context.getString(R.string.browser_upload_picker_unavailable))
+            }
+        } else resolveFileSelectionWhenVisible()
+        // Ownership transferred even if launching failed synchronously and reported null.
+        return true
+    }
+
+    private fun launchFileSelection(request: FileSelection) {
+        request.launched = true
+        val started = try {
+            request.capture = request.picker.captureMimeType?.let { BrowserCaptureOutput.create(context, it) }
+            val intent = browserFilePickerIntent(request.picker, request.capture?.uri)
+            intent != null && (context as? PhoneActivity)?.launchBrowserFilePicker(intent) { resultCode, data ->
+                if (pendingFilePicker.isCurrent(request)) {
+                    val capture = request.capture
+                    val revoked = capture?.revokeCameraAccess() ?: true
+                    request.resultReceived = true
+                    request.result = if (resultCode == Activity.RESULT_OK && revoked &&
+                        (capture == null || capture.hasContent())) try {
+                        browserSelectedDocuments(context, data, request.picker, capture?.uri)
+                    } catch (_: RuntimeException) {
+                        null
+                    } else null
+                    request.invalidResult = resultCode == Activity.RESULT_OK && request.result == null
+                    if (request.result == null) {
+                        capture?.close()
+                        request.capture = null
+                    }
+                    resolveFileSelectionWhenVisible()
+                } else {
+                    // Cancellation already retired the URI; a late result never becomes a new selection.
+                    request.capture?.close()
+                    request.capture = null
+                }
+            } == true
+        } catch (_: IOException) {
+            false
+        } catch (_: RuntimeException) {
+            false
         }
-        if (!started) {
-            pendingFilePicker.current = null
-            showFeedback(context.getString(R.string.browser_upload_picker_unavailable))
+        if (!started && pendingFilePicker.isCurrent(request)) {
+            val feedback = feedbackForCurrentPage()
+            pendingFilePicker.cancel()
+            feedback(context.getString(R.string.browser_upload_picker_unavailable))
         }
-        return started
     }
 
     private fun resolveFileSelectionWhenVisible() {
         val request = fileSelection ?: return
-        if (!request.resultReceived || !canPresentBrowserUi() || !hasWindowFocus()) return
-        if (!canActOnDocument(activeTab, request.web, request.document)) {
+        if (request.awaitingAndroid || !canPresentBrowserUi() || !hasWindowFocus()) return
+        if (request.tab.loadingOperation != request.loadingOperation ||
+            !canActOnDocument(request.tab, request.web, request.document)) {
             cancelFileSelection()
             return
         }
+        if (!request.resultReceived) {
+            if (!request.launched) launchFileSelection(request)
+            return
+        }
         val feedback = feedbackForCurrentPage()
+        if (request.capture?.hasContent() == false) {
+            request.result = null
+            request.invalidResult = true
+        }
         pendingFilePicker.current = null
+        request.capture?.let { capture ->
+            request.capture = null
+            if (request.result != null) request.tab.captureOutputs.add(capture) else capture.close()
+        }
         request.respond.onReceiveValue(request.result)
         if (request.invalidResult) feedback(context.getString(R.string.browser_upload_invalid_selection))
     }
 
     private fun cancelFileSelection() = pendingFilePicker.cancel()
+
+    private fun retireCaptureOutputs(tab: Tab) {
+        val outputs = tab.captureOutputs.toList()
+        tab.captureOutputs.clear()
+        outputs.forEach(BrowserCaptureOutput::close)
+    }
 
     private fun openPageWindow(tab: Tab, source: WebView, userGesture: Boolean, result: Message): Boolean {
         val document = source.url ?: return false
@@ -2155,7 +2235,7 @@ internal class PhoneBrowserView(
             builtInZoomControls = true
             displayZoomControls = false
         }
-        configureBrowserCredentials(web)
+        tab.webAuthenticationConfiguration = configureBrowserCredentials(web)
         CookieManager.getInstance().setAcceptCookie(contentSettings.allowCookies)
         applyContentSettings(web)
         web.setOnScrollChangeListener { _, _, _, _, _ -> if (tab === activeTab) invalidateSharedPage() }
@@ -2306,6 +2386,8 @@ internal class PhoneBrowserView(
                     val newDocument = navigation.didCommit() && !navigation.isSameDocument
                     val page = if (newDocument && !navigation.didCommitErrorPage()) navigation.page else null
                     if (tab.documentReadiness.complete(navigation, newDocument, page, navigation.url)) {
+                        // Only the accepted replacement retires files; stale completions cannot own them.
+                        if (newDocument) retireCaptureOutputs(tab)
                         restoreDocumentReadiness(tab, web)
                     }
                 }
@@ -2638,6 +2720,7 @@ internal class PhoneBrowserView(
 
         override fun onPageCommitVisible(view: WebView, url: String) {
             if (view === tab.page && view.url == url && tab.pageAddress == url && !tab.loadingFailed) {
+                if (tab.navigationListener == null) retireCaptureOutputs(tab)
                 tab.externalNavigation.clear()
                 tab.committedPermissionUrl = url
                 tab.attachmentNavigation = null

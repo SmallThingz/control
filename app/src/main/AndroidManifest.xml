@@ -120,6 +120,12 @@
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="User-started control of visible app windows with a session notification" />
         </service>
+        <provider android:name="dev.aicore.app.phone.browser.BrowserCaptureFileProvider"
+            android:authorities="${applicationId}.browser.capture"
+            android:exported="false" android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/browser_capture_paths" />
+        </provider>
         <provider android:name="rikka.shizuku.ShizukuProvider"
             android:authorities="${applicationId}.shizuku" android:multiprocess="false"
             android:exported="true" android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
