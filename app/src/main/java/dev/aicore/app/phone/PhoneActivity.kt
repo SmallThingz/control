@@ -213,11 +213,9 @@ class PhoneActivity : Activity() {
     private val targets = linkedMapOf("termux" to "Termux", "android" to "Android", "shizuku" to "Shizuku")
     private lateinit var execution: PhoneExecution
     private lateinit var cdp: OwnedCdpSession
-    private lateinit var shizukuNote: TextView
     private var debugConfirmation = false
     private lateinit var startButton: NativeMaterialButtonView
     private lateinit var fields: LinearLayout
-    private lateinit var termuxNote: TextView
     private var termuxPermissionNotice: TermuxPermissionNotice? = null
     private lateinit var origin: EditText
     private lateinit var secret: EditText
@@ -436,13 +434,10 @@ class PhoneActivity : Activity() {
         controllerSection = controller.view.also(advanced::addView)
         val state = controller.content
         controllerContent = state
-        shizukuNote = style.text(secondary = true); setup.addView(shizukuNote)
         val cancelDebug = button(getString(R.string.rc_main_cancel)) { debugConfirmation = false; render() }
         val cdpButton = button(getString(R.string.rc_main_enable_debugging), true, ::toggleDebugging)
         debuggingPanel = screenSections.debuggingDisclosure(getString(R.string.rc_debug_disclosure),
             style.actionPair(cdpButton, cancelDebug)).also { panel.addView(it, 1) }
-        termuxNote = style.text(secondary = true).apply { accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE }
-        setup.addView(termuxNote)
         fields = column(); state.addView(fields)
         origin = field(getString(R.string.rc_main_bridge_origin), false)
         secret = field(getString(R.string.rc_main_pairing_token), true)
@@ -860,8 +855,9 @@ class PhoneActivity : Activity() {
             selectShizukuTarget(expectedUid)
         } else if (isShizukuBrokerUid(shizuku.uid) && shizuku.uid != expectedUid) {
             showFeedback(R.string.rc_shizuku_enable_current_mode)
-        } else if (shizuku.state == "denied" && !shizuku.needsPermissionSettings) {
-            showFeedback(R.string.rc_shizuku_denied)
+        } else if (shizuku.state == "denied") {
+            showFeedback(if (shizuku.needsPermissionSettings)
+                R.string.rc_shizuku_access_help else R.string.rc_shizuku_denied)
         } else if (shizuku.state == "permission_required") {
             showFeedback(R.string.rc_shizuku_request_failed)
         }
@@ -2106,34 +2102,9 @@ class PhoneActivity : Activity() {
         style.bindButton(startButton, running || canStart, primary = true, label = getString(sessionLabel))
         rememberControllerChoice.visibility = visible(!running && externalBridge)
         style.bindToggle(rememberControllerChoice, rememberController, canEdit)
-        val shizukuHelp = when {
-            shizuku.state in setOf("granted", "permission_required", "denied") && !isShizukuBrokerUid(shizuku.uid) -> R.string.rc_shizuku_uid_unverified
-            shizuku.state == "stopped" -> R.string.rc_shizuku_start_service
-            shizuku.state == "unsupported" -> R.string.rc_shizuku_update_service
-            shizuku.state == "denied" && shizuku.needsPermissionSettings -> R.string.rc_shizuku_access_help
-            shizuku.commandUid != null && "shizuku" in allowed && "shizuku" !in activeTargets -> R.string.rc_shizuku_enable_current_mode
-            else -> null
-        }
-        val accessNote = when {
-            verifyingRoot -> getString(R.string.rc_main_checking_root_grant)
-            rootShellOptIn && !capabilities.canUse("root") -> getString(R.string.rc_main_root_verify_saved)
-            else -> shizukuHelp?.let(::getString).orEmpty()
-        }
-        shizukuNote.text = accessNote
-        shizukuNote.visibility = visible(!running && accessNote.isNotEmpty())
         val termuxSelected = "termux" in allowed && capabilities.canUse("termux")
         val termuxPermitted = termuxSelected && TermuxWorkspace.permitted(this)
         if (termuxPermitted) termuxPermissionNotice = null
-        val canRequestTermux = termuxPermissionNotice != TermuxPermissionNotice.DENIED ||
-            shouldShowRequestPermissionRationale(TermuxWorkspace.permission)
-        val termuxHelp = if (canEdit) when (capabilities.termuxInstallation) {
-            TermuxInstallation.NOT_FOUND -> R.string.rc_termux_install
-            TermuxInstallation.DISABLED -> R.string.rc_termux_enable
-            TermuxInstallation.NO_LAUNCH_ACTIVITY -> null
-            TermuxInstallation.READY -> R.string.rc_termux_permission_settings.takeIf { !termuxPermitted && !canRequestTermux }
-        } else null
-        termuxNote.text = termuxHelp?.let(::getString).orEmpty()
-        termuxNote.visibility = visible(termuxHelp != null)
 
         val debugAvailable = browser?.canEnableCdp == true && "android" in allowed &&
             capabilities.canOfferBrowserDebugging && savedBrowserBackend() == BrowserBackend.BUILT_IN
@@ -2698,7 +2669,14 @@ class PhoneActivity : Activity() {
             else -> return
         }
         if (termuxPermissionNotice == null) checkTermux(requestAccess = false)
-        else render()
+        else {
+            showFeedback(when (termuxPermissionNotice) {
+                TermuxPermissionNotice.CANCELLED -> R.string.rc_termux_permission_cancelled
+                else -> if (shouldShowRequestPermissionRationale(TermuxWorkspace.permission))
+                    R.string.rc_termux_permission_denied else R.string.rc_termux_permission_settings
+            })
+            render()
+        }
     }
 
     @Suppress("DEPRECATION")
