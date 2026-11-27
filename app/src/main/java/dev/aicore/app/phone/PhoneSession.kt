@@ -266,7 +266,10 @@ internal class PhoneSession(
 
     fun integrationHostResumed(presentation: Presentation) {
         val consent = integrationConsent ?: return
-        if (consent.host === presentation && !consent.active.get()) integrationConsent = null
+        if (consent.host === presentation && !consent.active.get()) {
+            integrationConsent = null
+            main.removeCallbacksAndMessages(consent)
+        }
     }
 
     fun cancelShellWhileForegroundOnly() {
@@ -950,6 +953,8 @@ internal class PhoneSession(
                 if (accepted.getAndSet(false) && active) {
                     // Provider results can arrive before Activity.onResume.
                     if (integrationConsent === consent && consent.host.foreground) integrationConsent = null
+                    // Retain the deadline only while a completed provider result still awaits host resume.
+                    if (integrationConsent !== consent) main.removeCallbacksAndMessages(consent)
                     ownership.presentation?.onIntegrationApprovalChanged(this)
                     val report = JSONObject().put("op", "request_enable")
                     if (error == null) report.put("status", "ok").put("value",
@@ -961,7 +966,7 @@ internal class PhoneSession(
             main.postDelayed({
                 complete("provider_unavailable")
                 if (integrationConsent === consent) integrationConsent = null
-            }, (deadline - SystemClock.elapsedRealtime()).coerceAtLeast(0))
+            }, consent, (deadline - SystemClock.elapsedRealtime()).coerceAtLeast(0))
             val allowed = { active && accepted.get() && SystemClock.elapsedRealtime() < deadline }
             approve(allowed, {
                 if (allowed() && ownership.presentation === presentation) integrationConsent = consent

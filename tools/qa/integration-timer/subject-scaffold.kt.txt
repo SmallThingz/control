@@ -1,0 +1,74 @@
+package dev.aicore.app.phone
+
+import java.util.concurrent.atomic.AtomicBoolean
+
+// Test-only boundary adapters. Production selected methods below are copied verbatim.
+internal object SystemClock { var now = 0L; fun elapsedRealtime() = now }
+internal class JSONObject {
+    val values = linkedMapOf<String, Any?>()
+    fun put(key: String, value: Any?): JSONObject = apply { values[key] = value }
+    fun optLong(key: String) = values[key] as? Long ?: 0L
+}
+internal data class PhoneAction(val id: String)
+internal data class Provider(val id: String)
+internal data class PhoneIntegrationOffer(val action: PhoneAction, val provider: Provider, val expiresAt: Long)
+internal class TimerQueue {
+    private class Entry(val deadline: Long, val token: Any?, val work: () -> Unit)
+    private val entries = mutableListOf<Entry>()
+    var fireBeforeRegistrationReturns = false
+    val captureCount get() = entries.size
+    fun postDelayed(work: () -> Unit, delay: Long): Boolean = postDelayed(work, null, delay)
+    fun postDelayed(work: () -> Unit, token: Any?, delay: Long): Boolean {
+        val entry = Entry(SystemClock.now + delay, token, work)
+        entries.add(entry)
+        if (fireBeforeRegistrationReturns) {
+            fireBeforeRegistrationReturns = false
+            entries.remove(entry)
+            SystemClock.now = entry.deadline
+            entry.work()
+        }
+        return true
+    }
+    fun removeCallbacksAndMessages(token: Any?) {
+        entries.removeAll { token == null || it.token === token }
+    }
+    fun advanceTo(now: Long) {
+        while (true) {
+            val next = entries.filter { it.deadline <= now }.minByOrNull { it.deadline } ?: break
+            entries.remove(next)
+            SystemClock.now = next.deadline
+            next.work()
+        }
+        SystemClock.now = now
+    }
+}
+internal class PhoneSession(val main: TimerQueue) {
+    interface Presentation {
+        val foreground: Boolean
+        fun onIntegrationApprovalChanged(session: PhoneSession)
+    }
+    val ownership = PhoneSessionOwnership<Presentation>()
+    val active get() = ownership.isActive
+    var integrationOffer: PhoneIntegrationOffer? = null
+        private set
+    fun offerForTest(value: PhoneIntegrationOffer) { integrationOffer = value }
+    private var integrationConsent: IntegrationConsent? = null
+    private val session: String? = "synthetic-session"
+    data class Report(val id: String, val outcome: String, val content: JSONObject?)
+    val reports = mutableListOf<Report>()
+    fun hasConsent() = integrationConsent != null
+    private fun deviceUnlocked() = true
+    private fun setIntegrationOffer(value: PhoneIntegrationOffer?) { integrationOffer = value }
+    private fun withdrawn() = Unit
+    private fun result(id: String, outcome: String, content: JSONObject? = null, contentKey: String? = null) {
+        reports.add(Report(id, outcome, content))
+    }
+    private val api = FakeClaim()
+    private class FakeClaim {
+        fun post(path: String, session: String?, id: String) = JSONObject().put("remaining_ms", 120_000L)
+    }
+    private fun request(work: () -> JSONObject, onConflict: () -> Unit,
+        onUncertainTransport: () -> Unit, complete: (JSONObject) -> Unit) { complete(work()) }
+
+/* INSERT_EXACT_PRODUCTION_MEMBERS */
+}

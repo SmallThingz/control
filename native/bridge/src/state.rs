@@ -3710,26 +3710,85 @@ mod tests {
             )
             .unwrap()
         };
-        let queued: Vec<_> = (0..140).map(|_| submit(&mut hub)).collect();
+        // Exercise history retention independently of the process-output quota.
+        // Seed claimed nonprocess receipts through the real claim transition;
+        // awaiting_approval is fixture state, not a claim that poll dispatches
+        // ordinary commands concurrently (it deliberately serializes them).
+        let history: Vec<_> = (0..140)
+            .map(|_| {
+                let receipt = hub
+                    .submit(
+                        "owner",
+                        "android",
+                        serde_json::from_value(json!({"action":"show_controls"})).unwrap(),
+                        Continuations {
+                            receipt: true,
+                            ..Continuations::default()
+                        },
+                    )
+                    .unwrap();
+                let id = receipt["id"].as_str().unwrap();
+                hub.jobs.iter_mut().find(|job| job.id == id).unwrap().stage =
+                    "awaiting_approval".into();
+                hub.claim(id).unwrap();
+                receipt
+            })
+            .collect();
+        assert!(
+            history.len() > 128,
+            "claimed history must exceed the pruning count"
+        );
+        assert!(hub.session.as_ref().unwrap().runs.is_empty());
+        let assert_history = |hub: &Hub| {
+            for receipt in &history {
+                assert_eq!(
+                    hub.receipt_with_proof(
+                        receipt["id"].as_str().unwrap(),
+                        receipt["receipt_proof"].as_str().unwrap(),
+                    )
+                    .unwrap()["outcome"],
+                    "claimed"
+                );
+            }
+        };
+        // Four owned startups plus the cancelled spare fit the unchanged
+        // output reservation budget; history size must not set process count.
+        const STARTUPS: usize = 4;
+        assert!((STARTUPS + 1) * RUN_OUTPUT_RESERVATION <= RUN_OUTPUT_BYTES);
+        assert!(STARTUPS + 1 <= RUN_LIMIT);
+        let queued: Vec<_> = (0..STARTUPS).map(|_| submit(&mut hub)).collect();
         let spare = submit(&mut hub);
         let id = |index: usize| queued[index]["id"].as_str().unwrap();
         let proof = |index: usize| queued[index]["receipt_proof"].as_str().unwrap();
-        for index in 0..140 {
+        for index in 0..STARTUPS {
             assert_eq!(hub.poll()["request"]["id"], id(index));
             hub.claim(id(index)).unwrap();
         }
         hub.cancel("owner", spare["id"].as_str().unwrap(), None)
             .unwrap();
+        assert!(
+            hub.jobs.iter().filter(|job| job.stage == "claimed").count() > 128
+        );
         hub.sweep();
-        assert_eq!(hub.session.as_ref().unwrap().runs.len(), 140);
+        assert_history(&hub);
+        assert_eq!(
+            hub.receipt_with_proof(
+                spare["id"].as_str().unwrap(),
+                spare["receipt_proof"].as_str().unwrap(),
+            )
+            .unwrap()["outcome"],
+            "cancelled"
+        );
+        assert_eq!(hub.session.as_ref().unwrap().runs.len(), STARTUPS);
         assert_eq!(
             hub.receipt_with_proof(id(0), proof(0)).unwrap()["outcome"],
             "claimed"
         );
-        hub.finish(id(139), "failed", None, Some(0)).unwrap();
+        hub.finish(id(STARTUPS - 1), "failed", None, Some(0)).unwrap();
         hub.finish(id(0), "unknown", None, Some(0)).unwrap();
         assert_eq!(
-            hub.receipt_with_proof(id(139), proof(139)).unwrap()["outcome"],
+            hub.receipt_with_proof(id(STARTUPS - 1), proof(STARTUPS - 1))
+                .unwrap()["outcome"],
             "failed"
         );
         assert_eq!(
@@ -3740,7 +3799,7 @@ mod tests {
             hub.receipt_with_proof(id(1), proof(1)).unwrap()["outcome"],
             "claimed"
         );
-        assert_eq!(hub.session.as_ref().unwrap().runs.len(), 138);
+        assert_eq!(hub.session.as_ref().unwrap().runs.len(), STARTUPS - 2);
         let result = serde_json::from_value(json!({
             "runner_id":id(1),"uid":10001,"type":"started","text":"",
             "cursor":0,"next_cursor":0,"lost_before":0,"running":false,"output_closed":true,
@@ -3754,7 +3813,7 @@ mod tests {
             Some(0),
         )
         .unwrap();
-        for index in 2..139 {
+        for index in 2..STARTUPS - 1 {
             hub.finish(id(index), "failed", None, Some(0)).unwrap();
         }
         assert_eq!(submit(&mut hub)["outcome"], "queued");
@@ -3769,6 +3828,8 @@ mod tests {
             hub.receipt_with_proof(id(0), proof(0)).unwrap()["outcome"],
             "unknown"
         );
+        hub.sweep();
+        assert_history(&hub);
     }
 
     fn started_termux_run(hub: &mut Hub) -> Value {

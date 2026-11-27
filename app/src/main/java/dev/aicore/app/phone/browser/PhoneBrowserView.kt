@@ -588,8 +588,9 @@ internal class PhoneBrowserView(
         if (index < 0) return
         invalidateCdpPage()
         if (offerUndo) {
+            if (tab === activeTab && tabOverview == null) saveAddress()
             val history = tab.page?.let(::saveHistory)?.second
-            closedTab.remember(index, tabs.size == 1, tab.pageAddress != null, history, tab.popupProvenance)
+            closedTab.remember(index, tabs.size == 1, tab.pageAddress != null, history, tab.popupProvenance, tab.savedAddress)
         }
         val selectedIndex = tabs.indexOf(activeTab)
         tabs.removeAt(index)
@@ -618,7 +619,7 @@ internal class PhoneBrowserView(
         val saved = closedTab.take() ?: return
         if (tabOverview == null) saveAddress()
         invalidateCdpPage()
-        val tab = Tab(saved.popupProvenance, restoredPopupLineage = true)
+        val tab = Tab(saved.popupProvenance, restoredPopupLineage = true).apply { savedAddress = saved.address }
         if (saved.history?.let { restoreHistory(tab, it) } != true && saved.hadPage) {
             tab.restorationNotice = context.getString(R.string.rc_browser_restore_closed_page_failed)
         }
