@@ -99,6 +99,8 @@ internal class BrowserAddressBinding {
         private val selectionEnd: Int,
     ) {
         val tooLong: Boolean get() = text == null
+        // Equal text does not submit an edit; discarded oversized text has no draft to restore.
+        val restoresDraft: Boolean get() = draft && !tooLong
 
         fun restoredText(pageUrl: String?): String? {
             val retained = text ?: return null

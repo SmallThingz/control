@@ -534,7 +534,7 @@ internal class PhoneBrowserView(
         val url = tab.pageAddress.orEmpty()
         val text = saved?.restoredText(tab.pageAddress) ?: url
         bindAddress(url)
-        tab.restoredDraft = saved?.draft == true && text != url
+        tab.restoredDraft = saved?.restoresDraft == true
         if (tab.restoredDraft) address.setText(text)
         if (tabOverview == null && saved?.focused == true) address.requestFocus()
         else if (wasEditingAddress) {

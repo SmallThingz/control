@@ -140,6 +140,65 @@ class BrowserAddressTest {
         assertEquals("", cleared.restoredText(redirected))
     }
 
+    @Test fun restoredDraftEqualToPageUrlSurvivesLaterPassiveUpdates() {
+        val original = "https://example.org/original"
+        val chosen = "https://example.org/chosen"
+        val later = "https://example.org/later"
+        val binding = BrowserAddressBinding().apply { bind(original) }
+        assertNull(binding.bindFromPage(chosen, chosen, focused = true, preserveDraft = false))
+        val saved = checkNotNull(binding.capture(chosen, true, false, 2, 7))
+        val restored = checkNotNull(saved.restoredText(chosen))
+        assertEquals(chosen, restored)
+        assertTrue(saved.restoresDraft)
+        assertEquals(2 to 7, saved.selectionIn(restored))
+        binding.bind(chosen)
+        assertNull(binding.bindFromPage(later, restored, focused = false, preserveDraft = saved.restoresDraft))
+    }
+
+    @Test fun restoredEmptyDraftSurvivesLaterPassiveUpdates() {
+        val original = "https://example.org/original"
+        val current = "https://example.org/current"
+        val binding = BrowserAddressBinding().apply { bind(original) }
+        val saved = checkNotNull(binding.capture("", false, false, 0, 0))
+        val restored = checkNotNull(saved.restoredText(current))
+        assertEquals("", restored)
+        assertTrue(saved.restoresDraft)
+        assertEquals(0 to 0, saved.selectionIn(restored))
+        binding.bind(current)
+        assertNull(binding.bindFromPage("https://example.org/later", restored, false, saved.restoresDraft))
+    }
+
+    @Test fun discardedOversizedDraftDoesNotPinTheFallbackPageAddress() {
+        val original = "https://example.org/original"
+        val current = "https://example.org/current"
+        val later = "https://example.org/later"
+        val binding = BrowserAddressBinding().apply { bind(original) }
+        val oversized = "x".repeat(BrowserAddress.MAX_RETAINED_ADDRESS_CHARS + 1)
+        val saved = checkNotNull(binding.capture(oversized, true, false, 0, oversized.length))
+        assertTrue(saved.draft)
+        assertTrue(saved.tooLong)
+        assertNull(saved.restoredText(current))
+        assertFalse(saved.restoresDraft)
+        binding.bind(current)
+        assertEquals(later, binding.bindFromPage(later, current, false, saved.restoresDraft))
+    }
+
+    @Test fun restoredFocusedUntouchedAddressContinuesFollowingThePage() {
+        val original = "https://example.org/original"
+        val current = "https://example.org/current"
+        val later = "https://example.org/later"
+        val binding = BrowserAddressBinding().apply { bind(original) }
+        assertNull(binding.bindFromPage(current, original, true, false))
+        val saved = checkNotNull(binding.capture(original, true, false, 2, original.length))
+        val restored = checkNotNull(saved.restoredText(current))
+        assertTrue(saved.focused)
+        assertFalse(saved.draft)
+        assertFalse(saved.restoresDraft)
+        assertEquals(current, restored)
+        binding.bind(current)
+        assertEquals(later, binding.bindFromPage(later, restored, false, saved.restoresDraft))
+    }
+
     @Test fun blocksOnlyListedResourceDomainsAndTheirSubdomains() {
         val rules = BrowserAdRules(setOf("longer.ads.example", "ads.example"))
         assertEquals("ads.example", rules.matchingDomain("ads.example", isMainFrame = false))
