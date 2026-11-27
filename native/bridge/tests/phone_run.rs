@@ -223,6 +223,74 @@ fn missing_terminal_listener_leaves_control_output_available() {
 }
 
 #[test]
+fn lost_terminal_channel_preserves_live_input_then_hands_off_and_exits() {
+    let (mut worker, mut control, terminal) = terminal_worker("cat; exit 17");
+    let scenario = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        start(&mut control);
+        // Lose only the already-authenticated status channel, never the owned control socket.
+        drop(terminal);
+        assert_eq!(
+            call(&mut control, json!({"op":"take_output"})).0,
+            json!({"type":"error","error":"output_open"})
+        );
+        assert!(worker.0.try_wait().unwrap().is_none());
+
+        let text = "prefix\0😀\nsecond line\n";
+        assert_eq!(
+            call(&mut control, json!({"op":"write","seq":0,"text":text})).0,
+            json!({"type":"ack","seq":0})
+        );
+        // The single-slot input queue may still hold the write. Retry only the same
+        // unaccepted EOF sequence, without resending the accepted input bytes.
+        let deadline = Instant::now() + Duration::from_secs(5);
+        loop {
+            let reply = call(&mut control, json!({"op":"eof","seq":1})).0;
+            if reply == json!({"type":"ack","seq":1}) {
+                break;
+            }
+            assert_eq!(reply, json!({"type":"error","error":"input_busy"}));
+            assert!(Instant::now() < deadline);
+            sleep(Duration::from_millis(10));
+        }
+        // Completion is proved on control by the native snapshot, not by the lost
+        // beacon or a timeout. Until then, output_open leaves the worker intact.
+        let deadline = Instant::now() + Duration::from_secs(5);
+        let snapshot = loop {
+            send(&control, json!({"op":"take_output"}));
+            let reply = receive_frame(&control, 400 * 1024).0;
+            if reply["type"] == "snapshot" {
+                break reply;
+            }
+            assert_eq!(reply, json!({"type":"error","error":"output_open"}));
+            assert!(Instant::now() < deadline);
+            sleep(Duration::from_millis(10));
+        };
+        assert_eq!(snapshot["text"], text);
+        assert_eq!(snapshot["replacement_widths"], "");
+        assert_eq!(snapshot["lost_before"], 0);
+        assert_eq!(snapshot["exit_code"], 17);
+        assert_eq!(snapshot["signal"], Value::Null);
+        assert_eq!(snapshot["accepted_seq"], 1);
+        assert_eq!(snapshot["delivered_seq"], 1);
+        assert_eq!(snapshot["input_error"], Value::Null);
+        assert_eq!(snapshot["last_input_sha256"], Value::Null);
+        // Observe real helper termination before closing control or the Drop guard.
+        assert!(worker.finish());
+        assert_eq!(control.read(&mut [0; 1]).unwrap(), 0);
+    }));
+    if let Err(original_panic) = scenario {
+        // Control EOF lets the actual helper stop/reap its owned group before
+        // Worker::Drop's abrupt-death fallback. Never replace the first failure
+        // with a secondary cleanup timeout or a nonzero helper exit.
+        let _ = control.shutdown(std::net::Shutdown::Both);
+        let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            worker.finish();
+        }));
+        std::panic::resume_unwind(original_panic);
+    }
+}
+
+#[test]
 fn requires_start_before_spawning_and_propagates_nonzero_exit() {
     let (mut unstarted, mut socket) = worker(&temporary_cwd(), "exit 17");
     send(&mut socket, json!({"op":"stop"}));

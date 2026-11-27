@@ -43,14 +43,18 @@ const CONTROL_JOBS: usize = 64;
 const CONTROL_BYTES: usize = 4 * 1024 * 1024;
 const JOB_CAPACITY_ERROR: &str =
     "Phone request capacity reached; retry after requests settle or retained receipts expire";
-// Match PhoneProcesses: 256 handles, 48 MiB of reserved output (192 workers).
-// A 64 KiB raw ring can require 256 KiB for UTF-16 text + replacement widths.
+// Match PhoneProcesses: 256 handles, 48 MiB of reservations (122 output slots).
+// Reserve 400 KiB for a retained response payload or decoded output accounting.
+// This is not an RSS limit and does not bound transient decoding allocations.
 // Reserve the maximum even for a quiet worker. An exit alone does not release
 // it: only a confirmed drain/stop or retirement does. Drained handles retain
-// their small terminal receipt until explicitly stopped or the pairing ends.
+// their small terminal reply until stopped, pairing ends, or handle pressure
+// recycles an idle drained record. Its job receipts/proofs and request-key replay
+// remain subject to their existing retention; a recycled run token is unknown
+// for NEW I/O. Recycling never touches unread output or signals a worker.
 const RUN_LIMIT: usize = 256;
 const RUN_OUTPUT_BYTES: usize = 48 * 1024 * 1024;
-const RUN_OUTPUT_RESERVATION: usize = 256 * 1024;
+const RUN_OUTPUT_RESERVATION: usize = 400 * 1024;
 const RUN_CAPACITY_ERROR: &str =
     "Phone process capacity reached; drain or stop existing runs before retrying";
 #[derive(Default)]
@@ -1614,16 +1618,34 @@ impl Hub {
             return Err(JOB_CAPACITY_ERROR);
         }
         let starting = matches!(&action.process, Some(ProcessAction::Start(_)));
-        if starting {
+        let recycle_run = if starting {
             let runs = &self.session.as_ref().unwrap().runs;
             let output_bytes =
                 runs.iter().filter(|run| run.drained.is_none()).count() * RUN_OUTPUT_RESERVATION;
-            if runs.len() >= RUN_LIMIT
-                || RUN_OUTPUT_RESERVATION > RUN_OUTPUT_BYTES.saturating_sub(output_bytes)
-            {
+            if RUN_OUTPUT_RESERVATION > RUN_OUTPUT_BYTES.saturating_sub(output_bytes) {
                 return Err(RUN_CAPACITY_ERROR);
             }
-        }
+            if runs.len() >= RUN_LIMIT {
+                // Insertion order bounds terminal recovery without imposing a
+                // lifetime launch limit. Keep every in-flight I/O's run stable.
+                Some(
+                    runs.iter()
+                        .position(|run| {
+                            run.drained.is_some()
+                                && !self.jobs.iter().any(|job| {
+                                    job.active()
+                                        && matches!(&job.action.process,
+                                    Some(ProcessAction::Io(io)) if io.runner_id == run.id)
+                                })
+                        })
+                        .ok_or(RUN_CAPACITY_ERROR)?,
+                )
+            } else {
+                None
+            }
+        } else {
+            None
+        };
         let run_token = starting.then(random_hex::<32>);
         let directory_token =
             matches!(&action.file, Some(FileRequest::Cd { .. })).then(random_hex::<32>);
@@ -1675,6 +1697,10 @@ impl Hub {
         }
         if let Some(token) = run_token {
             result["run"] = json!(token);
+            // All admission checks passed; rejected submissions evict nothing.
+            if let Some(index) = recycle_run {
+                self.session.as_mut().unwrap().runs.remove(index);
+            }
             self.session.as_mut().unwrap().runs.push(Run {
                 token,
                 id: job.id.clone(),
@@ -4348,7 +4374,8 @@ mod tests {
     fn admission_budget_output_exit_is_not_drain_and_accepted_drain_restores_admission_once() {
         let mut hub = budget_hub();
         let count = RUN_OUTPUT_BYTES / RUN_OUTPUT_RESERVATION;
-        assert!(count > 140 && count < RUN_LIMIT);
+        assert_eq!(count, 122);
+        assert!(count < RUN_LIMIT);
         let launches: Vec<_> = (0..count)
             .map(|_| budget_start(&mut hub).unwrap())
             .collect();
@@ -4421,29 +4448,299 @@ mod tests {
     }
 
     #[test]
-    fn admission_budget_drained_handles_remain_bounded_and_stop_frees_a_handle() {
+    fn admission_budget_drained_handles_recycle_only_under_pressure() {
+        use crate::submissions::Admission;
         let mut hub = budget_hub();
-        let mut first = None;
-        for _ in 0..RUN_LIMIT {
+        let (scope, time) = hub.request_scope().unwrap();
+        let key = format!("{scope}.{time}.{}", "b".repeat(64));
+        let args = json!({"mode":"android","executable":"/system/bin/true","argv":[],"cwd":"/"})
+            .as_object()
+            .unwrap()
+            .clone();
+        let Admission::New(ticket) = hub
+            .submissions()
+            .unwrap()
+            .check(&key, "exec", &args)
+            .unwrap()
+        else {
+            panic!()
+        };
+        let first = budget_start(&mut hub).unwrap();
+        hub.submissions().unwrap().remember(ticket, &first);
+        let report = budget_started(&mut hub, &first, "", true);
+        let first_id = first["id"].as_str().unwrap();
+        let receipt = hub.receipt("owner", first_id).unwrap();
+        for _ in 1..RUN_LIMIT {
             let run = budget_start(&mut hub).unwrap();
             budget_started(&mut hub, &run, "", true);
-            first.get_or_insert(run);
         }
-        assert_eq!(budget_start(&mut hub), Err(RUN_CAPACITY_ERROR));
-        let stop = hub
-            .interact(
+        // Retain recent terminal read/stop recovery until a new start needs room.
+        assert!(
+            hub.session
+                .as_ref()
+                .unwrap()
+                .runs
+                .iter()
+                .any(|r| r.id == first_id)
+        );
+        for _ in 0..32 {
+            let run = budget_start(&mut hub).unwrap();
+            budget_started(&mut hub, &run, "", true);
+            assert_eq!(hub.session.as_ref().unwrap().runs.len(), RUN_LIMIT);
+        }
+        assert_eq!(
+            hub.interact(
                 "owner",
-                first.unwrap()["run"].as_str().unwrap(),
+                first["run"].as_str().unwrap(),
+                ProcessInput::Read {
+                    cursor: 0,
+                    limit: None
+                },
+                Continuations::default()
+            ),
+            Err("Unknown run")
+        );
+        assert_eq!(
+            hub.interact(
+                "owner",
+                first["run"].as_str().unwrap(),
                 ProcessInput::Stop,
-                Continuations::default(),
+                Continuations::default()
+            ),
+            Err("Unknown run")
+        );
+        // The retained request receipt/proof and exact submission replay survive.
+        assert_eq!(hub.receipt("owner", first_id).unwrap(), receipt);
+        assert_eq!(
+            hub.receipt_with_proof(first_id, first["receipt_proof"].as_str().unwrap())
+                .unwrap(),
+            receipt
+        );
+        assert_eq!(
+            hub.receipt_with_proof(first_id, &"0".repeat(64)),
+            Err("Unknown request")
+        );
+        let Admission::Replay(replay) = hub
+            .submissions()
+            .unwrap()
+            .check(&key, "exec", &args)
+            .unwrap()
+        else {
+            panic!()
+        };
+        assert_eq!(replay, first);
+        let ids: Vec<_> = hub
+            .session
+            .as_ref()
+            .unwrap()
+            .runs
+            .iter()
+            .map(|r| r.id.clone())
+            .collect();
+        for _ in 0..2 {
+            hub.finish(first_id, "completed", Some(report.clone()), Some(0))
+                .unwrap();
+            hub.observe_processes(
+                0,
+                &[ProcessObservation {
+                    id: first_id.into(),
+                    state: ProcessObservationState::Finished,
+                }],
             )
             .unwrap();
-        assert!(hub.poll()["request"].is_null());
+        }
         assert_eq!(
-            hub.receipt("owner", stop["id"].as_str().unwrap()).unwrap()["process_result"]["type"],
-            "stopped"
+            ids,
+            hub.session
+                .as_ref()
+                .unwrap()
+                .runs
+                .iter()
+                .map(|r| r.id.clone())
+                .collect::<Vec<_>>()
         );
+    }
+
+    #[test]
+    fn admission_budget_drained_recycling_protects_active_io_and_oldest_order() {
+        for stage in ["queued", "awaiting_approval", "claimed"] {
+            let mut hub = budget_hub();
+            let runs: Vec<_> = (0..RUN_LIMIT)
+                .map(|_| {
+                    let run = budget_start(&mut hub).unwrap();
+                    budget_started(&mut hub, &run, "", true);
+                    run
+                })
+                .collect();
+            let pending = hub
+                .interact(
+                    "owner",
+                    runs[0]["run"].as_str().unwrap(),
+                    ProcessInput::Read {
+                        cursor: 0,
+                        limit: None,
+                    },
+                    Continuations::default(),
+                )
+                .unwrap();
+            // Queued is the normal locally-served terminal path. Also protect
+            // a retained dispatch at either later active stage defensively.
+            hub.jobs
+                .iter_mut()
+                .find(|j| j.id == pending["id"].as_str().unwrap())
+                .unwrap()
+                .stage = stage.into();
+            let replacement = budget_start(&mut hub).unwrap();
+            let retained = &hub.session.as_ref().unwrap().runs;
+            assert_eq!(retained.len(), RUN_LIMIT);
+            assert!(
+                retained
+                    .iter()
+                    .any(|r| r.id == runs[0]["id"].as_str().unwrap())
+            );
+            assert!(
+                !retained
+                    .iter()
+                    .any(|r| r.id == runs[1]["id"].as_str().unwrap())
+            );
+            assert!(
+                retained
+                    .iter()
+                    .any(|r| r.id == replacement["id"].as_str().unwrap())
+            );
+            assert_eq!(
+                hub.receipt("owner", pending["id"].as_str().unwrap())
+                    .unwrap()["outcome"],
+                stage
+            );
+        }
+    }
+
+    #[test]
+    fn admission_budget_drained_recycling_waits_for_pending_io_to_settle() {
+        let mut hub = budget_hub();
+        let runs: Vec<_> = (0..RUN_LIMIT)
+            .map(|_| {
+                let run = budget_start(&mut hub).unwrap();
+                budget_started(&mut hub, &run, "", true);
+                run
+            })
+            .collect();
+        let pending: Vec<_> = runs
+            .iter()
+            .map(|run| {
+                hub.interact(
+                    "owner",
+                    run["run"].as_str().unwrap(),
+                    ProcessInput::Read {
+                        cursor: 0,
+                        limit: None,
+                    },
+                    Continuations::default(),
+                )
+                .unwrap()
+            })
+            .collect();
+        assert_eq!(budget_start(&mut hub), Err(RUN_CAPACITY_ERROR));
+        assert_eq!(hub.session.as_ref().unwrap().runs.len(), RUN_LIMIT);
+        // Existing local terminal handling completes these without phone work.
+        assert!(hub.poll()["request"].is_null());
+        for io in pending {
+            assert_eq!(
+                hub.receipt("owner", io["id"].as_str().unwrap()).unwrap()["outcome"],
+                "completed"
+            );
+        }
         assert!(budget_start(&mut hub).is_ok());
+        assert!(
+            !hub.session
+                .as_ref()
+                .unwrap()
+                .runs
+                .iter()
+                .any(|r| r.id == runs[0]["id"].as_str().unwrap())
+        );
+    }
+
+    #[test]
+    fn admission_budget_drained_recycling_preserves_last_output_slot() {
+        let mut hub = budget_hub();
+        let undrained = RUN_OUTPUT_BYTES / RUN_OUTPUT_RESERVATION - 1;
+        for _ in 0..RUN_LIMIT - undrained {
+            let run = budget_start(&mut hub).unwrap();
+            budget_started(&mut hub, &run, "", true);
+        }
+        for _ in 0..undrained {
+            let run = budget_start(&mut hub).unwrap();
+            budget_started(&mut hub, &run, "unread", true);
+        }
+        assert!(budget_start(&mut hub).is_ok());
+        let runs = &hub.session.as_ref().unwrap().runs;
+        assert_eq!(runs.len(), RUN_LIMIT);
+        assert_eq!(
+            runs.iter().filter(|r| r.drained.is_none()).count(),
+            undrained + 1
+        );
+        let ids: Vec<_> = runs.iter().map(|r| r.id.clone()).collect();
+        assert_eq!(budget_start(&mut hub), Err(RUN_CAPACITY_ERROR));
+        assert_eq!(
+            ids,
+            hub.session
+                .as_ref()
+                .unwrap()
+                .runs
+                .iter()
+                .map(|r| r.id.clone())
+                .collect::<Vec<_>>()
+        );
+    }
+
+    #[test]
+    fn admission_budget_drained_recycling_does_not_mutate_rejected_admissions() {
+        let mut hub = budget_hub();
+        // 134 drained records + 122 exited but unread outputs fill both limits.
+        for _ in 0..RUN_LIMIT - RUN_OUTPUT_BYTES / RUN_OUTPUT_RESERVATION {
+            let run = budget_start(&mut hub).unwrap();
+            budget_started(&mut hub, &run, "", true);
+        }
+        for _ in 0..RUN_OUTPUT_BYTES / RUN_OUTPUT_RESERVATION {
+            let run = budget_start(&mut hub).unwrap();
+            budget_started(&mut hub, &run, "unread", true);
+        }
+        let ids: Vec<_> = hub
+            .session
+            .as_ref()
+            .unwrap()
+            .runs
+            .iter()
+            .map(|r| r.id.clone())
+            .collect();
+        assert_eq!(budget_start(&mut hub), Err(RUN_CAPACITY_ERROR));
+        assert_eq!(
+            ids,
+            hub.session
+                .as_ref()
+                .unwrap()
+                .runs
+                .iter()
+                .map(|r| r.id.clone())
+                .collect::<Vec<_>>()
+        );
+        // Job-capacity failure must also leave eligible terminal records intact.
+        while hub.jobs.iter().filter(|j| j.active()).count() < ACTIVE_JOB_LIMIT - CONTROL_JOBS {
+            budget_job(&mut hub).unwrap();
+        }
+        assert_eq!(budget_start(&mut hub), Err(JOB_CAPACITY_ERROR));
+        assert_eq!(
+            ids,
+            hub.session
+                .as_ref()
+                .unwrap()
+                .runs
+                .iter()
+                .map(|r| r.id.clone())
+                .collect::<Vec<_>>()
+        );
     }
 
     #[test]

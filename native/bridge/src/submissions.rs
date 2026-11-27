@@ -404,6 +404,10 @@ mod tests {
             0,
         )
         .unwrap();
+        // Hub sweeps and explicit check_at calls must share the synthetic epoch.
+        // Keep pairing elapsed time fixed; check_at below drives receipt expiry.
+        hub.submissions().unwrap().clock =
+            RequestClock::new(|| Some(Duration::ZERO), Duration::from_secs(100));
         let scope = hub.submissions().unwrap().scope().to_owned();
         let args = json!({"op":"request_enable", "provider":"dev.fixture/Service"})
             .as_object()
