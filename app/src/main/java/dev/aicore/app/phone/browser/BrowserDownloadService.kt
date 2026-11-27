@@ -18,9 +18,10 @@ import android.os.SystemClock
 import android.security.NetworkSecurityPolicy
 import android.webkit.CookieManager
 import dev.aicore.app.R
+import dev.aicore.app.phone.newIdleSerialWorker
+import java.util.concurrent.ExecutorService
 import java.net.SocketTimeoutException
 import java.net.UnknownHostException
-import java.util.concurrent.Executors
 import javax.net.ssl.SSLException
 
 internal class BrowserDownloadService : Service() {
@@ -226,7 +227,7 @@ internal class BrowserDownloadService : Service() {
 
         // These are accessed on the main thread. URL and cookie data never enter a work database or an Intent.
         private val main = Handler(Looper.getMainLooper())
-        private val worker = Executors.newSingleThreadExecutor()
+        private val worker: ExecutorService = newIdleSerialWorker()
         private val waiting = ArrayDeque<Download>()
         private var active: Download? = null
         private var nextId = 100_000

@@ -25,12 +25,12 @@ import smallthingz.ui.reverb.ReverbTransferProgress
 import smallthingz.ui.reverb.ReverbTransferSettings
 import smallthingz.ui.components.NativeGroupLayout
 import smallthingz.ui.components.NativeFeedbackTone
+import java.util.concurrent.ExecutorService
 import java.io.File
 import java.io.IOException
 import java.lang.ref.WeakReference
 import java.nio.file.Files
 import java.util.UUID
-import java.util.concurrent.Executors
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
@@ -456,7 +456,7 @@ internal class ControlExports(
         private const val feedbackPendingKey = "control.export.feedback.pending"
         private const val feedbackMessagesKey = "control.export.feedback.messages"
         private val main = Handler(Looper.getMainLooper())
-        private val worker = Executors.newSingleThreadExecutor()
+        private val worker: ExecutorService = newIdleSerialWorker()
         // Main-thread state shared across activity recreation.
         private var active: Kind? = null
         private var lastOperation: String? = null

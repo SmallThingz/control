@@ -68,9 +68,9 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import org.json.JSONObject
+import java.util.concurrent.ExecutorService
 import java.lang.ref.WeakReference
 import java.security.SecureRandom
-import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -2903,7 +2903,7 @@ class PhoneActivity : Activity() {
         @Volatile var controllerStoreRevision = 0L
         private var inFlightSettingsApply: SettingsApplyOperation? = null
         private var clientTokenGeneration = 0L
-        val worker = Executors.newSingleThreadExecutor()
+        val worker: ExecutorService = newIdleSerialWorker()
         val random = SecureRandom()
         fun randomToken(bytes: Int = 32) = ByteArray(bytes).also(random::nextBytes).joinToString("") { "%02x".format(it) }
     }
