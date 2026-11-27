@@ -3,5 +3,6 @@
     <string name="rc_tunnel_show_field">Hiện %1$s</string>
     <string name="rc_tunnel_hide_field">Ẩn %1$s</string>
     <string name="rc_settings_discard_warning">Có thay đổi chưa lưu. Nhấn Quay lại lần nữa để bỏ các thay đổi và thoát.</string>
+    <string name="rc_settings_discard_later_warning">Có thay đổi chưa lưu. Nhấn %1$s lần nữa để bỏ các thay đổi và thoát.</string>
     <string name="rc_tunnel_read_failed_retained">Không thể đọc thông tin xác thực đường hầm đã lưu. Các thay đổi đang chờ vẫn được giữ lại. Chuyển sang ứng dụng khác rồi quay lại để thử lại.</string>
 </resources>

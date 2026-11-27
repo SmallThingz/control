@@ -3,5 +3,6 @@
     <string name="rc_tunnel_show_field">Показать %1$s</string>
     <string name="rc_tunnel_hide_field">Скрыть %1$s</string>
     <string name="rc_settings_discard_warning">Есть несохранённые изменения. Нажмите «Назад» ещё раз, чтобы отменить их и выйти.</string>
+    <string name="rc_settings_discard_later_warning">Есть несохранённые изменения. Нажмите «%1$s» ещё раз, чтобы отменить их и выйти.</string>
     <string name="rc_tunnel_read_failed_retained">Не удалось прочитать сохранённые данные доступа к туннелю. Ожидающие изменения сохранены. Переключитесь в другое приложение и вернитесь, чтобы повторить попытку.</string>
 </resources>

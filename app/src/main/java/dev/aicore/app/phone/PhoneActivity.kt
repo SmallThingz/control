@@ -511,7 +511,11 @@ class PhoneActivity : Activity() {
         if (savingTunnelConfig) return true
         if (hasSettingsDraft() && !settingsBackConfirmation.confirm()) {
             settingsHeader.showPendingCue()
-            showFeedback(R.string.rc_settings_discard_warning)
+            if (firstConnectionSetup && destination == Screen.HOME) {
+                showFeedback(settingsLaterDiscardWarning())
+            } else {
+                showFeedback(R.string.rc_settings_discard_warning)
+            }
             render()
         } else {
             val returnSettingsFocus = destination == Screen.HOME && !screenFrame.isInTouchMode &&
@@ -1585,10 +1589,20 @@ class PhoneActivity : Activity() {
 
     private fun onSettingsEdited() = resetSettingsStatus(draftChanged = true)
 
+    private fun settingsLaterDiscardWarning() = getString(
+        R.string.rc_settings_discard_later_warning,
+        getString(R.string.rc_onboarding_connection_later),
+    )
+
+    private fun dismissSettingsDiscardWarning() {
+        dismissFeedback(R.string.rc_settings_discard_warning)
+        dismissFeedback(settingsLaterDiscardWarning())
+    }
+
     private fun resetSettingsStatus(draftChanged: Boolean) {
         settingsBackConfirmation.reset()
         settingsHeader.clearPendingCue()
-        dismissFeedback(R.string.rc_settings_discard_warning)
+        dismissSettingsDiscardWarning()
         if (draftChanged) {
             dismissFeedback(R.string.rc_settings_integration_apply_failed)
             dismissFeedback(R.string.rc_tunnel_apply_failed)
@@ -2828,7 +2842,7 @@ class PhoneActivity : Activity() {
         settingsApplyOperation?.detach(this)
         settingsBackConfirmation.reset()
         settingsHeader.clearPendingCue()
-        dismissFeedback(R.string.rc_settings_discard_warning)
+        dismissSettingsDiscardWarning()
         providerSettings.onPause()
         exports.dismissConfirmation()
         browser?.setBrowserForeground(false)
