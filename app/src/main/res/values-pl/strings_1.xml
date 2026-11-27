@@ -92,6 +92,7 @@
     <string name="browser_legacy_permission_blocked">Treści chronione zostały zablokowane. Zresetuj zapisane uprawnienie witryny przed wybraniem opcji Pytaj.</string>
     <string name="browser_upload_files_only">Wybierz pojedyncze pliki do przesłania.</string>
     <string name="browser_upload_picker_unavailable">Nie udało się otworzyć systemowego wyboru plików.</string>
+    <string name="browser_file_mode_unavailable">To żądanie wyboru pliku nie jest obsługiwane na tym urządzeniu.</string>
     <string name="browser_upload_invalid_selection">Nie udało się otworzyć wybranych plików.</string>
     <string name="browser_confirm_download">Pobrać plik?</string>
     <string name="browser_download_description">%1$s\n%2$s</string>

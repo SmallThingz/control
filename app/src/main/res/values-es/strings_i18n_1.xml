@@ -100,6 +100,7 @@
     <string name="browser_upload_files_only">Selecciona archivos individuales para subir.</string>
     <string name="browser_upload_invalid_selection">No se pudieron abrir los archivos seleccionados.</string>
     <string name="browser_upload_picker_unavailable">No se pudo abrir el selector de archivos de Android.</string>
+    <string name="browser_file_mode_unavailable">Esta solicitud de selección de archivos no es compatible con este dispositivo.</string>
     <string name="rc_about_close">Cerrar</string>
     <string name="rc_about_control">Acerca de control</string>
     <string name="rc_about_repository">Repositorio de GitHub</string>

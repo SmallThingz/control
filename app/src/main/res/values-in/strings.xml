@@ -92,6 +92,7 @@
     <string name="browser_legacy_permission_blocked">Media yang dilindungi diblokir. Setel ulang izin situs tersimpan sebelum memilih Tanya.</string>
     <string name="browser_upload_files_only">Pilih file satu per satu untuk diunggah.</string>
     <string name="browser_upload_picker_unavailable">Pemilih file Android tidak dapat dibuka.</string>
+    <string name="browser_file_mode_unavailable">Permintaan pemilihan file ini tidak didukung di perangkat ini.</string>
     <string name="browser_upload_invalid_selection">File yang dipilih tidak dapat dibuka.</string>
     <string name="browser_confirm_download">Unduh file?</string>
     <string name="browser_download_description">%1$s\n%2$s</string>

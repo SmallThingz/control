@@ -61,6 +61,7 @@
     <string name="browser_legacy_permission_blocked">تم حظر الوسائط المحمية. أعد تعيين اختيار محفوظ للموقع قبل اختيار السؤال.</string>
     <string name="browser_upload_files_only">حدد ملفات منفردة لرفعها.</string>
     <string name="browser_upload_picker_unavailable">تعذّر فتح منتقي ملفات Android.</string>
+    <string name="browser_file_mode_unavailable">طلب اختيار الملفات هذا غير مدعوم على هذا الجهاز.</string>
     <string name="browser_upload_invalid_selection">تعذّر فتح الملفات المحددة.</string>
     <string name="browser_confirm_download">تنزيل الملف؟</string>
     <string name="browser_download_description">%1$s\n%2$s</string>

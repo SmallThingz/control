@@ -92,6 +92,7 @@
     <string name="browser_legacy_permission_blocked">رسانهٔ محافظت‌شده مسدود شد. پیش از انتخاب «پرسیدن»، تنظیم ذخیره‌شدهٔ یک سایت را بازنشانی کنید.</string>
     <string name="browser_upload_files_only">فایل‌های جداگانه را برای بارگذاری انتخاب کنید.</string>
     <string name="browser_upload_picker_unavailable">انتخابگر فایل Android باز نشد.</string>
+    <string name="browser_file_mode_unavailable">این درخواست انتخاب فایل در این دستگاه پشتیبانی نمی‌شود.</string>
     <string name="browser_upload_invalid_selection">فایل‌های انتخاب‌شده باز نشدند.</string>
     <string name="browser_confirm_download">فایل بارگیری شود؟</string>
     <string name="browser_download_description">%1$s\n%2$s</string>

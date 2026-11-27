@@ -100,6 +100,7 @@
     <string name="browser_upload_files_only">Selecione arquivos individuais para enviar.</string>
     <string name="browser_upload_invalid_selection">Não foi possível abrir os arquivos selecionados.</string>
     <string name="browser_upload_picker_unavailable">Não foi possível abrir o seletor de arquivos do Android.</string>
+    <string name="browser_file_mode_unavailable">Esta solicitação de seleção de arquivos não é compatível com este dispositivo.</string>
     <string name="rc_about_close">Fechar</string>
     <string name="rc_about_control">Sobre o control</string>
     <string name="rc_about_repository">Repositório no GitHub</string>

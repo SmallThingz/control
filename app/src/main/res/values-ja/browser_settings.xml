@@ -61,6 +61,7 @@
     <string name="browser_legacy_permission_blocked">保護されたメディアはブロックされました。「確認する」を選ぶ前に、保存済みのサイト設定をリセットしてください。</string>
     <string name="browser_upload_files_only">アップロードするファイルを個別に選択してください。</string>
     <string name="browser_upload_picker_unavailable">Androidのファイル選択画面を開けませんでした。</string>
+    <string name="browser_file_mode_unavailable">このデバイスでは、このファイル選択リクエストはサポートされていません。</string>
     <string name="browser_upload_invalid_selection">選択したファイルを開けませんでした。</string>
     <string name="browser_confirm_download">ファイルをダウンロードしますか？</string>
     <string name="browser_download_description">%1$s\n%2$s</string>

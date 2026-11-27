@@ -61,6 +61,7 @@
     <string name="browser_legacy_permission_blocked">受保护媒体已被阻止。请先重置已保存的网站选项，再选择“询问”。</string>
     <string name="browser_upload_files_only">请选择具体文件上传。</string>
     <string name="browser_upload_picker_unavailable">无法打开 Android 文件选择器。</string>
+    <string name="browser_file_mode_unavailable">此设备不支持此文件选择请求。</string>
     <string name="browser_upload_invalid_selection">无法打开所选文件。</string>
     <string name="browser_confirm_download">下载文件？</string>
     <string name="browser_download_description">%1$s\n%2$s</string>

@@ -61,6 +61,7 @@
     <string name="browser_legacy_permission_blocked">受保護媒體已被封鎖。請先重置已儲存的網站選項，再選擇「詢問」。</string>
     <string name="browser_upload_files_only">請選擇個別檔案上傳。</string>
     <string name="browser_upload_picker_unavailable">無法開啟 Android 檔案選擇器。</string>
+    <string name="browser_file_mode_unavailable">此裝置不支援此檔案選取要求。</string>
     <string name="browser_upload_invalid_selection">無法開啟所選檔案。</string>
     <string name="browser_confirm_download">下載檔案？</string>
     <string name="browser_download_description">%1$s\n%2$s</string>

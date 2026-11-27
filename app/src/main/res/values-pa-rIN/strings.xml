@@ -100,6 +100,7 @@
     <string name="browser_upload_files_only">ਅੱਪਲੋਡ ਕਰਨ ਲਈ ਵੱਖਰੀਆਂ ਫ਼ਾਈਲਾਂ ਚੁਣੋ।</string>
     <string name="browser_upload_invalid_selection">ਚੁਣੀਆਂ ਫ਼ਾਈਲਾਂ ਨਹੀਂ ਖੁੱਲ੍ਹ ਸਕੀਆਂ।</string>
     <string name="browser_upload_picker_unavailable">Android ਦੀ ਫ਼ਾਈਲ ਚੋਣ-ਵਿੰਡੋ ਨਹੀਂ ਖੁੱਲ੍ਹ ਸਕੀ।</string>
+    <string name="browser_file_mode_unavailable">ਇਸ ਡਿਵਾਈਸ ਉੱਤੇ ਫ਼ਾਈਲ ਚੁਣਨ ਦੀ ਇਹ ਬੇਨਤੀ ਸਮਰਥਿਤ ਨਹੀਂ ਹੈ।</string>
     <string name="rc_about_close">ਬੰਦ ਕਰੋ</string>
     <string name="rc_about_control">Control ਬਾਰੇ</string>
     <string name="rc_about_repository">GitHub ਰਿਪੋਜ਼ਟਰੀ</string>

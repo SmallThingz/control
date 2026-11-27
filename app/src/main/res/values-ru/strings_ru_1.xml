@@ -92,6 +92,7 @@
     <string name="browser_legacy_permission_blocked">Защищённый медиаконтент заблокирован. Сбросьте сохранённое разрешение сайта, прежде чем выбрать «Спрашивать».</string>
     <string name="browser_upload_files_only">Выберите отдельные файлы для отправки.</string>
     <string name="browser_upload_picker_unavailable">Не удалось открыть окно выбора файлов Android.</string>
+    <string name="browser_file_mode_unavailable">Этот запрос на выбор файла не поддерживается на этом устройстве.</string>
     <string name="browser_upload_invalid_selection">Не удалось открыть выбранные файлы.</string>
     <string name="browser_confirm_download">Скачать файл?</string>
     <string name="browser_download_description">%1$s\n%2$s</string>

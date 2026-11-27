@@ -92,6 +92,7 @@
     <string name="browser_legacy_permission_blocked">Geschützte Medien wurden blockiert. Setzen Sie eine gespeicherte Websiteauswahl zurück, bevor Sie Nachfragen wählen.</string>
     <string name="browser_upload_files_only">Wählen Sie einzelne Dateien zum Hochladen aus.</string>
     <string name="browser_upload_picker_unavailable">Der Android-Dateidialog konnte nicht geöffnet werden.</string>
+    <string name="browser_file_mode_unavailable">Diese Anfrage zur Dateiauswahl wird auf diesem Gerät nicht unterstützt.</string>
     <string name="browser_upload_invalid_selection">Die ausgewählten Dateien konnten nicht geöffnet werden.</string>
     <string name="browser_confirm_download">Datei herunterladen?</string>
     <string name="browser_download_description">%1$s\n%2$s</string>

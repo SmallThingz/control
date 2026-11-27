@@ -92,6 +92,7 @@
     <string name="browser_legacy_permission_blocked">보호된 미디어가 차단되었습니다. 확인 요청을 선택하려면 저장된 사이트 설정을 초기화하세요.</string>
     <string name="browser_upload_files_only">업로드할 파일을 개별적으로 선택하세요.</string>
     <string name="browser_upload_picker_unavailable">Android 파일 선택기를 열 수 없습니다.</string>
+    <string name="browser_file_mode_unavailable">이 기기에서는 이 파일 선택 요청을 지원하지 않습니다.</string>
     <string name="browser_upload_invalid_selection">선택한 파일을 열 수 없습니다.</string>
     <string name="browser_confirm_download">파일을 다운로드할까요?</string>
     <string name="browser_download_description">%1$s\n%2$s</string>

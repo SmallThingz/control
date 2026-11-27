@@ -92,6 +92,7 @@
     <string name="browser_legacy_permission_blocked">I contenuti protetti sono stati bloccati. Reimposta una scelta del sito salvata prima di selezionare Chiedi.</string>
     <string name="browser_upload_files_only">Seleziona i singoli file da caricare.</string>
     <string name="browser_upload_picker_unavailable">Impossibile aprire il selettore di file di Android.</string>
+    <string name="browser_file_mode_unavailable">Questa richiesta di selezione dei file non è supportata su questo dispositivo.</string>
     <string name="browser_upload_invalid_selection">Impossibile aprire i file selezionati.</string>
     <string name="browser_confirm_download">Scaricare il file?</string>
     <string name="browser_download_description">%1$s\n%2$s</string>

@@ -92,6 +92,7 @@
     <string name="browser_legacy_permission_blocked">सुरक्षित मीडिया रोक दिया गया। पूछें चुनने से पहले साइट का सहेजा हुआ विकल्प रीसेट करें।</string>
     <string name="browser_upload_files_only">अपलोड करने के लिए अलग-अलग फ़ाइलें चुनें।</string>
     <string name="browser_upload_picker_unavailable">Android का फ़ाइल चुनने का विकल्प नहीं खुल सका।</string>
+    <string name="browser_file_mode_unavailable">इस डिवाइस पर फ़ाइल चुनने का यह अनुरोध समर्थित नहीं है।</string>
     <string name="browser_upload_invalid_selection">चुनी हुई फ़ाइलें नहीं खुल सकीं।</string>
     <string name="browser_confirm_download">फ़ाइल डाउनलोड करें?</string>
     <string name="browser_download_description">%1$s\n%2$s</string>

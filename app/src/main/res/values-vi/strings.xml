@@ -92,6 +92,7 @@
     <string name="browser_legacy_permission_blocked">Nội dung đa phương tiện được bảo vệ đã bị chặn. Đặt lại lựa chọn đã lưu của trang web trước khi chọn Hỏi.</string>
     <string name="browser_upload_files_only">Chọn từng tệp để tải lên.</string>
     <string name="browser_upload_picker_unavailable">Không thể mở trình chọn tệp của Android.</string>
+    <string name="browser_file_mode_unavailable">Thiết bị này không hỗ trợ yêu cầu chọn tệp này.</string>
     <string name="browser_upload_invalid_selection">Không thể mở các tệp đã chọn.</string>
     <string name="browser_confirm_download">Tải tệp xuống?</string>
     <string name="browser_download_description">%1$s\n%2$s</string>

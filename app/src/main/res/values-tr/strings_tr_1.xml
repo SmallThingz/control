@@ -92,6 +92,7 @@
     <string name="browser_legacy_permission_blocked">Korumalı medya engellendi. Sor seçeneğini seçmeden önce kayıtlı bir site seçimini sıfırlayın.</string>
     <string name="browser_upload_files_only">Yüklemek için dosyaları tek tek seçin.</string>
     <string name="browser_upload_picker_unavailable">Android dosya seçicisi açılamadı.</string>
+    <string name="browser_file_mode_unavailable">Bu dosya seçimi isteği bu cihazda desteklenmiyor.</string>
     <string name="browser_upload_invalid_selection">Seçilen dosyalar açılamadı.</string>
     <string name="browser_confirm_download">Dosya indirilsin mi?</string>
     <string name="browser_download_description">%1$s\n%2$s</string>
