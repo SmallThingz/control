@@ -858,8 +858,12 @@ class PhoneActivity : Activity() {
         } else if (shizuku.state == "denied") {
             showFeedback(if (shizuku.needsPermissionSettings)
                 R.string.rc_shizuku_access_help else R.string.rc_shizuku_denied)
-        } else if (shizuku.state == "permission_required") {
-            showFeedback(R.string.rc_shizuku_request_failed)
+        } else {
+            showFeedback(when (shizuku.state) {
+                "stopped" -> R.string.rc_shizuku_start_service
+                "unsupported" -> R.string.rc_shizuku_update_service
+                else -> R.string.rc_shizuku_request_failed
+            })
         }
     }
 
