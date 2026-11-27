@@ -8,7 +8,8 @@ import android.os.Process
 import android.os.SystemClock
 import android.system.Os
 import dev.aicore.app.phone.RootShell
-import java.util.concurrent.Executors
+import dev.aicore.app.phone.newIdleSerialWorker
+import java.util.concurrent.ExecutorService
 import moe.shizuku.server.IShizukuService
 import rikka.shizuku.Shizuku
 
@@ -50,7 +51,7 @@ internal fun installedCdpShizukuGranted(binder: IBinder): Boolean = runCatching 
 }.getOrDefault(false)
 
 private object InstalledCdpAccessCache {
-    private val worker = Executors.newSingleThreadExecutor()
+    private val worker: ExecutorService = newIdleSerialWorker()
     private val main = Handler(Looper.getMainLooper())
     private val state = CdpAccessState<IBinder>()
 

@@ -10,7 +10,8 @@ import android.os.Process
 import android.system.Os
 import dev.aicore.app.phone.RootShell
 import dev.aicore.app.phone.browser.BrowserBackend
-import java.util.concurrent.Executors
+import dev.aicore.app.phone.newIdleSerialWorker
+import java.util.concurrent.ExecutorService
 import org.json.JSONObject
 import rikka.shizuku.Shizuku
 
@@ -388,6 +389,6 @@ internal class InstalledCdpSession(
     }
 
     private companion object {
-        val worker = Executors.newSingleThreadExecutor()
+        val worker: ExecutorService = newIdleSerialWorker()
     }
 }

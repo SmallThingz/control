@@ -9,7 +9,8 @@ import android.os.Looper
 import android.webkit.WebView
 import dev.aicore.app.phone.browser.BrowserBackend
 import dev.aicore.app.phone.browser.PhoneBrowserView
-import java.util.concurrent.Executors
+import dev.aicore.app.phone.newIdleSerialWorker
+import java.util.concurrent.ExecutorService
 import org.json.JSONObject
 import rikka.shizuku.Shizuku
 
@@ -211,7 +212,7 @@ internal class OwnedCdpSession(
     }
 
     companion object {
-        private val worker = Executors.newSingleThreadExecutor()
+        private val worker: ExecutorService = newIdleSerialWorker()
         // Process-wide exclusivity needs identity only, never the Activity-owning session.
         private var activeToken: Any? = null
     }
