@@ -497,7 +497,7 @@ class PhoneActivity : Activity() {
     private fun backWithinRc(): Boolean {
         if (screen == Screen.ONBOARDING) return false
         if (screen == Screen.HOME) return pairing?.backgroundProfile != null && moveTaskToBack(true)
-        if (screen == Screen.SETTINGS) return leaveSettings(Screen.HOME)
+        if (screen == Screen.SETTINGS) return leaveSettings(if (firstConnectionSetup) Screen.ONBOARDING else Screen.HOME)
         else if (browser?.goBack() != true) showScreen(Screen.HOME)
         return true
     }
@@ -534,7 +534,7 @@ class PhoneActivity : Activity() {
             finishOnboarding()
         } else if (foreground && hasWindowFocus() && !isFinishing && !isDestroyed &&
             firstConnectionSetup && browserAndRequestSettingsAvailable()) {
-            backWithinRc()
+            leaveSettings(Screen.HOME)
         }
     }
 
