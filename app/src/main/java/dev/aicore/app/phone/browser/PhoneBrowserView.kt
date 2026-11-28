@@ -359,6 +359,7 @@ internal class PhoneBrowserView(
     private val pageContainer = pageHost
     private val fullscreen = BrowserFullscreen(pageContainer, ::renderFullscreenChrome)
     private var startPage: ReverbBrowserChromeStartPage? = null
+    private var startPageHistory: List<BrowserHistory.Entry>? = null
     private var failurePage: ReverbBrowserChromeFailurePage? = null
     private var presentedFailure: PageFailure? = null
     private val tabSelector = tabsAction
@@ -925,6 +926,7 @@ internal class PhoneBrowserView(
         super.onWindowFocusChanged(hasWindowFocus)
         if (!hasWindowFocus) screenTransition.cancel()
         if (hasWindowFocus) {
+            refreshStartPageHistory()
             val pending = pendingModalAction
             pendingModalAction = null
             pending?.invoke()
@@ -938,6 +940,7 @@ internal class PhoneBrowserView(
     override fun onVisibilityAggregated(isVisible: Boolean) {
         super.onVisibilityAggregated(isVisible)
         if (isVisible) {
+            refreshStartPageHistory()
             syncPageLifecycle()
             resolveSitePermissionWhenVisible()
             resolveFileSelectionWhenVisible()
@@ -972,6 +975,7 @@ internal class PhoneBrowserView(
         if (browserForeground == foreground) return
         browserForeground = foreground
         if (foreground) {
+            refreshStartPageHistory()
             syncPageLifecycle()
             resolveSitePermissionWhenVisible()
             resolveFileSelectionWhenVisible()
@@ -1592,6 +1596,7 @@ internal class PhoneBrowserView(
 
     private fun returnFromBrowserSettings() {
         val settings = removeBrowserSettings() ?: return
+        refreshStartPageHistory()
         syncPageLifecycle()
         if (settings.reloadOnReturn) reload(explicitNavigation = false)
         settings.opener?.requestFocus()
@@ -1708,11 +1713,17 @@ internal class PhoneBrowserView(
         }
     }
 
-    private fun renderStartPage() {
+    private fun refreshStartPageHistory() {
+        if (startPage == null || !canPresentPage()) return
+        val recent = localHistory.recent(4)
+        if (recent != startPageHistory) renderStartPage(recent)
+    }
+
+    private fun renderStartPage(providedRecent: List<BrowserHistory.Entry>? = null) {
         removeStartPage()
         if (activeTab.failure != null || activeTab.page != null || activeTab.pageAddress != null) return
         val tab = activeTab
-        val recent = localHistory.recent(4)
+        val recent = providedRecent ?: localHistory.recent(4)
         val callbacks = linkedMapOf<String, () -> Unit>()
         val rows = recent.mapIndexed { index, entry ->
             val id = "recent:$index"
@@ -1728,12 +1739,14 @@ internal class PhoneBrowserView(
                 canPresentPage() && !chromeModalShowing && sitePermissionRequest == null && fileSelection == null },
             onAction = { id -> callbacks[id]?.invoke() })
         startPage = content
+        startPageHistory = recent
         attachStartPage(content)
     }
 
     private fun removeStartPage() {
         val previous = startPage ?: return
         startPage = null
+        startPageHistory = null
         pageContainer.removeView(previous)
         previous.close()
     }
