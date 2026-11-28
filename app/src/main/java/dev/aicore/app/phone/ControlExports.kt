@@ -257,7 +257,10 @@ internal class ControlExports(
         worker.execute {
             val draft = try {
                 check(isUnlocked(context))
-                requireNotNull(context.contentResolver.openInputStream(uri)).use { input ->
+                readControlImportFile(
+                    open = { requireNotNull(context.contentResolver.openInputStream(uri)) },
+                    discard = { draft: ControlImport -> draft.directoryOrNull()?.let(::removeControlTree) },
+                ) { input ->
                     readControlImport(context, input) {
                         check(owner.get()?.importGeneration == generation && isUnlocked(context))
                         checkControlExportInterrupted()
