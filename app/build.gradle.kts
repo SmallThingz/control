@@ -220,7 +220,7 @@ val buildPhoneBridge = tasks.register<BuildPhoneBridgeTask>("buildPhoneBridge") 
     val destination = layout.buildDirectory.dir("generated/phone-bridge/jniLibs")
     jniDirectory.set(destination)
     inputs.files(crate.asFileTree.matching {
-        include("Cargo.toml", "Cargo.lock", "src/**/*.rs", "src/**/*.md", "src/memory/LICENSE", "build-android.sh")
+        include("Cargo.toml", "Cargo.lock", "build.rs", "src/**/*.rs", "src/**/*.md", "src/memory/LICENSE", "build-android.sh")
     }).withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.property("ndkVersion", android.ndkVersion.orEmpty())
     val ndk = androidComponents.sdkComponents.ndkDirectory

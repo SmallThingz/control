@@ -44,6 +44,12 @@ tokio = { version = "1", features = ["test-util"] }
 [profile.release]
 opt-level = "s"
 
+# Compact host build tools without changing Android release optimization.
+[profile.release.build-override]
+opt-level = "z"
+codegen-units = 1
+debug = 0
+
 # Keep host qualification small without disabling runtime correctness checks.
 [profile.test]
 opt-level = "z"
