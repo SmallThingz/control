@@ -414,7 +414,7 @@ internal class PhoneCloudflareSetup internal constructor(
             }
             fun admitted() = live() && presentation == version && phase == shownPhase
             dialog = NativePermissionDialog(owner, style.reverbTheme.controlTheme, null,
-                owner.getString(R.string.rc_cloudflare_sign_in), owner.getString(summary),
+                owner.getString(R.string.app_name), owner.getString(summary),
                 owner.getString(deny), owner.getString(allow), scopeBody = body,
                 onDeny = { if (admitted()) { if (phase == Phase.REVIEW) back() else this@PhoneCloudflareSetup.close() } },
                 onAllow = {
