@@ -11,23 +11,22 @@ internal class BrowserHistory(private val preferences: SharedPreferences) {
         val label: String get() = title.ifBlank { origin }
     }
 
-    private var entries = read()
-
-    fun recent(limit: Int = MAX_VISITS): List<Entry> = entries.take(limit)
+    fun recent(limit: Int = MAX_VISITS): List<Entry> = read().take(limit)
 
     fun record(url: String, title: String?) {
         val retained = BrowserAddress.historyUrl(url) ?: return
         val label = title.orEmpty().browserTitle()
         val entry = Entry(retained, label)
+        // Other retained browser views share this store, including its clear-history action.
+        val entries = read()
         if (entries.firstOrNull() == entry) return
-        entries = (listOf(entry) + entries.filterNot { it.url == retained }).take(MAX_VISITS)
+        val updated = (listOf(entry) + entries.filterNot { it.url == retained }).take(MAX_VISITS)
         val json = JSONArray()
-        entries.forEach { json.put(JSONObject().put("url", it.url).put("title", it.title)) }
+        updated.forEach { json.put(JSONObject().put("url", it.url).put("title", it.title)) }
         preferences.edit().putString(KEY, json.toString()).apply()
     }
 
     fun clear() {
-        entries = emptyList()
         preferences.edit().remove(KEY).apply()
     }
 
