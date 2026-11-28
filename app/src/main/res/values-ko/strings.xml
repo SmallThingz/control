@@ -109,6 +109,7 @@
     <string name="rc_tunnel_guide_chatgpt_tunnel">1. Platform 설정에서 터널을 만들거나 선택하고 ChatGPT 워크스페이스에 연결한 다음 터널 ID를 복사하세요.</string>
     <string name="rc_tunnel_guide_chatgpt_key">2. 해당 터널의 Platform 조직에서 Tunnels Read + Use 권한이 있는 제한된 런타임 키를 만드세요.</string>
     <string name="rc_tunnel_guide_chatgpt_apply">3. control에 터널 ID와 런타임 키를 붙여넣고 변경사항을 적용한 다음 세션을 시작하세요.</string>
+    <string name="rc_tunnel_guide_chatgpt_plugin">4. 웹의 ChatGPT에서 Plugins를 열고 이 터널을 사용하는 사용자 지정 MCP 서버를 추가하세요. 링크의 연결 안내를 따라 플러그인을 검토하고 설치한 다음 채팅에서 선택하세요. 계정 및 워크스페이스 권한이 적용됩니다. 터널이 연결되었다는 사실만으로 플러그인 연결까지 확인되는 것은 아닙니다.</string>
     <string name="rc_tunnel_guide_cloudflare_tunnel">1. Cloudflare 계정과 Cloudflare에 등록된 도메인이 필요합니다. Networking → Tunnels에서 원격 관리 Cloudflared 터널을 만들거나 선택하세요. Overview → Add a replica를 열고 설치 명령에서 토큰만 복사하세요. 터널은 Control이 실행합니다.</string>
     <string name="rc_tunnel_guide_cloudflare_route">2. 선택한 호스트 이름을 서비스 URL %1$s에 연결하여 공개하고, 경로는 비워 둔 채 오리진의 HTTP Host 헤더를 %2$s로 설정하세요. /mcp, /.well-known, /oauth 경로를 모두 이 서비스로 라우팅하세요. 기기 페어링 포트로는 절대 라우팅하지 마세요.</string>
     <string name="rc_tunnel_guide_cloudflare_apply">3. Control 설정에서 Cloudflare를 선택하세요. 커넥터 토큰과 https://control.example.com 같은 공개 HTTPS 오리진을 입력하되, 오리진 끝에 슬래시나 경로를 넣지 마세요. 별도의 소유자 로그인 키를 생성하세요. 변경사항을 적용한 다음 세션을 시작하세요. 변경사항 적용을 누르기 전까지 변경 내용은 초안으로 남습니다.</string>

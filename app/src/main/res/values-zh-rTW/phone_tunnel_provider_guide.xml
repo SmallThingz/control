@@ -6,6 +6,7 @@
     <string name="rc_tunnel_guide_chatgpt_tunnel">1. 在 Platform 設定中建立或選擇隧道，將其連結至你的 ChatGPT 工作區，然後複製隧道 ID。</string>
     <string name="rc_tunnel_guide_chatgpt_key">2. 在隧道所屬的 Platform 組織中建立受限執行階段金鑰，授予 Tunnels Read + Use 權限。</string>
     <string name="rc_tunnel_guide_chatgpt_apply">3. 將隧道 ID 和執行階段金鑰貼上到 control，套用變更，然後啟動工作階段。</string>
+    <string name="rc_tunnel_guide_chatgpt_plugin">4. 在網頁版 ChatGPT 中開啟 Plugins，新增使用此隧道的自訂 MCP 伺服器。依照連結中的連線說明，檢查並安裝外掛程式，然後在聊天中選取它。須遵守帳戶與工作區權限。僅隧道已連線並不能確認外掛程式已連線。</string>
     <string name="rc_tunnel_guide_cloudflare_tunnel">1. 你需要 Cloudflare 帳戶和 Cloudflare 上的網域。在 Networking → Tunnels 中建立或選取遠端管理的 Cloudflared 通道。開啟 Overview → Add a replica，僅複製安裝指令中的權杖。Control 會為你執行通道。</string>
     <string name="rc_tunnel_guide_cloudflare_route">2. 將所選主機名稱發佈至服務 URL %1$s，將路徑留空，並將來源的 HTTP Host 標頭設為 %2$s。將 /mcp、/.well-known 和 /oauth 路徑都路由至此服務。切勿路由至裝置配對連接埠。</string>
     <string name="rc_tunnel_guide_cloudflare_apply">3. 在 Control 設定中選取 Cloudflare。輸入連接器權杖及公開 HTTPS 來源網址，例如 https://control.example.com，網址結尾不要包含斜線或路徑。產生獨立的擁有者登入金鑰。套用變更後再啟動工作階段。按下「套用變更」之前，所有變更都會維持為草稿。</string>

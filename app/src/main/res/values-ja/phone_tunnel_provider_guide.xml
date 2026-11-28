@@ -6,6 +6,7 @@
     <string name="rc_tunnel_guide_chatgpt_tunnel">1. Platformの設定でトンネルを作成または選択し、ChatGPTワークスペースに関連付けて、トンネルIDをコピーします。</string>
     <string name="rc_tunnel_guide_chatgpt_key">2. トンネルのPlatform組織で、TunnelsのReadとUse権限を持つ制限付きランタイムキーを作成します。</string>
     <string name="rc_tunnel_guide_chatgpt_apply">3. トンネルIDとランタイムキーをcontrolに貼り付け、変更を適用してセッションを開始します。</string>
+    <string name="rc_tunnel_guide_chatgpt_plugin">4. ウェブ版ChatGPTでPluginsを開き、このトンネルを使うカスタムMCPサーバーを追加します。リンク先の接続手順に従い、プラグインを確認してインストールし、チャットで選択します。アカウントとワークスペースの権限が適用されます。トンネルの接続だけでは、プラグインの接続は確認できません。</string>
     <string name="rc_tunnel_guide_cloudflare_tunnel">1. Cloudflare アカウントと Cloudflare 上のドメインが必要です。Networking → Tunnels でリモート管理の Cloudflared トンネルを作成または選択します。Overview → Add a replica を開き、インストールコマンドからトークンだけをコピーします。トンネルは Control が実行します。</string>
     <string name="rc_tunnel_guide_cloudflare_route">2. 選択したホスト名の公開先をサービス URL %1$s に設定し、パスは空欄のままにして、オリジンの HTTP Host ヘッダーを %2$s に設定します。/mcp、/.well-known、/oauth の各パスを同じサービスにルーティングします。デバイスのペア設定用ポートには絶対にルーティングしないでください。</string>
     <string name="rc_tunnel_guide_cloudflare_apply">3. Control の設定で Cloudflare を選択します。コネクタートークンと、https://control.example.com のような公開 HTTPS オリジンを入力します。オリジンには末尾のスラッシュやパスを含めないでください。独立した所有者ログインキーを生成します。「変更を適用」を押してから、セッションを開始します。「変更を適用」を押すまでは、変更は下書きのままです。</string>

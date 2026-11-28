@@ -62,6 +62,7 @@
     <string name="rc_tunnel_cloudflare_empty">Insira um token válido do conector Cloudflare.</string>
     <string name="rc_tunnel_cloudflare_token">Token do conector Cloudflare</string>
     <string name="rc_tunnel_guide_chatgpt_apply">3. Cole o ID do túnel e a chave de execução no control, aplique as alterações e inicie uma sessão.</string>
+    <string name="rc_tunnel_guide_chatgpt_plugin">4. No ChatGPT na Web, abra Plugins e adicione um servidor MCP personalizado através deste túnel. Siga as instruções de ligação abaixo, reveja e instale o plugin e selecione-o na conversa. Aplicam-se as permissões da conta e do espaço de trabalho. A ligação do túnel, por si só, não confirma a ligação do plugin.</string>
     <string name="rc_tunnel_guide_chatgpt_key">2. Crie uma chave de execução restrita na organização da Platform do túnel, com acesso Tunnels Read + Use.</string>
     <string name="rc_tunnel_guide_chatgpt_title">Configurar túnel privado do ChatGPT</string>
     <string name="rc_tunnel_guide_chatgpt_tunnel">1. Crie ou selecione um túnel nas definições da Platform, associe-o ao seu espaço de trabalho do ChatGPT e copie o ID do túnel.</string>

@@ -98,6 +98,10 @@ private val chatGptGuide = listOf(
         R.string.rc_tunnel_guide_open_platform_keys, "https://platform.openai.com/api-keys",
     )),
     GuideStep(R.string.rc_tunnel_guide_chatgpt_apply),
+    GuideStep(R.string.rc_tunnel_guide_chatgpt_plugin, GuideLink(
+        R.string.rc_tunnel_guide_open_chatgpt_plugins,
+        "https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt",
+    )),
 )
 
 private val cloudflareGuide = listOf(
