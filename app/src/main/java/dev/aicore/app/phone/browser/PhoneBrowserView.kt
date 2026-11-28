@@ -366,6 +366,7 @@ internal class PhoneBrowserView(
     private val menu = menuAction
     private val siteButton = siteAction
     private val browserToolbar = chromeToolbar
+    private var addressTextBindingDepth = 0
     private val address = addressEditor.apply {
         hint = context.getString(R.string.rc_browser_address_hint)
         // The shared editor adds URI variation to EditorInfo only, preserving native word selection.
@@ -381,7 +382,12 @@ internal class PhoneBrowserView(
             if (!focused) syncCommittedAddress()
             updateAddressGlyph()
         }
-        doAfterTextChanged { updateAddressDirection() }
+        doAfterTextChanged {
+            // Accessibility replacement need not focus the editor. Refresh passive site state
+            // in both directions; host-owned binds retain their existing refresh ordering.
+            if (addressTextBindingDepth == 0 && !hasFocus()) updateAddressGlyph()
+            else updateAddressDirection()
+        }
         setOnScrollChangeListener { _, x, _, _, _ -> if (x != 0) alignCommittedAddress() }
         setOnEditorActionListener { _, action, event ->
             if (event != null) {
@@ -536,7 +542,7 @@ internal class PhoneBrowserView(
         val text = saved?.restoredText(tab.pageAddress) ?: url
         bindAddress(url)
         tab.restoredDraft = saved?.restoresDraft == true
-        if (tab.restoredDraft) address.setText(text)
+        if (tab.restoredDraft) setBoundAddressText(text)
         if (tabOverview == null && saved?.focused == true) address.requestFocus()
         else if (wasEditingAddress) {
             addressKeyboardHidePending = true
@@ -861,6 +867,8 @@ internal class PhoneBrowserView(
         if (!canEnableCdp || !canPresentPage() || fullscreen.isShowing || cdpInvalidation != null ||
             sitePermissionRequest != null || fileSelection != null) return false
         val tab = activeTab
+        // Keep failed-page recovery explicit; CDP preparation must not replace its renderer.
+        if (tab.failure != null) return false
         val document = tab.pageAddress
         val operation = tab.loadingOperation
         val revision = feedbackRevision
@@ -2615,8 +2623,14 @@ internal class PhoneBrowserView(
         showBoundAddress(text)
     }
 
+    private fun setBoundAddressText(text: String) {
+        addressTextBindingDepth++
+        try { address.setText(text) }
+        finally { addressTextBindingDepth-- }
+    }
+
     private fun showBoundAddress(text: String) {
-        if (!TextUtils.equals(address.text, text)) address.setText(text)
+        if (!TextUtils.equals(address.text, text)) setBoundAddressText(text)
         updateAddressDirection()
         alignCommittedAddress()
     }
