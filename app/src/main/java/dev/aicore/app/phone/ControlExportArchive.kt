@@ -1,5 +1,8 @@
 package dev.aicore.app.phone
 
+import android.content.ContentResolver
+import android.net.Uri
+import android.os.CancellationSignal
 import java.io.InputStream
 import java.io.OutputStream
 import java.io.FilterInputStream
@@ -30,6 +33,42 @@ internal fun <T : Any> readControlImportFile(
                 if (cleanup !== failure) failure.addSuppressed(cleanup)
             }
         }
+        throw failure
+    }
+}
+
+/** The caller has already admitted a content DocumentsProvider URI. Run only on
+ * the transfer worker. Direct asset opening forwards cancellation to openDocument;
+ * the resolver's read-mode wildcard typed opening can discard that signal.
+ * Keep an unstable client until the returned stream has finished closing, so
+ * provider death does not create a stable dependency on its process. No retry. The
+ * enclosing ControlImportRead supplies exactly-once stream-close ownership.
+ */
+internal fun openControlImportDocument(
+    resolver: ContentResolver,
+    uri: Uri,
+    signal: CancellationSignal,
+): InputStream {
+    signal.throwIfCanceled()
+    val client = requireNotNull(resolver.acquireUnstableContentProviderClient(uri))
+    try {
+        signal.throwIfCanceled()
+        val descriptor = requireNotNull(client.openAssetFile(uri, "r", signal))
+        val stream = try { descriptor.createInputStream() }
+        catch (failure: Throwable) {
+            try { descriptor.close() }
+            catch (cleanup: Throwable) { if (cleanup !== failure) failure.addSuppressed(cleanup) }
+            throw failure
+        }
+        return object : FilterInputStream(stream) {
+            override fun close() {
+                // use preserves a stream-close failure and suppresses any client-close failure.
+                client.use { stream.close() }
+            }
+        }
+    } catch (failure: Throwable) {
+        try { client.close() }
+        catch (cleanup: Throwable) { if (cleanup !== failure) failure.addSuppressed(cleanup) }
         throw failure
     }
 }

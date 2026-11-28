@@ -266,13 +266,7 @@ internal class ControlExports(
                 check(isUnlocked(context))
                 readControlImportFile(
                     open = { read.open {
-                        val descriptor = requireNotNull(context.contentResolver.openAssetFileDescriptor(uri, "r", signal))
-                        try { descriptor.createInputStream() }
-                        catch (failure: Exception) {
-                            try { descriptor.close() }
-                            catch (cleanup: Exception) { if (cleanup !== failure) failure.addSuppressed(cleanup) }
-                            throw failure
-                        }
+                        openControlImportDocument(context.contentResolver, uri, signal)
                     } },
                     discard = { draft: ControlImport -> draft.directoryOrNull()?.let(::removeControlTree) },
                 ) { input ->

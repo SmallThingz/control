@@ -1,0 +1,23 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="app.smallthingz.control.fixture.docopen8274"
+    android:versionCode="1" android:versionName="8274-docclient-candidate">
+    <uses-sdk android:minSdkVersion="28" android:targetSdkVersion="37" />
+    <application android:name="android.app.Application" android:label="Control Documents Fixture"
+        android:debuggable="false" android:testOnly="true" android:allowBackup="false">
+        <meta-data android:name="fixture.arm" android:value="candidate" />
+        <meta-data android:name="fixture.base_source" android:value="8274a2feb2da7d95ded1ec6bebdc29eba5bb3047" />
+        <meta-data android:name="fixture.archive_sha256" android:value="40ebb7b1b26952b03f2e06a7d0c39b4f7c8c532855b42084e5351f917aff21f2" />
+        <meta-data android:name="fixture.exports_sha256" android:value="16e7f9a714570d5dcbbfaef998881400aa1d7ca163738f800792ef5ea3f738cf" />
+        <provider android:name="dev.aicore.app.phone.CancellationDocumentsProvider"
+            android:authorities="app.smallthingz.control.fixture.docopen8274.documents"
+            android:process=":documents" android:multiprocess="false"
+            android:exported="true" android:grantUriPermissions="true"
+            android:permission="android.permission.MANAGE_DOCUMENTS">
+            <intent-filter><action android:name="android.content.action.DOCUMENTS_PROVIDER" /></intent-filter>
+        </provider>
+    </application>
+    <instrumentation android:name="dev.aicore.app.phone.DocumentsOpenCancellationInstrumentation"
+        android:targetPackage="app.smallthingz.control.fixture.docopen8274"
+        android:targetProcesses="app.smallthingz.control.fixture.docopen8274"
+        android:functionalTest="true" android:handleProfiling="false" />
+</manifest>
