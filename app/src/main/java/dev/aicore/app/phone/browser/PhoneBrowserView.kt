@@ -190,7 +190,7 @@ internal class PhoneBrowserView(
     private class FileSelection(
         val tab: Tab,
         val web: WebView,
-        val document: String,
+        var document: String,
         val loadingOperation: Long,
         val picker: BrowserFilePickerRequest,
         val respond: ValueCallback<Array<Uri>>,
@@ -202,6 +202,16 @@ internal class PhoneBrowserView(
         var resultReceived = false
         var invalidResult = false
         var result: Array<Uri>? = null
+        var historyNavigation: FileSelectionHistoryNavigation? = null
+    }
+
+    /** Only an explicit same-document start may bridge the history/completion callback order. */
+    private class FileSelectionHistoryNavigation(
+        val navigation: Navigation,
+        val document: String,
+        var historyObserved: Boolean,
+    ) {
+        var committed = false
     }
 
     private var cancelingFileSelection = false
@@ -2091,7 +2101,18 @@ internal class PhoneBrowserView(
         val request = fileSelection ?: return
         if (request.awaitingAndroid || !canPresentBrowserUi() || !hasWindowFocus()) return
         if (request.tab.loadingOperation != request.loadingOperation ||
-            !canActOnDocument(request.tab, request.web, request.document)) {
+            request.tab !== activeTab || request.web !== page || request.tab.loadingFailed) {
+            cancelFileSelection()
+            return
+        }
+        request.historyNavigation?.let { history ->
+            if (!history.committed || !history.historyObserved) return
+            // Rebind only after this exact same-document navigation commits and history agrees.
+            // canActOnDocument still requires the exact current URL, certificate and readiness.
+            request.document = history.document
+            request.historyNavigation = null
+        }
+        if (!canActOnDocument(request.tab, request.web, request.document)) {
             cancelFileSelection()
             return
         }
@@ -2412,6 +2433,12 @@ internal class PhoneBrowserView(
                             !sameDocument && navigation.wasInitiatedByPage(), SystemClock.uptimeMillis())
                         tab.documentReadiness.start(navigation, sameDocument)
                         pendingFilePicker.onNavigationStarted(web, sameDocument)
+                        if (sameDocument) fileSelection?.takeIf {
+                            it.tab === tab && it.web === web && it.loadingOperation == tab.loadingOperation
+                        }?.let { request ->
+                            request.historyNavigation = FileSelectionHistoryNavigation(navigation, navigation.url,
+                                navigation.url == tab.pageAddress && navigation.url == web.url)
+                        }
                         if (!sameDocument && sitePermissionRequest?.tab === tab) cancelSitePermissionRequests()
                         // Invalidate pending confirmations before exiting fullscreen, without consuming the observed GET.
                         tab.downloadGeneration =
@@ -2429,6 +2456,17 @@ internal class PhoneBrowserView(
                         // Only the accepted replacement retires files; stale completions cannot own them.
                         if (newDocument) retireCaptureOutputs(tab)
                         restoreDocumentReadiness(tab, web)
+                    }
+                    val history = fileSelection?.takeIf { it.tab === tab && it.web === web }
+                        ?.historyNavigation?.takeIf { it.navigation === navigation }
+                    if (history != null) {
+                        if (!navigation.isSameDocument || !navigation.didCommit() ||
+                            navigation.didCommitErrorPage() || navigation.url != history.document) {
+                            cancelFileSelection()
+                        } else {
+                            history.committed = true
+                            resolveFileSelectionWhenVisible()
+                        }
                     }
                 }
 
@@ -2798,15 +2836,21 @@ internal class PhoneBrowserView(
 
         override fun doUpdateVisitedHistory(view: WebView, url: String, isReload: Boolean) {
             if (view !== tab.page) return
+            val history = fileSelection?.takeIf {
+                it.tab === tab && it.web === view && it.loadingOperation == tab.loadingOperation
+            }?.historyNavigation?.takeIf { !isReload && it.document == url }
+            history?.historyObserved = true
             if (tab === activeTab && url != tab.pageAddress) {
                 tab.externalNavigation.clear()
                 cancelSitePermissionRequests()
-                cancelFileSelection()
+                // Without an explicit same-document navigation, retain conservative cancellation.
+                if (history == null) cancelFileSelection()
                 invalidateSharedPage()
             }
             updateAddress(tab, url)
             restoreDocumentReadiness(tab, view)
             reconcileLoadingProgress(tab, view)
+            resolveFileSelectionWhenVisible()
         }
 
         override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
