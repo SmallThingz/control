@@ -9,6 +9,8 @@ internal class ClosedBrowserTab<History> {
         val history: History?,
         val popupProvenance: BrowserPopupProvenance,
         val address: BrowserAddressBinding.Snapshot?,
+        val pageUrl: String? = null,
+        val title: String? = null,
     ) {
         fun insertionIndex(openTabCount: Int): Int = index.coerceIn(0, openTabCount)
     }
@@ -19,8 +21,10 @@ internal class ClosedBrowserTab<History> {
     fun remember(
         index: Int, wasLast: Boolean, hadPage: Boolean, history: History?, popupProvenance: BrowserPopupProvenance,
         address: BrowserAddressBinding.Snapshot? = null,
+        pageUrl: String? = null, title: String? = null,
     ) {
-        entry = Entry(index, wasLast, hadPage, history, popupProvenance, address)
+        entry = Entry(index, wasLast, hadPage, history, popupProvenance, address,
+            BrowserAddress.restorableUrl(pageUrl), title?.browserTitle())
     }
 
     fun take(): Entry<History>? = entry.also { clear() }
