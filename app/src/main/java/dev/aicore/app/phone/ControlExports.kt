@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.os.CancellationSignal
 import android.os.Handler
 import android.os.Looper
 import android.os.UserManager
@@ -53,6 +54,7 @@ internal class ControlExports(
     private var operation = savedState?.getString(operationKey)
     private var importInPicker = savedState?.getBoolean(importPickerKey) == true
     private var importReading = false
+    private var importRead: ControlImportRead? = null
     @Volatile private var importGeneration = 0
     private var importDraft: ControlImport? = null
     private enum class TransferAction { IMPORT, SETTINGS, BROWSER }
@@ -130,6 +132,8 @@ internal class ControlExports(
         dismissDialog()
         if (importDraft != null || importReading) {
             importGeneration++
+            importRead?.cancel()
+            importRead = null
             discard(importDraft)
             importDraft = null
             importReading = false
@@ -252,13 +256,24 @@ internal class ControlExports(
         val context = activity.applicationContext
         val owner = WeakReference(this)
         val generation = ++importGeneration
+        val signal = CancellationSignal()
+        val read = ControlImportRead(signal::cancel, importCancellationWorker, importCloseWorker)
+        importRead = read
         importReading = true
         announce()
         worker.execute {
             val draft = try {
                 check(isUnlocked(context))
                 readControlImportFile(
-                    open = { requireNotNull(context.contentResolver.openInputStream(uri)) },
+                    open = { read.open {
+                        val descriptor = requireNotNull(context.contentResolver.openAssetFileDescriptor(uri, "r", signal))
+                        try { descriptor.createInputStream() }
+                        catch (failure: Exception) {
+                            try { descriptor.close() }
+                            catch (cleanup: Exception) { if (cleanup !== failure) failure.addSuppressed(cleanup) }
+                            throw failure
+                        }
+                    } },
                     discard = { draft: ControlImport -> draft.directoryOrNull()?.let(::removeControlTree) },
                 ) { input ->
                     readControlImport(context, input) {
@@ -273,6 +288,7 @@ internal class ControlExports(
                     discard(draft)
                     return@post
                 }
+                current.importRead = null
                 current.importReading = false
                 current.importDraft = draft
                 if (draft == null) terminalFeedback.offer(R.string.rc_transfer_backup_invalid)
@@ -460,6 +476,10 @@ internal class ControlExports(
         private const val feedbackMessagesKey = "control.export.feedback.messages"
         private val main = Handler(Looper.getMainLooper())
         private val worker: ExecutorService = newIdleSerialWorker()
+        // Separate bounded thread lanes: a blocked provider cancel must not queue ahead of close.
+        // Either lane can still stall on its own provider call; neither imposes a provider deadline.
+        private val importCancellationWorker: ExecutorService = newIdleSerialWorker()
+        private val importCloseWorker: ExecutorService = newIdleSerialWorker()
         // Main-thread state shared across activity recreation.
         private var active: Kind? = null
         private var lastOperation: String? = null

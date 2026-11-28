@@ -2,6 +2,10 @@ package dev.aicore.app.phone
 
 import java.io.InputStream
 import java.io.OutputStream
+import java.io.FilterInputStream
+import java.util.concurrent.CancellationException
+import java.util.concurrent.Executor
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.zip.ZipOutputStream
 
 internal sealed interface ControlExportArchiveResult<out T> {
@@ -27,6 +31,77 @@ internal fun <T : Any> readControlImportFile(
             }
         }
         throw failure
+    }
+}
+
+/** One import's read ownership, created before its transfer task is queued.
+ * Provider calls never run under the state lock or synchronously from cancel().
+ * The two supplied serial lanes bound thread count, not provider execution time:
+ * a blocked signal does not prevent late-input close, but stalls later signals;
+ * a blocked close stalls later asynchronous closes. No unblock guarantee is made.
+ * The transfer worker can start B only after A's actual open/read returns or aborts.
+ */
+internal class ControlImportRead(
+    private val cancelOpening: () -> Unit,
+    private val cancellation: Executor,
+    private val closing: Executor,
+) {
+    private val lock = Any()
+    private var started = false
+    private var opening = false
+    private var cancelled = false
+    private var input: OwnedInput? = null
+
+    fun open(acquire: () -> InputStream): InputStream {
+        synchronized(lock) {
+            if (cancelled) throw CancellationException("Import cancelled")
+            check(!started)
+            started = true
+            opening = true
+        }
+        val acquired = try { OwnedInput(acquire()) }
+        finally { synchronized(lock) { opening = false } }
+        val accepted = synchronized(lock) {
+            if (cancelled) false else {
+                input = acquired
+                true
+            }
+        }
+        if (!accepted) {
+            closeLater(acquired)
+            throw CancellationException("Import cancelled")
+        }
+        return acquired
+    }
+
+    fun cancel() {
+        val release: OwnedInput?
+        val cancelOpen: Boolean
+        synchronized(lock) {
+            if (cancelled) return
+            cancelled = true
+            release = input
+            input = null
+            cancelOpen = opening
+        }
+        release?.let(::closeLater)
+        if (cancelOpen) cancellation.execute { runCatching(cancelOpening) }
+    }
+
+    private fun closeLater(input: OwnedInput) {
+        closing.execute { runCatching(input::close) }
+    }
+
+    private inner class OwnedInput(private val source: InputStream) : FilterInputStream(source) {
+        private val closeClaimed = AtomicBoolean(false)
+
+        override fun close() {
+            if (!closeClaimed.compareAndSet(false, true)) return
+            synchronized(lock) { if (input === this) input = null }
+            // Preserve normal use{} close failures for readControlImportFile's staged cleanup.
+            // Cancellation may race use{}; only one path invokes the underlying stream close.
+            source.close()
+        }
     }
 }
 
