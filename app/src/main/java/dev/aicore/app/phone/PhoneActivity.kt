@@ -590,6 +590,8 @@ class PhoneActivity : Activity() {
     private fun showScreen(next: Screen) {
         if (next != screen) {
             if (screen == Screen.SETTINGS && savingTunnelConfig) return
+            // Retire queued viewport restores even if navigation keeps the same appearance.
+            ++appearanceRevision
             dismissFeedback()
             hideTabUndo()
             closeAbout()
@@ -1981,6 +1983,8 @@ class PhoneActivity : Activity() {
             val route = screen
             val viewport = if (preserveViewport)
                 PhoneAppearanceViewport.capture(controlsScroll, chatGptForm, cloudflareForm, origin, secret) else null
+            val permissionViewport = if (preserveViewport && route == Screen.ONBOARDING)
+                PhoneAppearanceViewport.capture(onboarding.pageViewport) else null
             val originalOrigin = origin.text.toString()
             val originalSecret = secret.text.toString()
             val originalNote = tunnelSettingsNote.text
@@ -2020,6 +2024,12 @@ class PhoneActivity : Activity() {
             render()
             viewport?.restore(controlsScroll, chatGptForm, cloudflareForm, origin, secret) {
                 appearanceRevision == revision && screen == route
+            }
+            val targetOnboarding = onboarding
+            permissionViewport?.restore(targetOnboarding.pageViewport) {
+                !isFinishing && !isDestroyed && appearanceRevision == revision &&
+                    screen == Screen.ONBOARDING && onboarding === targetOnboarding &&
+                    targetOnboarding.isAttachedToWindow
             }
             ViewCompat.requestApplyInsets(screenFrame)
         } finally {

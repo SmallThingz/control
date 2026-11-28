@@ -1,0 +1,144 @@
+package dev.aicore.app.phone;
+
+import static org.junit.Assert.*;
+
+import android.app.Application;
+import android.content.res.Configuration;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.accessibility.AccessibilityNodeInfo;
+import android.widget.ScrollView;
+import dev.aicore.app.R;
+import java.util.ArrayList;
+import java.util.List;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.annotation.Config;
+import org.robolectric.annotation.GraphicsMode;
+import org.robolectric.annotation.LooperMode;
+import smallthingz.ui.reverb.ReverbPermissionOnboardingScreen;
+
+/**
+ * One decisive actual-PhoneActivity regression; no helper calls or private state.
+ * Same test and accessor overlay in both arms. Baseline is expected to fail ONLY at
+ * ONBOARDING_ROTATION_VIEWPORT after every binding/isolation/rebuild precondition passes.
+ * Candidate must pass that identical assertion. Never turn baseline failure into a pass.
+ * No claim of physical device rotation or complete latest-library integration:
+ * this isolates Control's +10 lines on fresh app 037afca + renderer guard,
+ * PhoneActivity unchanged through 41466, shared 0ab + identical accessor overlay.
+ * Runtime authorized by root only after Euler's explicit serial release.
+ */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk=36, application=Application.class, qualifiers="en-rUS-w360dp-h640dp-port-mdpi",
+    instrumentedPackages={"smallthingz.ui.animation.view", "smallthingz.ui.components.NativeSelectionIndicator"},
+    shadows={CurrentPhoneActivityViewportHost.NotificationBoundary.class,
+        CurrentPhoneActivityViewportHost.NoBootstrap.class,
+        CurrentPhoneActivityViewportHost.NoHostRoot.class,
+        CurrentPhoneActivityViewportHost.NoNativeBridge.class,
+        CurrentPhoneActivityViewportHost.NoServices.class})
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@LooperMode(LooperMode.Mode.PAUSED)
+public class PhoneOnboardingRotationHostTest {
+    public static void main(String[] args) {
+        if (args.length != 0) throw new IllegalArgumentException("One fixed case per fresh JVM");
+        org.junit.runner.JUnitCore core = new org.junit.runner.JUnitCore();
+        int[] assumptions = {0};
+        core.addListener(new org.junit.runner.notification.RunListener() {
+            @Override public void testAssumptionFailure(org.junit.runner.notification.Failure failure) { assumptions[0]++; }
+        });
+        org.junit.runner.Result result = core.run(org.junit.runner.Request.method(
+            PhoneOnboardingRotationHostTest.class, "rotationRebuildKeepsPermissionViewport"));
+        for (org.junit.runner.notification.Failure failure : result.getFailures()) System.err.println(failure.getTrace());
+        System.out.println("RESULT run=" + result.getRunCount() + " failures=" + result.getFailureCount() +
+            " ignored=" + result.getIgnoreCount() + " assumptions=" + assumptions[0]);
+        System.exit(result.wasSuccessful() && result.getRunCount() == 1 && result.getIgnoreCount() == 0 &&
+            assumptions[0] == 0 ? 0 : 1);
+    }
+
+    @Test public void rotationRebuildKeepsPermissionViewport() throws Exception {
+        try (CurrentPhoneActivityViewportHost host = new CurrentPhoneActivityViewportHost()) {
+            PhoneActivity activity = host.openFreshOnboarding();
+            View decor = activity.getWindow().getDecorView();
+            assertEquals(Configuration.ORIENTATION_PORTRAIT, activity.getResources().getConfiguration().orientation);
+            assertContinueEnabled(activity);
+            ReverbPermissionOnboardingScreen before = shownPermissionScreen(decor);
+            ScrollView oldViewport = before.getPageViewport();
+            assertTrue(oldViewport.isAttachedToWindow() && oldViewport.isShown());
+            assertTrue("Actual permission page must overflow before rotation", range(oldViewport) > 0);
+            int desired = Math.min(96, range(oldViewport));
+            oldViewport.scrollTo(0, desired); // Public viewport action, not product field mutation.
+            host.settle();
+            int saved = oldViewport.getScrollY();
+            assertEquals(desired, saved);
+            assertTrue(saved > 0);
+
+            host.rotateToLandscape();
+            assertSame("Same decor: this must be the in-place configuration path", decor, activity.getWindow().getDecorView());
+            ReverbPermissionOnboardingScreen after = shownPermissionScreen(decor);
+            assertNotSame("Real PhoneActivity.onConfigurationChanged must rebuild onboarding", before, after);
+            assertFalse("Old product view must be retired", before.isAttachedToWindow());
+            ScrollView newViewport = after.getPageViewport();
+            assertNotSame(oldViewport, newViewport);
+            assertTrue(newViewport.isAttachedToWindow() && newViewport.isShown());
+            assertTrue("Landscape must retain a usable viewport", newViewport.getWidth() > 0 && newViewport.getHeight() > 0);
+            int newRange = range(newViewport);
+            assertTrue("Positive destination range makes a reset-to-zero distinguishable", newRange > 0);
+            int expected = Math.min(saved, newRange);
+            assertTrue(expected > 0);
+            assertContinueEnabled(activity);
+            host.assertCompletedSetup();
+            System.out.println("ROTATION_PRECONDITIONS_OK arm=" + System.getProperty("control.viewport.arm") +
+                " beforeY=" + saved + " newRange=" + newRange + " expectedY=" + expected +
+                " actualY=" + newViewport.getScrollY() + " actualActivityRetained=true actualPageReplaced=true");
+            assertEquals("ONBOARDING_ROTATION_VIEWPORT: actual PhoneActivity must restore its replacement permission page",
+                expected, newViewport.getScrollY());
+        }
+    }
+
+    private static ReverbPermissionOnboardingScreen shownPermissionScreen(View root) {
+        List<ReverbPermissionOnboardingScreen> matches = new ArrayList<>();
+        for (View view : views(root)) if (view instanceof ReverbPermissionOnboardingScreen &&
+                view.isAttachedToWindow() && view.isShown()) matches.add((ReverbPermissionOnboardingScreen) view);
+        assertEquals("One actual visible permission page", 1, matches.size());
+        return matches.get(0);
+    }
+
+    private static void assertContinueEnabled(PhoneActivity activity) {
+        String label = activity.getString(R.string.rc_onboarding_continue);
+        int matches = 0;
+        for (View view : views(activity.getWindow().getDecorView())) {
+            if (!view.isAttachedToWindow() || !view.isShown()) continue;
+            AccessibilityNodeInfo node = view.createAccessibilityNodeInfo();
+            if (node == null) continue;
+            try {
+                boolean named = label.contentEquals(node.getText() == null ? "" : node.getText()) ||
+                    label.contentEquals(node.getContentDescription() == null ? "" : node.getContentDescription());
+                boolean action = node.isClickable() || "android.widget.Button".contentEquals(node.getClassName() == null ? "" : node.getClassName());
+                if (named && action) { matches++; assertTrue("Real denial callback must release Continue", node.isEnabled()); }
+            } finally { node.recycle(); }
+        }
+        assertEquals("Actual onboarding Continue identity", 1, matches);
+    }
+
+    private static List<View> views(View view) {
+        List<View> result = new ArrayList<>();
+        result.add(view);
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) result.addAll(views(group.getChildAt(i)));
+        }
+        return result;
+    }
+
+    private static int range(ScrollView viewport) {
+        assertEquals(1, viewport.getChildCount());
+        View content = viewport.getChildAt(0);
+        int margins = 0;
+        if (content.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
+            ViewGroup.MarginLayoutParams params = (ViewGroup.MarginLayoutParams) content.getLayoutParams();
+            margins = params.topMargin + params.bottomMargin;
+        }
+        return Math.max(0, content.getHeight() + margins - viewport.getHeight() + viewport.getPaddingTop() + viewport.getPaddingBottom());
+    }
+}
