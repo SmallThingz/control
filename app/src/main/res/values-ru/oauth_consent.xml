@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rc_oauth_consent_title">Разрешить это подключение?</string>
+    <string name="rc_oauth_consent_explanation">Разрешайте только подключение, которое вы только что запросили. Разрешив этому клиенту подключиться, вы предоставите ему доступ к инструментам, включённым для этого сеанса Control.</string>
+    <string name="rc_oauth_consent_client">Клиент</string>
+    <string name="rc_oauth_consent_server">Адрес Control</string>
+    <string name="rc_oauth_consent_resource">Запрашиваемый ресурс</string>
+    <string name="rc_oauth_consent_redirect">Адрес возврата</string>
+    <string name="rc_oauth_consent_scope">Запрашиваемый доступ</string>
+    <string name="rc_oauth_consent_unavailable">Этот запрос больше недоступен. Вернитесь в приложение, которое пытается подключиться, и повторите попытку.</string>
+</resources>

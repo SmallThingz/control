@@ -1,0 +1,416 @@
+package dev.aicore.app.phone
+
+import java.io.IOException
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
+import okhttp3.Call
+import okhttp3.HttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody
+import okhttp3.RequestBody.Companion.toRequestBody
+import org.json.JSONArray
+import org.json.JSONException
+import org.json.JSONObject
+
+internal class CloudflareFailure(val kind: Kind, val status: Int? = null,
+    val outcomeUnknown: Boolean = false, val capability: CloudflareCapability? = null) : IOException("Cloudflare setup: ${kind.name}") {
+    enum class Kind { CALLBACK, EXPIRED_LOGIN, DENIED, CANCELLED, LOGIN_REQUIRED, PERMISSION,
+        HTTP, RATE_LIMITED, CONFLICT, INVALID_RESPONSE, RESPONSE_TOO_LARGE, INCOMPATIBLE, TRANSPORT, LOCAL_PERSISTENCE,
+        CAPABILITY_UNAVAILABLE, UNSUPPORTED_REGION }
+}
+
+/** One concrete setup operation owns its active HTTP call and cancellation. */
+internal class CloudflareRequestScope {
+    private val stopped = AtomicBoolean()
+    private val active = AtomicReference<Call?>()
+    val cancelled get() = stopped.get()
+    fun cancel() { stopped.set(true); active.get()?.cancel() }
+    fun check() { if (cancelled) throw CloudflareFailure(CloudflareFailure.Kind.CANCELLED) }
+    internal fun enter(call: Call) {
+        check()
+        kotlin.check(active.compareAndSet(null, call)) { "One HTTP call per setup operation" }
+        if (cancelled) { call.cancel(); active.compareAndSet(call, null); check() }
+    }
+    internal fun leave(call: Call) { active.compareAndSet(call, null) }
+}
+
+internal inline fun <T> cloudflareResponse(block: () -> T): T = try { block() }
+catch (_: JSONException) { throw CloudflareFailure(CloudflareFailure.Kind.INVALID_RESPONSE) }
+catch (_: IllegalArgumentException) { throw CloudflareFailure(CloudflareFailure.Kind.INVALID_RESPONSE) }
+
+/** The server already accepted a create; malformed returned IDs cannot erase that effect. */
+private inline fun <T> cloudflareCreatedResponse(block: () -> T): T = try { cloudflareResponse(block) }
+catch (failure: CloudflareFailure) { throw CloudflareFailure(failure.kind, failure.status, outcomeUnknown = true) }
+
+/** Fixed production origins. Inject an OkHttp interceptor for synthetic HTTP controls,
+ * never alternate endpoints. No response bodies, Authorization or callback codes in errors.
+ */
+internal class CloudflareManagementHttp(client: OkHttpClient = OkHttpClient()) {
+    private val http = client.newBuilder().followRedirects(false).followSslRedirects(false)
+        .retryOnConnectionFailure(false).connectTimeout(10, TimeUnit.SECONDS)
+        .readTimeout(20, TimeUnit.SECONDS).writeTimeout(20, TimeUnit.SECONDS)
+        .callTimeout(30, TimeUnit.SECONDS).build()
+
+    fun oauth(url: HttpUrl, body: RequestBody, scope: CloudflareRequestScope): JSONObject {
+        require(url.toString() == "https://dash.cloudflare.com/oauth2/token")
+        return request(Request.Builder().url(url).post(body).build(), scope, 64 * 1024, true)
+    }
+
+    fun api(method: String, segments: List<String>, query: Map<String, String>, body: JSONObject?,
+        access: CloudflareSecret, scope: CloudflareRequestScope): JSONObject {
+        val url = API.newBuilder().apply {
+            segments.forEach(::addPathSegment)
+            query.forEach { (name, value) -> addQueryParameter(name, value) }
+        }.build()
+        val request = Request.Builder().url(url).header("Authorization", "Bearer ${access.value()}")
+            .header("Accept", "application/json")
+            .method(method, body?.toString()?.toRequestBody(JSON)).build()
+        val envelope = request(request, scope, 1024 * 1024, method != "GET")
+        if (envelope.opt("success") !is Boolean)
+            throw CloudflareFailure(CloudflareFailure.Kind.INVALID_RESPONSE, outcomeUnknown = method != "GET")
+        if (envelope.opt("success") != true) throw CloudflareFailure(CloudflareFailure.Kind.HTTP)
+        return envelope
+    }
+
+    private fun request(request: Request, scope: CloudflareRequestScope, limit: Int, mutation: Boolean): JSONObject {
+        val call = http.newCall(request)
+        scope.enter(call)
+        try {
+            return call.execute().use { response ->
+                if (!response.isSuccessful) {
+                    val kind = when (response.code) {
+                        401 -> CloudflareFailure.Kind.LOGIN_REQUIRED
+                        403 -> CloudflareFailure.Kind.PERMISSION
+                        409 -> CloudflareFailure.Kind.CONFLICT
+                        429 -> CloudflareFailure.Kind.RATE_LIMITED
+                        else -> CloudflareFailure.Kind.HTTP
+                    }
+                    throw CloudflareFailure(kind, response.code, mutation && (response.code >= 500 || response.code == 408))
+                }
+                val body = response.body
+                if (body.contentLength() > limit) throw CloudflareFailure(CloudflareFailure.Kind.RESPONSE_TOO_LARGE,
+                    outcomeUnknown = mutation)
+                val bytes = ByteArray(limit + 1)
+                var size = 0
+                body.byteStream().use { input ->
+                    while (size < bytes.size) {
+                        scope.check()
+                        val count = input.read(bytes, size, bytes.size - size)
+                        if (count < 0) break
+                        if (count == 0) throw CloudflareFailure(CloudflareFailure.Kind.TRANSPORT, outcomeUnknown = mutation)
+                        size += count
+                    }
+                }
+                if (size > limit) throw CloudflareFailure(CloudflareFailure.Kind.RESPONSE_TOO_LARGE, outcomeUnknown = mutation)
+                scope.check()
+                try { JSONObject(String(bytes, 0, size, Charsets.UTF_8)) }
+                catch (_: JSONException) { throw CloudflareFailure(CloudflareFailure.Kind.INVALID_RESPONSE, outcomeUnknown = mutation) }
+                finally { bytes.fill(0) }
+            }
+        } catch (failure: CloudflareFailure) {
+            if (mutation && failure.kind == CloudflareFailure.Kind.CANCELLED)
+                throw CloudflareFailure(failure.kind, outcomeUnknown = true)
+            throw failure
+        } catch (_: IOException) {
+            throw CloudflareFailure(if (scope.cancelled) CloudflareFailure.Kind.CANCELLED else CloudflareFailure.Kind.TRANSPORT,
+                outcomeUnknown = mutation)
+        } finally { scope.leave(call) }
+    }
+
+    companion object {
+        private val API = "https://api.cloudflare.com/client/v4/".toHttpUrl()
+        private val JSON = "application/json; charset=utf-8".toMediaType()
+    }
+}
+
+internal data class CloudflareAccount(val id: String, val name: String) {
+    init { require(cloudflareId(id)); require(name.length in 1..512) }
+}
+internal data class CloudflareZone(val accountId: String, val id: String, val name: String) {
+    init { require(cloudflareId(accountId) && cloudflareId(id) && cloudflareHostname(name)) }
+}
+internal data class CloudflareTunnel(val accountId: String, val id: String, val name: String, val remote: Boolean) {
+    init { require(cloudflareId(accountId) && cloudflareTunnelId(id)); require(name.length in 1..256) }
+}
+internal data class CloudflareDnsRecord(val zoneId: String, val id: String, val hostname: String,
+    val type: String, val target: String, val proxied: Boolean)
+internal data class CloudflareAccountSelection(val account: CloudflareAccount, val zone: CloudflareZone)
+internal data class CloudflareExistingChoice(val tunnel: CloudflareTunnel, val hostname: String) {
+    val publicOrigin: String get() = "https://$hostname"
+}
+internal data class CloudflareExcludedChoice(val tunnel: CloudflareTunnel, val reason: Reason) {
+    enum class Reason { LOCALLY_MANAGED, INCOMPATIBLE_INGRESS, DNS_MISMATCH }
+}
+internal data class CloudflareExistingChoices(val compatible: List<CloudflareExistingChoice>, val excluded: List<CloudflareExcludedChoice>)
+internal data class CloudflareNewConnection(val tunnelName: String, val hostname: String) {
+    val publicOrigin: String get() = "https://$hostname"
+}
+
+internal fun cloudflareId(value: String) = value.matches(Regex("[0-9a-f]{32}"))
+internal fun cloudflareTunnelId(value: String) = value.matches(Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"))
+internal fun cloudflareHostname(value: String) = value.length in 1..253 && value.split('.').all {
+    it.length in 1..63 && it.matches(Regex("[a-z0-9](?:[a-z0-9-]*[a-z0-9])?"))
+}
+private fun JSONObject.fieldNames() = keys().asSequence().toSet()
+
+/** Snapshot is immutable to callers. Existing configuration is inspected, never rewritten. */
+internal class CloudflareTunnelConfiguration internal constructor(private val source: String) {
+    fun isEmpty(): Boolean = cloudflareResponse {
+        val config = JSONObject(source)
+        config.length() == 0 || (config.fieldNames() == setOf("ingress") && config.getJSONArray("ingress").length() == 0)
+    }
+    fun compatible(hostname: String, service: String): Boolean = cloudflareResponse {
+        val config = JSONObject(source)
+        if (config.fieldNames().any { it !in setOf("ingress", "originRequest") } ||
+            (config.has("originRequest") && config.getJSONObject("originRequest").length() != 0)) return@cloudflareResponse false
+        val rules = config.optJSONArray("ingress") ?: return@cloudflareResponse false
+        if (rules.length() != 2) return@cloudflareResponse false
+        val route = rules.getJSONObject(0)
+        val fallback = rules.getJSONObject(1)
+        route.fieldNames() == setOf("hostname", "service", "originRequest") &&
+            route.getString("hostname") == hostname && route.getString("service") == service &&
+            route.getJSONObject("originRequest").let {
+                it.fieldNames() == setOf("httpHostHeader") && it.getString("httpHostHeader") == service.removePrefix("http://")
+            } && fallback.fieldNames() == setOf("service") && fallback.getString("service") == "http_status:404"
+    }
+    fun compatibleHostname(zone: CloudflareZone, service: String): String? = cloudflareResponse {
+        val route = JSONObject(source).optJSONArray("ingress")?.optJSONObject(0) ?: return@cloudflareResponse null
+        val hostname = route.opt("hostname") as? String ?: return@cloudflareResponse null
+        if (!cloudflareHostname(hostname) || (hostname != zone.name && !hostname.endsWith(".${zone.name}"))) return@cloudflareResponse null
+        hostname.takeIf { compatible(it, service) }
+    }
+    fun fingerprint(): String = java.security.MessageDigest.getInstance("SHA-256")
+        .digest(canonical(JSONObject(source)).toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }
+    private fun canonical(value: Any): String = when (value) {
+        is JSONObject -> value.fieldNames().sorted().joinToString(",", "{", "}") {
+            JSONObject.quote(it) + ":" + canonical(value.get(it))
+        }
+        is JSONArray -> (0 until value.length()).joinToString(",", "[", "]") { canonical(value.get(it)) }
+        is String -> JSONObject.quote(value)
+        else -> value.toString()
+    }
+}
+
+/** Concrete Cloudflare v4 named-tunnel operations. No delete or arbitrary endpoint API. */
+internal class CloudflareManagementClient(
+    private val session: CloudflareManagementAuth,
+    private val http: CloudflareManagementHttp = CloudflareManagementHttp(),
+) {
+    /** Only a successful create response mints this capability. A prefix never does. */
+    internal class CreatedTunnel private constructor(val tunnel: CloudflareTunnel) {
+        companion object { internal fun returned(tunnel: CloudflareTunnel) = CreatedTunnel(tunnel) }
+    }
+
+    /** Certificate selection uses one exact zone GET, never /accounts or /zones enumeration.
+     * Zone Details officially accepts DNS Read/Write (among other permissions), unlike
+     * Account Read enumeration. Its account identity must match the browser-issued cert.
+     * https://developers.cloudflare.com/api/resources/zones/methods/get/
+     */
+    fun certificateSelection(calls: CloudflareRequestScope): CloudflareAccountSelection = cloudflareResponse {
+        val bound = session.certificateBinding ?: throw CloudflareFailure(CloudflareFailure.Kind.INCOMPATIBLE)
+        val zone = api("GET", listOf("zones", bound.zoneId), calls).getJSONObject("result")
+        require(zone.getString("id") == bound.zoneId && zone.getString("status") == "active")
+        val account = zone.getJSONObject("account")
+        require(account.getString("id") == bound.accountId)
+        CloudflareAccountSelection(CloudflareAccount(bound.accountId, account.getString("name")),
+            CloudflareZone(bound.accountId, bound.zoneId, zone.getString("name")))
+    }
+
+    fun accounts(calls: CloudflareRequestScope): List<CloudflareAccount> =
+        if (session.certificateBinding != null) listOf(certificateSelection(calls).account)
+        else pages(listOf("accounts"), emptyMap(), calls) {
+            CloudflareAccount(it.getString("id"), it.getString("name"))
+        }.also { unique(it.map(CloudflareAccount::id)) }
+
+    fun tunnels(account: CloudflareAccount, calls: CloudflareRequestScope): List<CloudflareTunnel> =
+        pages(listOf("accounts", account.id, "cfd_tunnel"), mapOf("is_deleted" to "false"), calls) { tunnel(account, it) }
+            .also { unique(it.map(CloudflareTunnel::id)) }
+
+    fun zones(account: CloudflareAccount, calls: CloudflareRequestScope): List<CloudflareZone> =
+        if (session.certificateBinding != null) {
+            require(account.id == session.certificateBinding?.accountId)
+            listOf(certificateSelection(calls).zone)
+        } else pages(listOf("zones"), mapOf("account.id" to account.id, "status" to "active"), calls) {
+            require(it.getJSONObject("account").getString("id") == account.id)
+            CloudflareZone(account.id, it.getString("id"), it.getString("name"))
+        }.also { unique(it.map(CloudflareZone::id)) }
+
+    internal fun verifySelection(account: CloudflareAccount, zone: CloudflareZone, calls: CloudflareRequestScope) {
+        val matches = if (session.certificateBinding != null) {
+            val selected = certificateSelection(calls)
+            selected.account.id == account.id && selected.zone == zone
+        } else accounts(calls).any { it.id == account.id } && zones(account, calls).any { it == zone }
+        if (!matches) throw CloudflareFailure(CloudflareFailure.Kind.PERMISSION)
+    }
+
+    /** Read-only wizard choices. At most 32 configurations/DNS checks, with each HTTP
+     * call bounded/cancellable. No token retrieval, mutation, adoption or ownership claim.
+     * Failures propagate, rather than disguising missing permission as incompatibility.
+     */
+    fun existingChoices(selection: CloudflareAccountSelection, loopbackOrigin: String,
+        calls: CloudflareRequestScope): CloudflareExistingChoices {
+        requireLoopbackService(loopbackOrigin)
+        verifySelection(selection.account, selection.zone, calls)
+        val tunnels = tunnels(selection.account, calls)
+        if (tunnels.size > 32) throw CloudflareFailure(CloudflareFailure.Kind.RESPONSE_TOO_LARGE)
+        val compatible = ArrayList<CloudflareExistingChoice>()
+        val excluded = ArrayList<CloudflareExcludedChoice>()
+        for (tunnel in tunnels) {
+            calls.check()
+            if (!tunnel.remote) {
+                excluded += CloudflareExcludedChoice(tunnel, CloudflareExcludedChoice.Reason.LOCALLY_MANAGED)
+                continue
+            }
+            val hostname = configuration(tunnel, calls).compatibleHostname(selection.zone, loopbackOrigin)
+            if (hostname == null) {
+                excluded += CloudflareExcludedChoice(tunnel, CloudflareExcludedChoice.Reason.INCOMPATIBLE_INGRESS)
+                continue
+            }
+            val routes = dns(selection.zone, hostname, calls)
+            if (routes.size != 1 || routes.single().let {
+                    it.type != "CNAME" || !it.proxied || it.target != "${tunnel.id}.cfargotunnel.com"
+                }) {
+                excluded += CloudflareExcludedChoice(tunnel, CloudflareExcludedChoice.Reason.DNS_MISMATCH)
+            } else compatible += CloudflareExistingChoice(tunnel, hostname)
+        }
+        return CloudflareExistingChoices(compatible.toList(), excluded.toList())
+    }
+
+    /** User confirms this proposal; create() still checks DNS and handles name conflicts.
+     * The prefix is a label, never proof of ownership or authority to delete/adopt.
+     */
+    fun suggestNewConnection(selection: CloudflareAccountSelection): CloudflareNewConnection {
+        require(selection.zone.accountId == selection.account.id)
+        val name = "control-" + java.util.UUID.randomUUID().toString().replace("-", "").take(12)
+        val hostname = "$name.${selection.zone.name}"
+        if (!cloudflareHostname(hostname)) throw CloudflareFailure(CloudflareFailure.Kind.INCOMPATIBLE)
+        return CloudflareNewConnection(name, hostname)
+    }
+
+    fun createTunnel(account: CloudflareAccount, name: String, calls: CloudflareRequestScope): CreatedTunnel {
+        require(name.length in 1..256 && name.none(Char::isISOControl))
+        val response = api("POST", listOf("accounts", account.id, "cfd_tunnel"), calls,
+            JSONObject().put("name", name).put("config_src", "cloudflare"))
+        return cloudflareCreatedResponse {
+            val returned = tunnel(account, response.getJSONObject("result"))
+            require(returned.remote && returned.name == name)
+            CreatedTunnel.returned(returned)
+        }
+    }
+
+    fun configuration(tunnel: CloudflareTunnel, calls: CloudflareRequestScope): CloudflareTunnelConfiguration = cloudflareResponse {
+        val result = api("GET", path(tunnel) + "configurations", calls).getJSONObject("result")
+        require(!result.has("account_id") || result.getString("account_id") == tunnel.accountId)
+        require(!result.has("tunnel_id") || result.getString("tunnel_id") == tunnel.id)
+        CloudflareTunnelConfiguration(if (result.isNull("config")) "{}" else result.getJSONObject("config").toString())
+    }
+
+    fun connectorToken(tunnel: CloudflareTunnel, calls: CloudflareRequestScope): CloudflareSecret = cloudflareResponse {
+        require(tunnel.remote)
+        CloudflareSecret.of(api("GET", path(tunnel) + "token", calls).getString("result"))
+    }
+
+    fun configureCreated(created: CreatedTunnel, hostname: String, service: String, calls: CloudflareRequestScope) {
+        require(cloudflareHostname(hostname)); requireLoopbackService(service)
+        if (!configuration(created.tunnel, calls).isEmpty()) throw CloudflareFailure(CloudflareFailure.Kind.CONFLICT)
+        val route = JSONObject().put("hostname", hostname).put("service", service)
+            .put("originRequest", JSONObject().put("httpHostHeader", service.removePrefix("http://")))
+        val config = JSONObject().put("ingress", JSONArray().put(route).put(JSONObject().put("service", "http_status:404")))
+        api("PUT", path(created.tunnel) + "configurations", calls, JSONObject().put("config", config))
+        try {
+            if (!configuration(created.tunnel, calls).compatible(hostname, service))
+                throw CloudflareFailure(CloudflareFailure.Kind.CONFLICT)
+        } catch (failure: Exception) {
+            // PUT succeeded. A failed verification GET does not undo that write,
+            // even when the GET's own transport reports no mutation uncertainty.
+            val typed = failure as? CloudflareFailure
+            throw CloudflareFailure(typed?.kind ?: CloudflareFailure.Kind.INVALID_RESPONSE,
+                typed?.status, outcomeUnknown = true, capability = typed?.capability)
+        }
+    }
+
+    fun dns(zone: CloudflareZone, hostname: String, calls: CloudflareRequestScope): List<CloudflareDnsRecord> {
+        requireHostnameInZone(zone, hostname)
+        return pages(listOf("zones", zone.id, "dns_records"), mapOf("name" to hostname), calls) {
+            dnsRecord(zone, hostname, it)
+        }.also { unique(it.map(CloudflareDnsRecord::id)) }
+    }
+
+    fun createDns(zone: CloudflareZone, tunnel: CloudflareTunnel, hostname: String, calls: CloudflareRequestScope): CloudflareDnsRecord {
+        require(zone.accountId == tunnel.accountId); requireHostnameInZone(zone, hostname)
+        if (dns(zone, hostname, calls).isNotEmpty()) throw CloudflareFailure(CloudflareFailure.Kind.CONFLICT)
+        val body = JSONObject().put("type", "CNAME").put("name", hostname)
+            .put("content", "${tunnel.id}.cfargotunnel.com").put("proxied", true).put("ttl", 1)
+        val response = api("POST", listOf("zones", zone.id, "dns_records"), calls, body)
+        return cloudflareCreatedResponse {
+            dnsRecord(zone, hostname, response.getJSONObject("result"))
+                .also { require(it.type == "CNAME" && it.target == "${tunnel.id}.cfargotunnel.com" && it.proxied) }
+        }
+    }
+
+    private fun dnsRecord(zone: CloudflareZone, hostname: String, value: JSONObject): CloudflareDnsRecord {
+        require(value.getString("name") == hostname)
+        require(!value.has("zone_id") || value.getString("zone_id") == zone.id)
+        val id = value.getString("id"); require(cloudflareId(id))
+        return CloudflareDnsRecord(zone.id, id, hostname, value.getString("type"), value.getString("content"), value.optBoolean("proxied", false))
+    }
+    private fun tunnel(account: CloudflareAccount, value: JSONObject): CloudflareTunnel {
+        require(!value.has("account_tag") || value.getString("account_tag") == account.id)
+        require(value.isNull("deleted_at"))
+        val source = value.getString("config_src"); require(source == "cloudflare" || source == "local")
+        return CloudflareTunnel(account.id, value.getString("id"), value.getString("name"), source == "cloudflare")
+    }
+    private fun path(tunnel: CloudflareTunnel) = listOf("accounts", tunnel.accountId, "cfd_tunnel", tunnel.id)
+    private fun unique(ids: List<String>) { if (ids.toSet().size != ids.size) throw CloudflareFailure(CloudflareFailure.Kind.INVALID_RESPONSE) }
+    private fun api(method: String, path: List<String>, calls: CloudflareRequestScope, body: JSONObject? = null,
+        query: Map<String, String> = emptyMap()): JSONObject {
+        val capability = session.authorize(method, path)
+        return try { http.api(method, path, query, body, session.access(calls), calls) }
+        catch (failure: CloudflareFailure) {
+            // Certificate contents do not promise endpoint grants. A denied read/write
+            // is terminal for this operation; never infer permission from tunnel listing.
+            if (capability != null && failure.kind == CloudflareFailure.Kind.PERMISSION)
+                throw CloudflareFailure(CloudflareFailure.Kind.CAPABILITY_UNAVAILABLE, failure.status,
+                    failure.outcomeUnknown, capability)
+            throw failure
+        }
+    }
+
+    private fun <T> pages(path: List<String>, query: Map<String, String>, calls: CloudflareRequestScope, read: (JSONObject) -> T): List<T> = cloudflareResponse {
+        val result = ArrayList<T>()
+        for (page in 1..100) {
+            val envelope = api("GET", path, calls, query = query + mapOf("page" to "$page", "per_page" to "50"))
+            val values = envelope.getJSONArray("result")
+            require(values.length() <= 50)
+            for (i in 0 until values.length()) result += read(values.getJSONObject(i))
+            val info = envelope.optJSONObject("result_info")
+            if (info != null) {
+                require(!info.has("page") || info.getInt("page") == page)
+                require(!info.has("per_page") || info.getInt("per_page") == 50)
+            }
+            val totalPages = info?.takeIf { it.has("total_pages") }?.getLong("total_pages")
+                ?: info?.takeIf { it.has("total_count") }?.getLong("total_count")?.let { (it + 49) / 50 }
+            if (totalPages != null) {
+                require(totalPages in 0..100)
+                if (page >= totalPages) return@cloudflareResponse result
+                require(values.length() > 0)
+            } else if (values.length() < 50) return@cloudflareResponse result
+        }
+        throw CloudflareFailure(CloudflareFailure.Kind.RESPONSE_TOO_LARGE)
+    }
+    companion object {
+        fun requireHostnameInZone(zone: CloudflareZone, hostname: String) {
+            require(cloudflareHostname(hostname) && (hostname == zone.name || hostname.endsWith(".${zone.name}")))
+        }
+        fun requireLoopbackService(service: String) {
+            val url = service.toHttpUrl()
+            require(url.scheme == "http" && url.host == "127.0.0.1" && url.port in 1024..65535 &&
+                url.username.isEmpty() && url.password.isEmpty() && url.query == null && url.fragment == null &&
+                url.encodedPath == "/" && "$service/" == url.toString())
+        }
+    }
+}

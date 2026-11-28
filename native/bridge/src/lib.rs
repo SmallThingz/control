@@ -12,6 +12,12 @@ mod mcp_provider;
 mod memory;
 mod messaging;
 pub mod oauth;
+mod pending_oauth;
+mod pending_oauth_listener;
+mod bridge_keys;
+mod http_auth;
+use bridge_keys::valid_token;
+use http_auth::{authenticated_mcp, bearer};
 #[cfg(test)]
 mod oauth_tests;
 #[cfg(target_os = "android")]
@@ -41,25 +47,18 @@ use std::{
     io,
     sync::{Arc, Mutex},
 };
-use subtle::ConstantTimeEq;
 use tokio::net::TcpListener;
 use tools::Phone;
 
-async fn bearer(State(expected): State<Arc<String>>, req: Request, next: Next) -> Response {
-    let matches = req
-        .headers()
-        .get("authorization")
-        .is_some_and(|h| bool::from(h.as_bytes().ct_eq(expected.as_bytes())));
-    if !matches {
-        return StatusCode::UNAUTHORIZED.into_response();
-    }
-    next.run(req).await
-}
 async fn phone(
     State(hub): State<Arc<Mutex<Hub>>>,
     uri: axum::http::Uri,
     Json(v): Json<Value>,
 ) -> Result<Json<Value>, StatusCode> {
+    phone_request(hub, uri, v)
+}
+
+fn phone_request(hub: Arc<Mutex<Hub>>, uri: axum::http::Uri, v: Value) -> Result<Json<Value>, StatusCode> {
     let obj = v.as_object().ok_or(StatusCode::BAD_REQUEST)?;
     let mut h = hub.lock().unwrap();
     let targets = |name: &str| -> Result<Vec<String>, StatusCode> {
@@ -260,11 +259,6 @@ async fn phone(
     }
     .map(Json)
 }
-fn valid_token(s: &str) -> bool {
-    s.len() == 64
-        && s.bytes()
-            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
-}
 pub async fn serve(
     mcp: TcpListener,
     device: TcpListener,
@@ -272,28 +266,6 @@ pub async fn serve(
     pair_token: String,
 ) -> io::Result<()> {
     serve_with_app_tools(mcp, device, mcp_token, pair_token, None).await
-}
-
-fn authenticated_mcp(
-    app: Router,
-    mcp_token: String,
-    oauth: Option<Arc<oauth::OAuthState>>,
-) -> Router {
-    let app = app.layer(middleware::from_fn_with_state(
-        Arc::new(format!("Bearer {mcp_token}")),
-        bearer,
-    ));
-    match oauth {
-        Some(state) => app
-            // OAuth validates the external bearer before supplying the internal key.
-            // No static-key fallback exists in this mode, including on loopback.
-            .layer(middleware::from_fn_with_state(
-                state.clone(),
-                oauth::authenticate,
-            ))
-            .merge(state.routes()),
-        None => app,
-    }
 }
 
 pub(crate) async fn serve_with_app_tools(

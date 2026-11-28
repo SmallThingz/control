@@ -1,9 +1,12 @@
 package dev.aicore.app.phone
 
 import android.content.Context
+import android.os.UserManager
+import java.io.File
 import org.json.JSONObject
 
 internal enum class TunnelProvider { CHATGPT, CLOUDFLARE }
+internal enum class CloudflareConnectionMode { NAMED, QUICK }
 internal class ChatGptTunnelConfig private constructor(val tunnelId: String, val apiKey: String, val organizationId: String?) {
     fun encode(): ByteArray = listOfNotNull(tunnelId, apiKey, organizationId).joinToString("\n").toByteArray(Charsets.US_ASCII)
 
@@ -29,6 +32,45 @@ internal class ChatGptTunnelConfig private constructor(val tunnelId: String, val
 internal class TunnelConfigStore(context: Context) {
     private val app = context.applicationContext
     private val storage = ControlStorage(app)
+
+    /** Proof for a prepared receipt, not a presentation getter with legacy defaults. */
+    fun confirmsPreparedNamedSetup(prepared: CloudflarePreparedNamedSetup, ownerKey: String): Boolean =
+        CommittedPhoneSettings.access {
+            runCatching {
+                if (app.getSystemService(UserManager::class.java)?.isUserUnlocked != true) return@runCatching false
+                val pending = pendingSettingsImportWhenUnlocked(app) ?: return@runCatching false
+                if (CommittedPhoneSettings.markerPresent(pending) || CommittedPhoneSettings.markerPresent(
+                        File(deviceStorage(app).noBackupFilesDir, "control-settings-recovery"))) return@runCatching false
+                synchronized(lock) {
+                    val preferences = deviceStorage(app).getSharedPreferences("control.tunnel", Context.MODE_PRIVATE)
+                    if (preferences.getString("provider", null) != TunnelProvider.CLOUDFLARE.name) return@synchronized false
+                    // Successful absence is the legacy named schema. Exceptions and unknown values are not.
+                    val mode = preferences.getString("cloudflareMode", null)
+                    if (mode != null && mode != CloudflareConnectionMode.NAMED.name) return@synchronized false
+                    val bytes = storage.read(cloudflareOAuthRecord, maxLength) ?: return@synchronized false
+                    val actual = try {
+                        val value = JSONObject(bytes.toString(Charsets.UTF_8))
+                        check(value.opt("schema") == 1)
+                        StoredCloudflareOAuth(checkNotNull(CloudflareOAuthConfig.fromFields(
+                            value.get("publicOrigin") as String, value.get("ownerKey") as String)),
+                            value.get("generation") as String).config
+                    } finally { bytes.fill(0) }
+                    cloudflareTokenForExport() == prepared.connectorToken.value() &&
+                        actual.publicOrigin == prepared.binding.publicOrigin && actual.ownerKey == ownerKey
+                }
+            }.getOrDefault(false)
+        }
+
+    /** Old installations remain named. A temporary origin belongs only to its live listener. */
+    fun cloudflareMode(): CloudflareConnectionMode = CommittedPhoneSettings.access {
+        val value = runCatching {
+            readCommittedSettingsString(pendingSettingsImportWhenUnlocked(app), "cloudflareMode") {
+                deviceStorage(app).getSharedPreferences("control.tunnel", Context.MODE_PRIVATE)
+                    .getString("cloudflareMode", null)
+            }
+        }.getOrNull()
+        CloudflareConnectionMode.entries.firstOrNull { it.name == value } ?: CloudflareConnectionMode.NAMED
+    }
 
     fun seedPrivateChatGpt() {
         synchronized(lock) {

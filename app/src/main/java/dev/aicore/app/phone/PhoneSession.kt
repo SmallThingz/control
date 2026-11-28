@@ -1,6 +1,7 @@
 package dev.aicore.app.phone
 
 import java.lang.ref.WeakReference
+import android.view.View
 import android.app.Activity
 import android.app.KeyguardManager
 import android.content.Context
@@ -52,6 +53,8 @@ internal class PhoneSession(
         fun onDetached(session: PhoneSession, message: String)
         fun onIntegrationApprovalChanged(session: PhoneSession)
         fun onAppControlReadinessChanged(session: PhoneSession) {}
+        fun onOAuthConsentChanged(session: PhoneSession, consent: PendingOAuthConsent?) {}
+        fun ownsOAuthConsentSurface(session: PhoneSession, surface: View, consent: PendingOAuthConsent): Boolean = false
         fun canRespondToIntegrationAsAgent(offer: PhoneIntegrationOffer): Boolean
         fun respondToIntegrationAsAgent(offer: PhoneIntegrationOffer, accept: Boolean): Boolean
         fun screenOff(session: PhoneSession): Boolean
@@ -68,6 +71,8 @@ internal class PhoneSession(
 
     private val app = context.applicationContext
     private val main = Handler(Looper.getMainLooper())
+    // Terminal connector retirement must survive main.removeCallbacksAndMessages(null) on Stop.
+    private val retirementMain = Handler(Looper.getMainLooper())
     @Volatile private var installedCdpRevision: String? = null
     private val installedCdp = InstalledCdpSession(app, { phoneBrowserSelection(app).packageName }, isActive = {
         active && installedCdpRevision == phoneBrowserSelection(app).revision
@@ -92,13 +97,20 @@ internal class PhoneSession(
         admissionLost = { stop(app.getString(R.string.rc_session_left_foreground)) },
     )
     private var session: String? = null
-    private var ownsBridge = false
+    @Volatile private var ownsBridge = false
+    @Volatile private var oauthLease: PendingOAuthLease? = null
+    @Volatile private var quickOAuth = false
+    @Volatile private var quickStarted = false
+    private var quickTicket: Long? = null
+    @Volatile private var quickRetired = false
+    private val oauthConsentPoll = PhoneOAuthConsentPoll<Presentation>()
+    private val oauthConsentWake = Runnable { ownership.presentation?.let(::refreshOAuthConsent) }
     private var workspaceUnknownSupported = false
     private var commandAdmissionSupported = false
     private var cdpBackendSupported = false
     private var userRequestsSupported = false
     private var tunnelState: PhoneTunnel.State? = null
-    private var connected = false
+    @Volatile private var connected = false
     private var appControlGeneration = 0L
     private var uiRecovery = AppControlRecovery()
     private var uiSettingsVisit: AppControlSettingsVisit<Presentation>? = null
@@ -137,10 +149,11 @@ internal class PhoneSession(
             if (previous.focused) return false
             detach(previous)
         }
-        return ownership.attach(presentation)
+        return ownership.attach(presentation).also { attached -> if (attached) refreshOAuthConsent(presentation) }
     }
 
     fun detach(presentation: Presentation) {
+        if (ownership.presentation === presentation) clearOAuthConsent(presentation)
         if (ownership.detach(presentation)) presentation.onDetached(this, "")
     }
 
@@ -188,6 +201,7 @@ internal class PhoneSession(
             return false
         }
         main.removeCallbacksAndMessages(token)
+        refreshOAuthConsent(next)
         return true
     }
 
@@ -290,13 +304,25 @@ internal class PhoneSession(
         val dormantAppControl = restoreAppControl || initialDormantAppControl
         val appControlAllowed = appControl != null || dormantAppControl
         request({
+            try {
             var activePairingToken = pairingToken
             if (mcp != null) {
+                quickOAuth = CommittedPhoneSettings.access {
+                    PhoneTunnel.provider(app) == TunnelProvider.CLOUDFLARE &&
+                        TunnelConfigStore(app).cloudflareMode() == CloudflareConnectionMode.QUICK
+                }
+                if (quickOAuth) {
+                    oauthLease = checkNotNull(LocalPhoneBridge.shared.beginPendingOAuth(this, app, mcp.value, pairingToken)) {
+                        "On-device OAuth listener is busy or unavailable."
+                    }
+                    check(active)
+                }
                 val token = checkNotNull(LocalPhoneBridge.shared.open(this, mcp.value, pairingToken)) {
                     "On-device bridge could not start."
                 }
                 ownsBridge = true
-                api = PhoneTransport(endpoint, token)
+                if (!quickOAuth) oauthLease = PhoneBridgeAuthentication.currentOAuthLease()
+                api = PhoneTransport(oauthLease?.pairOrigin ?: endpoint, token)
                 activePairingToken = token
             }
             check(active)
@@ -322,10 +348,36 @@ internal class PhoneSession(
                     tunnels.chatGptForExport()?.apiKey, tunnels.cloudflareTokenForExport(),
                     tunnels.cloudflareOAuthForExport()?.config?.ownerKey).distinct()
             }.getOrNull()
+            check(active)
             connected to knownSecrets
+            } catch (failure: Exception) {
+                // No connector is launched until the successful pairing completion on main.
+                // This also handles cancellation while begin/bind was in flight.
+                if (quickOAuth) {
+                    oauthLease?.let { lease ->
+                        runCatching { lease.closeGate() }
+                        runCatching { LocalPhoneBridge.shared.stopOwnedListener(this, lease) }
+                    }
+                    if (ownsBridge) runCatching { LocalPhoneBridge.shared.close(this, disconnected = false) }
+                    ownsBridge = false
+                }
+                // Named/static ownership stays intact for the existing service-authorized
+                // lost-listener and 410 recovery classification in request().
+                throw failure
+            }
         }, failureMessage = if (local) app.getString(R.string.rc_diag_start_failed) else app.getString(R.string.rc_diag_connect_failed)) {
             (pairing, knownSecrets) ->
             connected = true
+            if (quickOAuth) {
+                val lease = oauthLease
+                quickStarted = true // Main serializes Start against Stop; retirement now owns port release.
+                if (lease == null || !runCatching { PhoneTunnel.startQuick(this, lease, quickOwnerPort) }.getOrDefault(false)) {
+                    quickStarted = false
+                    stop(app.getString(R.string.rc_diag_start_failed))
+                    return@request
+                }
+            }
+            ownership.presentation?.let(::refreshOAuthConsent)
             commandAdmissionSupported = pairing.optBoolean("command_admission", false)
             cdpBackendSupported = pairing.optBoolean("cdp_backend_supported", false)
             userRequestsSupported = pairing.opt("user_requests_supported") == true
@@ -351,11 +403,118 @@ internal class PhoneSession(
         }
     }
 
+    private val quickOwnerPort = object : PhoneTunnel.QuickOwnerPort {
+        override fun ownsLease(lease: PendingOAuthLease): Boolean =
+            active && oauthLease === lease && quickOAuth && LocalPhoneBridge.shared.ownsOAuthLease(this@PhoneSession, lease)
+
+        override fun onState(owner: Any, ticket: Long, lease: PendingOAuthLease?, state: PhoneTunnel.State, publicOrigin: String?) {
+            if (owner !== this@PhoneSession || !quickOAuth || lease != null && oauthLease !== lease) return
+            main.post {
+                if (!active || current !== this@PhoneSession || quickTicket?.let { it != ticket } == true) return@post
+                quickTicket = ticket
+                if (state == PhoneTunnel.State.DISCONNECTED) stop(app.getString(R.string.rc_diag_bridge_disconnected))
+                else updateTunnelStatus()
+            }
+        }
+
+        override fun retireLease(owner: Any, ticket: Long, lease: PendingOAuthLease, finished: () -> Unit) {
+            if (owner !== this@PhoneSession || oauthLease !== lease || !quickOAuth) return
+            // This callback is issued only after the owning connector/readers/waiter are reaped.
+            retirementMain.post {
+                if (oauthLease !== lease || quickTicket?.let { it != ticket } == true) return@post
+                if (active) stop(app.getString(R.string.rc_diag_bridge_disconnected))
+                retireQuickListener(lease, finished)
+            }
+        }
+    }
+
+    private fun retireQuickListener(lease: PendingOAuthLease, finished: () -> Unit) {
+        worker.execute {
+            if (oauthLease !== lease || !quickOAuth) return@execute
+            if (quickRetired) { finished(); return@execute }
+            val retired = runCatching {
+                if (!LocalPhoneBridge.shared.stopOwnedListener(this, lease)) return@runCatching false
+                LocalPhoneBridge.shared.close(this, disconnected = false)
+                ownsBridge = false
+                quickRetired = true
+                true
+            }.getOrDefault(false)
+            if (retired) finished()
+            else retirementMain.postDelayed({ retireQuickListener(lease, finished) }, 1_000)
+        }
+    }
+
+    private fun clearOAuthConsent(presentation: Presentation?) {
+        val hadOffer = oauthConsentPoll.offer != null
+        oauthConsentPoll.invalidate()
+        main.removeCallbacks(oauthConsentWake)
+        if (hadOffer) presentation?.onOAuthConsentChanged(this, null)
+    }
+
+    /** Safe to request on resume/render; admission limits work to one foreground poll per two seconds. */
+    fun refreshOAuthConsent(presentation: Presentation) {
+        if (Looper.myLooper() != Looper.getMainLooper() || ownership.presentation !== presentation) return
+        val lease = oauthLease
+        val nativeSession = session
+        if (!active || current !== this || !connected || !presentation.foreground || lease == null || lease.closed.get() || nativeSession == null) {
+            clearOAuthConsent(presentation)
+            return
+        }
+        val ticket = oauthConsentPoll.begin(presentation, SystemClock.elapsedRealtime())
+        main.removeCallbacks(oauthConsentWake)
+        if (ticket == null) {
+            main.postDelayed(oauthConsentWake, (oauthConsentPoll.nextAt - SystemClock.elapsedRealtime()).coerceAtLeast(250))
+            return
+        }
+        worker.execute {
+            val offers = if (active && oauthLease === lease && !lease.closed.get()) {
+                runCatching { PhoneBridgeAuthentication.pendingOAuthConsents(lease, nativeSession) }.getOrDefault(emptyList())
+                    .filter { it.lease === lease && it.session == nativeSession }.take(8)
+            } else emptyList()
+            main.post {
+                if (!active || current !== this || ownership.presentation !== presentation || !presentation.foreground ||
+                    oauthLease !== lease || session != nativeSession || lease.closed.get()) oauthConsentPoll.invalidate()
+                val previous = oauthConsentPoll.offer
+                if (oauthConsentPoll.complete(ticket, offers, SystemClock.elapsedRealtime()) && previous !== oauthConsentPoll.offer) {
+                    presentation.onOAuthConsentChanged(this, oauthConsentPoll.offer)
+                }
+                if (active) ownership.presentation?.let(::refreshOAuthConsent)
+            }
+        }
+    }
+
+    /** Explicit button response; hiding, pausing or replacing a presentation never approves. */
+    fun respondToOAuthConsent(presentation: Presentation, activity: Activity, surface: View,
+        consent: PendingOAuthConsent, allow: Boolean): Boolean {
+        if (Looper.myLooper() != Looper.getMainLooper() || ownership.presentation !== presentation || !presentation.foreground ||
+            !active || current !== this || !connected || oauthLease !== consent.lease || session != consent.session ||
+            !presentation.ownsOAuthConsentSurface(this, surface, consent) ||
+            !oauthConsentPoll.canRespond(presentation, consent, SystemClock.elapsedRealtime())) return false
+        val accepted = PhoneBridgeAuthentication.decideOAuthConsent(this, activity, surface, consent, allow) { nativeSession ->
+            active && current === this && connected && ownership.presentation === presentation && presentation.foreground &&
+                oauthLease === consent.lease && session == nativeSession &&
+                presentation.ownsOAuthConsentSurface(this, surface, consent) &&
+                oauthConsentPoll.canRespond(presentation, consent, SystemClock.elapsedRealtime())
+        }
+        if (accepted) {
+            clearOAuthConsent(presentation)
+            refreshOAuthConsent(presentation)
+        }
+        return accepted
+    }
+
     fun backgroundPromotionFailed() {
         if (initialDormantAppControl && active) stop(app.getString(R.string.rc_diag_app_control_start_failed))
     }
 
     fun isConnectedForBackground(): Boolean = active && connected && current === this
+
+    /** Observes this Start's acknowledged listener. It cannot create/borrow another owner's lease. */
+    fun ownsQuickBackgroundListener(): Boolean {
+        val lease = oauthLease ?: return false
+        return quickOAuth && isConnectedForBackground() && !lease.closed.get() && PhoneBridgeNative.isRunning() &&
+            LocalPhoneBridge.shared.ownsOAuthLease(this, lease)
+    }
 
     fun canRefreshTargets() = active && connected && mcp != null && backgroundActive() &&
         !targetUpdatePending && !targetUpdatesUnavailable
@@ -572,7 +731,7 @@ internal class PhoneSession(
                 if (uiPermanentRevoke) driveAppControlTransition()
             }.onFailure { failure ->
                 if (failure is PhoneHttpFailure && failure.code == 410 && ownsBridge &&
-                    BridgeAvailabilityService.recoverExpiredPairing(this)) return@onFailure
+                    (!quickOAuth && BridgeAvailabilityService.recoverExpiredPairing(this))) return@onFailure
                 if (failure is PhoneHttpFailure && failure.code in setOf(400, 401, 403, 404, 405, 409)) {
                     uiLateAdmissionUnavailable = true
                     suspendAppControl()
@@ -657,7 +816,7 @@ internal class PhoneSession(
                 else if (uiPollHeld) { uiPollHeld = false; poll() }
             }.onFailure { failure ->
                 if (failure is PhoneHttpFailure && failure.code == 410 && ownsBridge &&
-                    BridgeAvailabilityService.recoverExpiredPairing(this)) return@onFailure
+                    (!quickOAuth && BridgeAvailabilityService.recoverExpiredPairing(this))) return@onFailure
                 if (failure is PhoneHttpFailure && failure.code in setOf(400, 401, 403, 404, 409)) {
                     if (uiLateAdmissionAttempted) {
                         revokeAppControlAdmission()
@@ -732,13 +891,21 @@ internal class PhoneSession(
 
     fun stop(message: String, beforeDisconnect: () -> Unit = {}) = closePairing(message, beforeDisconnect)
 
-    fun releaseExpiredPairing(ready: () -> Unit) = closePairing("", afterExpiry = {
-        schedulePhonePairingRecovery({ delay, task -> main.postDelayed({ task() }, delay) }, ready)
-    })
+    fun releaseExpiredPairing(ready: () -> Unit) {
+        if (quickOAuth) { stop(app.getString(R.string.rc_diag_bridge_disconnected)); return }
+        closePairing("", afterExpiry = {
+            schedulePhonePairingRecovery({ delay, task -> main.postDelayed({ task() }, delay) }, ready)
+        })
+    }
 
     private fun closePairing(message: String, beforeDisconnect: () -> Unit = {}, afterExpiry: (() -> Unit)? = null) {
         val appearanceRecreation = ownership.appearanceRecreation
         if (!ownership.revoke()) return
+        if (quickOAuth) {
+            oauthLease?.let { runCatching { it.closeGate() } }
+            if (quickStarted) PhoneTunnel.stopQuick(this)
+        }
+        clearOAuthConsent(ownership.presentation)
         appearanceRecreation?.let(main::removeCallbacksAndMessages)
         endAppControlSettingsVisit()
         installedCdp.disable()
@@ -765,15 +932,20 @@ internal class PhoneSession(
         }
         main.removeCallbacksAndMessages(null)
         worker.execute {
+            // A live/unreaped connector must never see a replacement on these ports.
+            // quickOwnerPort.retireLease is the only port-release path after startQuick succeeds.
+            if (quickOAuth && quickStarted) return@execute
             val disconnected = afterExpiry != null ||
                 runCatching { session?.let { api.post("disconnect", it) } != null }.getOrDefault(false)
             if (ownsBridge) runCatching { LocalPhoneBridge.shared.close(this, disconnected) }
+            else if (quickOAuth) oauthLease?.let { runCatching { LocalPhoneBridge.shared.stopOwnedListener(this, it) } }
+            ownsBridge = false
             if (afterExpiry != null) main.post { afterExpiry() }
         }
     }
 
     private fun transportRecoveryAdmission(): (() -> Boolean)? =
-        if (connected && ownsBridge) BridgeAvailabilityService.transportRecoveryAdmission(this) else null
+        if (!quickOAuth && connected && ownsBridge) BridgeAvailabilityService.transportRecoveryAdmission(this) else null
 
     private fun <T> request(work: () -> T, onConflict: (() -> Unit)? = null,
         failureMessage: String = app.getString(R.string.rc_diag_bridge_disconnected),
@@ -781,14 +953,14 @@ internal class PhoneSession(
         val recovery = PhoneLocalBridgeRecovery({ ownsBridge }, { PhoneBridgeNative.isRunning() }, {
             // An opening session has no acknowledged lease yet; the service still checks its grant.
             (!connected || transportRecoveryAdmission() != null) &&
-                BridgeAvailabilityService.recoverExpiredPairing(this)
+                (!quickOAuth && BridgeAvailabilityService.recoverExpiredPairing(this))
         })
         val attempt = { recovery.attempt(work) }
         val finished: (Result<T>) -> Unit = { result ->
             result.fold(complete) { failure ->
                 if (recovery.recover(failure)) return@fold
                 if (failure is PhoneHttpFailure && failure.code == HttpURLConnection.HTTP_GONE && ownsBridge &&
-                    BridgeAvailabilityService.recoverExpiredPairing(this)) return@fold
+                    (!quickOAuth && BridgeAvailabilityService.recoverExpiredPairing(this))) return@fold
                 if (failure is PhoneResultAuthorizationLost && onUncertainTransport != null) {
                     onUncertainTransport()
                 } else if ((failure is IOException || failure is PhoneTransportRetryWithdrawn) &&

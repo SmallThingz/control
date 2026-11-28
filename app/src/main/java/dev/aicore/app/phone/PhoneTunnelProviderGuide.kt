@@ -24,13 +24,10 @@ internal class PhoneTunnelProviderGuide(
         context.getString(R.string.rc_tunnel_guide_link_unavailable), sheet, ::openLink)
     val view get() = content.view
 
-    fun bind(provider: TunnelProvider) {
-        content.bind(provider.guideSteps.map { step ->
+    fun bind(provider: TunnelProvider, mode: CloudflareConnectionMode = CloudflareConnectionMode.NAMED) {
+        content.bind(provider.guideSteps(mode).map { step ->
             ReverbInformationStep(
-                if (step.instructions == R.string.rc_tunnel_guide_cloudflare_route)
-                    context.getString(step.instructions, PhoneRuntimeEndpoints.current.mcpOrigin,
-                        PhoneRuntimeEndpoints.current.mcpOrigin.removePrefix("http://"))
-                else context.getString(step.instructions),
+                context.getString(step.instructions),
                 step.link?.let { ReverbInformationLink(it, context.getString(it.label)) },
             )
         })
@@ -50,7 +47,9 @@ internal class PhoneTunnelProviderGuide(
     override fun close() = content.close()
 }
 
-internal fun showPhoneTunnelProviderHelp(anchor: View, provider: TunnelProvider) {
+internal fun showPhoneTunnelProviderHelp(anchor: View, provider: TunnelProvider,
+    mode: CloudflareConnectionMode = CloudflareConnectionMode.NAMED,
+) {
     if (!anchor.isAttachedToWindow || !anchor.isShown || !anchor.hasWindowFocus()) return
     val style = PhoneStyle(anchor.context)
     val title = anchor.resources.getString(provider.guideTitle)
@@ -58,7 +57,7 @@ internal fun showPhoneTunnelProviderHelp(anchor: View, provider: TunnelProvider)
     dialog = style.informationalSheet(anchor, title) { dialog.dismiss() }
     // Keep the sheet body on the same Activity-selected theme as its anchor and chrome.
     val guide = PhoneTunnelProviderGuide(anchor.context, style, dialog.contentContext)
-    guide.bind(provider)
+    guide.bind(provider, mode)
     dialog.setContent(guide.view, View(anchor.context), guide.hitLayouts(dialog.contentContext), scrollable = true)
     ViewCompat.setAccessibilityPaneTitle(dialog.contentView, title)
     val detach = object : View.OnAttachStateChangeListener {
@@ -105,26 +104,25 @@ private val chatGptGuide = listOf(
 )
 
 private val cloudflareGuide = listOf(
-    GuideStep(R.string.rc_tunnel_guide_cloudflare_temporary),
-    GuideStep(R.string.rc_tunnel_guide_cloudflare_tunnel, GuideLink(
-        R.string.rc_tunnel_guide_open_cloudflare_tunnels, "https://dash.cloudflare.com/?to=/:account/tunnels",
-    )),
-    GuideStep(R.string.rc_tunnel_guide_cloudflare_route, GuideLink(
-        R.string.rc_tunnel_guide_open_cloudflare_route,
-        "https://developers.cloudflare.com/tunnel/get-started/#publish-an-application",
-    )),
-    GuideStep(R.string.rc_tunnel_guide_cloudflare_apply),
-    GuideStep(R.string.rc_tunnel_guide_cloudflare_client),
-    GuideStep(R.string.rc_tunnel_guide_cloudflare_chatgpt),
-    GuideStep(R.string.rc_tunnel_guide_cloudflare_plugin, GuideLink(
+    GuideStep(R.string.rc_cloudflare_sign_in_hint),
+    GuideStep(R.string.rc_cloudflare_setup_choose_help),
+    GuideStep(R.string.rc_cloudflare_setup_apply_help),
+    GuideStep(R.string.rc_cloudflare_setup_connect_help, GuideLink(
         R.string.rc_tunnel_guide_open_chatgpt_plugins,
         "https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt",
     )),
-    GuideStep(R.string.rc_tunnel_guide_cloudflare_cleanup),
+    GuideStep(R.string.rc_cloudflare_setup_cleanup_help),
 )
 
-private val TunnelProvider.guideSteps: List<GuideStep>
-    get() = when (this) {
+private val cloudflareQuickGuide = listOf(
+    GuideStep(R.string.rc_cloudflare_quick_help),
+    GuideStep(R.string.rc_cloudflare_quick_connect, GuideLink(
+        R.string.rc_tunnel_guide_open_chatgpt_plugins,
+        "https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt",
+    )),
+)
+
+private fun TunnelProvider.guideSteps(mode: CloudflareConnectionMode): List<GuideStep> = when (this) {
         TunnelProvider.CHATGPT -> chatGptGuide
-        TunnelProvider.CLOUDFLARE -> cloudflareGuide
+        TunnelProvider.CLOUDFLARE -> if (mode == CloudflareConnectionMode.QUICK) cloudflareQuickGuide else cloudflareGuide
     }

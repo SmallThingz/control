@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rc_cloudflare_sign_in">Войти в Cloudflare</string>
+    <string name="rc_cloudflare_sign_in_hint">Выберите аккаунт и домен в Cloudflare. Control заполнит данные подключения.</string>
+    <string name="rc_cloudflare_signing_in">Завершите вход в браузере.</string>
+    <string name="rc_cloudflare_choose_connection">Выбрать подключение</string>
+    <string name="rc_cloudflare_create_connection">Создать новое подключение</string>
+    <string name="rc_cloudflare_use_connection">Использовать это подключение</string>
+    <string name="rc_cloudflare_account_zone">%1$s · %2$s</string>
+    <string name="rc_cloudflare_confirm_create">Создать подключение по адресу %1$s?</string>
+    <string name="rc_cloudflare_confirm_use">Использовать %1$s для этого приложения?</string>
+    <string name="rc_cloudflare_setup_preparing">Подготовка подключения…</string>
+    <string name="rc_cloudflare_setup_failed">Не удалось настроить это подключение.</string>
+    <string name="rc_cloudflare_login_failed">Не удалось войти в Cloudflare.</string>
+    <string name="rc_cloudflare_setup_interrupted">Настройка прервана. Проверьте предыдущую попытку, прежде чем создавать ещё одно подключение.</string>
+    <string name="rc_cloudflare_setup_cleanup">Завершение предыдущего входа…</string>
+    <string name="rc_cloudflare_connection_incompatible">Это подключение использует другую конфигурацию. Оно не было изменено.</string>
+    <string name="rc_cloudflare_no_existing_connections">Совместимые подключения не найдены. Создайте новое подключение.</string>
+    <string name="rc_cloudflare_connection_ready_draft">Данные подключения добавлены. Примените изменения, чтобы использовать их.</string>
+    <string name="rc_cloudflare_capability_denied">Ваш аккаунт Cloudflare не разрешает эту операцию настройки.</string>
+    <string name="rc_cloudflare_login_open_failed">Не удалось открыть страницу входа в Cloudflare.</string>
+    <string name="rc_cloudflare_uncertain_remote">Возможно, Cloudflare создал подключение. Проверьте его перед повторной попыткой.</string>
+    <string name="rc_cloudflare_setup_choose_help">Выберите совместимое существующее подключение или создайте новое. Проверьте публичный адрес, прежде чем продолжить.</string>
+    <string name="rc_cloudflare_setup_apply_help">Control заполнит данные подключения. Примените изменения, затем начните сеанс.</string>
+    <string name="rc_cloudflare_setup_connect_help">Скопируйте адрес HTTPS MCP в раздел Plugins в ChatGPT, затем одобрите запрос на подключение в Control.</string>
+    <string name="rc_cloudflare_setup_cleanup_help">Остановка завершает подключение. Удаление сохранённого подключения Cloudflare очищает настройки в этом приложении, но не удаляет туннели или записи DNS в вашем аккаунте Cloudflare.</string>
+</resources>

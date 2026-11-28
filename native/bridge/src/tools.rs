@@ -30,6 +30,7 @@ pub(super) struct Phone {
     hub: Arc<Mutex<Hub>>,
     owner: String,
     app_tools: Option<Arc<AppTools>>,
+    authority: Option<Arc<crate::pending_oauth::Authority>>,
 }
 
 fn object(properties: Value, required: &[&str]) -> JsonObject {
@@ -113,7 +114,20 @@ impl Phone {
             hub,
             owner: random_id(),
             app_tools,
+            authority: None,
         }
+    }
+
+    pub(super) fn new_gated(hub: Arc<Mutex<Hub>>, app_tools: Option<Arc<AppTools>>, authority: Arc<crate::pending_oauth::Authority>) -> Self {
+        let mut phone = Self::new(hub, app_tools);
+        phone.authority = Some(authority);
+        phone
+    }
+    fn check_gate(&self) -> Result<(), ErrorData> {
+        if self.authority.as_ref().is_some_and(|a| !a.is_alive()) {
+            return Err(ErrorData::invalid_request("OAuth listener closed", None));
+        }
+        Ok(())
     }
 
     async fn call_app_tool(
@@ -135,10 +149,19 @@ impl Phone {
         let hub = self.hub.clone();
         let resources = self.app_tools.clone();
         let name = name.to_owned();
+        let authority = self.authority.clone();
         let work = tokio::task::spawn_blocking(move || {
             let _data = resources
                 .as_ref()
                 .map(|_| crate::app_tools::lock_tool_data());
+            // Acquire only after TOOL_DATA; close publishes revocation first and then
+            // waits for this synchronous operation, including persisted mutations.
+            let _admission = match authority.as_ref() {
+                Some(authority) => match authority.enter() {
+                    Some(guard) => Some(guard), None => return tool_error("OAuth listener closed"),
+                },
+                None => None,
+            };
             let active = {
                 let mut hub = hub.lock().unwrap();
                 hub.sweep();
@@ -590,6 +613,7 @@ impl ServerHandler for Phone {
         _: Option<PaginatedRequestParams>,
         _: RequestContext<RoleServer>,
     ) -> Result<ListResourcesResult, ErrorData> {
+        self.check_gate()?;
         // File snapshots are retrieved only by owning their job receipt and resource link.
         Ok(ListResourcesResult::with_all_items(vec![]))
     }
@@ -599,6 +623,7 @@ impl ServerHandler for Phone {
         request: ReadResourceRequestParams,
         context: RequestContext<RoleServer>,
     ) -> Result<ReadResourceResponse, ErrorData> {
+        self.check_gate()?;
         let unavailable =
             || ErrorData::resource_not_found("File snapshot is no longer available.", None);
         let (id, sha256) =
@@ -630,10 +655,11 @@ impl ServerHandler for Phone {
             .clone();
         let active = session.clone();
         let cancellation = context.ct.clone();
+        let authority = self.authority.clone();
         let mut read = tokio::task::spawn_blocking(move || {
             let _holder = holder;
             binary_transfer::read_resource(&files, &active, &request.uri, || {
-                cancellation.is_cancelled()
+                cancellation.is_cancelled() || authority.as_ref().is_some_and(|a| !a.is_alive())
             })
         });
         let contents = tokio::select! {
@@ -651,6 +677,7 @@ impl ServerHandler for Phone {
             self.retire_snapshot(&identity.0);
             return Err(unavailable());
         }
+        self.check_gate()?;
         Ok(ReadResourceResult::new(vec![contents])
             .with_ttl_ms(0)
             .with_cache_scope(CacheScope::Private)
@@ -662,6 +689,7 @@ impl ServerHandler for Phone {
         _: Option<PaginatedRequestParams>,
         _: RequestContext<RoleServer>,
     ) -> Result<ListToolsResult, ErrorData> {
+        self.check_gate()?;
         let mode = json!({"type":"string", "enum":MODES, "description":"Backend from allowed_modes or process_modes for exec. Omit with ctx."});
         let ctx = proof_schema("Private context from successful cd. Omit mode and cwd.");
         let path = json!({"type":"string", "description":"Absolute with mode. Relative or absolute with ctx."});
@@ -818,6 +846,7 @@ impl ServerHandler for Phone {
         let actor = messaging::actor(&context.meta);
         let (session, existing) = {
             let mut hub = self.hub.lock().unwrap();
+            self.check_gate()?;
             hub.sweep();
             let session = hub.app_tool_session().map(str::to_owned);
             let existing = match name {
@@ -879,6 +908,7 @@ impl ServerHandler for Phone {
                 messaging::append_inbox(&mut result, inbox);
             }
         }
+        self.check_gate()?;
         Ok(result.into())
     }
 }

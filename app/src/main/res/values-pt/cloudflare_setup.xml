@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rc_cloudflare_sign_in">Iniciar sessão no Cloudflare</string>
+    <string name="rc_cloudflare_sign_in_hint">Escolha a sua conta e o seu domínio no Cloudflare. O Control preenche os detalhes da ligação.</string>
+    <string name="rc_cloudflare_signing_in">Conclua o início de sessão no navegador.</string>
+    <string name="rc_cloudflare_choose_connection">Escolher uma ligação</string>
+    <string name="rc_cloudflare_create_connection">Criar uma nova ligação</string>
+    <string name="rc_cloudflare_use_connection">Utilizar esta ligação</string>
+    <string name="rc_cloudflare_account_zone">%1$s · %2$s</string>
+    <string name="rc_cloudflare_confirm_create">Criar uma ligação em %1$s?</string>
+    <string name="rc_cloudflare_confirm_use">Utilizar %1$s nesta aplicação?</string>
+    <string name="rc_cloudflare_setup_preparing">A preparar a ligação…</string>
+    <string name="rc_cloudflare_setup_failed">Não foi possível configurar esta ligação.</string>
+    <string name="rc_cloudflare_login_failed">Não foi possível iniciar sessão no Cloudflare.</string>
+    <string name="rc_cloudflare_setup_interrupted">A configuração foi interrompida. Reveja a tentativa anterior antes de criar outra ligação.</string>
+    <string name="rc_cloudflare_setup_cleanup">A concluir o início de sessão anterior…</string>
+    <string name="rc_cloudflare_connection_incompatible">Esta ligação utiliza uma configuração diferente. Não foi alterada.</string>
+    <string name="rc_cloudflare_no_existing_connections">Não foram encontradas ligações compatíveis. Crie uma nova ligação.</string>
+    <string name="rc_cloudflare_connection_ready_draft">Detalhes da ligação adicionados. Aplique as alterações para os utilizar.</string>
+    <string name="rc_cloudflare_capability_denied">A sua conta Cloudflare não permite esta operação de configuração.</string>
+    <string name="rc_cloudflare_login_open_failed">Não foi possível abrir a página de início de sessão do Cloudflare.</string>
+    <string name="rc_cloudflare_uncertain_remote">O Cloudflare pode ter criado uma ligação. Reveja-a antes de tentar novamente.</string>
+    <string name="rc_cloudflare_setup_choose_help">Escolha uma ligação existente compatível ou crie uma nova. Reveja o endereço público antes de continuar.</string>
+    <string name="rc_cloudflare_setup_apply_help">O Control preenche os detalhes da ligação. Aplique as alterações e inicie uma sessão.</string>
+    <string name="rc_cloudflare_setup_connect_help">Copie o endereço HTTPS MCP para Plugins no ChatGPT e aprove o pedido de ligação no Control.</string>
+    <string name="rc_cloudflare_setup_cleanup_help">Parar termina a ligação. Remover a ligação Cloudflare guardada limpa as definições desta aplicação; não elimina túneis nem registos DNS da sua conta Cloudflare.</string>
+</resources>

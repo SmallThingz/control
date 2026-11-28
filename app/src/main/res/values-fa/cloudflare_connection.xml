@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rc_cloudflare_mode_title">نوع تونل</string>
+    <string name="rc_cloudflare_mode_named">تونل نام‌دار</string>
+    <string name="rc_cloudflare_mode_quick">پیوند موقت</string>
+    <string name="rc_cloudflare_quick_help">برای ایجاد پیوند موقت Cloudflare بدون حساب یا دامنه، یک نشست را آغاز کنید. نشانی در هر نشست تغییر می‌کند. پیوندهای موقت برای استفادهٔ کوتاه‌مدت هستند و از جریان رویدادهای ارسالی سرور پشتیبانی نمی‌کنند.</string>
+    <string name="rc_cloudflare_quick_connect">نشانی HTTPS MCP نشست را در بخش Plugins در ChatGPT اضافه کنید، سپس درخواست اتصال را در Control بررسی کنید. با پایان نشست، پیوند از کار می‌افتد.</string>
+</resources>

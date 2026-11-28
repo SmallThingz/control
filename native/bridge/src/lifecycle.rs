@@ -29,10 +29,19 @@ mod android {
         thread,
     };
     use tokio::{net::TcpListener, sync::oneshot};
+    mod pending { include!("lifecycle_pending.rs"); }
+    use crate::pending_oauth::{PendingConfig, PendingOAuthGate};
+
+    enum Startup { Existing(crate::bridge_auth::BridgeAuthConfig), Pending(PendingConfig) }
+    enum PreparedStartup {
+        Existing(Option<Arc<crate::oauth::OAuthState>>),
+        Pending(PendingConfig),
+    }
     struct Running {
         stop: oneshot::Sender<()>,
         thread: thread::JoinHandle<()>,
         app_tools: Option<Arc<AppTools>>,
+        gate: Option<Arc<PendingOAuthGate>>,
     }
     static RUNNING: Mutex<Option<Running>> = Mutex::new(None);
 
@@ -155,21 +164,34 @@ mod android {
         pair_port: jint,
         auth: crate::bridge_auth::BridgeAuthConfig,
     ) -> jboolean {
+        u8::from(unsafe { start_listener(env, mcp, pair, files_dir, topics_bridge, mcp_port, pair_port, Startup::Existing(auth)) }.is_some())
+    }
+
+    unsafe fn start_listener(
+        env: *mut JNIEnv,
+        mcp: jstring,
+        pair: jstring,
+        files_dir: jstring,
+        topics_bridge: jclass,
+        mcp_port: jint,
+        pair_port: jint,
+        auth: Startup,
+    ) -> Option<Option<Arc<PendingOAuthGate>>> {
         let Some((mcp_address, pair_address)) = super::listener_addresses(mcp_port, pair_port)
         else {
-            return 0;
+            return None;
         };
         let (Some(mcp), Some(pair)) = (unsafe { key(env, mcp) }, unsafe { key(env, pair) }) else {
-            return 0;
+            return None;
         };
         if pair == mcp {
-            return 0;
+            return None;
         }
         let Ok(mut guard) = RUNNING.lock() else {
-            return 0;
+            return None;
         };
         if guard.is_some() {
-            return 0;
+            return None;
         }
         let files_dir = unsafe { java_string(env, files_dir, 4096) }.map(PathBuf::from);
         let app_bridge = files_dir
@@ -203,8 +225,12 @@ mod android {
             .spawn(move || {
                 // Validate and acquire the durable OAuth store before reporting readiness.
                 // Any failure closes the acknowledgement channel; no listener is exposed.
-                let Ok(oauth) = auth.prepare(&mcp) else {
-                    return;
+                let prepared = match auth {
+                    Startup::Existing(auth) => match auth.prepare(&mcp) {
+                        Ok(oauth) => PreparedStartup::Existing(oauth),
+                        Err(_) => return,
+                    },
+                    Startup::Pending(config) => PreparedStartup::Pending(config),
                 };
                 let Ok(rt) = tokio::runtime::Builder::new_current_thread()
                     .enable_all()
@@ -222,25 +248,35 @@ mod android {
                     ) else {
                         return;
                     };
-                    if ready.send(()).is_err() {
-                        return;
+                    match prepared {
+                        PreparedStartup::Existing(oauth) => {
+                            if ready.send(None).is_err() { return; }
+                            tokio::select! {_=crate::serve_with_app_tools_and_auth(m,p,mcp,pair,listener_tools,oauth)=>{},_=done=>{}}
+                        }
+                        PreparedStartup::Pending(config) => {
+                            let Ok(gate) = crate::pending_oauth_listener::listener_gate(config, mcp, mcp_address.port(), pair_address.port(), listener_tools) else { return; };
+                            if ready.send(Some(gate.clone())).is_err() { return; }
+                            tokio::select! {_=crate::pending_oauth_listener::serve(gate.clone(),m,p,pair)=>{},_=done=>{}}
+                            let lease = gate.lease();
+                            gate.close(&lease.native_lease, lease.generation);
+                        }
                     }
-                    tokio::select! {_=crate::serve_with_app_tools_and_auth(m,p,mcp,pair,listener_tools,oauth)=>{},_=done=>{}}
                 });
             });
         let Ok(thread) = thread else {
-            return 0;
+            return None;
         };
-        if ack.recv().is_err() {
-            let _ = thread.join();
-            return 0;
-        }
+        let gate = match ack.recv() {
+            Ok(gate) => gate,
+            Err(_) => { let _ = thread.join(); return None; }
+        };
         *guard = Some(Running {
             stop,
             thread,
             app_tools,
+            gate: gate.clone(),
         });
-        1
+        Some(gate)
     }
     #[unsafe(no_mangle)]
     pub extern "system" fn Java_dev_aicore_app_phone_PhoneBridgeNative_prepareAppStorage(
@@ -270,6 +306,16 @@ mod android {
                 .is_ok_and(|guard| guard.as_ref().is_some_and(|r| !r.thread.is_finished())),
         )
     }
+    fn stop_running(r: Running) {
+        if let Some(gate) = &r.gate {
+            let lease = gate.lease();
+            gate.close(&lease.native_lease, lease.generation);
+            gate.wait_preparation();
+        }
+        let _ = r.stop.send(());
+        let _ = r.thread.join();
+    }
+
     #[unsafe(no_mangle)]
     pub extern "system" fn Java_dev_aicore_app_phone_PhoneBridgeNative_stop(
         _: *mut JNIEnv,
@@ -277,8 +323,7 @@ mod android {
     ) {
         if let Ok(mut guard) = RUNNING.lock() {
             if let Some(r) = guard.take() {
-                let _ = r.stop.send(());
-                let _ = r.thread.join();
+                stop_running(r);
             }
         }
     }

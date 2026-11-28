@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rc_cloudflare_mode_title">نوع النفق</string>
+    <string name="rc_cloudflare_mode_named">نفق مسمّى</string>
+    <string name="rc_cloudflare_mode_quick">رابط مؤقت</string>
+    <string name="rc_cloudflare_quick_help">ابدأ جلسة لإنشاء رابط Cloudflare مؤقت دون حساب أو نطاق. يتغير العنوان مع كل جلسة. الروابط المؤقتة مخصصة للاستخدام لفترة قصيرة ولا تدعم تدفقات الأحداث المرسلة من الخادم.</string>
+    <string name="rc_cloudflare_quick_connect">أضف عنوان HTTPS MCP للجلسة في قسم Plugins في ChatGPT، ثم راجع طلب الاتصال في Control. يتوقف الرابط عن العمل عند انتهاء الجلسة.</string>
+</resources>

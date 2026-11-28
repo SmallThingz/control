@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rc_oauth_consent_title">ਇਸ ਕਨੈਕਸ਼ਨ ਦੀ ਆਗਿਆ ਦੇਣੀ ਹੈ?</string>
+    <string name="rc_oauth_consent_explanation">ਸਿਰਫ਼ ਉਸੇ ਕਨੈਕਸ਼ਨ ਦੀ ਆਗਿਆ ਦਿਓ ਜਿਸ ਲਈ ਤੁਸੀਂ ਹੁਣੇ ਬੇਨਤੀ ਕੀਤੀ ਹੈ। ਇਸ ਕਲਾਇੰਟ ਨੂੰ ਆਗਿਆ ਦੇਣ ਨਾਲ ਇਸ ਨੂੰ Control ਦੇ ਇਸ ਸੈਸ਼ਨ ਲਈ ਚਾਲੂ ਟੂਲਾਂ ਤੱਕ ਪਹੁੰਚ ਮਿਲਦੀ ਹੈ।</string>
+    <string name="rc_oauth_consent_client">ਕਲਾਇੰਟ</string>
+    <string name="rc_oauth_consent_server">Control ਦਾ ਪਤਾ</string>
+    <string name="rc_oauth_consent_resource">ਮੰਗਿਆ ਗਿਆ ਸਰੋਤ</string>
+    <string name="rc_oauth_consent_redirect">ਵਾਪਸੀ ਦਾ ਪਤਾ</string>
+    <string name="rc_oauth_consent_scope">ਮੰਗੀ ਗਈ ਪਹੁੰਚ</string>
+    <string name="rc_oauth_consent_unavailable">ਇਹ ਬੇਨਤੀ ਹੁਣ ਉਪਲਬਧ ਨਹੀਂ ਹੈ। ਕਨੈਕਟ ਕਰਨ ਦੀ ਕੋਸ਼ਿਸ਼ ਕਰ ਰਹੀ ਐਪ ਵਿੱਚ ਵਾਪਸ ਜਾਓ ਅਤੇ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।</string>
+</resources>

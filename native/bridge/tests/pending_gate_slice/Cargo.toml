@@ -1,0 +1,38 @@
+[package]
+name = "phone-pending-guard-slice"
+version = "0.1.0"
+edition = "2024"
+autotests = false
+
+[workspace]
+
+[lib]
+path = "lib.rs"
+
+[dependencies]
+reqwest = { version = "=0.12.28", default-features = false, features = ["rustls-tls-webpki-roots"] }
+httpdate = { version = "=1.0.3" }
+anyhow = { version = "=1.0.105" }
+tempfile = { version = "=3.27.0" }
+tracing = { version = "=0.1.44" }
+zeroize = { version = "=1.9.2" }
+base64 = { version = "=0.23.1" }
+libc = { version = "=0.2.191" }
+sha2 = { version = "=0.10.9" }
+axum = { version = "=0.8.9", default-features = false, features = ["http1", "json", "tokio", "form", "query"] }
+getrandom = { version = "=0.4.3" }
+serde = { version = "=1.0.229", features = ["derive"] }
+serde_json = { version = "=1.0.154" }
+subtle = { version = "=2.6.1" }
+tokio = { version = "=1.54.1", features = ["rt", "macros", "net", "time", "test-util"] }
+url = { version = "=2.5.8" }
+tower = { version = "=0.5.3", features = ["util"] }
+jni-sys = { version = "=0.3.1" }
+
+[profile.dev]
+debug = 0
+incremental = false
+
+[profile.test]
+debug = 0
+incremental = false

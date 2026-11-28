@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rc_oauth_consent_title">Bu bağlantıya izin verilsin mi?</string>
+    <string name="rc_oauth_consent_explanation">Yalnızca az önce istediğiniz bağlantıya izin verin. Bu istemciye izin vermek, bu Control oturumu için etkinleştirilmiş araçlara erişmesini sağlar.</string>
+    <string name="rc_oauth_consent_client">İstemci</string>
+    <string name="rc_oauth_consent_server">Control adresi</string>
+    <string name="rc_oauth_consent_resource">İstenen kaynak</string>
+    <string name="rc_oauth_consent_redirect">Dönüş adresi</string>
+    <string name="rc_oauth_consent_scope">İstenen erişim</string>
+    <string name="rc_oauth_consent_unavailable">Bu istek artık kullanılamıyor. Bağlanmaya çalışan uygulamaya dönüp tekrar deneyin.</string>
+</resources>

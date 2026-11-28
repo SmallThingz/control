@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="rc_cloudflare_public_origin">Origine HTTPS publique</string>
-    <string name="rc_cloudflare_server_url">URL du serveur MCP (paramètres appliqués)</string>
+    <string name="rc_cloudflare_server_url">URL du serveur MCP</string>
     <string name="rc_cloudflare_owner_key">Clé de connexion du propriétaire</string>
     <string name="rc_cloudflare_owner_generate">Générer la clé de connexion du propriétaire</string>
     <string name="rc_cloudflare_owner_regenerate">Remplacer la clé du propriétaire à l’application des modifications</string>

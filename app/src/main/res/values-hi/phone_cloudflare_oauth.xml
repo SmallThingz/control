@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="rc_cloudflare_public_origin">सार्वजनिक HTTPS ऑरिजिन</string>
-    <string name="rc_cloudflare_server_url">MCP सर्वर URL (लागू की गई सेटिंग)</string>
+    <string name="rc_cloudflare_server_url">MCP सर्वर URL</string>
     <string name="rc_cloudflare_owner_key">मालिक की लॉगिन कुंजी</string>
     <string name="rc_cloudflare_owner_generate">मालिक की लॉगिन कुंजी बनाएँ</string>
     <string name="rc_cloudflare_owner_regenerate">बदलाव लागू करने पर मालिक की लॉगिन कुंजी बदलें</string>

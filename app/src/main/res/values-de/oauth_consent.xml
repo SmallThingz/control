@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rc_oauth_consent_title">Diese Verbindung zulassen?</string>
+    <string name="rc_oauth_consent_explanation">Lasse nur eine Verbindung zu, die du gerade angefordert hast. Wenn du diesen Client zulässt, erhält er Zugriff auf die für diese Control-Sitzung aktivierten Werkzeuge.</string>
+    <string name="rc_oauth_consent_client">Client</string>
+    <string name="rc_oauth_consent_server">Control-Adresse</string>
+    <string name="rc_oauth_consent_resource">Angeforderte Ressource</string>
+    <string name="rc_oauth_consent_redirect">Rückleitungsadresse</string>
+    <string name="rc_oauth_consent_scope">Angeforderter Zugriff</string>
+    <string name="rc_oauth_consent_unavailable">Diese Anfrage ist nicht mehr verfügbar. Kehre zur App zurück, die die Verbindung herstellen möchte, und versuche es erneut.</string>
+</resources>

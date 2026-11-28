@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rc_cloudflare_mode_title">Tunnel type</string>
+    <string name="rc_cloudflare_mode_named">Named tunnel</string>
+    <string name="rc_cloudflare_mode_quick">Temporary link</string>
+    <string name="rc_cloudflare_quick_help">Start a session to create a temporary Cloudflare link without an account or domain. The address changes each session. Temporary links are for short-lived use and do not support server-sent event streams.</string>
+    <string name="rc_cloudflare_quick_connect">Add the session’s HTTPS MCP address in ChatGPT Plugins, then review the connection request in Control. The link stops working when the session ends.</string>
+</resources>

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rc_cloudflare_sign_in">Đăng nhập vào Cloudflare</string>
+    <string name="rc_cloudflare_sign_in_hint">Chọn tài khoản và tên miền của bạn trong Cloudflare. Control sẽ điền thông tin kết nối.</string>
+    <string name="rc_cloudflare_signing_in">Hoàn tất đăng nhập trong trình duyệt.</string>
+    <string name="rc_cloudflare_choose_connection">Chọn kết nối</string>
+    <string name="rc_cloudflare_create_connection">Tạo kết nối mới</string>
+    <string name="rc_cloudflare_use_connection">Dùng kết nối này</string>
+    <string name="rc_cloudflare_account_zone">%1$s · %2$s</string>
+    <string name="rc_cloudflare_confirm_create">Tạo kết nối tại %1$s?</string>
+    <string name="rc_cloudflare_confirm_use">Dùng %1$s cho ứng dụng này?</string>
+    <string name="rc_cloudflare_setup_preparing">Đang chuẩn bị kết nối…</string>
+    <string name="rc_cloudflare_setup_failed">Không thể thiết lập kết nối này.</string>
+    <string name="rc_cloudflare_login_failed">Không thể đăng nhập vào Cloudflare.</string>
+    <string name="rc_cloudflare_setup_interrupted">Quá trình thiết lập bị gián đoạn. Hãy xem lại lần thử trước trước khi tạo kết nối khác.</string>
+    <string name="rc_cloudflare_setup_cleanup">Đang hoàn tất lần đăng nhập trước…</string>
+    <string name="rc_cloudflare_connection_incompatible">Kết nối này dùng cấu hình khác. Kết nối chưa bị thay đổi.</string>
+    <string name="rc_cloudflare_no_existing_connections">Không tìm thấy kết nối tương thích. Hãy tạo kết nối mới.</string>
+    <string name="rc_cloudflare_connection_ready_draft">Đã thêm thông tin kết nối. Hãy áp dụng các thay đổi để sử dụng.</string>
+    <string name="rc_cloudflare_capability_denied">Tài khoản Cloudflare của bạn không cho phép thao tác thiết lập này.</string>
+    <string name="rc_cloudflare_login_open_failed">Không thể mở trang đăng nhập Cloudflare.</string>
+    <string name="rc_cloudflare_uncertain_remote">Cloudflare có thể đã tạo một kết nối. Hãy kiểm tra trước khi thử lại.</string>
+    <string name="rc_cloudflare_setup_choose_help">Chọn kết nối hiện có tương thích hoặc tạo kết nối mới. Kiểm tra địa chỉ công khai trước khi tiếp tục.</string>
+    <string name="rc_cloudflare_setup_apply_help">Control sẽ điền thông tin kết nối. Áp dụng các thay đổi, rồi bắt đầu phiên.</string>
+    <string name="rc_cloudflare_setup_connect_help">Sao chép địa chỉ HTTPS MCP vào Plugins trong ChatGPT, rồi phê duyệt yêu cầu kết nối trong Control.</string>
+    <string name="rc_cloudflare_setup_cleanup_help">Dừng sẽ kết thúc kết nối. Xóa kết nối Cloudflare đã lưu sẽ xóa các tùy chọn cài đặt trong ứng dụng này; thao tác này không xóa đường hầm hay bản ghi DNS trong tài khoản Cloudflare của bạn.</string>
+</resources>

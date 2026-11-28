@@ -15,13 +15,16 @@ import java.net.ServerSocket
 import java.net.URL
 import java.nio.file.Files
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
 
 /** Owns the connector for the Android MCP listener, including its idle foreground service. */
 internal object PhoneTunnel {
     enum class State(val label: String, private val labelResource: Int) {
         STOPPED("Stopped", R.string.rc_diag_tunnel_stopped), STARTING("Connecting tunnel…", R.string.rc_diag_tunnel_connecting), CONNECTED("Tunnel connected", R.string.rc_diag_tunnel_connected),
         RETRYING("Tunnel disconnected · retrying", R.string.rc_diag_tunnel_retrying), MISSING("Tunnel client missing from this build", R.string.rc_diag_tunnel_missing),
-        NOT_CONFIGURED("Set up the selected tunnel in Settings", R.string.rc_diag_tunnel_setup);
+        NOT_CONFIGURED("Set up the selected tunnel in Settings", R.string.rc_diag_tunnel_setup),
+        DISCONNECTED("Disconnected", R.string.rc_diag_bridge_disconnected);
 
         fun label(context: Context): String = context.getString(labelResource)
     }
@@ -32,15 +35,49 @@ internal object PhoneTunnel {
         fun port() = cloudflarePort ?: readHealthPort(directory.resolve("health.url"))
     }
 
+    /** One actual PhoneSession and one lease per user Start. Root owns session
+     * lifecycle and keys; `owner` is the stable PhoneSession instance.
+     * Callbacks run on the tunnel worker and must post UI work, never block it.
+     */
+    interface QuickOwnerPort {
+        fun ownsLease(lease: PendingOAuthLease): Boolean
+        /** Complete only after this lease's actual session and matching listener retire.
+         * Idempotent for an already retired captured lease; never stop another owner.
+         */
+        fun retireLease(owner: Any, ticket: Long, lease: PendingOAuthLease, finished: () -> Unit)
+        fun onState(owner: Any, ticket: Long, lease: PendingOAuthLease?, state: State, publicOrigin: String?)
+    }
+    private class QuickAttempt(val ticket: Long, val lease: PendingOAuthLease) {
+        var child: QuickCloudflareConnector.Child? = null
+        val failed = AtomicBoolean(false)
+        var origin: String? = null
+        var unhealthySince = SystemClock.elapsedRealtime()
+        var retirementRequested = false
+        var retired = false
+    }
+    private class QuickRun(val owner: Any, val port: QuickOwnerPort, initial: QuickAttempt) {
+        val stopping = AtomicBoolean(false)
+        @Volatile var attempt: QuickAttempt? = initial
+        @Volatile var ticket: Long = initial.ticket
+        var wake = 0L
+    }
+    private val quick = AtomicReference<QuickRun?>()
+    private class QuickEndpoint(val run: QuickRun, val attempt: QuickAttempt, val origin: String)
+    private val quickEndpoint = AtomicReference<QuickEndpoint?>()
+    val quickPublicOrigin: String? get() = quickEndpoint.get()?.takeIf {
+        quick.get() === it.run && it.run.attempt === it.attempt && !it.run.stopping.get() &&
+            !it.attempt.failed.get() && !it.attempt.lease.closed.get()
+    }?.origin
+
     private val worker = PhoneTunnelScheduler(stopped = {
-        state == State.STOPPED && bearer == null && running == null
+        state == State.STOPPED && bearer == null && running == null && quick.get() == null
     })
     @Volatile private var app: Context? = null
     @Volatile var state: State = State.STOPPED
         private set
-    private var bearer: String? = null
+    @Volatile private var bearer: String? = null
     private var generation = 0L
-    private var running: Running? = null
+    @Volatile private var running: Running? = null
     private var nextDelay = 1L
 
     fun initialize(context: Context) {
@@ -70,8 +107,10 @@ internal object PhoneTunnel {
             val store = TunnelConfigStore(context)
             when (provider) {
                 TunnelProvider.CHATGPT -> store.chatGpt() != null
-                TunnelProvider.CLOUDFLARE -> store.cloudflareToken() != null &&
-                    runCatching { store.cloudflareOAuthForExport() != null }.getOrDefault(false)
+                TunnelProvider.CLOUDFLARE -> runCatching {
+                    store.cloudflareMode() == CloudflareConnectionMode.QUICK ||
+                        (store.cloudflareToken() != null && store.cloudflareOAuthForExport() != null)
+                }.getOrDefault(false)
             }
         }
     }
@@ -80,15 +119,189 @@ internal object PhoneTunnel {
 
     fun listenerChanged(credential: String?) {
         worker.execute {
+            // Pending/ready Quick leases have an explicit handoff. A delayed legacy
+            // notification cannot authorize a connector for that lease.
+            quick.get()?.let { run ->
+                bearer = credential
+                if (credential != null) stopQuick(run.owner)
+                return@execute
+            }
             if (credential == bearer) return@execute
             bearer = credential
             restart()
         }
     }
 
-    fun refresh() { worker.execute { restart() } }
+    fun refresh() {
+        quick.get()?.let { stopQuick(it.owner); return }
+        worker.execute { restart() }
+    }
+
+    /** Call only after the root-owned session has borrowed this exact pending lease.
+     * false leaves the rejected lease with the caller for matched retirement.
+     */
+    fun startQuick(owner: Any, initialLease: PendingOAuthLease, ownerPort: QuickOwnerPort): Boolean {
+        val context = app ?: return false
+        if (initialLease.closed.get() || bearer != null || running != null ||
+            !quickSelected(context) || !runCatching { ownerPort.ownsLease(initialLease) }.getOrDefault(false)) return false
+        val run = QuickRun(owner, ownerPort, QuickAttempt(0, initialLease))
+        if (!quick.compareAndSet(null, run)) return false
+        try {
+            worker.execute {
+                if (quick.get() !== run) return@execute
+                val attempt = QuickAttempt(++generation, initialLease)
+                run.ticket = attempt.ticket; run.attempt = attempt
+                if (run.stopping.get()) cleanupQuick(run, attempt) else launchQuick(run, attempt)
+            }
+        } catch (_: Exception) { quick.compareAndSet(run, null); return false }
+        return true
+    }
+
+    /** Gate revocation precedes queued work, including Stop during launch/activation. */
+    fun stopQuick(owner: Any) {
+        val run = quick.get()?.takeIf { it.owner === owner } ?: return
+        run.stopping.set(true)
+        run.attempt?.lease?.let { runCatching { it.closeGate() } }
+        worker.execute {
+            if (quick.get() !== run) return@execute
+            run.attempt?.let { cleanupQuick(run, it) } ?: finishQuickStop(run)
+        }
+    }
+
+    private fun quickSelected(context: Context): Boolean = runCatching {
+        CommittedPhoneSettings.access {
+            val pending = pendingSettingsImportWhenUnlocked(context)
+            !settingsRouteRecoveryRequired(context, pending) && provider(context, pending) == TunnelProvider.CLOUDFLARE &&
+                TunnelConfigStore(context).cloudflareMode() == CloudflareConnectionMode.QUICK
+        }
+    }.getOrDefault(false)
+
+    private fun quickCurrent(run: QuickRun, attempt: QuickAttempt): Boolean =
+        quick.get() === run && run.attempt === attempt && run.ticket == attempt.ticket &&
+            !run.stopping.get() && !attempt.failed.get() && !attempt.lease.closed.get()
+
+    private fun quickOwned(run: QuickRun, attempt: QuickAttempt): Boolean =
+        quickCurrent(run, attempt) && runCatching { run.port.ownsLease(attempt.lease) }.getOrDefault(false)
+
+    private fun launchQuick(run: QuickRun, attempt: QuickAttempt) {
+        val context = app
+        if (context == null || !quickSelected(context) || !quickOwned(run, attempt)) {
+            run.stopping.set(true); cleanupQuick(run, attempt); return
+        }
+        publishQuick(run, attempt, State.STARTING, null)
+        try {
+            // Failed may run synchronously BEFORE launch returns its child. Revoke
+            // the captured lease first; installed-child identity is checked later.
+            attempt.child = QuickCloudflareConnector.launch(context, attempt.lease.mcpOrigin, attempt.ticket) { ticket, event ->
+                if (event is QuickCloudflareConnector.Event.Failed) {
+                    attempt.failed.set(true)
+                    runCatching { attempt.lease.closeGate() }
+                }
+                worker.execute {
+                    if (quick.get() !== run || run.attempt !== attempt || ticket != attempt.ticket || attempt.child !== event.child)
+                        return@execute
+                    when (event) {
+                        is QuickCloudflareConnector.Event.Failed -> cleanupQuick(run, attempt)
+                        is QuickCloudflareConnector.Event.Origin -> {
+                            if (!quickOwned(run, attempt) || !event.child.isAlive) { cleanupQuick(run, attempt); return@execute }
+                            if (attempt.origin != null) { cleanupQuick(run, attempt); return@execute }
+                            val activated = runCatching {
+                                PhoneBridgeAuthentication.activatePendingOAuth(attempt.lease, event.origin)
+                            }.getOrDefault(OAuthActivationResult.PREPARE_FAILED)
+                            if (activated != OAuthActivationResult.READY || !quickOwned(run, attempt) || !event.child.isAlive) {
+                                cleanupQuick(run, attempt); return@execute
+                            }
+                            attempt.origin = event.origin
+                            pollQuick(run, attempt)
+                        }
+                    }
+                }
+            }
+            if (!quickOwned(run, attempt) || attempt.child?.isAlive != true) cleanupQuick(run, attempt)
+            else pollQuick(run, attempt)
+        } catch (_: Exception) {
+            // Connector contract: every successfully spawned child returns its owner
+            // handle even when monitor startup fails. Exceptions imply no child.
+            cleanupQuick(run, attempt)
+        }
+    }
+
+    private fun pollQuick(run: QuickRun, attempt: QuickAttempt) {
+        if (quick.get() !== run || run.attempt !== attempt) return
+        val context = app
+        if (context == null || !quickSelected(context)) run.stopping.set(true)
+        val child = attempt.child
+        if (!quickOwned(run, attempt) || child == null || !child.isAlive) { cleanupQuick(run, attempt); return }
+        val healthy = healthy(child.metricsPort, "ready")
+        // A child can exit while the bounded health request is in flight.
+        if (!quickOwned(run, attempt) || !child.isAlive) { cleanupQuick(run, attempt); return }
+        val now = SystemClock.elapsedRealtime()
+        if (healthy && attempt.origin != null) {
+            attempt.unhealthySince = 0
+            publishQuick(run, attempt, State.CONNECTED, attempt.origin)
+            scheduleQuick(run, 10) { pollQuick(run, attempt) }
+        } else {
+            if (attempt.unhealthySince == 0L) attempt.unhealthySince = now
+            val elapsed = now - attempt.unhealthySince
+            if (elapsed >= 60_000) { cleanupQuick(run, attempt); return }
+            publishQuick(run, attempt, State.STARTING, null)
+            scheduleQuick(run, 2) { pollQuick(run, attempt) }
+        }
+    }
+
+    private fun cleanupQuick(run: QuickRun, attempt: QuickAttempt) {
+        if (quick.get() !== run || run.attempt !== attempt) return
+        run.stopping.set(true)
+        attempt.failed.set(true)
+        runCatching { attempt.lease.closeGate() }
+        attempt.child?.closeOutput()
+        publishQuick(run, attempt, State.DISCONNECTED, null)
+        // Keep the closed listener's ports reserved until the old connector and
+        // readers are reaped. Releasing ports earlier could let a surviving child
+        // forward its old hostname to a replacement listener on the same port.
+        val reaped = attempt.child?.terminateAndReap(2000) ?: true
+        if (!reaped) { scheduleQuick(run, 2) { cleanupQuick(run, attempt) }; return }
+        attempt.child = null
+        if (!attempt.retirementRequested) {
+            attempt.retirementRequested = true
+            try {
+                run.port.retireLease(run.owner, attempt.ticket, attempt.lease) {
+                    worker.execute {
+                        attempt.retired = true
+                        if (quick.get() === run && run.attempt === attempt) cleanupQuick(run, attempt)
+                    }
+                }
+            } catch (_: Exception) { attempt.retirementRequested = false }
+        }
+        if (!attempt.retired) { scheduleQuick(run, 2) { cleanupQuick(run, attempt) }; return }
+        run.attempt = null
+        finishQuickStop(run)
+    }
+
+    private fun finishQuickStop(run: QuickRun) {
+        if (quick.get() !== run || run.attempt != null) return
+        run.wake++
+        quickEndpoint.set(null)
+        state = State.STOPPED
+        quick.compareAndSet(run, null)
+        runCatching { run.port.onState(run.owner, run.ticket, null, State.STOPPED, null) }
+        if (bearer != null) restart()
+    }
+
+    private fun publishQuick(run: QuickRun, attempt: QuickAttempt, value: State, origin: String?) {
+        if (quick.get() !== run || run.attempt !== attempt) return
+        if (origin != null && !quickOwned(run, attempt)) return
+        state = value; quickEndpoint.set(origin?.let { QuickEndpoint(run, attempt, it) })
+        runCatching { run.port.onState(run.owner, attempt.ticket, attempt.lease, value, origin) }
+    }
+
+    private fun scheduleQuick(run: QuickRun, seconds: Long, work: () -> Unit) {
+        val wake = ++run.wake
+        worker.schedule({ if (quick.get() === run && run.wake == wake) work() }, seconds, TimeUnit.SECONDS)
+    }
 
     private fun restart() {
+        if (quick.get() != null) return
         val ticket = ++generation
         nextDelay = 1
         if (!closeChild()) {
@@ -103,16 +316,25 @@ internal object PhoneTunnel {
     }
 
     private fun poll(ticket: Long) {
-        if (ticket != generation) return
+        if (ticket != generation || quick.get() != null) return
         val credential = bearer ?: return
         val context = app ?: return
         val pending = pendingSettingsImportWhenUnlocked(context)
+        var quickMode = false
         val (choice, chatGpt, cloudflare) = CommittedPhoneSettings.access {
             val recovering = settingsRouteRecoveryRequired(context, pending)
             val provider = if (recovering) running?.provider ?: provider(context, pending) else provider(context, pending)
             val store = if (running == null && !recovering) TunnelConfigStore(context) else null
+            quickMode = !recovering && provider == TunnelProvider.CLOUDFLARE &&
+                TunnelConfigStore(context).cloudflareMode() == CloudflareConnectionMode.QUICK
             Triple(provider, store?.takeIf { provider == TunnelProvider.CHATGPT }?.chatGpt(),
-                store?.takeIf { provider == TunnelProvider.CLOUDFLARE }?.cloudflareToken())
+                store?.takeIf { provider == TunnelProvider.CLOUDFLARE && !quickMode }?.cloudflareToken())
+        }
+        if (quickMode) {
+            // A legacy listener notification is not a pending OAuth lease handoff.
+            state = State.NOT_CONFIGURED
+            if (!closeChild()) schedule(ticket, 2, backOff = false)
+            return
         }
         var child = running
         if (child != null && !child.process.isAlive) {

@@ -8,22 +8,24 @@ internal class LocalPhoneBridge(
     private val stopNative: () -> Unit,
     private val nativeRunning: () -> Boolean,
     private val listenerChanged: (String?) -> Unit = {},
+    private val closePending: (PendingOAuthLease) -> Boolean = { false },
+    private val stopPending: (PendingOAuthLease) -> Boolean = { false },
+    private val currentOAuthLease: () -> PendingOAuthLease? = { null },
 ) {
-    companion object {
-        val shared = LocalPhoneBridge({ bearer, pairingToken ->
-            PhoneAppTools.startBridge(bearer, pairingToken)
-        }, { PhoneBridgeAuthentication.stop() }, { PhoneBridgeNative.isRunning() }, PhoneTunnel::listenerChanged)
-    }
+    companion object {}
 
     private class Standby(val owner: Any, val bearer: String, val pairingToken: String)
 
     private var standby: Standby? = null
     private var runningStandby: Standby? = null
-    private class Session(val owner: Any, val bearer: String)
+    private class Session(val owner: Any, val bearer: String, val pendingLease: PendingOAuthLease? = null, val oauthLease: PendingOAuthLease? = pendingLease)
     private var session: Session? = null
+    private class Pending(val owner: Any, val bearer: String, val pairingToken: String, val lease: PendingOAuthLease)
+    private var pending: Pending? = null
     private val random = SecureRandom()
 
     @Synchronized fun keepAvailable(owner: Any, bearer: String, admitted: () -> Boolean): Boolean {
+        if (pending != null) return false
         if (!admitted()) return false
         val current = standby
         if (current == null || current.owner !== owner || current.bearer != bearer) {
@@ -43,9 +45,14 @@ internal class LocalPhoneBridge(
     /** Returns the private pairing token for this visit. */
     @Synchronized fun open(owner: Any, bearer: String, freshPairingToken: String): String? {
         if (session != null) return null
+        pending?.let {
+            if (it.owner !== owner || it.bearer != bearer || it.lease.closed.get() || !nativeRunning()) return null
+            session = Session(owner, bearer, it.lease)
+            return it.pairingToken
+        }
         val running = runningStandby
         if (running != null && running.bearer == bearer && nativeRunning()) {
-            session = Session(owner, bearer)
+            session = Session(owner, bearer, oauthLease = currentOAuthLease())
             return running.pairingToken
         }
         stopStandby()
@@ -53,18 +60,48 @@ internal class LocalPhoneBridge(
             restoreStandby()
             return null
         }
-        session = Session(owner, bearer)
+        session = Session(owner, bearer, oauthLease = currentOAuthLease())
         return freshPairingToken
     }
 
     @Synchronized fun close(owner: Any, disconnected: Boolean) {
         if (session?.owner !== owner) return
+        session?.pendingLease?.let { lease ->
+            session = null
+            pending?.takeIf { it.lease === lease }?.let { stopOwnedListener(it.owner, lease) }
+            return
+        }
         session = null
         if (!disconnected || runningStandby == null) {
             stopListener()
             runningStandby = null
         }
         restoreStandby()
+    }
+
+    /** Admission remains synchronous with bind; the factory is never invoked when busy. */
+    @Synchronized internal fun reservePendingOAuth(owner: Any, bearer: String, pairingToken: String,
+        begin: () -> PendingOAuthLease?): PendingOAuthLease? {
+        if (pending != null || session != null || standby != null || runningStandby != null || nativeRunning()) return null
+        val lease = begin() ?: return null
+        pending = Pending(owner, bearer, pairingToken, lease)
+        // PhoneTunnel integration receives this lease explicitly; the legacy listenerChanged
+        // callback would start the named/static path before OAuth activation.
+        return lease
+    }
+
+    @Synchronized fun ownsOAuthLease(owner: Any, lease: PendingOAuthLease): Boolean =
+        session?.let { it.owner === owner && it.oauthLease === lease && !lease.closed.get() } == true
+
+    @Synchronized fun stopOwnedListener(owner: Any, lease: PendingOAuthLease): Boolean {
+        val current = pending ?: return false
+        if (current.owner !== owner || current.lease !== lease) return false
+        closePending(lease)
+        if (!stopPending(lease)) return false
+        pending = null
+        // The root owner must stop the real PhoneSession. Retain its LocalPhoneBridge
+        // reservation until close(sessionOwner), so a fresh lease cannot race current.
+        return true
     }
 
     private fun startListener(bearer: String, pairingToken: String): Boolean {
@@ -89,6 +126,7 @@ internal class LocalPhoneBridge(
     }
 
     private fun restoreStandby(): Boolean {
+        if (pending != null) return false
         val current = standby
         if (runningStandby != null && (runningStandby !== current || !nativeRunning())) stopStandby()
         if (current == null || runningStandby === current) return true

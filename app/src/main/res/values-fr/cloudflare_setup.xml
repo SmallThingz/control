@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rc_cloudflare_sign_in">Se connecter à Cloudflare</string>
+    <string name="rc_cloudflare_sign_in_hint">Choisissez votre compte et votre domaine dans Cloudflare. Control renseigne les détails de connexion.</string>
+    <string name="rc_cloudflare_signing_in">Terminez la connexion dans votre navigateur.</string>
+    <string name="rc_cloudflare_choose_connection">Choisir une connexion</string>
+    <string name="rc_cloudflare_create_connection">Créer une nouvelle connexion</string>
+    <string name="rc_cloudflare_use_connection">Utiliser cette connexion</string>
+    <string name="rc_cloudflare_account_zone">%1$s · %2$s</string>
+    <string name="rc_cloudflare_confirm_create">Créer une connexion à l’adresse %1$s ?</string>
+    <string name="rc_cloudflare_confirm_use">Utiliser %1$s pour cette application ?</string>
+    <string name="rc_cloudflare_setup_preparing">Préparation de la connexion…</string>
+    <string name="rc_cloudflare_setup_failed">Impossible de configurer cette connexion.</string>
+    <string name="rc_cloudflare_login_failed">Impossible de se connecter à Cloudflare.</string>
+    <string name="rc_cloudflare_setup_interrupted">La configuration a été interrompue. Vérifiez la tentative précédente avant de créer une autre connexion.</string>
+    <string name="rc_cloudflare_setup_cleanup">Finalisation de la connexion précédente…</string>
+    <string name="rc_cloudflare_connection_incompatible">Cette connexion utilise une configuration différente. Elle n’a pas été modifiée.</string>
+    <string name="rc_cloudflare_no_existing_connections">Aucune connexion compatible trouvée. Créez une nouvelle connexion.</string>
+    <string name="rc_cloudflare_connection_ready_draft">Détails de connexion ajoutés. Appliquez vos modifications pour les utiliser.</string>
+    <string name="rc_cloudflare_capability_denied">Votre compte Cloudflare n’autorise pas cette opération de configuration.</string>
+    <string name="rc_cloudflare_login_open_failed">Impossible d’ouvrir la page de connexion à Cloudflare.</string>
+    <string name="rc_cloudflare_uncertain_remote">Cloudflare a peut-être créé une connexion. Vérifiez-la avant de réessayer.</string>
+    <string name="rc_cloudflare_setup_choose_help">Choisissez une connexion existante compatible ou créez-en une nouvelle. Vérifiez l’adresse publique avant de continuer.</string>
+    <string name="rc_cloudflare_setup_apply_help">Control renseigne les détails de connexion. Appliquez vos modifications, puis démarrez une session.</string>
+    <string name="rc_cloudflare_setup_connect_help">Copiez l’adresse HTTPS MCP dans la section Plugins de ChatGPT, puis approuvez la demande de connexion dans Control.</string>
+    <string name="rc_cloudflare_setup_cleanup_help">Arrêter met fin à la connexion. Supprimer la connexion Cloudflare enregistrée efface les paramètres de cette application, mais ne supprime ni les tunnels ni les enregistrements DNS de votre compte Cloudflare.</string>
+</resources>

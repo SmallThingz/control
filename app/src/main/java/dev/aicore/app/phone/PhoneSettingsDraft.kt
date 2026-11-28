@@ -129,6 +129,16 @@ internal class SettingsBrowserDraft {
     }
 }
 
+/** A no-op commit may acknowledge an already matching connection. Receipt failure cannot undo a save. */
+internal fun applyPhoneSettingsAndAcknowledge(
+    commit: () -> Unit,
+    acknowledge: (() -> Unit)? = null,
+): Boolean {
+    if (runCatching(commit).isFailure) return false
+    if (acknowledge != null) runCatching(acknowledge)
+    return true
+}
+
 /** Main-thread completion retained across an Activity change, after user consent has settled. */
 internal class SettingsApplyOperation(
     val successFeedback: Int? = null,
@@ -209,4 +219,8 @@ internal class RetainedPhoneSettingsDraft(
     val clientTokenRotation: ClientTokenRotation?,
     val browser: RetainedBrowserDraft,
     val requestPreferences: AgentRequestPreferences?,
+    val cloudflareMode: CloudflareConnectionMode? = null,
+    val cloudflareSetup: PhoneCloudflareSetup? = null,
+    val cloudflareJournal: CloudflareSetupJournalStore? = null,
+    val cloudflarePrepared: CloudflarePreparedNamedSetup? = null,
 )

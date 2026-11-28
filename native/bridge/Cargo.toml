@@ -36,10 +36,10 @@ subtle = "2"
 tokio = { version = "1", features = ["rt", "macros", "net", "time"] }
 url = "=2.5.8"
 jni-sys = "=0.3.1"
+tower = { version = "0.5", features = ["util"] }
 
 [dev-dependencies]
 tokio = { version = "1", features = ["test-util"] }
-tower = { version = "0.5", features = ["util"] }
 
 [profile.release]
 opt-level = "s"

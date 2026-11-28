@@ -7,6 +7,15 @@ internal object PhoneBridgeNative {
         topicsBridge: Class<*>, mcpPort: Int, pairPort: Int): Boolean
     @JvmStatic external fun startWithAuth(mcpToken: String, pairToken: String, appFilesDir: String,
         topicsBridge: Class<*>, mcpPort: Int, pairPort: Int, authJson: String): Boolean
+    /** Null means busy or failed. A successful receipt is issued only after both loopback binds. */
+    @JvmStatic external fun beginPendingOAuth(mcpToken: String, pairToken: String, appFilesDir: String,
+        topicsBridge: Class<*>, mcpPort: Int, pairPort: Int, configJson: String): String?
+    @JvmStatic external fun activatePendingOAuth(nativeLease: String, generation: Long, canonicalOrigin: String): Int
+    @JvmStatic external fun closeOAuthGate(nativeLease: String, generation: Long): Boolean
+    @JvmStatic external fun stopOwnedListener(nativeLease: String, generation: Long): Boolean
+    @JvmStatic external fun pendingOAuthConsents(nativeLease: String, generation: Long, session: String): String?
+    @JvmStatic external fun decideOAuthConsent(nativeLease: String, generation: Long, session: String,
+        transaction: String, capability: String, allow: Boolean): Boolean
     @JvmStatic external fun withToolDataLock(action: Runnable): Boolean
     @JvmStatic external fun prepareAppStorage()
     @JvmStatic external fun stop()

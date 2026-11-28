@@ -62,6 +62,18 @@ class ControlSettingsImportTest {
             .put("agentRequestsEnabled", true).put("agentRequestOverlaysEnabled", false))
     }
 
+    @Test fun cloudflareConnectionModeIsOptionalButStrictWhenPresent() {
+        validateControlSettings(settings()) // Existing backups continue to select named connections.
+        for (mode in listOf("NAMED", "QUICK")) {
+            validateControlSettings(settings().put("cloudflareMode", mode))
+        }
+        for (invalid in listOf("quick", "", "OTHER", 1, true, JSONObject.NULL)) {
+            assertThrows(Exception::class.java) {
+                validateControlSettings(settings().put("cloudflareMode", invalid))
+            }
+        }
+    }
+
     @Test fun rejectsUnknownSchemaWrongTypesAndMalformedCredentials() {
         for (invalid in listOf(
             settings().put("format", "other"),

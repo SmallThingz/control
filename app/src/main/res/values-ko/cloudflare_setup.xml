@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rc_cloudflare_sign_in">Cloudflare에 로그인</string>
+    <string name="rc_cloudflare_sign_in_hint">Cloudflare에서 계정과 도메인을 선택하세요. Control이 연결 정보를 입력합니다.</string>
+    <string name="rc_cloudflare_signing_in">브라우저에서 로그인을 완료하세요.</string>
+    <string name="rc_cloudflare_choose_connection">연결 선택</string>
+    <string name="rc_cloudflare_create_connection">새 연결 만들기</string>
+    <string name="rc_cloudflare_use_connection">이 연결 사용</string>
+    <string name="rc_cloudflare_account_zone">%1$s · %2$s</string>
+    <string name="rc_cloudflare_confirm_create">%1$s에 연결을 만들까요?</string>
+    <string name="rc_cloudflare_confirm_use">이 앱에서 %1$s을(를) 사용할까요?</string>
+    <string name="rc_cloudflare_setup_preparing">연결 준비 중…</string>
+    <string name="rc_cloudflare_setup_failed">이 연결을 설정할 수 없습니다.</string>
+    <string name="rc_cloudflare_login_failed">Cloudflare에 로그인할 수 없습니다.</string>
+    <string name="rc_cloudflare_setup_interrupted">설정이 중단되었습니다. 다른 연결을 만들기 전에 이전 시도를 확인하세요.</string>
+    <string name="rc_cloudflare_setup_cleanup">이전 로그인 마무리 중…</string>
+    <string name="rc_cloudflare_connection_incompatible">이 연결은 다른 구성을 사용합니다. 변경하지 않았습니다.</string>
+    <string name="rc_cloudflare_no_existing_connections">호환되는 연결을 찾을 수 없습니다. 새 연결을 만드세요.</string>
+    <string name="rc_cloudflare_connection_ready_draft">연결 정보를 추가했습니다. 사용하려면 변경 사항을 적용하세요.</string>
+    <string name="rc_cloudflare_capability_denied">Cloudflare 계정에서 이 설정 작업을 허용하지 않습니다.</string>
+    <string name="rc_cloudflare_login_open_failed">Cloudflare 로그인 페이지를 열 수 없습니다.</string>
+    <string name="rc_cloudflare_uncertain_remote">Cloudflare에서 연결이 생성되었을 수 있습니다. 다시 시도하기 전에 확인하세요.</string>
+    <string name="rc_cloudflare_setup_choose_help">호환되는 기존 연결을 선택하거나 새 연결을 만드세요. 계속하기 전에 공개 주소를 확인하세요.</string>
+    <string name="rc_cloudflare_setup_apply_help">Control이 연결 정보를 입력합니다. 변경 사항을 적용한 후 세션을 시작하세요.</string>
+    <string name="rc_cloudflare_setup_connect_help">HTTPS MCP 주소를 ChatGPT의 Plugins에 복사한 후 Control에서 연결 요청을 승인하세요.</string>
+    <string name="rc_cloudflare_setup_cleanup_help">중지하면 연결이 종료됩니다. 저장된 Cloudflare 연결을 삭제하면 이 앱의 설정이 지워지며, Cloudflare 계정의 터널이나 DNS 레코드는 삭제되지 않습니다.</string>
+</resources>

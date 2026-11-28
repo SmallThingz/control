@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rc_cloudflare_sign_in">登录 Cloudflare</string>
+    <string name="rc_cloudflare_sign_in_hint">在 Cloudflare 中选择你的账户和域名。Control 会填写连接详情。</string>
+    <string name="rc_cloudflare_signing_in">请在浏览器中完成登录。</string>
+    <string name="rc_cloudflare_choose_connection">选择连接</string>
+    <string name="rc_cloudflare_create_connection">创建新连接</string>
+    <string name="rc_cloudflare_use_connection">使用此连接</string>
+    <string name="rc_cloudflare_account_zone">%1$s · %2$s</string>
+    <string name="rc_cloudflare_confirm_create">在 %1$s 创建连接？</string>
+    <string name="rc_cloudflare_confirm_use">为此应用使用 %1$s？</string>
+    <string name="rc_cloudflare_setup_preparing">正在准备连接…</string>
+    <string name="rc_cloudflare_setup_failed">无法设置此连接。</string>
+    <string name="rc_cloudflare_login_failed">无法登录 Cloudflare。</string>
+    <string name="rc_cloudflare_setup_interrupted">设置已中断。创建其他连接前，请检查上次尝试的结果。</string>
+    <string name="rc_cloudflare_setup_cleanup">正在完成上次登录…</string>
+    <string name="rc_cloudflare_connection_incompatible">此连接使用不同的配置。未对其进行更改。</string>
+    <string name="rc_cloudflare_no_existing_connections">未找到兼容的连接。请创建新连接。</string>
+    <string name="rc_cloudflare_connection_ready_draft">已添加连接详情。请应用更改以使用这些详情。</string>
+    <string name="rc_cloudflare_capability_denied">你的 Cloudflare 账户不允许执行此设置操作。</string>
+    <string name="rc_cloudflare_login_open_failed">无法打开 Cloudflare 登录页面。</string>
+    <string name="rc_cloudflare_uncertain_remote">Cloudflare 可能已创建连接。请先检查，再重试。</string>
+    <string name="rc_cloudflare_setup_choose_help">选择兼容的现有连接或创建新连接。继续前，请检查公开地址。</string>
+    <string name="rc_cloudflare_setup_apply_help">Control 会填写连接详情。请应用更改，然后启动会话。</string>
+    <string name="rc_cloudflare_setup_connect_help">将 HTTPS MCP 地址复制到 ChatGPT 的 Plugins 中，然后在 Control 中批准连接请求。</string>
+    <string name="rc_cloudflare_setup_cleanup_help">停止会结束连接。移除已保存的 Cloudflare 连接会清除此应用中的设置，但不会删除你 Cloudflare 账户中的隧道或 DNS 记录。</string>
+</resources>

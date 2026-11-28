@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rc_cloudflare_mode_title">Typ tunelu</string>
+    <string name="rc_cloudflare_mode_named">Nazwany tunel</string>
+    <string name="rc_cloudflare_mode_quick">Tymczasowy link</string>
+    <string name="rc_cloudflare_quick_help">Rozpocznij sesję, aby utworzyć tymczasowy link Cloudflare bez konta ani domeny. Adres zmienia się przy każdej sesji. Tymczasowe linki służą do krótkotrwałego użytku i nie obsługują strumieni zdarzeń wysyłanych przez serwer.</string>
+    <string name="rc_cloudflare_quick_connect">Dodaj adres HTTPS MCP sesji w sekcji Plugins w ChatGPT, a następnie sprawdź prośbę o połączenie w Control. Link przestaje działać po zakończeniu sesji.</string>
+</resources>

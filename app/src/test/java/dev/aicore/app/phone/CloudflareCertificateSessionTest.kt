@@ -1,0 +1,211 @@
+package dev.aicore.app.phone
+
+import java.util.ArrayDeque
+import java.util.Base64
+import okhttp3.OkHttpClient
+import okhttp3.Protocol
+import okhttp3.Request
+import okhttp3.Response
+import okhttp3.ResponseBody.Companion.toResponseBody
+import org.json.JSONArray
+import org.json.JSONObject
+import org.junit.Assert.*
+import org.junit.Test
+
+/** Actual cert parser and management operations; interceptors never call proceed(). */
+class CloudflareCertificateSessionTest {
+    private class Wire {
+        val session = CloudflareCertificateSession.parse(pem())
+        val requests = ArrayList<Request>()
+        val answers = ArrayDeque<(Request) -> Response>()
+        val api = CloudflareManagementClient(session, CloudflareManagementHttp(OkHttpClient.Builder().addInterceptor { chain ->
+            requests += chain.request()
+            check(answers.isNotEmpty()) { "Unexpected synthetic request" }
+            answers.removeFirst()(chain.request())
+        }.build()))
+        fun answer(value: JSONObject, status: Int = 200, inspect: (Request) -> Unit = {}) {
+            answers.add { request ->
+                inspect(request)
+                Response.Builder().request(request).protocol(Protocol.HTTP_1_1).code(status).message("synthetic")
+                    .body(value.toString().toResponseBody()).build()
+            }
+        }
+        fun done() { assertTrue(answers.isEmpty()); session.close() }
+    }
+
+    @Test fun modernPinnedPemBindsAccountAndZoneWithoutExposingCredential() {
+        val session = CloudflareCertificateSession.parse(pem())
+        assertEquals(CloudflareCertificateBinding(ACCOUNT, ZONE), session.certificateBinding)
+        assertFalse(session.toString().contains(TOKEN))
+        session.close()
+        failure(CloudflareFailure.Kind.LOGIN_REQUIRED) { session.access(CloudflareRequestScope()) }
+    }
+
+    @Test fun malformedLegacyDuplicateAndOversizeCertificatesAreRejected() {
+        val valid = String(pem(), Charsets.US_ASCII)
+        val invalid = listOf(
+            ByteArray(0), ByteArray(CloudflareCertificateSession.MAX_CERTIFICATE_BYTES + 1),
+            valid.replace("ARGO TUNNEL TOKEN", "PRIVATE KEY").toByteArray(),
+            (valid + valid).toByteArray(),
+            pem(JSONObject().put("accountID", ACCOUNT).put("zoneID", ZONE)),
+            pem(fields().put("zoneID", "wrong")), pem(fields().put("apiToken", 42)),
+            pem(fields().put("permissions", JSONArray().put("invented"))),
+            pemText("{\"accountID\":\"$ACCOUNT\",\"accountID\":\"$OTHER\",\"zoneID\":\"$ZONE\",\"apiToken\":\"$TOKEN\"}"),
+            pemText(fields().toString() + " trailing"),
+        )
+        for (bytes in invalid) {
+            val error = failure(CloudflareFailure.Kind.INVALID_RESPONSE) { CloudflareCertificateSession.parse(bytes) }
+            assertFalse(error.toString().contains(TOKEN)); assertNull(error.cause)
+        }
+    }
+
+    @Test fun nonstandardEndpointCannotSilentlySendCertificateToGlobalApi() {
+        for (endpoint in listOf("fed", "FED", "https://other.invalid"))
+            failure(CloudflareFailure.Kind.UNSUPPORTED_REGION) { CloudflareCertificateSession.parse(pem(fields().put("endpoint", endpoint))) }
+        CloudflareCertificateSession.parse(pem(fields().put("endpoint", ""))).close()
+    }
+
+    @Test fun selectionUsesOnlyExactZoneAndRejectsDifferentReturnedAccount() {
+        val wire = Wire()
+        wire.answer(envelope(zoneJson())) {
+            assertEquals("/client/v4/zones/$ZONE", it.url.encodedPath)
+            assertEquals("Bearer $TOKEN", it.header("Authorization"))
+        }
+        val selection = wire.api.certificateSelection(CloudflareRequestScope())
+        assertEquals(ACCOUNT, selection.account.id); assertEquals(ZONE, selection.zone.id)
+        assertEquals("example.invalid", selection.zone.name)
+        wire.answer(envelope(zoneJson().put("account", JSONObject().put("id", OTHER).put("name", "Other"))))
+        failure(CloudflareFailure.Kind.INVALID_RESPONSE) { wire.api.certificateSelection(CloudflareRequestScope()) }
+        assertEquals(2, wire.requests.size); wire.done()
+    }
+
+    @Test fun accountEnumerationAndForeignResourceRequestsNeverReachHttp() {
+        val wire = Wire()
+        wire.answer(envelope(zoneJson()))
+        assertEquals(1, wire.api.accounts(CloudflareRequestScope()).size)
+        assertEquals("/client/v4/zones/$ZONE", wire.requests.single().url.encodedPath)
+        failure(CloudflareFailure.Kind.PERMISSION) {
+            wire.api.tunnels(CloudflareAccount(OTHER, "Other"), CloudflareRequestScope())
+        }
+        failure(CloudflareFailure.Kind.PERMISSION) {
+            wire.session.authorize("DELETE", listOf("accounts", ACCOUNT, "cfd_tunnel", TUNNEL))
+        }
+        assertEquals(1, wire.requests.size); wire.done()
+    }
+
+    @Test fun eachDeniedEndpointNamesItsOwnCapabilityWithoutRetry() {
+        val actions: List<Pair<CloudflareCapability, (Wire, CloudflareRequestScope) -> Unit>> = listOf(
+            CloudflareCapability.ZONE_DETAILS to { w, c -> w.api.certificateSelection(c); Unit },
+            CloudflareCapability.TUNNEL_LIST to { w, c -> w.api.tunnels(account(), c); Unit },
+            CloudflareCapability.TUNNEL_CREATE to { w, c -> w.api.createTunnel(account(), "control-test", c); Unit },
+            CloudflareCapability.TUNNEL_CONFIGURATION_READ to { w, c -> w.api.configuration(tunnel(), c); Unit },
+            CloudflareCapability.TUNNEL_TOKEN to { w, c -> w.api.connectorToken(tunnel(), c); Unit },
+            CloudflareCapability.DNS_READ to { w, c -> w.api.dns(zone(), HOST, c); Unit },
+        )
+        for ((capability, action) in actions) {
+            val wire = Wire(); wire.answer(envelope(JSONObject()), 403)
+            val error = failure(CloudflareFailure.Kind.CAPABILITY_UNAVAILABLE) { action(wire, CloudflareRequestScope()) }
+            assertEquals(capability, error.capability); assertFalse(error.outcomeUnknown)
+            assertEquals(1, wire.requests.size); wire.done()
+        }
+    }
+
+    @Test fun successfulListDoesNotGrantConfigurationOrDnsWrite() {
+        val wire = Wire(); val calls = CloudflareRequestScope()
+        wire.answer(envelope(JSONArray().put(tunnelJson())))
+        wire.api.tunnels(account(), calls)
+        wire.answer(envelope(tunnelJson()))
+        val created = wire.api.createTunnel(account(), "control-test", calls)
+        wire.answer(config(JSONObject()))
+        wire.answer(envelope(JSONObject()), 403)
+        val configure = failure(CloudflareFailure.Kind.CAPABILITY_UNAVAILABLE) {
+            wire.api.configureCreated(created, HOST, SERVICE, calls)
+        }
+        assertEquals(CloudflareCapability.TUNNEL_CONFIGURATION_WRITE, configure.capability)
+        wire.answer(envelope(JSONArray()))
+        wire.answer(envelope(JSONObject()), 403)
+        val dns = failure(CloudflareFailure.Kind.CAPABILITY_UNAVAILABLE) { wire.api.createDns(zone(), tunnel(), HOST, calls) }
+        assertEquals(CloudflareCapability.DNS_CREATE, dns.capability)
+        assertEquals(6, wire.requests.size); assertTrue(wire.requests.none { it.method == "DELETE" }); wire.done()
+    }
+
+    @Test fun existingChoicesReadConfigAndDnsWithoutFetchingTokenOrMutating() {
+        val wire = Wire()
+        wire.answer(envelope(zoneJson()))
+        wire.answer(envelope(JSONArray().put(tunnelJson()).put(tunnelJson(SECOND).put("config_src", "local"))))
+        wire.answer(config(route()))
+        wire.answer(envelope(JSONArray().put(dns())))
+        val result = wire.api.existingChoices(CloudflareAccountSelection(account(), zone()), SERVICE, CloudflareRequestScope())
+        assertEquals("https://$HOST", result.compatible.single().publicOrigin)
+        assertEquals(TUNNEL, result.compatible.single().tunnel.id)
+        assertEquals(CloudflareExcludedChoice.Reason.LOCALLY_MANAGED, result.excluded.single().reason)
+        assertTrue(wire.requests.all { it.method == "GET" && !it.url.encodedPath.endsWith("/token") })
+        assertEquals(4, wire.requests.size); wire.done()
+    }
+
+    @Test fun choicesExcludeUnrelatedIngressAndDoNotTreatDnsMismatchAsReady() {
+        val wire = Wire()
+        wire.answer(envelope(zoneJson()))
+        wire.answer(envelope(JSONArray().put(tunnelJson()).put(tunnelJson(SECOND))))
+        val unrelated = route().apply { getJSONArray("ingress").getJSONObject(0).put("service", "http://127.0.0.1:9999") }
+        wire.answer(config(unrelated))
+        wire.answer(config(route(), SECOND))
+        wire.answer(envelope(JSONArray().put(dns()))) // points to first tunnel, not SECOND
+        val result = wire.api.existingChoices(CloudflareAccountSelection(account(), zone()), SERVICE, CloudflareRequestScope())
+        assertTrue(result.compatible.isEmpty())
+        assertEquals(listOf(CloudflareExcludedChoice.Reason.INCOMPATIBLE_INGRESS, CloudflareExcludedChoice.Reason.DNS_MISMATCH), result.excluded.map { it.reason })
+        assertEquals(5, wire.requests.size); wire.done()
+    }
+
+    @Test fun closeCancelsObtainedScopesAndPreventsFurtherCredentialUse() {
+        val wire = Wire(); val calls = CloudflareRequestScope()
+        wire.answer(envelope(zoneJson())) { wire.session.close() }
+        failure(CloudflareFailure.Kind.CANCELLED) { wire.api.certificateSelection(calls) }
+        assertTrue(calls.cancelled)
+        failure(CloudflareFailure.Kind.LOGIN_REQUIRED) { wire.api.tunnels(account(), CloudflareRequestScope()) }
+        assertEquals(1, wire.requests.size); wire.done()
+    }
+
+    @Test fun generatedProposalIsOnlyAZoneBoundSuggestion() {
+        val wire = Wire(); val selection = CloudflareAccountSelection(account(), zone())
+        val first = wire.api.suggestNewConnection(selection); val second = wire.api.suggestNewConnection(selection)
+        assertTrue(first.tunnelName.matches(Regex("control-[0-9a-f]{12}")))
+        assertEquals(first.tunnelName + ".example.invalid", first.hostname)
+        assertNotEquals(first.hostname, second.hostname)
+        assertTrue(wire.requests.isEmpty()); wire.done()
+    }
+
+    companion object {
+        internal const val ACCOUNT = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        private const val OTHER = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        internal const val ZONE = "cccccccccccccccccccccccccccccccc"
+        private const val TUNNEL = "11111111-2222-4333-8444-555555555555"
+        private const val SECOND = "22222222-2222-4333-8444-555555555555"
+        private const val HOST = "control-test.example.invalid"
+        private const val SERVICE = "http://127.0.0.1:18888"
+        private const val TOKEN = "synthetic-account-certificate-token"
+        private fun fields() = JSONObject().put("accountID", ACCOUNT).put("zoneID", ZONE).put("apiToken", TOKEN)
+        internal fun pem(value: JSONObject = fields()) = pemText(value.toString())
+        private fun pemText(value: String): ByteArray = ("-----BEGIN ARGO TUNNEL TOKEN-----\n" +
+            Base64.getEncoder().encodeToString(value.toByteArray(Charsets.UTF_8)).chunked(64).joinToString("\n") +
+            "\n-----END ARGO TUNNEL TOKEN-----\n").toByteArray(Charsets.US_ASCII)
+        private fun account() = CloudflareAccount(ACCOUNT, "Synthetic account")
+        private fun zone() = CloudflareZone(ACCOUNT, ZONE, "example.invalid")
+        private fun tunnel() = CloudflareTunnel(ACCOUNT, TUNNEL, "control-test", true)
+        private fun zoneJson() = JSONObject().put("id", ZONE).put("name", "example.invalid").put("status", "active")
+            .put("account", JSONObject().put("id", ACCOUNT).put("name", "Synthetic account"))
+        private fun tunnelJson(id: String = TUNNEL) = JSONObject().put("id", id).put("account_tag", ACCOUNT)
+            .put("name", "control-test").put("config_src", "cloudflare").put("deleted_at", JSONObject.NULL)
+        private fun route() = JSONObject().put("ingress", JSONArray().put(JSONObject().put("hostname", HOST)
+            .put("service", SERVICE).put("originRequest", JSONObject().put("httpHostHeader", "127.0.0.1:18888")))
+            .put(JSONObject().put("service", "http_status:404")))
+        private fun dns() = JSONObject().put("id", "dddddddddddddddddddddddddddddddd").put("zone_id", ZONE)
+            .put("name", HOST).put("type", "CNAME").put("content", "$TUNNEL.cfargotunnel.com").put("proxied", true)
+        private fun config(value: JSONObject, id: String = TUNNEL) = envelope(JSONObject().put("account_id", ACCOUNT).put("tunnel_id", id).put("config", value))
+        private fun envelope(value: Any) = JSONObject().put("success", true).put("result", value)
+        private fun failure(kind: CloudflareFailure.Kind, body: () -> Unit): CloudflareFailure {
+            val error = assertThrows(CloudflareFailure::class.java) { body() }
+            assertEquals(kind, error.kind); return error
+        }
+    }
+}

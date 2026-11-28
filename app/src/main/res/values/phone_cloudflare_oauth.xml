@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="rc_cloudflare_public_origin">Public HTTPS origin</string>
-    <string name="rc_cloudflare_server_url">MCP server URL (applied settings)</string>
+    <string name="rc_cloudflare_server_url">MCP server URL</string>
     <string name="rc_cloudflare_owner_key">Owner login key</string>
     <string name="rc_cloudflare_owner_generate">Generate owner login key</string>
     <string name="rc_cloudflare_owner_regenerate">Replace owner login key on Apply</string>

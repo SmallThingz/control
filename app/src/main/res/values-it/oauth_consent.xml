@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rc_oauth_consent_title">Consentire questa connessione?</string>
+    <string name="rc_oauth_consent_explanation">Consenti solo una connessione che hai appena richiesto. Autorizzando questo client, gli dai accesso agli strumenti abilitati per questa sessione di Control.</string>
+    <string name="rc_oauth_consent_client">Client</string>
+    <string name="rc_oauth_consent_server">Indirizzo di Control</string>
+    <string name="rc_oauth_consent_resource">Risorsa richiesta</string>
+    <string name="rc_oauth_consent_redirect">Indirizzo di ritorno</string>
+    <string name="rc_oauth_consent_scope">Accesso richiesto</string>
+    <string name="rc_oauth_consent_unavailable">Questa richiesta non è più disponibile. Torna all’app che sta tentando di connettersi e riprova.</string>
+</resources>

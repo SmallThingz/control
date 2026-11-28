@@ -28,6 +28,16 @@ use client::ClientResolver;
 mod persistence;
 use persistence::{DurableStore, Token};
 
+#[path = "oauth_attended.rs"]
+mod attended;
+pub(crate) use attended::ConsentRequest;
+
+pub(crate) fn validate_pending_owner(path: &std::path::Path) -> anyhow::Result<()> {
+    let key = persistence::owner_key(path)?;
+    if key.trim().len() < 32 { bail!("OAuth owner key requires at least 32 random characters"); }
+    Ok(())
+}
+
 const CLIENT: &str = "remote-control";
 const CALLBACK: &str = "https://chatgpt.com/connector_platform_oauth_redirect";
 const SCOPE: &str = "remote-control";
@@ -61,6 +71,7 @@ impl OAuthConfig {
 }
 #[derive(Clone)]
 struct Grant {
+    consent: Option<attended::Consent>,
     client_id: String,
     redirect: String,
     challenge: String,
@@ -92,6 +103,7 @@ pub struct OAuthState {
     store: Mutex<Store>,
     durable: DurableStore,
     clients: ClientResolver,
+    authority: Option<Arc<crate::pending_oauth::Authority>>,
 }
 fn digest(s: &str) -> [u8; 32] {
     Sha256::digest(s.as_bytes()).into()
@@ -157,6 +169,7 @@ impl OAuthState {
             }),
             durable,
             clients,
+            authority: None,
         }))
     }
     fn resource(&self) -> String {
@@ -300,6 +313,16 @@ async fn authorize(State(s): State<Arc<OAuthState>>, Query(q): Query<AuthQuery>)
     {
         return authorization_error(&q, &s.config.public_origin, "invalid_request");
     }
+    // The resolver above may have awaited; recheck the captured listener authority now.
+    let _admission = match s.admit() { Ok(guard) => guard, Err(response) => return response };
+    let consent = match s.authority.as_ref() {
+        Some(authority) => match authority.session() {
+            Some(session) => Some(attended::Consent::new(session)),
+            None => return error("temporarily_unavailable"),
+        },
+        None => None,
+    };
+    let attended = consent.is_some();
     let id = random();
     let mut store = s.store.lock().unwrap();
     store.prune();
@@ -309,6 +332,7 @@ async fn authorize(State(s): State<Arc<OAuthState>>, Query(q): Query<AuthQuery>)
     store.pending.insert(
         id.clone(),
         Grant {
+            consent,
             client_id: q.client_id,
             redirect: q.redirect_uri,
             challenge: q.code_challenge,
@@ -318,6 +342,7 @@ async fn authorize(State(s): State<Arc<OAuthState>>, Query(q): Query<AuthQuery>)
         },
     );
     let mut r=Html(format!("<!doctype html><html lang=\"en\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Connect Remote Control</title><main><h1>Connect Remote Control</h1><p>Authorize ChatGPT to use this phone's Control tools. Existing phone access settings and approval requirements still apply.</p><form method=\"post\" action=\"/oauth/approve\"><input type=\"hidden\" name=\"transaction\" value=\"{id}\"><label for=\"key\">Owner key</label><input id=\"key\" name=\"owner_key\" type=\"password\" autocomplete=\"current-password\" required><button type=\"submit\">Authorize Remote Control</button></form><p>Close this page to cancel.</p></main></html>")).into_response();
+    if attended { r = attended::page(&id); }
     r.headers_mut().insert(
         header::SET_COOKIE,
         HeaderValue::from_str(&format!(
@@ -346,6 +371,7 @@ async fn authorize(State(s): State<Arc<OAuthState>>, Query(q): Query<AuthQuery>)
 #[derive(Deserialize)]
 struct Approval {
     transaction: String,
+    #[serde(default)]
     owner_key: String,
 }
 async fn approve(
@@ -353,6 +379,7 @@ async fn approve(
     headers: HeaderMap,
     Form(p): Form<Approval>,
 ) -> Response {
+    let _admission = match s.admit() { Ok(guard) => guard, Err(response) => return response };
     if cookie(&headers) != Some(p.transaction.as_str()) {
         tracing::warn!(target: "remote_control::oauth", reason = "cookie_mismatch", "OAuth approval rejected");
         return error("invalid_request");
@@ -369,11 +396,23 @@ async fn approve(
     }
     let mut store = s.store.lock().unwrap();
     store.prune();
+    if let Some(authority) = &s.authority {
+        let Some(grant) = store.pending.get(&p.transaction) else { return error("invalid_request"); };
+        let Some(consent) = &grant.consent else { return error("invalid_request"); };
+        if authority.session().as_deref() != Some(consent.session.as_str()) {
+            store.pending.remove(&p.transaction);
+            return error("access_denied");
+        }
+        if consent.decision.is_none() { return attended::page(&p.transaction); }
+    }
     let Some(mut grant) = store.pending.remove(&p.transaction) else {
         tracing::warn!(target: "remote_control::oauth", reason = "transaction_missing_or_expired", "OAuth approval rejected");
         return error("invalid_request");
     };
-    if !equal(&digest(&p.owner_key), &s.owner_hash) {
+    if grant.consent.as_ref().is_some_and(|consent| consent.decision == Some(false)) {
+        return attended::denied(&s.config.public_origin, &grant);
+    }
+    if s.authority.is_none() && !equal(&digest(&p.owner_key), &s.owner_hash) {
         tracing::warn!(target: "remote_control::oauth", reason = "owner_key_rejected", "OAuth approval rejected");
         return (
             StatusCode::UNAUTHORIZED,
@@ -412,6 +451,7 @@ struct Exchange {
     refresh_token: Option<String>,
 }
 async fn token(State(s): State<Arc<OAuthState>>, Form(p): Form<Exchange>) -> Response {
+    let _admission = match s.admit() { Ok(guard) => guard, Err(response) => return response };
     if (p.client_id != CLIENT && p.client_id != client::CHATGPT_CLIENT_ID)
         || p.resource != s.resource()
     {
@@ -475,6 +515,7 @@ pub async fn authenticate(
     mut req: Request,
     next: Next,
 ) -> Response {
+    if s.authority.as_ref().is_some_and(|a| !a.is_alive()) { return crate::pending_oauth::unavailable(); }
     let valid = {
         let store = s.store.lock().unwrap();
         !store.failed

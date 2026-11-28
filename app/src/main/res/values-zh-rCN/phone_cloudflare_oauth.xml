@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="rc_cloudflare_public_origin">公开 HTTPS 源站</string>
-    <string name="rc_cloudflare_server_url">MCP 服务器 URL（已应用的设置）</string>
+    <string name="rc_cloudflare_server_url">MCP 服务器 URL</string>
     <string name="rc_cloudflare_owner_key">所有者登录密钥</string>
     <string name="rc_cloudflare_owner_generate">生成所有者登录密钥</string>
     <string name="rc_cloudflare_owner_regenerate">应用更改时替换所有者登录密钥</string>

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="rc_cloudflare_public_origin">ਜਨਤਕ HTTPS ਓਰਿਜਿਨ</string>
-    <string name="rc_cloudflare_server_url">MCP ਸਰਵਰ URL (ਲਾਗੂ ਕੀਤੀਆਂ ਸੈਟਿੰਗਾਂ)</string>
+    <string name="rc_cloudflare_server_url">MCP ਸਰਵਰ URL</string>
     <string name="rc_cloudflare_owner_key">ਮਾਲਕ ਦੀ ਲੌਗਇਨ ਕੁੰਜੀ</string>
     <string name="rc_cloudflare_owner_generate">ਮਾਲਕ ਦੀ ਲੌਗਇਨ ਕੁੰਜੀ ਬਣਾਓ</string>
     <string name="rc_cloudflare_owner_regenerate">ਤਬਦੀਲੀਆਂ ਲਾਗੂ ਕਰਨ ਵੇਲੇ ਮਾਲਕ ਦੀ ਲੌਗਇਨ ਕੁੰਜੀ ਬਦਲੋ</string>

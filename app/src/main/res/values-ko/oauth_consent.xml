@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rc_oauth_consent_title">이 연결을 허용할까요?</string>
+    <string name="rc_oauth_consent_explanation">방금 직접 요청한 연결만 허용하세요. 이 클라이언트를 허용하면 현재 Control 세션에서 활성화된 도구에 접근할 수 있습니다.</string>
+    <string name="rc_oauth_consent_client">클라이언트</string>
+    <string name="rc_oauth_consent_server">Control 주소</string>
+    <string name="rc_oauth_consent_resource">요청한 리소스</string>
+    <string name="rc_oauth_consent_redirect">돌아갈 주소</string>
+    <string name="rc_oauth_consent_scope">요청한 접근 권한</string>
+    <string name="rc_oauth_consent_unavailable">이 요청은 더 이상 사용할 수 없습니다. 연결을 시도하는 앱으로 돌아가 다시 시도하세요.</string>
+</resources>

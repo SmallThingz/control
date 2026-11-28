@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="rc_cloudflare_public_origin">Origin HTTPS publik</string>
-    <string name="rc_cloudflare_server_url">URL server MCP (setelan yang diterapkan)</string>
+    <string name="rc_cloudflare_server_url">URL server MCP</string>
     <string name="rc_cloudflare_owner_key">Kunci login pemilik</string>
     <string name="rc_cloudflare_owner_generate">Buat kunci login pemilik</string>
     <string name="rc_cloudflare_owner_regenerate">Ganti kunci login pemilik saat menerapkan perubahan</string>

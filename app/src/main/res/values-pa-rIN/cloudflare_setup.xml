@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rc_cloudflare_sign_in">Cloudflare ਵਿੱਚ ਸਾਈਨ ਇਨ ਕਰੋ</string>
+    <string name="rc_cloudflare_sign_in_hint">Cloudflare ਵਿੱਚ ਆਪਣਾ ਖਾਤਾ ਅਤੇ ਡੋਮੇਨ ਚੁਣੋ। Control ਕਨੈਕਸ਼ਨ ਦੇ ਵੇਰਵੇ ਭਰਦਾ ਹੈ।</string>
+    <string name="rc_cloudflare_signing_in">ਆਪਣੇ ਬ੍ਰਾਊਜ਼ਰ ਵਿੱਚ ਸਾਈਨ ਇਨ ਪੂਰਾ ਕਰੋ।</string>
+    <string name="rc_cloudflare_choose_connection">ਕਨੈਕਸ਼ਨ ਚੁਣੋ</string>
+    <string name="rc_cloudflare_create_connection">ਨਵਾਂ ਕਨੈਕਸ਼ਨ ਬਣਾਓ</string>
+    <string name="rc_cloudflare_use_connection">ਇਹ ਕਨੈਕਸ਼ਨ ਵਰਤੋ</string>
+    <string name="rc_cloudflare_account_zone">%1$s · %2$s</string>
+    <string name="rc_cloudflare_confirm_create">ਕੀ %1$s ਉੱਤੇ ਕਨੈਕਸ਼ਨ ਬਣਾਉਣਾ ਹੈ?</string>
+    <string name="rc_cloudflare_confirm_use">ਕੀ ਇਸ ਐਪ ਲਈ %1$s ਵਰਤਣਾ ਹੈ?</string>
+    <string name="rc_cloudflare_setup_preparing">ਕਨੈਕਸ਼ਨ ਤਿਆਰ ਕੀਤਾ ਜਾ ਰਿਹਾ ਹੈ…</string>
+    <string name="rc_cloudflare_setup_failed">ਇਹ ਕਨੈਕਸ਼ਨ ਸੈੱਟ ਅੱਪ ਨਹੀਂ ਕੀਤਾ ਜਾ ਸਕਿਆ।</string>
+    <string name="rc_cloudflare_login_failed">Cloudflare ਵਿੱਚ ਸਾਈਨ ਇਨ ਨਹੀਂ ਕੀਤਾ ਜਾ ਸਕਿਆ।</string>
+    <string name="rc_cloudflare_setup_interrupted">ਸੈੱਟਅੱਪ ਵਿਚਕਾਰ ਰੁਕ ਗਿਆ। ਹੋਰ ਕਨੈਕਸ਼ਨ ਬਣਾਉਣ ਤੋਂ ਪਹਿਲਾਂ ਪਿਛਲੀ ਕੋਸ਼ਿਸ਼ ਦੀ ਸਮੀਖਿਆ ਕਰੋ।</string>
+    <string name="rc_cloudflare_setup_cleanup">ਪਿਛਲਾ ਸਾਈਨ-ਇਨ ਪੂਰਾ ਕੀਤਾ ਜਾ ਰਿਹਾ ਹੈ…</string>
+    <string name="rc_cloudflare_connection_incompatible">ਇਹ ਕਨੈਕਸ਼ਨ ਵੱਖਰੀ ਸੰਰਚਨਾ ਵਰਤਦਾ ਹੈ। ਇਸ ਨੂੰ ਬਦਲਿਆ ਨਹੀਂ ਗਿਆ।</string>
+    <string name="rc_cloudflare_no_existing_connections">ਕੋਈ ਅਨੁਕੂਲ ਕਨੈਕਸ਼ਨ ਨਹੀਂ ਮਿਲਿਆ। ਇਸ ਦੀ ਥਾਂ ਨਵਾਂ ਕਨੈਕਸ਼ਨ ਬਣਾਓ।</string>
+    <string name="rc_cloudflare_connection_ready_draft">ਕਨੈਕਸ਼ਨ ਦੇ ਵੇਰਵੇ ਸ਼ਾਮਲ ਕੀਤੇ ਗਏ। ਇਨ੍ਹਾਂ ਨੂੰ ਵਰਤਣ ਲਈ ਆਪਣੀਆਂ ਤਬਦੀਲੀਆਂ ਲਾਗੂ ਕਰੋ।</string>
+    <string name="rc_cloudflare_capability_denied">ਤੁਹਾਡਾ Cloudflare ਖਾਤਾ ਸੈੱਟਅੱਪ ਦੀ ਇਸ ਕਾਰਵਾਈ ਦੀ ਇਜਾਜ਼ਤ ਨਹੀਂ ਦਿੰਦਾ।</string>
+    <string name="rc_cloudflare_login_open_failed">Cloudflare ਦਾ ਸਾਈਨ-ਇਨ ਪੰਨਾ ਨਹੀਂ ਖੋਲ੍ਹਿਆ ਜਾ ਸਕਿਆ।</string>
+    <string name="rc_cloudflare_uncertain_remote">ਹੋ ਸਕਦਾ ਹੈ Cloudflare ਨੇ ਕਨੈਕਸ਼ਨ ਬਣਾ ਦਿੱਤਾ ਹੋਵੇ। ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰਨ ਤੋਂ ਪਹਿਲਾਂ ਇਸ ਦੀ ਸਮੀਖਿਆ ਕਰੋ।</string>
+    <string name="rc_cloudflare_setup_choose_help">ਮੌਜੂਦਾ ਅਨੁਕੂਲ ਕਨੈਕਸ਼ਨ ਚੁਣੋ ਜਾਂ ਨਵਾਂ ਬਣਾਓ। ਅੱਗੇ ਵਧਣ ਤੋਂ ਪਹਿਲਾਂ ਜਨਤਕ ਪਤੇ ਦੀ ਸਮੀਖਿਆ ਕਰੋ।</string>
+    <string name="rc_cloudflare_setup_apply_help">Control ਕਨੈਕਸ਼ਨ ਦੇ ਵੇਰਵੇ ਭਰਦਾ ਹੈ। ਆਪਣੀਆਂ ਤਬਦੀਲੀਆਂ ਲਾਗੂ ਕਰੋ, ਫਿਰ ਸੈਸ਼ਨ ਸ਼ੁਰੂ ਕਰੋ।</string>
+    <string name="rc_cloudflare_setup_connect_help">HTTPS MCP ਪਤਾ ChatGPT ਦੇ Plugins ਵਿੱਚ ਕਾਪੀ ਕਰੋ, ਫਿਰ Control ਵਿੱਚ ਕਨੈਕਸ਼ਨ ਦੀ ਬੇਨਤੀ ਨੂੰ ਮਨਜ਼ੂਰੀ ਦਿਓ।</string>
+    <string name="rc_cloudflare_setup_cleanup_help">ਰੋਕਣ ਨਾਲ ਕਨੈਕਸ਼ਨ ਖਤਮ ਹੋ ਜਾਂਦਾ ਹੈ। ਸੁਰੱਖਿਅਤ ਕੀਤਾ Cloudflare ਕਨੈਕਸ਼ਨ ਹਟਾਉਣ ਨਾਲ ਇਸ ਐਪ ਦੀਆਂ ਸੈਟਿੰਗਾਂ ਸਾਫ਼ ਹੁੰਦੀਆਂ ਹਨ; ਤੁਹਾਡੇ Cloudflare ਖਾਤੇ ਦੀਆਂ ਟਨਲਾਂ ਜਾਂ DNS ਰਿਕਾਰਡ ਨਹੀਂ ਮਿਟਦੇ।</string>
+</resources>

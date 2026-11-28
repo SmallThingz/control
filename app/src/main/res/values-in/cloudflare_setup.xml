@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rc_cloudflare_sign_in">Masuk ke Cloudflare</string>
+    <string name="rc_cloudflare_sign_in_hint">Pilih akun dan domain Anda di Cloudflare. Control mengisi detail koneksi.</string>
+    <string name="rc_cloudflare_signing_in">Selesaikan proses masuk di browser Anda.</string>
+    <string name="rc_cloudflare_choose_connection">Pilih koneksi</string>
+    <string name="rc_cloudflare_create_connection">Buat koneksi baru</string>
+    <string name="rc_cloudflare_use_connection">Gunakan koneksi ini</string>
+    <string name="rc_cloudflare_account_zone">%1$s · %2$s</string>
+    <string name="rc_cloudflare_confirm_create">Buat koneksi di %1$s?</string>
+    <string name="rc_cloudflare_confirm_use">Gunakan %1$s untuk aplikasi ini?</string>
+    <string name="rc_cloudflare_setup_preparing">Menyiapkan koneksi…</string>
+    <string name="rc_cloudflare_setup_failed">Tidak dapat menyiapkan koneksi ini.</string>
+    <string name="rc_cloudflare_login_failed">Tidak dapat masuk ke Cloudflare.</string>
+    <string name="rc_cloudflare_setup_interrupted">Penyiapan terhenti. Tinjau upaya sebelumnya sebelum membuat koneksi lain.</string>
+    <string name="rc_cloudflare_setup_cleanup">Menyelesaikan proses masuk sebelumnya…</string>
+    <string name="rc_cloudflare_connection_incompatible">Koneksi ini menggunakan konfigurasi yang berbeda. Koneksi tidak diubah.</string>
+    <string name="rc_cloudflare_no_existing_connections">Tidak ditemukan koneksi yang kompatibel. Buat koneksi baru.</string>
+    <string name="rc_cloudflare_connection_ready_draft">Detail koneksi ditambahkan. Terapkan perubahan untuk menggunakannya.</string>
+    <string name="rc_cloudflare_capability_denied">Akun Cloudflare Anda tidak mengizinkan operasi penyiapan ini.</string>
+    <string name="rc_cloudflare_login_open_failed">Tidak dapat membuka halaman masuk Cloudflare.</string>
+    <string name="rc_cloudflare_uncertain_remote">Cloudflare mungkin telah membuat koneksi. Tinjau koneksi tersebut sebelum mencoba lagi.</string>
+    <string name="rc_cloudflare_setup_choose_help">Pilih koneksi yang sudah ada dan kompatibel atau buat koneksi baru. Tinjau alamat publik sebelum melanjutkan.</string>
+    <string name="rc_cloudflare_setup_apply_help">Control mengisi detail koneksi. Terapkan perubahan, lalu mulai sesi.</string>
+    <string name="rc_cloudflare_setup_connect_help">Salin alamat HTTPS MCP ke Plugins di ChatGPT, lalu setujui permintaan koneksi di Control.</string>
+    <string name="rc_cloudflare_setup_cleanup_help">Berhenti mengakhiri koneksi. Hapus koneksi Cloudflare tersimpan menghapus pengaturan di aplikasi ini; tindakan ini tidak menghapus tunnel atau catatan DNS di akun Cloudflare Anda.</string>
+</resources>

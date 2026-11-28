@@ -100,6 +100,37 @@ internal fun phoneTunnelCredentialGroup(
         }.toSet(), onAction = onAction, onEdit = onEdit)
 }
 
+/** Managed connection values are presented without editors; generation still owns the draft. */
+internal fun phoneManagedCloudflareCredentialSpecs(
+    label: (Int) -> String,
+): List<CredentialFieldSpec<PhoneTunnelCredentialField>> {
+    val groups = listOf(
+        PhoneTunnelCredentialSection.GENERATE to listOf(
+            PhoneTunnelCredentialField.CLOUDFLARE_OWNER_KEY, PhoneTunnelCredentialField.CLIENT_TOKEN),
+        PhoneTunnelCredentialSection.READ_ONLY to listOf(
+            PhoneTunnelCredentialField.CLOUDFLARE_CONNECTOR, PhoneTunnelCredentialField.CLOUDFLARE_ORIGIN,
+            PhoneTunnelCredentialField.CLOUDFLARE_SERVER_URL),
+    )
+    return groups.flatMap { (section, fields) ->
+        fields.mapIndexed { index, field ->
+            CredentialFieldSpec(field, label(field.label), editable = false, keyboard = field.keyboard,
+                startsGroup = index == 0, groupLabel = if (index == 0) label(section.label) else null)
+        }
+    }
+}
+
+internal fun phoneManagedCloudflareCredentialGroup(
+    context: Context,
+    theme: ControlTheme,
+    onAction: (CredentialActionTarget<PhoneTunnelCredentialField>) -> Unit,
+): CredentialFieldGroup<PhoneTunnelCredentialField> {
+    val fields = phoneManagedCloudflareCredentialSpecs { context.getString(it) }
+    return CredentialFieldGroup(context, theme, fields,
+        actions = fields.flatMap { spec ->
+            spec.id.actions.map { CredentialActionTarget(spec.id, it) }
+        }.toSet(), onAction = onAction, onEdit = { _, _ -> })
+}
+
 /** Main-thread draft storage, separate from editor lifetime and never serialized into a Bundle. */
 internal class PhoneTunnelCredentialValues {
     private val values = mutableMapOf<PhoneTunnelCredentialField, String>()

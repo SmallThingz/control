@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="rc_cloudflare_public_origin">Публичный HTTPS-источник</string>
-    <string name="rc_cloudflare_server_url">URL сервера MCP (применённые настройки)</string>
+    <string name="rc_cloudflare_server_url">URL сервера MCP</string>
     <string name="rc_cloudflare_owner_key">Ключ входа владельца</string>
     <string name="rc_cloudflare_owner_generate">Создать ключ входа владельца</string>
     <string name="rc_cloudflare_owner_regenerate">Заменить ключ входа владельца при применении изменений</string>

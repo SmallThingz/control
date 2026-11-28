@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rc_cloudflare_sign_in">Cloudflare’da oturum aç</string>
+    <string name="rc_cloudflare_sign_in_hint">Cloudflare’da hesabınızı ve alan adınızı seçin. Control bağlantı ayrıntılarını doldurur.</string>
+    <string name="rc_cloudflare_signing_in">Tarayıcınızda oturum açmayı tamamlayın.</string>
+    <string name="rc_cloudflare_choose_connection">Bağlantı seç</string>
+    <string name="rc_cloudflare_create_connection">Yeni bağlantı oluştur</string>
+    <string name="rc_cloudflare_use_connection">Bu bağlantıyı kullan</string>
+    <string name="rc_cloudflare_account_zone">%1$s · %2$s</string>
+    <string name="rc_cloudflare_confirm_create">%1$s adresinde bağlantı oluşturulsun mu?</string>
+    <string name="rc_cloudflare_confirm_use">Bu uygulama için %1$s kullanılsın mı?</string>
+    <string name="rc_cloudflare_setup_preparing">Bağlantı hazırlanıyor…</string>
+    <string name="rc_cloudflare_setup_failed">Bu bağlantı kurulamadı.</string>
+    <string name="rc_cloudflare_login_failed">Cloudflare’da oturum açılamadı.</string>
+    <string name="rc_cloudflare_setup_interrupted">Kurulum kesintiye uğradı. Başka bir bağlantı oluşturmadan önce önceki denemeyi gözden geçirin.</string>
+    <string name="rc_cloudflare_setup_cleanup">Önceki oturum açma işlemi tamamlanıyor…</string>
+    <string name="rc_cloudflare_connection_incompatible">Bu bağlantı farklı bir yapılandırma kullanıyor. Değiştirilmedi.</string>
+    <string name="rc_cloudflare_no_existing_connections">Uyumlu bağlantı bulunamadı. Yeni bir bağlantı oluşturun.</string>
+    <string name="rc_cloudflare_connection_ready_draft">Bağlantı ayrıntıları eklendi. Kullanmak için değişikliklerinizi uygulayın.</string>
+    <string name="rc_cloudflare_capability_denied">Cloudflare hesabınız bu kurulum işlemine izin vermiyor.</string>
+    <string name="rc_cloudflare_login_open_failed">Cloudflare oturum açma sayfası açılamadı.</string>
+    <string name="rc_cloudflare_uncertain_remote">Cloudflare bir bağlantı oluşturmuş olabilir. Tekrar denemeden önce kontrol edin.</string>
+    <string name="rc_cloudflare_setup_choose_help">Uyumlu bir mevcut bağlantı seçin veya yeni bir bağlantı oluşturun. Devam etmeden önce genel adresi kontrol edin.</string>
+    <string name="rc_cloudflare_setup_apply_help">Control bağlantı ayrıntılarını doldurur. Değişikliklerinizi uygulayın, ardından bir oturum başlatın.</string>
+    <string name="rc_cloudflare_setup_connect_help">HTTPS MCP adresini ChatGPT’deki Plugins bölümüne kopyalayın, ardından Control’de bağlantı isteğini onaylayın.</string>
+    <string name="rc_cloudflare_setup_cleanup_help">Durdur, bağlantıyı sonlandırır. Kayıtlı Cloudflare bağlantısını kaldır, bu uygulamadaki ayarları temizler; Cloudflare hesabınızdaki tünelleri veya DNS kayıtlarını silmez.</string>
+</resources>

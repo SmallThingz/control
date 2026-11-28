@@ -146,6 +146,7 @@ internal fun validateControlSettings(value: JSONObject) {
     require(value.get("schemaVersion") == 1 && value.string("format") == "control-settings")
     require(value.string("theme") in setOf("SYSTEM", "LIGHT", "DARK"))
     TunnelProvider.valueOf(value.string("tunnelProvider"))
+    value.optionalString("cloudflareMode")?.let(CloudflareConnectionMode::valueOf)
     value.flag("rootSelected")
     value.optionalString("browserBackend")?.let { require(it == BrowserBackend.BUILT_IN || BrowserBackend.isPackageName(it)) }
     if (value.has("disableBuiltInBrowser")) value.flag("disableBuiltInBrowser")
@@ -406,6 +407,7 @@ private fun captureControlSettings(
         .putAgentRequestPreferences(AgentRequestSettings(context).snapshot())
         .put("theme", theme.getString("theme", null))
         .put("tunnelProvider", tunnel.getString("provider", null))
+        .put("cloudflareMode", tunnel.getString("cloudflareMode", null))
         .put("selectedTargets", selection.getStringSet("rc.setup.selectedTargets", null)?.let { JSONArray(it) })
     if (includeBrowserContent) settings.put(BROWSER_CONTENT_SETTINGS_FIELD,
         writeBrowserContentBackup(JSONObject(), readBrowserContentPreferences(browserContentPreferences(context))))
@@ -460,7 +462,8 @@ private fun writeTransferPreferences(context: Context, settings: JSONObject, res
     check(context.getSharedPreferences("rc.appearance", Context.MODE_PRIVATE).edit()
         .putString("theme", settings.optionalString("theme")).commit())
     check(deviceStorage(context).getSharedPreferences("control.tunnel", Context.MODE_PRIVATE).edit()
-        .putString("provider", settings.optionalString("tunnelProvider")).commit())
+        .putString("provider", settings.optionalString("tunnelProvider"))
+        .putString("cloudflareMode", settings.optionalString("cloudflareMode")).commit())
 }
 
 private fun restoreOriginalSettings(context: Context, records: Set<String>, bytes: ByteArray) {
@@ -601,6 +604,7 @@ internal fun persistPhoneSettings(
     browserPreferences: PhoneBrowserPreferences? = null,
     requestPreferences: AgentRequestPreferences? = null,
     cloudflareOAuth: CloudflareOAuthConfig? = null,
+    cloudflareMode: CloudflareConnectionMode? = null,
 ) {
     val settings = JSONObject()
         .putIntegrations(integrations)
@@ -611,6 +615,7 @@ internal fun persistPhoneSettings(
         .put("tunnelProvider", provider?.name)
         .put("cloudflareToken", cloudflare)
         .put("cloudflareOAuth", cloudflareOAuth?.toSettingsJson())
+        .put("cloudflareMode", cloudflareMode?.name)
         .put("clientTokenRotation", clientTokenRotation?.bearer)
         .put("clientTokenPreviousProfile", clientTokenRotation?.previousProfileId)
     chatGpt?.let {
@@ -645,7 +650,8 @@ internal fun activateSettingsImport(context: Context): String? {
         }
         applySettingsImport(context, pending, settings, hasTools = false, settingsEdit = true)
         AgentRequestSettings(context).reconcile()
-        if (settings.has("tunnelProvider") || settings.has("chatgpt") || settings.has("cloudflareToken") || settings.has("cloudflareOAuth")) PhoneTunnel.refresh()
+        if (settings.has("tunnelProvider") || settings.has("chatgpt") || settings.has("cloudflareToken") ||
+            settings.has("cloudflareOAuth") || settings.has("cloudflareMode")) PhoneTunnel.refresh()
         return null
     }
     validateControlSettings(settings)
@@ -707,6 +713,11 @@ private fun applySettingsImport(
                             check(deviceStorage(context).getSharedPreferences("control.tunnel", Context.MODE_PRIVATE).edit()
                                 .putString("provider", it).commit())
                         }
+                        settings.optionalString("cloudflareMode")?.let {
+                            val mode = CloudflareConnectionMode.valueOf(it)
+                            check(deviceStorage(context).getSharedPreferences("control.tunnel", Context.MODE_PRIVATE).edit()
+                                .putString("cloudflareMode", mode.name).commit())
+                        }
                     } else writeTransferPreferences(context, settings)
                     mcp?.writeSettingsOptIns(integrations)
                 }, {
@@ -737,6 +748,7 @@ internal fun controlSettingsBackup(context: Context, transientBearer: String?): 
         .put("rootSelected", selection.getBoolean("rc.rootSelected", false))
         .put("selectedShizukuUid", selection.getInt("rc.setup.selectedShizukuUid", -1).takeIf(::isShizukuBrokerUid))
         .put("tunnelProvider", PhoneTunnel.provider(context).name)
+        .put("cloudflareMode", TunnelConfigStore(context).cloudflareMode().name)
     val store = RememberedControllerStore(context)
     for (native in listOf(false, true)) {
         store.credentialsForExport(native)?.let { credential ->

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rc_oauth_consent_title">允許此連線？</string>
+    <string name="rc_oauth_consent_explanation">僅允許你剛剛請求的連線。允許此用戶端連線後，它將能存取本次 Control 工作階段中已啟用的工具。</string>
+    <string name="rc_oauth_consent_client">用戶端</string>
+    <string name="rc_oauth_consent_server">Control 位址</string>
+    <string name="rc_oauth_consent_resource">請求的資源</string>
+    <string name="rc_oauth_consent_redirect">返回位址</string>
+    <string name="rc_oauth_consent_scope">請求的存取權限</string>
+    <string name="rc_oauth_consent_unavailable">此請求已無法使用。請返回嘗試連線的應用程式，然後再試一次。</string>
+</resources>

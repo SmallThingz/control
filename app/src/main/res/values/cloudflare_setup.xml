@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rc_cloudflare_sign_in">Sign in to Cloudflare</string>
+    <string name="rc_cloudflare_sign_in_hint">Choose your account and domain in Cloudflare. Control fills in the connection details.</string>
+    <string name="rc_cloudflare_signing_in">Complete sign-in in your browser.</string>
+    <string name="rc_cloudflare_choose_connection">Choose a connection</string>
+    <string name="rc_cloudflare_create_connection">Create a new connection</string>
+    <string name="rc_cloudflare_use_connection">Use this connection</string>
+    <string name="rc_cloudflare_account_zone">%1$s · %2$s</string>
+    <string name="rc_cloudflare_confirm_create">Create a connection at %1$s?</string>
+    <string name="rc_cloudflare_confirm_use">Use %1$s for this app?</string>
+    <string name="rc_cloudflare_setup_preparing">Preparing connection…</string>
+    <string name="rc_cloudflare_setup_failed">Could not set up this connection.</string>
+    <string name="rc_cloudflare_login_failed">Could not sign in to Cloudflare.</string>
+    <string name="rc_cloudflare_setup_interrupted">Setup was interrupted. Review the previous attempt before creating another connection.</string>
+    <string name="rc_cloudflare_setup_cleanup">Finishing the previous sign-in…</string>
+    <string name="rc_cloudflare_connection_incompatible">This connection uses a different configuration. It was not changed.</string>
+    <string name="rc_cloudflare_no_existing_connections">No compatible connections found. Create a new connection instead.</string>
+    <string name="rc_cloudflare_connection_ready_draft">Connection details added. Apply your changes to use them.</string>
+    <string name="rc_cloudflare_capability_denied">Your Cloudflare account does not allow this setup operation.</string>
+    <string name="rc_cloudflare_login_open_failed">Could not open Cloudflare sign-in.</string>
+    <string name="rc_cloudflare_uncertain_remote">Cloudflare may have created a connection. Review it before trying again.</string>
+    <string name="rc_cloudflare_setup_choose_help">Choose a compatible existing connection or create a new one. Review the public address before continuing.</string>
+    <string name="rc_cloudflare_setup_apply_help">Control fills in the connection details. Apply your changes, then start a session.</string>
+    <string name="rc_cloudflare_setup_connect_help">Copy the HTTPS MCP address into ChatGPT Plugins, then approve the connection request in Control.</string>
+    <string name="rc_cloudflare_setup_cleanup_help">Stop ends the connection. Remove saved Cloudflare connection clears the settings in this app; it does not delete tunnels or DNS records in your Cloudflare account.</string>
+</resources>

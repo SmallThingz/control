@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rc_cloudflare_sign_in">تسجيل الدخول إلى Cloudflare</string>
+    <string name="rc_cloudflare_sign_in_hint">اختر حسابك ونطاقك في Cloudflare. يملأ Control تفاصيل الاتصال.</string>
+    <string name="rc_cloudflare_signing_in">أكمل تسجيل الدخول في متصفحك.</string>
+    <string name="rc_cloudflare_choose_connection">اختيار اتصال</string>
+    <string name="rc_cloudflare_create_connection">إنشاء اتصال جديد</string>
+    <string name="rc_cloudflare_use_connection">استخدام هذا الاتصال</string>
+    <string name="rc_cloudflare_account_zone">%1$s · %2$s</string>
+    <string name="rc_cloudflare_confirm_create">هل تريد إنشاء اتصال على %1$s؟</string>
+    <string name="rc_cloudflare_confirm_use">هل تريد استخدام %1$s لهذا التطبيق؟</string>
+    <string name="rc_cloudflare_setup_preparing">جارٍ تحضير الاتصال…</string>
+    <string name="rc_cloudflare_setup_failed">تعذّر إعداد هذا الاتصال.</string>
+    <string name="rc_cloudflare_login_failed">تعذّر تسجيل الدخول إلى Cloudflare.</string>
+    <string name="rc_cloudflare_setup_interrupted">انقطع الإعداد. راجع المحاولة السابقة قبل إنشاء اتصال آخر.</string>
+    <string name="rc_cloudflare_setup_cleanup">جارٍ إكمال تسجيل الدخول السابق…</string>
+    <string name="rc_cloudflare_connection_incompatible">يستخدم هذا الاتصال إعدادات مختلفة. لم يتم تغييره.</string>
+    <string name="rc_cloudflare_no_existing_connections">لم يتم العثور على اتصالات متوافقة. أنشئ اتصالًا جديدًا بدلًا من ذلك.</string>
+    <string name="rc_cloudflare_connection_ready_draft">تمت إضافة تفاصيل الاتصال. طبّق التغييرات لاستخدامها.</string>
+    <string name="rc_cloudflare_capability_denied">لا يسمح حسابك في Cloudflare بعملية الإعداد هذه.</string>
+    <string name="rc_cloudflare_login_open_failed">تعذّر فتح صفحة تسجيل الدخول إلى Cloudflare.</string>
+    <string name="rc_cloudflare_uncertain_remote">ربما أنشأ Cloudflare اتصالًا. راجعه قبل المحاولة مجددًا.</string>
+    <string name="rc_cloudflare_setup_choose_help">اختر اتصالًا حاليًا متوافقًا أو أنشئ اتصالًا جديدًا. راجع العنوان العام قبل المتابعة.</string>
+    <string name="rc_cloudflare_setup_apply_help">يملأ Control تفاصيل الاتصال. طبّق التغييرات، ثم ابدأ جلسة.</string>
+    <string name="rc_cloudflare_setup_connect_help">انسخ عنوان HTTPS MCP إلى Plugins في ChatGPT، ثم وافق على طلب الاتصال في Control.</string>
+    <string name="rc_cloudflare_setup_cleanup_help">يُنهي الإيقاف الاتصال. تؤدي إزالة اتصال Cloudflare المحفوظ إلى مسح الإعدادات في هذا التطبيق؛ ولا تحذف الأنفاق أو سجلات DNS في حسابك على Cloudflare.</string>
+</resources>
