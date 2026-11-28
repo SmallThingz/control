@@ -77,11 +77,14 @@ open class PhoneTopicsArchiveTest {
             var count = 0
             PhoneTopicsArchive.snapshot(source, output, {
                 count++
-                if (!changed && count > 5) {
+                // Commit after crossing a keyset page; later pages must retain
+                // the same source snapshot despite updates and a new tail row.
+                if (!changed && count > 140) {
                     writer.beginTransactionNonExclusive()
                     try {
                         writer.topicWrite("UPDATE topics SET description=?", "after")
                         writer.topicWrite("UPDATE messages SET text=?", "after")
+                        writer.topicWrite("INSERT INTO messages(topic_id,actor,sender,request_id,text,created) VALUES(?,?,?,?,?,?)", id, "a", "a", "later", "after", 2.0)
                         writer.setTransactionSuccessful()
                     } finally { writer.endTransaction() }
                     changed = true
@@ -92,8 +95,59 @@ open class PhoneTopicsArchiveTest {
             PhoneTopicsDatabase.open(output, readonly = true).use {
                 assertEquals("before", it.topicRows("SELECT description FROM topics").single()["description"])
                 assertEquals(500L, it.topicRows("SELECT COUNT(*) AS n FROM messages WHERE text=?", "界".repeat(2000)).single()["n"])
+                assertEquals(500L, it.topicRows("SELECT COUNT(*) AS n FROM messages").single()["n"])
             }
             assertEquals("after", writer.topicRows("SELECT description FROM topics").single()["description"])
+            assertEquals(501L, writer.topicRows("SELECT COUNT(*) AS n FROM messages").single()["n"])
+        }
+    }
+
+    @Test fun keysetPagesPreserveSignedKeysTypesAndSequenceWithoutOffsets() {
+        val blob = ByteArray(256 * 1024) { (it % 251).toByte() }
+        val keys = listOf(Long.MIN_VALUE) + (-260L..0L).toList() + listOf(Long.MAX_VALUE)
+        val values = keys.mapIndexed { index, _ -> when {
+            index < 9 -> blob // More than one CursorWindow within the first bounded page.
+            index % 3 == 0 -> 1.25
+            index % 3 == 1 -> "text-$index"
+            else -> Long.MAX_VALUE - index
+        } }
+        PhoneTopicsDatabase.open(source, wal = true).use { writer ->
+            for (table in PhoneTopicsDatabase.tables) {
+                val columns = writer.topicRows("PRAGMA table_info($table)").map { it["name"] }
+                assertFalse("$table shadows rowid", columns.contains("rowid"))
+                val plan = writer.topicRows("EXPLAIN QUERY PLAN SELECT rowid,* FROM $table WHERE rowid > ? ORDER BY rowid LIMIT 128", "0")
+                    .joinToString { it.getValue("detail").toString() }
+                assertTrue("$table must seek by rowid: $plan", plan.contains("USING INTEGER PRIMARY KEY"))
+                assertFalse("$table must not sort a full table: $plan", plan.contains("TEMP B-TREE"))
+            }
+            writer.beginTransactionNonExclusive()
+            try {
+                keys.forEachIndexed { index, key -> writer.topicWrite("INSERT INTO settings(rowid,key,value) VALUES(?,?,?)", key, "extra-$index", values[index]) }
+                // sqlite_sequence has no declared primary key or unique name constraint.
+                writer.topicWrite("INSERT INTO sqlite_sequence(rowid,name,seq) VALUES(?,?,?)", Long.MIN_VALUE, "messages", 777L)
+                writer.topicWrite("INSERT INTO sqlite_sequence(rowid,name,seq) VALUES(?,?,?)", 0L, null, "opaque")
+                writer.topicWrite("INSERT INTO sqlite_sequence(rowid,name,seq) VALUES(?,?,?)", Long.MAX_VALUE, null, 3.25)
+                writer.setTransactionSuccessful()
+            } finally { writer.endTransaction() }
+        }
+        PhoneTopicsArchive.snapshot(source, output)
+        standalone()
+        PhoneTopicsDatabase.open(output, readonly = true).use { copy ->
+            assertEquals(keys.size + 1L, copy.topicRows("SELECT COUNT(*) AS n FROM settings").single()["n"])
+            keys.forEachIndexed { index, _ ->
+                val value = copy.topicRows("SELECT value FROM settings WHERE key=?", "extra-$index").single()["value"]
+                if (values[index] is ByteArray) assertArrayEquals(blob, value as ByteArray)
+                else assertEquals(values[index], value)
+            }
+            val sequence = copy.topicRows("SELECT name,seq,typeof(seq) AS kind FROM sqlite_sequence ORDER BY rowid")
+            assertEquals(listOf("messages", null, null), sequence.map { it["name"] })
+            assertEquals(listOf(777L, "opaque", 3.25), sequence.map { it["seq"] })
+            assertEquals(listOf("integer", "text", "real"), sequence.map { it["kind"] })
+            for (table in listOf("messages", "batches", "delivery_items", "leases", "receipts"))
+                assertEquals(0L, copy.topicRows("SELECT COUNT(*) AS n FROM $table").single()["n"])
+        }
+        PhoneTopics(output).use {
+            assertEquals(778L, it.dispatch("a", PhoneTopics.json("action" to "send", "topic" to "phone", "request_id" to "next", "text" to "next")).getLong("message_id"))
         }
     }
 

@@ -12,6 +12,7 @@ import java.util.concurrent.TimeUnit
 /** Standalone, validated copies including committed WAL data, without checkpointing the live store. */
 internal object PhoneTopicsArchive {
     private val sidecars = listOf("-wal", "-shm", "-journal")
+    private const val copyPageRows = 128
 
     private fun rejectSidecars(file: File) {
         require(sidecars.none { Files.exists(File(file.path + it).toPath(), NOFOLLOW_LINKS) }) {
@@ -98,24 +99,37 @@ internal object PhoneTopicsArchive {
                             for (table in PhoneTopicsDatabase.tables) {
                                 checkDeadline()
                                 copy.execSQL("DELETE FROM $table")
-                                original.rawQuery("SELECT * FROM $table", null, signal).use { cursor ->
-                                    val placeholders = List(cursor.columnCount) { "?" }.joinToString(",")
-                                    copy.compileStatement("INSERT INTO $table VALUES($placeholders)").use { insert ->
-                                        while (cursor.moveToNext()) {
-                                            checkDeadline()
-                                            insert.clearBindings()
-                                            for (index in 0 until cursor.columnCount) when (val value = cursor.topicValue(index)) {
-                                                null -> insert.bindNull(index + 1)
-                                                is Long -> insert.bindLong(index + 1, value)
-                                                is Double -> insert.bindDouble(index + 1, value)
-                                                is ByteArray -> insert.bindBlob(index + 1, value)
-                                                else -> insert.bindString(index + 1, value as String)
+                                // The exact validated schema has ordinary rowid tables,
+                                // including sqlite_sequence (whose name is not a unique key).
+                                // Bound each CursorWindow refill to this page, not the table.
+                                var after: Long? = null
+                                var copied: Int
+                                do {
+                                    checkDeadline()
+                                    copied = 0
+                                    val where = if (after == null) "" else " WHERE rowid > ?"
+                                    val arguments = after?.let { arrayOf(it.toString()) }
+                                    original.rawQuery("SELECT rowid,* FROM $table$where ORDER BY rowid LIMIT $copyPageRows", arguments, signal).use { cursor ->
+                                        val placeholders = List(cursor.columnCount - 1) { "?" }.joinToString(",")
+                                        copy.compileStatement("INSERT INTO $table VALUES($placeholders)").use { insert ->
+                                            while (cursor.moveToNext()) {
+                                                checkDeadline()
+                                                insert.clearBindings()
+                                                for (index in 1 until cursor.columnCount) when (val value = cursor.topicValue(index)) {
+                                                    null -> insert.bindNull(index)
+                                                    is Long -> insert.bindLong(index, value)
+                                                    is Double -> insert.bindDouble(index, value)
+                                                    is ByteArray -> insert.bindBlob(index, value)
+                                                    else -> insert.bindString(index, value as String)
+                                                }
+                                                insert.executeInsert()
+                                                after = cursor.getLong(0) // No +1: MAX_VALUE must not wrap.
+                                                copied++
+                                                copiedRow()
                                             }
-                                            insert.executeInsert()
-                                            copiedRow()
                                         }
                                     }
-                                }
+                                } while (copied == copyPageRows)
                             }
                             validateConnection(copy, standalone = true, signal)
                             checkDeadline()

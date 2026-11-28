@@ -281,7 +281,7 @@ export const NATIVE_TOPICS_GENERATION = 'native-topics-v1';
 export const NATIVE_TOPICS_SOURCE_SHA256 = Object.freeze({
   'app/src/main/java/dev/aicore/app/phone/PhoneTopics.kt': 'de4e1f69f6cc2557f98c9463d7a560fd706f96f7537e594d84c17d90d2432db9',
   'app/src/main/java/dev/aicore/app/phone/PhoneTopicsDatabase.kt': '8a9e02771a889472906ac335c38e848a32efdc8cae3252a4445375da15cff402',
-  'app/src/main/java/dev/aicore/app/phone/PhoneTopicsArchive.kt': '52d498561a48446d77cc702bd65662ade038969d4e6b61c72956e7d7924ae3aa',
+  'app/src/main/java/dev/aicore/app/phone/PhoneTopicsArchive.kt': 'a060964f640decf52d071a806f5e681275c6a41b8531c3d2661ee3ce61d9f0dc',
   'app/src/main/java/dev/aicore/app/phone/PhoneAppTools.kt': 'c13ae0bbabfa1082630e775d7eb020da1cd7809c3292e1ad64a61af728b7771e',
 });
 const topicsPrefix = 'dev.aicore.app.phone.';
