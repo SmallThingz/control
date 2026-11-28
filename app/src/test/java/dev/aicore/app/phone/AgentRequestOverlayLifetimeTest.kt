@@ -98,6 +98,52 @@ class AgentRequestOverlayLifetimeTest {
         assertFalse(lifetime.canRespond)
     }
 
+    @Test fun explicitRetryableRejectionKeepsDraftAndAllowsOneLaterCommit() {
+        var sequence = 0
+        val store = AgentRequestStore({ 1000L }, { (++sequence).toString(16).padStart(32, '0') })
+        val original = store.show("owner", "job", AgentRequestSpec("Question", "Body", "question", "overlay", 30), "overlay")
+        val token = requireNotNull(store.responseToken(original.id))
+        val lifetime = shown()
+        val blank = AgentRequestAnswer(text = "   ")
+        store.saveDraft("owner", original.id, token, blank)
+        lifetime.submit(lifetime.generation) {
+            lifetime.submit(lifetime.generation) { fail("reentrant submission"); AgentRequestCommit.COMMITTED }
+            assertFalse(store.respond("owner", original.id, token, "answered", blank))
+            AgentRequestCommit.RETRYABLE
+        }
+        assertTrue(lifetime.active)
+        assertEquals(blank, store.draft("owner", original.id, token))
+        val previousGeneration = lifetime.generation
+        lifetime.refresh("dark", {}, {})
+        lifetime.submit(previousGeneration) { fail("retired callback"); AgentRequestCommit.COMMITTED }
+        val answer = AgentRequestAnswer(text = "Final answer")
+        lifetime.submit(lifetime.generation) {
+            assertTrue(store.respond("owner", original.id, token, "answered", answer))
+            AgentRequestCommit.COMMITTED
+        }
+        assertEquals(answer, store.get("owner", original.id).answer)
+        assertFalse(lifetime.active)
+        lifetime.submit(lifetime.generation) { fail("duplicate response"); AgentRequestCommit.COMMITTED }
+    }
+
+    @Test fun retryDispositionNeverReopensAnOwnerClosedDuringTheCallback() {
+        val lifetime = shown()
+        lifetime.submit(lifetime.generation) {
+            lifetime.close({}, { true })
+            AgentRequestCommit.RETRYABLE
+        }
+        assertFalse(lifetime.active)
+        assertTrue(lifetime.windowReleased)
+        lifetime.refresh("dark", { fail("closed owner restored") }, { fail() })
+    }
+
+    @Test fun unavailableDispositionRemainsRetiredAcrossAppearanceChanges() {
+        val lifetime = shown()
+        lifetime.submit(lifetime.generation) { AgentRequestCommit.UNAVAILABLE }
+        assertFalse(lifetime.active)
+        lifetime.refresh("dark", { fail("unavailable response reactivated") }, { fail() })
+    }
+
     @Test fun retirementFailureNeverInstallsReplacementAndKeepsTheWindowAccountedFor() {
         val lifetime = shown()
         try {

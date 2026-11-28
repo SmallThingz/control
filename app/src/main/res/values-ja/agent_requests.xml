@@ -2,7 +2,8 @@
 <resources>
     <string name="agent_requests_title">エージェントからのリクエスト</string>
     <string name="agent_requests_channel">エージェントからのリクエスト</string>
-    <string name="agent_requests_approve">承認</string>
+    <string name="agent_requests_approve">許可</string>
+    <string name="agent_requests_send">送信</string>
     <string name="agent_requests_reject">拒否</string>
     <string name="agent_requests_dismiss">リクエストを閉じる</string>
     <string name="agent_requests_acknowledge">了解</string>

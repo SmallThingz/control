@@ -2,7 +2,8 @@
 <resources>
     <string name="agent_requests_title">智能体请求</string>
     <string name="agent_requests_channel">智能体请求</string>
-    <string name="agent_requests_approve">批准</string>
+    <string name="agent_requests_approve">允许</string>
+    <string name="agent_requests_send">发送</string>
     <string name="agent_requests_reject">拒绝</string>
     <string name="agent_requests_dismiss">关闭请求</string>
     <string name="agent_requests_acknowledge">知道了</string>

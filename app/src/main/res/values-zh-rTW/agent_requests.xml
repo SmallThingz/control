@@ -2,7 +2,8 @@
 <resources>
     <string name="agent_requests_title">AI 代理請求</string>
     <string name="agent_requests_channel">AI 代理請求</string>
-    <string name="agent_requests_approve">核准</string>
+    <string name="agent_requests_approve">允許</string>
+    <string name="agent_requests_send">傳送</string>
     <string name="agent_requests_reject">拒絕</string>
     <string name="agent_requests_dismiss">關閉請求</string>
     <string name="agent_requests_acknowledge">知道了</string>

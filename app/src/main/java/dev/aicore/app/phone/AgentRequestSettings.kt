@@ -5,7 +5,6 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
-import org.json.JSONObject
 
 internal data class AgentRequestPreferences(
     val enabled: Boolean = false,
@@ -49,39 +48,6 @@ internal class AgentRequestSettings(context: Context) {
             val manager = context.getSystemService(NotificationManager::class.java) ?: return false
             if (!manager.areNotificationsEnabled()) return false
             return manager.getNotificationChannel(AgentRequests.CHANNEL)?.importance != NotificationManager.IMPORTANCE_NONE
-        }
-    }
-}
-
-internal sealed interface AgentRequestCommand {
-    val op: String
-    data class Show(val spec: AgentRequestSpec) : AgentRequestCommand { override val op = "show" }
-    data class Status(val id: String) : AgentRequestCommand { override val op = "status" }
-    data class Cancel(val id: String) : AgentRequestCommand { override val op = "cancel" }
-
-    companion object {
-        fun parse(value: JSONObject): AgentRequestCommand {
-            require(agentRequestEncodedSize(value.toString()) <= 8192)
-            val keys = value.keys().asSequence().toSet()
-            return when (value.getString("op")) {
-                "show" -> {
-                    require(keys == setOf("op", "title", "message", "kind", "delivery", "timeout_seconds"))
-                    val seconds = when (val n = value.get("timeout_seconds")) {
-                        is Int -> n
-                        is Long -> n.takeIf { it in 30L..3600L }?.toInt() ?: error("Invalid timeout")
-                        else -> error("Invalid timeout")
-                    }
-                    fun string(key: String) = value.get(key) as? String ?: error("Invalid request text")
-                    Show(AgentRequestSpec(string("title"), string("message"), string("kind"), string("delivery"), seconds))
-                }
-                "status", "cancel" -> {
-                    require(keys == setOf("op", "request_id"))
-                    val id = value.get("request_id") as? String ?: error("Invalid request ID")
-                    require(AgentRequestStore.ID.matches(id))
-                    if (value.getString("op") == "status") Status(id) else Cancel(id)
-                }
-                else -> error("Invalid request operation")
-            }
         }
     }
 }

@@ -2,7 +2,8 @@
 <resources>
     <string name="agent_requests_title">طلب من الوكيل</string>
     <string name="agent_requests_channel">طلبات الوكلاء</string>
-    <string name="agent_requests_approve">موافقة</string>
+    <string name="agent_requests_approve">السماح</string>
+    <string name="agent_requests_send">إرسال</string>
     <string name="agent_requests_reject">رفض</string>
     <string name="agent_requests_dismiss">تجاهل الطلب</string>
     <string name="agent_requests_acknowledge">حسنًا</string>

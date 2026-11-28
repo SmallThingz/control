@@ -111,7 +111,8 @@ internal class AgentRequests private constructor(context: Context) {
                         val token = checkNotNull(store.responseToken(created.id))
                         if (delivery == "overlay") {
                             val shown = runCatching {
-                                AgentRequestOverlay(app, created, token, ::respondFromOverlay).also {
+                                AgentRequestOverlay(app, created, token, ::respondFromOverlay,
+                                    { draft(created.id, token) }, { saveDraft(created.id, token, it) }).also {
                                     // Own even a partially added window until removal is confirmed.
                                     overlay = it
                                     it.show()
@@ -147,8 +148,7 @@ internal class AgentRequests private constructor(context: Context) {
                 is AgentRequestCommand.Status -> store.get(owner, command.id)
                 is AgentRequestCommand.Cancel -> store.cancel(owner, command.id).also { finished(it.id) }
             }
-            JSONObject().put("op", command.op).put("status", "ok").put("value",
-                JSONObject().put("request_id", item.id).put("state", item.state).put("delivery", item.delivery))
+            item.result(command.op)
         } catch (failure: AgentRequestFailure) {
             error(failure.code)
         } catch (_: IllegalArgumentException) {
@@ -165,28 +165,47 @@ internal class AgentRequests private constructor(context: Context) {
         return item
     }
 
-    fun respondFromDialog(id: String, token: String, response: String) =
-        resolve(id, token, response, AgentRequestResponseSurface.DIALOG)
+    fun draft(id: String, token: String): AgentRequestAnswer = forUi(id, token)?.let {
+        store.draft(it.owner, id, token)
+    } ?: AgentRequestAnswer()
 
-    private fun respondFromOverlay(id: String, token: String, response: String) =
-        resolve(id, token, response, AgentRequestResponseSurface.OVERLAY)
+    fun saveDraft(id: String, token: String, answer: AgentRequestAnswer) {
+        forUi(id, token)?.let { store.saveDraft(it.owner, id, token, answer) }
+    }
+
+    fun respondFromDialog(id: String, token: String, response: String, answer: AgentRequestAnswer? = null): AgentRequestCommit =
+        resolve(id, token, response, AgentRequestResponseSurface.DIALOG, answer)
+
+    private fun respondFromOverlay(id: String, token: String, response: String, answer: AgentRequestAnswer?): AgentRequestCommit =
+        resolve(id, token, response, AgentRequestResponseSurface.OVERLAY, answer)
 
     fun dismissFromNotification(id: String, token: String) =
         resolve(id, token, "dismissed", AgentRequestResponseSurface.NOTIFICATION_DISMISS)
 
-    private fun resolve(id: String, token: String, response: String, surface: AgentRequestResponseSurface) {
+    private fun resolve(id: String, token: String, response: String, surface: AgentRequestResponseSurface,
+        answer: AgentRequestAnswer? = null): AgentRequestCommit {
         assertMain()
         sweep()
-        val item = store.pending(id) ?: return
+        val item = store.pending(id) ?: return AgentRequestCommit.UNAVAILABLE
         val settings = AgentRequestSettings(app).snapshot()
         val allowed = agentRequestResponseAllowed(surface, settings.enabled, settings.overlayEnabled,
             AgentRequestSettings.overlayAvailable(app), overlay?.let { it.id == id && it.canRespond } == true,
             (visibleDialogs[id] ?: 0) > 0, unlocked())
-        if (!ownerActive(item.owner) || store.responseToken(id) != token || !allowed) {
+        if (!ownerActive(item.owner) || store.responseToken(id) != token || !settings.enabled) {
             reconcileSettings()
-            return
+            return AgentRequestCommit.UNAVAILABLE
         }
-        if (store.respond(item.owner, id, token, response)) finished(id)
+        // A hidden dialog can become visible again without changing the pending request.
+        // Overlay permission/ownership rejection is terminal for that presentation, never a retry.
+        if (!allowed) {
+            if (surface == AgentRequestResponseSurface.DIALOG && unlocked()) return AgentRequestCommit.RETRYABLE
+            reconcileSettings()
+            return AgentRequestCommit.UNAVAILABLE
+        }
+        val committed = store.respond(item.owner, id, token, response, answer)
+        if (committed) finished(id)
+        return if (committed) AgentRequestCommit.COMMITTED
+            else if (forUi(id, token) != null) AgentRequestCommit.RETRYABLE else AgentRequestCommit.UNAVAILABLE
     }
 
     fun visibleDialog(id: String, token: String): AutoCloseable? {

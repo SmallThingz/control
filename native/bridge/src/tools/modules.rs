@@ -132,13 +132,16 @@ const SOURCES: [Source; 4] = [
     },
     Source {
         name: "requests",
-        description: "Send user messages or approval requests (8 KiB max) and read responses.",
+        description: "Send user messages, Allow/Deny approvals, or questions with optional choices and always-available text (8 KiB max). Read responses with status.",
         entries: &[
             (
                 "show",
-                "Queue a user message or approval request. Use job for its request ID; user opt-in required.",
+                "Queue a user message, approval, or question. Questions always allow text; zero options means text-only. Use job for the request ID, then status for the answer; user opt-in required.",
             ),
-            ("status", "Read a request's current user response."),
+            (
+                "status",
+                "Read the current response. An answered question includes answer.option_id, answer.text, or both. Read a fresh status after a pending result; show replay retains its original receipt.",
+            ),
             (
                 "cancel",
                 "Cancel a pending request. Never changes a completed response.",
@@ -254,8 +257,14 @@ fn request_schema(name: &str) -> JsonObject {
             json!({
                 "title":{"type":"string","minLength":1,"maxLength":120},
                 "message":{"type":"string","minLength":1,"maxLength":4000},
-                "kind":{"type":"string","enum":["message","approval"]},
-                "delivery":{"type":"string","enum":["notification","overlay"],"default":"notification","description":"Overlay needs user opt-in and Android permission; notification fallback is reported."},
+                "kind":{"type":"string","enum":["message","approval","question"]},
+                "options":{"type":"array","maxItems":8,"description":"Only for question. Omit or use [] for text-only. IDs must be unique; text input is always available alongside choices.","items":{
+                    "type":"object","additionalProperties":false,"required":["id","label"],"properties":{
+                        "id":{"type":"string","minLength":1,"maxLength":64,"pattern":"^[A-Za-z0-9_-]{1,64}$"},
+                        "label":{"type":"string","minLength":1,"maxLength":200,"description":"Nonblank single-line option label."}
+                    }
+                }},
+                "delivery":{"type":"string","enum":["notification","overlay"],"default":"overlay","description":"Prefer a popup when the user's settings and Android permissions allow it; otherwise report notification fallback. Explicit notification remains notification-only."},
                 "timeout_seconds":{"type":"integer","minimum":30,"maximum":3600,"default":300}
             }),
             &["title", "message", "kind"],
@@ -652,6 +661,90 @@ mod plugin_tests {
 #[cfg(test)]
 mod request_tests {
     use super::*;
+
+    #[test]
+    fn questions_advertise_bounded_options_and_always_available_text() {
+        let schema = request_schema("show");
+        assert_eq!(schema["required"], json!(["title", "message", "kind"]));
+        assert_eq!(
+            schema["properties"]["kind"]["enum"],
+            json!(["message", "approval", "question"])
+        );
+        let options = &schema["properties"]["options"];
+        assert_eq!(options["type"], "array");
+        assert_eq!(options["maxItems"], 8);
+        assert!(options.get("minItems").is_none());
+        assert_eq!(options["items"]["required"], json!(["id", "label"]));
+        assert_eq!(options["items"]["additionalProperties"], false);
+        assert_eq!(
+            options["items"]["properties"]["id"]["pattern"],
+            "^[A-Za-z0-9_-]{1,64}$"
+        );
+        assert_eq!(options["items"]["properties"]["label"]["maxLength"], 200);
+        assert!(
+            options["description"]
+                .as_str()
+                .unwrap()
+                .contains("text input is always available")
+        );
+        assert_eq!(schema["properties"]["delivery"]["default"], "overlay");
+        let mut arguments = json!({"op":"show","title":"Title","message":"Body","kind":"question"});
+        let request: crate::user_request::UserRequest =
+            serde_json::from_value(arguments.clone()).unwrap();
+        assert_eq!(
+            serde_json::to_value(request).unwrap()["delivery"],
+            schema["properties"]["delivery"]["default"]
+        );
+        arguments["delivery"] = json!("notification");
+        let request: crate::user_request::UserRequest = serde_json::from_value(arguments).unwrap();
+        assert_eq!(
+            serde_json::to_value(request).unwrap()["delivery"],
+            "notification"
+        );
+    }
+
+    #[test]
+    fn question_routing_reaches_the_existing_typed_request_action() {
+        for options in [
+            None,
+            Some(json!([])),
+            Some(json!([{"id":"first","label":"First"}])),
+        ] {
+            let mut arguments = json!({"title":"Choose or type","message":"Tell me what you prefer.","kind":"question"});
+            if let Some(options) = options {
+                arguments["options"] = options;
+            }
+            let (module, parameters) = route(
+                json!({"source":"requests","tool":"show","arguments":arguments})
+                    .as_object()
+                    .unwrap()
+                    .clone(),
+            )
+            .unwrap();
+            assert_eq!(module, "requests");
+            assert_eq!(parameters["op"], "show");
+            let request: crate::user_request::UserRequest =
+                serde_json::from_value(Value::Object(parameters)).unwrap();
+            assert!(request.valid());
+        }
+        for field in ["answer", "allow_free_text"] {
+            let mut arguments = json!({"title":"Question","message":"Body","kind":"question"});
+            arguments[field] = json!(false);
+            assert!(
+                route(
+                    json!({"source":"requests","tool":"show","arguments":arguments})
+                        .as_object()
+                        .unwrap()
+                        .clone()
+                )
+                .is_err()
+            );
+        }
+        for tool in ["answer", "respond", "allow", "deny"] {
+            assert!(route(json!({"source":"requests","tool":tool,"arguments":{"request_id":"0".repeat(32)}})
+                .as_object().unwrap().clone()).is_err());
+        }
+    }
 
     #[test]
     fn requests_have_no_agent_response_operation() {

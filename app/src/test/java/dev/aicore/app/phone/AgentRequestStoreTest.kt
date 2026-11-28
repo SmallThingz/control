@@ -8,6 +8,136 @@ class AgentRequestStoreTest {
     private var sequence = 0
     private fun store() = AgentRequestStore({ clock }, { (++sequence).toString(16).padStart(32, '0') })
     private fun spec(kind: String = "approval") = AgentRequestSpec("Publish draft?", "Review this exact draft.", kind, "notification", 30)
+    private fun question(vararg options: AgentRequestOption) = spec("question").copy(options = options.toList())
+
+    @Test fun zeroOptionsRequiresTextAndPreservesItExactly() {
+        val store = store()
+        val request = store.show("owner", "job", question(), "notification")
+        val token = requireNotNull(store.responseToken(request.id))
+        val blank = AgentRequestAnswer(text = " \n\t")
+        assertTrue(store.saveDraft("owner", request.id, token, blank))
+        assertFalse(store.respond("owner", request.id, token, "answered", blank))
+        assertEquals("pending", store.get("owner", request.id).state)
+        assertEquals(blank, store.draft("owner", request.id, token))
+        val answer = AgentRequestAnswer(text = "  Keep this\nexact text 🧪\t ")
+        assertTrue(store.respond("owner", request.id, token, "answered", answer))
+        assertEquals(answer, store.get("owner", request.id).answer)
+        assertEquals(answer.text, store.get("owner", request.id).result("status")
+            .getJSONObject("value").getJSONObject("answer").getString("text"))
+    }
+
+    @Test fun choiceAndTextAreIndependentAndCommitTogether() {
+        val option = AgentRequestOption("keep", "Keep draft")
+        for (answer in listOf(AgentRequestAnswer("keep"), AgentRequestAnswer(text = "Something else"),
+            AgentRequestAnswer("keep", "  Also retain the attachment\n"), AgentRequestAnswer("keep", ""))) {
+            val store = store()
+            val request = store.show("owner", "job", question(option), "overlay")
+            val token = requireNotNull(store.responseToken(request.id))
+            assertTrue(store.respond("owner", request.id, token, "answered", answer))
+            val result = store.get("owner", request.id)
+            assertEquals("answered", result.state)
+            assertEquals(answer, result.answer)
+            assertEquals(answer, store.cancel("owner", request.id).answer)
+            assertFalse(store.respond("owner", request.id, token, "dismissed"))
+        }
+    }
+
+    @Test fun unknownChoiceAndInvalidTextDoNotConsumeThePendingRequest() {
+        val store = store()
+        val request = store.show("owner", "job", question(AgentRequestOption("a", "A")), "overlay")
+        val token = requireNotNull(store.responseToken(request.id))
+        for (answer in listOf(AgentRequestAnswer(), AgentRequestAnswer("not-offered", "explanation"),
+            AgentRequestAnswer(text = "x".repeat(4001)), AgentRequestAnswer(text = "bad\u0000text"),
+            AgentRequestAnswer(text = "bad\u202Etext"), AgentRequestAnswer(text = "🧪".repeat(3000)))) {
+            assertFalse(store.respond("owner", request.id, token, "answered", answer))
+            assertEquals("pending", store.get("owner", request.id).state)
+            assertNull(store.get("owner", request.id).answer)
+        }
+        assertTrue(store.respond("owner", request.id, token, "answered", AgentRequestAnswer("a")))
+    }
+
+    @Test fun draftDoesNotChangeOverlayIdentityAndCannotCrossCapabilities() {
+        val store = store()
+        val request = store.show("owner", "job", question(AgentRequestOption("a", "A")), "overlay")
+        val token = requireNotNull(store.responseToken(request.id))
+        val draft = AgentRequestAnswer("a", "Unsent exact text")
+        assertFalse(store.saveDraft("other", request.id, token, draft))
+        assertFalse(store.saveDraft("owner", request.id, "wrong", draft))
+        assertTrue(store.saveDraft("owner", request.id, token, draft))
+        assertEquals(request, store.pending(request.id))
+        assertTrue(agentRequestOverlayMatches(request, store.pending(request.id), token, store.responseToken(request.id)))
+        assertEquals(draft, store.draft("owner", request.id, token))
+        assertFalse(store.get("owner", request.id).result("status").getJSONObject("value").has("answer"))
+    }
+
+    @Test fun cancelOrNotificationDismissBeforeSubmitNeverPublishesDraft() {
+        for (dismiss in listOf(false, true)) {
+            val store = store()
+            val request = store.show("owner", "job", question(), "notification")
+            val token = requireNotNull(store.responseToken(request.id))
+            val draft = AgentRequestAnswer(text = "Unsent answer")
+            store.saveDraft("owner", request.id, token, draft)
+            if (dismiss) assertTrue(store.respond("owner", request.id, token, "dismissed"))
+            else store.cancel("owner", request.id)
+            assertFalse(store.respond("owner", request.id, token, "answered", draft))
+            assertNull(store.draft("owner", request.id, token))
+            assertNull(store.get("owner", request.id).answer)
+            assertFalse(store.get("owner", request.id).result("status").getJSONObject("value").has("answer"))
+        }
+    }
+
+    @Test fun questionAtExactDeadlineExpiresWithoutAnswer() {
+        val store = store()
+        val request = store.show("owner", "job", question(), "notification")
+        val token = requireNotNull(store.responseToken(request.id))
+        clock = request.expiresAt
+        assertFalse(store.respond("owner", request.id, token, "answered", AgentRequestAnswer(text = "Too late")))
+        assertEquals("expired", store.get("owner", request.id).state)
+        assertNull(store.get("owner", request.id).answer)
+    }
+
+    @Test fun repeatedStatusAndShowReplayKeepAnswerAndOriginalReceiptSeparate() {
+        val store = store()
+        val spec = question()
+        val original = store.show("owner", "job", spec, "notification")
+        val receipt = original.result("show").toString()
+        store.rememberCreationReceipt("owner", "job", receipt)
+        val answer = AgentRequestAnswer(text = "Chosen answer")
+        assertTrue(store.respond("owner", original.id, requireNotNull(store.responseToken(original.id)), "answered", answer))
+        repeat(3) {
+            assertEquals(answer, store.get("owner", original.id).answer)
+            assertEquals(receipt, store.creationReceipt("owner", "job", spec))
+            assertEquals(answer, store.show("owner", "job", spec, "notification").answer)
+        }
+    }
+
+    @Test fun answerCannotBeAttachedToLegacyOrNonAnswerStates() {
+        val answer = AgentRequestAnswer(text = "Text")
+        for ((spec, state) in listOf(spec() to "accepted", spec("message") to "acknowledged", question() to "dismissed")) {
+            val store = store()
+            val request = store.show("owner", "job", spec, "notification")
+            val token = requireNotNull(store.responseToken(request.id))
+            assertFalse(store.respond("owner", request.id, token, state, answer))
+            assertTrue(store.respond("owner", request.id, token, state))
+            assertFalse(store.get("owner", request.id).result("status").getJSONObject("value").has("answer"))
+        }
+    }
+
+    @Test fun answeredHistoryIsBoundedAndProcessLocalRatherThanGuaranteedDelivery() {
+        val store = store()
+        val first = store.show("owner", "job", question(), "notification")
+        assertTrue(store.respond("owner", first.id, requireNotNull(store.responseToken(first.id)),
+            "answered", AgentRequestAnswer(text = "Unpolled")))
+        repeat(64) {
+            clock += 2000
+            val next = store.show("owner", "next$it", question(), "notification")
+            store.cancel("owner", next.id)
+        }
+        for (source in listOf(store, store())) {
+            try { source.get("owner", first.id); fail("Answer is not durable") }
+            catch (failure: AgentRequestFailure) { assertEquals("not_found", failure.code) }
+        }
+    }
 
     @Test fun replayDoesNotCreateAnotherConsent() {
         val store = store()

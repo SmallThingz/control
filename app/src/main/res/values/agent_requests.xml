@@ -1,8 +1,9 @@
 <resources>
     <string name="agent_requests_title">Agent request</string>
     <string name="agent_requests_channel">Agent requests</string>
-    <string name="agent_requests_approve">Approve</string>
-    <string name="agent_requests_reject">Reject</string>
+    <string name="agent_requests_approve">Allow</string>
+    <string name="agent_requests_reject">Deny</string>
+    <string name="agent_requests_send">Send</string>
     <string name="agent_requests_dismiss">Dismiss request</string>
     <string name="agent_requests_acknowledge">Got it</string>
     <string name="agent_requests_reply_hint">Your answer is sent to the connected agent.</string>

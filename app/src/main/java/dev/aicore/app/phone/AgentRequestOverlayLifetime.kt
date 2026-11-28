@@ -27,11 +27,20 @@ internal class AgentRequestOverlayLifetime<Appearance>(initialAppearance: Appear
     }
 
     fun respond(fromGeneration: Long, response: () -> Unit) {
+        submit(fromGeneration) { response(); AgentRequestCommit.COMMITTED }
+    }
+
+    /** Only the live store owner can explicitly permit another attempt; stale callbacks stay retired. */
+    fun submit(fromGeneration: Long, response: () -> AgentRequestCommit) {
         if (!active || fromGeneration != generation) return
         // A rejected/stale response must not be made actionable again by a later appearance change.
         phase = Phase.ANSWERED
         dispatchingResponse = true
-        try { response() } finally { dispatchingResponse = false }
+        var disposition = AgentRequestCommit.UNAVAILABLE
+        try { disposition = response() } finally {
+            dispatchingResponse = false
+            if (phase == Phase.ANSWERED && disposition == AgentRequestCommit.RETRYABLE) phase = Phase.ACTIVE
+        }
     }
 
     fun refresh(next: Appearance, retire: () -> Unit, install: (Long) -> Unit) {
