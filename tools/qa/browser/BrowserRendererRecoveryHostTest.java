@@ -64,7 +64,8 @@ public class BrowserRendererRecoveryHostTest {
     public static void main(String[] args) {
         java.util.Set<String> methods = java.util.Set.of(
             "cdpPreparationPreservesRendererFailureUntilExplicitReload",
-            "unfocusedAccessibilityReplacementUpdatesSiteStateWithoutNavigation");
+            "unfocusedAccessibilityReplacementUpdatesSiteStateWithoutNavigation",
+            "mediaNavigationCancellationKeepsNewRequestThroughLateOldCancellation");
         if (args.length != 1 || !methods.contains(args[0]))
             throw new IllegalArgumentException("One exact method per fresh JVM required");
         org.junit.runner.JUnitCore core = new org.junit.runner.JUnitCore();
@@ -211,6 +212,154 @@ public class BrowserRendererRecoveryHostTest {
             assertSame(resumedPage, read(browser, "resumedPage"));
             capture(i == 0 ? "address-draft" : "address-restored");
         }
+    }
+
+    @Test public void mediaNavigationCancellationKeepsNewRequestThroughLateOldCancellation() throws Exception {
+        WebView web = openCommittedPage();
+        Object tab = activeTab();
+        android.webkit.WebChromeClient chrome = Shadows.shadowOf(web).getWebChromeClient();
+        assertNotNull("Installed production Chrome client", chrome);
+        java.util.Map<String, Object> choices = savedSiteChoices();
+        assertTrue("Fresh site-choice baseline", choices.isEmpty());
+        MediaRequest a = new MediaRequest();
+        MediaRequest b = new MediaRequest();
+        assertMediaReplies(a, 0, b, 0, choices);
+
+        // Supplied WebView permission delivery, not a provider request or a UI decision.
+        chrome.onPermissionRequest(a);
+        Object ownerA = soleMediaRequest(a);
+        android.app.Dialog dialogA = org.robolectric.shadows.ShadowDialog.getLatestDialog();
+        focusMediaDialog(dialogA);
+        assertSame(ownerA, soleMediaRequest(a));
+        assertMediaReplies(a, 0, b, 0, choices);
+
+        String nextUrl = "https://browser.example/replacement-page";
+        assertTrue("Public navigation retires the old document", browser.navigate(nextUrl));
+        // Cancellation must be synchronous with navigation, before supplied completion callbacks.
+        assertMediaReplies(a, 1, b, 0, choices);
+        assertTrue(((java.util.Collection<?>) read(browser, "sitePermissionRequests")).isEmpty());
+        assertNull(read(browser, "permissionDialog"));
+        assertFalse(dialogA.isShowing());
+        assertSame(tab, activeTab());
+        assertSame(web, page());
+        assertEquals(nextUrl, web.getUrl());
+
+        controller.windowFocusChanged(true);
+        // Same installed WebViewClient synthetic-document boundary as openCommittedPage().
+        WebViewClient client = Shadows.shadowOf(web).getWebViewClient();
+        client.onPageStarted(web, nextUrl, null);
+        client.onPageCommitVisible(web, nextUrl);
+        client.onPageFinished(web, nextUrl);
+        settle();
+        assertNotNull(web.getCertificate());
+        assertEquals(Boolean.TRUE, read(tab, "pageReady"));
+        assertEquals(nextUrl, read(tab, "pageAddress"));
+        assertTrue(browser.hasWindowFocus());
+        assertMediaReplies(a, 1, b, 0, choices);
+
+        chrome.onPermissionRequest(b);
+        Object ownerB = soleMediaRequest(b);
+        assertNotSame(ownerA, ownerB);
+        android.app.Dialog dialogB = org.robolectric.shadows.ShadowDialog.getLatestDialog();
+        assertNotSame("B owns a new actual presentation", dialogA, dialogB);
+        focusMediaDialog(dialogB);
+        assertSame(ownerB, soleMediaRequest(b));
+        assertEquals(nextUrl, read(ownerB, "document"));
+        Object operation = read(tab, "loadingOperation");
+        assertMediaReplies(a, 1, b, 0, choices);
+
+        // WebView cancellation retires only the matching request, silently; it is not user Cancel.
+        chrome.onPermissionRequestCanceled(a);
+        assertSame(ownerB, soleMediaRequest(b));
+        assertTrue(dialogB.isShowing());
+        assertSame(dialogB, org.robolectric.shadows.ShadowDialog.getLatestDialog());
+        assertMediaReplies(a, 1, b, 0, choices);
+        settle();
+        assertSame(ownerB, soleMediaRequest(b));
+        assertTrue(dialogB.isShowing() && dialogB.getWindow().getDecorView().hasWindowFocus());
+        assertEquals(operation, read(tab, "loadingOperation"));
+        assertEquals(nextUrl, web.getUrl());
+        assertMediaReplies(a, 1, b, 0, choices);
+
+        // NativeActionSheet.cancel() is intentionally inert. Public Escape dispatch is its
+        // actual focused user-cancellation route; Block would persist a choice and is not used.
+        assertTrue(dialogB.dispatchKeyEvent(new android.view.KeyEvent(
+            android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_ESCAPE)));
+        assertMediaReplies(a, 1, b, 0, choices);
+        assertTrue(dialogB.dispatchKeyEvent(new android.view.KeyEvent(
+            android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_ESCAPE)));
+        settle();
+        assertMediaReplies(a, 1, b, 1, choices);
+        assertFalse(dialogB.isShowing());
+        assertTrue(((java.util.Collection<?>) read(browser, "sitePermissionRequests")).isEmpty());
+        assertNull(read(browser, "permissionDialog"));
+        assertNull(read(browser, "permissionPrompt"));
+        assertSame(tab, activeTab());
+        assertSame(web, page());
+        assertEquals(nextUrl, web.getUrl());
+        assertEquals(operation, read(tab, "loadingOperation"));
+    }
+
+    /** Supplied callback sink only; it never contacts a provider or grants a capability. */
+    private static final class MediaRequest extends android.webkit.PermissionRequest {
+        int denials;
+        int grants;
+        @Override public android.net.Uri getOrigin() { return android.net.Uri.parse("https://browser.example"); }
+        @Override public String[] getResources() { return new String[] { RESOURCE_PROTECTED_MEDIA_ID }; }
+        @Override public void deny() { denials++; assertEquals("At most one denial", 1, denials); }
+        @Override public void grant(String[] resources) {
+            grants++;
+            throw new AssertionError("This cancellation-only case must never grant");
+        }
+    }
+
+    private java.util.Map<String, Object> savedSiteChoices() {
+        java.util.Map<String, Object> result = new java.util.HashMap<>();
+        activity.getSharedPreferences("phone_browser", Context.MODE_PRIVATE).getAll().forEach((key, value) -> {
+            if (key.startsWith("site_permission.") || key.equals("protected_media_origins"))
+                result.put(key, value instanceof java.util.Set<?> ? new java.util.HashSet<>((java.util.Set<?>) value) : value);
+        });
+        return result;
+    }
+
+    private void assertMediaReplies(MediaRequest a, int aDenials, MediaRequest b, int bDenials,
+            java.util.Map<String, Object> choices) {
+        assertEquals(aDenials, a.denials);
+        assertEquals(bDenials, b.denials);
+        assertEquals(0, a.grants);
+        assertEquals(0, b.grants);
+        assertEquals("Navigation history is separate from saved site choices", choices, savedSiteChoices());
+    }
+
+    private Object soleMediaRequest(MediaRequest key) throws Exception {
+        java.util.Collection<?> requests = (java.util.Collection<?>) read(browser, "sitePermissionRequests");
+        assertEquals("Request must be admitted, not rejected", 1, requests.size());
+        Object request = requests.iterator().next();
+        assertSame(key, read(request, "key"));
+        assertNotNull(read(browser, "permissionDialog"));
+        assertNotNull(read(browser, "permissionPrompt"));
+        return request;
+    }
+
+    private void focusMediaDialog(android.app.Dialog dialog) {
+        assertNotNull(dialog);
+        assertTrue("Actual shared permission sheet", dialog instanceof smallthingz.ui.components.NativeActionSheet);
+        assertTrue(dialog.isShowing());
+        // A paused Robolectric looper attaches the newly shown window on its next traversal.
+        settle();
+        View decor = dialog.getWindow().getDecorView();
+        assertTrue(decor.isAttachedToWindow() && decor.isShown());
+        controller.windowFocusChanged(false);
+        // Same retained public Robolectric ViewRoot focus delivery used by the consent host.
+        org.robolectric.shadows.ShadowViewRootImpl root = org.robolectric.shadow.api.Shadow.extract(decor.getParent());
+        root.callWindowFocusChanged(true);
+        decor.measure(View.MeasureSpec.makeMeasureSpec(380, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(720, View.MeasureSpec.EXACTLY));
+        decor.layout(0, 0, 380, 720);
+        settle();
+        assertTrue(dialog.isShowing() && decor.hasWindowFocus());
+        assertFalse(activity.hasWindowFocus());
+        assertTrue(((smallthingz.ui.components.NativeActionSheet) dialog).getCanAcceptSensitiveAction());
     }
 
     /** Optional component-only native rendering, after the corresponding semantic assertions. */
