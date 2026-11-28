@@ -11,7 +11,7 @@ import dev.aicore.app.phone.mcp.AndroidMcpException
 import dev.aicore.app.phone.mcp.AndroidMcpIntegration
 import dev.aicore.app.phone.mcp.normalizeAndroidMcpDescription
 import smallthingz.ui.reverb.ReverbConfirmationSheet
-import java.util.concurrent.Executors
+import java.util.concurrent.ExecutorService
 import java.util.concurrent.atomic.AtomicBoolean
 
 internal class PhoneIntegrationOffer(
@@ -32,7 +32,7 @@ internal class PhoneIntegrationApproval(private val activity: Activity, private 
     }
 
     private val main = Handler(Looper.getMainLooper())
-    private val worker = Executors.newSingleThreadExecutor()
+    private val worker: ExecutorService = newIdleSerialWorker()
     private val client = AndroidMcpClient.get(activity)
     private var dialog: ReverbConfirmationSheet? = null
     private var displayed: PhoneIntegrationOffer? = null
