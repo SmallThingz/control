@@ -6,7 +6,8 @@ if [[ $(uname -m) != aarch64 || $(uname -o) != Android ]]; then
     exit 1
 fi
 
-for tool in aapt2 aidl bash cargo clang curl git java ld.lld llvm-ar llvm-strip rustc sha256sum unzip; do
+# The pinned external native-ui preBuild runs its brand-plate verifier with python3.
+for tool in aapt2 aidl bash cargo clang curl git java ld.lld llvm-ar llvm-strip python3 rustc sha256sum unzip; do
     if ! command -v "$tool" >/dev/null; then
         printf 'Missing Termux build tool: %s\n' "$tool" >&2
         exit 1

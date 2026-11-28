@@ -22,9 +22,9 @@ Previously admitted App control pauses while the screen is locked or Accessibili
 
 ## Build
 
-Linux, Android SDK Platform 37, Build Tools 37.0.0, NDK 29.0.14206865, Rust with `aarch64-linux-android`, and Go 1.27.4 build the Android client binaries. Gradle uses Git directly to fetch and verify the pinned Kotlin UI source dependency. [Kotlin UI pin](third_party/native-ui/source.properties)
+Linux, Android SDK Platform 37, Build Tools 37.0.0, NDK 29.0.14206865, Rust with `aarch64-linux-android`, Go 1.27.4, and Python 3 (`python3` on `PATH`) are required to build the Android client binaries. Gradle uses Git directly to fetch and verify the pinned Kotlin UI source dependency. [Kotlin UI pin](third_party/native-ui/source.properties)
 
-The pin records the repository, exact revision and SHA-256 hashes of all 1,289 build inputs as sorted properties. Gradle checks the clean checkout, origin, revision, exact input file set and every digest on each settings evaluation. Downloads use a locked staging directory and are verified before publication under `$GRADLE_USER_HOME/caches/rc-kotlin-ui/<revision>` (normally `~/.gradle`). Offline builds require a valid cache. An invalid cache fails validation; move it aside and run Gradle online to fetch a fresh checkout. Native-ui preparation requires Git and the Gradle JVM; it has no Python bootstrap.
+The pin records the repository, exact revision and SHA-256 hashes of all 1,289 build inputs as sorted properties. Gradle checks the clean checkout, origin, revision, exact input file set and every digest on each settings evaluation. Downloads use a locked staging directory and are verified before publication under `$GRADLE_USER_HOME/caches/rc-kotlin-ui/<revision>` (normally `~/.gradle`). Offline builds require a valid cache. An invalid cache fails validation; move it aside and run Gradle online to fetch a fresh checkout. Native-ui preparation uses Git and the Gradle JVM. The pinned upstream library's `preBuild` requires `verifyReverbBrandPlate`, which runs `python3 -B scripts/generate_reverb_brand_plate.py --check` inside that external dependency checkout. Python 3 is therefore a host build prerequisite; Control tracks no Python files, and Topics uses the native Android runtime.
 
 ```sh
 sh tunnel/build-android-runtime.sh build/control-openai-client
@@ -46,7 +46,7 @@ Enable Termux in control and start its tunnel. Run development commands through 
 `termux` backend; Android, Shizuku and Root can use different users and files.
 
 ```sh
-pkg install git gh rust nodejs ripgrep openjdk-25
+pkg install git gh rust nodejs ripgrep openjdk-25 python
 gh auth login --hostname github.com --git-protocol https --web --skip-ssh-key
 mkdir -p "$HOME/projects"
 gh repo clone ItsMeSamey/control "$HOME/projects/control"
@@ -78,7 +78,7 @@ guard, so a passing Android test run does not include those four cases.
 For an ARM64 Termux debug build and JVM tests:
 
 ```sh
-pkg install openjdk-25 clang rust aapt2 aidl git curl unzip
+pkg install openjdk-25 clang rust aapt2 aidl git curl unzip python
 bash scripts/build-on-termux.sh
 ```
 
