@@ -4,7 +4,7 @@ These seven JVM controls check that completed integration approvals release thei
 queued timeout captures. Pending approvals and completed offscreen consent holds
 keep their deadline until completion, matching host resume, or expiry.
 
-`prepare.py` copies three production members verbatim from each source:
+`prepare.mjs` copies three production members verbatim from each source:
 `IntegrationConsent`, `integrationHostResumed`, and `respondToIntegration`. It uses
 the full actual `PhoneSessionOwnership.kt`, requiring identical ownership bytes
 in both lanes. The tests and scaffold are the original reviewed fixture, not a
@@ -15,7 +15,7 @@ second implementation of completion or resume logic.
 From the repository root, with a newly selected output directory:
 
 ```sh
-python3 -B tools/qa/integration-timer/prepare.py \
+node tools/qa/integration-timer/prepare.mjs \
   --repo . \
   --parent-ref 2b5f81118701c0aa142c912fab0a533736301e64 \
   --out "$OUT"
@@ -27,13 +27,17 @@ is started by this command. The candidate defaults to the working-tree
 be supplied with `--candidate-source`. Relative source arguments resolve against
 `--repo`. Existing output is never replaced.
 
+Node.js 18 or newer is required; only built-in modules are used. The generated
+`manifest.mjs` exports a native JavaScript `manifest` constant and the command
+prints its path, byte count and SHA-256 as text. No JSON files are written.
+
 The manifest records whole-source hashes, exact selected-member hashes, generated
 subject hashes, test roster, parent commit and output hashes. Ambiguous anchors,
 changed consent shape, different ownership bodies, changed test/scaffold pins or
 concurrent source changes stop preparation. Review changed source signatures or
 new dependencies explicitly; do not substitute another mock to make compilation
 pass. Updating tests/scaffold requires reviewing and refreshing
-`fixture-inputs.json`.
+the native JavaScript constants in `fixture-inputs.mjs`.
 
 ## Compile/run after resource admission
 

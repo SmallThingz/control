@@ -16,8 +16,8 @@ async fn independent_mcp_and_phone_sessions() {
         "b".repeat(64),
     ));
     let status = tokio::task::spawn_blocking(move || {
-        Command::new("python3")
-            .arg("tests/transport.py")
+        Command::new("node")
+            .arg("tests/transport.mjs")
             .args(addresses)
             .status()
             .unwrap()
@@ -31,8 +31,8 @@ async fn independent_mcp_and_phone_sessions() {
 #[cfg(feature = "cli")]
 #[test]
 fn host_cli_loopback_ports() {
-    let status = Command::new("python3")
-        .arg("tests/cli_ports.py")
+    let status = Command::new("node")
+        .arg("tests/cli_ports.mjs")
         .arg(env!("CARGO_BIN_EXE_phone-bridge"))
         .status()
         .unwrap();

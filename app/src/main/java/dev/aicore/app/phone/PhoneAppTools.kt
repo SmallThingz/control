@@ -2,13 +2,10 @@ package dev.aicore.app.phone
 
 import android.content.Context
 import androidx.annotation.Keep
-import com.chaquo.python.Python
-import com.chaquo.python.android.AndroidPlatform
 import java.io.File
 
 internal object PhoneAppTools {
     @Volatile private var app: Context? = null
-    private val pythonLock = Any()
     private val actorKey = Regex("[0-9a-f]{64}")
     private const val unavailable = "{\"error\":\"Messaging is unavailable.\"}"
 
@@ -37,18 +34,11 @@ internal object PhoneAppTools {
     }
 
     fun snapshotTopics(source: File, destination: File) {
-        python(requireNotNull(app)).getModule("control_topics_archive")
-            .callAttr("snapshot", source.path, destination.path)
+        PhoneTopicsArchive.snapshot(source, destination)
     }
 
     fun validateTopics(snapshot: File) {
-        python(requireNotNull(app)).getModule("control_topics_archive")
-            .callAttr("validate", snapshot.path)
-    }
-
-    private fun python(context: Context): Python = synchronized(pythonLock) {
-        if (!Python.isStarted()) Python.start(AndroidPlatform(context))
-        Python.getInstance()
+        PhoneTopicsArchive.validate(snapshot)
     }
 
     @Keep
@@ -67,8 +57,7 @@ internal object PhoneAppTools {
         if (!actorKey.matches(actor)) return unavailable
         return try {
             val database = context.filesDir.canonicalFile.resolve("topics.sqlite3")
-            python(context).getModule("control_topics_adapter")
-                .callAttr("dispatch", database.path, actor, arguments).toString()
+            PhoneTopics.dispatch(database, actor, arguments)
         } catch (_: Exception) {
             unavailable
         } catch (_: LinkageError) {

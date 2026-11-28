@@ -17,11 +17,17 @@ claim receipts. The test suite covers both behaviors.
 | `app/src/main/python/topics.py` | `f134aa175d0c1f2650544a70786ff28c0b07570a68d807cce2a27b23bd228c25` |
 | `topics/test_topics.py` | `4925cc51436b0fcba4dc1e50beb74a2cff2d663f3a7283085b5054ab6acaa75e` |
 
-The release payload verifier checks the embedded engine against the Control digest.
-Run the suite from the Control worktree root.
+## Native Android implementation
 
-```sh
-PYTHONPATH="$PWD/app/src/main/python" python3 -B -m unittest discover -s topics -p 'test_*.py' -v
-```
+Control now implements the same database protocol in `PhoneTopics.kt`,
+`PhoneTopicsDatabase.kt`, and `PhoneTopicsArchive.kt`. The historical Python
+sources and their tests remain in Git history; they are no longer packaged.
+Existing database tables, message receipts, subscriptions and lease fingerprints
+remain compatible. Each call owns and closes its SQLite connection.
 
-Each test opens a database in its own temporary directory. The engine also accepts an explicit database path and actor. Application callers supply their private database path and authenticated actor when creating and dispatching a `Topics` instance, and close that instance on the same thread.
+The Android tests `PhoneTopicsTest` and `PhoneTopicsArchiveTest` cover messaging,
+lease limits and expiry, retries, transaction rollback, legacy data, consistent
+WAL snapshots, import validation and cleanup. The migration passed 35 tests
+using Robolectric 4.18.1, SDK 36 and native SQLite, including original-engine
+database and WAL fixtures. The original 46-test baseline also passed before
+retirement. These host results do not establish physical-device acceptance.

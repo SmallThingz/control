@@ -1,50 +1,209 @@
-import groovy.json.JsonSlurper
-import groovy.io.FileType
+import java.nio.channels.FileChannel
+import java.nio.channels.OverlappingFileLockException
+import java.nio.file.Files
+import java.nio.file.LinkOption
+import java.nio.file.StandardOpenOption
 import java.security.MessageDigest
 
-def pinFile = new File(settingsDir, 'third_party/native-ui/source.json')
-def pin = new JsonSlurper().parse(pinFile)
-if (pin.schema != 1 || !(pin.files instanceof Map) || !(pin.base_commit ==~ /[0-9a-f]{40}/)) {
-    throw new GradleException('Invalid native-ui source pin.')
-}
-def nativeUiDirectory = new File(gradle.gradleUserHomeDir, "caches/rc-kotlin-ui/${pin.base_commit}")
-if (!nativeUiDirectory.isDirectory()) {
-    if (gradle.startParameter.offline) {
-        throw new GradleException('Kotlin UI is not cached. Run Gradle online once to fetch the pinned dependency.')
+import org.gradle.api.file.DirectoryProperty
+import org.gradle.api.file.RegularFileProperty
+import org.gradle.api.logging.Logging
+import org.gradle.api.provider.Property
+import org.gradle.api.provider.ValueSource
+import org.gradle.api.provider.ValueSourceParameters
+import org.gradle.process.ExecOperations
+import javax.inject.Inject
+
+// Configuration-cache input validation runs obtain() again. Keep the entire
+// idempotent prepare/verify operation here: staged Git commands must never become
+// independent provider inputs pointing at directories removed after publication.
+abstract class NativeUiCheckout implements ValueSource<String, NativeUiCheckout.Parameters> {
+    interface Parameters extends ValueSourceParameters {
+        RegularFileProperty getPinFile()
+        DirectoryProperty getCacheDirectory()
+        Property<Boolean> getOffline()
     }
-    logger.lifecycle("Fetching Kotlin UI ${pin.base_commit} from ${pin.repository}")
-    providers.exec {
-        workingDir(settingsDir)
-        commandLine('python3', 'scripts/prepare-native-ui.py', nativeUiDirectory.path)
-    }.result.get().assertNormalExitValue()
-}
-def inputs = [:]
-['build.gradle', 'gradle.properties',
- 'scripts/foreground-resource-exporter/ExportNativeForegroundResources.kt',
- 'scripts/generate_reverb_brand_plate.py'].each { name ->
-    inputs[name] = new File(nativeUiDirectory, name)
-}
-def sources = new File(nativeUiDirectory, 'src')
-if (!sources.isDirectory()) {
-    throw new GradleException('The Kotlin UI dependency cache is incomplete. See README.md.')
-}
-sources.eachFileRecurse(FileType.FILES) { entry ->
-    inputs[nativeUiDirectory.toPath().relativize(entry.toPath()).toString().replace('\\', '/')] = entry
-}
-if (inputs.keySet() != pin.files.keySet()) {
-    throw new GradleException('Kotlin UI source files do not match the dependency pin. See README.md.')
-}
-inputs.each { name, entry ->
-    if (!entry.isFile()) throw new GradleException("Missing native-ui input: ${name}")
-    def digest = MessageDigest.getInstance('SHA-256')
-    entry.withInputStream { input ->
-        byte[] buffer = new byte[65536]
-        int count
-        while ((count = input.read(buffer)) != -1) digest.update(buffer, 0, count)
+
+    @Inject
+    abstract ExecOperations getExecOperations()
+
+    @Override
+    String obtain() {
+        // Strict, unescaped Java properties: reject duplicate keys, continuations,
+        // unknown metadata and ambiguous paths rather than silently hiding pin entries.
+        def pinFile = parameters.pinFile.get().asFile
+        def metadata = [:]
+        def hashes = new TreeMap<String, String>()
+        def fixedInputs = ['build.gradle', 'gradle.properties',
+                           'scripts/foreground-resource-exporter/ExportNativeForegroundResources.kt',
+                           'scripts/generate_reverb_brand_plate.py']
+        String previousPath = null
+        pinFile.eachLine('UTF-8') { line ->
+            if (line.isEmpty() || line.startsWith('#')) return
+            int separator = line.indexOf('=')
+            if (separator <= 0) throw new GradleException('Invalid native-ui source pin entry.')
+            def key = line.substring(0, separator)
+            def value = line.substring(separator + 1)
+            if (key.startsWith('file.')) {
+                def name = key.substring(5)
+                if (!(name ==~ /[A-Za-z0-9_.\/+\-]+/) ||
+                        name.split('/', -1).any { it in ['', '.', '..'] } ||
+                        !(name in fixedInputs || name.startsWith('src/')) ||
+                        !(value ==~ /[0-9a-f]{64}/) ||
+                        (previousPath != null && previousPath.compareTo(name) >= 0)) {
+                    throw new GradleException('Invalid or unsorted native-ui source pin path/hash.')
+                }
+                hashes[name] = value
+                previousPath = name
+            } else {
+                if (!(key in ['schema', 'repository', 'base_commit', 'files.count']) || metadata.containsKey(key)) {
+                    throw new GradleException('Unknown or duplicate native-ui source pin metadata.')
+                }
+                metadata[key] = value
+            }
+        }
+        if (metadata.schema != '1' || !(metadata.base_commit ==~ /[0-9a-f]{40}/) ||
+                metadata['files.count'] != hashes.size().toString() || !hashes.keySet().containsAll(fixedInputs) ||
+                !hashes.keySet().any { it.startsWith('src/') } ||
+                !(metadata.repository ==~ /https:\/\/[A-Za-z0-9.-]+\/[A-Za-z0-9_.\/-]+\.git/)) {
+            throw new GradleException('Invalid native-ui source pin metadata or file count.')
+        }
+
+        def revision = metadata.base_commit
+        def repository = metadata.repository
+        def cacheParent = parameters.cacheDirectory.get().asFile.toPath()
+        def nativeUiDirectory = cacheParent.resolve(revision).toFile()
+        def noFollow = LinkOption.NOFOLLOW_LINKS
+        def git = { File directory, String... arguments ->
+            def command = ['git', '-C', directory.absolutePath] + arguments.toList()
+            def output = new ByteArrayOutputStream()
+            def errors = new ByteArrayOutputStream()
+            def result
+            try {
+                result = execOperations.exec { spec ->
+                    spec.commandLine(command)
+                    spec.standardOutput = output
+                    spec.errorOutput = errors
+                    spec.ignoreExitValue = true
+                }
+            } catch (Exception ignored) {
+                // Do not attach the cause: spawn diagnostics may contain private paths.
+                throw new GradleException("Native-ui git ${arguments[0]} could not run.")
+            }
+            if (result.exitValue != 0) {
+                // Git diagnostics can contain credential-bearing URLs; never echo them.
+                throw new GradleException("Native-ui git ${arguments[0]} failed (exit ${result.exitValue}).")
+            }
+            output.toString('UTF-8').trim()
+        }
+        def verifyCheckout = { File directory ->
+            if (!Files.isDirectory(directory.toPath(), noFollow) ||
+                    git(directory, 'rev-parse', '--show-toplevel') != directory.canonicalPath ||
+                    git(directory, 'remote', 'get-url', 'origin') != repository ||
+                    git(directory, 'rev-parse', 'HEAD') != revision ||
+                    !git(directory, 'status', '--porcelain', '--untracked-files=all').isEmpty()) {
+                throw new GradleException('Expected a clean native-ui checkout with the pinned origin and revision. See README.md.')
+            }
+            def inputs = new TreeMap<String, File>()
+            fixedInputs.each { name ->
+                def entry = directory.toPath()
+                name.split('/').each { segment ->
+                    entry = entry.resolve(segment)
+                    if (Files.isSymbolicLink(entry)) throw new GradleException("Symlink in native-ui input: ${name}")
+                }
+                inputs[name] = entry.toFile()
+            }
+            def sources = new File(directory, 'src').toPath()
+            if (!Files.isDirectory(sources, noFollow)) {
+                throw new GradleException('The Kotlin UI dependency cache is incomplete. See README.md.')
+            }
+            // Walk without following links, including ignored files in the exact input set.
+            Files.walk(sources).withCloseable { entries ->
+                entries.forEach { entry ->
+                    if (!Files.isDirectory(entry, noFollow)) {
+                        def name = directory.toPath().relativize(entry).toString().replace('\\', '/')
+                        if (!Files.isRegularFile(entry, noFollow)) {
+                            throw new GradleException("Non-regular native-ui input: ${name}")
+                        }
+                        inputs[name] = entry.toFile()
+                    }
+                }
+            }
+            if (inputs.keySet() != hashes.keySet()) {
+                throw new GradleException('Kotlin UI source files do not match the dependency pin. See README.md.')
+            }
+            inputs.each { name, entry ->
+                if (!Files.isRegularFile(entry.toPath(), noFollow)) throw new GradleException("Missing native-ui input: ${name}")
+                def digest = MessageDigest.getInstance('SHA-256')
+                entry.withInputStream { input ->
+                    byte[] buffer = new byte[65536]
+                    int count
+                    while ((count = input.read(buffer)) != -1) digest.update(buffer, 0, count)
+                }
+                if (digest.digest().encodeHex().toString() != hashes[name]) {
+                    throw new GradleException("Kotlin UI input does not match the dependency pin: ${name}. See README.md.")
+                }
+            }
+        }
+
+        Files.createDirectories(cacheParent)
+        // Keep the lock inode: removing it would let concurrent processes lock different
+        // files. Serialize publication and validation across Gradle daemons and threads.
+        FileChannel.open(cacheParent.resolve(".${revision}.lock"),
+                StandardOpenOption.CREATE, StandardOpenOption.WRITE).withCloseable { channel ->
+            def lock = null
+            try {
+                while (lock == null) {
+                    try {
+                        lock = channel.tryLock()
+                    } catch (OverlappingFileLockException ignored) {
+                        // A second settings evaluation in this JVM owns the lock.
+                    }
+                    if (lock == null) Thread.sleep(50)
+                }
+                if (!Files.exists(nativeUiDirectory.toPath(), noFollow)) {
+                    if (parameters.offline.get()) {
+                        throw new GradleException('Kotlin UI is not cached. Run Gradle online once to fetch the pinned dependency.')
+                    }
+                    Logging.getLogger(NativeUiCheckout).lifecycle("Fetching Kotlin UI ${revision} from ${repository}")
+                    def staging = Files.createTempDirectory(cacheParent, ".native-ui-${revision}-")
+                    try {
+                        def checkout = Files.createDirectory(staging.resolve('checkout')).toFile()
+                        git(checkout, 'init', '--quiet')
+                        git(checkout, 'remote', 'add', 'origin', repository)
+                        git(checkout, 'fetch', '--quiet', '--no-tags', '--depth=1', 'origin', revision)
+                        if (git(checkout, 'rev-parse', 'FETCH_HEAD') != revision) {
+                            throw new GradleException('The native-ui origin did not supply the pinned revision.')
+                        }
+                        git(checkout, 'checkout', '--quiet', '--detach', revision)
+                        verifyCheckout(checkout)
+                        // Sibling directories are on the same filesystem. Never publish
+                        // an incomplete checkout or replace another preparer's cache.
+                        try {
+                            Files.move(checkout.toPath(), nativeUiDirectory.toPath())
+                        } catch (IOException failure) {
+                            if (!Files.isDirectory(nativeUiDirectory.toPath(), noFollow)) throw failure
+                            verifyCheckout(nativeUiDirectory)
+                        }
+                    } finally {
+                        Files.walk(staging).withCloseable { entries ->
+                            entries.sorted(Comparator.reverseOrder()).forEach { Files.delete(it) }
+                        }
+                    }
+                }
+                verifyCheckout(nativeUiDirectory)
+            } finally {
+                if (lock != null) lock.release()
+            }
+        }
+        return nativeUiDirectory.absolutePath
     }
-    if (digest.digest().encodeHex().toString() != pin.files[name]) {
-        throw new GradleException("Kotlin UI input does not match the dependency pin: ${name}. See README.md.")
-    }
 }
+
+def nativeUiPath = providers.of(NativeUiCheckout) {
+    parameters.pinFile.set(new File(settingsDir, 'third_party/native-ui/source.properties'))
+    parameters.cacheDirectory.set(new File(gradle.gradleUserHomeDir, 'caches/rc-kotlin-ui'))
+    parameters.offline.set(gradle.startParameter.offline)
+}.get()
 include ':native-ui'
-project(':native-ui').projectDir = nativeUiDirectory
+project(':native-ui').projectDir = new File(nativeUiPath)

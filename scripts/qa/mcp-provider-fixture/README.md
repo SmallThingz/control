@@ -8,6 +8,26 @@ fixture. This implementation preserves that work, consolidates its four metadata
 samples into the requested three, and adds signer pinning, build tooling,
 floating launch and regression checks. It is not a production integration.
 
+The frozen root-only [provider phase client and guide](https://github.com/ItsMeSamey/control/tree/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/scripts/qa/mcp-provider-fixture)
+and its [recovery/pidfd helpers and operator tests](https://github.com/ItsMeSamey/control/tree/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/scripts)
+were retired from the working tree. That client pinned one historical provider
+APK and exact Python dependency bytes; it was not a portable fixture runner.
+The provider APK sources, build/check tooling, and caller-policy, grant-ledger
+and protocol tests below remain.
+
+Retirement removes 17 recovery/MCP, 19 edge-probe and 12 pidfd operator tests;
+it is not a new passing result. App background-grant/controller-admission tests
+and native local-child, phone-run, file and request-enable tests remain. Those
+exercise product behavior, not this retired client's Android replacement checks,
+QA private-record snapshots, connector socket/readiness probe or libc pidfd shim.
+No equivalent end-to-end recovery or pidfd qualification is claimed.
+
+The provider client's actual-app acceptance requirements are retained in
+[MANUAL_ACCEPTANCE.md](MANUAL_ACCEPTANCE.md): discovery/schema compatibility,
+all three description variants, both approvals, real status/echo calls, separate
+decline cases, revocation and receipt semantics. They remain unverified manual
+requirements; retirement and host tests do not count as passing device evidence.
+
 ## Scope and identity
 
 Package: `app.smallthingz.control.qa.mcpprovider`. All three exported services
@@ -78,6 +98,16 @@ compares the bundled AIDL byte-for-byte to the repository interface, runs the
 SDK AIDL generator, compiles all provider/UI/helper Java against SDK 37 and
 compiles resources. It uses a rejecting all-zero pin and produces no APK.
 
+Build tooling requires installed Node.js 18+ (built-ins only) and the existing
+JDK; no Python or package installation is used. `CheckFixture.java` preserves
+the former Python manifest, raw-description and exact-AIDL assertions using
+the JDK XML parser. `test` also runs the Node build-record utility tests. Those
+utilities can be tested independently without a build:
+
+```sh
+node --test tests/build-support.test.mjs
+```
+
 `build` verifies the input APK's signature, exact QA package name and single
 signer, then embeds that signer digest. It generates AIDL, compiles Java and
 resources, links the manifest, dexes provider classes, aligns and signs a separate
@@ -93,9 +123,14 @@ updates during the same QA run. A new key requires root to reconcile any existin
 fixture install. No private key is committed or copied into the APK.
 
 Each invocation owns a unique ignored `build/` subdirectory and records its exact
-argv and command log. A build retains the signed APK, launcher JAR, QA and fixture
+argv in Bash-escaped `build-command.txt` and the command log. A build retains the signed APK, launcher JAR, QA and fixture
 certificate reports, decoded manifest/resource table, source digest manifest and
-`build-receipt.json` with input/output SHA-256 and sizes. Temporary files also stay
+`build-receipt.tsv` with input/output SHA-256 and sizes. `source-manifest.tsv`
+lists relative source paths, sizes and SHA-256, excluding `build/`. TSV cells
+escape backslashes, tabs, carriage returns and newlines as `\\`, `\t`, `\r`,
+and `\n`; receipt scalar rows leave the size/hash columns empty. No JSON record
+files are generated. JSON remains the existing Java/MCP wire protocol.
+Temporary build files also stay
 inside that directory; nothing uses `/tmp`. Budget **12 MiB** total fixture output
 including intermediate copies; no SDK/JDK/JAR dependency is copied. Coordinate
 with root before an artifact build on the shared small disk. Only root owns the

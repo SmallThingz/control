@@ -34,7 +34,16 @@ To add or update translations:
 2. Keep resource names and format argument types/indexes intact. Use indexed arguments such as `%1$s`; reorder them when grammar requires it.
 3. Use Android plurals for counts. Include `other`; add the language’s relevant forms. Singular/dual forms may express a count in words without repeating digits.
 4. Keep proper names marked `translatable="false"` out of translated files.
-5. Run `python scripts/test_validate_locales.py` and `python scripts/validate-locales.py`, then the Android resource/build checks.
+5. Run `bash scripts/validate-locales.sh --test` and `bash scripts/validate-locales.sh`, then the Android resource/build checks. These commands run the JVM Groovy validator directly using the already-cached Gradle wrapper runtime (or an installed Gradle selected by `GRADLE_HOME`); they do not invoke Gradle, download dependencies, or build the app. Set `JAVA_HOME` or put Java on `PATH`; use `GRADLE_USER_HOME` if the wrapper cache is outside its default location. To check a fixture or a subset, use `--res /path/to/res --locales de ja`.
 6. Check real rendered screens at narrow widths and larger font sizes, including Arabic RTL and language changes while the app is installed. Verify text, actions and accessibility labels.
 
 The resource validator checks coverage, XML, types and placeholders. It does not certify translation quality or prove rendered layout, spoken accessibility output or device locale switching. Those require separate review and device checks.
+
+Related JVM source contracts use the same cached Groovy runtime and XML parser:
+
+```sh
+bash scripts/run-jvm-check.sh scripts/qa/test_temporary_cloudflare_guide.groovy
+bash scripts/run-jvm-check.sh scripts/test_ui_qa_configuration.groovy
+```
+
+The guide contract checks copy, step order, default resource fallback, and positional substitution; it does not validate Android rendering, network access, or a device. Add `--revision HEAD` to read its inputs from Git without checkout or edits. The UI QA contract checks source isolation, manifest settings, packaging hooks, and parameterized routes; the assembled APK credential audit remains authoritative.

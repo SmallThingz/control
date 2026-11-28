@@ -17,6 +17,7 @@ if [[ $mode == build ]]; then
 elif [[ $# != 0 ]]; then
   echo 'test/check take no arguments' >&2; exit 2
 fi
+command -v node >/dev/null || { echo 'Installed Node.js required (built-ins only)' >&2; exit 1; }
 export JAVA_HOME=${FIXTURE_JDK:-/workspace/android-toolchain/jdk}
 sdk=${FIXTURE_SDK:-/workspace/android-toolchain/sdk}
 bt="$sdk/build-tools/37.0.0"
@@ -27,12 +28,10 @@ run=$(mktemp -d "$here/build/$mode.XXXXXX")
 mkdir "$run/tmp" "$run/classes" "$run/generated" "$run/dex"
 export TMPDIR="$run/tmp"
 exec > >(tee "$run/command.log") 2>&1
-python3 - "$run" "$here/build.sh" "$mode" "$qa_apk" <<'PYLOG'
-import json, pathlib, sys
-run, script, mode, apk = sys.argv[1:]
-command = [script, mode] + (["--qa-apk", apk] if apk else [])
-pathlib.Path(run, 'build-command.json').write_text(json.dumps(command, indent=2)+'\n')
-PYLOG
+command=("$here/build.sh" "$mode")
+if [[ -n $qa_apk ]]; then command+=(--qa-apk "$qa_apk"); fi
+# Bash %q preserves each argv boundary, including spaces and control characters.
+{ printf '%q ' "${command[@]}"; printf '\n'; } > "$run/build-command.txt"
 # All Java temporary files stay inside this owned build directory.
 java=("$JAVA_HOME/bin/java" "-Djava.io.tmpdir=$TMPDIR")
 javac=("$JAVA_HOME/bin/javac" "-J-Djava.io.tmpdir=$TMPDIR" --release 17 -encoding UTF-8)
@@ -50,7 +49,8 @@ if [[ $mode == test ]]; then
   for test in GrantLedgerTest CallerPolicyTest FixtureProtocolTest; do
     "${java[@]}" -cp "$run/classes:$json" "app.smallthingz.control.qa.mcpprovider.$test"
   done
-  python3 "$here/tests/check_fixture.py" "$here" "$repo"
+  "${java[@]}" -cp "$run/classes" CheckFixture "$here" "$repo"
+  node --test "$here/tests/build-support.test.mjs"
   echo "Host test artifacts: $run"
   exit 0
 fi
@@ -62,23 +62,11 @@ for name in IAndroidMcpProvider IAndroidMcpCallback; do
   "$bt/aidl" "-p$sdk/platforms/android-37/framework.aidl" "-I$here/aidl" \
     "-o$run/generated" "$here/aidl/$relative"
 done
-pin=$(python3 -c 'print("0" * 64)')
+printf -v pin '%064d' 0
 if [[ $mode == build ]]; then
   "${java[@]}" -jar "$bt/lib/apksigner.jar" verify --verbose --print-certs "$qa_apk" > "$run/qa-signature.txt"
   "$bt/aapt2" dump badging "$qa_apk" > "$run/qa-badging.txt"
-  pin=$(python3 - "$run" <<'PY'
-import pathlib, re, sys
-p = pathlib.Path(sys.argv[1])
-badging = (p/'qa-badging.txt').read_text()
-if not re.match(r"package: name='app\.smallthingz\.control\.uiqa\.cloud' ", badging):
-    raise SystemExit('Only the exact isolated Control QA package is accepted')
-report = (p/'qa-signature.txt').read_text()
-certs = sorted(set(re.findall(r'^(?:Signer #\d+|V[0-9.]+ Signer):? certificate SHA-256 digest: ([0-9a-fA-F]{64})$', report, re.M)))
-if re.findall(r'^Number of signers: (\d+)$', report, re.M) != ['1'] or len(certs) != 1 or certs[0] == '0' * 64:
-    raise SystemExit('Exactly one verified QA APK signer is required')
-print(certs[0].lower())
-PY
-  )
+  pin=$(node "$here/build-support.mjs" pin "$run")
 fi
 mkdir -p "$run/generated/app/smallthingz/control/qa/mcpprovider"
 cat > "$run/generated/app/smallthingz/control/qa/mcpprovider/TrustedCaller.java" <<JAVA
@@ -89,7 +77,7 @@ JAVA
 mapfile -t sources < <(rg --files "$here/src" "$run/generated" -g '*.java' | LC_ALL=C sort)
 "${javac[@]}" -cp "$android" -d "$run/classes" "${sources[@]}" "$here/FixtureFloatingLaunch.java"
 "$bt/aapt2" compile --dir "$here/res" -o "$run/resources.zip"
-python3 "$here/tests/check_fixture.py" "$here" "$repo"
+"${java[@]}" --source 17 "$here/tests/CheckFixture.java" "$here" "$repo"
 if [[ $mode == check ]]; then
   echo "AIDL, Java, helper and resource compilation passed: $run (no APK, all-zero rejecting pin)"
   exit 0
@@ -119,23 +107,4 @@ mkdir "$run/helper-dex"
 "${java[@]}" -cp "$bt/lib/d8.jar" com.android.tools.r8.D8 --min-api 36 --lib "$android" \
   --output "$run/helper-dex" "$run/classes/FixtureFloatingLaunch.class"
 "${jar[@]}" --create --file "$run/fixture-floating-launch.jar" -C "$run/helper-dex" classes.dex
-python3 - "$run" "$qa_apk" "$pin" "$here" "$JAVA_HOME" "$sdk" <<'PY'
-import hashlib, json, pathlib, sys
-out, qa = map(pathlib.Path, sys.argv[1:3])
-def digest(p):
-    h = hashlib.sha256()
-    with p.open('rb') as f:
-        for block in iter(lambda: f.read(1024*1024), b''): h.update(block)
-    return {'path': str(p), 'bytes': p.stat().st_size, 'sha256': h.hexdigest()}
-source = pathlib.Path(sys.argv[4])
-files = sorted(p for p in source.rglob('*') if p.is_file() and 'build' not in p.relative_to(source).parts)
-manifest = [{**digest(p), 'path': str(p.relative_to(source))} for p in files]
-(out/'source-manifest.json').write_text(json.dumps(manifest, indent=2)+'\n')
-receipt = {'qa_input': digest(qa), 'jdk': sys.argv[5], 'sdk': sys.argv[6], 'build_tools': '37.0.0',
-           'source_manifest': digest(out/'source-manifest.json'), 'manifest': digest(source/'AndroidManifest.xml'), 'pinned_qa_cert_sha256': sys.argv[3],
-           'apk': digest(out/'control-mcp-provider-fixture.apk'),
-           'launcher': digest(out/'fixture-floating-launch.jar'),
-           'device_qualified': False}
-(out/'build-receipt.json').write_text(json.dumps(receipt, indent=2)+'\n')
-print(json.dumps(receipt, indent=2))
-PY
+node "$here/build-support.mjs" receipt "$run" "$qa_apk" "$pin" "$here" "$JAVA_HOME" "$sdk"

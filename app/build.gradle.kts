@@ -20,14 +20,6 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     id("com.android.application")
-    id("com.chaquo.python")
-}
-
-chaquopy {
-    defaultConfig {
-        version = "3.13"
-        pyc { src = false }
-    }
 }
 
 abstract class PackageAndroidClients : Exec() {

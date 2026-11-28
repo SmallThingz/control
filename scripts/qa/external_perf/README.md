@@ -1,24 +1,33 @@
 # External normal-input FrameTimeline reader
 
-Host-only implementation of Planck's `FINAL_METHOD.md` (commit
-`130ac3a01356653e163b30ae40449452d076b7a3`, SHA256
-`1e37a9a343c2fc8584e83b16d8879919594dfc5481a3969b394e63b90d47e7a8`).
-The original method's file ceiling is superseded by the user's explicit
-2026-11-25 no-file-cap amendment; commit094afc3 preserves the historical capped
-reader. Current capture-v2 records positive buffer allocation separately, streams
-without a file/duration limit, and stops/flushes on natural completion.
-It is separate from the existing instrumentation/campaign analyzers. No metric
-collector, app, observer, campaign order or acceptance gate is changed.
+Reusable host analysis in dependency-free Node.js 24 or later. The source modules
+are `extract.mjs`, `report.mjs`, `pair.mjs` and `test_external.mjs`.
+`extract.mjs` queries an explicitly supplied, hash-pinned v49 processor against
+an existing trace; `report.mjs` validates one arm from saved evidence without
+executing that processor; `pair.mjs` describes one ordered baseline→candidate
+pair. Capture/control runners and historical evidence archives are not part of
+this reusable analysis surface.
 
-`extract.py` queries the already available v49 processor; `report.py` validates
-one arm; `pair.py` describes one ordered baseline→candidate pair. All outputs
-have `performance_acceptance:false`. Exit 0 means descriptive evidence is
-structurally complete under this specification, **not** acceptable performance.
-Exit 2 preserves an incomplete result. Outputs are exclusive new `.tmp` paths.
+All outputs have `performance_acceptance:false`. Exit 0 means descriptive
+evidence is structurally complete under this specification, **not** acceptable
+performance. Exit 2 preserves an incomplete result when the output destination
+is valid. Argument/output errors also exit 2 without overwriting existing files.
+Every output must be a new owned `.tmp` path outside the checkout, including
+after symlink resolution. Runtime JSON/JSONL receipts remain the interchange
+format. All JSON/JSONL records are external inputs/outputs or historical
+artifacts; no records, generated receipts or fixtures are shipped in this
+checkout. Example filenames below refer to operator-supplied external files.
 There is no retry, overwrite, duration timeout, row limit, nearest-time join,
 favorable duplicate choice, dropped-row repair or automatic device operation.
+The capture-v2 contract requires positive buffer allocation, no file or duration
+cap, and evidence of natural completion and flush. Existing campaign acceptance
+thresholds are unchanged; this reader introduces no new performance threshold.
 
-## Fixed inputs and execution boundary
+## Historical contract bindings and offline execution
+
+The retained reader validates the following historical arm identities. These
+constants are compatibility constraints of this analysis contract, not current
+release selections, installed-device observations or deployment instructions.
 
 Baseline APK `eae025ec3b49f729c2c379504bb19eb20378b7980a0bb61c8dba72f796894c79`,
 source `058abc651e8f94963518fcfb81737105f26b9cac`, library
@@ -26,26 +35,29 @@ source `058abc651e8f94963518fcfb81737105f26b9cac`, library
 Candidate APK `903efdfcfa1a6ef4c01ab0a161da31dfe3c228f211e714021a72945a17bfe51f`,
 source `bd555487b3c746c65006b606fe1dab2ac7197977`, library
 `a0e6cc74e6a5b16e4a4717e614d08aadab02ba88`.
-Both are the normally launched `app.smallthingz.control.uiqa.cloud` PhoneActivity.
-These are prospective bindings, not claims of an external-input measurement.
+The historical contract names `app.smallthingz.control.uiqa.cloud` PhoneActivity
+for both arms. It does not establish which build is installed on any device,
+that a new measurement exists, or that performance has been accepted.
 
-Existing processor path:
-`/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/perfetto-v49/trace_processor_shell`
-(10,935,344 bytes), SHA256
+The processor must have SHA256
 `6af6f87e6521eec186e74c68c0c6eeeeb557556e368d0e4f563be5ce5d9d936b`.
-No download, installation, processor execution or real trace analysis was
-performed to develop this reader. Its recorded tests use SQLite and synthetic
-rows, plus one already-generated producer ledger. USB capabilities and actual
-v49 schema are still checked from the eventual trace, not asserted by host tests.
+Its path is supplied explicitly; this package does not install or locate a
+processor. Host tests use in-memory SQLite and synthetic rows and never execute
+a real processor, profiler or device command. Actual v49 schema is checked from
+the eventual extraction, not asserted by these tests.
 
-The operator supplies an exact trace file and new owned output directory. Example
-invocations (preparation documentation only; no capture or input authorization):
+Run from the repository root. `E` must name an owned directory outside the
+checkout. Extraction is an explicit offline operation on an existing trace;
+these commands do not authorize or perform capture or input:
 
 ```sh
-python3 -B extract.py --processor "$PROCESSOR" --trace "$TRACE" \
-  --trace-sha256 "$TRACE_SHA256" --output "$E/.tmp/extract-01"
-python3 -B report.py --inputs "$E/arm-inputs.json" --output "$E/.tmp/report-01.json"
-python3 -B pair.py --inputs "$E/pair-inputs.json" --output "$E/.tmp/pair-01.json"
+node scripts/qa/external_perf/extract.mjs \
+  --processor "$PROCESSOR" --trace "$TRACE" --trace-sha256 "$TRACE_SHA256" \
+  --output "$E/.tmp/extract-01"
+node scripts/qa/external_perf/report.mjs \
+  --inputs "$E/arm-inputs.json" --output "$E/.tmp/report-01.json"
+node scripts/qa/external_perf/pair.mjs \
+  --inputs "$E/pair-inputs.json" --output "$E/.tmp/pair-01.json"
 ```
 
 The extractor probes table columns and retains **all** slices, their arguments,
@@ -53,15 +65,15 @@ processes, metadata, clock snapshots, bounds and stats. Each SQL query has its
 original SQL, write-ahead dispatch, stdout CSV, stderr and terminal receipt.
 NULL and UTF-8 strings are hex encoded; integers stay exact beyond 2^53, REAL
 values use SQLite's 17-digit alternate-form representation. No SQL aggregation
-or time/ownership filtering removes raw candidates. The report re-decodes those
-saved CSVs and verifies exact query text, source hash and result equality; it does
+or time/ownership filtering removes raw candidates. The encoded SQL specification
+remains in `extract.mjs`; SQL and CSV evidence are preserved unchanged at the
+external output destination. The report re-decodes those saved CSVs and verifies exact query text, source hash and result equality; it does
 not execute the processor again. The original trace remains the authority for
 bytes preceding any importer transformation.
 
 ## Controller and receipt contract
 
-The producer contract is `control-external-navigation-ledger-v1`; see
-`CONTRACT.md` in Planck's `.tmp/control-external-navigation-v1` namespace.
+The consumed producer contract is `control-external-navigation-ledger-v1`.
 The manifest/ledger/result field names are consumed unchanged. All 200 IDs must
 be present in order (even Home→Settings, odd Settings→Home). One write-ahead
 dispatch with `status:unknown` precedes each input. Its `boottime:null` and empty
@@ -86,6 +98,11 @@ Every descriptor has `{path,sha256,bytes}`. Paths are absolute or relative to th
 envelope; these are actual paths, not guessed prefix substitutions. The result's
 manifest/ledger digests must match the observed bytes. Duplicate JSON keys,
 nonfinite numbers, malformed JSONL and an unterminated final line are rejected.
+JSON integer tokens and endpoint arithmetic retain exact int64 values using
+BigInt when necessary and serialize them as JSON numbers, not strings. Decimal
+and exponent tokens do not satisfy integer-only fields. File hashing streams
+64KiB chunks and checks file identity, size and timestamps before/after each read;
+all observed inputs and evidence are rehashed before the final report is written.
 
 `capture` schema is `control-external-frame-capture-v2`:
 
@@ -132,7 +149,8 @@ span the whole block. The layer generation must also span it.
 These external receipt assertions are an explicit trust boundary. The reader
 checks their hashes and consistency; it cannot establish that a screenshot is
 truthful, an external window-layer observation is correct, a capture producer
-stayed alive, or instrumentation was absent. Root must supply actual observations.
+stayed alive, or instrumentation was absent. Supplied evidence must contain
+actual observations; this package does not collect them.
 FrameTimeline lacks the Android window token/generation needed to infer this
 binding internally. Do not construct it from a layer substring.
 
@@ -190,23 +208,47 @@ arms propagate. A single ordered pair cannot establish paired CPU confidence,
 observer cost subtraction, an app-only causal effect or campaign acceptance.
 Old p95/p99/missed-fraction/CPU gates and failed recordings are untouched.
 
-Run focused host controls with no network:
+Run bounded host controls with no network, device, profiler or JVM:
 
 ```sh
-EXTERNAL_TEST_OUTPUT="$OWNED_RAM/.tmp/host-controls" python3 -B test_external.py
+EXTERNAL_TEST_OUTPUT="$OWNED_RAM/.tmp/external-perf-hosttests" \
+  node --max-old-space-size=128 --test --test-concurrency=1 \
+  scripts/qa/external_perf/test_external.mjs
 ```
 
-The suite uses synthetic 200-transition ledgers, SQLite query fixtures, mocked
-query failures and small hash-bound files. It never invokes the real processor,
-opens a device connection or reads an actual recording. Test outputs remain in
-owned RAM with no cleanup. The producer interoperability receipt separately
-records 200 ack/completions from Planck's existing example02; FakeBackend's empty
-evidence arrays and impossible synthetic birth/block chronology are explicitly
-not physical evidence. No extra example or device run is required by these tests.
+The default test output root is `/dev/shm/.tmp/external-perf-hosttests`;
+each run creates a new retained synthetic directory. Node's built-in SQLite
+module may print its experimental-feature notice. No dependency install is
+needed. Synthetic 200-transition ledgers, SQL/CSV replay, exact int64 values,
+clock snapshots, duplicate/unknown frames, loss and flush gates, workload and
+settle boundaries, raw digests, input stability, symlink confinement and ordered
+pair checks are exercised. Network and analysis process entry points are blocked
+during tests; query failure tests use an injected runner and small synthetic files. Focused CLI
+controls launch only Node with invalid arguments or import-only code, checking
+script/checkout symlinks and import safety. Run only those controls with
+`node --max-old-space-size=128 --test --test-concurrency=1 --test-name-pattern="^CLI (symlinks|imports)" scripts/qa/external_perf/test_external.mjs`.
+The suite invokes no historical capture/control packets or producer examples.
 
-Current source checks are in `validation-no-file-cap.json` and package bindings in
-`manifest-no-file-cap.json`. The original `validation.json` / `manifest.json`
-bind the immutable historical capped source at commit094afc3; their 32-test run
-is not relabeled as a fresh full-suite run of this amendment. Four focused delta
-controls pass; loss, truncation, ownership, joins and acceptance behavior remain.
-See `CAPABILITY.md` for the immediate read-only producer query and exact field checks.
+These host controls establish reader behavior only. They cannot establish
+physical evidence, device capability, capture continuity, real workload timing,
+or a performance result. Historical receipts are not fresh validation of these
+Node sources; extraction source pins must match the current query module.
+
+## Offline reference and historical artifacts
+
+[Schema and evidence requirements](CAPABILITY.md) describe the retained offline
+checks. The unused frozen capture guide and its device-specific configuration
+have been retired from the checkout. They are not current operating instructions.
+Their exact historical versions remain at commit
+`104ec7f8dc2fc20f29a07e51f58d18268c2f0b54`:
+
+- [Historical capture guide](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/scripts/qa/external_perf/capture/README.md)
+- [Historical diagnostic configuration](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/scripts/qa/external_perf/capture/usb903-navigation-diagnostic-01.pbtxt)
+- [Historical device capability handoff](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/scripts/qa/external_perf/CAPABILITY.md)
+- [Historical source manifest](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/scripts/qa/external_perf/manifest-no-file-cap.json)
+- [Historical validation record](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/scripts/qa/external_perf/validation-no-file-cap.json)
+
+These records bind their historical sources and observations, not the current
+Node modules or a current device. Capture completion, schema availability and
+passing host controls do not establish accepted performance. No accepted
+performance result is supplied by this package.

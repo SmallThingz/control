@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rc_cloudflare_remove">Remover conexão salva do Cloudflare</string>
+    <string name="rc_cloudflare_remove_title">Remover a conexão salva do Cloudflare?</string>
+    <string name="rc_cloudflare_remove_detail">Remova o token do conector, a origem pública e a chave de login do proprietário salvos neste aplicativo. As autorizações existentes não serão carregadas quando você configurar uma nova conexão. As outras conexões e os dados do aplicativo permanecerão inalterados. Isso não exclui seu túnel Cloudflare nem revoga o token desse túnel na Cloudflare.</string>
+    <string name="rc_cloudflare_remove_confirm">Remover conexão</string>
+    <string name="rc_cloudflare_removed">Conexão salva do Cloudflare removida</string>
+    <string name="rc_cloudflare_remove_failed">Não foi possível confirmar a remoção da conexão salva do Cloudflare</string>
+</resources>

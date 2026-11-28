@@ -2,6 +2,79 @@
 
 control launches one selected connector on Android. The MCP listener binds phone loopback and requires a bearer. The Android launcher binds the connector's lifetime to the app process.
 
+## Standalone launcher
+
+`rc-tunnel.mjs` is the native Node.js replacement for the former Python launcher.
+Use Node.js 24 or newer on Linux (or Android with Node's `process.execve`
+available), plus the system `flock` command with `--no-fork` support (util-linux).
+The JavaScript uses only Node built-ins; no npm package, Python, or archive
+command is required. Existing state remains under
+`~/.local/share/rc-tunnel`, which must be owned by you with mode `0700`.
+
+The standalone Linux installer retains its existing **v0.0.12** amd64/arm64
+archive hashes. This pin is separate from the Android application client's pin
+described below. Install from an already downloaded official release ZIP:
+
+```sh
+node tunnel/rc-tunnel.mjs install --archive /private/path/to/release.zip
+```
+
+Omit `--archive` to download the pinned official GitHub release. Both paths check
+SHA-256 before extracting the runtime, LICENSE, NOTICE, dependency licenses, and
+SPDX metadata. An existing installation is never overwritten.
+
+Start the foreground runtime using your existing tunnel:
+
+```sh
+node tunnel/rc-tunnel.mjs run tunnel_YOUR_ID --wait-for-rc
+node tunnel/rc-tunnel.mjs status
+```
+
+Run `status` in a second terminal. `run` prompts without echo for the separate
+64-character lowercase hexadecimal MCP token and dedicated runtime key. For
+noninteractive use, supply `RC_MCP_TOKEN` and `RC_RUNTIME_KEY` through a private
+environment; credentials are passed to the runtime through environment references,
+never command-line values. The runtime receives only `HOME`, `PATH`,
+`SSL_CERT_FILE`, `SSL_CERT_DIR`, `TMPDIR`, and the two required credential variables.
+The MCP bearer is applied to both ordinary and discovery requests.
+
+`--wait-for-rc` prompts first, then waits up to three minutes for the local MCP
+listener. `--upstream-port PORT` selects a dedicated IPv4 loopback forward instead
+of the default `8766`. `--android-runtime /private/path/to/bundle` uses a bundle
+produced by `build-android-runtime.sh`, checks ownership, write permissions,
+executable mode, and `SHA256SUMS.txt`, and sets `GODEBUG=netdns=cgo`.
+
+The launcher uses the same kernel `flock` on `run.lock` as the legacy launcher,
+including while prompting and waiting. A short-lived `flock` helper acquires
+the preparation descriptor's lock. For the final handoff, Node replaces itself
+with `flock --no-fork`, which locks the same file before replacing itself with
+the runtime. The PID, foreground signals, stdio, and runtime exit status are
+preserved; there is no supervisor left behind.
+
+Node closes its preparation descriptor during exec, so the final native helper
+must reacquire the lock. If another launcher wins that handoff, this invocation
+exits with status 75 without starting a second runtime. A conflict during initial
+preparation reports that a runtime is already running and exits with status 1.
+Native `flock` handles runtime exec failures, such as a non-executable file or
+missing interpreter, without Node's fatal exec-error path. The kernel releases
+the lock on any exit, including forced kill; no PID marker or stale-lock recovery
+is needed. Keep the `run.lock` file in place so every launcher uses the same inode.
+The health file is cleared before waiting/launching. `status` checks
+only its literal loopback address, requires HTTP 200 from `/readyz` and `/metrics`,
+and reports ready only after a positive control-plane poll timestamp.
+
+Run the focused offline checks with no dependency install or live credentials:
+
+```sh
+node --test tunnel/rc-tunnel.test.mjs
+```
+
+Tests use temporary bundles, generated ZIP fixtures, injected connection/HTTP
+responses, the system `flock`, and local inert executables. Lock checks cover
+legacy/new acquisition in both orders and simultaneous contenders. Real process
+checks exercise PID/stdio/signals, non-executable and missing-interpreter exec
+failures, immediate unlock, and restart. They make no network or device calls.
+
 ## ChatGPT
 
 The release client is OpenAI's runtime-only `tunnel-client-runtime` v0.0.21. Both pinned Android clients use Go 1.27.4 with explicit `GOEXPERIMENT=nodwarf5`, NDK 29.0.14206865, ARM64, cgo, and the native resolver. The experiment is part of binary identity even for stripped executables; relying on the build host's ambient setting changes the pinned hashes. `build-android-runtime.sh` downloads and verifies the pinned upstream source archive. Pass a bundle matching the packaging pin through `rcOpenAiRuntimeBundle`.

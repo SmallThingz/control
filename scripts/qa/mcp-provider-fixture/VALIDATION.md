@@ -1,5 +1,18 @@
 # Fixture validation — 2026-11-24
 
+This is a historical build report, not validation of the current tooling.
+Its artifact hashes and JSON record names describe that old run only; the files
+may no longer be present. Current builds write `build-command.txt`,
+`source-manifest.tsv` and `build-receipt.tsv` as documented in the README.
+
+The 2026-11-28 Python retirement was checked with four passing built-in Node
+utility tests, Node/Bash syntax checks and scoped diff/whitespace review. The
+provider Java sources, original three Java tests, manifest, resources, AIDL and
+floating helper were unchanged. No build, Java compilation/test execution,
+device action or security probe ran. The replacement Java static checker was
+source-reviewed but not executed. Actual-app feature acceptance remains manual
+and unverified; see [MANUAL_ACCEPTANCE.md](MANUAL_ACCEPTANCE.md).
+
 Aquinas explicitly acknowledged that fixture edits had stopped and handed over
 `codex/mcp-provider-fixture` at base `44ee6c4cba35524b0dc39ae18847b275b6e470e9`.
 All implementation and generated outputs remain inside this fixture directory.

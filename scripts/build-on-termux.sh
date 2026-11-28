@@ -6,7 +6,7 @@ if [[ $(uname -m) != aarch64 || $(uname -o) != Android ]]; then
     exit 1
 fi
 
-for tool in aapt2 aidl bash cargo clang curl git java ld.lld llvm-ar llvm-strip python3 rustc sha256sum unzip; do
+for tool in aapt2 aidl bash cargo clang curl git java ld.lld llvm-ar llvm-strip rustc sha256sum unzip; do
     if ! command -v "$tool" >/dev/null; then
         printf 'Missing Termux build tool: %s\n' "$tool" >&2
         exit 1
@@ -80,55 +80,7 @@ if [[ ! -f "$work_dir/repository2-3.xml" ]]; then
 fi
 
 # Android SDK tooling uses package.xml to discover installed minor API versions.
-python3 - "$work_dir" "$stage" <<'PYTHON'
-import pathlib
-import sys
-from xml.dom import minidom
-
-work = pathlib.Path(sys.argv[1])
-staging = pathlib.Path(sys.argv[2])
-sdk = work / "sdk"
-packages = {
-    "platforms;android-37.0": sdk / "platforms/android-37.0",
-    "build-tools;36.0.0": sdk / "build-tools/36.0.0",
-    "build-tools;37.0.0": sdk / "build-tools/37.0.0",
-    "ndk;29.0.14206865": sdk / "ndk/29.0.14206865",
-}
-catalog = minidom.parse(str(work / "repository2-3.xml"))
-remote = {node.getAttribute("path"): node for node in catalog.getElementsByTagName("remotePackage")}
-licenses = {node.getAttribute("id"): node for node in catalog.getElementsByTagName("license")}
-common = "http://schemas.android.com/repository/android/common/02"
-for package, destination in packages.items():
-    metadata = destination / "package.xml"
-    if metadata.is_file():
-        continue
-    official = remote[package]
-    local = minidom.Document()
-    root = local.createElementNS(common, "common:repository")
-    root.setAttribute("xmlns:common", common)
-    attributes = catalog.documentElement.attributes
-    for index in range(attributes.length):
-        attribute = attributes.item(index)
-        if attribute.name.startswith("xmlns:"):
-            root.setAttribute(attribute.name, attribute.value)
-    local.appendChild(root)
-
-    license_refs = official.getElementsByTagName("uses-license")
-    if license_refs:
-        license_id = license_refs[0].getAttribute("ref")
-        root.appendChild(local.importNode(licenses[license_id], deep=True))
-
-    installed = local.createElement("localPackage")
-    installed.setAttribute("path", package)
-    installed.setAttribute("obsolete", official.getAttribute("obsolete") or "false")
-    for child in official.childNodes:
-        if child.nodeType == child.ELEMENT_NODE and child.tagName not in ("archives", "channelRef"):
-            installed.appendChild(local.importNode(child, deep=True))
-    root.appendChild(installed)
-    staged = staging / (package.replace(";", "-") + ".xml")
-    staged.write_bytes(local.toxml(encoding="UTF-8"))
-    staged.replace(metadata)
-PYTHON
+"$JAVA_HOME/bin/java" "$repo_dir/scripts/WriteSdkPackages.java" "$work_dir" "$stage"
 
 # AGP may use the major-only hash when compileSdk is written as an integer.
 ln -sfnT android-37.0 "$sdk/platforms/android-37"

@@ -1280,8 +1280,8 @@ mod tests {
         let status = tokio::task::spawn_blocking({
             let files = files.clone();
             move || {
-                Command::new("python3")
-                    .arg("tests/transport.py")
+                Command::new("node")
+                    .arg("tests/transport.mjs")
                     .args(addresses)
                     .arg(files)
                     .status()

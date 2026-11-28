@@ -99,7 +99,7 @@ The existing operations remain available:
 | `apps/tools` | `{provider,route_ref,cursor?}` | Existing tools/list result object |
 | `apps/call` | `{provider,route_ref,tool,arguments?}` | Existing tools/call result object; check `isError` |
 
-The table uses field-name shorthand; the linked JSON fixtures contain complete JSON. New Android clients always emit `description` for `providers` and `discover`. Updated Rust validators accept it either present or absent for older Android clients. This compatibility allowance does not make `description` optional in new `plugins` rows. Legacy `apps/providers` and `apps/discover` values do not acquire a `mode` field.
+The table uses field-name shorthand; the linked native JavaScript fixture modules construct complete wire envelopes. New Android clients always emit `description` for `providers` and `discover`. Updated Rust validators accept it either present or absent for older Android clients. This compatibility allowance does not make `description` optional in new `plugins` rows. Legacy `apps/providers` and `apps/discover` values do not acquire a `mode` field.
 
 ## Active and inactive membership
 
@@ -239,18 +239,28 @@ No RC connection manifest change is required for this contract. The native bridg
 
 ## Executable examples and implementation coverage
 
-[`android-mcp-fixtures/plugin-discovery-v1.json`](android-mcp-fixtures/plugin-discovery-v1.json) contains complete MCP request envelopes, synthetic receipt bodies, expected plugin values, invalid argument examples, and partition scenarios. Its valid request envelopes can be supplied to an MCP test harness after replacing synthetic route, job, and proof values. Invalid examples are parser test inputs, not workflow steps. [`android-mcp-fixtures/description-v1.json`](android-mcp-fixtures/description-v1.json) supplies literal normalization inputs and expected strings, including missing, long, multibyte, and bidi cases. A null fixture input represents an absent manifest description and maps to an empty string before calling the non-null normalizer.
+[`android-mcp-fixtures/plugin-discovery-v1.mjs`](android-mcp-fixtures/plugin-discovery-v1.mjs) contains complete MCP request envelopes, synthetic receipt bodies, expected plugin values, invalid argument examples, and partition scenarios. Its valid request envelopes can be supplied to an MCP test harness after replacing synthetic route, job, and proof values. Invalid examples are parser test inputs, not workflow steps. [`android-mcp-fixtures/description-v1.mjs`](android-mcp-fixtures/description-v1.mjs) supplies native normalization vectors and expected strings, including missing, long, multibyte, and bidi cases. A null fixture input represents an absent manifest description and maps to an empty string before calling the non-null normalizer.
 
 The [fixture validation README](android-mcp-fixtures/README.md) gives the executable host-runner invocation, recorded source revision, and coverage limits. It calls real production parsers and validators but does not exercise the remote classification traversal, installation snapshots, or Android's incremental tools-budget helper.
 
-[`android-mcp-fixtures/numeric-boundaries-v1.json`](android-mcp-fixtures/numeric-boundaries-v1.json) drives the real JVM report-budget helper and native receipt normalizer at exact byte boundaries. It covers unchanged success at the native limit, JVM/native number-spelling expansion into a bounded size error, and oversized malformed responses that must remain rejected. The compact fixture generates padding from actual serialization measurements; it does not substitute a smaller limit or a duplicated validator.
+[`android-mcp-fixtures/numeric-boundaries-v1.mjs`](android-mcp-fixtures/numeric-boundaries-v1.mjs) drives the real JVM report-budget helper and native receipt normalizer at exact byte boundaries. It covers unchanged success at the native limit, JVM/native number-spelling expansion into a bounded size error, and oversized malformed responses that must remain rejected. The compact fixture generates padding from actual serialization measurements; it does not substitute a smaller limit or a duplicated validator.
 
-Validate fixture JSON syntax locally from the repository root:
+Check the fixture modules and Node runner syntax locally from the repository root:
 
 ```sh
-python3 -m json.tool docs/android-mcp-fixtures/plugin-discovery-v1.json > /dev/null
-python3 -m json.tool docs/android-mcp-fixtures/description-v1.json > /dev/null
+for module in docs/android-mcp-fixtures/*.mjs; do
+  node --check "$module" || exit 1
+done
 ```
+
+Run `node docs/android-mcp-fixtures/validate.mjs --prepare-only` to bind the
+production sources and inspect the exact host commands without compiling. The
+runner imports native code data and generates JSON only as temporary wire
+payloads with `.json` filenames in a new external output directory for the JVM/Rust
+drivers. Output records stay outside the checkout. Passing requires the full
+per-group roster of 76 Rust and 44 Kotlin evaluations and all six numeric results.
+The former validation receipt is retained in
+[HISTORY.md](android-mcp-fixtures/HISTORY.md) as history, never as a test input.
 
 Implementation tests should exercise these vectors through the real Android normalizer and bridge/Android parsers, and verify the following across the combined implementation:
 
@@ -263,4 +273,4 @@ Implementation tests should exercise these vectors through the real Android norm
 | Revocation | Disable/re-enable, installation change, process restart, or admission loss during work cannot publish or use stale routes |
 | Approval and receipts | Denial creates no opt-in or route; matching visible prompt and provider consent stay required; job ownership and proof expiry remain enforced |
 
-Parsing these JSON files and checking their shapes and byte counts is static example validation. It does not establish that a runtime implements the contract, that consent UI works on a device, or that a deployed plugin has refreshed its schema.
+Syntax-checking or importing these fixture modules is static example validation. It does not establish that a runtime implements the contract, that consent UI works on a device, or that a deployed plugin has refreshed its schema.

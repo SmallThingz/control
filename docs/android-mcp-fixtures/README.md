@@ -1,10 +1,10 @@
 # Plugin discovery fixture validation
 
-Run the checked-in JSON fixtures against the real Rust and Kotlin parsing,
-validation, and normalization functions from a selected Git revision:
+Run the checked-in native JavaScript fixture modules against the real Rust and
+Kotlin parsing, validation, and normalization functions from a selected Git revision:
 
 ```sh
-python3 docs/android-mcp-fixtures/validate.py --source-ref b92f82f761bf0555a9b7cb08c3a4f69f20652142
+node docs/android-mcp-fixtures/validate.mjs --source-ref b92f82f761bf0555a9b7cb08c3a4f69f20652142
 ```
 
 Run from this repository or a worktree. Pass the full immutable revision above
@@ -16,26 +16,41 @@ No app or native source files are modified. The runner does not invoke Gradle or
 build the bridge/application. It compiles two small host drivers with cached
 dependencies and uses Cargo's `--offline` mode.
 
-The script creates a unique owned directory under the worktree's `.tmp`, directs
-compiler temporary files and Cargo output there, and prints its location. Its
-`validation.json` records the exact compiler/validator argument arrays, fixture
-SHA-256 hashes, source Git blobs, per-group counts, and pass/fail status. Successful
-runs retain the driver binary/classes and source bindings but remove disposable
-Rust build output. `--output-dir .tmp/<new-directory>` selects a specific new
-directory; an existing directory is never overwritten.
+The script creates a fresh private directory with `mkdtemp` under the system
+temporary directory (`os.tmpdir()`), outside the checkout. It directs compiler
+temporary files, wire payloads, and Cargo output there and prints its location. Its
+`validation.md` records shell-quoted exact compiler/validator arguments, fixture
+and driver SHA-256 hashes, source Git blobs, per-group counts, and pass/fail status.
+Successful runs retain the driver binary/classes and source bindings but remove disposable
+Rust build output. `--output-dir /absolute/external/path/new-directory` selects
+a specific new directory outside the checkout; relative paths, checkout paths,
+existing outputs, symlink ancestors, untrusted owners, and non-sticky shared
+writable ancestors are rejected. Missing parents are created privately. The
+system temporary directory must also be outside the checkout. No output records
+are written into the project.
 
 To save source bindings and exact commands without compiling or claiming a pass:
 
 ```sh
-python3 docs/android-mcp-fixtures/validate.py --source-ref b92f82f761bf0555a9b7cb08c3a4f69f20652142 --prepare-only
+node docs/android-mcp-fixtures/validate.mjs --source-ref b92f82f761bf0555a9b7cb08c3a4f69f20652142 --prepare-only
+```
+
+Test the output-path and result-coverage guards without compilers or dependency caches:
+
+```sh
+node --test docs/android-mcp-fixtures/output-paths.test.mjs docs/android-mcp-fixtures/coverage.test.mjs
 ```
 
 ## Prerequisites
 
-Use Python 3.9 or later, Git with the selected revision available locally, Rust
+Use Node.js 20 or later, Git with the selected revision available locally, Rust
 with edition 2024 support, and Java suitable for the cached Kotlin compiler. The
-recorded run used Rust 1.100.0. Host compilation requires at least 64 MiB free;
-`--prepare-only` needs only the small generated sources and command record.
+recorded run used Rust 1.100.0. Host compilation requires at least 64 MiB free
+on the output filesystem (checked before compilation);
+`--prepare-only` needs only the small generated sources, wire payloads, command
+record, and the cached JAR paths. The external output must be on an executable
+filesystem for Cargo build scripts and the native driver; a `noexec` mount can
+still prepare sources and run JVM classes but cannot complete the Cargo command.
 
 Cargo must already cache `serde 1.0.229` with derive support, `serde_json 1.0.154`,
 and their transitive dependencies. The Gradle module cache must already contain:
@@ -51,8 +66,20 @@ JARs under `$GRADLE_USER_HOME/caches/modules-2/files-2.1` or
 
 ## Source bindings and coverage
 
-No parser, result validator, or normalizer implementation is checked into this
-fixture directory. The runner reads implementation source with `git show`:
+The three `.mjs` fixture modules export native objects and arrays. Request
+builders and `String.repeat` express repeated envelopes and boundary strings;
+expected values remain fixed test data. Fixture sources contain no JSON-text
+blobs or renamed JSON data files. The Node runner serializes these
+objects only into generated `.json` protocol payloads beneath its owned
+external output directory for the existing JVM/Rust drivers. The JVM emits the numeric
+report wire bytes itself; Node never parses and reserializes them on the way to
+Rust. Generated payloads are not fixture sources or checked-in artifacts.
+
+[`FixtureMain.rs`](FixtureMain.rs) and [`FixtureMain.kt`](FixtureMain.kt) contain
+only fixture iteration, setup, and assertions, extracted unchanged from the
+former runner. No parser, result validator, or normalizer implementation is
+checked into this fixture directory. The runner reads implementation source
+with `git show`:
 
 | Production source | Binding |
 | --- | --- |
@@ -66,8 +93,8 @@ fixture directory. The runner reads implementation source with `git show`:
 
 These are the production functions called by the existing Rust module tests,
 `AndroidMcpDescriptionTest`, and `PhoneMcpProviderRequestTest`. Those existing
-tests have no JSON-fixture loader. The docs runner supplies fixture iteration and
-assertions in the same crate/module visibility context; it adds no app/native
+tests do not load these documentation fixtures. The docs runner supplies fixture
+iteration and assertions in the same crate/module visibility context; it adds no app/native
 test files and does not replace the existing test suite. Extraction fails if the
 expected source declaration layout changes; review the binding before adapting
 it. Kotlin runs on the host JVM with org.json, not Android's runtime.
@@ -92,7 +119,17 @@ it. Kotlin runs on the host JVM with org.json, not Android's runtime.
 | Kotlin numeric report-budget boundaries | 6 |
 | **Kotlin total** | **44** |
 
-[`numeric-boundaries-v1.json`](numeric-boundaries-v1.json) describes the six
+The runner requires exactly these named result groups and counts before marking
+a run passed. It also checks the current input roster against that fixed contract,
+including four routed `mcp` workflow requests and one `mcp_get` request. Empty,
+missing, extra, mistyped, or shifted group counts fail, even if their total happens
+to match. All six numeric result identities and their expected measurements must
+be present exactly once. The coverage controls deliberately remove input cases,
+reported groups, and numeric results to verify that reduced coverage cannot pass.
+They check test accounting; production parsing and byte-limit logic remain in
+the unchanged Rust/Kotlin drivers and bound production sources.
+
+[`numeric-boundaries-v1.mjs`](numeric-boundaries-v1.mjs) describes the six
 boundary cases without storing repeated 16 KiB payloads. The JVM driver inserts
 the specified Java `Double` into a tool schema and pads the tool description
 with ASCII `x` based on the actual serialized byte count. It calls the production
@@ -130,21 +167,21 @@ In particular, this runner does not execute `queryRemoteAndroidMcpProviders`,
 the worker's fresh installation snapshot, `phoneMcpPluginTools`'s incremental
 payload checks, or `AndroidMcpProtocol.toolsResult`. The existing empty-cursor
 fixture does execute the Rust result validator; it is not evidence of Android's
-new producer-side cursor check. The source review in the record distinguishes
+new producer-side cursor check. The source review in the historical record distinguishes
 these changes from the source bindings actually used by the host drivers.
 The runner calls the receipt normalizer directly; it does not execute `Hub`
 delivery/storage, HTTP admission, receipt proofs, or replay handling.
 
-## Recorded validation
+## Historical validation
 
-[`validation.json`](validation.json) preserves the verified runner invocation,
-counts, fixture hashes, and source bindings at
-`b92f82f761bf0555a9b7cb08c3a4f69f20652142`. The original discovery and description
-fixtures are unchanged; the numeric fixture and direct production-helper
-bindings extend the earlier coverage. The record includes all selected source
-blobs and the exact JVM/native byte measurements.
+[HISTORY.md](HISTORY.md) retains every field of the removed historical
+validation record: the original Python invocation, fixture/runner hashes,
+source bindings, counts, exact byte measurements, exclusions, and source-review
+notes at `b92f82f761bf0555a9b7cb08c3a4f69f20652142`. Its historical filenames
+and commands are provenance, not current runnable instructions. The Node
+validator does not read the history or count it as a test.
 
-The checked-in runner completed both host drivers: 76 Rust and 44 Kotlin fixture
-evaluations passed. This is a host
-fixture-validation result, separate from root's application/JVM test suite and
-device QA. It does not establish any of the runtime behaviors excluded above.
+The old runner recorded 76 Rust and 44 Kotlin fixture evaluations passing. That
+result is separate from a new Node runner invocation, application/JVM tests,
+and device QA. New runs write their own `validation.md` under the printed
+output directory and establish only the host coverage described above.
