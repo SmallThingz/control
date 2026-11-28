@@ -2182,7 +2182,8 @@ internal class PhoneBrowserView(
                     val owner = feedbackOwner(tab)
                     val failure = BrowserDownloadFailureDelivery(
                         this, tab, PhoneBrowserView::downloadFailureTabs,
-                    ) { browser, _, message -> browser.deliverFeedback(owner, message) }
+                        canDeliver = { browser, _ -> browser.admitDownloadFeedback(owner) },
+                    ) { browser, _, message -> browser.onFeedback?.invoke(message) }
                     manager.start(request, failure)
                 }
             }
@@ -2473,6 +2474,12 @@ internal class PhoneBrowserView(
         // The Activity validates its current route; its controller queues while paused/unfocused.
         onFeedback?.invoke(message)
     }
+
+    private fun admitDownloadFeedback(owner: BrowserFeedbackLease): Boolean = owner.takeForDownload(
+        activeTab, activeTab.page, activeTab.pageAddress, activeTab.loadingOperation, browserSettings,
+        canPresent = !panelClosed && activeTab in tabs && canPresentPage() && hasWindowFocus() &&
+            !fullscreen.isShowing && !chromeModalShowing && sitePermissionRequest == null && fileSelection == null,
+    )
 
     private fun showFeedback(message: String, tab: Tab = activeTab) =
         deliverFeedback(feedbackOwner(tab), message)
@@ -2876,30 +2883,4 @@ private fun BrowserSymbol.chromeIcon(): ReverbBrowserChromeIcon = when (this) {
     BrowserSymbol.WEB -> ReverbBrowserChromeIcon.Shared(ReverbIcon.Browser)
     BrowserSymbol.SETTINGS -> ReverbBrowserChromeIcon.Shared(ReverbIcon.Settings)
     else -> ReverbBrowserChromeIcon.Resource(drawable)
-}
-
-/** UI-thread, one-result lease. Weak references never keep an Activity/WebView alive for a download. */
-internal class BrowserFeedbackLease(
-    tab: Any,
-    web: Any?,
-    private val document: String?,
-    private val operation: Long,
-    presentation: Any?,
-    private val revision: Long,
-) {
-    private val tab = WeakReference(tab)
-    private val web = web?.let { WeakReference(it) }
-    private val presentation = presentation?.let { WeakReference(it) }
-    private var consumed = false
-
-    fun takeIfCurrent(
-        tab: Any, web: Any?, document: String?, operation: Long, presentation: Any?, revision: Long,
-    ): Boolean {
-        if (consumed) return false
-        consumed = true
-        return this.tab.get() === tab && this.web?.get() === web &&
-            (this.web == null || this.web.get() != null) && this.document == document &&
-            this.operation == operation && this.presentation?.get() === presentation &&
-            (this.presentation == null || this.presentation.get() != null) && this.revision == revision
-    }
 }
