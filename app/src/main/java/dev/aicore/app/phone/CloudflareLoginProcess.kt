@@ -2,7 +2,9 @@ package dev.aicore.app.phone
 
 import android.content.Context
 import android.os.Process
+import android.os.SystemClock
 import android.os.UserManager
+import android.provider.Settings
 import java.io.File
 import java.io.InputStream
 import java.io.IOException
@@ -14,7 +16,6 @@ import java.nio.file.Path
 import java.nio.file.SimpleFileVisitor
 import java.nio.file.StandardOpenOption.READ
 import java.nio.file.attribute.BasicFileAttributes
-import java.nio.file.attribute.PosixFilePermissions
 import java.security.MessageDigest
 import java.util.Base64
 import java.util.concurrent.TimeUnit
@@ -51,8 +52,9 @@ internal object CloudflareLoginProcess {
             val binary = library.resolve("librc_cloudflared.so")
             check(Files.isRegularFile(launcher.toPath(), NOFOLLOW_LINKS) && launcher.canExecute())
             check(binary.canExecute() && pinnedBinary(binary.toPath()))
-            val home = Files.createTempDirectory(privateContext.noBackupFilesDir.toPath(), "cloudflare-login-",
-                PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rwx------"))).toFile()
+            val home = CloudflareLoginHomes.create(privateContext.noBackupFilesDir.toPath(), {
+                Settings.Global.getInt(privateContext.contentResolver, Settings.Global.BOOT_COUNT, -1)
+            }, SystemClock::elapsedRealtime).toFile()
             directory = home
             builder = ProcessBuilder(launcher.path, Process.myPid().toString(), binary.path,
                 "tunnel", "--no-autoupdate", "--loglevel", "info", "--output", "json", "login")
