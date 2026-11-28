@@ -1,9 +1,0 @@
-{"name":"successful_close_called_twice_dispatches_once","passed":true}
-{"name":"unknown_after_dispatch_retained_second_call_never_redispatches","passed":true}
-{"name":"two_activity_references_same_owned_task_dispatch_once","passed":true}
-{"name":"unknown_first_reference_prevents_second_reference_redispatch","passed":true}
-{"name":"changed_task_zero_dispatch_and_unresolved","passed":true}
-{"name":"nonroot_zero_dispatch_and_unresolved","passed":true}
-{"name":"untracked_zero_dispatch_and_unresolved","passed":true}
-{"name":"negative_current_task_zero_dispatch_and_unresolved","passed":true}
-{"summary":true,"tests":8,"passed":8}

@@ -1,7 +1,0 @@
-{
-  "status": "held_before_tap",
-  "tap_attempted": false,
-  "action": "Undo agent-created blank Cloudflare selection; original ChatGPT remains",
-  "original_direct07_passed": false,
-  "reason": "owned_window_not_focused"
-}

@@ -1,9 +1,0 @@
-{
-  "rd_path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/cpu-profile-capture-01/policy-after-workload.json",
-  "bytes": 87,
-  "sha256": "6524d55c58b82e6b7ddb792c789fb73f14c2f89ef3f8e61b3b8eb81d9386cc7b",
-  "mode": "0o600",
-  "archive_path": "receipts/cpu-profile/policy-after-workload.json",
-  "basis": "Root appended a fresh post-workload read after initial inventory; no mutation. Separate host-only followup copy.",
-  "original_inventory_unchanged": true
-}

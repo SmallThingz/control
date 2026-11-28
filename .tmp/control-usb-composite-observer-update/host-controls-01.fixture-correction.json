@@ -1,9 +1,0 @@
-{
-  "original_result_sha256": "f507bd4bde32b81e418dc08f008653ad67a547333043005eee3b7d5f70aa417f",
-  "original_test_source_sha256": "b9ce1abf95e71c981c815dd807481494ae0759f62ebe894be3be1e94de66ee7d",
-  "finding": "First real-engine host APK guard correctly rejected symlinked cloud artifact parent before any mocked device sample. 7 tests passed and 13 failed while seeding check.",
-  "correction": "Use resolved canonical RAM APK in host-only local mapping; all hash/size/no-symlink guards retained. Added explicit observer UID drift control.",
-  "updater_source_unchanged": true,
-  "profile_unchanged": true,
-  "test_sha256": "38c612af12840acbb4051b136cab360dd3edb0b02b7fed99a26b8e7a1a04a445"
-}

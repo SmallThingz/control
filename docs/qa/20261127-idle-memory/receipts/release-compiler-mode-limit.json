@@ -1,6 +1,0 @@
-{
-  "proven": "Recorded qualification02 and root recompile set -Pkotlin.incremental=false. Failed release01 omitted it. Cached Kotlin plugin config uses PropertiesProvider.getIncrementalJvm and defaults null to true via iconst_1/setIncremental. Failed release log enters IncrementalJvmCompilerRunnerBase and fails with Java heap OOM under768.",
-  "precision_limit": "getIncremental itself is annotated Gradle @Internal in cached plugin2.4.21. Normal console log does not contain Gradle --info task fingerprint reasons; do not claim this property alone is the exact annotated input key that invalidated UP-TO-DATE. The effective compiler-mode difference is proven; exact invalidated fingerprint key is not recorded. Matching compiler configuration removes the known difference.",
-  "other_recorded_difference": "Qualification used an app-only host-test enabling init; root recompile and child assembly do not. That init does not configure native-ui compilation.",
-  "heap_relation": "Both compiler invocations are in-process; 768MiB is therefore also compiler heap during an unexpected compile. Separate fresh JVM avoids retaining compiler heap during R8."
-}

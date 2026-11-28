@@ -1,7 +1,0 @@
-{
-  "chunk": "chunk-7342",
-  "exit_code": 1,
-  "error": "ModuleNotFoundError: No module named reconcile_flags_placeholder",
-  "scope": "Read-only exploratory import typo; no target code or review function executed; no file was written",
-  "recovery": "Used the existing qa_shared_abi and typed_review readers directly; later parent supplement imports retained declarations through runpy"
-}

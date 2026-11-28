@@ -1,8 +1,0 @@
-{
-  "schema": "root-exec-outer-terminal-v1",
-  "session_id": 63950,
-  "final_chunk": "0533c3",
-  "exit_code": 0,
-  "observed_wall_ns": 1795714645742540921,
-  "source": "actual tools.write_stdin completed result; no session remains"
-}

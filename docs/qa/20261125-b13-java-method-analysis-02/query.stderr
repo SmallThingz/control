@@ -1,3 +1,0 @@
-Loading trace: 0.00 MBLoading trace: 0.20 MB[008.544] processor_shell.cc:1742 Trace loaded: 0.20 MB in 0.01s (22.3 MB/s)
-column 0 = payload
-[008.547] _processor_shell.cc:629 Query execution time: 2 ms

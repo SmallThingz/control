@@ -1,8 +1,0 @@
-{
-  "phase": "release-sign-audit",
-  "started": "2026-11-25T05:19:49.379509+00:00",
-  "script": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/release-build-outline-coherence-20261125/sign-release.py",
-  "log": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/release-build-outline-coherence-20261125/release-sign-audit-driver.log",
-  "exit_code": 0,
-  "finished": "2026-11-25T05:19:56.844093+00:00"
-}

@@ -1,5 +1,0 @@
-simpleperf I cmd_record.cpp:826] Recorded for 14.9891 seconds. Start post processing.
-simpleperf E (null):0] Error parsing trace property: Not a number: false
-simpleperf E (null):0] Error parsing trace property: Not a number: false
-simpleperf E (null):0] Error parsing trace property: Not a number: false
-simpleperf I cmd_record.cpp:927] Samples recorded: 3,013. Samples lost: 316 (kernelspace: 316, userspace: 0).

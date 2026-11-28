@@ -1,9 +1,0 @@
-{
-  "exit_code": 1,
-  "next_cursor": 333,
-  "output_closed": true,
-  "runner_id": "a24be2f0d3fa0dc48d6b12ceea0610d8",
-  "text": "Traceback (most recent call last):\n  File \"<string>\", line 10, in <module>\n    m=load('update-qab4-once-34140202.py','67d4fe00c4ca981794ce0918d982d8bcfde88e0026a8c8c8c781da520e08dd42')\n  File \"<string>\", line 7, in load\n    assert hashlib.sha256(data).hexdigest()==sha\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError\n",
-  "type": "read",
-  "uid": 0
-}

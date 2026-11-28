@@ -1,2 +1,0 @@
-Exception in thread "main" java.lang.AssertionError: 8 controls failed
-	at MarkerFixtureKt.main(MarkerFixture.kt:301)

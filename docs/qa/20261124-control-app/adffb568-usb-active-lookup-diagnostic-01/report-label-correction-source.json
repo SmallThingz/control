@@ -1,9 +1,0 @@
-{
-  "analysis_rerun": false,
-  "bytes": 552,
-  "existing_inventories_rewritten": false,
-  "relative": "receipts/analysis/report-label-correction.json",
-  "reported_rd_path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-lookup-diagnostic-01/strict-analysis-lookup-9b417-01/report-label-correction.json",
-  "sha256": "6b33d3c6411365012d9f7c0d58ed12315c960078a9d9770c7f6138c0f87c4cb4",
-  "source": "/workspace/control/.tmp/control-usb-physical/active-lookup-analysis-01/report-label-correction.json"
-}

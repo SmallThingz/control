@@ -1,4 +1,0 @@
-{
-  "reason": "Initial harness incorrectly assumed title case app_name; actual committed and packaged app_name is control. Use actual rc_about_control resource for accessibility label. No application changes.",
-  "failed_run": "home-run-01"
-}

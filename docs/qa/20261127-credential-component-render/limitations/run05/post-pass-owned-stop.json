@@ -1,8 +1,0 @@
-{
-  "time": 1795711274.1661286,
-  "pid": 434283,
-  "action": "SIGTERM only owned completed-test JVM",
-  "reason": "Tests completed2PASS but custom main omitted normal JUnit successful System.exit; SDK36 and AsyncTask executor non-daemon threads parked. Preserve test results and process-exit failure separately.",
-  "jstack_sha256": "d73ea3a8ea2b1e7ac7051df68bcb0089de421fb0317d3f63ceac292311c63919",
-  "no_device_action": true
-}

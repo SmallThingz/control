@@ -1,9 +1,0 @@
-{
-  "exit_code": 1,
-  "started": 1795712587.5166287,
-  "finished": 1795712593.960145,
-  "source_sha256": "9a885d552d7db23f2d5ed002947b4f60b856ac2bf6c8555c1425138cfb3bf1d2",
-  "app": "73f19a26a73021fbe82a989a889b555634d741b6",
-  "library": "cb8aac89a46c5ae3fe2e76e3e7c376c34f768fb3",
-  "device": false
-}

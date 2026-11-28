@@ -1,8 +1,0 @@
-{
-  "phase": "qa",
-  "started": "2026-11-25T05:03:36.419373+00:00",
-  "script": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/qa-build-outline-coherence-20261125/run-build.py",
-  "log": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/qa-build-outline-coherence-20261125/driver.log",
-  "exit_code": 0,
-  "finished": "2026-11-25T05:13:39.898129+00:00"
-}

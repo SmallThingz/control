@@ -1,8 +1,0 @@
-{
-  "argv": [
-    "/system/bin/screencap",
-    "-p"
-  ],
-  "outcome": "unknown",
-  "retry_allowed": false
-}

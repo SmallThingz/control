@@ -1,7 +1,0 @@
-{
-  "rejected_before_dispatch": true,
-  "requested_limit": 18000,
-  "maximum_limit": 16384,
-  "corrected_next_request_limit": 16000,
-  "device_operation_occurred": false
-}

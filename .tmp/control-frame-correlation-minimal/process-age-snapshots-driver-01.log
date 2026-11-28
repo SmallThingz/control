@@ -1,7 +1,0 @@
-test_full_cli_with_real_load_bindings_adapter_and_capture (check_driver.DriverChecks.test_full_cli_with_real_load_bindings_adapter_and_capture) ... ok
-test_actual_pending_template_holds_before_any_observation (check_driver.DriverChecks.test_actual_pending_template_holds_before_any_observation) ... ok
-
-----------------------------------------------------------------------
-Ran 2 tests in 0.030s
-
-OK

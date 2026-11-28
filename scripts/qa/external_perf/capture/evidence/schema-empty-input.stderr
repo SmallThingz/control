@@ -1,6 +1,0 @@
-[508.053] d_trace_internal.cc:100 Cannot use mmap on this system. Falling back on read()
-Loading trace: 0.00 MBLoading trace: 0.00 MB[508.057] processor_shell.cc:1742 Trace loaded: 0.00 MB in 0.00s (0.0 MB/s)
-column 0 = table_name
-column 1 = name
-column 2 = type
-[508.057] _processor_shell.cc:629 Query execution time: 0 ms

@@ -1,9 +1,0 @@
-{
-  "status": "PASS",
-  "archive_hash_size_copy_checks": 59,
-  "indexed_files": 20,
-  "source_packet_manifest_sha256": "e50b42333bc96fee5b5e4175f9ea688e67865b2861fa4e538d7de34451d87449",
-  "archive_manifest_sha256": "fac9e68558d244919a334a774657f090d4eb5226431cd9f836b969617bef95a9",
-  "tests_rerun": false,
-  "device_calls": false
-}

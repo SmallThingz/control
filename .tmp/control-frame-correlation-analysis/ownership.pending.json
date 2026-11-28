@@ -1,8 +1,0 @@
-{
-  "status": "pending",
-  "trace_sha256": null,
-  "records_sha256": null,
-  "selection": null,
-  "evidence": [],
-  "review_note": "Root must review same-attempt process birth, recorder window and layer lifetime/generation evidence. Fill actual bindings; do not infer ownership from names. This is a prospective adapter schema, not an existing capture receipt."
-}

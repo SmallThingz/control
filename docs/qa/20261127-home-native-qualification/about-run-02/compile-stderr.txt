@@ -1,2 +1,0 @@
-Note: /workspace/.tmp/control-home-qualification-20261127/about-run-02/AboutReachabilityRenderTest.java uses or overrides a deprecated API.
-Note: Recompile with -Xlint:deprecation for details.

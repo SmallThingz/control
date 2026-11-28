@@ -1,9 +1,0 @@
-{
-  "observed_status_utc": "2026-11-25T00:31:59.124786+00:00",
-  "files": {
-    "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/bd555487-two-app-proof/status.json": "f42fdd630ed9fef9910472796a4b82f21a9675a8cc42617ade0475fa89de325c",
-    "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/bd555487-two-app-proof/canonical-handoff.json": "dab91246b1beb02e3a2c2a76763e24019bccc16715b9a2942190fb04781a4a4b"
-  },
-  "status": "BOTH_PROOFS_SEALED_OFFLINE_IDENTITY_ACCEPTED",
-  "runtime_or_manual_fit_acceptance": false
-}

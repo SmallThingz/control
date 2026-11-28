@@ -1,9 +1,0 @@
-{
-  "source_sha256": "f6f3d3b37f316c7bae92875a40026b2c139ee5f41ed1318e5e0ea4e52d3dc10b",
-  "test_sha256": "0dffc0dccf3f39393ff3ace6fcf98f5b8d19979e93ed7dfe06d57e4b176eff04",
-  "tests": 9,
-  "failures": 0,
-  "errors": 0,
-  "successful": true,
-  "scope": "exact active phase AST with synthetic process/query I/O only"
-}

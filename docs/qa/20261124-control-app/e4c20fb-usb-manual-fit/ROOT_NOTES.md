@@ -1,1 +1,0 @@
-The Settings top screenshot was captured at21:35; root confirmed its review at21:38. The21:39 scroll review covers editors, request switches and Integrations, not every lower Import/export row. See root-review-clarification.json. Original packet files and their SHA256SUMS remain unchanged.

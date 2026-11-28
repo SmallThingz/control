@@ -1,6 +1,0 @@
-Traceback (most recent call last):
-  File "<string>", line 6, in <module>
-    if a[2]=='window':
-       ~^^^
-IndexError: list index out of range
-{"input": ["mSurface=Surface(name=app.smallthingz.control.uiqa.cloud/dev.aicore.app.phone.PhoneActivity#126410)/@0x81255b5", "mSurfaceController=Surface(name=app.smallthingz.control.uiqa.cloud/dev.aicore.app.phone.PhoneActivity#126410)/@0x81255b5"]}

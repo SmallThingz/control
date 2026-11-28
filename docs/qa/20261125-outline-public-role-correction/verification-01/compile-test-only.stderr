@@ -1,6 +1,0 @@
-/dev/shm/codex-outline-role-receiver-20261125/worktree/src/androidTest/java/smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest.kt:184:32: warning: 'fun recycle(): Unit' is deprecated. Deprecated in Java.
-                finally { role.recycle() }
-                               ^^^^^^^
-/dev/shm/codex-outline-role-receiver-20261125/worktree/src/androidTest/java/smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest.kt:297:36: warning: unnecessary non-null assertion (!!) on a non-null receiver of type 'NativeButtonOutlineLayoutIntegrationTest.Fixture'.
-                    addView(fixture!!.button, FrameLayout.LayoutParams(420, 140))
-                                   ^^

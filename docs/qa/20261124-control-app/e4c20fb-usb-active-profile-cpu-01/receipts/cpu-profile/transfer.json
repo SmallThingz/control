@@ -1,8 +1,0 @@
-{
-  "bytes": 1621703,
-  "destination": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/cpu-profile-capture-01/perf.data",
-  "exit_code": 0,
-  "sha256": "2e044cdf1f4f25dfb30e77f99ae318f736411be48b09040f97288a314b5d299c",
-  "source": "/data/local/tmp/control-usb-cpu-e4-20261124-01/perf.data",
-  "stderr_bytes": 0
-}

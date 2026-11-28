@@ -1,1 +1,0 @@
-{"passed": false, "methods": 52, "fields": 15, "counts": {"proven_explicit_typed_inverse": 45, "combined_omitted_identity": 22}, "kept_types": 75, "duplicate_definitions": 0}

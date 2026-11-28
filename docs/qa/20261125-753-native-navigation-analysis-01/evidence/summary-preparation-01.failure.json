@@ -1,7 +1,0 @@
-{
-  "chunk_id": "chunk-7832",
-  "exit_code": 2,
-  "original_token_count": 147,
-  "output": "Traceback (most recent call last):\n  File \"<stdin>\", line 3, in <module>\nTypeError: unsupported operand type(s) for /: 'str' and 'str'\npython3: can't open file '/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/native-cpu-753-normal-trace-v5-01/planck-native-analysis-01/summarize_retained.py': [Errno 2] No such file or directory\npython3: can't open file '/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/native-cpu-753-normal-trace-v5-01/planck-native-analysis-01/derive-decision.py': [Errno 2] No such file or directory\n",
-  "wall_time_seconds": 0.235717876
-}

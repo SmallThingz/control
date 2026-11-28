@@ -12,25 +12,25 @@ Halley supports CM backend/UI source work. Each phone has one active input owner
 
 ## Current integration
 
-The c73/40b5 candidate completed57 app JVM tests, explicit Android compilation, QA/release builds/signing/audits with unchanged150 lint signatures. Main pin8f3a10c and [build evidence](qa/20261125-outline-coherence-build/README.md) d09dfdd are integrated. QA3cb65a69 is installed on CM: [actual wide Home/Settings smoke](qa/20261125-outline-cm-app-01/README.md)966177ab passed12 preservation checks, seven closed streams and caller restoration. Releaseb017b970 remains undeployed. USB now also runsc73/3cb after preserving update and wide smoke. Its full100 completed two functional tests in143.721s;14 endpoint checks and exact caller restoration passed, actualreturn25725. One strict timing analysis retains100/100/100 cycles,301 snapshots and2,864 frames without loss. All p95 overrun gates fail at33.868478/7.002024/5.479587ms, and navigationp99 42.329196ms fails16.666667ms at60Hz. No performance pass is claimed.
+The c73/40b5 candidate completed57 app JVM tests, explicit Android compilation, QA/release builds/signing/audits with unchanged150 lint signatures. Main pin8f3a10c and [build evidence](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261125-outline-coherence-build/README.md) d09dfdd are integrated. QA3cb65a69 is installed on CM: [actual wide Home/Settings smoke](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261125-outline-cm-app-01/README.md)966177ab passed12 preservation checks, seven closed streams and caller restoration. Releaseb017b970 remains undeployed. USB now also runsc73/3cb after preserving update and wide smoke. Its full100 completed two functional tests in143.721s;14 endpoint checks and exact caller restoration passed, actualreturn25725. One strict timing analysis retains100/100/100 cycles,301 snapshots and2,864 frames without loss. All p95 overrun gates fail at33.868478/7.002024/5.479587ms, and navigationp99 42.329196ms fails16.666667ms at60Hz. No performance pass is claimed.
 
-The [completed753 native analysis](qa/20261125-753-native-navigation-analysis-01/README.md)7f2f592e contains70 target samples. Four first-frame overruns and failed full100 gates remain. App-binding/component-refresh source audits found no safe useful patch; the toolbar surface discrepancy remains unexplained. Smoke tests do not establish full UI/performance acceptance.
+The [completed753 native analysis](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261125-753-native-navigation-analysis-01/README.md)7f2f592e contains70 target samples. Four first-frame overruns and failed full100 gates remain. App-binding/component-refresh source audits found no safe useful patch; the toolbar surface discrepancy remains unexplained. Smoke tests do not establish full UI/performance acceptance.
 
 The corrected floating runner is independently clear. New actual Reverb CM evidence identified an internal-child accessibility assertion; the one-line public-button correction is sealedc338 and independently reviewed0a7a8e3e. The corrected fixture APKf39eeed0 and helper/combined seal are producer-confirmed complete; all original audit failures remain. The complete6ef floating operator is independently source-clear and archived69995473. Actual execution is blocked by RD404 tunnel_client_not_seen/DC-32603: cloud has only3MiB of partial APK chunks, with no complete APK/helper export. Do not rebuild/reseal; resume existing artifact retrieval and literal binding, then fresh CM admission under existing authorization. Production40b5 is unchanged. Five mounted methods remain compiled-not-run; build/compile success cannot replace execution.
 
 Real connected MCP and active recovery remain blocked by legitimate issuer403, exposed connector metadata and lack of independent same-CM recovery. **Production readiness remains unaccepted.** The [current handoff](CONTROL_HANDOFF_20261125.md) records exact owners and next actions. The following paragraphs retain earlier checkpoints; their then-current device/source/build statements are historical.
 
-Current USB QA is **d3e8eef4 / source7530138 / library7e4b0c** after a verified same-key update and readable wide fit. Owned37363 closed and14 checks passed; exact caller restored. Its unchanged full100 completed two functional tests in145.556s;14 checks passed, caller restored and actualreturn25489 went to Reverb. Timing analysis still fails all three p95 gates and navigation p99. CM now also runs **d3e8eef4 / source7530138 / library7e4b0c**; preserving updates, all three numeric methods in0.067s and narrow wide Home/Settings smoke passed. All12 processes drained, caller restored and CM released; root verified71 [actual packet](qa/20261125-srgb-cm-01/README.md) payloads. Its builds/signing and57 targeted JVM tests passed. CM's wider floating Provider selection→Undo now passed: ChatGPT restored, Apply disabled, task8888 closed, caller restored,12 checks true and15 streams drained. Root verified [the evidence](qa/20261125-b4-cm-provider-ui-01/README.md). Original UI-driver failures remain retained. The preceding spacing fixture's two Android geometry methods passed in0.582s; that earlier result is not a new candidate numeric pass.
+Current USB QA is **d3e8eef4 / source7530138 / library7e4b0c** after a verified same-key update and readable wide fit. Owned37363 closed and14 checks passed; exact caller restored. Its unchanged full100 completed two functional tests in145.556s;14 checks passed, caller restored and actualreturn25489 went to Reverb. Timing analysis still fails all three p95 gates and navigation p99. CM now also runs **d3e8eef4 / source7530138 / library7e4b0c**; preserving updates, all three numeric methods in0.067s and narrow wide Home/Settings smoke passed. All12 processes drained, caller restored and CM released; root verified71 [actual packet](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261125-srgb-cm-01/README.md) payloads. Its builds/signing and57 targeted JVM tests passed. CM's wider floating Provider selection→Undo now passed: ChatGPT restored, Apply disabled, task8888 closed, caller restored,12 checks true and15 streams drained. Root verified [the evidence](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261125-b4-cm-provider-ui-01/README.md). Original UI-driver failures remain retained. The preceding spacing fixture's two Android geometry methods passed in0.582s; that earlier result is not a new candidate numeric pass.
 
-**Performance remains failing.** [Actual753 full100](qa/20261125-srgb-channel-full100-analysis-01/README.md) retains all100/100/100 cycles,301 snapshots and2,874 frames, including two unattributed callbacks. P95 overruns31.878325/7.693275/4.837437ms all fail; navigationp99 40.314659ms fails. The unpaired comparison establishes no causal patch effect. B4's full100 passed two functional tests/145.361s and retained100/100/100 cycles,301 snapshots,2,901 frames. P95 overruns32.937940/7.595913/4.959149ms all fail; navigationp99 40.278249ms fails the unchanged16.666667ms budget at60Hz. Fourteen scoped endpoint checks passed; raw registry equality is not claimed. [Actual full100](qa/20261125-hidden-controller-full100-analysis-01/README.md) and [ordinary analysis](qa/20261125-b4-normal-navigation-analysis-01/README.md) remain separate: the latter finds18.277/18.910ms CPU Running in Back handlers and four first-frame overruns, without isolating a causal patch effect.
+**Performance remains failing.** [Actual753 full100](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261125-srgb-channel-full100-analysis-01/README.md) retains all100/100/100 cycles,301 snapshots and2,874 frames, including two unattributed callbacks. P95 overruns31.878325/7.693275/4.837437ms all fail; navigationp99 40.314659ms fails. The unpaired comparison establishes no causal patch effect. B4's full100 passed two functional tests/145.361s and retained100/100/100 cycles,301 snapshots,2,901 frames. P95 overruns32.937940/7.595913/4.959149ms all fail; navigationp99 40.278249ms fails the unchanged16.666667ms budget at60Hz. Fourteen scoped endpoint checks passed; raw registry equality is not claimed. [Actual full100](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261125-hidden-controller-full100-analysis-01/README.md) and [ordinary analysis](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261125-b4-normal-navigation-analysis-01/README.md) remain separate: the latter finds18.277/18.910ms CPU Running in Back handlers and four first-frame overruns, without isolating a causal patch effect.
 
-The first native capability diagnostic held before measured navigation on an unexpected lazy-property value. Exact capture and owned service were stopped, original properties restored, task37361 closed and14 checks passed; actual return25415 went to AllDoc. The property-only cleanup failed and a separately guarded ordinary init stop was necessary. All failures and the637,323-byte diagnostic remain retained; no native navigation or performance pass is claimed. The [analysis](qa/20261125-b4-native-capability-failure-01/README.md) found zero target samples/stacks and8,104 NOT_IN_SCOPE skips; no permission failure or target capability is established. [Cleanup evidence](qa/20261125-native-v4-failed-attempt-cleanup-01/README.md) preserves every failed route. A guarded init-stop derivative passed26 host controls; separate real-producer/single-PID preparation continues host-only.
+The first native capability diagnostic held before measured navigation on an unexpected lazy-property value. Exact capture and owned service were stopped, original properties restored, task37361 closed and14 checks passed; actual return25415 went to AllDoc. The property-only cleanup failed and a separately guarded ordinary init stop was necessary. All failures and the637,323-byte diagnostic remain retained; no native navigation or performance pass is claimed. The [analysis](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261125-b4-native-capability-failure-01/README.md) found zero target samples/stacks and8,104 NOT_IN_SCOPE skips; no permission failure or target capability is established. [Cleanup evidence](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261125-native-v4-failed-attempt-cleanup-01/README.md) preserves every failed route. A guarded init-stop derivative passed26 host controls; separate real-producer/single-PID preparation continues host-only.
 
-The next sealed candidate **7530138 / library7e4b0c** uses the exact256-channel luminance table. [Build evidence](qa/20261125-srgb-channel-build/README.md) binds QAd3e8eef4, undeployed release2eeebe74 and numeric fixturee0553260;57 app JVM tests, explicit Android compilation, QA/release signatures and audits passed. Fourteen focused library JVM tests are retained. Three Android numeric methods passed on CM in0.067s. Root verified102 build payloads and48 [observer compatibility/preparation](qa/20261125-observer06-srgb-channel-host/README.md) payloads. USB candidate update/fit and full100 functional tests passed; timing gates still fail. CM numeric execution/export and narrow wide fit completed. Root accepted the [sealed three-method fixture packet](qa/20261125-srgb-numeric-cm-prep/bound/RUN.md), reusing17 parser/46 replacement controls with unchanged functions. The optional outline cache-coherence defect is fixed in40b5aaf and independently cleared for build after15 host cases/70 assertions. Helmholtz builds a direct753 child; five mounted Android methods remain compiled-not-run while Newton implements and Halley reviews the chosen [floating-only fixture protocol](qa/20261125-outline-floating-proposal/README.md). Outline and credential-binding changes are not in installed753.
+The next sealed candidate **7530138 / library7e4b0c** uses the exact256-channel luminance table. [Build evidence](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261125-srgb-channel-build/README.md) binds QAd3e8eef4, undeployed release2eeebe74 and numeric fixturee0553260;57 app JVM tests, explicit Android compilation, QA/release signatures and audits passed. Fourteen focused library JVM tests are retained. Three Android numeric methods passed on CM in0.067s. Root verified102 build payloads and48 [observer compatibility/preparation](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261125-observer06-srgb-channel-host/README.md) payloads. USB candidate update/fit and full100 functional tests passed; timing gates still fail. CM numeric execution/export and narrow wide fit completed. Root accepted the [sealed three-method fixture packet](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261125-srgb-numeric-cm-prep/bound/RUN.md), reusing17 parser/46 replacement controls with unchanged functions. The optional outline cache-coherence defect is fixed in40b5aaf and independently cleared for build after15 host cases/70 assertions. Helmholtz builds a direct753 child; five mounted Android methods remain compiled-not-run while Newton implements and Halley reviews the chosen [floating-only fixture protocol](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261125-outline-floating-proposal/README.md). Outline and credential-binding changes are not in installed753.
 
 The corrected753 native V5 diagnostic now completed four ordinary navigation actions with individually reviewed screens. Trace2cf7ae6c… is6,320,232 bytes; exact capture/native cleanup and byte-equal property restoration passed. Task37365 closed,14 endpoint checks passed and actualreturn25571 restored Reverb; root has no phone debt. Planck analyzes the trace, so target sampling and performance are not yet claimed. The independent outline candidate c73aef34/40b5 passed57 app JVM tests; QA/release build/sign/audit continues.
 
-Public MCP handler expiry coverage now passes13 tests, including five new expiry/key-reuse/replacement tests, integratedc432512. Production code is unchanged; original compile failure and final source bindings remain in the [receipt](qa/20261125-request-enable-public-expiry/README.md).
+Public MCP handler expiry coverage now passes13 tests, including five new expiry/key-reuse/replacement tests, integratedc432512. Production code is unchanged; original compile failure and final source bindings remain in the [receipt](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261125-request-enable-public-expiry/README.md).
 
 Real connected MCP and active recovery remain blocked by legitimate credential issuanceHTTP403, old exposed connector schema and missing independent same-CM recovery. Production is unchanged. The [current handoff](CONTROL_HANDOFF_20261125.md) records exact artifacts, outcomes, owners and next steps. The paragraphs below retain **historical** earlier checkpoints; statements about their then-current next action are not current admission or acceptance.
 
@@ -40,7 +40,7 @@ has completed QA/release builds, signing and audits. All **200 JVM tests** and
 explicit Android test compilation passed. Lint has the same 150 warning signatures
 and zero errors/fatals. QA is **b13e227f…**, 34,568,537 bytes; release is
 **06c4ee6e…**, 34,494,635 bytes, still undeployed. See the
-[exact build evidence](qa/20261125-settings-status-build/README.md).
+[exact build evidence](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261125-settings-status-build/README.md).
 
 USB b13 update and normal floating Home/Settings fit passed. Two ordinary
 Settings/Back cycles produced four root-reviewed expected screens. The trace
@@ -49,7 +49,7 @@ is 3,645,145 bytes, SHA256
 Fresh app/SF identities agree before/after. The exact capture ended, zero tracing
 sessions remained, and the original false property/stopped services were restored.
 
-The [new analysis](qa/20261125-b13-normal-navigation-analysis-01/README.md)
+The [new analysis](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261125-b13-normal-navigation-analysis-01/README.md)
 finds lower Settings pre-frame main Running in both observations:
 **48.430/20.943 → 10.978/13.875 ms**. Residual RenderThread DrawFrames is
 **15.610/14.015 ms**. All 69 app frames remain: four deadline-miss labels and 65
@@ -69,12 +69,12 @@ drift is unresolved. Both expired lease releases returned INVALID_ARGUMENT.
 No Control USB job, UI or restoration debt remains; the phone was yielded.
 
 CM 903 local description/Deny/Allow/saved-ON/local-OFF flows completed; see
-[actual consent evidence](qa/20261124-control-app/bd555-cm-local-integration-01/README.md).
+[actual consent evidence](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261124-control-app/bd555-cm-local-integration-01/README.md).
 The b13 stale-footer runtime check passed in the persisted wider floating size:
 normal Undo after denied Apply clears feedback, switches all three fixtures OFF
 and disables Apply. A single normal close followed by read-only reconciliation
 restored the incoming caller, preserved all twelve declared checks and unchanged
-QA files, and released CM. See [runtime and cleanup](qa/20261124-control-app/e990-cm-undo-runtime-01/README.md).
+QA files, and released CM. See [runtime and cleanup](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261124-control-app/e990-cm-undo-runtime-01/README.md).
 Connected MCP consent/calls/revocation/recovery
 remain blocked by the genuine credential issuer's HTTP403 response and unsupported
 externalBridge. Source/native active/inactive support is not evidence of deployed
@@ -105,7 +105,7 @@ artifact. No credential bypass, production update or readiness pass is claimed.
 At **2026-11-25 00:56 UTC**, the combined `bd555487/a0e6` QA APK **903efdfc…**
 is installed on both CM and USB. USB observer **06fcdc34…** is also installed.
 Both USB updates completed at 00:47 with all declared preservation checks passing;
-[actual receipts](qa/20261124-control-app/bd555-usb-dual-update-01/README.md)
+[actual receipts](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261124-control-app/bd555-usb-dual-update-01/README.md)
 retain their private-data and point-sampling limits. CM's update completed with
 exit0, closed EOF and twelve preservation checks passing. Fresh903 normal fit,
 provider/recovery flows and the combined performance workload remain in progress.
@@ -124,8 +124,8 @@ endpoint checks passed, with the incoming caller restored. The exact recording
 contains 300 cycles, 301 snapshots, 2,903 frames and no recorder loss. One strict
 analysis still fails all p95 overrun gates: **34.114171ms navigation, 7.280563ms
 editing, 5.238484ms theme**. Navigation p99 fails; editing/theme p99 pass.
-[Actual new-candidate analysis](qa/20261124-control-app/bd555-usb-active-lifecycle-diagnostic-01/README.md)
-and [normal fit](qa/20261125-bd555-observer06-manual-fit-01/README.md) preserve
+[Actual new-candidate analysis](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261124-control-app/bd555-usb-active-lifecycle-diagnostic-01/README.md)
+and [normal fit](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261125-bd555-observer06-manual-fit-01/README.md) preserve
 source identities, failures and limits. No causal speedup or production acceptance
 is inferred. A separate normal-input baseline/candidate comparison is now the
 next performance investigation; provider consent and recovery remain open.
@@ -153,7 +153,7 @@ explicit Android test compilation and lint. By 00:27 UTC its QA and production
 release builds, signing and audits were complete. QA is **903efdfc…**, 34,568,537
 bytes; production release is **fc44e597…**, 34,494,635 bytes. Both have zero lint
 errors/fatals and the same 150 warning signatures as e4. The
-[exact build archive](qa/20261124-control-app/final-lifecycle-bd555-build/README.md)
+[exact build archive](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261124-control-app/final-lifecycle-bd555-build/README.md)
 records those outcomes. At that build checkpoint neither artifact was installed
 or runtime-qualified; subsequent QA installations are recorded above.
 Separately, test-only commit4534da1 passed eight request-enable host tests and
@@ -177,8 +177,8 @@ The current e4 checkpoint has a **built, signed and audited release, undeployed*
 **CM Home and USB Home/Settings visual fit**, plus **one passing USB private
 normal-resume test** and **one passing USB physical IME test**. Provider flows,
 active recovery and performance remain open; production readiness is **unaccepted**. See the
-[CM evidence and pending gates](qa/20261124-control-app/e4c20fb-home-visual/PENDING_GATES.md)
-and [USB installation and pending gates](qa/20261124-control-app/e4c20fb-usb-install-01/README.md).
+[CM evidence and pending gates](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261124-control-app/e4c20fb-home-visual/PENDING_GATES.md)
+and [USB installation and pending gates](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261124-control-app/e4c20fb-usb-install-01/README.md).
 
 At the **23:38 UTC** checkpoint, the actual USB app is **e047/fa370c/a0e6**;
 CM remains **f233/e4/e17**. The normal same-key USB replacement preserved QA
@@ -186,7 +186,7 @@ UID11519, observer 9b/UID11522, production public identity, focus, selected IME
 and external Activity identities. Check/stage/install exited0 with 8/8, 8/8 and
 7/7 checks respectively. Fresh F1 visible-fit and performance checks remain open.
 Normal notification Allow and onboarding reached Home, then Settings. The
-[retained visual-fit packet](qa/20261124-control-app/e4c20fb-usb-manual-fit/ROOT_NOTES.md)
+[retained visual-fit packet](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261124-control-app/e4c20fb-usb-manual-fit/ROOT_NOTES.md)
 binds the wider, shorter **1000 × 1600 / 421 dpi / rotation 0 / display 0** window
 at **[40,300,1040,1900]**. This establishes effective freeform operation on USB;
 the earlier feature/setting discrepancy remains historical. Root read the
@@ -196,14 +196,14 @@ both the visible UI and its hierarchy. No credentials were entered or applied.
 Root closed only its uniquely owned USB task37023 through normal shell task
 removal. The immediate check caught its STOPPING/finishing transition and is
 retained separately; a later read confirmed no QA activity, task or window.
-The [private observer installation](qa/20261124-control-app/e4c20fb-usb-private-observer-install-01/README.md)
+The [private observer installation](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261124-control-app/e4c20fb-usb-private-observer-install-01/README.md)
 preserves exact observer **2fc8**, QA UID11519 and production public samples.
 The independent whole-class normal-resume run then passed **1 test in 2.447s**:
 draft retention through Activity recreation, preference persistence through
 relaunch, and restoration of the tested preferences. All four owned Activities
 were handled and private display547 was released.
 
-The [root result and follow-up checks](qa/20261124-control-app/e4c20fb-usb-manual-fit/functional-followup.json)
+The [root result and follow-up checks](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261124-control-app/e4c20fb-usb-manual-fit/functional-followup.json)
 record all ten checks passing, including no remaining QA windows/tasks or
 instrumentation, unchanged primary Reverb focus, selected/hidden IME, external
 Activity identities, device identity and production public samples. These are
@@ -214,9 +214,9 @@ The separate USB observer source **dd3080a48a7a317eb1b7935ba13021ab46a8fe1a**
 binds protocol **external-floating-fresh-v4** to the measured tuple. Its isolated
 build/signing and exact candidate/baseline symbol proof passed; 19 protected
 compiled classes, including the metric classes, are unchanged. The
-[observer replacement](qa/20261124-control-app/e4c20fb-usb-physical-observer-update-01/README.md)
+[observer replacement](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261124-control-app/e4c20fb-usb-physical-observer-update-01/README.md)
 installed signed **a78a1dfa…**, preserving observer UID11522 and target UID11519.
-The [shell launcher](qa/20261124-control-app/e4c20fb-usb-floating-helper/README.md)
+The [shell launcher](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261124-control-app/e4c20fb-usb-floating-helper/README.md)
 uses normal shell UID2000 and the exact measured bounds.
 
 The actual physical IME test completed **1 test in 1.167s** at 22:01 UTC.
@@ -228,7 +228,7 @@ complete raw transport, the named JUnit result, unchanged selected IME, restored
 focus, unchanged external Activity identities and production public samples.
 This verifies keyboard binding/visibility and synthetic app InputConnection
 protocol; it does not claim keyboard-generated typing or performance acceptance.
-The [exact IME evidence](qa/20261124-control-app/e4c20fb-usb-physical-ime-01/README.md)
+The [exact IME evidence](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261124-control-app/e4c20fb-usb-physical-ime-01/README.md)
 retains the full raw stream and root reconciliation.
 
 The separate full-workload USB active diagnostic completed **2 JUnit tests in
@@ -250,7 +250,7 @@ errors, duplicate/unknown timeline IDs or unattributed frames, and no block or
 environment/cycle issues. However, candidate p95 frame overruns were **39.83ms
 navigation / 8.56ms editing / 26.51ms theme**, exceeding the existing zero-overrun
 target. This diagnostic grants no performance acceptance or campaign slot.
-The [compact retained result](qa/20261124-control-app/e4c20fb-usb-active-diagnostic-01/README.md)
+The [compact retained result](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261124-control-app/e4c20fb-usb-active-diagnostic-01/README.md)
 keeps the original failures and evidence boundaries.
 
 A separate CPU-profiled full workload passed **2 tests / 154.739s**. Root's
@@ -310,7 +310,7 @@ Root retained that failure, freshly checked 4750, restored the original 100000
 once, and verified 100000/25/516 again after the full workload. The earlier
 metadata-path preflight failure and file-mode transfer guard failure also remain
 recorded. There is no post-capture process-birth observation. The
-[full-workload and partial-profile archive](qa/20261124-control-app/adffb568-usb-active-lookup-profile-cpu-01/README.md)
+[full-workload and partial-profile archive](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261124-control-app/adffb568-usb-active-lookup-profile-cpu-01/README.md)
 retains these limits and the exact successful transfer of the 1,453,743-byte CPU
 artifact **e27313a097f5b38e9a3885790d956373634f5088f8aadd10c871c0924ff03893**.
 Further observer batching is frozen at **3d8c0c57e83ab33636f6cac4164e55d814f6aa90**
@@ -355,7 +355,7 @@ retained that failed preservation assertion, freshly checked 5000, then restored
 100000 once and verified readback; CPU percent25 and locked-memory516 remained
 unchanged. Original untraced data remains separate from profiling evidence.
 The fresh post-workload read also matches the original sampling policy. The
-[profile evidence archive](qa/20261124-control-app/e4c20fb-usb-active-profile-cpu-01/README.md)
+[profile evidence archive](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261124-control-app/e4c20fb-usb-active-profile-cpu-01/README.md)
 retains the original policy-preservation failure, restoration and partial-sample
 limitations alongside the successful workload and cleanup checks.
 USB root identity was verified through one `/vendor/xbin/su -c /system/bin/id`
@@ -370,7 +370,7 @@ rescanning after final admission. Source peer review is clear with that
 correction; **10 focused host discovery tests pass**. The actual five pure
 request-code JUnit cases also pass; their unchanged collision regression fails
 against the reconstructed original range as expected
-([retained results](../.tmp/consent-codes-host-e4/README.md)). DC read the existing
+([retained results](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/.tmp/consent-codes-host-e4/README.md)). DC read the existing
 RD workspace after the RD connector timed out; that transport fallback did not
 restart the build.
 
@@ -382,12 +382,12 @@ errors or skips** in both groups. Those JVM results remain unchanged.
 The QA stage began **19:54:10 UTC** and **failed**, terminal **20:06:08 UTC**,
 exit **1** (`stage_failed:qa:1`). The coordinator reports that the Gradle daemon
 disappeared after assemble; the underlying cause remains **pending diagnosis**.
-The [failed run and diagnostic packet](qa/20261124-control-app/e4c20fb-rd-build-attempt1/README.md)
+The [failed run and diagnostic packet](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261124-control-app/e4c20fb-rd-build-attempt1/README.md)
 are preserved. The named daemon is absent; no fatal diagnostic was found, and
 cumulative OOM counters do not establish a cause. That attempt remains failed;
 the subsequent recovery does not relabel it or resolve its cause.
 
-The separate [QA-only recovery 1 packet](qa/20261124-control-app/e4c20fb-rd-build-recovery1/README.md)
+The separate [QA-only recovery 1 packet](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261124-control-app/e4c20fb-rd-build-recovery1/README.md)
 records **exit 0**, **7m 35s**, QA completion **20:19:41 UTC**, driver terminal
 **20:19:50 UTC**, on unchanged e4/e17 source. The same five QA tasks pass,
 including lint, QA/AndroidTest models, AndroidTest Java compilation and assembly.
@@ -409,21 +409,21 @@ checkpoint has no signed QA or device action. Later signing/install/release
 outcomes follow in separate packets; physical flow, IME, performance, active
 recovery and production acceptance remain open.
 
-The [completed e4 release](qa/20261124-control-app/e4c20fb-rd-release/README.md)
+The [completed e4 release](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261124-control-app/e4c20fb-rd-release/README.md)
 build passes in **7m 51s**, exit **0**, with **150 lint warnings / zero errors**;
 signing and bounded audits pass, completed **20:33:11 UTC**. Signed release APK
 **`7243010c02afa6b52d95ebb3fcfb4e38b76f5f7ed248c67db2075e38e62ba11c`**,
 **34,490,539 bytes**, certificate **`7ec1120a…`**, remains **unpublished and
 undeployed**. These static release checks do not establish runtime acceptance.
 
-The [completed exact-e4 offline proof](qa/20261124-control-app/common-v8-e4c20fb-proof/replay-f23305fa/README.md)
+The [completed exact-e4 offline proof](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261124-control-app/common-v8-e4c20fb-proof/replay-f23305fa/README.md)
 accepts **symbol/declaration identity** for signed QA **`f23305fa…`** against the
 common-v8 observer **`bf76b282…`**. Both baseline/candidate APK/DEX linkage checks
 have zero missing entries. The original baseline compiled-configuration gap and
 **five unverified hidden SDK methods** remain explicit. This is not invocation,
 reflection, device, physical-flow, active-recovery or performance acceptance.
 
-The later [signed e4 QA and inactive-update packet](qa/20261124-control-app/e4c20fb-qa-installed/README.md)
+The later [signed e4 QA and inactive-update packet](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261124-control-app/e4c20fb-qa-installed/README.md)
 records signed **`f23305fa1652303d7d1855ffece459188a9dafc9c168459f54f138badf023c4e`**,
 **34,564,441 bytes**, matching QA **`52e99e…`** certificate, signing/audit exit
 **0**, and successful phone upload with the expected hash. The normal inactive
@@ -438,7 +438,7 @@ continuous isolation. **`runtime_recovery_established:false`** and
 reported two launcher guard gaps fixed but not yet executed. The later Home v2
 launch below is actual launch evidence, not proof of all guard branches.
 
-The [actual Home v2 visual receipt](qa/20261124-control-app/e4c20fb-home-visual/README.md)
+The [actual Home v2 visual receipt](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261124-control-app/e4c20fb-home-visual/README.md)
 records **exit 0**, drained output, new task **8831**, root Activity **167045163**,
 caller UID **0 / `com.android.shell`**, initially **freeform, size 1**. Fresh
 admission used portrait **1220 × 1952 / 464 dpi / rotation 0**, bounds
@@ -462,7 +462,7 @@ The coordinator reports the prepared **Settings click guard review clear, but
 not executed**. This is guard-review status; Settings navigation, editor/credential
 inspection and IME remain untested in the current physical flow.
 
-The [device-separation receipt](../.tmp/control-usb-e4/device-separation.json) in
+The [device-separation receipt](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/.tmp/control-usb-e4/device-separation.json) in
 **`6ac8192`** identifies the physical USB **M2101K7BG** as distinct from CM.
 Initial coordinator capability observations report **API 36, arm64, 1080 × 2400**, effective
 density **421**, and shell UID **2000**. A **`su` → `magisk`** entry exists but was
@@ -471,12 +471,12 @@ is **1**, while the package feature reports **false**. At that initial checkpoin
 effective freeform support was unverified; the later actual launch above resolves
 that runtime question. USB root access was unverified at that earlier checkpoint; the later identity-only probe above records its actual availability.
 
-The [host-staging receipt](../.tmp/control-usb-e4/host-staging.json) binds exact QA
+The [host-staging receipt](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/.tmp/control-usb-e4/host-staging.json) binds exact QA
 **`f23305fa…`**, common-v8 observer **`bf76b282…`** and baseline **`eae025ec…`** in the
 RD host's `.tmp/usb-qa-e4-20261124` namespace. That earlier checkpoint was **host
 staging only**, with no USB installation, UI action or runtime execution.
 
-The subsequent [USB fresh-install packet](qa/20261124-control-app/e4c20fb-usb-install-01/README.md)
+The subsequent [USB fresh-install packet](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261124-control-app/e4c20fb-usb-install-01/README.md)
 records actual **check, stage and install terminal exit 0**, exact **`f23305fa…` /
 34,564,441 bytes**, and QA **absent → installed for user 0**. Each phase reports
 equal device identity and production public samples: shell-readable package/APK,
@@ -518,18 +518,18 @@ fixes. Its Settings range **`0x4000–0x7fff`** overlapped approval range
 **`0x6400–0x67ff`** at **launch 9,217**; its installation snapshot could become
 stale during tool collection. The fixes belong to the new source freeze above.
 
-The [new QA signing/audit packet](qa/20261124-control-app/final-107-qa-signing/README.md)
+The [new QA signing/audit packet](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261124-control-app/final-107-qa-signing/README.md)
 binds signed QA **`090166fa97d7ee13b2a8c724ed3e2faa37e99625f55845d52bea5a277e09705a`**,
 **34,564,441 bytes**, matching **`52e99e…`** QA certificate, version **36**,
 non-debuggable/profileable packaging and audit/signing exit **0**. Root reports
 the **8m 49s QA-stage pass**, **621 app / 561 library JVM tests**, zero failures;
-the final build packet and [completed offline artifact review](qa/20261124-control-app/common-v8-1070763-proof/replay-090166fa/result.json)
+the final build packet and [completed offline artifact review](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261124-control-app/common-v8-1070763-proof/replay-090166fa/result.json)
 are retained separately. The exact candidate and baseline both link against
 the common-v8 observer with no missing entries. Independent review verified
 the 1,475 app and 924 library source hashes and eight shared JAR identities.
 This is symbol/declaration proof; five hidden SDK methods remain unverified,
 and the original baseline compiled configuration remains unavailable.
-The [completed 107 release packet](qa/20261124-control-app/final-107-release/README.md)
+The [completed 107 release packet](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261124-control-app/final-107-release/README.md)
 now records build/signing/audit exit **0**, lint **150 warnings / zero errors**,
 build-wrapper completion **19:29:00 UTC**, signing completion **19:29:56 UTC**.
 Signed RD APK **`c8febafa695a0a1de2e1717908cdc81a5c116019044c85b01c88251586270ad1`**,
@@ -542,7 +542,7 @@ Root also reports umask fix
 `3d93522`: **67 host tests plus three root CLI integration passes (0.034 s)**,
 adapter unchanged; those host checks are not a physical/performance campaign.
 
-The [actual QA update and CM headless packet](qa/20261124-control-app/final-107-update-headless/README.md)
+The [actual QA update and CM headless packet](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261124-control-app/final-107-update-headless/README.md)
 records successful `439…` → `090…` replacement, after sample **19:07:00.352 UTC**:
 UID **10716** and the one sampled **134-byte** QA background preference file are
 preserved, QA service is absent, and production/process/listener point samples
@@ -561,7 +561,7 @@ These are **headless real-View measurements in the library test package**, not
 physical app rendering, actual permission actions or full onboarding proof.
 The earlier **18:43** absence preflight remains an earlier no-install observation.
 
-The [later manual checkpoints](qa/20261124-control-app/final-107-manual-1924/README.md)
+The [later manual checkpoints](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261124-control-app/final-107-manual-1924/README.md)
 retain the initial improved view: task **8821**, UID **10716**, PID **10866**,
 freeform **1220 × 1952 / 464 dpi / rotation 0**, all three permission rows and
 a small Continue control. PiP overlaps Notifications and QA is unfocused;
@@ -587,7 +587,7 @@ hardcoded admission guards.
 All original `67361ac` / `439…` failures and earlier bounded passes remain below;
 the new evidence does not rewrite their outcomes or establish a complete flow.
 
-The later [normal Home floating launch](qa/20261124-control-app/final-107-home-fit/README.md)
+The later [normal Home floating launch](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261124-control-app/final-107-home-fit/README.md)
 created separate task **8822**, initially size **1**, UID **10716**, PID **10866**,
 QA focus window **2762020**, physical frame **[0,250]–[854,1616]**. Root visually
 observed **all Home controls readable, unclipped and without overlap on QA
@@ -598,7 +598,7 @@ At **19:28:40**, root reports unrelated focus/audio active and no current select
 snapshot; no root Settings/IME/input followed. Root reports claims released at
 **19:29**, which is not a task-removal receipt. At **19:30:36**, the same task has
 size **4**, retaining original Activity **155216186** plus three others.
-The [19:37:39 caller-origin selection](qa/20261124-control-app/final-107-home-origins/README.md)
+The [19:37:39 caller-origin selection](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261124-control-app/final-107-home-origins/README.md)
 identifies the additions as launched by UID **10158 / `com.miui.home`**, while
 the original came from UID **0 / `com.android.shell`**. Caller origin is now
 established; the initiating human/automation mechanism remains unknown.
@@ -610,11 +610,11 @@ establish later ownership, Settings/IME/input, performance or readiness.
 The preceding owned RD QA/release artifacts are bound to
 **`67361ac238073f0810562f89a7963f65b5189846`**, including the post-call unknown-outcome
 fix and native numeric-size normalization. The
-[completed QA build](qa/20261124-control-app/final-673-qa-build/README.md)
+[completed QA build](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261124-control-app/final-673-qa-build/README.md)
 passes in **24m 20s**, exit 0; lint XML verifies **150 warnings / zero errors**.
 All **1,263** captured file hashes match both the RD source and exact Git blobs.
 QA provenance/results were preserved before release completion. The separate
-[final release build and public audits](qa/20261124-control-app/final-673-release/README.md)
+[final release build and public audits](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261124-control-app/final-673-release/README.md)
 now retain the actual **7m 38s**, exit **0**, full release-lint result:
 **150 warnings / zero errors**. Signed production-package APK
 **`d9ed757dc6097fb1773cde825a2f3d852b50e7c7b2f0e767caf01caa83bc3da7`**
@@ -625,11 +625,11 @@ explicit. This is no production installation, runtime or readiness acceptance.
 
 ### Historical 439 installation: blocking fresh-onboarding UI failure
 
-The [new-install and fresh-onboarding packet](qa/20261124-control-app/final-673-new-install-onboarding/README.md)
+The [new-install and fresh-onboarding packet](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261124-control-app/final-673-new-install-onboarding/README.md)
 records exact QA **`43960d59…`** newly installed at **18:19 UTC**, UID **10716**,
 empty sampled QA files and absent service. Production/process/listener point
 samples match. This follows actual exact-QA package/data absence: the final-v8
-[IME attempt 1 failed before launch](qa/20261124-control-app/final-673-ime-v8-attempt1/README.md)
+[IME attempt 1 failed before launch](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261124-control-app/final-673-ime-v8-attempt1/README.md)
 at `q.snapshot` / **`package_uid_unresolved`**, without install/launch/input.
 The removal actor/cause is not established. **There is no historical migration
 continuity, and UID-10709 runtime passes do not transfer to UID 10716.**
@@ -652,24 +652,24 @@ was **rejected before execution** (`INVALID_ARGUMENT`, cwd missing leading slash
 so **no removal occurred**. The externally adjusted window is preserved.
 These operator errors, the geometry change and the actual UI failure remain
 distinct. Endpoint, IME, performance and active recovery gates remain open.
-See the [current evidence index](qa/20261124-control-app/final-evidence-index/README.md)
-and [pending gates](qa/20261124-control-app/final-evidence-index/PENDING_GATES.md).
+See the [current evidence index](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261124-control-app/final-evidence-index/README.md)
+and [pending gates](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261124-control-app/final-evidence-index/PENDING_GATES.md).
 
 ### Retained host tests and prior installation evidence
 
-The [final native host run](qa/20261124-control-app/native-626cd0c-final/README.md)
+The [final native host run](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261124-control-app/native-626cd0c-final/README.md)
 at test revision **`626cd0c`** passes **199 tests**, zero failures/ignored/filters,
 with format and doc checks passing (zero doc cases). All five boundary
 regressions pass; all eight memory writers succeed, with no busy result or retry
 exercised. Its only committed native difference from `67361ac` is the memory
 test; app trees match. Later `46ebcec` commits the disclosed host temporary-path
-fixture correction. The [original native 198/1 failure and later 199-pass recheck](qa/20261124-control-app/native-67361ac-rechecks/README.md)
+fixture correction. The [original native 198/1 failure and later 199-pass recheck](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261124-control-app/native-67361ac-rechecks/README.md)
 remain distinct; the original failure's cause is **unclassified**, not declared
 resolved by the later passes.
 
 Signed QA **`43960d5946cdb8fbf075b6f62ca3d0ebb3fa34d2e2a61f1dce95595416243628`**
 was installed over `9beca481…` in the **prior UID-10709 installation**:
-[signing, audit, update and fit evidence](qa/20261124-control-app/final-673-installed-fit/README.md).
+[signing, audit, update and fit evidence](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261124-control-app/final-673-installed-fit/README.md).
 The 34,564,441-byte APK has the matching QA **`52e99e…`** certificate, version
 **36 / `0.1.0-uiqa.cloud`**, non-debuggable/profileable packaging, arm64 native
 payload and no bootstrap credential assets. All **12/12** inactive-service
@@ -688,10 +688,10 @@ task absence at **17:44:35.055407 UTC**, without another removal. QA files and
 production/listener point samples match. Those operator/collector observations
 are not classified as app failures or rewritten as an immediate cleanup pass.
 
-The [synthetic provider fixture's installation and portrait fit](qa/20261124-control-app/provider-fixture-install-fit/README.md)
+The [synthetic provider fixture's installation and portrait fit](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261124-control-app/provider-fixture-install-fit/README.md)
 remain separate evidence (task **8809**, subsequently removed). They establish
 no provider grants or calls. The prior-installation
-[private-v6 offline, network and normal-resume runs](qa/20261124-control-app/final-673-private-v6/README.md)
+[private-v6 offline, network and normal-resume runs](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261124-control-app/final-673-private-v6/README.md)
 on **`43960d59…` / observer `2deb9da6…`**, UID **10709**, each pass one JUnit test
 and report 6/6 collector checks true, exit 0. They record 16/15/26 ordered phases and
 runner-reported release of owned displays **295/296/297**. Four checks per run
@@ -700,7 +700,7 @@ collector-reported without the underlying snapshots in this packet. These are
 bounded private-display flows, not physical IME, performance or active recovery;
 the historical empty-history and v4 failures retain their separate boundaries.
 
-The [v8 observer build and actual non-UI contract run](qa/20261124-control-app/physical-floating-v8/README.md)
+The [v8 observer build and actual non-UI contract run](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261124-control-app/physical-floating-v8/README.md)
 remain **partial and unaccepted overall**. Source **`3c81366`**, unchanged, builds
 observer **`bf76b282…`** in **2m 42s**; all 543 source hashes match. Its only app
 changes are two Android-test files, with no main-app source change. Actual
@@ -719,7 +719,7 @@ geometry without rotating the phone. That later observation does not explain
 the earlier primary mismatch. New-feature denial/approval/call/revocation flows,
 performance and active recovery remain open; qualification continues.
 
-The latest [JVM v3 snapshot passes 621 tests in 88 suites](qa/20261124-control-app/plugin-candidate-jvm-v3/README.md)
+The latest [JVM v3 snapshot passes 621 tests in 88 suites](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261124-control-app/plugin-candidate-jvm-v3/README.md)
 on **`a758641`** after the post-call fix, zero failures/errors/skips, exit 0 and
 unchanged source. All **477 scoped input hashes** match; per-file summary totals
 reproduce. The log records **54s**, completed **17:02:36 UTC**. All **88 original
@@ -735,7 +735,7 @@ The following records retain their original candidate/source boundaries and
 earlier pending or uninstalled states. Current artifact and qualification status
 is stated above; old runtime passes are not transferred to the new app.
 
-The [QA-only v2 build](qa/20261124-control-app/plugin-candidate-qa-v2/README.md)
+The [QA-only v2 build](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261124-control-app/plugin-candidate-qa-v2/README.md)
 on **`1ac4a80`** passes in **5m 18s**, exit 0, unchanged source; all 545 inputs
 match, including the 476-input 616-test snapshot. QA lint records 151 warnings;
 root reports zero errors. Signed QA **`bd4aea6f…`** (34,560,345 bytes) and observer
@@ -745,7 +745,7 @@ framework methods unverified. **That QA APK was provisional and was not accepted
 or installed**; the P2 fixes superseded it. The later 621-test result did not
 rebuild it; the archived v7 device runs target old **`9beca481…`**.
 
-The [JVM v2 run passes 616 tests in 87 suites](qa/20261124-control-app/plugin-candidate-jvm-v2/README.md)
+The [JVM v2 run passes 616 tests in 87 suites](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261124-control-app/plugin-candidate-jvm-v2/README.md)
 on **`1ac4a80`**, with zero failures/errors/skips, exit 0 and unchanged source.
 All **476 captured main/JVM/build-configuration hashes** match that commit;
 the suite totals reproduce. The log records **1m 3s**, completed **16:49:13 UTC**.
@@ -755,13 +755,13 @@ hashes/counts; no live output was read or test rerun. **No final new-feature APK
 accepted by this evidence.**
 
 The preceding integrated description/mode/MCP snapshot has a separate
-[595-test JVM pass in 85 suites](qa/20261124-control-app/plugin-candidate-jvm/README.md)
+[595-test JVM pass in 85 suites](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261124-control-app/plugin-candidate-jvm/README.md)
 on **`2a4d310`**, zero failures/errors/skips, exit 0 and unchanged source.
 All 474 captured main/JVM/build-configuration hashes match that commit; suite
 summary arithmetic reproduces the totals. The physical harness is outside that
 source snapshot, and individual XML files were not re-read during archive work.
 The log records **1m 35s**, completed **16:34:24 UTC**. The subsequent full
-[app/release/test/lint build from `01719e0` FAILED](qa/20261124-control-app/plugin-candidate-build-attempt1/README.md)
+[app/release/test/lint build from `01719e0` FAILED](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261124-control-app/plugin-candidate-build-attempt1/README.md)
 in **4m 15s**, exit **1**, unchanged source; all 543 captured hashes match that
 commit and its 474 main/JVM inputs match the passing snapshot. `:app:packageUiQa`
 reported a missing baseline-profile `.dm`; `:app:compileReleaseKotlin` reported
@@ -782,7 +782,7 @@ source. A final new-feature APK and device qualification were then pending;
 the current `43960d59…` update/fit result is recorded above, with functional,
 performance and active-recovery qualification still open.
 
-The [physical-v7 observer build](qa/20261124-control-app/physical-floating-v7/README.md)
+The [physical-v7 observer build](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261124-control-app/physical-floating-v7/README.md)
 now **passes in 3m 14s**, exit 0 with unchanged source **`7bab758`**; all 543
 captured input hashes match. Signed observer **`2176278e…`**, **832,289 bytes**,
 has a reverified matching QA signature and a symbolic ABI pass against old
@@ -806,7 +806,7 @@ independently verify OEM visual scale. All image bytes remain phone-only, and th
 IME receipt's unrelated foreground identifier is reduced to a hash. These results
 do not imply production, new-feature device, performance or active-recovery
 qualification; the preserved v6 failure remains a separate historical run.
-The [four-artifact relocation receipt](qa/20261124-control-app/discovery-candidate-signing/artifact-relocation-fourth.json)
+The [four-artifact relocation receipt](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261124-control-app/discovery-candidate-signing/artifact-relocation-fourth.json)
 records verified RD retention of old APKs before exact cloud duplicate removal;
 these artifacts are retained, not lost. These JVM receipts make no new-feature
 phone or release-artifact claim.
@@ -833,22 +833,22 @@ No phone performance improvement has been measured.
   including all four delayed-discovery/retirement/retry regressions. This host
   run completed at **14:51:58 UTC** on `a3aae84` with unchanged source; build
   `0948e62` records identical main/JVM sources and independently captured harness
-  inputs. [Unit summary](qa/20261124-control-app/discovery-candidate/unit-summary.json),
-  [unit result](qa/20261124-control-app/discovery-candidate/unit-result.json),
-  [unit source](qa/20261124-control-app/discovery-candidate/unit-source.json),
-  [build source](qa/20261124-control-app/discovery-candidate/build-source.json) and
-  [build result](qa/20261124-control-app/discovery-candidate/build-result.json)
-  are retained in the [durable evidence bundle](qa/20261124-control-app/discovery-candidate/README.md).
+  inputs. [Unit summary](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261124-control-app/discovery-candidate/unit-summary.json),
+  [unit result](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261124-control-app/discovery-candidate/unit-result.json),
+  [unit source](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261124-control-app/discovery-candidate/unit-source.json),
+  [build source](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261124-control-app/discovery-candidate/build-source.json) and
+  [build result](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261124-control-app/discovery-candidate/build-result.json)
+  are retained in the [durable evidence bundle](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261124-control-app/discovery-candidate/README.md).
 - Signed QA **`9beca481…`** and physical observer **`cfd85478…`** have saved
-  signature-verification receipts and [exact artifact identities](qa/20261124-control-app/discovery-candidate/artifact-identity.json).
-  The QA [packaging audit](qa/20261124-control-app/discovery-candidate/app-audit.json)
+  signature-verification receipts and [exact artifact identities](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261124-control-app/discovery-candidate/artifact-identity.json).
+  The QA [packaging audit](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261124-control-app/discovery-candidate/app-audit.json)
   passes signature, manifest, credential-asset absence and 16 KiB checks.
-  This QA audit is separate from the completed [production signing qualification](qa/20261124-control-app/discovery-candidate-signing/README.md):
+  This QA audit is separate from the completed [production signing qualification](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261124-control-app/discovery-candidate-signing/README.md):
   release `c2f6adc1…`, certificate `7ec1120a…`, version code 36, arm64-only,
   non-debuggable/non-profileable, with no bootstrap credential assets. That
   packaging/signing qualification includes no production installation or runtime pass.
-- The [physical pairing](qa/20261124-control-app/discovery-candidate/candidate-physical-abi.json)
-  and [private-v4 pairing](qa/20261124-control-app/discovery-candidate/candidate-private-v4-abi.json)
+- The [physical pairing](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261124-control-app/discovery-candidate/candidate-physical-abi.json)
+  and [private-v4 pairing](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261124-control-app/discovery-candidate/candidate-private-v4-abi.json)
   each pass bounded symbolic ABI checks with zero missing types, methods or fields;
   **five hidden framework methods remain unverified** in each. Access, invocation
   kind, reflection and execution remain outside those checks.
@@ -856,7 +856,7 @@ No phone performance improvement has been measured.
   local-only [compiled-model/report archive](../.tmp/control-discovery-candidate/compiled-models-and-reports.tar.gz)
   contains 241 entries (607,766 bytes; SHA-256
   `5d43ad9a3b1e2ce6af9cf425625a8067cadfb2f680629f4f1013cf6deaebb1b0`).
-  [Archive verification](qa/20261124-control-app/discovery-candidate/archive-result.json)
+  [Archive verification](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261124-control-app/discovery-candidate/archive-result.json)
   also records verified mapping archives. These are preserved build outputs,
   not device execution evidence.
 
@@ -865,7 +865,7 @@ No phone performance improvement has been measured.
 QA UID 10709 and all five captured preference files are preserved; production
 APK/process and 8765/8766 listener identities match across the two samples.
 QA service and 18765/18766 listeners are absent in both samples. The
-[update archive](qa/20261124-control-app/discovery-inactive-update/README.md)
+[update archive](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261124-control-app/discovery-inactive-update/README.md)
 preserves the exact reported command, unchanged receipts, manifest and collector
 hash, explicitly measured **after** the run. This is data-preserving inactive
 replacement evidence, not active transport recovery or continuous isolation.
@@ -874,7 +874,7 @@ The new **private-v4 normal-resume attempt FAILED** on QA `9beca481…` with
 observer `cb2aa0ed…`. The first recreation inherited and verified its window;
 the second reached `Activity creation outside admitted QA display` and
 `Process crashed.` There is no JUnit pass or cleanup receipt. The
-[failed-attempt archive](qa/20261124-control-app/discovery-normal-resume-attempt1/README.md)
+[failed-attempt archive](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261124-control-app/discovery-normal-resume-attempt1/README.md)
 preserves the raw transcript (SHA-256 `b3f948d0…`) and original failed result.
 The coordinator later found display 290 absent from current AM/WM state; this
 does not establish in-run cleanup. Task 8794 was identified as `com.miui.home`
@@ -883,7 +883,7 @@ left untouched. **No causal attribution to that task is established.** The
 admission failure remains under investigation. No provider token has been
 entered and no active QA service has been established.
 
-The later [private-v5 diagnostic run](qa/20261124-control-app/private-v5/README.md)
+The later [private-v5 diagnostic run](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261124-control-app/private-v5/README.md)
 passes **one normal-resume test in 6.441 seconds**, all six recorded checks and
 26 ordered phases, with four owned Activities and the runner's display-291
 release receipt. App `9beca481…` remains unchanged; observer `2e323147…` was
@@ -894,14 +894,14 @@ a documentation-only descendant of the actual build source. The change adds
 test admission diagnostics, not a production app bugfix. **The preceding v4
 failure is not established as fixed or explained.** Its failed record remains
 intact. Primary metadata checks are point samples. The later saved
-[external cleanup observation](qa/20261124-control-app/private-v5/external-cleanup-and-launch-help.jsonl)
+[external cleanup observation](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261124-control-app/private-v5/external-cleanup-and-launch-help.jsonl)
 records no matching current display-291 lines in filtered AM/WM results; it
 does not contain complete raw inventories or the filtering implementation.
 The runner release receipt and later external observation remain separate.
 This is bounded recreation/preferences coverage, not floating UI or performance
 acceptance.
 
-The subsequent [private-v5 offline attempt](qa/20261124-control-app/private-v5-offline-attempt1/README.md)
+The subsequent [private-v5 offline attempt](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261124-control-app/private-v5-offline-attempt1/README.md)
 **FAILED: one test, one failure**, in 3.387 seconds, at
 `Missing visible semantic TEXT: rc_browser_history_empty`. Read-only fixture
 metadata records one retained public example visit; its browser XML hash
@@ -912,7 +912,7 @@ runner reports display 292 released, but the batch did not complete. The origina
 empty-history tests and failed evidence remain unchanged. This failure and the
 unresolved private-v4 failure remain separate from the new selections below.
 
-Both [private-v6 existing-history selections](qa/20261124-control-app/private-v6/README.md)
+Both [private-v6 existing-history selections](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261124-control-app/private-v6/README.md)
 now **PASS: one test and all six recorded checks each**, on unchanged app
 `9beca481…` and observer `2deb9da6…` (828,193 bytes). Observer build source is
 **`1399105`**: all 539 captured inputs match, with a 47-second unchanged-source
@@ -932,14 +932,14 @@ external AM/WM snapshot. These passes do not resolve private-v4, replace the
 failed empty-history result, qualify physical UI/performance/active recovery,
 or cover the new description/mode/MCP implementation work.
 
-The [physical-floating-v5 bundle](qa/20261124-control-app/physical-floating-v5/README.md)
+The [physical-floating-v5 bundle](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261124-control-app/physical-floating-v5/README.md)
 records **11 non-UI contract tests passing in 0.089 seconds**, all nine recorded
 checks, zero owned Activities and zero rejected creations. Observer `00136736…`
 was built from `f39799b`; all 537 source hashes match, and the build/signature,
 candidate/baseline symbolic ABI, generated rules and local compiled evidence
 are retained. This fresh-process contract pass does not establish actual
 floating placement, first visibility, starting-preview fit or performance.
-The actual [physical-floating-v6 IME attempt 2](qa/20261124-control-app/physical-floating-v6-ime-attempt2/README.md)
+The actual [physical-floating-v6 IME attempt 2](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261124-control-app/physical-floating-v6-ime-attempt2/README.md)
 **FAILED: one test, one failure**, in 1.444 seconds, on `9beca481…` / observer
 `6f6a6f80…`. One normal fresh-process external helper launch reached pre-onCreate
 `verifyWindow`, which rejected the selected **1220 × 1830 / 464 dpi / rotation 3**
@@ -949,12 +949,12 @@ do not make this a pass. The exact failing geometry/state operand is not recorde
 and diagnosis remains open. Cleanup and unchanged IME selection are reported;
 QA task inventories are empty before/after, with production/listener samples
 equal and all five preference-file samples preserved. These are point checks.
-[Attempt 1's exact stderr/source](qa/20261124-control-app/physical-floating-v6-ime-attempt1/README.md)
+[Attempt 1's exact stderr/source](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261124-control-app/physical-floating-v6-ime-attempt1/README.md)
 separately establish a blocked preflight before install/instrumentation/launch:
 `AssertionError: QA inventory changed` at the strict `[8804]` assertion on line
 32. The stderr is 229 bytes, hash `22adb090…`; no executed JUnit result follows.
 Only the collector directory and expected inventory changed for attempt 2.
-A [separately archived manual landscape fit pass](qa/20261124-control-app/manual-landscape-first-layout/README.md)
+A [separately archived manual landscape fit pass](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261124-control-app/manual-landscape-first-layout/README.md)
 binds task **8805**, ActivityRecord **49207515**, window **efd4013**, PID **31581**,
 UID **10709**, root launch flags `0x18000000`, logical **1220 × 1830 / 421 × 631 dp**
 at density 464/rotation 3, and screen bounds **[1020,80]–[1716,1124]** at about
@@ -967,7 +967,7 @@ selection, with no attribution for its later disappearance. The PNG remains
 phone-only, hash `320bd0eb…`; this manual result does not qualify the failed
 instrumentation flow or new feature work.
 
-The newer [physical-floating-v6 bundle](qa/20261124-control-app/physical-floating-v6/README.md)
+The newer [physical-floating-v6 bundle](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261124-control-app/physical-floating-v6/README.md)
 records **11 Android non-UI contract tests passing in 0.041 seconds**, all nine
 recorded checks, and a separately archived fresh **98-test offline Python pass**.
 Observer `6f6a6f80…` is bound to source `4002634`; all 537 captured hashes match,
@@ -986,7 +986,7 @@ app-window visibility and independently verify unobstructed placement and
 displayed scale; do not select a fallback after admission. The coordinator's
 preceding visible-launch deferral was due to a focus conflict and no unobstructed
 fit area, **not a blanket phone-idle hold**. The subsequent
-[single manual explicit-bounds launch succeeded](qa/20261124-control-app/manual-first-layout/README.md)
+[single manual explicit-bounds launch succeeded](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261124-control-app/manual-first-layout/README.md)
 on QA `9beca481…`, without instrumentation: task 8799, initial logical
 1220 × 1952 px / 421 × 673 dp at 464 dpi and rotation 0, physical
 854 × 1366 px at approximately 0.7 size ratio. Root visually verified correct
@@ -1019,10 +1019,11 @@ test contract** for future qualification. Earlier passes remain historical
 evidence; this reference restoration is not a new functional, performance or
 production-readiness pass.
 
-Read-only recovery helper `3052645` adds an exact-QA Cloudflare edge-readiness
-probe with **19 passing offline mocked tests**, as recorded in its commit.
-The [recovery recipe](qa/20261124-control-app/recovery/README.md) and
-[helper tests](../scripts/qa_recovery_edge_test.py) remain distinct from actual
+Historical read-only recovery helper `3052645` added an exact-QA Cloudflare
+edge-readiness probe with **19 passing offline mocked tests**, as recorded in
+that commit; these tests were not rerun during source cleanup.
+The retired [recovery recipe](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261124-control-app/recovery/README.md) and
+[helper tests](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/scripts/qa_recovery_edge_test.py) remain distinct from actual
 connector readiness or recovery qualification. **Production readiness remains
 unaccepted**; successful floating-window runtime, performance and active recovery
 evidence are still required. Inactive candidate installation is now established
@@ -1033,8 +1034,8 @@ build with all 434 captured inputs matching source and an unchanged-source
 receipt. Archived XML confirms **549 JVM passes in 81 suites**, QA lint
 **0 errors / 151 warnings**. Signed QA `81b4d8f8…` and production candidate
 `e0b94b3f…` pass saved signature/packaging audits. Exact private-v4 and physical-v3
-observer pairings pass [bounded static checks](qa/20261124-control-app/common-observer-compatibility/README.md);
-five hidden framework methods remain unverified per runner. [Current b264 app evidence](qa/20261124-control-app/b264-integrated-candidate/README.md)
+observer pairings pass [bounded static checks](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261124-control-app/common-observer-compatibility/README.md);
+five hidden framework methods remain unverified per runner. [Current b264 app evidence](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261124-control-app/b264-integrated-candidate/README.md)
 preserves full source, signing, audit and compatibility provenance.
 
 - **Normal resume passes one CM test**, 4.768 seconds, all 26 phases and
@@ -1057,7 +1058,7 @@ preserves full source, signing, audit and compatibility provenance.
 - Library b264 separately passes **561 JVM / 75 CM component tests**, including
   the toolbar state-description regression. All 444 phases and owned cleanup
   are verified; the QA package-absence marker and task-file removal receipt
-  are archived in the [library evidence](qa/20261124-cloud-probe/evidence-b264/README.md).
+  are archived in the [library evidence](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261124-cloud-probe/evidence-b264/README.md).
 
 Primary isolation remains **not established** for these app and library runs.
 Keyboard-origin composition, broader browser UI/cross-document coverage, paired
@@ -1065,17 +1066,17 @@ performance and active recovery remain separate qualifications. No performance
 conclusion follows from the first two physical captures: the baseline stopped
 after 85 navigation cycles on focus loss; the candidate completed all 300 cycles
 but had five platform frame-report drops and an early geometry transition.
-Both remain unqualified, with [raw records and dispositions retained](qa/20261124-control-app/performance/attempts-b264/README.md).
+Both remain unqualified, with [raw records and dispositions retained](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261124-control-app/performance/attempts-b264/README.md).
 The production
 candidate's installation is not established here; **production readiness is not accepted**.
 
-[Baseline/common-observer artifacts](qa/20261124-control-app/performance/baseline-artifacts/README.md)
+[Baseline/common-observer artifacts](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261124-control-app/performance/baseline-artifacts/README.md)
 retain the baseline build, v2 collision failure and earlier bounded v3 checks.
 The new b264 pairings above add final-artifact static evidence, not a performance pass.
 
 Baseline app `eae025ec…` with common v3 private observer `06c271ba…` now has
 **one normal-resume functional pass**, 6.541 seconds, 26 ordered phases and
-display 276 cleanup. [Baseline runtime evidence](qa/20261124-control-app/performance/baseline-artifacts/README.md#baseline-normal-resume-functional-pass-collector-error)
+display 276 cleanup. [Baseline runtime evidence](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261124-control-app/performance/baseline-artifacts/README.md#baseline-normal-resume-functional-pass-collector-error)
 preserves the separate collector error: post-correlation was given equal
 QA/primary UID 10709 and rejected it. The saved after file is usage-error text;
 the valid later snapshot is unrelated to the test interval. **Isolation remains
@@ -1087,7 +1088,7 @@ Preceding 52e app artifacts and bounded CM results (historical):
   zero failures/errors/skips, QA lint **0 errors / 151 warnings**, and a release
   vital-lint report with no issues. All 434 recorded app inputs match build-start
   `f446ea5` and runtime-equivalent `29f581c`; both private/physical test APKs have
-  frozen 19-file manifests at `29f581c`. [Exact 52e app evidence](qa/20261124-control-app/52e-integrated-candidate/README.md)
+  frozen 19-file manifests at `29f581c`. [Exact 52e app evidence](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261124-control-app/52e-integrated-candidate/README.md)
   preserves source captures, build logs, public signing receipts and audits.
 - Signed QA `34dd5021…`, private test `af45caff…`, physical test `ec7b9b20…`
   and production candidate `82881e0e…` have independently verified hashes and
@@ -1121,13 +1122,13 @@ Preceding 52e app artifacts and bounded CM results (historical):
   remain blocked preflights with no instrumentation, and normal-resume remains
   passed. Network-flow terminal evidence, keyboard-driven composition/accessibility, paired
   performance and active update/recovery qualification remain pending.
-- Library 52e's 561 JVM and 74 CM component passes remain [separate component evidence](qa/20261124-cloud-probe/52E_DEVICE_EVIDENCE.md).
+- Library 52e's 561 JVM and 74 CM component passes remain [separate component evidence](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261124-cloud-probe/52E_DEVICE_EVIDENCE.md).
   Prior a39 failures are retained below and in their archive. Production is
   unchanged; no whole-task council ballot or production acceptance is implied.
 
 Preceding app checkpoint (historical):
 
-- The [integrated a39 archive](qa/20261124-control-app/a39-integrated-candidate/README.md)
+- The [integrated a39 archive](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261124-control-app/a39-integrated-candidate/README.md)
   retains its 549 JVM passes, signed audits and actual startup pass. Its normal
   run passed onboarding/Undo/Back discard, then failed at preserved-window
   recreation; its physical IME run lost focus before Settings. Neither failure
@@ -1143,33 +1144,33 @@ Previous checkpoint (historical):
 - Control `d65f7d2` pins published library `a39b436` (921 source digests).
   The immutable library passes **561 JVM tests in 93 suites** and all **nine
   browser attached tests** on CM, including both owner-requested fixes for
-  throwing retirement and reentrant action admission. [Exact evidence](qa/20261124-cloud-probe/A39_BROWSER_EVIDENCE.md)
+  throwing retirement and reentrant action admission. [Exact evidence](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261124-cloud-probe/A39_BROWSER_EVIDENCE.md)
   preserves the unchanged endpoint metadata, new unattributed history events
   and unproven isolation limits. The QA package/display/files are cleaned.
 - Prior ad9 passes all **71 device component assertions** and 557 JVM tests.
-  [Its receipts](qa/20261124-cloud-probe/AD9_DEVICE_EVIDENCE.md) retain the final
+  [Its receipts](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261124-cloud-probe/AD9_DEVICE_EVIDENCE.md) retain the final
   modal/permission primary-client changes and attribution limits.
 - Integrated ad9 app build `18d4256` passes **549 JVM tests**, full QA lint
   (**0 errors, 151 warnings**), minified app/test/release assembly and release
   vital lint (0 errors/warnings). The signed production candidate passes exact
-  signer/current-product/version/16 KiB audits. [Candidate evidence](qa/20261124-release-artifacts/ad9-candidate/README.md)
+  signer/current-product/version/16 KiB audits. [Candidate evidence](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261124-release-artifacts/ad9-candidate/README.md)
   is artifact acceptance only; the newer a39 pin still needs its final app build.
 - Actual QA startup exposed a stripped shared Trace class. Its focused retention
   fix rebuilt and passed the signed QA audit, then exposed missing Kotlin Lambda
-  in AndroidX Test startup. [The second failed receipt](qa/20261124-control-app/tracefix-startup-failure/README.md)
+  in AndroidX Test startup. [The second failed receipt](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261124-control-app/tracefix-startup-failure/README.md)
   confirms verified identity, no display allocation and unchanged sampled
   primary state. A complete shared-runtime ABI repair is in progress. Normal
   app flows have **not passed** and neither failure is a production app crash.
 - Reducer `58adb8e` passes 41 tests, binds either exact QA package, rejects
   mismatched baselines and reports unqualified OEM focus rows honestly.
-  [Android 16 IME source review](qa/20261124-control-app/IME_FEASIBILITY.md)
+  [Android 16 IME source review](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261124-control-app/IME_FEASIBILITY.md)
   establishes that the current no-focus-steal display contract cannot qualify
   real keyboard input. A dedicated environment is needed for that evidence.
 - Reverb remains active. Owner message `22002` accepts shared modal/request,
   rich-choice and geometry policy; browser implementation objections are fixed
   in a39 and the passing rerun was sent in `22054`. Final browser acceptance
   and the owner's full new library revision/ref remain requested.
-- [Paired performance preparation](qa/20261124-control-app/performance/README.md)
+- [Paired performance preparation](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261124-control-app/performance/README.md)
   supplies concrete workloads, declared budgets and a validated offline
   analyzer (25 synthetic tests), not runtime measurements. Actual normal flows,
   whole-app performance, real IME/TalkBack, update/recovery and the final common
@@ -1183,10 +1184,10 @@ The next bullets are the preceding checkpoint and retain their original status.
   Immutable ad9 library build and corrected device runs are in progress.
 - The prior immutable 4dc library passed 557 JVM tests and its Android test APK
   built. Actual 54-case device qualification produced 45 passes and 9 failures,
-  retained in [4dc evidence](qa/20261124-cloud-probe/4DC_DEVICE_EVIDENCE.md).
+  retained in [4dc evidence](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261124-cloud-probe/4DC_DEVICE_EVIDENCE.md).
   All QA artifacts were removed, complete phase sequences preserved and lease
   released. The nine failures are not yet counted as fixed device passes.
-- [Actual file-helper results](qa/20261124-native-files/DEVICE_RESULTS.md) now
+- [Actual file-helper results](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261124-native-files/DEVICE_RESULTS.md) now
   include 530 POSIX passes and 524 supported Downloads passes with six explicit
   unsupported symlink skips, clean fixture teardown and raw paired timings.
   Original post-chmod refusals and the metadata diagnostic remain preserved.
@@ -1200,7 +1201,7 @@ The next bullets are the preceding checkpoint and retain their original status.
   thrashing. The first retry failed during task selection when instrumentation
   changed the test build type; explicit QA opt-in and matching task names now
   preserve normal debug builds. Final compile/lint/R8/audit remain pending.
-- [Public connector provenance](qa/20261124-release-artifacts/README.md) records
+- [Public connector provenance](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261124-release-artifacts/README.md) records
   exact recovered canonical binaries/notices. Original production signing
   material remains on RD; its public certificate matches the installed signer.
   No private signing material was copied and no live update occurred.
@@ -1232,10 +1233,10 @@ source or device results have already passed.
   Current-product payload audit and minimum version-code gates are implemented;
   no signed final release has yet passed them.
 - Historical library e4 device failures remain in
-  [E4 device evidence](qa/20261124-cloud-probe/E4_DEVICE_EVIDENCE.md). Corrected
+  [E4 device evidence](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261124-cloud-probe/E4_DEVICE_EVIDENCE.md). Corrected
   immutable `7170223` passed **10/10 sensitive modal and 3/3 permission-focus
   device tests**; full receipts and cleanup are in
-  [717 device evidence](qa/20261124-cloud-probe/717_DEVICE_EVIDENCE.md).
+  [717 device evidence](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261124-cloud-probe/717_DEVICE_EVIDENCE.md).
   Its 553 JVM tests and Android-test APK build pass. Later credential/selector
   and semantic UI fixture verification is in progress against immutable `4dc9426`.
 - Both canonical connector bundles have been recovered and their unchanged full

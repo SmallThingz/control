@@ -1,7 +1,0 @@
-test(qa): batch read-only physical observer semantic lookups
-
-Collect one fresh semantic snapshot per Home, empty Settings and selected-theme state check. Preserve lazy ambiguity/resource checks and targeted fresh enabled/selected reads. Skip standalone node creation only for impossible editor types while retaining child traversal.
-
-App e4/library e17, metrics collector, workload version, 100x3 cycles, actions, draw markers, snapshots and strict acceptance gates remain unchanged. Separate observer provenance; no runtime speedup or qualification claim.
-
-Co-authored-by: Codex <noreply@openai.com>

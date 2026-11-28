@@ -1,8 +1,0 @@
-{
-  "status": "REJECTED_BEFORE_EXECUTION",
-  "error_code": "INVALID_ARGUMENT",
-  "message": "Failed to start command: Argument list too long (os error 7)",
-  "archive_sha256": "72554265c41e4666fdc3fc5b0153dad681e9d32e2d3e305ec381a48507add964",
-  "bytes": 321876,
-  "remote_execution": false
-}

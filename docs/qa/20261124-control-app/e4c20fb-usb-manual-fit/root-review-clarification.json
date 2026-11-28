@@ -1,9 +1,0 @@
-{
-  "schema": "control-root-fit-review-clarification-v1",
-  "bound_original_fit_sha256": "825c9057143ff12efabbdf976b8d6f0a9bf16568a2923242a4796ffdd272e24f",
-  "settings_top_capture_minute": "21:35 UTC",
-  "settings_top_confirmed_review_minute": "21:38 UTC",
-  "settings_scroll_scope": "Settings scrolled to enabled empty editors, request switches and Integrations; not a claim to inspect every lower Import/export row",
-  "manual_fit_scope": "Home and observed Settings routes readable at frozen rectangle; vertical content scrolls normally",
-  "geometry_unchanged": true
-}

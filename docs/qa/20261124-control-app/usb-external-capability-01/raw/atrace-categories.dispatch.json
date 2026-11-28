@@ -1,8 +1,0 @@
-{
-  "argv": [
-    "/system/bin/atrace",
-    "--list_categories"
-  ],
-  "outcome": "unknown",
-  "retry_allowed": false
-}

@@ -1,9 +1,0 @@
-{
-  "source_sha256": "7f8cb551352ee35cdcec3c0c7a1bd8d178e0298a47ec3c5fb8df023ec4628edb",
-  "test_sha256": "3df3aaf96ef21508e690f72d3ae66d9897b007f0d4fb722ad6b0ec24f2560dab",
-  "tests": 26,
-  "failures": 0,
-  "errors": 0,
-  "successful": true,
-  "scope": "exact controller AST and retained fake transport; no import/CLI/device/Android/runtime proof"
-}

@@ -1,2 +1,0 @@
-Exception in thread "main" java.lang.AssertionError: Unexpected existing method change ControlPhysicalContract#verifyInstrumentation runner,Bundle arguments
-	at SourceSyntaxAndPreservation.main(SourceSyntaxAndPreservation.java:35)

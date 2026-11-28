@@ -1,3 +1,0 @@
-Exception in thread "main" java.lang.AssertionError: check 2
-	at dev.aicore.app.phone.qa.BrowserPreviewGuardControls.yes(BrowserPreviewGuardControls.java:5)
-	at dev.aicore.app.phone.qa.BrowserPreviewGuardControls.main(BrowserPreviewGuardControls.java:19)

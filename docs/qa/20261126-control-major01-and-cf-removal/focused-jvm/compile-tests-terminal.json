@@ -1,9 +1,0 @@
-{
-  "exit_code": 0,
-  "finished": "2026-11-26T04:02:46.027885+00:00",
-  "log": {
-    "path": "/mnt/downloads/dev/ai/control/.tmp/control-cloudflare-removal-20261126/unit-db6-01/compile-tests.log",
-    "sha256": "0928390da64c29e0c0af3423052076643411185e3de480661a90826df8e2b9e3",
-    "bytes": 38011
-  }
-}

@@ -1,7 +1,0 @@
-{
-  "exit_code": 0,
-  "driver_sha256": "356265253b44e39d7a108beecfd92f50f71edeca994f3e66ca1305dc13ceaa99",
-  "test_sha256": "ad30670d04def885df9313e3b955802eae552980a1cc18e82eb895ebd48e37cf",
-  "network": "socket and create_connection forbidden by pinned harness",
-  "device_actions": false
-}

@@ -1,1 +1,0 @@
-{"exit_code": 1, "session_id": 281474976710658, "failure": "AssertionError: legacy Signer #N regex; actual AGP37 apksigner emits V2 Signer", "original_preserved": true, "no_rebuild": true}

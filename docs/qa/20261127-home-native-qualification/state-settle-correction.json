@@ -1,6 +1,0 @@
-{
-  "reason": "state-run02 captures were immediate following enabled/label changes; rendered appearance not accepted; use same actual-clock instrumentation/frame settle as navigation-run02, window focus true",
-  "production_changed": false,
-  "before": "c5675b39c45a5df41069e7309eb29ea5171368008213c6aa66ec253555895cb1",
-  "after": "b3ffb5cd066c5d353c79a0d24a281e1d30de6f4386954f9d9301552e8ffabc46"
-}

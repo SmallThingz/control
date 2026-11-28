@@ -1,5 +1,0 @@
-Traceback (most recent call last):
-  File "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/run-library-test-build.py", line 72, in <module>
-    signer=(T/'logs/public-signer.log').read_text();certs=re.findall(r'(?:V[1-4] )?Signer #\d+ certificate SHA-256 digest: ([0-9a-f]{64})',signer);assert len(certs)==1 and certs[0]=='8f5ae8eba6876572b86c6838f395e74402e1b79d1ff2fbef4cc279fa28455825'
-                                                                                                                                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-AssertionError

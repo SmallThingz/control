@@ -1,1 +1,0 @@
-{"argv": ["/system/bin/pm", "install", "-r", "--user", "0", "/data/local/.tmp/control-cm-provider-e4-20261124/nativeui-tests-srgb-e0553260.apk"], "exit_code": 0, "stderr": "", "stdout": "Success\n"}

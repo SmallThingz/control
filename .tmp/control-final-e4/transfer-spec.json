@@ -1,9 +1,0 @@
-{
-  "remote": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/app/build/outputs/apk/uiQa/app-uiQa-unsigned.apk",
-  "local": "/workspace/control/.tmp/control-final-e4/control-uiqa-unsigned.apk",
-  "workdir": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd",
-  "chunk": 524288,
-  "bytes": 34547602,
-  "sha256": "682d85334e5d0caf58b237028896f1fbd805cd67915c1761f5d2e9097a038341",
-  "provisional_until_build_capture_matches": true
-}

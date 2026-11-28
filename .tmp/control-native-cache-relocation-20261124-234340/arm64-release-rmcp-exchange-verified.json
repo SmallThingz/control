@@ -1,8 +1,0 @@
-{
-  "RAM_destination": "/dev/shm/control-native-cache-relocation-20261124-234340/.tmp/arm64-release-rmcp",
-  "original_copy_hashes_and_permissions_verified": true,
-  "original_copy_pending_removal": "/workspace/control/app/build/native/phone-bridge/aarch64-linux-android/release/build/.rmcp-verified-relocation-20261124-234340",
-  "original_path": "/workspace/control/app/build/native/phone-bridge/aarch64-linux-android/release/build/rmcp",
-  "resolved_original_path_hashes_and_permissions_verified": true,
-  "verified_utc": "2026-11-24T23:44:47.803976+00:00"
-}

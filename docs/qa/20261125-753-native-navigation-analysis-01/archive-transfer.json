@@ -1,8 +1,0 @@
-{
-  "packet_sha256": "a77e79f699fc8fb4670a91db421d3bb64f6f749c1ba34d675bbb0846d14d9a2a",
-  "packet_bytes": 110618,
-  "first_local_materialization": "exec-server Argument list too long before process creation; no output files created",
-  "correction": "same retained4base64chunks written separately to ownedRAM then decoded once",
-  "remote_reads_repeated": false,
-  "trace_query_repeated": false
-}

@@ -1,9 +1,0 @@
-test_actual_candidate_pins_and_split_provenance (test_observer_update.ReplacementChecks.test_actual_candidate_pins_and_split_provenance) ... ok
-test_distinct_observer_and_target_revisions_required (test_observer_update.ReplacementChecks.test_distinct_observer_and_target_revisions_required) ... ok
-test_candidate_requires_bound_audit_cert_manifest_and_same_version (test_observer_update.ReplacementChecks.test_candidate_requires_bound_audit_cert_manifest_and_same_version) ... ok
-test_unbound_pins_hold_before_engine_state_or_network (test_observer_update.ReplacementChecks.test_unbound_pins_hold_before_engine_state_or_network) ... ok
-
-----------------------------------------------------------------------
-Ran 4 tests in 0.020s
-
-OK

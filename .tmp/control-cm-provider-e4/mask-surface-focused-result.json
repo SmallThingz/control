@@ -1,7 +1,0 @@
-{
-  "source_sha256": "731bff0b50c8c8089004350ff3b451f2d404f907cd47db8f80c5f42b61e9b884",
-  "checks": 5,
-  "passed": 5,
-  "retained_observation": ".tmp/.cm-averroes-private/disable-context02-read01.json",
-  "device_execution": false
-}

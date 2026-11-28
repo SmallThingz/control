@@ -1,5 +1,0 @@
-Traceback (most recent call last):
-  File "/workspace/control/.tmp/control-private-observer-e4-20261124/sign-observer.py", line 110, in <module>
-    'min_sdk': re.search(r"minSdkVersion:'([^']+)'", badging)[1],
-               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^
-TypeError: 'NoneType' object is not subscriptable

@@ -1,9 +1,0 @@
-{
-  "schema": 1,
-  "method": "bsdiff4 public APK delta; existing prior-candidate transfer workflow",
-  "base_sha256": "b1acdf1b583dd67536c2183358dbc37e8c32c77fcd04e4576589907e8c232c9d",
-  "signed_sha256": "c2f6adc15cac0337c07772d596d799963d720340e9a5ba69be33f01fabe45414",
-  "delta_sha256": "420ef3cec481da064b61f573e8773f5aef5d08bac93c0513acce619d11b68fd2",
-  "delta_bytes": 16330,
-  "roundtrip_verified": true
-}

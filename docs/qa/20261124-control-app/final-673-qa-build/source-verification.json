@@ -1,9 +1,0 @@
-{
-  "schema": 1,
-  "source_commit": "67361ac238073f0810562f89a7963f65b5189846",
-  "tracked_blob_count": 1263,
-  "captured_path_set_matches_commit": true,
-  "all_captured_file_sha256_match_git_blobs": true,
-  "source_receipt_sha256": "72faefea6c10e951357653767eb4513c30c3fc732db21247b18bbd9469108794",
-  "limits": "Read-only archive verification, not a build execution or continuous source/process observation."
-}

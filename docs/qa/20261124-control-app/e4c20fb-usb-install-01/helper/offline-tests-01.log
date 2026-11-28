@@ -1,4 +1,0 @@
-  File "/workspace/control/.tmp/control-usb-e4/test_usb_stage_install.py", line 108
-    stack.enter_context(patch.object(h, "host_apk", side_effect=lambda: contextlib.nullcontext(io.BytesIO(b"synthetic")))))
-                                                                                                                          ^
-SyntaxError: unmatched ')'

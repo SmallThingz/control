@@ -1,9 +1,0 @@
-{
-  "source_sha256": "f6f3d3b37f316c7bae92875a40026b2c139ee5f41ed1318e5e0ea4e52d3dc10b",
-  "test_sha256": "64ce0b641281f5a8be9a6f50c85261d02e2f6d4868e78ed8f3aded17beaa9670",
-  "tests": 28,
-  "failures": 0,
-  "errors": 0,
-  "successful": true,
-  "scope": "exact AST functions, source contracts and synthetic query fixture; no controller import, CLI, device or runtime"
-}

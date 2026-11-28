@@ -1,6 +1,0 @@
-{
-  "consumer_ack_message_id": 25373,
-  "producer_sealed_qa_message_id": 25365,
-  "request_message_id": 25332,
-  "topic": "resource/android-build"
-}

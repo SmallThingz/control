@@ -1,8 +1,0 @@
-{
-  "schema": "control-composite-update-packaging-check-v1",
-  "all_files_diff_check_exit": 2,
-  "all_files_stdout": ".tmp/control-usb-composite-observer-update/source-vs-f1-app-wrapper.patch:7: trailing whitespace.\n+ \n.tmp/control-usb-composite-observer-update/source-vs-f1-app-wrapper.patch:17: trailing whitespace.\n+ \n.tmp/control-usb-composite-observer-update/source-vs-f1-app-wrapper.patch:52: trailing whitespace.\n+ \n.tmp/control-usb-composite-observer-update/source-vs-f1-app-wrapper.patch:53: trailing whitespace.\n+ \n.tmp/control-usb-composite-observer-update/source-vs-f1-app-wrapper.patch:56: trailing whitespace.\n+ \n.tmp/control-usb-composite-observer-update/source-vs-f1-app-wrapper.patch:65: trailing whitespace.\n+ \n.tmp/control-usb-composite-observer-update/source-vs-f1-app-wrapper.patch:176: trailing whitespace.\n+ \n.tmp/control-usb-composite-observer-update/source-vs-f1-app-wrapper.patch:177: trailing whitespace.\n+ \n.tmp/control-usb-composite-observer-update/source-vs-f1-app-wrapper.patch:192: trailing whitespace.\n+ \n.tmp/control-usb-composite-observer-update/source-vs-f1-app-wrapper.patch:218: trailing whitespace.\n+ \n.tmp/control-usb-composite-observer-update/source-vs-f1-app-wrapper.patch:239: trailing whitespace.\n+ \n.tmp/control-usb-composite-observer-update/source-vs-f1-app-wrapper.patch:250: trailing whitespace.\n+ \n",
-  "all_files_stderr": "",
-  "nonraw_diff_check_exit": 0,
-  "reason": "Raw unified diff has required one-space blank context lines; retained byte-exact. Source/profile/tests unchanged. No commit attempted by the first guarded packaging command after diff check exit2."
-}

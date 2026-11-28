@@ -1,9 +1,0 @@
-{
-  "argv": [
-    "/home/a/.gradle/jdks/jetbrains_s_r_o_-21-amd64-linux.2/bin/javap",
-    "-p",
-    "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/build/native-ui/7e4b0c382d255d4251e60c81306c35a2eeb1977d/intermediates/built_in_kotlinc/debugAndroidTest/compileDebugAndroidTestKotlin/classes/smallthingz/ui/controls/SrgbLuminanceAndroidTest.class"
-  ],
-  "library_commit": "7e4b0c382d255d4251e60c81306c35a2eeb1977d",
-  "source_commit": "7530138778fd37429fe5d9f00834b32426edfd2e"
-}

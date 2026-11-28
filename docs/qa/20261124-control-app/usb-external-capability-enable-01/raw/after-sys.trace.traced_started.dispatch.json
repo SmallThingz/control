@@ -1,8 +1,0 @@
-{
-  "argv": [
-    "/system/bin/getprop",
-    "sys.trace.traced_started"
-  ],
-  "outcome": "unknown",
-  "time_ns": 1795569916780399194
-}

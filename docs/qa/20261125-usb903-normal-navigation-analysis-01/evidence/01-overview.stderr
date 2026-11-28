@@ -1,9 +1,0 @@
-Loading trace: 0.00 MBLoading trace: 4.19 MB[639.093] processor_shell.cc:1742 Trace loaded: 4.19 MB in 0.30s (14.2 MB/s)
-Error stats for this trace:
-                                    name                                      idx                                   source                                    value 
----------------------------------------- ---------------------------------------- ---------------------------------------- ---------------------------------------- 
-config_write_into_file_no_flush          [NULL]                                   trace                                                                           1 
-config_write_into_file_discard                                                  0 trace                                                                           1 
-column 0 = section
-column 1 = payload
-[639.095] _processor_shell.cc:629 Query execution time: 1 ms

@@ -1,8 +1,0 @@
-PASS synthetic_complete_14_checks
-PASS retained_exact_14_key_contract
-PASS changed_target_rejected
-PASS retained_after_held_rejected
-PASS wrong_before_identity_rejected
-PASS root_closed_hash_required
-PASS duplicate_json_rejected
-PASS_boolean_exit_rejected

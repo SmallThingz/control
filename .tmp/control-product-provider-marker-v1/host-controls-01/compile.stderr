@@ -1,3 +1,0 @@
-/dev/shm/control-product-provider-marker-planck-v1/.tmp/host-controls-01/MarkerFixture.kt:67:20: warning: 'var isLenient: Boolean' is deprecated. Deprecated in Java.
-            reader.isLenient = false
-                   ^^^^^^^^^

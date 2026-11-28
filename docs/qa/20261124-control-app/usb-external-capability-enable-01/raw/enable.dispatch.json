@@ -1,9 +1,0 @@
-{
-  "argv": [
-    "/system/bin/setprop",
-    "persist.traced.enable",
-    "1"
-  ],
-  "outcome": "unknown",
-  "time_ns": 1795569916696465003
-}

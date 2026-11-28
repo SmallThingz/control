@@ -1,7 +1,0 @@
-{
-  "exit_code": 0,
-  "source_sha256": "bed98d468a11fbb6e357a301e76c2641d9e9bbba83a74119986f4e5d914a8e22",
-  "test_sha256": "57e8a571a722f66bb696c319b9dfd761012a258636d766bf21146f28e423c5a1",
-  "stderr_sha256": "b151647ce2dc04590f6bd61d41d65cfaec06c37e381eae48e2569beb50fca195",
-  "scope": "One focused offline test: both exact core bindings accepted; unreviewed hash rejected. No core module, helper or device execution."
-}

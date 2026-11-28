@@ -1,8 +1,0 @@
-{
-  "argv": [
-    "/system/bin/pidof",
-    "app.smallthingz.control.uiqa.cloud"
-  ],
-  "outcome": "unknown",
-  "retry_allowed": false
-}

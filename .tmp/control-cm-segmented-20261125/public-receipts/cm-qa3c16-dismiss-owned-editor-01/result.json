@@ -1,7 +1,0 @@
-{
-  "status": "held",
-  "input_attempted": false,
-  "text_entered": false,
-  "original_provider_tap_failed": true,
-  "reason": "owned_empty_editor_changed"
-}

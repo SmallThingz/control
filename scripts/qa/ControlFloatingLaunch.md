@@ -93,7 +93,7 @@ that method is invoked on the Intent only in launch mode.
 
 For manual qualification, first reconcile existing QA tasks, app data/service
 state, current activity/focus/IME and other windows under root's authorized scope.
-For instrumentation, follow [the v6 sequence](../../docs/qa/20261124-control-app/performance/FLOATING_RUNNER.md):
+For instrumentation, follow [the v6 sequence](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261124-control-app/performance/FLOATING_RUNNER.md):
 wait for the current run's `physical_float_launch_armed` before the single launch.
 
 ```sh

@@ -1,5 +1,0 @@
-{"argv": ["/system/bin/cmd", "package", "list", "packages", "-U", "--user", "0", "app.smallthingz.control"], "exit_code": 0, "stdout": "package:app.smallthingz.control.uiqa.cloud.test uid:10710\npackage:app.smallthingz.control uid:10382\npackage:app.smallthingz.control.qa.mcpprovider uid:10714\npackage:app.smallthingz.control.uiqa.rd.settingsdelta uid:10676\n", "stderr": ""}
-{"argv": ["/system/bin/cmd", "package", "list", "packages", "-u", "-U", "--user", "0", "app.smallthingz.control.uiqa.cloud"], "exit_code": 0, "stdout": "package:app.smallthingz.control.uiqa.cloud.test uid:10710\n", "stderr": ""}
-{"argv": ["/system/bin/dumpsys", "package", "app.smallthingz.control.uiqa.cloud"], "exit_code": 0, "stdout": "Unable to find package: app.smallthingz.control.uiqa.cloud\n", "stderr": ""}
-{"path": "/data/user/0/app.smallthingz.control.uiqa.cloud", "exists": false, "uid": null, "sha256": null}
-{"path": "/data/local/tmp/control-qa-active-recovery-20261124/control-final-673-uiqa.apk", "exists": true, "uid": 0, "sha256": "43960d5946cdb8fbf075b6f62ca3d0ebb3fa34d2e2a61f1dce95595416243628"}

@@ -1,9 +1,0 @@
-test_genuine_absence_and_unrelated_caption_pass (__main__.Absence.test_genuine_absence_and_unrelated_caption_pass) ... ok
-test_hidden_fixture_row_is_not_absent (__main__.Absence.test_hidden_fixture_row_is_not_absent) ... ok
-test_owned_caption_cannot_be_left_behind (__main__.Absence.test_owned_caption_cannot_be_left_behind) ... ok
-test_owned_sink_cannot_be_left_behind (__main__.Absence.test_owned_sink_cannot_be_left_behind) ... ok
-
-----------------------------------------------------------------------
-Ran 4 tests in 0.001s
-
-OK

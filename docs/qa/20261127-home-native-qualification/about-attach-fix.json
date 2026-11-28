@@ -1,7 +1,0 @@
-{
-  "failure": "run01 windowFocusChanged before virtualattach settled NPE",
-  "fix": "same attachment settle before windowFocusChanged as passingnavigation fixture",
-  "production_changed": false,
-  "before": "9a885d552d7db23f2d5ed002947b4f60b856ac2bf6c8555c1425138cfb3bf1d2",
-  "after": "c892d60a2d8b023b7dd346402d694ae81a3642cd3f3f76b3631d4c2f38aa5b11"
-}

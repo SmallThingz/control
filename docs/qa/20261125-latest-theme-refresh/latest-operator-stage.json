@@ -1,9 +1,0 @@
-{
-  "packet": "/dev/shm/control-latest-theme-operator-prep-20261125/bound-cc160",
-  "tar_sha256": "f6a3ee979c72b52886edf5f34899879b6bbc1e7e6a4b0d02411e261ac98f32e1",
-  "tar_bytes": 273889,
-  "stage_chunk": 18646,
-  "exit_code": 0,
-  "payloads_verified": 100,
-  "device_actions": false
-}

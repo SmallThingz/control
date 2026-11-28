@@ -1,9 +1,0 @@
-{
-  "argv": [
-    "/system/bin/uiautomator",
-    "dump",
-    "/data/local/tmp/control-usb-bd555-fit-20261125-001.xml"
-  ],
-  "outcome": "unknown",
-  "retry_allowed": false
-}

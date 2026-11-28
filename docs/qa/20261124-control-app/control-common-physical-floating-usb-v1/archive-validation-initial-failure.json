@@ -1,8 +1,0 @@
-{
-  "operation": "initial archive follow-up validator",
-  "exit_code": 1,
-  "error": "AssertionError: archive-validation.json",
-  "cause": "README self-link was checked before its new validation report was written",
-  "correction": "Allow the intended self-reference during construction, then require the created file to exist and parse before completion",
-  "build_test_or_device_failure": false
-}

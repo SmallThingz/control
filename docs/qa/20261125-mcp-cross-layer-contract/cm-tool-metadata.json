@@ -1,8 +1,0 @@
-{
-  "observed_tool_metadata_only": true,
-  "device_calls": 0,
-  "tool": {
-    "name": "mcp__codex_apps__cm_mcp_get",
-    "description": "List MCP sources or discover their tools. Use name for a source or source/tool. Use show_tools for schemas. This tool is part of plugin `CM`.\n\nControl users Mobile Phone\n\nMCP server instructions: Check mode first. Use job with id and receipt_proof for queued work. Check file_result.status, process_result.type, or mcp_result.status. Use ctx after successful cd. Keep ctx, run, request keys and proofs private. Recover a lost submission with identical arguments and request_key within five minutes. Format request_key as request_scope.request_time.64 secure random lowercase hex. Shizuku uses its approved broker UID.\n\nexec tool declaration:\n```ts\ndeclare const tools: { mcp__codex_apps__cm_mcp_get(args: {\n  // Source or source/tool. Omit to list sources.\n  name?: string;\n  // Include input schemas.\n  show_tools?: boolean;\n}): Promise<CallToolResult>; };\n```"
-  }
-}

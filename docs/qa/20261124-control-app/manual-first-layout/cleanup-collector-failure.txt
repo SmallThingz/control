@@ -1,5 +1,0 @@
-Traceback (most recent call last):
-  File "<string>", line 6, in <module>
-    s=run('/system/bin/dumpsys','activity','activities');blocks=re.split(r'(?=^\s*\* Task\{)',s,flags=re.M);owned=[b for b in blocks if '#8799 ' in b.splitlines()[0] and 'app.smallthingz.control.uiqa.cloud' in b.splitlines()[0]];b=max(owned,key=len);assert 'launchedFromUid=0 launchedFromPackage=com.android.shell' in b and 'flg=0x18000000' in b and 'A=10709:' in b.splitlines()[0] and 'sz=1' in b.splitlines()[0]
-                                                                                                                                                                                                                                                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-AssertionError

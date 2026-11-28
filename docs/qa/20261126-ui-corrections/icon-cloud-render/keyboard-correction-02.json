@@ -1,4 +1,0 @@
-{
-  "reason": "Observed late setInTouchMode(false) left current window inTouchMode true; configure instrumentation input mode before Activity/window creation. No production focus flag changes.",
-  "original": "keyboard-run-01"
-}

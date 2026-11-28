@@ -1,9 +1,0 @@
-{
-    "project": ":native-ui",
-    "namespace": "smallthingz.ui",
-    "testApplicationId": "app.smallthingz.control.nativeui.tests",
-    "runner": "androidx.test.runner.AndroidJUnitRunner",
-    "override": "AGP BaseFlavor.testApplicationId via AndroidComponents.finalizeDsl",
-    "productionNamespaceChanged": false,
-    "deviceActions": false
-}

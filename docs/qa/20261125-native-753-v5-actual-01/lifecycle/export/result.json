@@ -1,8 +1,0 @@
-{
-  "trace": {
-    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/native-cpu-753-normal-trace-v5-01/export/trace.pftrace",
-    "bytes": 6320232,
-    "sha256": "2cf7ae6c604327f35c687b0a098b16a02d8c3d41e1c35e5b38a29403362c5d68"
-  },
-  "performance_acceptance": false
-}

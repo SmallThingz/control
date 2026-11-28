@@ -1,9 +1,0 @@
-{
-  "apk": {
-    "bytes": 34564441,
-    "sha256": "f23305fa1652303d7d1855ffece459188a9dafc9c168459f54f138badf023c4e",
-    "install_path_sha256": "9b8ac41f43c9634e7cc58f0506aa8c13b08bdffdd798dc8e5568b789bf4e4d2d"
-  },
-  "package": "app.smallthingz.control.uiqa.cloud",
-  "uid": 11519
-}
