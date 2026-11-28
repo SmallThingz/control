@@ -19,7 +19,7 @@ Once named connection details are available, the managed form presents five fiel
 
 | Group | Field | Use |
 | --- | --- | --- |
-| Generate in Control | **Owner login key** | Supplied by managed setup. **Generate owner login key** when empty or **Replace owner login key on Apply** stages a generated key. Masked by default, with reveal/hide and **Copy connection detail** after reveal. For named OAuth, enter it only on your own hostname's consent page. |
+| Generate in Control | **Owner login key** | Supplied by managed setup. **Generate owner login key** when empty or **Replace owner login key on Apply** stages a generated key. Masked by default, with reveal/hide and **Copy connection detail** after reveal. The current named connection flow uses approval in Control on your phone; no manual Owner login key entry is required. |
 | Generate in Control | **Client token** | **Generate client token** or **Regenerate client token** stages a local/static MCP credential. Masked by default, with reveal/hide and **Copy client token** after reveal. |
 | Read-only | **Cloudflare connector token** | Filled by setup; masked by default, with **Show connector token** / **Hide connector token** and **Copy connection detail** after reveal. |
 | Read-only | **Public HTTPS origin** | Filled by setup, with **Copy connection detail**. |
@@ -31,9 +31,9 @@ The separate **Client token** retains its local/static-MCP meaning. It is not us
 
 ## Add the ChatGPT plugin for a named connection
 
-After applying the named connection, use its **MCP server URL** and **OAuth** in ChatGPT. Leave the advanced client ID and client secret unset: ChatGPT identifies its OAuth client automatically using a Client ID Metadata Document (CIMD). You still add the plugin connection in ChatGPT yourself and complete consent; Control does not create or install it automatically. Control still requires the owner to sign in and approve; automatic client identification does not grant device or tool access.
+After applying the named connection, use its **MCP server URL** and **OAuth** in ChatGPT. Leave the advanced client ID and client secret unset: ChatGPT identifies its OAuth client automatically using a Client ID Metadata Document (CIMD). You still add the plugin connection in ChatGPT yourself and complete consent; Control does not create or install it automatically. Control still requires the owner to review and approve the connection request on the phone; automatic client identification does not grant device or tool access.
 
-Follow the [current ChatGPT custom MCP connection instructions](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt) for your account/workspace’s plugin creation flow. On the authorization page at your own HTTPS hostname, enter the independent Owner login key and explicitly approve. Review/install the resulting plugin and select it in the chat. Do not send the owner key as an MCP Authorization bearer.
+Follow the [current ChatGPT custom MCP connection instructions](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt) for your account/workspace’s plugin creation flow. Review and approve the connection request in Control on your phone; no manual Owner login key entry is required. Then return to the authorization page at your own HTTPS hostname and select **Continue**. Review/install the resulting plugin and select it in the chat. Do not send the owner key as an MCP Authorization bearer.
 
 OpenAI recommends [CIMD for supported OAuth connections](https://developers.openai.com/plugins/build/auth#client-registration). ChatGPT uses an HTTPS metadata document URL as its client identity; the issuer-aware identity is `https://chatgpt.com/oauth/client.json`. Control’s automatic path is scoped to that ChatGPT identity, not arbitrary client metadata URLs. This path uses public-client authentication without a client secret and S256 PKCE. It does not use dynamic client registration (DCR).
 
