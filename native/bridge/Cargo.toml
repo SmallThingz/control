@@ -44,6 +44,30 @@ tokio = { version = "1", features = ["test-util"] }
 [profile.release]
 opt-level = "s"
 
+# Keep host qualification small without disabling runtime correctness checks.
+[profile.test]
+opt-level = "z"
+codegen-units = 1
+debug = 0
+incremental = false
+debug-assertions = true
+overflow-checks = true
+strip = "debuginfo"
+lto = false
+
+[profile.test.build-override]
+opt-level = "z"
+codegen-units = 1
+debug = 0
+debug-assertions = true
+overflow-checks = true
+
+# Avoid optimizing the whole test suite as one large LLVM module.
+# Dependencies retain the compact profile above.
+[profile.test.package.phone-bridge]
+opt-level = 0
+codegen-units = 16
+
 [[bin]]
 name = "phone-run"
 path = "src/bin/phone-run.rs"
