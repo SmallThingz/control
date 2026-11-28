@@ -6,6 +6,7 @@ import android.content.res.Configuration
 import android.graphics.drawable.Drawable
 import android.view.View
 import android.widget.TextView
+import dev.aicore.app.R
 import smallthingz.ui.components.*
 import smallthingz.ui.reverb.ReverbApplicationAction
 import smallthingz.ui.reverb.ReverbApplicationGroup
@@ -92,6 +93,15 @@ internal class PhoneStyle(
     fun actionPair(first: NativeMaterialButtonView, second: NativeMaterialButtonView): View = widgets.actionPair(first, second)
     fun icon(resource: Int, label: String, action: () -> Unit) = icon(context.getDrawable(resource), label, action)
     fun icon(glyph: Drawable?, label: String, action: () -> Unit) = widgets.icon(glyph, label, action)
+    /** Preserve the request bell asset; the shared renderer owns its mask cache and ink. */
+    fun requestIcon(): Drawable? = context.getDrawable(R.drawable.rc_notifications)?.mutate()?.let { bell ->
+        bell.setBounds(0, 0, 24, 24)
+        object : CachedPathIconDrawable(textDensity.density, colors.ink, drawMask = { canvas, _ -> bell.draw(canvas) }) {
+            // Cache at the dialog ImageView's measured size instead of upscaling a 24dp cache.
+            override fun getIntrinsicWidth(): Int = -1
+            override fun getIntrinsicHeight(): Int = -1
+        }
+    }
     fun toolbarIcon(resource: Int, label: String, action: () -> Unit) =
         widgets.toolbarIcon(requireNotNull(context.getDrawable(resource)), label, action)
     fun bindToolbarIcon(button: NativeTopBarAction, enabled: Boolean, action: () -> Unit) =

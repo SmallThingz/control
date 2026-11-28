@@ -210,7 +210,7 @@ class AgentRequestActivity : Activity() {
                     { visibility != null && requests.forUi(id, token) != null },
                     { requests.saveDraft(id, token, it) }).also { question = it }
                 NativePermissionDialog(this, style.reverbTheme.controlTheme,
-                    getDrawable(R.drawable.rc_notifications)?.mutate()?.apply { setTint(style.reverbTheme.palette.ink) },
+                    style.requestIcon(),
                     getString(R.string.agent_requests_title), item.spec.title,
                     getString(R.string.rc_main_cancel), getString(R.string.agent_requests_send),
                     scopeBody = content.view,

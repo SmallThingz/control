@@ -61,7 +61,7 @@ internal class PhoneOAuthConsent(
             }
         }
         current.dialog = NativePermissionDialog(activity, style.reverbTheme.controlTheme,
-            activity.getDrawable(R.drawable.rc_notifications)?.mutate()?.apply { setTint(style.colors.ink) },
+            style.requestIcon(),
             activity.getString(R.string.app_name),
             activity.getString(R.string.rc_oauth_consent_title),
             activity.getString(R.string.agent_requests_reject), activity.getString(R.string.agent_requests_approve),
