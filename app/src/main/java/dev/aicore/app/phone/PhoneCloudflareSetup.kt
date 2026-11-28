@@ -387,10 +387,6 @@ internal class PhoneCloudflareSetup internal constructor(
                         body.addView(this)
                     }
                     if (value.existing.compatible.isEmpty()) text(R.string.rc_cloudflare_no_existing_connections)
-                    for (excluded in value.existing.excluded) {
-                        body.addView(style.text(excluded.tunnel.name + "\n" +
-                            owner.getString(R.string.rc_cloudflare_connection_incompatible), secondary = true))
-                    }
                     enabled = selected != null
                 }
                 Phase.REVIEW -> {

@@ -256,7 +256,8 @@ internal class CloudflareManagementClient(
         requireLoopbackService(loopbackOrigin)
         verifySelection(selection.account, selection.zone, calls)
         val tunnels = tunnels(selection.account, calls)
-        if (tunnels.size > 32) throw CloudflareFailure(CloudflareFailure.Kind.RESPONSE_TOO_LARGE)
+        // Local tunnels are reported as excluded without fetching their configuration.
+        if (tunnels.count { it.remote } > 32) throw CloudflareFailure(CloudflareFailure.Kind.RESPONSE_TOO_LARGE)
         val compatible = ArrayList<CloudflareExistingChoice>()
         val excluded = ArrayList<CloudflareExcludedChoice>()
         for (tunnel in tunnels) {
