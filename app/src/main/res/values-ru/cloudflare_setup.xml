@@ -24,4 +24,9 @@
     <string name="rc_cloudflare_setup_apply_help">Control заполнит данные подключения. Примените изменения, затем начните сеанс.</string>
     <string name="rc_cloudflare_setup_connect_help">Скопируйте адрес HTTPS MCP в раздел Plugins в ChatGPT, затем одобрите запрос на подключение в Control.</string>
     <string name="rc_cloudflare_setup_cleanup_help">Остановка завершает подключение. Удаление сохранённого подключения Cloudflare очищает настройки в этом приложении, но не удаляет туннели или записи DNS в вашем аккаунте Cloudflare.</string>
+    <string name="rc_cloudflare_browse_connections">Просмотреть существующие подключения</string>
+    <string name="rc_cloudflare_previous_page">Предыдущая страница</string>
+    <string name="rc_cloudflare_next_page">Следующая страница</string>
+    <string name="rc_cloudflare_page_empty">На этой странице нет подключений с удалённым управлением.</string>
+    <string name="rc_cloudflare_page_limit">Достигнут предел просмотра. Могут существовать другие подключения.</string>
 </resources>

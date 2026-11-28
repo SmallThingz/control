@@ -119,6 +119,7 @@ class PhoneCloudflareSetupHostPresentationTest {
             }
         }
         val requests = mutableListOf<Pair<String, String>>()
+        var listItems = JSONArray().put(tunnel(TUNNEL, true)).put(tunnel(LOCAL, false))
         var browserOpened = 0
         var preparedCalls = 0
         var closedCalls = 0
@@ -140,9 +141,9 @@ class PhoneCloudflareSetupHostPresentationTest {
             val value: Any = when (path) {
                 "/zones/$ZONE" -> JSONObject().put("id", ZONE).put("name", "example.invalid").put("status", "active")
                     .put("account", JSONObject().put("id", ACCOUNT).put("name", "Synthetic account"))
-                "/accounts/$ACCOUNT/cfd_tunnel" -> JSONArray().put(tunnel(TUNNEL, true)).put(tunnel(LOCAL, false))
+                "/accounts/$ACCOUNT/cfd_tunnel" -> listItems
                 "/accounts/$ACCOUNT/cfd_tunnel/$TUNNEL/configurations" -> JSONObject().put("config", configuration())
-                "/zones/$ZONE/dns_records" -> if (request.url.queryParameter("name") == HOSTNAME) JSONArray().put(
+                "/zones/$ZONE/dns_records" -> if (request.url.queryParameter("page") == "1" && request.url.queryParameter("name") == HOSTNAME) JSONArray().put(
                     JSONObject().put("id", DNS).put("name", HOSTNAME).put("type", "CNAME")
                         .put("content", "$TUNNEL.cfargotunnel.com").put("proxied", true)) else JSONArray()
                 else -> error("Unexpected synthetic operation")
@@ -225,17 +226,27 @@ class PhoneCloudflareSetupHostPresentationTest {
     @Test fun selectionReviewBackCancel() {
         val f = start(false)
         f.choices()
+        assertEquals(listOf("GET" to "/zones/$ZONE"), f.requests)
+        click(dialog(), R.string.rc_cloudflare_browse_connections)
+        f.worker.runNext(); f.until { f.setup.phase == PhoneCloudflareSetup.Phase.CHOOSING }
+        assertEquals(2, f.requests.size)
         val choosing = dialog()
         assertFalse(action(choosing, R.string.rc_onboarding_continue).isEnabled)
-        val selected = choice(choosing, activity.getString(R.string.rc_cloudflare_use_connection) + "\nhttps://" + HOSTNAME)
+        val selected = choice(choosing, "Synthetic connection\n" + TUNNEL)
         reveal(selected)
         activate(selected)
-        assertTrue(selected.createAccessibilityNodeInfo().isChecked)
-        assertTrue(action(choosing, R.string.rc_onboarding_continue).isEnabled)
+        val selectedDialog = dialog()
+        assertSame("Idle selection retains the current dialog", choosing, selectedDialog)
+        assertSame(selected, choice(selectedDialog, "Synthetic connection\n" + TUNNEL))
+        assertTrue(choice(selectedDialog, "Synthetic connection\n" + TUNNEL).createAccessibilityNodeInfo().isChecked)
+        assertTrue(action(selectedDialog, R.string.rc_onboarding_continue).isEnabled)
+        capture(selectedDialog, "01-selected-existing")
+        click(selectedDialog, R.string.rc_onboarding_continue)
+        assertEquals(PhoneCloudflareSetup.Phase.INSPECTING, f.setup.phase)
+        assertEquals(2, f.requests.size)
+        f.worker.runNext(); f.until { f.setup.phase == PhoneCloudflareSetup.Phase.REVIEW }
+        assertEquals(6, f.requests.size)
         val reads = f.requests.toList()
-        capture(choosing, "01-selected-existing")
-        click(choosing, R.string.rc_onboarding_continue)
-        assertEquals(PhoneCloudflareSetup.Phase.REVIEW, f.setup.phase)
         val review = dialog()
         assertTrue(descendants(review.window!!.decorView).filterIsInstance<TextView>().any {
             it.text.toString() == activity.getString(R.string.rc_cloudflare_confirm_use, "https://" + HOSTNAME)
@@ -244,8 +255,9 @@ class PhoneCloudflareSetupHostPresentationTest {
         val retiredReviewAction = action(review, R.string.rc_cloudflare_use_connection)
         click(review, R.string.rc_browser_back)
         val returned = dialog()
-        assertTrue(choice(returned, activity.getString(R.string.rc_cloudflare_use_connection) + "\nhttps://" + HOSTNAME)
+        assertFalse(choice(returned, "Synthetic connection\n" + TUNNEL)
             .createAccessibilityNodeInfo().isChecked)
+        assertFalse(action(returned, R.string.rc_onboarding_continue).isEnabled)
         retiredReviewAction.performAccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK, null)
         assertEquals(PhoneCloudflareSetup.Phase.CHOOSING, f.setup.phase)
         assertEquals(reads, f.requests)
@@ -274,15 +286,37 @@ class PhoneCloudflareSetupHostPresentationTest {
         }
         assertTrue("Choice uses actual enlarged typography", selected.textSize > 20f)
         reveal(selected)
+        // Public host focus admission: exits this ViewRoot's touch mode, without changing view flags.
+        assertTrue("Choice accepts host input focus", selected.requestFocusFromTouch())
+        assertFalse("Focused window has left touch mode", decor.isInTouchMode)
+        settle()
+        val bodyViewport = generateSequence(selected.parent) { it.parent }.filterIsInstance<ScrollView>().first()
+        val beforeScroll = bodyViewport.scrollY
+        assertTrue("Choice was scrolled below the heading", beforeScroll > 0)
         val choiceVisible = Rect()
         assertTrue("Actual selectable row is in the scroll viewport", selected.getGlobalVisibleRect(choiceVisible))
+        assertTrue(selected.hasFocus())
         activate(selected)
-        assertTrue(selected.createAccessibilityNodeInfo().isChecked)
-        reachable(action(choosing, R.string.rc_main_cancel))
-        reachable(action(choosing, R.string.rc_onboarding_continue))
-        capture(choosing, "03-compact-font2-selection")
+        val selectedDialog = dialog()
+        assertSame("Routine selection must not replace the scrolled window", choosing, selectedDialog)
+        val retained = descendants(selectedDialog.window!!.decorView).filterIsInstance<TextView>().single {
+            it.isClickable && it.text.toString().startsWith(activity.getString(R.string.rc_cloudflare_create_connection) + "\n")
+        }
+        assertSame("Selection retains the actual focused row", selected, retained)
+        assertSame(selected, selectedDialog.window!!.decorView.findFocus())
+        assertEquals("No post-selection reveal or re-scroll", beforeScroll, bodyViewport.scrollY)
+        assertTrue(retained.createAccessibilityNodeInfo().isChecked)
+        val afterVisible = Rect()
+        assertTrue("Selected row stays visible after binding", retained.getGlobalVisibleRect(afterVisible))
+        val viewportBounds = Rect()
+        assertTrue(bodyViewport.height > 0 && bodyViewport.getGlobalVisibleRect(viewportBounds))
+        assertTrue(viewportBounds.contains(afterVisible))
+        assertTrue(action(selectedDialog, R.string.rc_onboarding_continue).isEnabled)
+        reachable(action(selectedDialog, R.string.rc_main_cancel))
+        reachable(action(selectedDialog, R.string.rc_onboarding_continue))
+        capture(selectedDialog, "03-compact-font2-selection")
         val reads = f.requests.toList()
-        click(choosing, R.string.rc_onboarding_continue)
+        click(selectedDialog, R.string.rc_onboarding_continue)
         val review = dialog()
         descendants(review.window!!.decorView).filterIsInstance<ScrollView>().forEach { it.fullScroll(View.FOCUS_DOWN) }
         settle()
@@ -295,6 +329,41 @@ class PhoneCloudflareSetupHostPresentationTest {
         assertEquals(reads, f.requests)
         assertTrue(f.journal.isEmpty())
         assertEquals(0, f.preparedCalls)
+    }
+
+    @Test fun localOnlyPageThenFiftyMetadataRowsStayBounded() {
+        val f = start(false)
+        f.listItems = JSONArray().apply { (1..50).forEach { index ->
+            put(tunnel("55555555-5555-4555-8555-${index.toString().padStart(12, '0')}", false).put("name", "local-unactionable-$index"))
+        } }
+        f.choices(); click(dialog(), R.string.rc_cloudflare_browse_connections)
+        f.worker.runNext(); f.until { f.setup.phase == PhoneCloudflareSetup.Phase.CHOOSING }
+        val locals = dialog()
+        val localTexts = descendants(locals.window!!.decorView).filterIsInstance<TextView>().map { it.text.toString() }
+        assertTrue(localTexts.contains(activity.getString(R.string.rc_cloudflare_page_empty)))
+        assertFalse(localTexts.contains(activity.getString(R.string.rc_cloudflare_no_existing_connections)))
+        assertTrue(localTexts.none { it.contains("local-unactionable-") })
+        assertTrue(action(locals, R.string.rc_cloudflare_next_page).isEnabled)
+        assertEquals(2, f.requests.size)
+        f.listItems = JSONArray().apply { (1..50).forEach { index ->
+            put(tunnel("66666666-6666-4666-8666-${index.toString().padStart(12, '0')}", true).put("name", "candidate-$index"))
+        } }
+        reveal(action(locals, R.string.rc_cloudflare_next_page))
+        click(locals, R.string.rc_cloudflare_next_page)
+        f.worker.runNext(); f.until { f.setup.phase == PhoneCloudflareSetup.Phase.CHOOSING }
+        val remotes = dialog()
+        val selectable = descendants(remotes.window!!.decorView).filterIsInstance<TextView>().filter {
+            it.isClickable && (it.text.toString().startsWith("candidate-") ||
+                it.text.toString().startsWith(activity.getString(R.string.rc_cloudflare_create_connection) + "\n"))
+        }
+        assertEquals(51, selectable.size)
+        assertEquals(3, f.requests.size)
+        assertTrue(f.requests.none { it.second.endsWith("/configurations") || it.second.endsWith("/dns_records") || it.second.endsWith("/token") })
+        assertFalse(descendants(remotes.window!!.decorView).filterIsInstance<TextView>().any {
+            it.text.toString() == activity.getString(R.string.rc_cloudflare_no_existing_connections)
+        })
+        click(remotes, R.string.rc_main_cancel)
+        assertEquals(0, f.journalOpens); assertTrue(f.journal.isEmpty())
     }
 
     private fun dialog(): Dialog {
@@ -380,7 +449,7 @@ class PhoneCloudflareSetupHostPresentationTest {
                 + "\n-----END ARGO TUNNEL TOKEN-----\n").toByteArray()
         }
         @JvmStatic fun main(args: Array<String>) {
-            require(args.size == 1 && args[0] in setOf("selectionReviewBackCancel", "compactFontTwoSelectionAndReview"))
+            require(args.size == 1 && args[0] in setOf("selectionReviewBackCancel", "compactFontTwoSelectionAndReview", "localOnlyPageThenFiftyMetadataRowsStayBounded"))
             val core = org.junit.runner.JUnitCore()
             var assumptions = 0
             core.addListener(object : org.junit.runner.notification.RunListener() {

@@ -24,4 +24,9 @@
     <string name="rc_cloudflare_setup_apply_help">Control कनेक्शन का विवरण भर देगा। अपने बदलाव लागू करें, फिर सत्र शुरू करें।</string>
     <string name="rc_cloudflare_setup_connect_help">HTTPS MCP पता ChatGPT के Plugins में कॉपी करें, फिर Control में कनेक्शन के अनुरोध को मंज़ूरी दें।</string>
     <string name="rc_cloudflare_setup_cleanup_help">रोकने से कनेक्शन समाप्त हो जाता है। सहेजे गए Cloudflare कनेक्शन को हटाने से इस ऐप की सेटिंग मिट जाती हैं; आपके Cloudflare खाते की टनल या DNS रिकॉर्ड नहीं मिटते।</string>
+    <string name="rc_cloudflare_browse_connections">मौजूदा कनेक्शन देखें</string>
+    <string name="rc_cloudflare_previous_page">पिछला पेज</string>
+    <string name="rc_cloudflare_next_page">अगला पेज</string>
+    <string name="rc_cloudflare_page_empty">इस पेज पर दूर से प्रबंधित कोई कनेक्शन नहीं है।</string>
+    <string name="rc_cloudflare_page_limit">देखने की सीमा पूरी हो गई है। और कनेक्शन मौजूद हो सकते हैं।</string>
 </resources>

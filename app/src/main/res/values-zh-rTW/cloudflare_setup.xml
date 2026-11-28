@@ -24,4 +24,9 @@
     <string name="rc_cloudflare_setup_apply_help">Control 會填入連線詳細資料。請套用變更，然後啟動工作階段。</string>
     <string name="rc_cloudflare_setup_connect_help">將 HTTPS MCP 位址複製到 ChatGPT 的 Plugins 中，然後在 Control 中核准連線要求。</string>
     <string name="rc_cloudflare_setup_cleanup_help">停止會結束連線。移除已儲存的 Cloudflare 連線會清除此應用程式中的設定，但不會刪除你 Cloudflare 帳戶中的通道或 DNS 記錄。</string>
+    <string name="rc_cloudflare_browse_connections">瀏覽現有連線</string>
+    <string name="rc_cloudflare_previous_page">上一頁</string>
+    <string name="rc_cloudflare_next_page">下一頁</string>
+    <string name="rc_cloudflare_page_empty">此頁沒有遠端管理的連線。</string>
+    <string name="rc_cloudflare_page_limit">已達到瀏覽上限，可能還有其他連線。</string>
 </resources>

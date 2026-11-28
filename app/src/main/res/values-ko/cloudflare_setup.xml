@@ -24,4 +24,9 @@
     <string name="rc_cloudflare_setup_apply_help">Control이 연결 정보를 입력합니다. 변경 사항을 적용한 후 세션을 시작하세요.</string>
     <string name="rc_cloudflare_setup_connect_help">HTTPS MCP 주소를 ChatGPT의 Plugins에 복사한 후 Control에서 연결 요청을 승인하세요.</string>
     <string name="rc_cloudflare_setup_cleanup_help">중지하면 연결이 종료됩니다. 저장된 Cloudflare 연결을 삭제하면 이 앱의 설정이 지워지며, Cloudflare 계정의 터널이나 DNS 레코드는 삭제되지 않습니다.</string>
+    <string name="rc_cloudflare_browse_connections">기존 연결 찾아보기</string>
+    <string name="rc_cloudflare_previous_page">이전 페이지</string>
+    <string name="rc_cloudflare_next_page">다음 페이지</string>
+    <string name="rc_cloudflare_page_empty">이 페이지에는 원격으로 관리되는 연결이 없습니다.</string>
+    <string name="rc_cloudflare_page_limit">조회 한도에 도달했습니다. 다른 연결이 더 있을 수 있습니다.</string>
 </resources>

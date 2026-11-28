@@ -24,4 +24,9 @@
     <string name="rc_cloudflare_setup_apply_help">Control sẽ điền thông tin kết nối. Áp dụng các thay đổi, rồi bắt đầu phiên.</string>
     <string name="rc_cloudflare_setup_connect_help">Sao chép địa chỉ HTTPS MCP vào Plugins trong ChatGPT, rồi phê duyệt yêu cầu kết nối trong Control.</string>
     <string name="rc_cloudflare_setup_cleanup_help">Dừng sẽ kết thúc kết nối. Xóa kết nối Cloudflare đã lưu sẽ xóa các tùy chọn cài đặt trong ứng dụng này; thao tác này không xóa đường hầm hay bản ghi DNS trong tài khoản Cloudflare của bạn.</string>
+    <string name="rc_cloudflare_browse_connections">Duyệt các kết nối hiện có</string>
+    <string name="rc_cloudflare_previous_page">Trang trước</string>
+    <string name="rc_cloudflare_next_page">Trang tiếp theo</string>
+    <string name="rc_cloudflare_page_empty">Trang này không có kết nối được quản lý từ xa.</string>
+    <string name="rc_cloudflare_page_limit">Đã đạt giới hạn duyệt. Có thể vẫn còn kết nối khác.</string>
 </resources>

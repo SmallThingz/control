@@ -156,6 +156,7 @@ class CloudflareNamedSetupTest {
         wire.answer(envelope(JSONArray().put(accountJson(OTHER_ACCOUNT))).putPage(2, 2)) {
             assertEquals("2", it.url.queryParameter("page"))
         }
+        wire.answer(envelope(JSONArray())) { assertEquals("3", it.url.queryParameter("page")) }
         assertEquals(listOf(ACCOUNT, OTHER_ACCOUNT), api.accounts(CloudflareRequestScope()).map { it.id }); wire.drained()
     }
 
@@ -177,7 +178,7 @@ class CloudflareNamedSetupTest {
 
     @Test fun selectedMultirouteTunnelIsRejectedBeforeTokenOrMutation() {
         val wire = Wire(); val api = wire.client(); selection(wire)
-        wire.answer(envelope(JSONArray().put(tunnelJson())))
+        wire.answer(envelope(JSONArray().put(tunnelJson()))); wire.answer(envelope(JSONArray()))
         val config = routeConfig().apply { getJSONArray("ingress").put(0,
             JSONObject().put("hostname", "unrelated.example.invalid").put("service", "http://127.0.0.1:9000")) }
         wire.answer(configuration(config))
@@ -189,7 +190,7 @@ class CloudflareNamedSetupTest {
 
     @Test fun selectedLocallyManagedTunnelCannotBeJoined() {
         val wire = Wire(); val api = wire.client(); selection(wire)
-        wire.answer(envelope(JSONArray().put(tunnelJson().put("config_src", "local"))))
+        wire.answer(envelope(JSONArray().put(tunnelJson().put("config_src", "local")))); wire.answer(envelope(JSONArray()))
         assertFailed(setup(api).adopt(account(), zone(), HOST, TUNNEL, CloudflareSetupJournal {}, CloudflareRequestScope()),
             CloudflareFailure.Kind.INCOMPATIBLE)
         wire.drained()
@@ -197,8 +198,8 @@ class CloudflareNamedSetupTest {
 
     @Test fun compatibleExistingTunnelAndDnsAreAdoptedWithoutWrites() {
         val wire = Wire(); val api = wire.client(); selection(wire)
-        wire.answer(envelope(JSONArray().put(tunnelJson())))
-        wire.answer(configuration(routeConfig())); wire.answer(envelope(JSONArray().put(dnsJson())))
+        wire.answer(envelope(JSONArray().put(tunnelJson()))); wire.answer(envelope(JSONArray()))
+        wire.answer(configuration(routeConfig())); wire.answer(envelope(JSONArray().put(dnsJson()))); wire.answer(envelope(JSONArray()))
         wire.answer(configuration(routeConfig())); wire.answer(envelope("synthetic-connector"))
         val result = setup(api).adopt(account(), zone(), HOST, TUNNEL, CloudflareSetupJournal {}, CloudflareRequestScope())
         assertTrue(result is CloudflareNamedSetupResult.Ready)
@@ -213,8 +214,8 @@ class CloudflareNamedSetupTest {
 
     @Test fun cancellationFromPreparedJournalReturnsFailureAndRetainsBothAdoptedIds() {
         val wire = Wire(); val api = wire.client(); selection(wire)
-        wire.answer(envelope(JSONArray().put(tunnelJson())))
-        wire.answer(configuration(routeConfig())); wire.answer(envelope(JSONArray().put(dnsJson())))
+        wire.answer(envelope(JSONArray().put(tunnelJson()))); wire.answer(envelope(JSONArray()))
+        wire.answer(configuration(routeConfig())); wire.answer(envelope(JSONArray().put(dnsJson()))); wire.answer(envelope(JSONArray()))
         wire.answer(configuration(routeConfig())); wire.answer(envelope("synthetic-connector"))
         val calls = CloudflareRequestScope()
         val events = ArrayList<CloudflareSetupEvent>()
@@ -229,7 +230,7 @@ class CloudflareNamedSetupTest {
         assertTrue(failed.retainedResources.all { it.provenance == CloudflareSetupResource.Provenance.ADOPTED && it.tunnelId == TUNNEL })
         assertEquals(DNS, failed.retainedResources.single { it.kind == CloudflareSetupResource.Kind.DNS_RECORD }.dnsRecordId)
         assertTrue(wire.requests.drop(1).all { it.method == "GET" })
-        assertEquals(8, wire.requests.size); wire.drained()
+        assertEquals(12, wire.requests.size); wire.drained()
     }
 
     @Test fun successfulPutThenFailedVerificationRetainsConfigureUncertainty() {
@@ -255,7 +256,7 @@ class CloudflareNamedSetupTest {
             assertEquals(listOf(CloudflareSetupEvent.Step.CONFIGURE_TUNNEL), events.filterIsInstance<CloudflareSetupEvent.MutationUncertain>().map { it.step })
             assertEquals(1, wire.requests.count { it.method == "PUT" })
             assertTrue(wire.requests.none { it.method == "DELETE" || (it.method == "POST" && it.url.encodedPath.endsWith("/dns_records")) })
-            assertEquals(8, wire.requests.size); wire.drained()
+            assertEquals(10, wire.requests.size); wire.drained()
         }
     }
 
@@ -278,7 +279,7 @@ class CloudflareNamedSetupTest {
             assertEquals(TUNNEL, failed.retainedResources.single().tunnelId)
             assertTrue(events.filterIsInstance<CloudflareSetupEvent.MutationUncertain>().isEmpty())
             assertTrue(wire.requests.none { it.method == "PUT" || it.method == "DELETE" })
-            assertEquals(6, wire.requests.size); wire.drained()
+            assertEquals(8, wire.requests.size); wire.drained()
         }
     }
 
@@ -291,7 +292,7 @@ class CloudflareNamedSetupTest {
         assertTrue(failed.failure.outcomeUnknown)
         assertEquals(CloudflareSetupEvent.Step.CREATE_TUNNEL, failed.uncertainStep)
         assertTrue("No authority over a returned foreign account", failed.retainedResources.isEmpty())
-        assertEquals(5, wire.requests.size); wire.drained()
+        assertEquals(7, wire.requests.size); wire.drained()
     }
 
     @Test fun createSuppliesRemoteConfigDnsAndReturnedIdsWithoutPastedCredentials() {
@@ -402,10 +403,11 @@ class CloudflareNamedSetupTest {
             .put("originRequest", JSONObject().put("httpHostHeader", "127.0.0.1:18888")))
             .put(JSONObject().put("service", "http_status:404")))
         private fun selection(wire: Wire) {
-            wire.answer(envelope(JSONArray().put(accountJson())))
+            wire.answer(envelope(JSONArray().put(accountJson()))); wire.answer(envelope(JSONArray()))
             wire.answer(envelope(JSONArray().put(zoneJson()))) {
                 assertEquals(ACCOUNT, it.url.queryParameter("account.id"))
             }
+            wire.answer(envelope(JSONArray()))
         }
         private fun setup(api: CloudflareManagementClient) = CloudflareNamedSetup(api, SERVICE)
         private fun form(request: Request): Map<String, String> {

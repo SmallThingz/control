@@ -24,4 +24,9 @@
     <string name="rc_cloudflare_setup_apply_help">O Control preenche os detalhes da conexão. Aplique as alterações e inicie uma sessão.</string>
     <string name="rc_cloudflare_setup_connect_help">Copie o endereço HTTPS MCP para Plugins no ChatGPT e aprove a solicitação de conexão no Control.</string>
     <string name="rc_cloudflare_setup_cleanup_help">Parar encerra a conexão. Remover a conexão salva do Cloudflare limpa as configurações deste app; não exclui túneis nem registros DNS da sua conta do Cloudflare.</string>
+    <string name="rc_cloudflare_browse_connections">Explorar conexões existentes</string>
+    <string name="rc_cloudflare_previous_page">Página anterior</string>
+    <string name="rc_cloudflare_next_page">Próxima página</string>
+    <string name="rc_cloudflare_page_empty">Não há conexões gerenciadas remotamente nesta página.</string>
+    <string name="rc_cloudflare_page_limit">O limite de navegação foi atingido. Pode haver mais conexões.</string>
 </resources>

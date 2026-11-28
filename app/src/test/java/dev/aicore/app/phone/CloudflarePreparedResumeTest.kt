@@ -51,7 +51,7 @@ class CloudflarePreparedResumeTest {
             CloudflareSetupResource.Provenance.ADOPTED to CloudflareSetupResource.Provenance.CREATED,
         )) Wire().use { wire ->
             val original = binding(tunnelKind, dnsKind)
-            wire.through(6)
+            wire.through(8)
             val result = wire.setup.resumePrepared(original, wire.calls)
             assertTrue(result is CloudflareNamedSetupResult.Ready)
             val prepared = (result as CloudflareNamedSetupResult.Ready).value
@@ -60,10 +60,12 @@ class CloudflarePreparedResumeTest {
             val previous = requireNotNull(CloudflareOAuthConfig.fromFields(original.publicOrigin, "o".repeat(32)))
             assertSame(previous, prepared.oauthForDraft(previous))
             assertEquals(listOf("/client/v4/zones/$ZONE", "/client/v4/zones/$ZONE",
-                "/client/v4/accounts/$ACCOUNT/cfd_tunnel", "/client/v4/accounts/$ACCOUNT/cfd_tunnel/$TUNNEL/configurations",
-                "/client/v4/zones/$ZONE/dns_records", "/client/v4/accounts/$ACCOUNT/cfd_tunnel/$TUNNEL/token"),
+                "/client/v4/accounts/$ACCOUNT/cfd_tunnel", "/client/v4/accounts/$ACCOUNT/cfd_tunnel",
+                "/client/v4/accounts/$ACCOUNT/cfd_tunnel/$TUNNEL/configurations",
+                "/client/v4/zones/$ZONE/dns_records", "/client/v4/zones/$ZONE/dns_records",
+                "/client/v4/accounts/$ACCOUNT/cfd_tunnel/$TUNNEL/token"),
                 wire.requests.map { it.url.encodedPath })
-            assertEquals(HOST, wire.requests[4].url.queryParameter("name"))
+            assertEquals(HOST, wire.requests[5].url.queryParameter("name"))
             assertTrue(wire.answers.isEmpty()); wire.assertReadOnly()
         }
     }
@@ -82,8 +84,9 @@ class CloudflarePreparedResumeTest {
             JSONArray().put(tunnel().put("config_src", "local")))
         for (list in lists) Wire().use { wire ->
             val original = binding(); wire.through(2); wire.answer(envelope(list))
+            if (list.length() > 0) wire.answer(envelope(JSONArray()))
             failed(wire.setup.resumePrepared(original, wire.calls), original, CloudflareFailure.Kind.INCOMPATIBLE)
-            assertEquals(3, wire.requests.size); assertTrue(wire.answers.isEmpty()); wire.assertReadOnly()
+            assertEquals(if (list.length() == 0) 3 else 4, wire.requests.size); assertTrue(wire.answers.isEmpty()); wire.assertReadOnly()
         }
     }
 
@@ -92,9 +95,9 @@ class CloudflarePreparedResumeTest {
             val original = if (changeService) binding() else binding().copy(configurationFingerprint = "0".repeat(64))
             val current = route()
             if (changeService) current.getJSONArray("ingress").getJSONObject(0).put("service", "http://127.0.0.1:19999")
-            wire.through(3); wire.answer(configuration(current))
+            wire.through(4); wire.answer(configuration(current))
             failed(wire.setup.resumePrepared(original, wire.calls), original, CloudflareFailure.Kind.INCOMPATIBLE)
-            assertEquals(4, wire.requests.size); assertTrue(wire.answers.isEmpty()); wire.assertReadOnly()
+            assertEquals(5, wire.requests.size); assertTrue(wire.answers.isEmpty()); wire.assertReadOnly()
         }
     }
 
@@ -104,14 +107,18 @@ class CloudflarePreparedResumeTest {
             JSONArray().put(dns().put("proxied", false)), JSONArray().put(dns().put("type", "A")),
             JSONArray().put(dns().put("name", "other.example.invalid")), JSONArray().put(dns().put("zone_id", OTHER)))
         for (records in variants) Wire().use { wire ->
-            val original = binding(); wire.through(4); wire.answer(envelope(records))
+            val original = binding(); wire.through(5); wire.answer(envelope(records))
+            val validRecords = (0 until records.length()).all {
+                records.getJSONObject(it).getString("name") == HOST && records.getJSONObject(it).getString("zone_id") == ZONE
+            }
+            if (records.length() > 0 && validRecords) wire.answer(envelope(JSONArray()))
             failed(wire.setup.resumePrepared(original, wire.calls), original)
-            assertEquals(5, wire.requests.size); assertTrue(wire.answers.isEmpty()); wire.assertReadOnly()
+            assertEquals(if (records.length() > 0 && validRecords) 7 else 6, wire.requests.size); assertTrue(wire.answers.isEmpty()); wire.assertReadOnly()
         }
     }
 
     @Test fun cancellationBeforeOrDuringEveryReadNeverReturnsReadyOrChangesOldReceipt() {
-        for (cancelAt in 0..6) Wire().use { wire ->
+        for (cancelAt in 0..8) Wire().use { wire ->
             val original = binding()
             if (cancelAt == 0) wire.calls.cancel()
             responses().take(cancelAt).forEachIndexed { index, value ->
@@ -123,17 +130,17 @@ class CloudflarePreparedResumeTest {
     }
 
     @Test fun missingTokenPermissionRemainsSpecificAfterSuccessfulConfigurationAndDnsReads() = Wire().use { wire ->
-        val original = binding(); wire.through(5); wire.answer(envelope(JSONObject()), 403)
+        val original = binding(); wire.through(7); wire.answer(envelope(JSONObject()), 403)
         val result = failed(wire.setup.resumePrepared(original, wire.calls), original, CloudflareFailure.Kind.CAPABILITY_UNAVAILABLE)
         assertEquals(CloudflareCapability.TUNNEL_TOKEN, result.failure.capability)
-        assertEquals(6, wire.requests.size); assertTrue(wire.answers.isEmpty()); wire.assertReadOnly()
+        assertEquals(8, wire.requests.size); assertTrue(wire.answers.isEmpty()); wire.assertReadOnly()
     }
 
     @Test fun failedReadRetainsOriginalReceiptWithoutRetryOrMutationUncertainty() = Wire().use { wire ->
-        val original = binding(); wire.through(3)
+        val original = binding(); wire.through(4)
         wire.answers.add { throw IOException("synthetic read failure") }
         failed(wire.setup.resumePrepared(original, wire.calls), original, CloudflareFailure.Kind.TRANSPORT)
-        assertEquals(4, wire.requests.size); assertTrue(wire.answers.isEmpty()); wire.assertReadOnly()
+        assertEquals(5, wire.requests.size); assertTrue(wire.answers.isEmpty()); wire.assertReadOnly()
     }
 
     companion object {
@@ -164,8 +171,8 @@ class CloudflarePreparedResumeTest {
         private fun dns() = JSONObject().put("id", DNS).put("zone_id", ZONE).put("name", HOST).put("type", "CNAME")
             .put("content", "$TUNNEL.cfargotunnel.com").put("proxied", true)
         private fun envelope(value: Any) = JSONObject().put("success", true).put("result", value)
-        private fun responses() = listOf(envelope(zone()), envelope(zone()), envelope(JSONArray().put(tunnel())),
-            configuration(route()), envelope(JSONArray().put(dns())), envelope(TOKEN))
+        private fun responses() = listOf(envelope(zone()), envelope(zone()), envelope(JSONArray().put(tunnel())), envelope(JSONArray()),
+            configuration(route()), envelope(JSONArray().put(dns())), envelope(JSONArray()), envelope(TOKEN))
         private fun pem(): ByteArray {
             val body = JSONObject().put("accountID", ACCOUNT).put("zoneID", ZONE).put("apiToken", "synthetic-management-token")
             return ("-----BEGIN ARGO TUNNEL TOKEN-----\n" + Base64.getEncoder().encodeToString(body.toString().toByteArray())

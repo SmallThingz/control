@@ -142,10 +142,10 @@ internal data class CloudflareAccountSelection(val account: CloudflareAccount, v
 internal data class CloudflareExistingChoice(val tunnel: CloudflareTunnel, val hostname: String) {
     val publicOrigin: String get() = "https://$hostname"
 }
-internal data class CloudflareExcludedChoice(val tunnel: CloudflareTunnel, val reason: Reason) {
-    enum class Reason { LOCALLY_MANAGED, INCOMPATIBLE_INGRESS, DNS_MISMATCH }
-}
-internal data class CloudflareExistingChoices(val compatible: List<CloudflareExistingChoice>, val excluded: List<CloudflareExcludedChoice>)
+internal data class CloudflareTunnelPage(val accountId: String, val number: Int,
+    val items: List<CloudflareTunnel>, val next: Int?, val complete: Boolean)
+internal data class CloudflareInspectedChoice(val selection: CloudflareAccountSelection,
+    val choice: CloudflareExistingChoice, val configurationFingerprint: String, val dnsRecordId: String)
 internal data class CloudflareNewConnection(val tunnelName: String, val hostname: String) {
     val publicOrigin: String get() = "https://$hostname"
 }
@@ -230,6 +230,38 @@ internal class CloudflareManagementClient(
         pages(listOf("accounts", account.id, "cfd_tunnel"), mapOf("is_deleted" to "false"), calls) { tunnel(account, it) }
             .also { unique(it.map(CloudflareTunnel::id)) }
 
+    /** Exactly one metadata request. Continuation describes the unfiltered page, including
+     * local tunnels. No configuration, DNS, token, journal or automatic next-page work.
+     */
+    fun tunnelsPage(account: CloudflareAccount, number: Int, calls: CloudflareRequestScope): CloudflareTunnelPage = cloudflareResponse {
+        require(number in 1..100)
+        val envelope = api("GET", listOf("accounts", account.id, "cfd_tunnel"), calls,
+            query = mapOf("is_deleted" to "false", "page" to "$number", "per_page" to "50"))
+        val values = envelope.getJSONArray("result")
+        val end = pageEnd(envelope, number, values.length())
+        val items = (0 until values.length()).map { tunnel(account, values.getJSONObject(it)) }
+        unique(items.map(CloudflareTunnel::id))
+        calls.check()
+        CloudflareTunnelPage(account.id, number, items, if (!end && number < 100) number + 1 else null, end)
+    }
+
+    /** A metadata row is not ready. Inspect only the selected identity; failures stay typed
+     * and null means a successfully inspected but incompatible configuration/DNS binding.
+     */
+    fun inspectExisting(selection: CloudflareAccountSelection, tunnel: CloudflareTunnel,
+        loopbackOrigin: String, calls: CloudflareRequestScope): CloudflareInspectedChoice? {
+        requireLoopbackService(loopbackOrigin)
+        require(tunnel.accountId == selection.account.id && tunnel.remote)
+        verifySelection(selection.account, selection.zone, calls)
+        calls.check()
+        val config = configuration(tunnel, calls)
+        val hostname = config.compatibleHostname(selection.zone, loopbackOrigin) ?: return null
+        val dns = dns(selection.zone, hostname, calls).singleOrNull() ?: return null
+        if (dns.type != "CNAME" || !dns.proxied || dns.target != "${tunnel.id}.cfargotunnel.com") return null
+        calls.check()
+        return CloudflareInspectedChoice(selection, CloudflareExistingChoice(tunnel, hostname), config.fingerprint(), dns.id)
+    }
+
     fun zones(account: CloudflareAccount, calls: CloudflareRequestScope): List<CloudflareZone> =
         if (session.certificateBinding != null) {
             require(account.id == session.certificateBinding?.accountId)
@@ -245,40 +277,6 @@ internal class CloudflareManagementClient(
             selected.account.id == account.id && selected.zone == zone
         } else accounts(calls).any { it.id == account.id } && zones(account, calls).any { it == zone }
         if (!matches) throw CloudflareFailure(CloudflareFailure.Kind.PERMISSION)
-    }
-
-    /** Read-only wizard choices. At most 32 configurations/DNS checks, with each HTTP
-     * call bounded/cancellable. No token retrieval, mutation, adoption or ownership claim.
-     * Failures propagate, rather than disguising missing permission as incompatibility.
-     */
-    fun existingChoices(selection: CloudflareAccountSelection, loopbackOrigin: String,
-        calls: CloudflareRequestScope): CloudflareExistingChoices {
-        requireLoopbackService(loopbackOrigin)
-        verifySelection(selection.account, selection.zone, calls)
-        val tunnels = tunnels(selection.account, calls)
-        // Local tunnels are reported as excluded without fetching their configuration.
-        if (tunnels.count { it.remote } > 32) throw CloudflareFailure(CloudflareFailure.Kind.RESPONSE_TOO_LARGE)
-        val compatible = ArrayList<CloudflareExistingChoice>()
-        val excluded = ArrayList<CloudflareExcludedChoice>()
-        for (tunnel in tunnels) {
-            calls.check()
-            if (!tunnel.remote) {
-                excluded += CloudflareExcludedChoice(tunnel, CloudflareExcludedChoice.Reason.LOCALLY_MANAGED)
-                continue
-            }
-            val hostname = configuration(tunnel, calls).compatibleHostname(selection.zone, loopbackOrigin)
-            if (hostname == null) {
-                excluded += CloudflareExcludedChoice(tunnel, CloudflareExcludedChoice.Reason.INCOMPATIBLE_INGRESS)
-                continue
-            }
-            val routes = dns(selection.zone, hostname, calls)
-            if (routes.size != 1 || routes.single().let {
-                    it.type != "CNAME" || !it.proxied || it.target != "${tunnel.id}.cfargotunnel.com"
-                }) {
-                excluded += CloudflareExcludedChoice(tunnel, CloudflareExcludedChoice.Reason.DNS_MISMATCH)
-            } else compatible += CloudflareExistingChoice(tunnel, hostname)
-        }
-        return CloudflareExistingChoices(compatible.toList(), excluded.toList())
     }
 
     /** User confirms this proposal; create() still checks DNS and handles name conflicts.
@@ -386,22 +384,27 @@ internal class CloudflareManagementClient(
         for (page in 1..100) {
             val envelope = api("GET", path, calls, query = query + mapOf("page" to "$page", "per_page" to "50"))
             val values = envelope.getJSONArray("result")
-            require(values.length() <= 50)
+            val end = pageEnd(envelope, page, values.length())
             for (i in 0 until values.length()) result += read(values.getJSONObject(i))
-            val info = envelope.optJSONObject("result_info")
-            if (info != null) {
-                require(!info.has("page") || info.getInt("page") == page)
-                require(!info.has("per_page") || info.getInt("per_page") == 50)
-            }
-            val totalPages = info?.takeIf { it.has("total_pages") }?.getLong("total_pages")
-                ?: info?.takeIf { it.has("total_count") }?.getLong("total_count")?.let { (it + 49) / 50 }
-            if (totalPages != null) {
-                require(totalPages in 0..100)
-                if (page >= totalPages) return@cloudflareResponse result
-                require(values.length() > 0)
-            } else if (values.length() < 50) return@cloudflareResponse result
+            if (end) return@cloudflareResponse result
         }
         throw CloudflareFailure(CloudflareFailure.Kind.RESPONSE_TOO_LARGE)
+    }
+
+    /** Shared with the existing confirm-time enumerator; no widened page/response budget. */
+    private fun pageEnd(envelope: JSONObject, page: Int, size: Int): Boolean {
+        require(size <= 50)
+        val info = envelope.optJSONObject("result_info")
+        require(!envelope.has("result_info") || info != null)
+        if (info != null) {
+            require(!info.has("page") || info.getInt("page") == page)
+            require(!info.has("per_page") || info.getInt("per_page") == 50)
+        }
+        // Counts can describe unfiltered results. Like V4PagePaginationArray, only an
+        // empty returned array establishes exhaustion; a short page still has a next page.
+        if (info?.has("total_count") == true) require(info.getLong("total_count") >= 0)
+        if (info?.has("total_pages") == true) require(info.getLong("total_pages") >= 0)
+        return size == 0
     }
     companion object {
         fun requireHostnameInZone(zone: CloudflareZone, hostname: String) {

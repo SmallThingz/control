@@ -113,6 +113,7 @@ class CloudflareCertificateSessionTest {
     @Test fun successfulListDoesNotGrantConfigurationOrDnsWrite() {
         val wire = Wire(); val calls = CloudflareRequestScope()
         wire.answer(envelope(JSONArray().put(tunnelJson())))
+        wire.answer(envelope(JSONArray()))
         wire.api.tunnels(account(), calls)
         wire.answer(envelope(tunnelJson()))
         val created = wire.api.createTunnel(account(), "control-test", calls)
@@ -126,153 +127,158 @@ class CloudflareCertificateSessionTest {
         wire.answer(envelope(JSONObject()), 403)
         val dns = failure(CloudflareFailure.Kind.CAPABILITY_UNAVAILABLE) { wire.api.createDns(zone(), tunnel(), HOST, calls) }
         assertEquals(CloudflareCapability.DNS_CREATE, dns.capability)
-        assertEquals(6, wire.requests.size); assertTrue(wire.requests.none { it.method == "DELETE" }); wire.done()
+        assertEquals(7, wire.requests.size); assertTrue(wire.requests.none { it.method == "DELETE" }); wire.done()
     }
 
-    @Test fun existingChoicesReadConfigAndDnsWithoutFetchingTokenOrMutating() {
+    @Test fun metadataPageRetainsLocalsAnd33RemotesWithoutInspectingAny() {
         val wire = Wire()
-        wire.answer(envelope(zoneJson()))
-        wire.answer(envelope(JSONArray().put(tunnelJson()).put(tunnelJson(SECOND).put("config_src", "local"))))
-        wire.answer(config(route()))
-        wire.answer(envelope(JSONArray().put(dns())))
-        val result = wire.api.existingChoices(CloudflareAccountSelection(account(), zone()), SERVICE, CloudflareRequestScope())
-        assertEquals("https://$HOST", result.compatible.single().publicOrigin)
-        assertEquals(TUNNEL, result.compatible.single().tunnel.id)
-        assertEquals(CloudflareExcludedChoice.Reason.LOCALLY_MANAGED, result.excluded.single().reason)
-        assertTrue(wire.requests.all { it.method == "GET" && !it.url.encodedPath.endsWith("/token") })
-        assertEquals(4, wire.requests.size); wire.done()
-    }
-
-    @Test fun localTunnelsDoNotConsumeRemoteScanBudgetOrHideChoices() {
-        val wire = Wire()
-        val selection = CloudflareAccountSelection(account(), zone())
-        val localIds = (1..33).map { "33333333-3333-4333-8333-${it.toString().padStart(12, '0')}" }
-        val listed = JSONArray()
-        localIds.forEach { listed.put(tunnelJson(it).put("config_src", "local")) }
-        listed.put(tunnelJson()) // A compatible remote tunnel beyond the first 32 account entries.
-        wire.answer(envelope(zoneJson()))
-        wire.answer(envelope(listed))
-        wire.answer(config(route()))
-        wire.answer(envelope(JSONArray().put(dns())))
-
-        val result = wire.api.existingChoices(selection, SERVICE, CloudflareRequestScope())
-        assertEquals(TUNNEL, result.compatible.single().tunnel.id)
-        assertEquals("https://$HOST", result.compatible.single().publicOrigin)
-        assertEquals(localIds, result.excluded.map { it.tunnel.id })
-        assertTrue(result.excluded.all { it.reason == CloudflareExcludedChoice.Reason.LOCALLY_MANAGED })
-        val proposal = wire.api.suggestNewConnection(selection)
-        assertTrue(proposal.tunnelName.matches(Regex("control-[0-9a-f]{12}")))
-        assertEquals("${proposal.tunnelName}.example.invalid", proposal.hostname)
-        assertEquals("https://${proposal.hostname}", proposal.publicOrigin)
-        assertEquals(listOf(
-            "GET" to "/client/v4/zones/$ZONE",
-            "GET" to "/client/v4/accounts/$ACCOUNT/cfd_tunnel",
-            "GET" to "/client/v4/accounts/$ACCOUNT/cfd_tunnel/$TUNNEL/configurations",
-            "GET" to "/client/v4/zones/$ZONE/dns_records",
-        ), wire.requests.map { it.method to it.url.encodedPath })
-        wire.done()
-    }
-
-    @Test fun exactly32RemoteTunnelsWithLocalsRetainEveryCompatibleChoice() {
-        val wire = Wire()
-        val localIds = listOf(TUNNEL, SECOND)
-        val remoteIds = (1..32).map { "33333333-3333-4333-8333-${it.toString().padStart(12, '0')}" }
-        val hosts = remoteIds.indices.map { "control-$it.example.invalid" }
-        val listed = JSONArray()
-        localIds.forEach { listed.put(tunnelJson(it).put("config_src", "local")) }
-        remoteIds.forEach { listed.put(tunnelJson(it)) }
-        wire.answer(envelope(zoneJson()))
-        wire.answer(envelope(listed))
-        val expectedRequests = mutableListOf(
-            "GET" to "/client/v4/zones/$ZONE",
-            "GET" to "/client/v4/accounts/$ACCOUNT/cfd_tunnel",
-        )
-        remoteIds.forEachIndexed { index, id ->
-            val hostname = hosts[index]
-            val routing = route().apply { getJSONArray("ingress").getJSONObject(0).put("hostname", hostname) }
-            wire.answer(config(routing, id))
-            wire.answer(envelope(JSONArray().put(dns().put("name", hostname).put("content", "$id.cfargotunnel.com")))) {
-                assertEquals(hostname, it.url.queryParameter("name"))
-            }
-            expectedRequests += "GET" to "/client/v4/accounts/$ACCOUNT/cfd_tunnel/$id/configurations"
-            expectedRequests += "GET" to "/client/v4/zones/$ZONE/dns_records"
-        }
-
-        val result = wire.api.existingChoices(CloudflareAccountSelection(account(), zone()), SERVICE, CloudflareRequestScope())
-        assertEquals(remoteIds, result.compatible.map { it.tunnel.id })
-        assertEquals(hosts.map { "https://$it" }, result.compatible.map { it.publicOrigin })
-        assertEquals(localIds, result.excluded.map { it.tunnel.id })
-        assertTrue(result.excluded.all { it.reason == CloudflareExcludedChoice.Reason.LOCALLY_MANAGED })
-        assertEquals(66, wire.requests.size)
-        assertEquals(expectedRequests, wire.requests.map { it.method to it.url.encodedPath })
-        wire.done()
-    }
-
-    @Test fun compatibleRemoteOnSecondPageIsNotHiddenByLocalFirstPage() {
-        val wire = Wire()
-        val localIds = (1..50).map { "33333333-3333-4333-8333-${it.toString().padStart(12, '0')}" }
-        val firstPage = JSONArray()
-        localIds.forEach { firstPage.put(tunnelJson(it).put("config_src", "local")) }
-        wire.answer(envelope(zoneJson()))
-        wire.answer(envelope(firstPage).put("result_info", JSONObject()
-            .put("page", 1).put("per_page", 50).put("total_pages", 2))) {
+        val ids = (1..33).map { "33333333-3333-4333-8333-${it.toString().padStart(12, '0')}" }
+        val values = JSONArray().put(tunnelJson().put("config_src", "local"))
+        ids.forEach { values.put(tunnelJson(it)) }
+        wire.answer(envelope(values)) {
             assertEquals("1", it.url.queryParameter("page"))
             assertEquals("50", it.url.queryParameter("per_page"))
+            assertEquals("false", it.url.queryParameter("is_deleted"))
         }
-        wire.answer(envelope(JSONArray().put(tunnelJson())).put("result_info", JSONObject()
-            .put("page", 2).put("per_page", 50).put("total_pages", 2))) {
-            assertEquals("2", it.url.queryParameter("page"))
-            assertEquals("50", it.url.queryParameter("per_page"))
-        }
+        val page = wire.api.tunnelsPage(account(), 1, CloudflareRequestScope())
+        assertEquals(listOf(TUNNEL) + ids, page.items.map { it.id })
+        assertEquals(ids, page.items.filter { it.remote }.map { it.id })
+        assertFalse(page.complete); assertEquals(2, page.next)
+        assertEquals(1, wire.requests.size)
+        assertEquals("/client/v4/accounts/$ACCOUNT/cfd_tunnel", wire.requests.single().url.encodedPath)
+        wire.done()
+    }
+
+    @Test fun localOnlyFullPageDoesNotDrainOrHideSecondPageRemote() {
+        val wire = Wire()
+        val values = JSONArray()
+        (1..50).forEach { values.put(tunnelJson("33333333-3333-4333-8333-${it.toString().padStart(12, '0')}").put("config_src", "local")) }
+        wire.answer(envelope(values))
+        val first = wire.api.tunnelsPage(account(), 1, CloudflareRequestScope())
+        assertEquals(50, first.items.size); assertTrue(first.items.none { it.remote })
+        assertEquals(2, first.next); assertFalse(first.complete)
+        assertEquals(1, wire.requests.size)
+        wire.answer(envelope(JSONArray().put(tunnelJson()))) { assertEquals("2", it.url.queryParameter("page")) }
+        val second = wire.api.tunnelsPage(account(), 2, CloudflareRequestScope())
+        assertEquals(TUNNEL, second.items.single().id)
+        assertFalse(second.complete); assertEquals(3, second.next)
+        assertEquals(2, wire.requests.size)
+        assertTrue(wire.requests.all { it.method == "GET" && it.url.encodedPath.endsWith("/cfd_tunnel") })
+        wire.done()
+    }
+
+    @Test fun selectedInspectionReadsOnlyItsConfigurationAndDnsWithoutToken() {
+        val wire = Wire()
+        wire.answer(envelope(zoneJson()))
         wire.answer(config(route()))
         wire.answer(envelope(JSONArray().put(dns())))
-
-        val result = wire.api.existingChoices(CloudflareAccountSelection(account(), zone()), SERVICE, CloudflareRequestScope())
-        assertEquals(TUNNEL, result.compatible.single().tunnel.id)
-        assertEquals("https://$HOST", result.compatible.single().publicOrigin)
-        assertEquals(localIds, result.excluded.map { it.tunnel.id })
-        assertTrue(result.excluded.all { it.reason == CloudflareExcludedChoice.Reason.LOCALLY_MANAGED })
+        wire.answer(envelope(JSONArray()))
+        val checked = wire.api.inspectExisting(CloudflareAccountSelection(account(), zone()), tunnel(), SERVICE, CloudflareRequestScope())!!
+        assertEquals(TUNNEL, checked.choice.tunnel.id)
+        assertEquals("https://$HOST", checked.choice.publicOrigin)
+        assertEquals(dns().getString("id"), checked.dnsRecordId)
+        assertEquals(CloudflareTunnelConfiguration(route().toString()).fingerprint(), checked.configurationFingerprint)
         assertEquals(listOf(
             "GET" to "/client/v4/zones/$ZONE",
-            "GET" to "/client/v4/accounts/$ACCOUNT/cfd_tunnel",
-            "GET" to "/client/v4/accounts/$ACCOUNT/cfd_tunnel",
             "GET" to "/client/v4/accounts/$ACCOUNT/cfd_tunnel/$TUNNEL/configurations",
+            "GET" to "/client/v4/zones/$ZONE/dns_records",
             "GET" to "/client/v4/zones/$ZONE/dns_records",
         ), wire.requests.map { it.method to it.url.encodedPath })
         wire.done()
     }
 
-    @Test fun moreThan32RemoteTunnelsRejectBeforeAnyConfigurationFetch() {
+    @Test fun selectedInspectionDoesNotTreatDifferentIngressOrDnsAsCompatible() {
         val wire = Wire()
-        val listed = JSONArray()
-        (1..33).forEach {
-            listed.put(tunnelJson("33333333-3333-4333-8333-${it.toString().padStart(12, '0')}"))
-        }
         wire.answer(envelope(zoneJson()))
-        wire.answer(envelope(listed))
-
-        failure(CloudflareFailure.Kind.RESPONSE_TOO_LARGE) {
-            wire.api.existingChoices(CloudflareAccountSelection(account(), zone()), SERVICE, CloudflareRequestScope())
-        }
-        assertEquals(listOf(
-            "GET" to "/client/v4/zones/$ZONE",
-            "GET" to "/client/v4/accounts/$ACCOUNT/cfd_tunnel",
-        ), wire.requests.map { it.method to it.url.encodedPath })
+        val unrelated = route().apply { getJSONArray("ingress").getJSONObject(0).put("service", "http://127.0.0.1:9999") }
+        wire.answer(config(unrelated))
+        assertNull(wire.api.inspectExisting(CloudflareAccountSelection(account(), zone()), tunnel(), SERVICE, CloudflareRequestScope()))
+        assertEquals(2, wire.requests.size)
+        wire.answer(envelope(zoneJson()))
+        wire.answer(config(route()))
+        wire.answer(envelope(JSONArray().put(dns().put("content", "$SECOND.cfargotunnel.com"))))
+        wire.answer(envelope(JSONArray()))
+        assertNull(wire.api.inspectExisting(CloudflareAccountSelection(account(), zone()), tunnel(), SERVICE, CloudflareRequestScope()))
+        assertEquals(6, wire.requests.size)
         wire.done()
     }
 
-    @Test fun choicesExcludeUnrelatedIngressAndDoNotTreatDnsMismatchAsReady() {
+    @Test fun metadataRejectsDuplicatesOversizeAndInvalidPaginationWithoutFollowup() {
+        val invalid = listOf(
+            envelope(JSONArray().put(tunnelJson()).put(tunnelJson())),
+            envelope(JSONArray().apply { repeat(51) { put(tunnelJson()) } }),
+            envelope(JSONArray().put(tunnelJson())).put("result_info", JSONObject().put("page", 2)),
+            envelope(JSONArray().put(tunnelJson())).put("result_info", JSONObject().put("per_page", 51)),
+            envelope(JSONArray().put(tunnelJson())).put("result_info", JSONObject().put("total_count", -1)),
+            envelope(JSONArray().put(tunnelJson())).put("result_info", "not-an-object"),
+        )
+        for (value in invalid) {
+            val wire = Wire(); wire.answer(value)
+            failure(CloudflareFailure.Kind.INVALID_RESPONSE) { wire.api.tunnelsPage(account(), 1, CloudflareRequestScope()) }
+            assertEquals(1, wire.requests.size); wire.done()
+        }
+    }
+
+    @Test fun finalNonemptyPageIsLimitedNotCompleteAndEnumerationNeverReturnsPartial() {
+        for (size in listOf(1, 50)) {
+            val wire = Wire()
+            val values = JSONArray().apply { (1..size).forEach {
+                put(tunnelJson("33333333-3333-4333-8333-${it.toString().padStart(12, '0')}"))
+            } }
+            wire.answer(envelope(values))
+            val page = wire.api.tunnelsPage(account(), 100, CloudflareRequestScope())
+            assertNull(page.next); assertFalse(page.complete)
+            failure(CloudflareFailure.Kind.INVALID_RESPONSE) { wire.api.tunnelsPage(account(), 101, CloudflareRequestScope()) }
+            assertEquals(1, wire.requests.size); wire.done()
+        }
         val wire = Wire()
-        wire.answer(envelope(zoneJson()))
-        wire.answer(envelope(JSONArray().put(tunnelJson()).put(tunnelJson(SECOND))))
-        val unrelated = route().apply { getJSONArray("ingress").getJSONObject(0).put("service", "http://127.0.0.1:9999") }
-        wire.answer(config(unrelated))
-        wire.answer(config(route(), SECOND))
-        wire.answer(envelope(JSONArray().put(dns()))) // points to first tunnel, not SECOND
-        val result = wire.api.existingChoices(CloudflareAccountSelection(account(), zone()), SERVICE, CloudflareRequestScope())
-        assertTrue(result.compatible.isEmpty())
-        assertEquals(listOf(CloudflareExcludedChoice.Reason.INCOMPATIBLE_INGRESS, CloudflareExcludedChoice.Reason.DNS_MISMATCH), result.excluded.map { it.reason })
-        assertEquals(5, wire.requests.size); wire.done()
+        repeat(100) { index -> wire.answer(envelope(JSONArray().put(
+            tunnelJson("33333333-3333-4333-8333-${(index + 1).toString().padStart(12, '0')}")))) {
+            assertEquals("${index + 1}", it.url.queryParameter("page"))
+        } }
+        failure(CloudflareFailure.Kind.RESPONSE_TOO_LARGE) { wire.api.tunnels(account(), CloudflareRequestScope()) }
+        assertEquals(100, wire.requests.size); wire.done()
+    }
+
+    @Test fun filteredCountsNeverTerminateShortMetadataPagesOrLimitUnfilteredTotals() {
+        for (count in listOf(1000, 6000)) {
+            val wire = Wire()
+            wire.answer(envelope(JSONArray().put(tunnelJson())).put("result_info", JSONObject()
+                .put("page", 1).put("per_page", 50).put("total_pages", 1).put("total_count", count)))
+            val first = wire.api.tunnelsPage(account(), 1, CloudflareRequestScope())
+            assertFalse(first.complete); assertEquals(2, first.next)
+            assertEquals(1, wire.requests.size) // No automatic next metadata request.
+            wire.done()
+        }
+        for (pages in listOf(0, 1)) for (count in listOf(0, 6000)) {
+            val wire = Wire()
+            wire.answer(envelope(JSONArray()).put("result_info", JSONObject()
+                .put("page", 1).put("total_pages", pages).put("total_count", count)))
+            val empty = wire.api.tunnelsPage(account(), 1, CloudflareRequestScope())
+            assertTrue(empty.complete); assertTrue(empty.items.isEmpty()); assertNull(empty.next)
+            assertEquals(1, wire.requests.size); wire.done()
+        }
+    }
+
+    @Test fun sharedDnsPaginationUsesReturnedArraysNotUnfilteredCounts() {
+        for (hasRecord in listOf(false, true)) {
+            val wire = Wire()
+            if (hasRecord) wire.answer(envelope(JSONArray().put(dns())).put("result_info", JSONObject()
+                .put("page", 1).put("total_count", 6000).put("total_pages", 1)))
+            wire.answer(envelope(JSONArray()).put("result_info", JSONObject().put("total_count", 6000))) {
+                assertEquals(if (hasRecord) "2" else "1", it.url.queryParameter("page"))
+            }
+            assertEquals(if (hasRecord) 1 else 0, wire.api.dns(zone(), HOST, CloudflareRequestScope()).size)
+            assertEquals(if (hasRecord) 2 else 1, wire.requests.size); wire.done()
+        }
+    }
+
+    @Test fun cancelledOrForeignMetadataRequestNeverReachesHttp() {
+        val wire = Wire()
+        val scope = CloudflareRequestScope().also { it.cancel() }
+        failure(CloudflareFailure.Kind.CANCELLED) { wire.api.tunnelsPage(account(), 1, scope) }
+        failure(CloudflareFailure.Kind.PERMISSION) { wire.api.tunnelsPage(CloudflareAccount(OTHER, "Other"), 1, CloudflareRequestScope()) }
+        assertTrue(wire.requests.isEmpty()); wire.done()
     }
 
     @Test fun closeCancelsObtainedScopesAndPreventsFurtherCredentialUse() {

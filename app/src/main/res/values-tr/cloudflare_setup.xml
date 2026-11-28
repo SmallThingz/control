@@ -24,4 +24,9 @@
     <string name="rc_cloudflare_setup_apply_help">Control bağlantı ayrıntılarını doldurur. Değişikliklerinizi uygulayın, ardından bir oturum başlatın.</string>
     <string name="rc_cloudflare_setup_connect_help">HTTPS MCP adresini ChatGPT’deki Plugins bölümüne kopyalayın, ardından Control’de bağlantı isteğini onaylayın.</string>
     <string name="rc_cloudflare_setup_cleanup_help">Durdur, bağlantıyı sonlandırır. Kayıtlı Cloudflare bağlantısını kaldır, bu uygulamadaki ayarları temizler; Cloudflare hesabınızdaki tünelleri veya DNS kayıtlarını silmez.</string>
+    <string name="rc_cloudflare_browse_connections">Mevcut bağlantılara göz at</string>
+    <string name="rc_cloudflare_previous_page">Önceki sayfa</string>
+    <string name="rc_cloudflare_next_page">Sonraki sayfa</string>
+    <string name="rc_cloudflare_page_empty">Bu sayfada uzaktan yönetilen bağlantı yok.</string>
+    <string name="rc_cloudflare_page_limit">Göz atma sınırına ulaşıldı. Başka bağlantılar olabilir.</string>
 </resources>

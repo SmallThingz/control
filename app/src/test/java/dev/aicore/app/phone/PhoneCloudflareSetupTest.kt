@@ -14,6 +14,7 @@ import java.util.concurrent.TimeUnit
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Protocol
+import okhttp3.Request
 import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.json.JSONArray
@@ -25,7 +26,7 @@ import org.junit.Test
  * queued main/HTTP work and an interceptor which never proceeds: no browser/account/network.
  */
 class PhoneCloudflareSetupTest {
-    private class Process : java.lang.Process() {
+    internal class Process : java.lang.Process() {
         private val ended = CountDownLatch(1)
         @Volatile private var alive = true
         @Volatile private var code = 0
@@ -42,7 +43,7 @@ class PhoneCloudflareSetupTest {
         override fun destroyForcibly(): java.lang.Process { destroy(); return this }
     }
 
-    private class Worker : AbstractExecutorService() {
+    internal class Worker : AbstractExecutorService() {
         private val tasks = ArrayDeque<Runnable>()
         private var stopped = false
         override fun execute(command: Runnable) { check(!stopped); tasks.add(command) }
@@ -55,16 +56,18 @@ class PhoneCloudflareSetupTest {
         override fun awaitTermination(timeout: Long, unit: TimeUnit) = isTerminated
     }
 
-    private class Host : PhoneCloudflareSetup.Host {
+    internal class Host : PhoneCloudflareSetup.Host {
         var attached = true
         var opened = 0
+        var renders = 0
+        var selectionChanges = 0
         var delivered = 0
         var closed = 0
         var accepted = true
         var result: CloudflarePreparedNamedSetup? = null
         var resultJournal: CloudflareSetupJournal? = null
-        override fun render() { check(attached) }
-        override fun selectionChanged() { check(attached) }
+        override fun render() { check(attached); renders++ }
+        override fun selectionChanged() { check(attached); selectionChanges++ }
         override fun openBrowser(url: String): Boolean { check(attached); assertEquals(loginUrl(), url); opened++; return true }
         override fun prepared(value: CloudflarePreparedNamedSetup, journal: CloudflareSetupJournal): Boolean {
             check(attached); result = value; resultJournal = journal; delivered++; return accepted
@@ -73,7 +76,8 @@ class PhoneCloudflareSetupTest {
         override fun close() { attached = false }
     }
 
-    private class Fixture(private val pending: CloudflareSetupJournalSnapshot? = null) : AutoCloseable {
+    internal class Fixture(pending: CloudflareSetupJournalSnapshot? = null,
+        journalsOverride: PhoneCloudflareSetup.Journals? = null) : AutoCloseable {
         val home = Files.createTempDirectory("control-setup-controller-").toFile()
         val process = Process()
         val main = LinkedBlockingQueue<() -> Unit>()
@@ -83,7 +87,13 @@ class PhoneCloudflareSetupTest {
         var journalOpens = 0
         var openedResume: CloudflareSetupJournalSnapshot? = null
         var historyReads = 0
+        var history = listOfNotNull(pending)
+        var listStatus = 200
+        var dnsId = DNS
+        var metadata: ((Int) -> JSONObject)? = null
+        var beforeResponse: ((Request) -> Unit)? = null
         val requests = mutableListOf<Pair<String, String>>()
+        val requestUrls = mutableListOf<okhttp3.HttpUrl>()
         val host = Host()
         private val launched = CountDownLatch(1)
         private val login = CloudflareAccountLogin.controlled(
@@ -94,6 +104,8 @@ class PhoneCloudflareSetupTest {
             val request = chain.request()
             val path = request.url.encodedPath.removePrefix("/client/v4")
             requests += request.method to path
+            requestUrls += request.url
+            beforeResponse?.invoke(request)
             // A successful create is deliberately not synthesized by the failure control.
             if (request.method == "POST") {
                 assertEquals("/accounts/$ACCOUNT/cfd_tunnel", path)
@@ -103,27 +115,37 @@ class PhoneCloudflareSetupTest {
             val value: Any = when (path) {
                 "/zones/$ZONE" -> JSONObject().put("id", ZONE).put("name", "example.invalid").put("status", "active")
                     .put("account", JSONObject().put("id", ACCOUNT).put("name", "Synthetic account"))
-                "/accounts/$ACCOUNT/cfd_tunnel" -> JSONArray().put(tunnel(TUNNEL, true)).put(tunnel(LOCAL, false))
+                "/accounts/$ACCOUNT/cfd_tunnel" -> if (request.url.queryParameter("page") == "1")
+                    JSONArray().put(tunnel(TUNNEL, true)).put(tunnel(LOCAL, false)) else JSONArray()
                 "/accounts/$ACCOUNT/cfd_tunnel/$TUNNEL/configurations" -> JSONObject().put("config", configuration())
-                "/zones/$ZONE/dns_records" -> if (request.url.queryParameter("name") == HOSTNAME) JSONArray().put(
-                    JSONObject().put("id", DNS).put("name", HOSTNAME).put("type", "CNAME")
-                        .put("content", "$TUNNEL.cfargotunnel.com").put("proxied", true)) else JSONArray()
+                "/accounts/$ACCOUNT/cfd_tunnel/$OTHER_TUNNEL/configurations" -> JSONObject().put("config", configuration(OTHER_HOST))
+                "/zones/$ZONE/dns_records" -> {
+                    val hostname = request.url.queryParameter("name")
+                    if (request.url.queryParameter("page") == "1" && (hostname == HOSTNAME || hostname == OTHER_HOST)) JSONArray().put(
+                        JSONObject().put("id", dnsId).put("name", hostname).put("type", "CNAME")
+                            .put("content", "${if (hostname == HOSTNAME) TUNNEL else OTHER_TUNNEL}.cfargotunnel.com").put("proxied", true))
+                    else JSONArray()
+                }
                 "/accounts/$ACCOUNT/cfd_tunnel/$TUNNEL/token" -> "synthetic-connector-token"
+                "/accounts/$ACCOUNT/cfd_tunnel/$OTHER_TUNNEL/token" -> "synthetic-other-connector-token"
                 else -> error("Unexpected synthetic operation")
             }
-            val envelope = JSONObject().put("success", true).put("result", value)
-            Response.Builder().request(request).protocol(Protocol.HTTP_1_1).code(200).message("synthetic")
+            val isList = path == "/accounts/$ACCOUNT/cfd_tunnel"
+            val envelope = if (isList && metadata != null) metadata!!.invoke(request.url.queryParameter("page")!!.toInt())
+                else JSONObject().put("success", true).put("result", value)
+            Response.Builder().request(request).protocol(Protocol.HTTP_1_1).code(if (isList) listStatus else 200).message("synthetic")
                 .body(envelope.toString().toResponseBody("application/json".toMediaType())).build()
         }.build())
-        val setup = PhoneCloudflareSetup(login, SERVICE, object : PhoneCloudflareSetup.Journals {
+        val setup = PhoneCloudflareSetup(login, SERVICE, journalsOverride ?: object : PhoneCloudflareSetup.Journals {
             override fun history(): List<CloudflareSetupJournalSnapshot> {
                 historyReads++
-                return listOfNotNull(pending)
+                return history.toList()
             }
             override fun open(resume: CloudflareSetupJournalSnapshot?): CloudflareSetupJournal {
-                assertEquals(pending, resume)
                 openedResume = resume
                 journalOpens++
+                if (resume != null) check(history.any { it == resume && it.pending })
+                else if (history.size >= 8) throw CloudflareSetupJournalCapacityException()
                 return journalSink
             }
         }, http, worker) { main.add(it) }
@@ -161,6 +183,20 @@ class PhoneCloudflareSetupTest {
             assertTrue(requests.all { it.first == "GET" })
             assertTrue(journal.isEmpty())
             assertEquals(0, journalOpens)
+        }
+
+        fun existing() {
+            setup.browse(); worker.runNext()
+            until { setup.phase == PhoneCloudflareSetup.Phase.CHOOSING }
+            assertNull(setup.browsingError)
+        }
+
+        fun inspect(id: String = TUNNEL) {
+            setup.selectTunnel(id); setup.review(); worker.runNext()
+            until { setup.phase == PhoneCloudflareSetup.Phase.REVIEW }
+            assertEquals(id, setup.reviewedTunnelId)
+            assertTrue(journal.isEmpty()); assertEquals(0, journalOpens)
+            assertTrue(requests.none { it.second.endsWith("/token") })
         }
 
         fun until(predicate: () -> Boolean) {
@@ -216,7 +252,7 @@ class PhoneCloudflareSetupTest {
 
     @Test fun confirmedAdoptionWaitsForCurrentAttachmentAndStagesOnlyOnce() = Fixture().use { f ->
         f.choices()
-        f.setup.select(1); f.setup.review()
+        f.existing(); f.inspect()
         assertTrue(f.journal.isEmpty())
         f.setup.confirm(); f.attachment.close()
         f.worker.runNext()
@@ -239,7 +275,7 @@ class PhoneCloudflareSetupTest {
     }
 
     @Test fun cancelAfterPreparedButBeforeMainDeliveryCannotStageOrRetry() = Fixture().use { f ->
-        f.choices(); f.setup.select(1); f.setup.review(); f.setup.confirm()
+        f.choices(); f.existing(); f.inspect(); f.setup.confirm()
         f.worker.runNext()
         assertTrue(f.journal.last() is CloudflareSetupEvent.Prepared)
         val count = f.requests.size
@@ -274,6 +310,258 @@ class PhoneCloudflareSetupTest {
         assertEquals(0, f.host.delivered)
     }
 
+    @Test fun idleSelectionsRetainPresentationButBusyAndErrorSelectionsRebuild() = Fixture().use { f ->
+        f.choices(); f.existing()
+        val renders = f.host.renders
+        val selections = f.host.selectionChanges
+        f.setup.selectCreate(); f.setup.selectTunnel(TUNNEL)
+        assertEquals(renders, f.host.renders); assertEquals(selections + 2, f.host.selectionChanges)
+        f.setup.review()
+        assertEquals(PhoneCloudflareSetup.Phase.INSPECTING, f.setup.phase)
+        val busyRenders = f.host.renders
+        val beforeHttp = f.requests.size
+        f.setup.selectCreate()
+        assertEquals(busyRenders + 1, f.host.renders)
+        assertEquals(PhoneCloudflareSetup.Phase.CHOOSING, f.setup.phase)
+        f.worker.runNext(); while (true) (f.main.poll() ?: break).invoke()
+        assertEquals(beforeHttp, f.requests.size); assertNull(f.setup.reviewedTunnelId)
+        f.listStatus = 403; f.setup.browse(); f.worker.runNext()
+        f.until { f.setup.phase == PhoneCloudflareSetup.Phase.CHOOSING }
+        assertNotNull(f.setup.browsingError)
+        val errorRenders = f.host.renders
+        f.setup.selectCreate()
+        assertEquals(errorRenders + 1, f.host.renders); assertNull(f.setup.browsingError)
+        assertEquals(selections + 2, f.host.selectionChanges)
+        assertEquals(0, f.journalOpens); assertTrue(f.journal.isEmpty())
+    }
+
+    @Test fun createReviewWith33RemotesNeverEnumeratesCatalogue() = Fixture().use { f ->
+        // The old production eager entry point enumerates this account and fails its 32-remote gate.
+        f.metadata = { envelope(JSONArray().apply { (1..33).forEach { put(tunnel(numberedId(it), true)) } }) }
+        f.choices()
+        f.setup.select(0); f.setup.review()
+        assertEquals(PhoneCloudflareSetup.Phase.REVIEW, f.setup.phase)
+        assertEquals(listOf("GET" to "/zones/$ZONE"), f.requests)
+        assertEquals(0, f.historyReads); assertEquals(0, f.journalOpens)
+        assertTrue(f.journal.isEmpty()); assertNull(f.setup.reviewedTunnelId)
+    }
+
+    @Test fun createDoesNotDependOnAnyListPermissionAndListFailureKeepsCreate() = Fixture().use { f ->
+        f.listStatus = 403
+        f.choices(); f.setup.select(0); f.setup.review()
+        assertEquals(listOf("GET" to "/zones/$ZONE"), f.requests)
+        f.setup.back(); f.setup.browse(); f.worker.runNext()
+        f.until { f.setup.phase == PhoneCloudflareSetup.Phase.CHOOSING }
+        assertNotNull(f.setup.browsingError)
+        assertEquals(2, f.requests.size)
+        f.setup.selectCreate(); f.setup.review()
+        assertEquals(PhoneCloudflareSetup.Phase.REVIEW, f.setup.phase)
+        assertEquals(2, f.requests.size); assertEquals(0, f.journalOpens)
+        // Normal confirmation still reaches endpoint-specific checks; the browsing error did not release login.
+        f.setup.confirm(); f.worker.runNext()
+        f.until { f.setup.phase == PhoneCloudflareSetup.Phase.FAILED }
+        assertEquals(1, f.requests.count { it.first == "POST" })
+    }
+
+    @Test fun localOnlyPageKeepsNextAndSecondPageChecksOnlySelectedRemote() = Fixture().use { f ->
+        f.metadata = { page -> if (page == 1) envelope(localPage()) else envelope(JSONArray().put(tunnel(TUNNEL, true))) }
+        f.choices(); f.existing()
+        assertEquals(50, f.setup.page!!.items.size)
+        assertTrue(f.setup.page!!.items.none { it.remote }); assertEquals(2, f.setup.page!!.next)
+        assertEquals(2, f.requests.size); assertEquals(0, f.historyReads)
+        f.setup.loadPage(2); f.worker.runNext()
+        f.until { f.setup.phase == PhoneCloudflareSetup.Phase.CHOOSING }
+        assertEquals(TUNNEL, f.setup.page!!.items.single().id)
+        assertEquals(3, f.requests.size)
+        assertEquals(listOf("1", "2"), f.requestUrls.filter { it.encodedPath.endsWith("/cfd_tunnel") }.map { it.queryParameter("page") })
+        f.inspect()
+        assertEquals(listOf(
+            "GET" to "/zones/$ZONE", "GET" to "/accounts/$ACCOUNT/cfd_tunnel/$TUNNEL/configurations",
+            "GET" to "/zones/$ZONE/dns_records", "GET" to "/zones/$ZONE/dns_records",
+        ), f.requests.drop(3))
+    }
+
+    @Test fun malformedSecondPageAndCrossPageDuplicateNeverReplacePageOrBlockCreate() {
+        for (duplicate in listOf(false, true)) Fixture().use { f ->
+            f.metadata = { page -> if (page == 1) envelope(localPage()) else if (duplicate)
+                envelope(JSONArray().put(tunnel(numberedId(1), true)).put(tunnel(TUNNEL, true)))
+                else envelope(JSONArray().put(tunnel(TUNNEL, true))).put("result_info", JSONObject().put("page", 1)) }
+            f.choices(); f.existing()
+            val first = f.setup.page
+            f.setup.loadPage(2); f.worker.runNext()
+            f.until { f.setup.phase == PhoneCloudflareSetup.Phase.CHOOSING }
+            assertNotNull(f.setup.browsingError); assertSame(first, f.setup.page)
+            assertEquals(3, f.requests.size); assertEquals(0, f.historyReads)
+            f.setup.selectCreate(); f.setup.review()
+            assertEquals(PhoneCloudflareSetup.Phase.REVIEW, f.setup.phase)
+            assertNull(f.setup.reviewedTunnelId); assertEquals(0, f.journalOpens)
+        }
+    }
+
+    @Test fun postedInspectionCannotAttachAReceiptToCreateOrAnotherTunnel() {
+        for (create in listOf(true, false)) Fixture(preparedReceipt()).use { f ->
+            f.metadata = { page -> envelope(if (page == 1)
+                JSONArray().put(tunnel(TUNNEL, true)).put(tunnel(OTHER_TUNNEL, true)) else JSONArray()) }
+            f.choices(); f.existing()
+            f.setup.selectTunnel(TUNNEL); f.setup.review(); f.worker.runNext() // A inspection posted, not delivered.
+            if (create) f.setup.selectCreate() else f.setup.selectTunnel(OTHER_TUNNEL)
+            f.setup.review()
+            while (true) (f.main.poll() ?: break).invoke()
+            assertNull(f.setup.reviewedTunnelId); assertEquals(0, f.journalOpens)
+            if (!create) {
+                assertEquals(PhoneCloudflareSetup.Phase.INSPECTING, f.setup.phase)
+                f.worker.runNext(); f.until { f.setup.phase == PhoneCloudflareSetup.Phase.REVIEW }
+                assertEquals(OTHER_TUNNEL, f.setup.reviewedTunnelId)
+            }
+            f.setup.confirm(); f.worker.runNext()
+            f.until { f.setup.phase == PhoneCloudflareSetup.Phase.CLOSED || f.setup.phase == PhoneCloudflareSetup.Phase.FAILED }
+            assertNull(f.openedResume) // A's exact pending receipt never became B/Create's receipt.
+            if (!create) assertEquals(OTHER_TUNNEL, f.host.result!!.binding.tunnelId)
+        }
+    }
+
+    @Test fun sameRowOnAnotherPageCannotReceivePostedInspectionOrResume() = Fixture(preparedReceipt()).use { f ->
+        f.metadata = { page -> if (page == 1) envelope(JSONArray().put(tunnel(TUNNEL, true)))
+            .put("result_info", JSONObject().put("page", 1).put("total_pages", 2))
+            else envelope(JSONArray().put(tunnel(OTHER_TUNNEL, true))) }
+        f.choices(); f.existing()
+        f.setup.select(1); f.setup.review(); f.worker.runNext()
+        f.setup.loadPage(2)
+        while (true) (f.main.poll() ?: break).invoke()
+        assertEquals(PhoneCloudflareSetup.Phase.PAGE_LOADING, f.setup.phase)
+        assertNull(f.setup.reviewedTunnelId)
+        f.worker.runNext(); f.until { f.setup.phase == PhoneCloudflareSetup.Phase.CHOOSING }
+        f.inspect(OTHER_TUNNEL)
+        assertEquals(0, f.journalOpens)
+    }
+
+    @Test fun ordinaryDetachRetainsInspectionAndRendersOnlyReplacementHost() = Fixture(preparedReceipt()).use { f ->
+        f.choices(); f.existing()
+        f.setup.selectTunnel(TUNNEL); f.setup.review(); f.attachment.close()
+        f.worker.runNext(); f.until { f.setup.phase == PhoneCloudflareSetup.Phase.REVIEW }
+        assertEquals(TUNNEL, f.setup.reviewedTunnelId)
+        assertEquals(0, f.host.delivered); assertEquals(0, f.journalOpens)
+        val replacement = Host(); f.attachment = f.setup.attachHost(replacement)
+        f.setup.confirm(); f.worker.runNext()
+        f.until { f.setup.phase == PhoneCloudflareSetup.Phase.CLOSED }
+        assertEquals(1, replacement.delivered); assertEquals(0, f.host.delivered)
+        assertEquals(preparedReceipt(), f.openedResume)
+    }
+
+    @Test fun queuedActiveAndPostedReadCancellationCannotPublishOrOpenJournal() {
+        for (stage in listOf("queued", "active", "posted")) Fixture(preparedReceipt()).use { f ->
+            f.choices(); f.existing()
+            val baseline = f.requests.size
+            f.setup.selectTunnel(TUNNEL); f.setup.review()
+            if (stage == "active") f.beforeResponse = { if (it.url.encodedPath.endsWith("/configurations")) f.setup.close() }
+            if (stage == "queued") f.setup.close()
+            f.worker.runNext()
+            if (stage == "posted") f.setup.close()
+            f.worker.drain()
+            while (true) (f.main.poll() ?: break).invoke()
+            assertEquals(PhoneCloudflareSetup.Phase.CLOSED, f.setup.phase)
+            assertNull(f.setup.reviewedTunnelId)
+            assertEquals(0, f.journalOpens); assertTrue(f.journal.isEmpty()); assertEquals(0, f.host.delivered)
+            if (stage == "queued") assertEquals(baseline, f.requests.size)
+            if (stage == "active") assertTrue(f.requests.none { it.second.endsWith("/dns_records") })
+        }
+    }
+
+    @Test fun pageCompletionAfterCreateAndBackCannotOverwriteOwnerState() = Fixture().use { f ->
+        f.choices(); f.setup.browse(); f.worker.runNext()
+        f.setup.selectCreate(); f.setup.review()
+        while (true) (f.main.poll() ?: break).invoke()
+        assertEquals(PhoneCloudflareSetup.Phase.REVIEW, f.setup.phase); assertNull(f.setup.page)
+        f.setup.back(); f.setup.browse(); f.setup.back(); f.worker.runNext()
+        while (true) (f.main.poll() ?: break).invoke()
+        assertEquals(PhoneCloudflareSetup.Phase.CHOOSING, f.setup.phase); assertNull(f.setup.page)
+        assertEquals(2, f.requests.size); assertEquals(0, f.journalOpens)
+    }
+
+    @Test fun exactLaterPreparedWinsOverPartialAndOlderFingerprintWithoutNewSlot() = Fixture().use { f ->
+        val exact = preparedReceipt(8)
+        val partial = preparedReceipt(1).let { it.copy(events = it.events.dropLast(1)) }
+        f.history = listOf(partial) + (2..7).map { preparedReceipt(it, "0".repeat(64)) } + exact
+        f.choices(); f.existing(); f.inspect()
+        assertEquals(0, f.journalOpens); assertTrue(f.journal.isEmpty())
+        f.setup.confirm(); f.worker.runNext(); f.until { f.setup.phase == PhoneCloudflareSetup.Phase.CLOSED }
+        assertEquals(exact, f.openedResume)
+        assertEquals(exact.prepared, f.host.result!!.binding)
+        assertEquals(1, f.journalOpens); assertTrue(f.journal.isEmpty())
+        assertEquals(8, f.history.size)
+    }
+
+    @Test fun eightPreparedReceiptsReopenExactOwnerWithoutAppendedEvents() = Fixture().use { f ->
+        f.history = (1..8).map { preparedReceipt(it) }
+        val original = f.history
+        f.choices(); f.existing(); f.inspect()
+        assertEquals(0, f.journalOpens); assertTrue(f.journal.isEmpty())
+        f.setup.confirm(); f.worker.runNext(); f.until { f.setup.phase == PhoneCloudflareSetup.Phase.CLOSED }
+        assertEquals(original.first(), f.openedResume)
+        assertEquals(original.first().prepared, f.host.result!!.binding)
+        assertEquals(original, f.history)
+        assertEquals(1, f.journalOpens); assertTrue(f.journal.isEmpty())
+    }
+
+    @Test fun activeInspectionRetiredByCreateCannotPublishFailureOrReceipt() = Fixture(preparedReceipt()).use { f ->
+        f.choices(); f.existing()
+        f.beforeResponse = { if (it.url.encodedPath.endsWith("/configurations")) {
+            f.setup.selectCreate(); f.setup.review()
+        } }
+        f.setup.selectTunnel(TUNNEL); f.setup.review(); f.worker.runNext()
+        while (true) (f.main.poll() ?: break).invoke()
+        assertEquals(PhoneCloudflareSetup.Phase.REVIEW, f.setup.phase)
+        assertNull(f.setup.reviewedTunnelId); assertNull(f.setup.browsingError)
+        assertTrue(f.requests.none { it.second.endsWith("/dns_records") || it.second.endsWith("/token") })
+        assertEquals(0, f.historyReads); assertEquals(0, f.journalOpens); assertTrue(f.journal.isEmpty())
+    }
+
+    @Test fun eightPartialReceiptsCannotResumeOrBypassExistingCapacity() = Fixture().use { f ->
+        f.history = (1..8).map { index ->
+            val item = preparedReceipt(index)
+            item.copy(events = if (index % 2 == 0) item.events.take(3) // Created tunnel only.
+                else item.events.take(2) + CloudflareSetupEvent.MutationUncertain(
+                    item.events.filterIsInstance<CloudflareSetupEvent.Started>().single().operationId,
+                    CloudflareSetupEvent.Step.CREATE_TUNNEL)) // No returned resource IDs.
+        }
+        assertTrue(f.history.all { it.pending && it.prepared == null })
+        assertEquals(4, f.history.count { it.resources.isEmpty() })
+        val original = f.history
+        f.choices(); f.existing(); f.inspect()
+        assertEquals(0, f.journalOpens)
+        val before = f.requests.size
+        f.setup.confirm(); f.worker.runNext(); f.until { f.setup.phase == PhoneCloudflareSetup.Phase.FAILED }
+        assertNull(f.openedResume); assertEquals(1, f.journalOpens)
+        assertEquals(before, f.requests.size); assertTrue(f.journal.isEmpty()); assertEquals(original, f.history)
+        assertEquals(0, f.host.delivered)
+    }
+
+    @Test fun changedDnsAfterPreparedInspectionFailsWithoutTokenEventsOrFallback() = Fixture(preparedReceipt()).use { f ->
+        f.choices(); f.existing(); f.inspect()
+        val original = f.history
+        f.dnsId = "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+        f.setup.confirm(); f.worker.runNext(); f.until { f.setup.phase == PhoneCloudflareSetup.Phase.FAILED }
+        assertEquals(original.single(), f.openedResume); assertEquals(1, f.journalOpens)
+        assertEquals(original, f.history); assertTrue(f.journal.isEmpty()); assertEquals(0, f.host.delivered)
+        assertTrue(f.requests.all { it.first == "GET" })
+        assertTrue(f.requests.none { it.second.endsWith("/token") })
+    }
+
+    @Test fun changedOrResolvedPreparedBeforeOrDuringConfirmNeverFallsBack() {
+        for (during in listOf(false, true)) for (resolved in listOf(false, true)) Fixture(preparedReceipt()).use { f ->
+            f.choices(); f.existing(); f.inspect()
+            fun change() { f.history = f.history.map {
+                if (resolved) it.copy(committed = true) else it.copy(owner = UUID.fromString("90000000-0000-4000-8000-000000000001"))
+            } }
+            if (during) f.beforeResponse = { if (it.url.encodedPath.endsWith("/configurations")) change() }
+            else change()
+            f.setup.confirm(); f.worker.runNext(); f.until { f.setup.phase == PhoneCloudflareSetup.Phase.FAILED }
+            assertEquals(if (during) 1 else 0, f.journalOpens)
+            assertEquals(0, f.host.delivered); assertTrue(f.journal.isEmpty())
+            assertTrue(f.requests.all { it.first == "GET" })
+        }
+    }
+
     @Test fun pendingPreparedExistingChoiceResumesExactReceiptWithoutNewOperation() {
         val operation = "10000000-0000-4000-8000-000000000001"
         val tunnel = CloudflareSetupResource(operation, ACCOUNT, TUNNEL, null, null,
@@ -291,10 +579,11 @@ class PhoneCloudflareSetupTest {
                 CloudflareSetupEvent.Resource(dns), CloudflareSetupEvent.Prepared(binding)), committed = false)
         Fixture(pending).use { f ->
             f.choices()
+            f.existing()
             val catalogueRequests = f.requests.size
             assertTrue(f.requests.none { it.second.endsWith("/token") })
-            f.setup.select(1); f.setup.review()
-            assertEquals(catalogueRequests, f.requests.size)
+            f.inspect()
+            assertEquals(catalogueRequests + 4, f.requests.size)
             assertEquals(0, f.journalOpens)
             f.setup.confirm()
             f.attachment.close()
@@ -328,15 +617,34 @@ class PhoneCloudflareSetupTest {
         private const val ZONE = CloudflareCertificateSessionTest.ZONE
         private const val TUNNEL = "11111111-2222-4333-8444-555555555555"
         private const val LOCAL = "22222222-2222-4333-8444-555555555555"
+        private const val OTHER_TUNNEL = "44444444-4444-4444-8444-444444444444"
+        private const val OTHER_HOST = "control-other.example.invalid"
         private const val DNS = "dddddddddddddddddddddddddddddddd"
         private const val HOSTNAME = "control-existing.example.invalid"
         private const val SERVICE = "http://127.0.0.1:18888"
         private fun tunnel(id: String, remote: Boolean) = JSONObject().put("id", id).put("name", "Synthetic connection")
             .put("config_src", if (remote) "cloudflare" else "local").put("deleted_at", JSONObject.NULL)
-        private fun configuration() = JSONObject().put("ingress", JSONArray().put(JSONObject()
-            .put("hostname", HOSTNAME).put("service", SERVICE)
+        private fun configuration(hostname: String = HOSTNAME) = JSONObject().put("ingress", JSONArray().put(JSONObject()
+            .put("hostname", hostname).put("service", SERVICE)
             .put("originRequest", JSONObject().put("httpHostHeader", SERVICE.removePrefix("http://"))))
             .put(JSONObject().put("service", "http_status:404")))
+        private fun envelope(value: Any) = JSONObject().put("success", true).put("result", value)
+        private fun numberedId(index: Int) = "33333333-3333-4333-8333-${index.toString().padStart(12, '0')}"
+        private fun localPage() = JSONArray().apply { (1..50).forEach { put(tunnel(numberedId(it), false)) } }
+        internal fun preparedReceipt(index: Int = 1, fingerprint: String = CloudflareTunnelConfiguration(configuration().toString()).fingerprint()): CloudflareSetupJournalSnapshot {
+            val operation = "10000000-0000-4000-8000-${index.toString().padStart(12, '0')}"
+            val owner = UUID.fromString("20000000-0000-4000-8000-${index.toString().padStart(12, '0')}")
+            val resources = listOf(
+                CloudflareSetupResource(operation, ACCOUNT, TUNNEL, null, null, CloudflareSetupResource.Kind.TUNNEL, CloudflareSetupResource.Provenance.CREATED),
+                CloudflareSetupResource(operation, ACCOUNT, TUNNEL, ZONE, DNS, CloudflareSetupResource.Kind.DNS_RECORD, CloudflareSetupResource.Provenance.ADOPTED),
+            )
+            val binding = CloudflareNamedBinding(ACCOUNT, TUNNEL, ZONE, DNS, "https://$HOSTNAME", operation, fingerprint, resources)
+            return CloudflareSetupJournalSnapshot(owner, null, listOf(
+                CloudflareSetupEvent.Started(operation, ACCOUNT, ZONE, HOSTNAME),
+                CloudflareSetupEvent.BeforeMutation(operation, CloudflareSetupEvent.Step.CREATE_TUNNEL, ACCOUNT, null, ZONE),
+                CloudflareSetupEvent.Resource(resources[0]), CloudflareSetupEvent.Resource(resources[1]), CloudflareSetupEvent.Prepared(binding),
+            ), committed = false)
+        }
         private fun loginUrl(): String {
             val key = Base64.getUrlEncoder().encodeToString(ByteArray(32) { 7 })
             return "https://dash.cloudflare.com/argotunnel?aud=&callback=https%3A%2F%2Flogin.cloudflareaccess.org%2F" + key.replace("=", "%3D")

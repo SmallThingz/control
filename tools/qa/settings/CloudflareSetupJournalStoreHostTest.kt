@@ -326,6 +326,66 @@ class CloudflareSetupJournalStoreHostTest {
         assertTrue(CloudflareSetupJournalStore.history(context).isEmpty())
     }
 
+    @Test fun lazyControllerReopensDurablePreparedOwnerAndCommitsOnlyAfterApply() {
+        shadowOf(context.getSystemService(UserManager::class.java)).setUserUnlocked(true)
+        val receipts = (1..8).map { index ->
+            if (index == 8) PhoneCloudflareSetupTest.preparedReceipt(index)
+            else PhoneCloudflareSetupTest.preparedReceipt(index, "0".repeat(64))
+        }
+        receipts.forEach { receipt ->
+            CloudflareSetupJournalStore.open(context, receipt.owner).use { store ->
+                receipt.events.forEach(store::record)
+                assertEquals(receipt, store.snapshot()) // Store validates real intent/provenance ordering.
+            }
+        }
+        val journals = PhoneCloudflareSetup.durableJournals(context)
+        val original = journals.history()
+        val selected = receipts.last()
+        val before = record.readBytes()
+        assertEquals(8, original.size)
+        val privateRecords = listOf("control-cloudflare", "control-cloudflare-oauth").map {
+            File(deviceStorage(context).noBackupFilesDir, it)
+        }
+        val preferences = deviceStorage(context).getSharedPreferences("control.tunnel", Context.MODE_PRIVATE)
+        try {
+            PhoneCloudflareSetupTest.Fixture(journalsOverride = journals).use { f ->
+                f.choices(); f.existing(); f.inspect()
+                assertEquals(original, journals.history()); assertArrayEquals(before, record.readBytes())
+                f.setup.back(); f.inspect()
+                assertEquals(original, journals.history()); assertArrayEquals(before, record.readBytes())
+                assertTrue(f.requests.none { it.second.endsWith("/token") })
+                assertTrue(privateRecords.none { it.exists() }); assertTrue(preferences.all.isEmpty())
+                f.setup.confirm(); f.worker.runNext(); f.until { f.host.delivered == 1 }
+                val prepared = checkNotNull(f.host.result)
+                val resumed = f.host.resultJournal as CloudflareSetupJournalStore
+                assertEquals(selected, resumed.snapshot())
+                assertEquals(selected.prepared, prepared.binding) // Same epoch, IDs and mixed provenance.
+                assertEquals(original, journals.history()); assertArrayEquals(before, record.readBytes())
+                assertEquals(8, journals.history().sumOf { it.events.filterIsInstance<CloudflareSetupEvent.Started>().size })
+                assertTrue(f.requests.all { it.first == "GET" })
+                val oauth = prepared.oauthForDraft(null)
+                val committed = TunnelConfigStore(context)
+                assertThrows(java.io.IOException::class.java) {
+                    resumed.acknowledgeCommitted(prepared.binding) { committed.confirmsPreparedNamedSetup(prepared, oauth.ownerKey) }
+                }
+                assertArrayEquals(before, record.readBytes())
+                persistPhoneSettings(context, theme = null, provider = TunnelProvider.CLOUDFLARE,
+                    chatGpt = null, cloudflare = prepared.connectorToken.value(), integrations = emptyMap(),
+                    clientTokenRotation = null, cloudflareOAuth = oauth, cloudflareMode = CloudflareConnectionMode.NAMED)
+                assertTrue(committed.confirmsPreparedNamedSetup(prepared, oauth.ownerKey))
+                assertEquals(selected, resumed.snapshot())
+                resumed.acknowledgeCommitted(prepared.binding) { committed.confirmsPreparedNamedSetup(prepared, oauth.ownerKey) }
+                assertEquals(selected.copy(committed = true), resumed.snapshot())
+                assertEquals(8, journals.history().size)
+                resumed.close()
+            }
+        } finally {
+            privateRecords.forEach { AtomicFile(it).delete() }
+            check(preferences.edit().clear().commit())
+            check(!pendingSettingsImport(context).exists() || pendingSettingsImport(context).deleteRecursively())
+        }
+    }
+
     @Test fun fullPendingLedgerResumesOriginalReceiptAndCommitsWithoutNewSlot() {
         shadowOf(context.getSystemService(UserManager::class.java)).setUserUnlocked(true)
         val service = "http://127.0.0.1:18888"
@@ -371,17 +431,18 @@ class CloudflareSetupJournalStoreHostTest {
         val answers = ArrayDeque(listOf(envelope(zoneResponse), envelope(zoneResponse),
             envelope(JSONArray().put(JSONObject().put("id", tunnel).put("name", "original-name")
                 .put("config_src", "cloudflare").put("account_tag", account).put("deleted_at", JSONObject.NULL))),
+            envelope(JSONArray()),
             envelope(JSONObject().put("account_id", account).put("tunnel_id", tunnel).put("config", route)),
             envelope(JSONArray().put(JSONObject().put("id", dns).put("zone_id", zone).put("name", hostname)
                 .put("type", "CNAME").put("content", "$tunnel.cfargotunnel.com").put("proxied", true))),
-            envelope(token)))
+            envelope(JSONArray()), envelope(token)))
         val paths = ArrayList<String>()
         val http = CloudflareManagementHttp(OkHttpClient.Builder().addInterceptor { chain ->
             val request = chain.request()
             assertEquals("Resume must remain read-only", "GET", request.method)
             assertTrue("Unexpected extra request", answers.isNotEmpty())
             if (paths.size == 2) assertEquals("false", request.url.queryParameter("is_deleted"))
-            if (paths.size == 4) assertEquals(hostname, request.url.queryParameter("name"))
+            if (paths.size == 5) assertEquals(hostname, request.url.queryParameter("name"))
             paths += request.url.encodedPath
             Response.Builder().request(request).protocol(Protocol.HTTP_1_1).code(200).message("synthetic")
                 .body(answers.removeFirst().toString().toResponseBody()).build()
@@ -408,8 +469,10 @@ class CloudflareSetupJournalStoreHostTest {
                 assertTrue("Current synthetic token must be returned", prepared.connectorToken.value() == token)
                 assertTrue(answers.isEmpty())
                 assertEquals(listOf("/client/v4/zones/$zone", "/client/v4/zones/$zone",
-                    "/client/v4/accounts/$account/cfd_tunnel", "/client/v4/accounts/$account/cfd_tunnel/$tunnel/configurations",
-                    "/client/v4/zones/$zone/dns_records", "/client/v4/accounts/$account/cfd_tunnel/$tunnel/token"), paths)
+                    "/client/v4/accounts/$account/cfd_tunnel", "/client/v4/accounts/$account/cfd_tunnel",
+                    "/client/v4/accounts/$account/cfd_tunnel/$tunnel/configurations",
+                    "/client/v4/zones/$zone/dns_records", "/client/v4/zones/$zone/dns_records",
+                    "/client/v4/accounts/$account/cfd_tunnel/$tunnel/token"), paths)
                 assertEquals(pending, journals.history())
                 assertArrayEquals(before, record.readBytes())
                 val oauth = prepared.oauthForDraft(null)
