@@ -2212,6 +2212,14 @@ class PhoneActivity : Activity() {
             }
     }
 
+    private fun reconcileNotificationPermission() {
+        if (requestingNotifications && foreground && !isFinishing && !isDestroyed &&
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) {
+            requestingNotifications = false
+        }
+    }
+
     private fun openNotificationPermission() {
         if (!canOpenPermissions()) return
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED &&
@@ -2879,6 +2887,7 @@ class PhoneActivity : Activity() {
         super.onWindowFocusChanged(hasFocus)
         if (::execution.isInitialized) integrationApproval.refresh(pairing)
         if (hasFocus && ::execution.isInitialized && foreground && !isDestroyed) {
+            reconcileNotificationPermission()
             visitingPermissionSettings = false
             if (!controllerMetadataReady && !controllerChanging) readController()
             restoreAppearanceSession()
@@ -3014,6 +3023,7 @@ class PhoneActivity : Activity() {
 
     override fun onResume() {
         super.onResume(); foreground = true; protectWhilePaused = false
+        reconcileNotificationPermission()
         bindFeedback()
         if (showReconnectNotice) {
             showReconnectNotice = false

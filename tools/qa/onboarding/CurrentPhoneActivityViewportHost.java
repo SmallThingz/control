@@ -52,7 +52,7 @@ import org.robolectric.shadows.ShadowContextImpl;
 import smallthingz.ui.reverb.ReverbPermissionOnboardingScreen;
 
 /**
- * Fresh full app binding: 037afca + renderer guard, not pristine 037afca.
+ * Retained viewport fixture binding: 037afca + renderer guard, not pristine 037afca.
  * PhoneActivity bytes are unchanged through 41466; exact hashes below remain binding.
  * Only external boundaries are shadowed. The exact PhoneActivity owns routing,
  * configuration handling, rebuilding, viewport capture/restoration, and lifecycle.
@@ -69,7 +69,11 @@ import smallthingz.ui.reverb.ReverbPermissionOnboardingScreen;
  *
  * Uses Carver's immutable resources/native-assets paths below. Dispatch must link
  * java.io.tmpdir/robolectric-nativeruntime-assets to NATIVE_ASSETS before launching.
- * Runtime authorized by root only after Euler's explicit serial release.
+ * The pending-notification lifecycle cases use this host's unchanged external fences
+ * with a separate dispatch-only rebind to full 9fe/d93, plus the candidate's complete
+ * PhoneActivity source overlay. The retained runtime copy records exact bindings.
+ * They model a grant observed before the result callback, not a lost Android callback.
+ * Run only with the authorized serial slot and fresh per-case sandbox.
  */
 public final class CurrentPhoneActivityViewportHost implements AutoCloseable {
     private static final Path OUTPUT = Path.of("/dev/shm/control-fresh-compile-rqednrxx/outputs");
@@ -96,6 +100,8 @@ public final class CurrentPhoneActivityViewportHost implements AutoCloseable {
     private Duration oldFrameDelay;
     private int width = 360, height = 640;
     private int deliveredDenials;
+    private int deliveredNotificationCallbacks;
+    private boolean notificationGrantedExternally;
 
     private static AssertionError forbidden(String call) {
         forbidden.add(call);
@@ -206,6 +212,14 @@ public final class CurrentPhoneActivityViewportHost implements AutoCloseable {
     }
 
     public PhoneActivity openFreshOnboarding() throws Exception {
+        return openFreshOnboarding(true);
+    }
+
+    public PhoneActivity openFreshOnboardingWithPendingNotification() throws Exception {
+        return openFreshOnboarding(false);
+    }
+
+    private PhoneActivity openFreshOnboarding(boolean deliverInitialDenial) throws Exception {
         assertNull("One Activity per fresh host", controller);
         verifyBindings();
         Application app = RuntimeEnvironment.getApplication();
@@ -260,21 +274,56 @@ public final class CurrentPhoneActivityViewportHost implements AutoCloseable {
         ActivityInfo info = app.getPackageManager().getActivityInfo(activity.getComponentName(), 0);
         int handled = ActivityInfo.CONFIG_ORIENTATION | ActivityInfo.CONFIG_SCREEN_SIZE;
         assertEquals("Current merged manifest must handle this rotation in place", handled, info.configChanges & handled);
-        denyRecordedNotification();
+        if (deliverInitialDenial) deliverRecordedNotification(PackageManager.PERMISSION_DENIED);
         settle();
         verifyIsolation();
         return activity;
     }
 
-    private void denyRecordedNotification() {
+    public void deliverRecordedNotification(int result) {
         NotificationBoundary boundary = Shadow.extract(activity);
         ShadowActivity.PermissionsRequest request = boundary.recordedNotification();
         assertNotNull("Actual first-run code must request notification access", request);
         assertEquals(1, notificationRequests.get());
         assertArrayEquals(new String[]{Manifest.permission.POST_NOTIFICATIONS}, request.requestedPermissions);
         activity.onRequestPermissionsResult(request.requestCode, request.requestedPermissions.clone(),
-            new int[]{PackageManager.PERMISSION_DENIED});
-        deliveredDenials++;
+            new int[]{result});
+        deliveredNotificationCallbacks++;
+        if (result == PackageManager.PERMISSION_DENIED) deliveredDenials++;
+    }
+
+    public void loseFocus() {
+        controller.windowFocusChanged(false);
+        assertFalse(activity.hasWindowFocus());
+    }
+
+    public void pause() {
+        controller.pause();
+    }
+
+    public void resume() throws Exception {
+        controller.resume();
+        settle();
+    }
+
+    public void regainFocus() throws Exception {
+        controller.windowFocusChanged(true);
+        settle();
+        assertTrue(activity.hasWindowFocus());
+    }
+
+    public void grantNotificationPermissionExternally() {
+        // Model only an external OS permission transition; never touch product state
+        // or supply its result callback here. Channel availability stays false.
+        Shadows.shadowOf(activity.getApplication()).grantPermissions(Manifest.permission.POST_NOTIFICATIONS);
+        notificationGrantedExternally = true;
+        assertEquals(PackageManager.PERMISSION_GRANTED, activity.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS));
+    }
+
+    public void assertNotificationBoundary(int callbacks) {
+        assertEquals("No prompt replay", 1, notificationRequests.get());
+        assertEquals(callbacks, deliveredNotificationCallbacks);
+        verifyIsolation();
     }
 
     public void rotateToLandscape() throws Exception {
@@ -315,7 +364,8 @@ public final class CurrentPhoneActivityViewportHost implements AutoCloseable {
         assertNull("No external Activity launch", Shadows.shadowOf(app).getNextStartedActivity());
         assertFalse("Onboarding must remain incomplete", app.getSharedPreferences("rc.onboarding", 0).contains("complete"));
         assertFalse(app.getSystemService(NotificationManager.class).areNotificationsEnabled());
-        assertEquals(PackageManager.PERMISSION_DENIED, app.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS));
+        assertEquals(notificationGrantedExternally ? PackageManager.PERMISSION_GRANTED : PackageManager.PERMISSION_DENIED,
+            app.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS));
         assertEquals("LIGHT", app.getSharedPreferences("rc.appearance", 0).getString("theme", null));
     }
 
@@ -416,7 +466,7 @@ public final class CurrentPhoneActivityViewportHost implements AutoCloseable {
             System.out.println("FENCES forbidden=" + forbidden.size() + " serviceProbes=" + serviceProbes.get() +
                 " rootObservations=" + rootObservations.get() + " nativeInitializations=" + nativeInitializations.get() +
                 " nativeObservations=" + nativeObservations.get() + " notificationRequests=" + notificationRequests.get() +
-                " deliveredDenials=" + deliveredDenials);
+                " deliveredDenials=" + deliveredDenials + " deliveredNotificationCallbacks=" + deliveredNotificationCallbacks);
         } finally {
             try {
                 if (controller != null) {

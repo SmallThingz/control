@@ -4,6 +4,7 @@ import static org.junit.Assert.*;
 
 import android.app.Application;
 import android.content.res.Configuration;
+import android.content.pm.PackageManager;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityNodeInfo;
@@ -20,14 +21,15 @@ import org.robolectric.annotation.LooperMode;
 import smallthingz.ui.reverb.ReverbPermissionOnboardingScreen;
 
 /**
- * One decisive actual-PhoneActivity regression; no helper calls or private state.
- * Same test and accessor overlay in both arms. Baseline is expected to fail ONLY at
- * ONBOARDING_ROTATION_VIEWPORT after every binding/isolation/rebuild precondition passes.
- * Candidate must pass that identical assertion. Never turn baseline failure into a pass.
- * No claim of physical device rotation or complete latest-library integration:
- * this isolates Control's +10 lines on fresh app 037afca + renderer guard,
- * PhoneActivity unchanged through 41466, shared 0ab + identical accessor overlay.
- * Runtime authorized by root only after Euler's explicit serial release.
+ * Actual-PhoneActivity regressions; no helper restore calls or private product state.
+ * The default case preserves the retained rotation qualification. Notification cases
+ * hold the real first-run request pending, change only the simulated OS permission,
+ * then deliver actual resume/focus callbacks and inspect the visible Continue node.
+ * A still-denied request remains pending, and delayed result delivery stays idempotent.
+ * Notification qualification uses a full 9fe/d93 dispatch rebind, with only the
+ * candidate's complete PhoneActivity family overlaid. Baseline must fail the named
+ * EXTERNAL_NOTIFICATION_GRANT_RESUME assertion, not a setup/isolation check.
+ * This does not prove a lost framework callback or explain a physical-device snapshot.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk=36, application=Application.class, qualifiers="en-rUS-w360dp-h640dp-port-mdpi",
@@ -41,19 +43,75 @@ import smallthingz.ui.reverb.ReverbPermissionOnboardingScreen;
 @LooperMode(LooperMode.Mode.PAUSED)
 public class PhoneOnboardingRotationHostTest {
     public static void main(String[] args) {
-        if (args.length != 0) throw new IllegalArgumentException("One fixed case per fresh JVM");
+        String method = args.length == 0 ? "rotationRebuildKeepsPermissionViewport" : args[0];
+        if (args.length > 1 || !List.of("rotationRebuildKeepsPermissionViewport",
+                "externalNotificationGrantReconcilesOnResume", "externalNotificationGrantReconcilesOnFocus").contains(method))
+            throw new IllegalArgumentException("One named case per fresh JVM");
         org.junit.runner.JUnitCore core = new org.junit.runner.JUnitCore();
         int[] assumptions = {0};
         core.addListener(new org.junit.runner.notification.RunListener() {
             @Override public void testAssumptionFailure(org.junit.runner.notification.Failure failure) { assumptions[0]++; }
         });
         org.junit.runner.Result result = core.run(org.junit.runner.Request.method(
-            PhoneOnboardingRotationHostTest.class, "rotationRebuildKeepsPermissionViewport"));
+            PhoneOnboardingRotationHostTest.class, method));
         for (org.junit.runner.notification.Failure failure : result.getFailures()) System.err.println(failure.getTrace());
         System.out.println("RESULT run=" + result.getRunCount() + " failures=" + result.getFailureCount() +
             " ignored=" + result.getIgnoreCount() + " assumptions=" + assumptions[0]);
         System.exit(result.wasSuccessful() && result.getRunCount() == 1 && result.getIgnoreCount() == 0 &&
             assumptions[0] == 0 ? 0 : 1);
+    }
+
+    @Test public void externalNotificationGrantReconcilesOnResume() throws Exception {
+        try (CurrentPhoneActivityViewportHost host = new CurrentPhoneActivityViewportHost()) {
+            PhoneActivity activity = host.openFreshOnboardingWithPendingNotification();
+            View decor = activity.getWindow().getDecorView();
+            ReverbPermissionOnboardingScreen page = shownPermissionScreen(decor);
+            assertContinueEnabled(activity, false, "Real first-run request remains pending");
+            host.assertNotificationBoundary(0);
+
+            // Returning without a grant or callback must not release/replay the request.
+            host.loseFocus();
+            host.pause();
+            host.resume();
+            host.regainFocus();
+            assertContinueEnabled(activity, false, "Denied pending request stays pending across resume/focus");
+            host.assertNotificationBoundary(0);
+
+            host.loseFocus();
+            host.pause();
+            host.grantNotificationPermissionExternally();
+            host.resume();
+            assertSame(decor, activity.getWindow().getDecorView());
+            assertSame("No automatic route advance", page, shownPermissionScreen(decor));
+            host.assertNotificationBoundary(0);
+            assertContinueEnabled(activity, true, "EXTERNAL_NOTIFICATION_GRANT_RESUME");
+            host.regainFocus();
+            host.deliverRecordedNotification(PackageManager.PERMISSION_GRANTED);
+            host.settle();
+            host.deliverRecordedNotification(PackageManager.PERMISSION_GRANTED);
+            host.settle();
+            assertContinueEnabled(activity, true, "Late repeated callback remains idempotent");
+            assertSame(page, shownPermissionScreen(decor));
+            host.assertNotificationBoundary(2);
+        }
+    }
+
+    @Test public void externalNotificationGrantReconcilesOnFocus() throws Exception {
+        try (CurrentPhoneActivityViewportHost host = new CurrentPhoneActivityViewportHost()) {
+            PhoneActivity activity = host.openFreshOnboardingWithPendingNotification();
+            ReverbPermissionOnboardingScreen page = shownPermissionScreen(activity.getWindow().getDecorView());
+            assertContinueEnabled(activity, false, "Real first-run request remains pending");
+            host.loseFocus();
+            host.grantNotificationPermissionExternally();
+            host.regainFocus(); // No resume callback: independently exercises focus delivery.
+            host.assertNotificationBoundary(0);
+            assertContinueEnabled(activity, true, "EXTERNAL_NOTIFICATION_GRANT_FOCUS");
+            host.deliverRecordedNotification(PackageManager.PERMISSION_GRANTED);
+            host.settle();
+            assertContinueEnabled(activity, true, "Late callback remains idempotent");
+            assertSame(page, shownPermissionScreen(activity.getWindow().getDecorView()));
+            host.assertNotificationBoundary(1);
+        }
     }
 
     @Test public void rotationRebuildKeepsPermissionViewport() throws Exception {
@@ -105,6 +163,10 @@ public class PhoneOnboardingRotationHostTest {
     }
 
     private static void assertContinueEnabled(PhoneActivity activity) {
+        assertContinueEnabled(activity, true, "Real denial callback must release Continue");
+    }
+
+    private static void assertContinueEnabled(PhoneActivity activity, boolean enabled, String reason) {
         String label = activity.getString(R.string.rc_onboarding_continue);
         int matches = 0;
         for (View view : views(activity.getWindow().getDecorView())) {
@@ -115,7 +177,7 @@ public class PhoneOnboardingRotationHostTest {
                 boolean named = label.contentEquals(node.getText() == null ? "" : node.getText()) ||
                     label.contentEquals(node.getContentDescription() == null ? "" : node.getContentDescription());
                 boolean action = node.isClickable() || "android.widget.Button".contentEquals(node.getClassName() == null ? "" : node.getClassName());
-                if (named && action) { matches++; assertTrue("Real denial callback must release Continue", node.isEnabled()); }
+                if (named && action) { matches++; assertEquals(reason, enabled, node.isEnabled()); }
             } finally { node.recycle(); }
         }
         assertEquals("Actual onboarding Continue identity", 1, matches);
