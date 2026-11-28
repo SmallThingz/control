@@ -45,12 +45,26 @@ internal object QuickCloudflareConnector {
         // Deliberately no data-class toString: diagnostics must not acquire origins or raw output.
     }
 
+    internal class TunnelCommand(loopbackOrigin: String) {
+        private val endpoint = URI(loopbackOrigin)
+
+        init {
+            require(endpoint.scheme == "http" && endpoint.host == "127.0.0.1" &&
+                endpoint.port in 1024..65535 && endpoint.rawUserInfo == null &&
+                endpoint.rawPath.isNullOrEmpty() && endpoint.rawQuery == null && endpoint.rawFragment == null &&
+                loopbackOrigin == "http://127.0.0.1:${endpoint.port}") { "Expected the bound native pending-listener origin" }
+        }
+
+        // cloudflared routes to --url but otherwise forwards the public Host to the loopback listener.
+        fun arguments(metricsPort: Int) = listOf(
+            "tunnel", "--no-autoupdate", "--loglevel", "info", "--output", "json",
+            "--metrics", "127.0.0.1:$metricsPort", "--url", endpoint.toString(),
+            "--http-host-header", endpoint.rawAuthority,
+        )
+    }
+
     fun launch(context: Context, loopbackOrigin: String, ticket: Long, onEvent: (Long, Event) -> Unit): Child {
-        val endpoint = URI(loopbackOrigin)
-        require(endpoint.scheme == "http" && endpoint.host == "127.0.0.1" &&
-            endpoint.port in 1024..65535 && endpoint.rawUserInfo == null &&
-            endpoint.rawPath.isNullOrEmpty() && endpoint.rawQuery == null && endpoint.rawFragment == null &&
-            loopbackOrigin == "http://127.0.0.1:${endpoint.port}") { "Expected the bound native pending-listener origin" }
+        val command = TunnelCommand(loopbackOrigin)
         val library = File(context.applicationInfo.nativeLibraryDir)
         val launcher = library.resolve("librc_tunnel_launcher.so")
         val binary = library.resolve("librc_cloudflared.so")
@@ -63,9 +77,7 @@ internal object QuickCloudflareConnector {
         val metricsPort: Int
         try {
             metricsPort = ServerSocket(0, 1, InetAddress.getByName("127.0.0.1")).use { it.localPort }
-            val args = listOf(launcher.path, Process.myPid().toString(), binary.path,
-                "tunnel", "--no-autoupdate", "--loglevel", "info", "--output", "json",
-                "--metrics", "127.0.0.1:$metricsPort", "--url", loopbackOrigin)
+            val args = listOf(launcher.path, Process.myPid().toString(), binary.path) + command.arguments(metricsPort)
             builder = ProcessBuilder(args).directory(directory).apply {
                 environment().clear()
                 environment().putAll(mapOf("HOME" to directory.path, "TMPDIR" to directory.path,
