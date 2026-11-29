@@ -7,26 +7,27 @@ import android.app.Application;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.Rect;
-import android.os.Looper;
 import android.view.View;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.TextView;
 import dev.aicore.app.R;
+import java.time.Duration;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.atomic.AtomicInteger;
 import kotlin.Unit;
 import kotlin.jvm.functions.Function0;
 import kotlin.jvm.functions.Function2;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
-import org.robolectric.Shadows;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
 import org.robolectric.annotation.Implementation;
 import org.robolectric.annotation.Implements;
 import org.robolectric.annotation.LooperMode;
 import org.robolectric.shadow.api.Shadow;
+import org.robolectric.shadows.ShadowChoreographer;
 import smallthingz.ui.components.NativeToggleRow;
 
 /** Real Home, tunnel worker and retirement callback with controlled connector and listener boundaries. */
@@ -67,7 +68,7 @@ public class QuickStopRestartHostTest {
     @Implements(value = PhoneBridgeAuthentication.class, isInAndroidSdk = false)
     public static class Listener {
         @Implementation protected boolean closeOAuthGate(PendingOAuthLease lease) {
-            lease.getClosed().set(true);
+            lease.getClosed$app().set(true);
             return true;
         }
     }
@@ -80,6 +81,20 @@ public class QuickStopRestartHostTest {
             assertEquals(expectedChecked, node.isChecked());
         } finally {
             node.recycle();
+        }
+    }
+
+    private static void pumpFrameworkFrame(ActualPhoneActivityIsolation isolation, PhoneActivity activity)
+            throws Exception {
+        boolean pausedBefore = ShadowChoreographer.isPaused();
+        Duration delayBefore = ShadowChoreographer.getFrameDelay();
+        try {
+            ShadowChoreographer.setPaused(false);
+            ShadowChoreographer.setFrameDelay(Duration.ofMillis(16));
+            isolation.advanceUiTime(activity, 16);
+        } finally {
+            ShadowChoreographer.setPaused(pausedBefore);
+            ShadowChoreographer.setFrameDelay(delayBefore);
         }
     }
 
@@ -141,15 +156,24 @@ public class QuickStopRestartHostTest {
 
             allowReap = true;
             assertTrue(retiringListener.await(5, SECONDS));
-            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            pumpFrameworkFrame(isolation, activity);
             assertFalse("Reap alone cannot enable Start", start.isEnabled());
             toggleAndroid(android, false);
             toggleAndroid(android, true);
             assertFalse("Home still gates Start on a fresh render while the listener retires", start.isEnabled());
-            listenerReleased.complete(null);
-            assertTrue(stopped.await(5, SECONDS));
-            Shadows.shadowOf(Looper.getMainLooper()).idle();
-            assertTrue("The same Home button enables on retirement without another input", start.isEnabled());
+            AtomicInteger notifications = new AtomicInteger();
+            try (AutoCloseable subscription = BridgeAvailabilityService.Companion.observe(() -> {
+                notifications.incrementAndGet();
+                return Unit.INSTANCE;
+            })) {
+                listenerReleased.complete(null);
+                assertTrue(stopped.await(5, SECONDS));
+                pumpFrameworkFrame(isolation, activity);
+                assertTrue("The service observer receives a notification after retirement", notifications.get() > 0);
+                assertTrue("The same Home button enables on retirement without another input", start.isEnabled());
+                assertTrue("The current Home Start is enabled",
+                    PhoneActivityPublicUi.action(activity, R.string.rc_home_start).isEnabled());
+            }
         } finally {
             allowReap = true;
             returnChild.countDown();
