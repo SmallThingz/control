@@ -7,6 +7,8 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.Process
 import android.os.UserManager
 import dev.aicore.app.BuildConfig
@@ -146,6 +148,19 @@ internal class AndroidMcpClient private constructor(private val context: Context
     }
 
     private val packageManager = context.packageManager
+    private val main = Handler(Looper.getMainLooper())
+    private val optInObservers = mutableSetOf<() -> Unit>()
+
+    /** The Settings owner subscribes and unsubscribes on the main thread. */
+    fun observeOptInChanges(onChanged: () -> Unit): AutoCloseable {
+        check(Looper.myLooper() == Looper.getMainLooper())
+        optInObservers.add(onChanged)
+        return AutoCloseable { optInObservers.remove(onChanged) }
+    }
+
+    private fun notifyOptInChanged() {
+        main.post { optInObservers.toList().forEach { it() } }
+    }
     private val userManager = context.getSystemService(UserManager::class.java)
     private val preferences by lazy { context.getSharedPreferences("android_mcp_integrations", Context.MODE_PRIVATE) }
     // Device-local revocation intent is deliberately separate from exportable opt-in settings.
@@ -421,6 +436,7 @@ internal class AndroidMcpClient private constructor(private val context: Context
         if (provider.identity != selection.identity) changed()
         // The selection lock protects the final admission and write as one operation.
         if (!state.completeEnable(selection) { admitted() && claimWrite() }) unavailable()
+        notifyOptInChanged()
     }
 
     /** Cancels only this pending enable request, including when its Settings owner closes. */
@@ -463,6 +479,7 @@ internal class AndroidMcpClient private constructor(private val context: Context
         changes.forEach { (id, identity) -> edit.putString(id, identity) }
         if (!edit.commit()) unavailable()
         state.settingsOptInsChanged(changes.keys)
+        if (changes.isNotEmpty()) notifyOptInChanged()
     }
 
     /** Remote discovery discloses only integrations that currently grant access. Runs on a worker. */

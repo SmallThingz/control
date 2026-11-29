@@ -60,6 +60,7 @@ internal class PhoneMcpProviderSettings(
     private var attempt: EnableAttempt? = null
     private var pendingFeedback = 0
     private var closed = false
+    private var optInObservation: AutoCloseable? = null
     private var details: ReverbInformationDetailsSheet? = null
     private var detailedProvider: AndroidMcpProvider? = null
     private val consent = SettingsIntegrationConsentState()
@@ -109,6 +110,17 @@ internal class PhoneMcpProviderSettings(
 
     fun refresh(force: Boolean = false) {
         if (closed || !canEdit()) return
+        if (optInObservation == null) {
+            optInObservation = client.observeOptInChanges {
+                // The previous read can have sampled OFF just before the agent committed ON.
+                if (canEdit()) {
+                    discoveryRead.refresh(force = true)
+                } else {
+                    discoveryRead.invalidate()
+                    discovery = Discovery.INITIAL
+                }
+            }
+        }
         discoveryRead.refresh(force)
     }
 
@@ -424,6 +436,8 @@ internal class PhoneMcpProviderSettings(
     }
 
     fun leaveSettings() {
+        optInObservation?.close()
+        optInObservation = null
         closeDetails()
         discoveryRead.invalidate()
         discardDraft()
