@@ -240,6 +240,7 @@ class AgentRequestActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val retainedQuestionSelection = lastNonConfigurationInstance as? QuestionSelection
         val id = intent.getStringExtra(AgentRequests.EXTRA_ID)
         val token = intent.getStringExtra(AgentRequests.EXTRA_TOKEN)
         if (id == null || token == null || !AgentRequestStore.ID.matches(id)) { finish(); return }
@@ -261,7 +262,7 @@ class AgentRequestActivity : Activity() {
             }
             dialog = if (item.spec.kind == "question") {
                 val content = AgentQuestionContent(this, item, { requests.draft(id, token) },
-                    lastNonConfigurationInstance as? QuestionSelection,
+                    retainedQuestionSelection,
                     { visibility != null && requests.forUi(id, token) != null },
                     { requests.saveDraft(id, token, it) }).also { question = it }
                 NativePermissionDialog(this, style.reverbTheme.controlTheme,
