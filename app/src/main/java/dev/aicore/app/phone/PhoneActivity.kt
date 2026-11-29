@@ -2149,7 +2149,8 @@ class PhoneActivity : Activity() {
     private fun permissionSettingsAvailable() = !isFinishing && !isDestroyed && !requestingNotifications &&
         (screen == Screen.ONBOARDING || (screen == Screen.SETTINGS && !exports.busy && !savingTunnelConfig))
 
-    private fun canOpenPermissions() = foreground && hasWindowFocus() && permissionSettingsAvailable()
+    private fun canOpenPermissions() =
+        foreground && hasWindowFocus() && !visitingPermissionSettings && permissionSettingsAvailable()
 
     private fun renderPermissions() {
         val notifications = BridgeAvailabilityService.canNotify(this)

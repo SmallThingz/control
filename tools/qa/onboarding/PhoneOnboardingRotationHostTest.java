@@ -3,8 +3,11 @@ package dev.aicore.app.phone;
 import static org.junit.Assert.*;
 
 import android.app.Application;
-import android.content.res.Configuration;
+import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.content.res.Configuration;
+import android.net.Uri;
+import android.provider.Settings;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityNodeInfo;
@@ -15,6 +18,7 @@ import java.util.List;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.Shadows;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
 import org.robolectric.annotation.LooperMode;
@@ -45,7 +49,8 @@ public class PhoneOnboardingRotationHostTest {
     public static void main(String[] args) {
         String method = args.length == 0 ? "rotationRebuildKeepsPermissionViewport" : args[0];
         if (args.length > 1 || !List.of("rotationRebuildKeepsPermissionViewport",
-                "externalNotificationGrantReconcilesOnResume", "externalNotificationGrantReconcilesOnFocus").contains(method))
+                "externalNotificationGrantReconcilesOnResume", "externalNotificationGrantReconcilesOnFocus",
+                "batteryPermissionLaunchWaitsForFocusReturn").contains(method))
             throw new IllegalArgumentException("One named case per fresh JVM");
         org.junit.runner.JUnitCore core = new org.junit.runner.JUnitCore();
         int[] assumptions = {0};
@@ -112,6 +117,61 @@ public class PhoneOnboardingRotationHostTest {
             assertSame(page, shownPermissionScreen(activity.getWindow().getDecorView()));
             host.assertNotificationBoundary(1);
         }
+    }
+
+    @Test public void batteryPermissionLaunchWaitsForFocusReturn() throws Exception {
+        try (CurrentPhoneActivityViewportHost host = new CurrentPhoneActivityViewportHost()) {
+            PhoneActivity activity = host.openFreshOnboarding();
+            ReverbPermissionOnboardingScreen page = shownPermissionScreen(activity.getWindow().getDecorView());
+            ScrollView viewport = page.getPageViewport();
+            viewport.scrollTo(0, range(viewport));
+            host.settle();
+
+            var launches = Shadows.shadowOf(activity.getApplication());
+            View batteryRow = batteryPermissionAction(activity, page);
+            assertTrue(batteryRow.performAccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK, null));
+            assertBatteryPermissionIntent(activity, launches.getNextStartedActivity());
+            assertTrue("Second activation must precede focus loss", activity.hasWindowFocus());
+            batteryRow.performAccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK, null);
+            assertNull("DUPLICATE_BATTERY_PERMISSION_LAUNCH: one submission before focus return",
+                launches.getNextStartedActivity());
+
+            host.loseFocus();
+            host.regainFocus();
+            assertTrue(batteryPermissionAction(activity, page)
+                .performAccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK, null));
+            assertBatteryPermissionIntent(activity, launches.getNextStartedActivity());
+            host.assertCompletedSetup();
+        }
+    }
+
+    private static View batteryPermissionAction(PhoneActivity activity, View page) {
+        String title = activity.getString(R.string.rc_battery_optimization_exemption);
+        String label = activity.getString(R.string.rc_manage_permission, title);
+        View match = null;
+        for (View view : views(page)) {
+            if (!view.isAttachedToWindow() || !view.isShown()) continue;
+            AccessibilityNodeInfo node = view.createAccessibilityNodeInfo();
+            if (node == null) continue;
+            try {
+                if (!node.isVisibleToUser() || !node.isEnabled()) continue;
+                for (AccessibilityNodeInfo.AccessibilityAction action : node.getActionList()) {
+                    if (action.getId() == AccessibilityNodeInfo.ACTION_CLICK && action.getLabel() != null &&
+                            label.contentEquals(action.getLabel())) {
+                        assertNull("One visible battery permission action", match);
+                        match = view;
+                    }
+                }
+            } finally { node.recycle(); }
+        }
+        assertNotNull("Visible battery permission action", match);
+        return match;
+    }
+
+    private static void assertBatteryPermissionIntent(PhoneActivity activity, Intent intent) {
+        assertNotNull("Expected battery permission launch", intent);
+        assertEquals(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, intent.getAction());
+        assertEquals(Uri.fromParts("package", activity.getPackageName(), null), intent.getData());
     }
 
     @Test public void rotationRebuildKeepsPermissionViewport() throws Exception {
