@@ -9,7 +9,9 @@ import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Rect;
 import android.os.Looper;
+import android.text.method.PasswordTransformationMethod;
 import android.view.Choreographer;
+import android.view.KeyEvent;
 import android.view.View;
 import android.view.accessibility.AccessibilityNodeInfo;
 import dev.aicore.app.R;
@@ -46,12 +48,12 @@ import org.robolectric.shadows.ShadowViewRootImpl;
 import smallthingz.ui.components.NativeLabeledTextField;
 import smallthingz.ui.components.NativeGroupLayout;
 
-/** SOURCE-PREPARED actual PhoneActivity intro lifecycle qualification.
+/** SOURCE-PREPARED actual PhoneActivity Cloudflare settings qualification.
  * Existing root isolation and its full VerifyHome15Freeze verification remain mandatory;
  * dispatch must bind them to current app/shared/resources, never bypass the historical verifier.
  * No Sign in action inside the intro, real login, browser, provider, permission or service.
  * Public ActivityController/ViewRoot focus simulation is HOST_COMPONENT, not physical Android.
- * Only this fixture's two native PNGs are written; do not enable legacy JSON diagnostics.
+ * Only the selected case's native PNGs are written; do not enable legacy JSON diagnostics.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 36, application = Application.class,
@@ -65,6 +67,7 @@ import smallthingz.ui.components.NativeGroupLayout;
 @LooperMode(LooperMode.Mode.PAUSED)
 public final class PhoneCloudflareSetupActivityHostTest {
     private static final String METHOD = "emptyNamedIntroSurvivesPauseAndRetiresStaleCancel";
+    private static final String MODE_SWITCH_METHOD = "temporaryLinkHidesPendingNamedFields";
     private static final PhoneTunnelCredentialField[] MANAGED = {
         PhoneTunnelCredentialField.CLOUDFLARE_OWNER_KEY, PhoneTunnelCredentialField.CLIENT_TOKEN,
         PhoneTunnelCredentialField.CLOUDFLARE_CONNECTOR, PhoneTunnelCredentialField.CLOUDFLARE_ORIGIN,
@@ -90,13 +93,15 @@ public final class PhoneCloudflareSetupActivityHostTest {
     private boolean applyEnabled;
 
     public static void main(String[] args) {
-        if (args.length != 0) throw new IllegalArgumentException("One exact actual-Activity case only");
+        String method = METHOD;
+        if (args.length == 1 && "--named-draft-mode-switch".equals(args[0])) method = MODE_SWITCH_METHOD;
+        else if (args.length != 0) throw new IllegalArgumentException("Select one exact actual-Activity case");
         org.junit.runner.JUnitCore core = new org.junit.runner.JUnitCore();
         int[] assumptions = {0};
         core.addListener(new org.junit.runner.notification.RunListener() {
             @Override public void testAssumptionFailure(org.junit.runner.notification.Failure failure) { assumptions[0]++; }
         });
-        org.junit.runner.Result result = core.run(org.junit.runner.Request.method(PhoneCloudflareSetupActivityHostTest.class, METHOD));
+        org.junit.runner.Result result = core.run(org.junit.runner.Request.method(PhoneCloudflareSetupActivityHostTest.class, method));
         for (org.junit.runner.notification.Failure failure : result.getFailures()) System.err.println(failure.getTrace());
         System.out.println("HOST_COMPONENT_ACTUAL_ACTIVITY run=" + result.getRunCount() + " failures="
             + result.getFailureCount() + " ignored=" + result.getIgnoreCount() + " assumptions=" + assumptions[0]);
@@ -233,8 +238,111 @@ public final class PhoneCloudflareSetupActivityHostTest {
         assertNoExternalEffects();
     }
 
-    private void assertHiddenManagedFields() {
+    @Test public void temporaryLinkHidesPendingNamedFields() throws Exception {
         View decor = activity.getWindow().getDecorView();
+        click(action(decor, R.string.rc_settings_undo));
+        click(action(decor, R.string.rc_back_to_control));
+        assertFalse(PhoneActivityPublicUi.isSettings(activity));
+
+        // Ordinary Settings reentry reloads the committed connection from the isolated store.
+        String origin = "https://named-mode-fixture.example.invalid";
+        String ownerKey = "named-mode-fixture-owner-key-00000000";
+        String connector = "named-mode-fixture-connector";
+        TunnelConfigStore store = new TunnelConfigStore(activity);
+        assertTrue(store.saveCloudflare(connector));
+        CloudflareOAuthConfig oauth = CloudflareOAuthConfig.Companion.fromFields(origin, ownerKey);
+        assertNotNull(oauth);
+        store.saveCloudflareOAuth(oauth, false);
+        assertTrue(activity.createDeviceProtectedStorageContext().getSharedPreferences("control.tunnel", Context.MODE_PRIVATE)
+            .edit().putString("provider", TunnelProvider.CLOUDFLARE.name())
+            .putString("cloudflareMode", CloudflareConnectionMode.NAMED.name()).commit());
+        preferences = snapshotPreferences();
+
+        View settings = action(decor, R.string.rc_settings_title);
+        show(settings);
+        assertTrue(settings.requestFocus());
+        PhoneActivityPublicUi.press(activity, KeyEvent.KEYCODE_DPAD_CENTER, 0);
+        settle();
+        assertTrue(PhoneActivityPublicUi.isSettings(activity));
+        View named = action(decor, R.string.rc_cloudflare_mode_named);
+        View quick = action(decor, R.string.rc_cloudflare_mode_quick);
+        assertTrue(named.createAccessibilityNodeInfo().isChecked());
+        assertFalse(action(decor, R.string.rc_settings_apply).isEnabled());
+
+        View managed = managedCredentialContainer(decor);
+        NativeLabeledTextField namedUrl = credentialRows(managed, PhoneTunnelCredentialField.CLOUDFLARE_SERVER_URL).get(0);
+        assertTrue(namedUrl.isShown());
+        assertEquals(origin + "/mcp", namedUrl.getEditor().getText().toString());
+        String showOwner = activity.getString(R.string.rc_tunnel_show_field, activity.getString(R.string.rc_cloudflare_owner_key));
+        click(action(managed, R.string.rc_cloudflare_owner_regenerate));
+        click(action(managed, showOwner));
+        NativeLabeledTextField owner = credentialRows(managed, PhoneTunnelCredentialField.CLOUDFLARE_OWNER_KEY).get(0);
+        String generatedOwner = owner.getEditor().getText().toString();
+        assertTrue("Owner replacement staged through the real action", owner.getEditor().getTransformationMethod() == null
+            && CloudflareOAuthConfig.Companion.validOwnerKey(generatedOwner) && !ownerKey.equals(generatedOwner));
+
+        click(quick);
+        assertTrue(quick.createAccessibilityNodeInfo().isChecked());
+        assertTrue("The mode switch masks the Owner key before capture",
+            owner.getEditor().getTransformationMethod() instanceof PasswordTransformationMethod);
+        show(namedUrl.isShown() ? namedUrl : quick); // Frame the stale row if present on the parent.
+        capture(decor, "01-quick-with-named-draft");
+        assertFalse("Quick must hide the pending Named MCP URL", namedUrl.isShown());
+        assertEquals(View.GONE, managed.getVisibility());
+        for (NativeLabeledTextField url : credentialRows(decor, PhoneTunnelCredentialField.CLOUDFLARE_SERVER_URL))
+            assertFalse("Stopped Quick has no published URL", url.isShown());
+        assertTrue(action(decor, R.string.rc_settings_apply).isEnabled());
+        assertTrue(action(decor, R.string.rc_settings_undo).isEnabled());
+
+        click(named);
+        assertTrue(named.createAccessibilityNodeInfo().isChecked());
+        assertTrue(namedUrl.isShown());
+        assertEquals(origin + "/mcp", namedUrl.getEditor().getText().toString());
+        assertTrue("The restored Named Owner key is still masked",
+            owner.getEditor().getTransformationMethod() instanceof PasswordTransformationMethod);
+        click(action(managed, showOwner));
+        assertTrue("Switching modes retains the staged Owner key",
+            generatedOwner.contentEquals(owner.getEditor().getText()));
+
+        click(action(managed, R.string.rc_client_token_generate));
+        NativeLabeledTextField client = credentialRows(managed, PhoneTunnelCredentialField.CLIENT_TOKEN).get(0);
+        click(action(managed, R.string.rc_client_token_show));
+        String generatedClient = client.getEditor().getText().toString();
+        assertTrue("Public Reveal exposes the generated synthetic Client token",
+            client.getEditor().getTransformationMethod() == null && generatedClient.matches("[0-9a-f]{64}"));
+        click(action(managed, R.string.rc_client_token_hide));
+        click(quick);
+        assertTrue(quick.createAccessibilityNodeInfo().isChecked());
+        assertFalse("A Client token rotation does not expose the managed group in Quick", client.isShown());
+        assertTrue(action(decor, R.string.rc_settings_apply).isEnabled());
+        click(named);
+        assertTrue(action(managed, R.string.rc_client_token_regenerate).isEnabled());
+        click(action(managed, R.string.rc_client_token_show));
+        assertTrue("Public Reveal shows the exact staged Client token after switching modes",
+            client.getEditor().getTransformationMethod() == null && generatedClient.contentEquals(client.getEditor().getText()));
+        click(action(managed, R.string.rc_client_token_hide));
+        assertTrue("Public Hide masks the Client token before capture",
+            client.getEditor().getTransformationMethod() instanceof PasswordTransformationMethod
+                && !generatedClient.contentEquals(client.getEditor().getText()));
+        assertTrue("The mode switch masks the Owner key before capture",
+            owner.getEditor().getTransformationMethod() instanceof PasswordTransformationMethod);
+        show(namedUrl);
+        capture(decor, "02-restored-named");
+        assertTrue("Staged Client token keeps Apply enabled after returning to Named",
+            action(decor, R.string.rc_settings_apply).isEnabled());
+
+        click(quick);
+        click(action(decor, R.string.rc_settings_undo));
+        assertTrue(named.createAccessibilityNodeInfo().isChecked());
+        assertTrue(namedUrl.isShown());
+        assertFalse("Undo retires the staged Client token", action(decor, R.string.rc_settings_apply).isEnabled());
+        assertTrue(action(managed, R.string.rc_client_token_generate).isEnabled());
+        assertTrue("Committed Named values stay intact", connector.equals(store.cloudflareTokenForExport())
+            && ownerKey.equals(store.cloudflareOAuthForExport().getConfig().getOwnerKey()));
+        assertNoExternalEffects();
+    }
+
+    private View managedCredentialContainer(View decor) {
         List<NativeLabeledTextField> owners = credentialRows(decor, PhoneTunnelCredentialField.CLOUDFLARE_OWNER_KEY);
         assertEquals("Unique managed owner-key anchor", 1, owners.size());
         View ownerGroup = owners.get(0);
@@ -251,6 +359,12 @@ public final class PhoneCloudflareSetupActivityHostTest {
         int managedRows = 0;
         for (View view : PhoneActivityPublicUi.views(managed)) if (view instanceof NativeLabeledTextField) managedRows++;
         assertEquals("Managed container has exactly its five configured rows", MANAGED.length, managedRows);
+        return managed;
+    }
+
+    private void assertHiddenManagedFields() {
+        View decor = activity.getWindow().getDecorView();
+        View managed = managedCredentialContainer(decor);
         assertEquals("Empty managed container is hidden", View.GONE, managed.getVisibility());
         for (PhoneTunnelCredentialField field : MANAGED) {
             List<NativeLabeledTextField> matches = credentialRows(managed, field);
@@ -304,8 +418,9 @@ public final class PhoneCloudflareSetupActivityHostTest {
     }
 
     private View signInTrigger() { return action(activity.getWindow().getDecorView(), R.string.rc_cloudflare_sign_in); }
-    private View action(View tree, int label) {
-        String wanted = activity.getString(label);
+    private View action(View tree, int label) { return action(tree, activity.getString(label)); }
+
+    private View action(View tree, String wanted) {
         List<View> matches = new ArrayList<>();
         for (View view : PhoneActivityPublicUi.views(tree)) {
             if (!view.isShown() || !view.isClickable()) continue;

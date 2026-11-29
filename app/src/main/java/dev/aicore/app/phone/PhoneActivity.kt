@@ -2090,10 +2090,10 @@ class PhoneActivity : Activity() {
         quickConnection.bind(!named && tunnelProviderVisible(TunnelProvider.CLOUDFLARE))
         cloudflareModeChoice.bind(getString(R.string.rc_cloudflare_mode_title), cloudflareModeChoices,
             selectedCloudflareMode(), available, settingsEnvironment)
-        // Do not silently discard or hide edited named credentials when switching modes.
+        // Keep credential drafts for Apply and Undo, but only present managed fields in Named mode.
         val hasNamedValues = tunnelValues.snapshot(TunnelProvider.CLOUDFLARE).any(String::isNotEmpty)
-        cloudflareFields.view.visibility = if ((named && hasNamedValues) || clientTokenDraft.rotation != null || hasTunnelEdits(TunnelProvider.CLOUDFLARE) ||
-            validationProvider == TunnelProvider.CLOUDFLARE) View.VISIBLE else View.GONE
+        cloudflareFields.view.visibility = if (named && (hasNamedValues || clientTokenDraft.rotation != null ||
+            hasTunnelEdits(TunnelProvider.CLOUDFLARE) || validationProvider == TunnelProvider.CLOUDFLARE)) View.VISIBLE else View.GONE
         removeCloudflareButton.visibility = if (named) cloudflareForm.visibility else View.GONE
         style.bindButton(removeCloudflareButton, cloudflareRemovalAvailable() &&
             savedTunnelInputs?.get(TunnelProvider.CLOUDFLARE)?.any(String::isNotEmpty) == true,
