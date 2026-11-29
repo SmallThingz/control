@@ -76,6 +76,7 @@ public final class PhoneCloudflareSetupActivityHostTest {
     private static final String METHOD = "emptyNamedIntroSurvivesPauseAndRetiresStaleCancel";
     private static final String MODE_SWITCH_METHOD = "temporaryLinkHidesPendingNamedFields";
     private static final String READ_FAILURE_METHOD = "savedCredentialReadFailureUsesTransientFeedback";
+    private static final String RETAINED_UNDO_METHOD = "undoReplacesRetainedReadFailureWithOrdinaryFailure";
     private static final PhoneTunnelCredentialField[] MANAGED = {
         PhoneTunnelCredentialField.CLOUDFLARE_OWNER_KEY, PhoneTunnelCredentialField.CLIENT_TOKEN,
         PhoneTunnelCredentialField.CLOUDFLARE_CONNECTOR, PhoneTunnelCredentialField.CLOUDFLARE_ORIGIN,
@@ -104,6 +105,7 @@ public final class PhoneCloudflareSetupActivityHostTest {
         String method = METHOD;
         if (args.length == 1 && "--named-draft-mode-switch".equals(args[0])) method = MODE_SWITCH_METHOD;
         else if (args.length == 1 && "--saved-read-failure".equals(args[0])) method = READ_FAILURE_METHOD;
+        else if (args.length == 1 && "--retained-read-failure-undo".equals(args[0])) method = RETAINED_UNDO_METHOD;
         else if (args.length != 0) throw new IllegalArgumentException("Select one exact actual-Activity case");
         org.junit.runner.JUnitCore core = new org.junit.runner.JUnitCore();
         int[] assumptions = {0};
@@ -355,20 +357,61 @@ public final class PhoneCloudflareSetupActivityHostTest {
         try {
             storage.write(record, new byte[]{'!'}); // A real stored value that cannot be a connector token.
             reopenSettings(decor);
-            String message = activity.getString(R.string.rc_tunnel_read_failed);
-            int visibleMessages = 0;
-            for (View view : PhoneActivityPublicUi.views(decor)) {
-                if (!(view instanceof ReverbAppFeedbackHostView) || !view.isAttachedToWindow() || !view.isShown()) continue;
-                for (View child : PhoneActivityPublicUi.views(view)) {
-                    if (child instanceof ParagraphView paragraph && message.equals(paragraph.getText())
-                        && child.isShown() && child.getGlobalVisibleRect(new Rect())) visibleMessages++;
-                }
-            }
-            assertEquals("Saved credential read failure is visible in the transient feedback host", 1, visibleMessages);
+            assertEquals("Saved credential read failure is visible in the transient feedback host", 1,
+                visibleFeedbackCount(decor, R.string.rc_tunnel_read_failed));
         } finally {
             storage.remove(record);
         }
         assertNoExternalEffects();
+    }
+
+    @Test public void undoReplacesRetainedReadFailureWithOrdinaryFailure() throws Exception {
+        PhoneActivity original = activity;
+        View originalDecor = original.getWindow().getDecorView();
+        assertTrue("Cloudflare is a real uncommitted provider choice",
+            action(originalDecor, R.string.rc_tunnel_cloudflare).createAccessibilityNodeInfo().isChecked());
+        assertTrue(action(originalDecor, R.string.rc_settings_apply).isEnabled());
+        assertTrue(action(originalDecor, R.string.rc_settings_undo).isEnabled());
+        ControlStorage storage = new ControlStorage(original);
+        String record = "control-cloudflare";
+        assertFalse("Fixture owns a fresh connector record", storage.exists(record));
+        try {
+            storage.write(record, new byte[]{'!'});
+            activity = isolation.recreateOwnedActivity(original);
+            assertNotSame(original, activity);
+            assertTrue(original.isDestroyed());
+            assertSame("Recreation keeps the same lifecycle controller", activity, lifecycle.get());
+            assertTrue(PhoneActivityPublicUi.isSettings(activity));
+            assertTrue(activity.hasWindowFocus());
+
+            View decor = activity.getWindow().getDecorView();
+            assertEquals("Actual recreation produces the retained-draft read error", 1,
+                visibleFeedbackCount(decor, R.string.rc_tunnel_read_failed_retained));
+            assertEquals(0, visibleFeedbackCount(decor, R.string.rc_tunnel_read_failed));
+            click(action(decor, R.string.rc_settings_undo));
+            assertNull("Undo discarded the retained provider draft",
+                PhoneActivityPublicUi.findAction(activity, R.string.rc_settings_undo));
+            assertEquals("The obsolete retained-draft message disappears on Undo", 0,
+                visibleFeedbackCount(decor, R.string.rc_tunnel_read_failed_retained));
+            assertEquals("The reread failure is visible immediately after settling", 1,
+                visibleFeedbackCount(decor, R.string.rc_tunnel_read_failed));
+        } finally {
+            storage.remove(record);
+        }
+        assertNoExternalEffects();
+    }
+
+    private int visibleFeedbackCount(View decor, int messageId) {
+        String message = activity.getString(messageId);
+        int count = 0;
+        for (View view : PhoneActivityPublicUi.views(decor)) {
+            if (!(view instanceof ReverbAppFeedbackHostView) || !view.isAttachedToWindow() || !view.isShown()) continue;
+            for (View child : PhoneActivityPublicUi.views(view)) {
+                if (child instanceof ParagraphView paragraph && message.equals(paragraph.getText())
+                    && child.isShown() && child.getGlobalVisibleRect(new Rect())) count++;
+            }
+        }
+        return count;
     }
 
     private void returnHomeFromInitialSettings(View decor) throws Exception {
