@@ -62,7 +62,8 @@ internal class PhoneCloudflareSetup internal constructor(
     private var prepared: CloudflarePreparedNamedSetup? = null
     @Volatile private var journal: CloudflareSetupJournal? = null
     private var failureMessage = R.string.rc_cloudflare_setup_failed
-    private var remoteEffectsPossible = false
+    internal var remoteEffectsPossible = false
+        private set
     private var host: Host? = null
 
     private data class Catalogue(val selection: CloudflareAccountSelection, val proposed: CloudflareNewConnection)
@@ -382,6 +383,8 @@ internal class PhoneCloudflareSetup internal constructor(
 
     private fun fail(message: Int) {
         if (phase == Phase.CLOSED) return
+        // Confirmation must open its journal before it can start a remote operation.
+        if (journal == null) remoteEffectsPossible = false
         generation++
         browserUrl = null
         failureMessage = message

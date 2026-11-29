@@ -35,9 +35,7 @@ internal class CloudflareAccountLogin private constructor(
         // No data-class rendering of browser transfer capabilities or private credential state.
     }
 
-    private val active = AtomicReference<Attempt?>()
     private val published = AtomicReference<Attempt?>()
-    private val worker = PhoneTunnelScheduler(stopped = { active.get() == null })
 
     /** Main-safe: hashing, private directory creation and process launch happen on worker.
      * A replacement is not admitted while the prior child/streams/private files need cleanup.
@@ -199,6 +197,11 @@ internal class CloudflareAccountLogin private constructor(
     }
 
     companion object {
+        // A reopened wizard has a new facade while its predecessor may still be reaping.
+        // Admission and the cleanup worker share that process lifetime. Ready stays facade-local.
+        private val active = AtomicReference<Attempt?>()
+        private val worker = PhoneTunnelScheduler(stopped = { active.get() == null })
+
         /** Actual facade, real Child receipts, queued delivery; no duplicated lifecycle model. */
         internal fun controlled(
             launch: (Long, (Long, CloudflareLoginProcess.Event) -> Unit) -> CloudflareLoginProcess.Child,

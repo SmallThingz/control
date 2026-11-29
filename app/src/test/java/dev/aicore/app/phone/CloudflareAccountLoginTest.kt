@@ -143,6 +143,35 @@ class CloudflareAccountLoginTest {
         assertFalse(f.home.exists()); assertNull(f.attempt.takeSession())
     }
 
+    @Test fun reopenedLoginWaitsForAnotherFacadesChildCleanup() = Fixture().use { first ->
+        first.process.allowKill = false
+        first.begin(); await(first.launched); await(first.browserObserved)
+        first.attempt.cancel()
+        first.until { first.events.any { it is CloudflareAccountLogin.Event.Cleaning } }
+
+        Fixture().use { reopened ->
+            reopened.begin()
+            reopened.until { reopened.events.isNotEmpty() }
+            val refusal = reopened.events.single()
+            assertTrue("reopened login must report busy", refusal is CloudflareAccountLogin.Event.Failed)
+            assertEquals(CloudflareAccountLogin.Failure.BUSY, (refusal as CloudflareAccountLogin.Event.Failed).reason)
+            assertNull(reopened.child)
+            assertTrue(first.process.isAlive); assertTrue(first.home.exists())
+
+            first.process.finish(137)
+            first.until { first.events.any { it is CloudflareAccountLogin.Event.Failed } }
+            assertFalse(first.home.exists()); assertNull(first.attempt.takeSession())
+
+            reopened.begin(); await(reopened.launched); await(reopened.browserObserved)
+            first.attempt.cancel()
+            refusal.attempt.cancel()
+            reopened.certificate(); reopened.process.finish(0)
+            reopened.until { reopened.events.any { it is CloudflareAccountLogin.Event.Ready } }
+            requireNotNull(reopened.attempt.takeSession()).close()
+            assertFalse(reopened.home.exists())
+        }
+    }
+
     @Test fun mainCancelOrThrowDoesNotInvertTheChildFailedCallbackLock() {
         for (throwFromCallback in listOf(false, true)) {
             val failRead = CountDownLatch(1)

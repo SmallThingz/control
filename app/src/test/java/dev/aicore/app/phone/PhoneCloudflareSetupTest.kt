@@ -304,6 +304,7 @@ class PhoneCloudflareSetupTest {
         assertEquals(1, f.requests.count { it.first == "POST" })
         assertTrue(f.journal.any { it is CloudflareSetupEvent.BeforeMutation && it.step == CloudflareSetupEvent.Step.CREATE_TUNNEL })
         assertTrue(f.journal.any { it is CloudflareSetupEvent.MutationUncertain })
+        assertTrue(f.setup.remoteEffectsPossible)
         val count = f.requests.size
         f.setup.confirm(); f.setup.beginLogin()
         assertEquals(count, f.requests.size)
@@ -533,6 +534,7 @@ class PhoneCloudflareSetupTest {
         f.setup.confirm(); f.worker.runNext(); f.until { f.setup.phase == PhoneCloudflareSetup.Phase.FAILED }
         assertNull(f.openedResume); assertEquals(1, f.journalOpens)
         assertEquals(before, f.requests.size); assertTrue(f.journal.isEmpty()); assertEquals(original, f.history)
+        assertFalse(f.setup.remoteEffectsPossible)
         assertEquals(0, f.host.delivered)
     }
 
