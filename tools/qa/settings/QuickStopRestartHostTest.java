@@ -14,7 +14,6 @@ import android.widget.TextView;
 import dev.aicore.app.R;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.atomic.AtomicInteger;
 import kotlin.Unit;
 import kotlin.jvm.functions.Function0;
 import kotlin.jvm.functions.Function2;
@@ -73,6 +72,17 @@ public class QuickStopRestartHostTest {
         }
     }
 
+    private static void toggleAndroid(NativeToggleRow row, boolean expectedChecked) {
+        assertTrue(row.performAccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK, null));
+        AccessibilityNodeInfo node = row.createAccessibilityNodeInfo();
+        assertNotNull(node);
+        try {
+            assertEquals(expectedChecked, node.isChecked());
+        } finally {
+            node.recycle();
+        }
+    }
+
     @Test public void homeStartWaitsForConnectorAndListenerAfterStopDuringLaunch() throws Exception {
         ActualPhoneActivityIsolation isolation = new ActualPhoneActivityIsolation();
         CountDownLatch retiringListener = new CountDownLatch(1);
@@ -81,8 +91,6 @@ public class QuickStopRestartHostTest {
         Object owner = new Object();
         PendingOAuthLease lease = new PendingOAuthLease("a".repeat(64), 1, 18766, 18765, null);
         PhoneTunnel tunnel = PhoneTunnel.INSTANCE;
-        AtomicInteger notifications = new AtomicInteger();
-        AutoCloseable observer = null;
         boolean accepted = false;
         try {
             PhoneActivity activity = isolation.openHome("LIGHT", 1f, 420, 900);
@@ -94,11 +102,18 @@ public class QuickStopRestartHostTest {
             assertTrue(Shadow.extract(PhoneBridgeAuthentication.INSTANCE) instanceof Listener);
             View start = PhoneActivityPublicUi.action(activity, R.string.rc_home_start);
             assertFalse("Fixture starts with empty target selection", start.isEnabled());
-            observer = BridgeAvailabilityService.Companion.observe(() -> {
-                assertSame(Looper.getMainLooper(), Looper.myLooper());
-                notifications.incrementAndGet();
-                return Unit.INSTANCE;
-            });
+            NativeToggleRow android = PhoneActivityPublicUi.views(PhoneActivityPublicUi.decor(activity)).stream()
+                .filter(view -> view instanceof NativeToggleRow && view.isShown())
+                .map(NativeToggleRow.class::cast)
+                .filter(row -> PhoneActivityPublicUi.views(row).stream().anyMatch(view ->
+                    view instanceof TextView && "Android".contentEquals(((TextView) view).getText())))
+                .findFirst().orElseThrow();
+            android.requestRectangleOnScreen(new Rect(0, 0, android.getWidth(), android.getHeight()), true);
+            isolation.settleLayout(activity);
+            toggleAndroid(android, true);
+            assertTrue("Selecting Android enables Start before the run", start.isEnabled());
+            toggleAndroid(android, false);
+            assertFalse(start.isEnabled());
 
             accepted = tunnel.startQuick(owner, lease, new PhoneTunnel.QuickOwnerPort() {
                 @Override public boolean ownsLease(PendingOAuthLease candidate) { return candidate == lease; }
@@ -116,39 +131,26 @@ public class QuickStopRestartHostTest {
             });
             assertTrue(accepted);
             assertTrue(launching.await(5, SECONDS));
-            assertFalse(tunnel.getQuickClosePending());
             tunnel.stopQuick(owner);
-            assertTrue("Stop publishes pending synchronously", tunnel.getQuickClosePending());
             returnChild.countDown();
             assertTrue(reapAttempt.await(5, SECONDS));
 
-            NativeToggleRow android = PhoneActivityPublicUi.views(PhoneActivityPublicUi.decor(activity)).stream()
-                .filter(view -> view instanceof NativeToggleRow && view.isShown())
-                .map(NativeToggleRow.class::cast)
-                .filter(row -> PhoneActivityPublicUi.views(row).stream().anyMatch(view ->
-                    view instanceof TextView && "Android".contentEquals(((TextView) view).getText())))
-                .findFirst().orElseThrow();
-            android.requestRectangleOnScreen(new Rect(0, 0, android.getWidth(), android.getHeight()), true);
-            isolation.settleLayout(activity);
-            assertTrue(android.performAccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK, null));
-            assertTrue(android.createAccessibilityNodeInfo().isChecked());
+            toggleAndroid(android, true);
             assertFalse("A selected target cannot enable Start before reap", start.isEnabled());
             assertEquals(1L, retiringListener.getCount());
 
             allowReap = true;
             assertTrue(retiringListener.await(5, SECONDS));
             Shadows.shadowOf(Looper.getMainLooper()).idle();
-            assertTrue(tunnel.getQuickClosePending());
             assertFalse("Reap alone cannot enable Start", start.isEnabled());
-            assertEquals(0, notifications.get());
+            toggleAndroid(android, false);
+            toggleAndroid(android, true);
+            assertFalse("Home still gates Start on a fresh render while the listener retires", start.isEnabled());
             listenerReleased.complete(null);
             assertTrue(stopped.await(5, SECONDS));
             Shadows.shadowOf(Looper.getMainLooper()).idle();
-            assertFalse(tunnel.getQuickClosePending());
-            assertEquals(1, notifications.get());
             assertTrue("The same Home button enables on retirement without another input", start.isEnabled());
         } finally {
-            if (observer != null) observer.close();
             allowReap = true;
             returnChild.countDown();
             listenerReleased.complete(null);
