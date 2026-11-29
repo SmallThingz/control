@@ -1,6 +1,6 @@
 //! Phone-local command worker. A lost control connection stops the owned group.
 //! Abrupt worker death and descendants that escape the group are outside that guarantee.
-use phone_bridge::local_child::LocalChild;
+use phone_bridge::{OutputEnd, local_child::LocalChild};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::collections::VecDeque;
@@ -71,6 +71,8 @@ enum Response<'a> {
         lost_before: u64,
         running: bool,
         output_closed: bool,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        output_end: Option<OutputEnd>,
         accepted_seq: Option<u64>,
         delivered_seq: Option<u64>,
         input_error: Option<InputError>,
@@ -150,6 +152,7 @@ struct Snapshot {
     text: String,
     replacement_widths: String,
     lost_before: u64,
+    output_end: OutputEnd,
     accepted_seq: Option<u64>,
     last_input_sha256: Option<[u8; 32]>,
     delivered_seq: Option<u64>,
@@ -163,7 +166,7 @@ struct Output {
     chars: VecDeque<(char, u8)>,
     retained_bytes: usize,
     start: u64,
-    closed: bool,
+    end: Option<OutputEnd>,
 }
 
 impl Output {
@@ -177,7 +180,13 @@ impl Output {
         }
     }
 
-    fn snapshot(&self, status: ExitStatus, input: &Input, delivery: Delivery) -> Snapshot {
+    fn snapshot(
+        &self,
+        end: OutputEnd,
+        status: ExitStatus,
+        input: &Input,
+        delivery: Delivery,
+    ) -> Snapshot {
         let mut text = String::with_capacity(self.retained_bytes);
         let mut replacement_widths = String::new();
         for &(ch, width) in &self.chars {
@@ -191,6 +200,7 @@ impl Output {
             text,
             replacement_widths,
             lost_before: self.start,
+            output_end: end,
             accepted_seq: input.previous.map(|(seq, _)| seq),
             last_input_sha256: input.previous.and_then(|(_, digest)| digest),
             delivered_seq: delivery.delivered_seq,
@@ -253,7 +263,8 @@ impl Output {
             next_cursor: cursor + bytes as u64,
             lost_before: self.start,
             running: status.is_none(),
-            output_closed: self.closed,
+            output_closed: self.end.is_some(),
+            output_end: self.end,
             accepted_seq,
             delivered_seq: delivery.delivered_seq,
             input_error: delivery.error,
@@ -263,15 +274,15 @@ impl Output {
     }
 }
 
-fn collect_output(mut pipe: io::PipeReader, output: &Mutex<Output>) {
+fn collect_output(mut pipe: impl Read, output: &Mutex<Output>) {
     let mut buffer = [0; 8192];
     let mut carry = 0;
-    loop {
+    let end = loop {
         let read = match pipe.read(&mut buffer[carry..]) {
-            Ok(0) => break,
+            Ok(0) => break OutputEnd::Eof,
             Ok(read) => read,
             Err(error) if error.kind() == io::ErrorKind::Interrupted => continue,
-            Err(_) => break,
+            Err(_) => break OutputEnd::ReadError,
         };
         let total = carry + read;
         let mut offset = 0;
@@ -303,12 +314,12 @@ fn collect_output(mut pipe: io::PipeReader, output: &Mutex<Output>) {
                 }
             }
         }
-    }
+    };
     let mut output = output.lock().unwrap();
     if carry != 0 {
         output.push('\u{fffd}', carry as u8);
     }
-    output.closed = true;
+    output.end = Some(end);
 }
 
 #[derive(Clone, Copy, Default)]
@@ -407,7 +418,7 @@ fn signal_terminal(
     output: &Mutex<Output>,
     status: std::process::ExitStatus,
 ) {
-    if channel.is_none() || !output.lock().unwrap().closed {
+    if channel.is_none() || output.lock().unwrap().end.is_none() {
         return;
     }
     let Some((kind, value)) = status
@@ -579,9 +590,11 @@ fn run() -> io::Result<()> {
                 };
                 if let Some(exit) = exit {
                     finish_input(&mut tx, &mut writer);
-                    // Wait briefly for the same owned output collector to see EOF after cleanup.
+                    // Wait briefly for the owned collector to finish after cleanup.
                     let deadline = std::time::Instant::now() + TERMINAL_SIGNAL_TIMEOUT;
-                    while !output.lock().unwrap().closed && std::time::Instant::now() < deadline {
+                    while output.lock().unwrap().end.is_none()
+                        && std::time::Instant::now() < deadline
+                    {
                         thread::sleep(Duration::from_millis(5));
                     }
                     signal_terminal(&mut terminal, &output, exit);
@@ -618,8 +631,8 @@ fn run() -> io::Result<()> {
             }
             Ok(Request::TakeOutput) if config.report_terminal => {
                 let output = output.lock().unwrap();
-                if let Some(exit) = status.filter(|_| output.closed) {
-                    let snapshot = output.snapshot(exit, &input, *delivery.lock().unwrap());
+                if let (Some(exit), Some(end)) = (status, output.end) {
+                    let snapshot = output.snapshot(end, exit, &input, *delivery.lock().unwrap());
                     return send_frame(socket, &snapshot, MAX_SNAPSHOT);
                 }
                 Response::Error {
@@ -640,5 +653,73 @@ fn main() -> std::process::ExitCode {
     } else {
         // Config, nonce, and command data may be sensitive.
         std::process::ExitCode::FAILURE
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    struct FinalRead(OutputEnd);
+
+    impl Read for FinalRead {
+        fn read(&mut self, _: &mut [u8]) -> io::Result<usize> {
+            match self.0 {
+                OutputEnd::Eof => Ok(0),
+                OutputEnd::ReadError => Err(io::Error::from(io::ErrorKind::Other)),
+            }
+        }
+    }
+
+    #[test]
+    fn output_end_preserves_prefix_cursor_and_child_status() {
+        let prefix = b"prefix\n\xe2\x82";
+        for (end, wire) in [
+            (OutputEnd::Eof, "eof"),
+            (OutputEnd::ReadError, "read_error"),
+        ] {
+            let output = Mutex::new(Output::default());
+            collect_output(io::Cursor::new(prefix).chain(FinalRead(end)), &output);
+            let output = output.into_inner().unwrap();
+            let delivery = Delivery::default();
+            let running = serde_json::to_value(output.page(0, None, None, None, delivery)).unwrap();
+            assert_eq!(running["output_end"], wire);
+            assert_eq!(running["output_closed"], true);
+            assert_eq!(running["running"], true);
+            assert!(running["exit_code"].is_null());
+
+            let status = ExitStatus::from_raw(0);
+            let page =
+                serde_json::to_value(output.page(0, None, Some(status), None, delivery)).unwrap();
+            let empty = serde_json::to_value(output.page(
+                prefix.len() as u64,
+                None,
+                Some(status),
+                None,
+                delivery,
+            ))
+            .unwrap();
+            let snapshot = serde_json::to_value(output.snapshot(
+                output.end.expect("collector ended"),
+                status,
+                &Input::default(),
+                delivery,
+            ))
+            .unwrap();
+
+            assert_eq!(page["text"], "prefix\n\u{fffd}");
+            assert_eq!(page["next_cursor"], serde_json::json!(prefix.len()));
+            assert_eq!(page["lost_before"], 0);
+            assert_eq!(page["running"], false);
+            assert_eq!(empty["text"], "");
+            assert_eq!(empty["cursor"], empty["next_cursor"]);
+            assert_eq!(snapshot["text"], page["text"]);
+            assert_eq!(snapshot["replacement_widths"], "2");
+            for terminal in [page, empty, snapshot] {
+                assert_eq!(terminal["output_end"], wire);
+                assert_eq!(terminal["exit_code"], 0);
+                assert!(terminal["signal"].is_null());
+            }
+        }
     }
 }

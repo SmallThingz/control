@@ -95,6 +95,8 @@ internal class PhoneSessionTranscript(private val recorder: PhoneCommandRecorder
                         } else if (work.showOutput && (!text.isNullOrEmpty() || ((page.opt("lost_before") as? Number)?.toLong() ?: 0) > 0)) {
                             recorder.output(row, null, omitted = true)
                         }
+                        if (ProcessOutputEnd.parse(page) == ProcessOutputEnd.READ_ERROR)
+                            recorder.output(row, null, omitted = true)
                         if (page.opt("running") == true) {
                             if (work.startsProcess) transcriptRuns[runner] = row
                         } else {
@@ -164,6 +166,9 @@ internal class PhoneSessionTranscript(private val recorder: PhoneCommandRecorder
             transcriptRuns[id]?.let { row ->
                 recorder.update(row, exitPhase(termination.exitCode, termination.signal), termination.exitCode, termination.signal)
             }
+        }
+        observations.outputCaptureFailures.forEach { id ->
+            recorder.output(transcriptRuns[id], null, omitted = true)
         }
         observations.retired.forEach { (id, termination) ->
             val row = transcriptRuns.remove(id) ?: return@forEach

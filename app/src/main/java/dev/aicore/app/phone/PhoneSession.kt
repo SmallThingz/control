@@ -107,6 +107,7 @@ internal class PhoneSession(
     private val oauthConsentWake = Runnable { ownership.presentation?.let(::refreshOAuthConsent) }
     private var workspaceUnknownSupported = false
     private var commandAdmissionSupported = false
+    private var processOutputEndSupported = false
     private var cdpBackendSupported = false
     private var userRequestsSupported = false
     private var tunnelState: PhoneTunnel.State? = null
@@ -379,6 +380,7 @@ internal class PhoneSession(
             }
             ownership.presentation?.let(::refreshOAuthConsent)
             commandAdmissionSupported = pairing.optBoolean("command_admission", false)
+            processOutputEndSupported = pairing.opt("process_output_end_v1") == true
             cdpBackendSupported = pairing.optBoolean("cdp_backend_supported", false)
             userRequestsSupported = pairing.opt("user_requests_supported") == true
             BridgeAvailabilityService.sessionConnected(this)
@@ -837,14 +839,17 @@ internal class PhoneSession(
         // Native receipt acknowledgement is idempotent only for the same report and generation.
         val deliveryApi = api
         val deliverySession = session
+        val outputEndSupported = processOutputEndSupported
         val delivery = PhoneResultDelivery(content, reportAllowed, retryReportAllowed, publishAllowedReport)
         fun bridgeOutcome(status: String) =
             if (legacyWorkspaceResult && status == "unknown" && !workspaceUnknownSupported) "failed" else status
         request({
             delivery.send { allowed, report ->
                 val status = bridgeOutcome(if (allowed) outcome else unauthorizedReportOutcome)
+                val wireReport = if (contentKey == "process_result") processResultForBridge(report, outputEndSupported)
+                    else report
                 deliveryApi.post("result", deliverySession, id, status,
-                    report, contentKey, processGeneration = processGeneration,
+                    wireReport, contentKey, processGeneration = processGeneration,
                     processStartFailure = processStartFailure.takeIf { allowed },
                     processIoFailure = if (status == "unknown") processIoFailure(allowed) else null)
             }

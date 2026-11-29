@@ -37,6 +37,7 @@ use axum::{
     response::{IntoResponse, Response},
     routing::post,
 };
+pub use process::OutputEnd;
 use rmcp::transport::streamable_http_server::{
     StreamableHttpServerConfig, StreamableHttpService, session::local::LocalSessionManager,
 };

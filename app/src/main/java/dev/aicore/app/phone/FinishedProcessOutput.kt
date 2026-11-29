@@ -3,11 +3,30 @@ package dev.aicore.app.phone
 import java.security.MessageDigest
 import org.json.JSONObject
 
+internal enum class ProcessOutputEnd(val wire: String) {
+    EOF("eof"),
+    READ_ERROR("read_error");
+
+    companion object {
+        fun parse(frame: JSONObject): ProcessOutputEnd? {
+            if (!frame.has("output_end")) return null
+            val value = frame.opt("output_end")
+            return entries.firstOrNull { it.wire == value } ?: error("Invalid process output end")
+        }
+    }
+}
+
+internal fun processResultForBridge(report: JSONObject?, outputEndSupported: Boolean): JSONObject? =
+    if (!outputEndSupported && report?.has("output_end") == true)
+        JSONObject(report.toString()).apply { remove("output_end") }
+    else report
+
 /** Bounded output transferred from a reaped worker before it releases its sockets. */
 internal class FinishedProcessOutput private constructor(
     private val text: String,
     private val replacementWidths: String,
     private val lostBefore: Long,
+    val outputEnd: ProcessOutputEnd?,
     private val acceptedSeq: Long?,
     private val deliveredSeq: Long?,
     private val inputError: JSONObject?,
@@ -51,6 +70,7 @@ internal class FinishedProcessOutput private constructor(
         return JSONObject().put("type", "read").put("text", text.substring(pageStart, index))
             .put("cursor", cursor).put("next_cursor", offset).put("lost_before", lostBefore)
             .put("running", false).put("output_closed", true)
+            .put("output_end", outputEnd?.wire)
             .put("accepted_seq", acceptedSeq ?: JSONObject.NULL)
             .put("delivered_seq", deliveredSeq ?: JSONObject.NULL)
             .put("input_error", inputError ?: JSONObject.NULL)
@@ -86,6 +106,7 @@ internal class FinishedProcessOutput private constructor(
             check(frame.nullableOffset("exit_code") == termination.exitCode?.toLong())
             check(frame.nullableOffset("signal") == termination.signal?.toLong())
             val text = frame.getString("text")
+            val outputEnd = ProcessOutputEnd.parse(frame)
             val widths = frame.getString("replacement_widths")
             check(widths.length <= maxRetainedBytes && widths.all { it in '1'..'3' })
             check(widths.length == text.count { it == '\ufffd' })
@@ -111,7 +132,7 @@ internal class FinishedProcessOutput private constructor(
                     byte.toByte()
                 }
             }
-            return FinishedProcessOutput(text, widths, lost, accepted, delivered, inputError, digest, termination)
+            return FinishedProcessOutput(text, widths, lost, outputEnd, accepted, delivered, inputError, digest, termination)
         }
 
         private fun JSONObject.nullableOffset(name: String): Long? = when (val value = get(name)) {

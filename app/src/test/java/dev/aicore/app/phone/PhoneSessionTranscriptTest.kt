@@ -25,6 +25,30 @@ class PhoneSessionTranscriptTest {
         assertEquals(3, row.exitCode)
         assertEquals("fixture-secret\nvisible\nincomplete-token", report.getString("output"))
     }
+    @Test fun captureFailureMarksOutputOmittedAfterSuccessfulExitWithoutChangingIt() {
+        val history = PhoneCommandHistory(enqueueMain = {})
+        val transcript = PhoneSessionTranscript(history.startSession())
+        transcript.queue(start("snapshot"))
+        transcript.finish("snapshot", "completed", started(), "process_result")
+        transcript.observe(PhoneProcesses.Observations(0,
+            mapOf("snapshot" to PhoneProcesses.Termination(0, null)), emptyMap()))
+        assertFalse(history.snapshot().single().outputOmitted)
+
+        transcript.observe(PhoneProcesses.Observations(0, emptyMap(), emptyMap(), setOf("snapshot")))
+        val captured = history.snapshot().single()
+        assertTrue(captured.outputOmitted)
+        assertEquals(PhoneCommandPhase.SUCCEEDED, captured.phase)
+        assertEquals(0, captured.exitCode)
+
+        transcript.queue(start("live"))
+        transcript.finish("live", "completed", started().put("running", false)
+            .put("output_closed", true).put("output_end", "read_error").put("exit_code", 0), "process_result")
+        val live = history.snapshot().last()
+        assertTrue(live.outputOmitted)
+        assertEquals(PhoneCommandPhase.SUCCEEDED, live.phase)
+        assertEquals(0, live.exitCode)
+    }
+
 
     @Test fun processOutputKeepsOnlyTheRedactedCompleteLinesFromTheStart() {
         val history = PhoneCommandHistory(enqueueMain = {})

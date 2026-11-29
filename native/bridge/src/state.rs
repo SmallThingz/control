@@ -1005,6 +1005,7 @@ impl Hub {
         }
         let id = random_id();
         let mut response = json!({"session":id,"workspace_unknown":true,"root_shell":true,"command_admission":true});
+        response["process_output_end_v1"] = json!(true);
         response["cdp_backend_supported"] = json!(true);
         response["user_requests_supported"] = json!(true);
         response["app_control"] =

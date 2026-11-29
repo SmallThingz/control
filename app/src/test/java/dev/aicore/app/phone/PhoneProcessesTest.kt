@@ -266,7 +266,7 @@ class PhoneProcessesTest {
                         worker.send(JSONObject().put("type", "started").put("uid", uid))
                         while (worker.receive().getString("op") == "read") {
                             worker.send(JSONObject().put("type", "read").put("text", "").put("running", false)
-                                .put("output_closed", true).put("exit_code", 0)
+                                .put("output_closed", true).put("output_end", "eof").put("exit_code", 0)
                                 .put("cursor", 0).put("next_cursor", 0).put("lost_before", 0))
                         }
                     }
@@ -277,6 +277,7 @@ class PhoneProcessesTest {
         }.use { manager ->
             val result = manager.run(id, "android", 11316, start(), now() + 3000, manager.admission())
             assertEquals("completed", result.outcome)
+            assertEquals("eof", result.report?.getString("output_end"))
             assertFalse(firstDisconnected.await(100, TimeUnit.MILLISECONDS))
             manager.acceptTerminal(id, result.report)
             assertTrue(firstDisconnected.await(1, TimeUnit.SECONDS))
@@ -973,6 +974,7 @@ class PhoneProcessesTest {
 
         val first = read(0)
         assertEquals("\ufffd\ufffd", first.getString("text"))
+        assertFalse(first.has("output_end"))
         assertEquals(12L, first.getLong("lost_before"))
         assertEquals(15L, first.getLong("next_cursor"))
         assertEquals(9, first.getInt("exit_code"))
@@ -1008,6 +1010,47 @@ class PhoneProcessesTest {
         manager.acceptTerminal(id, empty, 24)
         assertEquals("unavailable", interact(JSONObject().put("op", "read").put("cursor", 24)).outcome)
     }
+
+    @Test fun captureFailureSurvivesSnapshotAndNegotiatedPublication() =
+        withFinishedWorker(text = "prefix", widths = "", lostBefore = 0, outputEnd = "read_error") { manager ->
+            val observations = manager.observations()
+            assertEquals(9, observations.finished[id]?.exitCode)
+            assertEquals(setOf(id), observations.outputCaptureFailures)
+            assertEquals("finished", observations.payload()?.getJSONObject(0)?.getString("state"))
+            assertFalse(checkNotNull(observations.payload()).getJSONObject(0).has("output_end"))
+            manager.acceptObservations(observations)
+            assertTrue(manager.observations().outputCaptureFailures.isEmpty())
+
+            fun page(cursor: Long): JSONObject {
+                val request = io(JSONObject().put("op", "read").put("cursor", cursor))
+                val result = manager.run(id, "android", 11316, request, now() + 1000, manager.admission())
+                assertEquals("completed", result.outcome)
+                return checkNotNull(result.report)
+            }
+
+            val first = page(0L)
+            assertEquals("prefix", first.getString("text"))
+            assertEquals(6L, first.getLong("next_cursor"))
+            assertEquals(9, first.getInt("exit_code"))
+            assertTrue(first.getBoolean("output_closed"))
+            assertEquals("read_error", processResultForBridge(first, true)?.getString("output_end"))
+            val legacy = checkNotNull(processResultForBridge(first, false))
+            assertFalse(legacy.has("output_end"))
+            assertEquals("prefix", legacy.getString("text"))
+            assertEquals(6L, legacy.getLong("next_cursor"))
+            assertEquals(9, legacy.getInt("exit_code"))
+            assertEquals("read_error", first.getString("output_end"))
+            manager.acceptTerminal(id, first, 0L)
+
+            val empty = page(6L)
+            assertEquals("", empty.getString("text"))
+            assertEquals(6L, empty.getLong("next_cursor"))
+            assertEquals("read_error", empty.getString("output_end"))
+            manager.acceptTerminal(id, empty, 6L)
+            val request = io(JSONObject().put("op", "read").put("cursor", 6L))
+            assertEquals("unavailable",
+                manager.run(id, "android", 11316, request, now() + 1000, manager.admission()).outcome)
+        }
 
     @Test fun revokingThePairingReleasesUndrainedFinishedOutput() = withFinishedWorker { manager ->
         val read = io(JSONObject().put("op", "read").put("cursor", 0))
@@ -1381,6 +1424,7 @@ class PhoneProcessesTest {
         authorized: () -> Boolean = { true },
         acknowledgeStart: Boolean = true,
         onStarted: (PhoneProcesses.Result) -> Unit = {},
+        outputEnd: String? = null,
         test: (PhoneProcesses) -> Unit,
     ) {
         val finish = CountDownLatch(1)
@@ -1414,6 +1458,7 @@ class PhoneProcessesTest {
                         val digest = java.security.MessageDigest.getInstance("SHA-256").digest("seed".toByteArray())
                         worker.send(JSONObject().put("type", "snapshot").put("text", text)
                             .put("replacement_widths", widths).put("lost_before", lostBefore)
+                            .put("output_end", outputEnd)
                             .put("accepted_seq", 1).put("delivered_seq", 0)
                             .put("input_error", JSONObject().put("seq", 1).put("error", "write_failed"))
                             .put("last_input_sha256", JSONArray(digest.map { it.toInt() and 255 }))

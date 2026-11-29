@@ -580,6 +580,7 @@ export async function runTransport(mcp, device, store) {
   }
   (await phone("disconnect", {"session": discovery_session}));
   var pairing = (await phone("session", {"targets": ["termux", "android"], "process_modes": ["android"]}));
+  assert.equal(pairing.process_output_end_v1, true);
   assert(truth(pairing["workspace_unknown"] === true), "Transport assertion 614");
   assert(truth(pairing["root_shell"] === true), "Transport assertion 615");
   var session = pairing["session"];
@@ -1109,9 +1110,13 @@ export async function runTransport(mcp, device, store) {
   assert(truth(eq((await call(one, "job", Object.fromEntries(Array.from(["id", "receipt_proof"]).map((key) => [key, write_job[key]]))))["process_result"], ack)), "Transport assertion 1258");
   var read_job = (await interact(two, second, "read", {"cursor": 4, "limit": 4}));
   (await claim_process_io(read_job, second, "read", {"cursor": 4, "limit": 4}));
-  var page = output_frame(second["id"], 10238, "rest", {"type": "read", "cursor": 4, "next_cursor": 8});
+  var page = output_frame(second["id"], 10238, "rest",
+    {"type": "read", "cursor": 4, "next_cursor": 8, "output_end": "read_error"});
   (await phone("result", {"session": session, "id": read_job["id"], "outcome": "completed", "process_result": {...page, "cursor": 3}, "expected": 400}));
+  (await phone("result", {"session": session, "id": read_job["id"], "outcome": "completed",
+    "process_result": {...page, "output_end": null}, "expected": 400}));
   (await phone("result", {"session": session, "id": read_job["id"], "outcome": "completed", "process_result": page}));
+  assert.deepEqual((await call(two, "job", {"id": read_job["id"]})).process_result, page);
   (await call(two, "interact", {"run": second["run"], "op": "write", "seq": 0, "text": "too late"}, true));
   var close_job = (await interact(one, first, "eof", {"seq": 1}));
   (await claim_process_io(close_job, first, "eof", {"seq": 1}));

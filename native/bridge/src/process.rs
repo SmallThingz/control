@@ -123,6 +123,19 @@ impl<'de> Deserialize<'de> for ProcessResult {
     }
 }
 
+#[derive(Clone, Copy, Deserialize, PartialEq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum OutputEnd {
+    Eof,
+    ReadError,
+}
+
+fn deserialize_output_end<'de, D: Deserializer<'de>>(
+    deserializer: D,
+) -> Result<Option<OutputEnd>, D::Error> {
+    OutputEnd::deserialize(deserializer).map(Some)
+}
+
 #[derive(Clone, Deserialize, PartialEq, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ProcessOutput {
@@ -132,6 +145,12 @@ pub struct ProcessOutput {
     lost_before: u64,
     running: bool,
     output_closed: bool,
+    #[serde(
+        default,
+        deserialize_with = "deserialize_output_end",
+        skip_serializing_if = "Option::is_none"
+    )]
+    output_end: Option<OutputEnd>,
     accepted_seq: Option<u64>,
     delivered_seq: Option<u64>,
     input_error: Option<InputError>,
@@ -178,6 +197,7 @@ impl ProcessOutput {
             && self.next_cursor <= MAX_JSON_INTEGER
             && raw_len <= limit
             && (min_source_bytes..=rendered_bytes).contains(&raw_len)
+            && (self.output_closed || self.output_end.is_none())
             && self.accepted_seq.is_none_or(|seq| seq <= MAX_JSON_INTEGER)
             && self
                 .delivered_seq
@@ -355,5 +375,44 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn terminal_capture_disposition_is_optional_strict_and_survives_drain_replay() {
+        let empty = json!({
+            "type":"read", "runner_id":"runner", "uid":0, "text":"",
+            "cursor":7, "next_cursor":7, "lost_before":0, "running":false,
+            "output_closed":true, "exit_code":0
+        });
+        let read = ProcessInput::Read {
+            cursor: 7,
+            limit: None,
+        };
+        for end in [None, Some("eof"), Some("read_error")] {
+            let mut value = empty.clone();
+            if let Some(end) = end {
+                value["output_end"] = json!(end);
+            }
+            let report: ProcessResult = serde_json::from_value(value).unwrap();
+            assert!(report.valid("root", "runner", 0, Some(&read)));
+            let ProcessFrame::Read(page) = report.frame else {
+                panic!("expected read")
+            };
+            assert_eq!(page.drain_progress(7, 7), (7, true));
+            let replay = serde_json::to_value(page.released_frame(&read).unwrap()).unwrap();
+            assert_eq!(replay.get("output_end").and_then(|v| v.as_str()), end);
+            assert_eq!(replay["exit_code"], 0);
+            assert_eq!(replay["lost_before"], 7);
+        }
+        for invalid in [json!(null), json!(false), json!("unknown"), json!({})] {
+            let mut value = empty.clone();
+            value["output_end"] = invalid;
+            assert!(serde_json::from_value::<ProcessResult>(value).is_err());
+        }
+        let mut open = empty;
+        open["output_closed"] = json!(false);
+        open["output_end"] = json!("read_error");
+        let report: ProcessResult = serde_json::from_value(open).unwrap();
+        assert!(!report.valid("root", "runner", 0, Some(&read)));
     }
 }

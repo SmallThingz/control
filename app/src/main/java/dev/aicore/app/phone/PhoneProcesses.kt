@@ -121,7 +121,12 @@ internal class PhoneProcesses(
 
     data class Termination(val exitCode: Int?, val signal: Int?)
 
-    class Observations(val generation: Long, val finished: Map<String, Termination>, val retired: Map<String, Termination?>) {
+    class Observations(
+        val generation: Long,
+        val finished: Map<String, Termination>,
+        val retired: Map<String, Termination?>,
+        val outputCaptureFailures: Set<String> = emptySet(),
+    ) {
         fun payload(): JSONArray? {
             if (finished.isEmpty() && retired.isEmpty()) return null
             return JSONArray().apply {
@@ -731,6 +736,8 @@ internal class PhoneProcesses(
     }
 
     private fun receipt(id: String, uid: Int, frame: JSONObject, runner: Runner): Result {
+        if (ProcessOutputEnd.parse(frame) != null)
+            check(frame.opt("type") in setOf("started", "read") && frame.opt("output_closed") == true)
         frame.put("runner_id", id).put("uid", uid)
         // Keep room for the bridge's session, receipt metadata, and result envelope.
         check(frame.toString().toByteArray(Charsets.UTF_8).size <= 30 * 1024)
@@ -799,6 +806,7 @@ internal class PhoneProcesses(
         val drained = synchronized(lock) {
             val runner = runs[id] ?: return
             if (kind == "started") runner.accepted = true
+            if (ProcessOutputEnd.parse(page) == ProcessOutputEnd.READ_ERROR) runner.captureFailureObserved = true
             val terminal = page.opt("running") == false && page.opt("output_closed") == true
             if (terminal) {
                 runner.finished = true
@@ -833,9 +841,14 @@ internal class PhoneProcesses(
     fun observations(): Observations = synchronized(lock) {
         val finished = mutableMapOf<String, Termination>()
         val retired = mutableMapOf<String, Termination?>()
+        val outputCaptureFailures = mutableSetOf<String>()
         var bytes = 2 // Array brackets. Runner IDs and event names are ASCII.
         for ((id, runner) in runs) {
-            if (!runner.accepted || runner.finished) continue
+            if (!runner.accepted) continue
+            // Local only. A snapshot can settle after the exit observation was acknowledged.
+            if (!runner.captureFailureObserved && runner.retainedOutput()?.outputEnd == ProcessOutputEnd.READ_ERROR)
+                outputCaptureFailures += id
+            if (runner.finished) continue
             val terminal = runner.observeTerminal() ?: continue
             bytes += id.length + 64
             if (bytes > maxObservationBytes) break
@@ -849,13 +862,14 @@ internal class PhoneProcesses(
             if (bytes > maxObservationBytes) break
             retired[id] = termination
         }
-        Observations(generation, finished, retired)
+        Observations(generation, finished, retired, outputCaptureFailures)
     }
 
     fun acceptObservations(observations: Observations) {
         synchronized(lock) {
             if (observations.generation != generation) return
             observations.finished.keys.forEach { runs[it]?.finished = true }
+            observations.outputCaptureFailures.forEach { runs[it]?.captureFailureObserved = true }
             observations.retired.keys.forEach { id -> retiring.remove(id)?.let {
                 it.close()
                 releaseUnusedReservation(it)
@@ -913,6 +927,7 @@ internal class PhoneProcesses(
         var startPublicationAttempted = false
         var startPublications = 0
         var finished = false
+        var captureFailureObserved = false
         var watch = false
         var outputHandoff = false
         val exchange = ReentrantLock()
