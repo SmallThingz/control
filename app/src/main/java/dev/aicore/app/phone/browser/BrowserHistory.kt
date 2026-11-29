@@ -46,5 +46,11 @@ internal class BrowserHistory(private val preferences: SharedPreferences) {
     }
 }
 
-internal fun String.browserTitle(): String = filterNot { it.isISOControl() || Character.getType(it) == Character.FORMAT.toInt() }
-    .trim().take(120)
+private const val MAX_TITLE_LENGTH = 120
+
+internal fun String.browserTitle(): String {
+    val title = filterNot { it.isISOControl() || Character.getType(it) == Character.FORMAT.toInt() }.trim()
+    if (title.length <= MAX_TITLE_LENGTH) return title
+    val splitsPair = Character.isSurrogatePair(title[MAX_TITLE_LENGTH - 1], title[MAX_TITLE_LENGTH])
+    return title.substring(0, if (splitsPair) MAX_TITLE_LENGTH - 1 else MAX_TITLE_LENGTH)
+}
