@@ -45,7 +45,7 @@ internal class BrowserDownloads(private val activity: Activity) {
         }
     }
 
-    fun cancel() = BrowserDownloadService.cancelLatest()
+    fun cancel() = BrowserDownloadService.cancelLatest(activity.applicationContext)
 
     fun dispose() {
         disposed = true

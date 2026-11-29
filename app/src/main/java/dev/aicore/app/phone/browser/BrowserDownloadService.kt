@@ -25,13 +25,31 @@ import java.net.UnknownHostException
 import javax.net.ssl.SSLException
 
 internal class BrowserDownloadService : Service() {
-    private class Download(
+    internal class Download(
         val id: Int,
         val request: BrowserDownloadRequest,
         val failure: BrowserDownloadFailureDelivery<*, *>,
         val directory: Uri?,
     ) {
         val cancellation = BrowserDownloadCancellation()
+        private var detached = false // Main thread, like the service queue.
+
+        fun detach(): Boolean {
+            detached = true
+            return cancellation.cancel()
+        }
+
+        fun interruptForTimeout(): Int? = when {
+            detach() -> R.string.browser_download_background_timeout
+            cancellation.cancelled -> R.string.browser_download_cancelled
+            else -> null // Publication owns the outcome.
+        }
+
+        fun finish(result: Int, report: () -> Unit, advance: () -> Unit) {
+            // A detached worker can still finish publication or discover a failed discard.
+            if (!detached || !cancellation.cancelled || result == R.string.browser_download_cleanup_error) report()
+            if (!detached) advance()
+        }
     }
 
     private val notifications get() = getSystemService(NotificationManager::class.java)
@@ -43,9 +61,7 @@ internal class BrowserDownloadService : Service() {
 
     override fun onCreate() {
         super.onCreate()
-        notifications.createNotificationChannel(NotificationChannel(
-            CHANNEL, getString(R.string.browser_download_channel), NotificationManager.IMPORTANCE_LOW,
-        ))
+        createDownloadChannel(this)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -134,17 +150,18 @@ internal class BrowserDownloadService : Service() {
         val saved = result == R.string.browser_download_saved
         val name = if (saved) destination?.displayName() ?: download.request.name else download.request.name
         main.post {
-            if (running !== download) return@post
-            running = null
-            if (active === download) active = null
-            val message = when (result) {
-                R.string.browser_download_http_error -> context.getString(result, (failure as? BrowserDownloadFailure)?.code ?: 0)
-                R.string.browser_download_saved -> context.getString(result, name)
-                else -> context.getString(result)
-            }
-            if (browserDownloadResultNeedsPageFeedback(result)) download.failure.report(message)
-            notifyResult(download, message, saved)
-            startNext()
+            download.finish(result, report = {
+                val message = when (result) {
+                    R.string.browser_download_http_error -> context.getString(result, (failure as? BrowserDownloadFailure)?.code ?: 0)
+                    R.string.browser_download_saved -> context.getString(result, name)
+                    else -> context.getString(result)
+                }
+                reportResult(context, download, result, message)
+            }, advance = {
+                running = null
+                if (active === download) active = null
+                startNext()
+            })
         }
     }
 
@@ -174,43 +191,24 @@ internal class BrowserDownloadService : Service() {
             }.build()
     }
 
-    private fun notifyResult(download: Download, message: String, saved: Boolean) {
-        val notification = Notification.Builder(this, CHANNEL)
-            .setSmallIcon(if (saved) android.R.drawable.stat_sys_download_done else android.R.drawable.stat_sys_warning)
-            .setContentTitle(message)
-            .setContentText(download.request.name.takeUnless { saved })
-            .setVisibility(Notification.VISIBILITY_PRIVATE)
-            .setAutoCancel(true)
-        if (saved && download.directory == null) {
-            val openDownloads = PendingIntent.getActivity(this, 0, Intent(DownloadManager.ACTION_VIEW_DOWNLOADS),
-                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-            notification.setContentIntent(openDownloads)
-        }
-        notifications.notify(download.id, notification.build())
-    }
-
     override fun onTimeout(startId: Int, fgsType: Int) {
-        val interrupted = interruptDownloads()
-        foreground = false
-        val message = getString(R.string.browser_download_background_timeout)
-        interrupted.forEach { it.failure.report(message) }
-        notifications.notify(RESULT_NOTIFICATION, Notification.Builder(this, CHANNEL)
-            .setSmallIcon(android.R.drawable.stat_sys_warning)
-            .setContentTitle(message)
-            .setVisibility(Notification.VISIBILITY_PRIVATE)
-            .setAutoCancel(true)
-            .build())
         stopSelf()
+        if (foreground) stopForeground(STOP_FOREGROUND_REMOVE)
+        foreground = false
+        detachDownloads().forEach { download ->
+            download.interruptForTimeout()?.let { result ->
+                reportResult(applicationContext, download, result, getString(result))
+            }
+        }
     }
 
     override fun onDestroy() {
-        if (running != null) interruptDownloads()
+        if (running != null) detachDownloads().forEach { it.detach() }
         super.onDestroy()
     }
 
-    private fun interruptDownloads(): List<Download> {
+    private fun detachDownloads(): List<Download> {
         val interrupted = listOfNotNull(running) + waiting
-        running?.cancellation?.cancel()
         if (active === running) active = null
         running = null
         waiting.clear()
@@ -220,7 +218,6 @@ internal class BrowserDownloadService : Service() {
     companion object {
         private const val CHANNEL = "browser_downloads"
         private const val PROGRESS_NOTIFICATION = 5827
-        private const val RESULT_NOTIFICATION = 5828
         private const val PROGRESS_INTERVAL_MS = 500L
         private const val CANCEL_DOWNLOAD = "dev.aicore.app.phone.browser.CANCEL_DOWNLOAD"
         private const val DOWNLOAD_ID = "download_id"
@@ -259,15 +256,52 @@ internal class BrowserDownloadService : Service() {
             }
         }
 
-        fun cancelLatest() {
-            val queued = waiting.lastOrNull { !it.cancellation.cancelled }
-            if (queued != null && (active != null || waiting.size > 1)) {
-                waiting.remove(queued)
-            } else {
-                val download = queued ?: active ?: return
-                download.cancellation.cancel()
+        private fun createDownloadChannel(context: Context) {
+            context.getSystemService(NotificationManager::class.java)?.createNotificationChannel(NotificationChannel(
+                CHANNEL, context.getString(R.string.browser_download_channel), NotificationManager.IMPORTANCE_LOW,
+            ))
+        }
+
+        private fun reportResult(context: Context, download: Download, result: Int, message: String) {
+            if (browserDownloadResultNeedsPageFeedback(result)) download.failure.report(message)
+            val saved = result == R.string.browser_download_saved
+            val notification = Notification.Builder(context, CHANNEL)
+                .setSmallIcon(if (saved) android.R.drawable.stat_sys_download_done else android.R.drawable.stat_sys_warning)
+                .setContentTitle(message)
+                .setContentText(download.request.name.takeUnless { saved })
+                .setVisibility(Notification.VISIBILITY_PRIVATE)
+                .setAutoCancel(true)
+            if (saved && download.directory == null) {
+                val openDownloads = PendingIntent.getActivity(context, 0, Intent(DownloadManager.ACTION_VIEW_DOWNLOADS),
+                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+                notification.setContentIntent(openDownloads)
+            }
+            context.getSystemService(NotificationManager::class.java)?.notify(download.id, notification.build())
+        }
+
+        fun cancelLatest(context: Context) {
+            cancelLatestBrowserDownload(waiting, active) { removed ->
+                // Multiple downloads can be enqueued before the service's onCreate.
+                createDownloadChannel(context)
+                val result = R.string.browser_download_cancelled
+                reportResult(context, removed, result, context.getString(result))
             }
         }
+    }
+}
+
+internal fun cancelLatestBrowserDownload(
+    waiting: ArrayDeque<BrowserDownloadService.Download>,
+    active: BrowserDownloadService.Download?,
+    reportRemoved: (BrowserDownloadService.Download) -> Unit,
+) {
+    val queued = waiting.lastOrNull { !it.cancellation.cancelled }
+    if (queued != null && (active != null || waiting.size > 1)) {
+        waiting.remove(queued)
+        queued.cancellation.cancel()
+        reportRemoved(queued)
+    } else {
+        (queued ?: active)?.cancellation?.cancel()
     }
 }
 

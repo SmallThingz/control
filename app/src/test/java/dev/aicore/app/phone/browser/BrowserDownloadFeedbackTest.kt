@@ -3,6 +3,7 @@ package dev.aicore.app.phone.browser
 import dev.aicore.app.R
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -167,6 +168,77 @@ class BrowserDownloadFeedbackTest {
     fun savedAndCancelledResultsDoNotRequestFailureFeedback() {
         assertFalse(browserDownloadResultNeedsPageFeedback(R.string.browser_download_saved))
         assertFalse(browserDownloadResultNeedsPageFeedback(R.string.browser_download_cancelled))
+    }
+
+    private fun Browser.download(id: Int) = BrowserDownloadService.Download(
+        id, requireNotNull(BrowserDownloadRequest.from("https://example.org/file-$id", null, null, null, null)),
+        startDownload(), null,
+    )
+
+    @Test
+    fun timeoutAfterCommitReportsActualPublicationOutcomeWithoutAdvancingOldQueue() {
+        for (result in listOf(R.string.browser_download_saved, R.string.browser_download_storage_error)) {
+            val download = Browser().download(1)
+            download.cancellation.beginCommit()
+            assertNull(download.interruptForTimeout())
+
+            var reports = 0
+            download.finish(result, report = { reports++ }, advance = { error("Timed-out service advanced queue") })
+            assertEquals(1, reports)
+        }
+    }
+
+    @Test
+    fun timeoutDuringTransferReportsTimeoutOnceAndPreservesCleanupError() {
+        for (result in listOf(R.string.browser_download_cancelled, R.string.browser_download_cleanup_error)) {
+            val download = Browser().download(1)
+            assertEquals(R.string.browser_download_background_timeout, download.interruptForTimeout())
+            assertTrue(download.cancellation.cancelled)
+
+            var reported = false
+            download.finish(result, report = { reported = true }, advance = { error("Timed-out service advanced queue") })
+            assertEquals(result == R.string.browser_download_cleanup_error, reported)
+        }
+    }
+
+    @Test
+    fun timeoutAfterUserCancellationKeepsCancellationResult() {
+        val download = Browser().download(1)
+        assertTrue(download.cancellation.cancel())
+        assertEquals(R.string.browser_download_cancelled, download.interruptForTimeout())
+        download.finish(R.string.browser_download_cancelled,
+            report = { error("Duplicate cancellation") }, advance = { error("Timed-out service advanced queue") })
+    }
+
+    @Test
+    fun destroyedServiceCanReportCommittedFileWhileOnlyLiveServiceAdvances() {
+        val old = Browser().download(1)
+        old.cancellation.beginCommit()
+        assertFalse(old.detach())
+        val live = Browser().download(2)
+        live.cancellation.beginCommit()
+        val events = mutableListOf<String>()
+
+        old.finish(R.string.browser_download_saved, report = { events += "old saved" },
+            advance = { error("Destroyed service advanced queue") })
+        live.finish(R.string.browser_download_saved, report = { events += "live saved" },
+            advance = { events += "next" })
+        assertEquals(listOf("old saved", "live saved", "next"), events)
+    }
+
+    @Test
+    fun menuCancellationReportsOnlyRemovedDownloadAndLeavesActiveTransferRunning() {
+        val browser = Browser()
+        val active = browser.download(1)
+        val queued = browser.download(2)
+        val waiting = ArrayDeque(listOf(queued))
+        val reported = mutableListOf<Int>()
+        cancelLatestBrowserDownload(waiting, active) { reported += it.id }
+
+        assertEquals(listOf(queued.id), reported)
+        assertTrue(waiting.isEmpty())
+        assertTrue(queued.cancellation.cancelled)
+        assertFalse(active.cancellation.cancelled)
     }
 
     @Test
