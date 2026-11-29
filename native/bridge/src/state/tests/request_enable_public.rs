@@ -7,7 +7,7 @@ fn submission_only(value: &Value) {
     assert!(
         value.as_object().unwrap().keys().all(|key| matches!(
             key.as_str(),
-            "id" | "outcome" | "receipt_proof" | "cancel_proof"
+            "id" | "outcome" | "receipt_proof" | "cancel_proof" | "approval_proof"
         )),
         "submission leaked a result or capability: {value}"
     );
@@ -65,6 +65,18 @@ struct Enable {
 
 impl Enable {
     async fn new(claimed: bool) -> Self {
+        let this = Self::pending(false).await;
+        assert!(this.issued.get("approval_proof").is_none());
+        assert_eq!(this.approve().await.unwrap()["outcome"], "awaiting_approval");
+        if claimed {
+            this.endpoint("claim", json!({"id":this.issued["id"]}))
+                .await
+                .unwrap();
+        }
+        this
+    }
+
+    async fn pending(approval_continuation: bool) -> Self {
         let mut hub = paired_with_test_clock();
         hub.admit_app_control().unwrap();
         hub.set_app_control_enabled(1, true).unwrap();
@@ -81,6 +93,9 @@ impl Enable {
             issued: Value::Null,
         };
         this.input = this.input_with_key('a').await;
+        if approval_continuation {
+            this.input["approval_continuation"] = json!(true);
+        }
         this.issued = apps(&this.owner, "request_enable", this.input.clone())
             .await
             .unwrap();
@@ -101,15 +116,6 @@ impl Enable {
         this.endpoint("poll", json!({"visible_approval":this.issued["id"]}))
             .await
             .unwrap();
-        assert_eq!(
-            this.approve().await.unwrap()["outcome"],
-            "awaiting_approval"
-        );
-        if claimed {
-            this.endpoint("claim", json!({"id":this.issued["id"]}))
-                .await
-                .unwrap();
-        }
         this
     }
 
@@ -145,6 +151,12 @@ impl Enable {
             json!({"id":self.issued["id"],"decision":"accept"}),
         )
         .await
+    }
+
+    async fn continue_approval(&self, phone: &Phone, proof: Value, decision: &str) -> Result<Value, String> {
+        apps(phone, "respond_enable", json!({
+            "id":self.issued["id"], "decision":decision, "approval_proof":proof
+        })).await
     }
 
     async fn receipt(&self) -> Value {
@@ -194,6 +206,145 @@ async fn request_enable_public_valid_completion_is_accepted_before_the_deadline(
         .unwrap(),
         result
     );
+}
+
+#[tokio::test(flavor = "current_thread")]
+async fn request_enable_approval_proof_continues_only_the_same_visible_request() {
+    let e = Enable::pending(true).await;
+    let proof = e.issued["approval_proof"].clone();
+    assert_eq!(proof.as_str().unwrap().len(), 64);
+    assert_ne!(proof, e.issued["receipt_proof"]);
+    assert_ne!(proof, e.issued["cancel_proof"]);
+    assert!(apps(&e.other, "respond_enable", json!({
+        "id":e.issued["id"],"decision":"accept"
+    })).await.is_err());
+    let receipt = tool(&e.other, "job", json!({
+        "id":e.issued["id"],"receipt_proof":e.issued["receipt_proof"]
+    })).await.unwrap();
+    assert!(receipt.get("approval_proof").is_none());
+    let poll = e.endpoint("poll", json!({"visible_approval":e.issued["id"]})).await.unwrap();
+    assert!(!poll.to_string().contains(proof.as_str().unwrap()));
+    assert!(poll["integration_offer"]["agent_accept"].is_null());
+    let accepted = e.continue_approval(&e.other, proof.clone(), "accept").await.unwrap();
+    assert_eq!(accepted, json!({"id":e.issued["id"],"outcome":"awaiting_approval"}));
+    assert_eq!(e.continue_approval(&e.other, proof.clone(), "accept").await.unwrap(), accepted);
+    assert!(e.continue_approval(&e.owner, proof, "reject").await.is_err());
+    assert_eq!(e.endpoint("poll", json!({"visible_approval":e.issued["id"]})).await.unwrap()["integration_offer"]["agent_accept"], true);
+    // Approval remains a response to the existing prompt, not a completed enable.
+    assert_eq!(e.receipt().await["outcome"], "awaiting_approval");
+    assert!(e.receipt().await.get("mcp_result").is_none());
+}
+
+#[tokio::test(flavor = "current_thread")]
+async fn request_enable_approval_proof_invalid_never_falls_back_to_original_owner() {
+    let e = Enable::pending(true).await;
+    for proof in [json!("0".repeat(64)), json!("bad"), Value::Null, json!(42),
+        e.issued["receipt_proof"].clone(), e.issued["cancel_proof"].clone()] {
+        assert!(e.continue_approval(&e.owner, proof, "accept").await.is_err());
+        assert!(e.endpoint("poll", json!({"visible_approval":e.issued["id"]})).await.unwrap()["integration_offer"]["agent_accept"].is_null());
+    }
+    // A real reference capability for a different job is not approval authority.
+    let reference = e.hub.lock().unwrap().submit("reference-owner", "android",
+        serde_json::from_value(json!({"action":"browser_links"})).unwrap(),
+        Continuations { issue_reference: true, ..Default::default() }).unwrap();
+    assert!(e.continue_approval(&e.owner, reference["ref_proof"].clone(), "accept").await.is_err());
+    assert!(apps(&e.other, "respond_enable", json!({
+        "id":reference["id"],"decision":"accept","approval_proof":e.issued["approval_proof"]
+    })).await.is_err());
+    assert!(e.receipt().await.get("approval_proof").is_none());
+    // Legacy owner behavior remains available only when the proof is omitted.
+    e.approve().await.unwrap();
+}
+
+#[tokio::test(flavor = "current_thread")]
+async fn request_enable_approval_proof_cannot_be_retrofitted_or_issued_for_other_operations() {
+    let e = Enable::pending(false).await;
+    let mut later = e.input_with_key('b').await;
+    later["approval_continuation"] = json!(true);
+    assert!(apps(&e.owner, "request_enable", later).await.is_err());
+    let mut changed_replay = e.input.clone();
+    changed_replay["approval_continuation"] = json!(true);
+    assert!(apps(&e.owner, "request_enable", changed_replay).await.is_err());
+    assert_eq!(apps(&e.other, "request_enable", e.input.clone()).await.unwrap(), e.issued);
+    assert!(e.issued.get("approval_proof").is_none());
+    assert!(e.hub.lock().unwrap().jobs.front().unwrap().approval_proof.is_none());
+    assert!(apps(&e.owner, "providers", json!({"approval_continuation":true})).await.is_err());
+    e.approve().await.unwrap();
+}
+
+#[tokio::test(flavor = "current_thread")]
+async fn request_enable_approval_proof_requires_current_visible_prompt() {
+    for hidden in [true, false] {
+        let e = Enable::pending(true).await;
+        if hidden {
+            e.endpoint("poll", json!({})).await.unwrap();
+        } else {
+            BOOT_SECONDS.set(Some(102)); // exactly the existing two-second freshness bound
+        }
+        assert!(e.continue_approval(&e.other, e.issued["approval_proof"].clone(), "accept").await.is_err());
+        e.endpoint("poll", json!({"visible_approval":e.issued["id"]})).await.unwrap();
+        e.continue_approval(&e.other, e.issued["approval_proof"].clone(), "accept").await.unwrap();
+    }
+}
+
+#[tokio::test(flavor = "current_thread")]
+async fn request_enable_approval_proof_replay_does_not_renew_deadline_or_pairing() {
+    let e = Enable::pending(true).await;
+    e.renew_until(219);
+    e.endpoint("poll", json!({"visible_approval":e.issued["id"]})).await.unwrap();
+    assert_eq!(apps(&e.other, "request_enable", e.input.clone()).await.unwrap(), e.issued);
+    let mut coalesced = e.input_with_key('b').await;
+    coalesced["approval_continuation"] = json!(true);
+    let reused = apps(&e.owner, "request_enable", coalesced).await.unwrap();
+    assert_eq!(reused["id"], e.issued["id"]);
+    assert_eq!(reused["approval_proof"], e.issued["approval_proof"]);
+    BOOT_SECONDS.set(Some(220));
+    assert!(e.continue_approval(&e.other, e.issued["approval_proof"].clone(), "accept").await.is_err());
+    assert_eq!(e.receipt().await["outcome"], "expired");
+    assert!(e.hub.lock().unwrap().jobs.front().unwrap().approval_proof.is_none());
+    assert_eq!(apps(&e.other, "request_enable", e.input.clone()).await.unwrap(), e.issued);
+    assert!(e.continue_approval(&e.other, e.issued["approval_proof"].clone(), "accept").await.is_err());
+}
+
+#[tokio::test(flavor = "current_thread")]
+async fn request_enable_approval_proof_does_not_survive_disconnect_or_app_control_withdrawal() {
+    for withdrawal in ["disconnect", "revoke", "suspend"] {
+        let e = Enable::pending(true).await;
+        {
+            let mut hub = e.hub.lock().unwrap();
+            match withdrawal {
+                "disconnect" => {
+                    hub.disconnect();
+                    hub.connect(vec!["android".into()], AppControlAdmission::Enabled, vec![], 0).unwrap();
+                }
+                "revoke" => { hub.revoke_app_control().unwrap(); }
+                _ => {
+                    let epoch = hub.session.as_ref().unwrap().app_control.as_ref().unwrap().epoch;
+                    hub.set_app_control_enabled(epoch, false).unwrap();
+                }
+            }
+            assert!(hub.jobs.iter().all(|job| job.approval_proof.is_none()));
+        }
+        assert!(e.continue_approval(&e.other, e.issued["approval_proof"].clone(), "accept").await.is_err());
+    }
+}
+
+#[tokio::test(flavor = "current_thread")]
+async fn request_enable_approval_proof_preserves_denial_and_refuses_after_claim() {
+    for decision in ["reject", "accept"] {
+        let e = Enable::pending(true).await;
+        let proof = e.issued["approval_proof"].clone();
+        e.continue_approval(&e.other, proof.clone(), decision).await.unwrap();
+        let opposite = if decision == "reject" { "accept" } else { "reject" };
+        assert!(e.continue_approval(&e.owner, proof.clone(), opposite).await.is_err());
+        if decision == "accept" {
+            e.endpoint("claim", json!({"id":e.issued["id"]})).await.unwrap();
+        } else {
+            e.endpoint("result", json!({"id":e.issued["id"],"outcome":"denied"})).await.unwrap();
+        }
+        assert!(e.continue_approval(&e.other, proof, decision).await.is_err());
+        assert_eq!(e.receipt().await["outcome"], if decision == "accept" { "claimed" } else { "denied" });
+    }
 }
 
 #[tokio::test(flavor = "current_thread")]

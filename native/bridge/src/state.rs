@@ -61,6 +61,7 @@ const RUN_CAPACITY_ERROR: &str =
 pub struct Continuations {
     pub receipt: bool,
     pub cancel: bool,
+    pub approval: bool,
     pub issue_reference: bool,
     pub reference: Option<ReferenceAccess>,
 }
@@ -609,6 +610,7 @@ struct Job {
     proof_expires_at: Option<Duration>,
     receipt_proof: Option<String>,
     cancel_proof: Option<String>,
+    approval_proof: Option<String>,
     reference_proof: Option<String>,
     expected_uid: Option<u32>,
     directory_token: Option<String>,
@@ -703,6 +705,9 @@ impl Hub {
             return;
         };
         for job in &mut self.jobs {
+            if !job.active() || now >= job.deadline {
+                job.approval_proof = None;
+            }
             if job.proof_expires_at.is_some_and(|expiry| now >= expiry) {
                 job.proof_expires_at = None;
                 job.receipt_proof = None;
@@ -904,6 +909,7 @@ impl Hub {
         session.visible_approval = None;
         for job in &mut self.jobs {
             job.integration_response = None;
+            job.approval_proof = None;
         }
         let epoch = session.app_control_admitted_at;
         if session
@@ -935,6 +941,7 @@ impl Hub {
             session.visible_approval = None;
             for job in &mut self.jobs {
                 job.integration_response = None;
+                job.approval_proof = None;
             }
             self.retire_visible_jobs();
         }
@@ -1159,6 +1166,7 @@ impl Hub {
             j.proof_expires_at = None;
             j.receipt_proof = None;
             j.cancel_proof = None;
+            j.approval_proof = None;
             j.reference_proof = None;
             j.directory_token = None;
             if j.active() {
@@ -1244,7 +1252,15 @@ impl Hub {
                 {
                     return Err("Another integration approval is pending");
                 }
+                // Only the original submission can opt into approval delegation.
+                // Coalescing must not upgrade an older request's authority.
+                if continuations.approval && job.approval_proof.is_none() {
+                    return Err("Approval continuation was not issued for this request");
+                }
                 let mut receipt = job.status();
+                if continuations.approval && job.stage != "claimed" {
+                    receipt["approval_proof"] = json!(job.approval_proof);
+                }
                 if continuations.receipt || continuations.cancel {
                     job.proof_expires_at
                         .get_or_insert(job.deadline + CONTINUATION_LIFE - REQUEST_LIFE);
@@ -1346,15 +1362,35 @@ impl Hub {
         id: &str,
         accept: bool,
     ) -> Result<Value, &'static str> {
+        self.respond_to_integration_with_proof(owner, id, accept, None)
+    }
+
+    pub fn respond_to_integration_with_proof(
+        &mut self,
+        owner: &str,
+        id: &str,
+        accept: bool,
+        proof: Option<&str>,
+    ) -> Result<Value, &'static str> {
+        self.sweep();
         if !self.approval_visible(id) {
             return Err("Integration approval prompt is not visible in app control");
         }
+        let now = self.pairing_elapsed().ok_or("Unknown request")?;
         let job = self
             .jobs
             .iter_mut()
             .find(|job| {
                 job.id == id
-                    && job.owner == owner
+                    && now < job.deadline
+                    && !job.ui_revoked
+                    && match proof {
+                        Some(proof) => crate::valid_token(proof)
+                            && job.approval_proof.as_deref().is_some_and(|expected| {
+                                bool::from(expected.as_bytes().ct_eq(proof.as_bytes()))
+                            }),
+                        None => job.owner == owner,
+                    }
                     && job.stage == "awaiting_approval"
                     && matches!(
                         &job.action.provider_request,
@@ -1492,6 +1528,11 @@ impl Hub {
     ) -> Result<Value, &'static str> {
         if !action.valid(target) {
             return Err("Invalid action or parameters for the selected phone backend");
+        }
+        if continuations.approval
+            && !matches!(&action.provider_request, Some(ProviderRequest::RequestEnable { .. }))
+        {
+            return Err("Approval continuation is only available for request_enable");
         }
         if continuations.issue_reference
             && !matches!(
@@ -1678,6 +1719,7 @@ impl Hub {
             proof_expires_at,
             receipt_proof: continuations.receipt.then(random_hex::<32>),
             cancel_proof: continuations.cancel.then(random_hex::<32>),
+            approval_proof: continuations.approval.then(random_hex::<32>),
             reference_proof: continuations.issue_reference.then(random_hex::<32>),
             expected_uid,
             directory_token,
@@ -1692,6 +1734,9 @@ impl Hub {
         }
         if let Some(proof) = &job.cancel_proof {
             result["cancel_proof"] = json!(proof);
+        }
+        if let Some(proof) = &job.approval_proof {
+            result["approval_proof"] = json!(proof);
         }
         if let Some(proof) = &job.reference_proof {
             result["ref_proof"] = json!(proof);
@@ -4146,6 +4191,7 @@ mod tests {
             let flags = Continuations {
                 receipt,
                 cancel,
+                approval: false,
                 issue_reference,
                 reference: None,
             };

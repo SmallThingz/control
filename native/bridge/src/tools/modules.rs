@@ -281,11 +281,15 @@ fn app_schema(name: &str) -> JsonObject {
     let provider = json!({"type":"string","maxLength":512,"description":"Provider ID from mcp_get mode discovery, discover or providers, as applicable."});
     let route = json!({"type":"string","pattern":"^[0-9a-f]{32}$","description":"Provider's current route_ref."});
     match name {
-        "request_enable" => queued(json!({"provider":provider}), &["provider"]),
+        "request_enable" => queued(json!({"provider":provider,
+            "approval_continuation":{"type":"boolean","default":false,
+                "description":"Opt in on the original request to a private approval proof for this same visible prompt across MCP sessions; never enables by itself."}
+        }), &["provider"]),
         "respond_enable" => object(
             json!({
                 "id":{"type":"string","pattern":"^[0-9a-f]{32}$","description":"Active integration approval job ID."},
                 "decision":{"type":"string","enum":["accept","reject"]},
+                "approval_proof":proof_schema("Private approval proof from the original request_enable. Other proof types cannot authorize a decision. Omit for the original MCP owner."),
                 "request_key":{"type":"string","description":"Private same-request recovery key."}
             }),
             &["id", "decision"],

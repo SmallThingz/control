@@ -250,6 +250,7 @@ impl Phone {
             return self.interact(hub, args);
         }
         if name == "apps" && args.get("op").and_then(Value::as_str) == Some("respond_enable") {
+            let proof = string(&mut args, "approval_proof", "Invalid approval proof")?;
             if args.len() != 3 {
                 return Err("Invalid integration response parameters");
             }
@@ -262,9 +263,14 @@ impl Phone {
                 Some("reject") => false,
                 _ => return Err("Invalid integration decision"),
             };
-            return hub.respond_to_integration(&self.owner, id, accept);
+            return hub.respond_to_integration_with_proof(&self.owner, id, accept, proof.as_deref());
         }
         let mut continuations = continuations(&mut args)?;
+        if name == "apps" && args.get("op").and_then(Value::as_str) == Some("request_enable") {
+            continuations.approval = flag(
+                &mut args, "approval_continuation", false, "Invalid approval continuation option",
+            )?;
+        }
         if name == "mcp_get" {
             return hub.submit_provider(&self.owner, modules::plugins(args)?, continuations);
         }
