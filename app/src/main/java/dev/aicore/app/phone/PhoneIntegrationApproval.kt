@@ -1,14 +1,18 @@
 package dev.aicore.app.phone
 
 import android.app.Activity
+import android.content.ComponentName
 import android.os.Handler
 import android.os.Looper
+import android.widget.LinearLayout
+import dev.aicore.app.R
 import dev.aicore.app.phone.mcp.AndroidMcpApprovalClient
 import dev.aicore.app.phone.mcp.AndroidMcpClient
 import dev.aicore.app.phone.mcp.AndroidMcpEnableRequest
 import dev.aicore.app.phone.mcp.AndroidMcpException
 import dev.aicore.app.phone.mcp.AndroidMcpIntegration
 import dev.aicore.app.phone.mcp.normalizeAndroidMcpDescription
+import smallthingz.ui.components.NativePermissionDialog
 import java.util.concurrent.Future
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
@@ -40,6 +44,7 @@ internal class PhoneIntegrationApproval(
         var prepareWhenFocused: PhoneIntegrationPreparation? = null
         var request: AndroidMcpEnableRequest? = null
         var consentCode: Int? = null
+        var disableDialog: NativePermissionDialog? = null
         var waiting = false
         var consentReturned = false
     }
@@ -47,6 +52,7 @@ internal class PhoneIntegrationApproval(
     private val main = Handler(Looper.getMainLooper())
     private val worker = newIdleSerialWorker()
     private val workerCloseLock = Any()
+    private var disableGeneration = 0L
     private var closed = false
     private var attempt: Attempt? = null
 
@@ -63,19 +69,37 @@ internal class PhoneIntegrationApproval(
                 withdraw(current)
                 return
             }
+            if (current.disableDialog != null) {
+                if (!visible() || !activity.phoneActionUnlocked()) withdraw(current)
+                return
+            }
             val focused = canLaunch()
             current.foreground.set(focused)
             current.prepareWhenFocused?.onHostFocus(focused)
             if (focused && current.consentReturned) verify(current)
             return
         }
-        if (offer == null || !canLaunch()) return
+        if (!canLaunch()) {
+            disableGeneration++
+            return
+        }
+        if (offer == null) return
+        val generation = disableGeneration
+        var disableClaimDelivered = false
         begin(offer) { allowed, holdForConsent, complete ->
+            if (offer.action.providerRequest is PhoneMcpProviderRequest.RequestDisable) {
+                if (disableClaimDelivered) return@begin
+                disableClaimDelivered = true
+                if (generation != disableGeneration) {
+                    complete("provider_forbidden")
+                    return@begin
+                }
+            }
             prepare(offer, allowed, holdForConsent, complete)
         }
     }
 
-    // Compatibility with the Activity presentation; there is no Control approval surface.
+    // Only the local user can answer an integration consent prompt.
     @Suppress("UNUSED_PARAMETER")
     fun canRespondAsAgent(offer: PhoneIntegrationOffer): Boolean = false
 
@@ -92,10 +116,68 @@ internal class PhoneIntegrationApproval(
         val current = Attempt(allowed, done)
         attempt = current
         val focused = canLaunch()
+        val disable = offer.action.providerRequest as? PhoneMcpProviderRequest.RequestDisable
+        if (disable != null) {
+            if (!focused || disable.provider != offer.provider.id) finish(current, "provider_forbidden")
+            else runCatching { showDisable(current, offer.provider, disable, holdForConsent) }
+                .onFailure { finish(current, error(it)) }
+            return
+        }
         current.foreground.set(focused)
         current.prepareWhenFocused = PhoneIntegrationPreparation(allowed) {
             prepareProvider(current, offer, holdForConsent)
         }.also { it.onHostFocus(focused) }
+    }
+
+    private fun showDisable(current: Attempt, provider: AndroidMcpIntegration,
+        request: PhoneMcpProviderRequest.RequestDisable, holdForReceipt: () -> Unit) {
+        val packageName = requireNotNull(ComponentName.unflattenFromString(provider.id)).packageName
+        val style = PhoneStyle(activity)
+        val body = object : LinearLayout(activity) {
+            override fun onWindowFocusChanged(hasWindowFocus: Boolean) {
+                super.onWindowFocusChanged(hasWindowFocus)
+                if (!hasWindowFocus && attempt === current) withdraw(current)
+            }
+        }.apply {
+            orientation = LinearLayout.VERTICAL
+            addView(style.text(phoneIntegrationLabel(provider.label, packageName)))
+            addView(style.text(packageName, secondary = true))
+            addView(style.text(activity.getString(R.string.integration_disable_effect)))
+        }
+        fun admitted() = Looper.myLooper() == main.looper && attempt === current && !closed &&
+            current.allowed() && visible() && body.isAttachedToWindow && body.hasWindowFocus() &&
+            activity.phoneActionUnlocked()
+        fun releaseDialog() {
+            if (attempt !== current) return
+            attempt = null
+            current.disableDialog?.dismiss()
+            current.disableDialog = null
+        }
+        val decision = PhoneDisableDecision(::admitted, { receipt ->
+            if (current.write.compareAndSet(WriteState.CLAIMED, WriteState.SETTLED)) {
+                releaseDialog()
+                current.done(receipt)
+            } else finish(current, receipt)
+        }) { complete ->
+            client.disableApprovedRoute(provider.id, provider.identity, request.routeRef, {
+                // Synchronous final admission under the route lock. Keep the claimed receipt
+                // alive across Activity pause without allowing another decision on this dialog.
+                if (admitted() && current.write.compareAndSet(WriteState.PENDING, WriteState.CLAIMED)) {
+                    holdForReceipt()
+                    true
+                } else false
+            }) { result ->
+                main.post { complete(result.exceptionOrNull()?.let(::error)) }
+            }
+            if (current.write.get() == WriteState.CLAIMED) releaseDialog()
+        }
+        // The shared permission window filters obscured gestures and owns focus while visible.
+        current.disableDialog = NativePermissionDialog(activity, style.reverbTheme.controlTheme,
+            style.requestIcon(), activity.getString(R.string.app_name),
+            activity.getString(R.string.integration_disable_title),
+            activity.getString(R.string.agent_requests_reject), activity.getString(R.string.agent_requests_approve),
+            scopeBody = body, onDeny = decision::deny, onCancel = decision::deny, onAllow = decision::allow)
+        current.disableDialog?.show()
     }
 
     private fun prepareProvider(current: Attempt, offer: PhoneIntegrationOffer, holdForConsent: () -> Unit) {
@@ -185,6 +267,7 @@ internal class PhoneIntegrationApproval(
     private fun canLaunch() = visible() && activity.hasWindowFocus() && activity.phoneActionUnlocked()
 
     fun pause() {
+        disableGeneration++
         attempt?.let {
             it.foreground.set(false)
             if (!it.waiting && !it.consentReturned) withdraw(it)
@@ -192,6 +275,7 @@ internal class PhoneIntegrationApproval(
     }
 
     fun cancel() {
+        disableGeneration++
         attempt?.let(::withdraw)
     }
 
@@ -222,6 +306,8 @@ internal class PhoneIntegrationApproval(
         if (attempt !== current) return
         attempt = null
         current.write.compareAndSet(WriteState.PENDING, WriteState.WITHDRAWN)
+        current.disableDialog?.dismiss()
+        current.disableDialog = null
         current.prepareWhenFocused = null
         current.request?.let(client::retireEnable)
         current.done(error)

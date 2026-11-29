@@ -156,8 +156,16 @@ internal sealed interface PhoneMcpProviderRequest {
         override val op = "plugins"
     }
 
-    data class RequestEnable(val provider: String) : PhoneMcpProviderRequest {
+    sealed interface ConsentChange : PhoneMcpProviderRequest {
+        val provider: String
+    }
+
+    data class RequestEnable(override val provider: String) : ConsentChange {
         override val op = "request_enable"
+    }
+
+    data class RequestDisable(override val provider: String, val routeRef: String) : ConsentChange {
+        override val op = "request_disable"
     }
 
     sealed interface Routed : PhoneMcpProviderRequest {
@@ -212,6 +220,10 @@ internal sealed interface PhoneMcpProviderRequest {
             require(routeRefPattern.matches(routeRef))
             val common = setOf("op", "provider", "route_ref")
             return when (op) {
+                "request_disable" -> {
+                    require(keys == common)
+                    RequestDisable(provider, routeRef)
+                }
                 "tools" -> {
                     val cursor = if (body.has("cursor")) {
                         (body.opt("cursor") as? String)?.also {

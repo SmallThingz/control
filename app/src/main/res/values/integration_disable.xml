@@ -1,0 +1,4 @@
+<resources>
+    <string name="integration_disable_title">Turn off this integration?</string>
+    <string name="integration_disable_effect">Control will stop using this app’s integration. To use it again, you’ll need to turn it back on.</string>
+</resources>

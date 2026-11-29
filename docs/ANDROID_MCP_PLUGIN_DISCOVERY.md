@@ -11,7 +11,7 @@ The following are arguments to the MCP tool `mcp_get`. `mode` is an optional, ca
 | `{}` | Existing static discovery; no Android request | `sources` for the built-in `files`, `ui`, `requests`, and `apps` sources |
 | `{"show_tools":true}` | Existing static discovery with schemas | The same sources with their tools and input schemas |
 | `{"name":"apps"}` | Existing named source discovery | The static `apps` tool catalog; no installed-provider list |
-| `{"name":"apps","show_tools":true}` | Existing named source discovery with schemas | Schemas for `providers`, `discover`, `request_enable`, `tools`, and `call`; deprecated `respond_enable` remains discoverable but returns an error |
+| `{"name":"apps","show_tools":true}` | Existing named source discovery with schemas | Schemas for `providers`, `discover`, `request_enable`, `request_disable`, `tools`, and `call`; deprecated `respond_enable` remains discoverable but returns an error |
 | `{"name":"apps/call"}` | Existing named tool discovery | The selected tool's schema, even without `show_tools` |
 | `{"mode":"active"}` | Queue Android plugin discovery | Authorized providers with current routes; no `tools` field |
 | `{"mode":"active","show_tools":true}` | Queue Android plugin discovery and scoped tool listing | Authorized providers with current routes and nested tools/list results |
@@ -96,6 +96,7 @@ The existing operations remain available:
 | `apps/providers` | `{}` | `{"providers":[{id,label,description,route_ref},...]}` |
 | `apps/discover` | `{}` | `{"providers":[{id,label,description,enabled},...]}`; `enabled` is only the local opt-in flag |
 | `apps/request_enable` | `{provider}` | `{"provider":"<same ID>","enabled":true}` only after verified provider access and saved local opt-in; the provider owns any required consent dialog |
+| `apps/request_disable` | `{provider,route_ref}` | `{"provider":"<same ID>","enabled":false}` after the user approves the disconnection on the phone and the target confirms revocation |
 | `apps/tools` | `{provider,route_ref,cursor?}` | Existing tools/list result object |
 | `apps/call` | `{provider,route_ref,tool,arguments?}` | Existing tools/call result object; check `isError` |
 

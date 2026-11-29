@@ -15,6 +15,7 @@ pub enum ProviderOperation {
     Discover,
     Plugins,
     RequestEnable,
+    RequestDisable,
     Tools,
     Call,
 }
@@ -26,7 +27,7 @@ pub enum PluginMode {
     Inactive,
 }
 
-#[derive(Clone, Deserialize, Serialize)]
+#[derive(Clone, Deserialize, PartialEq, Serialize)]
 #[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
 pub enum ProviderRequest {
     Providers {},
@@ -38,6 +39,10 @@ pub enum ProviderRequest {
     },
     RequestEnable {
         provider: String,
+    },
+    RequestDisable {
+        provider: String,
+        route_ref: String,
     },
     Tools {
         provider: String,
@@ -55,12 +60,20 @@ pub enum ProviderRequest {
 }
 
 impl ProviderRequest {
+    pub(crate) fn requests_consent(&self) -> bool {
+        matches!(
+            self,
+            Self::RequestEnable { .. } | Self::RequestDisable { .. }
+        )
+    }
+
     fn operation(&self) -> ProviderOperation {
         match self {
             Self::Providers {} => ProviderOperation::Providers,
             Self::Discover {} => ProviderOperation::Discover,
             Self::Plugins { .. } => ProviderOperation::Plugins,
             Self::RequestEnable { .. } => ProviderOperation::RequestEnable,
+            Self::RequestDisable { .. } => ProviderOperation::RequestDisable,
             Self::Tools { .. } => ProviderOperation::Tools,
             Self::Call { .. } => ProviderOperation::Call,
         }
@@ -72,6 +85,10 @@ impl ProviderRequest {
                 Self::Providers {} | Self::Discover {} => true,
                 Self::Plugins { mode, show_tools } => *mode == PluginMode::Active || !show_tools,
                 Self::RequestEnable { provider } => valid_provider(provider),
+                Self::RequestDisable {
+                    provider,
+                    route_ref,
+                } => valid_provider(provider) && valid_route(route_ref),
                 Self::Tools {
                     provider,
                     route_ref,
@@ -153,14 +170,18 @@ impl ProviderResult {
                     }
                     _ => false,
                 },
-                ProviderOperation::RequestEnable => match request {
-                    ProviderRequest::RequestEnable { provider } => {
-                        value.len() == 2
-                            && value.get("provider").and_then(Value::as_str) == Some(provider)
-                            && value.get("enabled").and_then(Value::as_bool) == Some(true)
+                ProviderOperation::RequestEnable | ProviderOperation::RequestDisable => {
+                    match request {
+                        ProviderRequest::RequestEnable { provider }
+                        | ProviderRequest::RequestDisable { provider, .. } => {
+                            value.len() == 2
+                                && value.get("provider").and_then(Value::as_str) == Some(provider)
+                                && value.get("enabled").and_then(Value::as_bool)
+                                    == Some(*op == ProviderOperation::RequestEnable)
+                        }
+                        _ => false,
                     }
-                    _ => false,
-                },
+                }
                 ProviderOperation::Tools => valid_tools(value),
                 ProviderOperation::Call => valid_call(value),
             },
@@ -1024,6 +1045,67 @@ mod tests {
             assert!(!result.valid_shape(&request), "{name}: normalized shape");
             assert!(!result.valid(&request), "{name}: normalized validity");
         }
+    }
+
+    #[test]
+    fn request_disable_validates_route_and_normalizes_only_matching_receipts() {
+        let wire = json!({"op":"request_disable","provider":PROVIDER,"route_ref":REF});
+        let request: ProviderRequest = serde_json::from_value(wire.clone()).unwrap();
+        assert!(request.valid());
+        for (key, bad) in [
+            ("provider", json!("no-service")),
+            ("route_ref", json!("A".repeat(32))),
+            ("route_ref", json!("")),
+            ("route_ref", Value::Null),
+            ("approved", json!(true)),
+        ] {
+            let mut input = wire.clone();
+            input[key] = bad;
+            assert!(
+                !serde_json::from_value::<ProviderRequest>(input)
+                    .is_ok_and(|request| request.valid())
+            );
+        }
+        for (op, value, valid) in [
+            (
+                "request_disable",
+                json!({"provider":PROVIDER,"enabled":false}),
+                true,
+            ),
+            (
+                "request_enable",
+                json!({"provider":PROVIDER,"enabled":false}),
+                false,
+            ),
+            (
+                "request_disable",
+                json!({"provider":PROVIDER,"enabled":true}),
+                false,
+            ),
+            (
+                "request_disable",
+                json!({"provider":PROVIDER,"enabled":"false"}),
+                false,
+            ),
+            (
+                "request_disable",
+                json!({"provider":"other/Service","enabled":false}),
+                false,
+            ),
+            (
+                "request_disable",
+                json!({"provider":PROVIDER,"enabled":false,"route_ref":REF}),
+                false,
+            ),
+        ] {
+            let mut result: ProviderResult =
+                serde_json::from_value(json!({"op":op,"status":"ok","value":value})).unwrap();
+            assert_eq!(result.normalize_for_receipt(&request).is_ok(), valid);
+        }
+        let error = json!({"op":"request_disable","status":"error","error":"provider_denied"});
+        let mut result: ProviderResult = serde_json::from_value(error.clone()).unwrap();
+        result.normalize_for_receipt(&request).unwrap();
+        assert_eq!(serde_json::to_value(result).unwrap(), error);
     }
 
     #[test]

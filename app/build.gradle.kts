@@ -107,7 +107,7 @@ for (legacyProperty in listOf("rcReleaseBootstrapFile", "rcChatGptTunnelFile")) 
     }
 }
 
-val rcVersionCode = 36
+val rcVersionCode = 37
 val openAiBundle = providers.gradleProperty("rcOpenAiRuntimeBundle").orNull?.let(::file)
 val cloudflareBundle = providers.gradleProperty("rcCloudflareRuntimeBundle").orNull?.let(::file)
 val privateChatGptFile = providers.gradleProperty("rcPrivateChatGptTunnelFile").orNull?.let { path ->
@@ -153,7 +153,7 @@ android {
         minSdk = 28
         targetSdk = 37
         versionCode = rcVersionCode
-        versionName = "0.1.0"
+        versionName = "0.1.1"
         if (rcUiQaInstrumentation) {
             testApplicationId = "app.smallthingz.control.uiqa.cloud.test"
             testInstrumentationRunner = rcUiQaRunnerClass

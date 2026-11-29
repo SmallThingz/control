@@ -94,6 +94,16 @@ internal class AndroidMcpState(
             revocations[providerId] = it
         }
 
+    /** Claim an existing route and retire it in the same transaction as final admission. */
+    @Synchronized
+    fun beginApprovedDisable(providerId: String, identity: String, routeRef: String,
+        admitted: () -> Boolean): AndroidMcpSelection {
+        val route = lookup(providerId, routeRef) ?: throw AndroidMcpException("provider_disabled")
+        if (route.identity != identity) throw AndroidMcpException("provider_changed")
+        if (!admitted()) throw AndroidMcpException("provider_forbidden")
+        return beginDisable(providerId, identity)
+    }
+
     /** Recovery must not replace a live OFF and discard its one-shot revision capture. */
     @Synchronized
     fun beginDisableRecovery(providerId: String, identity: String): AndroidMcpSelection {

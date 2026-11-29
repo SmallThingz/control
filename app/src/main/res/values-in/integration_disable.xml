@@ -1,0 +1,4 @@
+<resources>
+    <string name="integration_disable_title">Nonaktifkan integrasi ini?</string>
+    <string name="integration_disable_effect">Control akan berhenti menggunakan integrasi aplikasi ini. Untuk menggunakannya lagi, Anda perlu mengaktifkannya kembali.</string>
+</resources>

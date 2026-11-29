@@ -1,12 +1,24 @@
 package dev.aicore.app.phone
 
 import android.app.Activity
+import android.app.Dialog
+import android.app.KeyguardManager
 import android.app.Application
 import android.app.PendingIntent
 import android.content.Intent
 import android.content.IntentSender
 import android.os.Looper
 import android.os.UserManager
+import android.view.MotionEvent
+import android.view.View
+import android.view.ViewGroup
+import android.view.accessibility.AccessibilityNodeInfo
+import android.widget.TextView
+import dev.aicore.app.R
+import org.robolectric.shadow.api.Shadow
+import org.robolectric.shadows.ShadowDialog
+import org.robolectric.shadows.ShadowViewRootImpl
+import smallthingz.ui.components.NativeMaterialButtonView
 import dev.aicore.app.phone.mcp.AndroidMcpApprovalClient
 import dev.aicore.app.phone.mcp.AndroidMcpEnableRequest
 import dev.aicore.app.phone.mcp.AndroidMcpException
@@ -162,6 +174,164 @@ class PhoneProviderConsentFlowTest {
         assertEquals(listOf("provider_disabled"), f.receipts)
     }
 
+    @Test fun staleDisableClaimCannotOpenDialogAfterHostRecovers() {
+        for (withdraw in listOf("pause", "focus", "cancel", "close")) Fixture().use { f ->
+            val provider = f.client.integration
+            val offer = PhoneIntegrationOffer(f.original.action.copy(providerRequest =
+                PhoneMcpProviderRequest.RequestDisable(provider.id, routeRef)),
+                provider, Long.MAX_VALUE)
+            lateinit var claimed: PhoneProviderConsentPreparation
+            f.owner.refresh(offer) { _, prepare -> claimed = prepare }
+            when (withdraw) {
+                "pause" -> f.owner.pause()
+                "focus" -> {
+                    f.controller.windowFocusChanged(false)
+                    f.owner.refresh(null)
+                    f.controller.windowFocusChanged(true)
+                }
+                "cancel" -> f.owner.cancel()
+                "close" -> f.owner.close()
+            }
+            repeat(2) { claimed({ true }, { fail("Unexpected provider consent") }) { f.receipts += it } }
+            assertEquals(listOf("provider_forbidden"), f.receipts)
+            assertFalse(f.owner.respondAsAgent(offer, true))
+            assertTrue(f.host.launches.isEmpty())
+
+            if (withdraw != "close") {
+                f.client.existing = true
+                f.refresh()
+                f.drain()
+                assertEquals(listOf("provider_forbidden", null), f.receipts)
+            }
+        }
+    }
+
+    private fun nodes(view: View): Sequence<View> = sequence {
+        yield(view)
+        if (view is ViewGroup) repeat(view.childCount) { yieldAll(nodes(view.getChildAt(it))) }
+    }
+
+    private fun Dialog.focus(focused: Boolean) {
+        val root = View::class.java.getMethod("getViewRootImpl").invoke(window!!.decorView)
+        Shadow.extract<ShadowViewRootImpl>(root).callWindowFocusChanged(focused)
+        shadowOf(Looper.getMainLooper()).idle()
+    }
+
+    private fun Fixture.showDisable(): Dialog {
+        controller.windowFocusChanged(true)
+        val provider = client.integration
+        val selected = PhoneIntegrationOffer(original.action.copy(providerRequest =
+            PhoneMcpProviderRequest.RequestDisable(provider.id, routeRef)), provider, Long.MAX_VALUE)
+        owner.refresh(selected) { _, prepare -> prepare({ allowed }, { holds++ }) { receipts += it } }
+        assertFalse(owner.respondAsAgent(selected, true))
+        val dialog = requireNotNull(ShadowDialog.getLatestDialog())
+        assertTrue("Prompt must remain visible: $receipts", dialog.isShowing)
+        controller.windowFocusChanged(false)
+        owner.refresh(null)
+        dialog.focus(true)
+        assertFalse(host.hasWindowFocus())
+        assertTrue(dialog.window!!.decorView.hasWindowFocus())
+        return dialog
+    }
+
+    private fun Dialog.button(label: String): NativeMaterialButtonView =
+        nodes(window!!.decorView).filterIsInstance<NativeMaterialButtonView>().single { it.label.getText() == label }
+
+    @Test fun renderedAllowUsesDialogFocusAndDispatchesExactlyOnce() = Fixture().use { f ->
+        val dialog = f.showDisable()
+        val body = nodes(dialog.window!!.decorView).filterIsInstance<TextView>().map { it.text.toString() }.toList()
+        assertTrue(body.toString(), body.containsAll(listOf("Provider", "example.provider",
+            f.host.getString(R.string.integration_disable_effect))))
+        val allow = dialog.button("Allow")
+        val info = allow.createAccessibilityNodeInfo()
+        assertTrue(info.isClickable)
+        assertTrue(listOf(info.text, info.contentDescription).any { it?.toString() == "Allow" })
+        val xy = IntArray(2)
+        allow.getLocationInWindow(xy)
+        for (flag in listOf(MotionEvent.FLAG_WINDOW_IS_OBSCURED, MotionEvent.FLAG_WINDOW_IS_PARTIALLY_OBSCURED)) {
+            for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
+                val event = MotionEvent.obtain(1, 2, action, 1, arrayOf(MotionEvent.PointerProperties().apply {
+                    id = 0
+                    toolType = MotionEvent.TOOL_TYPE_FINGER
+                }), arrayOf(MotionEvent.PointerCoords().apply {
+                    x = xy[0] + allow.width / 2f
+                    y = xy[1] + allow.height / 2f
+                    pressure = 1f
+                }), 0, 0, 1f, 1f, 0, 0, android.view.InputDevice.SOURCE_TOUCHSCREEN, flag)
+                try { assertTrue(dialog.dispatchTouchEvent(event)) } finally { event.recycle() }
+            }
+        }
+        assertTrue(f.client.disables.isEmpty())
+        assertTrue(allow.performAccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK, null))
+        allow.performClick()
+        assertEquals(listOf(Triple(f.client.integration.id, f.client.integration.identity, routeRef)), f.client.disables)
+        f.client.finished!!(Result.success(Unit))
+        f.client.finished!!(Result.success(Unit))
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(listOf<String?>(null), f.receipts)
+        assertFalse(dialog.isShowing)
+    }
+
+    @Test fun claimedDisableKeepsDelayedTargetReceiptAfterFocusLossPauseAndClose() {
+        for (result in listOf(Result.success(Unit), Result.failure(AndroidMcpException("provider_changed")))) {
+            Fixture().use { f ->
+                val dialog = f.showDisable()
+                assertTrue(dialog.button("Allow").performClick())
+                assertFalse(dialog.isShowing)
+                assertEquals(1, f.holds)
+                assertEquals(1, f.client.disables.size)
+                f.controller.windowFocusChanged(false)
+                f.visible = false
+                f.owner.pause()
+                f.owner.close()
+                assertTrue(f.receipts.isEmpty())
+                f.client.finished!!(result)
+                shadowOf(Looper.getMainLooper()).idle()
+                assertEquals(listOf(if (result.isSuccess) null else "provider_changed"), f.receipts)
+                assertFalse(dialog.isShowing)
+            }
+        }
+    }
+
+    @Test @Config(qualifiers = "de")
+    fun renderedDenyAndBackAreExplicitAndNextOfferOpens() = Fixture().use { f ->
+        repeat(2) { index ->
+            val dialog = f.showDisable()
+            dialog.button("Genehmigen")
+            assertEquals("Diese Integration ausschalten?", f.host.getString(R.string.integration_disable_title))
+            if (index == 0) assertTrue(dialog.button("Ablehnen")
+                .performAccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK, null))
+            else dialog.cancel()
+            assertFalse(dialog.isShowing)
+        }
+        assertEquals(listOf("provider_denied", "provider_denied"), f.receipts)
+        assertTrue(f.client.disables.isEmpty())
+    }
+
+    @Test fun renderedApprovalWithdrawsOnLockFocusPauseCancelCloseOrExpiredClaim() {
+        for (loss in listOf("focus", "pause", "cancel", "close", "lock", "expiry")) Fixture().use { f ->
+            val dialog = f.showDisable()
+            val allow = dialog.button("Allow")
+            when (loss) {
+                "focus" -> dialog.focus(false)
+                "pause" -> f.owner.pause()
+                "cancel" -> f.owner.cancel()
+                "close" -> f.owner.close()
+                "lock" -> {
+                    shadowOf(requireNotNull(f.host.getSystemService(KeyguardManager::class.java))).setIsDeviceLocked(true)
+                    allow.performClick()
+                }
+                "expiry" -> { f.allowed = false; allow.performClick() }
+            }
+            allow.performClick()
+            assertEquals(loss, listOf("provider_forbidden"), f.receipts)
+            assertTrue(loss, f.client.disables.isEmpty())
+            assertFalse(loss, dialog.isShowing)
+        }
+    }
+
+    private companion object { const val routeRef = "00000000000040008000000000000001" }
+
     private class Fixture : AutoCloseable {
         val controller = Robolectric.buildActivity(Host::class.java).setup()
         val host = controller.get()
@@ -219,6 +389,14 @@ class PhoneProviderConsentFlowTest {
         val integration = AndroidMcpIntegration("example.provider/.Service", "Provider", "installation")
         val consent: PendingIntent = PendingIntent.getActivity(host, 1, Intent(host, Host::class.java),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_ONE_SHOT)
+        val disables = mutableListOf<Triple<String, String, String>>()
+        var finished: ((Result<Unit>) -> Unit)? = null
+        override fun disableApprovedRoute(providerId: String, identity: String, routeRef: String,
+            admitted: () -> Boolean, finished: (Result<Unit>) -> Unit) {
+            check(admitted())
+            disables += Triple(providerId, identity, routeRef)
+            this.finished = finished
+        }
         var existing = false
         var granted = false
         var sameInstallation = true

@@ -1,0 +1,4 @@
+<resources>
+    <string name="integration_disable_title">ਕੀ ਇਸ ਏਕੀਕਰਨ ਨੂੰ ਬੰਦ ਕਰਨਾ ਹੈ?</string>
+    <string name="integration_disable_effect">Control ਇਸ ਐਪ ਦੇ ਏਕੀਕਰਨ ਦੀ ਵਰਤੋਂ ਬੰਦ ਕਰ ਦੇਵੇਗਾ। ਇਸ ਨੂੰ ਦੁਬਾਰਾ ਵਰਤਣ ਲਈ ਤੁਹਾਨੂੰ ਇਸ ਨੂੰ ਫਿਰ ਚਾਲੂ ਕਰਨਾ ਪਵੇਗਾ।</string>
+</resources>

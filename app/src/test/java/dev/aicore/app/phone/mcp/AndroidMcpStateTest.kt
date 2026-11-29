@@ -73,6 +73,47 @@ class AndroidMcpStateTest {
         assertEquals("admitted", state.dispatch(current) { "admitted" })
     }
 
+    @Test fun approvedDisableRejectsMissingStaleOrMismatchedRoutesBeforeClaimingApproval() {
+        enabled[provider] = identity
+        fun rejected(reference: String, expectedIdentity: String, code: String) {
+            val failure = assertThrows(AndroidMcpException::class.java) {
+                state.beginApprovedDisable(provider, expectedIdentity, reference) { error("claimed stale approval") }
+            }
+            assertEquals(code, failure.code)
+        }
+        rejected("guessed", identity, "provider_disabled")
+        assertEquals(0, nextReference)
+        val old = requireNotNull(state.capture(provider))
+        state.observeAccess(old) { false }
+        val current = requireNotNull(state.capture(provider))
+        rejected(old.reference, identity, "provider_disabled")
+        rejected(current.reference, "replacement", "provider_changed")
+        assertTrue(state.isCurrent(current))
+    }
+
+    @Test fun approvedDisableClaimsOnceAndRetiredCleanupPreservesNewerOff() {
+        enabled[provider] = identity
+        val route = requireNotNull(state.capture(provider))
+        val denied = assertThrows(AndroidMcpException::class.java) {
+            state.beginApprovedDisable(provider, identity, route.reference) { false }
+        }
+        assertEquals("provider_forbidden", denied.code)
+        assertTrue(state.isCurrent(route))
+        var claims = 0
+        fun claim() = state.beginApprovedDisable(provider, identity, route.reference) { claims++; true }
+        val first = claim()
+        assertNull(state.capture(provider))
+        assertTrue(state.persistDisable(first))
+        assertThrows(AndroidMcpException::class.java) { claim() }
+        val newer = state.beginDisable(provider, identity)
+        state.finishDisable(first)
+        assertTrue(state.isCurrentDisable(newer))
+        state.finishDisable(newer)
+        assertThrows(AndroidMcpException::class.java) { claim() }
+        assertEquals(1, claims)
+        assertNull(enabled[provider])
+    }
+
     @Test fun disableInvalidatesConsentInProgress() {
         val pending = state.beginEnable(provider, identity)
         assertTrue(state.disable(provider))

@@ -275,7 +275,7 @@ test('embedded runtime audit metadata is retained', t => {
 });
 test('audit handoff requires native topics and binds source root, identity, ARM64, mapping and relative paths', () => {
   const args = auditCommand('/fixture/release-audit.mjs', '/fixture/sdk', DIGEST, '/fixture/control-arm64-v8a.apk', '/fixture/mapping.gz', '/fixture/receipt');
-  assert.deepEqual(args, [process.execPath, '/fixture/release-audit.mjs', '--sdk', '/fixture/sdk', '--package', 'app.smallthingz.control', '--version', '0.1.0',
+  assert.deepEqual(args, [process.execPath, '/fixture/release-audit.mjs', '--sdk', '/fixture/sdk', '--package', 'app.smallthingz.control', '--version', '0.1.1',
     '--expected-certificate', DIGEST, '--expected-abi', 'control-arm64-v8a.apk=arm64-v8a', '--mapping', '/fixture/mapping.gz',
     '--current-control', '--control-generation', 'native-topics-v1', '--control-source-root', ROOT,
     '--relative-paths', '--output', '/fixture/receipt', '/fixture/control-arm64-v8a.apk']);

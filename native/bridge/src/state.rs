@@ -628,10 +628,10 @@ impl Job {
     }
 
     fn requests_provider_consent(&self) -> bool {
-        matches!(
-            &self.action.provider_request,
-            Some(ProviderRequest::RequestEnable { .. })
-        )
+        self.action
+            .provider_request
+            .as_ref()
+            .is_some_and(ProviderRequest::requests_consent)
     }
 
     fn active(&self) -> bool {
@@ -1226,7 +1226,7 @@ impl Hub {
         request: ProviderRequest,
         continuations: Continuations,
     ) -> Result<Value, &'static str> {
-        if let ProviderRequest::RequestEnable { provider } = &request {
+        if request.requests_consent() {
             if !request.valid() || !self.permits("android") {
                 return Err("Provider consent requires an enabled Android target");
             }
@@ -1235,10 +1235,7 @@ impl Hub {
                 .iter_mut()
                 .find(|job| job.active() && job.requests_provider_consent());
             if let Some(job) = matching {
-                if job.owner != owner
-                    || !matches!(&job.action.provider_request,
-                    Some(ProviderRequest::RequestEnable { provider: pending }) if pending == provider)
-                {
+                if job.owner != owner || job.action.provider_request.as_ref() != Some(&request) {
                     return Err("Another provider consent request is pending");
                 }
                 let mut receipt = job.status();
@@ -2472,6 +2469,56 @@ mod tests {
         hub.set_app_control_enabled(1, true).unwrap();
         hub.claim(id).unwrap();
         assert_eq!(hub.claim(id), Err(StatusCode::CONFLICT));
+    }
+
+    #[test]
+    fn request_disable_serializes_consent_by_owner_operation_provider_and_route() {
+        let mut hub = paired_with_test_clock();
+        hub.admit_app_control().unwrap();
+        hub.set_app_control_enabled(1, true).unwrap();
+        let provider = "dev.fixture/Service";
+        let disable = |id: &str, digit: &str| ProviderRequest::RequestDisable {
+            provider: id.into(),
+            route_ref: digit.repeat(32),
+        };
+        let request = disable(provider, "a");
+        let issued = hub
+            .submit_provider("owner", request.clone(), Continuations::default())
+            .unwrap();
+        let id = issued["id"].as_str().unwrap();
+        let offer = hub.poll()["provider_consent_offer"]["request"].clone();
+        assert_eq!(offer["id"], id);
+        assert_eq!(
+            offer["provider_request"],
+            serde_json::to_value(&request).unwrap()
+        );
+        hub.claim(id).unwrap();
+        renew_test_pairing_until(&mut hub, 219);
+        assert_eq!(
+            hub.submit_provider("owner", request.clone(), Continuations::default())
+                .unwrap()["id"],
+            id
+        );
+        for (owner, conflicting) in [
+            ("other", request),
+            ("owner", disable(provider, "b")),
+            ("owner", disable("dev.other/Service", "a")),
+            (
+                "owner",
+                ProviderRequest::RequestEnable {
+                    provider: provider.into(),
+                },
+            ),
+        ] {
+            assert_eq!(
+                hub.submit_provider(owner, conflicting, Continuations::default()),
+                Err("Another provider consent request is pending")
+            );
+        }
+        BOOT_SECONDS.set(Some(220));
+        let session = hub.session.as_ref().unwrap().id.clone();
+        hub.authenticate(&session).unwrap();
+        assert_eq!(hub.receipt("owner", id).unwrap()["outcome"], "unknown");
     }
 
     #[test]

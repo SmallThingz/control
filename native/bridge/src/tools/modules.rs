@@ -166,6 +166,10 @@ const SOURCES: [Source; 4] = [
                 "Request a connection to an Android integration through the provider's consent dialog. Use job for the result.",
             ),
             (
+                "request_disable",
+                "Ask the user to turn off an active Android integration. Use job for the result.",
+            ),
+            (
                 "respond_enable",
                 "Deprecated. The user decides in the provider's consent dialog. This operation returns an error.",
             ),
@@ -287,6 +291,10 @@ fn app_schema(name: &str) -> JsonObject {
                     "description":"Deprecated compatibility option. Both boolean values are ignored."}
             }),
             &["provider"],
+        ),
+        "request_disable" => queued(
+            json!({"provider":provider,"route_ref":route}),
+            &["provider", "route_ref"],
         ),
         "respond_enable" => object(
             json!({
@@ -541,12 +549,22 @@ mod plugin_tests {
                 "providers",
                 "discover",
                 "request_enable",
+                "request_disable",
                 "respond_enable",
                 "tools",
                 "call"
             ]
         );
         assert!(tools.iter().all(|tool| tool.get("inputSchema").is_none()));
+        let disable = discover(args(json!({"name":"apps/request_disable"}))).unwrap();
+        let schema = &disable["tool"]["inputSchema"];
+        assert_eq!(schema["required"], json!(["provider", "route_ref"]));
+        assert_eq!(schema["additionalProperties"], false);
+        assert_eq!(
+            schema["properties"]["route_ref"]["pattern"],
+            "^[0-9a-f]{32}$"
+        );
+        assert!(schema["properties"].get("approval_continuation").is_none());
         let call = discover(args(json!({"name":"apps/call"}))).unwrap();
         assert_eq!(call["source"], "apps");
         assert_eq!(
@@ -639,6 +657,10 @@ mod plugin_tests {
             ("providers", json!({})),
             ("discover", json!({})),
             ("request_enable", json!({"provider":provider})),
+            (
+                "request_disable",
+                json!({"provider":provider,"route_ref":route_ref}),
+            ),
             ("tools", json!({"provider":provider,"route_ref":route_ref})),
             (
                 "call",
@@ -655,6 +677,8 @@ mod plugin_tests {
             assert_eq!(Value::Object(routed), expected);
         }
         for input in [
+            json!({"source":"apps","tool":"request_disable","arguments":{"provider":provider}}),
+            json!({"source":"apps","tool":"request_disable","arguments":{"provider":provider,"route_ref":route_ref,"approval_continuation":true}}),
             json!({"source":provider,"tool":"status"}),
             json!({"source":"apps","tool":"plugins","arguments":{"mode":"active"}}),
             json!({"source":"apps","tool":"call","arguments":{"provider":provider,"tool":"status"}}),

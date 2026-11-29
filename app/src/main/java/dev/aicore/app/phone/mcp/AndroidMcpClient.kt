@@ -128,6 +128,12 @@ internal class AndroidMcpEnableRequest internal constructor(
 )
 
 internal interface AndroidMcpApprovalClient {
+    /** Admission runs synchronously on the calling thread. Completion can run inline or on the revoke worker. */
+    fun disableApprovedRoute(providerId: String, identity: String, routeRef: String,
+        admitted: () -> Boolean, finished: (Result<Unit>) -> Unit) {
+        finished(Result.failure(AndroidMcpException("provider_revoke_unsupported")))
+    }
+
     fun isCurrentEnable(request: AndroidMcpEnableRequest): Boolean
     fun verifyExistingEnable(integration: AndroidMcpIntegration, admitted: () -> Boolean): Boolean
     fun prepareEnable(integration: AndroidMcpIntegration, admitted: () -> Boolean): AndroidMcpEnableRequest
@@ -254,8 +260,31 @@ internal class AndroidMcpClient private constructor(private val context: Context
     fun disableProvider(providerId: String, expectedIdentity: String, finished: (Result<Unit>) -> Unit) {
         val id = component(providerId).flattenToString()
         require(expectedIdentity.isNotBlank())
-        val selection = state.beginDisable(id, expectedIdentity)
+        disableSelection(state.beginDisable(id, expectedIdentity), finished)
+    }
+
+    override fun disableApprovedRoute(providerId: String, identity: String, routeRef: String,
+        admitted: () -> Boolean, finished: (Result<Unit>) -> Unit) {
+        val selection = try {
+            requireUnlocked()
+            val component = component(providerId)
+            if (!routeReference.matches(routeRef)) throw AndroidMcpException("invalid_request")
+            val provider = resolve(component) ?: unavailable()
+            if (provider.identity != identity) changed()
+            state.beginApprovedDisable(provider.id, identity, routeRef, admitted)
+        } catch (failure: Exception) {
+            finished(Result.failure(failure))
+            return
+        }
+        disableSelection(selection, finished, notifySettings = true)
+    }
+
+    private fun disableSelection(selection: AndroidMcpSelection, finished: (Result<Unit>) -> Unit,
+        notifySettings: Boolean = false) {
+        val id = selection.providerId
+        val expectedIdentity = selection.identity
         try {
+            if (notifySettings) notifyOptInChanged()
             var originalAttempt: AndroidMcpRevocationAttempt? = null
             // Do not wait for the provider mutation worker to make OFF durable. An in-flight
             // enable is already fenced by beginDisable. Cached granted revisions are not cutoffs.

@@ -14,6 +14,8 @@ For a named Cloudflare connection, copy the applied **MCP server URL** from Sett
 
 Use `mode` to check the connection, `cd` to select a phone working directory, and `context` to read project instructions. Use `exec` to run commands, `interact` to manage command output and input, and `read`, `write`, and `patch` for UTF-8 files. Use `mcp_get` to discover the `files`, `ui`, and `apps` sources, then call their tools with `mcp`. Use `job` for request outcomes and cancellation. [Android MCP profile](docs/ANDROID_MCP.md)
 
+An agent can ask to disconnect an active app integration. Control shows the app name and package on your phone. Choose **Allow** to switch off the integration and revoke its access, or **Deny** to keep it connected. [Integration settings requests](docs/ANDROID_MCP.md#agent-requested-disconnection)
+
 Use the private `ctx` from `cd` with later commands and file operations, or supply the intended mode and absolute paths directly. [MCP protocol](native/bridge/PROTOCOL.md)
 
 Android can restore an authorized background connection after a restart or app update. The tunnel can report status before the first unlock. After unlock, control rechecks the previously enabled targets and adds them as they become available. Shizuku must use the broker UID approved at Start. Current requests keep running when a target rejoins.

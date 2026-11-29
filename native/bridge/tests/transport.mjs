@@ -316,7 +316,7 @@ export async function runTransport(mcp, device, store) {
     assert(truth(eq(detail, ui_tools[name]["inputSchema"])), "Transport assertion 280");
   }
   assert(truth(eq((await call(one, "mcp_get", {"name": "files/cat_image"}, true)), "Unknown MCP tool")), "Transport assertion 281");
-  assert(truth(eq(setOf(catalog_by_name((await call(one, "mcp_get", {"name": "apps"}))["tools"])), new Set(["discover", "request_enable", "respond_enable", "providers", "tools", "call"]))), "Transport assertion 282");
+  assert(truth(eq(setOf(catalog_by_name((await call(one, "mcp_get", {"name": "apps"}))["tools"])), new Set(["discover", "request_enable", "request_disable", "respond_enable", "providers", "tools", "call"]))), "Transport assertion 282");
   for (var name of ["ui", "upload", "download", "cat_image", "image"]) {
     assert(truth(eq((await raw_call(one, {"name": name, "arguments": {}}, true)), "Unknown tool")), "Transport assertion 286");
   }
@@ -581,6 +581,27 @@ export async function runTransport(mcp, device, store) {
       }
       assert.deepEqual((await call(one, 'job', { id: job.id })).mcp_result, reply);
     }
+    const disable = { op: 'request_disable', provider, route_ref: 'a'.repeat(32) };
+    const mode = await call(one, 'mode');
+    const keyedDisable = { ...disable, request_key: [mode.request_scope, mode.request_time, 'd'.repeat(64)].join('.') };
+    const off = await call(one, 'mcp', keyedDisable);
+    assert.equal((await call(one, 'mcp', disable)).id, off.id);
+    assert.equal(await call(one, 'mcp', enable, true), 'Another provider consent request is pending');
+    const offPoll = await phone('poll', { session });
+    assert.equal(offPoll.request, null);
+    assert.deepEqual(offPoll.provider_consent_offer.request.provider_request, disable);
+    await phone('claim', { session, id: off.id });
+    const offResult = { session, id: off.id, outcome: 'completed' };
+    await phone('result', { ...offResult, mcp_result: success, expected: 400 });
+    const disabled = { op: disable.op, status: 'ok', value: { provider, enabled: false } };
+    await phone('result', { ...offResult, mcp_result: disabled });
+    await phone('result', { ...offResult, mcp_result: disabled });
+    await phone('result', { ...offResult, mcp_result: { op: disable.op, status: 'error', error: 'provider_denied' }, expected: 409 });
+    const confirmed = { id: off.id, outcome: 'completed', mcp_result: disabled };
+    assert.deepEqual(await call(one, 'job', { id: off.id }), confirmed);
+    assert.deepEqual(await call(two, 'job', { id: off.id, receipt_proof: off.receipt_proof }), confirmed);
+    assert.deepEqual(await call(one, 'mcp', keyedDisable), off);
+    assert.deepEqual(await phone('poll', { session }), { request: null });
     await phone('disconnect', { session });
   }
   // Exercise advertised plugin discovery through the public MCP and phone endpoints.

@@ -1071,12 +1071,17 @@ internal class PhoneSession(
         if (lastIntegrationId != id) {
             lastIntegrationId = id
             val action = runCatching { PhoneAction.parse(requireNotNull(request), targets) }.getOrNull()
-            val approval = action?.providerRequest as? PhoneMcpProviderRequest.RequestEnable
+            val approval = action?.providerRequest as? PhoneMcpProviderRequest.ConsentChange
             if (action == null || approval == null) {
                 result(id, "denied")
                 return
             }
-            val provider = runCatching { AndroidMcpClient.get(app).integrationForApproval(approval.provider) }.getOrNull()
+            val provider = runCatching {
+                val client = AndroidMcpClient.get(app)
+                val installed = client.integrationForApproval(approval.provider) ?: return@runCatching null
+                if (approval is PhoneMcpProviderRequest.RequestDisable &&
+                    client.route(approval.provider, approval.routeRef).identity != installed.identity) null else installed
+            }.getOrNull()
             val expiresAt = SystemClock.elapsedRealtime() + raw.optLong("remaining_ms").coerceIn(0L, 120_000L) - 1000L
             if (provider == null || expiresAt <= SystemClock.elapsedRealtime()) {
                 result(id, "unavailable")
@@ -1094,6 +1099,7 @@ internal class PhoneSession(
 
     fun beginProviderConsent(offer: PhoneIntegrationOffer,
         prepare: PhoneProviderConsentPreparation) {
+        val change = offer.action.providerRequest as? PhoneMcpProviderRequest.ConsentChange ?: return
         val presentation = ownership.presentation ?: return
         if (integrationOffer !== offer || !active || !presentation.foreground || !presentation.focused ||
             !providerConsentAllowed()) return
@@ -1127,9 +1133,9 @@ internal class PhoneSession(
                     // Retain the deadline only while a completed provider result still awaits host resume.
                     if (integrationConsent !== consent) main.removeCallbacksAndMessages(consent)
                     ownership.presentation?.onIntegrationApprovalChanged(this)
-                    val report = JSONObject().put("op", "request_enable")
+                    val report = JSONObject().put("op", change.op)
                     if (receiptError == null) report.put("status", "ok").put("value",
-                        JSONObject().put("provider", offer.provider.id).put("enabled", true))
+                        JSONObject().put("provider", offer.provider.id).put("enabled", change is PhoneMcpProviderRequest.RequestEnable))
                     else report.put("status", "error").put("error", receiptError)
                     result(id, "completed", content = report, contentKey = "mcp_result")
                 }
@@ -1313,7 +1319,7 @@ internal class PhoneSession(
                                 .put("enabled", provider.enabled))
                         }
                     })
-                    is PhoneMcpProviderRequest.RequestEnable -> error("Approval requires a visible prompt")
+                    is PhoneMcpProviderRequest.ConsentChange -> error("Approval requires a visible prompt")
                     PhoneMcpProviderRequest.Providers -> {
                         val providers = client.authorizedProviders(operationAllowed).take(32)
                         reportRoutes = providers.map { it.route }

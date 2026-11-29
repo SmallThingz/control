@@ -1,0 +1,4 @@
+<resources>
+    <string name="integration_disable_title">هل تريد إيقاف هذا التكامل؟</string>
+    <string name="integration_disable_effect">سيتوقف Control عن استخدام تكامل هذا التطبيق. لاستخدامه مرة أخرى، عليك تفعيله من جديد.</string>
+</resources>

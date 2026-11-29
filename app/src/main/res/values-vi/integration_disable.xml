@@ -1,0 +1,4 @@
+<resources>
+    <string name="integration_disable_title">Tắt tính năng tích hợp này?</string>
+    <string name="integration_disable_effect">Control sẽ ngừng sử dụng tính năng tích hợp của ứng dụng này. Để dùng lại, bạn cần bật lại tính năng này.</string>
+</resources>

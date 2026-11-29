@@ -1,0 +1,4 @@
+<resources>
+    <string name="integration_disable_title">Diese Integration ausschalten?</string>
+    <string name="integration_disable_effect">Control verwendet die Integration dieser App dann nicht mehr. Um sie erneut zu verwenden, musst du sie wieder einschalten.</string>
+</resources>

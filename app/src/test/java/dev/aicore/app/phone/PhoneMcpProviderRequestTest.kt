@@ -82,8 +82,18 @@ class PhoneMcpProviderRequestTest {
         rejects(tools.put("show_tools", false))
     }
 
+    @Test fun disableRequestsNameAnActiveRouteAndCannotCarryAnApproval() {
+        fun request() = JSONObject().put("op", "request_disable").put("provider", provider).put("route_ref", routeRef)
+        assertEquals(PhoneMcpProviderRequest.RequestDisable(provider, routeRef),
+            PhoneMcpProviderRequest.parse(request()))
+        for (key in listOf("approved", "decision", "confirmation", "enabled", "arguments", "cursor")) {
+            rejects(request().put(key, true))
+        }
+        rejects(request().apply { remove("provider") })
+    }
+
     @Test fun routedOperationsStillRequireAnExactRouteReference() {
-        for (op in listOf("tools", "call")) {
+        for (op in listOf("tools", "call", "request_disable")) {
             fun request() = JSONObject().put("op", op).put("provider", provider).apply {
                 if (op == "call") put("tool", "echo").put("arguments", JSONObject())
             }
