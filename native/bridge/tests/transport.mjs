@@ -442,7 +442,8 @@ export async function runTransport(mcp, device, store) {
   for (const [index, options] of [[{id: "first", label: "First choice"}], []].entries()) {
     const question = {title: "Fixture question", message: "Choose or type", kind: "question", options};
     const submitted = await raw_call(one, module_call("requests", "show", question));
-    const offered = (await phone("poll", {session: termux_only})).request;
+    const offered = (await phone("poll", {session: termux_only,
+      cdp_backend: installed, user_requests_supported: true})).request;
     assert.equal(offered.id, submitted.id);
     assert.equal(offered.action, "user_request");
     assert.equal(offered.user_request.kind, "question");
@@ -453,7 +454,8 @@ export async function runTransport(mcp, device, store) {
     await phone("result", {session: termux_only, id: submitted.id, outcome: "completed", mcp_result: pending});
     assert.deepEqual((await call(one, "job", {id: submitted.id})).mcp_result, pending);
     const status = await raw_call(one, module_call("requests", "status", {request_id: questionId}));
-    assert.equal((await phone("poll", {session: termux_only})).request.id, status.id);
+    assert.equal((await phone("poll", {session: termux_only,
+      cdp_backend: installed, user_requests_supported: true})).request.id, status.id);
     await phone("claim", {session: termux_only, id: status.id});
     const answered = {op: "status", status: "ok", value: {
       request_id: questionId, state: "answered", delivery: "overlay", answer: {text: "Typed answer 多言語"}}};
