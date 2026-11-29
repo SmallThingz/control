@@ -190,7 +190,9 @@ To request a connection for the inactive Notebook row, call `mcp` with:
 }
 ```
 
-Read this request's own job receipt. Control displays its Accept/Reject approval prompt, or a notification that opens Control for review. The existing `apps/respond_enable` route can request the matching button action only from the originating MCP session while App control is enabled and that exact prompt is visible. It takes `arguments: {id, decision}` with `decision: "accept"` or `"reject"`, updates the original job, and issues no new proofs. It does not bypass visible approval or provider-owned consent.
+Read this request's own job receipt. Control displays its Accept/Reject approval prompt, or a notification that opens Control for review. By default, `apps/respond_enable` can request the matching button action only from the originating MCP session while App control is enabled and that exact prompt is visible. It takes `arguments: {id, decision}` with `decision: "accept"` or `"reject"`, updates the original job, and issues no new proofs. It does not bypass visible approval or provider-owned consent.
+
+If the decision will come from another MCP session, opt in with `approval_continuation: true` on the original `apps/request_enable` submission and retain its private `approval_proof`. Supply that proof alongside the same `id` and explicit `decision` to `apps/respond_enable`. The original deadline, current pairing, exact visible prompt and provider consent checks still apply; a receipt proof cannot authorize approval. Existing requests without the opt-in cannot be upgraded. See [approval continuation](../native/bridge/PROTOCOL.md#existing-apps-operations-and-connection-consent) for the complete contract.
 
 The provider may then require a separate consent screen. Control rechecks its access callback and the same installation before saving opt-in. Denial remains denial; requesting enablement or seeing a pending receipt never auto-enables anything. Requests may be rejected, canceled before acceptance, or expire under the existing deadline. Do not interpret an inactive row or `apps/discover.enabled` as an approval to accept a prompt.
 
