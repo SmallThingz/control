@@ -314,12 +314,18 @@ public final class PhoneCloudflareSetupActivityHostTest {
         String generatedClient = client.getEditor().getText().toString();
         assertTrue("Public Reveal exposes the generated synthetic Client token",
             client.getEditor().getTransformationMethod() == null && generatedClient.matches("[0-9a-f]{64}"));
-        click(action(managed, R.string.rc_client_token_hide));
         click(quick);
         assertTrue(quick.createAccessibilityNodeInfo().isChecked());
+        assertTrue("Switching to Temporary link masks the revealed Client token",
+            client.getEditor().getTransformationMethod() instanceof PasswordTransformationMethod
+                && !generatedClient.contentEquals(client.getEditor().getText()));
         assertFalse("A Client token rotation does not expose the managed group in Quick", client.isShown());
         assertTrue(action(decor, R.string.rc_settings_apply).isEnabled());
         click(named);
+        assertTrue("Returning to Named tunnel keeps the Client token masked",
+            client.getEditor().getTransformationMethod() instanceof PasswordTransformationMethod);
+        assertNull("Copy stays hidden until the Client token is revealed again",
+            PhoneActivityPublicUi.findAction(activity, R.string.rc_token_copy));
         assertTrue(action(managed, R.string.rc_client_token_regenerate).isEnabled());
         click(action(managed, R.string.rc_client_token_show));
         assertTrue("Public Reveal shows the exact staged Client token after switching modes",

@@ -1329,6 +1329,7 @@ class PhoneActivity : Activity() {
                     onSettingsEdited()
                     dismissTunnelKeyboard()
                     hideTunnelCredentials()
+                    hideClientToken()
                     render()
                 }
                 true
