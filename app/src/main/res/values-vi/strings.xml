@@ -423,6 +423,7 @@
     <string name="rc_transfer_interrupted">Quá trình chuyển bị gián đoạn. Kiểm tra vị trí đã chọn trước khi thử lại.</string>
     <string name="rc_transfer_import_cancelled">Đã hủy nhập.</string>
     <string name="rc_transfer_picker_failed">Không thể mở trình chọn tài liệu của Android.</string>
+    <string name="rc_transfer_import_picker_failed">Không thể mở trình chọn bản sao lưu.</string>
     <string name="rc_transfer_backup_unavailable">Không thể mở bản sao lưu đã chọn.</string>
     <string name="rc_transfer_backup_invalid">Chọn bản sao lưu đầy đủ của ứng dụng Control hoặc trình duyệt, nằm trong giới hạn sao lưu.</string>
     <string name="rc_transfer_import_stop">Dừng hoàn toàn kết nối trước khi nhập dữ liệu ứng dụng.</string>

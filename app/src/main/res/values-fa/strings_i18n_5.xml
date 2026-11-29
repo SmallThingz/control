@@ -26,6 +26,7 @@
     <string name="rc_transfer_interrupted">انتقال قطع شد. پیش از تلاش دوباره، محل انتخاب‌شده را بررسی کنید.</string>
     <string name="rc_transfer_import_cancelled">درون‌ریزی لغو شد.</string>
     <string name="rc_transfer_picker_failed">انتخابگر سند Android باز نشد.</string>
+    <string name="rc_transfer_import_picker_failed">باز کردن انتخاب‌گر نسخهٔ پشتیبان ممکن نبود.</string>
     <string name="rc_transfer_backup_unavailable">نسخهٔ پشتیبان انتخاب‌شده باز نشد.</string>
     <string name="rc_transfer_backup_invalid">نسخهٔ پشتیبان کامل برنامه یا مرورگر control را در محدودهٔ مجاز پشتیبان انتخاب کنید.</string>
     <string name="rc_transfer_import_stop">پیش از درون‌ریزی داده‌های برنامه، اتصال را کاملاً متوقف کنید.</string>

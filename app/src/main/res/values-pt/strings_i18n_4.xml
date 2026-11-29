@@ -44,6 +44,7 @@
     <string name="rc_transfer_import_stop">Pare completamente a ligação antes de importar dados da aplicação.</string>
     <string name="rc_transfer_interrupted">Transferência interrompida. Verifique o local selecionado antes de tentar novamente.</string>
     <string name="rc_transfer_picker_failed">Não foi possível abrir o seletor de documentos do Android.</string>
+    <string name="rc_transfer_import_picker_failed">Não foi possível abrir o seletor de cópias de segurança.</string>
     <string name="rc_transfer_prepared_missing">A credencial preparada do controlador já não está disponível. Prepare-a novamente e tente exportar outra vez.</string>
     <string name="rc_transfer_prepared_missing_empty">A credencial preparada do controlador já não está disponível. Prepare-a novamente e tente exportar outra vez. Verifique se há um ficheiro vazio no local selecionado.</string>
     <string name="rc_transfer_reading">A ler cópia de segurança…</string>

@@ -423,6 +423,7 @@
     <string name="rc_transfer_interrupted">전송이 중단되었습니다. 다시 시도하기 전에 선택한 위치를 확인하세요.</string>
     <string name="rc_transfer_import_cancelled">가져오기가 취소되었습니다.</string>
     <string name="rc_transfer_picker_failed">Android 문서 선택기를 열 수 없습니다.</string>
+    <string name="rc_transfer_import_picker_failed">백업 선택 화면을 열 수 없습니다.</string>
     <string name="rc_transfer_backup_unavailable">선택한 백업을 열 수 없습니다.</string>
     <string name="rc_transfer_backup_invalid">백업 제한을 충족하는 완전한 control 앱 또는 브라우저 백업을 선택하세요.</string>
     <string name="rc_transfer_import_stop">앱 데이터를 가져오기 전에 연결을 완전히 중지하세요.</string>

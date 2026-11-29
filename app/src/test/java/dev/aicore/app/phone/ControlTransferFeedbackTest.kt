@@ -7,6 +7,14 @@ import org.junit.Assert.assertThrows
 import org.junit.Test
 
 class ControlTransferFeedbackTest {
+    private val importSelectionErrors = listOf(
+        R.string.rc_transfer_import_picker_failed,
+        R.string.rc_transfer_backup_unavailable,
+        R.string.rc_transfer_backup_invalid,
+    )
+    private val genericPickerFailure = R.string.rc_transfer_picker_failed
+    private val restoreSuccess = R.string.rc_transfer_restore_success
+
     @Test fun syntheticSuccessAndFailureDeliverOnceAcrossRebindAndRecreation() {
         val process = ControlTransferFeedback()
         val shown = mutableListOf<Int>()
@@ -39,48 +47,54 @@ class ControlTransferFeedbackTest {
         assertEquals(listOf(101, 101), shown)
     }
 
-    @Test fun retiringAnInvalidBackupPreservesUnrelatedOutcomesAndAFreshInvalidBackup() {
-        val invalid = R.string.rc_transfer_backup_invalid
-        val feedback = ControlTransferFeedback()
-        feedback.offer(101)
-        feedback.offer(invalid)
-        feedback.offer(202)
-        val older = feedback.checkpoint()
+    @Test fun retiringImportSelectionErrorsPreservesUnrelatedOutcomesAndFreshErrors() {
+        for (error in importSelectionErrors) {
+            val feedback = ControlTransferFeedback()
+            feedback.offer(genericPickerFailure)
+            feedback.offer(error)
+            feedback.offer(restoreSuccess)
+            val older = feedback.checkpoint()
 
-        feedback.retireInvalidBackup()
-        assertEquals(older.consumedThrough, feedback.checkpoint().consumedThrough)
-        feedback.offer(invalid)
-        feedback.restore(older)
+            feedback.retireImportSelectionErrors()
+            assertEquals(older.consumedThrough, feedback.checkpoint().consumedThrough)
+            feedback.offer(error)
+            feedback.restore(older)
 
-        val shown = mutableListOf<Int>()
-        feedback.deliver({ true }, shown::add)
-        assertEquals(listOf(101, 202, invalid), shown)
-        feedback.restore(older)
-        feedback.deliver({ true }, shown::add)
-        assertEquals(listOf(101, 202, invalid), shown)
+            val shown = mutableListOf<Int>()
+            val expected = listOf(genericPickerFailure, restoreSuccess, error)
+            feedback.deliver({ true }, shown::add)
+            assertEquals(expected, shown)
+            feedback.restore(older)
+            feedback.deliver({ true }, shown::add)
+            assertEquals(expected, shown)
+        }
     }
 
-    @Test fun invalidBackupRetirementSurvivesOutOfOrderCheckpointRestore() {
-        val invalid = R.string.rc_transfer_backup_invalid
-        val feedback = ControlTransferFeedback()
-        feedback.offer(101)
-        feedback.offer(invalid)
-        feedback.offer(202)
-        val older = feedback.checkpoint()
-        feedback.retireInvalidBackup()
-        feedback.offer(invalid)
-        val newer = feedback.checkpoint()
+    @Test fun selectionErrorRetirementSurvivesOutOfOrderAndLegacyCheckpointRestore() {
+        for (error in importSelectionErrors) {
+            val feedback = ControlTransferFeedback()
+            feedback.offer(genericPickerFailure)
+            feedback.offer(error)
+            feedback.offer(restoreSuccess)
+            val (sequence, consumed, pending) = feedback.checkpoint()
+            val legacy = ControlTransferFeedback.Checkpoint(sequence, consumed, pending)
+            assertEquals(0L, legacy.importSelectionErrorsRetiredThrough)
+            feedback.retireImportSelectionErrors()
+            feedback.offer(error)
+            val newer = feedback.checkpoint()
 
-        // A fresh owner can receive a stale checkpoint before or after the current one.
-        for (checkpoints in listOf(listOf(newer, older), listOf(older, newer))) {
-            val recreated = ControlTransferFeedback()
-            checkpoints.forEach(recreated::restore)
-            val shown = mutableListOf<Int>()
-            recreated.deliver({ true }, shown::add)
-            assertEquals(listOf(101, 202, invalid), shown)
-            checkpoints.forEach(recreated::restore)
-            recreated.deliver({ true }, shown::add)
-            assertEquals(listOf(101, 202, invalid), shown)
+            // A fresh owner can receive a legacy checkpoint before or after the current one.
+            for (checkpoints in listOf(listOf(newer, legacy), listOf(legacy, newer))) {
+                val recreated = ControlTransferFeedback()
+                checkpoints.forEach(recreated::restore)
+                val shown = mutableListOf<Int>()
+                val expected = listOf(genericPickerFailure, restoreSuccess, error)
+                recreated.deliver({ true }, shown::add)
+                assertEquals(expected, shown)
+                checkpoints.forEach(recreated::restore)
+                recreated.deliver({ true }, shown::add)
+                assertEquals(expected, shown)
+            }
         }
     }
 

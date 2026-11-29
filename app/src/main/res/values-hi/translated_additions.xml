@@ -16,6 +16,7 @@
     <string name="rc_transfer_interrupted">ट्रांसफ़र बीच में रुक गया। फिर कोशिश करने से पहले चुनी हुई जगह जाँचें।</string>
     <string name="rc_transfer_import_cancelled">आयात रद्द हुआ।</string>
     <string name="rc_transfer_picker_failed">Android का दस्तावेज़ चुनने का विकल्प नहीं खुल सका।</string>
+    <string name="rc_transfer_import_picker_failed">बैकअप चुनने की स्क्रीन नहीं खुल सकी।</string>
     <string name="rc_transfer_backup_unavailable">चुना हुआ बैकअप नहीं खुल सका।</string>
     <string name="rc_transfer_backup_invalid">बैकअप की सीमा में आने वाला Control ऐप या ब्राउज़र का पूरा बैकअप चुनें।</string>
     <string name="rc_transfer_import_stop">ऐप डेटा आयात करने से पहले कनेक्शन पूरी तरह बंद करें।</string>

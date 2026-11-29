@@ -16,6 +16,7 @@
     <string name="rc_transfer_interrupted">انقطع النقل. تحقق من الموقع المحدد قبل المحاولة مجددًا.</string>
     <string name="rc_transfer_import_cancelled">أُلغي الاستيراد.</string>
     <string name="rc_transfer_picker_failed">تعذّر فتح منتقي مستندات Android.</string>
+    <string name="rc_transfer_import_picker_failed">تعذّر فتح منتقي النسخ الاحتياطية.</string>
     <string name="rc_transfer_backup_unavailable">تعذّر فتح النسخة الاحتياطية المحددة.</string>
     <string name="rc_transfer_backup_invalid">اختر نسخة احتياطية كاملة لتطبيق control أو متصفحه ضمن الحدود المسموح بها.</string>
     <string name="rc_transfer_import_stop">أوقف الاتصال تمامًا قبل استيراد بيانات التطبيق.</string>

@@ -16,6 +16,7 @@
     <string name="rc_transfer_interrupted">Передача прервана. Проверьте выбранную папку перед повторной попыткой.</string>
     <string name="rc_transfer_import_cancelled">Импорт отменён.</string>
     <string name="rc_transfer_picker_failed">Не удалось открыть окно выбора документов Android.</string>
+    <string name="rc_transfer_import_picker_failed">Не удалось открыть окно выбора резервной копии.</string>
     <string name="rc_transfer_backup_unavailable">Не удалось открыть выбранную резервную копию.</string>
     <string name="rc_transfer_backup_invalid">Выберите полную резервную копию приложения control или браузера, соответствующую ограничениям резервного копирования.</string>
     <string name="rc_transfer_import_stop">Полностью остановите соединение перед импортом данных приложения.</string>

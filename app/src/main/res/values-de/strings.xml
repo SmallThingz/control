@@ -339,6 +339,7 @@
     <string name="rc_transfer_interrupted">Übertragung unterbrochen. Prüfen Sie den gewählten Speicherort vor einem erneuten Versuch.</string>
     <string name="rc_transfer_import_cancelled">Import abgebrochen.</string>
     <string name="rc_transfer_picker_failed">Der Android-Dokumentdialog konnte nicht geöffnet werden.</string>
+    <string name="rc_transfer_import_picker_failed">Die Sicherungsauswahl konnte nicht geöffnet werden.</string>
     <string name="rc_transfer_backup_unavailable">Die ausgewählte Sicherung konnte nicht geöffnet werden.</string>
     <string name="rc_transfer_backup_invalid">Wählen Sie eine vollständige control-App- oder Browsersicherung innerhalb der Sicherungsgrenzen.</string>
     <string name="rc_transfer_import_stop">Beenden Sie die Verbindung vollständig, bevor Sie App-Daten importieren.</string>

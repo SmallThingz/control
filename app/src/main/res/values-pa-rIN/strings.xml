@@ -445,6 +445,7 @@
     <string name="rc_transfer_import_stop">ਐਪ ਡਾਟਾ ਇੰਪੋਰਟ ਕਰਨ ਤੋਂ ਪਹਿਲਾਂ ਕਨੈਕਸ਼ਨ ਪੂਰੀ ਤਰ੍ਹਾਂ ਰੋਕੋ।</string>
     <string name="rc_transfer_interrupted">ਟ੍ਰਾਂਸਫ਼ਰ ਰੁਕ ਗਿਆ। ਮੁੜ ਕੋਸ਼ਿਸ਼ ਤੋਂ ਪਹਿਲਾਂ ਚੁਣੀ ਥਾਂ ਵੇਖੋ।</string>
     <string name="rc_transfer_picker_failed">Android ਦੀ ਦਸਤਾਵੇਜ਼ ਚੋਣ-ਵਿੰਡੋ ਨਹੀਂ ਖੁੱਲ੍ਹ ਸਕੀ।</string>
+    <string name="rc_transfer_import_picker_failed">ਬੈਕਅੱਪ ਚੁਣਨ ਵਾਲੀ ਸਕ੍ਰੀਨ ਨਹੀਂ ਖੁੱਲ੍ਹ ਸਕੀ।</string>
     <string name="rc_transfer_prepared_missing">ਤਿਆਰ ਕੀਤਾ ਕੰਟਰੋਲਰ ਕ੍ਰੈਡੈਂਸ਼ਲ ਹੁਣ ਉਪਲਬਧ ਨਹੀਂ। ਇਸਨੂੰ ਫਿਰ ਤਿਆਰ ਕਰਕੇ ਐਕਸਪੋਰਟ ਦੀ ਕੋਸ਼ਿਸ਼ ਕਰੋ।</string>
     <string name="rc_transfer_prepared_missing_empty">ਤਿਆਰ ਕੀਤਾ ਕੰਟਰੋਲਰ ਕ੍ਰੈਡੈਂਸ਼ਲ ਹੁਣ ਉਪਲਬਧ ਨਹੀਂ। ਇਸਨੂੰ ਫਿਰ ਤਿਆਰ ਕਰਕੇ ਐਕਸਪੋਰਟ ਦੀ ਕੋਸ਼ਿਸ਼ ਕਰੋ। ਚੁਣੀ ਥਾਂ ਉੱਤੇ ਖ਼ਾਲੀ ਫ਼ਾਈਲ ਵੇਖੋ।</string>
     <string name="rc_transfer_reading">ਬੈਕਅੱਪ ਪੜ੍ਹਿਆ ਜਾ ਰਿਹਾ ਹੈ…</string>

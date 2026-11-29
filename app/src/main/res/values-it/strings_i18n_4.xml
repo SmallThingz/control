@@ -36,6 +36,7 @@
     <string name="rc_transfer_interrupted">Trasferimento interrotto. Controlla la destinazione selezionata prima di riprovare.</string>
     <string name="rc_transfer_import_cancelled">Importazione annullata.</string>
     <string name="rc_transfer_picker_failed">Impossibile aprire il selettore di documenti di Android.</string>
+    <string name="rc_transfer_import_picker_failed">Impossibile aprire la schermata di selezione del backup.</string>
     <string name="rc_transfer_backup_unavailable">Impossibile aprire il backup selezionato.</string>
     <string name="rc_transfer_backup_invalid">Scegli un backup completo dell’app control o del browser che rispetti i limiti dei backup.</string>
     <string name="rc_transfer_import_stop">Arresta completamente la connessione prima di importare i dati dell’app.</string>

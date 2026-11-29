@@ -12,6 +12,7 @@
     <string name="rc_transfer_interrupted">Aktarım kesildi. Yeniden denemeden önce seçilen konumu kontrol edin.</string>
     <string name="rc_transfer_import_cancelled">İçe aktarma iptal edildi.</string>
     <string name="rc_transfer_picker_failed">Android belge seçicisi açılamadı.</string>
+    <string name="rc_transfer_import_picker_failed">Yedek seçme ekranı açılamadı.</string>
     <string name="rc_transfer_backup_unavailable">Seçilen yedek açılamadı.</string>
     <string name="rc_transfer_backup_invalid">Yedek sınırlarını aşmayan eksiksiz bir control uygulama veya tarayıcı yedeği seçin.</string>
     <string name="rc_transfer_import_stop">Uygulama verilerini içe aktarmadan önce bağlantıyı tamamen durdurun.</string>

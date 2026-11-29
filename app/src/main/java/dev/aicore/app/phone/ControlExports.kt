@@ -94,7 +94,7 @@ internal class ControlExports(
             terminalFeedback.restore(ControlTransferFeedback.Checkpoint(
                 savedState.getLong(feedbackSequenceKey), savedState.getLong(feedbackConsumedKey),
                 sequences.zip(messages.toList()).map { (sequence, message) -> ControlTransferFeedback.Notice(sequence, message) },
-                savedState.getLong(feedbackInvalidBackupRetiredKey),
+                savedState.getLong(feedbackImportSelectionRetiredKey),
             ))
         } else {
             // Upgrade an older Activity snapshot without keeping its permanent result row.
@@ -120,7 +120,7 @@ internal class ControlExports(
         val feedback = terminalFeedback.checkpoint()
         state.putLong(feedbackSequenceKey, feedback.sequence)
         state.putLong(feedbackConsumedKey, feedback.consumedThrough)
-        state.putLong(feedbackInvalidBackupRetiredKey, feedback.invalidBackupRetiredThrough)
+        state.putLong(feedbackImportSelectionRetiredKey, feedback.importSelectionErrorsRetiredThrough)
         state.putLongArray(feedbackPendingKey, feedback.pending.map { it.sequence }.toLongArray())
         state.putIntArray(feedbackMessagesKey, feedback.pending.map { it.message }.toIntArray())
     }
@@ -239,7 +239,7 @@ internal class ControlExports(
             }, importRequestCode)
         } catch (_: Exception) {
             importInPicker = false
-            terminalFeedback.offer(R.string.rc_transfer_picker_failed)
+            terminalFeedback.offer(R.string.rc_transfer_import_picker_failed)
         }
         announce()
     }
@@ -256,8 +256,8 @@ internal class ControlExports(
             announce()
             return
         }
-        terminalFeedback.retireInvalidBackup()
-        dismissFeedback(R.string.rc_transfer_backup_invalid)
+        terminalFeedback.retireImportSelectionErrors()
+        importSelectionErrors.forEach(dismissFeedback)
         val context = activity.applicationContext
         val owner = WeakReference(this)
         val generation = ++importGeneration
@@ -471,7 +471,7 @@ internal class ControlExports(
         private const val operationKey = "control.export.operation"
         private const val feedbackSequenceKey = "control.export.feedback.sequence"
         private const val feedbackConsumedKey = "control.export.feedback.consumed"
-        private const val feedbackInvalidBackupRetiredKey = "control.export.feedback.invalidBackupRetired"
+        private const val feedbackImportSelectionRetiredKey = "control.export.feedback.importSelectionRetired"
         private const val feedbackPendingKey = "control.export.feedback.pending"
         private const val feedbackMessagesKey = "control.export.feedback.messages"
         private val main = Handler(Looper.getMainLooper())
@@ -690,6 +690,12 @@ internal class ControlExports(
     }
 }
 
+private val importSelectionErrors = setOf(
+    R.string.rc_transfer_import_picker_failed,
+    R.string.rc_transfer_backup_unavailable,
+    R.string.rc_transfer_backup_invalid,
+)
+
 /** Main-thread delivery facts only. Consumed results never retain Activity or credential data. */
 internal class ControlTransferFeedback {
     data class Notice(val sequence: Long, val message: Int)
@@ -697,12 +703,12 @@ internal class ControlTransferFeedback {
         val sequence: Long,
         val consumedThrough: Long,
         val pending: List<Notice>,
-        val invalidBackupRetiredThrough: Long = 0,
+        val importSelectionErrorsRetiredThrough: Long = 0,
     )
 
     private var sequence = 0L
     private var consumedThrough = 0L
-    private var invalidBackupRetiredThrough = 0L
+    private var importSelectionErrorsRetiredThrough = 0L
     private val pending = sortedMapOf<Long, Int>()
     private var delivering = false
 
@@ -710,21 +716,21 @@ internal class ControlTransferFeedback {
         if (message != 0) pending[++sequence] = message
     }
 
-    // A new admitted import supersedes only earlier invalid-backup notices.
-    fun retireInvalidBackup() {
-        invalidBackupRetiredThrough = sequence
-        pending.entries.removeAll { it.value == R.string.rc_transfer_backup_invalid }
+    // A newly admitted document supersedes only earlier errors selecting an import.
+    fun retireImportSelectionErrors() {
+        importSelectionErrorsRetiredThrough = sequence
+        pending.entries.removeAll { it.value in importSelectionErrors }
     }
 
     fun checkpoint() = Checkpoint(
-        sequence, consumedThrough, pending.map { Notice(it.key, it.value) }, invalidBackupRetiredThrough,
+        sequence, consumedThrough, pending.map { Notice(it.key, it.value) }, importSelectionErrorsRetiredThrough,
     )
 
     fun restore(saved: Checkpoint) {
         sequence = maxOf(sequence, saved.sequence)
         consumedThrough = maxOf(consumedThrough, saved.consumedThrough)
-        invalidBackupRetiredThrough = maxOf(invalidBackupRetiredThrough,
-            minOf(saved.invalidBackupRetiredThrough, saved.sequence))
+        importSelectionErrorsRetiredThrough = maxOf(importSelectionErrorsRetiredThrough,
+            minOf(saved.importSelectionErrorsRetiredThrough, saved.sequence))
         pending.entries.removeAll { (id, message) -> isRetired(id, message) }
         for (notice in saved.pending) {
             if (notice.sequence <= sequence && notice.message != 0 && !isRetired(notice.sequence, notice.message)) {
@@ -734,7 +740,7 @@ internal class ControlTransferFeedback {
     }
 
     private fun isRetired(id: Long, message: Int) = id <= consumedThrough ||
-        (message == R.string.rc_transfer_backup_invalid && id <= invalidBackupRetiredThrough)
+        (message in importSelectionErrors && id <= importSelectionErrorsRetiredThrough)
 
     /** Acknowledge only after the existing transient-feedback owner accepts the message. */
     fun deliver(allowed: () -> Boolean, show: (Int) -> Unit) {

@@ -60,6 +60,7 @@
     <string name="rc_transfer_interrupted">Przesyłanie przerwane. Sprawdź wybraną lokalizację przed ponowną próbą.</string>
     <string name="rc_transfer_import_cancelled">Import anulowany.</string>
     <string name="rc_transfer_picker_failed">Nie udało się otworzyć systemowego wyboru dokumentów.</string>
+    <string name="rc_transfer_import_picker_failed">Nie udało się otworzyć okna wyboru kopii zapasowej.</string>
     <string name="rc_transfer_backup_unavailable">Nie udało się otworzyć wybranej kopii zapasowej.</string>
     <string name="rc_transfer_backup_invalid">Wybierz kompletną kopię zapasową aplikacji control lub przeglądarki, mieszczącą się w limitach kopii.</string>
     <string name="rc_transfer_import_stop">Całkowicie zatrzymaj połączenie przed importem danych aplikacji.</string>

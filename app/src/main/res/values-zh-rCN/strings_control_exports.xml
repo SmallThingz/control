@@ -16,6 +16,7 @@
     <string name="rc_transfer_interrupted">传输中断。请检查所选位置后重试。</string>
     <string name="rc_transfer_import_cancelled">导入已取消。</string>
     <string name="rc_transfer_picker_failed">无法打开 Android 文档选择器。</string>
+    <string name="rc_transfer_import_picker_failed">无法打开备份选择界面。</string>
     <string name="rc_transfer_backup_unavailable">无法打开所选备份。</string>
     <string name="rc_transfer_backup_invalid">请选择符合备份限制的完整 control 应用或浏览器备份。</string>
     <string name="rc_transfer_import_stop">导入应用数据前，请完全停止连接。</string>
