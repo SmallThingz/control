@@ -141,6 +141,27 @@ class PhoneProviderConsentFlowTest {
         }
     }
 
+    @Test fun offAfterPreparationBeforeMainDeliveryRetiresWithoutLaunchingConsent() = Fixture().use { f ->
+        f.refresh()
+        f.awaitPreparation()
+        assertEquals(1, f.claims)
+        assertEquals(1, f.client.preparations)
+        assertTrue(f.allowed)
+        assertTrue(f.host.launches.isEmpty())
+        assertTrue(f.receipts.isEmpty())
+        // Preparation finished while current; OFF retires it before the queued UI callback.
+        f.client.currentSelection = false
+        f.drain()
+        f.refresh()
+        f.drain()
+        assertEquals(0, f.host.launches.size)
+        assertEquals(0, f.holds)
+        assertEquals(0, f.client.commits)
+        assertEquals(0, f.client.saves)
+        assertEquals(1, f.client.retirements)
+        assertEquals(listOf("provider_disabled"), f.receipts)
+    }
+
     private class Fixture : AutoCloseable {
         val controller = Robolectric.buildActivity(Host::class.java).setup()
         val host = controller.get()
@@ -176,6 +197,8 @@ class PhoneProviderConsentFlowTest {
             prepare({ allowed }, { holds++ }) { receipts += it }
         }
 
+        fun awaitPreparation() { worker.submit {}.get(5, TimeUnit.SECONDS) }
+
         fun drain() {
             // Preparation posts to main, which may enqueue grant verification on the same worker.
             repeat(2) {
@@ -199,6 +222,7 @@ class PhoneProviderConsentFlowTest {
         var existing = false
         var granted = false
         var sameInstallation = true
+        var currentSelection = true
         var verifications = 0
         var preparations = 0
         var commits = 0
@@ -214,6 +238,7 @@ class PhoneProviderConsentFlowTest {
             preparations++
             return AndroidMcpEnableRequest(AndroidMcpSelection(integration.id, integration.identity, 1L), consent)
         }
+        override fun isCurrentEnable(request: AndroidMcpEnableRequest): Boolean = currentSelection
         override fun commitApprovedEnable(request: AndroidMcpEnableRequest, admitted: () -> Boolean, claimWrite: () -> Boolean) {
             commits++
             if (!admitted()) throw AndroidMcpException("provider_forbidden")

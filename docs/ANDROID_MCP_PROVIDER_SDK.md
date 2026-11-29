@@ -29,6 +29,8 @@ Both revisions are canonical ASCII decimal strings in the inclusive range `0` to
 
 ## Control Settings OFF
 
-Control turns off local access and invalidates its routes immediately. For a service advertising version `2`, Control sends the cutoff for the disabled activation and uses a successful AccessState reply as remote acknowledgement. A later activation may already have a grant above that cutoff. For a legacy service, Control leaves local access off and reports that provider revocation is unsupported.
+Control turns off local access and invalidates its routes immediately. For a service advertising version `2`, the original live OFF operation reads the current **issued** revision and persists that cutoff before sending its revoke. A cached granted revision is insufficient: a newer consent may already be pending. Retries keep the captured cutoff and cannot sample a later revision for another revoke.
+
+Successful OFF confirms that the provider has neither a grant nor an unrevoked issued consent, followed by an independent access check. Recovery without a captured cutoff uses read-only evidence; denied access alone does not prove that a pending consent was retired. Later revisions survive an older revoke. For a legacy service, Control leaves local access off and explicitly reports that provider revocation is unsupported; an independent denied-access check during a later ON attempt is not reported as a successful OFF.
 
 The fixture build's existing AIDL equality check requires the client-owned AIDL to append these same two methods before building.

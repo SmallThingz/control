@@ -119,6 +119,11 @@ internal class PhoneIntegrationApproval(
                     return@post
                 }
                 current.request = request
+                // OFF can retire the selection after preparation posts this callback.
+                if (!client.isCurrentEnable(request)) {
+                    finish(current, "provider_disabled")
+                    return@post
+                }
                 val consent = request.consent
                 if (consent == null) verify(current)
                 else {

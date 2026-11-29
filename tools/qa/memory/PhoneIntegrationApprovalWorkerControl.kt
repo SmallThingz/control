@@ -355,6 +355,8 @@ class PhoneIntegrationApprovalWorkerControl {
         fun selectionCurrent() = state.isCurrent(selection)
         fun awaitRetirement() { retirement.get(5, TimeUnit.SECONDS) }
 
+        override fun isCurrentEnable(request: AndroidMcpEnableRequest): Boolean = state.isCurrent(request.selection)
+
         override fun verifyExistingEnable(integration: AndroidMcpIntegration, admitted: () -> Boolean): Boolean {
             check(integration == provider && admitted())
             return false

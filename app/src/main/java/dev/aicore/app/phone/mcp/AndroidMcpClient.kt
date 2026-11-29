@@ -126,6 +126,7 @@ internal class AndroidMcpEnableRequest internal constructor(
 )
 
 internal interface AndroidMcpApprovalClient {
+    fun isCurrentEnable(request: AndroidMcpEnableRequest): Boolean
     fun verifyExistingEnable(integration: AndroidMcpIntegration, admitted: () -> Boolean): Boolean
     fun prepareEnable(integration: AndroidMcpIntegration, admitted: () -> Boolean): AndroidMcpEnableRequest
     fun commitApprovedEnable(request: AndroidMcpEnableRequest, admitted: () -> Boolean, claimWrite: () -> Boolean)
@@ -201,6 +202,9 @@ internal class AndroidMcpClient private constructor(private val context: Context
     override fun prepareEnable(integration: AndroidMcpIntegration, admitted: () -> Boolean): AndroidMcpEnableRequest =
         prepareEnable(integration.id, integration.identity, admitted)
 
+    /** Cheap publication/launch guard: no provider IPC, package lookup, or storage operation. */
+    override fun isCurrentEnable(request: AndroidMcpEnableRequest): Boolean = state.isCurrent(request.selection)
+
     /** Call from a worker following a local user action, then launch consent from the foreground Activity. */
     fun prepareEnable(providerId: String, expectedIdentity: String? = null,
         admitted: () -> Boolean = { true }): AndroidMcpEnableRequest = withProviderMutation(providerId) {
@@ -213,7 +217,7 @@ internal class AndroidMcpClient private constructor(private val context: Context
         try {
             withProvider(provider) { binding ->
                 val admit = forSelection(provider, selection, admitted)
-                val consent = if (observeAccess(provider, binding, admit)) {
+                val consent = if (binding.access(admit)) {
                     null
                 } else {
                     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
@@ -239,7 +243,7 @@ internal class AndroidMcpClient private constructor(private val context: Context
         try {
             var originalAttempt: AndroidMcpRevocationAttempt? = null
             // Do not wait for the provider mutation worker to make OFF durable. An in-flight
-            // enable is already fenced by beginDisable, including its grant-revision write.
+            // enable is already fenced by beginDisable. Cached granted revisions are not cutoffs.
             requireUnlocked()
             state.dispatchDisable(selection) {
                 val previous = revocationRecords.pending(id)
@@ -271,7 +275,8 @@ internal class AndroidMcpClient private constructor(private val context: Context
         }
     }
 
-    private fun completeDisable(selection: AndroidMcpSelection, originalAttempt: AndroidMcpRevocationAttempt? = null) {
+    private fun completeDisable(selection: AndroidMcpSelection, originalAttempt: AndroidMcpRevocationAttempt? = null,
+        forEnableRecovery: Boolean = false) {
         requireUnlocked()
         var pending: AndroidMcpPendingRevocation? = null
         state.dispatchDisable(selection) {
@@ -296,18 +301,22 @@ internal class AndroidMcpClient private constructor(private val context: Context
                 val access = binding.accessState(admit)
                 admit { record = revocationRecords.capture(selection.providerId, record, access.revision) }
             }
-            record.complete(callerIdentity, provider.identity,
-                supportsRevocation = provider.accessControlVersion == AndroidMcpProtocol.ACCESS_CONTROL_VERSION,
-                access = {
-                    try {
-                        binding.access(admit)
-                    } catch (failure: AndroidMcpException) {
-                        if (failure.code != "provider_denied") throw failure
-                        false
-                    }
-                },
-                revoke = { cutoff -> binding.revokeAccess(cutoff, admit) },
-            )
+            val supportsRevocation = provider.accessControlVersion == AndroidMcpProtocol.ACCESS_CONTROL_VERSION
+            val access = {
+                try {
+                    binding.access(admit)
+                } catch (failure: AndroidMcpException) {
+                    if (failure.code != "provider_denied") throw failure
+                    false
+                }
+            }
+            val revoke = { cutoff: Long -> binding.revokeAccess(cutoff, admit) }
+            val accessState = { binding.accessState(admit) }
+            if (forEnableRecovery) {
+                record.recoverForEnable(callerIdentity, provider.identity, supportsRevocation, access, revoke, accessState)
+            } else {
+                record.complete(callerIdentity, provider.identity, supportsRevocation, access, revoke, accessState)
+            }
             admit {}
         }
         state.dispatchDisable(selection) {
@@ -322,7 +331,7 @@ internal class AndroidMcpClient private constructor(private val context: Context
         val selection = state.beginDisableRecovery(provider.id, provider.identity)
         try {
             if (pending.matchesInstallation(callerIdentity, provider.identity)) {
-                completeDisable(selection)
+                completeDisable(selection, forEnableRecovery = true)
             } else {
                 // Explicit ON may recover from replacement only after the current installation
                 // independently denies access. Never issue the old revoke against that installation.
@@ -335,7 +344,9 @@ internal class AndroidMcpClient private constructor(private val context: Context
                         verify(provider)
                         state.dispatchDisable(selection, send)
                     }
-                    pending.confirmReplacementDenied(callerIdentity, provider.identity) {
+                    pending.confirmReplacementDenied(callerIdentity, provider.identity,
+                        accessState = if (provider.accessControlVersion == AndroidMcpProtocol.ACCESS_CONTROL_VERSION)
+                            ({ binding.accessState(admit) }) else null) {
                         try {
                             binding.access(admit)
                         } catch (failure: AndroidMcpException) {
@@ -354,21 +365,6 @@ internal class AndroidMcpClient private constructor(private val context: Context
             state.finishDisable(selection)
         }
         requireAllowed(admitted)
-    }
-
-    /** Remember only a currently admitted, granted revision, never one sampled while OFF is pending. */
-    private fun observeAccess(
-        provider: InstalledProvider,
-        binding: AndroidMcpBinder,
-        admit: (() -> Unit) -> Unit,
-    ): Boolean {
-        if (!binding.access(admit)) return false
-        if (provider.accessControlVersion == AndroidMcpProtocol.ACCESS_CONTROL_VERSION) {
-            val access = binding.accessState(admit)
-            if (!access.granted) denied()
-            admit { revocationRecords.observe(provider.id, callerIdentity, provider.identity, access.revision) }
-        }
-        return true
     }
 
     private fun <T> withProviderMutation(id: String, action: () -> T): T {
@@ -394,7 +390,7 @@ internal class AndroidMcpClient private constructor(private val context: Context
         checkSelection(provider, selection)
         requireEnableAdmission(selection, admitted)
         withProvider(provider) { binding ->
-            if (!observeAccess(provider, binding, forSelection(provider, selection, admitted))) denied()
+            if (!binding.access(forSelection(provider, selection, admitted))) denied()
         }
         checkSelection(provider, selection)
         requireEnableAdmission(selection, admitted)
@@ -411,7 +407,7 @@ internal class AndroidMcpClient private constructor(private val context: Context
         val route = state.capture(provider.id) ?: return false
         if (route.identity != integration.identity) changed()
         return state.observeAccess(route) {
-            withRoute(route, admitted) { binding, admit -> observeAccess(provider, binding, admit) }
+            withRoute(route, admitted) { binding, admit -> binding.access(admit) }
         }
     }
 

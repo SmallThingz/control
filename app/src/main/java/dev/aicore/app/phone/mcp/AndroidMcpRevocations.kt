@@ -7,12 +7,14 @@ internal data class AndroidMcpPendingRevocation(
     val callerIdentity: String?,
     val providerIdentity: String,
     val throughRevision: Long?,
+    val cutoffCaptured: Boolean = false,
 ) {
     init {
         require(providerIdentity.isNotBlank() && '\n' !in providerIdentity && '\r' !in providerIdentity)
         require(callerIdentity == null ||
             (callerIdentity.isNotBlank() && callerIdentity != "-" && '\n' !in callerIdentity && '\r' !in callerIdentity))
         require(throughRevision == null || (callerIdentity != null && throughRevision >= 0))
+        require(!cutoffCaptured || (callerIdentity != null && throughRevision != null))
     }
 
     fun requireInstallation(caller: String, provider: String) {
@@ -25,49 +27,80 @@ internal data class AndroidMcpPendingRevocation(
         providerIdentity == provider && (callerIdentity == null || callerIdentity == caller)
 
     /** Fresh ON recovery only: a replacement's denied access is not an old revoke acknowledgement. */
-    fun confirmReplacementDenied(caller: String, provider: String, access: () -> Boolean) {
+    fun confirmReplacementDenied(caller: String, provider: String,
+        accessState: (() -> AndroidMcpProtocol.AccessState)? = null, access: () -> Boolean) {
         require(!matchesInstallation(caller, provider))
+        accessState?.invoke()?.let { if (!it.fullyRevoked()) throw AndroidMcpException("provider_changed") }
         if (access()) throw AndroidMcpException("provider_changed")
     }
 
-    fun encode(): String = "v1\n${callerIdentity ?: "-"}\n$providerIdentity\n${throughRevision ?: "-"}"
+    fun encode(): String = "v2\n${callerIdentity ?: "-"}\n$providerIdentity\n${throughRevision ?: "-"}\n${if (cutoffCaptured) "captured" else "unverified"}"
 
-    /** Only a verified denied-access reply can settle legacy or unknown-cutoff intent. */
+    /** OFF success requires v2 proof that there is neither a grant nor an issued pending consent. */
     fun complete(
         caller: String,
         provider: String,
         supportsRevocation: Boolean,
         access: () -> Boolean,
         revoke: (Long) -> AndroidMcpProtocol.AccessState,
+        accessState: () -> AndroidMcpProtocol.AccessState = { throw AndroidMcpException("provider_outcome_unknown") },
     ) {
         requireInstallation(caller, provider)
-        if (supportsRevocation && throughRevision != null) {
-            val after = revoke(throughRevision)
-            if (after.revokedThrough < throughRevision || after.granted) {
-                throw AndroidMcpException("provider_revoke_failed")
+        if (!supportsRevocation) throw AndroidMcpException("provider_revoke_unsupported")
+        val after = if (cutoffCaptured && throughRevision != null) {
+            revoke(throughRevision).also {
+                if (it.revokedThrough < throughRevision) throw AndroidMcpException("provider_revoke_failed")
             }
+        } else {
+            // This is read-only recovery evidence, never a new cutoff for a revoke.
+            accessState()
         }
-        if (access()) throw AndroidMcpException(when {
-            !supportsRevocation -> "provider_revoke_unsupported"
-            throughRevision == null -> "provider_outcome_unknown"
-            else -> "provider_revoke_failed"
-        })
+        if (!after.fullyRevoked() || access()) {
+            throw AndroidMcpException(if (cutoffCaptured) "provider_revoke_failed" else "provider_outcome_unknown")
+        }
     }
+
+    /** Explicit ON may recover legacy denied access, but that is never reported as successful OFF. */
+    fun recoverForEnable(
+        caller: String,
+        provider: String,
+        supportsRevocation: Boolean,
+        access: () -> Boolean,
+        revoke: (Long) -> AndroidMcpProtocol.AccessState,
+        accessState: () -> AndroidMcpProtocol.AccessState,
+    ) {
+        requireInstallation(caller, provider)
+        if (!supportsRevocation) {
+            if (access()) {
+                throw AndroidMcpException("provider_revoke_unsupported")
+            }
+            return
+        }
+        complete(caller, provider, true, access, revoke, accessState)
+    }
+
+    private fun AndroidMcpProtocol.AccessState.fullyRevoked() = !granted && revision == revokedThrough
 
     companion object {
         fun decode(encoded: String): AndroidMcpPendingRevocation {
             try {
                 // Previous drafts persisted only the provider identity. Preserve it, without
                 // inventing either caller provenance or a revision cutoff during recovery.
-                if (!encoded.startsWith("v1\n")) return AndroidMcpPendingRevocation(null, encoded, null)
+                if (!encoded.startsWith("v1\n") && !encoded.startsWith("v2\n")) {
+                    return AndroidMcpPendingRevocation(null, encoded, null)
+                }
                 val parts = encoded.split('\n')
-                require(parts.size == 4)
+                val v2 = parts[0] == "v2"
+                require(parts.size == if (v2) 5 else 4)
                 val caller = parts[1].takeUnless { it == "-" }
                 val revision = parts[3].takeUnless { it == "-" }?.let {
                     require(Regex("0|[1-9][0-9]{0,18}").matches(it))
                     requireNotNull(it.toLongOrNull())
                 }
-                return AndroidMcpPendingRevocation(caller, parts[2], revision)
+                if (v2) require(parts[4] in setOf("captured", "unverified"))
+                // v1 did not distinguish a cached granted revision from an original OFF snapshot.
+                // Retain its number for diagnosis, but never upgrade it into revocation authority.
+                return AndroidMcpPendingRevocation(caller, parts[2], revision, v2 && parts[4] == "captured")
             } catch (_: IllegalArgumentException) {
                 throw AndroidMcpException("provider_outcome_unknown")
             }
@@ -99,12 +132,6 @@ internal class AndroidMcpRevocations(
     fun hasPending(providerId: String): Boolean = value(providerId) != null
 
     @Synchronized
-    fun observe(providerId: String, caller: String, provider: String, revision: Long) {
-        if (hasPending(providerId)) throw AndroidMcpException("provider_disabled")
-        save(mapOf(observedKey(providerId) to AndroidMcpPendingRevocation(caller, provider, revision).encode()))
-    }
-
-    @Synchronized
     fun begin(providerId: String, caller: String, provider: String,
         supersedeInstallation: Boolean = false): AndroidMcpRevocationAttempt {
         val pending = value(providerId)?.let(AndroidMcpPendingRevocation::decode)
@@ -114,12 +141,10 @@ internal class AndroidMcpRevocations(
         val record = if (pending != null && pending.matchesInstallation(caller, provider)) {
             pending
         } else {
-            val observed = value(observedKey(providerId))?.let(AndroidMcpPendingRevocation::decode)
-            observed?.takeIf { it.callerIdentity == caller && it.providerIdentity == provider }
-                ?: AndroidMcpPendingRevocation(caller, provider, null)
+            AndroidMcpPendingRevocation(caller, provider, null)
         }
-        // One durable edit precedes returning OFF to the caller. Consume the observed grant
-        // so neither a retry nor a later OFF can recycle an observation from before this OFF.
+        // Every fresh OFF starts unknown. A cached grant says nothing about a later issued
+        // consent, so discard the obsolete observed row without reading or trusting its value.
         save(mapOf(providerId to record.encode(), observedKey(providerId) to null))
         val fresh = pending == null || !pending.matchesInstallation(caller, provider)
         return AndroidMcpRevocationAttempt(record, fresh && record.throughRevision == null)
@@ -141,7 +166,7 @@ internal class AndroidMcpRevocations(
         if (pending(providerId) != expected || expected.throughRevision != null || expected.callerIdentity == null) {
             throw AndroidMcpException("provider_disabled")
         }
-        return expected.copy(throughRevision = revision).also {
+        return expected.copy(throughRevision = revision, cutoffCaptured = true).also {
             // No provider mutation may be sent unless this durable cutoff write succeeds.
             save(mapOf(providerId to it.encode()))
         }

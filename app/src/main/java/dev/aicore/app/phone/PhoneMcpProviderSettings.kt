@@ -280,6 +280,14 @@ internal class PhoneMcpProviderSettings(
                     return@post
                 }
                 next.request = request
+                // OFF or replacement may supersede preparation while its result waits on main.
+                if (!client.isCurrentEnable(request)) {
+                    finishAttempt(next) // Retires this request once, without touching a newer selection.
+                    queueFeedback(R.string.rc_mcp_provider_enable_interrupted)
+                    refresh(force = true)
+                    onChanged()
+                    return@post
+                }
                 val consent = request.consent
                 if (consent == null) {
                     completeEnable(next)
