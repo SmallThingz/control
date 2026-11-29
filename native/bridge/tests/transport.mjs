@@ -1243,7 +1243,7 @@ export async function runTransport(mcp, device, store) {
   for (var run of runs) {
     (await call(two, "interact", {"run": run["run"], "op": "read", "cursor": 0}, true));
   }
-  assert(truth((await call(one, "job", {"id": runs[(-1)]["id"]}))["process_result"]["running"] === true), "Transport assertion 1329");
+  assert(truth((await call(one, "job", {"id": runs.at(-1)["id"]}))["process_result"]["running"] === true), "Transport assertion 1329");
   var start = (await begin());
   assert(truth(eq((await phone("poll", {"session": session, "process_generation": 5}))["request"], process_start(command, "android", start["id"], 5))), "Transport assertion 1332");
   (await phone("claim", {"session": session, "id": start["id"]}));
