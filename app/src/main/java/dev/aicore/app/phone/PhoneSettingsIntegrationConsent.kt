@@ -1,82 +1,85 @@
 package dev.aicore.app.phone
 
-/** Activity-retained facts, never a Boolean-only grant or a serialized provider credential. */
+import java.util.concurrent.atomic.AtomicLong
+import java.util.concurrent.atomic.AtomicReference
+
+/** Compatibility shape for PhoneActivity's retained Settings state; never a new grant. */
 internal data class RetainedSettingsIntegrationConsent(
     val choices: Map<String, Boolean>,
     val approvedIdentities: Map<String, String>,
 )
 
-/** Enabling becomes a draft only after AndroidMcpClient has verified the target's access grant. */
-internal class SettingsIntegrationConsentDraft {
-    private val choices = SettingsIntegrationDraft()
-    private val approved = linkedMapOf<String, String>()
-    val isDirty get() = choices.isDirty
+/** Main-thread presentation state. Only the client owns persisted opt-ins and revocation work. */
+internal class SettingsIntegrationConsentState {
+    private val disabled = linkedMapOf<String, String>()
+    private val disabling = linkedMapOf<String, String>()
+    private val revision = AtomicLong()
 
-    fun displayed(id: String, saved: Boolean) = choices.displayed(id, saved)
+    /** Capture on the discovery worker before reading providers; no Activity reference is needed. */
+    fun discoveryRevision(): Long = revision.get()
 
-    fun displayedForInstallation(id: String, saved: Boolean, currentIdentity: String?): Boolean {
-        val checked = displayed(id, saved)
-        return checked && (saved || (currentIdentity != null && approved[id] == currentIdentity))
-    }
-
-    /** Package/component IDs survive reinstall; approval of a prior installation does not. */
-    fun reconcileInstallations(currentIdentities: Map<String, String?>): Boolean {
-        val stale = approved.keys.filter { id ->
-            currentIdentities[id].isNullOrBlank() || approved[id] != currentIdentities[id]
+    /** Only a snapshot begun after OFF settled may reveal a subsequent external opt-in. */
+    fun reconcileDiscovery(readRevision: Long, enabledIdentities: Map<String, String?>): Boolean {
+        if (readRevision != revision.get()) return false
+        enabledIdentities.forEach { (id, identity) ->
+            if (identity != null && !isDisabling(id, identity) && disabled[id] == identity) {
+                disabled.remove(id)
+            }
         }
-        stale.forEach(::rejectEnable)
-        return stale.isNotEmpty()
+        return true
     }
 
-    fun changesForInstallations(saved: Map<String, Boolean>, currentIdentities: Map<String, String?>): Map<String, String?>? {
-        if (approved.any { (id, identity) -> currentIdentities[id] != identity }) return null
-        return changes(saved)
-    }
+    fun displayed(id: String, saved: Boolean, identity: String?): Boolean =
+        saved && !identity.isNullOrBlank() && disabled[id] != identity
 
-    fun edit(id: String, saved: Boolean, enabled: Boolean): Boolean {
-        // A toggle or Activity result is a request, not authorization to show a new opt-in.
-        if (enabled && !saved) return false
-        approved.remove(id)
-        return choices.edit(id, saved, enabled)
-    }
+    fun isDisabling(id: String, identity: String?): Boolean =
+        identity != null && disabling[id] == identity
 
-    fun approvedEnable(id: String, saved: Boolean, identity: String): Boolean {
+    fun disable(id: String, identity: String) {
         require(identity.isNotBlank())
-        if (saved) approved.remove(id) else approved[id] = identity
-        return choices.edit(id, saved, true)
+        disabled[id] = identity
+        disabling[id] = identity
+        revision.incrementAndGet()
     }
 
-    fun rejectEnable(id: String): Boolean {
-        approved.remove(id)
-        return if (choices.retain()[id] == true) choices.edit(id, false, false) else false
+    /** Both success and failure release the row, but neither may roll an OFF choice back to ON. */
+    fun finishDisable(id: String, identity: String): Boolean {
+        if (disabling[id] != identity) return false
+        disabling.remove(id)
+        revision.incrementAndGet()
+        return true
     }
 
-    fun changes(saved: Map<String, Boolean>): Map<String, String?>? {
-        val result = linkedMapOf<String, String?>()
-        for ((id, enabled) in choices.retain()) {
-            val current = saved[id] ?: return null
-            if (current == enabled) continue
-            result[id] = if (enabled) approved[id] ?: return null else null
-        }
-        return result
+    /** Called only after the client has verified the grant and committed this installation. */
+    fun committedEnable(id: String, identity: String) {
+        if (disabled[id] == identity) disabled.remove(id)
+        revision.incrementAndGet()
     }
 
-    fun retain() = RetainedSettingsIntegrationConsent(choices.retain(), approved.toMap())
+    fun retainDraft() = RetainedSettingsIntegrationConsent(emptyMap(), emptyMap())
 
-    fun restore(retained: RetainedSettingsIntegrationConsent) {
-        clear()
-        // Configuration recreation may retain verified identities; a naked true never enables.
-        val accepted = retained.choices.filter { (id, enabled) ->
-            !enabled || !retained.approvedIdentities[id].isNullOrBlank()
-        }
-        choices.restore(accepted)
-        accepted.filterValues { it }.keys.forEach { id ->
-            approved[id] = retained.approvedIdentities.getValue(id)
-        }
+    @Suppress("UNUSED_PARAMETER")
+    fun restoreDraft(retained: RetainedSettingsIntegrationConsent) {
+        // Legacy grant-draft migration deliberately drops all uncommitted choices, including
+        // identity-bearing approvals. Their grant and owner admission may no longer be valid.
+        // A fresh ON action must use provider consent/verification; a retained Boolean never grants.
+        // Existing persisted opt-ins are read from the client, not from this compatibility object.
     }
+}
 
-    fun clear() {
-        choices.clear()
-        approved.clear()
-    }
+/** An unmatched result belongs to an interrupted owner, never a grant for its replacement. */
+internal fun settingsConsentNeedsRetry(expectedRequest: Int?, receivedRequest: Int, closed: Boolean): Boolean =
+    !closed && PhoneProviderConsentRequestCodes.isSettings(receivedRequest) && expectedRequest != receivedRequest
+
+/** Shared by the UI owner and consent worker; lifecycle withdrawal wins until the write is claimed. */
+internal class SettingsIntegrationEnableAdmission {
+    private enum class State { PENDING, CLAIMED, RETIRED }
+    private val state = AtomicReference(State.PENDING)
+
+    fun isAdmitted() = state.get() == State.PENDING
+
+    fun claimWrite() = state.compareAndSet(State.PENDING, State.CLAIMED)
+
+    /** False means the write already won admission and its receipt must be allowed to settle. */
+    fun retire(): Boolean = state.compareAndSet(State.PENDING, State.RETIRED) || state.get() == State.RETIRED
 }

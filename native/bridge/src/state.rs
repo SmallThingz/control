@@ -61,7 +61,6 @@ const RUN_CAPACITY_ERROR: &str =
 pub struct Continuations {
     pub receipt: bool,
     pub cancel: bool,
-    pub approval: bool,
     pub issue_reference: bool,
     pub reference: Option<ReferenceAccess>,
 }
@@ -473,7 +472,6 @@ struct Session {
     app_control_admitted_at: u64,
     user_requests_supported: bool,
     command_admission: Option<(CommandAdmission, Duration)>,
-    visible_approval: Option<(String, Duration)>,
     cdp_backend: Option<String>,
     cdp_backend_revision: Option<String>,
     seen: Duration,
@@ -601,7 +599,6 @@ struct Job {
     action: Action,
     stage: String,
     ui_revoked: bool,
-    integration_response: Option<bool>,
     snapshot_at_submission: Option<String>,
     deadline: Duration,
     report: Option<Report>,
@@ -610,7 +607,6 @@ struct Job {
     proof_expires_at: Option<Duration>,
     receipt_proof: Option<String>,
     cancel_proof: Option<String>,
-    approval_proof: Option<String>,
     reference_proof: Option<String>,
     expected_uid: Option<u32>,
     directory_token: Option<String>,
@@ -631,10 +627,17 @@ impl Job {
             }
     }
 
+    fn requests_provider_consent(&self) -> bool {
+        matches!(
+            &self.action.provider_request,
+            Some(ProviderRequest::RequestEnable { .. })
+        )
+    }
+
     fn active(&self) -> bool {
         matches!(
             self.stage.as_str(),
-            "queued" | "awaiting_approval" | "claimed"
+            "queued" | "awaiting_approval" | "awaiting_provider_consent" | "claimed"
         )
     }
     fn status(&self) -> Value {
@@ -705,9 +708,6 @@ impl Hub {
             return;
         };
         for job in &mut self.jobs {
-            if !job.active() || now >= job.deadline {
-                job.approval_proof = None;
-            }
             if job.proof_expires_at.is_some_and(|expiry| now >= expiry) {
                 job.proof_expires_at = None;
                 job.receipt_proof = None;
@@ -906,19 +906,12 @@ impl Hub {
             );
         }
         session.app_control_revoked = true;
-        session.visible_approval = None;
-        for job in &mut self.jobs {
-            job.integration_response = None;
-            job.approval_proof = None;
-        }
         let epoch = session.app_control_admitted_at;
-        if session
+        let retire_visible = session
             .app_control
             .take()
-            .is_some_and(|control| control.suspend_visible_ui)
-        {
-            self.retire_visible_jobs();
-        }
+            .is_some_and(|control| control.suspend_visible_ui);
+        self.retire_visible_jobs(retire_visible);
         Ok(json!({"app_control": false, "app_control_epoch": epoch}))
     }
 
@@ -938,25 +931,26 @@ impl Hub {
         }
         let epoch = control.epoch;
         if changed && !enabled {
-            session.visible_approval = None;
-            for job in &mut self.jobs {
-                job.integration_response = None;
-                job.approval_proof = None;
-            }
-            self.retire_visible_jobs();
+            self.retire_visible_jobs(true);
         }
         Ok(json!({"app_control":enabled,"app_control_epoch":epoch}))
     }
 
-    fn retire_visible_jobs(&mut self) {
-        self.last_snapshot = None;
+    fn retire_visible_jobs(&mut self, retire_visible: bool) {
+        if retire_visible {
+            self.last_snapshot = None;
+        }
         let installed_cdp = self
             .session
             .as_ref()
             .is_some_and(|session| session.cdp_backend.is_some());
         for job in &mut self.jobs {
-            job.reference_proof = None;
-            if !visible_ui_action(&job.action.action, installed_cdp) {
+            if retire_visible {
+                job.reference_proof = None;
+            }
+            if !(job.active() && job.requests_provider_consent())
+                && !(retire_visible && visible_ui_action(&job.action.action, installed_cdp))
+            {
                 continue;
             }
             job.ui_revoked = true;
@@ -1036,7 +1030,6 @@ impl Hub {
             app_control_revoked: false,
             user_requests_supported: false,
             command_admission: None,
-            visible_approval: None,
             cdp_backend: None,
             cdp_backend_revision: None,
             seen,
@@ -1166,7 +1159,6 @@ impl Hub {
             j.proof_expires_at = None;
             j.receipt_proof = None;
             j.cancel_proof = None;
-            j.approval_proof = None;
             j.reference_proof = None;
             j.directory_token = None;
             if j.active() {
@@ -1236,31 +1228,20 @@ impl Hub {
     ) -> Result<Value, &'static str> {
         if let ProviderRequest::RequestEnable { provider } = &request {
             if !request.valid() || !self.permits("android") {
-                return Err("Android integration approval requires an enabled Android target");
+                return Err("Provider consent requires an enabled Android target");
             }
-            let matching = self.jobs.iter_mut().find(|job| {
-                job.active()
-                    && matches!(
-                        &job.action.provider_request,
-                        Some(ProviderRequest::RequestEnable { .. })
-                    )
-            });
+            let matching = self
+                .jobs
+                .iter_mut()
+                .find(|job| job.active() && job.requests_provider_consent());
             if let Some(job) = matching {
                 if job.owner != owner
                     || !matches!(&job.action.provider_request,
                     Some(ProviderRequest::RequestEnable { provider: pending }) if pending == provider)
                 {
-                    return Err("Another integration approval is pending");
-                }
-                // Only the original submission can opt into approval delegation.
-                // Coalescing must not upgrade an older request's authority.
-                if continuations.approval && job.approval_proof.is_none() {
-                    return Err("Approval continuation was not issued for this request");
+                    return Err("Another provider consent request is pending");
                 }
                 let mut receipt = job.status();
-                if continuations.approval && job.stage != "claimed" {
-                    receipt["approval_proof"] = json!(job.approval_proof);
-                }
                 if continuations.receipt || continuations.cancel {
                     job.proof_expires_at
                         .get_or_insert(job.deadline + CONTINUATION_LIFE - REQUEST_LIFE);
@@ -1338,75 +1319,8 @@ impl Hub {
         Ok(())
     }
 
-    pub fn observe_visible_approval(&mut self, id: Option<&str>) {
-        if let Some(session) = &mut self.session {
-            session.visible_approval = id.map(|id| (id.into(), session.seen));
-        }
-    }
-
-    fn approval_visible(&self, id: &str) -> bool {
-        self.app_control()
-            && self.pairing_elapsed().is_some_and(|now| {
-                self.session
-                    .as_ref()
-                    .and_then(|session| session.visible_approval.as_ref())
-                    .is_some_and(|(visible, reported)| {
-                        visible == id && now.saturating_sub(*reported) < Duration::from_secs(2)
-                    })
-            })
-    }
-
-    pub fn respond_to_integration(
-        &mut self,
-        owner: &str,
-        id: &str,
-        accept: bool,
-    ) -> Result<Value, &'static str> {
-        self.respond_to_integration_with_proof(owner, id, accept, None)
-    }
-
-    pub fn respond_to_integration_with_proof(
-        &mut self,
-        owner: &str,
-        id: &str,
-        accept: bool,
-        proof: Option<&str>,
-    ) -> Result<Value, &'static str> {
-        self.sweep();
-        if !self.approval_visible(id) {
-            return Err("Integration approval prompt is not visible in app control");
-        }
-        let now = self.pairing_elapsed().ok_or("Unknown request")?;
-        let job = self
-            .jobs
-            .iter_mut()
-            .find(|job| {
-                job.id == id
-                    && now < job.deadline
-                    && !job.ui_revoked
-                    && match proof {
-                        Some(proof) => crate::valid_token(proof)
-                            && job.approval_proof.as_deref().is_some_and(|expected| {
-                                bool::from(expected.as_bytes().ct_eq(proof.as_bytes()))
-                            }),
-                        None => job.owner == owner,
-                    }
-                    && job.stage == "awaiting_approval"
-                    && matches!(
-                        &job.action.provider_request,
-                        Some(ProviderRequest::RequestEnable { .. })
-                    )
-            })
-            .ok_or("No matching integration approval prompt")?;
-        if job
-            .integration_response
-            .is_some_and(|previous| previous != accept)
-        {
-            return Err("An integration response was already submitted");
-        }
-        job.integration_response = Some(accept);
-        Ok(job.status())
-    }
+    // Older phone builds may still include this poll field. It grants no authority.
+    pub fn observe_visible_approval(&mut self, _id: Option<&str>) {}
 
     pub fn submit_file(
         &mut self,
@@ -1528,11 +1442,6 @@ impl Hub {
     ) -> Result<Value, &'static str> {
         if !action.valid(target) {
             return Err("Invalid action or parameters for the selected phone backend");
-        }
-        if continuations.approval
-            && !matches!(&action.provider_request, Some(ProviderRequest::RequestEnable { .. }))
-        {
-            return Err("Approval continuation is only available for request_enable");
         }
         if continuations.issue_reference
             && !matches!(
@@ -1710,7 +1619,6 @@ impl Hub {
             action,
             stage: "queued".into(),
             ui_revoked: false,
-            integration_response: None,
             snapshot_at_submission,
             deadline,
             report: None,
@@ -1719,7 +1627,6 @@ impl Hub {
             proof_expires_at,
             receipt_proof: continuations.receipt.then(random_hex::<32>),
             cancel_proof: continuations.cancel.then(random_hex::<32>),
-            approval_proof: continuations.approval.then(random_hex::<32>),
             reference_proof: continuations.issue_reference.then(random_hex::<32>),
             expected_uid,
             directory_token,
@@ -1734,9 +1641,6 @@ impl Hub {
         }
         if let Some(proof) = &job.cancel_proof {
             result["cancel_proof"] = json!(proof);
-        }
-        if let Some(proof) = &job.approval_proof {
-            result["approval_proof"] = json!(proof);
         }
         if let Some(proof) = &job.reference_proof {
             result["ref_proof"] = json!(proof);
@@ -1769,7 +1673,7 @@ impl Hub {
         self.jobs
             .iter()
             .find(|job| job.id == id && job.accepts_proof(now, job.receipt_proof.as_deref(), proof))
-            .map(|job| self.job_receipt(job))
+            .map(Job::receipt)
             .ok_or("Unknown request")
     }
 
@@ -1777,22 +1681,8 @@ impl Hub {
         self.jobs
             .iter()
             .find(|j| j.owner == owner && j.id == id)
-            .map(|job| self.job_receipt(job))
+            .map(Job::receipt)
             .ok_or("Unknown request")
-    }
-
-    fn job_receipt(&self, job: &Job) -> Value {
-        let mut receipt = job.receipt();
-        if job.stage == "awaiting_approval"
-            && matches!(
-                &job.action.provider_request,
-                Some(ProviderRequest::RequestEnable { .. })
-            )
-            && self.approval_visible(&job.id)
-        {
-            receipt["prompt_visible"] = json!(true);
-        }
-        receipt
     }
 
     pub fn cancel(
@@ -1857,28 +1747,26 @@ impl Hub {
 
     pub fn poll(&mut self) -> Value {
         let now = self.pairing_elapsed();
-        let approval = self
+        let offer = self
             .jobs
             .iter_mut()
             .find(|job| {
-                job.active()
-                    && job.stage != "claimed"
-                    && matches!(
-                        &job.action.provider_request,
-                        Some(ProviderRequest::RequestEnable { .. })
-                    )
+                matches!(job.stage.as_str(), "queued" | "awaiting_provider_consent")
+                    && !job.ui_revoked
+                    && job.requests_provider_consent()
             })
             .map(|job| {
-                job.stage = "awaiting_approval".into();
+                job.stage = "awaiting_provider_consent".into();
                 let mut request = serde_json::to_value(&job.action).unwrap();
                 request["id"] = json!(job.id);
                 request["target"] = json!(job.target);
-                let remaining_ms = now.map_or(0, |now| job.deadline.saturating_sub(now).as_millis() as u64);
-                json!({"request": request, "agent_accept": job.integration_response, "remaining_ms": remaining_ms})
+                let remaining_ms =
+                    now.map_or(0, |now| job.deadline.saturating_sub(now).as_millis() as u64);
+                json!({"request": request, "remaining_ms": remaining_ms})
             });
         let mut reply = self.poll_command();
-        if let Some(approval) = approval {
-            reply["integration_offer"] = approval;
+        if let Some(offer) = offer {
+            reply["provider_consent_offer"] = offer;
         }
         reply
     }
@@ -1886,11 +1774,7 @@ impl Hub {
     fn poll_command(&mut self) -> Value {
         let index = loop {
             if let Some(index) = self.jobs.iter().position(|job| {
-                job.stage == "awaiting_approval"
-                    && !matches!(
-                        &job.action.provider_request,
-                        Some(ProviderRequest::RequestEnable { .. })
-                    )
+                job.stage == "awaiting_approval" && !job.requests_provider_consent()
             }) {
                 break index;
             }
@@ -1899,10 +1783,7 @@ impl Hub {
             for job in self.jobs.iter().filter(|job| job.stage == "claimed") {
                 match &job.action.process {
                     None => {
-                        if !matches!(
-                            &job.action.provider_request,
-                            Some(ProviderRequest::RequestEnable { .. })
-                        ) {
+                        if !job.requests_provider_consent() {
                             shared_claimed = true;
                         }
                     }
@@ -1914,6 +1795,7 @@ impl Hub {
             }
             let Some(index) = self.jobs.iter().position(|job| {
                 job.stage == "queued"
+                    && !job.requests_provider_consent()
                     && match &job.action.process {
                         None => !shared_claimed,
                         Some(ProcessAction::Io(io)) => {
@@ -1953,10 +1835,19 @@ impl Hub {
         let now = self
             .pairing_elapsed()
             .ok_or(StatusCode::SERVICE_UNAVAILABLE)?;
+        let app_control = self.app_control();
         let j = self
             .jobs
             .iter_mut()
-            .find(|j| j.id == id && j.stage == "awaiting_approval")
+            .find(|j| {
+                j.id == id
+                    && !j.ui_revoked
+                    && if j.requests_provider_consent() {
+                        app_control && j.stage == "awaiting_provider_consent"
+                    } else {
+                        j.stage == "awaiting_approval"
+                    }
+            })
             .ok_or(StatusCode::CONFLICT)?;
         let remaining_ms = j.deadline.saturating_sub(now).as_millis() as u64;
         if remaining_ms == 0 {
@@ -2154,8 +2045,10 @@ impl Hub {
             return Ok(json!({"ok":true}));
         }
         if j.stage != "claimed"
-            && !(j.stage == "awaiting_approval"
-                && matches!(outcome, "denied" | "cancelled" | "failed" | "unavailable"))
+            && !(matches!(
+                j.stage.as_str(),
+                "awaiting_approval" | "awaiting_provider_consent"
+            ) && matches!(outcome, "denied" | "cancelled" | "failed" | "unavailable"))
         {
             return Err(StatusCode::CONFLICT);
         }
@@ -2560,37 +2453,33 @@ mod tests {
     }
 
     #[test]
-    fn integration_agent_response_requires_a_fresh_matching_prompt() {
+    fn request_enable_claim_requires_enabled_app_control() {
         let mut hub = paired_with_test_clock();
-        let session = hub.session.as_ref().unwrap().id.clone();
-        hub.admit_app_control().unwrap();
-        hub.set_app_control_enabled(1, true).unwrap();
-        let enable = ProviderRequest::RequestEnable {
-            provider: "dev.fixture/Service".into(),
-        };
-        let receipt = hub
-            .submit_provider("owner", enable, Continuations::default())
+        let issued = hub
+            .submit_provider(
+                "owner",
+                ProviderRequest::RequestEnable {
+                    provider: "dev.fixture/Service".into(),
+                },
+                Continuations::default(),
+            )
             .unwrap();
-        let id = receipt["id"].as_str().unwrap();
+        let id = issued["id"].as_str().unwrap();
         hub.poll();
-        hub.observe_visible_approval(Some("other"));
-        assert!(hub.respond_to_integration("owner", id, true).is_err());
-        hub.observe_visible_approval(Some(id));
-        BOOT_SECONDS.set(Some(101));
-        assert_eq!(hub.receipt("owner", id).unwrap()["prompt_visible"], true);
-        BOOT_SECONDS.set(Some(102));
-        assert!(hub.respond_to_integration("owner", id, true).is_err());
-        hub.authenticate(&session).unwrap();
-        hub.observe_visible_approval(Some(id));
-        assert!(hub.respond_to_integration("owner", id, true).is_ok());
-        hub.revoke_app_control().unwrap();
-        assert!(hub.respond_to_integration("owner", id, true).is_err());
+        assert_eq!(hub.claim(id), Err(StatusCode::CONFLICT));
+        hub.admit_app_control().unwrap();
+        assert_eq!(hub.claim(id), Err(StatusCode::CONFLICT));
+        hub.set_app_control_enabled(1, true).unwrap();
+        hub.claim(id).unwrap();
+        assert_eq!(hub.claim(id), Err(StatusCode::CONFLICT));
     }
 
     #[test]
     fn request_enable_rejects_same_owner_different_provider_while_active() {
-        for stage in ["queued", "awaiting_approval", "claimed"] {
+        for stage in ["queued", "awaiting_provider_consent", "claimed"] {
             let mut hub = paired_with_test_clock();
+            hub.admit_app_control().unwrap();
+            hub.set_app_control_enabled(1, true).unwrap();
             let issued = hub
                 .submit_provider(
                     "owner",
@@ -2602,7 +2491,7 @@ mod tests {
                 .unwrap();
             let id = issued["id"].as_str().unwrap();
             if stage != "queued" {
-                assert_eq!(hub.poll()["integration_offer"]["request"]["id"], id);
+                assert_eq!(hub.poll()["provider_consent_offer"]["request"]["id"], id);
             }
             if stage == "claimed" {
                 hub.claim(id).unwrap();
@@ -2612,7 +2501,7 @@ mod tests {
             };
             assert_eq!(
                 hub.submit_provider("owner", other.clone(), Continuations::default()),
-                Err("Another integration approval is pending"),
+                Err("Another provider consent request is pending"),
                 "{stage}"
             );
             assert_eq!(hub.jobs.len(), 1);
@@ -2627,7 +2516,7 @@ mod tests {
                 .submit_provider("owner", other, Continuations::default())
                 .unwrap();
             assert_ne!(replacement["id"], id);
-            let offer = hub.poll()["integration_offer"].clone();
+            let offer = hub.poll()["provider_consent_offer"].clone();
             assert_eq!(offer["request"]["id"], replacement["id"]);
             assert_eq!(
                 offer["request"]["provider_request"]["provider"],
@@ -2639,6 +2528,8 @@ mod tests {
     #[test]
     fn request_enable_reuses_claimed_consent_without_extending_deadline() {
         let mut hub = paired_with_test_clock();
+        hub.admit_app_control().unwrap();
+        hub.set_app_control_enabled(1, true).unwrap();
         let session = hub.session.as_ref().unwrap().id.clone();
         let enable = ProviderRequest::RequestEnable {
             provider: "dev.fixture/Service".into(),
@@ -2648,7 +2539,7 @@ mod tests {
             .unwrap();
         let id = issued["id"].as_str().unwrap();
         let deadline = hub.jobs[0].deadline;
-        assert_eq!(hub.poll()["integration_offer"]["request"]["id"], id);
+        assert_eq!(hub.poll()["provider_consent_offer"]["request"]["id"], id);
         hub.claim(id).unwrap();
 
         let mut receipt_proof = None;
@@ -2683,45 +2574,39 @@ mod tests {
     }
 
     #[test]
-    fn request_enable_suspend_resume_clears_prompt_and_decision() {
-        for accept in [false, true] {
-            let mut hub = paired_with_test_clock();
-            hub.admit_app_control().unwrap();
-            hub.set_app_control_enabled(1, true).unwrap();
-            let issued = hub
-                .submit_provider(
-                    "owner",
-                    ProviderRequest::RequestEnable {
-                        provider: "dev.fixture/Service".into(),
-                    },
-                    Continuations::default(),
-                )
-                .unwrap();
-            let id = issued["id"].as_str().unwrap();
-            hub.poll();
-            hub.observe_visible_approval(Some(id));
-            hub.respond_to_integration("owner", id, accept).unwrap();
-            assert_eq!(hub.poll()["integration_offer"]["agent_accept"], accept);
-
-            hub.set_app_control_enabled(2, false).unwrap();
-            assert!(hub.respond_to_integration("owner", id, accept).is_err());
-            let offer = hub.poll()["integration_offer"].clone();
-            assert_eq!(offer["request"]["id"], id);
-            assert!(offer["agent_accept"].is_null());
-
-            // Keep the clock fixed: the old prompt must be cleared, not merely stale.
-            hub.set_app_control_enabled(3, true).unwrap();
-            assert!(
-                hub.receipt("owner", id)
-                    .unwrap()
-                    .get("prompt_visible")
-                    .is_none()
-            );
-            assert!(hub.respond_to_integration("owner", id, !accept).is_err());
-            hub.observe_visible_approval(Some(id));
-            assert_eq!(hub.receipt("owner", id).unwrap()["prompt_visible"], true);
-            hub.respond_to_integration("owner", id, !accept).unwrap();
-            assert_eq!(hub.poll()["integration_offer"]["agent_accept"], !accept);
+    fn request_enable_withdrawal_retires_offer_and_claim() {
+        for claimed in [false, true] {
+            for revoke in [false, true] {
+                let mut hub = paired_with_test_clock();
+                hub.admit_app_control().unwrap();
+                hub.set_app_control_enabled(1, true).unwrap();
+                let issued = hub
+                    .submit_provider(
+                        "owner",
+                        ProviderRequest::RequestEnable {
+                            provider: "dev.fixture/Service".into(),
+                        },
+                        Continuations::default(),
+                    )
+                    .unwrap();
+                let id = issued["id"].as_str().unwrap();
+                hub.poll();
+                if claimed {
+                    hub.claim(id).unwrap();
+                }
+                if revoke {
+                    hub.revoke_app_control().unwrap();
+                } else {
+                    hub.set_app_control_enabled(2, false).unwrap();
+                    hub.set_app_control_enabled(3, true).unwrap();
+                }
+                assert_eq!(hub.poll(), json!({"request":null}));
+                assert_eq!(hub.claim(id), Err(StatusCode::CONFLICT));
+                assert_eq!(
+                    hub.receipt("owner", id).unwrap()["outcome"],
+                    if claimed { "unknown" } else { "cancelled" }
+                );
+            }
         }
     }
 
@@ -2740,8 +2625,6 @@ mod tests {
                 .unwrap();
             let id = issued["id"].as_str().unwrap();
             hub.poll();
-            hub.observe_visible_approval(Some(id));
-            hub.respond_to_integration("owner", id, true).unwrap();
             if claimed {
                 hub.claim(id).unwrap();
             }
@@ -2751,11 +2634,11 @@ mod tests {
                 if claimed {
                     "claimed"
                 } else {
-                    "awaiting_approval"
+                    "awaiting_provider_consent"
                 }
             );
             if !claimed {
-                assert_eq!(hub.poll()["integration_offer"]["remaining_ms"], 1_000);
+                assert_eq!(hub.poll()["provider_consent_offer"]["remaining_ms"], 1_000);
             }
 
             BOOT_SECONDS.set(Some(220));
@@ -2767,8 +2650,6 @@ mod tests {
                 terminal,
                 json!({"id":id,"outcome":if claimed { "unknown" } else { "expired" }})
             );
-            hub.observe_visible_approval(Some(id));
-            assert!(hub.respond_to_integration("owner", id, true).is_err());
             assert_eq!(hub.claim(id), Err(StatusCode::CONFLICT));
             let report: Report = serde_json::from_value(json!({"mcp_result":{
                 "op":"request_enable","status":"ok",
@@ -2786,7 +2667,7 @@ mod tests {
                 .unwrap();
             assert_ne!(replacement["id"], id);
             assert_eq!(
-                hub.poll()["integration_offer"]["request"]["id"],
+                hub.poll()["provider_consent_offer"]["request"]["id"],
                 replacement["id"]
             );
         }
@@ -2796,6 +2677,8 @@ mod tests {
     fn request_enable_lease_expiry_revokes_proofs_and_late_completion() {
         for claimed in [false, true] {
             let mut hub = paired_with_test_clock();
+            hub.admit_app_control().unwrap();
+            hub.set_app_control_enabled(1, true).unwrap();
             let session = hub.session.as_ref().unwrap().id.clone();
             let enable = ProviderRequest::RequestEnable {
                 provider: "dev.fixture/Service".into(),
@@ -2824,7 +2707,7 @@ mod tests {
                 if claimed {
                     "claimed"
                 } else {
-                    "awaiting_approval"
+                    "awaiting_provider_consent"
                 }
             );
             BOOT_SECONDS.set(Some(145));
@@ -2848,8 +2731,6 @@ mod tests {
             });
             new_session.seen = Duration::ZERO;
             assert_eq!(hub.authenticate(&session), Err(StatusCode::UNAUTHORIZED));
-            hub.observe_visible_approval(Some(id));
-            assert!(hub.respond_to_integration("owner", id, true).is_err());
             assert_eq!(hub.claim(id), Err(StatusCode::CONFLICT));
             let report: Report = serde_json::from_value(json!({"mcp_result":{
                 "op":"request_enable","status":"ok",
@@ -2866,9 +2747,9 @@ mod tests {
                 .submit_provider("owner", enable, Continuations::default())
                 .unwrap();
             assert_ne!(replacement["id"], id);
-            let offer = hub.poll()["integration_offer"].clone();
+            let offer = hub.poll()["provider_consent_offer"].clone();
             assert_eq!(offer["request"]["id"], replacement["id"]);
-            assert!(offer["agent_accept"].is_null());
+            assert!(offer.get("agent_accept").is_none());
         }
     }
 
@@ -4191,7 +4072,6 @@ mod tests {
             let flags = Continuations {
                 receipt,
                 cancel,
-                approval: false,
                 issue_reference,
                 reference: None,
             };

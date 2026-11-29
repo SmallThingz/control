@@ -223,6 +223,25 @@ impl Phone {
     }
 
     fn submit(&self, hub: &mut Hub, name: &str, mut args: JsonObject) -> ToolReply {
+        if name == "apps" {
+            match args.get("op").and_then(Value::as_str) {
+                Some("respond_enable") => {
+                    return Err(
+                        "respond_enable is deprecated. Use the provider's consent dialog and read the original job for the outcome.",
+                    );
+                }
+                Some("request_enable") => {
+                    // Ignore the legacy flag even for same-key request matching.
+                    flag(
+                        &mut args,
+                        "approval_continuation",
+                        false,
+                        "Invalid approval continuation option",
+                    )?;
+                }
+                _ => {}
+            }
+        }
         let ticket = match string(&mut args, "request_key", "Invalid request key")? {
             Some(key) => match hub.submissions()?.check(&key, name, &args)? {
                 Admission::Replay(reply) => return Ok(reply),
@@ -249,28 +268,7 @@ impl Phone {
         if name == "interact" {
             return self.interact(hub, args);
         }
-        if name == "apps" && args.get("op").and_then(Value::as_str) == Some("respond_enable") {
-            let proof = string(&mut args, "approval_proof", "Invalid approval proof")?;
-            if args.len() != 3 {
-                return Err("Invalid integration response parameters");
-            }
-            let id = args
-                .get("id")
-                .and_then(Value::as_str)
-                .ok_or("Missing approval ID")?;
-            let accept = match args.get("decision").and_then(Value::as_str) {
-                Some("accept") => true,
-                Some("reject") => false,
-                _ => return Err("Invalid integration decision"),
-            };
-            return hub.respond_to_integration_with_proof(&self.owner, id, accept, proof.as_deref());
-        }
         let mut continuations = continuations(&mut args)?;
-        if name == "apps" && args.get("op").and_then(Value::as_str) == Some("request_enable") {
-            continuations.approval = flag(
-                &mut args, "approval_continuation", false, "Invalid approval continuation option",
-            )?;
-        }
         if name == "mcp_get" {
             return hub.submit_provider(&self.owner, modules::plugins(args)?, continuations);
         }
@@ -1001,7 +999,7 @@ mod tests {
                 polled["request"]["provider_request"],
                 json!({"op":"plugins","mode":mode,"show_tools":show_tools})
             );
-            assert!(polled.get("integration_offer").is_none());
+            assert!(polled.get("provider_consent_offer").is_none());
 
             let mut provider = json!({
                 "id":"example/Service", "label":"Example", "description":"Provider text"
@@ -1196,7 +1194,7 @@ mod tests {
     }
 
     #[test]
-    fn connection_requests_still_require_visible_approval_and_preserve_denial() {
+    fn connection_requests_offer_provider_consent_and_preserve_denial() {
         let phone = plugin_phone();
         let mut hub = phone.hub.lock().unwrap();
         let (name, parameters) = modules::route(args(json!({
@@ -1207,29 +1205,32 @@ mod tests {
         let id = issued["id"].as_str().unwrap();
         let polled = hub.poll();
         assert_eq!(
-            polled["integration_offer"]["request"]["provider_request"],
+            polled["provider_consent_offer"]["request"]["provider_request"],
             json!({"op":"request_enable","provider":"example/Service"})
         );
         assert!(polled["request"].is_null());
         let accept = args(json!({"op":"respond_enable","id":id,"decision":"accept"}));
         assert!(phone.submit(&mut hub, "apps", accept.clone()).is_err());
-        hub.observe_visible_approval(Some(id));
-        phone
-            .submit(
-                &mut hub,
-                "apps",
-                args(json!({"op":"respond_enable","id":id,"decision":"reject"})),
-            )
-            .unwrap();
-        assert_eq!(hub.poll()["integration_offer"]["agent_accept"], false);
-        assert!(phone.submit(&mut hub, "apps", accept).is_err());
+        assert!(
+            phone
+                .submit(
+                    &mut hub,
+                    "apps",
+                    args(json!({
+                        "op":"respond_enable","id":id,"decision":"reject"
+                    }))
+                )
+                .unwrap_err()
+                .contains("deprecated")
+        );
+        hub.claim(id).unwrap();
         hub.finish(id, "denied", None, None).unwrap();
         assert_eq!(
             phone.job(&mut hub, args(json!({"id":id}))).unwrap()["outcome"],
             "denied"
         );
         assert_eq!(hub.claim(id), Err(StatusCode::CONFLICT));
-        assert!(hub.poll().get("integration_offer").is_none());
+        assert!(hub.poll().get("provider_consent_offer").is_none());
     }
 
     #[test]

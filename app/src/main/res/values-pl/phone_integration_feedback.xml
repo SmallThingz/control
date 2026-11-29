@@ -4,6 +4,9 @@
     <string name="rc_mcp_provider_details_action">Pokaż szczegóły integracji</string>
     <string name="rc_mcp_provider_checking">Sprawdzanie dostępu do dostawcy…</string>
     <string name="rc_mcp_provider_verifying">Weryfikacja zgody dostawcy…</string>
+    <string name="rc_mcp_provider_revoke_unsupported">Wyłączono w aplikacji Control. Aby cofnąć dostęp, trzeba zaktualizować drugą aplikację.</string>
+    <string name="rc_mcp_provider_revoke_failed">Wyłączono w aplikacji Control. Druga aplikacja nie mogła cofnąć dostępu.</string>
+    <string name="rc_mcp_provider_enable_interrupted">Nie włączono dostępu. Spróbuj ponownie.</string>
     <string name="rc_token_copied">Skopiowano do schowka.</string>
     <string name="rc_copy_failed">Nie udało się skopiować do schowka.</string>
 </resources>

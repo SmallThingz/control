@@ -2,108 +2,167 @@ package dev.aicore.app.phone
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PhoneSettingsIntegrationConsentTest {
-    @Test fun retainedApprovalNeverChecksSameIdReplacementAndRefreshRetiresOldProof() {
-        val original = SettingsIntegrationConsentDraft()
-        original.approvedEnable("provider", false, "installation-A")
-        val recreated = SettingsIntegrationConsentDraft()
-        recreated.restore(original.retain())
-        assertFalse(recreated.displayedForInstallation("provider", false, null))
-        assertTrue(recreated.displayedForInstallation("provider", false, "installation-A"))
-        // A new installation at the same component is OFF even before refresh pruning runs.
-        assertFalse(recreated.displayedForInstallation("provider", false, "installation-B"))
-        assertNull(recreated.changesForInstallations(mapOf("provider" to false), mapOf("provider" to "installation-B")))
-        assertTrue(recreated.reconcileInstallations(mapOf("provider" to "installation-B")))
-        assertFalse(recreated.isDirty)
-        assertTrue(recreated.retain().approvedIdentities.isEmpty())
-        assertFalse(recreated.displayedForInstallation("provider", false, "installation-A"))
-        recreated.approvedEnable("provider", false, "installation-B")
-        assertTrue(recreated.displayedForInstallation("provider", false, "installation-B"))
-        assertFalse(recreated.reconcileInstallations(mapOf("provider" to "installation-B")))
-        assertTrue(recreated.reconcileInstallations(emptyMap()))
-        assertFalse(recreated.displayedForInstallation("provider", false, "installation-B"))
+    @Test fun offIsImmediateAndStaleDiscoveryCannotRestoreItBeforeOrAfterFailure() {
+        val consent = SettingsIntegrationConsentState()
+        assertTrue(consent.displayed("provider", true, "installation-A"))
+        consent.disable("provider", "installation-A")
+        assertFalse(consent.displayed("provider", true, "installation-A"))
+        assertTrue(consent.isDisabling("provider", "installation-A"))
+        // A failed revoke uses the same completion path: no rollback of the local OFF choice.
+        assertTrue(consent.finishDisable("provider", "installation-A"))
+        assertFalse(consent.isDisabling("provider", "installation-A"))
+        assertFalse(consent.displayed("provider", true, "installation-A"))
+        assertEquals(emptyMap<String, Boolean>(), consent.retainDraft().choices)
     }
 
-    @Test fun requestAndPositiveActivityResultDoNotCheckTheSwitchOrCreateAnApplyDraft() {
-        val draft = SettingsIntegrationConsentDraft()
-        assertFalse(draft.edit("provider", saved = false, enabled = true))
+    @Test fun explicitCommittedEnableRemovesTheLocalOffOverrideForTheSameInstallation() {
+        val consent = SettingsIntegrationConsentState()
+        consent.disable("provider", "installation-A")
+        consent.finishDisable("provider", "installation-A")
         assertEquals(SettingsConsentResult.VERIFY, settingsConsentResult(101, 101, true, false))
-        // RESULT_OK means verify the target's grant, not record an approval.
-        assertFalse(draft.displayed("provider", false))
-        assertFalse(draft.isDirty)
-        assertEquals(emptyMap<String, String?>(), draft.changes(mapOf("provider" to false)))
+        assertFalse(consent.displayed("provider", true, "installation-A"))
+        consent.committedEnable("provider", "installation-B")
+        assertFalse(consent.displayed("provider", true, "installation-A"))
+        consent.committedEnable("provider", "installation-A")
+        assertTrue(consent.displayed("provider", true, "installation-A"))
+        // Clearing the override does not itself invent a saved grant.
+        assertFalse(consent.displayed("provider", false, "installation-A"))
+        assertTrue(consent.retainDraft().approvedIdentities.isEmpty())
     }
 
-    @Test fun onlyVerifiedIdentityProducesAPendingEnableAndUndoRemovesItsProof() {
-        val draft = SettingsIntegrationConsentDraft()
-        assertTrue(draft.approvedEnable("provider", false, "verified-installation"))
-        assertTrue(draft.displayed("provider", false))
-        assertEquals(mapOf("provider" to "verified-installation"), draft.changes(mapOf("provider" to false)))
-        assertTrue(draft.edit("provider", false, false))
-        assertFalse(draft.isDirty)
-        assertTrue(draft.retain().approvedIdentities.isEmpty())
-        assertFalse(draft.edit("provider", false, true))
-        assertFalse(draft.displayed("provider", false))
+    @Test fun settledOffThenFreshMcpEnableShowsOnAndCanBeRevokedAgain() {
+        val consent = SettingsIntegrationConsentState()
+        val enabled = mapOf("provider" to "installation-A")
+        consent.disable("provider", "installation-A")
+        assertTrue(consent.finishDisable("provider", "installation-A"))
+        assertTrue(consent.reconcileDiscovery(consent.discoveryRevision(), emptyMap()))
+        assertFalse(consent.displayed("provider", false, "installation-A"))
+
+        // MCP has independently verified and persisted ON for the same installation.
+        val afterSettlement = consent.discoveryRevision()
+        assertTrue(consent.reconcileDiscovery(afterSettlement, enabled))
+        assertTrue(consent.displayed("provider", true, "installation-A"))
+        consent.disable("provider", "installation-A")
+        assertFalse(consent.displayed("provider", true, "installation-A"))
+        assertTrue(consent.isDisabling("provider", "installation-A"))
+        assertFalse(consent.reconcileDiscovery(afterSettlement, enabled))
+        assertFalse(consent.displayed("provider", true, "installation-A"))
     }
 
-    @Test fun deniedOrCanceledAttemptStaysOffWithoutDiscardingAnotherApprovedEdit() {
-        val draft = SettingsIntegrationConsentDraft()
-        draft.approvedEnable("other", false, "verified-other")
-        draft.edit("denied", false, true)
+    @Test fun snapshotsFromBeforeOffOrDuringRevocationCannotClearOffAfterSettlement() {
+        val consent = SettingsIntegrationConsentState()
+        val enabled = mapOf("provider" to "installation-A")
+        val beforeOff = consent.discoveryRevision()
+        consent.disable("provider", "installation-A")
+        val duringOff = consent.discoveryRevision()
+        assertFalse(consent.reconcileDiscovery(beforeOff, enabled))
+        assertTrue(consent.reconcileDiscovery(duringOff, enabled))
+        assertFalse(consent.displayed("provider", true, "installation-A"))
+
+        consent.finishDisable("provider", "installation-A")
+        // These delayed reads must stay rejected even if Settings cannot refresh while unfocused.
+        assertFalse(consent.reconcileDiscovery(beforeOff, enabled))
+        assertFalse(consent.reconcileDiscovery(duringOff, enabled))
+        assertFalse(consent.displayed("provider", true, "installation-A"))
+        assertTrue(consent.reconcileDiscovery(consent.discoveryRevision(), emptyMap()))
+        assertFalse(consent.displayed("provider", true, "installation-A"))
+    }
+
+    @Test fun freshDiscoveryDoesNotClearAnotherInstallationsOffOverride() {
+        val consent = SettingsIntegrationConsentState()
+        consent.disable("provider", "installation-A")
+        consent.finishDisable("provider", "installation-A")
+        assertTrue(consent.reconcileDiscovery(consent.discoveryRevision(), mapOf("provider" to "installation-B")))
+        assertFalse(consent.displayed("provider", true, "installation-A"))
+    }
+
+    @Test fun oldInstallationCompletionCannotReleaseNewInstallationRevocation() {
+        val consent = SettingsIntegrationConsentState()
+        consent.disable("provider", "installation-A")
+        assertFalse(consent.isDisabling("provider", "installation-B"))
+        assertFalse(consent.displayed("provider", false, "installation-B"))
+        consent.disable("provider", "installation-B")
+        assertFalse(consent.finishDisable("provider", "installation-A"))
+        assertTrue(consent.isDisabling("provider", "installation-B"))
+        assertTrue(consent.finishDisable("provider", "installation-B"))
+        assertFalse(consent.displayed("provider", true, "installation-B"))
+        assertFalse(consent.displayed("provider", true, null))
+    }
+
+    @Test fun recreationDropsLegacyBooleanAndIdentityApprovalsWithoutChangingSavedState() {
+        val recreated = SettingsIntegrationConsentState()
+        recreated.restoreDraft(RetainedSettingsIntegrationConsent(
+            mapOf("boolean" to true, "approved" to true, "disabled" to false),
+            mapOf("approved" to "installation-A"),
+        ))
+        assertFalse(recreated.displayed("boolean", false, "installation-A"))
+        assertFalse(recreated.displayed("approved", false, "installation-A"))
+        assertFalse(recreated.displayed("approved", false, "installation-B"))
+        assertTrue(recreated.displayed("disabled", true, "installation-A"))
+        assertEquals(RetainedSettingsIntegrationConsent(emptyMap(), emptyMap()), recreated.retainDraft())
+    }
+
+    @Test fun compatibilityRestoreDoesNotUndoAnImmediateOffChoice() {
+        val consent = SettingsIntegrationConsentState()
+        consent.disable("provider", "installation-A")
+        consent.restoreDraft(RetainedSettingsIntegrationConsent(
+            mapOf("provider" to true), mapOf("provider" to "installation-A"),
+        ))
+        assertFalse(consent.displayed("provider", true, "installation-A"))
+        assertTrue(consent.isDisabling("provider", "installation-A"))
+    }
+
+    @Test fun canceledAndStaleActivityResultsNeverAdmitVerification() {
         assertEquals(SettingsConsentResult.CANCEL, settingsConsentResult(101, 101, true, true))
-        draft.rejectEnable("denied")
-        assertFalse(draft.displayed("denied", false))
-        assertEquals(mapOf("other" to "verified-other"),
-            draft.changes(mapOf("other" to false, "denied" to false)))
         assertEquals(SettingsConsentResult.IGNORE, settingsConsentResult(102, 101, true, false))
-        assertFalse(draft.displayed("denied", false))
+        assertEquals(SettingsConsentResult.IGNORE, settingsConsentResult(101, 101, false, false))
+        assertEquals(SettingsConsentResult.IGNORE, settingsConsentResult(null, 101, true, false))
     }
 
-    @Test fun failedApplyRecheckRemovesApprovedEnablesButPreservesPendingDisables() {
-        val draft = SettingsIntegrationConsentDraft()
-        draft.approvedEnable("revoked", false, "old-approved-installation")
-        draft.edit("disabled", true, false)
-        assertTrue(draft.rejectEnable("revoked"))
-        assertFalse(draft.displayed("revoked", false))
-        assertFalse(draft.displayed("disabled", true))
-        assertEquals(mapOf("disabled" to null), draft.changes(mapOf("revoked" to false, "disabled" to true)))
+    @Test fun recreatedOwnerReportsOldConsentResultAsRetryWithoutCreatingAGrant() {
+        val oldRequest = PhoneProviderConsentRequestCodes.settings(1)
+        val recreated = SettingsIntegrationConsentState()
+        assertTrue(settingsConsentNeedsRetry(null, oldRequest, closed = false))
+        assertEquals(SettingsConsentResult.IGNORE, settingsConsentResult(null, oldRequest, false, false))
+        assertFalse(recreated.displayed("provider", false, "installation-A"))
+        assertEquals(RetainedSettingsIntegrationConsent(emptyMap(), emptyMap()), recreated.retainDraft())
+        assertFalse(settingsConsentNeedsRetry(null, oldRequest, closed = true))
+        assertFalse(settingsConsentNeedsRetry(null, PhoneProviderConsentRequestCodes.approval(1), closed = false))
     }
 
-    @Test fun retainedBooleanAloneCannotAuthorizeAnEnableAndMissingProviderBlocksApply() {
-        val draft = SettingsIntegrationConsentDraft()
-        draft.restore(RetainedSettingsIntegrationConsent(
-            mapOf("unverified" to true, "blank" to true, "disabled" to false), mapOf("blank" to " ")))
-        assertFalse(draft.displayed("unverified", false))
-        assertFalse(draft.displayed("blank", false))
-        assertFalse(draft.displayed("disabled", true))
-        assertNull(draft.changes(emptyMap()))
+    @Test fun oldConsentResultDoesNotVerifyOrCancelAReplacementAttempt() {
+        val oldRequest = PhoneProviderConsentRequestCodes.settings(1)
+        val currentRequest = PhoneProviderConsentRequestCodes.settings(2)
+        assertTrue(settingsConsentNeedsRetry(currentRequest, oldRequest, closed = false))
+        assertEquals(SettingsConsentResult.IGNORE, settingsConsentResult(currentRequest, oldRequest, true, true))
+        assertEquals(SettingsConsentResult.IGNORE, settingsConsentResult(currentRequest, oldRequest, true, false))
+        assertFalse(settingsConsentNeedsRetry(currentRequest, currentRequest, closed = false))
+        assertEquals(SettingsConsentResult.VERIFY, settingsConsentResult(currentRequest, currentRequest, true, false))
     }
 
-    @Test fun recreationRetainsVerifiedInstallationForRecheckWithoutSavingTheOptIn() {
-        val first = SettingsIntegrationConsentDraft()
-        first.approvedEnable("provider", false, "verified-installation")
-        val retained = first.retain()
-        first.clear()
-        val replacement = SettingsIntegrationConsentDraft()
-        replacement.restore(retained)
-        assertTrue(replacement.displayed("provider", false))
-        assertEquals(mapOf("provider" to "verified-installation"), replacement.changes(mapOf("provider" to false)))
-        // Snapshot is independent; clear/reject cannot mutate a previous Activity's retained maps.
-        replacement.rejectEnable("provider")
-        assertEquals(mapOf("provider" to true), retained.choices)
-        assertEquals(mapOf("provider" to "verified-installation"), retained.approvedIdentities)
+    @Test fun focusLossCloseOrCancellationBeforeClaimPreventsAQueuedEnableWrite() {
+        val admission = SettingsIntegrationEnableAdmission()
+        assertTrue(admission.isAdmitted())
+        assertTrue(admission.retire())
+        assertFalse(admission.isAdmitted())
+        assertFalse(admission.claimWrite())
+        assertTrue(admission.retire())
+        assertFalse(admission.claimWrite())
     }
 
-    @Test fun undoOfAPendingDisableReturnsToSavedOptInWithoutInventingAnotherGrant() {
-        val draft = SettingsIntegrationConsentDraft()
-        assertTrue(draft.edit("saved", true, false))
-        assertTrue(draft.edit("saved", true, true))
-        assertFalse(draft.isDirty)
-        assertTrue(draft.retain().approvedIdentities.isEmpty())
-        assertTrue(draft.displayed("saved", true))
+    @Test fun claimedWriteSettlesDespiteLateWithdrawalAndCannotBeClaimedAgain() {
+        val original = SettingsIntegrationEnableAdmission()
+        assertTrue(original.claimWrite())
+        assertFalse(original.isAdmitted())
+        assertFalse(original.claimWrite())
+        assertFalse(original.retire())
+        val replacement = SettingsIntegrationEnableAdmission()
+        assertTrue(replacement.isAdmitted())
+        assertFalse(original.claimWrite())
+        assertTrue(replacement.claimWrite())
     }
 }

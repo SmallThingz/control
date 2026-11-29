@@ -10,9 +10,12 @@ import android.os.Build
 import android.os.Process
 import android.os.UserManager
 import dev.aicore.app.BuildConfig
+import dev.aicore.app.phone.newIdleSerialWorker
 import java.security.MessageDigest
 import java.security.SecureRandom
 import java.util.UUID
+import java.util.concurrent.locks.ReentrantLock
+import kotlin.concurrent.withLock
 import org.json.JSONObject
 
 internal fun hasDedicatedProviderUid(
@@ -136,6 +139,7 @@ internal class AndroidMcpClient private constructor(private val context: Context
         val identity: String,
         val label: String,
         val description: String,
+        val accessControlVersion: Int,
     ) {
         val id: String get() = component.flattenToString()
     }
@@ -143,9 +147,33 @@ internal class AndroidMcpClient private constructor(private val context: Context
     private val packageManager = context.packageManager
     private val userManager = context.getSystemService(UserManager::class.java)
     private val preferences by lazy { context.getSharedPreferences("android_mcp_integrations", Context.MODE_PRIVATE) }
+    // Device-local revocation intent is deliberately separate from exportable opt-in settings.
+    private val revocations by lazy { context.getSharedPreferences("android_mcp_revocations", Context.MODE_PRIVATE) }
+    private val revocationRecords = AndroidMcpRevocations(
+        read = { key -> revocations.getString(key, null) },
+        commit = { changes ->
+            val edit = revocations.edit()
+            changes.forEach { (key, value) ->
+                if (value == null) edit.remove(key) else edit.putString(key, value)
+            }
+            edit.commit()
+        },
+    )
+    private val callerIdentity: String by lazy {
+        @Suppress("DEPRECATION")
+        val pkg = packageManager.getPackageInfo(context.packageName, PackageManager.GET_SIGNING_CERTIFICATES)
+        if (pkg.applicationInfo?.uid != Process.myUid()) changed()
+        val signers = pkg.signingInfo?.apkContentsSigners?.takeIf { it.isNotEmpty() } ?: unavailable()
+        val sha256 = MessageDigest.getInstance("SHA-256")
+        val fingerprints = signers.map { sha256.digest(it.toByteArray()).toHex() }.sorted().joinToString("+")
+        "${context.packageName}:${Process.myUid()}:${pkg.firstInstallTime}:$fingerprints"
+    }
+    private val revocationWorker = newIdleSerialWorker()
+    private class ProviderMutation(val lock: ReentrantLock = ReentrantLock(), var users: Int = 0)
+    private val mutationLocks = mutableMapOf<String, ProviderMutation>()
     private val random = SecureRandom()
     private val state = AndroidMcpState(
-        load = { id -> preferences.getString(id, null) },
+        load = { id -> if (revocationRecords.hasPending(id)) null else preferences.getString(id, null) },
         save = { id, identity -> preferences.edit().putString(id, identity).commit() },
         newReference = { ByteArray(16).also(random::nextBytes).toHex() },
     )
@@ -175,16 +203,17 @@ internal class AndroidMcpClient private constructor(private val context: Context
 
     /** Call from a worker following a local user action, then launch consent from the foreground Activity. */
     fun prepareEnable(providerId: String, expectedIdentity: String? = null,
-        admitted: () -> Boolean = { true }): AndroidMcpEnableRequest {
+        admitted: () -> Boolean = { true }): AndroidMcpEnableRequest = withProviderMutation(providerId) {
         requireUnlocked()
         val provider = resolve(component(providerId)) ?: unavailable()
         if (expectedIdentity != null && expectedIdentity != provider.identity) changed()
         requireAllowed(admitted)
+        settlePendingRevocation(provider, admitted)
         val selection = state.beginEnable(provider.id, provider.identity)
-        return try {
+        try {
             withProvider(provider) { binding ->
                 val admit = forSelection(provider, selection, admitted)
-                val consent = if (binding.access(admit)) {
+                val consent = if (observeAccess(provider, binding, admit)) {
                     null
                 } else {
                     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
@@ -202,6 +231,159 @@ internal class AndroidMcpClient private constructor(private val context: Context
         }
     }
 
+    /** OFF retires routes and durably records intent before returning; only provider IPC is queued. */
+    fun disableProvider(providerId: String, expectedIdentity: String, finished: (Result<Unit>) -> Unit) {
+        val id = component(providerId).flattenToString()
+        require(expectedIdentity.isNotBlank())
+        val selection = state.beginDisable(id, expectedIdentity)
+        try {
+            var originalAttempt: AndroidMcpRevocationAttempt? = null
+            // Do not wait for the provider mutation worker to make OFF durable. An in-flight
+            // enable is already fenced by beginDisable, including its grant-revision write.
+            requireUnlocked()
+            state.dispatchDisable(selection) {
+                val previous = revocationRecords.pending(id)
+                if (previous != null && !previous.matchesInstallation(callerIdentity, expectedIdentity)) {
+                    // Only this fresh explicit OFF may supersede a different installation.
+                    // A stale Settings row must not displace the newer installation's record.
+                    val current = resolve(component(id)) ?: unavailable()
+                    if (current.identity != expectedIdentity) changed()
+                }
+                originalAttempt = revocationRecords.begin(id, callerIdentity, expectedIdentity, supersedeInstallation = true)
+                if (!state.persistDisable(selection)) unavailable()
+            }
+            revocationWorker.execute {
+                val result = runCatching {
+                    withProviderMutation(id) {
+                        try {
+                            completeDisable(selection, requireNotNull(originalAttempt))
+                        } finally {
+                            state.finishDisable(selection)
+                        }
+                    }
+                }
+                // A retired Activity callback cannot replay an already completed revocation.
+                runCatching { finished(result) }
+            }
+        } catch (failure: Exception) {
+            state.finishDisable(selection)
+            finished(Result.failure(failure))
+        }
+    }
+
+    private fun completeDisable(selection: AndroidMcpSelection, originalAttempt: AndroidMcpRevocationAttempt? = null) {
+        requireUnlocked()
+        var pending: AndroidMcpPendingRevocation? = null
+        state.dispatchDisable(selection) {
+            pending = revocationRecords.pending(selection.providerId) ?: throw AndroidMcpException("provider_disabled")
+            requireNotNull(pending).requireInstallation(callerIdentity, selection.identity)
+            revocationRecords.confirm(selection.providerId, requireNotNull(pending))
+            if (!state.persistDisable(selection)) unavailable()
+        }
+        var record = requireNotNull(pending)
+        val provider = resolve(component(selection.providerId)) ?: unavailable()
+        if (provider.identity != selection.identity) changed()
+        withProvider(provider) { binding ->
+            val admit: (() -> Unit) -> Unit = { send ->
+                verify(provider)
+                state.dispatchDisable(selection, send)
+            }
+            if (record.throughRevision == null && originalAttempt != null && originalAttempt.pending == record &&
+                provider.accessControlVersion == AndroidMcpProtocol.ACCESS_CONTROL_VERSION &&
+                originalAttempt.claimInitialCapture()) {
+                // Consume the live ticket before IPC. An error or process death leaves unknown
+                // intent behind; neither recovery nor a repeated OFF can acquire another ticket.
+                val access = binding.accessState(admit)
+                admit { record = revocationRecords.capture(selection.providerId, record, access.revision) }
+            }
+            record.complete(callerIdentity, provider.identity,
+                supportsRevocation = provider.accessControlVersion == AndroidMcpProtocol.ACCESS_CONTROL_VERSION,
+                access = {
+                    try {
+                        binding.access(admit)
+                    } catch (failure: AndroidMcpException) {
+                        if (failure.code != "provider_denied") throw failure
+                        false
+                    }
+                },
+                revoke = { cutoff -> binding.revokeAccess(cutoff, admit) },
+            )
+            admit {}
+        }
+        state.dispatchDisable(selection) {
+            revocationRecords.finish(selection.providerId, record)
+        }
+    }
+
+    /** A fresh explicit ON first finishes a previous OFF; an old callback never targets a new selection. */
+    private fun settlePendingRevocation(provider: InstalledProvider, admitted: () -> Boolean) {
+        val pending = revocationRecords.pending(provider.id) ?: return
+        requireAllowed(admitted)
+        val selection = state.beginDisable(provider.id, provider.identity)
+        try {
+            if (pending.matchesInstallation(callerIdentity, provider.identity)) {
+                completeDisable(selection)
+            } else {
+                // Explicit ON may recover from replacement only after the current installation
+                // independently denies access. Never issue the old revoke against that installation.
+                state.dispatchDisable(selection) {
+                    if (!state.persistDisable(selection)) unavailable()
+                }
+                withProvider(provider) { binding ->
+                    val admit: (() -> Unit) -> Unit = { send ->
+                        requireAllowed(admitted)
+                        verify(provider)
+                        state.dispatchDisable(selection, send)
+                    }
+                    pending.confirmReplacementDenied(callerIdentity, provider.identity) {
+                        try {
+                            binding.access(admit)
+                        } catch (failure: AndroidMcpException) {
+                            if (failure.code != "provider_denied") throw failure
+                            false
+                        }
+                    }
+                    admit {}
+                }
+                state.dispatchDisable(selection) {
+                    requireAllowed(admitted)
+                    revocationRecords.finish(provider.id, pending)
+                }
+            }
+        } finally {
+            state.finishDisable(selection)
+        }
+        requireAllowed(admitted)
+    }
+
+    /** Remember only a currently admitted, granted revision, never one sampled while OFF is pending. */
+    private fun observeAccess(
+        provider: InstalledProvider,
+        binding: AndroidMcpBinder,
+        admit: (() -> Unit) -> Unit,
+    ): Boolean {
+        if (!binding.access(admit)) return false
+        if (provider.accessControlVersion == AndroidMcpProtocol.ACCESS_CONTROL_VERSION) {
+            val access = binding.accessState(admit)
+            if (!access.granted) denied()
+            admit { revocationRecords.observe(provider.id, callerIdentity, provider.identity, access.revision) }
+        }
+        return true
+    }
+
+    private fun <T> withProviderMutation(id: String, action: () -> T): T {
+        val mutation = synchronized(mutationLocks) {
+            mutationLocks.getOrPut(id) { ProviderMutation() }.also { it.users++ }
+        }
+        try {
+            return mutation.lock.withLock(action)
+        } finally {
+            synchronized(mutationLocks) {
+                if (--mutation.users == 0) mutationLocks.remove(id)
+            }
+        }
+    }
+
     /** Call on a worker with a fast, thread-safe check that the Settings owner is still active. */
     fun verifyEnable(request: AndroidMcpEnableRequest, admitted: () -> Boolean): String {
         requireUnlocked()
@@ -212,7 +394,7 @@ internal class AndroidMcpClient private constructor(private val context: Context
         checkSelection(provider, selection)
         requireEnableAdmission(selection, admitted)
         withProvider(provider) { binding ->
-            if (!binding.access(forSelection(provider, selection, admitted))) denied()
+            if (!observeAccess(provider, binding, forSelection(provider, selection, admitted))) denied()
         }
         checkSelection(provider, selection)
         requireEnableAdmission(selection, admitted)
@@ -229,7 +411,7 @@ internal class AndroidMcpClient private constructor(private val context: Context
         val route = state.capture(provider.id) ?: return false
         if (route.identity != integration.identity) changed()
         return state.observeAccess(route) {
-            withRoute(route, admitted) { binding, admit -> binding.access(admit) }
+            withRoute(route, admitted) { binding, admit -> observeAccess(provider, binding, admit) }
         }
     }
 
@@ -479,7 +661,7 @@ internal class AndroidMcpClient private constructor(private val context: Context
 
     @Suppress("DEPRECATION")
     private fun discover(packageName: String? = null): List<InstalledProvider> =
-        packageManager.queryIntentServices(Intent(AndroidMcpProtocol.DISCOVERY_ACTION).setPackage(packageName), 0)
+        packageManager.queryIntentServices(Intent(AndroidMcpProtocol.DISCOVERY_ACTION).setPackage(packageName), PackageManager.GET_META_DATA)
             .mapNotNull { it.serviceInfo?.let(::installed) }
             .distinctBy { it.id }
             .sortedBy { it.id }
@@ -521,6 +703,7 @@ internal class AndroidMcpClient private constructor(private val context: Context
             "${application.uid}:${pkg.firstInstallTime}:$fingerprints",
             packageManager.getApplicationLabel(application).toString(),
             normalizeAndroidMcpDescription(description ?: ""),
+            (service.metaData?.get(AndroidMcpProtocol.ACCESS_CONTROL_METADATA) as? Int) ?: 0,
         )
     }
 

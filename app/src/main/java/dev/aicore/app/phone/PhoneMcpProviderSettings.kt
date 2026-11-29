@@ -14,8 +14,8 @@ import dev.aicore.app.phone.mcp.AndroidMcpProvider
 import smallthingz.ui.reverb.ReverbInformationToggle
 import smallthingz.ui.reverb.ReverbInformationToggleList
 import smallthingz.ui.reverb.ReverbInformationDetailsSheet
+import java.lang.ref.WeakReference
 import java.util.concurrent.Executor
-import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 
 internal class PhoneMcpProviderSettings(
@@ -25,14 +25,14 @@ internal class PhoneMcpProviderSettings(
     private val available: () -> Boolean,
     private val canEdit: () -> Boolean,
     private val onChanged: () -> Unit,
-    private val onDraftEdited: () -> Unit,
+    @Suppress("UNUSED_PARAMETER") onDraftEdited: () -> Unit,
     private val onFeedback: (Int) -> Unit,
 ) : AutoCloseable {
     private enum class Discovery { INITIAL, READY, UNAVAILABLE }
     private enum class EnableStep { PREPARING, WAITING_FOR_CONSENT, CONSENT_RETURNED, COMPLETING }
 
     private class EnableAttempt(val providerId: String, val installationIdentity: String) {
-        val admitted = AtomicBoolean(true)
+        val admission = SettingsIntegrationEnableAdmission()
         var step = EnableStep.PREPARING
         var request: AndroidMcpEnableRequest? = null
         var requestCode: Int? = null
@@ -43,12 +43,13 @@ internal class PhoneMcpProviderSettings(
     private val rows = linkedMapOf<String, ProviderRow>()
     private val presentation = ReverbInformationToggleList<String>(activity, style.reverbTheme) { id, enabled ->
         val provider = rows[id]?.provider
-        if (provider != null && canEdit() && !busy && discovery == Discovery.READY) {
+        if (!closed && provider != null && canEdit() && !busy && discovery == Discovery.READY &&
+            !consent.isDisabling(id, provider.installationIdentity)) {
             pendingFeedback = 0
-            if (enabled && !provider.enabled) {
+            if (enabled && !consent.displayed(id, provider.enabled, provider.installationIdentity)) {
                 startEnable(id)
-            } else if (draft.edit(provider.id, provider.enabled, enabled)) {
-                onDraftEdited()
+            } else if (!enabled) {
+                disable(provider)
             }
         }
         onChanged()
@@ -61,90 +62,49 @@ internal class PhoneMcpProviderSettings(
     private var closed = false
     private var details: ReverbInformationDetailsSheet? = null
     private var detailedProvider: AndroidMcpProvider? = null
-    private val draft = SettingsIntegrationConsentDraft()
-    private var applyFinished: ((Map<String, String?>?) -> Unit)? = null
-    private var applyAdmission: AtomicBoolean? = null
+    private val consent = SettingsIntegrationConsentState()
     private val discoveryRead = run {
         // A slow package query may outlive this owner. Its worker retains no Activity callback after close.
         val app = activity.applicationContext
         val discoveryClient = client
         val delivery = main
+        val readRevision = consent::discoveryRevision
         PhoneMcpProviderDiscovery(
             delivery = Executor { delivery.post(it) },
             read = {
+                val revision = readRevision()
                 check(app.getSystemService(UserManager::class.java)?.isUserUnlocked == true)
-                discoveryClient.providers()
+                revision to discoveryClient.providers()
             },
-            onResult = { result ->
-                val installed = result.getOrNull()
+            onResult = publish@{ result ->
+                val snapshot = result.getOrNull()
+                val installed = snapshot?.second
+                if (snapshot != null && !consent.reconcileDiscovery(snapshot.first,
+                        snapshot.second.filter { it.enabled }.associate { it.id to it.installationIdentity })) {
+                    return@publish
+                }
                 discovery = if (installed == null) Discovery.UNAVAILABLE else Discovery.READY
                 if (installed != null) publishProviders(installed)
                 onChanged()
             },
         )
     }
-    val busy get() = applyFinished != null || attempt != null
-    val hasDraft get() = draft.isDirty
+    val busy get() = attempt != null
+    val hasDraft get() = false
     val readyForDraftApply get() = !closed && discovery == Discovery.READY
 
-    fun retainDraft() = draft.retain()
+    fun retainDraft() = consent.retainDraft()
 
-    fun restoreDraft(retained: RetainedSettingsIntegrationConsent) = draft.restore(retained)
+    fun restoreDraft(retained: RetainedSettingsIntegrationConsent) = consent.restoreDraft(retained)
 
     fun discardDraft() {
         abandonAttempt()
-        draft.clear()
         pendingFeedback = 0
-        finishVerification(null)
     }
 
     fun verifyDraft(finished: (Map<String, String?>?) -> Unit) {
-        check(!busy)
-        applyFinished = finished
-        if (!hasDraft) {
-            finishVerification(emptyMap())
-            return
-        }
-        val changes = if (readyForDraftApply && canEdit()) {
-            draft.changesForInstallations(rows.mapValues { it.value.provider.enabled },
-                rows.mapValues { it.value.provider.installationIdentity })
-        } else null
-        if (changes == null) {
-            finishVerification(null)
-            return
-        }
-        val admission = AtomicBoolean(true)
-        applyAdmission = admission
-        consentWork({ _ ->
-            finishVerification(null)
-            onChanged()
-        }) {
-            if (!admission.get()) return@consentWork
-            // Recheck the approved installation and actual grant, never defer a consent prompt to Apply.
-            val result = runCatching { client.verifySettingsOptIns(changes) }
-            main.post {
-                if (closed || applyAdmission !== admission || !admission.get()) return@post
-                if (result.isFailure || !canEdit()) {
-                    var edited = false
-                    changes.filterValues { it != null }.keys.forEach { id ->
-                        if (draft.rejectEnable(id)) edited = true
-                    }
-                    if (edited) onDraftEdited()
-                    finishVerification(null)
-                } else {
-                    finishVerification(changes)
-                }
-                onChanged()
-            }
-        }
-    }
-
-    private fun finishVerification(changes: Map<String, String?>?) {
-        applyAdmission?.set(false)
-        applyAdmission = null
-        val finished = applyFinished ?: return
-        applyFinished = null
-        finished(changes)
+        // Compatibility with PhoneActivity's unrelated Settings Apply transaction.
+        finished(emptyMap())
     }
 
     fun refresh(force: Boolean = false) {
@@ -162,23 +122,12 @@ internal class PhoneMcpProviderSettings(
         val toggleEnabled = available() && !busy && discovery == Discovery.READY
         val items = rows.values.map { entry ->
             val provider = entry.provider
-            val pending = current?.providerId == provider.id
-            val checked = draft.displayedForInstallation(provider.id, provider.enabled, provider.installationIdentity)
-            val pendingApply = checked != provider.enabled
-            val state = when {
-                pending -> enableNotice(current!!.step)
-                pendingApply -> R.string.rc_settings_pending
-                provider.enabled -> R.string.rc_mcp_provider_enabled_locally
-                else -> 0
-            }
-            val title = if (pendingApply) activity.getString(R.string.rc_mcp_provider_title_with_state,
-                entry.label, activity.getString(R.string.rc_settings_pending)) else entry.label
-            ReverbInformationToggle(provider.id, title, entry.detail,
-                checked, toggleEnabled, if (state == 0) null else activity.getString(state), appIcon = entry.icon)
+            val checked = consent.displayed(provider.id, provider.enabled, provider.installationIdentity)
+            ReverbInformationToggle(provider.id, entry.label, entry.detail,
+                checked, toggleEnabled && !consent.isDisabling(provider.id, provider.installationIdentity),
+                null, appIcon = entry.icon)
         }
         val message = when {
-            current != null -> enableNotice(current.step)
-            applyFinished != null -> R.string.rc_mcp_provider_verifying
             discovery == Discovery.INITIAL -> R.string.rc_mcp_providers_loading
             discovery == Discovery.UNAVAILABLE -> R.string.rc_mcp_providers_unavailable
             rows.isEmpty() -> R.string.rc_mcp_providers_empty
@@ -186,12 +135,6 @@ internal class PhoneMcpProviderSettings(
         }
         presentation.bind(items, if (message == 0) null else activity.getString(message))
         deliverPendingFeedback()
-    }
-
-    private fun enableNotice(step: EnableStep) = when (step) {
-        EnableStep.PREPARING -> R.string.rc_mcp_provider_checking
-        EnableStep.WAITING_FOR_CONSENT -> R.string.rc_mcp_provider_waiting
-        EnableStep.CONSENT_RETURNED, EnableStep.COMPLETING -> R.string.rc_mcp_provider_verifying
     }
 
     private fun publishProviders(providers: List<AndroidMcpProvider>) {
@@ -204,7 +147,6 @@ internal class PhoneMcpProviderSettings(
             }) {
             abandonAttempt()
             queueFeedback(R.string.rc_mcp_provider_unavailable)
-            finishVerification(null)
         }
         val previous = rows.toMap()
         rows.clear()
@@ -217,7 +159,6 @@ internal class PhoneMcpProviderSettings(
                 it.text = phoneIntegrationRowText(provider.description, provider.packageName)
             }
         }
-        if (draft.reconcileInstallations(providers.associate { it.id to it.installationIdentity })) onDraftEdited()
     }
 
     private class ProviderRow(var provider: AndroidMcpProvider) {
@@ -260,31 +201,76 @@ internal class PhoneMcpProviderSettings(
         shown?.close()
     }
 
-    private fun startEnable(providerId: String) {
-        val identity = rows[providerId]?.provider?.installationIdentity
-        if (closed || !canEdit() || attempt != null || discovery != Discovery.READY ||
-            rows[providerId]?.provider?.enabled != false || identity.isNullOrBlank()
-        ) {
+    private fun disable(provider: AndroidMcpProvider) {
+        val identity = provider.installationIdentity
+        if (identity.isNullOrBlank()) {
             queueFeedback(R.string.rc_mcp_provider_unavailable)
-            finishVerification(null)
             return
         }
+        abandonAttempt()
+        discoveryRead.invalidate()
+        consent.disable(provider.id, identity)
+        rows[provider.id]?.provider = provider.copy(enabled = false)
+        // This main-thread entry retires routes now. Persistence and provider revocation belong
+        // to the client's app-owned worker, not this Activity's consent worker or lifetime.
+        val owner = WeakReference(this)
+        val delivery = main
+        val providerId = provider.id
+        try {
+            client.disableProvider(providerId, identity) { result ->
+                // Capture only locals here, including in the posted delivery. The app-owned
+                // revocation must not retain this Settings owner or its Activity.
+                delivery.post {
+                    owner.get()?.finishDisable(providerId, identity, result)
+                }
+            }
+        } catch (failure: Exception) {
+            finishDisable(providerId, identity, Result.failure(failure))
+        }
+        // Failure never restores a checked switch or creates an Apply draft.
+        onChanged()
+    }
+
+    private fun finishDisable(providerId: String, identity: String, result: Result<Unit>) {
+        if (closed || !consent.finishDisable(providerId, identity)) return
+        // Retire pre-settlement reads even when focus prevents an immediate replacement query.
+        discoveryRead.invalidate()
+        if (rows[providerId]?.provider?.installationIdentity == identity) {
+            result.exceptionOrNull()?.let { queueFeedback(failureNotice(it, disabling = true)) }
+        }
+        refresh(force = true)
+        onChanged()
+    }
+
+    private fun startEnable(providerId: String) {
+        val provider = rows[providerId]?.provider
+        val identity = provider?.installationIdentity
+        if (closed || !canEdit() || attempt != null || discovery != Discovery.READY ||
+            provider == null || identity.isNullOrBlank() || consent.isDisabling(providerId, identity) ||
+            consent.displayed(providerId, provider.enabled, identity)
+        ) {
+            queueFeedback(R.string.rc_mcp_provider_unavailable)
+            return
+        }
+        discoveryRead.invalidate()
         val next = EnableAttempt(providerId, identity)
         attempt = next
         pendingFeedback = 0
         onChanged()
         consentWork({ fail(next, it) }) {
-            if (!next.admitted.get()) return@consentWork
+            if (!next.admission.isAdmitted()) return@consentWork
             val result = runCatching {
-                client.prepareEnable(providerId, expectedIdentity = next.installationIdentity, admitted = next.admitted::get)
+                client.prepareEnable(providerId, expectedIdentity = next.installationIdentity,
+                    admitted = next.admission::isAdmitted)
             }
             main.post {
                 val request = result.getOrNull()
-                if (attempt !== next || closed || !canEdit() || discovery != Discovery.READY) {
-                    request?.let(client::cancelEnable)
+                if (attempt !== next || closed || !next.admission.isAdmitted() || !canEdit() ||
+                    discovery != Discovery.READY ||
+                    rows[providerId]?.provider?.installationIdentity != next.installationIdentity) {
+                    request?.let(client::retireEnable)
                     if (attempt === next) {
                         abandonAttempt()
-                        finishVerification(null)
                     }
                     if (!closed) onChanged()
                     return@post
@@ -310,8 +296,14 @@ internal class PhoneMcpProviderSettings(
 
     fun onActivityResult(requestCode: Int, resultCode: Int): Boolean {
         if (!PhoneProviderConsentRequestCodes.isSettings(requestCode)) return false
-        val current = attempt ?: return true
         if (closed) return true
+        val current = attempt
+        if (settingsConsentNeedsRetry(current?.requestCode, requestCode, closed)) {
+            queueFeedback(R.string.rc_mcp_provider_enable_interrupted)
+            onChanged()
+            return true
+        }
+        if (current == null) return true
         when (settingsConsentResult(current.requestCode, requestCode,
             current.step == EnableStep.WAITING_FOR_CONSENT, resultCode == Activity.RESULT_CANCELED)) {
             SettingsConsentResult.IGNORE -> Unit
@@ -326,29 +318,39 @@ internal class PhoneMcpProviderSettings(
     }
 
     private fun completeEnable(current: EnableAttempt) {
+        if (closed || attempt !== current || !current.admission.isAdmitted() || !canEdit() ||
+            discovery != Discovery.READY ||
+            rows[current.providerId]?.provider?.installationIdentity != current.installationIdentity) {
+            fail(current, AndroidMcpException("provider_unavailable"))
+            return
+        }
         val request = requireNotNull(current.request)
         current.step = EnableStep.COMPLETING
         consentWork({ fail(current, it) }) {
-            if (!current.admitted.get()) return@consentWork
-            val result = runCatching { client.verifyEnable(request, current.admitted::get) }
+            if (!current.admission.isAdmitted()) return@consentWork
+            val result = runCatching {
+                // commitApprovedEnable verifies the actual provider grant and installation again
+                // before claiming a write. The Activity result alone never authorizes an opt-in.
+                client.commitApprovedEnable(request, current.admission::isAdmitted,
+                    current.admission::claimWrite)
+            }
             main.post {
-                if (closed || attempt !== current || !current.admitted.get()) return@post
-                val identity = result.getOrElse {
+                if (closed || attempt !== current) return@post
+                result.getOrElse {
                     fail(current, it)
                     return@post
                 }
-                if (!canEdit() || discovery != Discovery.READY ||
-                    rows[current.providerId]?.provider?.installationIdentity != identity ||
-                    current.installationIdentity != identity) {
-                    fail(current, AndroidMcpException("provider_unavailable"))
-                    return@post
+                // Once claimed, the write has passed owner admission. A later focus loss may
+                // suppress feedback, but must not leave an old OFF override hiding the commit.
+                finishAttempt(current)
+                discoveryRead.invalidate()
+                consent.committedEnable(current.providerId, current.installationIdentity)
+                rows[current.providerId]?.let { row ->
+                    if (row.provider.installationIdentity == current.installationIdentity) {
+                        row.provider = row.provider.copy(enabled = true)
+                    }
                 }
-                attempt = null
-                current.admitted.set(false)
-                client.cancelEnable(request)
-                if (draft.approvedEnable(current.providerId, rows.getValue(current.providerId).provider.enabled, identity)) {
-                    onDraftEdited()
-                }
+                refresh(force = true)
                 onChanged()
             }
         }
@@ -356,10 +358,8 @@ internal class PhoneMcpProviderSettings(
 
     private fun fail(current: EnableAttempt, error: Throwable?) {
         if (closed || attempt !== current) return
-        abandonAttempt()
-        if (draft.rejectEnable(current.providerId)) onDraftEdited()
+        finishAttempt(current)
         queueFeedback(failureNotice(error))
-        finishVerification(null)
         refresh(force = true)
         onChanged()
     }
@@ -377,11 +377,20 @@ internal class PhoneMcpProviderSettings(
         if (message != 0) onFeedback(message)
     }
 
-    private fun failureNotice(error: Throwable?) = when ((error as? AndroidMcpException)?.code) {
-        "provider_denied" -> R.string.rc_mcp_provider_denied
-        "provider_consent_in_app" -> R.string.rc_mcp_provider_consent_in_app
-        "provider_changed" -> R.string.rc_mcp_provider_changed
-        else -> R.string.rc_mcp_provider_unavailable
+    private fun failureNotice(error: Throwable?, disabling: Boolean = false): Int {
+        val code = (error as? AndroidMcpException)?.code
+        if (disabling) {
+            when (code) {
+                "provider_revoke_unsupported" -> return R.string.rc_mcp_provider_revoke_unsupported
+                "provider_revoke_failed", "provider_outcome_unknown" -> return R.string.rc_mcp_provider_revoke_failed
+            }
+        }
+        return when (code) {
+            "provider_denied" -> R.string.rc_mcp_provider_denied
+            "provider_consent_in_app" -> R.string.rc_mcp_provider_consent_in_app
+            "provider_changed" -> R.string.rc_mcp_provider_changed
+            else -> R.string.rc_mcp_provider_unavailable
+        }
     }
 
     private fun consentWork(onRejected: (Throwable) -> Unit, work: () -> Unit) {
@@ -390,11 +399,9 @@ internal class PhoneMcpProviderSettings(
     }
 
     fun onWindowFocusLost() {
-        finishVerification(null)
         when (attempt?.step) {
             EnableStep.PREPARING, EnableStep.COMPLETING -> {
                 abandonAttempt()
-                finishVerification(null)
             }
             else -> Unit
         }
@@ -402,12 +409,10 @@ internal class PhoneMcpProviderSettings(
 
     fun onPause(): Boolean {
         closeDetails()
-        finishVerification(null)
         val step = attempt?.step
         val consentHandoff = step == EnableStep.WAITING_FOR_CONSENT || step == EnableStep.CONSENT_RETURNED
         if (!consentHandoff && attempt != null) {
             abandonAttempt()
-            finishVerification(null)
         }
         return consentHandoff
     }
@@ -415,17 +420,22 @@ internal class PhoneMcpProviderSettings(
     fun leaveSettings() {
         closeDetails()
         discoveryRead.invalidate()
-        applyAdmission?.set(false)
-        applyAdmission = null
-        applyFinished = null
         discardDraft()
     }
 
     private fun abandonAttempt() {
         val current = attempt ?: return
+        // A claimed write is already admitted; keep its receipt attached until it settles.
+        // Off/replacement ordering is enforced by the client's provider selection generation.
+        if (!current.admission.retire()) return
+        finishAttempt(current)
+    }
+
+    private fun finishAttempt(current: EnableAttempt) {
+        if (attempt !== current) return
         attempt = null
-        current.admitted.set(false)
-        current.request?.let(client::cancelEnable)
+        current.admission.retire()
+        current.request?.let(client::retireEnable)
     }
 
     override fun close() {

@@ -3,15 +3,12 @@ package dev.aicore.app.phone
 import android.app.Activity
 import android.os.Handler
 import android.os.Looper
-import android.os.SystemClock
-import dev.aicore.app.R
 import dev.aicore.app.phone.mcp.AndroidMcpApprovalClient
 import dev.aicore.app.phone.mcp.AndroidMcpClient
 import dev.aicore.app.phone.mcp.AndroidMcpEnableRequest
 import dev.aicore.app.phone.mcp.AndroidMcpException
 import dev.aicore.app.phone.mcp.AndroidMcpIntegration
 import dev.aicore.app.phone.mcp.normalizeAndroidMcpDescription
-import smallthingz.ui.reverb.ReverbConfirmationSheet
 import java.util.concurrent.Future
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
@@ -20,7 +17,11 @@ internal class PhoneIntegrationOffer(
     val action: PhoneAction,
     val provider: AndroidMcpIntegration,
     val expiresAt: Long,
+    val appControlGeneration: Long = 0L,
 )
+
+internal typealias PhoneProviderConsentPreparation =
+    (allowed: () -> Boolean, holdForConsent: () -> Unit, complete: (String?) -> Unit) -> Unit
 
 internal class PhoneIntegrationApproval(
     private val activity: Activity,
@@ -47,14 +48,14 @@ internal class PhoneIntegrationApproval(
     private val worker = newIdleSerialWorker()
     private val workerCloseLock = Any()
     private var closed = false
-    private var dialog: ReverbConfirmationSheet? = null
-    private var displayed: PhoneIntegrationOffer? = null
     private var attempt: Attempt? = null
 
     fun refresh(session: PhoneSession?) {
+        refresh(session?.integrationOffer) { offer, prepare -> session?.beginProviderConsent(offer, prepare) }
+    }
+
+    internal fun refresh(offer: PhoneIntegrationOffer?, begin: (PhoneIntegrationOffer, PhoneProviderConsentPreparation) -> Unit) {
         if (closed) return
-        val offer = session?.integrationOffer
-        if (displayed !== offer || !visible() || !activity.phoneActionUnlocked()) dismiss()
         val current = attempt
         if (current != null) {
             if (current.withdrawalRequested) return
@@ -68,50 +69,20 @@ internal class PhoneIntegrationApproval(
             if (focused && current.consentReturned) verify(current)
             return
         }
-        if (dialog != null || offer == null || !canLaunch() || session == null) return
-        show(session, offer)
-    }
-
-    private fun show(session: PhoneSession, offer: PhoneIntegrationOffer) {
-        val anchor = activity.window.decorView
-        val title = activity.getString(R.string.rc_mcp_approval_title)
-        val label = phoneIntegrationLabel(offer.provider.label, offer.provider.id)
-        val disclosure = activity.getString(R.string.rc_mcp_approval_body, label, offer.provider.id)
-        val message = withPhoneIntegrationDescription(disclosure, offer.provider.description) { description ->
-            activity.getString(R.string.rc_mcp_provider_description, description)
-        }
-        fun respond(accept: Boolean) {
-            if (displayed !== offer || !visible()) return
-            val prompt = dialog
-            if (accept) {
-                session.respondToIntegration(offer, accept = true) { allowed, holdForConsent, complete ->
-                    prepare(offer, allowed, holdForConsent, complete)
-                }
-            } else session.respondToIntegration(offer, accept = false)
-            // Session clears its offer before dismissing the window, so focus cannot reopen it.
-            if (dialog === prompt) dismiss()
-        }
-        runCatching {
-            displayed = offer
-            val prompt = ReverbConfirmationSheet(anchor, PhoneStyle(activity).reverbTheme,
-                title, message, activity.getString(R.string.rc_mcp_approval_reject),
-                activity.getString(R.string.rc_mcp_approval_accept),
-                onCancel = { respond(false) }, onConfirm = { respond(true) })
-            dialog = prompt
-            prompt.show()
-        }.onFailure {
-            session.integrationPromptUnavailable(offer)
-            if (displayed === offer) dismiss()
+        if (offer == null || !canLaunch()) return
+        begin(offer) { allowed, holdForConsent, complete ->
+            prepare(offer, allowed, holdForConsent, complete)
         }
     }
 
-    fun canRespondAsAgent(offer: PhoneIntegrationOffer): Boolean =
-        displayed === offer && visible() && activity.phoneActionUnlocked() && dialog?.canRespond == true
+    // Compatibility with the Activity presentation; there is no Control approval surface.
+    @Suppress("UNUSED_PARAMETER")
+    fun canRespondAsAgent(offer: PhoneIntegrationOffer): Boolean = false
 
-    fun respondAsAgent(offer: PhoneIntegrationOffer, accept: Boolean): Boolean =
-        canRespondAsAgent(offer) && dialog?.respond(accept) == true
+    @Suppress("UNUSED_PARAMETER")
+    fun respondAsAgent(offer: PhoneIntegrationOffer, accept: Boolean): Boolean = false
 
-    /** Continuation invoked after the session claims an accepted offer. */
+    /** Continuation invoked after the session claims a provider-consent offer. */
     internal fun prepare(offer: PhoneIntegrationOffer, allowed: () -> Boolean,
         holdForConsent: () -> Unit, done: (String?) -> Unit) {
         if (closed || attempt != null || !visible() || !allowed() || !activity.phoneActionUnlocked()) {
@@ -209,7 +180,6 @@ internal class PhoneIntegrationApproval(
     private fun canLaunch() = visible() && activity.hasWindowFocus() && activity.phoneActionUnlocked()
 
     fun pause() {
-        dismiss()
         attempt?.let {
             it.foreground.set(false)
             if (!it.waiting && !it.consentReturned) withdraw(it)
@@ -217,7 +187,6 @@ internal class PhoneIntegrationApproval(
     }
 
     fun cancel() {
-        dismiss()
         attempt?.let(::withdraw)
     }
 
@@ -242,13 +211,6 @@ internal class PhoneIntegrationApproval(
         if (current.write.compareAndSet(WriteState.PENDING, WriteState.WITHDRAWN)) {
             finish(current, "provider_forbidden")
         }
-    }
-
-    private fun dismiss() {
-        val previous = dialog
-        dialog = null
-        displayed = null
-        if (previous != null) runCatching(previous::close)
     }
 
     private fun finish(current: Attempt, error: String?) {
@@ -294,7 +256,7 @@ internal fun withPhoneIntegrationDescription(
     return if (normalized.isEmpty()) content else "$content\n\n${attribute(normalized)}"
 }
 
-/** Runs a claimed approval once, after the host window regains focus. */
+/** Starts provider preparation once, after the host window regains focus. */
 internal class PhoneIntegrationPreparation(private val allowed: () -> Boolean, prepare: () -> Unit) {
     private var pending: (() -> Unit)? = prepare
 
@@ -306,13 +268,5 @@ internal class PhoneIntegrationPreparation(private val allowed: () -> Boolean, p
             pending = null
             prepare()
         }
-    }
-}
-
-internal class PhoneIntegrationAgentResponse {
-    private var lastClickedId: String? = null
-
-    fun dispatch(id: String, offeredGeneration: Long, currentGeneration: Long, click: () -> Boolean) {
-        if (id != lastClickedId && offeredGeneration == currentGeneration && click()) lastClickedId = id
     }
 }

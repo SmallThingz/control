@@ -4,7 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class PhoneIntegrationApprovalTest {
-    @Test fun acceptedPromptWaitsForHostFocusAndPreparesOnce() {
+    @Test fun claimedProviderConsentWaitsForHostFocusAndPreparesOnce() {
         var preparations = 0
         val pending = PhoneIntegrationPreparation({ true }) { preparations++ }
 
@@ -28,34 +28,18 @@ class PhoneIntegrationApprovalTest {
         assertEquals(0, preparations)
     }
 
-    @Test fun transientFocusLossLeavesTheSameResponseEligibleForOneClick() {
-        val responses = PhoneIntegrationAgentResponse()
-        var clicks = 0
-        responses.dispatch("approval", 1, 1) { false }
-        responses.dispatch("approval", 1, 1) {
-            clicks++
-            true
-        }
-        responses.dispatch("approval", 1, 1) {
-            clicks++
-            true
-        }
-
-        assertEquals(1, clicks)
-    }
-
-    @Test fun delayedResponseFromBeforeSuspensionDoesNotClickAfterResume() {
-        val responses = PhoneIntegrationAgentResponse()
-        val decisions = mutableListOf<String>()
-
-        responses.dispatch("approval", 1, 3) {
-            decisions += "accept"
-            true
-        }
-        responses.dispatch("approval", 3, 3) {
-            decisions += "reject"
-            true
-        }
-        assertEquals(listOf("reject"), decisions)
+    @Test fun suspendedGenerationCannotPrepareAfterReadmission() {
+        val offeredGeneration = 1L
+        var generation = offeredGeneration
+        var ready = true
+        var preparations = 0
+        val pending = PhoneIntegrationPreparation({ ready && generation == offeredGeneration }) { preparations++ }
+        pending.onHostFocus(false)
+        generation++
+        ready = false
+        pending.onHostFocus(false)
+        ready = true
+        pending.onHostFocus(true)
+        assertEquals(0, preparations)
     }
 }

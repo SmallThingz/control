@@ -10,12 +10,15 @@
         <activity android:name=".ConsentActivity" android:exported="false" android:resizeableActivity="true"
             android:launchMode="standard" android:taskAffinity="" android:allowTaskReparenting="false" />
         <service android:name=".PlainProvider" android:enabled="true" android:exported="true" android:description="@string/description_plain">
+            <meta-data android:name="app.smallthingz.mcp.android.v1.ACCESS_CONTROL_VERSION" android:value="2" />
             <intent-filter><action android:name="app.smallthingz.mcp.android.BIND_PROVIDER_V1" /></intent-filter>
         </service>
         <service android:name=".MissingDescriptionProvider" android:enabled="true" android:exported="true">
+            <meta-data android:name="app.smallthingz.mcp.android.v1.ACCESS_CONTROL_VERSION" android:value="2" />
             <intent-filter><action android:name="app.smallthingz.mcp.android.BIND_PROVIDER_V1" /></intent-filter>
         </service>
         <service android:name=".LongDescriptionProvider" android:enabled="true" android:exported="true" android:description="@string/description_long">
+            <meta-data android:name="app.smallthingz.mcp.android.v1.ACCESS_CONTROL_VERSION" android:value="2" />
             <intent-filter><action android:name="app.smallthingz.mcp.android.BIND_PROVIDER_V1" /></intent-filter>
         </service>
     </application>

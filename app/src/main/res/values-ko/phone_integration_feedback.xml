@@ -4,6 +4,9 @@
     <string name="rc_mcp_provider_details_action">통합 세부정보 보기</string>
     <string name="rc_mcp_provider_checking">제공 앱에 대한 접근 상태 확인 중…</string>
     <string name="rc_mcp_provider_verifying">제공 앱의 권한 검증 중…</string>
+    <string name="rc_mcp_provider_revoke_unsupported">Control에서 사용 중지했습니다. 액세스 권한을 취소하려면 다른 앱을 업데이트해야 합니다.</string>
+    <string name="rc_mcp_provider_revoke_failed">Control에서 사용 중지했습니다. 다른 앱에서 액세스 권한을 취소하지 못했습니다.</string>
+    <string name="rc_mcp_provider_enable_interrupted">액세스가 활성화되지 않았습니다. 다시 시도하세요.</string>
     <string name="rc_token_copied">클립보드에 복사했습니다.</string>
     <string name="rc_copy_failed">클립보드에 복사하지 못했습니다.</string>
 </resources>

@@ -28,7 +28,7 @@ public final class FixtureActivity extends Activity {
         if (isFinishing()) return;
         LinearLayout body = FixtureUi.body(this);
         FixtureUi.text(this, body, "Control MCP provider QA fixture");
-        FixtureUi.text(this, body, "Only the pinned Control QA signer may request consent. Grants clear on provider process restart. No credentials or production access.");
+        FixtureUi.text(this, body, "Only the pinned Control QA signer may request consent. Grants survive provider process restart for the same caller installation. No credentials or production access.");
         FixtureState state = FixtureState.get(this);
         synchronized (state) {
             for (String variant : FixtureState.VARIANTS) {

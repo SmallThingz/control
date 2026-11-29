@@ -481,48 +481,80 @@ export async function runTransport(mcp, device, store) {
   (await phone("poll", {"session": late_pairing, "process_generation": 0, "process_observations": [{"id": "0".repeat(32), "state": "forged"}], "expected": 400}));
   assert(truth((await phone("poll", {"session": late_pairing, "process_generation": 0, "process_observations": [{"id": "0".repeat(32), "state": "retired"}]}))["request"] === null), "Transport assertion 494");
   (await phone("disconnect", {"session": late_pairing}));
-  // Approval remains a separate, owner-bound offer until the phone claims it.
-  var approval_session = (await phone("session", {"targets": ["android"], "app_control": true}))["session"];
-  var approval_provider = "example.provider/example.provider.Service";
-  var enable = {"op": "request_enable", "provider": approval_provider};
-  var approval = (await call(one, "mcp", enable));
-  var approval_id = approval["id"];
-  var same = (await call(one, "mcp", {...enable, "receipt_continuation": true}));
-  assert(truth(eq(same["id"], approval_id)), "Transport assertion 505");
-  (await call(two, "mcp", enable, true));
-  var respond = {"op": "respond_enable", "id": approval_id, "decision": "accept"};
-  (await call(one, "mcp", respond, true));
-  var discover = (await call(one, "mcp", {"op": "discover"}));
-  var first_offer = (await phone("poll", {"session": approval_session}));
-  assert(truth(eq(first_offer["integration_offer"]["request"]["provider_request"], enable)), "Transport assertion 511");
-  assert(truth(first_offer["integration_offer"]["agent_accept"] === null), "Transport assertion 512");
-  assert(truth(eq(first_offer["request"]["id"], discover["id"])), "Transport assertion 513");
-  (await phone("claim", {"session": approval_session, "id": discover["id"]}));
-  var catalog = {"op": "discover", "status": "ok", "value": {"providers": [{"id": approval_provider, "label": "Example", "enabled": false}]}};
-  (await phone("result", {"session": approval_session, "id": discover["id"], "outcome": "completed", "mcp_result": catalog}));
-  assert(truth(eq((await call(one, "job", {"id": discover["id"]}))["mcp_result"], catalog)), "Transport assertion 518");
-  (await call(one, "mcp", respond, true));
-  (await post(device, "/phone/poll", {"session": approval_session, "visible_approval": approval_id}, "a", undefined, 401));
-  (await phone("poll", {"session": approval_session, "visible_approval": approval_id}));
-  assert(truth((await call(one, "job", {"id": approval_id}))["prompt_visible"] === true), "Transport assertion 522");
-  (await call(two, "mcp", respond, true));
-  assert(truth(eq((await call(one, "mcp", respond))["outcome"], "awaiting_approval")), "Transport assertion 524");
-  assert(truth(eq((await call(one, "mcp", respond))["outcome"], "awaiting_approval")), "Transport assertion 525");
-  (await call(one, "mcp", {...respond, "decision": "reject"}, true));
-  assert(truth((await phone("poll", {"session": approval_session}))["integration_offer"]["agent_accept"] === true), "Transport assertion 527");
-  (await cancel(one, {"id": approval_id}));
-  assert(truth(get((await phone("poll", {"session": approval_session})), "integration_offer") === null), "Transport assertion 529");
-  (await phone("claim", {"session": approval_session, "id": approval_id, "expected": 409}));
-  var canceled = (await call(two, "job", {"id": approval_id, "receipt_proof": same["receipt_proof"]}));
-  assert(truth(eq(canceled["outcome"], "cancelled")), "Transport assertion 532");
-  var approval_id = (await call(one, "mcp", enable))["id"];
-  (await phone("poll", {"session": approval_session}));
-  (await phone("claim", {"session": approval_session, "id": approval_id}));
-  var enable_result = {"op": "request_enable", "status": "ok", "value": {"provider": approval_provider, "enabled": true}};
-  (await phone("result", {"session": approval_session, "id": approval_id, "outcome": "completed", "mcp_result": {...enable_result, "value": {"provider": "other.provider/Other", "enabled": true}}, "expected": 400}));
-  (await phone("result", {"session": approval_session, "id": approval_id, "outcome": "completed", "mcp_result": enable_result}));
-  assert(truth(eq((await call(one, "job", {"id": approval_id}))["mcp_result"], enable_result)), "Transport assertion 543");
-  (await phone("disconnect", {"session": approval_session}));
+  // The phone polls for provider consent independently of ordinary Android commands.
+  {
+    const pairing = await phone('session', { targets: ['android'], app_control: true, app_control_suspended: true });
+    const session = pairing.session;
+    const provider = 'example.provider/example.provider.Service';
+    const enable = { op: 'request_enable', provider };
+    const pending = await call(one, 'mcp', { ...enable, approval_continuation: true });
+    const same = await call(one, 'mcp', enable);
+    assert.equal(same.id, pending.id);
+    assert.equal(same.receipt_proof, pending.receipt_proof);
+    assert(!Object.hasOwn(pending, 'approval_proof'));
+    assert.equal(await call(two, 'mcp', enable, true), 'Another provider consent request is pending');
+
+    const discovery = await call(one, 'mcp', { op: 'discover' });
+    await post(device, '/phone/poll', { session }, 'a', undefined, 401);
+    const first = await phone('poll', { session });
+    const offer = first.provider_consent_offer;
+    assert.deepEqual(Object.keys(offer).sort(), ['remaining_ms', 'request']);
+    assert.deepEqual(offer.request, { id: pending.id, target: 'android', action: 'mcp_provider', provider_request: enable });
+    assert(Number.isInteger(offer.remaining_ms) && offer.remaining_ms > 0 && offer.remaining_ms <= 120000);
+    assert(!Object.hasOwn(first, 'integration_offer'));
+    assert.equal(first.request.id, discovery.id);
+    // The pairing is valid, but App Control is suspended. Discovery can still finish.
+    await phone('claim', { session, id: pending.id, expected: 409 });
+    await phone('claim', { session, id: discovery.id });
+    const catalog = { op: 'discover', status: 'ok', value: { providers: [{ id: provider, label: 'Example', enabled: false }] } };
+    await phone('result', { session, id: discovery.id, outcome: 'completed', mcp_result: catalog });
+    assert.deepEqual((await call(one, 'job', { id: discovery.id })).mcp_result, catalog);
+
+    await phone('resume_app_control', { session, app_control_epoch: pairing.app_control_epoch });
+    for (const decision of ['accept', 'reject']) {
+      for (const caller of [one, two]) {
+        const error = await call(caller, 'mcp', { op: 'respond_enable', id: pending.id, decision }, true);
+        assert.match(error, /respond_enable is deprecated.*provider's consent dialog/);
+      }
+    }
+    assert.deepEqual(await call(one, 'job', { id: pending.id }), { id: pending.id, outcome: 'awaiting_provider_consent' });
+    const repeat = await phone('poll', { session });
+    assert.equal(repeat.request, null);
+    assert.deepEqual(repeat.provider_consent_offer.request, offer.request);
+    assert(repeat.provider_consent_offer.remaining_ms > 0 && repeat.provider_consent_offer.remaining_ms <= offer.remaining_ms);
+    assert.equal(await cancel(two, { id: pending.id }, { error: true }), 'Unknown request');
+    const cancelled = { id: pending.id, outcome: 'cancelled' };
+    assert.deepEqual(await cancel(one, { id: pending.id }), cancelled);
+    assert.deepEqual(await phone('poll', { session }), { request: null });
+    await phone('claim', { session, id: pending.id, expected: 409 });
+    assert.deepEqual(await call(two, 'job', { id: pending.id, receipt_proof: same.receipt_proof }), cancelled);
+
+    // Exercise both provider replies through claimed jobs. A denied job stays terminal.
+    const success = { op: 'request_enable', status: 'ok', value: { provider, enabled: true } };
+    const denial = { op: 'request_enable', status: 'error', error: 'provider_denied' };
+    for (const reply of [denial, success]) {
+      const job = await call(one, 'mcp', enable);
+      const next = (await phone('poll', { session })).provider_consent_offer;
+      assert.equal(next.request.id, job.id);
+      const claimed = await phone('claim', { session, id: job.id });
+      assert.equal(claimed.ok, true);
+      assert(Number.isInteger(claimed.remaining_ms) && claimed.remaining_ms > 0 && claimed.remaining_ms <= next.remaining_ms);
+      assert.deepEqual(await phone('poll', { session }), { request: null });
+      assert.equal(await cancel(one, { id: job.id }, { error: true }), 'Action already claimed; await outcome');
+      const result = { session, id: job.id, outcome: 'completed', mcp_result: reply };
+      if (reply === success) {
+        const wrongProvider = { ...success, value: { provider: 'other.provider/Other', enabled: true } };
+        await phone('result', { ...result, mcp_result: wrongProvider, expected: 400 });
+      }
+      await phone('result', result);
+      if (reply === denial) {
+        await phone('result', result);
+        await phone('result', { ...result, mcp_result: success, expected: 409 });
+      }
+      assert.deepEqual((await call(one, 'job', { id: job.id })).mcp_result, reply);
+    }
+    await phone('disconnect', { session });
+  }
   // Exercise advertised plugin discovery through the public MCP and phone endpoints.
   // The phone below is a synthetic host fixture, not an Android authorization test.
   var discovery_schema = tools["mcp_get"]["inputSchema"]["properties"];

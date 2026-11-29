@@ -7,7 +7,7 @@ fn submission_only(value: &Value) {
     assert!(
         value.as_object().unwrap().keys().all(|key| matches!(
             key.as_str(),
-            "id" | "outcome" | "receipt_proof" | "cancel_proof" | "approval_proof"
+            "id" | "outcome" | "receipt_proof" | "cancel_proof"
         )),
         "submission leaked a result or capability: {value}"
     );
@@ -67,7 +67,7 @@ impl Enable {
     async fn new(claimed: bool) -> Self {
         let this = Self::pending(false).await;
         assert!(this.issued.get("approval_proof").is_none());
-        assert_eq!(this.approve().await.unwrap()["outcome"], "awaiting_approval");
+        assert_eq!(this.receipt().await["outcome"], "awaiting_provider_consent");
         if claimed {
             this.endpoint("claim", json!({"id":this.issued["id"]}))
                 .await
@@ -105,17 +105,20 @@ impl Enable {
         assert_eq!(this.issued["cancel_proof"].as_str().unwrap().len(), 64);
         let offer = this.endpoint("poll", json!({})).await.unwrap();
         assert_eq!(
-            offer["integration_offer"]["request"]["id"],
+            offer["provider_consent_offer"]["request"]["id"],
             this.issued["id"]
         );
         assert_eq!(
-            offer["integration_offer"]["request"]["provider_request"],
+            offer["provider_consent_offer"]["request"]["provider_request"],
             json!({"op":"request_enable","provider":"dev.fixture/Service"})
         );
-        assert!(offer["integration_offer"]["agent_accept"].is_null());
-        this.endpoint("poll", json!({"visible_approval":this.issued["id"]}))
-            .await
-            .unwrap();
+        assert_eq!(
+            offer["provider_consent_offer"].as_object().unwrap().len(),
+            2
+        );
+        assert_eq!(offer["provider_consent_offer"]["remaining_ms"], 120_000);
+        assert!(offer.get("integration_offer").is_none());
+        assert!(offer["request"].is_null());
         this
     }
 
@@ -144,19 +147,13 @@ impl Enable {
         renew_test_pairing_until(&mut self.hub.lock().unwrap(), seconds);
     }
 
-    async fn approve(&self) -> Result<Value, String> {
+    async fn deprecated_response(&self) -> Result<Value, String> {
         apps(
             &self.owner,
             "respond_enable",
             json!({"id":self.issued["id"],"decision":"accept"}),
         )
         .await
-    }
-
-    async fn continue_approval(&self, phone: &Phone, proof: Value, decision: &str) -> Result<Value, String> {
-        apps(phone, "respond_enable", json!({
-            "id":self.issued["id"], "decision":decision, "approval_proof":proof
-        })).await
     }
 
     async fn receipt(&self) -> Value {
@@ -209,196 +206,165 @@ async fn request_enable_public_valid_completion_is_accepted_before_the_deadline(
 }
 
 #[tokio::test(flavor = "current_thread")]
-async fn request_enable_approval_proof_continues_only_the_same_visible_request() {
+async fn request_enable_legacy_flag_is_ignored_and_decisions_stay_with_provider() {
     let e = Enable::pending(true).await;
-    let proof = e.issued["approval_proof"].clone();
-    assert_eq!(proof.as_str().unwrap().len(), 64);
-    assert_ne!(proof, e.issued["receipt_proof"]);
-    assert_ne!(proof, e.issued["cancel_proof"]);
-    assert!(apps(&e.other, "respond_enable", json!({
-        "id":e.issued["id"],"decision":"accept"
-    })).await.is_err());
-    let receipt = tool(&e.other, "job", json!({
-        "id":e.issued["id"],"receipt_proof":e.issued["receipt_proof"]
-    })).await.unwrap();
-    assert!(receipt.get("approval_proof").is_none());
-    let poll = e.endpoint("poll", json!({"visible_approval":e.issued["id"]})).await.unwrap();
-    assert!(!poll.to_string().contains(proof.as_str().unwrap()));
-    assert!(poll["integration_offer"]["agent_accept"].is_null());
-    let accepted = e.continue_approval(&e.other, proof.clone(), "accept").await.unwrap();
-    assert_eq!(accepted, json!({"id":e.issued["id"],"outcome":"awaiting_approval"}));
-    assert_eq!(e.continue_approval(&e.other, proof.clone(), "accept").await.unwrap(), accepted);
-    assert!(e.continue_approval(&e.owner, proof, "reject").await.is_err());
-    assert_eq!(e.endpoint("poll", json!({"visible_approval":e.issued["id"]})).await.unwrap()["integration_offer"]["agent_accept"], true);
-    // Approval remains a response to the existing prompt, not a completed enable.
-    assert_eq!(e.receipt().await["outcome"], "awaiting_approval");
-    assert!(e.receipt().await.get("mcp_result").is_none());
-}
-
-#[tokio::test(flavor = "current_thread")]
-async fn request_enable_approval_proof_invalid_never_falls_back_to_original_owner() {
-    let e = Enable::pending(true).await;
-    for proof in [json!("0".repeat(64)), json!("bad"), Value::Null, json!(42),
-        e.issued["receipt_proof"].clone(), e.issued["cancel_proof"].clone()] {
-        assert!(e.continue_approval(&e.owner, proof, "accept").await.is_err());
-        assert!(e.endpoint("poll", json!({"visible_approval":e.issued["id"]})).await.unwrap()["integration_offer"]["agent_accept"].is_null());
+    let mut replay = e.input.clone();
+    replay
+        .as_object_mut()
+        .unwrap()
+        .remove("approval_continuation");
+    assert_eq!(
+        apps(&e.other, "request_enable", replay.clone())
+            .await
+            .unwrap(),
+        e.issued
+    );
+    replay["approval_continuation"] = json!("invalid");
+    assert!(apps(&e.owner, "request_enable", replay).await.is_err());
+    assert!(
+        apps(
+            &e.other,
+            "request_enable",
+            json!({"provider":"dev.fixture/Service"})
+        )
+        .await
+        .is_err()
+    );
+    assert!(
+        tool(&e.other, "job", json!({"id":e.issued["id"]}))
+            .await
+            .is_err()
+    );
+    let poll = e
+        .endpoint("poll", json!({"visible_approval":e.issued["id"]}))
+        .await
+        .unwrap();
+    assert!(poll["provider_consent_offer"].get("agent_accept").is_none());
+    for phone in [&e.owner, &e.other] {
+        for decision in ["accept", "reject"] {
+            let error = apps(phone, "respond_enable", json!({
+                "id":e.issued["id"],"decision":decision,"approval_proof":e.issued["receipt_proof"]
+            })).await.unwrap_err();
+            assert!(error.contains("deprecated"), "{error}");
+        }
     }
-    // A real reference capability for a different job is not approval authority.
-    let reference = e.hub.lock().unwrap().submit("reference-owner", "android",
-        serde_json::from_value(json!({"action":"browser_links"})).unwrap(),
-        Continuations { issue_reference: true, ..Default::default() }).unwrap();
-    assert!(e.continue_approval(&e.owner, reference["ref_proof"].clone(), "accept").await.is_err());
-    assert!(apps(&e.other, "respond_enable", json!({
-        "id":reference["id"],"decision":"accept","approval_proof":e.issued["approval_proof"]
-    })).await.is_err());
-    assert!(e.receipt().await.get("approval_proof").is_none());
-    // Legacy owner behavior remains available only when the proof is omitted.
-    e.approve().await.unwrap();
+    assert_eq!(
+        e.receipt().await,
+        json!({"id":e.issued["id"],"outcome":"awaiting_provider_consent"})
+    );
+    assert_eq!(
+        e.endpoint("result", enabled_result(&e.issued["id"])).await,
+        Err(StatusCode::CONFLICT)
+    );
+    e.endpoint("claim", json!({"id":e.issued["id"]}))
+        .await
+        .unwrap();
+    let mut wrong_provider = enabled_result(&e.issued["id"]);
+    wrong_provider["mcp_result"]["value"]["provider"] = json!("dev.other/Service");
+    assert_eq!(
+        e.endpoint("result", wrong_provider).await,
+        Err(StatusCode::BAD_REQUEST)
+    );
+    let denial = json!({"id":e.issued["id"],"outcome":"denied"});
+    e.endpoint("result", denial.clone()).await.unwrap();
+    e.endpoint("result", denial.clone()).await.unwrap(); // Lost report acknowledgement.
+    assert_eq!(
+        apps(&e.owner, "request_enable", e.input.clone())
+            .await
+            .unwrap(),
+        e.issued
+    );
+    assert_eq!(
+        e.endpoint("poll", json!({})).await.unwrap(),
+        json!({"request":null})
+    );
+    assert_eq!(e.receipt().await, denial);
+    e.reject_late_completion(StatusCode::CONFLICT).await;
 }
 
 #[tokio::test(flavor = "current_thread")]
-async fn request_enable_approval_proof_cannot_be_retrofitted_or_issued_for_other_operations() {
+async fn request_enable_offer_shares_poll_and_claim_returns_original_remaining_time() {
     let e = Enable::pending(false).await;
-    let mut later = e.input_with_key('b').await;
-    later["approval_continuation"] = json!(true);
-    assert!(apps(&e.owner, "request_enable", later).await.is_err());
-    let mut changed_replay = e.input.clone();
-    changed_replay["approval_continuation"] = json!(true);
-    assert!(apps(&e.owner, "request_enable", changed_replay).await.is_err());
-    assert_eq!(apps(&e.other, "request_enable", e.input.clone()).await.unwrap(), e.issued);
-    assert!(e.issued.get("approval_proof").is_none());
-    assert!(e.hub.lock().unwrap().jobs.front().unwrap().approval_proof.is_none());
-    assert!(apps(&e.owner, "providers", json!({"approval_continuation":true})).await.is_err());
-    e.approve().await.unwrap();
-}
-
-#[tokio::test(flavor = "current_thread")]
-async fn request_enable_approval_proof_requires_current_visible_prompt() {
-    for hidden in [true, false] {
-        let e = Enable::pending(true).await;
-        if hidden {
-            e.endpoint("poll", json!({})).await.unwrap();
-        } else {
-            BOOT_SECONDS.set(Some(102)); // exactly the existing two-second freshness bound
-        }
-        assert!(e.continue_approval(&e.other, e.issued["approval_proof"].clone(), "accept").await.is_err());
-        e.endpoint("poll", json!({"visible_approval":e.issued["id"]})).await.unwrap();
-        e.continue_approval(&e.other, e.issued["approval_proof"].clone(), "accept").await.unwrap();
-    }
-}
-
-#[tokio::test(flavor = "current_thread")]
-async fn request_enable_approval_proof_replay_does_not_renew_deadline_or_pairing() {
-    let e = Enable::pending(true).await;
+    let discovery = apps(&e.owner, "discover", json!({})).await.unwrap();
     e.renew_until(219);
-    e.endpoint("poll", json!({"visible_approval":e.issued["id"]})).await.unwrap();
-    assert_eq!(apps(&e.other, "request_enable", e.input.clone()).await.unwrap(), e.issued);
-    let mut coalesced = e.input_with_key('b').await;
-    coalesced["approval_continuation"] = json!(true);
-    let reused = apps(&e.owner, "request_enable", coalesced).await.unwrap();
-    assert_eq!(reused["id"], e.issued["id"]);
-    assert_eq!(reused["approval_proof"], e.issued["approval_proof"]);
-    BOOT_SECONDS.set(Some(220));
-    assert!(e.continue_approval(&e.other, e.issued["approval_proof"].clone(), "accept").await.is_err());
-    assert_eq!(e.receipt().await["outcome"], "expired");
-    assert!(e.hub.lock().unwrap().jobs.front().unwrap().approval_proof.is_none());
-    assert_eq!(apps(&e.other, "request_enable", e.input.clone()).await.unwrap(), e.issued);
-    assert!(e.continue_approval(&e.other, e.issued["approval_proof"].clone(), "accept").await.is_err());
+    let poll = e.endpoint("poll", json!({})).await.unwrap();
+    assert_eq!(poll["request"]["id"], discovery["id"]);
+    assert_eq!(
+        poll["provider_consent_offer"]["request"]["id"],
+        e.issued["id"]
+    );
+    assert_eq!(poll["provider_consent_offer"]["remaining_ms"], 1_000);
+    assert_eq!(
+        e.endpoint("claim", json!({"id":e.issued["id"]}))
+            .await
+            .unwrap(),
+        json!({"ok":true,"remaining_ms":1_000})
+    );
+    assert_eq!(
+        e.endpoint("claim", json!({"id":e.issued["id"]})).await,
+        Err(StatusCode::CONFLICT)
+    );
+    assert!(
+        e.endpoint("poll", json!({}))
+            .await
+            .unwrap()
+            .get("provider_consent_offer")
+            .is_none()
+    );
 }
 
 #[tokio::test(flavor = "current_thread")]
-async fn request_enable_approval_proof_does_not_survive_disconnect_or_app_control_withdrawal() {
-    for withdrawal in ["disconnect", "revoke", "suspend"] {
-        let e = Enable::pending(true).await;
-        {
-            let mut hub = e.hub.lock().unwrap();
-            match withdrawal {
-                "disconnect" => {
-                    hub.disconnect();
-                    hub.connect(vec!["android".into()], AppControlAdmission::Enabled, vec![], 0).unwrap();
-                }
-                "revoke" => { hub.revoke_app_control().unwrap(); }
-                _ => {
-                    let epoch = hub.session.as_ref().unwrap().app_control.as_ref().unwrap().epoch;
-                    hub.set_app_control_enabled(epoch, false).unwrap();
-                }
-            }
-            assert!(hub.jobs.iter().all(|job| job.approval_proof.is_none()));
-        }
-        assert!(e.continue_approval(&e.other, e.issued["approval_proof"].clone(), "accept").await.is_err());
-    }
-}
-
-#[tokio::test(flavor = "current_thread")]
-async fn request_enable_approval_proof_preserves_denial_and_refuses_after_claim() {
-    for decision in ["reject", "accept"] {
-        let e = Enable::pending(true).await;
-        let proof = e.issued["approval_proof"].clone();
-        e.continue_approval(&e.other, proof.clone(), decision).await.unwrap();
-        let opposite = if decision == "reject" { "accept" } else { "reject" };
-        assert!(e.continue_approval(&e.owner, proof.clone(), opposite).await.is_err());
-        if decision == "accept" {
-            e.endpoint("claim", json!({"id":e.issued["id"]})).await.unwrap();
-        } else {
-            e.endpoint("result", json!({"id":e.issued["id"],"outcome":"denied"})).await.unwrap();
-        }
-        assert!(e.continue_approval(&e.other, proof, decision).await.is_err());
-        assert_eq!(e.receipt().await["outcome"], if decision == "accept" { "claimed" } else { "denied" });
-    }
-}
-
-#[tokio::test(flavor = "current_thread")]
-async fn request_enable_public_deadline_rejects_first_receipt_or_approval_after_expiry() {
+async fn request_enable_public_cancel_proof_only_cancels_before_claim() {
     for claimed in [false, true] {
-        for first in ["receipt", "approval"] {
-            let e = Enable::new(claimed).await;
-            e.renew_until(219); // one second before the original 120-second deadline
-            e.endpoint("poll", json!({"visible_approval":e.issued["id"]}))
-                .await
-                .unwrap();
-            assert_eq!(
-                e.receipt().await["outcome"],
-                if claimed {
-                    "claimed"
-                } else {
-                    "awaiting_approval"
-                }
-            );
-            if !claimed {
-                assert_eq!(e.receipt().await["prompt_visible"], true);
-                e.approve().await.unwrap();
-            }
-            BOOT_SECONDS.set(Some(220));
-            // No phone authentication or manual sweep between the clock change
-            // and this public call. A still-fresh visible prompt must not win.
-            let terminal = e.terminal(claimed, "expired");
-            if first == "receipt" {
-                assert_eq!(e.receipt().await, terminal);
-            } else {
-                assert!(e.approve().await.is_err());
-            }
-            assert_eq!(e.receipt().await, terminal);
-            assert!(e.approve().await.is_err());
-            // The longer-lived proof permits only the exact terminal receipt,
-            // with no enabled result, route, tools or newly issued capability.
-            assert_eq!(
-                tool(
-                    &e.other,
-                    "job",
-                    json!({"id":e.issued["id"],
-                "receipt_proof":e.issued["receipt_proof"]})
-                )
-                .await
-                .unwrap(),
-                terminal
-            );
+        let e = Enable::new(claimed).await;
+        let mut args = json!({"id":e.issued["id"],"op":"cancel"});
+        assert!(tool(&e.other, "job", args.clone()).await.is_err());
+        args["cancel_proof"] = e.issued["receipt_proof"].clone();
+        assert!(tool(&e.other, "job", args.clone()).await.is_err());
+        args["cancel_proof"] = e.issued["cancel_proof"].clone();
+        let cancelled = tool(&e.other, "job", args).await;
+        if claimed {
+            assert!(cancelled.is_err());
+            assert_eq!(e.receipt().await["outcome"], "claimed");
+        } else {
+            assert_eq!(cancelled.unwrap()["outcome"], "cancelled");
             e.reject_late_completion(StatusCode::CONFLICT).await;
-            assert_eq!(
-                e.endpoint("poll", json!({})).await.unwrap(),
-                json!({"request":null})
-            );
-            assert_eq!(e.receipt().await, terminal);
         }
+        assert_eq!(
+            e.endpoint("poll", json!({})).await.unwrap(),
+            json!({"request":null})
+        );
+    }
+}
+
+#[tokio::test(flavor = "current_thread")]
+async fn request_enable_public_deadline_rejects_late_claim_and_result() {
+    for claimed in [false, true] {
+        let e = Enable::new(claimed).await;
+        e.renew_until(219);
+        if !claimed {
+            let poll = e.endpoint("poll", json!({})).await.unwrap();
+            assert_eq!(poll["provider_consent_offer"]["remaining_ms"], 1_000);
+        }
+        BOOT_SECONDS.set(Some(220));
+        let terminal = e.terminal(claimed, "expired");
+        assert_eq!(e.receipt().await, terminal);
+        assert_eq!(
+            tool(
+                &e.other,
+                "job",
+                json!({"id":e.issued["id"],
+                "receipt_proof":e.issued["receipt_proof"]})
+            )
+            .await
+            .unwrap(),
+            terminal
+        );
+        e.reject_late_completion(StatusCode::CONFLICT).await;
+        assert_eq!(
+            e.endpoint("poll", json!({})).await.unwrap(),
+            json!({"request":null})
+        );
     }
 }
 
@@ -427,7 +393,7 @@ async fn request_enable_public_reused_keys_do_not_renew_the_request_deadline() {
             if claimed {
                 "claimed"
             } else {
-                "awaiting_approval"
+                "awaiting_provider_consent"
             }
         );
         if claimed {
@@ -451,7 +417,7 @@ async fn request_enable_public_reused_keys_do_not_renew_the_request_deadline() {
                 .unwrap(),
             e.issued
         );
-        assert!(e.approve().await.is_err());
+        assert!(e.deprecated_response().await.is_err());
         e.reject_late_completion(StatusCode::CONFLICT).await;
         assert_eq!(
             e.endpoint("poll", json!({})).await.unwrap(),
@@ -531,7 +497,7 @@ async fn request_enable_public_reused_key_cannot_extend_proofs_or_authorize_a_re
                 .is_err()
         );
         assert_eq!(e.receipt().await, terminal); // owner history remains readable
-        assert!(e.approve().await.is_err());
+        assert!(e.deprecated_response().await.is_err());
         e.reject_late_completion(StatusCode::CONFLICT).await;
         assert_eq!(
             e.endpoint("poll", json!({})).await.unwrap(),
@@ -553,9 +519,9 @@ async fn request_enable_public_reused_key_cannot_extend_proofs_or_authorize_a_re
             );
         }
         let poll = e.endpoint("poll", json!({})).await.unwrap();
-        assert_eq!(poll["integration_offer"]["request"]["id"], fresh["id"]);
-        assert!(poll["integration_offer"]["agent_accept"].is_null());
-        // A fresh request still needs a freshly observed visible prompt.
+        assert_eq!(poll["provider_consent_offer"]["request"]["id"], fresh["id"]);
+        assert!(poll["provider_consent_offer"].get("agent_accept").is_none());
+        // The replacement has its own provider consent flow.
         assert!(
             apps(
                 &e.owner,
@@ -592,7 +558,7 @@ async fn request_enable_public_lease_expiry_revokes_replay_and_proofs_without_ph
                 if claimed {
                     "claimed"
                 } else {
-                    "awaiting_approval"
+                    "awaiting_provider_consent"
                 }
             );
             BOOT_SECONDS.set(Some(145));
@@ -629,7 +595,7 @@ async fn request_enable_public_lease_expiry_revokes_replay_and_proofs_without_ph
                     .await
                     .is_err()
             );
-            assert!(e.approve().await.is_err());
+            assert!(e.deprecated_response().await.is_err());
             assert_eq!(
                 tool(&e.owner, "mode", json!({})).await.unwrap()["connected"],
                 false

@@ -7,12 +7,14 @@ import android.widget.LinearLayout;
 /** Private, one-shot provider consent; Intent extras alone can never create a grant. */
 public final class ConsentActivity extends Activity {
     private String variant, token;
+    private long revision;
     private boolean decided;
 
     @Override public void onCreate(Bundle saved) {
         super.onCreate(saved);
         variant = getIntent().getStringExtra("variant");
         token = getIntent().getStringExtra("token");
+        revision = getIntent().getLongExtra("revision", 0);
         if (!isInMultiWindowMode() || !isPending()) { finish(); return; }
         LinearLayout body = FixtureUi.body(this);
         FixtureUi.text(this, body, "Allow Control QA to use this fixture?");
@@ -35,34 +37,36 @@ public final class ConsentActivity extends Activity {
     private boolean isPending() {
         FixtureState state = FixtureState.get(this);
         synchronized (state) {
-            if (!state.grants.containsKey(variant)) return false;
-            boolean pending = state.ledger(variant).pending(token, CallerIdentity.current(this));
-            state.save(variant);
-            return pending;
+            return state.grants.containsKey(variant)
+                    && state.ledger(variant).pending(CallerIdentity.current(this), token, revision);
         }
     }
 
     private void decide(boolean allow) {
-        if (decided || !hasWindowFocus() || isFinishing() || isDestroyed()) return;
-        FixtureState state = FixtureState.get(this);
-        synchronized (state) {
-            if (!state.grants.containsKey(variant)) { finish(); return; }
-            decided = true;
-            boolean accepted = state.ledger(variant).decide(token, CallerIdentity.current(this), allow);
-            if (accepted) { state.save(variant); state.count(variant, allow ? "grant" : "deny"); }
-            setResult(accepted && allow ? RESULT_OK : RESULT_CANCELED);
-        }
+        if (decided || !isInMultiWindowMode() || !hasWindowFocus() || isFinishing() || isDestroyed()) return;
+        decided = true;
+        setResult(recordDecision(allow, allow ? "grant" : "deny") && allow ? RESULT_OK : RESULT_CANCELED);
         finish();
     }
 
-    @Override protected void onDestroy() {
-        if (isFinishing() && !decided && variant != null) {
-            FixtureState state = FixtureState.get(this);
-            synchronized (state) {
-                if (state.grants.containsKey(variant)
-                        && state.ledger(variant).decide(token, CallerIdentity.current(this), false)) state.save(variant);
+    private boolean recordDecision(boolean allow, String event) {
+        FixtureState state = FixtureState.get(this);
+        synchronized (state) {
+            if (!state.grants.containsKey(variant)
+                    || !state.ledger(variant).decide(CallerIdentity.current(this), token, revision, allow)) {
+                return false;
             }
+            try {
+                state.save(variant, event);
+            } catch (IllegalStateException failure) {
+                return false;
+            }
+            return true;
         }
+    }
+
+    @Override protected void onDestroy() {
+        if (isFinishing() && !decided) recordDecision(false, null);
         super.onDestroy();
     }
 }

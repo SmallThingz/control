@@ -4,6 +4,9 @@
     <string name="rc_mcp_provider_details_action">Hiển thị chi tiết tích hợp</string>
     <string name="rc_mcp_provider_checking">Đang kiểm tra khả năng truy cập nhà cung cấp…</string>
     <string name="rc_mcp_provider_verifying">Đang xác minh quyền từ nhà cung cấp…</string>
+    <string name="rc_mcp_provider_revoke_unsupported">Đã tắt trong Control. Cần cập nhật ứng dụng kia để thu hồi quyền truy cập.</string>
+    <string name="rc_mcp_provider_revoke_failed">Đã tắt trong Control. Ứng dụng kia không thể thu hồi quyền truy cập.</string>
+    <string name="rc_mcp_provider_enable_interrupted">Quyền truy cập chưa được bật. Hãy thử lại.</string>
     <string name="rc_token_copied">Đã sao chép vào bảng nhớ tạm.</string>
     <string name="rc_copy_failed">Không thể sao chép vào bảng nhớ tạm.</string>
 </resources>

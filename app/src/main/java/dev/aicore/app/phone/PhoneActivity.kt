@@ -2768,7 +2768,7 @@ class PhoneActivity : Activity() {
     private fun perform(action: PhoneAction): String {
         val done = when (action.name) {
             "show_controls" -> {
-                showScreen(Screen.HOME)
+                if (screen != Screen.SETTINGS || !hasSettingsDraft()) showScreen(Screen.HOME)
                 true
             }
             "browser_open" -> !ControlExports.browserBusy && openBrowser()?.navigate(action.argument) == true

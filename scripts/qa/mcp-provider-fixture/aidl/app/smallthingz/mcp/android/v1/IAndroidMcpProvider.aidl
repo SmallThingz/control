@@ -6,4 +6,7 @@ oneway interface IAndroidMcpProvider {
     void getAccess(IAndroidMcpCallback callback);
     void requestConsent(IAndroidMcpCallback callback);
     void rpc(String message, IAndroidMcpCallback callback);
+    // Optional access-control v2. Existing transaction numbers above remain unchanged.
+    void getAccessState(IAndroidMcpCallback callback);
+    void revokeAccess(String throughRevision, IAndroidMcpCallback callback);
 }

@@ -13,6 +13,46 @@ internal object AndroidMcpProtocol {
     const val CONSENT_REQUIRED = 1
     const val DENIED = 2
     const val UNAVAILABLE = 3
+    const val ACCESS_CONTROL_METADATA = "app.smallthingz.mcp.android.v1.ACCESS_CONTROL_VERSION"
+    const val ACCESS_CONTROL_VERSION = 2
+
+    data class AccessState(val revision: Long, val revokedThrough: Long, val granted: Boolean)
+
+    /** Binder access-control payloads use decimal strings to avoid cross-language rounding. */
+    fun accessState(message: String): AccessState {
+        if (!fits(message, 4_096) || !hasSafeNesting(message)) malformed()
+        val value = try {
+            val tokens = JSONTokener(message)
+            if (tokens.nextClean() != '{') malformed()
+            val parsed = JSONObject()
+            while (true) {
+                val key = tokens.nextValue() as? String ?: malformed()
+                if (key !in setOf("revision", "revoked_through", "granted") || parsed.has(key) ||
+                    tokens.nextClean() != ':') malformed()
+                parsed.put(key, tokens.nextValue())
+                when (tokens.nextClean()) {
+                    '}' -> break
+                    ',' -> if (parsed.length() >= 3) malformed()
+                    else -> malformed()
+                }
+            }
+            if (tokens.nextClean() != '\u0000') malformed()
+            parsed
+        } catch (_: JSONException) {
+            malformed()
+        }
+        if (value.keys().asSequence().toSet() != setOf("revision", "revoked_through", "granted")) malformed()
+        fun revision(key: String): Long {
+            val text = value.opt(key) as? String ?: malformed()
+            if (!Regex("0|[1-9][0-9]{0,18}").matches(text)) malformed()
+            return text.toLongOrNull() ?: malformed()
+        }
+        val current = revision("revision")
+        val revoked = revision("revoked_through")
+        val granted = value.opt("granted") as? Boolean ?: malformed()
+        if (revoked > current || (granted && revoked == current)) malformed()
+        return AccessState(current, revoked, granted)
+    }
 
     private val toolName = Regex("[A-Za-z0-9_.-]{1,128}")
     private val jsonNumber = Regex("""-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?""")

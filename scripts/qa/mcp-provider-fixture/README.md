@@ -24,8 +24,8 @@ No equivalent end-to-end recovery or pidfd qualification is claimed.
 
 The provider client's actual-app acceptance requirements are retained in
 [MANUAL_ACCEPTANCE.md](MANUAL_ACCEPTANCE.md): discovery/schema compatibility,
-all three description variants, both approvals, real status/echo calls, separate
-decline cases, revocation and receipt semantics. They remain unverified manual
+all three description variants, one provider consent dialog, real status/echo calls,
+cancellation and provider decline, revocation and receipt semantics. They remain unverified manual
 requirements; retirement and host tests do not count as passing device evidence.
 
 ## Scope and identity
@@ -65,13 +65,13 @@ names and extra tool arguments fail. Discovery/list replies use protocol
 Requests are limited to 8,192 UTF-8 bytes and nesting depth 16, below the transport
 ceiling. Text with unpaired surrogates is rejected. No tool accesses real data.
 
-Grants and pending tokens are deliberately process-local. A provider process
-restart requires new consent even when Control retains local opt-in. Denied and
-unavailable modes, generations and counters persist; an old disk record can
-never restore an OK grant. Revocation and caller identity changes invalidate
-pending tokens. Replacement consent cancels the old PendingIntent. Tokens,
-request bodies and echo values are not persisted or logged. Acknowledging a
-request or invoking `requestConsent` never grants access.
+Approved grant revisions and revocation watermarks persist per authenticated
+caller installation and service. The same caller retains an unrevoked grant
+after a provider process restart. Pending tokens expire on restart. Revocation
+and caller identity changes invalidate pending consent, and replacement consent
+cancels the old PendingIntent. Denied and unavailable modes, generations and
+counters also persist. Pending tokens, request bodies and echo values stay out
+of storage and logs. Only a provider consent decision grants access.
 
 ## Standalone build
 
@@ -188,15 +188,17 @@ controls, plus counters. There is no dashboard allow/grant button.
 | --- | --- |
 | Install the test-only fixture, leave all services locally disabled in Control | Three inactive metadata-only rows; plain/missing/long normalized descriptions; no route/tools and no fixture binds to fetch metadata |
 | `mcp_get` with `mode: inactive, show_tools: true` | Rejected before provider work |
-| `apps/request_enable` for one returned provider ID | Visible Control approval, followed by separate provider consent in the same floating Control task |
-| Reject Control approval or deny provider consent | No new local opt-in/route; provider remains inactive |
+| `apps/request_enable` for one returned provider ID | Exactly one provider consent dialog in the same floating Control task; no redundant Control approval |
+| Cancel before claim or deny provider consent | No new local opt-in/route; provider remains inactive |
 | Allow the two provider tools | Control rechecks access and installation before enable succeeds |
 | Active discovery without tools, then with `show_tools: true` | Current route; tools omitted first and exactly the two fixture tools nested on the second request |
 | `apps/call` with the returned provider, current route and `fixture_echo`/`{text: "QA 多言語 😀"}` | Read-only echoed content and successful structured result; check the job's `mcp_result.status` and `value.isError` |
 | Dashboard revoke / deny / unavailable | Provider moves to inactive metadata-only; an old route does not authorize another call; no tool counter increment |
 | Allow-new-consent then request enable again | New explicit provider consent; old pending token cannot grant; refresh the current route |
-| Control disable/re-enable or restart | Previously returned routes fail; use current discovery and existing Control rules |
-| Provider process restart, reinstall, caller identity/signer change | No restored provider grant; fresh approved identity/consent required |
+| Control Settings OFF | Local routes retire immediately. The provider grant is also withdrawn, with its durable watermark and `getAccess` denial checked before and after provider restart. Local route failure alone is insufficient. |
+| Fresh Control re-enable | Provider consent and current grant verification run again. A delayed older OFF cannot revoke the new grant. |
+| Provider process restart with the same caller installation | Existing unrevoked grant survives; pending consent expires |
+| Provider uninstall and reinstall, or caller installation/signer change | Fresh provider consent required |
 | Direct production/test-package/unpinned Binder caller | DENIED with null payloads, no consent and no tool invocation |
 | Revoke while consent is open, replay/replacement pending intent | Stale decision cannot restore a grant |
 

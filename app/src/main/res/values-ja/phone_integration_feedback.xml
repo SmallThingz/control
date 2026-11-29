@@ -4,6 +4,9 @@
     <string name="rc_mcp_provider_details_action">連携の詳細を表示</string>
     <string name="rc_mcp_provider_checking">プロバイダーへのアクセス状態を確認中…</string>
     <string name="rc_mcp_provider_verifying">プロバイダーの権限を検証中…</string>
+    <string name="rc_mcp_provider_revoke_unsupported">Control で無効にしました。アクセス権を取り消すには、もう一方のアプリを更新する必要があります。</string>
+    <string name="rc_mcp_provider_revoke_failed">Control で無効にしました。もう一方のアプリでアクセス権を取り消せませんでした。</string>
+    <string name="rc_mcp_provider_enable_interrupted">アクセスを有効にできませんでした。もう一度お試しください。</string>
     <string name="rc_token_copied">クリップボードにコピーしました。</string>
     <string name="rc_copy_failed">クリップボードにコピーできませんでした。</string>
 </resources>

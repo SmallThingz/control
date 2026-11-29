@@ -117,6 +117,9 @@ pub enum ProviderError {
     ProviderForbidden,
     ProviderResultTooLarge,
     ProviderConsentInApp,
+    ProviderRevoking,
+    ProviderRevokeUnsupported,
+    ProviderRevokeFailed,
 }
 
 impl ProviderResult {
@@ -1043,6 +1046,36 @@ mod tests {
     }
 
     #[test]
+    fn request_enable_revocation_errors_round_trip_as_error_receipts() {
+        let request = ProviderRequest::RequestEnable {
+            provider: PROVIDER.into(),
+        };
+        for code in [
+            "provider_revoking",
+            "provider_revoke_unsupported",
+            "provider_revoke_failed",
+        ] {
+            let wire = json!({"op":"request_enable","status":"error","error":code});
+            let mut result: ProviderResult = serde_json::from_value(wire.clone()).unwrap();
+            assert!(result.valid(&request));
+            assert_eq!(result.normalize_for_receipt(&request), Ok(()));
+            assert_eq!(serde_json::to_value(&result).unwrap(), wire);
+            assert_eq!(result.normalize_for_receipt(&call(json!({}))), Err(()));
+        }
+    }
+
+    #[test]
+    fn request_enable_rejects_unlisted_revocation_errors_and_extra_result_fields() {
+        for wire in [
+            json!({"op":"request_enable","status":"error","error":"provider_revoke_timeout"}),
+            json!({"op":"request_enable","status":"error","error":"provider_revoking",
+                "value":{"provider":PROVIDER,"enabled":true}}),
+        ] {
+            assert!(serde_json::from_value::<ProviderResult>(wire).is_err());
+        }
+    }
+
+    #[test]
     fn stale_and_denied_provider_errors_remain_tied_to_the_requested_operation() {
         for request in [
             plugins(PluginMode::Active, true),
@@ -1355,7 +1388,7 @@ mod integration_tests {
                     "op": "plugins", "mode": mode, "show_tools": false
                 })
             );
-            assert!(polled.get("integration_offer").is_none());
+            assert!(polled.get("provider_consent_offer").is_none());
             hub.claim(id).unwrap();
             let other = if mode == PluginMode::Active {
                 PluginMode::Inactive
@@ -1402,7 +1435,7 @@ mod integration_tests {
             )
             .unwrap();
         let discovery_id = discovery["id"].as_str().unwrap();
-        assert!(hub.poll().get("integration_offer").is_none());
+        assert!(hub.poll().get("provider_consent_offer").is_none());
         hub.claim(discovery_id).unwrap();
         let report: Report = serde_json::from_value(json!({
             "mcp_result": {"op": "plugins", "status": "ok", "value": {
@@ -1424,21 +1457,21 @@ mod integration_tests {
         let id = submitted["id"].as_str().unwrap();
         let polled = hub.poll();
         assert_eq!(
-            polled["integration_offer"]["request"]["provider_request"]["op"],
+            polled["provider_consent_offer"]["request"]["provider_request"]["op"],
             "request_enable"
         );
-        assert!(polled["integration_offer"]["agent_accept"].is_null());
-        assert!(hub.respond_to_integration("owner", id, true).is_err());
-        hub.observe_visible_approval(Some("another request"));
-        assert!(hub.respond_to_integration("owner", id, true).is_err());
-        hub.observe_visible_approval(Some(id));
-        assert!(
-            hub.respond_to_integration("another owner", id, true)
-                .is_err()
+        assert_eq!(
+            polled["provider_consent_offer"].as_object().unwrap().len(),
+            2
         );
-        hub.respond_to_integration("owner", id, false).unwrap();
-        assert_eq!(hub.poll()["integration_offer"]["agent_accept"], false);
-        assert!(hub.respond_to_integration("owner", id, true).is_err());
+        assert!(polled["request"].is_null());
+        hub.claim(id).unwrap();
+        assert!(
+            hub.receipt("owner", id)
+                .unwrap()
+                .get("mcp_result")
+                .is_none()
+        );
         hub.finish(id, "denied", None, None).unwrap();
         assert_eq!(hub.claim(id), Err(StatusCode::CONFLICT));
         let receipt = hub.receipt("owner", id).unwrap();

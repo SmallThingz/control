@@ -14,6 +14,7 @@ import org.w3c.dom.Node;
 /** Static source contracts only; no Android resource or runtime qualification. */
 public final class CheckFixture {
     private static final String ANDROID = "http://schemas.android.com/apk/res/android";
+    private static final String ACCESS_CONTROL_VERSION = "app.smallthingz.mcp.android.v1.ACCESS_CONTROL_VERSION";
 
     private static void require(boolean condition, String message) {
         if (!condition) throw new IllegalStateException(message);
@@ -57,6 +58,23 @@ public final class CheckFixture {
                 && element.getAttributeNS(ANDROID, name).equals(value), "Unexpected android:" + name);
     }
 
+    private static void checkProviderTransactions(Path aidl) throws Exception {
+        String source = Files.readString(aidl)
+                .replaceAll("(?s)/\\*.*?\\*/|//[^\\r\\n]*", "")
+                .replaceAll("\\s+", " ").strip();
+        String declaration = "oneway interface IAndroidMcpProvider {";
+        int start = source.indexOf(declaration);
+        require(start >= 0 && source.endsWith("}"), "Expected one-way provider interface");
+        String transactions = source.substring(start + declaration.length(), source.length() - 1).strip();
+        require(transactions.equals(String.join(" ",
+                "void getAccess(IAndroidMcpCallback callback);",
+                "void requestConsent(IAndroidMcpCallback callback);",
+                "void rpc(String message, IAndroidMcpCallback callback);",
+                "void getAccessState(IAndroidMcpCallback callback);",
+                "void revokeAccess(String throughRevision, IAndroidMcpCallback callback);")),
+                "Expected five provider transactions in order, with v1 transactions unchanged");
+    }
+
     public static void main(String[] args) throws Exception {
         require(args.length == 2, "Usage: CheckFixture.java FIXTURE REPO");
         Path fixture = Path.of(args[0]), repo = Path.of(args[1]);
@@ -74,6 +92,9 @@ public final class CheckFixture {
         for (var service : services.values()) {
             attribute(service, "exported", "true");
             attribute(only(only(service, "intent-filter"), "action"), "name", "app.smallthingz.mcp.android.BIND_PROVIDER_V1");
+            var version = named(service, "meta-data", ANDROID).get(ACCESS_CONTROL_VERSION);
+            attribute(version, "value", "2");
+            require(!version.hasAttributeNS(ANDROID, "resource"), "Access-control version must be an integer literal");
         }
         var activities = named(app, "activity", ANDROID);
         attribute(activities.get(".ConsentActivity"), "exported", "false");
@@ -83,6 +104,9 @@ public final class CheckFixture {
         require(root.getElementsByTagName("category").getLength() == 0, "No launcher/fullscreen entry");
         require(named(root, "uses-permission", ANDROID).keySet().equals(Set.of("android.permission.HIDE_OVERLAY_WINDOWS")), "Fixture permissions");
         var resources = named(xml(fixture.resolve("res/values/strings.xml")), "string", null);
+        require(resources.get("description_plain").getTextContent().equals(
+                "Read-only synthetic QA tools. Access requires this provider’s consent."),
+                "The provider is the sole consent surface");
         require(resources.containsKey("description_long"), "Long description resource");
         String description = resources.get("description_long").getTextContent();
         require(description.getBytes(StandardCharsets.UTF_8).length > 512, "Long description exceeds source byte budget");
@@ -91,9 +115,11 @@ public final class CheckFixture {
         }
         for (String name : List.of("IAndroidMcpCallback", "IAndroidMcpProvider")) {
             Path relative = Path.of("app/smallthingz/mcp/android/v1", name + ".aidl");
-            require(Files.mismatch(fixture.resolve("aidl").resolve(relative), repo.resolve("app/src/main/aidl").resolve(relative)) == -1,
+            Path aidl = fixture.resolve("aidl").resolve(relative);
+            require(Files.mismatch(aidl, repo.resolve("app/src/main/aidl").resolve(relative)) == -1,
                     "AIDL differs: " + name);
+            if (name.equals("IAndroidMcpProvider")) checkProviderTransactions(aidl);
         }
-        System.out.println("Static fixture contract: manifest, description vectors and exact AIDL passed");
+        System.out.println("Static fixture contract: manifest, access-control v2 metadata, description vectors and AIDL passed");
     }
 }

@@ -55,8 +55,8 @@ internal class PhoneSession(
         fun onAppControlReadinessChanged(session: PhoneSession) {}
         fun onOAuthConsentChanged(session: PhoneSession, consent: PendingOAuthConsent?) {}
         fun ownsOAuthConsentSurface(session: PhoneSession, surface: View, consent: PendingOAuthConsent): Boolean = false
-        fun canRespondToIntegrationAsAgent(offer: PhoneIntegrationOffer): Boolean
-        fun respondToIntegrationAsAgent(offer: PhoneIntegrationOffer, accept: Boolean): Boolean
+        fun canRespondToIntegrationAsAgent(offer: PhoneIntegrationOffer): Boolean = false
+        fun respondToIntegrationAsAgent(offer: PhoneIntegrationOffer, accept: Boolean): Boolean = false
         fun screenOff(session: PhoneSession): Boolean
         fun dispatch(session: PhoneSession, action: PhoneAction, focus: Long, deadline: Long)
     }
@@ -65,7 +65,6 @@ internal class PhoneSession(
     var integrationOffer: PhoneIntegrationOffer? = null
         private set
     private var lastIntegrationId: String? = null
-    private val integrationAgentResponse = PhoneIntegrationAgentResponse()
     private class IntegrationConsent(val host: Presentation, val active: AtomicBoolean)
     private var integrationConsent: IntegrationConsent? = null
 
@@ -112,19 +111,19 @@ internal class PhoneSession(
     private var userRequestsSupported = false
     private var tunnelState: PhoneTunnel.State? = null
     @Volatile private var connected = false
-    private var appControlGeneration = 0L
+    @Volatile private var appControlGeneration = 0L
     private var uiRecovery = AppControlRecovery()
     private var uiSettingsVisit: AppControlSettingsVisit<Presentation>? = null
     private val uiPermissionEdge = AppControlPermissionEdge(app.crossAppPermissionGranted())
     private var uiExplicitAppControl = false
     private var uiRevokedEpoch = 0L
     private var uiTransitionRunning = false
-    private var uiPermanentRevoke = false
+    @Volatile private var uiPermanentRevoke = false
     private var uiRevokeAcknowledged = false
     private var uiLateAdmissionAttempted = false
     private var uiLateAdmissionUnavailable = false
     private var uiPollHeld = false
-    private var uiTransportReady = false
+    @Volatile private var uiTransportReady = false
     private var uiRetryScheduled = false
     private val uiRetryToken = Any()
     private var initialDormantAppControl = false
@@ -987,13 +986,10 @@ internal class PhoneSession(
     private fun pollRequest(): () -> PollReply {
         // Snapshot main-thread ownership here. A delayed retry omits stale diagnostics.
         val admission = if (commandAdmissionSupported) commandAdmissionStatus() else null
-        val visibleApproval = integrationOffer?.takeIf {
-            integrationAgentAllowed() && ownership.presentation?.canRespondToIntegrationAsAgent(it) == true
-        }?.action?.id
         val sampledAt = SystemClock.elapsedRealtime()
         return {
             val elapsed = SystemClock.elapsedRealtime() - sampledAt
-            pollTransport(admission.takeIf { elapsed < 5_000L }, visibleApproval.takeIf { elapsed < 1_000L })
+            pollTransport(admission.takeIf { elapsed < 5_000L })
         }
     }
 
@@ -1006,17 +1002,17 @@ internal class PhoneSession(
         else -> "presentation_unavailable"
     }
 
-    private fun pollTransport(commandAdmission: String?, visibleApproval: String?): PollReply {
+    private fun pollTransport(commandAdmission: String?): PollReply {
         processes.revokeUnauthorized()
         PhoneBinaryTransfer.retireUnauthorized()
         val observations = if (mcp != null) processes.observations() else null
         val browserSelection = if (cdpBackendSupported) phoneBrowserSelection(app) else null
         val reply = api.post("poll", session, processGeneration = observations?.generation,
             processObservations = observations?.payload(), commandAdmission = commandAdmission,
-            visibleApproval = visibleApproval, cdpBackend = browserSelection,
+            cdpBackend = browserSelection,
             userRequestsSupported = true.takeIf { userRequestsSupported })
         if (observations != null) processes.acceptObservations(observations)
-        return PollReply(reply.optJSONObject("request"), observations, reply.optJSONObject("integration_offer"), browserSelection)
+        return PollReply(reply.optJSONObject("request"), observations, reply.optJSONObject("provider_consent_offer"), browserSelection)
     }
 
     private fun poll() {
@@ -1064,7 +1060,7 @@ internal class PhoneSession(
     }
 
     private fun handleIntegrationOffer(raw: JSONObject?, offeredUiGeneration: Long) {
-        if (raw == null) {
+        if (raw == null || offeredUiGeneration != appControlGeneration) {
             setIntegrationOffer(null)
             return
         }
@@ -1086,40 +1082,35 @@ internal class PhoneSession(
                 result(id, "unavailable")
                 return
             }
-            setIntegrationOffer(PhoneIntegrationOffer(action, provider, expiresAt))
-        }
-        val offer = integrationOffer ?: return
-        val decision = raw.opt("agent_accept") as? Boolean ?: return
-        integrationAgentResponse.dispatch(id, offeredUiGeneration, appControlGeneration) {
-            integrationAgentAllowed() && ownership.presentation?.respondToIntegrationAsAgent(offer, decision) == true
+            setIntegrationOffer(PhoneIntegrationOffer(action, provider, expiresAt, offeredUiGeneration))
+        } else if (integrationOffer != null) {
+            // Focus or AppControl admission may have become ready since the previous poll.
+            ownership.presentation?.onIntegrationApprovalChanged(this)
         }
     }
 
-    fun integrationPromptUnavailable(offer: PhoneIntegrationOffer) {
-        if (integrationOffer !== offer) return
-        setIntegrationOffer(null)
-        result(offer.action.id, "unavailable")
-    }
-
-    private fun integrationAgentAllowed() = uiRecovery.agentApprovalReady && uiTransportReady && !uiPermanentRevoke &&
+    private fun providerConsentAllowed() = uiRecovery.agentApprovalReady && uiTransportReady && !uiPermanentRevoke &&
         deviceUnlocked() && app.crossAppPermissionGranted() == true
 
-    fun respondToIntegration(offer: PhoneIntegrationOffer, accept: Boolean,
-        approve: ((allowed: () -> Boolean, holdForConsent: () -> Unit, complete: (String?) -> Unit) -> Unit)? = null) {
+    fun beginProviderConsent(offer: PhoneIntegrationOffer,
+        prepare: PhoneProviderConsentPreparation) {
         val presentation = ownership.presentation ?: return
-        if (integrationOffer !== offer || !active || !deviceUnlocked() || !presentation.foreground) return
+        if (integrationOffer !== offer || !active || !presentation.foreground || !presentation.focused ||
+            !providerConsentAllowed()) return
+        // Consume before notifying the presentation: refresh must not claim this offer twice.
         setIntegrationOffer(null)
         val id = offer.action.id
         val now = SystemClock.elapsedRealtime()
-        if (!accept || approve == null || now >= offer.expiresAt) {
-            result(id, if (now >= offer.expiresAt) "cancelled" else "denied")
+        if (offer.appControlGeneration != appControlGeneration || now >= offer.expiresAt) {
+            result(id, "cancelled")
             return
         }
-        request({ api.post("claim", session, id) }, { withdrawn() }, onUncertainTransport = {
+        request({ api.post("claim", session, id).also { check(it.opt("ok") == true) } }, { withdrawn() }, onUncertainTransport = {
             result(id, "cancelled")
         }) { claimed ->
             val deadline = minOf(offer.expiresAt, now + claimed.optLong("remaining_ms").coerceIn(0L, 120_000L) - 1000L)
-            if (ownership.presentation !== presentation || !presentation.foreground || !deviceUnlocked() ||
+            if (ownership.presentation !== presentation || !presentation.foreground || !providerConsentAllowed() ||
+                offer.appControlGeneration != appControlGeneration ||
                 SystemClock.elapsedRealtime() >= deadline) {
                 result(id, "cancelled")
                 return@request
@@ -1147,8 +1138,10 @@ internal class PhoneSession(
                 complete("provider_unavailable")
                 if (integrationConsent === consent) integrationConsent = null
             }, consent, (deadline - SystemClock.elapsedRealtime()).coerceAtLeast(0))
-            val allowed = { active && accepted.get() && SystemClock.elapsedRealtime() < deadline }
-            approve(allowed, {
+            val allowed = { active && accepted.get() && ownership.presentation === presentation &&
+                offer.appControlGeneration == appControlGeneration && providerConsentAllowed() &&
+                SystemClock.elapsedRealtime() < deadline }
+            prepare(allowed, {
                 if (allowed() && ownership.presentation === presentation) integrationConsent = consent
             }, complete)
         }

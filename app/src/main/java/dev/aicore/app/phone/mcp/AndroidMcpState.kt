@@ -25,6 +25,7 @@ internal class AndroidMcpState(
     private val revisions = mutableMapOf<String, Long>()
     private val forcedOff = mutableSetOf<String>()
     private val routes = mutableMapOf<String, AndroidMcpRoute>()
+    private val revocations = mutableMapOf<String, AndroidMcpSelection>()
 
     @Synchronized
     fun isEnabled(providerId: String, identity: String): Boolean = enabledIdentity(providerId) == identity
@@ -80,8 +81,39 @@ internal class AndroidMcpState(
     }
 
     @Synchronized
-    fun beginEnable(providerId: String, identity: String): AndroidMcpSelection =
-        AndroidMcpSelection(providerId, identity, advance(providerId))
+    fun beginEnable(providerId: String, identity: String): AndroidMcpSelection {
+        if (providerId in revocations) throw AndroidMcpException("provider_revoking")
+        return AndroidMcpSelection(providerId, identity, advance(providerId))
+    }
+
+    /** Retire routes before a worker performs storage or provider IPC. */
+    @Synchronized
+    fun beginDisable(providerId: String, identity: String): AndroidMcpSelection =
+        AndroidMcpSelection(providerId, identity, advance(providerId)).also {
+            forcedOff.add(providerId)
+            revocations[providerId] = it
+        }
+
+    @Synchronized
+    fun isCurrentDisable(selection: AndroidMcpSelection): Boolean =
+        revocations[selection.providerId] == selection
+
+    @Synchronized
+    fun dispatchDisable(selection: AndroidMcpSelection, action: () -> Unit) {
+        if (!isCurrentDisable(selection)) throw AndroidMcpException("provider_disabled")
+        action()
+    }
+
+    @Synchronized
+    fun persistDisable(selection: AndroidMcpSelection): Boolean {
+        if (!isCurrentDisable(selection)) throw AndroidMcpException("provider_disabled")
+        return persist(selection.providerId, null)
+    }
+
+    @Synchronized
+    fun finishDisable(selection: AndroidMcpSelection) {
+        if (revocations[selection.providerId] == selection) revocations.remove(selection.providerId)
+    }
 
     @Synchronized
     fun isCurrent(selection: AndroidMcpSelection): Boolean =
@@ -128,7 +160,7 @@ internal class AndroidMcpState(
     }
 
     private fun enabledIdentity(providerId: String): String? =
-        if (providerId in forcedOff) null else load(providerId)
+        if (providerId in forcedOff || providerId in revocations) null else load(providerId)
 
     private fun revision(providerId: String): Long = revisions[providerId] ?: 0L
 

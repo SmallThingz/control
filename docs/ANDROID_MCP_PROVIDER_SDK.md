@@ -1,0 +1,34 @@
+# Android MCP provider access control v2
+
+Integration enablement uses the provider's consent screen. The provider owns the grant and uses the Android Binder caller's authenticated installation identity on every call. A grant belongs to that caller and the specific provider service.
+
+## Capability and Binder contract
+
+Advertise integer service metadata `app.smallthingz.mcp.android.v1.ACCESS_CONTROL_VERSION` with value `2` when the service implements both methods below. Keep the `app.smallthingz.mcp.android.BIND_PROVIDER_V1` action, the existing interface descriptor and methods 1–3, and the existing one-way callback. Append these methods in order.
+
+| Method | Transaction | Successful callback |
+| --- | --- | --- |
+| `getAccessState(IAndroidMcpCallback callback)` | 4 | Status `0`, AccessState in `message`, null `consent` |
+| `revokeAccess(String throughRevision, IAndroidMcpCallback callback)` | 5 | Status `0`, resulting AccessState in `message`, null `consent` |
+
+An AccessState message contains exactly the following fields.
+
+```json
+{"revision":"2","revoked_through":"1","granted":true}
+```
+
+Both revisions are canonical ASCII decimal strings in the inclusive range `0` to `9223372036854775807`. Zero is `"0"`. The watermark `revoked_through` never exceeds `revision`, the highest consent revision issued to this caller by this service. An authenticated caller with no issued revisions gets both values at zero and `granted: false`. A malformed cutoff or one above the caller's highest issued revision is denied with status `2`. Nonzero statuses carry null payloads. A persistence failure is unavailable with status `3`.
+
+## Issuance, consent, and revocation
+
+- When issuing a consent PendingIntent, increment and persist the caller's revision before returning it. The private, immutable, one-shot consent activity checks the token, revision and current authenticated caller installation before applying the user's decision. Allow requires a matching pending request whose revision exceeds the current watermark. A replacement pending request invalidates the earlier token.
+- A grant authorizes `getAccess` and scoped RPCs only while its revision exceeds the caller's watermark. The original consent, access and RPC status and payload conventions continue to apply.
+- Authenticated callers may revoke their own grant or pending consent even when they currently lack a grant. Persist the maximum of the existing watermark and the supplied cutoff, clear that caller's grant and pending request at or below the watermark, and return its resulting AccessState. Handle replays idempotently. Newer grants and pending requests survive older revocations. Other callers and services keep their own state.
+- Persist the approved grant revision alongside the exact caller installation, issued revision and watermark. After a provider process restart, that caller retains access if the restored grant revision exceeds the watermark and is at most the issued revision. Pending consent expires when the process exits.
+- Migrate a positively identified legacy approval to revision `1` with watermark `0` for the same authenticated caller installation. Legacy PendingIntents are invalid. Commit `74d5` stored no approved identity, so its persisted mode flag alone cannot restore an approval across an upgrade.
+
+## Control Settings OFF
+
+Control turns off local access and invalidates its routes immediately. For a service advertising version `2`, Control sends the cutoff for the disabled activation and uses a successful AccessState reply as remote acknowledgement. A later activation may already have a grant above that cutoff. For a legacy service, Control leaves local access off and reports that provider revocation is unsupported.
+
+The fixture build's existing AIDL equality check requires the client-owned AIDL to append these same two methods before building.

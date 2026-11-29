@@ -4,6 +4,9 @@
     <string name="rc_mcp_provider_details_action">इंटीग्रेशन का विवरण दिखाएँ</string>
     <string name="rc_mcp_provider_checking">प्रदाता तक पहुँच की जाँच हो रही है…</string>
     <string name="rc_mcp_provider_verifying">प्रदाता की अनुमति की पुष्टि हो रही है…</string>
+    <string name="rc_mcp_provider_revoke_unsupported">Control में बंद कर दिया गया है। ऐक्सेस की अनुमति वापस लेने के लिए दूसरे ऐप को अपडेट करना होगा।</string>
+    <string name="rc_mcp_provider_revoke_failed">Control में बंद कर दिया गया है। दूसरा ऐप ऐक्सेस की अनुमति वापस नहीं ले सका।</string>
+    <string name="rc_mcp_provider_enable_interrupted">ऐक्सेस चालू नहीं हुआ। फिर से कोशिश करें।</string>
     <string name="rc_token_copied">क्लिपबोर्ड पर कॉपी किया गया।</string>
     <string name="rc_copy_failed">क्लिपबोर्ड पर कॉपी नहीं किया जा सका।</string>
 </resources>

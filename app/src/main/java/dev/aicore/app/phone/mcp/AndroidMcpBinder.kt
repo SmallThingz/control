@@ -62,6 +62,13 @@ internal class AndroidMcpBinder private constructor(
     fun consent(admit: (() -> Unit) -> Unit): PendingIntent =
         request(admit, provider::requestConsent).consentIntent()
 
+    fun accessState(admit: (() -> Unit) -> Unit): AndroidMcpProtocol.AccessState =
+        AndroidMcpProtocol.accessState(request(admit, provider::getAccessState).rpcMessage())
+
+    fun revokeAccess(throughRevision: Long, admit: (() -> Unit) -> Unit): AndroidMcpProtocol.AccessState =
+        AndroidMcpProtocol.accessState(request(admit,
+            { provider.revokeAccess(throughRevision.toString(), it) }, unknownAfterDispatch = true).rpcMessage())
+
     fun rpc(message: String, admit: (() -> Unit) -> Unit, unknownAfterDispatch: Boolean = false): String =
         request(admit, { provider.rpc(message, it) }, unknownAfterDispatch).rpcMessage()
 

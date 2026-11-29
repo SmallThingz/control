@@ -2,5 +2,8 @@
 <resources>
     <string name="rc_mcp_provider_checking">Checking provider access…</string>
     <string name="rc_mcp_provider_verifying">Verifying provider permission…</string>
+    <string name="rc_mcp_provider_revoke_unsupported">Disabled in Control. Access revocation requires an update to the other app.</string>
+    <string name="rc_mcp_provider_revoke_failed">Disabled in Control. The other app could not revoke access.</string>
+    <string name="rc_mcp_provider_enable_interrupted">Access was not enabled. Try again.</string>
     <string name="rc_mcp_provider_title_with_state" translatable="false">%1$s — %2$s</string>
 </resources>

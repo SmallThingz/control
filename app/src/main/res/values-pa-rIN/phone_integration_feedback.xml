@@ -4,6 +4,9 @@
     <string name="rc_mcp_provider_details_action">ਇੰਟੀਗ੍ਰੇਸ਼ਨ ਦੇ ਵੇਰਵੇ ਦਿਖਾਓ</string>
     <string name="rc_mcp_provider_checking">ਪ੍ਰਦਾਤਾ ਤੱਕ ਪਹੁੰਚ ਦੀ ਜਾਂਚ ਕੀਤੀ ਜਾ ਰਹੀ ਹੈ…</string>
     <string name="rc_mcp_provider_verifying">ਪ੍ਰਦਾਤਾ ਦੀ ਇਜਾਜ਼ਤ ਦੀ ਪੁਸ਼ਟੀ ਕੀਤੀ ਜਾ ਰਹੀ ਹੈ…</string>
+    <string name="rc_mcp_provider_revoke_unsupported">Control ਵਿੱਚ ਬੰਦ ਕਰ ਦਿੱਤਾ ਗਿਆ ਹੈ। ਪਹੁੰਚ ਦੀ ਇਜਾਜ਼ਤ ਵਾਪਸ ਲੈਣ ਲਈ ਦੂਜੀ ਐਪ ਨੂੰ ਅੱਪਡੇਟ ਕਰਨਾ ਪਵੇਗਾ।</string>
+    <string name="rc_mcp_provider_revoke_failed">Control ਵਿੱਚ ਬੰਦ ਕਰ ਦਿੱਤਾ ਗਿਆ ਹੈ। ਦੂਜੀ ਐਪ ਪਹੁੰਚ ਦੀ ਇਜਾਜ਼ਤ ਵਾਪਸ ਨਹੀਂ ਲੈ ਸਕੀ।</string>
+    <string name="rc_mcp_provider_enable_interrupted">ਪਹੁੰਚ ਚਾਲੂ ਨਹੀਂ ਹੋਈ। ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।</string>
     <string name="rc_token_copied">ਕਲਿੱਪਬੋਰਡ ਵਿੱਚ ਕਾਪੀ ਕੀਤਾ ਗਿਆ।</string>
     <string name="rc_copy_failed">ਕਲਿੱਪਬੋਰਡ ਵਿੱਚ ਕਾਪੀ ਨਹੀਂ ਕੀਤਾ ਜਾ ਸਕਿਆ।</string>
 </resources>
