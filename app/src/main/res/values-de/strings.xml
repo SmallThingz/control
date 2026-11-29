@@ -142,7 +142,6 @@
     <string name="rc_client_token_unavailable">Nicht verfügbar</string>
     <string name="rc_cloudflare_connector_show">Connector-Token anzeigen</string>
     <string name="rc_cloudflare_connector_hide">Connector-Token ausblenden</string>
-    <string name="rc_client_token_pending">Das Client-Token ändert sich beim Übernehmen.</string>
     <string name="rc_tunnel_chatgpt_id">Tunnel-ID</string>
     <string name="rc_tunnel_chatgpt_key">Laufzeitschlüssel</string>
     <string name="rc_tunnel_chatgpt_invalid">Geben Sie eine gültige Tunnel-ID und einen gültigen Laufzeitschlüssel ein.</string>

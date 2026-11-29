@@ -142,7 +142,6 @@
     <string name="rc_client_token_unavailable">사용할 수 없음</string>
     <string name="rc_cloudflare_connector_show">커넥터 토큰 표시</string>
     <string name="rc_cloudflare_connector_hide">커넥터 토큰 숨기기</string>
-    <string name="rc_client_token_pending">변경사항을 적용하면 클라이언트 토큰이 변경됩니다.</string>
     <string name="rc_tunnel_chatgpt_id">터널 ID</string>
     <string name="rc_tunnel_chatgpt_key">런타임 키</string>
     <string name="rc_tunnel_chatgpt_invalid">올바른 터널 ID와 런타임 키를 입력하세요.</string>

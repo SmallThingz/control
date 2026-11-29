@@ -142,7 +142,6 @@
     <string name="rc_client_token_unavailable">Kullanılamıyor</string>
     <string name="rc_cloudflare_connector_show">Bağlayıcı belirtecini göster</string>
     <string name="rc_cloudflare_connector_hide">Bağlayıcı belirtecini gizle</string>
-    <string name="rc_client_token_pending">Değişiklikleri uyguladığınızda istemci belirteci değişecek.</string>
     <string name="rc_tunnel_chatgpt_id">Tünel kimliği</string>
     <string name="rc_tunnel_chatgpt_key">Çalışma zamanı anahtarı</string>
     <string name="rc_tunnel_chatgpt_invalid">Geçerli bir tünel kimliği ve çalışma zamanı anahtarı girin.</string>

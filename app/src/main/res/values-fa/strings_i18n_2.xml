@@ -44,7 +44,6 @@
     <string name="rc_client_token_unavailable">در دسترس نیست</string>
     <string name="rc_cloudflare_connector_show">نمایش توکن اتصال‌دهنده</string>
     <string name="rc_cloudflare_connector_hide">پنهان کردن توکن اتصال‌دهنده</string>
-    <string name="rc_client_token_pending">توکن کلاینت با اعمال تغییرات عوض می‌شود.</string>
     <string name="rc_tunnel_chatgpt_id">شناسهٔ تونل</string>
     <string name="rc_tunnel_chatgpt_key">کلید زمان اجرا</string>
     <string name="rc_tunnel_chatgpt_invalid">شناسهٔ تونل و کلید زمان اجرای معتبر وارد کنید.</string>

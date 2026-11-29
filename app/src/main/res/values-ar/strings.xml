@@ -21,7 +21,6 @@
     <string name="rc_client_token_unavailable">غير متاح</string>
     <string name="rc_cloudflare_connector_show">إظهار رمز الموصل</string>
     <string name="rc_cloudflare_connector_hide">إخفاء رمز الموصل</string>
-    <string name="rc_client_token_pending">سيتغيّر رمز العميل عند تطبيق التغييرات.</string>
     <string name="rc_tunnel_chatgpt_id">معرّف النفق</string>
     <string name="rc_tunnel_chatgpt_key">مفتاح التشغيل</string>
     <string name="rc_tunnel_chatgpt_invalid">أدخل معرّف نفق ومفتاح تشغيل صالحَين.</string>

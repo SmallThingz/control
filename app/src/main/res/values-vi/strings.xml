@@ -142,7 +142,6 @@
     <string name="rc_client_token_unavailable">Không khả dụng</string>
     <string name="rc_cloudflare_connector_show">Hiện mã thông báo trình kết nối</string>
     <string name="rc_cloudflare_connector_hide">Ẩn mã thông báo trình kết nối</string>
-    <string name="rc_client_token_pending">Mã thông báo máy khách sẽ thay đổi khi bạn áp dụng.</string>
     <string name="rc_tunnel_chatgpt_id">ID đường hầm</string>
     <string name="rc_tunnel_chatgpt_key">Khóa thực thi</string>
     <string name="rc_tunnel_chatgpt_invalid">Nhập ID đường hầm và khóa thực thi hợp lệ.</string>

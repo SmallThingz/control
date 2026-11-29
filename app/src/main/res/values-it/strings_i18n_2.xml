@@ -1,7 +1,6 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
     <string name="rc_cloudflare_connector_hide">Nascondi token del connettore</string>
-    <string name="rc_client_token_pending">Il token client cambierà quando applichi le modifiche.</string>
     <string name="rc_tunnel_chatgpt_id">ID tunnel</string>
     <string name="rc_tunnel_chatgpt_key">Chiave runtime</string>
     <string name="rc_tunnel_chatgpt_invalid">Inserisci un ID tunnel e una chiave runtime validi.</string>

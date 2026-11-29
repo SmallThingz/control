@@ -13,7 +13,10 @@ import android.text.method.PasswordTransformationMethod;
 import android.view.Choreographer;
 import android.view.KeyEvent;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityNodeInfo;
+import android.widget.LinearLayout;
+import android.widget.TextView;
 import dev.aicore.app.R;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -45,8 +48,12 @@ import org.robolectric.shadows.ShadowDialog;
 import org.robolectric.shadows.ShadowChoreographer;
 import org.robolectric.shadows.ShadowSystem;
 import org.robolectric.shadows.ShadowViewRootImpl;
+import smallthingz.ui.components.NativeInputGate;
 import smallthingz.ui.components.NativeLabeledTextField;
 import smallthingz.ui.components.NativeGroupLayout;
+import smallthingz.ui.reverb.ReverbAppFeedbackHostView;
+import smallthingz.ui.reverb.ReverbTextSurfaceScope;
+import smallthingz.ui.text.view.ParagraphView;
 
 /** SOURCE-PREPARED actual PhoneActivity Cloudflare settings qualification.
  * Existing root isolation and its full VerifyHome15Freeze verification remain mandatory;
@@ -68,6 +75,7 @@ import smallthingz.ui.components.NativeGroupLayout;
 public final class PhoneCloudflareSetupActivityHostTest {
     private static final String METHOD = "emptyNamedIntroSurvivesPauseAndRetiresStaleCancel";
     private static final String MODE_SWITCH_METHOD = "temporaryLinkHidesPendingNamedFields";
+    private static final String READ_FAILURE_METHOD = "savedCredentialReadFailureUsesTransientFeedback";
     private static final PhoneTunnelCredentialField[] MANAGED = {
         PhoneTunnelCredentialField.CLOUDFLARE_OWNER_KEY, PhoneTunnelCredentialField.CLIENT_TOKEN,
         PhoneTunnelCredentialField.CLOUDFLARE_CONNECTOR, PhoneTunnelCredentialField.CLOUDFLARE_ORIGIN,
@@ -95,6 +103,7 @@ public final class PhoneCloudflareSetupActivityHostTest {
     public static void main(String[] args) {
         String method = METHOD;
         if (args.length == 1 && "--named-draft-mode-switch".equals(args[0])) method = MODE_SWITCH_METHOD;
+        else if (args.length == 1 && "--saved-read-failure".equals(args[0])) method = READ_FAILURE_METHOD;
         else if (args.length != 0) throw new IllegalArgumentException("Select one exact actual-Activity case");
         org.junit.runner.JUnitCore core = new org.junit.runner.JUnitCore();
         int[] assumptions = {0};
@@ -240,9 +249,7 @@ public final class PhoneCloudflareSetupActivityHostTest {
 
     @Test public void temporaryLinkHidesPendingNamedFields() throws Exception {
         View decor = activity.getWindow().getDecorView();
-        click(action(decor, R.string.rc_settings_undo));
-        click(action(decor, R.string.rc_back_to_control));
-        assertFalse(PhoneActivityPublicUi.isSettings(activity));
+        returnHomeFromInitialSettings(decor);
 
         // Ordinary Settings reentry reloads the committed connection from the isolated store.
         String origin = "https://named-mode-fixture.example.invalid";
@@ -258,12 +265,7 @@ public final class PhoneCloudflareSetupActivityHostTest {
             .putString("cloudflareMode", CloudflareConnectionMode.NAMED.name()).commit());
         preferences = snapshotPreferences();
 
-        View settings = action(decor, R.string.rc_settings_title);
-        show(settings);
-        assertTrue(settings.requestFocus());
-        PhoneActivityPublicUi.press(activity, KeyEvent.KEYCODE_DPAD_CENTER, 0);
-        settle();
-        assertTrue(PhoneActivityPublicUi.isSettings(activity));
+        reopenSettings(decor);
         View named = action(decor, R.string.rc_cloudflare_mode_named);
         View quick = action(decor, R.string.rc_cloudflare_mode_quick);
         assertTrue(named.createAccessibilityNodeInfo().isChecked());
@@ -326,8 +328,10 @@ public final class PhoneCloudflareSetupActivityHostTest {
                 && !generatedClient.contentEquals(client.getEditor().getText()));
         assertTrue("The mode switch masks the Owner key before capture",
             owner.getEditor().getTransformationMethod() instanceof PasswordTransformationMethod);
-        show(namedUrl);
+        show(clientTokenPendingText(decor).stream().filter(View::isShown).findFirst().orElse(namedUrl));
         capture(decor, "02-restored-named");
+        assertTrue("Staging a Client token adds no pending message", clientTokenPendingText(decor).isEmpty());
+        assertConnectionBodyHasOnlyProviderForms(managed);
         assertTrue("Staged Client token keeps Apply enabled after returning to Named",
             action(decor, R.string.rc_settings_apply).isEnabled());
 
@@ -340,6 +344,70 @@ public final class PhoneCloudflareSetupActivityHostTest {
         assertTrue("Committed Named values stay intact", connector.equals(store.cloudflareTokenForExport())
             && ownerKey.equals(store.cloudflareOAuthForExport().getConfig().getOwnerKey()));
         assertNoExternalEffects();
+    }
+
+    @Test public void savedCredentialReadFailureUsesTransientFeedback() throws Exception {
+        View decor = activity.getWindow().getDecorView();
+        returnHomeFromInitialSettings(decor);
+        ControlStorage storage = new ControlStorage(activity);
+        String record = "control-cloudflare";
+        assertFalse("Fixture owns a fresh connector record", storage.exists(record));
+        try {
+            storage.write(record, new byte[]{'!'}); // A real stored value that cannot be a connector token.
+            reopenSettings(decor);
+            String message = activity.getString(R.string.rc_tunnel_read_failed);
+            int visibleMessages = 0;
+            for (View view : PhoneActivityPublicUi.views(decor)) {
+                if (!(view instanceof ReverbAppFeedbackHostView) || !view.isAttachedToWindow() || !view.isShown()) continue;
+                for (View child : PhoneActivityPublicUi.views(view)) {
+                    if (child instanceof ParagraphView paragraph && message.equals(paragraph.getText())
+                        && child.isShown() && child.getGlobalVisibleRect(new Rect())) visibleMessages++;
+                }
+            }
+            assertEquals("Saved credential read failure is visible in the transient feedback host", 1, visibleMessages);
+        } finally {
+            storage.remove(record);
+        }
+        assertNoExternalEffects();
+    }
+
+    private void returnHomeFromInitialSettings(View decor) throws Exception {
+        click(action(decor, R.string.rc_settings_undo));
+        click(action(decor, R.string.rc_back_to_control));
+        assertTrue(PhoneActivityPublicUi.isHome(activity));
+    }
+
+    private void reopenSettings(View decor) throws Exception {
+        View settings = action(decor, R.string.rc_settings_title);
+        show(settings);
+        assertTrue(settings.requestFocus());
+        PhoneActivityPublicUi.press(activity, KeyEvent.KEYCODE_DPAD_CENTER, 0);
+        settle();
+        assertTrue(PhoneActivityPublicUi.isSettings(activity));
+    }
+
+    private List<View> clientTokenPendingText(View decor) {
+        // Use the retired text so the same fixture can run with each arm's own resources.
+        String oldMessage = "Client token will change when you apply.";
+        List<View> matches = new ArrayList<>();
+        for (View view : PhoneActivityPublicUi.views(decor)) {
+            CharSequence text = view instanceof TextView label ? label.getText() :
+                view instanceof ParagraphView paragraph ? paragraph.getText() : null;
+            if (text != null && oldMessage.contentEquals(text)) matches.add(view);
+        }
+        return matches;
+    }
+
+    private void assertConnectionBodyHasOnlyProviderForms(View managed) {
+        assertTrue(managed.getParent() instanceof ViewGroup);
+        ViewGroup cloudflare = (ViewGroup) managed.getParent();
+        assertTrue(cloudflare.getParent() instanceof LinearLayout);
+        LinearLayout body = (LinearLayout) cloudflare.getParent();
+        assertEquals(LinearLayout.VERTICAL, body.getOrientation());
+        assertTrue(body instanceof NativeInputGate && body instanceof ReverbTextSurfaceScope);
+        assertEquals("Connection body contains only the two provider forms, including hidden children", 2, body.getChildCount());
+        assertEquals(1, credentialRows(body.getChildAt(0), PhoneTunnelCredentialField.CHATGPT_ID).size());
+        assertSame(cloudflare, body.getChildAt(1));
     }
 
     private View managedCredentialContainer(View decor) {

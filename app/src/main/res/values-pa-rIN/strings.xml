@@ -174,7 +174,6 @@
     <string name="rc_client_token_hide">ਕਲਾਇੰਟ ਟੋਕਨ ਲੁਕਾਓ</string>
     <string name="rc_client_token_loading">ਲੋਡ ਹੋ ਰਿਹਾ ਹੈ…</string>
     <string name="rc_client_token_missing">ਸੈੱਟ ਨਹੀਂ ਕੀਤਾ</string>
-    <string name="rc_client_token_pending">ਲਾਗੂ ਕਰਨ ਵੇਲੇ ਕਲਾਇੰਟ ਟੋਕਨ ਬਦਲੇਗਾ।</string>
     <string name="rc_client_token_regenerate">ਕਲਾਇੰਟ ਟੋਕਨ ਦੁਬਾਰਾ ਬਣਾਓ</string>
     <string name="rc_client_token_show">ਕਲਾਇੰਟ ਟੋਕਨ ਦਿਖਾਓ</string>
     <string name="rc_client_token_unavailable">ਉਪਲਬਧ ਨਹੀਂ</string>
