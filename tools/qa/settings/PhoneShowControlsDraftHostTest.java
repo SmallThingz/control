@@ -23,7 +23,9 @@ import org.robolectric.annotation.LooperMode;
 
 /**
  * SOURCE ONLY: actual Activity component control, NOT session/transport admission coverage.
- * Settings, theme selection and Back use public UI. The sole private invocation calls the
+ * Settings and theme selection use public UI. Back calls the public onBackPressed fallback;
+ * this does not qualify API33+ dispatcher delivery or predictive Back gestures.
+ * The sole private invocation calls the
  * existing perform(PhoneAction) body; it never creates/mutates pairing, authority, generations,
  * consent, focus or deadlines. No claim that this invocation was normally admitted.
  * Reuse the existing strict isolation/verifier, rebound to each exact source/artifact arm.
@@ -68,11 +70,11 @@ public final class PhoneShowControlsDraftHostTest {
         performShowControlsBody();
         assertDraft();
 
-        click(PhoneActivityPublicUi.action(activity, R.string.rc_back_to_control));
+        publicFallbackBack();
         assertTrue("show_controls must not arm the ordinary two-step Back confirmation",
             PhoneActivityPublicUi.isSettings(activity));
         assertDraft();
-        click(PhoneActivityPublicUi.action(activity, R.string.rc_back_to_control));
+        publicFallbackBack();
         assertTrue("The user's second ordinary Back can discard", PhoneActivityPublicUi.isHome(activity));
         assertCommittedUnchanged();
 
@@ -113,6 +115,14 @@ public final class PhoneShowControlsDraftHostTest {
             if (cause instanceof Exception) throw (Exception) cause;
             throw failure;
         }
+        isolation.settleLayout(activity);
+    }
+
+    @SuppressWarnings("deprecation")
+    private void publicFallbackBack() throws Exception {
+        View decor = activity.getWindow().getDecorView();
+        assertTrue(decor.isAttachedToWindow() && decor.isShown() && decor.hasWindowFocus());
+        activity.onBackPressed();
         isolation.settleLayout(activity);
     }
 
