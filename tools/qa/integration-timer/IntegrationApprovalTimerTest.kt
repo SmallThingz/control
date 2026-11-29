@@ -99,6 +99,21 @@ class IntegrationApprovalTimerTest {
         assertEquals(1, f.session.reports.size)
     }
 
+    @Test fun expiredSuccessDeliveredBeforeTimerReportsUnavailableOnce() {
+        val f = Fixture()
+        val pending = f.start()
+        // The clock has reached the deadline, but the timeout callback is still queued.
+        SystemClock.now = 119_000
+        assertFalse(pending.allowed())
+        pending.complete(null)
+        assertEquals("provider_unavailable", f.session.reports.single().content?.values?.get("error"))
+        assertEquals("error", f.session.reports.single().content?.values?.get("status"))
+        assertEquals(0, f.queue.captureCount)
+        f.queue.advanceTo(119_000)
+        pending.complete(null)
+        assertEquals(1, f.session.reports.size)
+    }
+
     @Test fun cancellationRemovesOnlyItsOwnTimerToken() {
         val f = Fixture()
         val first = f.start("first")

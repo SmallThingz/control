@@ -1,6 +1,6 @@
 # Integration approval timer controls
 
-These seven JVM controls check that completed integration approvals release their
+These JVM controls check that completed integration approvals release their
 queued timeout captures. Pending approvals and completed offscreen consent holds
 keep their deadline until completion, matching host resume, or expiry.
 

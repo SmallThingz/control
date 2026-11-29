@@ -3,8 +3,8 @@ export const fixtureInputs = Object.freeze({
   schema: 'INTEGRATION_TIMER_FIXTURE_INPUTS_V1',
   files: Object.freeze({
     'IntegrationApprovalTimerTest.kt': Object.freeze({
-      bytes: 5692,
-      sha256: '9e4fd40fb237b887a008ac3ad6be2c5acef26fbe8182962aea9736e4415a0f06',
+      bytes: 6377,
+      sha256: 'ca95ca3e976c82ff8bc6302b495a25beedc0e7108222bfa27c59b40cb6c23efb',
     }),
     'subject-scaffold.kt.txt': Object.freeze({
       bytes: 3282,
@@ -16,6 +16,7 @@ export const fixtureInputs = Object.freeze({
     'completedOffscreenConsentRetainsDeadlineUntilMatchingResume',
     'unfinishedConsentSurvivesResumeThenCompletesOnce',
     'unfinishedApprovalDeadlineStillReportsOnceAndReleasesHold',
+    'expiredSuccessDeliveredBeforeTimerReportsUnavailableOnce',
     'cancellationRemovesOnlyItsOwnTimerToken',
     'completedOffscreenConsentStillExpiresWithoutResume',
     'completionBeforeTimerRegistrationReturnsCannotResurrectCapture',

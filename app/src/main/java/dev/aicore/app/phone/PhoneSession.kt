@@ -1122,6 +1122,9 @@ internal class PhoneSession(
             val accepted = AtomicBoolean(true)
             val consent = IntegrationConsent(presentation, accepted)
             val complete: (String?) -> Unit = { error ->
+                val receiptError = if (SystemClock.elapsedRealtime() >= deadline && error == null) {
+                    "provider_unavailable"
+                } else error
                 if (accepted.getAndSet(false) && active) {
                     // Provider results can arrive before Activity.onResume.
                     if (integrationConsent === consent && consent.host.foreground) integrationConsent = null
@@ -1129,9 +1132,9 @@ internal class PhoneSession(
                     if (integrationConsent !== consent) main.removeCallbacksAndMessages(consent)
                     ownership.presentation?.onIntegrationApprovalChanged(this)
                     val report = JSONObject().put("op", "request_enable")
-                    if (error == null) report.put("status", "ok").put("value",
+                    if (receiptError == null) report.put("status", "ok").put("value",
                         JSONObject().put("provider", offer.provider.id).put("enabled", true))
-                    else report.put("status", "error").put("error", error)
+                    else report.put("status", "error").put("error", receiptError)
                     result(id, "completed", content = report, contentKey = "mcp_result")
                 }
             }

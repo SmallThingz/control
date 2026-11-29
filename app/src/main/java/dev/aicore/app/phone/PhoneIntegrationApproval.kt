@@ -5,14 +5,16 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import dev.aicore.app.R
+import dev.aicore.app.phone.mcp.AndroidMcpApprovalClient
 import dev.aicore.app.phone.mcp.AndroidMcpClient
 import dev.aicore.app.phone.mcp.AndroidMcpEnableRequest
 import dev.aicore.app.phone.mcp.AndroidMcpException
 import dev.aicore.app.phone.mcp.AndroidMcpIntegration
 import dev.aicore.app.phone.mcp.normalizeAndroidMcpDescription
 import smallthingz.ui.reverb.ReverbConfirmationSheet
-import java.util.concurrent.ExecutorService
+import java.util.concurrent.Future
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
 
 internal class PhoneIntegrationOffer(
     val action: PhoneAction,
@@ -20,10 +22,20 @@ internal class PhoneIntegrationOffer(
     val expiresAt: Long,
 )
 
-internal class PhoneIntegrationApproval(private val activity: Activity, private val visible: () -> Boolean) {
+internal class PhoneIntegrationApproval(
+    private val activity: Activity,
+    private val client: AndroidMcpApprovalClient,
+    private val visible: () -> Boolean,
+) {
+    constructor(activity: Activity, visible: () -> Boolean) :
+        this(activity, AndroidMcpClient.get(activity), visible)
+
+    private enum class WriteState { PENDING, CLAIMED, SETTLED, WITHDRAWN }
+
     private class Attempt(val allowed: () -> Boolean, val done: (String?) -> Unit) {
-        val active = AtomicBoolean(true)
+        val write = AtomicReference(WriteState.PENDING)
         val foreground = AtomicBoolean(false)
+        var withdrawalRequested = false
         var prepareWhenFocused: PhoneIntegrationPreparation? = null
         var request: AndroidMcpEnableRequest? = null
         var consentCode: Int? = null
@@ -32,19 +44,22 @@ internal class PhoneIntegrationApproval(private val activity: Activity, private 
     }
 
     private val main = Handler(Looper.getMainLooper())
-    private val worker: ExecutorService = newIdleSerialWorker()
-    private val client = AndroidMcpClient.get(activity)
+    private val worker = newIdleSerialWorker()
+    private val workerCloseLock = Any()
+    private var closed = false
     private var dialog: ReverbConfirmationSheet? = null
     private var displayed: PhoneIntegrationOffer? = null
     private var attempt: Attempt? = null
 
     fun refresh(session: PhoneSession?) {
+        if (closed) return
         val offer = session?.integrationOffer
         if (displayed !== offer || !visible() || !activity.phoneActionUnlocked()) dismiss()
         val current = attempt
         if (current != null) {
+            if (current.withdrawalRequested) return
             if (!current.allowed()) {
-                finish(current, "provider_forbidden")
+                withdraw(current)
                 return
             }
             val focused = canLaunch()
@@ -96,9 +111,10 @@ internal class PhoneIntegrationApproval(private val activity: Activity, private 
     fun respondAsAgent(offer: PhoneIntegrationOffer, accept: Boolean): Boolean =
         canRespondAsAgent(offer) && dialog?.respond(accept) == true
 
-    private fun prepare(offer: PhoneIntegrationOffer, allowed: () -> Boolean,
+    /** Continuation invoked after the session claims an accepted offer. */
+    internal fun prepare(offer: PhoneIntegrationOffer, allowed: () -> Boolean,
         holdForConsent: () -> Unit, done: (String?) -> Unit) {
-        if (attempt != null || !visible() || !allowed() || !activity.phoneActionUnlocked()) {
+        if (closed || attempt != null || !visible() || !allowed() || !activity.phoneActionUnlocked()) {
             done("provider_forbidden")
             return
         }
@@ -116,13 +132,15 @@ internal class PhoneIntegrationApproval(private val activity: Activity, private 
         worker.execute {
             val prepared = runCatching {
                 if (client.verifyExistingEnable(offer.provider, ::admitted)) null
-                else client.prepareEnable(offer.provider.id, offer.provider.identity, ::admitted)
+                else client.prepareEnable(offer.provider, ::admitted)
             }
             main.post {
                 val request = prepared.getOrNull()
                 if (attempt !== current || !admitted()) {
-                    request?.let(client::cancelEnable)
-                    if (attempt === current) finish(current, "provider_forbidden")
+                    if (attempt === current) {
+                        current.request = request
+                        finish(current, "provider_forbidden")
+                    } else request?.let(client::retireEnable)
                     return@post
                 }
                 if (request == null) {
@@ -146,6 +164,7 @@ internal class PhoneIntegrationApproval(private val activity: Activity, private 
 
     fun onActivityResult(requestCode: Int, resultCode: Int): Boolean {
         if (!PhoneProviderConsentRequestCodes.isApproval(requestCode)) return false
+        if (closed) return true
         val current = attempt?.takeIf { it.waiting && it.consentCode == requestCode } ?: return true
         current.waiting = false
         if (resultCode != Activity.RESULT_OK) finish(current, "provider_denied")
@@ -163,12 +182,28 @@ internal class PhoneIntegrationApproval(private val activity: Activity, private 
         current.consentReturned = false
         val request = requireNotNull(current.request)
         worker.execute {
-            val result = runCatching { client.commitApprovedEnable(request) { admitted(current) } }
-            main.post { if (attempt === current) finish(current, result.exceptionOrNull()?.let(::error)) }
+            val result = runCatching {
+                client.commitApprovedEnable(request, { admitted(current) }) {
+                    current.write.compareAndSet(WriteState.PENDING, WriteState.CLAIMED)
+                }
+            }
+            // Queue the receipt before the worker can move on or close can interrupt it.
+            synchronized(workerCloseLock) {
+                current.write.compareAndSet(WriteState.CLAIMED, WriteState.SETTLED)
+                main.post {
+                    if (attempt !== current) return@post
+                    val completion = when {
+                        result.isSuccess && current.write.get() == WriteState.SETTLED -> null
+                        current.withdrawalRequested -> "provider_forbidden"
+                        else -> error(result.exceptionOrNull())
+                    }
+                    finish(current, completion)
+                }
+            }
         }
     }
 
-    private fun admitted(current: Attempt) = current.active.get() && current.foreground.get() &&
+    private fun admitted(current: Attempt) = current.write.get() == WriteState.PENDING && current.foreground.get() &&
         current.allowed() && activity.phoneActionUnlocked()
 
     private fun canLaunch() = visible() && activity.hasWindowFocus() && activity.phoneActionUnlocked()
@@ -177,18 +212,36 @@ internal class PhoneIntegrationApproval(private val activity: Activity, private 
         dismiss()
         attempt?.let {
             it.foreground.set(false)
-            if (!it.waiting && !it.consentReturned) finish(it, "provider_forbidden")
+            if (!it.waiting && !it.consentReturned) withdraw(it)
         }
     }
 
     fun cancel() {
         dismiss()
-        attempt?.let { finish(it, "provider_forbidden") }
+        attempt?.let(::withdraw)
     }
 
     fun close() {
+        if (closed) return
+        closed = true
         cancel()
-        worker.shutdownNow()
+        val discarded = synchronized(workerCloseLock) {
+            if (attempt?.write?.get() == WriteState.CLAIMED) {
+                // The claimed write cannot leave the worker while we discard queued work.
+                val queued = mutableListOf<Runnable>()
+                worker.queue.drainTo(queued)
+                worker.shutdown()
+                queued
+            } else worker.shutdownNow()
+        }
+        discarded.forEach { (it as? Future<*>)?.cancel(false) }
+    }
+
+    private fun withdraw(current: Attempt) {
+        current.withdrawalRequested = true
+        if (current.write.compareAndSet(WriteState.PENDING, WriteState.WITHDRAWN)) {
+            finish(current, "provider_forbidden")
+        }
     }
 
     private fun dismiss() {
@@ -199,10 +252,11 @@ internal class PhoneIntegrationApproval(private val activity: Activity, private 
     }
 
     private fun finish(current: Attempt, error: String?) {
+        if (attempt !== current) return
         attempt = null
-        current.active.set(false)
+        current.write.compareAndSet(WriteState.PENDING, WriteState.WITHDRAWN)
         current.prepareWhenFocused = null
-        current.request?.let(client::cancelEnable)
+        current.request?.let(client::retireEnable)
         current.done(error)
     }
 

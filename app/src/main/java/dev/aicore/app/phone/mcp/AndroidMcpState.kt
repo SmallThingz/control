@@ -1,5 +1,8 @@
 package dev.aicore.app.phone.mcp
 
+import dev.aicore.app.phone.newIdleSerialWorker
+import java.util.concurrent.Future
+
 internal data class AndroidMcpRoute internal constructor(
     internal val providerId: String,
     internal val identity: String,
@@ -103,6 +106,10 @@ internal class AndroidMcpState(
         if (isCurrent(selection)) advance(selection.providerId)
     }
 
+    /** An approval owner has withdrawn admission. Retire the selection even if that owner closes. */
+    fun retireEnable(selection: AndroidMcpSelection): Future<*> =
+        enableRetirements.submit { cancelEnable(selection) }
+
     @Synchronized
     fun disable(providerId: String): Boolean {
         advance(providerId)
@@ -137,5 +144,9 @@ internal class AndroidMcpState(
         }
         forcedOff.remove(providerId)
         return true
+    }
+
+    private companion object {
+        val enableRetirements = newIdleSerialWorker()
     }
 }

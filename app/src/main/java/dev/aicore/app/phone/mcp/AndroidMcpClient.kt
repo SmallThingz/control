@@ -122,7 +122,14 @@ internal class AndroidMcpEnableRequest internal constructor(
     val consent: PendingIntent?,
 )
 
-internal class AndroidMcpClient private constructor(private val context: Context) {
+internal interface AndroidMcpApprovalClient {
+    fun verifyExistingEnable(integration: AndroidMcpIntegration, admitted: () -> Boolean): Boolean
+    fun prepareEnable(integration: AndroidMcpIntegration, admitted: () -> Boolean): AndroidMcpEnableRequest
+    fun commitApprovedEnable(request: AndroidMcpEnableRequest, admitted: () -> Boolean, claimWrite: () -> Boolean)
+    fun retireEnable(request: AndroidMcpEnableRequest)
+}
+
+internal class AndroidMcpClient private constructor(private val context: Context) : AndroidMcpApprovalClient {
     private class InstalledProvider(
         val component: ComponentName,
         val uid: Int,
@@ -162,6 +169,9 @@ internal class AndroidMcpClient private constructor(private val context: Context
         requireUnlocked()
         return resolve(component(id))?.let { AndroidMcpIntegration(it.id, it.label, it.identity, it.description) }
     }
+
+    override fun prepareEnable(integration: AndroidMcpIntegration, admitted: () -> Boolean): AndroidMcpEnableRequest =
+        prepareEnable(integration.id, integration.identity, admitted)
 
     /** Call from a worker following a local user action, then launch consent from the foreground Activity. */
     fun prepareEnable(providerId: String, expectedIdentity: String? = null,
@@ -210,7 +220,7 @@ internal class AndroidMcpClient private constructor(private val context: Context
     }
 
     /** Reuse an existing authorized opt-in without advancing its route generation. */
-    fun verifyExistingEnable(integration: AndroidMcpIntegration, admitted: () -> Boolean): Boolean {
+    override fun verifyExistingEnable(integration: AndroidMcpIntegration, admitted: () -> Boolean): Boolean {
         requireUnlocked()
         requireAllowed(admitted)
         val provider = resolve(component(integration.id)) ?: unavailable()
@@ -224,18 +234,24 @@ internal class AndroidMcpClient private constructor(private val context: Context
     }
 
     /** Verify provider permission and persist the same installation and selection. */
-    fun commitApprovedEnable(request: AndroidMcpEnableRequest, admitted: () -> Boolean) {
+    override fun commitApprovedEnable(request: AndroidMcpEnableRequest, admitted: () -> Boolean,
+        claimWrite: () -> Boolean) {
         verifyEnable(request, admitted)
         val selection = request.selection
         val provider = resolve(component(selection.providerId)) ?: unavailable()
         checkSelection(provider, selection)
         if (provider.identity != selection.identity) changed()
-        if (!state.completeEnable(selection, admitted)) unavailable()
+        // The selection lock protects the final admission and write as one operation.
+        if (!state.completeEnable(selection) { admitted() && claimWrite() }) unavailable()
     }
 
     /** Cancels only this pending enable request, including when its Settings owner closes. */
     fun cancelEnable(request: AndroidMcpEnableRequest) {
         state.cancelEnable(request.selection)
+    }
+
+    override fun retireEnable(request: AndroidMcpEnableRequest) {
+        state.retireEnable(request.selection)
     }
 
     fun <T> withSettingsOptInTransaction(action: () -> T): T = state.withSettingsOptInTransaction(action)
