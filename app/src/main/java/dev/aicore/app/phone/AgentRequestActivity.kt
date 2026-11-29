@@ -2,7 +2,6 @@ package dev.aicore.app.phone
 
 import android.app.Activity
 import android.content.Context
-import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.PixelFormat
 import android.graphics.Rect
@@ -28,16 +27,22 @@ import smallthingz.ui.reverb.ReverbRequestWindowPlacement
 import smallthingz.ui.reverb.ReverbScreenTransition
 import smallthingz.ui.reverb.createReverbRequestPermissionDialog
 
+private data class QuestionSelection(val text: String, val start: Int, val end: Int)
+
 /** Fixed question content, not an agent-controlled layout or renderer. */
 private class AgentQuestionContent(
     context: Context,
     private val item: AgentRequestSnapshot,
-    initial: AgentRequestAnswer,
+    private val readDraft: () -> AgentRequestAnswer,
+    selection: QuestionSelection?,
     private val inputAllowed: () -> Boolean,
     private val save: (AgentRequestAnswer) -> Unit,
 ) : AutoCloseable {
     private val style = PhoneStyle(context)
     private var closed = false
+    private var binding = false
+    private var focused = false
+    private val initial = readDraft()
     private var selected = initial.optionId
     private val options = item.spec.options.map { NativeChoice(it.id, it.label, semantics = NativeChoiceSemantics.RADIO) }
     // One full-width row per option. Native choices retain wrapping text and radio semantics.
@@ -48,10 +53,12 @@ private class AgentQuestionContent(
         inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
         setSingleLine(false)
         setText(initial.text.orEmpty())
-        setSelection(text.length)
+        if (selection != null && selection.text == text.toString()) setSelection(selection.start, selection.end)
+        else setSelection(text.length)
         filters = arrayOf(InputFilter { source, start, end, dest, dstart, dend ->
+            if (binding) return@InputFilter null
             val candidate = dest.subSequence(0, dstart).toString() + source.subSequence(start, end) + dest.subSequence(dend, dest.length)
-            if (closed || !inputAllowed() || !isAttachedToWindow || !isShown || !hasWindowFocus()) dest.subSequence(dstart, dend)
+            if (!canEdit()) dest.subSequence(dstart, dend)
             else if (item.permitsAnswerEdit(AgentRequestAnswer(selected, dest.toString()), AgentRequestAnswer(selected, candidate))) null
             else {
                 this@AgentQuestionContent.error.visibility = View.VISIBLE
@@ -65,7 +72,22 @@ private class AgentQuestionContent(
         visibility = View.GONE
         accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
     }
-    val view = LinearLayout(context).apply {
+    val view: LinearLayout = object : LinearLayout(context) {
+        override fun dispatchWindowFocusChanged(hasFocus: Boolean) {
+            focusChanged(hasFocus)
+            super.dispatchWindowFocusChanged(hasFocus)
+        }
+
+        override fun onAttachedToWindow() {
+            super.onAttachedToWindow()
+            focusChanged(hasWindowFocus())
+        }
+
+        override fun onDetachedFromWindow() {
+            focused = false
+            super.onDetachedFromWindow()
+        }
+    }.apply {
         orientation = LinearLayout.VERTICAL
         addView(style.text(item.spec.message))
         choices?.let { addView(it) }
@@ -75,7 +97,7 @@ private class AgentQuestionContent(
     private val watcher = object : TextWatcher {
         override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
         override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
-            if (!closed && inputAllowed()) {
+            if (canEdit()) {
                 error.visibility = View.GONE
                 save(answer())
             }
@@ -86,7 +108,7 @@ private class AgentQuestionContent(
         choices?.apply {
             bind(options, selected)
             onSelectionRequest = { id ->
-                if (closed || !inputAllowed()) false else {
+                if (!canEdit()) false else {
                     selected = if (selected == id) null else id
                     bind(options, selected)
                     error.visibility = View.GONE
@@ -97,8 +119,39 @@ private class AgentQuestionContent(
         }
         editor.addTextChangedListener(watcher)
     }
-    fun answer() = AgentRequestAnswer(selected, editor.text.toString())
-    fun validatedAnswer(): AgentRequestAnswer? = answer().takeIf { item.accepts(it) }.also {
+    private fun focusChanged(hasFocus: Boolean) {
+        focused = false
+        if (!hasFocus || closed) return
+        val current = readDraft()
+        if (closed) return
+        binding = true
+        try {
+            if (selected != current.optionId) {
+                selected = current.optionId
+                choices?.bind(options, selected)
+                error.visibility = View.GONE
+            }
+            val text = current.text.orEmpty()
+            if (editor.text.toString() != text) {
+                editor.setText(text)
+                editor.setSelection(text.length)
+                error.visibility = View.GONE
+            }
+        } finally {
+            binding = false
+        }
+        focused = true
+    }
+    private fun canEdit(): Boolean = !closed && focused && !binding &&
+        editor.isAttachedToWindow && editor.isShown && editor.hasWindowFocus() && inputAllowed()
+    fun selection(): QuestionSelection? {
+        val start = editor.selectionStart
+        val end = editor.selectionEnd
+        return if (start in 0..editor.length() && end in 0..editor.length())
+            QuestionSelection(editor.text.toString(), start, end) else null
+    }
+    private fun answer() = AgentRequestAnswer(selected, editor.text.toString())
+    fun validatedAnswer(): AgentRequestAnswer? = if (!canEdit()) null else answer().takeIf { item.accepts(it) }.also {
         if (it == null) error.visibility = View.VISIBLE
     }
     override fun close() {
@@ -110,7 +163,7 @@ private class AgentQuestionContent(
 
 private interface AgentPanel : AutoCloseable {
     val surface: View
-    fun draft(): AgentRequestAnswer? = null
+    fun selection(): QuestionSelection? = null
 }
 
 private class AgentRequestPanel(
@@ -133,14 +186,15 @@ private class AgentRequestPanel(
 private class AgentQuestionPanel(
     context: Context,
     item: AgentRequestSnapshot,
-    initial: AgentRequestAnswer,
+    readDraft: () -> AgentRequestAnswer,
+    selection: QuestionSelection?,
     inputAllowed: () -> Boolean,
     save: (AgentRequestAnswer) -> Unit,
     respond: (String, AgentRequestAnswer?) -> Unit,
 ) : AgentPanel {
     private val style = PhoneStyle(context)
     private var closed = false
-    private val content = AgentQuestionContent(context, item, initial, inputAllowed, save)
+    private val content = AgentQuestionContent(context, item, readDraft, selection, inputAllowed, save)
     private val deny = style.button(context.getString(R.string.rc_main_cancel)) {
         if (!closed && inputAllowed()) respond("dismissed", null)
     }
@@ -164,7 +218,7 @@ private class AgentQuestionPanel(
                 availableHeight = { Rect().also(::getWindowVisibleDisplayFrame).height() }))
         }
     }
-    override fun draft() = content.answer()
+    override fun selection() = content.selection()
     override fun close() {
         closed = true
         try { content.close() } finally {
@@ -206,7 +260,8 @@ class AgentRequestActivity : Activity() {
                 else dialog?.setBusy(false)
             }
             dialog = if (item.spec.kind == "question") {
-                val content = AgentQuestionContent(this, item, requests.draft(id, token),
+                val content = AgentQuestionContent(this, item, { requests.draft(id, token) },
+                    lastNonConfigurationInstance as? QuestionSelection,
                     { visibility != null && requests.forUi(id, token) != null },
                     { requests.saveDraft(id, token, it) }).also { question = it }
                 NativePermissionDialog(this, style.reverbTheme.controlTheme,
@@ -247,10 +302,9 @@ class AgentRequestActivity : Activity() {
         if (AgentRequests.get(this).forUi(id, token) == null) finish()
     }
 
+    override fun onRetainNonConfigurationInstance(): Any? = question?.selection()
+
     override fun onStop() {
-        val id = requestId
-        val token = responseToken
-        if (id != null && token != null) question?.answer()?.let { AgentRequests.get(this).saveDraft(id, token, it) }
         visibility?.close()
         visibility = null
         super.onStop()
@@ -333,12 +387,12 @@ internal class AgentRequestOverlay(
         holder.addView(panel.surface, ReverbRequestWindowPlacement.contentParameters())
     }
 
-    private fun createPanel(context: Context, generation: Long): AgentPanel {
+    private fun createPanel(context: Context, generation: Long, selection: QuestionSelection? = null): AgentPanel {
         fun admitted() = lifetime.active && lifetime.generation == generation
         fun respond(response: String, answer: AgentRequestAnswer? = null) {
             lifetime.submit(generation) { resolve(request.id, token, response, answer) }
         }
-        return if (request.spec.kind == "question") AgentQuestionPanel(context, request, readDraft(),
+        return if (request.spec.kind == "question") AgentQuestionPanel(context, request, readDraft, selection,
             { admitted() && holder.hasWindowFocus() },
             { if (admitted()) saveDraft(it) }, ::respond)
         else AgentRequestPanel(context, request) { respond(it) }
@@ -377,8 +431,7 @@ internal class AgentRequestOverlay(
     fun reconcileAppearance() {
         try {
             val next = appearance()
-            // Capture before refresh retires the generation; a draft is not request identity.
-            if (next != lifetime.appearance) panel.draft()?.let(saveDraft)
+            val selection = if (next != lifetime.appearance) panel.selection() else null
             lifetime.refresh(next, retire = {
                 retirePanel()
                 holder.removeAllViews()
@@ -387,7 +440,7 @@ internal class AgentRequestOverlay(
                 // with the committed mode and current resources; retain request, expiry and window.
                 val themed = PhoneTheme.wrap(app, next.mode)
                 windows.updateViewLayout(holder, parameters(themed))
-                panel = createPanel(themed, generation)
+                panel = createPanel(themed, generation, selection)
                 holder.addView(panel.surface, ReverbRequestWindowPlacement.contentParameters())
                 panel.surface.requestApplyInsets()
             })

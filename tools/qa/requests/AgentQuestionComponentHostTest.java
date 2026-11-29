@@ -64,6 +64,7 @@ public final class AgentQuestionComponentHostTest {
     private FrameLayout holder;
     private AgentQuestionPanel panel;
     private AgentRequestAnswer draft = new AgentRequestAnswer(null, null);
+    private int draftWrites;
     private final List<String> responses = new ArrayList<>();
     private final List<AgentRequestAnswer> answers = new ArrayList<>();
     private boolean inputEnabled = true;
@@ -105,6 +106,7 @@ public final class AgentQuestionComponentHostTest {
     }
 
     private void open(AgentRequestSnapshot item, NativeThemeMode mode, int height) {
+        QuestionSelection selection = panel == null ? null : panel.selection();
         if (controller == null) {
             if (rtl) RuntimeEnvironment.setQualifiers("ar-rEG-w" + viewportWidth + "dp-h640dp-mdpi");
             RuntimeEnvironment.setFontScale(fontScale);
@@ -120,9 +122,9 @@ public final class AgentQuestionComponentHostTest {
         configuration.fontScale = fontScale;
         if (rtl) configuration.setLocale(Locale.forLanguageTag("ar"));
         Context themed = PhoneTheme.INSTANCE.wrap(activity.createConfigurationContext(configuration), mode);
-        panel = new AgentQuestionPanel(themed, item, draft,
+        panel = new AgentQuestionPanel(themed, item, () -> draft, selection,
             () -> inputEnabled && activity.hasWindowFocus() && holder.isShown(),
-            answer -> { draft = answer; return Unit.INSTANCE; },
+            this::saveDraft,
             (response, answer) -> { responses.add(response); answers.add(answer); return Unit.INSTANCE; });
         holder.addView(panel.getSurface(), new FrameLayout.LayoutParams(viewportWidth, height));
         controller.windowFocusChanged(true);
@@ -130,6 +132,12 @@ public final class AgentQuestionComponentHostTest {
         assertTrue("Framework-simulated Activity focus is admitted", activity.hasWindowFocus());
         assertTrue(panel.getSurface().isAttachedToWindow());
         assertTrue(panel.getSurface().getHeight() > 0);
+    }
+
+    private Unit saveDraft(AgentRequestAnswer answer) {
+        draftWrites++;
+        draft = answer;
+        return Unit.INSTANCE;
     }
 
     @Test public void zeroOptionsAlwaysEditsAndInvalidSubmissionCanRetry() throws Exception {
@@ -158,8 +166,13 @@ public final class AgentQuestionComponentHostTest {
         type(editor(), "  Keep this draft\nexactly  ");
         AgentRequestAnswer retained = draft;
         EditText retired = editor();
+        retired.setSelection(2, 6);
+        int writes = draftWrites;
         open(item, NativeThemeMode.DARK, 600);
-        assertEquals(retained, panel.draft());
+        assertEquals(writes, draftWrites);
+        assertEquals(2, editor().getSelectionStart());
+        assertEquals(6, editor().getSelectionEnd());
+        assertTrue(descendants(panel.getSurface(), NativeChip.class).get(1).isChecked());
         assertEquals("  Keep this draft\nexactly  ", editor().getText().toString());
         retired.setText("retired input");
         assertEquals(retained, draft);
@@ -168,12 +181,114 @@ public final class AgentQuestionComponentHostTest {
         assertNotNull(pendingInput);
         inputEnabled = false;
         assertTrue(pendingInput.commitText("hidden input", 1));
-        assertEquals(retained, panel.draft());
+        assertEquals(retained, draft);
+        assertEquals(retained.getText(), editor().getText().toString());
+        assertEquals(writes, draftWrites);
         inputEnabled = true;
         capture("02-choice-and-text-dark");
-        click("Send");
+        checkReturningWindows(item);
         assertEquals(List.of("answered"), responses);
-        assertEquals(retained, answers.get(0));
+        checkStaleAppearanceRebuild(item);
+    }
+
+    private void checkReturningWindows(AgentRequestSnapshot item) {
+        EditText first = editor();
+        assertTrue(first.requestFocus());
+        InputConnection stale = first.onCreateInputConnection(new EditorInfo());
+        assertNotNull(stale);
+        controller.windowFocusChanged(false);
+        ActivityController<Host> other = Robolectric.buildActivity(Host.class).setup().visible();
+        // The notification dialog supplies a visibility check independent of window focus.
+        AgentQuestionContent content = new AgentQuestionContent(other.get(), item, () -> draft,
+            null, () -> true, this::saveDraft);
+        try {
+            other.get().setContentView(content.getView());
+            other.windowFocusChanged(true);
+            settle();
+            EditText second = descendants(content.getView(), EditText.class).get(0);
+            List<NativeChip> options = descendants(content.getView(), NativeChip.class);
+            assertTrue(options.get(0).performAccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK, null));
+            assertTrue(second.requestFocus());
+            second.selectAll();
+            type(second, "11 am");
+            AgentRequestAnswer newer = new AgentRequestAnswer("one", "11 am");
+            assertEquals(newer, draft);
+            int writes = draftWrites;
+            stale.commitText("late", 1);
+            assertEquals(writes, draftWrites);
+            other.windowFocusChanged(false);
+            controller.windowFocusChanged(true);
+            settle();
+            assertEquals(newer.getText(), first.getText().toString());
+            assertTrue(descendants(panel.getSurface(), NativeChip.class).get(0).isChecked());
+            assertEquals(writes, draftWrites);
+            first.selectAll();
+            type(first, "noon");
+            assertEquals(new AgentRequestAnswer("one", "noon"), draft);
+            writes = draftWrites;
+            second.getText().replace(0, second.length(), "late dialog edit");
+            assertEquals(writes, draftWrites);
+            assertEquals("11 am", second.getText().toString());
+            first.setSelection(1, 3);
+            controller.windowFocusChanged(false);
+            other.windowFocusChanged(true);
+            settle();
+            assertEquals("noon", second.getText().toString());
+            assertTrue(options.get(1).performAccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK, null));
+            assertEquals(new AgentRequestAnswer("two", "noon"), draft);
+            other.windowFocusChanged(false);
+            writes = draftWrites;
+            controller.windowFocusChanged(true);
+            settle();
+            assertEquals(writes, draftWrites);
+            assertEquals(1, first.getSelectionStart());
+            assertEquals(3, first.getSelectionEnd());
+            // Retire a stale panel with a noncollapsed range after the other window changes its text.
+            controller.windowFocusChanged(false);
+            other.windowFocusChanged(true);
+            assertTrue(second.requestFocus());
+            second.selectAll();
+            type(second, "Thursday");
+            other.windowFocusChanged(false);
+            writes = draftWrites;
+            open(item, NativeThemeMode.LIGHT, 600);
+            assertEquals(writes, draftWrites);
+            assertEquals("Thursday", editor().getText().toString());
+            assertEquals(editor().length(), editor().getSelectionStart());
+            assertEquals(editor().length(), editor().getSelectionEnd());
+            click("Send");
+            assertEquals(draft, answers.get(answers.size() - 1));
+        } finally {
+            content.close();
+            other.pause().stop().destroy();
+        }
+    }
+
+    private void checkStaleAppearanceRebuild(AgentRequestSnapshot item) {
+        List<AgentRequestAnswer> reads = new ArrayList<>();
+        String qualifiers = RuntimeEnvironment.getQualifiers();
+        AgentRequestOverlay overlay = new AgentRequestOverlay(activity, item, "fixture",
+            (id, token, response, answer) -> { throw new AssertionError("Unexpected response"); },
+            () -> { reads.add(draft); return draft; }, this::saveDraft);
+        try {
+            overlay.show();
+            settle();
+            // Model the other presentation's already-admitted edit before the panel rebuilds.
+            AgentRequestAnswer newer = new AgentRequestAnswer("one", "tomorrow");
+            saveDraft(newer);
+            int writes = draftWrites;
+            reads.clear();
+            RuntimeEnvironment.setQualifiers("w640dp-h360dp-land-mdpi");
+            overlay.reconcileAppearance();
+            assertTrue("Replacement installed", overlay.isActive());
+            assertFalse("Replacement read the draft", reads.isEmpty());
+            assertTrue(reads.stream().allMatch(newer::equals));
+            assertEquals(writes, draftWrites);
+            assertEquals(newer, draft);
+        } finally {
+            overlay.close();
+            RuntimeEnvironment.setQualifiers(qualifiers);
+        }
     }
 
     @Test @Config(qualifiers = "w380dp-h640dp-mdpi")
