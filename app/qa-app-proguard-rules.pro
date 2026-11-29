@@ -138,6 +138,13 @@
 }
 -keep class dev.aicore.app.phone.PhoneActivity {
 }
+-keep class dev.aicore.app.phone.PhoneAppTools {
+  public static java.lang.String dispatchTopics(java.lang.String, java.lang.String);
+  public void initialize(android.content.Context);
+  public void snapshotTopics(java.io.File, java.io.File);
+  public void validateTopics(java.io.File);
+  dev.aicore.app.phone.PhoneAppTools INSTANCE;
+}
 -keep class dev.aicore.app.phone.PhoneAppearance {
   public <init>(android.content.Context, smallthingz.ui.components.NativeThemeMode);
   public android.content.res.Resources getResources();
@@ -149,6 +156,15 @@
 }
 -keep class dev.aicore.app.phone.PhoneBridgeNative {
   public static boolean isRunning();
+}
+-keep class dev.aicore.app.phone.PhoneMcpProviderSettings {
+  public <init>(android.app.Activity, dev.aicore.app.phone.PhoneStyle, java.util.concurrent.Executor, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function1);
+  public boolean getHasDraft();
+  public boolean getReadyForDraftApply();
+  public static void refresh$default(dev.aicore.app.phone.PhoneMcpProviderSettings, boolean, int, java.lang.Object);
+  public void restoreDraft(dev.aicore.app.phone.RetainedSettingsIntegrationConsent);
+  public dev.aicore.app.phone.RetainedSettingsIntegrationConsent retainDraft();
+  public void verifyDraft(kotlin.jvm.functions.Function1);
 }
 -keep class dev.aicore.app.phone.PhonePermissionCard {
   public <init>(android.content.Context, dev.aicore.app.phone.PhoneStyle, int, int, kotlin.jvm.functions.Function0);
@@ -199,6 +215,31 @@
   public smallthingz.ui.components.NativeThemeMode windowMode(android.content.Context);
   dev.aicore.app.phone.PhoneTheme INSTANCE;
 }
+-keep class dev.aicore.app.phone.PhoneTopics$Companion {
+  public java.lang.String dispatch(java.io.File, java.lang.String, java.lang.String);
+  public org.json.JSONObject json$app(kotlin.Pair[]);
+}
+-keep class dev.aicore.app.phone.PhoneTopics {
+  public <init>(java.io.File, kotlin.jvm.functions.Function0);
+  public <init>(java.io.File, kotlin.jvm.functions.Function0, int, kotlin.jvm.internal.DefaultConstructorMarker);
+  public org.json.JSONObject dispatch(java.lang.String, java.lang.Object);
+  dev.aicore.app.phone.PhoneTopics$Companion Companion;
+}
+-keep class dev.aicore.app.phone.PhoneTopicsArchive {
+  public void snapshot$app(java.io.File, java.io.File, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0);
+  public void snapshot(java.io.File, java.io.File);
+  public void validate(java.io.File);
+  dev.aicore.app.phone.PhoneTopicsArchive INSTANCE;
+}
+-keep class dev.aicore.app.phone.PhoneTopicsDatabase {
+  public java.util.List getTables();
+  public static android.database.sqlite.SQLiteDatabase open$default(dev.aicore.app.phone.PhoneTopicsDatabase, java.io.File, boolean, boolean, boolean, int, java.lang.Object);
+  dev.aicore.app.phone.PhoneTopicsDatabase INSTANCE;
+}
+-keep class dev.aicore.app.phone.PhoneTopicsDatabaseKt {
+  public static java.util.List topicRows(android.database.sqlite.SQLiteDatabase, java.lang.String, java.lang.Object[]);
+  public static void topicWrite(android.database.sqlite.SQLiteDatabase, java.lang.String, java.lang.Object[]);
+}
 -keep enum dev.aicore.app.phone.PhoneTunnel$State {
   dev.aicore.app.phone.PhoneTunnel$State CONNECTED;
   dev.aicore.app.phone.PhoneTunnel$State STOPPED;
@@ -211,6 +252,9 @@
 -keep class dev.aicore.app.phone.RememberedControllerStore {
   public <init>(android.content.Context);
   public java.lang.Object withTransferRecords(kotlin.jvm.functions.Function1);
+}
+-keep class dev.aicore.app.phone.RetainedSettingsIntegrationConsent {
+  public <init>(java.util.Map, java.util.Map);
 }
 -keep class dev.aicore.app.phone.SettingsIntegrationDraft {
   public <init>();
@@ -327,6 +371,8 @@
 }
 -keep class kotlin.collections.CollectionsKt__CollectionsKt {
   public static java.util.List listOf(java.lang.Object[]);
+  public static java.util.List mutableListOf(java.lang.Object[]);
+  public static void throwCountOverflow();
   public static void throwIndexOverflow();
 }
 -keep class kotlin.collections.CollectionsKt__IterablesKt {
@@ -334,6 +380,7 @@
 }
 -keep class kotlin.collections.CollectionsKt___CollectionsKt {
   public static java.util.List distinct(java.lang.Iterable);
+  public static java.lang.String joinToString$default(java.lang.Iterable, java.lang.CharSequence, java.lang.CharSequence, java.lang.CharSequence, int, java.lang.CharSequence, kotlin.jvm.functions.Function1, int, java.lang.Object);
   public static java.lang.Object last(java.util.List);
   public static java.util.List plus(java.util.Collection, java.lang.Iterable);
   public static java.util.List plus(java.util.Collection, java.lang.Object);
@@ -346,8 +393,10 @@
 }
 -keep class kotlin.collections.MapsKt__MapsJVMKt {
   public static int mapCapacity(int);
+  public static java.util.Map mapOf(kotlin.Pair);
 }
 -keep class kotlin.collections.MapsKt__MapsKt {
+  public static java.util.Map emptyMap();
   public static java.lang.Object getValue(java.util.Map, java.lang.Object);
   public static java.util.Map mapOf(kotlin.Pair[]);
   public static java.util.Map plus(java.util.Map, java.util.Map);
@@ -411,6 +460,20 @@
 -keep class kotlin.io.CloseableKt {
   public static void closeFinally(java.io.Closeable, java.lang.Throwable);
 }
+-keep class kotlin.io.FilesKt {
+}
+-keep class kotlin.io.FilesKt__FileReadWriteKt {
+  public static byte[] readBytes(java.io.File);
+  public static java.lang.String readText$default(java.io.File, java.nio.charset.Charset, int, java.lang.Object);
+  public static void writeText$default(java.io.File, java.lang.String, java.nio.charset.Charset, int, java.lang.Object);
+}
+-keep class kotlin.io.FilesKt__UtilsKt {
+  public static java.io.File copyTo$default(java.io.File, java.io.File, boolean, int, int, java.lang.Object);
+  public static boolean deleteRecursively(java.io.File);
+}
+-keep class kotlin.jdk7.AutoCloseableKt {
+  public static void closeFinally(java.lang.AutoCloseable, java.lang.Throwable);
+}
 -keep @interface kotlin.jvm.JvmName {
   public java.lang.String name();
 }
@@ -431,6 +494,7 @@
 -keep class kotlin.jvm.internal.DefaultConstructorMarker {
 }
 -keep class kotlin.jvm.internal.FunctionReferenceImpl {
+  public <init>(int, java.lang.Class, java.lang.String, java.lang.String, int);
   public <init>(int, java.lang.Object, java.lang.Class, java.lang.String, java.lang.String, int);
 }
 -keep class kotlin.jvm.internal.Intrinsics {
@@ -461,6 +525,13 @@
 -keep @interface kotlin.jvm.internal.SourceDebugExtension {
   public java.lang.String[] value();
 }
+-keep class kotlin.jvm.internal.SpreadBuilder {
+  public <init>(int);
+  public void add(java.lang.Object);
+  public void addSpread(java.lang.Object);
+  public int size();
+  public java.lang.Object[] toArray(java.lang.Object[]);
+}
 -keep class kotlin.jvm.internal.StringCompanionObject {
   kotlin.jvm.internal.StringCompanionObject INSTANCE;
 }
@@ -468,6 +539,9 @@
 }
 -keep class kotlin.math.MathKt__MathJVMKt {
   public static int roundToInt(float);
+}
+-keep class kotlin.ranges.LongRange {
+  public <init>(long, long);
 }
 -keep class kotlin.ranges.RangesKt {
 }
@@ -494,6 +568,14 @@
 }
 -keep class kotlin.text.Charsets {
   java.nio.charset.Charset US_ASCII;
+}
+-keep class kotlin.text.StringsKt {
+}
+-keep class kotlin.text.StringsKt__StringsJVMKt {
+  public static java.lang.String repeat(java.lang.CharSequence, int);
+}
+-keep class kotlin.text.StringsKt__StringsKt {
+  public static boolean contains$default(java.lang.CharSequence, java.lang.CharSequence, boolean, int, java.lang.Object);
 }
 -keep class kotlin.time.Duration$Companion {
 }
@@ -770,5 +852,11 @@
 }
 -keep,allowshrinking class kotlin.collections.SetsKt___SetsKt {
 }
+-keep,allowshrinking class kotlin.io.FilesKt__FileTreeWalkKt {
+}
 -keep,allowshrinking class kotlin.sequences.SequencesKt___SequencesJvmKt {
+}
+-keep,allowshrinking class kotlin.text.StringsKt___StringsJvmKt {
+}
+-keep,allowshrinking class kotlin.text.StringsKt___StringsKt {
 }
