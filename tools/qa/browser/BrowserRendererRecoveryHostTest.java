@@ -412,6 +412,8 @@ public class BrowserRendererRecoveryHostTest {
         exports = new ControlExports(activity, null, BrowserRendererRecoveryHostTest::done,
             () -> null, BrowserRendererRecoveryHostTest::done, (message, tone) -> {
                 throw new AssertionError("Unexpected export feedback: " + message);
+            }, message -> {
+                throw new AssertionError("Unexpected export feedback dismissal: " + message);
             });
         assertFalse(ControlExports.Companion.getBrowserBusy());
         browser = new PhoneBrowserView(activity, new PhoneStyle(activity, NativeThemeMode.LIGHT),

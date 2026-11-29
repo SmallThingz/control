@@ -1,5 +1,6 @@
 package dev.aicore.app.phone
 
+import dev.aicore.app.R
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assert.assertThrows
@@ -36,6 +37,51 @@ class ControlTransferFeedbackTest {
         restored.offer(101) // A different operation with the same result text.
         restored.deliver({ true }, shown::add)
         assertEquals(listOf(101, 101), shown)
+    }
+
+    @Test fun retiringAnInvalidBackupPreservesUnrelatedOutcomesAndAFreshInvalidBackup() {
+        val invalid = R.string.rc_transfer_backup_invalid
+        val feedback = ControlTransferFeedback()
+        feedback.offer(101)
+        feedback.offer(invalid)
+        feedback.offer(202)
+        val older = feedback.checkpoint()
+
+        feedback.retireInvalidBackup()
+        assertEquals(older.consumedThrough, feedback.checkpoint().consumedThrough)
+        feedback.offer(invalid)
+        feedback.restore(older)
+
+        val shown = mutableListOf<Int>()
+        feedback.deliver({ true }, shown::add)
+        assertEquals(listOf(101, 202, invalid), shown)
+        feedback.restore(older)
+        feedback.deliver({ true }, shown::add)
+        assertEquals(listOf(101, 202, invalid), shown)
+    }
+
+    @Test fun invalidBackupRetirementSurvivesOutOfOrderCheckpointRestore() {
+        val invalid = R.string.rc_transfer_backup_invalid
+        val feedback = ControlTransferFeedback()
+        feedback.offer(101)
+        feedback.offer(invalid)
+        feedback.offer(202)
+        val older = feedback.checkpoint()
+        feedback.retireInvalidBackup()
+        feedback.offer(invalid)
+        val newer = feedback.checkpoint()
+
+        // A fresh owner can receive a stale checkpoint before or after the current one.
+        for (checkpoints in listOf(listOf(newer, older), listOf(older, newer))) {
+            val recreated = ControlTransferFeedback()
+            checkpoints.forEach(recreated::restore)
+            val shown = mutableListOf<Int>()
+            recreated.deliver({ true }, shown::add)
+            assertEquals(listOf(101, 202, invalid), shown)
+            checkpoints.forEach(recreated::restore)
+            recreated.deliver({ true }, shown::add)
+            assertEquals(listOf(101, 202, invalid), shown)
+        }
     }
 
     @Test fun reentrantRenderCannotDeliverTheSameOutcomeTwice() {

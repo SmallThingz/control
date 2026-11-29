@@ -269,7 +269,8 @@ class PhoneActivity : Activity() {
         super.onCreate(savedInstanceState)
         // Android clears lastNonConfigurationInstance before onResume.
         incomingAppearanceSession = lastNonConfigurationInstance as? RetainedAppearanceSession
-        exports = ControlExports(this, savedInstanceState, ::closeBrowser, { preparedToken?.value }, ::render, ::showFeedback)
+        exports = ControlExports(this, savedInstanceState, ::closeBrowser, { preparedToken?.value }, ::render,
+            ::showFeedback, ::dismissFeedback)
         ControlExports.takeImportedPreparedBearer()?.let { preparedToken = McpBearer.supplied(it) }
         PhoneTunnel.initialize(this)
         showReconnectNotice = savedInstanceState?.getBoolean(RECONNECT_AFTER_FOREGROUND_SESSION) == true
