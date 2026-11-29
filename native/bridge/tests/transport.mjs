@@ -236,8 +236,12 @@ export async function runTransport(mcp, device, store) {
   var continuations = new Set(["request_key", "receipt_continuation", "cancel_continuation"]);
   var request_show = request_tools["show"]["inputSchema"];
   assert(truth(eq(setOf(request_show["required"]), new Set(["title", "message", "kind"]))), "Transport assertion 213");
-  assert(truth(eq(setOf(request_show["properties"]), union(continuations, new Set(["title", "message", "kind", "delivery", "timeout_seconds"])))), "Transport assertion 214");
-  assert(truth(eq(request_show["properties"]["kind"]["enum"], ["message", "approval"])), "Transport assertion 215");
+  assert(truth(eq(setOf(request_show["properties"]), union(continuations, new Set(["title", "message", "kind", "options", "delivery", "timeout_seconds"])))), "Transport assertion 214");
+  assert(truth(eq(request_show["properties"]["kind"]["enum"], ["message", "approval", "question"])), "Transport assertion 215");
+  assert.equal(request_show.properties.options.maxItems, 8);
+  assert(!Object.hasOwn(request_show.properties.options, "minItems"), "Text-only questions need no choices");
+  assert.deepEqual(request_show.properties.options.items.required, ["id", "label"]);
+  assert.equal(request_show.properties.options.items.additionalProperties, false);
   assert(truth(eq(request_show["properties"]["delivery"]["enum"], ["notification", "overlay"])), "Transport assertion 216");
   for (var name of ["status", "cancel"]) {
     var schema = request_tools[name]["inputSchema"];
@@ -434,6 +438,28 @@ export async function runTransport(mcp, device, store) {
   var denied_notification = {"op": "show", "status": "error", "error": "notification_denied"};
   (await phone("result", {"session": termux_only, "id": request_id_from_tool, "outcome": "completed", "mcp_result": denied_notification}));
   assert(truth(eq((await call(one, "job", {"id": request_id_from_tool}))["mcp_result"], denied_notification)), "Transport assertion 435");
+  // Questions permit a typed answer whether choices are present or the UI is text-only.
+  for (const [index, options] of [[{id: "first", label: "First choice"}], []].entries()) {
+    const question = {title: "Fixture question", message: "Choose or type", kind: "question", options};
+    const submitted = await raw_call(one, module_call("requests", "show", question));
+    const offered = (await phone("poll", {session: termux_only})).request;
+    assert.equal(offered.id, submitted.id);
+    assert.equal(offered.action, "user_request");
+    assert.equal(offered.user_request.kind, "question");
+    assert.deepEqual(offered.user_request.options, options);
+    await phone("claim", {session: termux_only, id: submitted.id});
+    const questionId = (index === 0 ? "a" : "b").repeat(32);
+    const pending = {op: "show", status: "ok", value: {request_id: questionId, state: "pending", delivery: "overlay"}};
+    await phone("result", {session: termux_only, id: submitted.id, outcome: "completed", mcp_result: pending});
+    assert.deepEqual((await call(one, "job", {id: submitted.id})).mcp_result, pending);
+    const status = await raw_call(one, module_call("requests", "status", {request_id: questionId}));
+    assert.equal((await phone("poll", {session: termux_only})).request.id, status.id);
+    await phone("claim", {session: termux_only, id: status.id});
+    const answered = {op: "status", status: "ok", value: {
+      request_id: questionId, state: "answered", delivery: "overlay", answer: {text: "Typed answer 多言語"}}};
+    await phone("result", {session: termux_only, id: status.id, outcome: "completed", mcp_result: answered});
+    assert.deepEqual((await call(one, "job", {id: status.id})).mcp_result, answered);
+  }
   assert(truth((await phone("poll", {"session": termux_only, "cdp_backend": {"package_name": "", "revision": "2".repeat(32)}}))["request"] === null), "Transport assertion 436");
   assert(truth((await call(one, "mode"))["user_requests_supported"] === false), "Transport assertion 438");
   (await call(one, "ui", {"action": "cdp_snapshot"}, true));
