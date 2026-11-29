@@ -771,19 +771,23 @@ class PhoneActivity : Activity() {
         }
     } else savedController(RememberedControllerKind.ON_DEVICE_MCP)?.takeIf { preparedToken == null }
 
-    private fun canStartController() = foreground && hasWindowFocus() && !isFinishing && !isDestroyed && pairing == null &&
+    private fun tunnelAllowsStart(local: Boolean) = !local || !PhoneTunnel.quickClosePending
+
+    private fun canStartController(local: Boolean) = foreground && hasWindowFocus() && !isFinishing && !isDestroyed && pairing == null &&
+        tunnelAllowsStart(local) &&
         !CrossAppSessionService.ownsSession && !controllerChanging &&
         PhoneSession.current == null && controllerMetadataReady && controllerStart == null && !savingTunnelConfig &&
         inFlightSettingsApply == null &&
         !exports.busy && !targetVerificationPending && !requestingNotifications && !BridgeAvailabilityService.restoringSession()
 
     private fun loadController(
+        local: Boolean,
         read: (() -> Boolean) -> RememberedControllerRead<RememberedControllerCredentials>,
         use: (RememberedControllerCredentials) -> Unit,
     ) {
         val admission = AtomicBoolean(true)
         val storedRevision = controllerStoreRevision
-        fun admitted() = admission.get() && controllerStoreRevision == storedRevision
+        fun admitted() = admission.get() && controllerStoreRevision == storedRevision && tunnelAllowsStart(local)
         controllerStart = admission
         controllerMessage = R.string.rc_controller_loading
         render()
@@ -793,7 +797,7 @@ class PhoneActivity : Activity() {
                 if (controllerStart !== admission) return@post
                 controllerStart = null
                 controllerMessage = 0
-                if (!admitted() || !canStartController()) {
+                if (!admitted() || !canStartController(local)) {
                     showFeedback(getString(R.string.rc_main_start_cancelled))
                     readController(); render(); return@post
                 }
@@ -2110,7 +2114,7 @@ class PhoneActivity : Activity() {
             handler.post {
                 if (controllerStart !== admission) return@post
                 controllerStart = null
-                if (!admission.get() || !canStartController() || provider != PhoneTunnel.provider(app)) {
+                if (!admission.get() || !canStartController(local = true) || provider != PhoneTunnel.provider(app)) {
                     render()
                     return@post
                 }
@@ -2345,7 +2349,7 @@ class PhoneActivity : Activity() {
             val title = if (key == "shizuku") shizukuTitle else targets.getValue(key)
             bindTargetChoice(key, choice, title, display, canEdit && offered)
         }
-        val canStart = activeTargets.isNotEmpty() &&
+        val canStart = activeTargets.isNotEmpty() && tunnelAllowsStart(local = true) &&
             PhoneSession.current == null && !openingController && !targetVerificationPending
         val sessionLabel = when {
             running -> R.string.rc_home_stop
@@ -2459,7 +2463,7 @@ class PhoneActivity : Activity() {
 
     private fun start(local: Boolean = !externalBridge) {
         if (!controllerMetadataReady && !controllerChanging) { readController(); render(); return }
-        if (!canStartController()) {
+        if (!canStartController(local)) {
             showFeedback(getString(R.string.rc_main_start_failed))
             render(); return
         }
@@ -2472,7 +2476,7 @@ class PhoneActivity : Activity() {
         if (effective.isEmpty()) { render(); return }
         val profile = controllerForNormalStart(local)
         if (profile != null) {
-            loadController({ admitted -> controllerStore.loadForStart(profile, admitted) }) { saved ->
+            loadController(local, { admitted -> controllerStore.loadForStart(profile, admitted) }) { saved ->
                 if (controllerForNormalStart(local) != profile) { render(); return@loadController }
                 val refreshed = effectiveTargets()
                 if (refreshed.isEmpty()) { render(); return@loadController }
@@ -2490,7 +2494,7 @@ class PhoneActivity : Activity() {
                         showFeedback(R.string.rc_controller_save_failed)
                     } else if (preparedToken === bearer) {
                         val profile = savedController(RememberedControllerKind.ON_DEVICE_MCP)
-                        if (profile != null && canStartController()) {
+                        if (profile != null && canStartController(local = true)) {
                             startPairing(effectiveTargets(), mcp = bearer, backgroundController = profile)
                         } else clearPreparation()
                     }
@@ -2500,7 +2504,7 @@ class PhoneActivity : Activity() {
                 showFeedback(getString(R.string.rc_main_controller_unavailable)); render(); return
             } else {
                 val label = getString(R.string.rc_controller_local)
-                loadController({ admitted -> controllerStore.loadOrCreateNative(label, admitted) { randomToken() } }) { saved ->
+                loadController(local, { admitted -> controllerStore.loadOrCreateNative(label, admitted) { randomToken() } }) { saved ->
                     val mcp = requireNotNull(McpBearer.supplied(saved.bearer))
                     startPairing(effectiveTargets(), mcp = mcp, backgroundController = saved.profile)
                 }

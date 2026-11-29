@@ -62,6 +62,7 @@ internal object PhoneTunnel {
         var wake = 0L
     }
     private val quick = AtomicReference<QuickRun?>()
+    val quickClosePending: Boolean get() = quick.get()?.stopping?.get() == true
     private class QuickEndpoint(val run: QuickRun, val attempt: QuickAttempt, val origin: String)
     private val quickEndpoint = AtomicReference<QuickEndpoint?>()
     val quickPublicOrigin: String? get() = quickEndpoint.get()?.takeIf {
@@ -283,7 +284,8 @@ internal object PhoneTunnel {
         run.wake++
         quickEndpoint.set(null)
         state = State.STOPPED
-        quick.compareAndSet(run, null)
+        if (!quick.compareAndSet(run, null)) return
+        BridgeAvailabilityService.quickTunnelRetired()
         runCatching { run.port.onState(run.owner, run.ticket, null, State.STOPPED, null) }
         if (bearer != null) restart()
     }

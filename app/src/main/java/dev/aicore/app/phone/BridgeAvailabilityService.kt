@@ -613,6 +613,11 @@ class BridgeAvailabilityService : Service() {
 
         private fun notifyObservers() { observers.toList().forEach { it() } }
 
+        // The tunnel worker outlives the detached session. Resolve current observers on main.
+        internal fun quickTunnelRetired() {
+            Handler(Looper.getMainLooper()).post { notifyObservers() }
+        }
+
         /** Used on the main thread, after Android has accepted the foreground promotion. */
         fun isRunning(context: Context, profile: String): Boolean =
             runningService?.promotedProfile == profile && profileId(context) == profile && canNotify(context)
