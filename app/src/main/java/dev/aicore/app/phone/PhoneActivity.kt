@@ -186,7 +186,7 @@ class PhoneActivity : Activity() {
     private lateinit var chatGptFields: CredentialFieldGroup<PhoneTunnelCredentialField>
     private lateinit var cloudflareForm: View
     private var savingTunnelConfig = false
-    private val settingsBackConfirmation = PhoneSettingsDiscardConfirmation()
+    private val settingsBackConfirmation = PhoneSettingsDiscardConfirmation<Screen>()
     private val themeDraft = SettingsThemeDraft<NativeThemeMode>()
     private var renderedTheme: NativeThemeMode? = null
     private lateinit var appearance: PhoneAppearance
@@ -531,7 +531,8 @@ class PhoneActivity : Activity() {
     /** Both onboarding Back and the existing Home return retain the same draft/save guard. */
     private fun leaveSettings(destination: Screen): Boolean {
         if (savingTunnelConfig) return true
-        if (hasSettingsDraft() && !settingsBackConfirmation.confirm()) {
+        if (hasSettingsDraft() && !settingsBackConfirmation.confirm(destination)) {
+            dismissSettingsDiscardWarning()
             settingsHeader.showPendingCue()
             if (firstConnectionSetup && destination == Screen.HOME) {
                 showFeedback(settingsLaterDiscardWarning())
@@ -1738,7 +1739,7 @@ class PhoneActivity : Activity() {
         (!tunnelDraft.isDirty() || tunnelSettingsAvailable()) &&
         (!cloudflareModeDraft.isDirty || tunnelSettingsAvailable()) &&
         (!themeDraft.isDirty || themeSettingsAvailable()) &&
-        (!providerSettings.hasDraft || providerSettingsAvailable()) &&
+        (!providerSettings.hasDraft || (providerSettingsAvailable() && providerSettings.readyForDraftApply)) &&
         (browserDraft.selected?.let(::canApplyBrowserPreferences) ?: true) &&
         (clientTokenDraft.rotation == null || (preparedToken == null && canRotateLocalClientToken(this)))
 

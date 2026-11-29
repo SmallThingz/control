@@ -9,6 +9,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PhoneSettingsApplicationStateTest {
+    private enum class SettingsExit { ONBOARDING, HOME }
+
     private val original = mapOf(
         TunnelProvider.CHATGPT to listOf("tunnel_saved", "saved-key"),
         TunnelProvider.CLOUDFLARE to listOf("saved_connector_123456", "https://saved.example.com", "s".repeat(64)),
@@ -88,16 +90,27 @@ class PhoneSettingsApplicationStateTest {
     }
 
     @Test fun discardWarningCanBeHeardBeforeConfirmationAndEditsOrPauseDisarmIt() {
-        val warning = PhoneSettingsDiscardConfirmation()
-        assertFalse(warning.confirm())
+        val warning = PhoneSettingsDiscardConfirmation<SettingsExit>()
+        assertFalse(warning.confirm(SettingsExit.HOME))
         // There is no two-second deadline competing with spoken warning delivery.
-        assertTrue(warning.confirm())
-        assertFalse(warning.confirm())
+        assertTrue(warning.confirm(SettingsExit.HOME))
+        assertFalse(warning.confirm(SettingsExit.HOME))
         warning.reset() // An edit, Undo, screen exit or Activity pause invalidates the warning.
-        assertFalse(warning.confirm())
+        assertFalse(warning.confirm(SettingsExit.HOME))
         warning.reset()
-        assertFalse(warning.confirm())
-        assertTrue(warning.confirm())
+        assertFalse(warning.confirm(SettingsExit.HOME))
+        assertTrue(warning.confirm(SettingsExit.HOME))
+    }
+
+    @Test fun switchingOnboardingExitRequiresAWarningForTheNewDestination() {
+        val warning = PhoneSettingsDiscardConfirmation<SettingsExit>()
+        assertFalse(warning.confirm(SettingsExit.ONBOARDING))
+        assertFalse(warning.confirm(SettingsExit.HOME))
+        assertTrue(warning.confirm(SettingsExit.HOME))
+
+        assertFalse(warning.confirm(SettingsExit.HOME))
+        assertFalse(warning.confirm(SettingsExit.ONBOARDING))
+        assertTrue(warning.confirm(SettingsExit.ONBOARDING))
     }
 
     @Test fun hiddenChatGptFailureMarksItsPairWithoutMarkingCloudflareOrClientToken() {

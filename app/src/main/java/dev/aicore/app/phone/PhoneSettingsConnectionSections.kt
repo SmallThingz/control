@@ -213,10 +213,16 @@ internal class PhoneTunnelDraftRestoration {
 }
 
 /** Keep confirmation available long enough to hear it; edits, leaving and pausing reset it. */
-internal class PhoneSettingsDiscardConfirmation {
-    private var warned = false
-    fun confirm(): Boolean = warned.also { warned = !it }
-    fun reset() { warned = false }
+internal class PhoneSettingsDiscardConfirmation<Destination : Any> {
+    private var warnedDestination: Destination? = null
+
+    fun confirm(destination: Destination): Boolean {
+        val confirmed = warnedDestination == destination
+        warnedDestination = if (confirmed) null else destination
+        return confirmed
+    }
+
+    fun reset() { warnedDestination = null }
 }
 
 /** Validation contains semantic field ownership and resource IDs, never credential values. */

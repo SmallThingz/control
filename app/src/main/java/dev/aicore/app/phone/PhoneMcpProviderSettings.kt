@@ -85,6 +85,7 @@ internal class PhoneMcpProviderSettings(
     }
     val busy get() = applyFinished != null || attempt != null
     val hasDraft get() = draft.isDirty
+    val readyForDraftApply get() = !closed && discovery == Discovery.READY
 
     fun retainDraft() = draft.retain()
 
@@ -104,9 +105,11 @@ internal class PhoneMcpProviderSettings(
             finishVerification(emptyMap())
             return
         }
-        val changes = draft.changesForInstallations(rows.mapValues { it.value.provider.enabled },
-            rows.mapValues { it.value.provider.installationIdentity })
-        if (closed || !canEdit() || discovery != Discovery.READY || changes == null) {
+        val changes = if (readyForDraftApply && canEdit()) {
+            draft.changesForInstallations(rows.mapValues { it.value.provider.enabled },
+                rows.mapValues { it.value.provider.installationIdentity })
+        } else null
+        if (changes == null) {
             finishVerification(null)
             return
         }

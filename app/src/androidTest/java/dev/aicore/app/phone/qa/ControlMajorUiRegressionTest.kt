@@ -34,11 +34,13 @@ import androidx.test.platform.app.InstrumentationRegistry
 import dev.aicore.app.R
 import dev.aicore.app.phone.AgentRequests
 import dev.aicore.app.phone.PhoneActivity
+import dev.aicore.app.phone.PhoneMcpProviderSettings
 import dev.aicore.app.phone.PhonePermissionCard
 import dev.aicore.app.phone.PhonePermissionRows
 import dev.aicore.app.phone.PhonePermissionScreen
 import dev.aicore.app.phone.PhoneStyle
 import dev.aicore.app.phone.PhoneTheme
+import dev.aicore.app.phone.RetainedSettingsIntegrationConsent
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.*
@@ -229,6 +231,7 @@ class ControlMajorUiRegressionTest {
                 completedStages.add("original_presented_and_committed_mode_verified_three_applies_one_owner")
             }
             backHome(current)
+            checkIntegrationDraftWhileDiscoveryLoads(current)
             checkPermissionComponentEvidence(current)
             completedStages.add("synthetic_permission_component")
             checkDetachedFrameInsets(current)
@@ -367,6 +370,31 @@ class ControlMajorUiRegressionTest {
             assertSettled(frame(activity))
             assertHomeDock(activity)
             assertClickable(activity, action(productHeader(activity), activity.getString(R.string.rc_settings_title)))
+        }
+    }
+
+    private fun checkIntegrationDraftWhileDiscoveryLoads(activity: Activity) = main {
+        PhoneMcpProviderSettings(
+            activity, PhoneStyle(activity),
+            consentWorker = { throw AssertionError("Unexpected consent work while discovery is loading") },
+            available = { true }, canEdit = { true }, onChanged = {},
+            onDraftEdited = {}, onFeedback = {},
+        ).use { providers ->
+            // Discovery posts to this same UI thread, so the result cannot arrive within this block.
+            providers.refresh()
+            assertFalse(providers.readyForDraftApply)
+            assertFalse(providers.hasDraft)
+            var verified: Map<String, String?>? = null
+            providers.verifyDraft { verified = it }
+            assertEquals(emptyMap<String, String?>(), verified)
+
+            val pending = RetainedSettingsIntegrationConsent(mapOf("synthetic-provider" to false), emptyMap())
+            providers.restoreDraft(pending)
+            assertTrue(providers.hasDraft)
+            assertFalse(providers.readyForDraftApply)
+            providers.verifyDraft { verified = it }
+            assertNull(verified)
+            assertEquals(pending, providers.retainDraft())
         }
     }
 
