@@ -11,7 +11,7 @@ The following are arguments to the MCP tool `mcp_get`. `mode` is an optional, ca
 | `{}` | Existing static discovery; no Android request | `sources` for the built-in `files`, `ui`, `requests`, and `apps` sources |
 | `{"show_tools":true}` | Existing static discovery with schemas | The same sources with their tools and input schemas |
 | `{"name":"apps"}` | Existing named source discovery | The static `apps` tool catalog; no installed-provider list |
-| `{"name":"apps","show_tools":true}` | Existing named source discovery with schemas | Schemas for `providers`, `discover`, `request_enable`, `respond_enable`, `tools`, and `call` |
+| `{"name":"apps","show_tools":true}` | Existing named source discovery with schemas | Schemas for `providers`, `discover`, `request_enable`, `tools`, and `call`; deprecated `respond_enable` remains discoverable but returns an error |
 | `{"name":"apps/call"}` | Existing named tool discovery | The selected tool's schema, even without `show_tools` |
 | `{"mode":"active"}` | Queue Android plugin discovery | Authorized providers with current routes; no `tools` field |
 | `{"mode":"active","show_tools":true}` | Queue Android plugin discovery and scoped tool listing | Authorized providers with current routes and nested tools/list results |
@@ -95,7 +95,7 @@ The existing operations remain available:
 | --- | --- | --- |
 | `apps/providers` | `{}` | `{"providers":[{id,label,description,route_ref},...]}` |
 | `apps/discover` | `{}` | `{"providers":[{id,label,description,enabled},...]}`; `enabled` is only the local opt-in flag |
-| `apps/request_enable` | `{provider}` | `{"provider":"<same ID>","enabled":true}` only after approval, provider grant, and saved local opt-in |
+| `apps/request_enable` | `{provider}` | `{"provider":"<same ID>","enabled":true}` only after verified provider access and saved local opt-in; the provider owns any required consent dialog |
 | `apps/tools` | `{provider,route_ref,cursor?}` | Existing tools/list result object |
 | `apps/call` | `{provider,route_ref,tool,arguments?}` | Existing tools/call result object; check `isError` |
 
@@ -190,11 +190,11 @@ To request a connection for the inactive Notebook row, call `mcp` with:
 }
 ```
 
-Read this request's own job receipt. Control displays its Accept/Reject approval prompt, or a notification that opens Control for review. By default, `apps/respond_enable` can request the matching button action only from the originating MCP session while App control is enabled and that exact prompt is visible. It takes `arguments: {id, decision}` with `decision: "accept"` or `"reject"`, updates the original job, and issues no new proofs. It does not bypass visible approval or provider-owned consent.
+Read this request's original job receipt. The phone receives a `provider_consent_offer`, and the job enters `awaiting_provider_consent`. Under the current pairing, enabled App control admission and foreground/installation checks, the phone claims the request and launches the provider's consent dialog if access is not already granted. There is no separate Control Accept/Reject prompt. An existing provider grant may instead be verified without showing another dialog. Pending receipts and inactive rows grant no access.
 
-If the decision will come from another MCP session, opt in with `approval_continuation: true` on the original `apps/request_enable` submission and retain its private `approval_proof`. Supply that proof alongside the same `id` and explicit `decision` to `apps/respond_enable`. The original deadline, current pairing, exact visible prompt and provider consent checks still apply; a receipt proof cannot authorize approval. Existing requests without the opt-in cannot be upgraded. See [approval continuation](../native/bridge/PROTOCOL.md#existing-apps-operations-and-connection-consent) for the complete contract.
+`apps/respond_enable` is deprecated and returns an error for both `accept` and `reject`; do not use it to complete the job or send an `approval_proof`. The boolean `approval_continuation` on `apps/request_enable` is accepted and ignored for compatibility. It issues no approval proof and conveys no decision authority. Receipt and cancellation proofs retain their existing ownership and purpose; neither approves consent. See the [provider-only connection-consent contract](../native/bridge/PROTOCOL.md#existing-apps-operations-and-connection-consent).
 
-The provider may then require a separate consent screen. Control rechecks its access callback and the same installation before saving opt-in. Denial remains denial; requesting enablement or seeing a pending receipt never auto-enables anything. Requests may be rejected, canceled before acceptance, or expire under the existing deadline. Do not interpret an inactive row or `apps/discover.enabled` as an approval to accept a prompt.
+The user decides in the provider-owned dialog. Control independently rechecks provider access, the same installation and the current enablement generation before saving opt-in. Denial creates no opt-in or route. Read the original job for the outcome; one enable job can be pending per pairing, and repeat submissions by its original MCP session for the same provider coalesce onto that ID and deadline. Exact request-key retries recover historical submissions without redispatching terminal work. Requests can be canceled before claim and expire at the original 120-second deadline; suspension or revocation retires pending work and makes an outstanding claimed outcome unknown. Do not interpret `apps/discover.enabled` as proof of current provider access.
 
 After a successful enable result, call `mcp_get` with `{"mode":"active","show_tools":true}` and read its new job receipt to obtain a current route and scoped tools. The enable result itself has no route. Alternatively use `apps/providers`, followed by `apps/tools`.
 
@@ -273,6 +273,6 @@ Implementation tests should exercise these vectors through the real Android norm
 | Capability isolation | No route/tools on inactive rows; no tools unless requested; disabled-provider discovery performs no bind for metadata |
 | Parsing and bounds | Invalid modes/types/options and name+mode rejected; exact value/row keys, matching mode, 32-entry cap, label/description byte bounds, nested tools validator, and aggregate 16 KiB ceiling |
 | Revocation | Disable/re-enable, installation change, process restart, or admission loss during work cannot publish or use stale routes |
-| Approval and receipts | Denial creates no opt-in or route; matching visible prompt and provider consent stay required; job ownership and proof expiry remain enforced |
+| Consent and receipts | Denial creates no opt-in or route; only the provider dialog supplies required consent; pairing, App control, foreground/installation/generation checks, original job ownership and proof expiry remain enforced; `respond_enable` rejects both decisions and `approval_continuation` grants no authority |
 
 Syntax-checking or importing these fixture modules is static example validation. It does not establish that a runtime implements the contract, that consent UI works on a device, or that a deployed plugin has refreshed its schema.
