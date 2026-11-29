@@ -319,7 +319,7 @@ internal class AndroidMcpClient private constructor(private val context: Context
     private fun settlePendingRevocation(provider: InstalledProvider, admitted: () -> Boolean) {
         val pending = revocationRecords.pending(provider.id) ?: return
         requireAllowed(admitted)
-        val selection = state.beginDisable(provider.id, provider.identity)
+        val selection = state.beginDisableRecovery(provider.id, provider.identity)
         try {
             if (pending.matchesInstallation(callerIdentity, provider.identity)) {
                 completeDisable(selection)

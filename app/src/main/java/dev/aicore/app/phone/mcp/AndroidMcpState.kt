@@ -94,6 +94,13 @@ internal class AndroidMcpState(
             revocations[providerId] = it
         }
 
+    /** Recovery must not replace a live OFF and discard its one-shot revision capture. */
+    @Synchronized
+    fun beginDisableRecovery(providerId: String, identity: String): AndroidMcpSelection {
+        if (providerId in revocations) throw AndroidMcpException("provider_revoking")
+        return beginDisable(providerId, identity)
+    }
+
     @Synchronized
     fun isCurrentDisable(selection: AndroidMcpSelection): Boolean =
         revocations[selection.providerId] == selection

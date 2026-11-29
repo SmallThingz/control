@@ -95,4 +95,61 @@ class AndroidMcpRevocationStateTest {
         assertTrue(state.isCurrent(route))
         assertTrue(state.isEnabled(other, identity))
     }
+
+    @Test fun enableRecoveryCannotStealTheLiveOffRevisionCapture() {
+        enable()
+        val disk = mutableMapOf<String, String>()
+        val records = AndroidMcpRevocations(disk::get) { changes ->
+            changes.forEach { (key, value) -> if (value == null) disk.remove(key) else disk[key] = value }
+            true
+        }
+        val off = state.beginDisable(provider, identity)
+        val original = records.begin(provider, "caller-installation", identity)
+        assertTrue(state.persistDisable(off))
+
+        // A paired enable arrives after OFF is durable but before its queued worker runs.
+        assertNotNull(records.pending(provider))
+        assertEquals("provider_revoking", assertThrows(AndroidMcpException::class.java) {
+            state.beginDisableRecovery(provider, identity)
+        }.code)
+        assertTrue(state.isCurrentDisable(off))
+        assertTrue(original.claimInitialCapture())
+        var providerGranted = true
+        state.dispatchDisable(off) {
+            val pinned = records.capture(provider, original.pending, 7)
+            pinned.complete("caller-installation", identity, true, access = { providerGranted }, revoke = { cutoff ->
+                assertEquals(7L, cutoff)
+                providerGranted = false
+                AndroidMcpProtocol.AccessState(7, 7, false)
+            })
+            records.finish(provider, pinned)
+        }
+        state.finishDisable(off)
+        assertFalse(providerGranted)
+        assertNull(records.pending(provider))
+    }
+
+    @Test fun settledOffCanBeRecoveredOnceWithoutReopeningLocalAccess() {
+        enable()
+        val off = state.beginDisable(provider, identity)
+        assertTrue(state.persistDisable(off))
+        state.finishDisable(off)
+        val recovery = state.beginDisableRecovery(provider, identity)
+        assertTrue(state.isCurrentDisable(recovery))
+        assertFalse(state.isEnabled(provider, identity))
+        assertEquals("provider_revoking", assertThrows(AndroidMcpException::class.java) {
+            state.beginDisableRecovery(provider, identity)
+        }.code)
+        state.finishDisable(recovery)
+    }
+
+    @Test fun recoveryForAnotherProviderDoesNotRetireTheLiveOff() {
+        val off = state.beginDisable(provider, identity)
+        val other = "other.provider/other.provider.Service"
+        val recovery = state.beginDisableRecovery(other, "other-installation")
+        assertTrue(state.isCurrentDisable(off))
+        assertTrue(state.isCurrentDisable(recovery))
+        state.finishDisable(recovery)
+        assertTrue(state.isCurrentDisable(off))
+    }
 }

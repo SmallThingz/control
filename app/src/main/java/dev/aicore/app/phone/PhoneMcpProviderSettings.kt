@@ -380,10 +380,8 @@ internal class PhoneMcpProviderSettings(
     private fun failureNotice(error: Throwable?, disabling: Boolean = false): Int {
         val code = (error as? AndroidMcpException)?.code
         if (disabling) {
-            when (code) {
-                "provider_revoke_unsupported" -> return R.string.rc_mcp_provider_revoke_unsupported
-                "provider_revoke_failed", "provider_outcome_unknown" -> return R.string.rc_mcp_provider_revoke_failed
-            }
+            return if (code == "provider_revoke_unsupported") R.string.rc_mcp_provider_revoke_unsupported
+            else R.string.rc_mcp_provider_revoke_failed
         }
         return when (code) {
             "provider_denied" -> R.string.rc_mcp_provider_denied
