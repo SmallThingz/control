@@ -54,8 +54,15 @@ internal class OwnedCdpTransport(
             val item = entries.optJSONObject(index) ?: return@mapNotNull null
             val id = targetId(item) ?: return@mapNotNull null
             val url = item.optString("url").takeIf(::supportedCdpPage) ?: return@mapNotNull null
-            InstalledBrowserTab(id, item.optString("title").take(256), url)
+            InstalledBrowserTab(id, boundedTabTitle(item.optString("title")), url)
         }
+    }
+
+    private fun boundedTabTitle(title: String): String {
+        val limit = 256
+        if (title.length <= limit) return title
+        val splitsPair = Character.isSurrogatePair(title[limit - 1], title[limit])
+        return title.substring(0, if (splitsPair) limit - 1 else limit)
     }
 
     fun createBrowserTab(path: String, url: String): String? {
