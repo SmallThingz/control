@@ -124,10 +124,20 @@ class PhoneCloudflareSetupHostPresentationTest {
         var preparedCalls = 0
         var closedCalls = 0
         private val launched = CountDownLatch(1)
+        private var loginRequested = false
+        private var loginTerminalDelivered = false
         private val login = CloudflareAccountLogin.controlled(
             launch = { ticket, callback ->
                 CloudflareLoginProcess.launchOwned(home, ticket, callback, { process }).also { launched.countDown() }
-            }, post = { main.add(it) })
+            }, post = { deliver ->
+                // Classify at post time: a queued browser/cleaning callback can run after
+                // HOME removal. Only finish() posts before launch or after cleanup.
+                val terminal = launched.count != 0L || !home.exists()
+                main.add {
+                    deliver()
+                    if (terminal) loginTerminalDelivered = true
+                }
+            })
         private val http = CloudflareManagementHttp(OkHttpClient.Builder().addInterceptor { chain ->
             val request = chain.request()
             val path = request.url.encodedPath.removePrefix("/client/v4")
@@ -158,6 +168,7 @@ class PhoneCloudflareSetupHostPresentationTest {
             onPrepared = { _, _ -> preparedCalls++; false }, onClosed = { closedCalls++ })
 
         fun begin() {
+            loginRequested = true
             click(dialog(), R.string.rc_cloudflare_sign_in)
             assertTrue(launched.await(3, TimeUnit.SECONDS))
             until { browserOpened == 1 }
@@ -190,11 +201,13 @@ class PhoneCloudflareSetupHostPresentationTest {
             setup.close()
             process.finish(137)
             worker.drain()
+            if (loginRequested) until { loginTerminalDelivered }
             if (launched.count != 0L) {
                 // No child ever owned this directory; only remove our still-empty fixture home.
                 assertTrue(home.listFiles().orEmpty().isEmpty())
                 Files.deleteIfExists(home.toPath())
-            } else until { !home.exists() }
+            }
+            assertFalse(home.exists())
             while (true) (main.poll() ?: break).invoke()
             assertFalse(process.isAlive)
             assertTrue(worker.isTerminated)

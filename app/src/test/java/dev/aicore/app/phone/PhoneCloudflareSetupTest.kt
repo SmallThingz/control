@@ -96,10 +96,20 @@ class PhoneCloudflareSetupTest {
         val requestUrls = mutableListOf<okhttp3.HttpUrl>()
         val host = Host()
         private val launched = CountDownLatch(1)
+        private var loginRequested = false
+        private var loginTerminalDelivered = false
         private val login = CloudflareAccountLogin.controlled(
             launch = { ticket, callback ->
                 CloudflareLoginProcess.launchOwned(home, ticket, callback, { process }).also { launched.countDown() }
-            }, post = { main.add(it) })
+            }, post = { deliver ->
+                // Classify at post time: a queued browser/cleaning callback can run after
+                // HOME removal. Only finish() posts before launch or after cleanup.
+                val terminal = launched.count != 0L || !home.exists()
+                main.add {
+                    deliver()
+                    if (terminal) loginTerminalDelivered = true
+                }
+            })
         private val http = CloudflareManagementHttp(OkHttpClient.Builder().addInterceptor { chain ->
             val request = chain.request()
             val path = request.url.encodedPath.removePrefix("/client/v4")
@@ -152,6 +162,7 @@ class PhoneCloudflareSetupTest {
         var attachment = setup.attachHost(host)
 
         fun begin() {
+            loginRequested = true
             setup.beginLogin()
             assertTrue(launched.await(3, TimeUnit.SECONDS))
             until { host.opened == 1 }
@@ -159,6 +170,7 @@ class PhoneCloudflareSetupTest {
         }
 
         fun beginDetached() {
+            loginRequested = true
             setup.beginLogin()
             assertTrue(launched.await(3, TimeUnit.SECONDS))
             attachment.close()
@@ -209,7 +221,9 @@ class PhoneCloudflareSetupTest {
             setup.close()
             process.finish(137)
             worker.drain()
-            until { !home.exists() }
+            if (loginRequested) until { loginTerminalDelivered }
+            if (launched.count != 0L) Files.deleteIfExists(home.toPath()) // Empty, never child-owned.
+            assertFalse(home.exists())
             while (true) (main.poll() ?: break).invoke()
             assertFalse(process.isAlive)
             assertTrue(worker.isTerminated)

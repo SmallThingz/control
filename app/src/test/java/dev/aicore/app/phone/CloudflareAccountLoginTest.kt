@@ -82,9 +82,15 @@ class CloudflareAccountLoginTest {
                 try {
                     process.allowKill = true
                     process.finish(137)
-                    if (::attempt.isInitialized) attempt.cancel()
-                    until { !home.exists() }
-                    // Drain terminal deliveries so this fixture cannot retain a credential.
+                    if (::attempt.isInitialized) {
+                        attempt.cancel()
+                        until {
+                            events.any { event -> event.attempt === attempt &&
+                                (event is CloudflareAccountLogin.Event.Ready || event is CloudflareAccountLogin.Event.Failed) }
+                        }
+                    }
+                    if (launched.count != 0L) Files.deleteIfExists(home.toPath()) // Empty, never child-owned.
+                    assertFalse(home.exists())
                     while (true) (posted.poll() ?: break).invoke()
                 } catch (error: Throwable) { failure.set(error) }
             }, "controlled-facade-cleanup").apply { isDaemon = true; start() }
