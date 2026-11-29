@@ -461,11 +461,11 @@ internal class PhoneProcesses(
         check(ownsGrant(id, runner))
         if (decoded != null) {
             val (termination, output) = decoded
-            // Validate a beacon that arrived during decoding as well.
-            runner.observeTerminal()?.let { check(it == termination) }
-            runner.confirmTerminal(termination)
-            runner.retainOutput(output)
-            synchronized(lock) { runner.watch = false }
+            // Order the whole admission with registry removal and retirement observations.
+            synchronized(lock) {
+                check(runs[id] === runner && runner.acceptFinishedOutput(termination, output))
+                runner.watch = false
+            }
         }
         runner.finishOutput(pending)
         return true
@@ -972,12 +972,16 @@ internal class PhoneProcesses(
         @Synchronized fun control() = socket
         @Synchronized fun retainedOutput() = output
         @Synchronized fun hasCaptureFailure() = captureFailed
-        @Synchronized fun retainOutput(value: FinishedProcessOutput) {
-            if (closed) return
+        @Synchronized fun acceptFinishedOutput(termination: Termination, value: FinishedProcessOutput): Boolean {
+            if (closed) return false
+            // Validate a beacon that arrived during decoding as well.
+            observeTerminal()?.let { check(it == termination) }
+            confirmTerminal(termination)
             // Retirement must discard bytes immediately. Keep only the observed failure.
             captureFailed = value.outputEnd == ProcessOutputEnd.READ_ERROR
             output = value
             closeSocket()
+            return true
         }
         @Synchronized fun attachServer(server: ServerSocket): Boolean {
             if (closed) { server.closeQuietly(); return false }

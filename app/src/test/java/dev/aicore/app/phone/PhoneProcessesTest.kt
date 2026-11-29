@@ -1298,14 +1298,28 @@ class PhoneProcessesTest {
         transcript.queue(PhoneAction(id, "android", "process_start", process = start()))
         withFinishedWorker(text = "prefix", widths = "", lostBefore = 0,
             authorized = allowed::get, outputEnd = "read_error", exitCode = 0,
-            onStarted = { transcript.finish(id, it.outcome, it.report, "process_result") }) { manager ->
+            onStarted = { transcript.finish(id, it.outcome, it.report, "process_result") },
+            beforeSnapshot = { manager ->
+                val exit = manager.observations()
+                assertEquals(0, exit.finished[id]?.exitCode)
+                assertTrue(exit.outputCaptureFailures.isEmpty())
+                manager.acceptObservations(exit)
+                transcript.observe(exit)
+            }) { manager ->
+                assertEquals(0, history.snapshot().single().exitCode)
                 assertFalse(history.snapshot().single().outputOmitted)
+                val read = readAt(0)
+                val readId = "read-before-retirement"
+                transcript.queue(PhoneAction(readId, "android", "process_io", process = read))
+                transcript.dispatched(readId)
                 // No poll has acknowledged the capture failure before retirement drops its bytes.
                 allowed.set(false)
                 manager.revokeUnauthorized()
-                val read = io(JSONObject().put("op", "read").put("cursor", 0))
-                assertEquals("unavailable",
-                    manager.run(id, "android", 11316, read, now() + 1000, manager.admission()).outcome)
+                val unavailable = manager.run(readId, "android", 11316, read, now() + 1000, manager.admission())
+                assertEquals("unavailable", unavailable.outcome)
+                transcript.finish(readId, unavailable.outcome, unavailable.report, "process_result")
+                assertFalse(history.snapshot().single().outputOmitted)
+                assertEquals(0, history.snapshot().single().exitCode)
                 val retired = manager.observations()
                 assertEquals(0, retired.retired[id]?.exitCode)
                 assertEquals(setOf(id), retired.outputCaptureFailures)
@@ -1319,6 +1333,44 @@ class PhoneProcessesTest {
                 assertEquals(null, row.output)
                 assertTrue(manager.observations().outputCaptureFailures.isEmpty())
             }
+    }
+
+    @Test fun retirementDuringSnapshotHandoffKeepsExitWithoutReattachingOutput() {
+        val allowed = AtomicBoolean(true)
+        val partialSnapshot = CountDownLatch(1)
+        val disconnected = CountDownLatch(1)
+        withTermuxWorker(outputHandoff = true, authorized = allowed::get, peerScenario = { peer, terminal ->
+            DataOutputStream(terminal.getOutputStream()).apply {
+                writeByte(1)
+                writeInt(0)
+                flush()
+            }
+            assertEquals("take_output", peer.receive().getString("op"))
+            val snapshot = recoverySnapshot("unadmitted prefix").put("exit_code", 0).put("output_end", "read_error")
+                .toString().toByteArray(Charsets.UTF_8)
+            DataOutputStream(peer.getOutputStream()).apply {
+                writeInt(snapshot.size)
+                write(snapshot, 0, snapshot.size - 1)
+                flush()
+            }
+            partialSnapshot.countDown()
+            assertEquals(-1, peer.getInputStream().read())
+            disconnected.countDown()
+        }) { manager ->
+            assertTrue(partialSnapshot.await(3, TimeUnit.SECONDS))
+            allowed.set(false)
+            manager.revokeUnauthorized()
+            assertTrue(disconnected.await(3, TimeUnit.SECONDS))
+            val retired = manager.observations()
+            assertEquals(0, retired.retired[id]?.exitCode)
+            assertTrue(retired.outputCaptureFailures.isEmpty())
+            manager.acceptObservations(retired)
+            allowed.set(true)
+            val stale = termuxOperation(manager, readAt(0))
+            assertEquals("unavailable", stale.outcome)
+            assertEquals(null, stale.report)
+            assertTrue(manager.observations().retired.isEmpty())
+        }
     }
 
     @Test fun lostStartResultAckRetiresBeforeLocalAcceptanceWithoutRepublishing() {
@@ -1456,9 +1508,12 @@ class PhoneProcessesTest {
         onStarted: (PhoneProcesses.Result) -> Unit = {},
         outputEnd: String? = null,
         exitCode: Int = 9,
+        beforeSnapshot: ((PhoneProcesses) -> Unit)? = null,
         test: (PhoneProcesses) -> Unit,
     ) {
         val finish = CountDownLatch(1)
+        val snapshotRequested = CountDownLatch(1)
+        val sendSnapshot = CountDownLatch(if (beforeSnapshot == null) 0 else 1)
         val disconnected = CountDownLatch(1)
         val caught = AtomicReference<Throwable?>()
         withBooleanLauncher(::now, limits) { _, uid, config, _ ->
@@ -1486,6 +1541,8 @@ class PhoneProcessesTest {
                             }
                         }
                         assertEquals("take_output", worker.receive().getString("op"))
+                        snapshotRequested.countDown()
+                        assertTrue(sendSnapshot.await(3, TimeUnit.SECONDS))
                         val digest = java.security.MessageDigest.getInstance("SHA-256").digest("seed".toByteArray())
                         worker.send(JSONObject().put("type", "snapshot").put("text", text)
                             .put("replacement_widths", widths).put("lost_before", lostBefore)
@@ -1508,6 +1565,14 @@ class PhoneProcessesTest {
             if (acknowledgeStart) manager.acceptTerminal(id, started.report)
             onStarted(started)
             finish.countDown()
+            if (beforeSnapshot != null) {
+                try {
+                    assertTrue(snapshotRequested.await(3, TimeUnit.SECONDS))
+                    beforeSnapshot(manager)
+                } finally {
+                    sendSnapshot.countDown()
+                }
+            }
             assertTrue("Finished worker kept its command socket open", disconnected.await(2, TimeUnit.SECONDS))
             caught.get()?.let { throw it }
             test(manager)

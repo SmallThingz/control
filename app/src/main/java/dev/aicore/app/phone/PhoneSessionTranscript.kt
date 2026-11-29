@@ -112,9 +112,12 @@ internal class PhoneSessionTranscript(private val recorder: PhoneCommandRecorder
                     }
                     else -> if (work.startsProcess) recorder.update(row, PhoneCommandPhase.FAILED)
                 }
-            } else if (work.startsProcess || outcome in setOf("unknown", "unavailable")) {
+            } else if (work.startsProcess) {
                 transcriptRuns.remove(runner)
                 recorder.update(row, transcriptPhase(outcome))
+            } else if (outcome == "unknown" || outcome == "unavailable") {
+                // An I/O receipt can precede retirement and does not establish the child's outcome.
+                recorder.update(row, PhoneCommandPhase.UNKNOWN)
             }
             return
         }
