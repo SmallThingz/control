@@ -59,6 +59,7 @@ import org.robolectric.android.controller.ActivityController;
 import org.robolectric.shadow.api.Shadow;
 import org.robolectric.shadows.ShadowViewRootImpl;
 import smallthingz.ui.components.NativeSettingsRow;
+import smallthingz.ui.reverb.ReverbAppFeedbackHostView;
 import smallthingz.ui.reverb.ReverbSheetButton;
 
 /** Real PhoneActivity Settings/ControlExports import owner with a framework-registered local
@@ -134,10 +135,11 @@ public class ControlImportPublicUiTest {
 
         ShadowActivity.IntentForResult invalid=launchImport();
         deliver(invalid,"invalid");
+        String invalidBackup=activity.getString(R.string.rc_transfer_backup_invalid);
         // The real result callback publishes reading synchronously. Do not advance the
         // paused main queue before observing this actual public UI state.
         assertTrue("Actual reading UI",hasLabel(decor(),activity.getString(R.string.rc_transfer_reading)));
-        await("Malformed provider backup reaches native invalid feedback",()->hasLabel(decor(),activity.getString(R.string.rc_transfer_backup_invalid)));
+        await("Malformed provider backup reaches native invalid feedback",()->hasFeedback(decor(),invalidBackup));
         await("Malformed read releases descriptor and staged data",()->provider.closed.get()==1&&stageEmpty());
         assertEquals(1,provider.opened.get());
         assertTrue(importRow().isEnabled()&&importRow().isClickable());
@@ -146,6 +148,7 @@ public class ControlImportPublicUiTest {
         ShadowActivity.IntentForResult valid=launchImport();
         deliver(valid,"browser");
         assertTrue("Retry publishes reading UI",hasLabel(decor(),activity.getString(R.string.rc_transfer_reading)));
+        boolean oldErrorAtRetryAdmission=hasFeedback(decor(),invalidBackup);
         await("Valid browser backup reaches actual review",()->reviewDialog()!=null);
         Dialog review=reviewDialog();assertNotNull(review);
         assertTrue("Browser import actually stages data before review",stageCount()>0);
@@ -181,8 +184,11 @@ public class ControlImportPublicUiTest {
         lifecycle.windowFocusChanged(true);
         root.settleLayout(activity);
         assertTrue("Activity receives framework focus after modal dismissal",activity.hasWindowFocus());
+        boolean oldErrorAfterCancel=hasFeedback(decor(),invalidBackup);
         reachByTab(decor(),importRow());
         snapshot(decor(),"cancelled-review-import-ready");
+        assertFalse("The prior malformed-backup error cannot resurface after review Cancel",oldErrorAfterCancel);
+        assertFalse("Admitting the next backup retires the earlier malformed-backup error",oldErrorAtRetryAdmission);
         System.out.println("IMPORT_UI HOST_COMPONENT explicit-framework-window-focus/malformed-failure/public-retry/browser-review/Tab-Enter-Cancel/staging-cleanup/committed-data-unchanged PASS");
         System.out.println("PROVIDER regular-descriptor opened="+provider.opened.get()+" closed="+provider.closed.get()+"; no blocked-read or close-exception qualification");
     }
@@ -244,6 +250,11 @@ public class ControlImportPublicUiTest {
     private void click(View view)throws Exception{assertTrue(view.isAttachedToWindow()&&view.isShown()&&view.isEnabled());assertTrue(view.performAccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK,null));root.settleLayout(activity);}
     private static boolean hasLabel(View scope,String label){
         for(View v:PhoneActivityPublicUi.views(scope)){if(!v.isAttachedToWindow()||!v.isShown())continue;AccessibilityNodeInfo n=v.createAccessibilityNodeInfo();if(n==null)continue;try{if(label.contentEquals(n.getText()==null?"":n.getText())||label.contentEquals(n.getContentDescription()==null?"":n.getContentDescription()))return true;}finally{n.recycle();}}
+        return false;
+    }
+    private static boolean hasFeedback(View scope,String label){
+        for(View view:PhoneActivityPublicUi.views(scope))
+            if(view instanceof ReverbAppFeedbackHostView&&hasLabel(view,label))return true;
         return false;
     }
     private static View semanticAction(View scope,String label){
