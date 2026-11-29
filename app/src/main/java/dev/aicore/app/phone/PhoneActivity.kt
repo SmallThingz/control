@@ -1783,6 +1783,7 @@ class PhoneActivity : Activity() {
         dismissTunnelKeyboard()
         hideTunnelCredentials()
         tunnelRestoration.discard()
+        dismissFeedback(R.string.rc_tunnel_read_failed_retained)
         clearTunnelValidation()
         tunnelDraft.discard()
         cloudflareModeDraft.discard()
