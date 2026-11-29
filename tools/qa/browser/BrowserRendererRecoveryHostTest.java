@@ -15,6 +15,8 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
 import dev.aicore.app.R;
+import dev.aicore.app.phone.browser.BrowserAddressBinding;
+import dev.aicore.app.phone.browser.BrowserPopupProvenance;
 import dev.aicore.app.phone.browser.ClosedBrowserTab;
 import dev.aicore.app.phone.browser.PhoneBrowserView;
 import java.lang.reflect.Field;
@@ -59,11 +61,14 @@ public class BrowserRendererRecoveryHostTest {
     private ActivityController<Activity> controller;
     private Activity activity;
     private PhoneBrowserView browser;
+    private ClosedBrowserTab<Bundle> closedTab;
     private ControlExports exports;
 
     public static void main(String[] args) {
         java.util.Set<String> methods = java.util.Set.of(
             "cdpPreparationPreservesRendererFailureUntilExplicitReload",
+            "recreationRestoresRendererLossReloadAction",
+            "undoClampsSelectionToEmptyEditorAndCapturesOutgoingPreview",
             "unfocusedAccessibilityReplacementUpdatesSiteStateWithoutNavigation",
             "mediaNavigationCancellationKeepsNewRequestThroughLateOldCancellation");
         if (args.length != 1 || !methods.contains(args[0]))
@@ -115,11 +120,7 @@ public class BrowserRendererRecoveryHostTest {
         Function0<Unit> onInvalidated = () -> { invalidations[0]++; return Unit.INSTANCE; };
         assertTrue("The live tab admits preparation before renderer loss", browser.prepareCdpPage(onInvalidated));
         browser.releaseCdpPage();
-        WebViewClient client = Shadows.shadowOf(old).getWebViewClient();
-        assertTrue(client.onRenderProcessGone(old, new RenderProcessGoneDetail() {
-            @Override public boolean didCrash() { return true; }
-            @Override public int rendererPriorityAtExit() { return WebView.RENDERER_PRIORITY_IMPORTANT; }
-        }));
+        reportRendererLoss(old);
         settle();
         assertNull(old.getParent());
         assertNull(page());
@@ -164,6 +165,62 @@ public class BrowserRendererRecoveryHostTest {
         assertTrue("Recovery permits normal preparation again", browser.prepareCdpPage(onInvalidated));
         browser.releaseCdpPage();
         assertEquals(0, invalidations[0]);
+    }
+
+    private static void reportRendererLoss(WebView web) {
+        WebViewClient client = Shadows.shadowOf(web).getWebViewClient();
+        assertTrue(client.onRenderProcessGone(web, new RenderProcessGoneDetail() {
+            @Override public boolean didCrash() { return true; }
+            @Override public int rendererPriorityAtExit() { return WebView.RENDERER_PRIORITY_IMPORTANT; }
+        }));
+    }
+
+    @Test public void recreationRestoresRendererLossReloadAction() throws Exception {
+        WebView old = openCommittedPage();
+        reportRendererLoss(old);
+        assertNotNull(visibleFailure());
+        PhoneBrowserView.RecreationState state = browser.captureForRecreation();
+        browser.setBrowserForeground(false);
+        browser.dispose();
+        attachFreshBrowser();
+        browser.restoreAfterRecreation(state);
+        settle();
+
+        assertNull(page());
+        assertEquals(URL, browser.getAddressEditor().getText().toString());
+        ReverbBrowserChromeFailurePage failure = visibleFailure();
+        assertNotNull(failure);
+        View reload = action(failure, activity.getString(R.string.rc_browser_reload));
+        assertTrue(reload.performAccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK, null));
+        settle();
+        WebView replacement = page();
+        assertNotNull(replacement);
+        assertNotSame(old, replacement);
+        assertEquals(URL, replacement.getUrl());
+        assertNull(visibleFailure());
+    }
+
+    @Test public void undoClampsSelectionToEmptyEditorAndCapturesOutgoingPreview() throws Exception {
+        WebView outgoing = openCommittedPage();
+        Object outgoingTab = activeTab();
+        browser.setPreviewRetentionAllowed(true);
+        outgoing.setBackground(new android.graphics.drawable.ColorDrawable(android.graphics.Color.BLUE));
+        android.util.LruCache<?, ?> previews = (android.util.LruCache<?, ?>) read(browser, "tabPreviews");
+        assertFalse(previews.snapshot().containsKey(outgoingTab));
+
+        // Model an omitted destination directly using a short in-memory display value.
+        BrowserAddressBinding binding = new BrowserAddressBinding();
+        String display = binding.bind("previous");
+        closedTab.remember(0, false, true, null, new BrowserPopupProvenance(),
+            binding.capture(display, true, false, display.length(), 1), null, null);
+        browser.reopenClosedTab();
+        settle();
+        assertNotSame(outgoingTab, activeTab());
+        assertEquals("", browser.getAddressEditor().getText().toString());
+        assertEquals(0, browser.getAddressEditor().getSelectionStart());
+        assertEquals(0, browser.getAddressEditor().getSelectionEnd());
+        assertTrue(previews.snapshot().containsKey(outgoingTab));
+        assertFalse(previews.snapshot().containsKey(activeTab()));
     }
 
     @Test public void unfocusedAccessibilityReplacementUpdatesSiteStateWithoutNavigation() throws Exception {
@@ -416,14 +473,7 @@ public class BrowserRendererRecoveryHostTest {
                 throw new AssertionError("Unexpected export feedback dismissal: " + message);
             });
         assertFalse(ControlExports.Companion.getBrowserBusy());
-        browser = new PhoneBrowserView(activity, new PhoneStyle(activity, NativeThemeMode.LIGHT),
-            new ClosedBrowserTab<Bundle>(), BrowserRendererRecoveryHostTest::done,
-            BrowserRendererRecoveryHostTest::done, BrowserRendererRecoveryHostTest::done,
-            BrowserRendererRecoveryHostTest::done, BrowserRendererRecoveryHostTest::done);
-        activity.setContentView(browser);
-        browser.setBrowserForeground(true);
-        controller.windowFocusChanged(true);
-        settle();
+        attachFreshBrowser();
         assertTrue(browser.isAttachedToWindow() && browser.isShown() && browser.hasWindowFocus());
         assertEquals(View.VISIBLE, browser.getWindowVisibility());
         assertTrue(browser.navigate(URL));
@@ -443,6 +493,18 @@ public class BrowserRendererRecoveryHostTest {
         assertEquals(Boolean.TRUE, read(activeTab(), "pageReady"));
         assertEquals(URL, browser.getAddressEditor().getText().toString());
         return web;
+    }
+
+    private void attachFreshBrowser() {
+        closedTab = new ClosedBrowserTab<>();
+        browser = new PhoneBrowserView(activity, new PhoneStyle(activity, NativeThemeMode.LIGHT),
+            closedTab, BrowserRendererRecoveryHostTest::done,
+            BrowserRendererRecoveryHostTest::done, BrowserRendererRecoveryHostTest::done,
+            BrowserRendererRecoveryHostTest::done, BrowserRendererRecoveryHostTest::done);
+        activity.setContentView(browser);
+        browser.setBrowserForeground(true);
+        controller.windowFocusChanged(true);
+        settle();
     }
 
     private void settle() {

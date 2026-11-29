@@ -501,10 +501,16 @@ internal class PhoneBrowserView(
                 title = saved.title
                 savedAddress = saved.address
                 val pageRestored = saved.history?.let { restoreHistory(this, it) } == true
+                val pageMissing = saved.hadPage && !pageRestored
                 val addressTooLong = saved.address?.tooLong == true
+                // A retained URL without a restored renderer still needs a visible Reload action.
+                if (pageMissing && saved.pageUrl != null && failure == null) {
+                    failLoading(this, context.getString(R.string.rc_browser_restore_page_failed))
+                }
+                val needsPageNotice = pageMissing && failure == null
                 restorationNotice = when {
-                    saved.hadPage && !pageRestored && addressTooLong -> context.getString(R.string.rc_browser_restore_page_address_failed)
-                    saved.hadPage && !pageRestored -> context.getString(R.string.rc_browser_restore_page_failed)
+                    needsPageNotice && addressTooLong -> context.getString(R.string.rc_browser_restore_page_address_failed)
+                    needsPageNotice -> context.getString(R.string.rc_browser_restore_page_failed)
                     addressTooLong -> context.getString(R.string.rc_browser_restore_address_too_long)
                     else -> null
                 }
@@ -558,7 +564,11 @@ internal class PhoneBrowserView(
             addressKeyboardHidePending = true
             applyAddressKeyboardHideWhenFocused()
         }
-        saved?.selectionIn(text)?.let { (start, end) -> address.setSelection(start, end) }
+        saved?.selectionIn(text)?.let { (start, end) ->
+            // The retained display text can outlive the URL bound to the editor.
+            val length = address.length()
+            address.setSelection(start.coerceAtMost(length), end.coerceAtMost(length))
+        }
         alignCommittedAddress()
         updateAddressGlyph()
         renderLoadingProgress()
@@ -636,7 +646,10 @@ internal class PhoneBrowserView(
         if (!canPresentBrowserUi() || browserSettings != null || fullscreen.isShowing ||
             chromeModalShowing || sitePermissionRequest != null || fileSelection != null) return
         val saved = closedTab.take() ?: return
-        if (tabOverview == null) saveAddress()
+        if (tabOverview == null) {
+            saveAddress()
+            captureActiveTabPreview()
+        }
         invalidateCdpPage()
         val tab = Tab(saved.popupProvenance, restoredPopupLineage = true).apply {
             pageAddress = saved.pageUrl
