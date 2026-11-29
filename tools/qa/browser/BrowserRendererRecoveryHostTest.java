@@ -38,8 +38,12 @@ import org.robolectric.annotation.GraphicsMode;
 import org.robolectric.annotation.Implementation;
 import org.robolectric.annotation.Implements;
 import org.robolectric.annotation.LooperMode;
+import org.robolectric.annotation.RealObject;
 import org.robolectric.shadows.ShadowLooper;
 import org.robolectric.shadows.ShadowWebView;
+import org.robolectric.util.reflector.Direct;
+import org.robolectric.util.reflector.ForType;
+import org.robolectric.util.reflector.Reflector;
 import smallthingz.ui.components.NativeThemeMode;
 import smallthingz.ui.reverb.ReverbBrowserChromeFailurePage;
 
@@ -51,8 +55,7 @@ import smallthingz.ui.reverb.ReverbBrowserChromeFailurePage;
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk=36, qualifiers="en-rUS-w380dp-h720dp-port-mdpi", application=Application.class,
-    instrumentedPackages={"smallthingz.ui.animation.view"},
-    shadows={BrowserRendererRecoveryHostTest.CertificateWebView.class})
+    instrumentedPackages={"smallthingz.ui.animation.view"})
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @LooperMode(LooperMode.Mode.PAUSED)
 public class BrowserRendererRecoveryHostTest {
@@ -100,6 +103,21 @@ public class BrowserRendererRecoveryHostTest {
         @Implementation protected SslCertificate getCertificate() { return certificate; }
     }
 
+    @ForType(View.class)
+    public interface FrameworkViewFrame {
+        @Direct boolean setFrame(int left, int top, int right, int bottom);
+    }
+
+    /** SDK 36 delegates WebView frame assignment to its provider. The host uses a proxy provider. */
+    @Implements(WebView.class)
+    public static class ParentFramedWebView extends CertificateWebView {
+        @RealObject private WebView framedView;
+
+        @Implementation protected boolean setFrame(int left, int top, int right, int bottom) {
+            return Reflector.reflector(FrameworkViewFrame.class, framedView).setFrame(left, top, right, bottom);
+        }
+    }
+
     private static Unit done() { return Unit.INSTANCE; }
 
     @After public void close() {
@@ -114,6 +132,7 @@ public class BrowserRendererRecoveryHostTest {
         }
     }
 
+    @Config(shadows=CertificateWebView.class)
     @Test public void cdpPreparationPreservesRendererFailureUntilExplicitReload() throws Exception {
         WebView old = openCommittedPage();
         int[] invalidations = {0};
@@ -175,6 +194,7 @@ public class BrowserRendererRecoveryHostTest {
         }));
     }
 
+    @Config(shadows=CertificateWebView.class)
     @Test public void recreationRestoresRendererLossReloadAction() throws Exception {
         WebView old = openCommittedPage();
         reportRendererLoss(old);
@@ -200,9 +220,19 @@ public class BrowserRendererRecoveryHostTest {
         assertNull(visibleFailure());
     }
 
+    /** HOST_CACHE_OWNERSHIP with a synthetic ColorDrawable background. */
+    @Config(shadows=ParentFramedWebView.class)
     @Test public void undoClampsSelectionToEmptyEditorAndCapturesOutgoingPreview() throws Exception {
         WebView outgoing = openCommittedPage();
         Object outgoingTab = activeTab();
+        View host = browser.getPageHost();
+        assertSame(host, outgoing.getParent());
+        assertTrue(outgoing.isShown());
+        assertTrue("Parent laid out a positive viewport", host.getWidth() > 0 && host.getHeight() > 0);
+        assertEquals(host.getWidth(), outgoing.getMeasuredWidth());
+        assertEquals(host.getHeight(), outgoing.getMeasuredHeight());
+        assertEquals(host.getWidth(), outgoing.getWidth());
+        assertEquals(host.getHeight(), outgoing.getHeight());
         browser.setPreviewRetentionAllowed(true);
         outgoing.setBackground(new android.graphics.drawable.ColorDrawable(android.graphics.Color.BLUE));
         android.util.LruCache<?, ?> previews = (android.util.LruCache<?, ?>) read(browser, "tabPreviews");
@@ -223,6 +253,7 @@ public class BrowserRendererRecoveryHostTest {
         assertFalse(previews.snapshot().containsKey(activeTab()));
     }
 
+    @Config(shadows=CertificateWebView.class)
     @Test public void unfocusedAccessibilityReplacementUpdatesSiteStateWithoutNavigation() throws Exception {
         WebView originalPage = openCommittedPage();
         Object tab = activeTab();
@@ -271,6 +302,7 @@ public class BrowserRendererRecoveryHostTest {
         }
     }
 
+    @Config(shadows=CertificateWebView.class)
     @Test public void mediaNavigationCancellationKeepsNewRequestThroughLateOldCancellation() throws Exception {
         WebView web = openCommittedPage();
         Object tab = activeTab();
