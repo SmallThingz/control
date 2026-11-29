@@ -2,9 +2,6 @@ package dev.aicore.app.phone
 
 import java.util.concurrent.Executor
 import java.util.concurrent.FutureTask
-import java.util.concurrent.LinkedBlockingQueue
-import java.util.concurrent.ThreadPoolExecutor
-import java.util.concurrent.TimeUnit
 
 /**
  * Read-only provider discovery must not occupy the credential/consent worker.
@@ -16,7 +13,7 @@ internal class PhoneMcpProviderDiscovery<T>(
     private val read: () -> T,
     onResult: (Result<T>) -> Unit,
 ) : AutoCloseable {
-    private val worker = ThreadPoolExecutor(1, 1, 0L, TimeUnit.MILLISECONDS, LinkedBlockingQueue<Runnable>())
+    private val worker = newIdleSerialWorker()
     private var publish: ((Result<T>) -> Unit)? = onResult
     private var generation = 0L
     private var pending: FutureTask<Unit>? = null
