@@ -46,8 +46,10 @@ internal class OwnedCdpTransport(
         )
     }
 
-    fun browserTabs(): List<InstalledBrowserTab> {
-        val entries = JSONArray(readJson("/json/list"))
+    fun browserTabs(): List<InstalledBrowserTab> = parseBrowserTabs(readJson("/json/list"))
+
+    internal fun parseBrowserTabs(response: String): List<InstalledBrowserTab> {
+        val entries = JSONArray(response)
         return (0 until entries.length()).mapNotNull { index ->
             val item = entries.optJSONObject(index) ?: return@mapNotNull null
             val id = targetId(item) ?: return@mapNotNull null
