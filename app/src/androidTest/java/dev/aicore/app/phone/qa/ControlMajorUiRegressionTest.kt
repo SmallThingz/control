@@ -419,9 +419,17 @@ class ControlMajorUiRegressionTest {
         val frame = frame(activity)
         val dock = frame.primaryActionDock
         assertTrue(dock.isShown && dock.isAttachedToWindow)
-        assertEquals(frame.height, dock.bottom)
-        assertEquals(frame.paddingLeft, dock.left)
-        assertEquals(frame.width - frame.paddingRight, dock.right)
+        val dockBounds = relativeBounds(frame, dock)
+        assertEquals(frame.height - frame.browserSafeInsets.bottom, dockBounds.bottom)
+        assertEquals(frame.paddingLeft, dockBounds.left)
+        assertEquals(frame.width - frame.paddingRight, dockBounds.right)
+        val scroll = views(frame.content).first { it.isShown && (it is ScrollView || it is android.widget.ListView) }
+        val scrollLocation = IntArray(2)
+        val frameLocation = IntArray(2)
+        scroll.getLocationInWindow(scrollLocation)
+        frame.getLocationInWindow(frameLocation)
+        assertEquals("The Home viewport extends behind the primary action to the window bottom",
+            frameLocation[1] + frame.height, scrollLocation[1] + scroll.height)
         // The container still spans the safe frame; only the painted/clickable action is inset.
         assertDockActionInsets(dock)
         assertEquals(28f * activity.resources.displayMetrics.density, dock.topCornerRadiusPx, 0.01f)
@@ -1207,7 +1215,7 @@ class ControlMajorUiRegressionTest {
             assertEquals(23, fixture.paddingRight)
             assertEquals(0, fixture.paddingBottom)
             assertEquals(Insets.of(0, 0, 0, 31), fixture.browserSafeInsets)
-            assertEquals(31, fixture.primaryActionDock.safeBottomInset)
+            assertEquals(31, (fixture.primaryActionDock.layoutParams as FrameLayout.LayoutParams).bottomMargin)
             fixture.transitionTo("HOME")
             fixture.transitionTo("SETTINGS")
             fixture.transitionTo("SETTINGS")
@@ -1243,8 +1251,10 @@ class ControlMajorUiRegressionTest {
                 val noInset = checkBrowserPreviewGeometry(panel, 782, 0, direction, requirePreview = fontScale == 1f)
                 val withInset = checkBrowserPreviewGeometry(panel, 782, 31, direction, requirePreview = fontScale == 1f)
                 assertEquals("Returning to short host must not retain a stale budget", short, withInset)
-                assertEquals("Footer owns bottom inset exactly once", 31, withInset.footer.height() - noInset.footer.height())
-                assertEquals("Inset reduces the allocated scroll viewport once", 31, noInset.viewport.height() - withInset.viewport.height())
+                assertEquals("Bottom inset does not enlarge the floating action", noInset.footer.height(), withInset.footer.height())
+                assertEquals("Bottom inset moves the floating action above navigation once", 31,
+                    noInset.footer.bottom - withInset.footer.bottom)
+                assertEquals("Scroll viewport extends behind the floating action and navigation", noInset.viewport, withInset.viewport)
                 assertTrue(withInset.preview.height() <= noInset.preview.height())
             } finally { panel.close(); preview.recycle() }
         }
@@ -1335,14 +1345,19 @@ class ControlMajorUiRegressionTest {
             right -= scroll.paddingRight; bottom -= scroll.paddingBottom
         }
         val footerBounds = relativeBounds(panel, footer)
-        assertTrue("Scroll viewport stays above the footer", viewport.bottom <= footerBounds.top)
-        assertEquals(height, footerBounds.bottom)
-        assertEquals(panel.footerHeight, footerBounds.height())
-        assertEquals(bottomInset, footer.safeBottomInset)
+        assertSame("Scroll and action share an overlay host", scroll.parent, footer.parent)
+        assertEquals("The scroll viewport extends behind the action", height, viewport.bottom)
+        assertTrue("Floating action overlays the scroll viewport", footerBounds.top < viewport.bottom)
+        assertEquals(height - bottomInset, footerBounds.bottom)
+        assertEquals("Legacy overlay clearance includes the safe bottom margin once",
+            panel.footerHeight, footerBounds.height() + bottomInset)
+        assertEquals("Navigation is a margin, not dock paint", 0, footer.safeBottomInset)
         assertDockActionInsets(footer)
         assertEquals(0, footer.action.top)
-        assertEquals(footer.height - bottomInset, footer.action.bottom)
+        assertEquals(footer.height, footer.action.bottom)
         assertTrue(footer.action.height >= footer.minimumActionHeightPx)
+        assertEquals("Only the scroll tail reserves the measured floating action",
+            dp(panel, 8) + panel.footerHeight, grid.paddingBottom)
         val margins = gesture.layoutParams as ViewGroup.MarginLayoutParams
         val available = Rect(viewport).apply {
             left += grid.paddingLeft + margins.leftMargin
@@ -1354,7 +1369,7 @@ class ControlMajorUiRegressionTest {
         assertEquals("First row starts inside the viewport", available.top, cardBounds.top)
         assertTrue(cardBounds.left >= available.left && cardBounds.right <= available.right)
         if (available.height() >= headerBounds.height()) {
-            assertTrue("First card fits above the footer when its header fits", cardBounds.bottom <= available.bottom)
+            assertTrue("First card fits above the floating action when its header fits", cardBounds.bottom <= available.bottom)
             assertTrue(preview.bottom <= available.bottom)
         } else {
             // Large fonts may leave only the header. Preserve its full target and allow scrolling;

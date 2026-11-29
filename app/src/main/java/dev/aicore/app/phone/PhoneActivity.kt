@@ -364,6 +364,9 @@ class PhoneActivity : Activity() {
             startButton = button(getString(R.string.rc_home_start), true, ::toggleSession)
             screenFrame = ReverbControlScreenFrame(this, headerTheme, productHeader, settingsHeader,
                 controlsScroll, commandTranscript.view, onboarding, startButton)
+            screenFrame.primaryActionDock.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+                if (screen == Screen.HOME) tabUndoNotice?.updateBottomObstruction(tabUndoObstruction())
+            }
             screenFrame.bindWindow(window, style.dark)
             ViewCompat.setOnApplyWindowInsetsListener(screenFrame) { _, insets ->
                 screenFrame.updateSystemBarInsets(insets)
@@ -2829,7 +2832,11 @@ class PhoneActivity : Activity() {
     private fun createTabUndoNotice() = ReverbBrowserChromeUndoNotice(
         this, headerTheme, getString(R.string.browser_tab_closed),
         getString(R.string.browser_undo_close_tab), ::reopenClosedTab,
-    ).also { it.attachToContentHost(screenContent, browser?.tabUndoBottomInset ?: 0) }
+    ).also { it.attachToContentHost(screenContent, tabUndoObstruction()) }
+
+    private fun tabUndoObstruction(): Int = if (screen == Screen.HOME) {
+        screenFrame.primaryActionDock.height + screenFrame.browserSafeInsets.bottom
+    } else browser?.tabUndoBottomInset ?: 0
 
     private fun hideTabUndo() {
         handler.removeCallbacks(dismissTabUndo)

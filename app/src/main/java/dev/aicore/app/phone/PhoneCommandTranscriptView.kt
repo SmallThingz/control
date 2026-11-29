@@ -413,8 +413,8 @@ internal class PhoneCommandTranscriptView(
             return
         }
         val lastPosition = positions.count - 1
-        val last = list.getChildAt(list.childCount - 1)?.takeIf { list.lastVisiblePosition == lastPosition }
-        val bottom = list.height - list.paddingBottom
+        val last = list.getChildAt(lastPosition - list.firstVisiblePosition)
+        val bottom = readableBottom()
         if (last != null && last.bottom > bottom) list.scrollListBy(last.bottom - bottom)
         if (transcriptAtTail()) return
         // One selection request per unchanged target avoids retrying an unlaid-out or clipped row each frame.
@@ -434,6 +434,9 @@ internal class PhoneCommandTranscriptView(
         return null
     }
 
+    private fun readableBottom() =
+        (list.height - list.paddingBottom - list.homeTranscriptTrailingSpacePx).coerceAtLeast(list.paddingTop)
+
     private fun revealOpeningRow() {
         val opening = openingRow ?: return
         val row = visibleRow(opening.id)
@@ -442,7 +445,7 @@ internal class PhoneCommandTranscriptView(
             return
         }
         val delta = transcriptRevealScroll(opening.originalTop, row.top, row.height,
-            list.paddingTop, list.height - list.paddingBottom)
+            list.paddingTop, readableBottom())
         if (delta != 0) list.scrollListBy(delta)
         val resizing = (0 until list.childCount).any { (list.getChildAt(it) as? TranscriptRow)?.expansionResizing() == true }
         if (!resizing) openingRow = null
