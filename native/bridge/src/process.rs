@@ -123,7 +123,7 @@ impl<'de> Deserialize<'de> for ProcessResult {
     }
 }
 
-#[derive(Clone, Copy, Deserialize, PartialEq, Serialize)]
+#[derive(Clone, Copy, PartialEq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum OutputEnd {
     Eof,
@@ -133,7 +133,12 @@ pub enum OutputEnd {
 fn deserialize_output_end<'de, D: Deserializer<'de>>(
     deserializer: D,
 ) -> Result<Option<OutputEnd>, D::Error> {
-    OutputEnd::deserialize(deserializer).map(Some)
+    let end = String::deserialize(deserializer)?;
+    match end.as_str() {
+        "eof" => Ok(Some(OutputEnd::Eof)),
+        "read_error" => Ok(Some(OutputEnd::ReadError)),
+        _ => Err(de::Error::unknown_variant(&end, &["eof", "read_error"])),
+    }
 }
 
 #[derive(Clone, Deserialize, PartialEq, Serialize)]
@@ -404,7 +409,14 @@ mod tests {
             assert_eq!(replay["exit_code"], 0);
             assert_eq!(replay["lost_before"], 7);
         }
-        for invalid in [json!(null), json!(false), json!("unknown"), json!({})] {
+        for invalid in [
+            json!(null),
+            json!(false),
+            json!("unknown"),
+            json!({}),
+            json!({"eof":null}),
+            json!({"read_error":null}),
+        ] {
             let mut value = empty.clone();
             value["output_end"] = invalid;
             assert!(serde_json::from_value::<ProcessResult>(value).is_err());

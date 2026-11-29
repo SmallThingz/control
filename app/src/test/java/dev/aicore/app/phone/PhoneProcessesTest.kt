@@ -1291,6 +1291,36 @@ class PhoneProcessesTest {
         }
     }
 
+    @Test fun retiredCaptureFailureMarksHistoryWithoutChangingSuccessfulExit() {
+        val allowed = AtomicBoolean(true)
+        val history = PhoneCommandHistory(enqueueMain = {})
+        val transcript = PhoneSessionTranscript(history.startSession())
+        transcript.queue(PhoneAction(id, "android", "process_start", process = start()))
+        withFinishedWorker(text = "prefix", widths = "", lostBefore = 0,
+            authorized = allowed::get, outputEnd = "read_error", exitCode = 0,
+            onStarted = { transcript.finish(id, it.outcome, it.report, "process_result") }) { manager ->
+                assertFalse(history.snapshot().single().outputOmitted)
+                // No poll has acknowledged the capture failure before retirement drops its bytes.
+                allowed.set(false)
+                manager.revokeUnauthorized()
+                val read = io(JSONObject().put("op", "read").put("cursor", 0))
+                assertEquals("unavailable",
+                    manager.run(id, "android", 11316, read, now() + 1000, manager.admission()).outcome)
+                val retired = manager.observations()
+                assertEquals(0, retired.retired[id]?.exitCode)
+                assertEquals(setOf(id), retired.outputCaptureFailures)
+                manager.acceptObservations(retired)
+                transcript.observe(retired)
+
+                val row = history.snapshot().single()
+                assertTrue(row.outputOmitted)
+                assertEquals(PhoneCommandPhase.SUCCEEDED, row.phase)
+                assertEquals(0, row.exitCode)
+                assertEquals(null, row.output)
+                assertTrue(manager.observations().outputCaptureFailures.isEmpty())
+            }
+    }
+
     @Test fun lostStartResultAckRetiresBeforeLocalAcceptanceWithoutRepublishing() {
         val allowed = AtomicBoolean(true)
         lateinit var started: PhoneProcesses.Result
@@ -1425,6 +1455,7 @@ class PhoneProcessesTest {
         acknowledgeStart: Boolean = true,
         onStarted: (PhoneProcesses.Result) -> Unit = {},
         outputEnd: String? = null,
+        exitCode: Int = 9,
         test: (PhoneProcesses) -> Unit,
     ) {
         val finish = CountDownLatch(1)
@@ -1450,7 +1481,7 @@ class PhoneProcessesTest {
                             assertTrue(finish.await(2, TimeUnit.SECONDS))
                             DataOutputStream(terminal.getOutputStream()).apply {
                                 writeByte(1)
-                                writeInt(9)
+                                writeInt(exitCode)
                                 flush()
                             }
                         }
@@ -1462,7 +1493,7 @@ class PhoneProcessesTest {
                             .put("accepted_seq", 1).put("delivered_seq", 0)
                             .put("input_error", JSONObject().put("seq", 1).put("error", "write_failed"))
                             .put("last_input_sha256", JSONArray(digest.map { it.toInt() and 255 }))
-                            .put("exit_code", 9).put("signal", JSONObject.NULL))
+                            .put("exit_code", exitCode).put("signal", JSONObject.NULL))
                         assertEquals(-1, worker.getInputStream().read())
                         disconnected.countDown()
                     }

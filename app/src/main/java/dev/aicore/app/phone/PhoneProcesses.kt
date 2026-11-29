@@ -846,7 +846,7 @@ internal class PhoneProcesses(
         for ((id, runner) in runs) {
             if (!runner.accepted) continue
             // Local only. A snapshot can settle after the exit observation was acknowledged.
-            if (!runner.captureFailureObserved && runner.retainedOutput()?.outputEnd == ProcessOutputEnd.READ_ERROR)
+            if (!runner.captureFailureObserved && runner.hasCaptureFailure())
                 outputCaptureFailures += id
             if (runner.finished) continue
             val terminal = runner.observeTerminal() ?: continue
@@ -861,6 +861,8 @@ internal class PhoneProcesses(
             bytes += id.length + 64
             if (bytes > maxObservationBytes) break
             retired[id] = termination
+            if (runner.accepted && !runner.captureFailureObserved && runner.hasCaptureFailure())
+                outputCaptureFailures += id
         }
         Observations(generation, finished, retired, outputCaptureFailures)
     }
@@ -963,13 +965,17 @@ internal class PhoneProcesses(
         private var terminal: Socket? = null
         private var terminalConfirmed: Termination? = null
         private var output: FinishedProcessOutput? = null
+        private var captureFailed = false
         private val terminalFrame = ByteBuffer.allocate(5)
 
         @Synchronized fun isOpen() = !closed
         @Synchronized fun control() = socket
         @Synchronized fun retainedOutput() = output
+        @Synchronized fun hasCaptureFailure() = captureFailed
         @Synchronized fun retainOutput(value: FinishedProcessOutput) {
             if (closed) return
+            // Retirement must discard bytes immediately. Keep only the observed failure.
+            captureFailed = value.outputEnd == ProcessOutputEnd.READ_ERROR
             output = value
             closeSocket()
         }

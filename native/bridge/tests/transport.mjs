@@ -1113,8 +1113,10 @@ export async function runTransport(mcp, device, store) {
   var page = output_frame(second["id"], 10238, "rest",
     {"type": "read", "cursor": 4, "next_cursor": 8, "output_end": "read_error"});
   (await phone("result", {"session": session, "id": read_job["id"], "outcome": "completed", "process_result": {...page, "cursor": 3}, "expected": 400}));
-  (await phone("result", {"session": session, "id": read_job["id"], "outcome": "completed",
-    "process_result": {...page, "output_end": null}, "expected": 400}));
+  for (const output_end of [null, {eof: null}, {read_error: null}]) {
+    (await phone("result", {"session": session, "id": read_job["id"], "outcome": "completed",
+      "process_result": {...page, output_end}, "expected": 400}));
+  }
   (await phone("result", {"session": session, "id": read_job["id"], "outcome": "completed", "process_result": page}));
   assert.deepEqual((await call(two, "job", {"id": read_job["id"]})).process_result, page);
   (await call(two, "interact", {"run": second["run"], "op": "write", "seq": 0, "text": "too late"}, true));
