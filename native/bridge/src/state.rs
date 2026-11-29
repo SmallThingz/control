@@ -2265,10 +2265,11 @@ mod tests {
         assert_eq!(delivered["request"]["action"], "user_request");
         assert_eq!(
             delivered["request"]["user_request"]["delivery"],
-            "notification"
+            "overlay"
         );
         assert!(!visible_ui_action("user_request", false));
         hub.claim(id).unwrap();
+        // The phone may fall back to a notification without granting foreground UI authority.
         let valid: Report = serde_json::from_value(json!({"mcp_result":{
             "status":"ok","op":"show","value":{
                 "request_id":"0123456789abcdef0123456789abcdef",

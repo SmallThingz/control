@@ -230,17 +230,22 @@ browser, or cross-app input authority. Withdrawing support cancels unclaimed
 requests; claimed work keeps its uncertain receipt until reported or expired.
 
 `show` takes `title` (1–120 Unicode scalars), `message` (1–4000), `kind`
-(`message` or `approval`), `delivery` (`notification` by default or `overlay`),
+(`message`, `approval`, or `question`), `delivery` (`overlay` by default or `notification`),
 and `timeout_seconds` (30–3600, default 300). The whole encoded payload is limited
 to 8192 UTF-8 bytes. Unknown fields, explicit bidi overrides/isolates, and control
 characters are rejected; message text permits newline and tab. Delivery depends
 on the user's opt-in and Android permissions. The receipt reports the actual
 delivery, including notification fallback.
 
+Questions accept up to eight `options`, each with a stable `id` and a `label`.
+Free-text input remains available with or without options. An omitted or empty
+options list produces a text-only question; approvals retain Allow/Deny.
+
 `status` and `cancel` take the opaque `request_id` returned by `show`.
 A successful `mcp_result` contains `status: ok`, the matching `op`, and
 `value: {request_id, state, delivery}`. States are `pending`, `accepted`,
-`rejected`, `acknowledged`, `dismissed`, `cancelled`, and `expired`.
+`rejected`, `acknowledged`, `dismissed`, `cancelled`, `expired`, and `answered`.
+An answered question includes `answer` with `option_id`, `text`, or both.
 A replay of show returns the original creation receipt, never a new prompt;
 status reads the current user response.
 The initial show receipt can only be pending; it is not approval. Cancel cannot
