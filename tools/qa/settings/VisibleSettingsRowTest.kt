@@ -2,10 +2,17 @@ package dev.aicore.app.phone
 
 import app.smallthingz.mcp.android.v1.IAndroidMcpCallback
 import app.smallthingz.mcp.android.v1.IAndroidMcpProvider
+import android.content.Context
 import android.content.ComponentName
 import android.os.Binder
 import org.robolectric.shadows.ShadowBinder
 import android.app.Activity
+import android.app.PendingIntent
+import android.os.Bundle
+import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicReference
+import dev.aicore.app.phone.mcp.AndroidMcpPendingRevocation
+import dev.aicore.app.phone.mcp.AndroidMcpException
 import android.app.Application
 import android.content.Intent
 import android.content.pm.*
@@ -31,7 +38,16 @@ import org.robolectric.annotation.LooperMode
 @Config(sdk = [36], application = Application::class)
 @LooperMode(LooperMode.Mode.PAUSED)
 class VisibleSettingsRowTest {
-    private fun installProvider(activity: Activity) {
+    private class Target {
+        @Volatile var granted = true
+        val consentRequests = AtomicInteger()
+        val rpcCalls = AtomicInteger()
+        val withheldAck = AtomicReference<(() -> Unit)?>(null)
+
+        fun state() = """{"revision":"1","revoked_through":"${if (granted) 0 else 1}","granted":$granted}"""
+    }
+
+    private fun installProvider(activity: Activity, target: Target?) {
         val pm = shadowOf(activity.packageManager)
         val pkg = PackageInfo().apply {
             packageName = "fixture.synthetic.integration"
@@ -44,6 +60,13 @@ class VisibleSettingsRowTest {
                 shadowOf(it).setSignatures(arrayOf(Signature(byteArrayOf(1, 2, 3))))
             }
         }
+        if (target != null) {
+            val caller = activity.packageManager.getPackageInfo(activity.packageName,
+                PackageManager.GET_SIGNING_CERTIFICATES)
+            caller.signingInfo = pkg.signingInfo
+            caller.applicationInfo!!.uid = android.os.Process.myUid()
+            pm.installPackage(caller)
+        }
         pm.installPackage(pkg)
         pm.setPackagesForUid(pkg.applicationInfo!!.uid, pkg.packageName)
         val info = ResolveInfo().apply {
@@ -52,6 +75,9 @@ class VisibleSettingsRowTest {
                 it.packageName = pkg.packageName
                 it.name = pkg.packageName + ".Provider"
                 it.exported = true
+                if (target != null) it.metaData = Bundle().apply {
+                    putInt(AndroidMcpProtocol.ACCESS_CONTROL_METADATA, AndroidMcpProtocol.ACCESS_CONTROL_VERSION)
+                }
             }
         }
         val discovery = Intent(AndroidMcpProtocol.DISCOVERY_ACTION)
@@ -59,19 +85,44 @@ class VisibleSettingsRowTest {
         pm.addResolveInfoForIntent(Intent(discovery).setPackage(pkg.packageName), info)
         val component = ComponentName(pkg.packageName, info.serviceInfo.name)
         val binder = object : IAndroidMcpProvider.Stub() {
-            override fun getAccess(callback: IAndroidMcpCallback) {
+            private fun reply(callback: IAndroidMcpCallback, status: Int = AndroidMcpProtocol.OK,
+                message: String? = null, consent: PendingIntent? = null) {
                 val previous = Binder.getCallingUid()
                 ShadowBinder.setCallingUid(pkg.applicationInfo!!.uid)
                 try {
-                    callback.complete(AndroidMcpProtocol.OK, null, null)
+                    callback.complete(status, message, consent)
                 } finally {
                     ShadowBinder.setCallingUid(previous)
                 }
             }
-            override fun requestConsent(callback: IAndroidMcpCallback) = error("Unexpected consent launch")
-            override fun rpc(message: String, callback: IAndroidMcpCallback) = error("Unexpected RPC")
-            override fun getAccessState(callback: IAndroidMcpCallback) = error("Unexpected access-state query")
-            override fun revokeAccess(revision: String, callback: IAndroidMcpCallback) = error("Unexpected revocation")
+            override fun getAccess(callback: IAndroidMcpCallback) =
+                reply(callback, if (target?.granted == false) AndroidMcpProtocol.CONSENT_REQUIRED else AndroidMcpProtocol.OK)
+
+            override fun requestConsent(callback: IAndroidMcpCallback) {
+                requireNotNull(target).consentRequests.incrementAndGet()
+                val intent = PendingIntent.getActivity(activity, 0, Intent().setComponent(
+                    ComponentName(pkg.packageName, pkg.packageName + ".Consent")), PendingIntent.FLAG_IMMUTABLE)
+                shadowOf(intent).setCreatorPackage(pkg.packageName)
+                shadowOf(intent).setCreatorUid(pkg.applicationInfo!!.uid)
+                reply(callback, consent = intent)
+            }
+
+            override fun rpc(message: String, callback: IAndroidMcpCallback) {
+                requireNotNull(target).rpcCalls.incrementAndGet()
+                error("Unexpected RPC")
+            }
+
+            override fun getAccessState(callback: IAndroidMcpCallback) =
+                reply(callback, message = requireNotNull(target).state())
+
+            override fun revokeAccess(revision: String, callback: IAndroidMcpCallback) {
+                requireNotNull(target)
+                check(revision == "1" && target.granted)
+                check(target.withheldAck.compareAndSet(null) {
+                    target.granted = false
+                    reply(callback, message = target.state())
+                })
+            }
         }
         shadowOf(activity.application).apply {
             setBindServiceCallsOnServiceConnectedDirectly(true)
@@ -117,14 +168,57 @@ class VisibleSettingsRowTest {
         }
     }
 
-    private fun assertSwitchUpdates(commit: (AndroidMcpClient, String, String) -> Unit) {
+    @Test fun visibleOffRetiresRouteBeforeTargetAcknowledges() {
+        val target = Target()
+        assertSwitchUpdates(target, afterEnabled = { client, row, id, worker ->
+            val authorized = worker.submit<dev.aicore.app.phone.mcp.AndroidMcpAuthorizedProvider> {
+                client.authorizedProviders { true }.single()
+            }.get(5, TimeUnit.SECONDS)
+            val route = client.route(id, authorized.routeRef)
+            assertTrue(client.isCurrent(route))
+            val switchRow = row.parent as View
+            val revocations = row.context.applicationContext.getSharedPreferences(
+                "android_mcp_revocations", Context.MODE_PRIVATE)
+            assertTrue(switchRow.performClick())
+            assertFalse(client.isCurrent(route))
+            assertEquals("provider_disabled", assertThrows(AndroidMcpException::class.java) {
+                client.tools(route) { true }
+            }.code)
+            assertEquals(0, target.rpcCalls.get())
+            assertFalse(row.checkedForPaint())
+            awaitUi("Target did not receive revoke") { target.withheldAck.get() != null }
+            assertFalse(switchRow.isEnabled)
+            val pending = AndroidMcpPendingRevocation.decode(requireNotNull(revocations.getString(id, null)))
+            assertEquals(1L, pending.throughRevision)
+            assertTrue(target.granted)
+            target.withheldAck.getAndSet(null)!!.invoke()
+            assertFalse(target.granted)
+            awaitUi("Switch row stayed disabled after acknowledgement") { switchRow.isEnabled }
+            assertFalse("OFF left a pending revocation before prepareEnable", revocations.contains(id))
+            assertEquals(0, target.consentRequests.get())
+            val request = worker.submit<dev.aicore.app.phone.mcp.AndroidMcpEnableRequest> {
+                client.prepareEnable(id)
+            }.get(5, TimeUnit.SECONDS)
+            try {
+                assertNotNull(request.consent)
+                assertEquals(1, target.consentRequests.get())
+                assertFalse(target.granted)
+            } finally {
+                client.retireEnable(request)
+            }
+        }) { client, id, identity -> client.writeSettingsOptIns(mapOf(id to identity)) }
+    }
+
+    private fun assertSwitchUpdates(target: Target? = null,
+        afterEnabled: (AndroidMcpClient, NativeMaterialSwitchView, String, java.util.concurrent.ExecutorService) -> Unit = { _, _, _, _ -> },
+        commit: (AndroidMcpClient, String, String) -> Unit) {
         // Each method receives a fresh Robolectric Application, while the process singleton survives.
         org.robolectric.util.ReflectionHelpers.setStaticField(AndroidMcpClient::class.java, "instance", null)
         val controller = Robolectric.buildActivity(Activity::class.java).setup()
         val host = controller.get()
         controller.windowFocusChanged(true)
         shadowOf(host.getSystemService(UserManager::class.java)!!).setUserUnlocked(true)
-        installProvider(host)
+        installProvider(host, target)
         val client = AndroidMcpClient.get(host.applicationContext)
         val initial = client.providers().single()
         val identity = requireNotNull(initial.installationIdentity)
@@ -148,6 +242,7 @@ class VisibleSettingsRowTest {
             awaitUi("Durable opt-in committed and discovery reports enabled, but the visible switch stayed unchecked") {
                 switches(owner.view).singleOrNull()?.checkedForPaint() == true
             }
+            afterEnabled(client, switches(owner.view).single(), initial.id, worker)
         } finally {
             owner.close()
             worker.shutdownNow()
