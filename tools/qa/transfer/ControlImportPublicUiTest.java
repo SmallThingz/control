@@ -9,6 +9,8 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.ProviderInfo;
+import android.content.res.Configuration;
+import android.content.res.Resources;
 import android.database.Cursor;
 import android.database.MatrixCursor;
 import android.graphics.Bitmap;
@@ -38,6 +40,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BooleanSupplier;
@@ -189,8 +192,25 @@ public class ControlImportPublicUiTest {
         snapshot(decor(),"cancelled-review-import-ready");
         assertFalse("The prior malformed-backup error cannot resurface after review Cancel",oldErrorAfterCancel);
         assertFalse("Admitting the next backup retires the earlier malformed-backup error",oldErrorAtRetryAdmission);
+        assertLocalizedImportErrorsAreDistinctFromExportPicker();
         System.out.println("IMPORT_UI HOST_COMPONENT explicit-framework-window-focus/malformed-failure/public-retry/browser-review/Tab-Enter-Cancel/staging-cleanup/committed-data-unchanged PASS");
         System.out.println("PROVIDER regular-descriptor opened="+provider.opened.get()+" closed="+provider.closed.get()+"; no blocked-read or close-exception qualification");
+    }
+
+    private void assertLocalizedImportErrorsAreDistinctFromExportPicker(){
+        Resources base=activity.getResources();
+        int importPicker=base.getIdentifier("rc_transfer_import_picker_failed","string",
+            base.getResourcePackageName(R.string.rc_transfer_backup_invalid));
+        assertTrue("Linked resources include a distinct import picker error",importPicker!=0);
+        for(String tag:List.of("en","ar","de","es","fa","fr","hi","id","it","ja","ko","pa-IN",
+            "pl","pt","pt-BR","ru","tr","vi","zh-CN","zh-TW")){
+            Configuration configuration=new Configuration(base.getConfiguration());
+            configuration.setLocale(Locale.forLanguageTag(tag));
+            Resources localized=activity.createConfigurationContext(configuration).getResources();
+            String exportPicker=localized.getString(R.string.rc_transfer_picker_failed).trim();
+            for(int error:new int[]{importPicker,R.string.rc_transfer_backup_unavailable,R.string.rc_transfer_backup_invalid})
+                assertNotEquals("Import dismissal must preserve export picker feedback in "+tag,exportPicker,localized.getString(error).trim());
+        }
     }
 
     private void registerDocuments()throws Exception{
