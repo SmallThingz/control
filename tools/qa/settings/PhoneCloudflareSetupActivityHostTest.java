@@ -451,6 +451,11 @@ public final class PhoneCloudflareSetupActivityHostTest {
         assertEquals("Connection body contains only the two provider forms, including hidden children", 2, body.getChildCount());
         assertEquals(1, credentialRows(body.getChildAt(0), PhoneTunnelCredentialField.CHATGPT_ID).size());
         assertSame(cloudflare, body.getChildAt(1));
+        for (int index = 0; index < body.getChildCount(); index++) {
+            ViewGroup.LayoutParams params = body.getChildAt(index).getLayoutParams();
+            assertEquals("Provider form fills the connection body width", ViewGroup.LayoutParams.MATCH_PARENT, params.width);
+            assertEquals("Provider form wraps its content height", ViewGroup.LayoutParams.WRAP_CONTENT, params.height);
+        }
     }
 
     private View managedCredentialContainer(View decor) {

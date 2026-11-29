@@ -2,8 +2,6 @@ package dev.aicore.app.phone
 
 import android.content.Context
 import android.view.View
-import android.view.ViewGroup.LayoutParams.MATCH_PARENT
-import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.LinearLayout
 import dev.aicore.app.R
 import smallthingz.ui.common.ControlTheme
@@ -13,6 +11,7 @@ import smallthingz.ui.common.CredentialFieldGroup
 import smallthingz.ui.common.CredentialFieldSpec
 import smallthingz.ui.common.CredentialKeyboard
 import smallthingz.ui.components.NativeInputGate
+import smallthingz.ui.dsl.child
 import smallthingz.ui.reverb.ReverbControlScreenSections
 import smallthingz.ui.reverb.ReverbTextSurfaceScope
 import smallthingz.ui.reverb.settings.ReverbLabeledSegmentedSelector
@@ -40,8 +39,8 @@ internal fun phoneSettingsConnectionBody(
     override val acceptsNativeInput get() = inputAllowed()
 }.apply {
     orientation = LinearLayout.VERTICAL
-    addView(chatGptForm, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
-    addView(cloudflareForm, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+    child(chatGptForm)
+    child(cloudflareForm)
 }
 
 /** Presentation groups do not determine editability or the retained draft's field order. */
