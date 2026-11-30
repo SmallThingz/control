@@ -264,7 +264,8 @@ export async function runTransport(mcp, device, store) {
   assert.equal(jsProperties.async.type, 'boolean');
   assert.equal(jsProperties.async.default, false);
   assert.match(tools.js.description, /QuickJS/);
-  for (const detail of ['state.save', 'state.load', 'state.remove', 'state.history.get(id)', 'includeSubagents', 'this conversation', 'authenticated conversations']) {
+  for (const detail of ['state.save', 'state.load', 'state.remove', 'state.history.get(id)', 'includeSubagents',
+    'this conversation', 'authenticated conversations', '30 s', '64 KiB', 'interact', 'stdin.read()', 'reap']) {
     assert(tools.js.description.includes(detail), `Missing ${detail} in the js tool description`);
   }
   for (const detail of [
@@ -275,9 +276,14 @@ export async function runTransport(mcp, device, store) {
     'state.history({includeSubagents:true', 'state.history.get(id', 'state.history.invite(label)',
     'state.history.join(token)', 'state.history.leave()',
   ]) assert(jsProperties.code.description.includes(detail), `Missing js code guidance: ${detail}`);
-  assert(jsProperties.code.examples.some(code => code.includes('await tools.') && code.includes('return')));
-  assert(jsProperties.code.examples.some(code => code.includes('await stdin.read()')));
-  assert(jsProperties.code.examples.some(code => code.includes('.entries') && code.includes('state.history.get(')));
+  const [discoveryExample] = jsProperties.code.examples;
+  assert.equal(typeof discoveryExample, 'string');
+  assert.ok(discoveryExample.length && tools.js.description.includes(discoveryExample),
+    'The top-level discovery example must match the executable catalog example');
+  const stdinExample = jsProperties.code.examples.find(code => code.includes('stdin.read('));
+  const historyExample = jsProperties.code.examples.find(code => code.includes('state.history.get('));
+  assert.ok(stdinExample, 'Missing interactive stdin example');
+  assert.ok(historyExample, 'Missing retained call lookup example');
   assert(tools.interact.inputSchema.properties.op.enum.includes('reap'));
   assert.equal(await call(one, 'function', { code: 'return 1' }, true), 'Unknown tool');
   assert(truth(eq(tools["mcp"]["_meta"]["openai/fileParams"], ["file"])), "Transport assertion 205");
@@ -580,6 +586,33 @@ export async function runTransport(mcp, device, store) {
     await runOp({ op: 'read' }, true);
   }
   {
+    const actor = 'catalog-stdin-example';
+    const { structuredContent: { run, status } } = await scopedTool(one, actor, 'js', { code: stdinExample, async: true });
+    assert.equal(status, 'running');
+    const follow = async args => (await scopedTool(two, actor, 'interact', { run, ...args })).structuredContent;
+    await follow({ op: 'write', seq: 0, text: 'catalog café' });
+    await follow({ op: 'eof', seq: 1 });
+    let output = '';
+    let cursor = 0;
+    const deadline = Date.now() + 8_000;
+    for (;;) {
+      const page = await follow({ op: 'read', cursor });
+      assert.equal(page.next_cursor, cursor + Buffer.byteLength(page.text));
+      cursor = page.next_cursor;
+      output += page.text;
+      if (page.output_closed && !page.text) {
+        assert.equal(page.status, 'completed');
+        assert.equal(page.is_error, false);
+        assert.deepEqual(page.answer, { result: null, calls: 0 });
+        break;
+      }
+      assert.ok(Date.now() < deadline, 'Timed out draining the published stdin example');
+      if (!page.text) await delay(20);
+    }
+    assert.equal(output, 'catalog café\n');
+    assert.equal((await follow({ op: 'reap' })).status, 'reaped');
+  }
+  {
     const ownerJs = code => storageJs(one, storageOwner, code);
     const otherJs = code => storageJs(two, 'snapshot-other', code);
     const data = { labels: ['Notes', 'Mail'], page: 2 };
@@ -654,6 +687,9 @@ export async function runTransport(mcp, device, store) {
     assert.equal(privateRead.name, 'js');
     assert.equal(Object.hasOwn(privateRead, 'arguments'), false);
     assert.equal(Object.hasOwn(privateRead, 'result'), false);
+    const args = { name: 'files' };
+    const direct = await raw_call(one, { name: 'mcp_get', arguments: args, _meta: { 'openai/session': actor } });
+    assert.deepEqual(await historyJs(historyExample), [args, direct]);
   }
   const parent = 'history-parent', alpha = 'history-a', beta = 'history-b', outsider = 'history-outsider';
   // Invitations and cursors stay in this fixture. An unexpected MCP reply may echo either.
@@ -1048,6 +1084,31 @@ export async function runTransport(mcp, device, store) {
   var discovery_defaults = Object.fromEntries(Array.from(Object.entries(discovery_schema)).filter(([name, schema]) => contains(schema, "default")).map(([name, schema]) => [name, schema["default"]]));
   assert(truth(eq((await call(one, "mcp_get", discovery_defaults)), (await call(one, "mcp_get")))), "Transport assertion 552");
   var discovery_session = (await phone("session", {"targets": ["android"]}))["session"];
+  {
+    const session = discovery_session;
+    const providers = ['Notes', 'Photos'].map((label, i) => ({
+      id: 'example.' + label.toLowerCase() + '/Service', label, description: '', route_ref: String(i).repeat(32),
+    }));
+    async function answerProviders() {
+      const deadline = Date.now() + 8_000;
+      while (Date.now() < deadline) {
+        const { request } = await phone('poll', { session });
+        if (!request) { await delay(20); continue; }
+        assert.deepEqual(request, { id: request.id, target: 'android', action: 'mcp_provider',
+          provider_request: { op: 'providers' } });
+        await phone('claim', { session, id: request.id });
+        await phone('result', { session, id: request.id, outcome: 'completed',
+          mcp_result: { op: 'providers', status: 'ok', value: { providers } } });
+        return;
+      }
+      assert.fail('The published discovery example did not submit apps/providers');
+    }
+    const [reply] = await Promise.all([
+      scopedTool(one, 'catalog-discovery-example', 'js', { code: discoveryExample }), answerProviders(),
+    ]);
+    assert.deepEqual(reply.structuredContent.result, providers.map(provider => provider.label));
+    assert.ok(reply.structuredContent.calls >= 2, 'Discovery submits once and reads its receipt');
+  }
   for (var [arguments_, expected_error] of [[{"mode": "active", "name": "apps"}, "MCP discovery name and mode cannot be combined"], [{"mode": "inactive", "show_tools": true}, "Inactive plugins cannot include tools"], [{"mode": null}, "Invalid plugin mode"]]) {
     assert(truth(eq((await call(one, "mcp_get", arguments_, true)), expected_error)), "Transport assertion 559");
     assert(truth(eq((await phone("poll", {"session": discovery_session})), {"request": null})), "Transport assertion 560");

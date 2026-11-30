@@ -721,7 +721,7 @@ impl ServerHandler for Phone {
             .with_annotations(ToolAnnotations::new().read_only(true)),
             Tool::new(
                 "exec",
-                "Start a process. Returns job and run key.",
+                "Start a process with executable and argv. Poll job for the first process_result, then use interact with the run key for further output or stdin.",
                 queued(
                     json!({
                         "mode":mode,
@@ -740,7 +740,7 @@ impl ServerHandler for Phone {
             ),
             Tool::new(
                 "interact",
-                "Read or control an exec or async js run. For js, read text/next_cursor and the terminal answer, then reap. Write stdin with seq and text, or send eof. For exec, drain to closed empty output and check output_end, delivered_seq and input_error.",
+                "Read or control a run. For async js, omit queue options. Read from cursor 0, advance to next_cursor, then check answer and is_error on the closed empty page before reap. For exec, poll any returned job for process_result, drain to closed empty output, check output_end, delivered_seq and input_error, then stop to release. Write stdin with seq and text, or send eof.",
                 queued(
                     json!({
                         "run":{"type":"string","pattern":"^(js-)?[0-9a-f]{64}$","description":"Run key from exec or async js."},
@@ -802,7 +802,7 @@ impl ServerHandler for Phone {
             modules::js_tool(),
             Tool::new(
                 "job",
-                "Pass id with receipt_proof to read or cancel_proof to cancel before claim.",
+                "Poll with id and receipt_proof. On completion check file_result.status, mcp_result.status or process_result for the operation's outcome. To cancel before claim, pass op:'cancel' and cancel_proof.",
                 object(
                     json!({
                         "id":{"type":"string"},
