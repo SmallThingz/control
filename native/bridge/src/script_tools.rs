@@ -364,10 +364,18 @@ pub(crate) async fn run(
             &code,
             &input,
             deadline,
-            move || cancel.is_cancelled() || budget_stop.load(Ordering::Acquire) || gate.check_gate().is_err(),
+            move || {
+                cancel.is_cancelled()
+                    || budget_stop.load(Ordering::Acquire)
+                    || gate.check_gate().is_err()
+            },
             move |name, args| handle.block_on(adapter.dispatch(name, args)),
         );
-        if exhausted.load(Ordering::Acquire) { Err(TOTAL_EXCEEDED.into()) } else { result }
+        if exhausted.load(Ordering::Acquire) {
+            Err(TOTAL_EXCEEDED.into())
+        } else {
+            result
+        }
     });
     let result = tokio::select! {
         biased;
@@ -587,11 +595,55 @@ mod tests {
             "code".into(),
             json!("return await tools.call('js',{});"),
         )]));
-        let CallToolResponse::Complete(answer) = phone.call_tool(denied, context).await.unwrap()
+        let CallToolResponse::Complete(answer) =
+            phone.call_tool(denied, context.clone()).await.unwrap()
         else {
             unreachable!()
         };
         assert_eq!(answer.is_error, Some(true));
         assert_eq!(answer.structured_content.unwrap()["calls"], 0);
+
+        // Catching a validation exception inside JS cannot reset the total budget.
+        let code = "const x = 'x'.repeat(64000); for(let i=0; i<100; ++i) { try { await tools.call('blocked',{x}); } catch {} }";
+        let exhausted = run(
+            phone.clone(),
+            JsonObject::from_iter([("code".into(), json!(code))]),
+            context.clone(),
+        )
+        .await;
+        assert_eq!(
+            exhausted.structured_content.unwrap(),
+            json!({"error":TOTAL_EXCEEDED, "calls":0})
+        );
+
+        let cancel_wait = async {
+            loop {
+                if !hub.lock().unwrap().poll()["request"].is_null() {
+                    context.ct.cancel();
+                    break;
+                }
+                tokio::time::sleep(Duration::from_millis(5)).await;
+            }
+        };
+        let waiting = CallToolRequestParams::new("js").with_arguments(JsonObject::from_iter([(
+            "code".into(),
+            json!("return await tools.wait(await tools.mcp('apps','providers',{}));"),
+        )]));
+        let scenario =
+            async { tokio::join!(cancel_wait, phone.call_tool(waiting, context.clone())).1 };
+        let response = tokio::time::timeout(Duration::from_secs(2), scenario)
+            .await
+            .unwrap()
+            .unwrap();
+        let CallToolResponse::Complete(answer) = response else {
+            unreachable!()
+        };
+        assert_eq!(answer.is_error, Some(true));
+        assert!(
+            answer.structured_content.unwrap()["error"]
+                .as_str()
+                .unwrap()
+                .contains("cancel")
+        );
     }
 }
