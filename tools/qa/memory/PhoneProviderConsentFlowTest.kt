@@ -41,7 +41,7 @@ import org.robolectric.annotation.LooperMode
 
 /** SDK36 host tests: actual controller, with only the session claim and provider boundary substituted. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [36], manifest = Config.NONE, application = Application::class)
+@Config(sdk = [36], qualifiers = "w411dp-h891dp-mdpi", manifest = Config.NONE, application = Application::class)
 @LooperMode(LooperMode.Mode.PAUSED)
 class PhoneProviderConsentFlowTest {
     @Before fun bindActualControllerAndTestClasses() {
@@ -213,7 +213,12 @@ class PhoneProviderConsentFlowTest {
 
     private fun Dialog.focus(focused: Boolean) {
         val root = View::class.java.getMethod("getViewRootImpl").invoke(window!!.decorView)
-        Shadow.extract<ShadowViewRootImpl>(root).callWindowFocusChanged(focused)
+        if (focused) {
+            // Deliver the window manager visibility event for this separate dialog root.
+            root.javaClass.getMethod("dispatchAppVisibility", Boolean::class.javaPrimitiveType).invoke(root, true)
+            shadowOf(Looper.getMainLooper()).idleFor(100, TimeUnit.MILLISECONDS)
+        }
+        Shadow.extract<ShadowViewRootImpl>(root).apply { callDispatchResized(); callWindowFocusChanged(focused) }
         shadowOf(Looper.getMainLooper()).idle()
     }
 
@@ -229,6 +234,14 @@ class PhoneProviderConsentFlowTest {
         controller.windowFocusChanged(false)
         owner.refresh(null)
         dialog.focus(true)
+        val window = requireNotNull(dialog.window)
+        val decor = window.decorView
+        val metrics = host.resources.displayMetrics
+        val width = window.attributes.width.takeIf { it > 0 } ?: metrics.widthPixels
+        decor.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(metrics.heightPixels, View.MeasureSpec.AT_MOST))
+        decor.layout(0, 0, decor.measuredWidth, decor.measuredHeight)
+        assertEquals("Dialog window visibility", View.VISIBLE, decor.windowVisibility)
         assertFalse(host.hasWindowFocus())
         assertTrue(dialog.window!!.decorView.hasWindowFocus())
         return dialog
@@ -237,29 +250,42 @@ class PhoneProviderConsentFlowTest {
     private fun Dialog.button(label: String): NativeMaterialButtonView =
         nodes(window!!.decorView).filterIsInstance<NativeMaterialButtonView>().single { it.label.getText() == label }
 
+    private fun Dialog.tap(allow: View, flag: Int) {
+        val xy = IntArray(2)
+        allow.getLocationInWindow(xy)
+        val downTime = android.os.SystemClock.uptimeMillis()
+        for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
+            val event = MotionEvent.obtain(downTime, android.os.SystemClock.uptimeMillis(), action, 1, arrayOf(MotionEvent.PointerProperties().apply {
+                id = 0
+                toolType = MotionEvent.TOOL_TYPE_FINGER
+            }), arrayOf(MotionEvent.PointerCoords().apply {
+                x = xy[0] + allow.width / 2f
+                y = xy[1] + allow.height / 2f
+                pressure = 1f
+            }), 0, 0, 1f, 1f, 0, 0, android.view.InputDevice.SOURCE_TOUCHSCREEN, flag)
+            try { assertTrue(dispatchTouchEvent(event)) } finally { event.recycle() }
+        }
+        shadowOf(Looper.getMainLooper()).idle()
+    }
+
+    @Test fun unobscuredTapAtTheSamePointActivatesAllowOnce() = Fixture().use { f ->
+        val dialog = f.showDisable()
+        dialog.tap(dialog.button("Allow"), 0)
+        assertEquals(1, f.client.disables.size)
+        assertFalse(dialog.isShowing)
+    }
+
     @Test fun renderedAllowUsesDialogFocusAndDispatchesExactlyOnce() = Fixture().use { f ->
         val dialog = f.showDisable()
         val body = nodes(dialog.window!!.decorView).filterIsInstance<TextView>().map { it.text.toString() }.toList()
         assertTrue(body.toString(), body.containsAll(listOf("Provider", "example.provider",
             f.host.getString(R.string.integration_disable_effect))))
         val allow = dialog.button("Allow")
-        val info = allow.createAccessibilityNodeInfo()
+        val info = requireNotNull(allow.createAccessibilityNodeInfo())
         assertTrue(info.isClickable)
         assertTrue(listOf(info.text, info.contentDescription).any { it?.toString() == "Allow" })
-        val xy = IntArray(2)
-        allow.getLocationInWindow(xy)
         for (flag in listOf(MotionEvent.FLAG_WINDOW_IS_OBSCURED, MotionEvent.FLAG_WINDOW_IS_PARTIALLY_OBSCURED)) {
-            for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
-                val event = MotionEvent.obtain(1, 2, action, 1, arrayOf(MotionEvent.PointerProperties().apply {
-                    id = 0
-                    toolType = MotionEvent.TOOL_TYPE_FINGER
-                }), arrayOf(MotionEvent.PointerCoords().apply {
-                    x = xy[0] + allow.width / 2f
-                    y = xy[1] + allow.height / 2f
-                    pressure = 1f
-                }), 0, 0, 1f, 1f, 0, 0, android.view.InputDevice.SOURCE_TOUCHSCREEN, flag)
-                try { assertTrue(dialog.dispatchTouchEvent(event)) } finally { event.recycle() }
-            }
+            dialog.tap(allow, flag)
         }
         assertTrue(f.client.disables.isEmpty())
         assertTrue(allow.performAccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK, null))
@@ -293,18 +319,26 @@ class PhoneProviderConsentFlowTest {
         }
     }
 
-    @Test @Config(qualifiers = "de")
+    @Test @Config(qualifiers = "de-w411dp-h891dp-mdpi")
     fun renderedDenyAndBackAreExplicitAndNextOfferOpens() = Fixture().use { f ->
-        repeat(2) { index ->
+        repeat(3) { index ->
             val dialog = f.showDisable()
             dialog.button("Genehmigen")
             assertEquals("Diese Integration ausschalten?", f.host.getString(R.string.integration_disable_title))
-            if (index == 0) assertTrue(dialog.button("Ablehnen")
-                .performAccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK, null))
-            else dialog.cancel()
+            val deny = dialog.button("Ablehnen")
+            when (index) {
+                0 -> dialog.tap(deny, 0)
+                1 -> {
+                    val info = requireNotNull(deny.createAccessibilityNodeInfo())
+                    assertTrue(info.isClickable)
+                    assertTrue(listOf(info.text, info.contentDescription).any { it?.toString() == "Ablehnen" })
+                    assertTrue(deny.performAccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK, null))
+                }
+                else -> dialog.cancel()
+            }
             assertFalse(dialog.isShowing)
         }
-        assertEquals(listOf("provider_denied", "provider_denied"), f.receipts)
+        assertEquals(List(3) { "provider_denied" }, f.receipts)
         assertTrue(f.client.disables.isEmpty())
     }
 
@@ -323,6 +357,7 @@ class PhoneProviderConsentFlowTest {
                 }
                 "expiry" -> { f.allowed = false; allow.performClick() }
             }
+            assertFalse(allow.performAccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK, null))
             allow.performClick()
             assertEquals(loss, listOf("provider_forbidden"), f.receipts)
             assertTrue(loss, f.client.disables.isEmpty())
@@ -355,6 +390,7 @@ class PhoneProviderConsentFlowTest {
         }
 
         init {
+            shadowOf(requireNotNull(host.getSystemService(KeyguardManager::class.java))).setIsDeviceLocked(false)
             shadowOf(requireNotNull(host.getSystemService(UserManager::class.java))).setUserUnlocked(true)
             controller.windowFocusChanged(true)
             assertTrue(host.phoneActionUnlocked())
