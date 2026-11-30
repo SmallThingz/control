@@ -1,5 +1,6 @@
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
+use std::collections::BTreeMap;
 
 const MAX_JSON_BYTES: usize = 16 * 1024;
 const MAX_CURSOR_BYTES: usize = 4096;
@@ -7,6 +8,8 @@ const MAX_PROVIDERS: usize = 32;
 const MAX_LABEL_BYTES: usize = 256;
 const MAX_DESCRIPTION_BYTES: usize = 512;
 const MAX_DESCRIPTION_CHARACTERS: usize = 500;
+pub(crate) const MAX_BATCH_CALLS: usize = 32;
+pub(crate) const MAX_BINDING_PATH: usize = 16;
 
 #[derive(Clone, Copy, Deserialize, PartialEq, Serialize)]
 #[serde(rename_all = "snake_case")]
@@ -18,6 +21,7 @@ pub enum ProviderOperation {
     RequestDisable,
     Tools,
     Call,
+    Batch,
 }
 
 #[derive(Clone, Copy, Deserialize, PartialEq, Serialize)]
@@ -57,6 +61,62 @@ pub enum ProviderRequest {
         #[serde(default)]
         arguments: Map<String, Value>,
     },
+    Batch {
+        provider: String,
+        route_ref: String,
+        calls: Vec<BatchCall>,
+    },
+}
+
+#[derive(Clone, Deserialize, PartialEq, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct BatchCall {
+    tool: String,
+    #[serde(
+        default,
+        deserialize_with = "present",
+        skip_serializing_if = "Option::is_none"
+    )]
+    arguments: Option<Map<String, Value>>,
+    #[serde(
+        default,
+        deserialize_with = "present",
+        skip_serializing_if = "Option::is_none"
+    )]
+    bindings: Option<BTreeMap<String, Binding>>,
+}
+
+// Keep explicit empty objects in the packet byte count and reject explicit null.
+fn present<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(
+    d: D,
+) -> Result<Option<T>, D::Error> {
+    T::deserialize(d).map(Some)
+}
+
+#[derive(Clone, Deserialize, PartialEq, Serialize)]
+#[serde(deny_unknown_fields)]
+struct Binding {
+    from: usize,
+    path: Vec<Value>,
+}
+
+impl BatchCall {
+    fn valid(&self, index: usize) -> bool {
+        valid_tool_name(&self.tool)
+            && self.bindings.as_ref().is_none_or(|bindings| {
+                bindings.iter().all(|(arg, binding)| {
+                    !self
+                        .arguments
+                        .as_ref()
+                        .is_some_and(|args| args.contains_key(arg))
+                        && binding.from < index
+                        && binding.path.len() <= MAX_BINDING_PATH
+                        && binding.path.iter().all(|part| {
+                            part.is_string() || part.as_u64().is_some_and(|i| i <= i32::MAX as u64)
+                        })
+                })
+            })
+    }
 }
 
 impl ProviderRequest {
@@ -76,6 +136,7 @@ impl ProviderRequest {
             Self::RequestDisable { .. } => ProviderOperation::RequestDisable,
             Self::Tools { .. } => ProviderOperation::Tools,
             Self::Call { .. } => ProviderOperation::Call,
+            Self::Batch { .. } => ProviderOperation::Batch,
         }
     }
 
@@ -104,6 +165,16 @@ impl ProviderRequest {
                     tool,
                     ..
                 } => valid_provider(provider) && valid_route(route_ref) && valid_tool_name(tool),
+                Self::Batch {
+                    provider,
+                    route_ref,
+                    calls,
+                } => {
+                    valid_provider(provider)
+                        && valid_route(route_ref)
+                        && (1..=MAX_BATCH_CALLS).contains(&calls.len())
+                        && calls.iter().enumerate().all(|(i, call)| call.valid(i))
+                }
             }
     }
 }
@@ -150,11 +221,32 @@ impl ProviderResult {
         if !self.valid_shape(request) {
             return Err(());
         }
-        if !bounded_json(self) {
-            *self = Self::Error {
-                op: request.operation(),
-                error: ProviderError::ProviderResultTooLarge,
-            };
+        while !bounded_json(self) {
+            if let Self::Ok {
+                op: ProviderOperation::Batch,
+                value,
+            } = self
+            {
+                // Keep whole call values and report the first result that cannot be retained.
+                let results = value
+                    .get_mut("results")
+                    .and_then(Value::as_array_mut)
+                    .ok_or(())?;
+                results.pop().ok_or(())?;
+                let index = results.len();
+                value.insert(
+                    "failed".into(),
+                    serde_json::json!({
+                        "index":index, "error":ProviderError::ProviderResultTooLarge
+                    }),
+                );
+            } else {
+                *self = Self::Error {
+                    op: request.operation(),
+                    error: ProviderError::ProviderResultTooLarge,
+                };
+                break;
+            }
         }
         Ok(())
     }
@@ -162,8 +254,12 @@ impl ProviderResult {
     fn valid_shape(&self, request: &ProviderRequest) -> bool {
         match self {
             Self::Ok { op, value } if *op == request.operation() => match op {
-                ProviderOperation::Providers => valid_providers(value),
-                ProviderOperation::Discover => valid_catalog(value),
+                ProviderOperation::Providers => valid_provider_list(value, |row| {
+                    row.get("route_ref").and_then(Value::as_str).is_some_and(valid_route)
+                }),
+                ProviderOperation::Discover => valid_provider_list(value, |row| {
+                    row.get("enabled").is_some_and(Value::is_boolean)
+                }),
                 ProviderOperation::Plugins => match request {
                     ProviderRequest::Plugins { mode, show_tools } => {
                         valid_plugins(value, *mode, *show_tools)
@@ -184,8 +280,11 @@ impl ProviderResult {
                 }
                 ProviderOperation::Tools => valid_tools(value),
                 ProviderOperation::Call => valid_call(value),
+                ProviderOperation::Batch => matches!(
+                    request, ProviderRequest::Batch { calls, .. } if valid_batch(value, calls.len())
+                ),
             },
-            Self::Error { op, .. } => *op == request.operation(),
+            Self::Error { op, .. } => *op == request.operation() && *op != ProviderOperation::Batch,
             _ => false,
         }
     }
@@ -229,63 +328,21 @@ fn valid_description(description: &str) -> bool {
         })
 }
 
-fn valid_provider_label(provider: &Map<String, Value>) -> bool {
-    provider
-        .get("label")
-        .and_then(Value::as_str)
-        .is_some_and(|label| label.len() <= MAX_LABEL_BYTES)
+fn valid_provider_metadata(provider: &Map<String, Value>) -> bool {
+    provider.get("id").and_then(Value::as_str).is_some_and(valid_provider)
+        && provider.get("label").and_then(Value::as_str).is_some_and(|label| label.len() <= MAX_LABEL_BYTES)
+        && provider.get("description").and_then(Value::as_str).is_some_and(valid_description)
 }
 
-fn valid_optional_description(provider: &Map<String, Value>) -> bool {
-    provider
-        .get("description")
-        .is_none_or(|description| description.as_str().is_some_and(valid_description))
-}
-
-fn valid_providers(value: &Map<String, Value>) -> bool {
+fn valid_provider_list(value: &Map<String, Value>, valid_field: impl Fn(&Map<String, Value>) -> bool) -> bool {
     value.len() == 1
-        && value
-            .get("providers")
-            .and_then(Value::as_array)
-            .is_some_and(|providers| {
-                providers.iter().all(|entry| {
-                    entry.as_object().is_some_and(|provider| {
-                        provider.len() == 3 + usize::from(provider.contains_key("description"))
-                            && provider
-                                .get("id")
-                                .and_then(Value::as_str)
-                                .is_some_and(valid_provider)
-                            && provider.get("label").is_some_and(Value::is_string)
-                            && valid_optional_description(provider)
-                            && provider
-                                .get("route_ref")
-                                .and_then(Value::as_str)
-                                .is_some_and(valid_route)
-                    })
+        && value.get("providers").and_then(Value::as_array).is_some_and(|providers| {
+            providers.len() <= MAX_PROVIDERS && providers.iter().all(|entry| {
+                entry.as_object().is_some_and(|row| {
+                    row.len() == 4 && valid_provider_metadata(row) && valid_field(row)
                 })
             })
-}
-
-fn valid_catalog(value: &Map<String, Value>) -> bool {
-    value.len() == 1
-        && value
-            .get("providers")
-            .and_then(Value::as_array)
-            .is_some_and(|providers| {
-                providers.len() <= MAX_PROVIDERS
-                    && providers.iter().all(|entry| {
-                        entry.as_object().is_some_and(|provider| {
-                            provider.len() == 3 + usize::from(provider.contains_key("description"))
-                                && provider
-                                    .get("id")
-                                    .and_then(Value::as_str)
-                                    .is_some_and(valid_provider)
-                                && valid_provider_label(provider)
-                                && valid_optional_description(provider)
-                                && provider.get("enabled").is_some_and(Value::is_boolean)
-                        })
-                    })
-            })
+        })
 }
 
 fn valid_plugins(value: &Map<String, Value>, mode: PluginMode, show_tools: bool) -> bool {
@@ -302,15 +359,7 @@ fn valid_plugins(value: &Map<String, Value>, mode: PluginMode, show_tools: bool)
                     && providers.iter().all(|entry| {
                         entry.as_object().is_some_and(|provider| {
                             provider.len() == 3 + usize::from(active) + usize::from(show_tools)
-                                && provider
-                                    .get("id")
-                                    .and_then(Value::as_str)
-                                    .is_some_and(valid_provider)
-                                && valid_provider_label(provider)
-                                && provider
-                                    .get("description")
-                                    .and_then(Value::as_str)
-                                    .is_some_and(valid_description)
+                                && valid_provider_metadata(provider)
                                 && (!active
                                     || provider
                                         .get("route_ref")
@@ -376,6 +425,35 @@ fn valid_call(value: &Map<String, Value>) -> bool {
                     .iter()
                     .all(|item| item.get("type").is_some_and(Value::is_string))
             })
+}
+
+fn valid_batch(value: &Map<String, Value>, call_count: usize) -> bool {
+    let Some(results) = value.get("results").and_then(Value::as_array) else {
+        return false;
+    };
+    let count = results.len();
+    if count > call_count
+        || !results.iter().all(|result| {
+            result.as_object().is_some_and(|call| {
+                valid_call(call) && call.get("isError").and_then(Value::as_bool) != Some(true)
+            })
+        })
+    {
+        return false;
+    }
+    let Some(failed) = value.get("failed") else {
+        return value.len() == 1 && count == call_count;
+    };
+    value.len() == 2
+        && count < call_count
+        && failed.as_object().is_some_and(|failure| {
+            failure.len() == 2
+                && failure.get("index").and_then(Value::as_u64) == Some(count as u64)
+                && failure.get("error").is_some_and(|error| {
+                    matches!(error.as_str(), Some("tool_error" | "invalid_binding"))
+                        || (error.is_string() && ProviderError::deserialize(error).is_ok())
+                })
+        })
 }
 
 #[cfg(test)]
@@ -887,7 +965,7 @@ mod tests {
     }
 
     #[test]
-    fn legacy_lists_accept_missing_descriptions_and_validate_present_descriptions() {
+    fn provider_lists_require_bounded_descriptions() {
         for request in [ProviderRequest::Providers {}, ProviderRequest::Discover {}] {
             let mut row = json!({"id": PROVIDER, "label": "Example"});
             if matches!(request, ProviderRequest::Providers {}) {
@@ -902,7 +980,7 @@ mod tests {
                 }
                 .valid(&request)
             };
-            assert!(valid(row.clone()));
+            assert!(!valid(row.clone()));
             for description in [
                 "",
                 "Example integration",
@@ -933,16 +1011,17 @@ mod tests {
     }
 
     #[test]
-    fn legacy_providers_keep_accepting_labels_and_counts_from_old_clients() {
-        let row = json!({"id": PROVIDER, "label": "x".repeat(257), "route_ref": REF});
-        let result = ProviderResult::Ok {
-            op: ProviderOperation::Providers,
-            value: json!({"providers": vec![row; MAX_PROVIDERS + 1]})
-                .as_object()
-                .unwrap()
-                .clone(),
+    fn providers_enforce_current_label_and_count_bounds() {
+        let valid = |label: String, count| {
+            let row = json!({"id": PROVIDER, "label": label, "description": "", "route_ref": REF});
+            ProviderResult::Ok {
+                op: ProviderOperation::Providers,
+                value: json!({"providers": vec![row; count]}).as_object().unwrap().clone(),
+            }.valid(&ProviderRequest::Providers {})
         };
-        assert!(result.valid(&ProviderRequest::Providers {}));
+        assert!(valid("x".repeat(MAX_LABEL_BYTES), MAX_PROVIDERS));
+        assert!(!valid("x".repeat(MAX_LABEL_BYTES + 1), 1));
+        assert!(!valid(String::new(), MAX_PROVIDERS + 1));
     }
 
     #[test]
@@ -1220,6 +1299,188 @@ mod tests {
         }))
         .unwrap();
         assert!(!report.valid(&request));
+    }
+
+    fn batch(calls: Value) -> Value {
+        json!({"op":"batch","provider":PROVIDER,"route_ref":REF,"calls":calls})
+    }
+
+    #[test]
+    fn batch_accepts_only_same_route_calls_with_strict_earlier_bindings() {
+        let first = json!({"tool":"a","arguments":{},"bindings":{}});
+        let next = json!({"tool":"B_1.-","arguments":{"static":null},"bindings":{
+            "":{"from":0,"path":[]},
+            "value":{"from":0,"path":["",0,i32::MAX]}
+        }});
+        let valid = |wire: Value| {
+            serde_json::from_value::<ProviderRequest>(wire).is_ok_and(|request| request.valid())
+        };
+        let wire = batch(json!([first, next]));
+        let request: ProviderRequest = serde_json::from_value(wire.clone()).unwrap();
+        assert!(request.valid());
+        assert_eq!(serde_json::to_value(request).unwrap(), wire);
+        assert!(valid(batch(json!(vec![&first; 32]))));
+        assert!(!valid(batch(json!(vec![&first; 33]))));
+        assert!(!valid(batch(json!([]))));
+        for (key, value) in [
+            ("provider", json!("missing-service")),
+            ("route_ref", json!("A".repeat(32))),
+            ("tool", json!("extra")),
+        ] {
+            let mut invalid = wire.clone();
+            invalid[key] = value;
+            assert!(!valid(invalid), "{key}");
+        }
+        for step in [
+            Value::Null,
+            json!({}),
+            json!({"tool":"bad/name"}),
+            json!({"tool":"a".repeat(129)}),
+            json!({"tool":"b","route_ref":REF}),
+            json!({"tool":"b","provider":PROVIDER}),
+            json!({"tool":"b","arguments":null}),
+            json!({"tool":"b","arguments":[]}),
+            json!({"tool":"b","bindings":null}),
+            json!({"tool":"b","bindings":[]}),
+            json!({"tool":"b","arguments":{"x":null},"bindings":{"x":{"from":0,"path":[]}}}),
+        ] {
+            assert!(!valid(batch(json!([first, step]))), "{step}");
+        }
+        let bound = |binding: Value| batch(json!([first, {"tool":"b","bindings":{"x":binding}}]));
+        assert!(valid(bound(json!({"from":0,"path":vec!["a"; 16]}))));
+        for binding in [
+            Value::Null,
+            json!({"from":0}),
+            json!({"path":[]}),
+            json!({"from":0,"path":[],"extra":1}),
+            json!({"from":0,"path":"x"}),
+            json!({"from":0,"path":vec!["a"; 17]}),
+        ] {
+            assert!(!valid(bound(binding.clone())), "{binding}");
+        }
+        for index in [
+            json!(1),
+            json!(2),
+            json!(-1),
+            json!(0.0),
+            json!("0"),
+            Value::Null,
+            json!(false),
+        ] {
+            assert!(!valid(bound(json!({"from":index,"path":[]}))), "{index}");
+        }
+        for part in [
+            json!(-1),
+            json!(2147483648_u64),
+            json!(0.0),
+            json!(true),
+            Value::Null,
+            json!({}),
+            json!([]),
+        ] {
+            assert!(!valid(bound(json!({"from":0,"path":[part]}))), "{part}");
+        }
+    }
+
+    #[test]
+    fn batch_results_match_call_count_and_keep_errors_out_of_the_successful_prefix() {
+        let request: ProviderRequest =
+            serde_json::from_value(batch(json!([{"tool":"a"},{"tool":"b"}]))).unwrap();
+        let success =
+            json!({"resultType":"complete","content":[],"structuredContent":null,"isError":false});
+        let valid = |value: Value| {
+            serde_json::from_value::<ProviderResult>(json!({
+                "op":"batch","status":"ok","value":value
+            }))
+            .unwrap()
+            .valid(&request)
+        };
+        assert!(valid(json!({"results":[success,success]})));
+        for error in [
+            "tool_error",
+            "invalid_binding",
+            "provider_result_too_large",
+            "invalid_request",
+            "provider_changed",
+            "provider_denied",
+        ] {
+            assert!(valid(
+                json!({"results":[],"failed":{"index":0,"error":error}})
+            ));
+            assert!(valid(
+                json!({"results":[success],"failed":{"index":1,"error":error}})
+            ));
+        }
+        for failure in [
+            Value::Null,
+            json!({"index":0,"error":"provider_changed"}),
+            json!({"index":2,"error":"provider_changed"}),
+            json!({"index":1.0,"error":"tool_error"}),
+            json!({"index":1,"error":"provider_outcome_unknown"}),
+            json!({"index":1,"error":{ "provider_changed":null }}),
+            json!({"index":1}),
+            json!({"index":1,"error":"tool_error","message":"untrusted"}),
+        ] {
+            assert!(
+                !valid(json!({"results":[success],"failed":failure})),
+                "{failure}"
+            );
+        }
+        for value in [
+            json!({}),
+            json!({"results":[success]}),
+            json!({"results":[success,success,success]}),
+            json!({"results":[success,success],"failed":{"index":2,"error":"invalid_request"}}),
+            json!({"results":[success,success],"extra":null}),
+            json!({"results":[{"resultType":"complete","content":[],"isError":true},success]}),
+            json!({"results":[success,{"resultType":"complete","content":[{}]}]}),
+        ] {
+            assert!(!valid(value.clone()), "{value}");
+        }
+        let top_level_error: ProviderResult = serde_json::from_value(json!({
+            "op":"batch","status":"error","error":"provider_changed"
+        }))
+        .unwrap();
+        assert!(!top_level_error.valid(&request));
+    }
+
+    #[test]
+    fn batch_packet_and_receipt_budget_counts_the_full_envelope() {
+        let packet =
+            |pad: &str| batch(json!([{"tool":"a","arguments":{"text":pad},"bindings":{}}]));
+        let padding = "x".repeat(MAX_JSON_BYTES - packet("").to_string().len());
+        for (pad, expected) in [(padding.clone(), true), (padding + "x", false)] {
+            let request: ProviderRequest = serde_json::from_value(packet(&pad)).unwrap();
+            assert_eq!(request.valid(), expected);
+        }
+
+        let request: ProviderRequest =
+            serde_json::from_value(batch(json!([{"tool":"a"},{"tool":"b"}]))).unwrap();
+        let first = json!({"resultType":"complete","content":[{"type":"text","text":"first"}]});
+        let receipt = |pad: &str| {
+            json!({"op":"batch","status":"ok","value":{"results":[first,{
+                "resultType":"complete","content":[],"structuredContent":{"number":1.7976931348623157e308,"text":pad}
+            }]}})
+        };
+        let pad = "x".repeat(MAX_JSON_BYTES - receipt("").to_string().len());
+        let mut exact: ProviderResult = serde_json::from_value(receipt(&pad)).unwrap();
+        assert!(exact.valid(&request));
+        assert_eq!(exact.normalize_for_receipt(&request), Ok(()));
+        assert_eq!(serde_json::to_value(exact).unwrap(), receipt(&pad));
+
+        // A phone can spell the exponent one byte shorter, so a legal phone packet can expand.
+        let phone_wire = receipt(&(pad + "x")).to_string().replace("e+308", "E308");
+        assert_eq!(phone_wire.len(), MAX_JSON_BYTES);
+        let mut expanded: ProviderResult = serde_json::from_str(&phone_wire).unwrap();
+        assert!(!expanded.valid(&request));
+        assert_eq!(expanded.normalize_for_receipt(&request), Ok(()));
+        assert!(expanded.valid(&request));
+        assert_eq!(
+            serde_json::to_value(expanded).unwrap()["value"],
+            json!({
+                "results":[first],"failed":{"index":1,"error":"provider_result_too_large"}
+            })
+        );
     }
 }
 

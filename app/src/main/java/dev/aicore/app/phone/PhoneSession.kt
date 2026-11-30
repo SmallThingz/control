@@ -1361,11 +1361,14 @@ internal class PhoneSession(
                         value
                     }
                     is PhoneMcpProviderRequest.Routed -> {
-                        val route = checkNotNull(capturedRoute).getOrThrow()
-                        reportRoutes = listOf(route)
+                        val route = checkNotNull(capturedRoute)
+                        reportRoutes = listOfNotNull(route.getOrNull())
                         when (request) {
-                            is PhoneMcpProviderRequest.Tools -> client.tools(route, request.cursor, operationAllowed)
-                            is PhoneMcpProviderRequest.Call -> client.call(route, request.tool, request.arguments, operationAllowed)
+                            is PhoneMcpProviderRequest.Tools -> client.tools(route.getOrThrow(), request.cursor, operationAllowed)
+                            is PhoneMcpProviderRequest.Call -> client.call(route.getOrThrow(), request.tool, request.arguments, operationAllowed)
+                            is PhoneMcpProviderRequest.Batch -> executePhoneMcpBatch(request, operationAllowed) { tool, arguments ->
+                                client.call(route.getOrThrow(), tool, arguments, operationAllowed)
+                            }
                         }
                     }
                 }

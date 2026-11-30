@@ -249,6 +249,9 @@ class PhoneProviderConsentLifecycleHostTest {
             return AndroidMcpEnableRequest(AndroidMcpSelection(integration.id, integration.identity, preparations.toLong()), consent)
                 .also { requests += it; current = it }
         }
+        override fun disableApprovedRoute(providerId: String, identity: String, routeRef: String,
+            admitted: () -> Boolean, finished: (Result<Unit>) -> Unit) = error("Unexpected disable request")
+
         override fun isCurrentEnable(request: AndroidMcpEnableRequest): Boolean = current === request
         override fun commitApprovedEnable(request: AndroidMcpEnableRequest, admitted: () -> Boolean, claimWrite: () -> Boolean) {
             commits++

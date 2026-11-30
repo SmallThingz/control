@@ -21,8 +21,8 @@ class AndroidMcpRevocationsTest {
         assertEquals(code, assertThrows(AndroidMcpException::class.java) { operation() }.code)
     }
 
-    private fun finishDenied(record: AndroidMcpPendingRevocation, v2: Boolean) {
-        record.recoverForEnable(caller, provider, v2, access = { false }, revoke = {
+    private fun finishDenied(record: AndroidMcpPendingRevocation) {
+        record.complete(caller, provider, access = { false }, revoke = {
             fail("Read-only recovery must not revoke")
             AndroidMcpProtocol.AccessState(0, 0, false)
         }, accessState = { AndroidMcpProtocol.AccessState(8, 8, false) })
@@ -51,7 +51,7 @@ class AndroidMcpRevocationsTest {
         val pinned = store().capture(id, first.pending, 23)
         assertFalse(first.claimInitialCapture())
         var revokes = 0
-        pinned.complete(caller, provider, true, access = { false }, revoke = { cutoff ->
+        pinned.complete(caller, provider, access = { false }, revoke = { cutoff ->
             // The independent persisted read already contains the exact cutoff at dispatch.
             assertEquals(23L, store().pending(id)!!.throughRevision)
             assertEquals(23L, cutoff)
@@ -70,7 +70,7 @@ class AndroidMcpRevocationsTest {
         assertEquals(first.pending, restarted.pending)
         assertFalse(restarted.claimInitialCapture())
         error("provider_outcome_unknown") {
-            restarted.pending.complete(caller, provider, true, access = { true }, revoke = {
+            restarted.pending.complete(caller, provider, access = { true }, revoke = {
                 throw AssertionError("Unknown cutoff must never target a later grant")
             })
         }
@@ -84,7 +84,7 @@ class AndroidMcpRevocationsTest {
         assertFalse(retried.claimInitialCapture())
         error("provider_disabled") { store().capture(id, original, 8) }
         error("provider_revoke_failed") {
-            retried.pending.complete(caller, provider, true, access = {
+            retried.pending.complete(caller, provider, access = {
                 throw AssertionError("A newer grant cannot acknowledge the old OFF")
             }, revoke = { cutoff ->
                 assertEquals(7L, cutoff)
@@ -116,7 +116,7 @@ class AndroidMcpRevocationsTest {
         for ((nextCaller, nextProvider) in listOf(caller to "replacement", "new-caller" to provider)) {
             error("provider_changed") { store().begin(id, nextCaller, nextProvider) }
             error("provider_changed") {
-                original.complete(nextCaller, nextProvider, true,
+                original.complete(nextCaller, nextProvider,
                     access = { throw AssertionError("Wrong installation") },
                     revoke = { throw AssertionError("Wrong installation") })
             }
@@ -136,48 +136,49 @@ class AndroidMcpRevocationsTest {
 
     @Test fun freshOnReplacementRecoveryNeedsCurrentDenialAndNeverTransfersTheOldRecord() {
         val old = captured(50)
-        error("provider_changed") { old.confirmReplacementDenied(caller, "replacement") { true } }
+        error("provider_changed") { old.confirmReplacementDenied(caller, "replacement", { AndroidMcpProtocol.AccessState(0, 0, false) }) { true } }
         assertEquals(old, store().pending(id))
         error("provider_unavailable") {
-            old.confirmReplacementDenied(caller, "replacement") { throw AndroidMcpException("provider_unavailable") }
+            old.confirmReplacementDenied(caller, "replacement", { AndroidMcpProtocol.AccessState(0, 0, false) }) { throw AndroidMcpException("provider_unavailable") }
         }
         assertEquals(old, store().pending(id))
-        old.confirmReplacementDenied(caller, "replacement") { false }
+        old.confirmReplacementDenied(caller, "replacement", { AndroidMcpProtocol.AccessState(0, 0, false) }) { false }
         store().finish(id, old)
         assertNull(store().pending(id))
         // Recovery only removes an OFF record. It writes no opt-in or observed grant.
         assertTrue(disk.isEmpty())
     }
 
-    @Test fun legacyUnknownIntentRecoversOnlyOnIndependentDenial() {
+    @Test fun migratedIdentityOnlyIntentNeedsFullRevocationEvidence() {
         disk[id] = provider // Previous draft's persisted format has no caller or cutoff.
-        val pending = store().begin(id, caller, provider)
-        assertNull(pending.pending.callerIdentity)
-        assertNull(pending.pending.throughRevision)
-        assertFalse(pending.claimInitialCapture())
-        error("provider_revoke_unsupported") {
-            pending.pending.complete(caller, provider, false, access = { true }, revoke = {
-                throw AssertionError("Legacy provider cannot revoke")
-            })
+        val attempt = store().begin(id, caller, provider)
+        val pending = attempt.pending
+        assertNull(pending.callerIdentity)
+        assertNull(pending.throughRevision)
+        assertFalse(attempt.claimInitialCapture())
+        error("provider_outcome_unknown") {
+            pending.complete(caller, provider, access = { false },
+                revoke = { throw AssertionError("Unknown cutoff") },
+                accessState = { AndroidMcpProtocol.AccessState(9, 8, false) })
         }
-        assertNotNull(store().pending(id))
-        finishDenied(pending.pending, v2 = false)
+        assertEquals(pending, store().pending(id))
+        finishDenied(pending)
         assertNull(store().pending(id))
     }
 
     @Test fun unknownV2CanRecoverOnDenialWithoutInventingACutoff() {
         val pending = store().begin(id, caller, provider).pending
-        finishDenied(pending, v2 = true)
+        finishDenied(pending)
         assertNull(store().pending(id))
     }
 
     @Test fun unavailableAccessDoesNotCountAsIndependentDenial() {
         val pending = store().begin(id, caller, provider).pending
         error("provider_unavailable") {
-            pending.recoverForEnable(caller, provider, false,
+            pending.complete(caller, provider,
                 access = { throw AndroidMcpException("provider_unavailable") },
-                revoke = { throw AssertionError("Unsupported") },
-                accessState = { throw AssertionError("Legacy has no access state") })
+                revoke = { throw AssertionError("Unknown cutoff") },
+                accessState = { AndroidMcpProtocol.AccessState(8, 8, false) })
         }
         assertEquals(pending, store().pending(id))
     }
@@ -220,7 +221,7 @@ class AndroidMcpRevocationsTest {
         val pending = store().begin(id, caller, provider).pending
         var revoked = false
         error("provider_outcome_unknown") {
-            pending.complete(caller, provider, true, access = { false },
+            pending.complete(caller, provider, access = { false },
                 revoke = { revoked = true; AndroidMcpProtocol.AccessState(9, 9, false) },
                 accessState = { AndroidMcpProtocol.AccessState(9, 8, false) })
         }
@@ -231,11 +232,11 @@ class AndroidMcpRevocationsTest {
     @Test fun unknownV2RequiresWatermarkAndIndependentAccessDenial() {
         val pending = store().begin(id, caller, provider).pending
         error("provider_outcome_unknown") {
-            pending.complete(caller, provider, true, access = { true },
+            pending.complete(caller, provider, access = { true },
                 revoke = { throw AssertionError("Unknown must not revoke") },
                 accessState = { AndroidMcpProtocol.AccessState(8, 8, false) })
         }
-        pending.complete(caller, provider, true, access = { false },
+        pending.complete(caller, provider, access = { false },
             revoke = { throw AssertionError("Unknown must not revoke") },
             accessState = { AndroidMcpProtocol.AccessState(8, 8, false) })
     }
@@ -245,7 +246,7 @@ class AndroidMcpRevocationsTest {
         val retry = store().begin(id, caller, provider)
         assertFalse(retry.claimInitialCapture())
         error("provider_revoke_failed") {
-            retry.pending.complete(caller, provider, true, access = { false }, revoke = { cutoff ->
+            retry.pending.complete(caller, provider, access = { false }, revoke = { cutoff ->
                 assertEquals(8L, cutoff)
                 AndroidMcpProtocol.AccessState(9, 8, false)
             }, accessState = { throw AssertionError("Known retry never captures revision nine") })
@@ -261,23 +262,23 @@ class AndroidMcpRevocationsTest {
         assertFalse(retry.claimInitialCapture())
         assertEquals(retry.pending, store().pending(id)) // Persisted v2 retains unverified provenance.
         error("provider_outcome_unknown") {
-            retry.pending.complete(caller, provider, true, access = { false },
+            retry.pending.complete(caller, provider, access = { false },
                 revoke = { throw AssertionError("v1 cached cutoff is not an OFF snapshot") },
                 accessState = { AndroidMcpProtocol.AccessState(8, 7, false) })
         }
-        retry.pending.complete(caller, provider, true, access = { false },
+        retry.pending.complete(caller, provider, access = { false },
             revoke = { throw AssertionError("Read-only proof must not revoke") },
             accessState = { AndroidMcpProtocol.AccessState(8, 8, false) })
     }
 
-    @Test fun legacyOffNeverClaimsSuccessEvenWhenAccessIsCurrentlyFalse() {
+    @Test fun unavailableV2StateRetainsTheRecordEvenWhenAccessWouldBeDenied() {
         val pending = store().begin(id, caller, provider).pending
-        error("provider_revoke_unsupported") {
-            pending.complete(caller, provider, false, access = { false },
-                revoke = { throw AssertionError("Unsupported") })
+        error("provider_unavailable") {
+            pending.complete(caller, provider, access = { false },
+                revoke = { throw AssertionError("Unknown cutoff") },
+                accessState = { throw AndroidMcpException("provider_unavailable") })
         }
         assertEquals(pending, store().pending(id))
-        finishDenied(pending, v2 = false) // Separate explicit ON recovery, not an OFF receipt.
     }
 
     @Test fun replacementV2RecoveryCannotClearWhileItsConsentIsPending() {
@@ -292,11 +293,7 @@ class AndroidMcpRevocationsTest {
     }
 }
 
-/** Baseline-compatible counterexample: this class uses only the 998698 production APIs.
- * Run unchanged against its original registry/record classes and the sidecar replacements.
- * It drives real production retirement, persistence, initial-capture and completion methods;
- * only the provider responses are scripted. It is not an actual Binder/device qualification.
- */
+/** Exercises production route retirement and cutoff persistence with scripted provider replies. */
 class AndroidMcpCachedCutoffRegressionTest {
     @Test fun cachedGrantSevenCannotLeaveConsentEightGrantableAfterOffSuccess() {
         val id = "example.provider/example.provider.Service"
@@ -331,7 +328,7 @@ class AndroidMcpCachedCutoffRegressionTest {
             registry.dispatchDisable(off) { record = records.capture(id, record, issued) }
         }
         val cutoffs = mutableListOf<Long>()
-        record.complete(caller, identity, true, access = { granted }, revoke = { cutoff ->
+        record.complete(caller, identity, access = { granted }, revoke = { cutoff ->
             registry.dispatchDisable(off) {
                 cutoffs += cutoff
                 revokedThrough = maxOf(revokedThrough, cutoff)

@@ -117,7 +117,7 @@ class AndroidMcpRevocationStateTest {
         var providerGranted = true
         state.dispatchDisable(off) {
             val pinned = records.capture(provider, original.pending, 7)
-            pinned.complete("caller-installation", identity, true, access = { providerGranted }, revoke = { cutoff ->
+            pinned.complete("caller-installation", identity, access = { providerGranted }, revoke = { cutoff ->
                 assertEquals(7L, cutoff)
                 providerGranted = false
                 AndroidMcpProtocol.AccessState(7, 7, false)

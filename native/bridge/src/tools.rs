@@ -25,6 +25,10 @@ mod modules;
 
 type ToolReply = Result<Value, &'static str>;
 
+// Internal request context only. The authenticated outer call owns inbox delivery.
+#[derive(Clone)]
+struct ScriptCallback;
+
 #[derive(Clone)]
 pub(super) struct Phone {
     hub: Arc<Mutex<Hub>>,
@@ -50,7 +54,7 @@ fn queued(mut properties: Value, required: &[&str]) -> JsonObject {
         "description":"Private same-request recovery key."
     });
     properties["receipt_continuation"] = json!({
-        "type":"boolean", "default":true, "description":"Return a private receipt proof."
+        "type":"boolean", "default":true, "description":"Return the private proof needed to read this job on a later POST."
     });
     properties["cancel_continuation"] = json!({
         "type":"boolean", "description":"Return a private pre-claim cancellation proof."
@@ -123,7 +127,7 @@ impl Phone {
         phone.authority = Some(authority);
         phone
     }
-    fn check_gate(&self) -> Result<(), ErrorData> {
+    pub(crate) fn check_gate(&self) -> Result<(), ErrorData> {
         if self.authority.as_ref().is_some_and(|a| !a.is_alive()) {
             return Err(ErrorData::invalid_request("OAuth listener closed", None));
         }
@@ -223,25 +227,6 @@ impl Phone {
     }
 
     fn submit(&self, hub: &mut Hub, name: &str, mut args: JsonObject) -> ToolReply {
-        if name == "apps" {
-            match args.get("op").and_then(Value::as_str) {
-                Some("respond_enable") => {
-                    return Err(
-                        "respond_enable is deprecated. Use the provider's consent dialog and read the original job for the outcome.",
-                    );
-                }
-                Some("request_enable") => {
-                    // Ignore the legacy flag even for same-key request matching.
-                    flag(
-                        &mut args,
-                        "approval_continuation",
-                        false,
-                        "Invalid approval continuation option",
-                    )?;
-                }
-                _ => {}
-            }
-        }
         let ticket = match string(&mut args, "request_key", "Invalid request key")? {
             Some(key) => match hub.submissions()?.check(&key, name, &args)? {
                 Admission::Replay(reply) => return Ok(reply),
@@ -606,6 +591,10 @@ impl Phone {
 }
 
 impl ServerHandler for Phone {
+    fn supported_protocol_versions(&self) -> std::borrow::Cow<'static, [ProtocolVersion]> {
+        std::borrow::Cow::Borrowed(crate::MCP_PROTOCOLS)
+    }
+
     fn get_info(&self) -> ServerConfig {
         InitializeResult::new(ServerCapabilities::builder().enable_tools().enable_resources().build())
             .with_server_info(Implementation::new("rc", env!("CARGO_PKG_VERSION")).with_title("rc"))
@@ -810,9 +799,10 @@ impl ServerHandler for Phone {
             ),
             modules::discover_tool(),
             modules::call_tool(),
+            modules::js_tool(),
             Tool::new(
                 "job",
-                "Get a receipt or cancel unclaimed work.",
+                "Read a job with id and receipt_proof, or cancel unclaimed work with id and cancel_proof.",
                 object(
                     json!({
                         "id":{"type":"string"},
@@ -854,7 +844,7 @@ impl ServerHandler for Phone {
             hub.sweep();
             let session = hub.app_tool_session().map(str::to_owned);
             let existing = match name {
-                "skills" | "memory" | "messaging" => None,
+                "skills" | "memory" | "messaging" | "js" => None,
                 "mode" if args.as_ref().is_some_and(JsonObject::is_empty) => {
                     let mut mode = Self::mode(&hub);
                     if self.app_tools.is_some() {
@@ -880,6 +870,16 @@ impl ServerHandler for Phone {
             Some(Ok(value)) if name == "job" => self.transfer_job(value, session.as_deref()),
             Some(Ok(value)) => CallToolResult::success(vec![ContentBlock::text(value.to_string())]),
             Some(Err(error)) => tool_error(error),
+            None if name == "js" => {
+                let mut script_context = context.clone();
+                script_context.extensions.insert(ScriptCallback);
+                Box::pin(crate::script_tools::run(
+                    self.clone(),
+                    args.take().unwrap_or_default(),
+                    script_context,
+                ))
+                .await
+            }
             None => {
                 self.call_app_tool(
                     name,
@@ -892,6 +892,7 @@ impl ServerHandler for Phone {
             }
         };
         if name != "messaging"
+            && context.extensions.get::<ScriptCallback>().is_none()
             && actor.is_some()
             && session.is_some()
             && self.app_tools.as_ref().is_some_and(|app| {
@@ -1209,20 +1210,6 @@ mod tests {
             json!({"op":"request_enable","provider":"example/Service"})
         );
         assert!(polled["request"].is_null());
-        let accept = args(json!({"op":"respond_enable","id":id,"decision":"accept"}));
-        assert!(phone.submit(&mut hub, "apps", accept.clone()).is_err());
-        assert!(
-            phone
-                .submit(
-                    &mut hub,
-                    "apps",
-                    args(json!({
-                        "op":"respond_enable","id":id,"decision":"reject"
-                    }))
-                )
-                .unwrap_err()
-                .contains("deprecated")
-        );
         hub.claim(id).unwrap();
         hub.finish(id, "denied", None, None).unwrap();
         assert_eq!(

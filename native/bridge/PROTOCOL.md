@@ -2,6 +2,10 @@
 
 `phone-bridge` serves Streamable HTTP MCP at `http://127.0.0.1:8766/mcp`. Route the separately authenticated tunnel only to this listener, preserving a loopback Host header. Supply `Authorization: Bearer <RC_MCP_TOKEN>` on every request.
 
+The public bridge supports MCP `2026-07-28` through `server/discover` and per-request protocol metadata. It rejects `initialize` and the retired revisions `2024-11-05`, `2025-03-26`, `2025-06-18` and `2025-11-25`.
+
+For a stateless `tools/call`, send the bearer and the headers `MCP-Protocol-Version: 2026-07-28`, `Mcp-Method: tools/call` and `Mcp-Name` matching `params.name`. Include `io.modelcontextprotocol/protocolVersion`, `io.modelcontextprotocol/clientInfo`, and `io.modelcontextprotocol/clientCapabilities` in `params._meta` on every request. Each POST has its own MCP owner. Save the submission’s `id` and default `receipt_proof`, then pass both to `job` on later reads. To allow pre-claim cancellation from a later POST, request and retain `cancel_proof` using `cancel_continuation: true`.
+
 | MCP tool | Input |
 | --- | --- |
 | `mode` | Takes no arguments. Shows `connected` and `allowed_modes`. It also shows `process_modes` and `app_control` when available. A live pairing supplies `request_scope` and `request_time`. |
@@ -13,11 +17,11 @@
 | `patch` | Supply `path`, `old_text`, `new_text`, `expected_sha256`, and either `mode` or `ctx`. |
 | `mcp_get` | Without `mode`, list static MCP sources; supply `name` as a source or `source/tool`, and set `show_tools` for full source schemas. With `mode: "active"` or `"inactive"`, queue Android plugin discovery and read its result with `job`. Omit `name` with `mode`; only active discovery supports `show_tools: true`. |
 | `mcp` | Supply `source`, `tool`, and its optional `arguments` object. Only `files/upload` takes a top-level native `file` attachment. |
-| `job` | Supply the returned `id`. `op` defaults to `get`. Use `op: "cancel"` to withdraw a request before claim. |
+| `job` | Supply the returned `id` and `receipt_proof` to read a job. Use `op: "cancel"` with the `id` and `cancel_proof` to withdraw it before claim. |
 
 `mode` reports the currently authorized phone session on every call. `allowed_modes` is empty while disconnected. Select a backend from `allowed_modes` for `cd`, `read`, `write`, `patch`, and tools in the `files` source, or from `process_modes` for `exec`.
 
-Direct command and file operations and most tools called through `mcp` use the phone request queue. Put submission options in the nested `arguments` object for `mcp`. Use `job` with `op: "get"` to read the current outcome and the full result once available. A receipt with `outcome: "completed"` can still report an operation error in `file_result.status`, `process_result.type`, or `mcp_result.status`. Queued submissions return a private `receipt_proof` by default. Supply both the returned `id` and `receipt_proof` to `job` across authenticated MCP sessions. The original MCP session can use `job` with the `id` alone. Set `receipt_continuation: false` to omit the proof from the submission reply. Set `cancel_continuation: true` on submission to get a separate `cancel_proof` for `job` with `op: "cancel"`. Cancellation refuses while the phone has claimed the request. Use `interact` with `op: "stop"` to stop an owned process. A proof-based cancellation returns only `id` and `outcome` when the request is withdrawn or already terminal.
+Direct command and file operations and most tools called through `mcp` use the phone request queue. Put submission options in the nested `arguments` object for `mcp`. Use `job` with `op: "get"` to read the current outcome and the full result once available. A receipt with `outcome: "completed"` can still report an operation error in `file_result.status`, `process_result.type`, or `mcp_result.status`. Queued submissions return a private `receipt_proof` by default. Supply both the returned `id` and `receipt_proof` to `job`. Setting `receipt_continuation: false` forfeits subsequent receipt reads, including by the submitting client. Set `cancel_continuation: true` on submission to get a separate `cancel_proof` for `job` with `op: "cancel"`. Cancellation refuses while the phone has claimed the request. Use `interact` with `op: "stop"` to stop an owned process. A proof-based cancellation returns only `id` and `outcome` when the request is withdrawn or already terminal.
 
 Keep each proof private. RC returns proofs in the successful submission reply. Proofs last up to five minutes from submission while the original phone pairing and request are retained. Phone disconnect, bridge restart, or receipt eviction ends proof access. If a receipt read fails temporarily, repeat the read using the original ID and proof.
 
@@ -106,7 +110,7 @@ Descriptions come from the provider service's standard `android:description` res
 - `tools` takes `provider` (the provider ID) and that provider's `route_ref`. Supply the previous `nextCursor` as `cursor` for another page. The job returns the provider's tool definitions and next cursor.
 - `call` takes the same `provider` and `route_ref`, an advertised `tool`, and an optional `arguments` object. The job returns the provider's complete tool result. Check `value.isError` for an error returned by the tool.
 
-New Android clients always emit `description` in `providers` and `discover`; the updated Rust validators accept its absence for old Android clients. Those legacy result values remain `{"providers":[...]}` without a `mode` field. New `plugins` rows require `description`. Deploy the matching Android client and bridge together: the pre-v1 bridge's strict validators do not accept the added description fields.
+Each row in a `providers`, `discover`, or `plugins` result requires `description`. Send an empty string for missing manifest text. Each list accepts at most 32 entries with labels of at most 256 UTF-8 bytes. The `providers` and `discover` result envelope is `{"providers":[...]}`.
 
 An inactive row can be used only to identify a connection request: `mcp(source: "apps", tool: "request_enable", arguments: {provider: id})`. The user decides in the provider-owned dialog. After successful consent, fetch a fresh active route and call `mcp(source: "apps", tool: "call", arguments: {provider: id, route_ref, tool, arguments})`. Provider IDs are not new MCP sources. The existing App control, signer/UID/installation, foreground/admission, generation, and denial checks remain required.
 
@@ -114,9 +118,9 @@ The route reference selects the provider's current installation and local enable
 
 Provider requests use the standard Control queue, receipt proofs, request keys and cancellation before claim. A completed receipt contains `mcp_result` with `op` and `status: "ok"` plus `value`, or `status: "error"` plus a fixed error code. A provider request or receipt can contain at most 16 KiB of UTF-8 JSON in the Control bridge. An oversized response returns `provider_result_too_large`. A claimed call may have taken effect if its result is unavailable or access is lost. Control does not reissue it automatically.
 
-One enable or disable job can be pending per pairing. Repeat submissions from its original MCP owner for the same operation, provider and (for disable) route coalesce onto that ID and deadline. Exact-key retries recover the historical submission receipt, including after denial. They never redispatch a terminal job. Receipt and cancellation proofs keep their existing ownership, purpose and expiry.
+One enable or disable job can be pending per pairing. A second unkeyed submission encounters the pending job. To recover the original submission receipt, retry with the identical request key and arguments, including after denial. They never redispatch a terminal job. Receipt and cancellation proofs keep their existing ownership, purpose and expiry.
 
-For compatibility, `request_enable` accepts and ignores the boolean `approval_continuation`. The deprecated `apps/respond_enable` operation returns an error for either decision. Only the user can approve the change in the corresponding on-device dialog.
+Only the user can approve the change in the corresponding on-device dialog. The bridge rejects `approval_continuation` as an unknown argument on both new and replayed submissions. A call to `apps/respond_enable` returns the ordinary unknown-tool error.
 
 ## UI
 
@@ -130,7 +134,7 @@ A bridge advertises `cdp_backend_supported: true` in its `/phone/session` respon
 
 A completed `browser_links` result includes a current `snapshot` with `origin`, `can_go_back`, `can_go_forward`, `ad_blocking`, and `links`. Each listed link has a `label` and an opaque `ref` for `browser_follow`. The app independently rejects refs after local navigation or document changes and reports `unavailable`.
 
-The original MCP session can use the latest snapshot's advertised refs and actions. To use a reference after reconnecting, set `ref_continuation: true` when submitting `browser_links`, `browser_snapshot`, or `snapshot`. Read the snapshot with `job`, then send `snapshot_id`, the original `ref_proof`, and the chosen `ref` in the nested `arguments` for the selected `ui` tool. The proof authorizes only the refs and actions advertised by that latest snapshot. A claimed browser navigation or cross-app action clears the refs. A new snapshot replaces the previous one. Receipt and cancellation proofs grant separate authority.
+To act on a reference from a later POST, set `ref_continuation: true` when submitting `browser_links`, `browser_snapshot`, or `snapshot`. Read the snapshot with `job`, then send `snapshot_id`, the original `ref_proof`, and the chosen `ref` in the nested `arguments` for the selected `ui` tool. The proof authorizes only the refs and actions advertised by that latest snapshot. A claimed browser navigation or cross-app action clears the refs. A new snapshot replaces the previous one. Receipt and cancellation proofs grant separate authority.
 
 ## Commands and files
 
@@ -270,10 +274,9 @@ It returns no window titles. `ref_continuation` issues the normal private
 reference proof. This requires active App control, not just shell/CDP access.
 
 `ui/snapshot` accepts an optional UUID `window_ref` from the latest inventory.
-Connector calls may use different native MCP sessions within one conversation. Call `windows` with `ref_continuation: true` and retain the initial reply. Pass its `id` as `snapshot_id` and its `ref_proof` to the targeted snapshot. Later `job` receipts do not repeat that proof. For later node actions, also set `ref_continuation: true` on the snapshot and retain its initial proof.
+Each connector call has its own MCP owner. Call `windows` with `ref_continuation: true` and retain the initial reply. Pass its `id` as `snapshot_id` and its `ref_proof` to the targeted snapshot. Later `job` receipts do not repeat that proof. For later node actions, also set `ref_continuation: true` on the snapshot and retain its initial proof.
 
-Only its caller or a holder of the matching `snapshot_id` and `ref_proof` may use
-that inventory. Omit `window_ref` to keep the existing active-window behavior.
+Later calls require the matching `snapshot_id` and `ref_proof` to use that inventory. Omit `window_ref` to keep the existing active-window behavior.
 The targeted result contains normal node refs for click, text, Enter and scroll;
 it never advertises global Back/Home/Recents. No other operation accepts
 `window_ref`. New discovery, dispatch, authorization withdrawal and stale-window

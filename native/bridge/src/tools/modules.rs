@@ -2,7 +2,7 @@ use super::{
     JsonObject, MODES, Tool, ToolAnnotations, ToolReply, Value, flag, json, object, proof_schema,
     queued, string,
 };
-use crate::mcp_provider::{PluginMode, ProviderRequest};
+use crate::mcp_provider::{MAX_BATCH_CALLS, MAX_BINDING_PATH, PluginMode, ProviderRequest};
 
 struct Source {
     name: &'static str,
@@ -169,12 +169,12 @@ const SOURCES: [Source; 4] = [
                 "request_disable",
                 "Ask the user to turn off an active Android integration. Use job for the result.",
             ),
-            (
-                "respond_enable",
-                "Deprecated. The user decides in the provider's consent dialog. This operation returns an error.",
-            ),
             ("tools", "List an enabled Android integration's tools."),
             ("call", "Call an authorized Android integration tool."),
+            (
+                "batch",
+                "Call tools in order on one authorized provider route with one job. Read mcp_result.value.results for completed calls and failed.index and failed.error if execution stopped.",
+            ),
         ],
         schema: app_schema,
     },
@@ -285,25 +285,10 @@ fn app_schema(name: &str) -> JsonObject {
     let provider = json!({"type":"string","maxLength":512,"description":"Provider ID from mcp_get mode discovery, discover or providers, as applicable."});
     let route = json!({"type":"string","pattern":"^[0-9a-f]{32}$","description":"Provider's current route_ref."});
     match name {
-        "request_enable" => queued(
-            json!({"provider":provider,
-                "approval_continuation":{"type":"boolean","default":false,
-                    "description":"Deprecated compatibility option. Both boolean values are ignored."}
-            }),
-            &["provider"],
-        ),
+        "request_enable" => queued(json!({"provider":provider}), &["provider"]),
         "request_disable" => queued(
             json!({"provider":provider,"route_ref":route}),
             &["provider", "route_ref"],
-        ),
-        "respond_enable" => object(
-            json!({
-                "id":{"type":"string","pattern":"^[0-9a-f]{32}$","description":"Active integration approval job ID."},
-                "decision":{"type":"string","enum":["accept","reject"]},
-                "approval_proof":proof_schema("Deprecated field. respond_enable returns an error."),
-                "request_key":{"type":"string","description":"Private same-request recovery key."}
-            }),
-            &["id", "decision"],
         ),
         "tools" => queued(
             json!({"provider":provider, "route_ref":route,
@@ -317,6 +302,24 @@ fn app_schema(name: &str) -> JsonObject {
                 "arguments":{"type":"object","description":"Tool arguments. Defaults to empty."}
             }),
             &["provider", "route_ref", "tool"],
+        ),
+        "batch" => queued(
+            json!({"provider":provider, "route_ref":route,
+                "calls":{"type":"array","minItems":1,"maxItems":MAX_BATCH_CALLS,
+                    "items":{"type":"object","additionalProperties":false,"required":["tool"],"properties":{
+                        "tool":{"type":"string","pattern":"^[A-Za-z0-9_.-]{1,128}$","description":"Tool from this provider's current catalog."},
+                        "arguments":{"type":"object","description":"Static arguments. Omit any argument supplied by a binding."},
+                        "bindings":{"type":"object","description":"Each key names an argument to fill from an earlier successful call result.",
+                            "additionalProperties":{"type":"object","additionalProperties":false,"required":["from","path"],"properties":{
+                                "from":{"type":"integer","minimum":0,"maximum":MAX_BATCH_CALLS-2,"description":"Zero-based call index, strictly earlier than this call."},
+                                "path":{"type":"array","maxItems":MAX_BINDING_PATH,"description":"Object keys and array indices in the normalized result. An empty path selects the whole result.",
+                                    "items":{"oneOf":[{"type":"string"},{"type":"integer","minimum":0,"maximum":i32::MAX}]}}
+                            }}
+                        }
+                    }}
+                }
+            }),
+            &["provider", "route_ref", "calls"],
         ),
         _ => queued(json!({}), &[]),
     }
@@ -362,6 +365,29 @@ pub(super) fn discover_tool() -> Tool {
         schema,
     )
     .with_annotations(ToolAnnotations::new().read_only(true).idempotent(true))
+}
+
+pub(super) fn js_tool() -> Tool {
+    Tool::new(
+        "js",
+        concat!(
+            "Run an async JavaScript body in embedded QuickJS to parse or filter any tool's JSON output or make multiple read-only calls. ",
+            "Pass optional input as in js({code:'return input.filter(x => x.enabled)',input:[{enabled:true}]}). ",
+            "Use await tools.call(name,args) for mode ({}), mcp_get (static or active/inactive catalogs), mcp, or job (get). ",
+            "mcp and await tools.mcp(source,tool,args) allow only apps/providers, apps/discover and apps/tools. ",
+            "job and await tools.wait(receipt) read only discovery receipts issued in this invocation. ",
+            "Return JSON for {result,calls}. Undefined becomes null. No recursive js, Node.js or OS APIs. ",
+            "Two concurrent scripts, 30 s each, 8 MiB heap, 256 KiB stack. UTF-8 code and each JSON value are limited to 64 KiB, ",
+            "with 4 MiB total callback JSON per script."
+        ),
+        object(
+            json!({
+                "code":{"type":"string","maxLength":crate::script_engine::MAX_BYTES,"description":"Async JavaScript function body."},
+                "input":{"description":"Optional JSON value available as input."}
+            }),
+            &["code"],
+        ),
+    )
 }
 
 pub(super) fn call_tool() -> Tool {
@@ -550,12 +576,18 @@ mod plugin_tests {
                 "discover",
                 "request_enable",
                 "request_disable",
-                "respond_enable",
                 "tools",
-                "call"
+                "call",
+                "batch"
             ]
         );
         assert!(tools.iter().all(|tool| tool.get("inputSchema").is_none()));
+        assert_eq!(
+            discover(args(json!({"name":"apps/respond_enable"}))).unwrap_err(),
+            "Unknown MCP tool"
+        );
+        let enable = discover(args(json!({"name":"apps/request_enable"}))).unwrap();
+        assert!(enable["tool"]["inputSchema"]["properties"].get("approval_continuation").is_none());
         let disable = discover(args(json!({"name":"apps/request_disable"}))).unwrap();
         let schema = &disable["tool"]["inputSchema"];
         assert_eq!(schema["required"], json!(["provider", "route_ref"]));

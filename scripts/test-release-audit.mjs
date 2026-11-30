@@ -134,6 +134,10 @@ test('CLI normalizes and forwards explicit previous certificate', () => {
   const result = invoke([APK, '--expected-certificate', NEW.toUpperCase(), '--expected-previous-certificate', Array(32).fill('aa').join(':')]);
   assert.equal(result.code, 0); assert.equal(result.calls[0][2], NEW); assert.equal(result.calls[0].at(-1), OLD);
 });
+test('CLI defaults to the product version and accepts an explicit historical version', () => {
+  assert.equal(invoke([APK]).calls[0][5], '0.1.0');
+  assert.equal(invoke([APK, '--version', '0.1.1']).calls[0][5], '0.1.1');
+});
 test('CLI exact ABI filename bindings cover every APK once', () => {
   assert.equal(invoke([APK, '--expected-abi', 'actual.apk=arm64-v8a']).code, 0);
   for (const args of [
@@ -225,7 +229,7 @@ test('shell-profileable requires one direct application child without nested ele
   for (const text of [MANIFEST + '    E: profileable\n', MANIFEST + '      E: child\n', MANIFEST.replace('  E: application\n', ''), MANIFEST.replace('    E: profileable', '    E: activity\n      E: profileable')]) assert.throws(() => audit.shellProfileable(text));
 });
 
-function mockTool({ verify = SINGLE, lineage = LINEAGE, manifest = MANIFEST, badging = "package: name='app.smallthingz.control' versionCode='104' versionName='0.1.1'", failZipalign = false } = {}, calls = []) {
+function mockTool({ verify = SINGLE, lineage = LINEAGE, manifest = MANIFEST, badging = "package: name='app.smallthingz.control' versionCode='104' versionName='0.1.0'", failZipalign = false } = {}, calls = []) {
   return command => {
     calls.push(command);
     if (command[1] === 'verify') return verify;
@@ -244,28 +248,28 @@ test('audit composes signature, AndroidManifest, zipalign, native inventory and 
   try {
     const path = join(directory, 'fixture.zip'), bytes = zip({ 'lib/arm64-v8a/libsample.so': elf() }, { align: 16384 });
     writeFileSync(path, bytes); const calls = [];
-    const row = audit.audit(path, '/sdk', NEW, true, 'app.smallthingz.control', '0.1.1', null, mockTool({}, calls));
+    const row = audit.audit(path, '/sdk', NEW, true, 'app.smallthingz.control', '0.1.0', null, mockTool({}, calls));
     assert.equal(row.sha256, digestBytes(bytes)); assert.equal(row.bytes, bytes.length); assert.equal(row.version_code, 104);
     assert.equal(row.shell_profileable, true); assert.deepEqual(row.bootstrap_credential_assets, []);
     assert.equal(row.native_libraries[0].abi, 'arm64-v8a'); assert.equal(row.signing_rotation, undefined);
     assert.deepEqual(calls.at(-1), ['/sdk/build-tools/37.0.0/zipalign', '-c', '-P', '16', '4', path]);
-    const rotation = audit.audit(path, '/sdk', NEW, true, null, '0.1.1', OLD, mockTool({ verify: VERIFY }));
+    const rotation = audit.audit(path, '/sdk', NEW, true, null, '0.1.0', OLD, mockTool({ verify: VERIFY }));
     assert.deepEqual(rotation.signing_rotation, parse());
     for (const options of [
       { verify: SINGLE.replace('CN=Release', 'CN=Android Debug') }, { verify: VERIFY.replaceAll('CN=Release', 'CN=Android Debug') },
-      { badging: "package: name='other' versionCode='104' versionName='0.1.1'" },
+      { badging: "package: name='other' versionCode='104' versionName='0.1.0'" },
       { badging: "package: name='app.smallthingz.control' versionCode='104' versionName='0.2.0'" },
-      { badging: "package: name='app.smallthingz.control' versionName='0.1.1'" },
-      { badging: "package: name='app.smallthingz.control' versionCode='104' versionName='0.1.1'\napplication-debuggable" },
+      { badging: "package: name='app.smallthingz.control' versionName='0.1.0'" },
+      { badging: "package: name='app.smallthingz.control' versionCode='104' versionName='0.1.0'\napplication-debuggable" },
       { manifest: MANIFEST + '  A: android:debuggable=(type 0x12)0x1' },
       { manifest: MANIFEST + '  A: android:testOnly=(type 0x12)0x1' }, { failZipalign: true },
     ]) {
       const previous = options.verify === VERIFY.replaceAll('CN=Release', 'CN=Android Debug') ? OLD : null;
-      assert.throws(() => audit.audit(path, '/sdk', NEW, true, 'app.smallthingz.control', '0.1.1', previous, mockTool(options)));
+      assert.throws(() => audit.audit(path, '/sdk', NEW, true, 'app.smallthingz.control', '0.1.0', previous, mockTool(options)));
     }
     const forbidden = join(directory, 'forbidden.zip'); writeFileSync(forbidden, zip({ 'assets/control-mcp': 'synthetic-private' }));
     const forbiddenCalls = [];
-    assert.throws(() => audit.audit(forbidden, '/sdk', NEW, true, null, '0.1.1', null, mockTool({}, forbiddenCalls)), /bundled credential/);
+    assert.throws(() => audit.audit(forbidden, '/sdk', NEW, true, null, '0.1.0', null, mockTool({}, forbiddenCalls)), /bundled credential/);
     assert.equal(forbiddenCalls.length, 0);
     writeFileSync(path, zip(Object.fromEntries([...CONTROL_LIBRARIES].map(name => [name, elf()])), { align: 16384 }));
     assert.match(invoke([path, '--current-control', '--control-generation', 'embedded-python-v1']).stderr, /requires the embedded Python/);

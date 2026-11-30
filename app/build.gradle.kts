@@ -153,7 +153,7 @@ android {
         minSdk = 28
         targetSdk = 37
         versionCode = rcVersionCode
-        versionName = "0.1.1"
+        versionName = "0.1.0"
         if (rcUiQaInstrumentation) {
             testApplicationId = "app.smallthingz.control.uiqa.cloud.test"
             testInstrumentationRunner = rcUiQaRunnerClass

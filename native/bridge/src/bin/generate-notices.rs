@@ -39,9 +39,31 @@ struct Notices {
 fn add_text(path: &Path, texts: &mut BTreeMap<String, String>) -> Result<String> {
     let raw = fs::read_to_string(path)
         .with_context(|| format!("Reading license document {}", path.display()))?;
+    // QuickJS distributes the Unicode data license in the generated table header.
+    let raw = if path.ends_with("quickjs/libunicode-table.h") {
+        let start = raw
+            .find("UNICODE LICENSE V3")
+            .context("Missing Unicode license")?;
+        raw[start..]
+            .split_once("*/")
+            .context("Incomplete Unicode license")?
+            .0
+    } else {
+        raw.as_str()
+    };
     // Python's read_text uses universal newlines, and str.strip additionally
     // treats the four ASCII information separators as whitespace.
     let normalized = raw.replace("\r\n", "\n").replace('\r', "\n");
+    // The vendored C license uses a space-only separator after its title.
+    let normalized = if path.ends_with("quickjs/LICENSE") {
+        normalized
+            .lines()
+            .map(str::trim_end)
+            .collect::<Vec<_>>()
+            .join("\n")
+    } else {
+        normalized
+    };
     let text =
         normalized.trim_matches(|c: char| c.is_whitespace() || ('\u{1c}'..='\u{1f}').contains(&c));
     let digest = format!("{:x}", Sha256::digest(text.as_bytes()))[..16].to_owned();
@@ -73,16 +95,26 @@ fn generate(crate_dir: &Path, metadata: Metadata) -> Result<Notices> {
         "Android Rust runtime and build dependencies, as resolved by Cargo.lock.".to_owned(),
     ];
     for package in &packages {
-        let license_package = if package.name == "jni-sys-macros" {
-            // The published macro crate omits the upstream shared license files.
+        // These published workspace crates share the license in the top-level crate.
+        let sibling_name = match package.name.as_str() {
+            "jni-sys-macros" => Some("jni-sys"),
+            "rquickjs-core" | "rquickjs-macro" | "rquickjs-sys" => Some("rquickjs"),
+            _ => None,
+        };
+        let license_package = if let Some(name) = sibling_name {
             packages
                 .iter()
                 .find(|sibling| {
-                    sibling.name == "jni-sys"
+                    sibling.name == name
                         && sibling.version == package.version
                         && sibling.repository == package.repository
                 })
-                .context("Missing matching jni-sys license sibling for jni-sys-macros")?
+                .with_context(|| {
+                    format!(
+                        "Missing matching {name} license sibling for {}",
+                        package.name
+                    )
+                })?
         } else {
             package
         };
@@ -119,6 +151,14 @@ fn generate(crate_dir: &Path, metadata: Metadata) -> Result<Notices> {
             && !file.as_os_str().is_empty()
         {
             files.insert(folder.join(file));
+        }
+        if package.name == "rquickjs-sys" {
+            let root = package
+                .manifest_path
+                .parent()
+                .context("Missing sys crate directory")?;
+            files.insert(root.join("quickjs/LICENSE"));
+            files.insert(root.join("quickjs/libunicode-table.h"));
         }
         ensure!(
             !files.is_empty(),

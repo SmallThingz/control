@@ -16,6 +16,8 @@ mod pending_oauth;
 mod pending_oauth_listener;
 mod bridge_keys;
 mod http_auth;
+#[cfg(test)]
+mod protocol_version_tests;
 use bridge_keys::valid_token;
 use http_auth::{authenticated_mcp, bearer};
 #[cfg(test)]
@@ -24,6 +26,8 @@ mod oauth_tests;
 mod policy_jni;
 mod process;
 mod report;
+mod script_engine;
+mod script_tools;
 mod skills;
 mod state;
 mod submissions;
@@ -31,13 +35,13 @@ mod tools;
 mod user_request;
 use axum::{
     Json, Router,
-    extract::{DefaultBodyLimit, Request, State},
+    extract::{DefaultBodyLimit, State},
     http::StatusCode,
-    middleware::{self, Next},
-    response::{IntoResponse, Response},
+    middleware,
     routing::post,
 };
 pub use process::OutputEnd;
+use rmcp::model::ProtocolVersion;
 use rmcp::transport::streamable_http_server::{
     StreamableHttpServerConfig, StreamableHttpService, session::local::LocalSessionManager,
 };
@@ -142,7 +146,7 @@ fn phone_request(hub: Arc<Mutex<Hub>>, uri: axum::http::Uri, v: Value) -> Result
         {
             h.add_targets(targets("targets")?, process_modes()?)
         }
-        ("/phone/poll", 1..=7)
+        ("/phone/poll", 1..=6)
             if obj.keys().all(|key| {
                 matches!(
                     key.as_str(),
@@ -150,7 +154,6 @@ fn phone_request(hub: Arc<Mutex<Hub>>, uri: axum::http::Uri, v: Value) -> Result
                         | "process_generation"
                         | "process_observations"
                         | "command_admission"
-                        | "visible_approval"
                         | "cdp_backend"
                         | "user_requests_supported"
                 )
@@ -166,19 +169,6 @@ fn phone_request(hub: Arc<Mutex<Hub>>, uri: axum::http::Uri, v: Value) -> Result
                 .map(|value| serde_json::from_value(value.clone()))
                 .transpose()
                 .map_err(|_| StatusCode::BAD_REQUEST)?;
-            let visible_approval = obj
-                .get("visible_approval")
-                .map(|id| {
-                    id.as_str()
-                        .filter(|id| {
-                            id.len() == 32
-                                && id.bytes().all(|byte| {
-                                    byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte)
-                                })
-                        })
-                        .ok_or(StatusCode::BAD_REQUEST)
-                })
-                .transpose()?;
             match (process_generation()?, obj.get("process_observations")) {
                 (Some(generation), Some(value)) => {
                     let observations: Vec<ProcessObservation> =
@@ -206,7 +196,6 @@ fn phone_request(hub: Arc<Mutex<Hub>>, uri: axum::http::Uri, v: Value) -> Result
             }
             h.observe_user_requests_supported(user_requests_supported);
             h.observe_command_admission(admission);
-            h.observe_visible_approval(visible_approval);
             Ok(h.poll())
         }
         ("/phone/claim", 2) => h.claim(string("id")?),
@@ -260,6 +249,20 @@ fn phone_request(hub: Arc<Mutex<Hub>>, uri: axum::http::Uri, v: Value) -> Result
     }
     .map(Json)
 }
+
+const MCP_PROTOCOLS: &[ProtocolVersion] = &[ProtocolVersion::V_2026_07_28];
+
+fn mcp_router(factory: impl Fn() -> io::Result<Phone> + Send + Sync + 'static) -> Router {
+    let config = StreamableHttpServerConfig::default()
+        .with_legacy_session_mode(false)
+        .with_stateless_protocol_metadata_required(true)
+        .with_json_response(true);
+    Router::new().nest_service(
+        "/mcp",
+        StreamableHttpService::new(factory, Arc::new(LocalSessionManager::default()), config),
+    )
+}
+
 pub async fn serve(
     mcp: TcpListener,
     device: TcpListener,
@@ -300,19 +303,8 @@ pub(crate) async fn serve_with_app_tools_and_auth(
     }
     let hub = Arc::new(Mutex::new(Hub::default()));
     let shared = hub.clone();
-    // Streamable HTTP factory and per-instance state follow codex-free src/bridge.rs.
-    let mut config = StreamableHttpServerConfig::default();
-    config.json_response = true;
-    let service = StreamableHttpService::new(
-        move || Ok(Phone::new(shared.clone(), app_tools.clone())),
-        Arc::new(LocalSessionManager::default()),
-        config,
-    );
-    let mcp_app = authenticated_mcp(
-        Router::new().nest_service("/mcp", service),
-        mcp_token,
-        oauth,
-    );
+    let service = mcp_router(move || Ok(Phone::new(shared.clone(), app_tools.clone())));
+    let mcp_app = authenticated_mcp(service, mcp_token, oauth);
     let mut app = Router::new();
     for path in [
         "session",

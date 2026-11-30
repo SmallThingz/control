@@ -47,7 +47,7 @@ class VisibleSettingsRowTest {
         fun state() = """{"revision":"1","revoked_through":"${if (granted) 0 else 1}","granted":$granted}"""
     }
 
-    private fun installProvider(activity: Activity, target: Target?) {
+    private fun installProvider(activity: Activity, target: Target) {
         val pm = shadowOf(activity.packageManager)
         val pkg = PackageInfo().apply {
             packageName = "fixture.synthetic.integration"
@@ -60,13 +60,11 @@ class VisibleSettingsRowTest {
                 shadowOf(it).setSignatures(arrayOf(Signature(byteArrayOf(1, 2, 3))))
             }
         }
-        if (target != null) {
-            val caller = activity.packageManager.getPackageInfo(activity.packageName,
-                PackageManager.GET_SIGNING_CERTIFICATES)
-            caller.signingInfo = pkg.signingInfo
-            caller.applicationInfo!!.uid = android.os.Process.myUid()
-            pm.installPackage(caller)
-        }
+        val caller = activity.packageManager.getPackageInfo(activity.packageName,
+            PackageManager.GET_SIGNING_CERTIFICATES)
+        caller.signingInfo = pkg.signingInfo
+        caller.applicationInfo!!.uid = android.os.Process.myUid()
+        pm.installPackage(caller)
         pm.installPackage(pkg)
         pm.setPackagesForUid(pkg.applicationInfo!!.uid, pkg.packageName)
         val info = ResolveInfo().apply {
@@ -75,7 +73,7 @@ class VisibleSettingsRowTest {
                 it.packageName = pkg.packageName
                 it.name = pkg.packageName + ".Provider"
                 it.exported = true
-                if (target != null) it.metaData = Bundle().apply {
+                it.metaData = Bundle().apply {
                     putInt(AndroidMcpProtocol.ACCESS_CONTROL_METADATA, AndroidMcpProtocol.ACCESS_CONTROL_VERSION)
                 }
             }
@@ -96,10 +94,10 @@ class VisibleSettingsRowTest {
                 }
             }
             override fun getAccess(callback: IAndroidMcpCallback) =
-                reply(callback, if (target?.granted == false) AndroidMcpProtocol.CONSENT_REQUIRED else AndroidMcpProtocol.OK)
+                reply(callback, if (!target.granted) AndroidMcpProtocol.CONSENT_REQUIRED else AndroidMcpProtocol.OK)
 
             override fun requestConsent(callback: IAndroidMcpCallback) {
-                requireNotNull(target).consentRequests.incrementAndGet()
+                target.consentRequests.incrementAndGet()
                 val intent = PendingIntent.getActivity(activity, 0, Intent().setComponent(
                     ComponentName(pkg.packageName, pkg.packageName + ".Consent")), PendingIntent.FLAG_IMMUTABLE)
                 shadowOf(intent).setCreatorPackage(pkg.packageName)
@@ -108,15 +106,14 @@ class VisibleSettingsRowTest {
             }
 
             override fun rpc(message: String, callback: IAndroidMcpCallback) {
-                requireNotNull(target).rpcCalls.incrementAndGet()
+                target.rpcCalls.incrementAndGet()
                 error("Unexpected RPC")
             }
 
             override fun getAccessState(callback: IAndroidMcpCallback) =
-                reply(callback, message = requireNotNull(target).state())
+                reply(callback, message = target.state())
 
             override fun revokeAccess(revision: String, callback: IAndroidMcpCallback) {
-                requireNotNull(target)
                 check(revision == "1" && target.granted)
                 check(target.withheldAck.compareAndSet(null) {
                     target.granted = false
@@ -255,7 +252,7 @@ class VisibleSettingsRowTest {
         }) { client, id, identity -> client.writeSettingsOptIns(mapOf(id to identity)) }
     }
 
-    private fun assertSwitchUpdates(target: Target? = null,
+    private fun assertSwitchUpdates(target: Target = Target(),
         afterEnabled: (AndroidMcpClient, NativeMaterialSwitchView, String, java.util.concurrent.ExecutorService) -> Unit = { _, _, _, _ -> },
         commit: (AndroidMcpClient, String, String) -> Unit) {
         // Each method receives a fresh Robolectric Application, while the process singleton survives.

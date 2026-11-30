@@ -67,6 +67,31 @@ class AndroidMcpBinderRevocationHostTest {
     }
 
     @Test
+    fun modernGrantAndConsentRequiredUseStateAndGetAccess() {
+        for (granted in listOf(true, false)) Fixture().use { f ->
+            f.provider.onState = { it.complete(AndroidMcpProtocol.OK, state(2, 1, granted), null) }
+            f.provider.onAccess = { it.complete(
+                if (granted) AndroidMcpProtocol.OK else AndroidMcpProtocol.CONSENT_REQUIRED, null, null) }
+            assertEquals(granted, f.run { it.access(admit) })
+            assertEquals(listOf(ACCESS_STATE_TRANSACTION, ACCESS_TRANSACTION), f.wire.transactions.toList())
+        }
+    }
+
+    @Test
+    fun positiveGetAccessCannotAuthorizeMalformedOrDeniedV2State() {
+        for (malformed in listOf(false, true)) Fixture().use { f ->
+            f.provider.onState = { it.complete(AndroidMcpProtocol.OK,
+                if (malformed) "{}" else state(2, 2, false), null) }
+            f.provider.onAccess = { it.complete(AndroidMcpProtocol.OK, null, null) }
+            val failure = assertThrows(AndroidMcpException::class.java) { f.run { it.access(admit) } }
+            assertEquals(if (malformed) "provider_protocol_error" else "provider_denied", failure.code)
+            val expected = if (malformed) listOf(ACCESS_STATE_TRANSACTION)
+                else listOf(ACCESS_STATE_TRANSACTION, ACCESS_TRANSACTION)
+            assertEquals(expected, f.wire.transactions.toList())
+        }
+    }
+
+    @Test
     fun exactObservedCutoffUsesTransactionsFourAndFiveAndKeepsNewerGrantInReply() = Fixture().use { f ->
         val cutoff = Long.MAX_VALUE - 1 // Above the exact-integer range of a floating-point number.
         f.provider.onState = { callback ->
@@ -289,13 +314,14 @@ class AndroidMcpBinderRevocationHostTest {
     }
 
     private class Provider : IAndroidMcpProvider.Stub() {
+        var onAccess: (IAndroidMcpCallback) -> Unit = { error("Unexpected getAccess") }
         var onState: (IAndroidMcpCallback) -> Unit = { error("Unexpected getAccessState") }
         var onRevoke: (String, IAndroidMcpCallback) -> Unit = { _, _ -> error("Unexpected revokeAccess") }
         val stateCalls = AtomicInteger()
         val revokeCalls = AtomicInteger()
         val cutoffs = ConcurrentLinkedQueue<String>()
 
-        override fun getAccess(callback: IAndroidMcpCallback) { error("Unexpected v1 getAccess") }
+        override fun getAccess(callback: IAndroidMcpCallback) = onAccess(callback)
         override fun requestConsent(callback: IAndroidMcpCallback) { error("Unexpected consent UI request") }
         override fun rpc(message: String, callback: IAndroidMcpCallback) { error("Unexpected RPC") }
         override fun getAccessState(callback: IAndroidMcpCallback) {
@@ -320,8 +346,8 @@ class AndroidMcpBinderRevocationHostTest {
         private val recipient = AtomicReference<IBinder.DeathRecipient>()
 
         override fun onTransact(code: Int, data: Parcel, reply: Parcel?, flags: Int): Boolean {
-            assertTrue("Only v2 access-control transactions are expected",
-                code == ACCESS_STATE_TRANSACTION || code == REVOKE_TRANSACTION)
+            assertTrue("Unexpected access-control transaction",
+                code == ACCESS_TRANSACTION || code == ACCESS_STATE_TRANSACTION || code == REVOKE_TRANSACTION)
             assertEquals(IBinder.FLAG_ONEWAY, flags)
             assertNull(reply)
             transactions.add(code)
@@ -345,6 +371,7 @@ class AndroidMcpBinderRevocationHostTest {
     }
 
     companion object {
+        private const val ACCESS_TRANSACTION = IBinder.FIRST_CALL_TRANSACTION
         private const val ACCESS_STATE_TRANSACTION = IBinder.FIRST_CALL_TRANSACTION + 3
         private const val REVOKE_TRANSACTION = IBinder.FIRST_CALL_TRANSACTION + 4
         private fun state(revision: Long, revokedThrough: Long, granted: Boolean): String =

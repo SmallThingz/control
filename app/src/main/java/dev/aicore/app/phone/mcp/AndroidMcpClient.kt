@@ -130,9 +130,7 @@ internal class AndroidMcpEnableRequest internal constructor(
 internal interface AndroidMcpApprovalClient {
     /** Admission runs synchronously on the calling thread. Completion can run inline or on the revoke worker. */
     fun disableApprovedRoute(providerId: String, identity: String, routeRef: String,
-        admitted: () -> Boolean, finished: (Result<Unit>) -> Unit) {
-        finished(Result.failure(AndroidMcpException("provider_revoke_unsupported")))
-    }
+        admitted: () -> Boolean, finished: (Result<Unit>) -> Unit)
 
     fun isCurrentEnable(request: AndroidMcpEnableRequest): Boolean
     fun verifyExistingEnable(integration: AndroidMcpIntegration, admitted: () -> Boolean): Boolean
@@ -148,7 +146,6 @@ internal class AndroidMcpClient private constructor(private val context: Context
         val identity: String,
         val label: String,
         val description: String,
-        val accessControlVersion: Int,
     ) {
         val id: String get() = component.flattenToString()
     }
@@ -319,8 +316,7 @@ internal class AndroidMcpClient private constructor(private val context: Context
         }
     }
 
-    private fun completeDisable(selection: AndroidMcpSelection, originalAttempt: AndroidMcpRevocationAttempt? = null,
-        forEnableRecovery: Boolean = false) {
+    private fun completeDisable(selection: AndroidMcpSelection, originalAttempt: AndroidMcpRevocationAttempt? = null) {
         requireUnlocked()
         var pending: AndroidMcpPendingRevocation? = null
         state.dispatchDisable(selection) {
@@ -338,29 +334,16 @@ internal class AndroidMcpClient private constructor(private val context: Context
                 state.dispatchDisable(selection, send)
             }
             if (record.throughRevision == null && originalAttempt != null && originalAttempt.pending == record &&
-                provider.accessControlVersion == AndroidMcpProtocol.ACCESS_CONTROL_VERSION &&
                 originalAttempt.claimInitialCapture()) {
                 // Consume the live ticket before IPC. An error or process death leaves unknown
                 // intent behind; neither recovery nor a repeated OFF can acquire another ticket.
                 val access = binding.accessState(admit)
                 admit { record = revocationRecords.capture(selection.providerId, record, access.revision) }
             }
-            val supportsRevocation = provider.accessControlVersion == AndroidMcpProtocol.ACCESS_CONTROL_VERSION
-            val access = {
-                try {
-                    binding.access(admit)
-                } catch (failure: AndroidMcpException) {
-                    if (failure.code != "provider_denied") throw failure
-                    false
-                }
-            }
-            val revoke = { cutoff: Long -> binding.revokeAccess(cutoff, admit) }
-            val accessState = { binding.accessState(admit) }
-            if (forEnableRecovery) {
-                record.recoverForEnable(callerIdentity, provider.identity, supportsRevocation, access, revoke, accessState)
-            } else {
-                record.complete(callerIdentity, provider.identity, supportsRevocation, access, revoke, accessState)
-            }
+            record.complete(callerIdentity, provider.identity,
+                access = { binding.accessAfterRevoke(admit) },
+                revoke = { binding.revokeAccess(it, admit) },
+                accessState = { binding.accessState(admit) })
             admit {}
         }
         state.dispatchDisable(selection) {
@@ -375,7 +358,7 @@ internal class AndroidMcpClient private constructor(private val context: Context
         val selection = state.beginDisableRecovery(provider.id, provider.identity)
         try {
             if (pending.matchesInstallation(callerIdentity, provider.identity)) {
-                completeDisable(selection, forEnableRecovery = true)
+                completeDisable(selection)
             } else {
                 // Explicit ON may recover from replacement only after the current installation
                 // independently denies access. Never issue the old revoke against that installation.
@@ -389,15 +372,8 @@ internal class AndroidMcpClient private constructor(private val context: Context
                         state.dispatchDisable(selection, send)
                     }
                     pending.confirmReplacementDenied(callerIdentity, provider.identity,
-                        accessState = if (provider.accessControlVersion == AndroidMcpProtocol.ACCESS_CONTROL_VERSION)
-                            ({ binding.accessState(admit) }) else null) {
-                        try {
-                            binding.access(admit)
-                        } catch (failure: AndroidMcpException) {
-                            if (failure.code != "provider_denied") throw failure
-                            false
-                        }
-                    }
+                        accessState = { binding.accessState(admit) },
+                        access = { binding.accessAfterRevoke(admit) })
                     admit {}
                 }
                 state.dispatchDisable(selection) {
@@ -714,7 +690,8 @@ internal class AndroidMcpClient private constructor(private val context: Context
     @Suppress("DEPRECATION")
     private fun installed(service: ServiceInfo): InstalledProvider? {
         if (!service.exported || !service.enabled || !service.applicationInfo.enabled ||
-            service.applicationInfo.uid == Process.myUid()
+            service.applicationInfo.uid == Process.myUid() ||
+            !AndroidMcpProtocol.supportsAccessControl(service.metaData?.get(AndroidMcpProtocol.ACCESS_CONTROL_METADATA))
         ) {
             return null
         }
@@ -745,7 +722,6 @@ internal class AndroidMcpClient private constructor(private val context: Context
             "${application.uid}:${pkg.firstInstallTime}:$fingerprints",
             packageManager.getApplicationLabel(application).toString(),
             normalizeAndroidMcpDescription(description ?: ""),
-            (service.metaData?.get(AndroidMcpProtocol.ACCESS_CONTROL_METADATA) as? Int) ?: 0,
         )
     }
 

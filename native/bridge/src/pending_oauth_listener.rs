@@ -7,15 +7,11 @@ use std::sync::{Arc, Mutex};
 /// never reaches this service; existing static/named startup remains separate.
 pub(crate) fn listener_gate(config: PendingConfig, key: String, mcp: u16, pair: u16,
     app_tools: Option<Arc<crate::app_tools::AppTools>>) -> anyhow::Result<Arc<PendingOAuthGate>> {
-    use rmcp::transport::streamable_http_server::{StreamableHttpService, StreamableHttpServerConfig, session::local::LocalSessionManager};
     let hub = Arc::new(Mutex::new(Hub::default()));
     PendingOAuthGate::new(config, key, mcp, pair, hub.clone(), move |authority| {
-        let mut config = StreamableHttpServerConfig::default();
-        config.json_response = true;
-        let service = StreamableHttpService::new(
-            move || Ok(crate::tools::Phone::new_gated(hub.clone(), app_tools.clone(), authority.clone())),
-            Arc::new(LocalSessionManager::default()), config);
-        Router::new().nest_service("/mcp", service)
+        crate::mcp_router(move || Ok(crate::tools::Phone::new_gated(
+            hub.clone(), app_tools.clone(), authority.clone(),
+        )))
     })
 }
 

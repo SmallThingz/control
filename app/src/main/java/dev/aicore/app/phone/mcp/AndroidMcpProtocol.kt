@@ -16,6 +16,9 @@ internal object AndroidMcpProtocol {
     const val ACCESS_CONTROL_METADATA = "app.smallthingz.mcp.android.v1.ACCESS_CONTROL_VERSION"
     const val ACCESS_CONTROL_VERSION = 2
 
+    fun supportsAccessControl(serviceMetadataValue: Any?): Boolean =
+        serviceMetadataValue is Int && serviceMetadataValue == ACCESS_CONTROL_VERSION
+
     data class AccessState(val revision: Long, val revokedThrough: Long, val granted: Boolean)
 
     /** Binder access-control payloads use decimal strings to avoid cross-language rounding. */

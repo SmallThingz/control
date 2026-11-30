@@ -4,7 +4,7 @@ Integration enablement uses the provider's consent screen. The provider owns the
 
 ## Capability and Binder contract
 
-Advertise integer service metadata `app.smallthingz.mcp.android.v1.ACCESS_CONTROL_VERSION` with value `2` when the service implements both methods below. Keep the `app.smallthingz.mcp.android.BIND_PROVIDER_V1` action, the existing interface descriptor and methods 1–3, and the existing one-way callback. Append these methods in order.
+Advertise integer service metadata `app.smallthingz.mcp.android.v1.ACCESS_CONTROL_VERSION` with value `2` on each provider service. Control requires both methods below. Keep the `app.smallthingz.mcp.android.BIND_PROVIDER_V1` action, the existing interface descriptor and methods 1–3, and the existing one-way callback. Append these methods in order.
 
 | Method | Transaction | Successful callback |
 | --- | --- | --- |
@@ -29,8 +29,8 @@ Both revisions are canonical ASCII decimal strings in the inclusive range `0` to
 
 ## Control Settings OFF
 
-Control turns off local access and invalidates its routes immediately. For a service advertising version `2`, the original live OFF operation reads the current **issued** revision and persists that cutoff before sending its revoke. A cached granted revision is insufficient: a newer consent may already be pending. Retries keep the captured cutoff and cannot sample a later revision for another revoke.
+Control turns off local access and invalidates its routes immediately. The original live OFF operation reads the current **issued** revision and persists that cutoff before sending its revoke. A cached granted revision is insufficient: a newer consent may already be pending. Retries keep the captured cutoff and cannot sample a later revision for another revoke.
 
-Successful OFF confirms that the provider has neither a grant nor an unrevoked issued consent, followed by an independent access check. Recovery without a captured cutoff uses read-only evidence; denied access alone does not prove that a pending consent was retired. Later revisions survive an older revoke. For a legacy service, Control leaves local access off and explicitly reports that provider revocation is unsupported; an independent denied-access check during a later ON attempt is not reported as a successful OFF.
+Successful OFF confirms that the provider has neither a grant nor an unrevoked issued consent, followed by an independent access check. Recovery without a captured cutoff uses read-only evidence; denied access alone does not prove that a pending consent was retired. Later revisions survive an older revoke. A service without the required v2 declaration is ineligible. Control retains pending OFF records until an eligible provider supplies the required proof.
 
 The fixture build's existing AIDL equality check requires the client-owned AIDL to append these same two methods before building.

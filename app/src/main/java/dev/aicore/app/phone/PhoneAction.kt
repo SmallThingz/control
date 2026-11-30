@@ -182,10 +182,52 @@ internal sealed interface PhoneMcpProviderRequest {
         override val op = "call"
     }
 
+    data class Batch(override val provider: String, override val routeRef: String, val calls: List<Step>) : Routed {
+        override val op = "batch"
+
+        data class Step(val tool: String, val arguments: JSONObject, val bindings: Map<String, Binding>)
+        data class Binding(val from: Int, val path: List<Segment>)
+        sealed interface Segment {
+            data class Key(val name: String) : Segment
+            data class Index(val index: Int) : Segment
+        }
+    }
+
     companion object {
         const val maxJsonBytes = 16 * 1024
         private val routeRefPattern = Regex("[0-9a-f]{32}")
         private val toolNamePattern = Regex("[A-Za-z0-9_.-]{1,128}")
+
+        private fun nonnegativeInteger(value: Any?): Int = when (value) {
+            is Int -> value.toLong()
+            is Long -> value
+            else -> throw IllegalArgumentException("Expected an integer")
+        }.also { require(it in 0..Int.MAX_VALUE.toLong()) }.toInt()
+
+        private fun parseBatchStep(step: JSONObject, index: Int): Batch.Step {
+            require(step.keys().asSequence().all { it in setOf("tool", "arguments", "bindings") })
+            val tool = requireNotNull(step.opt("tool") as? String)
+            require(toolNamePattern.matches(tool))
+            fun objectField(name: String) =
+                if (step.has(name)) requireNotNull(step.optJSONObject(name)) else JSONObject()
+            val arguments = objectField("arguments")
+            val bindings = objectField("bindings")
+            return Batch.Step(tool, arguments, bindings.keys().asSequence().associateWith { name ->
+                require(!arguments.has(name))
+                val binding = requireNotNull(bindings.optJSONObject(name))
+                require(binding.keys().asSequence().toSet() == setOf("from", "path"))
+                val from = nonnegativeInteger(binding.opt("from"))
+                require(from < index)
+                val path = requireNotNull(binding.optJSONArray("path"))
+                require(path.length() <= 16)
+                Batch.Binding(from, List(path.length()) { part ->
+                    when (val segment = path.opt(part)) {
+                        is String -> Batch.Segment.Key(segment)
+                        else -> Batch.Segment.Index(nonnegativeInteger(segment))
+                    }
+                })
+            })
+        }
 
         fun parse(body: JSONObject): PhoneMcpProviderRequest {
             require(body.toString().toByteArray(Charsets.UTF_8).size <= maxJsonBytes)
@@ -239,6 +281,14 @@ internal sealed interface PhoneMcpProviderRequest {
                         ?: throw IllegalArgumentException("Invalid provider tool")
                     require(toolNamePattern.matches(tool))
                     Call(provider, routeRef, tool, body.getJSONObject("arguments"))
+                }
+                "batch" -> {
+                    require(keys == common + "calls")
+                    val calls = requireNotNull(body.optJSONArray("calls"))
+                    require(calls.length() in 1..32)
+                    Batch(provider, routeRef, List(calls.length()) { index ->
+                        parseBatchStep(requireNotNull(calls.optJSONObject(index)), index)
+                    })
                 }
                 else -> throw IllegalArgumentException("Invalid provider operation")
             }

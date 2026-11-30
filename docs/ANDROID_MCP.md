@@ -6,19 +6,22 @@ V1 carries MCP 2026-07-28 JSON-RPC requests over Android Binder. It supports com
 
 ## Service discovery
 
-An Android provider app declares an exported bound service running with its application UID. Control accepts providers with a dedicated UID that resolves to the selected package. Apps declaring Android's legacy shared UID are ineligible.
+An Android provider app declares an exported bound service running with its application UID. The service must declare access-control version 2 as integer metadata and implement all five Binder methods. Control accepts providers with a dedicated UID that resolves to the selected package. Apps declaring Android's legacy shared UID are ineligible.
 
 ```xml
 <service
     android:name=".McpProviderService"
     android:exported="true">
+    <meta-data
+        android:name="app.smallthingz.mcp.android.v1.ACCESS_CONTROL_VERSION"
+        android:value="2" />
     <intent-filter>
         <action android:name="app.smallthingz.mcp.android.BIND_PROVIDER_V1" />
     </intent-filter>
 </service>
 ```
 
-Control declares package visibility for that action, enumerates matching enabled services in its Android user, and binds the selected service by explicit component. The integration ID is the full `ComponentName.flattenToString()` string. Control remembers the selected package's installed UID, original install time, and current APK signing certificate set in credential-protected storage. A changed install or signer set requires a new local enable. Ordinary updates retain the local setting when those values match.
+Control declares package visibility for that action and checks eligibility when listing providers and when resolving a component for consent or tool use. Services with absent, mistyped, or unsupported version metadata are excluded before binding. The integration ID is the full `ComponentName.flattenToString()` string. Control remembers the selected package's installed UID, original install time, and current APK signing certificate set in credential-protected storage. A changed install or signer set requires a new local enable. Ordinary updates retain the local setting when those values match.
 
 The production Control application ID is `app.smallthingz.control`. Android's package manager and Binder establish the installed identity at runtime.
 
@@ -28,7 +31,7 @@ An agent using a paired on-device Control session with the Android target can ca
 
 The phone claims the original request under the current pairing and enabled App control admission. If provider consent is required, it launches the provider-owned dialog under the existing foreground and installation checks. An already-held provider grant can be verified without another dialog. Control reports `enabled: true` only after it independently checks provider access and saves the local opt-in for the same installation and current enablement generation. Denial creates no opt-in or route. Cancellation before claim and the original 120-second deadline still apply; suspension or revocation retires pending work and makes an outstanding claimed outcome unknown.
 
-`apps/respond_enable` is deprecated and returns an error for either decision. Do not submit an Accept/Reject response or an `approval_proof`. `apps/request_enable` accepts and ignores the boolean `approval_continuation` for compatibility; it issues no approval proof and grants no decision authority. Receipt and cancellation proofs keep their existing purposes and cannot approve consent. A pairing has one pending integration consent request at a time. An identical request from the originating MCP session shares the original job and deadline. Exact request-key retries recover the historical submission and do not redispatch a terminal job.
+The user decides in the on-device dialog. Use the receipt proof to read the original job and the cancellation proof to withdraw unclaimed work. A pairing has one pending integration consent request at a time. An identical request from the originating MCP session shares the original job and deadline. Exact request-key retries recover the historical submission and do not redispatch a terminal job.
 
 After a successful enable result, use `mcp_get` with `{"mode":"active","show_tools":true}` or `apps/providers` to obtain a fresh `route_ref`. The enable result itself contains no route. Read the new discovery job and use only its current authorized route and tools. See the [bridge connection-consent contract](../native/bridge/PROTOCOL.md#existing-apps-operations-and-connection-consent).
 
@@ -64,21 +67,13 @@ String payload limits apply to both directions and cover 65,536 bytes of UTF-8, 
 
 1. Read the calling UID on the Binder thread before handing work to another thread. Resolve its installed package and signing identity in that Android user. Reject ambiguous or shared caller UIDs. Bind each grant to the resolved caller identity and the specific tools or routines the user approves.
 2. Create the consent activity PendingIntent with `FLAG_IMMUTABLE | FLAG_ONE_SHOT`, directed explicitly to a private Activity in the provider. Bind its pending request to the original resolved caller. Keep sensitive grant state in the provider app. The Activity displays the requesting app and scopes, records the user's decision in the provider, and ends. Invalidate denied pending requests and those covered by revocation or caller identity changes; an older v2 revocation cutoff preserves newer pending consent.
-3. Control checks the callback Binder UID. On Android 12 and later, Control checks the PendingIntent creator UID, creator package, activity type, and immutability, then launches it in the foreground with no fill-in data. The Android APIs to inspect the activity type and immutability arrived in Android 12. On older releases the user can grant access through the provider's own UI. Control rechecks `getAccess` before recording the local opt-in.
+3. Control checks the callback Binder UID. On Android 12 and later, Control checks the PendingIntent creator UID, creator package, activity type, and immutability, then launches it in the foreground with no fill-in data. The Android APIs to inspect the activity type and immutability arrived in Android 12. On older releases the user can grant access through the provider's own UI. Before offering consent or accepting a grant, Control reads `getAccessState` and checks `getAccess`. Both must agree on the grant. Control repeats the check before saving the opt-in, publishing an authorized route, and issuing tool RPCs.
 4. Check the current grant on every `rpc`. Filter `tools/list` to approved entries. For `tools/call`, check the exact tool and arguments before dispatch and recheck revocation before deferred work starts. Changes that widen access or materially alter an approved routine require renewed consent. Provider tools run under the provider app's own OS grants.
-5. Expose revocation in the provider. Disabling the integration in Control immediately removes its local routes and requests provider revocation through the optional access-control v2 extension below. A legacy provider has no remote-revoke acknowledgement: Control keeps local access off and reports that provider revocation is unsupported. A new local enable gets a new route, so old requests still queued upstream cannot use it. Provider revocation independently gates the provider's own work.
+5. Expose revocation in the provider. Disabling the integration in Control immediately retires its local routes and requests provider revocation. A new local enable gets a new route. Provider revocation independently gates the provider's own work.
 
-## Optional provider access control v2
+## Provider access control v2
 
-A service implementing both access-control methods advertises integer metadata on that service:
-
-```xml
-<meta-data
-    android:name="app.smallthingz.mcp.android.v1.ACCESS_CONTROL_VERSION"
-    android:value="2" />
-```
-
-Keep the v1 discovery action, interface descriptor, one-way callbacks and methods 1–3 unchanged. Append these AIDL methods in order; a legacy service without this capability remains usable for its existing methods, but does not support remote revocation.
+The v1 discovery action and AIDL descriptor carry all five one-way transactions. Injector and Control use the following methods after `getAccess`, `requestConsent`, and `rpc`.
 
 | Transaction | Method | Successful callback |
 | --- | --- | --- |
@@ -99,7 +94,7 @@ Bind state to the same authenticated caller installation and provider service, r
 
 For Control Settings OFF, local routes are retired immediately and OFF intent is persisted. The original live operation reads the current **issued** revision for the same caller/provider installations and durably captures that cutoff before sending revoke; a cached granted revision can miss newer pending consent. Retries retain the original cutoff and identities. An unknown cutoff cannot be resampled during recovery. Successful OFF requires `granted: false` and `revision == revoked_through`, followed by an independent denied-access check. Recovery without a captured cutoff uses read-only evidence of that fully revoked state; denied access alone does not prove that no consent is pending. A later revision survives an older revoke and prevents claiming complete OFF.
 
-Without v2 support, Control reports `provider_revoke_unsupported` while keeping local access off. A later explicit ON may recover after independently confirmed denied access, but that is not a successful remote-revoke acknowledgement and does not grant access automatically. See the [provider access-control SDK contract](ANDROID_MCP_PROVIDER_SDK.md).
+A pending OFF stays on disk while the service is ineligible or cannot confirm revocation. On a later explicit ON, an older record containing only the provider identity or an unverified cached revision requires read-only proof of full revocation and an independent denied-access check. A replacement installation must supply the same proof about its own state. Control applies a captured cutoff only to its original caller and provider installations. [Provider access-control SDK contract](ANDROID_MCP_PROVIDER_SDK.md).
 
 ## MCP messages
 

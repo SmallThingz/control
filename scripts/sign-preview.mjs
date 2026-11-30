@@ -233,7 +233,7 @@ export function parseOptions(argv, environment = process.env) {
 
 export function auditCommand(audit, sdk, digest, apk, compressedMapping, receipt) {
   return [process.execPath, audit, '--sdk', sdk, '--package', 'app.smallthingz.control',
-    '--version', '0.1.1', '--expected-certificate', digest,
+    '--version', '0.1.0', '--minimum-version-code', '37', '--expected-certificate', digest,
     '--expected-abi', `${path.basename(apk)}=arm64-v8a`, '--mapping', compressedMapping,
     '--current-control', '--control-generation', 'native-topics-v1', '--control-source-root', ROOT,
     '--relative-paths', '--output', receipt, apk];

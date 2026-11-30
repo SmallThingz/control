@@ -1316,9 +1316,6 @@ impl Hub {
         Ok(())
     }
 
-    // Older phone builds may still include this poll field. It grants no authority.
-    pub fn observe_visible_approval(&mut self, _id: Option<&str>) {}
-
     pub fn submit_file(
         &mut self,
         owner: &str,

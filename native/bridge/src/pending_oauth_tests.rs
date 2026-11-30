@@ -216,20 +216,13 @@ fn close_publishes_revocation_then_waits_for_admitted_synchronous_work() {
 #[tokio::test]
 async fn attended_allow_redeems_code_and_authenticates_gated_mcp_then_revokes_live_session() {
     use base64::{Engine as _, engine::general_purpose::URL_SAFE_NO_PAD};
-    use rmcp::transport::streamable_http_server::{
-        StreamableHttpServerConfig, StreamableHttpService,
-        session::{SessionManager, local::LocalSessionManager},
-    };
+    use crate::protocol_version_tests::{reply, rpc};
     use serde_json::{Value, json};
     use sha2::{Digest, Sha256};
     use std::time::Duration;
 
     const CLIENT: &str = "https://chatgpt.com/oauth/client.json";
     const CALLBACK: &str = "https://chatgpt.com/connector_platform_oauth_redirect";
-    // Exercise the supported initialize/initialized handshake, as in the
-    // existing offline MCP integration test; do not alter server defaults.
-    const PROTOCOL: &str = "2025-11-25";
-
     fn form(fields: &[(&str, &str)]) -> String {
         url::form_urlencoded::Serializer::new(String::new())
             .extend_pairs(fields.iter().copied()).finish()
@@ -240,43 +233,6 @@ async fn attended_allow_redeems_code_and_authenticates_gated_mcp_then_revokes_li
             .header(header::COOKIE, cookie).header(header::ORIGIN, ORIGIN)
             .body(Body::from(form(&[("transaction", tx)]))).unwrap()).await.unwrap()
     }
-    async fn mcp(app: &Router, access: &str, session: Option<&str>, message: Value) -> Response {
-        let mut request = Request::builder().method(Method::POST).uri("/mcp")
-            .header(header::HOST, "127.0.0.1:18766")
-            .header(header::CONTENT_TYPE, "application/json")
-            .header(header::ACCEPT, "application/json, text/event-stream")
-            .header(header::AUTHORIZATION, format!("Bearer {access}"))
-            .header("mcp-protocol-version", PROTOCOL);
-        if let Some(session) = session { request = request.header("mcp-session-id", session); }
-        app.clone().oneshot(request.body(Body::from(message.to_string())).unwrap()).await.unwrap()
-    }
-    async fn rpc(response: Response, id: u64) -> Value {
-        assert_eq!(response.status(), StatusCode::OK);
-        let mime = response.headers()[header::CONTENT_TYPE].to_str().unwrap()
-            .split(';').next().unwrap().to_owned();
-        let bytes = to_bytes(response.into_body(), 256 * 1024).await.unwrap();
-        let messages: Vec<Value> = match mime.as_str() {
-            "application/json" => vec![serde_json::from_slice(&bytes).unwrap()],
-            "text/event-stream" => {
-                let text = std::str::from_utf8(&bytes).unwrap().replace("\r\n", "\n");
-                text.split("\n\n").filter_map(|event| {
-                    let data = event.lines().filter_map(|line| line.strip_prefix("data:"))
-                        .map(|value| value.strip_prefix(' ').unwrap_or(value))
-                        .collect::<Vec<_>>().join("\n");
-                    if data.trim().is_empty() { None } else { Some(serde_json::from_str(&data).unwrap()) }
-                }).collect()
-            }
-            _ => panic!("unexpected MCP response media type"),
-        };
-        let mut replies = messages.into_iter()
-            .filter(|message| message.get("id").and_then(Value::as_u64) == Some(id));
-        let reply = replies.next().expect("matching MCP response");
-        assert!(replies.next().is_none(), "one response per request");
-        assert!(reply["jsonrpc"] == "2.0");
-        assert!(reply.get("error").is_none(), "MCP request succeeded");
-        reply.get("result").expect("MCP result present").clone()
-    }
-
     tokio::time::timeout(Duration::from_secs(20), async {
         let root = tempfile::tempdir().unwrap();
         let directory = root.path().join(GENERATION);
@@ -290,22 +246,11 @@ async fn attended_allow_redeems_code_and_authenticates_gated_mcp_then_revokes_li
         }
         let hub = Arc::new(Mutex::new(Hub::default()));
         let shared = hub.clone();
-        let sessions = Arc::new(LocalSessionManager::default());
-        let service_sessions = sessions.clone();
-        let mut transport_config = StreamableHttpServerConfig::default();
-        transport_config.json_response = true;
-        let _cancel_on_exit = transport_config.cancellation_token.clone().drop_guard();
-        // Same composition as listener_gate, retaining the session manager only
-        // to verify and retire the in-memory session without opening listeners.
         let gate = PendingOAuthGate::new(PendingConfig {
             owner_key_file: owner, token_state_file: directory.join("tokens.state"),
             token_generation: GENERATION.into(),
         }, KEY.into(), 18766, 18765, hub.clone(), move |authority| {
-            let service = StreamableHttpService::new(
-                move || Ok(crate::tools::Phone::new_gated(shared.clone(), None, authority.clone())),
-                service_sessions, transport_config,
-            );
-            Router::new().nest_service("/mcp", service)
+            crate::mcp_router(move || Ok(crate::Phone::new_gated(shared.clone(), None, authority.clone())))
         }).unwrap();
         assert_eq!(activate(&gate), Activation::Ready);
         let lease = gate.lease();
@@ -364,30 +309,18 @@ async fn attended_allow_redeems_code_and_authenticates_gated_mcp_then_revokes_li
         assert!(tokens["token_type"] == "Bearer");
         let access = tokens["access_token"].as_str().unwrap();
         assert!(!access.is_empty());
-        let initialize = json!({"jsonrpc":"2.0", "id":1, "method":"initialize", "params":{
-            "protocolVersion":PROTOCOL, "capabilities":{},
-            "clientInfo":{"name":"attended-gated-offline-fixture", "version":"1"}
-        }});
-        assert_eq!(mcp(&app, KEY, None, initialize.clone()).await.status(), StatusCode::UNAUTHORIZED);
-        let initialized = mcp(&app, access, None, initialize).await;
-        assert_eq!(initialized.status(), StatusCode::OK);
-        let mcp_session = initialized.headers().get("mcp-session-id").unwrap().to_str().unwrap().to_owned();
-        assert!(!mcp_session.is_empty());
-        let result = rpc(initialized, 1).await;
-        assert!(result["protocolVersion"] == PROTOCOL);
-        assert!(result["serverInfo"]["name"] == "rc");
-        let notification = mcp(&app, access, Some(&mcp_session), json!({
-            "jsonrpc":"2.0", "method":"notifications/initialized"
-        })).await;
-        assert_eq!(notification.status(), StatusCode::ACCEPTED);
-        assert!(to_bytes(notification.into_body(), 1024).await.unwrap().is_empty());
-        let listed = rpc(mcp(&app, access, Some(&mcp_session), json!({
-            "jsonrpc":"2.0", "id":2, "method":"tools/list", "params":{}
-        })).await, 2).await;
+        assert_eq!(rpc(&app, KEY, "server/discover", json!({})).await.status(), StatusCode::UNAUTHORIZED);
+        let discovery = rpc(&app, access, "server/discover", json!({})).await;
+        assert_eq!(discovery.status(), StatusCode::OK);
+        assert_eq!(reply(discovery).await["result"]["supportedVersions"], json!(["2026-07-28"]));
+        let response = rpc(&app, access, "tools/list", json!({})).await;
+        assert_eq!(response.status(), StatusCode::OK);
+        let listed = &reply(response).await["result"];
         assert_eq!(listed["tools"].as_array().unwrap().iter().filter(|tool| tool["name"] == "mode").count(), 1);
-        let mode_request = json!({"jsonrpc":"2.0", "id":3, "method":"tools/call",
-            "params":{"name":"mode", "arguments":{}}});
-        let called = rpc(mcp(&app, access, Some(&mcp_session), mode_request.clone()).await, 3).await;
+        let mode_request = json!({"name":"mode","arguments":{}});
+        let response = rpc(&app, access, "tools/call", mode_request.clone()).await;
+        assert_eq!(response.status(), StatusCode::OK);
+        let called = &reply(response).await["result"];
         assert!(called.get("isError").is_none_or(|value| value == &json!(false)));
         let content = called["content"].as_array().unwrap();
         assert_eq!(content.len(), 1);
@@ -396,18 +329,15 @@ async fn attended_allow_redeems_code_and_authenticates_gated_mcp_then_revokes_li
         assert!(mode["connected"] == true);
         assert!(mode["allowed_modes"] == json!(["termux"]));
         assert_eq!(gate.authority.session().as_deref(), Some(phone_session.as_str()));
-        let session_id = mcp_session.clone().into();
-        assert!(sessions.has_session(&session_id).await.unwrap());
         assert!(gate.close(&lease.native_lease, lease.generation));
         assert!(!hub.lock().unwrap().connected());
-        // The same bearer and established MCP session must fail through both an
+        // The same bearer must fail through both an
         // already-cloned ready router and the public router after revocation.
         for router in [&old_ready_router, &app] {
-            let revoked = mcp(router, access, Some(&mcp_session), mode_request.clone()).await;
+            let revoked = rpc(router, access, "tools/call", mode_request.clone()).await;
             assert_eq!(revoked.status(), StatusCode::SERVICE_UNAVAILABLE);
             assert_eq!(revoked.headers()[header::CACHE_CONTROL], "no-store");
         }
         assert!(!oauth.decide_consent(&phone_session, tx, capability, true));
-        assert!(sessions.close_session(&session_id).await.is_ok());
     }).await.expect("attended OAuth to gated MCP and revocation completed within 20 seconds");
 }

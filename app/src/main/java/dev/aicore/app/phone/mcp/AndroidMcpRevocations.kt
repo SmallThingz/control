@@ -28,10 +28,9 @@ internal data class AndroidMcpPendingRevocation(
 
     /** Fresh ON recovery only: a replacement's denied access is not an old revoke acknowledgement. */
     fun confirmReplacementDenied(caller: String, provider: String,
-        accessState: (() -> AndroidMcpProtocol.AccessState)? = null, access: () -> Boolean) {
+        accessState: () -> AndroidMcpProtocol.AccessState, access: () -> Boolean) {
         require(!matchesInstallation(caller, provider))
-        accessState?.invoke()?.let { if (!it.fullyRevoked()) throw AndroidMcpException("provider_changed") }
-        if (access()) throw AndroidMcpException("provider_changed")
+        if (!accessState().fullyRevoked() || access()) throw AndroidMcpException("provider_changed")
     }
 
     fun encode(): String = "v2\n${callerIdentity ?: "-"}\n$providerIdentity\n${throughRevision ?: "-"}\n${if (cutoffCaptured) "captured" else "unverified"}"
@@ -40,13 +39,11 @@ internal data class AndroidMcpPendingRevocation(
     fun complete(
         caller: String,
         provider: String,
-        supportsRevocation: Boolean,
         access: () -> Boolean,
         revoke: (Long) -> AndroidMcpProtocol.AccessState,
         accessState: () -> AndroidMcpProtocol.AccessState = { throw AndroidMcpException("provider_outcome_unknown") },
     ) {
         requireInstallation(caller, provider)
-        if (!supportsRevocation) throw AndroidMcpException("provider_revoke_unsupported")
         val after = if (cutoffCaptured && throughRevision != null) {
             revoke(throughRevision).also {
                 if (it.revokedThrough < throughRevision) throw AndroidMcpException("provider_revoke_failed")
@@ -58,25 +55,6 @@ internal data class AndroidMcpPendingRevocation(
         if (!after.fullyRevoked() || access()) {
             throw AndroidMcpException(if (cutoffCaptured) "provider_revoke_failed" else "provider_outcome_unknown")
         }
-    }
-
-    /** Explicit ON may recover legacy denied access, but that is never reported as successful OFF. */
-    fun recoverForEnable(
-        caller: String,
-        provider: String,
-        supportsRevocation: Boolean,
-        access: () -> Boolean,
-        revoke: (Long) -> AndroidMcpProtocol.AccessState,
-        accessState: () -> AndroidMcpProtocol.AccessState,
-    ) {
-        requireInstallation(caller, provider)
-        if (!supportsRevocation) {
-            if (access()) {
-                throw AndroidMcpException("provider_revoke_unsupported")
-            }
-            return
-        }
-        complete(caller, provider, true, access, revoke, accessState)
     }
 
     private fun AndroidMcpProtocol.AccessState.fullyRevoked() = !granted && revision == revokedThrough

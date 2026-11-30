@@ -233,7 +233,7 @@ Usage: node scripts/release-audit.mjs [options] APK [APK ...]
   --production                       Require expected certificate and reject debug signer
   --require-profileable              Require shell profiling
   --package NAME                     Expected application package
-  --version VERSION                  Expected version name (default: 0.1.1)
+  --version VERSION                  Expected version name (default: 0.1.0)
   --minimum-version-code INTEGER      Required update floor
   --current-control                  Require native topics, exact sources/mapping/DEX and tunnels
   --control-generation GENERATION    native-topics-v1 (default) or embedded-python-v1
@@ -248,7 +248,7 @@ function parseArgs(argv) {
   const args = {
     apk: [], sdk: process.env.ANDROID_HOME || join(homedir(), '.android/sdk'),
     expectedCertificate: null, expectedPreviousCertificate: null, production: false,
-    requireProfileable: false, package: null, version: '0.1.1', minimumVersionCode: null,
+    requireProfileable: false, package: null, version: '0.1.0', minimumVersionCode: null,
     currentControl: false, controlGeneration: 'native-topics-v1', controlSourceRoot: null, mapping: null, expectedAbi: [], relativePaths: false, output: null,
   };
   const booleans = new Map([

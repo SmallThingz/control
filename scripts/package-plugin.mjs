@@ -21,7 +21,7 @@ try {
   const manifests = new Map([
     ['plugins/rc/.codex-plugin/plugin.json', {
       name: 'rc', version: '0.1.0',
-      description: 'Run commands and edit files in a user-started session. Discover file transfer, phone controls, and Android integrations with mcp_get.',
+      description: 'Run commands and edit files in a user-started session. Discover file transfer, phone controls, and Android integrations with mcp_get. Use js to filter tool output and run read-only queries in QuickJS.',
       mcpServers: './.mcp.json',
       interface: { displayName: 'rc', shortDescription: 'Run commands, edit files, and control Android.',
         defaultPrompt: ['Check my phone connection', 'Show the Android browser controls'] },

@@ -52,16 +52,25 @@ export function parse_reply(status, headers, body) {
     headers['mcp-session-id'] ?? null];
 }
 
-export function post(address, route, data, token, session = null, expected = 200, discard_reply = false) {
+export function post(address, route, data, token, client = null, expected = 200, discard_reply = false) {
   const endpoint = new URL(`http://${address}`);
   assert.equal(endpoint.hostname, '127.0.0.1', 'Transport fixtures must use IPv4 loopback');
   const headers = {
     'Content-Type': 'application/json', Accept: 'application/json, text/event-stream',
     Authorization: 'Bearer ' + token.repeat(64),
   };
-  if (session) {
-    headers['Mcp-Session-Id'] = session;
-    headers['MCP-Protocol-Version'] = '2025-11-25';
+  if (client) {
+    const version = '2026-07-28';
+    headers['MCP-Protocol-Version'] = version;
+    headers['Mcp-Method'] = data.method;
+    const params = data.params ?? {};
+    const name = params.name ?? params.uri;
+    if (name) headers['Mcp-Name'] = name;
+    data = { ...data, params: { ...params, _meta: {
+      'io.modelcontextprotocol/protocolVersion': version,
+      'io.modelcontextprotocol/clientInfo': { name: 'host-test', version: '1' },
+      'io.modelcontextprotocol/clientCapabilities': {}, ...params._meta,
+    } } };
   }
   return new Promise((resolve, reject) => {
     const request = http.request(endpoint, { method: 'POST', path: route, headers, agent: false }, response => {
@@ -108,21 +117,22 @@ export function output_frame(runner_id, uid, text = '', options = {}) {
 export async function runTransport(mcp, device, store) {
   let request_id = 0;
   const process_generations = {};
-  async function rpc(method, params, session = null, notification = false) {
-    request_id += 1;
-    const data = { jsonrpc: '2.0', method, params };
-    if (!notification) data.id = request_id;
-    return post(mcp, '/mcp', data, 'a', session, notification ? 202 : 200);
+  async function rpc(method, params, client) {
+    const data = { jsonrpc: '2.0', method, params, id: ++request_id };
+    return post(mcp, '/mcp', data, 'a', client);
   }
   async function connect() {
-    const [result, sid] = await rpc('initialize', { protocolVersion: '2025-11-25', capabilities: {},
-      clientInfo: { name: 'host-test', version: '1' } });
-    assert(result.result.serverInfo.name === 'rc' && sid);
-    assert.equal(result.result.serverInfo.title, 'rc');
-    await rpc('notifications/initialized', {}, sid, true);
-    return sid;
+    // Each fixture client keeps only the capabilities returned to it.
+    const client = new Map();
+    const [rpcReply, sid] = await rpc('server/discover', {}, client);
+    assert.equal(sid, null);
+    assert.deepEqual(rpcReply.result.supportedVersions, ['2026-07-28']);
+    const server = rpcReply.result._meta['io.modelcontextprotocol/serverInfo'];
+    assert.equal(server.name, 'rc');
+    assert.equal(server.title, 'rc');
+    return client;
   }
-  async function call(session, tool, args = {}, error = false) {
+  async function call(client, tool, args = {}, error = false) {
     args = { ...args };
     let params;
     if (tool === 'ui') params = module_call('ui', pop(args, 'action'), args);
@@ -131,17 +141,35 @@ export async function runTransport(mcp, device, store) {
       const options = Object.hasOwn(args, 'file') ? { file: pop(args, 'file') } : {};
       params = module_call('files', tool === 'cat_image' ? 'image' : tool, args, options);
     } else params = { name: tool, arguments: args };
-    return raw_call(session, params, error);
+    return raw_call(client, params, error);
   }
-  async function raw_call(session, params, error = false) {
-    const result = (await rpc('tools/call', params, session))[0].result;
+  async function raw_call(client, params, error = false) {
+    const { name, arguments: args } = params;
+    // Each fixture client requests cancellation capability and retains only its own proofs.
+    if (name === 'job') {
+      const proof = args.op === 'cancel' ? 'cancel_proof' : 'receipt_proof';
+      if (!Object.hasOwn(args, proof) && client.get(args.id)?.[proof]) {
+        params = { ...params, arguments: { ...args, [proof]: client.get(args.id)[proof] } };
+      }
+    } else if (name === 'mcp' && args.arguments && typeof args.arguments === 'object' && !Array.isArray(args.arguments)) {
+      params = { ...params, arguments: { ...args, arguments: { cancel_continuation: true, ...args.arguments } } };
+    } else if (['cd', 'context', 'exec', 'interact', 'read', 'write', 'patch'].includes(name) ||
+        (name === 'mcp_get' && args && Object.hasOwn(args, 'mode'))) {
+      params = { ...params, arguments: { cancel_continuation: true, ...args } };
+    }
+    const result = (await rpc('tools/call', params, client))[0].result;
     const is_error = truth(result.isError);
     assert(error === null || is_error === error, JSON.stringify(result));
     const text = result.content[0].text;
-    return is_error ? text : JSON.parse(text);
+    if (is_error) return text;
+    const value = JSON.parse(text);
+    if (name !== 'job' && value.id && (value.receipt_proof || value.cancel_proof)) {
+      client.set(value.id, {receipt_proof: value.receipt_proof, cancel_proof: value.cancel_proof});
+    }
+    return value;
   }
-  async function cancel(session, args, { error = false } = {}) {
-    return call(session, 'job', { op: 'cancel', ...args }, error);
+  async function cancel(client, args, { error = false } = {}) {
+    return call(client, 'job', { op: 'cancel', ...args }, error);
   }
   async function mode_status(client) {
     const result = await call(client, 'mode');
@@ -191,7 +219,7 @@ export async function runTransport(mcp, device, store) {
     }
     const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/xx0AAAAASUVORK5CYII=', 'base64');
     let [image] = await snapshot('cat_image', png);
-    let result = await job_result(owner, { id: image.id });
+    let result = await job_result(owner, { id: image.id, receipt_proof: image.receipt_proof });
     assert(result.isError === false && result.content[1].type === 'image', JSON.stringify(result));
     assert.equal(result.content[1].mimeType, 'image/png');
     assert.equal(result.content[1].data, png.toString('base64'));
@@ -203,7 +231,7 @@ export async function runTransport(mcp, device, store) {
     await utimes(path, expired, expired);
     await check_error(other, image, 'cat_image', 'expired', 'File snapshot expired.');
     const [download, downloadPath] = await snapshot('download', Buffer.from('planned download'));
-    result = await job_result(owner, { id: download.id });
+    result = await job_result(owner, { id: download.id, receipt_proof: download.receipt_proof });
     assert(result.isError === false && result.content[1].type === 'resource_link', JSON.stringify(result));
     const resource = { uri: result.content[1].uri };
     result = (await rpc('resources/read', resource, owner))[0];
@@ -211,7 +239,7 @@ export async function runTransport(mcp, device, store) {
     await unlink(downloadPath);
     await check_error(owner, download, 'download', 'expired', 'File snapshot expired.');
     result = (await rpc('resources/read', resource, owner))[0];
-    assert.equal(result.error.code, -32002);
+    assert.equal(result.error.code, -32602);
   }
   if (store !== undefined) {
     await snapshot_receipts(store);
@@ -226,7 +254,19 @@ export async function runTransport(mcp, device, store) {
     return named;
   }
   var tools = catalog_by_name((await rpc("tools/list", {}, one))[0]["result"]["tools"]);
-  assert(truth(eq(setOf(tools), new Set(["mode", "cd", "context", "exec", "interact", "read", "write", "patch", "mcp_get", "mcp", "job", "skills", "memory", "messaging"]))), "Transport assertion 201");
+  assert(truth(eq(setOf(tools), new Set(["mode", "cd", "context", "exec", "interact", "read", "write", "patch", "mcp_get", "mcp", "js", "job", "skills", "memory", "messaging"]))), "Transport assertion 201");
+  assert.deepEqual(Object.keys(tools.js.inputSchema.properties).sort(), ['code', 'input']);
+  assert.deepEqual(tools.js.inputSchema.required, ['code']);
+  assert.equal(tools.js.inputSchema.additionalProperties, false);
+  assert.equal(tools.js.inputSchema.properties.code.type, 'string');
+  assert.equal(tools.js.inputSchema.properties.input.type, undefined);
+  assert.equal(tools.js.inputSchema.properties.code.maxLength, 65536);
+  for (const detail of [
+    'embedded QuickJS', 'js({code:', 'input.filter', 'read-only', 'tools.call(name,args)',
+    'tools.mcp(source,tool,args)', 'tools.wait(receipt)', 'apps/providers', 'apps/discover', 'apps/tools',
+    'in this invocation', '30 s', '64 KiB', '4 MiB',
+  ]) assert(tools.js.description.includes(detail), `Missing public js description detail: ${detail}`);
+  assert.equal(await call(one, 'function', { code: 'return 1' }, true), 'Unknown tool');
   assert(truth(eq(tools["mcp"]["_meta"]["openai/fileParams"], ["file"])), "Transport assertion 205");
   assert(truth(tools["mcp_get"]["annotations"]["readOnlyHint"] === true), "Transport assertion 206");
   assert(truth(!truth(get(get(tools["mcp"], "annotations", {}), "readOnlyHint"))), "Transport assertion 207");
@@ -316,7 +356,21 @@ export async function runTransport(mcp, device, store) {
     assert(truth(eq(detail, ui_tools[name]["inputSchema"])), "Transport assertion 280");
   }
   assert(truth(eq((await call(one, "mcp_get", {"name": "files/cat_image"}, true)), "Unknown MCP tool")), "Transport assertion 281");
-  assert(truth(eq(setOf(catalog_by_name((await call(one, "mcp_get", {"name": "apps"}))["tools"])), new Set(["discover", "request_enable", "request_disable", "respond_enable", "providers", "tools", "call"]))), "Transport assertion 282");
+  assert(truth(eq(setOf(catalog_by_name((await call(one, "mcp_get", {"name": "apps"}))["tools"])), new Set(["discover", "request_enable", "request_disable", "providers", "tools", "call", "batch"]))), "Transport assertion 282");
+  {
+    const { inputSchema } = (await call(one, 'mcp_get', { name: 'apps/batch' })).tool;
+    assert.deepEqual(inputSchema.required, ['provider', 'route_ref', 'calls']);
+    const { calls } = inputSchema.properties;
+    assert.equal(calls.minItems, 1);
+    assert.equal(calls.maxItems, 32);
+    assert.equal(calls.items.additionalProperties, false);
+    assert.deepEqual(calls.items.required, ['tool']);
+    assert.deepEqual(Object.keys(calls.items.properties).sort(), ['arguments', 'bindings', 'tool']);
+    const binding = calls.items.properties.bindings.additionalProperties;
+    assert.deepEqual(binding.required, ['from', 'path']);
+    assert.equal(binding.additionalProperties, false);
+    assert.equal(binding.properties.path.maxItems, 16);
+  }
   for (var name of ["ui", "upload", "download", "cat_image", "image"]) {
     assert(truth(eq((await raw_call(one, {"name": name, "arguments": {}}, true)), "Unknown tool")), "Transport assertion 286");
   }
@@ -515,8 +569,11 @@ export async function runTransport(mcp, device, store) {
     const session = pairing.session;
     const provider = 'example.provider/example.provider.Service';
     const enable = { op: 'request_enable', provider };
-    const pending = await call(one, 'mcp', { ...enable, approval_continuation: true });
-    const same = await call(one, 'mcp', enable);
+    assert.equal(await call(one, 'mcp', { ...enable, approval_continuation: true }, true), 'Invalid MCP tool arguments');
+    const status = await call(one, 'mode');
+    const keyedEnable = { ...enable, request_key: [status.request_scope, status.request_time, randomBytes(32).toString('hex')].join('.') };
+    const pending = await call(one, 'mcp', keyedEnable);
+    const same = await call(one, 'mcp', keyedEnable);
     assert.equal(same.id, pending.id);
     assert.equal(same.receipt_proof, pending.receipt_proof);
     assert(!Object.hasOwn(pending, 'approval_proof'));
@@ -534,7 +591,7 @@ export async function runTransport(mcp, device, store) {
     // The pairing is valid, but App Control is suspended. Discovery can still finish.
     await phone('claim', { session, id: pending.id, expected: 409 });
     await phone('claim', { session, id: discovery.id });
-    const catalog = { op: 'discover', status: 'ok', value: { providers: [{ id: provider, label: 'Example', enabled: false }] } };
+    const catalog = { op: 'discover', status: 'ok', value: { providers: [{ id: provider, label: 'Example', description: '', enabled: false }] } };
     await phone('result', { session, id: discovery.id, outcome: 'completed', mcp_result: catalog });
     assert.deepEqual((await call(one, 'job', { id: discovery.id })).mcp_result, catalog);
 
@@ -542,7 +599,7 @@ export async function runTransport(mcp, device, store) {
     for (const decision of ['accept', 'reject']) {
       for (const caller of [one, two]) {
         const error = await call(caller, 'mcp', { op: 'respond_enable', id: pending.id, decision }, true);
-        assert.match(error, /respond_enable is deprecated.*provider's consent dialog/);
+        assert.equal(error, 'Unknown MCP tool');
       }
     }
     assert.deepEqual(await call(one, 'job', { id: pending.id }), { id: pending.id, outcome: 'awaiting_provider_consent' });
@@ -585,7 +642,8 @@ export async function runTransport(mcp, device, store) {
     const mode = await call(one, 'mode');
     const keyedDisable = { ...disable, request_key: [mode.request_scope, mode.request_time, 'd'.repeat(64)].join('.') };
     const off = await call(one, 'mcp', keyedDisable);
-    assert.equal((await call(one, 'mcp', disable)).id, off.id);
+    assert.equal(await call(one, 'mcp', disable, true), 'Another provider consent request is pending');
+    assert.equal((await call(one, 'mcp', keyedDisable)).id, off.id);
     assert.equal(await call(one, 'mcp', enable, true), 'Another provider consent request is pending');
     const offPoll = await phone('poll', { session });
     assert.equal(offPoll.request, null);
@@ -648,10 +706,13 @@ export async function runTransport(mcp, device, store) {
       }
     }
     (await phone("result", {"session": discovery_session, "id": discovery_id, "outcome": "completed", "mcp_result": {...result, "value": {"mode": mode, "providers": [malformed_row]}}, "expected": 400}));
-    assert(truth(eq((await call(one, "job", {"id": discovery_id})), {"id": discovery_id, "outcome": "claimed"})), "Transport assertion 602");
+    if (submitted.receipt_proof) {
+      assert.deepEqual(await call(one, 'job', { id: discovery_id }), { id: discovery_id, outcome: 'claimed' });
+    } else {
+      assert.equal(await call(one, 'job', { id: discovery_id }, true), 'Unknown request');
+    }
     (await phone("result", {"session": discovery_session, "id": discovery_id, "outcome": "completed", "mcp_result": result}));
     var expected = {"id": discovery_id, "outcome": "completed", "mcp_result": result};
-    assert(truth(eq((await call(one, "job", {"id": discovery_id})), expected)), "Transport assertion 605");
     if (truth(contains(submitted, "receipt_proof"))) {
       assert(truth(eq((await call(two, "job", {"id": discovery_id, "receipt_proof": submitted["receipt_proof"]})), expected)), "Transport assertion 607");
     } else {
@@ -660,6 +721,60 @@ export async function runTransport(mcp, device, store) {
     assert(truth(eq((await phone("poll", {"session": discovery_session})), {"request": null})), "Transport assertion 610");
   }
   (await phone("disconnect", {"session": discovery_session}));
+  {
+    const { session } = await phone('session', { targets: ['android'] });
+    const route = { provider: 'example.provider/Service', route_ref: 'a'.repeat(32) };
+    const calls = [
+      { tool: 'read' },
+      { tool: 'echo', bindings: { text: { from: 0, path: ['content', 0, 'text'] } } },
+    ];
+    const batch = { ...route, calls };
+    const submit = (client, args, error = false) => raw_call(client, module_call('apps', 'batch', args), error);
+    for (const invalid of [
+      { ...batch, calls: [] },
+      { ...batch, calls: [calls[1]] },
+      { ...batch, calls: [calls[0], { ...calls[1], arguments: { text: null } }] },
+      { ...batch, calls: [calls[0], { tool: 'echo', route_ref: 'b'.repeat(32) }] },
+    ]) {
+      await submit(one, invalid, true);
+    }
+    assert.deepEqual(await phone('poll', { session }), { request: null });
+
+    const success = { resultType: 'complete', content: [{ type: 'text', text: 'hello' }] };
+    const full = { op: 'batch', status: 'ok', value: { results: [success, success] } };
+    const partial = { op: 'batch', status: 'ok', value: { results: [success], failed: { index: 1, error: 'tool_error' } } };
+    const mode = await call(one, 'mode');
+    for (const report of [full, partial, null]) {
+      const request_key = [mode.request_scope, mode.request_time, randomBytes(32).toString('hex')].join('.');
+      const args = { ...batch, request_key };
+      const job = await submit(one, args);
+      const { id, receipt_proof } = job;
+      assert.deepEqual(await submit(two, args), job);
+      assert.equal(await submit(two, { ...args, calls: [calls[0]] }, true), 'Request key was used with different arguments or tool');
+      const packet = { id, target: 'android', action: 'mcp_provider', provider_request: { op: 'batch', ...batch } };
+      assert.deepEqual((await phone('poll', { session })).request, packet);
+      const outcome = report ? 'completed' : 'unknown';
+      const result = { session, id, outcome, ...(report && { mcp_result: report }) };
+      await phone('result', { ...result, expected: 409 });
+      await phone('claim', { session, id });
+      await phone('claim', { session, id, expected: 409 });
+      if (report) {
+        for (const bad of [
+          { op: 'call', status: 'ok', value: success },
+          { ...partial, value: { results: [success], failed: { index: 0, error: 'tool_error' } } },
+          { ...full, value: { results: [success] } },
+        ]) {
+          await phone('result', { ...result, mcp_result: bad, expected: 400 });
+        }
+      }
+      await phone('result', result);
+      await phone('result', result);
+      assert.deepEqual(await call(two, 'job', { id, receipt_proof }), { id, outcome, ...(report && { mcp_result: report }) });
+      assert.deepEqual(await submit(one, args), job);
+      assert.deepEqual(await phone('poll', { session }), { request: null });
+    }
+    await phone('disconnect', { session });
+  }
   var pairing = (await phone("session", {"targets": ["termux", "android"], "process_modes": ["android"]}));
   assert.equal(pairing.process_output_end_v1, true);
   assert(truth(pairing["workspace_unknown"] === true), "Transport assertion 614");
@@ -682,7 +797,7 @@ export async function runTransport(mcp, device, store) {
   var provider_job_id = provider_job["id"];
   assert(truth(eq((await phone("poll", {"session": session}))["request"], {"id": provider_job_id, "target": "android", "action": "mcp_provider", "provider_request": {"op": "providers"}})), "Transport assertion 637");
   (await phone("claim", {"session": session, "id": provider_job_id}));
-  var catalog = {"op": "providers", "status": "ok", "value": {"providers": [{"id": provider, "label": "Example Provider", "route_ref": route_ref}]}};
+  var catalog = {"op": "providers", "status": "ok", "value": {"providers": [{"id": provider, "label": "Example Provider", "description": "", "route_ref": route_ref}]}};
   (await phone("result", {"session": session, "id": provider_job_id, "outcome": "completed", "mcp_result": catalog}));
   (await call(two, "job", {"id": provider_job_id}, true));
   assert(truth(eq((await call(two, "job", {"id": provider_job_id, "receipt_proof": provider_job["receipt_proof"]}))["mcp_result"], catalog)), "Transport assertion 647");
@@ -752,15 +867,18 @@ export async function runTransport(mcp, device, store) {
   for (var args of [{"action": "status"}, {"action": "workspace_status"}, {"action": "browser_open", "url": "file:///etc/passwd"}, {"action": "show_controls", "script": "invalid"}, {"action": "snapshot"}]) {
     (await call(one, "ui", args, true));
   }
-  var owner_only_job = (await call(one, "ui", {"action": "show_controls", "receipt_continuation": false}));
-  assert(truth(eq(setOf(owner_only_job), new Set(["id", "outcome"]))), "Transport assertion 724");
-  var job = owner_only_job["id"];
-  assert(truth(eq((await call(two, "job", {"id": job}, true)), "Unknown request")), "Transport assertion 726");
-  (await cancel(two, {"id": job}, {"error": true}));
-  assert(truth(eq((await phone("poll", {"session": session}))["request"]["id"], job)), "Transport assertion 728");
-  assert(truth(eq((await cancel(one, {"id": job}))["outcome"], "cancelled")), "Transport assertion 729");
-  (await phone("claim", {"session": session, "id": job, "expected": 409}));
-  assert(truth(eq((await phone("poll", {"session": session})), {"request": null})), "Transport assertion 731");
+  var owner_only_job = await call(one, "ui", {action: "show_controls", receipt_continuation: false, cancel_continuation: false});
+  assert.deepEqual(Object.keys(owner_only_job).sort(), ["id", "outcome"]);
+  var job = owner_only_job.id;
+  for (const client of [one, two]) {
+    assert.equal(await call(client, "job", {id: job}, true), "Unknown request");
+    assert.equal(await cancel(client, {id: job}, {error: true}), "Unknown request");
+  }
+  assert.equal((await phone("poll", {session})).request.id, job);
+  await phone("claim", {session, id: job});
+  await phone("result", {session, id: job, outcome: "completed"});
+  assert.equal(await call(one, "job", {id: job}, true), "Unknown request");
+  assert.deepEqual(await phone("poll", {session}), {request: null});
   // Start a phone claim and a reconnecting client's cancellation of the same pending ID together.
   var race = (await call(one, "ui", {"action": "browser_reload", "cancel_continuation": true}));
   assert(truth(eq((await phone("poll", {"session": session}))["request"]["id"], race["id"])), "Transport assertion 735");
@@ -882,7 +1000,7 @@ export async function runTransport(mcp, device, store) {
   (await call(one, "ui", {...continued_follow, "ref_proof": proof}, true));
   (await call(two, "job", {"id": job, "receipt_proof": issued["ref_proof"]}, true));
   (await cancel(two, {"id": job, "cancel_proof": issued["ref_proof"]}, {"error": true}));
-  assert(truth(eq((await cancel(one, {"id": (await call(one, "ui", follow))["id"]}))["outcome"], "cancelled")), "Transport assertion 899");
+  assert.equal(await call(one, "ui", follow, true), "Unknown or stale browser link");
   var job = (await call(two, "ui", continued_follow))["id"];
   assert(truth(eq((await phone("poll", {"session": session}))["request"], {...follow, "id": job, "target": "android"})), "Transport assertion 901");
   (await phone("claim", {"session": session, "id": job}));
@@ -893,14 +1011,14 @@ export async function runTransport(mcp, device, store) {
   (await phone("poll", {"session": session}));
   (await phone("claim", {"session": session, "id": job}));
   (await phone("disconnect", {"session": session}));
-  assert(truth(eq((await call(two, "job", {"id": job}))["outcome"], "unknown")), "Transport assertion 910");
+  assert.equal(await call(two, "job", {"id": job}, true), "Unknown request");
   (await phone("poll", {"session": session, "expected": 401}));
   (await phone("targets", {"expected": 401, ...late_shizuku}));
   assert(truth(!truth((await call(one, "mode"))["connected"])), "Transport assertion 913");
   assert(truth(eq((await call(two, "job", portable, true)), "Unknown request")), "Transport assertion 914");
   assert(truth(eq((await cancel(two, portable_cancel, {"error": true})), "Unknown request")), "Transport assertion 915");
   (await call(two, "ui", continued_follow, true));
-  assert(truth(eq((await call(one, "job", {"id": portable["id"]})), receipt)), "Transport assertion 917");
+  assert.equal(await call(one, "job", {"id": portable["id"]}, true), "Unknown request");
   for (var invalid of [[], ["android", "android"], ["unknown"], ["root", "root"]]) {
     (await phone("session", {"targets": invalid, "expected": 400}));
   }
@@ -1033,7 +1151,7 @@ export async function runTransport(mcp, device, store) {
   // Recreating the pairing does not make an original proof valid again.
   var session = (await phone("session", {"targets": ["android"]}))["session"];
   assert(truth(eq((await call(two, "job", portable, true)), "Unknown request")), "Transport assertion 1058");
-  assert(truth(eq((await call(one, "job", {"id": portable["id"]})), receipt)), "Transport assertion 1059");
+  assert.equal(await call(one, "job", {"id": portable["id"]}, true), "Unknown request");
   (await call(two, "ui", continued_follow, true));
   // Simulate an interrupted caller after the server accepts the request. It never reads the response body.
   (await post(mcp, "/mcp", {"jsonrpc": "2.0", "id": 10000, "method": "tools/call", "params": {...module_call("ui", "show_controls", {"receipt_continuation": true})}}, "a", one, undefined, true));
@@ -1042,9 +1160,11 @@ export async function runTransport(mcp, device, store) {
   assert(truth(eq((await call(two, "job", {"id": job}, true)), "Unknown request")), "Transport assertion 1068");
   var queued = (await call(one, "ui", {"action": "show_controls", "receipt_continuation": true}));
   assert(truth(eq(queued["outcome"], "queued")), "Transport assertion 1070");
-  assert(truth(eq((await call(one, "job", {"id": job})), {"id": job, "outcome": "awaiting_approval"})), "Transport assertion 1071");
+  assert.equal(await call(one, "job", {"id": job}, true), "Unknown request");
   assert(truth(eq((await phone("poll", {"session": session}))["request"]["id"], job)), "Transport assertion 1072");
-  assert(truth(eq((await cancel(one, {"id": job})), {"id": job, "outcome": "cancelled"})), "Transport assertion 1073");
+  assert.equal(await cancel(one, {"id": job}, {error: true}), "Unknown request");
+  await phone("claim", {session, id: job});
+  await phone("result", {session, id: job, outcome: "completed"});
   assert(truth(eq((await phone("poll", {"session": session}))["request"], {"action": "show_controls", "id": queued["id"], "target": "android"})), "Transport assertion 1074");
   assert(truth(eq((await cancel(one, {"id": queued["id"]})), {"id": queued["id"], "outcome": "cancelled"})), "Transport assertion 1077");
   assert(truth((await phone("poll", {"session": session}))["request"] === null), "Transport assertion 1078");
@@ -1082,7 +1202,15 @@ export async function runTransport(mcp, device, store) {
   (await call(two, "context", {"ctx": ctx, "path": "/different"}, true));
   (await call(two, "context", {"ctx": ctx, "offset": 5}, true));
   var context_hash = "a".repeat(64);
-  var discovery = (await call(two, "context", {"ctx": ctx, "offset": 5, "limit": 4, "expected_sha256": context_hash}));
+  const firstPage = await call(one, "context", {ctx, limit: 5});
+  assert.equal((await phone("poll", {session})).request.id, firstPage.id);
+  await phone("claim", {session, id: firstPage.id});
+  await phone("result", {session, id: firstPage.id, outcome: "completed", file_result: {
+    uid: 10238, op: "context", status: "ok", text: "first", sha256: context_hash, next_offset: 5,
+  }});
+  const {file_result: pageInfo} = await call(two, "job", {id: firstPage.id, receipt_proof: firstPage.receipt_proof});
+  var discovery = await call(two, "context", {ctx, offset: pageInfo.next_offset, limit: 4, expected_sha256: pageInfo.sha256});
+  assert.equal(await call(one, "job", {id: discovery.id, receipt_proof: firstPage.receipt_proof}, true), "Unknown request");
   assert(truth(eq((await phone("poll", {"session": session}))["request"], {"action": "file_op", "id": discovery["id"], "target": "android", "expected_uid": 10238, "file": {"op": "context", "path": cwd, "offset": 5, "limit": 4, "expected_sha256": context_hash}})), "Transport assertion 1121");
   (await phone("claim", {"session": session, "id": discovery["id"]}));
   var page = {"uid": 10238, "op": "context", "status": "ok", "text": "test", "sha256": context_hash, "next_offset": 9};
@@ -1322,7 +1450,8 @@ export async function runTransport(mcp, device, store) {
   (await call(two, "ui", {...targeted_args, ...window_authority, "ref_proof": "0".repeat(64)}, true));
   (await call(one, "ui", {"action": "click", "ref": window_ref}, true));
   (await call(one, "ui", {"action": "snapshot", ...window_authority}, true));
-  var targeted = (await call(two, "ui", {...targeted_args, ...window_authority}));
+  var targeted = await call(two, "ui", {...targeted_args, ...window_authority, ref_continuation: true});
+  const nodeAuthority = {snapshot_id: targeted.id, ref_proof: targeted.ref_proof};
   assert(truth(eq((await phone("poll", {"session": session}))["request"], {...targeted_args, "id": targeted["id"], "target": "android"})), "Transport assertion 1399");
   (await phone("claim", {"session": session, "id": targeted["id"]}));
   for (var navigation of ["back", "home", "recents"]) {
@@ -1333,13 +1462,14 @@ export async function runTransport(mcp, device, store) {
   assert(truth(eq((await call(two, "job", {"id": targeted["id"]}))["cross_app_snapshot"], targeted_report)), "Transport assertion 1408");
   (await call(one, "ui", {...targeted_args, ...window_authority}, true));
   for (var navigation of ["back", "home", "recents"]) {
-    (await call(two, "ui", {"action": navigation, "ref": window_node_ref}, true));
+    (await call(two, "ui", {"action": navigation, "ref": window_node_ref, ...nodeAuthority}, true));
   }
-  var clicked = (await call(two, "ui", {"action": "click", "ref": window_node_ref}));
+  await call(two, "ui", {action: "click", ref: window_node_ref}, true);
+  var clicked = await call(two, "ui", {action: "click", ref: window_node_ref, ...nodeAuthority});
   assert(truth(eq((await phone("poll", {"session": session}))["request"], {"action": "click", "ref": window_node_ref, "id": clicked["id"], "target": "android"})), "Transport assertion 1413");
   (await phone("claim", {"session": session, "id": clicked["id"]}));
   (await phone("result", {"session": session, "id": clicked["id"], "outcome": "unknown"}));
-  (await call(two, "ui", {"action": "click", "ref": window_node_ref}, true));
+  (await call(two, "ui", {"action": "click", "ref": window_node_ref, ...nodeAuthority}, true));
   (await phone("revoke_app_control", {"session": session}));
   (await call(one, "ui", {"action": "windows"}, true));
   (await phone("disconnect", {"session": session}));

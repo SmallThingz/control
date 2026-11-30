@@ -43,11 +43,11 @@ async function waitForPort(port, server, spawnError) {
     } finally { socket.destroy(); }
   }
 }
-function post(port, path, data, token) {
+function post(port, path, data, token, protocolHeaders = {}) {
   return new Promise((resolve, reject) => {
     const request = http.request({ host: '127.0.0.1', port, path, method: 'POST', agent: false,
       headers: { Authorization: 'Bearer ' + token, Accept: 'application/json, text/event-stream',
-        'Content-Type': 'application/json' } }, response => {
+        'Content-Type': 'application/json', ...protocolHeaders } }, response => {
       const chunks = [];
       response.on('data', chunk => chunks.push(chunk));
       response.on('error', reject);
@@ -58,14 +58,61 @@ function post(port, path, data, token) {
     request.end(JSON.stringify(data));
   });
 }
-export function initializeReply(body) {
-  let text = body.toString();
-  if (!text.trimStart().startsWith('{')) {
-    const record = text.split(/\r?\n/).find(line => line.startsWith('data:') && line.slice(5).trim());
-    assert(record, 'Missing initialization SSE data');
-    text = record.slice(5).trim();
+// Exercise the shipped shell client and native bridge together. Only the handset is simulated.
+async function checkClients(mcpPort, pairPort, session, env) {
+  const script = fileURLToPath(new URL('../../../scripts/control-mcp.mjs', import.meta.url));
+  async function phone(route, fields = {}) {
+    const [status, body] = await post(pairPort, '/phone/' + route, { session, ...fields }, env.RC_PAIR_TOKEN);
+    assert.equal(status, 200);
+    return JSON.parse(body);
   }
-  return JSON.parse(text);
+  async function invoke(operation, input, expectedRequest, value) {
+    const client = spawn(process.execPath, [script, operation], {
+      env: { ...env, CONTROL_MCP_URL: 'http://127.0.0.1:' + mcpPort + '/mcp' },
+      stdio: ['pipe', 'pipe', 'pipe'], timeout: 15_000,
+    });
+    let stdout = '', stderr = '';
+    client.stdout.setEncoding('utf8').on('data', text => { stdout += text; });
+    client.stderr.setEncoding('utf8').on('data', text => { stderr += text; });
+    const closed = once(client, 'close');
+    client.stdin.end(input);
+    try {
+      let request;
+      const deadline = Date.now() + 10_000;
+      while (!request) {
+        assert(client.exitCode === null && Date.now() < deadline, operation + ' did not submit its request: ' + stderr);
+        request = (await phone('poll')).request;
+        if (!request) await delay(25);
+      }
+      assert.deepEqual(request.provider_request, expectedRequest);
+      await phone('claim', { id: request.id });
+      await phone('result', { id: request.id, outcome: 'completed',
+        mcp_result: { op: expectedRequest.op, status: 'ok', value } });
+      assert.deepEqual(await closed, [0, null], stderr);
+      return JSON.parse(stdout);
+    } finally {
+      if (client.exitCode === null && client.signalCode === null) client.kill();
+      await closed;
+    }
+  }
+
+  const route = { provider: 'example.notes/example.notes.Service', route_ref: '3'.repeat(32) };
+  const args = { ...route,
+    calls: [{ tool: 'find' }, { tool: 'read', bindings: { title: { from: 0, path: ['content', 0, 'text'] } } }] };
+  const results = ['Shopping', 'Coffee'].map(text => ({ resultType: 'complete', content: [{ type: 'text', text }] }));
+  const batch = await invoke('batch', JSON.stringify(args), { op: 'batch', ...args }, { results });
+  assert.deepEqual(batch, { results });
+
+  const provider = { id: route.provider, route_ref: route.route_ref, label: 'Notes', description: 'Example notes' };
+  const program = `
+    let checks = 0;
+    while (checks < 36 && (await tools.call("mode", {})).connected) checks++;
+    const receipt = await tools.wait(await tools.mcp("apps", "providers", {}));
+    return { checks, apps: receipt.mcp_result.value.providers.map(p => p.label) };
+  `;
+  const output = await invoke('js', program, { op: 'providers' }, { providers: [provider] });
+  assert.deepEqual(output.result, { checks: 36, apps: ['Notes'] });
+  assert(output.calls >= 37);
 }
 
 export async function runCliPorts(binary) {
@@ -112,11 +159,14 @@ export async function runCliPorts(binary) {
     // Each request owns its connection; rejection may close it before draining the body.
     let [code, body] = await post(pair, '/phone/session', { targets: ['android'] }, env.RC_PAIR_TOKEN);
     assert(code === 200 && JSON.parse(body).session);
-    [code, body] = await post(mcp, '/mcp', { jsonrpc: '2.0', id: 1, method: 'initialize', params: {
-      protocolVersion: '2025-11-25', capabilities: {}, clientInfo: { name: 'rc-port-test', version: '1' },
-    } }, env.RC_MCP_TOKEN);
+    await checkClients(mcp, pair, JSON.parse(body).session, env);
+    const version = '2026-07-28';
+    [code, body] = await post(mcp, '/mcp', { jsonrpc: '2.0', id: 1, method: 'server/discover', params: {
+      _meta: { 'io.modelcontextprotocol/protocolVersion': version, 'io.modelcontextprotocol/clientCapabilities': {},
+        'io.modelcontextprotocol/clientInfo': { name: 'rc-port-test', version: '0.1.0' } },
+    } }, env.RC_MCP_TOKEN, { 'MCP-Protocol-Version': version, 'Mcp-Method': 'server/discover' });
     assert.equal(code, 200);
-    assert.equal(initializeReply(body).result.serverInfo.name, 'rc');
+    assert.equal(JSON.parse(body).result._meta['io.modelcontextprotocol/serverInfo'].name, 'rc');
   } finally {
     if (server.exitCode === null && server.signalCode === null) server.kill('SIGTERM');
     await exited;

@@ -355,6 +355,9 @@ class PhoneIntegrationApprovalWorkerControl {
         fun selectionCurrent() = state.isCurrent(selection)
         fun awaitRetirement() { retirement.get(5, TimeUnit.SECONDS) }
 
+        override fun disableApprovedRoute(providerId: String, identity: String, routeRef: String,
+            admitted: () -> Boolean, finished: (Result<Unit>) -> Unit) = error("Unexpected disable request")
+
         override fun isCurrentEnable(request: AndroidMcpEnableRequest): Boolean = state.isCurrent(request.selection)
 
         override fun verifyExistingEnable(integration: AndroidMcpIntegration, admitted: () -> Boolean): Boolean {

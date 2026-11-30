@@ -11,7 +11,7 @@ The following are arguments to the MCP tool `mcp_get`. `mode` is an optional, ca
 | `{}` | Existing static discovery; no Android request | `sources` for the built-in `files`, `ui`, `requests`, and `apps` sources |
 | `{"show_tools":true}` | Existing static discovery with schemas | The same sources with their tools and input schemas |
 | `{"name":"apps"}` | Existing named source discovery | The static `apps` tool catalog; no installed-provider list |
-| `{"name":"apps","show_tools":true}` | Existing named source discovery with schemas | Schemas for `providers`, `discover`, `request_enable`, `request_disable`, `tools`, and `call`; deprecated `respond_enable` remains discoverable but returns an error |
+| `{"name":"apps","show_tools":true}` | Existing named source discovery with schemas | The current `apps` catalog with each tool’s input schema |
 | `{"name":"apps/call"}` | Existing named tool discovery | The selected tool's schema, even without `show_tools` |
 | `{"mode":"active"}` | Queue Android plugin discovery | Authorized providers with current routes; no `tools` field |
 | `{"mode":"active","show_tools":true}` | Queue Android plugin discovery and scoped tool listing | Authorized providers with current routes and nested tools/list results |
@@ -100,7 +100,7 @@ The existing operations remain available:
 | `apps/tools` | `{provider,route_ref,cursor?}` | Existing tools/list result object |
 | `apps/call` | `{provider,route_ref,tool,arguments?}` | Existing tools/call result object; check `isError` |
 
-The table uses field-name shorthand; the linked native JavaScript fixture modules construct complete wire envelopes. New Android clients always emit `description` for `providers` and `discover`. Updated Rust validators accept it either present or absent for older Android clients. This compatibility allowance does not make `description` optional in new `plugins` rows. Legacy `apps/providers` and `apps/discover` values do not acquire a `mode` field.
+The table uses field-name shorthand. The bridge requires a `description` string on every `providers`, `discover`, and `plugins` row. Android sends an empty string when the manifest supplies no description.
 
 ## Active and inactive membership
 
@@ -166,18 +166,26 @@ The Android client contract appends `description: String = ""` to `AndroidMcpPro
 
 Explicit-mode discovery needs a current authenticated Control pairing using the on-device MCP bearer with the Android target enabled. Existing external bridge pairings cannot dispatch Android provider requests. Legacy no-mode discovery remains static and needs no live provider connection.
 
-For the Notebook adopter, submit this MCP `tools/call` request:
+For Notebook discovery, send the MCP bearer and the headers `MCP-Protocol-Version: 2026-07-28`, `Mcp-Method: tools/call`, and `Mcp-Name: mcp_get` with this request.
 
 ```json
 {
   "jsonrpc": "2.0",
   "id": "discover-notebook",
   "method": "tools/call",
-  "params": {"name": "mcp_get", "arguments": {"mode": "inactive"}}
+  "params": {
+    "name": "mcp_get",
+    "arguments": {"mode": "inactive"},
+    "_meta": {
+      "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+      "io.modelcontextprotocol/clientInfo": {"name": "notebook-client", "version": "1"},
+      "io.modelcontextprotocol/clientCapabilities": {}
+    }
+  }
 }
 ```
 
-Parse the JSON in the returned MCP text content. It is a submission receipt, not the provider list. Retain its real `id` and private `receipt_proof`. Then call `job` with `{"op":"get","id":"<returned id>","receipt_proof":"<returned proof>"}`. These placeholders must be replaced. The originating MCP session can read the job with the ID alone; a different authenticated MCP session needs the proof. Later job reads do not reissue that proof.
+Parse the JSON in the returned MCP text content. It is a submission receipt, not the provider list. Retain its real `id` and private `receipt_proof`. Then call `job` with `{"op":"get","id":"<returned id>","receipt_proof":"<returned proof>"}`. These placeholders must be replaced. Each public MCP POST gets a new owner. A later job read requires the original proof, including when the bearer is the same.
 
 Poll the receipt until it is terminal. A successful listing requires `outcome: "completed"`, `mcp_result.op: "plugins"`, `mcp_result.status: "ok"`, and the requested `mcp_result.value.mode`. `completed` alone does not imply success. For example, a completed operation can carry `{"op":"plugins","status":"error","error":"provider_result_too_large"}`. Non-success or uncertain outcomes must not be treated as empty successful lists.
 
@@ -193,9 +201,9 @@ To request a connection for the inactive Notebook row, call `mcp` with:
 
 Read this request's original job receipt. The phone receives a `provider_consent_offer`, and the job enters `awaiting_provider_consent`. Under the current pairing, enabled App control admission and foreground/installation checks, the phone claims the request and launches the provider's consent dialog if access is not already granted. There is no separate Control Accept/Reject prompt. An existing provider grant may instead be verified without showing another dialog. Pending receipts and inactive rows grant no access.
 
-`apps/respond_enable` is deprecated and returns an error for both `accept` and `reject`; do not use it to complete the job or send an `approval_proof`. The boolean `approval_continuation` on `apps/request_enable` is accepted and ignored for compatibility. It issues no approval proof and conveys no decision authority. Receipt and cancellation proofs retain their existing ownership and purpose; neither approves consent. See the [provider-only connection-consent contract](../native/bridge/PROTOCOL.md#existing-apps-operations-and-connection-consent).
+The bridge rejects `apps/respond_enable` as an unknown tool and rejects `approval_continuation` on new requests and retries. Receipt and cancellation proofs authorize reading the job and withdrawing unclaimed work, respectively. [Provider consent protocol](../native/bridge/PROTOCOL.md#existing-apps-operations-and-connection-consent).
 
-The user decides in the provider-owned dialog. Control independently rechecks provider access, the same installation and the current enablement generation before saving opt-in. Denial creates no opt-in or route. Read the original job for the outcome; one enable job can be pending per pairing, and repeat submissions by its original MCP session for the same provider coalesce onto that ID and deadline. Exact request-key retries recover historical submissions without redispatching terminal work. Requests can be canceled before claim and expire at the original 120-second deadline; suspension or revocation retires pending work and makes an outstanding claimed outcome unknown. Do not interpret `apps/discover.enabled` as proof of current provider access.
+The user decides in the provider-owned dialog. Control independently rechecks provider access, the same installation and the current enablement generation before saving opt-in. Denial creates no opt-in or route. Read the original job for the outcome. One enable or disable job can be pending per pairing. An exact request-key retry recovers the original submission without redispatching it. A new unkeyed submission encounters the outstanding job. Requests can be canceled before claim and expire at the original 120-second deadline; suspension or revocation retires pending work and makes an outstanding claimed outcome unknown. Do not interpret `apps/discover.enabled` as proof of current provider access.
 
 After a successful enable result, call `mcp_get` with `{"mode":"active","show_tools":true}` and read its new job receipt to obtain a current route and scoped tools. The enable result itself has no route. Alternatively use `apps/providers`, followed by `apps/tools`.
 
@@ -220,7 +228,7 @@ Disabling, re-enabling, reinstalling/changing identity, or restarting Control in
 
 If a `tools/call` RPC completes but its final installation/admission check then fails, Control reports an unknown outcome. It does not recast that completed call as a pre-dispatch denial or automatically replay it. Read-only listing errors keep their existing classification. This is distinct from the native size-error receipt below, which handles an admitted, valid completed response whose serialized payload is too large.
 
-## Bounds and compatibility
+## Result bounds
 
 Plugin discovery returns at most 32 providers. The existing ceiling of 16 KiB (16,384 bytes) applies to serialized UTF-8 provider requests and results, including the `op`/`status`/`value` result wrapper. This is an aggregate limit, not 16 KiB per provider or per tools list. Counts within 32 and descriptions within 500 Unicode code points and 512 UTF-8 bytes can still exceed it when combined with IDs, labels, tool schemas, cursors, and JSON escaping. Oversized results use the existing `provider_result_too_large` error rather than bypassing validation. Retry active discovery with `show_tools: false` and fetch individual `apps/tools` pages when nested tools exceed the limit. This does not guarantee every metadata-only catalog will fit.
 
@@ -232,8 +240,6 @@ For active discovery with tools, Android first checks the envelope containing al
 
 Keep the existing separate Binder payload limit of 65,536 UTF-8 bytes; that larger transport allowance does not increase the bridge result limit. Preserve all existing receipt-proof ownership, expiry, queue cancellation, stale/generation rejection, provider consent, and UI protections. The normal request deadline is 120 seconds; receipt continuations last at most five minutes while the original pairing and receipt remain available. Neither discovery nor replay extends a route or proof lifetime.
 
-For older Android clients, the updated Rust bridge accepts missing descriptions only on the existing `apps/providers` and `apps/discover` results. New Android clients add those descriptions, which the pre-v1 strict bridge validators do not accept. Deploy the Android client and bridge together; accepting old rows in the new bridge does not imply that an old bridge accepts new rows or knows `op: "plugins"`.
-
 ## RC plugin packaging and external schemas
 
 At base `44ee6c4`, [`plugins/rc/.codex-plugin/plugin.json`](../plugins/rc/.codex-plugin/plugin.json) contains plugin identity, version, descriptive interface metadata, and the `./.mcp.json` reference. [`plugins/rc/.mcp.json`](../plugins/rc/.mcp.json) contains only the HTTP MCP server connection at `http://127.0.0.1:8766/mcp` and the `RC_MCP_TOKEN` environment-variable name. Neither file bundles a tool input schema. The local marketplace entry points to this plugin directory.
@@ -244,7 +250,7 @@ No RC connection manifest change is required for this contract. The native bridg
 
 [`android-mcp-fixtures/plugin-discovery-v1.mjs`](android-mcp-fixtures/plugin-discovery-v1.mjs) contains complete MCP request envelopes, synthetic receipt bodies, expected plugin values, invalid argument examples, and partition scenarios. Its valid request envelopes can be supplied to an MCP test harness after replacing synthetic route, job, and proof values. Invalid examples are parser test inputs, not workflow steps. [`android-mcp-fixtures/description-v1.mjs`](android-mcp-fixtures/description-v1.mjs) supplies native normalization vectors and expected strings, including missing, long, multibyte, and bidi cases. A null fixture input represents an absent manifest description and maps to an empty string before calling the non-null normalizer.
 
-The [fixture validation README](android-mcp-fixtures/README.md) gives the executable host-runner invocation, recorded source revision, and coverage limits. It calls real production parsers and validators but does not exercise the remote classification traversal, installation snapshots, or Android's incremental tools-budget helper.
+The [fixture validation README](android-mcp-fixtures/README.md) gives the executable host-runner invocation, recorded source revision, and coverage limits. Its optional-description examples record the behavior at that pinned revision. It calls real production parsers and validators but does not exercise the remote classification traversal, installation snapshots, or Android's incremental tools-budget helper.
 
 [`android-mcp-fixtures/numeric-boundaries-v1.mjs`](android-mcp-fixtures/numeric-boundaries-v1.mjs) drives the real JVM report-budget helper and native receipt normalizer at exact byte boundaries. It covers unchanged success at the native limit, JVM/native number-spelling expansion into a bounded size error, and oversized malformed responses that must remain rejected. The compact fixture generates padding from actual serialization measurements; it does not substitute a smaller limit or a duplicated validator.
 
@@ -274,6 +280,6 @@ Implementation tests should exercise these vectors through the real Android norm
 | Capability isolation | No route/tools on inactive rows; no tools unless requested; disabled-provider discovery performs no bind for metadata |
 | Parsing and bounds | Invalid modes/types/options and name+mode rejected; exact value/row keys, matching mode, 32-entry cap, label/description byte bounds, nested tools validator, and aggregate 16 KiB ceiling |
 | Revocation | Disable/re-enable, installation change, process restart, or admission loss during work cannot publish or use stale routes |
-| Consent and receipts | Denial creates no opt-in or route; only the provider dialog supplies required consent; pairing, App control, foreground/installation/generation checks, original job ownership and proof expiry remain enforced; `respond_enable` rejects both decisions and `approval_continuation` grants no authority |
+| Consent and receipts | Denial creates no opt-in or route; only the provider dialog supplies required consent; pairing, App control, foreground/installation/generation checks, original job ownership and proof expiry remain enforced; removed tools and arguments are rejected before replay or dispatch |
 
 Syntax-checking or importing these fixture modules is static example validation. It does not establish that a runtime implements the contract, that consent UI works on a device, or that a deployed plugin has refreshed its schema.

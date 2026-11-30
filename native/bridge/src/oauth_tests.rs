@@ -1427,74 +1427,9 @@ async fn approval_csrf_transaction_and_owner_failures_stay_local() {
 // transport/handler. No listeners, pairing routes, AppTools or external services.
 #[tokio::test]
 async fn cimd_consent_to_production_mcp_mode_offline() {
-    use rmcp::transport::streamable_http_server::{
-        StreamableHttpServerConfig, StreamableHttpService,
-        session::{SessionManager, local::LocalSessionManager},
-    };
+    use crate::protocol_version_tests::{reply, rpc};
     use serde_json::{Value, json};
     use std::{sync::Mutex, time::Duration};
-
-    // Explicit handshake-capable version: RMCP 3.8's LATEST uses a different
-    // lifecycle. Exercise initialize/initialized without changing server defaults.
-    const PROTOCOL: &str = "2025-11-25";
-
-    async fn mcp_post(
-        app: &Router,
-        token: &str,
-        session: Option<&str>,
-        message: Value,
-    ) -> axum::response::Response {
-        let mut request = Request::builder()
-            .method("POST")
-            .uri("/mcp")
-            // Same loopback Host contract as the documented tunnel origin route.
-            .header(header::HOST, "127.0.0.1:8766")
-            .header(header::CONTENT_TYPE, "application/json")
-            .header(header::ACCEPT, "application/json, text/event-stream")
-            .header(header::AUTHORIZATION, format!("Bearer {token}"))
-            .header("mcp-protocol-version", PROTOCOL);
-        if let Some(session) = session {
-            request = request.header("mcp-session-id", session);
-        }
-        app.clone()
-            .oneshot(request.body(Body::from(message.to_string())).unwrap())
-            .await
-            .unwrap()
-    }
-
-    async fn rpc_result(response: axum::response::Response, id: u64) -> Value {
-        assert_eq!(response.status(), StatusCode::OK);
-        let mime = response.headers()[header::CONTENT_TYPE]
-            .to_str().unwrap().split(';').next().unwrap().to_owned();
-        // Legacy session responses are finite request-wise SSE streams, including
-        // priming events. Do not disable session mode merely to obtain JSON.
-        let bytes = to_bytes(response.into_body(), 256 * 1024).await.unwrap();
-        let messages: Vec<Value> = match mime.as_str() {
-            "application/json" => vec![serde_json::from_slice(&bytes).unwrap()],
-            "text/event-stream" => {
-                let text = std::str::from_utf8(&bytes).unwrap().replace("\r\n", "\n");
-                text.split("\n\n")
-                    .filter_map(|event| {
-                        let data = event.lines()
-                            .filter_map(|line| line.strip_prefix("data:"))
-                            .map(|value| value.strip_prefix(' ').unwrap_or(value))
-                            .collect::<Vec<_>>()
-                            .join("\n");
-                        if data.trim().is_empty() { None }
-                        else { Some(serde_json::from_str(&data).unwrap()) }
-                    })
-                    .collect()
-            }
-            _ => panic!("unexpected MCP response media type"),
-        };
-        let mut replies = messages.into_iter()
-            .filter(|message| message.get("id").and_then(Value::as_u64) == Some(id));
-        let reply = replies.next().expect("one matching MCP response");
-        assert!(replies.next().is_none(), "one response per request");
-        assert!(reply["jsonrpc"] == "2.0");
-        assert!(reply.get("error").is_none(), "MCP request succeeded");
-        reply.get("result").expect("MCP result present").clone()
-    }
 
     tokio::time::timeout(Duration::from_secs(20), async {
         let dir = tempfile::tempdir().unwrap();
@@ -1510,19 +1445,8 @@ async fn cimd_consent_to_production_mcp_mode_offline() {
         let oauth = OAuthState::new_fixture(config(dir.path()), INTERNAL.into()).unwrap();
         let hub = Arc::new(Mutex::new(crate::Hub::default()));
         let shared = hub.clone();
-        let sessions = Arc::new(LocalSessionManager::default());
-        // Mirror serve_with_app_tools_and_auth's MCP composition exactly. The
-        // socket-owning entry point itself is intentionally not called.
-        let mut transport_config = StreamableHttpServerConfig::default();
-        transport_config.json_response = true;
-        let _cancel_on_exit = transport_config.cancellation_token.clone().drop_guard();
-        let service = StreamableHttpService::new(
-            move || Ok(crate::Phone::new(shared.clone(), None)),
-            sessions.clone(),
-            transport_config,
-        );
         let app = crate::authenticated_mcp(
-            Router::new().nest_service("/mcp", service),
+            crate::mcp_router(move || Ok(crate::Phone::new(shared.clone(), None))),
             INTERNAL.into(),
             Some(oauth),
         );
@@ -1538,38 +1462,20 @@ async fn cimd_consent_to_production_mcp_mode_offline() {
         let access = tokens["access_token"].as_str().expect("access token present");
         assert!(!access.is_empty());
 
-        let initialize = mcp_post(&app, access, None, json!({
-            "jsonrpc":"2.0", "id":1, "method":"initialize",
-            "params":{
-                "protocolVersion":PROTOCOL, "capabilities":{},
-                "clientInfo":{"name":"control-offline-positive-fixture","version":"1"}
-            }
-        })).await;
-        assert_eq!(initialize.status(), StatusCode::OK);
-        let session = initialize.headers().get("mcp-session-id")
-            .expect("legacy MCP session created").to_str().unwrap().to_owned();
-        assert!(!session.is_empty());
-        let initialized = rpc_result(initialize, 1).await;
-        assert!(initialized["protocolVersion"] == PROTOCOL);
-        assert!(initialized["serverInfo"]["name"] == "rc");
-        assert!(initialized["capabilities"].get("tools").is_some());
-
-        let notification = mcp_post(&app, access, Some(&session), json!({
-            "jsonrpc":"2.0", "method":"notifications/initialized"
-        })).await;
-        assert_eq!(notification.status(), StatusCode::ACCEPTED);
-        assert!(to_bytes(notification.into_body(), 1024).await.unwrap().is_empty());
-
-        let listed = rpc_result(mcp_post(&app, access, Some(&session), json!({
-            "jsonrpc":"2.0", "id":2, "method":"tools/list", "params":{}
-        })).await, 2).await;
+        let discovered = rpc(&app, access, "server/discover", json!({})).await;
+        assert_eq!(discovered.status(), StatusCode::OK);
+        let discovery = reply(discovered).await;
+        assert_eq!(discovery["result"]["supportedVersions"], json!(["2026-07-28"]));
+        assert_eq!(discovery["result"]["_meta"]["io.modelcontextprotocol/serverInfo"]["name"], "rc");
+        let response = rpc(&app, access, "tools/list", json!({})).await;
+        assert_eq!(response.status(), StatusCode::OK);
+        let listed = &reply(response).await["result"];
         let tools = listed["tools"].as_array().expect("actual tool catalog");
         assert_eq!(tools.iter().filter(|tool| tool["name"] == "mode").count(), 1);
 
-        let called = rpc_result(mcp_post(&app, access, Some(&session), json!({
-            "jsonrpc":"2.0", "id":3, "method":"tools/call",
-            "params":{"name":"mode","arguments":{}}
-        })).await, 3).await;
+        let response = rpc(&app, access, "tools/call", json!({"name":"mode","arguments":{}})).await;
+        assert_eq!(response.status(), StatusCode::OK);
+        let called = &reply(response).await["result"];
         assert!(called.get("isError").is_none_or(|value| value == &json!(false)));
         let content = called["content"].as_array().expect("mode content");
         assert_eq!(content.len(), 1);
@@ -1583,8 +1489,77 @@ async fn cimd_consent_to_production_mcp_mode_offline() {
             assert!(!hub.connected());
             assert!(hub.targets().is_empty());
         }
-        // Close only this in-memory MCP session; no device or pairing endpoint.
-        assert!(sessions.close_session(&session.into()).await.is_ok());
-        // No tracing subscriber, debug body assertions, bearer/cookie/URL prints.
     }).await.expect("offline OAuth-to-MCP positive flow completed within 20 seconds");
+}
+
+#[tokio::test]
+async fn stateless_provider_job_and_receipt_with_static_and_oauth_bearers() {
+    use crate::{Hub, Phone, protocol_version_tests::rpc};
+    use serde_json::{Value, json};
+
+    async fn tool(app: &Router, bearer: &str, name: &str, arguments: Value) -> axum::response::Response {
+        rpc(app, bearer, "tools/call", json!({"name":name,"arguments":arguments})).await
+    }
+
+    async fn content(response: axum::response::Response, error: bool) -> String {
+        assert_eq!(response.status(), StatusCode::OK);
+        assert!(!response.headers().contains_key("mcp-session-id"));
+        let rpc = response_json(response).await;
+        assert_eq!(rpc["id"], 1);
+        assert!(rpc.get("error").is_none());
+        let result = &rpc["result"];
+        assert_eq!(result["isError"].as_bool().unwrap_or(false), error);
+        result["content"][0]["text"].as_str().unwrap().to_owned()
+    }
+
+    let (_dir, oauth, auth_routes) = setup();
+    let verifier = "s".repeat(43);
+    let code = code_for(&auth_routes, &verifier, CIMD).await;
+    let exchange = exchange_for(&auth_routes, CIMD, &code, &verifier).await;
+    assert_eq!(exchange.status(), StatusCode::OK);
+    let tokens = response_json(exchange).await;
+    let access = tokens["access_token"].as_str().unwrap();
+
+    let hub = Arc::new(std::sync::Mutex::new(Hub::default()));
+    let paired = crate::phone_request(hub.clone(), "/phone/session".parse().unwrap(),
+        json!({"targets":["android"],"app_control":true})).unwrap().0;
+    let device = |op: &str, mut fields: Value| {
+        fields["session"] = paired["session"].clone();
+        crate::phone_request(hub.clone(), format!("/phone/{op}").parse().unwrap(), fields).unwrap().0
+    };
+    let shared = hub.clone();
+    let router = crate::mcp_router(move || Ok(Phone::new(shared.clone(), None)));
+    for (app, bearer) in [
+        (crate::authenticated_mcp(router.clone(), INTERNAL.into(), None), INTERNAL),
+        (crate::authenticated_mcp(router, INTERNAL.into(), Some(oauth)), access),
+    ] {
+        let route = json!({"provider":"dev.fixture/Service","route_ref":"a".repeat(32),
+            "tool":"get_status","arguments":{}});
+        let arguments = json!({"source":"apps","tool":"call","arguments":route});
+        let denied = tool(&app, "invalid", "mcp", arguments.clone()).await;
+        assert_eq!(denied.status(), StatusCode::UNAUTHORIZED);
+        assert!(device("poll", json!({}))["request"].is_null());
+
+        let submission = tool(&app, bearer, "mcp", arguments).await;
+        let issued: Value = serde_json::from_str(&content(submission, false).await).unwrap();
+        let id = &issued["id"];
+        let proof = issued["receipt_proof"].as_str().unwrap();
+        assert_eq!(issued["outcome"], "queued");
+        let polled = device("poll", json!({}));
+        assert_eq!(polled["request"]["id"], *id);
+        let mut expected = route;
+        expected["op"] = json!("call");
+        assert_eq!(polled["request"]["provider_request"], expected);
+        assert_eq!(device("claim", json!({"id":id}))["ok"], true);
+        // The paired phone fixture supplies a completed, normalized provider tool result.
+        let report = json!({"op":"call","status":"ok","value":{"resultType":"complete",
+            "content":[{"type":"text","text":"ready"}]}});
+        device("result", json!({"id":id,"outcome":"completed","mcp_result":report}));
+
+        let id_only = tool(&app, bearer, "job", json!({"id":id})).await;
+        assert_eq!(content(id_only, true).await, "Unknown request");
+        let receipt = tool(&app, bearer, "job", json!({"id":id,"receipt_proof":proof})).await;
+        let result: Value = serde_json::from_str(&content(receipt, false).await).unwrap();
+        assert_eq!(result, json!({"id":id,"outcome":"completed","mcp_result":report}));
+    }
 }

@@ -4,6 +4,13 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class AndroidMcpAccessStateTest {
+    @Test fun onlyExactIntegerV2ServiceMetadataAdmitsAProvider() {
+        for (value in listOf(null, 0, 1, 3, "2", 2L, 2.0, true)) {
+            assertFalse("Unexpected access-control metadata: $value", AndroidMcpProtocol.supportsAccessControl(value))
+        }
+        assertTrue(AndroidMcpProtocol.supportsAccessControl(2))
+    }
+
     @Test fun preservesExactLongRevisionAndProviderGrantState() {
         val max = Long.MAX_VALUE
         val state = AndroidMcpProtocol.accessState("""{"revision":"$max","revoked_through":"0","granted":true}""")
