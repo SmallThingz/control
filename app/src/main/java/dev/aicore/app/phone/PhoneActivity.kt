@@ -142,6 +142,7 @@ class PhoneActivity : Activity() {
     private lateinit var commandTranscript: PhoneCommandTranscriptView
     private lateinit var productHeader: PhoneHomeHeader
     private lateinit var providerHeader: View
+    private var integrationsOpenedWithAccessibilityFocus = false
     private lateinit var settingsHeader: ReverbSettingsTopBar
     private lateinit var headerTheme: ReverbTheme
     private lateinit var settingsPanel: View
@@ -289,6 +290,8 @@ class PhoneActivity : Activity() {
             !onboardingPreferences.getBoolean(ONBOARDING_COMPLETE, false) -> Screen.ONBOARDING
             else -> Screen.HOME
         }
+        integrationsOpenedWithAccessibilityFocus = screen == Screen.INTEGRATIONS &&
+            savedInstanceState?.getBoolean(INTEGRATIONS_ACCESSIBILITY_RETURN) == true
         val savedTermuxPermissionNotice = savedInstanceState?.getString(TERMUX_PERMISSION_NOTICE)
         termuxPermissionNotice = TermuxPermissionNotice.entries.firstOrNull { it.name == savedTermuxPermissionNotice }
         WindowCompat.setDecorFitsSystemWindows(window, false)
@@ -366,7 +369,10 @@ class PhoneActivity : Activity() {
         screenSections = ReverbControlScreenSections(this, settingsEnvironment)
         val home = PhoneHomeHeader(this, style, ::showAbout,
             onBrowser = { if (!ControlExports.browserBusy) openBrowser() },
-            onIntegrations = { showScreen(Screen.INTEGRATIONS) },
+            onIntegrations = { accessibilityFocused ->
+                integrationsOpenedWithAccessibilityFocus = accessibilityFocused
+                showScreen(Screen.INTEGRATIONS)
+            },
             onSettings = { showScreen(Screen.SETTINGS) })
         val integrations = integrationsHeader(this, style) { backWithinRc() }
         if (rebinding) {
@@ -509,6 +515,9 @@ class PhoneActivity : Activity() {
         outState.putInt(SELECTED_SHIZUKU_UID, selectedShizukuUid ?: -1)
         outState.putBoolean(SETTINGS_OPEN, screen == Screen.SETTINGS)
         outState.putBoolean(INTEGRATIONS_OPEN, screen == Screen.INTEGRATIONS)
+        if (screen == Screen.INTEGRATIONS) {
+            outState.putBoolean(INTEGRATIONS_ACCESSIBILITY_RETURN, integrationsOpenedWithAccessibilityFocus)
+        }
         termuxPermissionNotice?.let { outState.putString(TERMUX_PERMISSION_NOTICE, it.name) }
         if (showReconnectNotice || pairing != null) outState.putBoolean(RECONNECT_AFTER_FOREGROUND_SESSION, true)
     }
@@ -552,10 +561,12 @@ class PhoneActivity : Activity() {
         if (screen == Screen.ONBOARDING) return false
         if (screen == Screen.HOME) return pairing?.backgroundProfile != null && moveTaskToBack(true)
         if (screen == Screen.INTEGRATIONS) {
-            val returnFocus = !screenFrame.isInTouchMode && (providerHeader.hasFocus() || providerSettings.view.hasFocus())
+            val returnAccessibilityFocus = integrationsOpenedWithAccessibilityFocus
+            val returnFocus = returnAccessibilityFocus || (!screenFrame.isInTouchMode &&
+                (providerHeader.hasFocus() || providerSettings.view.hasFocus()))
             showScreen(Screen.HOME)
             if (returnFocus && foreground && hasWindowFocus() && !isFinishing && !isDestroyed) {
-                productHeader.requestIntegrationsFocus()
+                productHeader.restoreIntegrationsFocus(returnAccessibilityFocus)
             }
             return true
         }
@@ -3198,6 +3209,7 @@ class PhoneActivity : Activity() {
         private const val SELECTED_SHIZUKU_UID = "rc.setup.selectedShizukuUid"
         const val SETTINGS_OPEN = "rc.settingsOpen"
         const val INTEGRATIONS_OPEN = "rc.integrationsOpen"
+        private const val INTEGRATIONS_ACCESSIBILITY_RETURN = "rc.integrationsAccessibilityReturn"
         const val ROOT_SELECTED = "rc.rootSelected"
         const val RECONNECT_AFTER_FOREGROUND_SESSION = "rc.foregroundSession.showReconnectNotice"
         @Volatile var controllerStoreRevision = 0L

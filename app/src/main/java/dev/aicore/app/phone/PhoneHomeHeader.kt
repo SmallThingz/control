@@ -8,6 +8,7 @@ import android.widget.FrameLayout
 import androidx.core.view.descendants
 import androidx.core.view.doOnAttach
 import androidx.core.view.doOnDetach
+import androidx.core.view.doOnPreDraw
 import dev.aicore.app.R
 import smallthingz.ui.components.NativeMergedActionLayout
 import smallthingz.ui.reverb.ReverbAboutDialog
@@ -26,7 +27,7 @@ internal class PhoneHomeHeader(
     private val style: PhoneStyle,
     onAbout: () -> Unit,
     onBrowser: () -> Unit,
-    onIntegrations: () -> Unit,
+    private val onIntegrations: (accessibilityFocused: Boolean) -> Unit,
     onSettings: () -> Unit,
 ) : FrameLayout(context) {
     private val theme = style.reverbTheme
@@ -34,7 +35,7 @@ internal class PhoneHomeHeader(
     private val identity = ReverbProductIdentity.Launcher(R.mipmap.ic_launcher, circularOutline = true)
     private val badge = ReverbTopBarCenterContent.Product(identity, context.getString(R.string.rc_about_control), onAbout)
     private val browser = ReverbTopBarActionContent(ReverbIcon.Browser, context.getString(R.string.rc_open_browser), onBrowser)
-    private val integrations = style.icon(R.drawable.rc_material_power, context.getString(R.string.rc_settings_integrations), onIntegrations)
+    private val integrations = style.icon(R.drawable.rc_material_power, context.getString(R.string.rc_settings_integrations), ::openIntegrations)
     private val settings = style.icon(ReverbIconDrawable(ReverbIcon.Settings, theme.density.density, theme.palette.muted),
         context.getString(R.string.rc_settings_title), onSettings)
     private val actions = NativeMergedActionLayout(context, listOf(integrations, settings), theme.palette)
@@ -121,7 +122,21 @@ internal class PhoneHomeHeader(
     }
 
     fun requestSettingsFocus() = settings.requestFocus()
-    fun requestIntegrationsFocus() = integrations.requestFocus()
+    private fun openIntegrations() {
+        onIntegrations(integrations.isAccessibilityFocused)
+    }
+
+    fun restoreIntegrationsFocus(accessibilityFocused: Boolean) {
+        if (accessibilityFocused) {
+            integrations.doOnPreDraw { target ->
+                if (target.isShown && target.isEnabled && target.hasWindowFocus()) {
+                    target.performAccessibilityAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null)
+                }
+            }
+        } else if (!isInTouchMode) {
+            integrations.requestFocus()
+        }
+    }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         // A floating window can be narrower than two segments plus the centered launcher.
