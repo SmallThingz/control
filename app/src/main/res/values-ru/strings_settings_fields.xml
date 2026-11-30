@@ -7,4 +7,5 @@
     <string name="rc_settings_request_notification_access_detail">Разрешить канал уведомлений о запросах агента.</string>
     <string name="rc_settings_overlay_access">Поверх других приложений</string>
     <string name="rc_settings_overlay_access_detail">Разрешить показ запросов агента поверх других приложений.</string>
+    <string name="rc_settings_tool_history_limit">Максимум вызовов инструментов в истории</string>
 </resources>

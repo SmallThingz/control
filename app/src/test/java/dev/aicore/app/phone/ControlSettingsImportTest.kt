@@ -50,6 +50,18 @@ class ControlSettingsImportTest {
         }
     }
 
+    @Test fun historyLimitIsOptionalAndAcceptsOnlyBoundedIntegers() {
+        validateControlSettings(settings())
+        for (limit in listOf(256, 1234, 4096, 65536)) {
+            validateControlSettings(settings().put(PhoneHistoryLimit.SETTINGS_KEY, limit))
+        }
+        for (invalid in listOf(255, 65537, "4096", 4096.5, true, JSONObject.NULL)) {
+            assertThrows(IllegalArgumentException::class.java) {
+                validateControlSettings(settings().put(PhoneHistoryLimit.SETTINGS_KEY, invalid))
+            }
+        }
+    }
+
     @Test fun acceptsSettingsWithOrWithoutCredentials() {
         validateControlSettings(settings())
         validateControlSettings(settings().put("preparedControllerBearer", "0".repeat(64))

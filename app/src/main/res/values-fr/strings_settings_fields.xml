@@ -7,4 +7,5 @@
     <string name="rc_settings_request_notification_access_detail">Autoriser le canal de notification des demandes de l’agent.</string>
     <string name="rc_settings_overlay_access">Afficher par-dessus les autres applis</string>
     <string name="rc_settings_overlay_access_detail">Autoriser les demandes de l’agent à s’afficher par-dessus les autres applis.</string>
+    <string name="rc_settings_tool_history_limit">Nombre maximal d’appels d’outils dans l’historique</string>
 </resources>

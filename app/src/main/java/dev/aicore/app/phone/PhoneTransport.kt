@@ -27,10 +27,12 @@ internal class PhoneTransport(address: String, private val bearer: String) {
         appControlSuspended: Boolean = false, appControlEpoch: Long? = null,
         processObservations: JSONArray? = null, commandAdmission: String? = null,
         cdpBackend: PhoneBrowserSelection? = null, userRequestsSupported: Boolean? = null,
-        processStartFailure: ProcessStartFailure? = null, processIoFailure: ProcessIoFailure? = null): JSONObject {
+        processStartFailure: ProcessStartFailure? = null, processIoFailure: ProcessIoFailure? = null,
+        scriptHistoryLimit: Int? = null): JSONObject {
         val payload = JSONObject().apply {
             put("session", session); put("id", id); put("outcome", outcome); put(contentKey, content)
             if (targets != null) put("targets", JSONArray(targets.toList()))
+            if (scriptHistoryLimit != null) put("script_history_limit", scriptHistoryLimit)
             if (appControl) put("app_control", true)
             if (appControlSuspended) put("app_control_suspended", true)
             if (appControlEpoch != null) put("app_control_epoch", appControlEpoch)

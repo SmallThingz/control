@@ -368,7 +368,10 @@ pub(super) fn js_tool() -> Tool {
             "Filter JSON or chain read-only calls in QuickJS. Example: ",
             "const r = await tools.wait(await tools.apps.providers()); return r.mcp_result.value.providers.map(p => p.label); ",
             "Also: tools.mode(), tools.mcp_get(args), tools.apps.discover(), tools.apps.tools(args). ",
-            "Returns {result,calls}. 30 s, 64 KiB/value. No Node, browser or OS APIs."
+            "Paired conversation helpers are synchronous. save(k,v,ttlSeconds=900) keeps JSON up to 24 h. ",
+            "load(k) returns undefined if missing. Call remove(k) when done. ",
+            "history(limit?,before?) pages through your tool calls as {entries,next_cursor}. Use memory for long-lived notes. ",
+            "Returns {result,calls}. 30 s deadline, 64 KiB/value. No Node, browser or OS APIs."
         ),
         object(
             json!({

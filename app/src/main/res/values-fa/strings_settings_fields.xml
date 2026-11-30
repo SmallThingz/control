@@ -7,4 +7,5 @@
     <string name="rc_settings_request_notification_access_detail">اجازه دادن به کانال اعلان درخواست‌های عامل.</string>
     <string name="rc_settings_overlay_access">نمایش روی برنامه‌های دیگر</string>
     <string name="rc_settings_overlay_access_detail">اجازه دادن به نمایش درخواست‌های عامل روی برنامه‌های دیگر.</string>
+    <string name="rc_settings_tool_history_limit">حداکثر تعداد فراخوانی‌های ابزار در سابقه</string>
 </resources>

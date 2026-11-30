@@ -152,6 +152,8 @@ class PhoneActivity : Activity() {
     private lateinit var exports: ControlExports
     private lateinit var providerSettings: PhoneMcpProviderSettings
     private val browserDraft = SettingsBrowserDraft()
+    private val historyDraft = SettingsThemeDraft<Int>()
+    private lateinit var historyLimitSetting: PhoneHistoryLimitSetting
     private val requestDraft = SettingsThemeDraft<AgentRequestPreferences>()
     private val requestSettings by lazy { AgentRequestSettings(this) }
     private lateinit var browserChoices: NativeSegmentedControl
@@ -343,6 +345,7 @@ class PhoneActivity : Activity() {
             retainedSettings?.integrations?.let(providerSettings::restoreDraft)
             clientTokenDraft.restore(retainedSettings?.clientTokenRotation)
             browserDraft.restore(retainedSettings?.browser, savedBrowserPreferences())
+            historyDraft.restore(retainedSettings?.historyLimit, phoneHistoryLimit(this))
             requestDraft.restore(retainedSettings?.requestPreferences, requestSettings.snapshot())
             cloudflareModeDraft.restore(retainedSettings?.cloudflareMode, TunnelConfigStore(this).cloudflareMode())
             cloudflareSetup = retainedSettings?.cloudflareSetup
@@ -458,6 +461,13 @@ class PhoneActivity : Activity() {
         settings.addView(provider)
         buildRequestSettings(settings)
         val advanced = column().also { normalSettingsSections = it; settings.addView(it) }
+        historyLimitSetting = PhoneHistoryLimitSetting(this, settingsEnvironment, ::canEditBrowserAndRequests) { value ->
+            if (historyDraft.select(value, phoneHistoryLimit(this))) {
+                onSettingsEdited()
+                render()
+            }
+        }
+        advanced.addView(style.settingsGroup().apply { addRow(historyLimitSetting.row) })
         providerSettings = PhoneMcpProviderSettings(
             this, style, consentWorker = worker, available = ::providerSettingsAvailable,
             canEdit = ::canEditProviderSettings, onChanged = ::render, onDraftEdited = ::onSettingsEdited,
@@ -523,6 +533,7 @@ class PhoneActivity : Activity() {
             cloudflareSetup,
             cloudflareSetupJournal,
             cloudflarePrepared,
+            historyLimit = historyDraft.selected,
         )
     }
 
@@ -622,6 +633,7 @@ class PhoneActivity : Activity() {
                 themeDraft.discard()
                 browserDraft.discard()
                 requestDraft.discard()
+                historyDraft.discard()
                 clientTokenDraft.discard()
                 onSettingsEdited()
                 clearTunnelInputs()
@@ -1008,6 +1020,7 @@ class PhoneActivity : Activity() {
         themeDraft.discard()
         browserDraft.discard()
         requestDraft.discard()
+        historyDraft.discard()
         providerSettings.discardDraft()
         allowed.clear()
         val selectedTargets = selectionPreferences.getStringSet(SELECTED_TARGETS, null)
@@ -1280,6 +1293,7 @@ class PhoneActivity : Activity() {
         if (screen != Screen.SETTINGS) return
         renderBrowserSelection(installedCdpAccessAvailable(this))
         val available = browserAndRequestSettingsAvailable()
+        historyLimitSetting.bind(historyDraft.displayed(phoneHistoryLimit(this)), available)
         val requests = requestDraft.displayed(requestSettings.snapshot())
         style.bindToggle(requestChoice, requests.enabled, available)
         style.bindToggle(requestOverlayChoice, requests.overlayEnabled, available && requests.enabled)
@@ -1736,7 +1750,7 @@ class PhoneActivity : Activity() {
     private fun hasTunnelInput() = tunnelDraft.containsCredentials()
 
     private fun hasSettingsDraft() = tunnelRestoration.hasDraft || tunnelDraft.isDirty() || themeDraft.isDirty || providerSettings.hasDraft ||
-        clientTokenDraft.rotation != null || browserDraft.isDirty || requestDraft.isDirty || cloudflareModeDraft.isDirty ||
+        clientTokenDraft.rotation != null || browserDraft.isDirty || requestDraft.isDirty || historyDraft.isDirty || cloudflareModeDraft.isDirty ||
         cloudflarePrepared != null
 
     private fun settingsApplyAvailable() = hasSettingsDraft() && screen == Screen.SETTINGS &&
@@ -1800,6 +1814,7 @@ class PhoneActivity : Activity() {
         themeDraft.discard()
         browserDraft.discard()
         requestDraft.discard()
+        historyDraft.discard()
         providerSettings.discardDraft()
         clientTokenDraft.discard()
         hideClientToken()
@@ -1844,6 +1859,7 @@ class PhoneActivity : Activity() {
         val provider = selectedTunnelProvider().takeIf { tunnelDraft.hasProviderChange }
         val theme = themeDraft.selected
         val browserPreferences = browserDraft.selected
+        val historyLimit = historyDraft.selected
         val requests = requestDraft.selected
         val cloudflareMode = cloudflareModeDraft.selected
         val rotation = clientTokenDraft.rotation
@@ -1918,9 +1934,9 @@ class PhoneActivity : Activity() {
                         check(BrowserBackend.chromiumCandidates(app).any { it.packageName == selected })
                     }
                     if (provider != null || theme != null || edited.isNotEmpty() || integrations.isNotEmpty() ||
-                        rotation != null || browserPreferences != null || requests != null || cloudflareMode != null) {
+                        rotation != null || browserPreferences != null || requests != null || cloudflareMode != null || historyLimit != null) {
                         persistPhoneSettings(app, theme, provider, chatGpt, cloudflare, integrations, rotation, browserPreferences, requests,
-                            cloudflareOAuth = cloudflareOAuth, cloudflareMode = cloudflareMode)
+                            cloudflareOAuth = cloudflareOAuth, cloudflareMode = cloudflareMode, historyLimit = historyLimit)
                     }
                 }, acknowledge = acknowledge)
                 resultHandler.post {
@@ -2010,6 +2026,7 @@ class PhoneActivity : Activity() {
             providerGuide.close()
             browserChoices.close()
             chromiumPackageChoice.close()
+            historyLimitSetting.close()
             style.refreshAppearance()
             browser?.refreshAppearance()
             buildAppearanceContent(rebinding = true)
@@ -3154,6 +3171,7 @@ class PhoneActivity : Activity() {
         tunnelRestoration.discard()
         browserChoices.close()
         chromiumPackageChoice.close()
+        historyLimitSetting.close()
         clearPreparation()
         hideTabUndo()
         closedBrowserTab.clear()

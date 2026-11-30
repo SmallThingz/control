@@ -31,7 +31,7 @@ struct ScriptCallback;
 
 #[derive(Clone)]
 pub(super) struct Phone {
-    hub: Arc<Mutex<Hub>>,
+    pub(super) hub: Arc<Mutex<Hub>>,
     owner: String,
     app_tools: Option<Arc<AppTools>>,
     authority: Option<Arc<crate::pending_oauth::Authority>>,
@@ -838,6 +838,12 @@ impl ServerHandler for Phone {
         let name = req.name.as_ref();
         let mut args = Some(req.arguments.unwrap_or_default());
         let actor = messaging::actor(&context.meta);
+        let credential = context.extensions.get::<axum::http::request::Parts>()
+            .and_then(|parts| parts.extensions.get::<crate::http_auth::ScriptCredential>());
+        let scope = credential.zip(actor.as_deref()).map(|(c, a)| c.scope(a));
+        let capture = scope.as_ref().map(|_| crate::script_history::ScriptHistory::capture(
+            name, args.as_ref().unwrap(),
+        ));
         let (session, existing) = {
             let mut hub = self.hub.lock().unwrap();
             self.check_gate()?;
@@ -866,6 +872,10 @@ impl ServerHandler for Phone {
             };
             (session, existing)
         };
+        let owner = session.as_deref().zip(scope).map(|(pairing, scope)| {
+            crate::script_tools::ScriptOwner { pairing: pairing.to_owned(), scope }
+        });
+        let private_js = (name == "js").then(crate::script_tools::PrivateScriptData::default);
         let mut result = match existing {
             Some(Ok(value)) if name == "job" => self.transfer_job(value, session.as_deref()),
             Some(Ok(value)) => CallToolResult::success(vec![ContentBlock::text(value.to_string())]),
@@ -873,6 +883,12 @@ impl ServerHandler for Phone {
             None if name == "js" => {
                 let mut script_context = context.clone();
                 script_context.extensions.insert(ScriptCallback);
+                if let Some(marker) = &private_js {
+                    script_context.extensions.insert(marker.clone());
+                }
+                if let Some(owner) = &owner {
+                    script_context.extensions.insert(owner.clone());
+                }
                 Box::pin(crate::script_tools::run(
                     self.clone(),
                     args.take().unwrap_or_default(),
@@ -891,6 +907,13 @@ impl ServerHandler for Phone {
                 .await
             }
         };
+        self.check_gate()?;
+        if let (Some(owner), Some(capture)) = (&owner, capture) {
+            let mut hub = self.hub.lock().unwrap();
+            if let Some((_, history)) = hub.script_data(&owner.pairing) {
+                history.record(&owner.scope, capture, &result, private_js.as_ref().is_some_and(|m| m.used()));
+            }
+        }
         if name != "messaging"
             && context.extensions.get::<ScriptCallback>().is_none()
             && actor.is_some()

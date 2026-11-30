@@ -7,4 +7,5 @@
     <string name="rc_settings_request_notification_access_detail">允许智能体请求通知渠道。</string>
     <string name="rc_settings_overlay_access">在其他应用上层显示</string>
     <string name="rc_settings_overlay_access_detail">允许智能体请求显示在其他应用上层。</string>
+    <string name="rc_settings_tool_history_limit">工具调用历史记录上限</string>
 </resources>

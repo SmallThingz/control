@@ -223,4 +223,5 @@ internal class RetainedPhoneSettingsDraft(
     val cloudflareSetup: PhoneCloudflareSetup? = null,
     val cloudflareJournal: CloudflareSetupJournalStore? = null,
     val cloudflarePrepared: CloudflarePreparedNamedSetup? = null,
+    val historyLimit: Int? = null,
 )

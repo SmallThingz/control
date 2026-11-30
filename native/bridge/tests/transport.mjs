@@ -262,6 +262,8 @@ export async function runTransport(mcp, device, store) {
   assert.equal(tools.js.inputSchema.properties.code.maxLength, 65536);
   for (const detail of [
     'QuickJS', 'tools.mode()', 'tools.mcp_get', 'tools.apps.', 'wait', '64 KiB', '30 s',
+    'save(k,v,ttlSeconds=900)', 'load(k)', 'undefined', 'remove(k)',
+    'history(limit?,before?)', '{entries,next_cursor}', '24 h', 'memory',
   ]) assert(tools.js.description.includes(detail), `Missing public js description detail: ${detail}`);
   assert.match(tools.js.description, /Example:[\s\S]*?\bawait\s+tools\.[\s\S]*?\breturn\b/i);
   assert.equal(await call(one, 'function', { code: 'return 1' }, true), 'Unknown tool');
@@ -431,7 +433,97 @@ export async function runTransport(mcp, device, store) {
   assert(truth(eq((await call(one, "mode")), {"connected": false, "allowed_modes": [], "user_requests_supported": false})), "Transport assertion 364");
   (await call(one, "ui", {"action": "open_termux"}, true));
   (await call(one, "mcp", {"op": "providers"}, true));
+  async function storageJs(client, actor, code, expectError = false) {
+    const params = { name: 'js', arguments: { code } };
+    if (actor !== null) params._meta = { 'openai/session': actor };
+    const [{ result }] = await rpc('tools/call', params, client);
+    assert.equal(result.isError, expectError, JSON.stringify(result));
+    const payload = result.structuredContent;
+    assert.equal(payload.calls, 0, 'Local storage helpers must not dispatch public tools');
+    assert.equal(Object.hasOwn(payload, 'advisory'), false, 'Ordinary calls omit the TTL advisory');
+    if (expectError) assert.ok(typeof payload.error === 'string' && payload.error.length > 0);
+    else return payload.result;
+  }
+  const storageOwner = 'snapshot-owner';
+  assert.equal(await storageJs(one, null, 'return 42'), 42);
+  await storageJs(one, storageOwner, "save('persist', 1)", true);
+
   var termux_pairing = (await phone("session", {"targets": ["termux"]}));
+  {
+    const ownerJs = code => storageJs(one, storageOwner, code);
+    const otherJs = code => storageJs(two, 'snapshot-other', code);
+    const data = { labels: ['Notes', 'Mail'], page: 2 };
+    assert.equal(await ownerJs(`return save('persist', ${JSON.stringify(data)}) === undefined`), true);
+    await post(mcp, '/mcp', { jsonrpc: '2.0', id: ++request_id, method: 'tools/call',
+      params: { name: 'js', arguments: { code: "remove('persist')" }, _meta: { 'openai/session': storageOwner } },
+    }, 'b', one, 401);
+    assert.deepEqual(await ownerJs("return load('persist')"), data);
+    assert.equal(await otherJs("return load('persist') === undefined"), true);
+    assert.equal(await otherJs("return remove('persist')"), false);
+    await otherJs("save('persist', 'other')");
+    assert.deepEqual(await ownerJs("return load('persist')"), data);
+    assert.equal(await otherJs("return remove('persist')"), true);
+
+    await ownerJs("save('nullable', null)");
+    assert.equal(await ownerJs("return load('nullable') === null"), true);
+    assert.equal(await ownerJs("return remove('nullable')"), true);
+    assert.equal(await ownerJs("return load('nullable') === undefined"), true);
+    assert.equal(await ownerJs("return remove('nullable')"), false);
+
+    await storageJs(one, null, "return load('persist')", true);
+    for (const name of ['$save', '$load', '$remove', '$history']) {
+      await storageJs(one, storageOwner, `await tools.call('${name}', {key:'persist'})`, true);
+    }
+    assert.equal(await ownerJs("return save('long', 0, 86400) === undefined"), true);
+    const [{ result: capped }] = await rpc('tools/call', { name: 'js', _meta: { 'openai/session': storageOwner },
+      arguments: { code: "save('long', 24, 86401); return 'other result'" },
+    }, one);
+    assert.equal(capped.isError, false);
+    assert.equal(capped.structuredContent.result, 'other result');
+    assert.equal(capped.structuredContent.calls, 0);
+    const advisory = capped.structuredContent.advisory;
+    assert.match(advisory, /24 hours|86400 seconds/i);
+    assert.match(advisory, /memory/i);
+    assert(capped.content.some(block => block.type === 'text' && block.text === advisory));
+    assert.equal(await ownerJs("return load('long')"), 24);
+    assert.equal(await ownerJs("return remove('long')"), true);
+    assert.equal(await ownerJs("save('short', 7, 1); return load('short')"), 7);
+    await delay(1100);
+    assert.equal(await ownerJs("return load('short') === undefined"), true);
+    assert.deepEqual(await ownerJs("return load('persist')"), data);
+    assert.equal(await ownerJs("return remove('persist')"), true);
+  }
+  {
+    const actor = 'history-owner';
+    const historyJs = code => storageJs(one, actor, code);
+    for (const [name, args] of [['mode', {}], ['mcp_get', { name: 'apps' }]]) {
+      await raw_call(one, { name, arguments: args, _meta: { 'openai/session': actor } });
+    }
+    const latest = await historyJs("return history(1)");
+    assert.equal(latest.entries.length, 1);
+    assert.equal(latest.entries[0].name, 'mcp_get');
+    assert.equal(latest.entries[0].success, true);
+    assert.deepEqual(latest.entries[0].arguments, { name: 'apps' });
+    assert(latest.entries[0].result.tools.some(tool => tool.name === 'providers'));
+    assert.equal(typeof latest.next_cursor, 'string');
+    const older = await historyJs(`return history(1, ${JSON.stringify(latest.next_cursor)})`);
+    assert.equal(older.entries.length, 1);
+    assert.equal(older.entries[0].name, 'mode');
+    assert.equal(older.entries[0].result.connected, true);
+    assert.notEqual(older.entries[0].id, latest.entries[0].id);
+    assert.equal(older.next_cursor, null);
+    assert.deepEqual(await storageJs(two, 'history-other', 'return history()'), { entries: [], next_cursor: null });
+    await storageJs(two, 'history-other', `return history(1, ${JSON.stringify(latest.next_cursor)})`, true);
+    const code = "return ['Notes', 'Mail'].map(label => label.toLowerCase())";
+    await historyJs(code);
+    const [plain] = (await historyJs("return history(1)")).entries;
+    assert.deepEqual(plain.arguments, { code });
+    assert.deepEqual(plain.result, { result: ['notes', 'mail'], calls: 0 });
+    const [privateRead] = (await historyJs("return history(1)")).entries;
+    assert.equal(privateRead.name, 'js');
+    assert.equal(Object.hasOwn(privateRead, 'arguments'), false);
+    assert.equal(Object.hasOwn(privateRead, 'result'), false);
+  }
   assert(truth(termux_pairing["command_admission"] === true), "Transport assertion 368");
   assert(truth((termux_pairing["cdp_backend_supported"] === true && termux_pairing["user_requests_supported"] === true)), "Transport assertion 369");
   var termux_only = termux_pairing["session"];
@@ -542,8 +634,12 @@ export async function runTransport(mcp, device, store) {
   }
   var fresh_accessibility_request = (await call(one, "ui", {"action": "snapshot"}));
   (await cancel(one, {"id": fresh_accessibility_request["id"]}));
+  assert.equal(await storageJs(one, storageOwner, "save('pairing', 'old'); return load('pairing')"), 'old');
   (await phone("disconnect", {"session": termux_only}));
   var late_pairing = (await phone("session", {"targets": ["android", "termux"]}))["session"];
+  assert.equal(await storageJs(one, storageOwner, "return load('pairing') === undefined"), true,
+    'A new pairing must start with empty script storage');
+  assert.deepEqual(await storageJs(one, 'history-owner', 'return history()'), { entries: [], next_cursor: null });
   (await post(device, "/phone/admit_app_control", {"session": late_pairing}, "a", undefined, 401));
   (await phone("resume_app_control", {"session": late_pairing, "app_control_epoch": 1, "expected": 409}));
   var dormant = {"app_control": false, "app_control_epoch": 1};

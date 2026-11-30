@@ -149,6 +149,7 @@ internal fun validateControlSettings(value: JSONObject) {
     value.optionalString("cloudflareMode")?.let(CloudflareConnectionMode::valueOf)
     value.flag("rootSelected")
     value.optionalString("browserBackend")?.let { require(it == BrowserBackend.BUILT_IN || BrowserBackend.isPackageName(it)) }
+    if (value.has(PhoneHistoryLimit.SETTINGS_KEY)) value.historyLimit()
     if (value.has("disableBuiltInBrowser")) value.flag("disableBuiltInBrowser")
     value.optJSONObjectOrMissing(BROWSER_CONTENT_SETTINGS_FIELD)?.let(::readBrowserContentBackup)
     if (value.has("agentRequestsEnabled")) value.flag("agentRequestsEnabled")
@@ -193,19 +194,55 @@ internal data class PhoneBrowserSelection(val packageName: String, val revision:
     }
 }
 
-internal fun phoneBrowserSelection(context: Context): PhoneBrowserSelection =
-    readCommittedPhonePreferences(context, PhoneBrowserSelection(BrowserBackend.BUILT_IN, INITIAL_BROWSER_REVISION),
-        original = {
-            PhoneBrowserSelection(it.optionalString("browserBackend") ?: BrowserBackend.BUILT_IN,
-                it.optionalString("browserBackendRevision") ?: INITIAL_BROWSER_REVISION,
-                !it.has("disableBuiltInBrowser") || it.flag("disableBuiltInBrowser"))
-        },
-        current = {
+private fun JSONObject.historyLimit(): Int {
+    val limit = get(PhoneHistoryLimit.SETTINGS_KEY)
+    require(limit is Int && limit in PhoneHistoryLimit.MIN..PhoneHistoryLimit.MAX)
+    return limit
+}
+
+private fun historyPreferences(context: Context) =
+    deviceStorage(context).getSharedPreferences("control.tool-history", Context.MODE_PRIVATE)
+
+internal data class PhonePollSettings(val browser: PhoneBrowserSelection?, val historyLimit: Int?)
+
+/** Browser and history admission on a poll see the same commit and inspect the rollback marker once. */
+internal fun phonePollSettings(context: Context, browser: Boolean, history: Boolean): PhonePollSettings {
+    if (!browser && !history) return PhonePollSettings(null, null)
+    val defaultBrowser = if (browser) PhoneBrowserSelection(BrowserBackend.BUILT_IN, INITIAL_BROWSER_REVISION) else null
+    val fallback = PhonePollSettings(defaultBrowser, PhoneHistoryLimit.MIN.takeIf { history })
+    fun currentHistory() = if (history)
+        historyPreferences(context).getInt(PhoneHistoryLimit.SETTINGS_KEY, PhoneHistoryLimit.DEFAULT) else null
+
+    val pending = pendingSettingsImportWhenUnlocked(context)
+    if (pending == null) return CommittedPhoneSettings.access {
+        // During Direct Boot an interrupted transaction's credential-protected journal is unavailable.
+        if (!history || CommittedPhoneSettings.markerPresent(settingsDeviceMarker(context))) fallback
+        else PhonePollSettings(defaultBrowser, currentHistory())
+    }
+    return readCommittedPhonePreferences(pending, fallback, ::readOriginalPhoneSettings, original = { original ->
+        val selection = if (browser) PhoneBrowserSelection(
+            original.optionalString("browserBackend") ?: BrowserBackend.BUILT_IN,
+            original.optionalString("browserBackendRevision") ?: INITIAL_BROWSER_REVISION,
+            !original.has("disableBuiltInBrowser") || original.flag("disableBuiltInBrowser")) else null
+        val limit = if (!history) null else if (original.has(PhoneHistoryLimit.SETTINGS_KEY))
+            original.historyLimit() else PhoneHistoryLimit.DEFAULT
+        PhonePollSettings(selection, limit)
+    }, current = {
+        val selection = if (browser) {
             val preferences = context.getSharedPreferences("rc.target-selection", Context.MODE_PRIVATE)
             PhoneBrowserSelection(BrowserBackend.read(preferences),
                 preferences.getString(BROWSER_BACKEND_REVISION, null) ?: INITIAL_BROWSER_REVISION,
                 preferences.getBoolean(BROWSER_DISABLE_BUILT_IN, true))
-        })
+        } else null
+        PhonePollSettings(selection, currentHistory())
+    })
+}
+
+internal fun phoneBrowserSelection(context: Context): PhoneBrowserSelection =
+    requireNotNull(phonePollSettings(context, browser = true, history = false).browser)
+
+internal fun phoneHistoryLimit(context: Context): Int =
+    requireNotNull(phonePollSettings(context, browser = false, history = true).historyLimit)
 
 internal fun readCommittedAgentRequestPreferences(
     context: Context, readCurrent: () -> AgentRequestPreferences,
@@ -404,6 +441,7 @@ private fun captureControlSettings(
         .put("browserBackend", BrowserBackend.read(selection))
         .put("disableBuiltInBrowser", selection.getBoolean(BROWSER_DISABLE_BUILT_IN, true))
         .put("browserBackendRevision", selection.getString(BROWSER_BACKEND_REVISION, null) ?: INITIAL_BROWSER_REVISION)
+        .put(PhoneHistoryLimit.SETTINGS_KEY, phoneHistoryLimit(context))
         .putAgentRequestPreferences(AgentRequestSettings(context).snapshot())
         .put("theme", theme.getString("theme", null))
         .put("tunnelProvider", tunnel.getString("provider", null))
@@ -418,6 +456,9 @@ private fun captureControlSettings(
 
 // Each preference file must finish its disk write before the transaction can commit.
 private fun writeBrowserAndAgentPreferences(context: Context, settings: JSONObject, restoring: Boolean = false) {
+    if (settings.has(PhoneHistoryLimit.SETTINGS_KEY)) {
+        check(historyPreferences(context).edit().putInt(PhoneHistoryLimit.SETTINGS_KEY, settings.historyLimit()).commit())
+    }
     val browser = settings.optionalString("browserBackend")
     if (browser != null || settings.has("disableBuiltInBrowser")) {
         val selection = context.getSharedPreferences("rc.target-selection", Context.MODE_PRIVATE)
@@ -605,8 +646,10 @@ internal fun persistPhoneSettings(
     requestPreferences: AgentRequestPreferences? = null,
     cloudflareOAuth: CloudflareOAuthConfig? = null,
     cloudflareMode: CloudflareConnectionMode? = null,
+    historyLimit: Int? = null,
 ) {
     val settings = JSONObject()
+        .put(PhoneHistoryLimit.SETTINGS_KEY, historyLimit)
         .putIntegrations(integrations)
         .put("theme", theme?.name)
         .put("browserBackend", browserPreferences?.let { checkNotNull(it.packageName) })
@@ -743,6 +786,7 @@ internal fun controlSettingsBackup(context: Context, transientBearer: String?): 
         .put("disableBuiltInBrowser", selection.getBoolean(BROWSER_DISABLE_BUILT_IN, true))
         .put(BROWSER_CONTENT_SETTINGS_FIELD,
             writeBrowserContentBackup(JSONObject(), readBrowserContentPreferences(browserContentPreferences(context))))
+        .put(PhoneHistoryLimit.SETTINGS_KEY, phoneHistoryLimit(context))
         .putAgentRequestPreferences(AgentRequestSettings(context).snapshot())
         .put("selectedTargets", selection.getStringSet("rc.setup.selectedTargets", null)?.sorted()?.let { JSONArray(it) })
         .put("rootSelected", selection.getBoolean("rc.rootSelected", false))

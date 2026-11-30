@@ -24,6 +24,22 @@ const POLL: Duration = Duration::from_millis(250);
 static WORKERS: Semaphore = Semaphore::const_new(2);
 type Context = RequestContext<RoleServer>;
 
+#[derive(Clone)]
+pub(crate) struct ScriptOwner {
+    pub(crate) pairing: String,
+    pub(crate) scope: String,
+}
+
+/// Avoid copying transient store contents, history pages or private receipts into call history.
+#[derive(Clone, Default)]
+pub(crate) struct PrivateScriptData(Arc<AtomicBool>);
+
+impl PrivateScriptData {
+    pub(crate) fn used(&self) -> bool {
+        self.0.load(Ordering::Relaxed)
+    }
+}
+
 /// Count wire bytes without allocating a serialized copy of a large attachment.
 fn size(value: &impl Serialize) -> Result<usize, String> {
     struct Counter(usize);
@@ -214,6 +230,7 @@ struct Adapter {
     receipts: Receipts,
     remaining: usize,
     exhausted: Arc<AtomicBool>,
+    ttl_capped: Arc<AtomicBool>,
     calls: Arc<AtomicUsize>,
 }
 
@@ -262,12 +279,72 @@ impl Adapter {
 
     async fn dispatch(&mut self, name: &str, input: Value) -> Result<Value, String> {
         self.admitted()?;
+        if (name != "mcp_get" || input.get("mode").is_some())
+            && let Some(marker) = self.context.extensions.get::<PrivateScriptData>()
+        {
+            marker.0.store(true, Ordering::Relaxed);
+        }
         self.charge(name.len() + size(&input)?)?;
-        let result = self.query(name, input).await;
+        let result = match name {
+            "$save" | "$load" | "$remove" | "$history" => {
+                self.script_state(name, input).and_then(|value| {
+                    self.charge(size(&value)?)?;
+                    Ok(value)
+                })
+            }
+            _ => self.query(name, input).await,
+        };
         if let Err(message) = &result {
             self.charge(message.len())?;
         }
         result
+    }
+
+    fn script_state(&self, operation: &str, mut input: Value) -> Result<Value, String> {
+        let owner = self
+            .context
+            .extensions
+            .get::<ScriptOwner>()
+            .ok_or("js state requires a connected phone and an authenticated agent session")?;
+        let mut hub = self.phone.hub.lock().unwrap();
+        self.admitted()?;
+        let (store, history) = hub.script_data(&owner.pairing).ok_or("js pairing ended")?;
+        if operation == "$history" {
+            let limit = input["limit"]
+                .as_u64()
+                .filter(|n| (1..=50).contains(n))
+                .ok_or("history limit must be 1 to 50")?;
+            return history
+                .page(&owner.scope, limit as usize, input["before"].as_str())
+                .map_err(|e| e.to_string());
+        }
+        let key = input
+            .get_mut("key")
+            .map(Value::take)
+            .ok_or("missing store key")?;
+        let key = key.as_str().ok_or("store key must be a string")?;
+        match operation {
+            "$save" => {
+                let ttl = input["ttl"].as_u64().ok_or("invalid store TTL")?;
+                let value = input.get_mut("value").ok_or("missing store value")?.take();
+                store
+                    .set(&owner.scope, key, value, Some(ttl))
+                    .map_err(|e| e.to_string())?;
+                if input["capped"] == true || ttl > 86_400 {
+                    self.ttl_capped.store(true, Ordering::Relaxed);
+                }
+                Ok(Value::Null)
+            }
+            "$load" => store
+                .get(&owner.scope, key)
+                .map(|v| Value::Array(v.into_iter().collect()))
+                .map_err(|e| e.to_string()),
+            "$remove" => store
+                .remove(&owner.scope, key)
+                .map(Value::Bool)
+                .map_err(|e| e.to_string()),
+            _ => unreachable!(),
+        }
     }
 
     async fn query(&mut self, name: &str, input: Value) -> Result<Value, String> {
@@ -350,6 +427,7 @@ pub(crate) async fn run(
     let handle = Handle::current();
     let calls = Arc::new(AtomicUsize::new(0));
     let exhausted = Arc::new(AtomicBool::new(false));
+    let ttl_capped = Arc::new(AtomicBool::new(false));
     let mut adapter = Adapter {
         phone,
         context,
@@ -357,6 +435,7 @@ pub(crate) async fn run(
         receipts: Receipts::default(),
         remaining: TOTAL_BYTES,
         exhausted: exhausted.clone(),
+        ttl_capped: ttl_capped.clone(),
         calls: calls.clone(),
     };
     let mut worker = tokio::task::spawn_blocking(move || {
@@ -385,7 +464,7 @@ pub(crate) async fn run(
         done = &mut worker => Ok(done),
     };
     let n = calls.load(Ordering::Relaxed);
-    match result {
+    let mut answer = match result {
         Ok(Ok(Ok(value))) => CallToolResult::structured(json!({"result":value,"calls":n})),
         Ok(Ok(Err(error))) => failure(error, n),
         Ok(Err(_)) => failure("js worker stopped", n),
@@ -394,7 +473,16 @@ pub(crate) async fn run(
             worker.abort();
             failure(reason, n)
         }
+    };
+    if ttl_capped.load(Ordering::Relaxed) {
+        answer.content.push(rmcp::model::ContentBlock::text(
+            script_engine::SNAPSHOT_TTL_ADVISORY,
+        ));
+        if let Some(data) = &mut answer.structured_content {
+            data["advisory"] = json!(script_engine::SNAPSHOT_TTL_ADVISORY);
+        }
     }
+    answer
 }
 
 #[cfg(test)]
@@ -626,6 +714,24 @@ mod tests {
         };
         assert_eq!(answer.is_error, Some(true));
         assert_eq!(answer.structured_content.unwrap()["calls"], 0);
+
+        // Even a denied private read charges its diagnostic before JS can catch it.
+        let input = json!({"key":"missing"});
+        let mut adapter = Adapter {
+            phone: phone.clone(),
+            context: context.clone(),
+            deadline: Instant::now() + script_engine::MAX_DURATION,
+            receipts: Receipts::default(),
+            remaining: "$load".len() + size(&input).unwrap(),
+            exhausted: Default::default(),
+            ttl_capped: Default::default(),
+            calls: Default::default(),
+        };
+        assert_eq!(
+            adapter.dispatch("$load", input).await.unwrap_err(),
+            TOTAL_EXCEEDED
+        );
+        assert!(adapter.exhausted.load(Ordering::Relaxed));
 
         // Catching a validation exception inside JS cannot reset the total budget.
         let code = "const x = 'x'.repeat(64000); for(let i=0; i<100; ++i) { try { await tools.call('blocked',{x}); } catch {} }";

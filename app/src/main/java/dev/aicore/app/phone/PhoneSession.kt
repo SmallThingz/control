@@ -108,6 +108,7 @@ internal class PhoneSession(
     private var commandAdmissionSupported = false
     private var processOutputEndSupported = false
     private var cdpBackendSupported = false
+    private var scriptHistoryLimitSupported = false
     private var userRequestsSupported = false
     private var tunnelState: PhoneTunnel.State? = null
     @Volatile private var connected = false
@@ -329,7 +330,8 @@ internal class PhoneSession(
             val connected = api.post("session", targets = targets, appControl = appControlAllowed,
                 appControlSuspended = dormantAppControl,
                 processModes = if (local) execution.processModes(targets) else emptySet(),
-                processGeneration = processes.admission().takeIf { local })
+                processGeneration = processes.admission().takeIf { local },
+                scriptHistoryLimit = if (local) phoneHistoryLimit(app) else null)
             val id = connected.getString("session")
             require(id.matches(Regex("[0-9a-f]{32}"))) { "Invalid bridge session." }
             session = id
@@ -381,6 +383,7 @@ internal class PhoneSession(
             commandAdmissionSupported = pairing.optBoolean("command_admission", false)
             processOutputEndSupported = pairing.opt("process_output_end_v1") == true
             cdpBackendSupported = pairing.optBoolean("cdp_backend_supported", false)
+            scriptHistoryLimitSupported = pairing.opt("script_history_limit_supported") == true
             userRequestsSupported = pairing.opt("user_requests_supported") == true
             BridgeAvailabilityService.sessionConnected(this)
             commandTranscript = PhoneSessionTranscript(PhoneCommandTranscript.startSession(knownSecrets))
@@ -1006,13 +1009,13 @@ internal class PhoneSession(
         processes.revokeUnauthorized()
         PhoneBinaryTransfer.retireUnauthorized()
         val observations = if (mcp != null) processes.observations() else null
-        val browserSelection = if (cdpBackendSupported) phoneBrowserSelection(app) else null
+        val settings = phonePollSettings(app, browser = cdpBackendSupported, history = scriptHistoryLimitSupported)
         val reply = api.post("poll", session, processGeneration = observations?.generation,
             processObservations = observations?.payload(), commandAdmission = commandAdmission,
-            cdpBackend = browserSelection,
+            cdpBackend = settings.browser, scriptHistoryLimit = settings.historyLimit,
             userRequestsSupported = true.takeIf { userRequestsSupported })
         if (observations != null) processes.acceptObservations(observations)
-        return PollReply(reply.optJSONObject("request"), observations, reply.optJSONObject("provider_consent_offer"), browserSelection)
+        return PollReply(reply.optJSONObject("request"), observations, reply.optJSONObject("provider_consent_offer"), settings.browser)
     }
 
     private fun poll() {

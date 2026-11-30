@@ -7,6 +7,45 @@ use tower::ServiceExt;
 const CURRENT: &str = "2026-07-28";
 const RETIRED: [&str; 4] = ["2024-11-05", "2025-03-26", "2025-06-18", "2025-11-25"];
 
+#[test]
+fn paired_phone_can_resize_one_shared_script_history() {
+    let hub = Arc::new(Mutex::new(Hub::default()));
+    let device = |path: &str, payload| {
+        phone_request(hub.clone(), path.parse().unwrap(), payload).map(|json| json.0)
+    };
+    let connected = device("/phone/session", json!({
+        "targets": ["android"], "script_history_limit": 257
+    })).unwrap();
+    assert_eq!(connected["script_history_limit_supported"], true);
+    let pairing = connected["session"].as_str().unwrap();
+    {
+        let mut hub = hub.lock().unwrap();
+        let (_, history) = hub.script_data(pairing).unwrap();
+        let result = rmcp::model::CallToolResult::structured(json!({}));
+        for index in 0..257 {
+            let owner = if index == 0 { "first-agent" } else { "second-agent" };
+            let call = script_history::ScriptHistory::capture("mode", &Default::default());
+            history.record(owner, call, &result, false);
+        }
+    }
+    let first_rows = || {
+        hub.lock().unwrap().script_data(pairing).unwrap().1
+            .page("first-agent", 10, None).unwrap()["entries"].as_array().unwrap().len()
+    };
+    assert_eq!(first_rows(), 1);
+    for invalid in [json!(255), json!(65537), json!(256.5), json!("256")] {
+        assert_eq!(device("/phone/poll", json!({
+            "session": pairing, "script_history_limit": invalid
+        })).unwrap_err(), StatusCode::BAD_REQUEST);
+    }
+    assert!(device("/phone/poll", json!({
+        "session": "wrong", "script_history_limit": 256
+    })).is_err());
+    assert_eq!(first_rows(), 1);
+    device("/phone/poll", json!({"session":pairing, "script_history_limit":256})).unwrap();
+    assert_eq!(first_rows(), 0);
+}
+
 fn app() -> Router {
     let hub = Arc::new(Mutex::new(Hub::default()));
     mcp_router(move || Ok(Phone::new(hub.clone(), None)))
@@ -43,7 +82,9 @@ async fn post(
 }
 
 pub(super) async fn rpc(app: &Router, bearer: &str, method: &str, mut params: Value) -> Response {
-    params["_meta"] = meta(CURRENT);
+    for (key, value) in meta(CURRENT).as_object().unwrap() {
+        params["_meta"][key] = value.clone();
+    }
     post(app, method, params, Some(CURRENT), Some(bearer)).await
 }
 

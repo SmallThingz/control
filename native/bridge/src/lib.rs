@@ -27,6 +27,8 @@ mod policy_jni;
 mod process;
 mod report;
 mod script_engine;
+mod script_history;
+mod script_store;
 mod script_tools;
 mod skills;
 mod state;
@@ -87,6 +89,12 @@ fn phone_request(hub: Arc<Mutex<Hub>>, uri: axum::http::Uri, v: Value) -> Result
             })
             .transpose()
     };
+    let history_limit = || {
+        obj.get("script_history_limit").map(|value| {
+            value.as_u64().filter(|n| (256..=65_536).contains(n))
+                .map(|n| n as usize).ok_or(StatusCode::BAD_REQUEST)
+        }).transpose()
+    };
     if uri.path() == "/phone/session" {
         h.sweep();
         if obj.keys().any(|key| {
@@ -97,6 +105,7 @@ fn phone_request(hub: Arc<Mutex<Hub>>, uri: axum::http::Uri, v: Value) -> Result
                     | "app_control_suspended"
                     | "process_modes"
                     | "process_generation"
+                    | "script_history_limit"
             )
         }) {
             return Err(StatusCode::BAD_REQUEST);
@@ -118,7 +127,12 @@ fn phone_request(hub: Arc<Mutex<Hub>>, uri: axum::http::Uri, v: Value) -> Result
         };
         let modes = process_modes()?;
         let generation = process_generation()?.unwrap_or(0);
-        return h.connect(targets, app_control, modes, generation).map(Json);
+        let limit = history_limit()?;
+        let response = h.connect(targets, app_control, modes, generation)?;
+        if let Some(limit) = limit {
+            h.set_script_history_limit(limit);
+        }
+        return Ok(Json(response));
     }
     let string = |k: &str| {
         obj.get(k)
@@ -146,7 +160,7 @@ fn phone_request(hub: Arc<Mutex<Hub>>, uri: axum::http::Uri, v: Value) -> Result
         {
             h.add_targets(targets("targets")?, process_modes()?)
         }
-        ("/phone/poll", 1..=6)
+        ("/phone/poll", 1..=7)
             if obj.keys().all(|key| {
                 matches!(
                     key.as_str(),
@@ -156,9 +170,11 @@ fn phone_request(hub: Arc<Mutex<Hub>>, uri: axum::http::Uri, v: Value) -> Result
                         | "command_admission"
                         | "cdp_backend"
                         | "user_requests_supported"
+                        | "script_history_limit"
                 )
             }) =>
         {
+            let limit = history_limit()?;
             let user_requests_supported = obj
                 .get("user_requests_supported")
                 .map(|value| value.as_bool().ok_or(StatusCode::BAD_REQUEST))
@@ -196,6 +212,9 @@ fn phone_request(hub: Arc<Mutex<Hub>>, uri: axum::http::Uri, v: Value) -> Result
             }
             h.observe_user_requests_supported(user_requests_supported);
             h.observe_command_admission(admission);
+            if let Some(limit) = limit {
+                h.set_script_history_limit(limit);
+            }
             Ok(h.poll())
         }
         ("/phone/claim", 2) => h.claim(string("id")?),

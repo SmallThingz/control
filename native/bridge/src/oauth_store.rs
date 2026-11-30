@@ -23,6 +23,9 @@ pub(super) fn now() -> u64 {
 pub(super) struct Token {
     pub expires: u64,
     pub client_id: String,
+    // Strict v1/v2 snapshot rows have no grant linkage. Never reconstruct it from client_id.
+    #[serde(skip)]
+    pub family: Option<[u8; 32]>,
 }
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -192,6 +195,7 @@ fn entries_to_map(
                     Token {
                         expires: entry.expires,
                         client_id: entry.client_id,
+                        family: None,
                     },
                 )
                 .is_some()

@@ -14,13 +14,15 @@ use std::{
 
 pub(crate) const MAX_BYTES: usize = 65_536;
 pub(crate) const MAX_DURATION: Duration = Duration::from_secs(30);
+pub(crate) const SNAPSHOT_TTL_ADVISORY: &str =
+    "Snapshot TTL was capped at 86400 seconds (24 hours). Use memory for long-lived data.";
 const HEAP_BYTES: usize = 8 * 1024 * 1024;
 const STACK_BYTES: usize = 256 * 1024;
 
 // Compile the body as a function argument. It cannot escape into this bootstrap.
 // Capture the JSON builtins and remove JS-visible string compilers before calling it.
 const START: &str = r#"
-((source, host) => {
+((source, host, ttlCapAdvisory) => {
     const AsyncFunction = Object.getPrototypeOf(async function() {}).constructor;
     const run = new AsyncFunction("tools", '"use strict";\n' + source);
     for (const fn of [function(){}, async function(){}, function*(){}, async function*(){}]) {
@@ -31,11 +33,70 @@ const START: &str = r#"
     delete globalThis.Function;
     const {parse, stringify} = JSON;
     const {isArray} = Array;
+    const {hasOwn, getPrototypeOf, prototype: objectPrototype} = Object;
+    const {isFinite, isInteger} = Number;
     const isArgs = args => args !== null && typeof args === "object" && !isArray(args);
-    const invoke = (name, args) => parse(host(name, stringify(args)));
+    const invoke = (name, args, replacer) => parse(host(name, stringify(args, replacer)));
+    const snapshotValue = (_, value) => {
+        if (typeof value === "undefined" || typeof value === "function" ||
+            typeof value === "symbol" || typeof value === "bigint" ||
+            (typeof value === "number" && !isFinite(value)))
+            throw new TypeError("snapshot value must be JSON");
+        return value;
+    };
+    Object.defineProperties(globalThis, {
+        save: {value: function save(key, value, ttlSeconds = 900) {
+            if (arguments.length < 2 || arguments.length > 3 || typeof key !== "string" ||
+                !isInteger(ttlSeconds) || ttlSeconds < 1)
+                throw new TypeError("expected save(key, value, ttlSeconds?)");
+            // JSON.stringify runs toJSON before its replacer and converts many built-ins to {}.
+            // Check the supplied value before either conversion can change its type.
+            snapshotValue("", value);
+            if (value !== null && typeof value === "object" && !isArray(value)) {
+                const proto = getPrototypeOf(value);
+                if (proto !== null && proto !== objectPrototype)
+                    throw new TypeError("snapshot value must be JSON");
+            }
+            const capped = ttlSeconds > 86400;
+            const ttl = capped ? 86400 : ttlSeconds;
+            const args = {__proto__: null, key, value, ttl};
+            if (capped) args.capped = true;
+            if (invoke("$save", args, snapshotValue) !== null)
+                throw new TypeError("invalid snapshot save reply");
+            if (capped) return {ttl_seconds: ttl, advisory: ttlCapAdvisory};
+        }},
+        load: {value: function load(key) {
+            if (arguments.length !== 1 || typeof key !== "string")
+                throw new TypeError("expected load(key)");
+            const found = invoke("$load", {__proto__: null, key});
+            if (!isArray(found) || found.length > 1)
+                throw new TypeError("invalid snapshot load reply");
+            return found.length === 0 ? undefined : found[0];
+        }},
+        remove: {value: function remove(key) {
+            if (arguments.length !== 1 || typeof key !== "string")
+                throw new TypeError("expected remove(key)");
+            const removed = invoke("$remove", {__proto__: null, key});
+            if (typeof removed !== "boolean") throw new TypeError("invalid snapshot remove reply");
+            return removed;
+        }},
+        history: {value: function history(limit = 10, before) {
+            if (arguments.length > 2 || !isInteger(limit) || limit < 1 || limit > 50 ||
+                (before !== undefined && typeof before !== "string"))
+                throw new TypeError("expected history(limit?, before?)");
+            const args = {__proto__: null, limit};
+            if (before !== undefined) args.before = before;
+            const page = invoke("$history", args);
+            if (!isArgs(page) || !hasOwn(page, "entries") || !isArray(page.entries) ||
+                page.entries.length > limit || !hasOwn(page, "next_cursor") ||
+                (page.next_cursor !== null && typeof page.next_cursor !== "string"))
+                throw new TypeError("invalid snapshot history reply");
+            return page;
+        }},
+    });
     const tools = Object.freeze({
         async call(name, args = {}) {
-            if (arguments.length > 2 || typeof name !== "string" || name === "$wait")
+            if (arguments.length > 2 || typeof name !== "string" || name[0] === "$")
                 throw new TypeError("expected tools.call(name, args?)");
             return invoke(name, args);
         },
@@ -201,7 +262,7 @@ where
         let launched = (|| {
             let start: Function = ctx.eval(START)?;
             let host = Function::new(ctx.clone(), MutFn::new(invoke))?;
-            start.call::<_, Promise>((code, host))
+            start.call::<_, Promise>((code, host, SNAPSHOT_TTL_ADVISORY))
         })();
 
         let result = (|| {
@@ -326,6 +387,222 @@ mod tests {
     }
 
     #[test]
+    fn snapshot_globals_are_synchronous_and_preserve_json_by_value() {
+        let mut entries = std::collections::HashMap::new();
+        let result = run_script(
+            r#"
+                const original = {list: [1, null, false]};
+                const saved = save("object", original);
+                original.list[0] = 2;
+                const loaded = load("object");
+                loaded.list[0] = 3;
+                globalThis.save("null", null, 17);
+                return [saved === undefined, load("object"), load("null") === null,
+                        load("absent") === undefined, remove("object"), remove("object"),
+                        load("object") === undefined];
+            "#,
+            Instant::now() + MAX_DURATION,
+            || false,
+            move |name, args| {
+                let key = args["key"].as_str().unwrap();
+                match name {
+                    "$save" => {
+                        let expected = match key {
+                            "object" => {
+                                json!({"key":"object","value":{"list":[1,null,false]},"ttl":900})
+                            }
+                            "null" => json!({"key":"null","value":null,"ttl":17}),
+                            _ => panic!("unexpected key"),
+                        };
+                        assert_eq!(args, expected);
+                        entries.insert(key.to_owned(), args["value"].clone());
+                        Ok(Value::Null)
+                    }
+                    "$load" => {
+                        assert_eq!(args, json!({"key":key}));
+                        Ok(Value::Array(
+                            entries.get(key).cloned().into_iter().collect(),
+                        ))
+                    }
+                    "$remove" => {
+                        assert_eq!(args, json!({"key":key}));
+                        Ok(Value::Bool(entries.remove(key).is_some()))
+                    }
+                    _ => panic!("unexpected tool dispatch"),
+                }
+            },
+        )
+        .unwrap();
+        assert_eq!(
+            result,
+            json!([true, {"list":[1,null,false]}, true, true, true, false, true])
+        );
+    }
+
+    #[test]
+    fn history_preserves_page_order_and_forwards_the_opaque_cursor() {
+        let result = run_script(
+            r#"
+                const newest = history();
+                const older = history(50, newest.next_cursor);
+                return [newest.entries, older.entries, older.next_cursor];
+            "#,
+            Instant::now() + MAX_DURATION,
+            || false,
+            |name, args| {
+                assert_eq!(name, "$history");
+                if args == json!({"limit":10}) {
+                    Ok(
+                        json!({"entries":[{"id":"newest"},{"id":"middle"}],"next_cursor":"opaque/+"}),
+                    )
+                } else {
+                    assert_eq!(args, json!({"limit":50,"before":"opaque/+"}));
+                    Ok(json!({"entries":[{"id":"oldest"}],"next_cursor":null}))
+                }
+            },
+        );
+        assert_eq!(
+            result.unwrap(),
+            json!([[{"id":"newest"},{"id":"middle"}],[{"id":"oldest"}],null])
+        );
+    }
+
+    #[test]
+    fn capped_saves_notify_the_script_and_signal_the_host_even_if_ignored() {
+        let calls = Rc::new(std::cell::RefCell::new(Vec::new()));
+        let recorded = calls.clone();
+        let result = run_script(
+            r#"
+                const ordinary = save("key", 1, 86400);
+                const capped = save("key", 1, 86401);
+                save("ignored", 2, 1e20);
+                return [ordinary === undefined, capped];
+            "#,
+            Instant::now() + MAX_DURATION,
+            || false,
+            move |name, args| {
+                assert_eq!(name, "$save");
+                recorded.borrow_mut().push(args);
+                Ok(Value::Null)
+            },
+        );
+        assert_eq!(
+            *calls.borrow(),
+            vec![
+                json!({"key":"key","value":1,"ttl":86400}),
+                json!({"key":"key","value":1,"ttl":86400,"capped":true}),
+                json!({"key":"ignored","value":2,"ttl":86400,"capped":true}),
+            ]
+        );
+        assert_eq!(
+            result.unwrap(),
+            json!([true, {"ttl_seconds":86400,"advisory":SNAPSHOT_TTL_ADVISORY}])
+        );
+    }
+
+    #[test]
+    fn invalid_snapshot_calls_fail_before_dispatch() {
+        let result = run_script(
+            r#"
+                const cycle = {}; cycle.self = cycle;
+                for (const invalid of [
+                    () => save("k"), () => save("k", undefined), () => save({}, 1),
+                    () => save("k", 1, "2"), () => save("k", 1, 0), () => save("k", 1, 1.5),
+                    () => save("k", 1, 2, {}), () => save("k", cycle), () => save("k", 1n),
+                    () => save("k", {bad: undefined}), () => save("k", [NaN]), () => save("k", () => 1),
+                    () => load(), () => load(123), () => load("k", {}), () => remove(null),
+                    () => remove("k", true), () => save("k", 1, NaN), () => save("k", 1, Infinity),
+                    () => save("k", new Map([["a", 1]])), () => save("k", new Set([1])),
+                    () => save("k", new Date(0)), () => save("k", /x/), () => save("k", Promise.resolve(1)),
+                    () => save("k", Object(true)), () => save("k", Object.assign(() => 1, {toJSON: () => 1})),
+                    () => history(0), () => history(51), () => history(1.5), () => history("10"),
+                    () => history(10, null), () => history(10, 123), () => history(1, "cur", true),
+                ]) {
+                    try { invalid(); } catch { continue; }
+                    throw new Error("invalid snapshot accepted");
+                }
+                return true;
+            "#,
+            Instant::now() + MAX_DURATION,
+            || false,
+            |_, _| panic!("invalid snapshot dispatched"),
+        );
+        assert_eq!(result.unwrap(), true);
+    }
+
+    #[test]
+    fn malformed_snapshot_replies_and_late_writes_fail() {
+        for (code, reply) in [
+            ("save('key', 1)", json!(true)),
+            ("load('key')", Value::Null),
+            ("load('key')", json!([1, 2])),
+            ("remove('key')", json!(0)),
+            ("history()", json!({"entries":[]})),
+            ("history()", json!({"entries":{},"next_cursor":null})),
+            ("history()", json!({"entries":[],"next_cursor":10})),
+            ("history(1)", json!({"entries":[1,2],"next_cursor":null})),
+        ] {
+            let err = run_script(
+                code,
+                Instant::now() + MAX_DURATION,
+                || false,
+                move |_, _| Ok(reply.clone()),
+            )
+            .unwrap_err();
+            assert!(err.contains("invalid snapshot"), "{code}: {err}");
+        }
+        assert_eq!(
+            run("return { toJSON() { save('late', 1); } }").unwrap_err(),
+            "script has finished"
+        );
+    }
+
+    #[test]
+    fn snapshot_argument_and_reply_limits_include_the_whole_envelope() {
+        let result = run_script(
+            r#"
+                const space = 65536 - JSON.stringify({key:"k", value:"", ttl:900}).length;
+                const value = "é".repeat(Math.floor(space / 2)) + "x".repeat(space % 2);
+                function expectLimit(operation) {
+                    try { operation(); } catch (e) {
+                        if (e.message.includes("byte limit")) return;
+                        throw e;
+                    }
+                    throw new Error("oversized snapshot accepted");
+                }
+                save("k", value);
+                expectLimit(() => save("k", value + "x"));
+                const exact = load("exact");
+                expectLimit(() => load("over"));
+                expectLimit(() => history(1, "é".repeat(32768)));
+                expectLimit(() => history(1));
+                return exact.length;
+            "#,
+            Instant::now() + MAX_DURATION,
+            || false,
+            |name, args| match name {
+                "$save" => {
+                    assert_eq!(serde_json::to_vec(&args).unwrap().len(), MAX_BYTES);
+                    Ok(Value::Null)
+                }
+                "$load" => {
+                    let mut value = "é".repeat((MAX_BYTES - 4) / 2);
+                    if args["key"] == "over" {
+                        value.push('x');
+                    }
+                    Ok(json!([value]))
+                }
+                "$history" => {
+                    assert_eq!(args, json!({"limit":1}));
+                    Ok(json!({"entries":["x".repeat(MAX_BYTES)],"next_cursor":null}))
+                }
+                _ => panic!("unexpected tool dispatch"),
+            },
+        );
+        assert_eq!(result.unwrap(), json!((MAX_BYTES - 4) / 2));
+    }
+
+    #[test]
     fn helpers_reject_extra_options_and_internal_names_before_dispatch() {
         for expression in [
             "tools.mode({})",
@@ -339,6 +616,11 @@ mod tests {
             "tools.apps.tools({}, {})",
             "tools.call('mode', {}, {extra:true})",
             "tools.call('$wait', {id:'job'})",
+            "tools.call('$save', {key:'x',value:1,ttl:900})",
+            "tools.call('$load', {key:'x'})",
+            "tools.call('$remove', {key:'x'})",
+            "tools.call('$history', {limit:10})",
+            "tools.call('$future', {})",
             "tools.mcp('apps', 'providers', {}, {receipt_continuation:true})",
             "tools.wait({id:'job'}, {extra:true})",
         ] {

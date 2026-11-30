@@ -7,4 +7,5 @@
     <string name="rc_settings_request_notification_access_detail">Izinkan saluran notifikasi permintaan agen.</string>
     <string name="rc_settings_overlay_access">Tampilkan di atas aplikasi lain</string>
     <string name="rc_settings_overlay_access_detail">Izinkan permintaan agen muncul di atas aplikasi lain.</string>
+    <string name="rc_settings_tool_history_limit">Batas riwayat panggilan alat</string>
 </resources>

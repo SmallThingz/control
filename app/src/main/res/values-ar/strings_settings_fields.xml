@@ -7,4 +7,5 @@
     <string name="rc_settings_request_notification_access_detail">السماح بقناة إشعارات طلبات الوكيل.</string>
     <string name="rc_settings_overlay_access">العرض فوق التطبيقات الأخرى</string>
     <string name="rc_settings_overlay_access_detail">السماح بظهور طلبات الوكيل فوق التطبيقات الأخرى.</string>
+    <string name="rc_settings_tool_history_limit">الحد الأقصى لسجل استدعاءات الأدوات</string>
 </resources>

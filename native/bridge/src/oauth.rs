@@ -184,19 +184,28 @@ impl OAuthState {
         store.prune();
         let mut access_tokens = store.access.clone();
         let mut refresh_tokens = store.refresh.clone();
-        if let Some(hash) = consumed_refresh {
-            refresh_tokens.remove(&hash);
-        }
+        let previous_family = match consumed_refresh {
+            Some(hash) => match refresh_tokens.remove(&hash) {
+                Some(token) => token.family,
+                None => return error("invalid_grant"),
+            },
+            None => None,
+        };
         if access_tokens.len() >= 1024 || refresh_tokens.len() >= 1024 {
             return error("temporarily_unavailable");
         }
         let access = random();
         let refresh = random();
+        let access_hash = digest(&access);
+        // A fresh access token supplies a unique family on code exchange or the first
+        // refresh of an unlinked snapshot row. Only a validated refresh can carry it forward.
+        let family = Some(previous_family.unwrap_or(access_hash));
         access_tokens.insert(
-            URL_SAFE_NO_PAD.encode(digest(&access)),
+            URL_SAFE_NO_PAD.encode(access_hash),
             Token {
                 expires: persistence::now() + 3600,
                 client_id: client_id.into(),
+                family,
             },
         );
         refresh_tokens.insert(
@@ -204,6 +213,7 @@ impl OAuthState {
             Token {
                 expires: persistence::now() + 30 * 86400,
                 client_id: client_id.into(),
+                family,
             },
         );
         if self.durable.save(&access_tokens, &refresh_tokens).is_err() {
@@ -516,26 +526,24 @@ pub async fn authenticate(
     next: Next,
 ) -> Response {
     if s.authority.as_ref().is_some_and(|a| !a.is_alive()) { return crate::pending_oauth::unavailable(); }
-    let valid = {
+    let credential = {
         let store = s.store.lock().unwrap();
-        !store.failed
-            && req
-                .headers()
-                .get(header::AUTHORIZATION)
-                .and_then(|v| v.to_str().ok())
-                .and_then(|v| v.strip_prefix("Bearer "))
-                .is_some_and(|v| {
-                    store
-                        .access
-                        .get(&URL_SAFE_NO_PAD.encode(digest(v)))
-                        .is_some_and(|token| token.expires > persistence::now())
-                })
+        req.headers().get(header::AUTHORIZATION)
+            .and_then(|v| v.to_str().ok())
+            .and_then(|v| v.strip_prefix("Bearer "))
+            .map(digest)
+            .and_then(|hash| {
+                store.access.get(&URL_SAFE_NO_PAD.encode(hash))
+                    .filter(|token| !store.failed && token.expires > persistence::now())
+                    .map(|token| token.family.unwrap_or(hash))
+            })
     };
-    if !valid {
+    let Some(credential) = credential else {
         let mut r = (StatusCode::UNAUTHORIZED, "OAuth authorization required").into_response();
         r.headers_mut().insert(header::WWW_AUTHENTICATE,HeaderValue::from_str(&format!("Bearer resource_metadata=\"{}/.well-known/oauth-protected-resource/mcp\", scope=\"remote-control\"",s.config.public_origin)).unwrap());
         return r;
-    }
+    };
+    req.extensions_mut().insert(crate::http_auth::ScriptCredential(credential));
     req.headers_mut().insert(
         header::AUTHORIZATION,
         HeaderValue::from_str(&format!("Bearer {}", s.origin_key)).unwrap(),

@@ -466,6 +466,8 @@ pub enum CommandAdmission {
 
 struct Session {
     id: String,
+    script_store: crate::script_store::ScriptStore,
+    script_history: crate::script_history::ScriptHistory,
     targets: Vec<String>,
     app_control: Option<AppControl>,
     app_control_revoked: bool,
@@ -707,6 +709,9 @@ impl Hub {
             }
             return;
         };
+        if let Some(session) = &mut self.session {
+            session.script_store.prune(std::time::Instant::now());
+        }
         for job in &mut self.jobs {
             if job.proof_expires_at.is_some_and(|expiry| now >= expiry) {
                 job.proof_expires_at = None;
@@ -779,6 +784,16 @@ impl Hub {
     }
     pub(crate) fn app_tool_session(&self) -> Option<&str> {
         self.session.as_ref().map(|session| session.id.as_str())
+    }
+    pub(crate) fn script_data(&mut self, pairing: &str) -> Option<(&mut crate::script_store::ScriptStore, &mut crate::script_history::ScriptHistory)> {
+        self.sweep();
+        let session = self.session.as_mut().filter(|s| s.id == pairing)?;
+        Some((&mut session.script_store, &mut session.script_history))
+    }
+    pub(crate) fn set_script_history_limit(&mut self, limit: usize) {
+        if let Some(session) = &mut self.session {
+            session.script_history.set_limit(limit);
+        }
     }
     pub(crate) fn snapshot_authority(
         &mut self,
@@ -1009,6 +1024,7 @@ impl Hub {
         response["process_output_end_v1"] = json!(true);
         response["cdp_backend_supported"] = json!(true);
         response["user_requests_supported"] = json!(true);
+        response["script_history_limit_supported"] = json!(true);
         response["app_control"] =
             json!(app_control.as_ref().is_some_and(|control| control.enabled));
         if let Some(control) = &app_control {
@@ -1024,6 +1040,8 @@ impl Hub {
         self.lease_expired_session = None;
         self.session = Some(Session {
             id: id.clone(),
+            script_store: crate::script_store::ScriptStore::new(),
+            script_history: Default::default(),
             targets,
             app_control_admitted_at: if app_control.is_some() { 1 } else { 0 },
             app_control,

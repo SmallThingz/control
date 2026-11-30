@@ -1493,6 +1493,37 @@ async fn cimd_consent_to_production_mcp_mode_offline() {
 }
 
 #[tokio::test]
+async fn separate_oauth_grants_cannot_share_script_state_for_the_same_agent_label() {
+    use crate::protocol_version_tests::{reply, rpc};
+    use serde_json::json;
+    let (_dir, oauth, routes) = setup();
+    let hub = Arc::new(std::sync::Mutex::new(crate::Hub::default()));
+    crate::phone_request(hub.clone(), "/phone/session".parse().unwrap(),
+        json!({"targets":["android"]})).unwrap();
+    let service = crate::mcp_router(move || Ok(crate::Phone::new(hub.clone(), None)));
+    let app = crate::authenticated_mcp(service, INTERNAL.into(), Some(oauth));
+    let mut access = Vec::new();
+    for verifier in ["a".repeat(43), "b".repeat(43)] {
+        let code = code_for(&routes, &verifier, CIMD).await;
+        let response = exchange_for(&routes, CIMD, &code, &verifier).await;
+        assert_eq!(response.status(), StatusCode::OK);
+        access.push(response_json(response).await["access_token"].as_str().unwrap().to_owned());
+    }
+    for (token, code, expected) in [
+        (&access[0], "save('x', 17); return load('x')", json!(17)),
+        (&access[1], "return [load('x') === undefined, history().entries.length]", json!([true, 0])),
+        (&access[0], "return load('x')", json!(17)),
+    ] {
+        let response = rpc(&app, token, "tools/call", json!({"name":"js","arguments":{"code":code},
+            "_meta":{"openai/session":"same-agent-label"}})).await;
+        assert_eq!(response.status(), StatusCode::OK);
+        let result = &reply(response).await["result"];
+        assert_eq!(result["isError"], false, "{result}");
+        assert_eq!(result["structuredContent"]["result"], expected);
+    }
+}
+
+#[tokio::test]
 async fn stateless_provider_job_and_receipt_with_static_and_oauth_bearers() {
     use crate::{Hub, Phone, protocol_version_tests::rpc};
     use serde_json::{Value, json};
