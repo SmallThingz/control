@@ -30,6 +30,8 @@ const START: &str = r#"
     delete globalThis.eval;
     delete globalThis.Function;
     const {parse, stringify} = JSON;
+    const {isArray} = Array;
+    const isArgs = args => args !== null && typeof args === "object" && !isArray(args);
     const invoke = (name, args) => parse(host(name, stringify(args)));
     const tools = Object.freeze({
         async call(name, args = {}) {
@@ -46,6 +48,32 @@ const START: &str = r#"
             if (arguments.length !== 1) throw new TypeError("expected tools.wait(receipt)");
             return invoke("$wait", receipt);
         },
+        async mode() {
+            if (arguments.length !== 0) throw new TypeError("expected tools.mode()");
+            return tools.call("mode");
+        },
+        async mcp_get(args = {}) {
+            if (arguments.length > 1 || !isArgs(args))
+                throw new TypeError("expected tools.mcp_get(args?)");
+            return tools.call("mcp_get", args);
+        },
+        apps: Object.freeze({
+            __proto__: null,
+            async providers() {
+                if (arguments.length !== 0) throw new TypeError("expected tools.apps.providers()");
+                return tools.mcp("apps", "providers");
+            },
+            async discover(args = {}) {
+                if (arguments.length > 1 || !isArgs(args))
+                    throw new TypeError("expected tools.apps.discover(args?)");
+                return tools.mcp("apps", "discover", args);
+            },
+            async tools(args) {
+                if (arguments.length !== 1 || !isArgs(args))
+                    throw new TypeError("expected tools.apps.tools(args)");
+                return tools.mcp("apps", "tools", args);
+            },
+        }),
     });
     return run(input, tools);
 })
@@ -274,8 +302,47 @@ mod tests {
     }
 
     #[test]
+    fn named_helpers_use_the_existing_dispatch_routes() {
+        let routes = run_script(
+            r#"
+                if (!Object.isFrozen(tools) || !Object.isFrozen(tools.apps))
+                    throw new Error("mutable tools namespace");
+                return [
+                    await tools.mode(), await tools.mcp_get(), await tools.mcp_get(input.catalog),
+                    await tools.apps.providers(), await tools.apps.discover(),
+                    await tools.apps.discover({}), await tools.apps.tools(input.provider),
+                ];
+            "#,
+            &json!({"catalog":{"mode":"active"}, "provider":{"provider":"x/y","route_ref":"a".repeat(32)}}),
+            Instant::now() + MAX_DURATION,
+            || false,
+            |name, args| Ok(json!([name, args])),
+        )
+        .unwrap();
+        assert_eq!(
+            routes,
+            json!([
+                ["mode", {}], ["mcp_get", {}], ["mcp_get", {"mode":"active"}],
+                ["mcp", {"source":"apps","tool":"providers","arguments":{}}],
+                ["mcp", {"source":"apps","tool":"discover","arguments":{}}],
+                ["mcp", {"source":"apps","tool":"discover","arguments":{}}],
+                ["mcp", {"source":"apps","tool":"tools","arguments":{"provider":"x/y","route_ref":"a".repeat(32)}}],
+            ])
+        );
+    }
+
+    #[test]
     fn helpers_reject_extra_options_and_internal_names_before_dispatch() {
         for expression in [
+            "tools.mode({})",
+            "tools.mcp_get({}, {})",
+            "tools.mcp_get('active')",
+            "tools.apps.providers({})",
+            "tools.apps.discover({}, {})",
+            "tools.apps.discover(null)",
+            "tools.apps.tools()",
+            "tools.apps.tools([])",
+            "tools.apps.tools({}, {})",
             "tools.call('mode', {}, {extra:true})",
             "tools.call('$wait', {id:'job'})",
             "tools.mcp('apps', 'providers', {}, {receipt_continuation:true})",

@@ -262,9 +262,9 @@ export async function runTransport(mcp, device, store) {
   assert.equal(tools.js.inputSchema.properties.input.type, undefined);
   assert.equal(tools.js.inputSchema.properties.code.maxLength, 65536);
   for (const detail of [
-    'embedded QuickJS', 'js({code:', 'input.filter', 'read-only', 'tools.call(name,args)',
-    'tools.mcp(source,tool,args)', 'tools.wait(receipt)', 'apps/providers', 'apps/discover', 'apps/tools',
-    'in this invocation', '30 s', '64 KiB', '4 MiB',
+    'embedded QuickJS', 'await tools.mode()', 'await tools.apps.providers()', 'Only code is required',
+    'Read-only', 'tools.mcp_get(args)', 'tools.apps.discover()', 'tools.apps.tools(args)',
+    'tools.wait(receipt)', 'this invocation', '30 s', '64 KiB', '4 MiB',
   ]) assert(tools.js.description.includes(detail), `Missing public js description detail: ${detail}`);
   assert.equal(await call(one, 'function', { code: 'return 1' }, true), 'Unknown tool');
   assert(truth(eq(tools["mcp"]["_meta"]["openai/fileParams"], ["file"])), "Transport assertion 205");

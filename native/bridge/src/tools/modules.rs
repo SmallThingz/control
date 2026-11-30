@@ -371,19 +371,20 @@ pub(super) fn js_tool() -> Tool {
     Tool::new(
         "js",
         concat!(
-            "Run an async JavaScript body in embedded QuickJS to parse or filter any tool's JSON output or make multiple read-only calls. ",
-            "Pass optional input as in js({code:'return input.filter(x => x.enabled)',input:[{enabled:true}]}). ",
-            "Use await tools.call(name,args) for mode ({}), mcp_get (static or active/inactive catalogs), mcp, or job (get). ",
-            "mcp and await tools.mcp(source,tool,args) allow only apps/providers, apps/discover and apps/tools. ",
-            "job and await tools.wait(receipt) read only discovery receipts issued in this invocation. ",
-            "Return JSON for {result,calls}. Undefined becomes null. No recursive js, Node.js or OS APIs. ",
+            "Write JavaScript in code. Call tools as functions inside it, then filter or combine their results. ",
+            "Example: const m = await tools.mode(); if (!m.connected) return []; ",
+            "const r = await tools.wait(await tools.apps.providers()); return r.mcp_result.value.providers.map(p => p.label); ",
+            "Only code is required. Optional input is JSON you already have from another call. ",
+            "Read-only queries: tools.mode(), tools.mcp_get(args), tools.apps.providers(), tools.apps.discover(), tools.apps.tools(args). ",
+            "tools.wait(receipt) waits for a catalog query from this invocation. ",
+            "Return JSON for {result,calls}. Runs in embedded QuickJS without Node.js, browser or OS APIs. ",
             "Two concurrent scripts, 30 s each, 8 MiB heap, 256 KiB stack. UTF-8 code and each JSON value are limited to 64 KiB, ",
             "with 4 MiB total callback JSON per script."
         ),
         object(
             json!({
-                "code":{"type":"string","maxLength":crate::script_engine::MAX_BYTES,"description":"Async JavaScript function body."},
-                "input":{"description":"Optional JSON value available as input."}
+                "code":{"type":"string","maxLength":crate::script_engine::MAX_BYTES,"description":"Async JavaScript function body. Use await for tool calls and return the result."},
+                "input":{"description":"Optional existing JSON data, available as the variable input. Omit when fetching results inside code."}
             }),
             &["code"],
         ),

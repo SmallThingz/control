@@ -1,24 +1,17 @@
 # Scripting Control tools
 
-Use the top-level `js` tool to parse or filter JSON output from any tool, or to run several read-only Control queries procedurally. Supply `code` as a JavaScript async function body and optional JSON `input`. Return a JSON-serializable value. Control runs the body in embedded QuickJS with ordinary language features such as loops, promises and array methods.
+Put the JavaScript you want to run in the `js` tool's `code` field. Call tools as functions inside the script. Each result is an ordinary JavaScript value you can use in the next call. Only `code` is required.
 
-Inside a script, `await tools.call("mode", {})` checks the connection and `tools.call("mcp_get", args)` discovers tools. `tools.mcp("apps", operation, args)` supports `providers`, `discover` and `tools`. For a queued query, pass its receipt to `await tools.wait(receipt)`. To process output from a command, file operation or another app action, run it through its normal tool and pass the resulting JSON as `input`.
-
-```json
-{"code":"return input.filter(row => row.enabled).map(row => row.label);","input":[{"label":"Notes","enabled":true},{"label":"Mail","enabled":false}]}
-```
-
-
-For example, this script checks the connection, lists the connected apps, and returns each app's first page of tool names. Save the JavaScript body as `catalog.js` to run it from a shell, or send the same body as `js.code` directly from an MCP client.
+This example checks the connection, lists the connected apps, and returns each app's first page of tool names. Send this body as `code` or save it as `catalog.js` for the shell example below.
 
 ```js
-const status = await tools.call("mode", {});
+const status = await tools.mode();
 if (!status.connected) return [];
-const catalog = await tools.wait(await tools.mcp("apps", "providers", {}));
+const catalog = await tools.wait(await tools.apps.providers());
 if (catalog.mcp_result?.status !== "ok") throw new Error("App discovery failed");
 const pages = [];
 for (const provider of catalog.mcp_result.value.providers) {
-  const receipt = await tools.wait(await tools.mcp("apps", "tools", {
+  const receipt = await tools.wait(await tools.apps.tools({
     provider: provider.id,
     route_ref: provider.route_ref
   }));
@@ -32,6 +25,10 @@ return pages;
 ```sh
 node scripts/control-mcp.mjs js catalog.js </dev/null | jq '.result'
 ```
+
+The optional `input` field lets you pass in JSON you already have, such as output from a previous tool call. If `input` is an array of rows, the script can simply `return input.filter(row => row.enabled)`. For live queries, the script gets its data directly from the tool functions.
+
+The available queries are `tools.mode()`, `tools.mcp_get(args)`, `tools.apps.providers()`, `tools.apps.discover()`, and `tools.apps.tools(args)`. Use `tools.wait(receipt)` for queued discoveries from the same script. The generic forms `tools.call(name, args)` and `tools.mcp("apps", operation, args)` support the same reads.
 
 Each invocation has a fresh QuickJS runtime, an 8 MiB JavaScript heap and a 30-second deadline. Code, input and the returned JSON value each have a 64 KiB limit. Scripts use standard JavaScript promises and JSON. Node.js, browser APIs, timers, filesystem and network access are unavailable inside the runtime. There is no fixed number of queries per script. A script error or timeout can happen after an earlier tool has taken effect. For recovery, use that tool's normal receipt or request key.
 
