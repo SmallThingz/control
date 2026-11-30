@@ -15,16 +15,19 @@ const ORIGIN: &str = "https://rc.example.com";
 const CALLBACK: &str = "https://chatgpt.com/connector_platform_oauth_redirect";
 fn setup() -> (tempfile::TempDir, Arc<OAuthState>, Router) {
     let dir = tempfile::tempdir().unwrap();
-    let path = dir.path().join("owner.key");
+    write_fixture_owner(dir.path());
+    let (state, app) = reopen(dir.path());
+    (dir, state, app)
+}
+fn write_fixture_owner(dir: &std::path::Path) {
+    let path = dir.join("owner.key");
     std::fs::write(&path, OWNER).unwrap();
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
-        std::fs::set_permissions(dir.path(), std::fs::Permissions::from_mode(0o700)).unwrap();
+        std::fs::set_permissions(dir, std::fs::Permissions::from_mode(0o700)).unwrap();
         std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600)).unwrap();
     }
-    let (state, app) = reopen(dir.path());
-    (dir, state, app)
 }
 fn config(dir: &std::path::Path) -> OAuthConfig {
     OAuthConfig {
@@ -1496,31 +1499,151 @@ async fn cimd_consent_to_production_mcp_mode_offline() {
 async fn separate_oauth_grants_cannot_share_script_state_for_the_same_agent_label() {
     use crate::protocol_version_tests::{reply, rpc};
     use serde_json::json;
+    const ACTOR: &str = "same-agent-label";
+    const EMPTY: &str = "return [load('x') === undefined, history().entries.length]";
+    const SAVED: &str = "return [load('x'), history().entries.some(e => e.name === 'mode')]";
+
+    async fn script(app: &Router, bearer: &str, actor: &str, code: &str) -> serde_json::Value {
+        let response = rpc(app, bearer, "tools/call", json!({"name":"js","arguments":{"code":code},
+            "_meta":{"openai/session":actor}})).await;
+        assert_eq!(response.status(), StatusCode::OK);
+        let result = &reply(response).await["result"];
+        assert_eq!(result["isError"], false, "{result}");
+        result["structuredContent"]["result"].clone()
+    }
+
     let (_dir, oauth, routes) = setup();
     let hub = Arc::new(std::sync::Mutex::new(crate::Hub::default()));
-    crate::phone_request(hub.clone(), "/phone/session".parse().unwrap(),
-        json!({"targets":["android"]})).unwrap();
-    let service = crate::mcp_router(move || Ok(crate::Phone::new(hub.clone(), None)));
+    let pair = || crate::phone_request(hub.clone(), "/phone/session".parse().unwrap(),
+        json!({"targets":["android"]})).unwrap().0["session"].as_str().unwrap().to_owned();
+    let session = pair();
+    let shared = hub.clone();
+    let service = crate::mcp_router(move || Ok(crate::Phone::new(shared.clone(), None)));
     let app = crate::authenticated_mcp(service, INTERNAL.into(), Some(oauth));
-    let mut access = Vec::new();
+    let mut grants = Vec::new();
     for verifier in ["a".repeat(43), "b".repeat(43)] {
         let code = code_for(&routes, &verifier, CIMD).await;
         let response = exchange_for(&routes, CIMD, &code, &verifier).await;
         assert_eq!(response.status(), StatusCode::OK);
-        access.push(response_json(response).await["access_token"].as_str().unwrap().to_owned());
+        grants.push(response_json(response).await);
     }
+    let first = grants[0]["access_token"].as_str().unwrap();
+    let second = grants[1]["access_token"].as_str().unwrap();
     for (token, code, expected) in [
-        (&access[0], "save('x', 17); return load('x')", json!(17)),
-        (&access[1], "return [load('x') === undefined, history().entries.length]", json!([true, 0])),
-        (&access[0], "return load('x')", json!(17)),
+        (first, "save('x', 17); return load('x')", json!(17)),
+        (second, EMPTY, json!([true, 0])),
+        (first, "return load('x')", json!(17)),
     ] {
-        let response = rpc(&app, token, "tools/call", json!({"name":"js","arguments":{"code":code},
-            "_meta":{"openai/session":"same-agent-label"}})).await;
-        assert_eq!(response.status(), StatusCode::OK);
-        let result = &reply(response).await["result"];
-        assert_eq!(result["isError"], false, "{result}");
-        assert_eq!(result["structuredContent"]["result"], expected);
+        assert_eq!(script(&app, token, ACTOR, code).await, expected);
     }
+    let mode = rpc(&app, first, "tools/call", json!({"name":"mode","arguments":{},
+        "_meta":{"openai/session":ACTOR}})).await;
+    assert_eq!(mode.status(), StatusCode::OK);
+    assert!(reply(mode).await["result"]["content"].as_array().is_some_and(|items| !items.is_empty()));
+
+    let refresh = grants[0]["refresh_token"].as_str().unwrap();
+    let wrong_client = refresh_for(&routes, "remote-control", refresh).await;
+    assert_eq!(wrong_client.status(), StatusCode::BAD_REQUEST);
+    assert_eq!(response_json(wrong_client).await["error"], "invalid_grant");
+    let rotation = refresh_for(&routes, CIMD, refresh).await;
+    assert_eq!(rotation.status(), StatusCode::OK);
+    let rotated = response_json(rotation).await;
+    let bearer = rotated["access_token"].as_str().unwrap();
+    assert_ne!(bearer, first);
+    assert_eq!(script(&app, bearer, ACTOR, SAVED).await, json!([17, true]));
+    assert_eq!(script(&app, bearer, "another-actor", EMPTY).await, json!([true, 0]));
+    assert_eq!(script(&app, second, ACTOR,
+        "return [load('x') === undefined, history().entries.some(e => e.name === 'mode')]").await,
+        json!([true, false]));
+    assert_eq!(access(&routes, first).await, StatusCode::OK);
+
+    let disconnected = crate::phone_request(hub.clone(), "/phone/disconnect".parse().unwrap(),
+        json!({"session":session})).unwrap().0;
+    assert_eq!(disconnected["ok"], true);
+    assert_ne!(pair(), session);
+    assert_eq!(script(&app, bearer, ACTOR, EMPTY).await, json!([true, 0]));
+}
+
+#[tokio::test]
+async fn supervised_refresh_of_unlinked_snapshot_starts_isolated_family_and_rejects_replay() {
+    use crate::http_auth::ScriptCredential;
+    use crate::pending_oauth::{Activation, PendingConfig, PendingOAuthGate};
+
+    async fn scope(app: &Router, bearer: &str) -> String {
+        let request = Request::builder().uri("/mcp")
+            .header(header::AUTHORIZATION, format!("Bearer {bearer}"))
+            .body(Body::empty()).unwrap();
+        let response = app.clone().oneshot(request).await.unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        String::from_utf8(to_bytes(response.into_body(), 256).await.unwrap().to_vec()).unwrap()
+    }
+
+    let root = tempfile::tempdir().unwrap();
+    let generation = "01234567-89ab-cdef-0123-456789abcdef";
+    let dir = root.path().join(generation);
+    std::fs::create_dir(&dir).unwrap();
+    write_fixture_owner(&dir);
+    let (first, second) = {
+        let (_state, app) = reopen(&dir);
+        (issue(&app).await, issue(&app).await)
+    };
+    let path = dir.join("oauth-tokens.json");
+    let snapshot: serde_json::Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+    assert_eq!(snapshot["version"], 2);
+    for kind in ["access", "refresh"] {
+        let rows = snapshot[kind].as_array().unwrap();
+        assert_eq!(rows.len(), 2);
+        assert!(rows.iter().all(|row| row.as_object().unwrap().len() == 3
+            && row.get("hash").is_some() && row.get("expires").is_some()
+            && row["client_id"] == "remote-control"));
+    }
+
+    // Inspect the scope only after the real supervised router authenticates the bearer.
+    let gate = PendingOAuthGate::new(PendingConfig {
+        owner_key_file: dir.join("owner.key"), token_state_file: path,
+        token_generation: generation.into(),
+    }, INTERNAL.into(), 18766, 18765, Arc::new(std::sync::Mutex::new(crate::Hub::default())),
+        |_| Router::new().route("/mcp", get(|axum::Extension(key): axum::Extension<ScriptCredential>|
+            async move { key.scope("same-agent-label") }))).unwrap();
+    let lease = gate.lease();
+    assert_eq!(gate.activate(&lease.native_lease, lease.generation, ORIGIN), Activation::Ready);
+    let app = gate.public_router();
+    let first_access = first["access_token"].as_str().unwrap();
+    let second_access = second["access_token"].as_str().unwrap();
+    let first_scope = scope(&app, first_access).await;
+    let second_scope = scope(&app, second_access).await;
+    assert_ne!(first_scope, second_scope);
+
+    let original = first["refresh_token"].as_str().unwrap();
+    let (a, b) = tokio::join!(refresh(&app, original), refresh(&app, original));
+    let (accepted, replay) = if a.status() == StatusCode::OK { (a, b) } else { (b, a) };
+    assert_eq!(accepted.status(), StatusCode::OK);
+    assert_eq!(replay.status(), StatusCode::BAD_REQUEST);
+    assert_eq!(response_json(replay).await["error"], "invalid_grant");
+    let rotation = response_json(accepted).await;
+    let new_scope = scope(&app, rotation["access_token"].as_str().unwrap()).await;
+    assert_ne!(new_scope, first_scope);
+    assert_ne!(new_scope, second_scope);
+    assert_eq!(scope(&app, first_access).await, first_scope);
+    assert_eq!(scope(&app, second_access).await, second_scope);
+
+    let next = refresh(&app, rotation["refresh_token"].as_str().unwrap()).await;
+    assert_eq!(next.status(), StatusCode::OK);
+    let next = response_json(next).await;
+    let bearer = next["access_token"].as_str().unwrap();
+    assert_eq!(scope(&app, bearer).await, new_scope);
+    let independent = refresh(&app, second["refresh_token"].as_str().unwrap()).await;
+    assert_eq!(independent.status(), StatusCode::OK);
+    let independent = response_json(independent).await;
+    let independent_scope = scope(&app, independent["access_token"].as_str().unwrap()).await;
+    assert_ne!(independent_scope, new_scope);
+    assert_ne!(independent_scope, second_scope);
+    assert_ne!(independent_scope, first_scope);
+
+    assert!(gate.close(&lease.native_lease, lease.generation));
+    assert_eq!(access(&app, bearer).await, StatusCode::SERVICE_UNAVAILABLE);
+    assert_eq!(refresh(&app, next["refresh_token"].as_str().unwrap()).await.status(),
+        StatusCode::SERVICE_UNAVAILABLE);
 }
 
 #[tokio::test]
