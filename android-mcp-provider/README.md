@@ -27,36 +27,46 @@ This does not require a separate repository or a published Maven coordinate. Kee
 
 ## Register tools
 
-Subclass `McpProviderService` and return a stable collection from `registeredTools()`. The [sample service](../samples/mcp-provider/src/main/java/app/smallthingz/mcp/sample/SampleProviderService.java) shows a complete read, persistent setting update and dialog handler.
+For tools used only through a bound service, implement `registeredTools()` on `McpProviderService`. For durable jobs, use one immutable tool catalog for both startup paths. Register your Application class with `android:name=".MyApp"` on the manifest's `<application>` element (or add this initialization to your existing Application). After each process restart, initialize the current catalog before a worker calls `requireJobAccess`, even if the service has yet to bind.
 
 ```java
-public final class MyProvider extends McpProviderService {
-    @Override protected Collection<McpTool> registeredTools() {
-        return Arrays.asList(
+// MyApp.java
+public final class MyApp extends Application {
+    static List<McpTool> tools;
+
+    @Override public void onCreate() {
+        super.onCreate();
+        SharedPreferences settings = getSharedPreferences("settings", MODE_PRIVATE);
+        tools = Collections.unmodifiableList(Arrays.asList(
             McpTool.action("get_compact_layout",
                 "Read this app's saved compact-layout setting.", "1",
                 McpInputs.none(), (call, args) -> McpTool.result(
-                    "Current compact-layout setting.", new JSONObject().put("enabled",
-                        getSharedPreferences("settings", MODE_PRIVATE)
-                            .getBoolean("compact_layout", false)))),
+                    "Current compact-layout setting.",
+                    new JSONObject().put("enabled", settings.getBoolean("compact_layout", false)))),
             McpTool.action("set_compact_layout",
                 "Change this app's saved compact-layout setting.", "1",
                 McpInputs.none().bool("enabled", "Use compact layout."),
                 (call, args) -> {
                     boolean enabled = args.bool("enabled");
                     call.requireAccess();
-                    boolean saved = getSharedPreferences("settings", MODE_PRIVATE)
-                        .edit().putBoolean("compact_layout", enabled).commit();
-                    if (!saved) return McpTool.error(
-                        "Could not save the setting. Read its current value before retrying.",
-                        "save_failed");
+                    if (!settings.edit().putBoolean("compact_layout", enabled).commit()) {
+                        return McpTool.error("Could not save the setting. Read it before retrying.", "save_failed");
+                    }
                     return McpTool.result("Compact-layout setting saved.",
                         new JSONObject().put("enabled", enabled));
                 })
-        );
+        ));
+        McpProviderService.initialize(this, MyProvider.class, tools);
     }
 }
+
+// MyProvider.java
+public final class MyProvider extends McpProviderService {
+    @Override protected Collection<McpTool> registeredTools() { return MyApp.tools; }
+}
 ```
+
+The Application keeps these handlers for the life of the process. Capture application-scoped dependencies such as the preferences above. Keep Activity and View instances out of the catalog. A `.ui` handler receives the current Activity when it runs. On creation the service registers the catalog returned by `registeredTools()`. The SDK registry retains only tool names and fingerprints per service and rejects a different catalog within that process. The [sample service](../samples/mcp-provider/src/main/java/app/smallthingz/mcp/sample/SampleProviderService.java) shows a settings read, persistent update and dialog handler.
 
 `McpInputs` builds required boolean, string and signed 64-bit integer arguments. It rejects missing, extra or incorrectly typed fields before invoking the handler. Strings are not silently converted into booleans or numbers. For richer schemas, construct `McpTool` with a standard descriptor and validate every argument in your handler before any effect; throw `McpTool.InvalidArguments` for invalid input.
 
@@ -118,14 +128,18 @@ For an already-open native dialog, expose its app-owned state instead of driving
 
 ## Consent and revocation
 
-Approval identifies the requesting app, this provider and the registered capabilities. Grants bind the Binder UID, package, installation time, current signing certificates, service, tool schemas and scope versions. Changing a schema, scope text or `scopeVersion` requires fresh approval. Increment `scopeVersion` whenever behavior widens without another descriptor change.
+When the user enables the provider in Control, the SDK consent screen identifies the requester, provider and tools. Allow records one grant in the SDK ledger. Later calls within that grant use the recorded approval. Grants bind the caller's UID, package, installation time and current signing certificates to the service and approved tool fingerprints. Changing a tool's schema, scope text or `scopeVersion` requires fresh approval for that tool. Increment `scopeVersion` whenever behavior widens without another descriptor change.
 
-The SDK rechecks authorization before execution and before returning a result. Call `call.requireAccess()` immediately before deferred effects or a later commit. A completed revocation prevents subsequent admission; it cannot undo effects that already happened. Do not retain a `McpCall` for indefinite background jobs: calls have a five-second admission deadline.
-
-Control Settings OFF uses the provider's durable revision/watermark protocol. Apps can also revoke locally, off the main thread:
+In the provider's settings, load the immutable approval list off the main thread. Show each recorded installation's `packageName` and approved `scopeNames`. These rows describe recorded approvals, including after restart. The SDK checks the current installation and catalog when admitting work.
 
 ```java
-McpProviderService.revoke(context, MyProvider.class, caller);
+List<McpApproval> clients = McpProviderService.approvedClients(context, MyProvider.class);
+```
+
+When the user selects Revoke on a row, pass that row's opaque installation key back to the same service off the main thread. Refresh the list after the write succeeds.
+
+```java
+McpProviderService.revokeClient(context, MyProvider.class, selected.installationKey);
 ```
 
 Alternatively, revoke every caller of this service:
@@ -134,11 +148,51 @@ Alternatively, revoke every caller of this service:
 McpProviderService.revokeAll(context, MyProvider.class);
 ```
 
-These methods return after persistence succeeds and throw if it fails. The sample includes a user-facing Revoke access button. Durable grants survive provider process restart. Uncompleted consent requests expire after ten minutes or process death; rotation does not extend the deadline. Request fresh consent after expiry. There can be at most 64 pending offers across the provider process; a new caller/service pair at capacity receives unavailable without advancing its revision. Expiring an offer does not remove an existing approved grant or its revocation history. Back or Deny grants nothing.
+The sample’s **Approved clients** list shows the package, install time, UID, abbreviated signing ID and approved tools for each recorded installation. **Revoke access** acts on one row. **Revoke all MCP access** applies to the service. The list refreshes on resume and after successful revocation. [Sample approval UI](../samples/mcp-provider/src/main/java/app/smallthingz/mcp/sample/ApprovedClientsView.java).
+
+Revocation returns after persistence succeeds and throws if it fails. Durable grants survive provider process restart. When the SDK opens its own schema v1 database, it adds the job-reference table in place and preserves its recorded approvals and revocation history.
+
+Uncompleted consent requests expire after ten minutes or process death; rotation does not extend the deadline. Request fresh consent after expiry. There can be at most 64 pending offers across the provider process; a new caller/service pair at capacity receives unavailable without advancing its revision. Expiring an offer does not remove an existing approved grant or its revocation history. Back or Deny grants nothing.
+
+## Authorize a durable job
+
+A job is app-owned work that may run after the original RPC returns or the process restarts. The app owns its job IDs, queue, progress, outputs and cancellation. The SDK stores authorization for the originating tool. Start, status and cancel are ordinary scoped tool calls, each with its own five-second deadline.
+
+| Export tool | Handler contract |
+| --- | --- |
+| `start_export` | Look up the app’s durable receipt for this caller installation and request ID. On a retry, return the existing job and state. For a new export, assign a service-unique job ID, capture authorization inside the start handler, and persist the receipt and reference before making the job runnable. Return the job ID and `queued` once accepted. |
+| `get_export_status` | Check that the job belongs to the authenticated caller installation. Return its recorded state and any completed result. A stable request ID lets the caller find the original job after a lost start reply. |
+| `cancel_export` | Check the same ownership and record cancellation. Return `cancel_requested` while the worker is stopping and `cancelled` once it has stopped. |
+
+Call `captureForJob` synchronously on the thread running the admitted handler, before it returns and within the original RPC deadline. A posted callback or a retained `McpCall` cannot capture later. Capture writes SQLite synchronously, so use a worker-backed `.action` for routine job starts. A capture storage failure is reported as provider unavailable. Keep the reference private and return the app job ID and status.
+
+```java
+String reference = call.captureForJob(jobId);
+```
+
+While a reference is live, capturing the same service and job ID returns that reference only for the same caller installation, approved revision and tool fingerprint. A conflicting live capture fails. After release or pruning of a revoked grant’s reference, a newly authorized capture for that job ID can return a new reference. Use the app’s durable receipt to prevent a retried start from executing the export twice. The SDK allows up to 1,024 live references in total. If a new job fails to enqueue, reconcile its durable state and release its reference once the app knows the job will never run.
+
+On the worker, load the saved ID and reference. Check cancellation and call the following before starting protected work and again immediately before publishing or committing a later effect.
+
+```java
+McpProviderService.requireJobAccess(context, MyProvider.class, jobId, reference);
+```
+
+Each check reads the current SDK grant, verifies the installed caller, and matches the original approved revision and the tool fingerprint in the initialized catalog. A later approval cannot revive the old job. The worker check has no five-second RPC deadline. Capturing or checking a reference never extends the original RPC. Revocation can race an effect already admitted and cannot roll it back.
+
+If the local job check throws `SecurityException`, stop the stale job. `IllegalArgumentException` indicates a malformed job ID or reference. `IllegalStateException` indicates missing catalog initialization. A `SQLiteException` indicates a storage failure. Keep protected work paused while resolving the failure and recheck before retrying.
+
+On completion, cancellation or terminal failure, clean up app-owned resources and partial output, record the actual outcome, and release the exact reference. Keep the reference until release succeeds so cleanup can retry after restart, even if the caller has lost access.
+
+```java
+McpProviderService.releaseJobAccess(context, MyProvider.class, jobId, reference);
+```
+
+Release is idempotent. Transient worker retries keep the reference while the job is live.
 
 ## Completion and retries
 
-Each service serializes RPC dispatch on a bounded worker; its idle thread expires. Action handlers run on that worker, and UI handlers run on the main thread. Queue time counts toward the five-second deadline, which is checked again before returning the result. Keep work bounded and release owned resources in `finally`. The SDK does not automatically replay a tool. A timeout, lost reply, or revocation after execution can leave an operation's outcome uncertain. Read the existing operation receipt or current state before retrying a mutation. For long operations, register start/status/cancel tools and return an app-owned operation ID; the app owns cancellation and progress.
+Each service serializes RPC dispatch on a bounded worker; its idle thread expires. Action handlers run on that worker, and UI handlers run on the main thread. Queue time counts toward the five-second deadline, which is checked again before returning the result. Keep work bounded and release owned resources in `finally`. The SDK does not automatically replay a tool. A timeout, lost reply, or revocation after execution can leave an operation's outcome uncertain. Read the existing operation receipt or current state before retrying a mutation.
 
 In a Control `apps/batch`, earlier successful calls may already have taken effect when a later call fails. Return absolute settings and stable identifiers so the agent can reconcile partial completion. Do not claim transactionality across tools.
 
@@ -151,6 +205,6 @@ Tool catalogs are paginated within Control's receipt limit. Large results should
   :android-mcp-provider:assembleRelease :samples:mcp-provider:assembleDebug
 ```
 
-Install the sample in an ordinary test environment, open it, and enable it in Control Integrations. Approve its SDK-owned consent dialog. Read `get_status`, call `set_show_details` and read it back. With the sample focused, call `open_status_dialog`. Turn access off in Control and verify further calls are denied. Re-enable only with fresh consent; also exercise the sample's Revoke access button.
+Install the sample in an ordinary test environment, open it, and enable it in Control Integrations. Approve its SDK-owned consent dialog. Read `get_status`, call `set_show_details` and read it back. With the sample focused, call `open_status_dialog` and dismiss it. In **Approved clients**, find Control and tap its **Revoke access** button. Verify the row disappears after refresh and further calls are denied. Re-enable with fresh consent, then turn access off in Control to exercise revocation from the client.
 
 Local unit and component tests do not by themselves establish installed, cross-app Binder or user-consent acceptance. Keep those results distinct when qualifying an app.

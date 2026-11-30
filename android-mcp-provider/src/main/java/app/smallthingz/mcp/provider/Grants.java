@@ -7,10 +7,13 @@ import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteOpenHelper;
 import android.os.SystemClock;
 import java.io.File;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.Iterator;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.json.JSONException;
@@ -31,7 +34,7 @@ final class Grants extends SQLiteOpenHelper {
 
     private Grants(Context app) {
         super(app, new File(app.getNoBackupFilesDir(), "android-mcp-provider-v2.db").getPath(),
-                null, 1, db -> { throw new IllegalStateException("Corrupt provider grant database"); });
+                null, 2, db -> { throw new IllegalStateException("Corrupt provider grant database"); });
     }
 
     @Override public void onCreate(SQLiteDatabase db) {
@@ -39,8 +42,13 @@ final class Grants extends SQLiteOpenHelper {
                 + " watermark INTEGER NOT NULL, approved INTEGER NOT NULL, scopes TEXT NOT NULL,"
                 + " PRIMARY KEY(service, caller), CHECK(0 <= watermark AND watermark <= issued),"
                 + " CHECK(approved = 0 OR (watermark < approved AND approved <= issued)))");
+        Jobs.createTable(db);
     }
     @Override public void onUpgrade(SQLiteDatabase db, int from, int to) {
+        if (from == 1 && to == 2) {
+            Jobs.createTable(db);
+            return;
+        }
         throw new IllegalStateException("Unsupported grant database version");
     }
 
@@ -62,10 +70,14 @@ final class Grants extends SQLiteOpenHelper {
     }
 
     synchronized State read(String service, McpCaller caller) {
+        return read(service, caller.key());
+    }
+
+    private State read(String service, String callerKey) {
         State state = new State();
         try (Cursor c = getReadableDatabase().query("grants",
                 new String[]{"issued", "watermark", "approved", "scopes"}, "service=? AND caller=?",
-                new String[]{service, caller.key()}, null, null, null)) {
+                new String[]{service, callerKey}, null, null, null)) {
             if (c.moveToFirst()) {
                 state.issued = c.getLong(0);
                 state.watermark = c.getLong(1);
@@ -76,10 +88,26 @@ final class Grants extends SQLiteOpenHelper {
         return state;
     }
 
-    private void write(String service, McpCaller caller, State s) {
+    synchronized List<McpApproval> approvedClients(String service) {
+        List<McpApproval> approvals = new ArrayList<>();
+        try (Cursor rows = getReadableDatabase().query("grants",
+                new String[]{"caller", "approved", "scopes"}, "service=? AND approved > watermark",
+                new String[]{service}, null, null, "caller ASC")) {
+            while (rows.moveToNext()) {
+                JSONObject scopes = new JSONObject(rows.getString(2));
+                if (scopes.length() == 0) continue;
+                List<String> names = new ArrayList<>(scopes.length());
+                for (Iterator<String> keys = scopes.keys(); keys.hasNext();) names.add(keys.next());
+                approvals.add(new McpApproval(rows.getString(0), rows.getLong(1), names));
+            }
+        } catch (JSONException e) { throw new IllegalStateException("Invalid stored scopes", e); }
+        return Collections.unmodifiableList(approvals);
+    }
+
+    private void write(String service, String callerKey, State s) {
         ContentValues v = new ContentValues();
         v.put("service", service);
-        v.put("caller", caller.key());
+        v.put("caller", callerKey);
         v.put("issued", s.issued);
         v.put("watermark", s.watermark);
         v.put("approved", s.approved);
@@ -87,7 +115,7 @@ final class Grants extends SQLiteOpenHelper {
         getWritableDatabase().replaceOrThrow("grants", null, v);
     }
 
-    private void endTransaction(SQLiteDatabase db) {
+    void endTransaction(SQLiteDatabase db) {
         try {
             db.endTransaction();
         } catch (RuntimeException failure) {
@@ -122,33 +150,34 @@ final class Grants extends SQLiteOpenHelper {
             fingerprints = keys;
         }
 
-        boolean isFor(String service, McpCaller caller) {
-            return this.service.equals(service) && this.caller.key().equals(caller.key());
+        boolean isFor(String service, String callerKey) {
+            return this.service.equals(service) && caller.key().equals(callerKey);
         }
     }
 
     synchronized Pending issue(String service, String activity, McpCaller caller, Collection<McpTool> tools) {
         pruneExpired();
-        if (pending.size() >= MAX_PENDING && pending.values().stream().noneMatch(p -> p.isFor(service, caller))) {
+        String callerKey = caller.key();
+        if (pending.size() >= MAX_PENDING && pending.values().stream().noneMatch(p -> p.isFor(service, callerKey))) {
             throw new IllegalStateException("Too many pending consent requests");
         }
         SQLiteDatabase db = getWritableDatabase();
         Pending next;
         db.beginTransaction();
         try {
-            State s = read(service, caller);
+            State s = read(service, callerKey);
             if (s.issued == Long.MAX_VALUE) throw new IllegalStateException("Consent revisions exhausted");
             next = new Pending(service, activity, caller, ++s.issued, tools);
-            write(service, caller, s);
+            write(service, callerKey, s);
             db.setTransactionSuccessful();
         } finally { endTransaction(db); }
-        retire(service, caller, next.revision);
+        retire(service, callerKey, next.revision);
         pending.put(next.token, next);
         return next;
     }
 
-    private void retire(String service, McpCaller caller, long cutoff) {
-        pending.values().removeIf(p -> p.isFor(service, caller) && p.revision <= cutoff);
+    private void retire(String service, String callerKey, long cutoff) {
+        pending.values().removeIf(p -> p.isFor(service, callerKey) && p.revision <= cutoff);
     }
 
     private void pruneExpired() {
@@ -183,7 +212,7 @@ final class Grants extends SQLiteOpenHelper {
             }
             s.approved = p.revision;
             s.scopes = scopes;
-            write(p.service, p.caller, s);
+            write(p.service, p.caller.key(), s);
             db.setTransactionSuccessful();
         } finally { endTransaction(db); }
         pending.remove(p.token);
@@ -192,21 +221,30 @@ final class Grants extends SQLiteOpenHelper {
     synchronized void cancel(Pending p) { pending.remove(p.token, p); }
 
     synchronized State revoke(String service, McpCaller caller, Long cutoff) {
+        return revoke(service, caller.key(), cutoff);
+    }
+
+    synchronized void revokeClient(String service, String installationKey) {
+        if (installationKey == null) throw new IllegalArgumentException("Missing installation key");
+        revoke(service, installationKey, null);
+    }
+
+    private State revoke(String service, String callerKey, Long cutoff) {
         SQLiteDatabase db = getWritableDatabase();
         State s;
         db.beginTransaction();
         try {
-            s = read(service, caller);
+            s = read(service, callerKey);
             long through = cutoff == null ? s.issued : cutoff;
             if (through < 0 || through > s.issued) throw new SecurityException();
             if (through > s.watermark) {
                 s.watermark = through;
                 if (s.approved <= through) { s.approved = 0; s.scopes = new JSONObject(); }
-                write(service, caller, s);
+                write(service, callerKey, s);
             }
             db.setTransactionSuccessful();
         } finally { endTransaction(db); }
-        retire(service, caller, s.watermark);
+        retire(service, callerKey, s.watermark);
         return s;
     }
 

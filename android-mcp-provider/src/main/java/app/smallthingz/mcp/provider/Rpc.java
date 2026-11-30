@@ -39,10 +39,11 @@ final class Rpc {
                 McpCall call = admit.forTool(tool);
                 call.requireAccess();
                 JSONObject result;
-                try { result = tool.handler.call(call, args); }
+                try { result = call.invoke(() -> tool.handler.call(call, args)); }
                 catch (McpCall.Revoked | McpCall.Unavailable stale) { throw stale; }
                 catch (McpTool.InvalidArguments invalid) { return error(id, -32602, "Invalid tool arguments"); }
                 catch (Exception failure) { result = McpTool.error("Tool execution failed"); }
+                finally { call.finish(); }
                 call.requireAccess();
                 if (result == null || result.optJSONArray("content") == null
                         || (result.has("isError") && !(result.opt("isError") instanceof Boolean)))

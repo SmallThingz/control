@@ -66,7 +66,7 @@ public final class McpUi {
                 throw new McpCall.Unavailable();
             // The final grant read orders the admitted start against completed revocation.
             call.requireAccess();
-            return handler.call(exact.cast(current), call, inputs);
+            return call.invoke(() -> handler.call(exact.cast(current), call, inputs));
         });
         if (!main.post(task)) throw new IllegalStateException("Main thread unavailable");
         try {

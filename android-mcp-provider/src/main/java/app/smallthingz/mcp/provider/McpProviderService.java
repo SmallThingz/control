@@ -17,6 +17,7 @@ import app.smallthingz.mcp.android.v1.IAndroidMcpProvider;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Map;
+import java.util.List;
 import java.util.TreeMap;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.ConcurrentHashMap;
@@ -31,6 +32,7 @@ public abstract class McpProviderService extends Service {
     private static final long TIMEOUT_MS = 5000;
     // Component names and idle executors survive Service recreation, without retaining a Context.
     private static final Map<String, ThreadPoolExecutor> WORKERS = new ConcurrentHashMap<>();
+    private static final Map<String, Map<String, String>> CATALOGS = new ConcurrentHashMap<>();
     private Map<String, McpTool> tools;
     private String service;
     private Grants grants;
@@ -48,6 +50,7 @@ public abstract class McpProviderService extends Service {
         }
         if (catalog.isEmpty()) throw new IllegalArgumentException("Register at least one tool");
         tools = Collections.unmodifiableMap(catalog);
+        initialize(this, getClass(), tools.values());
         work = WORKERS.computeIfAbsent(service, component -> {
             ThreadPoolExecutor executor = new ThreadPoolExecutor(1, 1, 10, TimeUnit.SECONDS,
                     new ArrayBlockingQueue<>(16), task -> new Thread(task, "Android MCP provider"));
@@ -79,6 +82,50 @@ public abstract class McpProviderService extends Service {
     /** Off-main provider settings operation. Returns only after durable service-wide revocation. */
     public static void revokeAll(Context context, Class<? extends McpProviderService> serviceClass) {
         Grants.get(context).revokeAll(new ComponentName(context, serviceClass).flattenToString());
+    }
+
+    /** Settings inventory of stored approvals, not a statement that each caller is still installed. */
+    public static List<McpApproval> approvedClients(Context context, Class<? extends McpProviderService> serviceClass) {
+        return Grants.get(context).approvedClients(new ComponentName(context, serviceClass).flattenToString());
+    }
+
+    /** Revoke exactly the installation key returned by approvedClients, including outstanding offers. */
+    public static void revokeClient(Context context, Class<? extends McpProviderService> serviceClass,
+                                    String installationKey) {
+        Grants.get(context).revokeClient(new ComponentName(context, serviceClass).flattenToString(), installationKey);
+    }
+
+    /** Initialize from Application.onCreate when jobs can resume before the service starts. */
+    public static void initialize(Context context, Class<? extends McpProviderService> serviceClass,
+                                  Collection<McpTool> registeredTools) {
+        String service = new ComponentName(context, serviceClass).flattenToString();
+        TreeMap<String, String> catalog = new TreeMap<>();
+        for (McpTool tool : registeredTools) {
+            if (catalog.put(tool.name, tool.fingerprint) != null) throw new IllegalArgumentException("Duplicate tool name");
+        }
+        if (catalog.isEmpty()) throw new IllegalArgumentException("Register at least one tool");
+        Map<String, String> snapshot = Collections.unmodifiableMap(catalog);
+        CATALOGS.compute(service, (key, previous) -> {
+            if (previous != null && !previous.equals(snapshot))
+                throw new IllegalStateException("Initialize and registeredTools must use the same current tool catalog");
+            return snapshot;
+        });
+    }
+
+    /** Revalidate the original approval immediately before each background-job effect. */
+    public static void requireJobAccess(Context context, Class<? extends McpProviderService> serviceClass,
+                                        String jobId, String reference) {
+        String service = new ComponentName(context, serviceClass).flattenToString();
+        Map<String, String> catalog = CATALOGS.get(service);
+        if (catalog == null)
+            throw new IllegalStateException("Call McpProviderService.initialize from Application.onCreate before resuming jobs");
+        Jobs.requireCurrent(context, service, jobId, reference, catalog);
+    }
+
+    /** Release a completed or cancelled job's reference. Repeating the same release is harmless. */
+    public static void releaseJobAccess(Context context, Class<? extends McpProviderService> serviceClass,
+                                        String jobId, String reference) {
+        Jobs.release(context, new ComponentName(context, serviceClass).flattenToString(), jobId, reference);
     }
 
     private final IAndroidMcpProvider.Stub binder = new IAndroidMcpProvider.Stub() {
@@ -150,7 +197,9 @@ public abstract class McpProviderService extends Service {
         try {
             check(caller, captured.approved, null, deadline);
             response = Rpc.reply(input, tools, captured,
-                    tool -> new McpCall(caller, deadline, () -> check(caller, captured.approved, tool, deadline)));
+                    tool -> new McpCall(caller, deadline, () -> check(caller, captured.approved, tool, deadline),
+                            (jobId, checkCapture) -> Jobs.capture(getApplicationContext(), service, caller, captured.approved,
+                                    tool, jobId, checkCapture, CATALOGS)));
             check(caller, captured.approved, null, deadline);
         } catch (SecurityException revoked) { status = DENIED; }
         catch (Exception failure) { status = UNAVAILABLE; }

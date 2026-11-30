@@ -2,7 +2,6 @@ package app.smallthingz.mcp.sample;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
-import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.graphics.Insets;
@@ -21,14 +20,13 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.Switch;
 import android.widget.TextView;
-import android.widget.Toast;
-import app.smallthingz.mcp.provider.McpProviderService;
 import app.smallthingz.mcp.provider.McpUi;
 
 public final class MainActivity extends Activity {
     private static final String DIALOG_SHOWING = "dialogShowing";
 
     private SharedPreferences settings;
+    private ApprovedClientsView approvedClients;
     private Switch showDetails;
     private ScrollView menu;
     private Button openStatus;
@@ -65,10 +63,8 @@ public final class MainActivity extends Activity {
         openStatus.setOnClickListener(view -> showStatusDialog());
         content.addView(openStatus);
 
-        Button revoke = new Button(this);
-        revoke.setText(R.string.revoke_access);
-        revoke.setOnClickListener(view -> revokeAccess(revoke));
-        content.addView(revoke);
+        approvedClients = new ApprovedClientsView(this);
+        content.addView(approvedClients);
 
         menu = new ScrollView(this);
         menu.addView(content);
@@ -140,9 +136,11 @@ public final class MainActivity extends Activity {
     @Override protected void onResume() {
         super.onResume();
         McpUi.attach(this);
+        approvedClients.resume();
     }
 
     @Override protected void onPause() {
+        approvedClients.pause();
         McpUi.detach(this);
         super.onPause();
     }
@@ -153,6 +151,7 @@ public final class MainActivity extends Activity {
     }
 
     @Override protected void onDestroy() {
+        approvedClients.pause();
         unregisterDialogBack();
         super.onDestroy();
     }
@@ -213,26 +212,5 @@ public final class MainActivity extends Activity {
             dialogBack = null;
             getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(callback);
         }
-    }
-
-    private void revokeAccess(Button button) {
-        button.setEnabled(false);
-        Context app = getApplicationContext();
-        new Thread(() -> {
-            int message;
-            try {
-                McpProviderService.revokeAll(app, SampleProviderService.class);
-                message = R.string.access_revoked;
-            } catch (RuntimeException failure) {
-                message = R.string.revoke_failed;
-            }
-            int feedback = message;
-            runOnUiThread(() -> {
-                if (!isDestroyed()) {
-                    button.setEnabled(true);
-                    Toast.makeText(this, feedback, Toast.LENGTH_SHORT).show();
-                }
-            });
-        }, "Revoke sample MCP access").start();
     }
 }
