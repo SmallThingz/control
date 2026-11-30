@@ -364,18 +364,31 @@ pub(super) fn discover_tool() -> Tool {
 pub(super) fn js_tool() -> Tool {
     Tool::new(
         "js",
-        concat!(
-            "Filter JSON or chain read-only calls in QuickJS. Example: ",
-            "const r = await tools.wait(await tools.apps.providers()); return r.mcp_result.value.providers.map(p => p.label); ",
-            "Also: tools.mode(), tools.mcp_get(args), tools.apps.discover(), tools.apps.tools(args). ",
-            "Paired conversation helpers are synchronous. save(k,v,ttlSeconds=900) keeps JSON up to 24 h. ",
-            "load(k) returns undefined if missing. Call remove(k) when done. ",
-            "history(limit?,before?) pages through your tool calls as {entries,next_cursor}. Use memory for long-lived notes. ",
-            "Returns {result,calls}. 30 s deadline, 64 KiB/value. No Node, browser or OS APIs."
-        ),
+        "Filter JSON and chain read-only calls in QuickJS. Paired conversations support state.save, state.load, state.remove and state.history.",
         object(
             json!({
-                "code":{"type":"string","maxLength":crate::script_engine::MAX_BYTES,"description":"Async function body. Use return for the result."}
+                "code":{
+                    "type":"string",
+                    "maxLength":crate::script_engine::MAX_BYTES,
+                    "description":concat!(
+                        "Async body. Return JSON or use console.log(...) for newline-delimited output. Errors report the failed line and executed counts when available. ",
+                        "Await tools.mode(), tools.mcp_get(args?), tools.apps.providers(), tools.apps.discover() or tools.apps.tools(args). ",
+                        "tools.call and tools.mcp use the same allowlist. tools.wait(receipt) and job/get require this run's discovery receipt. ",
+                        "Synchronous state.save(k,v,ttlSeconds=900) caps TTL at 24 h. state.load(k) returns undefined if missing. ",
+                        "Use state.remove(k) when done and memory for long-lived data. ",
+                        "state.history(limit?,before?) returns {entries,next_cursor}. ",
+                        "In async runs, await stdin.read() for a chunk or null at EOF. 30 s, 64 KiB per body or value. No Node or OS APIs."
+                    ),
+                    "examples":[
+                        "const r = await tools.wait(await tools.apps.providers()); return r.mcp_result.value.providers.map(p => p.label);",
+                        "for (let chunk; (chunk = await stdin.read()) !== null;) console.log(chunk);"
+                    ]
+                },
+                "async":{"type":"boolean","default":false,"description":concat!(
+                    "Return {run,status}. Poll interact({run,op:'read'}) using next_cursor as cursor. ",
+                    "Check answer and is_error at a closed empty page. write/eof take seq from 0. ",
+                    "Use stop to interrupt and reap to release a finished run."
+                )}
             }),
             &["code"],
         ),

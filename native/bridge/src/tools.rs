@@ -740,11 +740,11 @@ impl ServerHandler for Phone {
             ),
             Tool::new(
                 "interact",
-                "Read or control a run. Drain to a closed empty page and check output_end. On read_pending reuse the cursor. Check delivered_seq and input_error after writes.",
+                "Read or control an exec or async js run. For js, read text/next_cursor and the terminal answer, then reap. Write stdin with seq and text, or send eof. For exec, drain to closed empty output and check output_end, delivered_seq and input_error.",
                 queued(
                     json!({
-                        "run":proof_schema("Run key from exec."),
-                        "op":{"type":"string", "enum":["read","write","eof","stop"]},
+                        "run":{"type":"string","pattern":"^(js-)?[0-9a-f]{64}$","description":"Run key from exec or async js."},
+                        "op":{"type":"string", "enum":["read","write","eof","stop","reap"],"description":"reap releases a finished js run."},
                         "cursor":{"type":"integer", "minimum":0, "description":"0 or next_cursor, in bytes."},
                         "limit":{"type":"integer", "minimum":4, "maximum":16384, "default":8192, "description":"Max child bytes."},
                         "seq":{"type":"integer", "minimum":0, "description":"Start writes/EOF at 0. Advance on acceptance. Reuse seq for an exact retry."},
@@ -841,6 +841,8 @@ impl ServerHandler for Phone {
         let credential = context.extensions.get::<axum::http::request::Parts>()
             .and_then(|parts| parts.extensions.get::<crate::http_auth::ScriptCredential>());
         let scope = credential.zip(actor.as_deref()).map(|(c, a)| c.scope(a));
+        let script_io = name == "interact" && args.as_ref()
+            .and_then(|a| a.get("run")).and_then(Value::as_str).is_some_and(|s| s.starts_with("js-"));
         let capture = scope.as_ref().map(|_| crate::script_history::ScriptHistory::capture(
             name, args.as_ref().unwrap(),
         ));
@@ -849,7 +851,16 @@ impl ServerHandler for Phone {
             self.check_gate()?;
             hub.sweep();
             let session = hub.app_tool_session().map(str::to_owned);
+            if let Some(owner) = context.extensions.get::<crate::script_tools::ScriptOwner>() {
+                if context.ct.is_cancelled() {
+                    return Ok(tool_error("js cancelled").into());
+                }
+                if session.as_deref() != Some(owner.pairing.as_str()) {
+                    return Ok(tool_error("The phone pairing for this script ended").into());
+                }
+            }
             let existing = match name {
+                "interact" if script_io => None,
                 "skills" | "memory" | "messaging" | "js" => None,
                 "mode" if args.as_ref().is_some_and(JsonObject::is_empty) => {
                     let mut mode = Self::mode(&hub);
@@ -880,6 +891,19 @@ impl ServerHandler for Phone {
             Some(Ok(value)) if name == "job" => self.transfer_job(value, session.as_deref()),
             Some(Ok(value)) => CallToolResult::success(vec![ContentBlock::text(value.to_string())]),
             Some(Err(error)) => tool_error(error),
+            None if script_io => {
+                let mut hub = self.hub.lock().unwrap();
+                self.check_gate()?;
+                hub.sweep();
+                let reply = owner.as_ref().and_then(|owner| {
+                    hub.script_runs(&owner.pairing).map(|runs| runs.interact(&owner.scope, args.as_ref().unwrap()))
+                });
+                match reply {
+                    Some(Ok(value)) => CallToolResult::structured(value),
+                    Some(Err(error)) => tool_error(error),
+                    None => tool_error("Script interaction requires the original paired conversation"),
+                }
+            }
             None if name == "js" => {
                 let mut script_context = context.clone();
                 script_context.extensions.insert(ScriptCallback);

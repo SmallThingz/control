@@ -22,7 +22,7 @@ const STACK_BYTES: usize = 256 * 1024;
 // Compile the body as a function argument. It cannot escape into this bootstrap.
 // Capture the JSON builtins and remove JS-visible string compilers before calling it.
 const START: &str = r#"
-((source, host, ttlCapAdvisory) => {
+((source, host, ttlCapAdvisory, byteLimit) => {
     const AsyncFunction = Object.getPrototypeOf(async function() {}).constructor;
     const run = new AsyncFunction("tools", '"use strict";\n' + source);
     for (const fn of [function(){}, async function(){}, function*(){}, async function*(){}]) {
@@ -93,6 +93,89 @@ const START: &str = r#"
                 throw new TypeError("invalid snapshot history reply");
             return page;
         }},
+    });
+    const state = Object.freeze({__proto__: null, save, load, remove, history});
+    const {keys, getOwnPropertyDescriptor} = Object;
+    const asString = String;
+    const {apply} = Reflect;
+    const slice = String.prototype.slice;
+    const lineEscapes = {__proto__: null, "\r": "\\r", "\n": "\\n", "\u2028": "\\u2028", "\u2029": "\\u2029"};
+    function logLine(values) {
+        let line = "";
+        const ancestors = {__proto__: null};
+        function append(text) {
+            // UTF-16 length is a lower bound; the native callback checks the full UTF-8 envelope.
+            if (text.length > byteLimit - line.length) throw new RangeError("log exceeds script byte limit");
+            line += text;
+        }
+        function visit(value, depth) {
+            if (typeof value === "object" && value !== null) {
+                const array = isArray(value);
+                const proto = getPrototypeOf(value);
+                if (!array && proto !== objectPrototype && proto !== null) {
+                    value = "[Object]";
+                } else {
+                    for (let i = 0; i < depth; i++) {
+                        if (ancestors[i] === value) { append('"[Circular]"'); return; }
+                    }
+                    if (depth >= 64) throw new RangeError("log value is too deeply nested");
+                    ancestors[depth] = value;
+                    const names = array ? null : keys(value);
+                    const count = array ? value.length : names.length;
+                    append(array ? "[" : "{");
+                    for (let i = 0; i < count; i++) {
+                        if (i) append(",");
+                        const key = array ? i : names[i];
+                        if (!array) {
+                            if (key.length > byteLimit - line.length) throw new RangeError("log exceeds script byte limit");
+                            append(stringify(key)); append(":");
+                        }
+                        const prop = getOwnPropertyDescriptor(value, key);
+                        visit(!prop ? null : hasOwn(prop, "value") ? prop.value : "[Accessor]", depth + 1);
+                    }
+                    append(array ? "]" : "}");
+                    delete ancestors[depth];
+                    return;
+                }
+            }
+            if (typeof value === "function") value = "[Function]";
+            if (typeof value === "bigint") value = asString(value) + "n";
+            if (typeof value === "symbol" || value === undefined ||
+                (typeof value === "number" && !isFinite(value))) value = asString(value);
+            if (typeof value === "string" && value.length > byteLimit - line.length)
+                throw new RangeError("log exceeds script byte limit");
+            append(depth === 0 && typeof value === "string" ? value : stringify(value));
+        }
+        for (let i = 0; i < values.length; i++) {
+            if (i) append(" ");
+            visit(values[i], 0);
+        }
+        const text = line;
+        line = "";
+        let start = 0;
+        for (let i = 0; i < text.length; i++) {
+            const escaped = lineEscapes[text[i]];
+            if (escaped !== undefined) {
+                append(apply(slice, text, [start, i]));
+                append(escaped);
+                start = i + 1;
+            }
+        }
+        append(start ? apply(slice, text, [start]) : text);
+        return line;
+    }
+    Object.defineProperties(globalThis, {
+        state: {value: state},
+        console: {value: Object.freeze({__proto__: null, log(...values) {
+            if (invoke("$log", {__proto__: null, text: logLine(values)}) !== null)
+                throw new TypeError("invalid console.log reply");
+        }})},
+        stdin: {value: Object.freeze({__proto__: null, read() {
+            if (arguments.length !== 0) throw new TypeError("expected stdin.read()");
+            const chunk = invoke("$stdin", {__proto__: null});
+            if (chunk !== null && typeof chunk !== "string") throw new TypeError("invalid stdin.read reply");
+            return chunk;
+        }})},
     });
     const tools = Object.freeze({
         async call(name, args = {}) {
@@ -182,20 +265,66 @@ fn encode(value: &Value) -> Result<Vec<u8>, &'static str> {
     Ok(out.0)
 }
 
-fn diagnostic(ctx: &Ctx<'_>, error: rquickjs::Error) -> String {
-    if !error.is_exception() {
-        return error.to_string();
-    }
-    let thrown = ctx.catch();
-    let message = if let Some(string) = thrown.as_string() {
-        string.to_string().ok()
+fn user_location(code: &str, stack: &str, compiling: bool) -> Option<(usize, Option<usize>)> {
+    // QuickJS's AsyncFunction adds two lines before its body. START prepends one strict directive.
+    const PREFIX_LINES: usize = 3;
+    let source = code
+        .replace("\r\n", "\n")
+        .replace(['\r', '\u{2028}', '\u{2029}'], "\n");
+    stack.lines().take(64).find_map(|frame| {
+        let frame = frame.strip_prefix("    at ")?;
+        let coordinates = if compiling {
+            frame.strip_prefix("<input>:")?
+        } else {
+            // JSON.parse can also supply a bare "<input>" frame, for the JSON text.
+            frame.strip_suffix(')')?.rsplit_once(" (<input>:")?.1
+        };
+        let (raw_line, raw_column) = coordinates.split_once(':')?;
+        let line = raw_line.parse::<usize>().ok()?.checked_sub(PREFIX_LINES)?;
+        let index = line.checked_sub(1)?;
+        let Some(text) = source.split('\n').nth(index) else {
+            // A parse error on AsyncFunction's generated closing "})" points at user EOF.
+            if compiling && index == source.split('\n').count() && matches!(raw_column, "1" | "2") {
+                let last = source.rsplit('\n').next()?;
+                return Some((index, Some(last.chars().count() + 1)));
+            }
+            return None;
+        };
+        // QuickJS columns are one-based UTF-8 byte offsets. Report Unicode character columns.
+        let column = raw_column
+            .parse::<usize>()
+            .ok()
+            .and_then(|n| n.checked_sub(1))
+            .and_then(|bytes| text.get(..bytes))
+            .map(|prefix| prefix.chars().count() + 1);
+        Some((line, column))
+    })
+}
+
+fn diagnostic(ctx: &Ctx<'_>, error: rquickjs::Error, code: &str, compiling: bool) -> String {
+    let (message, location) = if error.is_exception() {
+        let thrown = ctx.catch();
+        let exception = thrown.as_exception();
+        let message = thrown
+            .as_string()
+            .and_then(|s| s.to_string().ok())
+            .or_else(|| exception.and_then(|e| e.message()))
+            .filter(|s| !s.is_empty())
+            .unwrap_or_else(|| "JavaScript exception".into());
+        let location = exception
+            .and_then(|e| e.stack())
+            .and_then(|stack| user_location(code, &stack, compiling));
+        (message, location)
     } else {
-        thrown.as_exception().and_then(|e| e.message())
+        (error.to_string(), None)
     };
-    match message.filter(|s| !s.is_empty()) {
-        Some(s) => s.chars().take(512).collect(),
-        None => "JavaScript exception".into(),
-    }
+    let suffix = match location {
+        Some((line, Some(column))) => format!(" (line {line}, column {column})"),
+        Some((line, None)) => format!(" (line {line})"),
+        None => String::new(),
+    };
+    let end = message.floor_char_boundary((512 - suffix.len()).min(message.len()));
+    format!("{}{suffix}", &message[..end])
 }
 
 pub(crate) fn run_script<F, C>(
@@ -262,8 +391,9 @@ where
         let launched = (|| {
             let start: Function = ctx.eval(START)?;
             let host = Function::new(ctx.clone(), MutFn::new(invoke))?;
-            start.call::<_, Promise>((code, host, SNAPSHOT_TTL_ADVISORY))
+            start.call::<_, Promise>((code, host, SNAPSHOT_TTL_ADVISORY, MAX_BYTES as u32))
         })();
+        let compiling = launched.is_err();
 
         let result = (|| {
             let promise = launched?;
@@ -299,7 +429,7 @@ where
             }
         })();
         active.set(false);
-        result.map_err(|e| diagnostic(&ctx, e))
+        result.map_err(|e| diagnostic(&ctx, e, code, compiling))
     });
     budget.check()?;
     answer
@@ -392,13 +522,15 @@ mod tests {
         let result = run_script(
             r#"
                 const original = {list: [1, null, false]};
-                const saved = save("object", original);
+                if (!Object.isFrozen(state) || state.save !== save || state.load !== load ||
+                    state.remove !== remove || state.history !== history) throw new Error("state bindings");
+                const saved = state.save("object", original);
                 original.list[0] = 2;
-                const loaded = load("object");
+                const loaded = state.load("object");
                 loaded.list[0] = 3;
                 globalThis.save("null", null, 17);
                 return [saved === undefined, load("object"), load("null") === null,
-                        load("absent") === undefined, remove("object"), remove("object"),
+                        load("absent") === undefined, state.remove("object"), remove("object"),
                         load("object") === undefined];
             "#,
             Instant::now() + MAX_DURATION,
@@ -443,7 +575,7 @@ mod tests {
     fn history_preserves_page_order_and_forwards_the_opaque_cursor() {
         let result = run_script(
             r#"
-                const newest = history();
+                const newest = state.history();
                 const older = history(50, newest.next_cursor);
                 return [newest.entries, older.entries, older.next_cursor];
             "#,
@@ -551,9 +683,10 @@ mod tests {
             .unwrap_err();
             assert!(err.contains("invalid snapshot"), "{code}: {err}");
         }
-        assert_eq!(
-            run("return { toJSON() { save('late', 1); } }").unwrap_err(),
-            "script has finished"
+        assert!(
+            run("return { toJSON() { save('late', 1); } }")
+                .unwrap_err()
+                .starts_with("script has finished (line 1, column ")
         );
     }
 
@@ -620,6 +753,8 @@ mod tests {
             "tools.call('$load', {key:'x'})",
             "tools.call('$remove', {key:'x'})",
             "tools.call('$history', {limit:10})",
+            "tools.call('$log', {text:'hi'})",
+            "tools.call('$stdin', {})",
             "tools.call('$future', {})",
             "tools.mcp('apps', 'providers', {}, {receipt_continuation:true})",
             "tools.wait({id:'job'}, {extra:true})",
@@ -635,6 +770,116 @@ mod tests {
                 "{expression}"
             );
         }
+    }
+
+    #[test]
+    fn console_and_stdin_use_private_synchronous_callbacks() {
+        let expected_line = r#"hello\nworld {"n":[1,true,null],"access":"[Accessor]","self":"[Circular]"} 4n undefined"#;
+        let mut lines = [expected_line, ""].into_iter();
+        let mut chunks = [json!(""), json!("line\n"), Value::Null].into_iter();
+        let result = run_script(
+            r#"
+                const obj = {n: [1, true, null], get access() { throw "getter ran"; }};
+                obj.self = obj;
+                if (console.log("hello\nworld", obj, 4n, undefined) !== undefined) throw "log return";
+                console.log();
+                return [stdin.read(), await stdin.read(), stdin.read(), Object.isFrozen(stdin),
+                        Object.isFrozen(console), typeof process, typeof require];
+            "#,
+            Instant::now() + MAX_DURATION,
+            || false,
+            move |name, args| match name {
+                "$log" => {
+                    assert_eq!(args, json!({"text":lines.next().unwrap()}));
+                    Ok(Value::Null)
+                }
+                "$stdin" => {
+                    assert_eq!(args, json!({}));
+                    Ok(chunks.next().unwrap())
+                }
+                _ => panic!("unexpected route {name}"),
+            },
+        );
+        assert_eq!(
+            result.unwrap(),
+            json!(["", "line\n", null, true, true, "undefined", "undefined"])
+        );
+    }
+
+    #[test]
+    fn console_limits_the_whole_utf8_line_before_dispatch() {
+        let result = run_script(
+            r#"
+                const space = 65536 - JSON.stringify({text:""}).length;
+                const exact = "é".repeat(Math.floor(space / 2)) + "x".repeat(space % 2);
+                console.log(exact);
+                for (const value of [exact + "x", {long: "a".repeat(65536)}, "\n".repeat(32768)]) {
+                    try { console.log(value); } catch (e) {
+                        if (e.message.includes("byte limit")) continue;
+                        throw e;
+                    }
+                    throw "oversized log accepted";
+                }
+                return true;
+            "#,
+            Instant::now() + MAX_DURATION,
+            || false,
+            |name, args| {
+                assert_eq!(name, "$log");
+                assert_eq!(serde_json::to_vec(&args).unwrap().len(), MAX_BYTES);
+                Ok(Value::Null)
+            },
+        );
+        assert_eq!(result.unwrap(), true);
+        assert!(
+            run("stdin.read(1)")
+                .unwrap_err()
+                .starts_with("expected stdin.read()")
+        );
+        for (code, reason) in [
+            ("stdin.read()", "invalid stdin.read reply"),
+            ("console.log()", "invalid console.log reply"),
+        ] {
+            let err = run_script(
+                code,
+                Instant::now() + MAX_DURATION,
+                || false,
+                |_, _| Ok(json!(1)),
+            )
+            .unwrap_err();
+            assert!(err.starts_with(reason), "{err}");
+        }
+    }
+
+    #[test]
+    fn diagnostics_report_quickjs_user_locations_only() {
+        assert_eq!(
+            run("await Promise.resolve();\n\n throw new Error('boom')").unwrap_err(),
+            "boom (line 3, column 12)"
+        );
+        assert_eq!(
+            run("await Promise.resolve();\n await tools.call('no')").unwrap_err(),
+            "unexpected tool dispatch (line 2, column 14)"
+        );
+        let syntax = run("const x = 1;\n  const broken = ;").unwrap_err();
+        assert!(syntax.ends_with("(line 2, column 18)"), "{syntax}");
+        let eof = run("const x = 1;\nreturn (").unwrap_err();
+        assert!(eof.ends_with("(line 2, column 9)"), "{eof}");
+        assert_eq!(
+            run("try {\n  const s='é🦊'; throw new Error('x');\n} catch(e){throw e}").unwrap_err(),
+            "x (line 2, column 27)"
+        );
+        let parse = run("const x = 1;\nJSON.parse('\\n\\n\\n?')").unwrap_err();
+        assert!(parse.ends_with("(line 2, column 6)"), "{parse}");
+        assert_eq!(
+            run("await Promise.resolve(); throw 'plain'").unwrap_err(),
+            "plain"
+        );
+        let long = run("throw new Error('🦊'.repeat(1000))").unwrap_err();
+        assert!(
+            long.len() <= 512 && long.ends_with("(line 1, column 21)"),
+            "{long}"
+        );
     }
 
     #[test]

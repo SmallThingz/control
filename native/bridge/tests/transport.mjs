@@ -255,17 +255,27 @@ export async function runTransport(mcp, device, store) {
   }
   var tools = catalog_by_name((await rpc("tools/list", {}, one))[0]["result"]["tools"]);
   assert(truth(eq(setOf(tools), new Set(["mode", "cd", "context", "exec", "interact", "read", "write", "patch", "mcp_get", "mcp", "js", "job", "skills", "memory", "messaging"]))), "Transport assertion 201");
-  assert.deepEqual(Object.keys(tools.js.inputSchema.properties), ['code']);
+  const jsProperties = tools.js.inputSchema.properties;
+  assert.deepEqual(setOf(jsProperties), new Set(['code', 'async']));
   assert.deepEqual(tools.js.inputSchema.required, ['code']);
   assert.equal(tools.js.inputSchema.additionalProperties, false);
-  assert.equal(tools.js.inputSchema.properties.code.type, 'string');
-  assert.equal(tools.js.inputSchema.properties.code.maxLength, 65536);
+  assert.equal(jsProperties.code.type, 'string');
+  assert.equal(jsProperties.code.maxLength, 65536);
+  assert.equal(jsProperties.async.type, 'boolean');
+  assert.equal(jsProperties.async.default, false);
+  assert.match(tools.js.description, /QuickJS/);
+  for (const method of ['state.load', 'state.history']) {
+    assert(tools.js.description.includes(method), `Missing ${method} in the js tool description`);
+  }
   for (const detail of [
-    'QuickJS', 'tools.mode()', 'tools.mcp_get', 'tools.apps.', 'wait', '64 KiB', '30 s',
-    'save(k,v,ttlSeconds=900)', 'load(k)', 'undefined', 'remove(k)',
-    'history(limit?,before?)', '{entries,next_cursor}', '24 h', 'memory',
-  ]) assert(tools.js.description.includes(detail), `Missing public js description detail: ${detail}`);
-  assert.match(tools.js.description, /Example:[\s\S]*?\bawait\s+tools\.[\s\S]*?\breturn\b/i);
+    'tools.mode()', 'tools.mcp_get', 'tools.apps.providers()', 'tools.apps.discover()', 'tools.apps.tools',
+    'tools.wait(receipt)', '64 KiB', '30 s', 'console.log', 'stdin.read()', 'null at EOF',
+    'state.save(k,v,ttlSeconds=900)', 'state.load(k)', 'undefined', 'state.remove(k)',
+    'state.history(limit?,before?)', '{entries,next_cursor}', '24 h', 'memory',
+  ]) assert(jsProperties.code.description.includes(detail), `Missing js code guidance: ${detail}`);
+  assert(jsProperties.code.examples.some(code => code.includes('await tools.') && code.includes('return')));
+  assert(jsProperties.code.examples.some(code => code.includes('await stdin.read()')));
+  assert(tools.interact.inputSchema.properties.op.enum.includes('reap'));
   assert.equal(await call(one, 'function', { code: 'return 1' }, true), 'Unknown tool');
   assert(truth(eq(tools["mcp"]["_meta"]["openai/fileParams"], ["file"])), "Transport assertion 205");
   assert(truth(tools["mcp_get"]["annotations"]["readOnlyHint"] === true), "Transport assertion 206");
@@ -433,11 +443,16 @@ export async function runTransport(mcp, device, store) {
   assert(truth(eq((await call(one, "mode")), {"connected": false, "allowed_modes": [], "user_requests_supported": false})), "Transport assertion 364");
   (await call(one, "ui", {"action": "open_termux"}, true));
   (await call(one, "mcp", {"op": "providers"}, true));
-  async function storageJs(client, actor, code, expectError = false) {
-    const params = { name: 'js', arguments: { code } };
+  // Send the caller's exact arguments, including for JS runs handled by interact.
+  async function scopedTool(client, actor, name, args, expectError = false) {
+    const params = { name, arguments: args };
     if (actor !== null) params._meta = { 'openai/session': actor };
     const [{ result }] = await rpc('tools/call', params, client);
     assert.equal(result.isError, expectError, JSON.stringify(result));
+    return result;
+  }
+  async function storageJs(client, actor, code, expectError = false) {
+    const result = await scopedTool(client, actor, 'js', { code }, expectError);
     const payload = result.structuredContent;
     assert.equal(payload.calls, 0, 'Local storage helpers must not dispatch public tools');
     assert.equal(Object.hasOwn(payload, 'advisory'), false, 'Ordinary calls omit the TTL advisory');
@@ -446,23 +461,125 @@ export async function runTransport(mcp, device, store) {
   }
   const storageOwner = 'snapshot-owner';
   assert.equal(await storageJs(one, null, 'return 42'), 42);
-  await storageJs(one, storageOwner, "save('persist', 1)", true);
+  await storageJs(one, storageOwner, "state.save('persist', 1)", true);
+  for (const [args, diagnostic] of [
+    [{}, /requires a string code/], [{ code: 7 }, /requires a string code/],
+    [{ code: 'return 1', input: null }, /js accepts code and optional async\. Put values inside code or use state\.load\(key\)\./],
+    [{ code: 'return 1', async: 'true' }, /async must be true or false/],
+    [{ code: 'return 1', async: null }, /async must be true or false/],
+  ]) {
+    const { structuredContent: failure } = await scopedTool(one, null, 'js', args, true);
+    assert.equal(failure.calls, 0);
+    assert.match(failure.error, diagnostic);
+  }
+  {
+    const { structuredContent: answer } = await scopedTool(one, null, 'js', {
+      code: "console.log('first'); console.log('second')", async: false,
+    });
+    assert.equal(answer.result, null);
+    assert.equal(answer.calls, 0);
+    assert.match(answer.output, /^first\nsecond\n?$/);
+  }
 
   var termux_pairing = (await phone("session", {"targets": ["termux"]}));
+  {
+    const actor = 'js-diagnostics';
+    const code = [
+      'await tools.mode()',
+      "state.save('attempt', 17); console.log('saved')",
+      "throw new Error('fixture failure')",
+    ].join('\n');
+    const { structuredContent: failure } = await scopedTool(one, actor, 'js', { code }, true);
+    assert.match(failure.error, /fixture failure/);
+    assert.match(failure.error, /(?:line\s+|:)3\b/i);
+    assert.match(failure.output, /^saved\n?$/);
+    assert.equal(failure.calls, 1);
+    const executed = Object.fromEntries(failure.executed.map(({ tool, ...counts }) => [tool, counts]));
+    assert.equal(failure.executed.length, 2);
+    assert.deepEqual(executed.mode, { started: 1, completed: 1, failed: 0 });
+    assert.deepEqual(executed['state.save'], { started: 1, completed: 1, failed: 0 });
+    assert.equal(await storageJs(two, actor, "return state.load('attempt')"), 17);
+    assert.equal(await storageJs(two, actor, "return state.remove('attempt')"), true);
+  }
+  {
+    const actor = 'interactive-owner';
+    const code = [
+      "console.log('ready')",
+      'const chunks = []',
+      'for (let s; (s = await stdin.read()) !== null;) { chunks.push(s); console.log(s); }',
+      'return chunks',
+    ].join('\n');
+    const start = await scopedTool(one, actor, 'js', { code, async: true });
+    const { run, status } = start.structuredContent;
+    assert.equal(typeof run, 'string');
+    assert.ok(run.length > 0);
+    assert.equal(status, 'running');
+    async function runOp(args, expectError = false, caller = actor) {
+      const reply = await scopedTool(two, caller, 'interact', { run, ...args }, expectError);
+      if (!expectError) return reply.structuredContent;
+    }
+    let text = '';
+    let cursor;
+    async function readUntil(ready) {
+      const deadline = Date.now() + 8_000;
+      do {
+        const frame = await runOp(cursor === undefined ? { op: 'read' } : { op: 'read', cursor });
+        assert.equal(typeof frame.text, 'string');
+        assert.equal(typeof frame.status, 'string');
+        assert.equal(typeof frame.output_closed, 'boolean');
+        assert.equal(frame.next_cursor, (cursor ?? 0) + Buffer.byteLength(frame.text));
+        cursor = frame.next_cursor;
+        text += frame.text;
+        if (ready(frame)) return frame;
+        assert.equal(frame.output_closed, false, `JS output closed early: ${JSON.stringify(frame)}`);
+        await delay(20);
+      } while (Date.now() < deadline);
+      assert.fail(`Timed out reading JS run at cursor ${cursor}: ${text}`);
+    }
+    const live = await readUntil(() => text.includes('ready'));
+    assert.equal(live.output_closed, false);
+    assert.equal(Object.hasOwn(live, 'answer'), false);
+    for (const args of [
+      { op: 'read' }, { op: 'write', seq: 0, text: 'foreign' }, { op: 'eof', seq: 0 },
+      { op: 'stop' }, { op: 'reap' },
+    ]) await runOp(args, true, 'interactive-other');
+    await runOp({ op: 'read' }, true, null);
+    await runOp({ op: 'reap' }, true);
+    await runOp({ op: 'write', text: 'missing seq' }, true);
+    await runOp({ op: 'write', seq: 0, text: 'first' });
+    await readUntil(() => text.includes('first'));
+    await runOp({ op: 'write', seq: 1, text: 'café' });
+    await runOp({ op: 'eof' }, true);
+    await runOp({ op: 'eof', seq: 2 });
+    const terminal = await readUntil(frame => frame.output_closed);
+    assert.match(text, /^ready\nfirst\ncafé\n?$/);
+    assert.equal(terminal.status, 'completed');
+    assert.equal(terminal.is_error, false);
+    assert.deepEqual(terminal.answer.result, ['first', 'café']);
+    assert.equal(terminal.answer.calls, 0);
+    const drained = await runOp({ op: 'read', cursor });
+    assert.equal(drained.text, '');
+    assert.equal(drained.output_closed, true);
+    assert.equal(drained.next_cursor, cursor);
+    await runOp({ op: 'reap' }, true, 'interactive-other');
+    assert.equal((await runOp({ op: 'reap' })).status, 'reaped');
+    await runOp({ op: 'read' }, true);
+  }
   {
     const ownerJs = code => storageJs(one, storageOwner, code);
     const otherJs = code => storageJs(two, 'snapshot-other', code);
     const data = { labels: ['Notes', 'Mail'], page: 2 };
-    assert.equal(await ownerJs(`return save('persist', ${JSON.stringify(data)}) === undefined`), true);
+    assert.equal(await ownerJs('return Object.isFrozen(state)'), true);
+    assert.equal(await ownerJs(`return state.save('persist', ${JSON.stringify(data)}) === undefined`), true);
     await post(mcp, '/mcp', { jsonrpc: '2.0', id: ++request_id, method: 'tools/call',
       params: { name: 'js', arguments: { code: "remove('persist')" }, _meta: { 'openai/session': storageOwner } },
     }, 'b', one, 401);
-    assert.deepEqual(await ownerJs("return load('persist')"), data);
-    assert.equal(await otherJs("return load('persist') === undefined"), true);
-    assert.equal(await otherJs("return remove('persist')"), false);
+    assert.deepEqual(await ownerJs("return load('persist')"), data); // Legacy alias reads the same state.
+    assert.equal(await otherJs("return state.load('persist') === undefined"), true);
+    assert.equal(await otherJs("return state.remove('persist')"), false);
     await otherJs("save('persist', 'other')");
-    assert.deepEqual(await ownerJs("return load('persist')"), data);
-    assert.equal(await otherJs("return remove('persist')"), true);
+    assert.deepEqual(await ownerJs("return state.load('persist')"), data);
+    assert.equal(await otherJs("return state.remove('persist')"), true);
 
     await ownerJs("save('nullable', null)");
     assert.equal(await ownerJs("return load('nullable') === null"), true);
@@ -476,7 +593,7 @@ export async function runTransport(mcp, device, store) {
     }
     assert.equal(await ownerJs("return save('long', 0, 86400) === undefined"), true);
     const [{ result: capped }] = await rpc('tools/call', { name: 'js', _meta: { 'openai/session': storageOwner },
-      arguments: { code: "save('long', 24, 86401); return 'other result'" },
+      arguments: { code: "state.save('long', 24, 86401); return 'other result'" },
     }, one);
     assert.equal(capped.isError, false);
     assert.equal(capped.structuredContent.result, 'other result');
@@ -499,7 +616,7 @@ export async function runTransport(mcp, device, store) {
     for (const [name, args] of [['mode', {}], ['mcp_get', { name: 'apps' }]]) {
       await raw_call(one, { name, arguments: args, _meta: { 'openai/session': actor } });
     }
-    const latest = await historyJs("return history(1)");
+    const latest = await historyJs("return state.history(1)");
     assert.equal(latest.entries.length, 1);
     assert.equal(latest.entries[0].name, 'mcp_get');
     assert.equal(latest.entries[0].success, true);

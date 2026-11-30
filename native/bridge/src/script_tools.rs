@@ -1,5 +1,5 @@
 //! QuickJS host bindings for read-only catalog queries and their own receipts.
-use crate::{mcp_provider::ProviderRequest, script_engine, tools::Phone};
+use crate::{mcp_provider::ProviderRequest, script_engine, script_runs::ScriptRun, tools::Phone};
 use rmcp::{
     ServerHandler,
     model::{CallToolRequestParams, CallToolResponse, CallToolResult, JsonObject},
@@ -11,7 +11,7 @@ use std::{
     collections::HashMap,
     io::{self, Write},
     sync::{
-        Arc,
+        Arc, Mutex,
         atomic::{AtomicBool, AtomicUsize, Ordering},
     },
     time::{Duration, Instant},
@@ -232,6 +232,58 @@ struct Adapter {
     exhausted: Arc<AtomicBool>,
     ttl_capped: Arc<AtomicBool>,
     calls: Arc<AtomicUsize>,
+    report: Arc<Mutex<ScriptReport>>,
+    interactive: Option<Arc<ScriptRun>>,
+}
+
+#[derive(Default, Serialize)]
+struct ExecutionCount {
+    tool: &'static str,
+    started: usize,
+    completed: usize,
+    failed: usize,
+}
+
+#[derive(Default)]
+struct ScriptReport {
+    output: String,
+    executed: Vec<ExecutionCount>,
+}
+
+impl ScriptReport {
+    fn start(&mut self, tool: &'static str) -> usize {
+        let index = self
+            .executed
+            .iter()
+            .position(|entry| entry.tool == tool)
+            .unwrap_or_else(|| {
+                self.executed.push(ExecutionCount {
+                    tool,
+                    ..Default::default()
+                });
+                self.executed.len() - 1
+            });
+        self.executed[index].started += 1;
+        index
+    }
+
+    fn finish(&mut self, index: usize, success: bool) {
+        let entry = &mut self.executed[index];
+        if success {
+            entry.completed += 1;
+        } else {
+            entry.failed += 1;
+        }
+    }
+
+    fn log(&mut self, line: &str) -> Result<(), String> {
+        if self.output.len() + line.len() + 1 > script_engine::MAX_BYTES {
+            return Err("console.log output exceeds 64 KiB; log a smaller selection".into());
+        }
+        self.output.push_str(line);
+        self.output.push('\n');
+        Ok(())
+    }
 }
 
 impl Adapter {
@@ -257,6 +309,17 @@ impl Adapter {
 
     async fn read(&mut self, name: &'static str, args: JsonObject) -> Result<Value, String> {
         self.admitted()?;
+        let label = if name == "mcp" {
+            match args.get("tool").and_then(Value::as_str) {
+                Some("providers") => "apps.providers",
+                Some("discover") => "apps.discover",
+                Some("tools") => "apps.tools",
+                _ => name,
+            }
+        } else {
+            name
+        };
+        let mut attempt = None;
         let params = CallToolRequestParams::new(name).with_arguments(args);
         let context = self.context.clone();
         let response = tokio::select! {
@@ -264,14 +327,19 @@ impl Adapter {
             _ = context.ct.cancelled() => return Err("js cancelled".into()),
             _ = tokio::time::sleep_until(self.deadline.into()) => return Err("js deadline exceeded".into()),
             res = async {
+                attempt = Some(self.report.lock().unwrap().start(label));
                 self.calls.fetch_add(1, Ordering::Relaxed);
                 Box::pin(self.phone.call_tool(params, context.clone())).await
             } => res.map_err(|e| e.message.to_string())?,
         };
-        self.admitted()?;
         let CallToolResponse::Complete(result) = response else {
             return Err("Control tool requires a separate interaction".into());
         };
+        self.report
+            .lock()
+            .unwrap()
+            .finish(attempt.unwrap(), result.is_error != Some(true));
+        self.admitted()?;
         let value = tool_value(result)?;
         self.charge(size(&value)?)?;
         Ok(value)
@@ -286,8 +354,43 @@ impl Adapter {
         }
         self.charge(name.len() + size(&input)?)?;
         let result = match name {
+            "$log" => {
+                let line = input["text"].as_str().ok_or("console.log requires text")?;
+                if let Some(run) = &self.interactive {
+                    run.log(&format!("{line}\n"))
+                } else {
+                    self.report.lock().unwrap().log(line)
+                }
+                .map(|()| Value::Null)
+            }
+            "$stdin" => {
+                if let Some(run) = &self.interactive {
+                    let input = tokio::select! {
+                        biased;
+                        _ = self.context.ct.cancelled() => Err("js cancelled".into()),
+                        input = run.read_input(self.deadline) => input,
+                    };
+                    input.and_then(|chunk| {
+                        self.admitted()?;
+                        let value = chunk.map(Value::String).unwrap_or(Value::Null);
+                        self.charge(size(&value)?)?;
+                        Ok(value)
+                    })
+                } else {
+                    Err("stdin.read() needs an async script. Start js with async:true, then use interact write or eof.".into())
+                }
+            }
             "$save" | "$load" | "$remove" | "$history" => {
-                self.script_state(name, input).and_then(|value| {
+                let label = match name {
+                    "$save" => "state.save",
+                    "$load" => "state.load",
+                    "$remove" => "state.remove",
+                    _ => "state.history",
+                };
+                let attempt = self.report.lock().unwrap().start(label);
+                let result = self.script_state(name, input);
+                self.report.lock().unwrap().finish(attempt, result.is_ok());
+                result.and_then(|value| {
                     self.charge(size(&value)?)?;
                     Ok(value)
                 })
@@ -406,10 +509,21 @@ pub(crate) async fn run(
     mut context: Context,
 ) -> CallToolResult {
     let Some(Value::String(code)) = args.remove("code") else {
-        return failure("js requires code", 0);
+        return failure(
+            "js requires a string code argument, for example: console.log(1 + 2)",
+            0,
+        );
+    };
+    let background = match args.remove("async") {
+        None => false,
+        Some(Value::Bool(value)) => value,
+        _ => return failure("async must be true or false", 0),
     };
     if !args.is_empty() {
-        return failure("js accepts only code", 0);
+        return failure(
+            "js accepts code and optional async. Put values inside code or use state.load(key).",
+            0,
+        );
     }
     if code.len() > script_engine::MAX_BYTES {
         return failure("js code exceeds 65536 bytes", 0);
@@ -417,9 +531,45 @@ pub(crate) async fn run(
     let Ok(permit) = WORKERS.try_acquire() else {
         return failure("js workers are busy", 0);
     };
-    let deadline = Instant::now() + script_engine::MAX_DURATION;
-    // Dropping the request future (disconnect/timeout) also stops the blocking VM.
+    if background {
+        let Some(owner) = context.extensions.get::<ScriptOwner>() else {
+            return failure(
+                "Async js needs a connected phone and an authenticated agent session",
+                0,
+            );
+        };
+        let registration = {
+            let mut hub = phone.hub.lock().unwrap();
+            hub.sweep();
+            hub.script_runs(&owner.pairing)
+                .ok_or_else(|| "The phone pairing for this script ended".to_string())
+                .and_then(|runs| runs.create(&owner.scope))
+        };
+        let (id, run) = match registration {
+            Ok(registered) => registered,
+            Err(error) => return failure(error, 0),
+        };
+        // A normal HTTP response ends the submission request. The paired registry now owns
+        // cancellation and the result, including while the client is between polls.
+        context.ct = run.cancel_token().child_token();
+        tokio::spawn(async move {
+            let answer = execute(phone, code, context, permit, Some(run.clone())).await;
+            run.finish(answer);
+        });
+        return CallToolResult::structured(json!({"run":id,"status":"running"}));
+    }
     context.ct = context.ct.child_token();
+    execute(phone, code, context, permit, None).await
+}
+
+async fn execute(
+    phone: Phone,
+    code: String,
+    context: Context,
+    permit: tokio::sync::SemaphorePermit<'static>,
+    interactive: Option<Arc<ScriptRun>>,
+) -> CallToolResult {
+    let deadline = Instant::now() + script_engine::MAX_DURATION;
     let _cancel_on_drop = context.ct.clone().drop_guard();
     let cancel = context.ct.clone();
     let request_cancel = cancel.clone();
@@ -428,6 +578,7 @@ pub(crate) async fn run(
     let calls = Arc::new(AtomicUsize::new(0));
     let exhausted = Arc::new(AtomicBool::new(false));
     let ttl_capped = Arc::new(AtomicBool::new(false));
+    let report = Arc::new(Mutex::new(ScriptReport::default()));
     let mut adapter = Adapter {
         phone,
         context,
@@ -437,6 +588,8 @@ pub(crate) async fn run(
         exhausted: exhausted.clone(),
         ttl_capped: ttl_capped.clone(),
         calls: calls.clone(),
+        report: report.clone(),
+        interactive,
     };
     let mut worker = tokio::task::spawn_blocking(move || {
         let _permit = permit;
@@ -463,24 +616,44 @@ pub(crate) async fn run(
         _ = tokio::time::sleep_until(deadline.into()) => Err("js deadline exceeded"),
         done = &mut worker => Ok(done),
     };
-    let n = calls.load(Ordering::Relaxed);
-    let mut answer = match result {
-        Ok(Ok(Ok(value))) => CallToolResult::structured(json!({"result":value,"calls":n})),
-        Ok(Ok(Err(error))) => failure(error, n),
-        Ok(Err(_)) => failure("js worker stopped", n),
+    let terminal = match result {
+        Ok(Ok(value)) => value,
+        Ok(Err(_)) => Err("js worker stopped".to_owned()),
         Err(reason) => {
             request_cancel.cancel();
             worker.abort();
-            failure(reason, n)
+            // abort() cannot interrupt a started blocking task. The VM and its tool/IO
+            // waits observe cancellation; drain the worker before publishing a terminal result.
+            let _ = worker.await;
+            Err(reason.to_owned())
         }
     };
-    if ttl_capped.load(Ordering::Relaxed) {
+    let n = calls.load(Ordering::Relaxed);
+    let failed = terminal.is_err();
+    let mut payload = match terminal {
+        Ok(value) => json!({"result":value,"calls":n}),
+        Err(error) => json!({"error":error,"calls":n}),
+    };
+    let report = report.lock().unwrap();
+    if !report.output.is_empty() {
+        payload["output"] = json!(report.output);
+    }
+    if failed && !report.executed.is_empty() {
+        payload["executed"] = json!(report.executed);
+    }
+    let capped = ttl_capped.load(Ordering::Relaxed);
+    if capped {
+        payload["advisory"] = json!(script_engine::SNAPSHOT_TTL_ADVISORY);
+    }
+    let mut answer = if failed {
+        CallToolResult::structured_error(payload)
+    } else {
+        CallToolResult::structured(payload)
+    };
+    if capped {
         answer.content.push(rmcp::model::ContentBlock::text(
             script_engine::SNAPSHOT_TTL_ADVISORY,
         ));
-        if let Some(data) = &mut answer.structured_content {
-            data["advisory"] = json!(script_engine::SNAPSHOT_TTL_ADVISORY);
-        }
     }
     answer
 }
@@ -699,7 +872,7 @@ mod tests {
             assert_eq!(answer.is_error, Some(true));
             assert_eq!(
                 answer.structured_content.unwrap(),
-                json!({"error":"js accepts only code","calls":0})
+                json!({"error":"js accepts code and optional async. Put values inside code or use state.load(key).","calls":0})
             );
         }
 
@@ -723,6 +896,8 @@ mod tests {
             deadline: Instant::now() + script_engine::MAX_DURATION,
             receipts: Receipts::default(),
             remaining: "$load".len() + size(&input).unwrap(),
+            report: Default::default(),
+            interactive: None,
             exhausted: Default::default(),
             ttl_capped: Default::default(),
             calls: Default::default(),

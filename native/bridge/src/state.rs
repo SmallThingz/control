@@ -466,6 +466,7 @@ pub enum CommandAdmission {
 
 struct Session {
     id: String,
+    script_runs: crate::script_runs::ScriptRuns,
     script_store: crate::script_store::ScriptStore,
     script_history: crate::script_history::ScriptHistory,
     targets: Vec<String>,
@@ -711,6 +712,7 @@ impl Hub {
         };
         if let Some(session) = &mut self.session {
             session.script_store.prune(std::time::Instant::now());
+            session.script_runs.prune();
         }
         for job in &mut self.jobs {
             if job.proof_expires_at.is_some_and(|expiry| now >= expiry) {
@@ -794,6 +796,9 @@ impl Hub {
         if let Some(session) = &mut self.session {
             session.script_history.set_limit(limit);
         }
+    }
+    pub(crate) fn script_runs(&mut self, pairing: &str) -> Option<&mut crate::script_runs::ScriptRuns> {
+        self.session.as_mut().filter(|s| s.id == pairing).map(|s| &mut s.script_runs)
     }
     pub(crate) fn snapshot_authority(
         &mut self,
@@ -1040,6 +1045,7 @@ impl Hub {
         self.lease_expired_session = None;
         self.session = Some(Session {
             id: id.clone(),
+            script_runs: Default::default(),
             script_store: crate::script_store::ScriptStore::new(),
             script_history: Default::default(),
             targets,

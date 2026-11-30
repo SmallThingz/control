@@ -16,6 +16,7 @@ const BODY_BYTES: usize = 8 * 1024;
 const PAYLOAD_BYTES: usize = 2 * 1024 * 1024;
 const PAGE_BYTES: usize = 64 * 1024;
 const NAME_BYTES: usize = 128;
+const JS_RUN_HANDLE_BYTES: usize = 3 + 64;
 const INVALID_CURSOR: &str = "Invalid or expired history cursor";
 
 enum Body {
@@ -75,7 +76,14 @@ pub(crate) struct HistoryCapture {
     name: Box<str>,
     truncated: bool,
     arguments: Body,
-    static_catalog: bool,
+    reply: ReplyKind,
+}
+
+enum ReplyKind {
+    Tool,
+    StaticCatalog,
+    // An interact read can carry arbitrary stdin-derived output and a terminal JS answer.
+    ScriptInteraction,
 }
 
 struct Entry {
@@ -144,9 +152,27 @@ impl ScriptHistory {
             end -= 1;
         }
         HistoryCapture {
-            name: name[..end].into(),
+            // The requested method may itself be a misplaced run key, even on rejection.
+            name: if contains_run_handle(
+                &name.as_bytes()[..name.len().min(end + JS_RUN_HANDLE_BYTES - 1)],
+            ) {
+                "[private tool name]".into()
+            } else {
+                name[..end].into()
+            },
             truncated: end < name.len(),
-            static_catalog: name == "mcp_get" && !args.contains_key("mode"),
+            reply: match name {
+                "mcp_get" if !args.contains_key("mode") => ReplyKind::StaticCatalog,
+                "interact"
+                    if args
+                        .get("run")
+                        .and_then(Value::as_str)
+                        .is_some_and(|run| run.starts_with("js-")) =>
+                {
+                    ReplyKind::ScriptInteraction
+                }
+                _ => ReplyKind::Tool,
+            },
             arguments: public_arguments(name, args),
         }
     }
@@ -175,7 +201,7 @@ impl ScriptHistory {
         };
         if private_script
             || (is_js && success && matches!(result, Body::Omitted("private")))
-            || (!success && !is_js && !matches!(capture.arguments, Body::EmptyObject))
+            || (!success && !matches!(capture.arguments, Body::EmptyObject))
         {
             capture.arguments = Body::Omitted("private");
         }
@@ -283,10 +309,14 @@ fn public_arguments(name: &str, args: &JsonObject) -> Body {
         let Some(code) = args.get("code").and_then(Value::as_str) else {
             return Body::Omitted("private");
         };
-        if args.len() != 1
+        // A detached run can outlive the privacy marker sampled at launch.
+        // Admit only synchronous arguments, including an explicit async:false.
+        let sync_args = args.len() == 1
+            || (args.len() == 2 && args.get("async").and_then(Value::as_bool) == Some(false));
+        if !sync_args
             || code.len() > PAGE_BYTES
             || private_text(code)
-            || mentions_state_call(code)
+            || mentions_private_helper(code)
         {
             return Body::Omitted("private");
         }
@@ -314,7 +344,7 @@ fn public_arguments(name: &str, args: &JsonObject) -> Body {
             ),
             "op" => matches!(
                 v.as_str(),
-                Some("get" | "cancel" | "read" | "write" | "eof" | "stop")
+                Some("get" | "cancel" | "read" | "write" | "eof" | "stop" | "reap")
             ),
             _ => v.is_u64(),
         };
@@ -327,6 +357,9 @@ fn public_arguments(name: &str, args: &JsonObject) -> Body {
 }
 
 fn public_result(call: &HistoryCapture, result: &CallToolResult) -> Body {
+    if matches!(call.reply, ReplyKind::ScriptInteraction) {
+        return Body::Omitted("private");
+    }
     let name = call.name.as_ref();
     if !matches!(
         name,
@@ -352,6 +385,10 @@ fn public_result(call: &HistoryCapture, result: &CallToolResult) -> Body {
     let value = if let Some(value) = &result.structured_content {
         value
     } else {
+        // A JS transcript, trace or diagnostic is never the authoritative JSON return.
+        if name == "js" {
+            return Body::Omitted("private");
+        }
         let Some(text) = result.content.first().and_then(|b| b.as_text()) else {
             return Body::Omitted("private");
         };
@@ -368,6 +405,8 @@ fn public_result(call: &HistoryCapture, result: &CallToolResult) -> Body {
         return Body::Omitted("private");
     };
     if name == "js" {
+        // The sync success envelope contains only these two fields. Logged output,
+        // execution traces, advisories and async launch receipts are private.
         if object.len() != 2 || !value["calls"].is_u64() || !object.contains_key("result") {
             return Body::Omitted("private");
         }
@@ -377,7 +416,7 @@ fn public_result(call: &HistoryCapture, result: &CallToolResult) -> Body {
         }
         return encoded(value);
     }
-    if call.static_catalog {
+    if matches!(call.reply, ReplyKind::StaticCatalog) {
         return public_catalog(value);
     }
     let keys: &[&str] = match name {
@@ -490,6 +529,10 @@ fn private_key(key: &str) -> bool {
             | "run"
             | "session"
             | "sessionid"
+            | "runhandle"
+            | "stdin"
+            | "stdout"
+            | "stderr"
             | "privatedata"
             | "privateinput"
             | "requestscope"
@@ -520,18 +563,53 @@ fn private_key(key: &str) -> bool {
 
 // Argument validation and JS exceptions can precede the host callback. Keep
 // literal helper inputs private in these cases as well as on marked invocations.
-fn mentions_state_call(code: &str) -> bool {
+fn mentions_private_helper(code: &str) -> bool {
     let identifier = |c: char| c.is_ascii_alphanumeric() || c == '_' || c == '$';
-    code.match_indices(['(', '.']).any(|(offset, _)| {
-        let prefix = code[..offset].trim_end();
-        matches!(
-            prefix.rsplit(|c| !identifier(c)).next(),
-            Some("save" | "load" | "remove" | "history")
-        )
-    })
+    // Catch bracket notation, destructuring and aliases too. Omit literals
+    // passed to a private helper even if validation throws inside QuickJS and
+    // the script catches it before the host sees a callback.
+    let mut console = false;
+    let mut log = false;
+    let mut state = false;
+    let mut state_member = false;
+    for word in code.split(|c| !identifier(c)) {
+        match word {
+            "console" => console = true,
+            "log" => log = true,
+            "stdin" => return true,
+            "state" => state = true,
+            "save" | "load" | "remove" | "history" => state_member = true,
+            _ => {}
+        }
+    }
+    if (state && state_member) || (console && log) {
+        return true;
+    }
+    code.match_indices(['(', '.', '[', '?'])
+        .any(|(offset, access)| {
+            let prefix = code[..offset].trim_end();
+            let target = prefix.rsplit(|c| !identifier(c)).next();
+            match target {
+                // Computed property names need not contain the helper's spelling.
+                Some("state" | "console") => matches!(access, "[" | "?"),
+                // Legacy bare state helpers.
+                Some("save" | "load" | "remove" | "history") => matches!(access, "(" | "."),
+                _ => false,
+            }
+        })
+}
+
+fn contains_run_handle(bytes: &[u8]) -> bool {
+    bytes
+        .windows(JS_RUN_HANDLE_BYTES)
+        .any(|w| w.starts_with(b"js-") && w[3..].iter().all(u8::is_ascii_hexdigit))
 }
 
 fn private_text(text: &str) -> bool {
+    // A copied JS run handle remains a capability without its original field name.
+    if contains_run_handle(text.as_bytes()) {
+        return true;
+    }
     let lower = text.to_ascii_lowercase();
     if [
         "topic inbox (pending acknowledgement)",
@@ -572,12 +650,19 @@ fn inspect_value(
     charge(remaining, 1)?;
     match value {
         Value::Object(fields) => {
-            if private && fields.contains_key("id") && fields.contains_key("outcome") {
-                return Err("private");
+            if private {
+                let receipt = fields.contains_key("id") && fields.contains_key("outcome");
+                let transcript = fields.contains_key("calls")
+                    && (fields.contains_key("output") || fields.contains_key("executed"));
+                let stream_page =
+                    fields.contains_key("output_closed") && fields.contains_key("next_cursor");
+                if receipt || transcript || stream_page {
+                    return Err("private");
+                }
             }
             for (k, v) in fields {
                 charge(remaining, k.len())?;
-                if private && private_key(k) {
+                if private && (private_key(k) || private_text(k)) {
                     return Err("private");
                 }
                 inspect_value(v, depth + 1, remaining, private)?;
@@ -590,8 +675,17 @@ fn inspect_value(
         }
         Value::String(text) => {
             charge(remaining, text.len())?;
-            if private && private_text(text) {
-                return Err("private");
+            if private {
+                if private_text(text) {
+                    return Err("private");
+                }
+                if text.trim_start().starts_with(['{', '['])
+                    && let Ok(inner) = serde_json::from_str::<Value>(text)
+                {
+                    // The outer string has already paid for these bytes.
+                    let mut inner_budget = text.len();
+                    inspect_value(&inner, depth + 1, &mut inner_budget, true)?;
+                }
             }
         }
         _ => {}
@@ -706,6 +800,156 @@ mod tests {
         assert_eq!(row["success"], false);
         assert_eq!(row["arguments_omitted"], "private");
         assert_eq!(row["result_omitted"], "private");
+    }
+
+    fn assert_private_js(row: &Value) {
+        assert_eq!(row["name"], "js");
+        assert_eq!(row["arguments_omitted"], "private");
+        assert_eq!(row["result_omitted"], "private");
+        assert!(row.get("arguments").is_none() && row.get("result").is_none());
+    }
+
+    #[test]
+    fn explicit_sync_retains_ordinary_json_but_detached_launch_never_retains_bodies() {
+        let mut h = ScriptHistory::default();
+        let code = "return {state:'ready', value:Math.log(1)}";
+        let args = json!({"code":code,"async":false});
+        let value = json!({"result":{"state":"ready","value":0},"calls":0});
+        h.record(
+            "a",
+            capture("js", args.clone()),
+            &CallToolResult::structured(value.clone()),
+            false,
+        );
+        let row = latest(&h, "a");
+        assert_eq!(row["arguments"], args);
+        assert_eq!(row["result"], value);
+
+        let handle = format!("js-{}", "a".repeat(64));
+        let launch = CallToolResult::structured(json!({"run":handle,"status":"running"}));
+        for reply in [launch, CallToolResult::structured(value)] {
+            // The detached worker might not have touched its private-data marker yet.
+            h.record(
+                "a",
+                capture("js", json!({"code":code,"async":true})),
+                &reply,
+                false,
+            );
+            assert_private_js(&latest(&h, "a"));
+        }
+    }
+
+    #[test]
+    fn state_io_and_error_diagnostics_do_not_become_readable_script_history() {
+        let mut h = ScriptHistory::default();
+        for code in [
+            "const {save:put}=state; try { put('x','amber fern',0) } catch {}",
+            "return state['history'](1)",
+            "try { state['sa'+'ve']('k','amber fern',0) } catch {}",
+            "const {log:write}=console; write('amber fern')",
+            "const input = stdin; return await input['read']()",
+        ] {
+            script(&mut h, "a", code, json!("amber fern"), false);
+            assert_private_js(&latest(&h, "a"));
+        }
+        let args = json!({"code":"return 17"});
+        for reply in [
+            CallToolResult::structured(json!({"result":17,"calls":0,"output":"amber fern\n"})),
+            CallToolResult::structured_error(json!({"error":"line 1: amber fern","calls":1,
+                "executed":[{"tool":"state.load","started":1,"failed":1}],"output":"amber fern"})),
+            CallToolResult::success(vec![ContentBlock::text(
+                r#"{"result":"amber fern","calls":0}"#,
+            )]),
+        ] {
+            h.record("a", capture("js", args.clone()), &reply, false);
+            assert_private_js(&latest(&h, "a"));
+        }
+        // The runtime marker also protects a transformed result with no identifying fields.
+        script(&mut h, "a", "return await getValue()", json!(23), true);
+        assert_private_js(&latest(&h, "a"));
+    }
+
+    #[test]
+    fn interact_writes_reads_and_terminal_answers_retain_only_public_operation_fields() {
+        let mut h = ScriptHistory::default();
+        let run = format!("js-{}", "a".repeat(64));
+        for (args, reply) in [
+            (
+                json!({"run":run,"op":"write","seq":0,"text":"amber fern"}),
+                json!({"run":run,"next_seq":1}),
+            ),
+            (
+                json!({"run":run,"op":"read","cursor":0}),
+                json!({"run":run,"status":"waiting","text":"amber fern","next_cursor":10}),
+            ),
+            (
+                json!({"run":run,"op":"read","cursor":10}),
+                json!({"run":run,"status":"completed","text":"amber fern",
+                "output_closed":true,"answer":{"result":["amber fern"],"calls":1},"is_error":false}),
+            ),
+            (
+                json!({"run":run,"op":"read"}),
+                json!({"status":"failed","output_closed":true,
+                "answer":{"error":"amber fern","executed":[{"tool":"state.load"}]},"is_error":true}),
+            ),
+            (
+                json!({"run":run,"op":"eof","seq":1}),
+                json!({"run":run,"next_seq":2}),
+            ),
+            (
+                json!({"run":run,"op":"stop"}),
+                json!({"run":run,"status":"stopped"}),
+            ),
+            (
+                json!({"run":run,"op":"reap"}),
+                json!({"run":run,"status":"reaped"}),
+            ),
+        ] {
+            let op = args["op"].clone();
+            h.record(
+                "a",
+                capture("interact", args),
+                &CallToolResult::structured(reply),
+                false,
+            );
+            let row = latest(&h, "a");
+            assert_eq!(row["arguments"], json!({"op":op}));
+            assert_eq!(row["result_omitted"], "private");
+            assert!(row.get("result").is_none());
+            assert!(!row.to_string().contains(&run) && !row.to_string().contains("amber fern"));
+        }
+    }
+
+    #[test]
+    fn copied_run_keys_and_protocol_envelopes_are_private_even_in_plain_js() {
+        let mut h = ScriptHistory::default();
+        let key = format!("js-{}", "0123456789abcdef".repeat(4));
+        let log = json!({"calls":0,"result":1,"output":"amber fern"});
+        for value in [
+            json!([format!("copied {key}")]),
+            json!({(key.clone()):5}),
+            log.clone(),
+            json!([log.to_string()]),
+            json!({"next_cursor":3,"output_closed":true,"text":"amber fern","answer":{"result":"amber fern"}}),
+        ] {
+            script(&mut h, "a", "return data", value, false);
+            assert_private_js(&latest(&h, "a"));
+        }
+        script(
+            &mut h,
+            "a",
+            &format!("const id='{key}'; return 1"),
+            json!(1),
+            false,
+        );
+        assert_private_js(&latest(&h, "a"));
+        h.record(
+            "a",
+            capture(&key, json!({})),
+            &CallToolResult::error(vec![ContentBlock::text("Unknown tool")]),
+            false,
+        );
+        assert!(!latest(&h, "a").to_string().contains(&key));
     }
 
     #[test]

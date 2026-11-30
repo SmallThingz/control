@@ -1,6 +1,6 @@
 # Scripting Control tools
 
-The `js` tool takes one field, `code`. Call tools as functions inside the script. Keep their results in local variables, use a result in the next call, and return the value you want.
+Send the script in `js.code`. Use `console.log(...values)` for text output and optionally `return` a JSON value. The reply includes `output` when the script logged anything. If it fails, check the reported source line when available and the `executed` counts before repeating an operation. A dispatch recorded as started with no known completion has an uncertain outcome.
 
 This example checks the connection, lists the connected apps, and returns each app's first page of tool names. Send this body as `code` or save it as `catalog.js` for the shell example below.
 
@@ -29,6 +29,15 @@ node scripts/control-mcp.mjs js catalog.js | jq '.result'
 For data you already have, put a literal in the script, for example `return [2, 5, 8].filter(n => n > 4)`.
 
 The available queries are `tools.mode()`, `tools.mcp_get(args)`, `tools.apps.providers()`, `tools.apps.discover()`, and `tools.apps.tools(args)`. Use `tools.wait(receipt)` for queued discoveries from the same script. The generic forms `tools.call(name, args)` and `tools.mcp("apps", operation, args)` support the same reads.
+
+Across calls in the same paired conversation, use `state.save(key, value, ttlSeconds)` and `state.load(key)` for temporary JSON. An omitted TTL gives 15 minutes. A TTL over 24 hours is capped and the reply recommends `memory` for long-lived data. Call `state.remove(key)` when finished. `state.history(limit?, before?)` returns your calls newest first, with `entries` and a `next_cursor` for the next page.
+
+For live output or input, send `{"code":"console.log('ready'); console.log(await stdin.read())","async":true}`. Keep the returned `run` in the same conversation and use the top-level `interact` tool:
+
+1. Read with `{run, op:"read", cursor:0}` and advance to each `next_cursor`.
+2. Send a chunk with `{run, op:"write", seq:0, text:"hello"}`. Increment `seq` for each accepted write or EOF. Retry an uncertain delivery with the same sequence and content.
+3. Send `{run, op:"eof", seq:1}` if the script needs an end-of-input marker. Each `await stdin.read()` receives one chunk, then `null` at EOF.
+4. Read through the closed empty page and check `answer` and `is_error`. Call `{run, op:"reap"}` to release it. To cancel early, use `op:"stop"` and wait for the terminal read before reaping.
 
 Up to two scripts can run concurrently. Each gets a fresh QuickJS runtime with an 8 MiB heap, a 256 KiB stack and a 30-second deadline. Code and individual JSON values are limited to 64 KiB each. The total JSON exchanged with tool callbacks is limited to 4 MiB per script. Scripts support standard JavaScript promises and JSON. Node.js, browser APIs, timers, filesystem and network access are unavailable inside the runtime.
 
