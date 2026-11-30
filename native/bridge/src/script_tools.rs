@@ -28,6 +28,7 @@ type Context = RequestContext<RoleServer>;
 pub(crate) struct ScriptOwner {
     pub(crate) pairing: String,
     pub(crate) scope: String,
+    pub(crate) family: [u8; 32],
 }
 
 /// Avoid copying transient store contents, history pages or private receipts into call history.
@@ -380,11 +381,15 @@ impl Adapter {
                     Err("stdin.read() needs an async script. Start js with async:true, then use interact write or eof.".into())
                 }
             }
-            "$save" | "$load" | "$remove" | "$history" => {
+            "$save" | "$load" | "$remove" | "$history" | "$historyGet" | "$historyInvite" | "$historyJoin" | "$historyLeave" => {
                 let label = match name {
                     "$save" => "state.save",
                     "$load" => "state.load",
                     "$remove" => "state.remove",
+                    "$historyGet" => "state.history.get",
+                    "$historyInvite" => "state.history.invite",
+                    "$historyJoin" => "state.history.join",
+                    "$historyLeave" => "state.history.leave",
                     _ => "state.history",
                 };
                 let attempt = self.report.lock().unwrap().start(label);
@@ -412,14 +417,35 @@ impl Adapter {
         let mut hub = self.phone.hub.lock().unwrap();
         self.admitted()?;
         let (store, history) = hub.script_data(&owner.pairing).ok_or("js pairing ended")?;
+        match operation {
+            "$historyGet" => {
+                let id = input["id"].as_str().ok_or("Pass the id from a history entry")?;
+                let include_subagents = input.get("includeSubagents").and_then(Value::as_bool) == Some(true);
+                return Ok(history.get(&owner.scope, id, include_subagents).unwrap_or(Value::Null));
+            }
+            "$historyInvite" => {
+                let label = input["label"].as_str().ok_or("state.history.invite requires a label")?;
+                return history.invite(&owner.scope, &owner.family, label).map(Value::String);
+            }
+            "$historyJoin" => {
+                let invite = input["invite"].as_str().ok_or("Pass the parent's invitation to state.history.join")?;
+                history.join(&owner.scope, &owner.family, invite)?;
+                return Ok(Value::Null);
+            }
+            "$historyLeave" => return Ok(Value::Bool(history.leave(&owner.scope))),
+            _ => {}
+        }
         if operation == "$history" {
             let limit = input["limit"]
                 .as_u64()
                 .filter(|n| (1..=50).contains(n))
                 .ok_or("history limit must be 1 to 50")?;
-            return history
-                .page(&owner.scope, limit as usize, input["before"].as_str())
-                .map_err(|e| e.to_string());
+            let before = input["before"].as_str();
+            return if input.get("includeSubagents").and_then(Value::as_bool) == Some(true) {
+                history.page_with_subagents(&owner.scope, limit as usize, before)
+            } else {
+                history.page(&owner.scope, limit as usize, before)
+            }.map_err(str::to_owned);
         }
         let key = input
             .get_mut("key")

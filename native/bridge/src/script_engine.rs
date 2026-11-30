@@ -1,5 +1,13 @@
 //! One private QuickJS realm per invocation. The adapter owns the dispatcher,
 //! its authorization, and cancellation of any blocking host call.
+//!
+//! Select arguments or a result from a single recorded tool call by its stable ID:
+//! ```javascript
+//! const id = state.history(1).entries[0]?.id;
+//! if (!id) return null;
+//! const row = state.history.get(id);
+//! return row?.result; // Use row?.arguments for the original tool input.
+//! ```
 use rquickjs::{
     Context, Ctx, Exception, Function, Promise, Runtime, Value as JsValue, context::intrinsic,
     function::MutFn,
@@ -33,10 +41,32 @@ const START: &str = r#"
     delete globalThis.Function;
     const {parse, stringify} = JSON;
     const {isArray} = Array;
-    const {hasOwn, getPrototypeOf, prototype: objectPrototype} = Object;
+    const {hasOwn, getPrototypeOf, keys, getOwnPropertyDescriptor, prototype: objectPrototype} = Object;
+    const {ownKeys, apply} = Reflect;
     const {isFinite, isInteger} = Number;
     const isArgs = args => args !== null && typeof args === "object" && !isArray(args);
     const invoke = (name, args, replacer) => parse(host(name, stringify(args, replacer)));
+    function readHistoryOptions(options, args, allowPaging) {
+        if (!isArgs(options)) throw new TypeError("expected a history options object");
+        const proto = getPrototypeOf(options);
+        if (proto !== null && proto !== objectPrototype)
+            throw new TypeError("expected a plain history options object");
+        const fields = ownKeys(options);
+        for (let i = 0; i < fields.length; i++) {
+            const key = fields[i];
+            if (key !== "includeSubagents" && !(allowPaging && (key === "limit" || key === "before")))
+                throw new TypeError("unknown history option");
+            const field = getOwnPropertyDescriptor(options, key);
+            if (!field || !hasOwn(field, "value"))
+                throw new TypeError("history options must be data properties");
+            if (key === "includeSubagents") {
+                if (typeof field.value !== "boolean") throw new TypeError("expected boolean includeSubagents");
+                if (field.value) args.includeSubagents = true;
+            } else {
+                args[key] = field.value;
+            }
+        }
+    }
     const snapshotValue = (_, value) => {
         if (typeof value === "undefined" || typeof value === "function" ||
             typeof value === "symbol" || typeof value === "bigint" ||
@@ -81,23 +111,69 @@ const START: &str = r#"
             return removed;
         }},
         history: {value: function history(limit = 10, before) {
-            if (arguments.length > 2 || !isInteger(limit) || limit < 1 || limit > 50 ||
-                (before !== undefined && typeof before !== "string"))
-                throw new TypeError("expected history(limit?, before?)");
             const args = {__proto__: null, limit};
-            if (before !== undefined) args.before = before;
+            if (isArgs(limit)) {
+                if (arguments.length !== 1) throw new TypeError("expected a single history options object");
+                args.limit = 10;
+                readHistoryOptions(limit, args, true);
+            } else {
+                if (arguments.length > 2) throw new TypeError("expected history(limit?, before?)");
+                if (before !== undefined) args.before = before;
+            }
+            if (!isInteger(args.limit) || args.limit < 1 || args.limit > 50 ||
+                (hasOwn(args, "before") && typeof args.before !== "string"))
+                throw new TypeError("expected a history limit from 1 to 50 and an optional string cursor");
             const page = invoke("$history", args);
             if (!isArgs(page) || !hasOwn(page, "entries") || !isArray(page.entries) ||
-                page.entries.length > limit || !hasOwn(page, "next_cursor") ||
+                page.entries.length > args.limit || !hasOwn(page, "next_cursor") ||
                 (page.next_cursor !== null && typeof page.next_cursor !== "string"))
                 throw new TypeError("invalid snapshot history reply");
             return page;
         }},
     });
+    Object.assign(history, {
+        get(id, options) {
+            if (arguments.length < 1 || arguments.length > 2 || typeof id !== "string" || id.length === 0)
+                throw new TypeError("expected state.history.get(id, options?)");
+            const args = {__proto__: null, id};
+            if (arguments.length === 2) readHistoryOptions(options, args, false);
+            const row = invoke("$historyGet", args);
+            if (row !== null && (!isArgs(row) || !hasOwn(row, "id") || row.id !== id))
+                throw new TypeError("invalid history get reply");
+            return row;
+        },
+        invite(label) {
+            if (arguments.length !== 1 || typeof label !== "string" || label.length === 0)
+                throw new TypeError("expected state.history.invite(label)");
+            let token;
+            try { token = invoke("$historyInvite", {__proto__: null, label}); }
+            catch { throw new Error("could not issue a history invite"); }
+            if (typeof token !== "string" || token.length === 0)
+                throw new TypeError("invalid history invite reply");
+            return token;
+        },
+        join(token) {
+            if (arguments.length !== 1 || typeof token !== "string" || token.length === 0)
+                throw new TypeError("expected state.history.join(token)");
+            let result;
+            try { result = invoke("$historyJoin", {__proto__: null, invite: token}); }
+            catch { throw new Error("could not accept the history invite"); }
+            if (result !== null) throw new TypeError("invalid history join reply");
+        },
+        leave() {
+            if (arguments.length !== 0) throw new TypeError("expected state.history.leave()");
+            const left = invoke("$historyLeave", {__proto__: null});
+            if (typeof left !== "boolean") throw new TypeError("invalid history leave reply");
+            return left;
+        },
+    });
+    Object.freeze(history.get);
+    Object.freeze(history.invite);
+    Object.freeze(history.join);
+    Object.freeze(history.leave);
+    Object.freeze(history);
     const state = Object.freeze({__proto__: null, save, load, remove, history});
-    const {keys, getOwnPropertyDescriptor} = Object;
     const asString = String;
-    const {apply} = Reflect;
     const slice = String.prototype.slice;
     const lineEscapes = {__proto__: null, "\r": "\\r", "\n": "\\n", "\u2028": "\\u2028", "\u2029": "\\u2029"};
     function logLine(values) {
@@ -600,6 +676,199 @@ mod tests {
     }
 
     #[test]
+    fn joined_history_uses_explicit_private_routes_and_self_remains_default() {
+        let calls = Rc::new(std::cell::RefCell::new(Vec::new()));
+        let recorded = calls.clone();
+        let result = run_script(
+            r#"
+                const h = state.history;
+                if (h !== history || ![h, h.get, h.invite, h.join, h.leave].every(Object.isFrozen))
+                    throw new Error("mutable history interface");
+                const invite = h.invite("research");
+                if (h.join(invite) !== undefined) throw new Error("unexpected join result");
+                h();
+                h({});
+                h({limit: 2});
+                h({includeSubagents: false, limit: 2});
+                h({includeSubagents: true});
+                h({__proto__: null, includeSubagents: true, before: "page/+", limit: 3});
+                return h.leave();
+            "#,
+            Instant::now() + MAX_DURATION,
+            || false,
+            move |name, args| {
+                recorded.borrow_mut().push(json!([name, args]));
+                match name {
+                    "$historyInvite" => Ok(json!("private-test-token")),
+                    "$historyJoin" => Ok(Value::Null),
+                    "$historyLeave" => Ok(json!(false)),
+                    "$history" => Ok(json!({"entries":[], "next_cursor":null})),
+                    _ => panic!("unexpected dispatch"),
+                }
+            },
+        );
+        assert_eq!(result.unwrap(), false);
+        assert_eq!(
+            *calls.borrow(),
+            vec![
+                json!(["$historyInvite", {"label":"research"}]),
+                json!(["$historyJoin", {"invite":"private-test-token"}]),
+                json!(["$history", {"limit":10}]),
+                json!(["$history", {"limit":10}]),
+                json!(["$history", {"limit":2}]),
+                json!(["$history", {"limit":2}]),
+                json!(["$history", {"includeSubagents":true,"limit":10}]),
+                json!(["$history", {"includeSubagents":true,"limit":3,"before":"page/+"}]),
+                json!(["$historyLeave", {}]),
+            ]
+        );
+    }
+
+    #[test]
+    fn history_get_selects_one_row_by_id_and_defaults_to_self() {
+        let calls = Rc::new(std::cell::RefCell::new(Vec::new()));
+        let recorded = calls.clone();
+        let result = run_script(
+            r#"
+                const id = "AAAAAAAAAAAAAAAAAAAAAA";
+                const history = state.history;
+                const args = history.get(id).arguments;
+                const result = history.get(id, {}).result;
+                const merged = history.get(id, {includeSubagents:true});
+                const missing = history.get("BBBBBBBBBBBBBBBBBBBBBA", {includeSubagents:false});
+                return [args, result, merged.arguments_omitted, Object.hasOwn(merged, "arguments"), missing];
+            "#,
+            Instant::now() + MAX_DURATION,
+            || false,
+            move |name, args| {
+                assert_eq!(name, "$historyGet");
+                recorded.borrow_mut().push(args.clone());
+                let id = &args["id"];
+                if id == "BBBBBBBBBBBBBBBBBBBBBA" {
+                    Ok(Value::Null)
+                } else if args.get("includeSubagents").is_some() {
+                    Ok(json!({"id":id,"arguments_omitted":"private","result":false}))
+                } else {
+                    Ok(json!({"id":id,"arguments":{"limit":1},"result":[null, false]}))
+                }
+            },
+        );
+        assert_eq!(
+            result.unwrap(),
+            json!([{"limit":1},[null,false],"private",false,null])
+        );
+        assert_eq!(
+            *calls.borrow(),
+            vec![
+                json!({"id":"AAAAAAAAAAAAAAAAAAAAAA"}),
+                json!({"id":"AAAAAAAAAAAAAAAAAAAAAA"}),
+                json!({"id":"AAAAAAAAAAAAAAAAAAAAAA","includeSubagents":true}),
+                json!({"id":"BBBBBBBBBBBBBBBBBBBBBA"}),
+            ]
+        );
+        for reply in [json!([]), json!({"name":"mode"}), json!({"id":"other"})] {
+            let err = run_script(
+                "history.get('AAAAAAAAAAAAAAAAAAAAAA')",
+                Instant::now() + MAX_DURATION,
+                || false,
+                move |_, _| Ok(reply.clone()),
+            )
+            .unwrap_err();
+            assert!(err.starts_with("invalid history get reply"), "{err}");
+        }
+    }
+
+    #[test]
+    fn history_rejects_malformed_options_and_membership_calls_before_dispatch() {
+        let calls = Rc::new(Cell::new(0));
+        let count = calls.clone();
+        let result = run_script(
+            r#"
+                const h = state.history;
+                let getterRead = false;
+                for (const invalid of [
+                    () => h({includeSubagents: undefined}), () => h({includeSubagents: "true"}),
+                    () => h({includeSubagents: true, scope: "raw"}),
+                    () => h(Object.create({includeSubagents: true})),
+                    () => h({get includeSubagents() { getterRead = true; return true; }}),
+                    () => h(Object.defineProperty({includeSubagents: true}, "scope", {value: "raw"})),
+                    () => h({includeSubagents: true, [Symbol()]: "raw"}),
+                    () => h({includeSubagents: true}, undefined),
+                    () => h({includeSubagents: true, limit: undefined}),
+                    () => h({includeSubagents: true, limit: 51}),
+                    () => h({includeSubagents: true, before: undefined}),
+                    () => h({includeSubagents: true, before: null}),
+                    () => h.get(), () => h.get(null), () => h.get(""), () => h.get({id:"x"}),
+                    () => h.get("x", undefined), () => h.get("x", null), () => h.get("x", []),
+                    () => h.get("x", {}, true), () => h.get("x", {includeSubagents: undefined}),
+                    () => h.get("x", {includeSubagents: 1}), () => h.get("x", {scope: "raw"}),
+                    () => h.get("x", {limit: 1}), () => h.get("x", {before: "cursor"}),
+                    () => h.get("x", Object.create({includeSubagents:true})),
+                    () => h.get("x", {get includeSubagents() { getterRead = true; return true; }}),
+                    () => h.invite(), () => h.invite(""), () => h.invite({label:"x"}),
+                    () => h.invite("x", "scope"), () => h.join(), () => h.join(""),
+                    () => h.join({invite:"x"}), () => h.join("x", "scope"), () => h.leave("scope"),
+                ]) {
+                    try { invalid(); } catch { continue; }
+                    throw new Error("accepted invalid history call");
+                }
+                return getterRead;
+            "#,
+            Instant::now() + MAX_DURATION,
+            || false,
+            move |_, _| {
+                count.set(count.get() + 1);
+                Err("unexpected dispatch".into())
+            },
+        );
+        assert_eq!(result.unwrap(), false);
+        assert_eq!(calls.get(), 0);
+    }
+
+    #[test]
+    fn history_membership_errors_do_not_disclose_tokens() {
+        for (code, reply, expected) in [
+            (
+                "history.invite('research')",
+                Err("backend error: private-test-token"),
+                "could not issue",
+            ),
+            (
+                "history.join('private-test-token')",
+                Err("unknown invite: private-test-token"),
+                "could not accept",
+            ),
+            (
+                "history.invite('research')",
+                Ok(json!({"invite":"private-test-token"})),
+                "invalid history invite reply",
+            ),
+            (
+                "history.join('private-test-token')",
+                Ok(json!("private-test-token")),
+                "invalid history join reply",
+            ),
+            (
+                "history.leave()",
+                Ok(Value::Null),
+                "invalid history leave reply",
+            ),
+        ] {
+            let err = run_script(
+                code,
+                Instant::now() + MAX_DURATION,
+                || false,
+                move |_, _| reply.clone().map_err(str::to_owned),
+            )
+            .unwrap_err();
+            assert!(
+                err.starts_with(expected) && !err.contains("private-test-token"),
+                "{err}"
+            );
+        }
+    }
+
+    #[test]
     fn capped_saves_notify_the_script_and_signal_the_host_even_if_ignored() {
         let calls = Rc::new(std::cell::RefCell::new(Vec::new()));
         let recorded = calls.clone();
@@ -753,6 +1022,10 @@ mod tests {
             "tools.call('$load', {key:'x'})",
             "tools.call('$remove', {key:'x'})",
             "tools.call('$history', {limit:10})",
+            "tools.call('$historyGet', {id:'x'})",
+            "tools.call('$historyInvite', {label:'x'})",
+            "tools.call('$historyJoin', {invite:'x'})",
+            "tools.call('$historyLeave', {})",
             "tools.call('$log', {text:'hi'})",
             "tools.call('$stdin', {})",
             "tools.call('$future', {})",

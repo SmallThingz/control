@@ -264,17 +264,20 @@ export async function runTransport(mcp, device, store) {
   assert.equal(jsProperties.async.type, 'boolean');
   assert.equal(jsProperties.async.default, false);
   assert.match(tools.js.description, /QuickJS/);
-  for (const method of ['state.load', 'state.history']) {
-    assert(tools.js.description.includes(method), `Missing ${method} in the js tool description`);
+  for (const detail of ['state.save', 'state.load', 'state.remove', 'state.history.get(id)', 'includeSubagents']) {
+    assert(tools.js.description.includes(detail), `Missing ${detail} in the js tool description`);
   }
   for (const detail of [
     'tools.mode()', 'tools.mcp_get', 'tools.apps.providers()', 'tools.apps.discover()', 'tools.apps.tools',
     'tools.wait(receipt)', '64 KiB', '30 s', 'console.log', 'stdin.read()', 'null at EOF',
     'state.save(k,v,ttlSeconds=900)', 'state.load(k)', 'undefined', 'state.remove(k)',
     'state.history(limit?,before?)', '{entries,next_cursor}', '24 h', 'memory',
+    'state.history({includeSubagents:true', 'state.history.get(id', 'state.history.invite(label)',
+    'state.history.join(token)', 'state.history.leave()',
   ]) assert(jsProperties.code.description.includes(detail), `Missing js code guidance: ${detail}`);
   assert(jsProperties.code.examples.some(code => code.includes('await tools.') && code.includes('return')));
   assert(jsProperties.code.examples.some(code => code.includes('await stdin.read()')));
+  assert(jsProperties.code.examples.some(code => code.includes('.entries') && code.includes('state.history.get(')));
   assert(tools.interact.inputSchema.properties.op.enum.includes('reap'));
   assert.equal(await call(one, 'function', { code: 'return 1' }, true), 'Unknown tool');
   assert(truth(eq(tools["mcp"]["_meta"]["openai/fileParams"], ["file"])), "Transport assertion 205");
@@ -641,6 +644,96 @@ export async function runTransport(mcp, device, store) {
     assert.equal(Object.hasOwn(privateRead, 'arguments'), false);
     assert.equal(Object.hasOwn(privateRead, 'result'), false);
   }
+  const parent = 'history-parent', alpha = 'history-a', beta = 'history-b', outsider = 'history-outsider';
+  // Invitations and cursors stay in this fixture. An unexpected MCP reply may echo either.
+  async function historyCall(actor, code, expectError = false) {
+    try {
+      return await storageJs(actor === parent ? one : two, actor, code, expectError);
+    } catch {
+      assert.fail('Unexpected response to private history call');
+    }
+  }
+  const invite = label => historyCall(parent, `return state.history.invite(${JSON.stringify(label)})`);
+  const joinHistory = (actor, token, error = false) =>
+    historyCall(actor, `state.history.join(${JSON.stringify(token)})`, error);
+  const mixed = (actor, options = {}) => historyCall(actor,
+    `return state.history(${JSON.stringify({ includeSubagents: true, limit: 50, ...options })})`);
+  const lookup = (actor, id, include = false) => historyCall(actor,
+    `return state.history.get(${JSON.stringify(id)}${include ? ', {includeSubagents:true}' : ''})`);
+  const catalogCall = (actor, name) =>
+    scopedTool(actor === parent ? one : two, actor, 'mcp_get', { name });
+  const catalogRows = page => page.entries.filter(entry => entry.name === 'mcp_get');
+  let unusedInvite, priorPairingRowId;
+  {
+    await catalogCall(parent, 'apps');
+    await catalogCall(alpha, 'files');
+    const alphaInvite = await invite('alpha');
+    assert(typeof alphaInvite === 'string' && alphaInvite.length > 0, 'Expected a private invitation');
+    await catalogCall(alpha, 'ui'); // Issuing an invite alone grants no access.
+    assert(catalogRows(await mixed(parent)).every(row => row.source === 'self'));
+    await joinHistory(alpha, alphaInvite);
+    await joinHistory(outsider, alphaInvite, true);
+    const betaInvite = await invite('beta');
+    await joinHistory(beta, betaInvite);
+    const grandchild = 'history-grandchild';
+    const nestedInvite = await historyCall(alpha, "return state.history.invite('nested')");
+    await joinHistory(grandchild, nestedInvite);
+
+    await historyCall(parent, "state.save('shared-name', 'private-parent-value')");
+    assert.equal(await historyCall(alpha, "return state.load('shared-name') === undefined"), true);
+    await historyCall(alpha, "state.save('shared-name', 'private-child-value'); return state.load('shared-name')");
+    assert.equal(await historyCall(parent, "return state.load('shared-name') === 'private-parent-value'"), true);
+    await catalogCall(outsider, 'files/upload');
+    await catalogCall(grandchild, 'requests/show');
+    await catalogCall(alpha, 'apps/providers');
+    await catalogCall(beta, 'apps/discover');
+    await catalogCall(parent, 'requests');
+    await catalogCall(alpha, 'apps/tools');
+
+    const head = await mixed(parent, { limit: 1 });
+    assert(typeof head.next_cursor === 'string');
+    const after = await mixed(parent, { before: head.next_cursor, limit: 1 });
+    assert(after.entries.length === 1 && after.entries[0].arguments?.name === 'requests',
+      'A mixed cursor must resume at the preceding call');
+    const page = await mixed(parent);
+    const rows = catalogRows(page);
+    const ordered = rows.map(row => [row.arguments?.name, row.source, row.subagent ?? null]);
+    assert(eq(ordered, [
+      ['apps/tools', 'subagent', 'alpha'], ['requests', 'self', null],
+      ['apps/discover', 'subagent', 'beta'], ['apps/providers', 'subagent', 'alpha'], ['apps', 'self', null],
+    ]), 'Mixed history must contain only self and directly accepted calls in reverse order');
+    priorPairingRowId = rows.find(row => row.subagent === 'beta').id;
+    const snapshot = JSON.stringify(page);
+    for (const privateValue of [alphaInvite, betaInvite, nestedInvite, 'private-child-value', 'private-parent-value']) {
+      assert(!snapshot.includes(privateValue), 'Mixed history exposed private data');
+    }
+    const own = catalogRows(await historyCall(parent, 'return state.history(50)'));
+    assert(eq(own.map(row => row.arguments?.name), ['requests', 'apps']), 'Default history is self only');
+    const child = catalogRows(await mixed(alpha));
+    assert(eq(child.map(row => row.arguments?.name), ['apps/tools', 'apps/providers', 'requests/show', 'ui', 'files']),
+      'A child must not inherit access to its parent or sibling history');
+    assert((await lookup(parent, child[2].id, true)) === null, 'Grandchild history is visible only to its direct parent');
+    const childId = rows[0].id;
+    const fetched = await lookup(parent, childId, true);
+    assert(eq(fetched?.arguments, { name: 'apps/tools' }) && eq(fetched?.result, rows[0].result)
+      && fetched?.result?.tool?.name === 'tools', 'Joined lookup must return the retained tool arguments and result');
+    const self = await lookup(parent, own[0].id);
+    assert(eq(self?.arguments, { name: 'requests' }) && Array.isArray(self?.result?.tools),
+      'Self lookup must return the retained tool arguments and result');
+    assert((await lookup(parent, childId)) === null, 'A child row requires explicit mixed lookup');
+    assert((await lookup(outsider, childId, true)) === null, 'An unrelated caller must not resolve the child ID');
+    assert.equal(await historyCall(alpha, 'return state.history.leave()'), true);
+    assert((await lookup(parent, childId, true)) === null, 'Leave must revoke an already-issued row ID immediately');
+    await historyCall(parent,
+      `return state.history({includeSubagents:true, before:${JSON.stringify(head.next_cursor)}})`, true);
+    await catalogCall(alpha, 'apps/providers');
+    const remaining = catalogRows(await mixed(parent));
+    assert(eq(remaining.map(row => row.arguments?.name), ['requests', 'apps/discover', 'apps']),
+      'Leave must exclude both earlier and later child calls while preserving the other child');
+    await joinHistory(alpha, await invite('alpha'));
+    assert((await lookup(parent, childId, true)) === null, 'Rejoining must not restore a prior grant');
+    unusedInvite = await invite('pending');
+  }
   assert(truth(termux_pairing["command_admission"] === true), "Transport assertion 368");
   assert(truth((termux_pairing["cdp_backend_supported"] === true && termux_pairing["user_requests_supported"] === true)), "Transport assertion 369");
   var termux_only = termux_pairing["session"];
@@ -757,6 +850,10 @@ export async function runTransport(mcp, device, store) {
   assert.equal(await storageJs(one, storageOwner, "return load('pairing') === undefined"), true,
     'A new pairing must start with empty script storage');
   assert.deepEqual(await storageJs(one, 'history-owner', 'return history()'), { entries: [], next_cursor: null });
+  await joinHistory(outsider, unusedInvite, true);
+  await catalogCall(beta, 'apps/discover');
+  assert.equal((await mixed(parent)).entries.length, 0, 'A fresh pairing clears previous invitations and joins');
+  assert((await lookup(parent, priorPairingRowId, true)) === null, 'Previous pairing row IDs must not resolve');
   (await post(device, "/phone/admit_app_control", {"session": late_pairing}, "a", undefined, 401));
   (await phone("resume_app_control", {"session": late_pairing, "app_control_epoch": 1, "expected": 409}));
   var dormant = {"app_control": false, "app_control_epoch": 1};

@@ -787,6 +787,11 @@ impl Hub {
     pub(crate) fn app_tool_session(&self) -> Option<&str> {
         self.session.as_ref().map(|session| session.id.as_str())
     }
+    pub(crate) fn bind_history_share(&self, scope: &str, capture: &mut crate::script_history::HistoryCapture) {
+        if let Some(session) = &self.session {
+            session.script_history.bind_share(scope, capture);
+        }
+    }
     pub(crate) fn script_data(&mut self, pairing: &str) -> Option<(&mut crate::script_store::ScriptStore, &mut crate::script_history::ScriptHistory)> {
         self.sweep();
         let session = self.session.as_mut().filter(|s| s.id == pairing)?;

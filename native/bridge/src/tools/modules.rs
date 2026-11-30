@@ -364,7 +364,7 @@ pub(super) fn discover_tool() -> Tool {
 pub(super) fn js_tool() -> Tool {
     Tool::new(
         "js",
-        "Filter JSON and chain read-only calls in QuickJS. Paired conversations support state.save, state.load, state.remove and state.history.",
+        "Filter JSON and chain read-only calls in QuickJS. Use state.save, state.load and state.remove for temporary data. state.history.get(id) reads your calls by default. Set includeSubagents for joined children.",
         object(
             json!({
                 "code":{
@@ -376,12 +376,17 @@ pub(super) fn js_tool() -> Tool {
                         "tools.call and tools.mcp use the same allowlist. tools.wait(receipt) and job/get require this run's discovery receipt. ",
                         "Synchronous state.save(k,v,ttlSeconds=900) caps TTL at 24 h. state.load(k) returns undefined if missing. ",
                         "Use state.remove(k) when done and memory for long-lived data. ",
-                        "state.history(limit?,before?) returns {entries,next_cursor}. ",
+                        "state.history(limit?,before?) pages your calls as {entries,next_cursor}. state.history.get(id) returns a row or null. ",
+                        "Privately pass state.history.invite(label) to a child on the same credential family and pairing. ",
+                        "After state.history.join(token), read its future calls with state.history({includeSubagents:true,limit?,before?}) ",
+                        "or state.history.get(id,{includeSubagents:true}). Mixed rows give source and the child's subagent label. ",
+                        "state.history.leave() ends sharing. ",
                         "In async runs, await stdin.read() for a chunk or null at EOF. 30 s, 64 KiB per body or value. No Node or OS APIs."
                     ),
                     "examples":[
                         "const r = await tools.wait(await tools.apps.providers()); return r.mcp_result.value.providers.map(p => p.label);",
-                        "for (let chunk; (chunk = await stdin.read()) !== null;) console.log(chunk);"
+                        "for (let chunk; (chunk = await stdin.read()) !== null;) console.log(chunk);",
+                        "const [last] = state.history(1).entries; const row = last && state.history.get(last.id); return row && [row.arguments, row.result];"
                     ]
                 },
                 "async":{"type":"boolean","default":false,"description":concat!(

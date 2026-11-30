@@ -1557,6 +1557,21 @@ async fn separate_oauth_grants_cannot_share_script_state_for_the_same_agent_labe
         json!([true, false]));
     assert_eq!(access(&routes, first).await, StatusCode::OK);
 
+    let invite = script(&app, bearer, ACTOR, "return state.history.invite('worker')").await;
+    assert!(invite.is_string());
+    let join = format!("try {{ state.history.join({invite}); return true }} catch {{ return false }}");
+    assert_eq!(script(&app, second, "worker", &join).await, false);
+    assert_eq!(script(&app, bearer, "worker", &join).await, true);
+    assert_eq!(script(&app, bearer, "worker", "return 703").await, 703);
+    let find_id = "return history({includeSubagents:true}).entries.find(e => e.subagent === 'worker' && e.arguments?.code === 'return 703')?.id";
+    let id = script(&app, bearer, ACTOR, find_id).await;
+    assert!(id.is_string());
+    let lookup = format!("return state.history.get({id}, {{includeSubagents:true}})?.arguments?.code ?? null");
+    assert_eq!(script(&app, bearer, ACTOR, &lookup).await, "return 703");
+    assert!(script(&app, second, ACTOR, &lookup).await.is_null());
+    assert_eq!(script(&app, bearer, "worker", "return state.history.leave()").await, true);
+    assert!(script(&app, bearer, ACTOR, &lookup).await.is_null());
+
     let disconnected = crate::phone_request(hub.clone(), "/phone/disconnect".parse().unwrap(),
         json!({"session":session})).unwrap().0;
     assert_eq!(disconnected["ok"], true);

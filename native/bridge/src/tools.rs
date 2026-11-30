@@ -840,10 +840,10 @@ impl ServerHandler for Phone {
         let actor = messaging::actor(&context.meta);
         let credential = context.extensions.get::<axum::http::request::Parts>()
             .and_then(|parts| parts.extensions.get::<crate::http_auth::ScriptCredential>());
-        let scope = credential.zip(actor.as_deref()).map(|(c, a)| c.scope(a));
+        let scope = credential.zip(actor.as_deref()).map(|(c, a)| (c.scope(a), c.0));
         let script_io = name == "interact" && args.as_ref()
             .and_then(|a| a.get("run")).and_then(Value::as_str).is_some_and(|s| s.starts_with("js-"));
-        let capture = scope.as_ref().map(|_| crate::script_history::ScriptHistory::capture(
+        let mut capture = scope.as_ref().map(|_| crate::script_history::ScriptHistory::capture(
             name, args.as_ref().unwrap(),
         ));
         let (session, existing) = {
@@ -851,6 +851,9 @@ impl ServerHandler for Phone {
             self.check_gate()?;
             hub.sweep();
             let session = hub.app_tool_session().map(str::to_owned);
+            if let (Some((scope, _)), Some(capture)) = (scope.as_ref(), capture.as_mut()) {
+                hub.bind_history_share(scope, capture);
+            }
             if let Some(owner) = context.extensions.get::<crate::script_tools::ScriptOwner>() {
                 if context.ct.is_cancelled() {
                     return Ok(tool_error("js cancelled").into());
@@ -883,8 +886,8 @@ impl ServerHandler for Phone {
             };
             (session, existing)
         };
-        let owner = session.as_deref().zip(scope).map(|(pairing, scope)| {
-            crate::script_tools::ScriptOwner { pairing: pairing.to_owned(), scope }
+        let owner = session.as_deref().zip(scope).map(|(pairing, (scope, family))| {
+            crate::script_tools::ScriptOwner { pairing: pairing.to_owned(), scope, family }
         });
         let private_js = (name == "js").then(crate::script_tools::PrivateScriptData::default);
         let mut result = match existing {

@@ -32,6 +32,19 @@ The available queries are `tools.mode()`, `tools.mcp_get(args)`, `tools.apps.pro
 
 Across calls in the same paired conversation, use `state.save(key, value, ttlSeconds)` and `state.load(key)` for temporary JSON. An omitted TTL gives 15 minutes. A TTL over 24 hours is capped and the reply recommends `memory` for long-lived data. Call `state.remove(key)` when finished. `state.history(limit?, before?)` returns your calls newest first, with `entries` and a `next_cursor` for the next page.
 
+To include a subagent, the parent calls `state.history.invite("alpha")` and privately passes the single-use token to that child. The child accepts with `state.history.join(token)` using the same credential family and phone pairing. The parent can then call `state.history({includeSubagents:true, limit:10})` for its own calls and each directly joined child's calls since acceptance, newest first. Pass `next_cursor` as `before` for the next page. Each mixed entry has `source` set to `"self"` or `"subagent"`. A child entry also has the parent's display label in `subagent`.
+
+The child can call `state.history.leave()` to remove its entries from the parent's view immediately. Ending the pairing clears invitations and sharing. Saved JSON stays private to each conversation.
+
+Use an entry's `id` to fetch its retained row. For a joined child's entry, pass `{includeSubagents:true}` to both the page and the lookup. A missing or inaccessible ID returns `null`. The row's `arguments` and `result` contain the retained tool data when available.
+
+```js
+const options = {includeSubagents: true};
+const [latest] = state.history({...options, limit: 1}).entries;
+const row = latest && state.history.get(latest.id, options);
+return row ? {arguments: row.arguments, result: row.result} : null;
+```
+
 For live output or input, send `{"code":"console.log('ready'); console.log(await stdin.read())","async":true}`. Keep the returned `run` in the same conversation and use the top-level `interact` tool:
 
 1. Read with `{run, op:"read", cursor:0}` and advance to each `next_cursor`.
