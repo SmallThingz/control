@@ -1,12 +1,23 @@
 package dev.aicore.app.phone
 
-import dev.aicore.app.R
-import dev.aicore.app.phone.browser.InstalledBrowser
-import smallthingz.ui.reverb.ReverbAppChoice
-
 internal enum class PhoneChromiumFeedback { ACCESS_REQUIRED, CHECKING, NO_BROWSER }
 
-/** An unavailable choice explains itself without changing the owner's draft or requesting access. */
+/** Return null for denied access and an empty list for an admitted but empty inventory. */
+internal fun <T> phoneChromiumCandidatesForOpen(
+    inputAllowed: Boolean,
+    accessAvailable: Boolean,
+    accessChecking: Boolean,
+    candidates: () -> List<T>,
+    unavailable: (PhoneChromiumFeedback) -> Unit,
+): List<T>? {
+    if (!inputAllowed) return null
+    if (!accessAvailable) {
+        unavailable(if (accessChecking) PhoneChromiumFeedback.CHECKING else PhoneChromiumFeedback.ACCESS_REQUIRED)
+        return null
+    }
+    return candidates().also { if (it.isEmpty()) unavailable(PhoneChromiumFeedback.NO_BROWSER) }
+}
+
 internal fun <T> requestPhoneChromiumCandidates(
     inputAllowed: Boolean,
     accessAvailable: Boolean,
@@ -15,35 +26,8 @@ internal fun <T> requestPhoneChromiumCandidates(
     unavailable: (PhoneChromiumFeedback) -> Unit,
     available: (List<T>) -> Unit,
 ): Boolean {
-    if (!inputAllowed) return false
-    if (!accessAvailable) {
-        unavailable(if (accessChecking) PhoneChromiumFeedback.CHECKING else PhoneChromiumFeedback.ACCESS_REQUIRED)
-        return false
-    }
-    val installed = candidates()
-    if (installed.isEmpty()) {
-        unavailable(PhoneChromiumFeedback.NO_BROWSER)
-        return false
-    }
+    val installed = phoneChromiumCandidatesForOpen(inputAllowed, accessAvailable, accessChecking, candidates, unavailable)
+    if (installed.isNullOrEmpty()) return false
     available(installed)
     return true
-}
-
-/** Package IDs select a staged draft; the owner revalidates committed authorization and candidates. */
-internal fun showPhoneChromiumPicker(
-    anchor: PhoneChromiumChoice,
-    browsers: List<InstalledBrowser>,
-    selected: String?,
-    canSelect: () -> Boolean = { true },
-    onSelect: (String) -> Unit,
-) {
-    anchor.showChoices(
-        title = anchor.resources.getString(R.string.rc_settings_browser_choose),
-        choices = browsers.map { browser ->
-            ReverbAppChoice(browser.packageName, browser.label, browser.packageName, browser.icon(anchor.context))
-        },
-        selectedId = selected,
-        canSelect = canSelect,
-        onSelect = onSelect,
-    )
 }

@@ -2,10 +2,12 @@ package dev.aicore.app.phone
 
 import android.Manifest
 import android.app.Activity
+import android.content.BroadcastReceiver
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.os.Build
@@ -24,6 +26,7 @@ import android.view.inputmethod.EditorInfo
 import android.widget.*
 import android.window.OnBackInvokedCallback
 import android.window.OnBackInvokedDispatcher
+import androidx.core.content.ContextCompat
 import dev.aicore.app.phone.browser.ClosedBrowserTab
 import dev.aicore.app.phone.browser.PhoneBrowserView
 import dev.aicore.app.phone.browser.browserActionAdmission
@@ -155,6 +158,13 @@ class PhoneActivity : Activity() {
     private lateinit var chromiumSettings: View
     private lateinit var browserSettingsSection: View
     private lateinit var chromiumPackageChoice: PhoneChromiumChoice
+    private val browserPackagesChanged = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            if (foreground && screen == Screen.SETTINGS && chromiumSettings.isShown) {
+                renderBrowserSelection(installedCdpAccessAvailable(this@PhoneActivity))
+            }
+        }
+    }
     private lateinit var disableBuiltInChoice: NativeToggleRow
     private lateinit var browserAuthorization: NativeMaterialButtonView
     private lateinit var requestChoice: NativeToggleRow
@@ -526,7 +536,10 @@ class PhoneActivity : Activity() {
     private fun backWithinRc(): Boolean {
         if (screen == Screen.ONBOARDING) return false
         if (screen == Screen.HOME) return pairing?.backgroundProfile != null && moveTaskToBack(true)
-        if (screen == Screen.SETTINGS) return leaveSettings(if (firstConnectionSetup) Screen.ONBOARDING else Screen.HOME)
+        if (screen == Screen.SETTINGS) {
+            if (chromiumPackageChoice.dismiss()) return true
+            return leaveSettings(if (firstConnectionSetup) Screen.ONBOARDING else Screen.HOME)
+        }
         else if (browser?.goBack() != true) showScreen(Screen.HOME)
         return true
     }
@@ -604,6 +617,7 @@ class PhoneActivity : Activity() {
                 if (firstConnectionSetup && next == Screen.HOME) {
                     onboardingPreferences.edit().putBoolean(ONBOARDING_COMPLETE, true).apply()
                 }
+                chromiumPackageChoice.dismiss()
                 providerSettings.leaveSettings()
                 themeDraft.discard()
                 browserDraft.discard()
@@ -1098,7 +1112,8 @@ class PhoneActivity : Activity() {
                 }
             }
         }
-        chromiumPackageChoice = PhoneChromiumChoice(this, style, ::showChromiumPicker)
+        chromiumPackageChoice = PhoneChromiumChoice(this, style, ::chromiumInputAllowed,
+            ::chromiumCandidatesForOpen, ::selectInstalledBrowser)
         disableBuiltInChoice = style.toggle(getString(R.string.rc_settings_browser_disable_builtin)) { disabled ->
             if (canEditBrowserAndRequests()) editBrowserSettings { it.copy(disableBuiltIn = disabled) }
         }
@@ -1158,9 +1173,16 @@ class PhoneActivity : Activity() {
         }
     }
 
+    private fun chromiumInputAllowed() = canEditBrowserAndRequests() && !isFinishing && !isDestroyed
+
+    private fun chromiumCandidatesForOpen() = phoneChromiumCandidatesForOpen(
+        chromiumInputAllowed(), installedCdpAccessAvailable(this), installedCdpAccessChecking(),
+        ::chromiumPickerCandidates, ::showChromiumFeedback,
+    )
+
     private fun requestChromiumCandidates(available: (List<InstalledBrowser>) -> Unit): Boolean =
         requestPhoneChromiumCandidates(
-            inputAllowed = canEditBrowserAndRequests() && !isFinishing && !isDestroyed,
+            inputAllowed = chromiumInputAllowed(),
             accessAvailable = installedCdpAccessAvailable(this),
             accessChecking = installedCdpAccessChecking(),
             candidates = ::chromiumPickerCandidates,
@@ -1184,36 +1206,15 @@ class PhoneActivity : Activity() {
         showFeedback(chromiumFeedbackMessage(reason))
     }
 
-    private fun showChromiumPicker() {
-        requestChromiumCandidates { candidates ->
-            val selection = browserDraft.displayed(savedBrowserPreferences()).packageName
-            showPhoneChromiumPicker(chromiumPackageChoice, candidates, selection,
-                canSelect = {
-                    val ownerAvailable = foreground && !isFinishing && !isDestroyed &&
-                        browserAndRequestSettingsAvailable()
-                    val accessAvailable = installedCdpAccessAvailable(this)
-                    if (ownerAvailable && !accessAvailable) {
-                        // Admission runs for this user's open/selection, never a passive render.
-                        // The transient presenter waits for the picker to return host focus.
-                        showFeedback(chromiumFeedbackMessage(if (installedCdpAccessChecking())
-                            PhoneChromiumFeedback.CHECKING else PhoneChromiumFeedback.ACCESS_REQUIRED))
-                    }
-                    ownerAvailable && accessAvailable
-                },
-            ) { packageName ->
-                // The focused popup owns window focus; Activity.hasWindowFocus() may return later.
-                if (!foreground || isFinishing || isDestroyed || !browserAndRequestSettingsAvailable()) {
-                    return@showPhoneChromiumPicker
-                }
-                if (!installedCdpAccessAvailable(this)) {
-                    showFeedback(chromiumFeedbackMessage(if (installedCdpAccessChecking())
-                        PhoneChromiumFeedback.CHECKING else PhoneChromiumFeedback.ACCESS_REQUIRED))
-                } else if (chromiumPickerCandidates().none { it.packageName == packageName }) {
-                    showFeedback(getString(R.string.rc_settings_browser_unavailable, packageName))
-                } else {
-                    editBrowserSettings { it.copy(packageName = packageName) }
-                }
-            }
+    private fun selectInstalledBrowser(packageName: String) {
+        if (!chromiumInputAllowed() || !browserDraft.displayed(savedBrowserPreferences()).usesChromium) return
+        if (!installedCdpAccessAvailable(this)) {
+            showChromiumFeedback(if (installedCdpAccessChecking()) PhoneChromiumFeedback.CHECKING
+                else PhoneChromiumFeedback.ACCESS_REQUIRED)
+        } else if (chromiumPickerCandidates().none { it.packageName == packageName }) {
+            showFeedback(getString(R.string.rc_settings_browser_unavailable, packageName))
+        } else {
+            editBrowserSettings { it.copy(packageName = packageName) }
         }
     }
 
@@ -1265,9 +1266,8 @@ class PhoneActivity : Activity() {
         chromiumSettings.visibility = if (browserSettings.usesChromium) View.VISIBLE else View.GONE
         val installed = if (browserSettings.usesChromium) chromiumPickerCandidates() else emptyList()
         val chosen = installed.firstOrNull { it.packageName == selected }
-        // The focused picker temporarily owns window focus. Keep its trigger bound;
-        // request/open and picker selection each enforce their own foreground admission.
-        chromiumPackageChoice.bind(chosen, selected, installed.isNotEmpty(), available)
+        if (!browserSettings.usesChromium) chromiumPackageChoice.dismiss()
+        chromiumPackageChoice.bind(installed, selected, available, accessAvailable)
         style.bindToggle(disableBuiltInChoice, browserSettings.disableBuiltIn, available)
         val browserAccess = execution.shizukuAccess()
         val needsBrowserGrant = !accessAvailable && chosen != null &&
@@ -2903,6 +2903,7 @@ class PhoneActivity : Activity() {
             requestFirstRunNotifications()
         }
         if (!hasFocus) {
+            if (::chromiumPackageChoice.isInitialized) chromiumPackageChoice.dismiss()
             pairing?.markAppControlSettingsVisitAway(sessionPresentation)
             if (::chatGptFields.isInitialized && ::cloudflareFields.isInitialized) hideTunnelCredentials()
             focusGeneration++
@@ -3004,10 +3005,18 @@ class PhoneActivity : Activity() {
 
     override fun onStart() {
         super.onStart()
+        val packages = IntentFilter().apply {
+            addAction(Intent.ACTION_PACKAGE_ADDED)
+            addAction(Intent.ACTION_PACKAGE_CHANGED)
+            addAction(Intent.ACTION_PACKAGE_REMOVED)
+            addDataScheme("package")
+        }
+        ContextCompat.registerReceiver(this, browserPackagesChanged, packages, ContextCompat.RECEIVER_NOT_EXPORTED)
         uiStopped = false
     }
 
     override fun onStop() {
+        unregisterReceiver(browserPackagesChanged)
         super.onStop()
         uiStopped = true
         // A paused/unfocused floating window can still be visible. Release disposable artwork
@@ -3069,6 +3078,7 @@ class PhoneActivity : Activity() {
         screenFrame.cancelTransition()
         pairing?.markAppControlSettingsVisitAway(sessionPresentation)
         foreground = false
+        chromiumPackageChoice.dismiss()
         oauthConsent.pause()
         pairing?.refreshOAuthConsent(sessionPresentation)
         ++browserAccessGeneration
