@@ -12,7 +12,10 @@ import android.os.Looper
 import android.os.Process
 import android.os.UserManager
 import dev.aicore.app.BuildConfig
+import dev.aicore.app.phone.PhoneIntegrationFileAdmission
+import dev.aicore.app.phone.checkPhoneIntegrationFileAccess
 import dev.aicore.app.phone.newIdleSerialWorker
+import dev.aicore.app.phone.savePhoneIntegrationFile
 import java.security.MessageDigest
 import java.security.SecureRandom
 import java.util.UUID
@@ -137,6 +140,38 @@ internal interface AndroidMcpApprovalClient {
     fun prepareEnable(integration: AndroidMcpIntegration, admitted: () -> Boolean): AndroidMcpEnableRequest
     fun commitApprovedEnable(request: AndroidMcpEnableRequest, admitted: () -> Boolean, claimWrite: () -> Boolean)
     fun retireEnable(request: AndroidMcpEnableRequest)
+}
+
+internal class AndroidMcpSavedFile(val value: JSONObject, val reportAllowed: () -> Boolean)
+
+internal fun saveAuthorizedAndroidMcpFile(
+    state: AndroidMcpState,
+    route: AndroidMcpRoute,
+    allowed: () -> Boolean,
+    readGrant: () -> AndroidMcpGrantVersion,
+    checkUri: () -> Unit,
+    save: (PhoneIntegrationFileAdmission) -> JSONObject,
+): AndroidMcpSavedFile {
+    val local = { allowed() && state.isCurrent(route) }
+    fun checkGrant(): Unit = state.observeRoute(route) {
+        if (!allowed()) throw AndroidMcpException("provider_forbidden")
+        val grant = readGrant()
+        state.dispatch(route) {
+            if (route.providerGrant != grant) throw AndroidMcpException("provider_denied")
+        }
+    }
+    checkGrant()
+    // A denied URI or failed copy does not retire the provider's integration grant.
+    val value = save(PhoneIntegrationFileAdmission(local, ::checkGrant) { link -> state.dispatch(route, link) })
+    return AndroidMcpSavedFile(value) {
+        try {
+            checkGrant()
+            checkUri()
+            local()
+        } catch (_: Exception) {
+            false
+        }
+    }
 }
 
 internal class AndroidMcpClient private constructor(private val context: Context) : AndroidMcpApprovalClient {
@@ -550,17 +585,16 @@ internal class AndroidMcpClient private constructor(private val context: Context
         if (!state.isEnabled(provider.id, provider.identity)) return null
         val route = state.capture(provider.id) ?: return null
         if (route.identity != provider.identity) return null
-        val granted = try {
-            state.observeAccess(route) {
-                withRoute(route, isAllowed) { binding, admit -> binding.access(admit) }
-            }
+        val authorized = try {
+            val grant = verifiedProviderGrant(route, isAllowed)
+            state.authorizedRoute(route, grant)
         } catch (failure: AndroidMcpException) {
             if (failure.code == "provider_forbidden") throw failure
-            false
+            null
         }
         requireAllowed(isAllowed)
-        return if (granted && isCurrent(route)) {
-            AndroidMcpAuthorizedProvider(provider.id, provider.label, route, provider.description)
+        return if (authorized != null && isCurrent(authorized)) {
+            AndroidMcpAuthorizedProvider(provider.id, provider.label, authorized, provider.description)
         } else null
     }
 
@@ -597,6 +631,21 @@ internal class AndroidMcpClient private constructor(private val context: Context
     fun call(route: AndroidMcpRoute, tool: String, arguments: JSONObject, isAllowed: () -> Boolean): JSONObject {
         val params = AndroidMcpProtocol.callParams(tool, arguments)
         return AndroidMcpProtocol.callResult(toolRequest(route, isAllowed, "tools/call", params))
+    }
+
+    private fun verifiedProviderGrant(route: AndroidMcpRoute, isAllowed: () -> Boolean): AndroidMcpGrantVersion =
+        withRoute(route, isAllowed) { binding, admit ->
+            val access = binding.checkedAccessState(admit)
+            if (!access.granted) denied()
+            AndroidMcpGrantVersion(access.revision, access.revokedThrough)
+        }
+
+    fun saveFile(route: AndroidMcpRoute, uri: String, name: String, isAllowed: () -> Boolean): AndroidMcpSavedFile {
+        val owner = component(route.providerId).packageName
+        return saveAuthorizedAndroidMcpFile(state, route, { unlocked() && isAllowed() },
+            readGrant = { verifiedProviderGrant(route, isAllowed) },
+            checkUri = { checkPhoneIntegrationFileAccess(context, owner, uri) },
+            save = { admission -> savePhoneIntegrationFile(context, owner, uri, name, admission) })
     }
 
     private fun toolRequest(

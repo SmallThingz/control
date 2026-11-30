@@ -26,6 +26,7 @@ import dev.aicore.app.phone.crossapp.toWindowInventoryJson
 import dev.aicore.app.phone.mcp.AndroidMcpClient
 import dev.aicore.app.phone.mcp.AndroidMcpException
 import dev.aicore.app.phone.mcp.AndroidMcpRoute
+import dev.aicore.app.phone.mcp.AndroidMcpSavedFile
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.IOException
@@ -1312,6 +1313,7 @@ internal class PhoneSession(
         renewLease()
         processWorker.execute {
             var reportRoutes = emptyList<AndroidMcpRoute>()
+            var savedFile: AndroidMcpSavedFile? = null
             fun errorResult(code: String) = JSONObject()
                 .put("op", request.op).put("status", "error").put("error", code)
             val report = try {
@@ -1369,6 +1371,8 @@ internal class PhoneSession(
                         when (request) {
                             is PhoneMcpProviderRequest.Tools -> client.tools(route.getOrThrow(), request.cursor, operationAllowed)
                             is PhoneMcpProviderRequest.Call -> client.call(route.getOrThrow(), request.tool, request.arguments, operationAllowed)
+                            is PhoneMcpProviderRequest.SaveFile -> client.saveFile(route.getOrThrow(), request.uri,
+                                request.name, operationAllowed).also { savedFile = it }.value
                             is PhoneMcpProviderRequest.Batch -> executePhoneMcpBatch(request, operationAllowed) { tool, arguments ->
                                 client.call(route.getOrThrow(), tool, arguments, operationAllowed)
                             }
@@ -1393,8 +1397,9 @@ internal class PhoneSession(
                     result(action.id, "unknown")
                     return@post
                 }
+                // Delivery and transport retries run on the worker. Keep live Binder/URI checks off the UI thread.
                 result(action.id, if (report == null) "unknown" else "completed", content = report,
-                    contentKey = "mcp_result", reportAllowed = reportAllowed)
+                    contentKey = "mcp_result", reportAllowed = { reportAllowed() && savedFile?.reportAllowed?.invoke() != false })
             }
         }
     }

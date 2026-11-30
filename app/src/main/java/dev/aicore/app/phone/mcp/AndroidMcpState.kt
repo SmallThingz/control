@@ -3,11 +3,14 @@ package dev.aicore.app.phone.mcp
 import dev.aicore.app.phone.newIdleSerialWorker
 import java.util.concurrent.Future
 
+internal data class AndroidMcpGrantVersion(val revision: Long, val revokedThrough: Long)
+
 internal data class AndroidMcpRoute internal constructor(
     internal val providerId: String,
     internal val identity: String,
     internal val revision: Long,
     internal val reference: String,
+    internal val providerGrant: AndroidMcpGrantVersion? = null,
 )
 
 internal data class AndroidMcpSelection(
@@ -44,6 +47,16 @@ internal class AndroidMcpState(
     fun lookup(providerId: String, reference: String): AndroidMcpRoute? {
         val route = routes[providerId] ?: return null
         return route.takeIf { it.reference == reference && isCurrent(it) }
+    }
+
+    /** Only a live provider listing can issue a reference for a newly observed grant. */
+    @Synchronized
+    fun authorizedRoute(route: AndroidMcpRoute, grant: AndroidMcpGrantVersion): AndroidMcpRoute? {
+        val current = lookup(route.providerId, route.reference) ?: return null
+        if (current.providerGrant == grant) return current
+        if (current != route) return null
+        val reference = if (route.providerGrant == null) route.reference else newReference()
+        return route.copy(reference = reference, providerGrant = grant).also { routes[route.providerId] = it }
     }
 
     @Synchronized

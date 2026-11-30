@@ -197,3 +197,48 @@ The complete status enum is `inactive`, `active`, `changed`, and `unavailable`. 
 ## Control bridge access
 
 The paired upstream client needs Control's Android capability at dispatch. Control advertises provider IDs only after both the local opt-in and the provider grant pass. Each listed provider includes an opaque `route_ref`. Use the ID and this reference together when listing or calling its tools. References expire on local disable, a new local activation, or a Control process restart. Obtain fresh references from the provider list. Control and the provider still recheck their own authority for a live reference.
+
+## Export a file from an integration
+
+A provider can return a file from an authorized tool by sharing one `content://` URI with Control. In the producer app, define `class ExportFiles : FileProvider()` using AndroidX and declare it inside `<application>`. [Android FileProvider](https://developer.android.com/reference/androidx/core/content/FileProvider)
+
+```xml
+<provider android:name=".ExportFiles" android:authorities="${applicationId}.exports"
+    android:exported="false" android:grantUriPermissions="true">
+    <meta-data android:name="android.support.FILE_PROVIDER_PATHS"
+        android:resource="@xml/mcp_exports" />
+</provider>
+```
+
+In `res/xml/mcp_exports.xml`, use `<paths><files-path name="reports" path="exports/"/></paths>`. After checking the Binder caller and the tool's export scope, finish writing `exportFile` under `filesDir/exports/` and grant Control read access.
+
+```kotlin
+val control = "app.smallthingz.control"
+val read = Intent.FLAG_GRANT_READ_URI_PERMISSION
+val uri = FileProvider.getUriForFile(context, "${context.packageName}.exports", exportFile)
+context.grantUriPermission(control, uri, read)
+```
+
+Return `uri.toString()` in the normal provider `tools/call` result. For example, `apps/call` delivers this result in the completed job's `mcp_result.value`.
+
+```json
+{
+  "resultType": "complete",
+  "content": [{
+    "type": "resource_link",
+    "uri": "content://org.example.notes.exports/reports/weekly.pdf",
+    "name": "weekly.pdf",
+    "mimeType": "application/pdf"
+  }]
+}
+```
+
+1. Read the `apps/call` job. Check `mcp_result.status == "ok"` and that `mcp_result.value.isError` is absent or false. In this example the URI is `mcp_result.value.content[0].uri`. Call `mcp` with `source:"apps"`, `tool:"save_file"` and `arguments:{provider,route_ref,uri,name:"weekly.pdf"}` using the same integration and current route. The optional name defaults to `file`. Supply a single basename of 1–255 UTF-8 bytes, excluding `.`, `..`, slashes, backslashes and control characters.
+2. Read the save job. On `mcp_result.status == "ok"`, `mcp_result.value` contains the absolute `path` under `<filesDir>/integration-files/<uuid>/`, the byte count `bytes`, and the lowercase hex digest `sha256`. Control streams up to **100 MiB** under its normal app UID. The serialized provider request and report each remain limited to 16 KiB.
+3. To save a copy elsewhere, call `files/download` with `mode:"android"` and the returned `path`. Its successful job reply supplies a `control-file://` resource link for `resources/read`, valid for up to five minutes. For a file already attached by the host, use `files/upload` with the top-level `file` parameter and destination `path` plus `mode` or `ctx` in `arguments`. [Control binary transfers](../native/bridge/PROTOCOL.md#binary-files-and-images)
+
+Keep the source file and both grants available until the agent receives the successful save receipt. Control rechecks access when delivering it. The agent can acknowledge success through a producer-defined cleanup tool, then the producer calls `context.revokeUriPermission(control, uri, read)`. An export expiry can clean up abandoned grants. Control retains its own copy after revocation. [Android package-specific revocation](https://developer.android.com/reference/android/content/Context#revokeUriPermission(java.lang.String,%20android.net.Uri,%20int))
+
+The copy commits when `savePhoneIntegrationFile` returns successfully after its post-link checks. Receipt delivery follows. A disconnect, a failed access recheck during delivery, or a lost acknowledgment can leave a complete private file in its generated directory even if the caller receives no path or the job reports `unknown`. The bridge may already have accepted the receipt. Control preserves the committed file in that case. Read the original job receipt while it is available. Never resubmit `apps/save_file` automatically after an ambiguous outcome. A second successful save creates a separate copy.
+
+Use the literal `content://` scheme and an authority owned by the routed provider's package, containing only ASCII letters, digits, dots, underscores or hyphens. Paths and queries may use `%HH` escapes. Raw whitespace, control characters, backslashes and fragments are rejected. Import requires both the provider's MCP grant and the Android URI read grant. Another app's authority, a private filesystem path and a `file://` URI cannot be imported.

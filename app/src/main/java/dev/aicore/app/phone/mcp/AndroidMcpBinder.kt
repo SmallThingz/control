@@ -57,11 +57,13 @@ internal class AndroidMcpBinder private constructor(
         private fun invalidReply(): Nothing = throw AndroidMcpException("provider_protocol_error")
     }
 
-    fun access(admit: (() -> Unit) -> Unit): Boolean {
+    fun access(admit: (() -> Unit) -> Unit): Boolean = checkedAccessState(admit).granted
+
+    fun checkedAccessState(admit: (() -> Unit) -> Unit): AndroidMcpProtocol.AccessState {
         val state = accessState(admit)
         val granted = request(admit, provider::getAccess).requireAccess()
         if (state.granted != granted) throw AndroidMcpException("provider_denied")
-        return granted
+        return state
     }
 
     /** Independent getAccess check after the provider has supplied a fully revoked v2 state. */

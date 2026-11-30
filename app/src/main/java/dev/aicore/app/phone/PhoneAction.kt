@@ -182,6 +182,11 @@ internal sealed interface PhoneMcpProviderRequest {
         override val op = "call"
     }
 
+    data class SaveFile(override val provider: String, override val routeRef: String, val uri: String,
+        val name: String) : Routed {
+        override val op = "save_file"
+    }
+
     data class Batch(override val provider: String, override val routeRef: String, val calls: List<Step>) : Routed {
         override val op = "batch"
 
@@ -197,6 +202,8 @@ internal sealed interface PhoneMcpProviderRequest {
         const val maxJsonBytes = 16 * 1024
         private val routeRefPattern = Regex("[0-9a-f]{32}")
         private val toolNamePattern = Regex("[A-Za-z0-9_.-]{1,128}")
+        private val contentAuthority = Regex("[A-Za-z0-9._-]+")
+        private val invalidPercentEscape = Regex("%(?![A-Fa-f0-9]{2})")
 
         private fun nonnegativeInteger(value: Any?): Int = when (value) {
             is Int -> value.toLong()
@@ -281,6 +288,20 @@ internal sealed interface PhoneMcpProviderRequest {
                         ?: throw IllegalArgumentException("Invalid provider tool")
                     require(toolNamePattern.matches(tool))
                     Call(provider, routeRef, tool, body.getJSONObject("arguments"))
+                }
+                "save_file" -> {
+                    require(keys == common + "uri" || keys == common + setOf("uri", "name"))
+                    val uri = requireNotNull(body.opt("uri") as? String)
+                    val name = if (body.has("name")) requireNotNull(body.opt("name") as? String) else "file"
+                    require(uri.startsWith("content://") && '#' !in uri && '\\' !in uri &&
+                        uri.none { it.isISOControl() || it.isWhitespace() } &&
+                        !invalidPercentEscape.containsMatchIn(uri) && Charsets.UTF_8.newEncoder().canEncode(uri))
+                    val authority = uri.removePrefix("content://").substringBefore('/').substringBefore('?')
+                    require(contentAuthority.matches(authority))
+                    require(Charsets.UTF_8.newEncoder().canEncode(name) &&
+                        name.toByteArray(Charsets.UTF_8).size in 1..255 && name != "." && name != ".." &&
+                        name.none { it == '/' || it == '\\' || it.isISOControl() })
+                    SaveFile(provider, routeRef, uri, name)
                 }
                 "batch" -> {
                     require(keys == common + "calls")

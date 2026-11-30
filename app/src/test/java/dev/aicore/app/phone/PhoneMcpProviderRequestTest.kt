@@ -92,10 +92,31 @@ class PhoneMcpProviderRequestTest {
         rejects(request().apply { remove("provider") })
     }
 
+    @Test fun savingAFileRequiresExactlyTheCapturedRouteUriAndOptionalBasename() {
+        val uri = "content://example.provider.exports/a%20b?variant=1"
+        fun request() = JSONObject().put("op", "save_file").put("provider", provider)
+            .put("route_ref", routeRef).put("uri", uri)
+        val expected = PhoneMcpProviderRequest.SaveFile(provider, routeRef, uri, "file")
+        assertEquals(expected, PhoneMcpProviderRequest.parse(request()))
+        val name = "é".repeat(127) + "a"
+        assertEquals(expected.copy(name = name), PhoneMcpProviderRequest.parse(request().put("name", name)))
+        for (invalid in listOf("", "file:///data/data/private", "content:///path", "content://a%2fb/path",
+            "content://0@authority/path", "content://authority:12/path", "content://authority/p#fragment",
+            "content://authority/p\\bad", "content://authority/a b", "content://authority/a\u00a0b",
+            "content://authority/bad%2", "content://authority/x?q=%G0", JSONObject.NULL, 5)) {
+            rejects(request().put("uri", invalid))
+        }
+        for (invalid in listOf("", ".", "..", "one/two", "one\\two", "a\u0085b", "é".repeat(128),
+            JSONObject.NULL, 4)) rejects(request().put("name", invalid))
+        for (key in listOf("data", "path", "mode", "tool", "arguments")) rejects(request().put(key, "x"))
+        for (key in listOf("route_ref", "provider", "uri")) rejects(request().apply { remove(key) })
+    }
+
     @Test fun routedOperationsStillRequireAnExactRouteReference() {
-        for (op in listOf("tools", "call", "request_disable")) {
+        for (op in listOf("tools", "call", "request_disable", "save_file")) {
             fun request() = JSONObject().put("op", op).put("provider", provider).apply {
                 if (op == "call") put("tool", "echo").put("arguments", JSONObject())
+                if (op == "save_file") put("uri", "content://authority/document")
             }
             rejects(request())
             for (route in listOf("", "0".repeat(31), "0".repeat(33), "A".repeat(32),
