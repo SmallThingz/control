@@ -209,6 +209,52 @@ class VisibleSettingsRowTest {
         }) { client, id, identity -> client.writeSettingsOptIns(mapOf(id to identity)) }
     }
 
+    @Test fun approvedRouteOffUpdatesVisibleSwitchBeforeTargetAcknowledges() {
+        val target = Target()
+        assertSwitchUpdates(target, afterEnabled = { client, row, id, worker ->
+            val authorized = worker.submit<dev.aicore.app.phone.mcp.AndroidMcpAuthorizedProvider> {
+                client.authorizedProviders { true }.single()
+            }.get(5, TimeUnit.SECONDS)
+            assertEquals(id, authorized.id)
+            val route = client.route(id, authorized.routeRef)
+            val revocations = row.context.getSharedPreferences("android_mcp_revocations", Context.MODE_PRIVATE)
+            val root = row.rootView
+            val denied = mutableListOf<Result<Unit>>()
+            client.disableApprovedRoute(id, route.identity, authorized.routeRef, { false }) { denied.add(it) }
+            assertEquals("provider_forbidden", (denied.single().exceptionOrNull() as AndroidMcpException).code)
+            assertTrue(client.isCurrent(route))
+            assertEquals(route.identity, client.currentOptIns(setOf(id))[id])
+            assertFalse(revocations.contains(id))
+            assertNull(target.withheldAck.get())
+            assertTrue(row.checkedForPaint())
+
+            val receipts = java.util.concurrent.CopyOnWriteArrayList<Result<Unit>>()
+            client.disableApprovedRoute(id, route.identity, authorized.routeRef, { true }) { receipts.add(it) }
+            assertNull(client.currentOptIns(setOf(id))[id])
+            assertFalse(client.isCurrent(route))
+            assertEquals("provider_disabled", assertThrows(AndroidMcpException::class.java) {
+                client.route(id, authorized.routeRef)
+            }.code)
+            awaitUi("Settings switch stayed checked while target acknowledgement was withheld") {
+                switches(root).singleOrNull()?.checkedForPaint() == false
+            }
+            awaitUi("Target did not receive the approved revoke") { target.withheldAck.get() != null }
+            assertEquals(1L, AndroidMcpPendingRevocation.decode(requireNotNull(revocations.getString(id, null))).throughRevision)
+            assertTrue(target.granted)
+            assertTrue(receipts.isEmpty())
+
+            val acknowledge = requireNotNull(target.withheldAck.getAndSet(null))
+            acknowledge()
+            acknowledge() // A duplicate binder reply must not deliver a second approval receipt.
+            awaitUi("Approved OFF did not complete after acknowledgement") { receipts.isNotEmpty() }
+            receipts.single().getOrThrow()
+            assertFalse(target.granted)
+            assertFalse(revocations.contains(id))
+            assertEquals(0, target.consentRequests.get())
+            assertEquals(0, target.rpcCalls.get())
+        }) { client, id, identity -> client.writeSettingsOptIns(mapOf(id to identity)) }
+    }
+
     private fun assertSwitchUpdates(target: Target? = null,
         afterEnabled: (AndroidMcpClient, NativeMaterialSwitchView, String, java.util.concurrent.ExecutorService) -> Unit = { _, _, _, _ -> },
         commit: (AndroidMcpClient, String, String) -> Unit) {
