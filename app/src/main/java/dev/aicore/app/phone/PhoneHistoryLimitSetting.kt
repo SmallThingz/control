@@ -5,9 +5,12 @@ import android.os.Bundle
 import android.view.View
 import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.FrameLayout
+import android.widget.LinearLayout
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import dev.aicore.app.R
 import smallthingz.ui.components.NativeDiscreteSliderView
+import smallthingz.ui.components.NativeDividerLayout
+import smallthingz.ui.components.NativeGroupLayout
 import smallthingz.ui.components.NativeSettingsRow
 import smallthingz.ui.geometry.Offset
 import smallthingz.ui.geometry.Size
@@ -53,6 +56,14 @@ internal class PhoneHistoryLimitSetting(
     }
     val row = NativeSettingsRow(context, environment.palette.settingsControls).apply {
         setDetailContent(pointerRoot)
+    }
+
+    /** Both controls occupy the request section's final slot, inside its single painted surface. */
+    fun below(previousRow: View): View = NativeDividerLayout(row.context).apply {
+        orientation = LinearLayout.VERTICAL
+        setDividerColor(environment.appearance.groupSurfaces.settingsGroup.borderColor(environment.palette))
+        addView(previousRow, NativeGroupLayout.LayoutParams(-1, -2))
+        addView(row, NativeGroupLayout.LayoutParams(-1, -2).apply { dividerTop = true })
     }
 
     init {

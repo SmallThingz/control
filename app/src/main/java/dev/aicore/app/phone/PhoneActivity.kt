@@ -55,8 +55,6 @@ import smallthingz.ui.reverb.ReverbControlScreenSections
 import smallthingz.ui.reverb.ReverbDesign
 import smallthingz.ui.reverb.ReverbEnvironment
 import smallthingz.ui.reverb.ReverbHeaderAction
-import smallthingz.ui.reverb.ReverbProductIdentity
-import smallthingz.ui.reverb.ReverbProductTopBar
 import smallthingz.ui.reverb.ReverbConfirmationSheet
 import smallthingz.ui.reverb.ReverbSettingsTopBar
 import smallthingz.ui.reverb.ReverbTheme
@@ -79,7 +77,7 @@ import java.util.concurrent.atomic.AtomicInteger
 
 /** All action execution and all changes to the visible pairing are confined to the main thread. */
 class PhoneActivity : Activity() {
-    private enum class Screen { ONBOARDING, HOME, SETTINGS, BROWSER }
+    private enum class Screen { ONBOARDING, HOME, SETTINGS, INTEGRATIONS, BROWSER }
     private enum class TermuxPermissionNotice { DENIED, CANCELLED }
 
     private val handler = Handler(Looper.getMainLooper())
@@ -142,12 +140,10 @@ class PhoneActivity : Activity() {
     private lateinit var rootShellChoice: NativeToggleRow
     private lateinit var controlsScroll: ReverbBrowserChromeControlsScroll
     private lateinit var commandTranscript: PhoneCommandTranscriptView
-    private lateinit var productHeader: ReverbProductTopBar
+    private lateinit var productHeader: PhoneHomeHeader
+    private lateinit var providerHeader: View
     private lateinit var settingsHeader: ReverbSettingsTopBar
     private lateinit var headerTheme: ReverbTheme
-    // Share the complete adaptive launcher icon, including the library's textured surface.
-    private val productIdentity = ReverbProductIdentity.Launcher(R.mipmap.ic_launcher, circularOutline = true)
-    private var aboutOpen = false
     private lateinit var settingsPanel: View
     private lateinit var exports: ControlExports
     private lateinit var providerSettings: PhoneMcpProviderSettings
@@ -162,7 +158,8 @@ class PhoneActivity : Activity() {
     private lateinit var chromiumPackageChoice: PhoneChromiumChoice
     private val browserPackagesChanged = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
-            if (foreground && screen == Screen.SETTINGS && chromiumSettings.isShown) {
+            if (foreground && screen == Screen.SETTINGS) {
+                chromiumPackageChoice.packageChanged(intent.data?.schemeSpecificPart)
                 renderBrowserSelection(installedCdpAccessAvailable(this@PhoneActivity))
             }
         }
@@ -287,6 +284,7 @@ class PhoneActivity : Activity() {
         PhoneTunnel.initialize(this)
         showReconnectNotice = savedInstanceState?.getBoolean(RECONNECT_AFTER_FOREGROUND_SESSION) == true
         screen = when {
+            savedInstanceState?.getBoolean(INTEGRATIONS_OPEN) == true -> Screen.INTEGRATIONS
             savedInstanceState?.getBoolean(SETTINGS_OPEN) == true -> Screen.SETTINGS
             !onboardingPreferences.getBoolean(ONBOARDING_COMPLETE, false) -> Screen.ONBOARDING
             else -> Screen.HOME
@@ -366,8 +364,18 @@ class PhoneActivity : Activity() {
         headerTheme = ReverbDesign.theme(this, style.dark)
         settingsEnvironment = ReverbEnvironment(this, style.dark).forSettings()
         screenSections = ReverbControlScreenSections(this, settingsEnvironment)
+        val home = PhoneHomeHeader(this, style, ::showAbout,
+            onBrowser = { if (!ControlExports.browserBusy) openBrowser() },
+            onIntegrations = { showScreen(Screen.INTEGRATIONS) },
+            onSettings = { showScreen(Screen.SETTINGS) })
+        val integrations = integrationsHeader(this, style) { backWithinRc() }
+        if (rebinding) {
+            replaceAppearanceView(productHeader, home)
+            replaceAppearanceView(providerHeader, integrations)
+        }
+        productHeader = home
+        providerHeader = integrations
         if (!rebinding) {
-            productHeader = ReverbProductTopBar(this, headerTheme)
             settingsHeader = ReverbSettingsTopBar(this, headerTheme)
             controlsScroll = ReverbBrowserChromeControlsScroll(this, headerTheme)
             commandTranscript = PhoneCommandTranscriptView(this, style)
@@ -375,7 +383,8 @@ class PhoneActivity : Activity() {
             onboarding = PhonePermissionScreen(this, style, ::openNotificationPermission, ::openAccessibilityPermission,
                 ::openBatteryOptimizationPermission, ::finishOnboarding)
             startButton = button(getString(R.string.rc_home_start), true, ::toggleSession)
-            screenFrame = ReverbControlScreenFrame(this, headerTheme, productHeader, settingsHeader,
+            val headers = column().apply { addView(productHeader); addView(providerHeader) }
+            screenFrame = ReverbControlScreenFrame(this, headerTheme, headers, settingsHeader,
                 controlsScroll, commandTranscript.view, onboarding, startButton)
             screenFrame.primaryActionDock.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
                 if (screen == Screen.HOME) tabUndoNotice?.updateBottomObstruction(tabUndoObstruction())
@@ -461,19 +470,13 @@ class PhoneActivity : Activity() {
         settings.addView(provider)
         buildRequestSettings(settings)
         val advanced = column().also { normalSettingsSections = it; settings.addView(it) }
-        historyLimitSetting = PhoneHistoryLimitSetting(this, settingsEnvironment, ::canEditBrowserAndRequests) { value ->
-            if (historyDraft.select(value, phoneHistoryLimit(this))) {
-                onSettingsEdited()
-                render()
-            }
-        }
-        advanced.addView(style.settingsGroup().apply { addRow(historyLimitSetting.row) })
         providerSettings = PhoneMcpProviderSettings(
             this, style, consentWorker = worker, available = ::providerSettingsAvailable,
             canEdit = ::canEditProviderSettings, onChanged = ::render, onDraftEdited = ::onSettingsEdited,
             onFeedback = { showFeedback(it, NativeFeedbackTone.ERROR) },
         )
-        advanced.addView(screenSections.integrations(getString(R.string.rc_settings_integrations), providerSettings.view))
+        providerSettings.view.accessibilityPaneTitle = getString(R.string.rc_settings_integrations)
+        panel.addView(providerSettings.view)
         val controller = screenSections.controller()
         controllerSection = controller.view.also(advanced::addView)
         val state = controller.content
@@ -505,6 +508,7 @@ class PhoneActivity : Activity() {
         outState.putStringArrayList(SELECTED_TARGETS, ArrayList(allowed))
         outState.putInt(SELECTED_SHIZUKU_UID, selectedShizukuUid ?: -1)
         outState.putBoolean(SETTINGS_OPEN, screen == Screen.SETTINGS)
+        outState.putBoolean(INTEGRATIONS_OPEN, screen == Screen.INTEGRATIONS)
         termuxPermissionNotice?.let { outState.putString(TERMUX_PERMISSION_NOTICE, it.name) }
         if (showReconnectNotice || pairing != null) outState.putBoolean(RECONNECT_AFTER_FOREGROUND_SESSION, true)
     }
@@ -547,6 +551,14 @@ class PhoneActivity : Activity() {
     private fun backWithinRc(): Boolean {
         if (screen == Screen.ONBOARDING) return false
         if (screen == Screen.HOME) return pairing?.backgroundProfile != null && moveTaskToBack(true)
+        if (screen == Screen.INTEGRATIONS) {
+            val returnFocus = !screenFrame.isInTouchMode && (providerHeader.hasFocus() || providerSettings.view.hasFocus())
+            showScreen(Screen.HOME)
+            if (returnFocus && foreground && hasWindowFocus() && !isFinishing && !isDestroyed) {
+                productHeader.requestIntegrationsFocus()
+            }
+            return true
+        }
         if (screen == Screen.SETTINGS) {
             if (chromiumPackageChoice.dismiss()) return true
             return leaveSettings(if (firstConnectionSetup) Screen.ONBOARDING else Screen.HOME)
@@ -624,12 +636,12 @@ class PhoneActivity : Activity() {
             hideTabUndo()
             closeAbout()
             cancelControllerStart()
+            if (screen == Screen.INTEGRATIONS) providerSettings.leaveSettings()
             if (screen == Screen.SETTINGS) {
                 if (firstConnectionSetup && next == Screen.HOME) {
                     onboardingPreferences.edit().putBoolean(ONBOARDING_COMPLETE, true).apply()
                 }
                 chromiumPackageChoice.dismiss()
-                providerSettings.leaveSettings()
                 themeDraft.discard()
                 browserDraft.discard()
                 requestDraft.discard()
@@ -646,8 +658,8 @@ class PhoneActivity : Activity() {
                 browser?.invalidateSharedPage()
             }
             screen = next
+            if (next == Screen.INTEGRATIONS) providerSettings.refresh()
             if (next == Screen.SETTINGS) {
-                providerSettings.refresh()
                 val inFlight = inFlightSettingsApply
                 if (inFlight == null) readTunnelInputs() else observeSettingsApply(inFlight)
             }
@@ -1000,7 +1012,7 @@ class PhoneActivity : Activity() {
         controllerMetadataReady && controllerStart == null && !controllerChanging && !savingTunnelConfig &&
         !BridgeAvailabilityService.restoringSession() && !targetVerificationPending && !providerSettings.busy && !hasSettingsDraft()
 
-    private fun providerSettingsAvailable() = screen == Screen.SETTINGS &&
+    private fun providerSettingsAvailable() = screen == Screen.INTEGRATIONS &&
         !isFinishing && !isDestroyed && !exports.busy && !requestingNotifications &&
         (!savingTunnelConfig || providerSettings.busy)
 
@@ -1173,8 +1185,15 @@ class PhoneActivity : Activity() {
             R.string.rc_settings_overlay_access, R.string.rc_settings_overlay_access_detail) {
             if (canOpenPermissions()) openPermissionSettings(AgentRequestSettings.overlayPermissionIntent(this))
         }
+        historyLimitSetting = PhoneHistoryLimitSetting(this, settingsEnvironment, ::canEditBrowserAndRequests) { value ->
+            if (historyDraft.select(value, phoneHistoryLimit(this))) {
+                onSettingsEdited()
+                render()
+            }
+        }
         requestSettingsSection = screenSections.requests(getString(R.string.rc_settings_agent_notifications),
-            requestChoice, requestNotificationPermission.view, requestOverlayChoice, requestOverlayPermission.view)
+            requestChoice, requestNotificationPermission.view, historyLimitSetting.below(requestOverlayChoice),
+            requestOverlayPermission.view)
         parent.addView(requestSettingsSection)
     }
 
@@ -1276,15 +1295,17 @@ class PhoneActivity : Activity() {
             if (browserSettings.usesChromium) CHROMIUM_BROWSER_CHOICE else BUILT_IN_BROWSER_CHOICE,
             style.settingsSelectionPalette,
         )
-        chromiumSettings.visibility = if (browserSettings.usesChromium) View.VISIBLE else View.GONE
-        val installed = if (browserSettings.usesChromium) chromiumPickerCandidates() else emptyList()
-        val chosen = installed.firstOrNull { it.packageName == selected }
-        if (!browserSettings.usesChromium) chromiumPackageChoice.dismiss()
-        chromiumPackageChoice.bind(installed, selected, available, accessAvailable)
-        style.bindToggle(disableBuiltInChoice, browserSettings.disableBuiltIn, available)
         val browserAccess = execution.shizukuAccess()
-        val needsBrowserGrant = !accessAvailable && chosen != null &&
+        val canRequestGrant = !accessAvailable &&
             browserAccess.uid?.let { isShizukuBrokerUid(it) && !browserAccess.matchesCommandUid(it) } == true
+        val installed = if (browserSettings.usesChromium || canRequestGrant) chromiumPickerCandidates() else emptyList()
+        val needsBrowserGrant = canRequestGrant && installed.isNotEmpty()
+        chromiumSettings.visibility = if (browserSettings.usesChromium || needsBrowserGrant) View.VISIBLE else View.GONE
+        chromiumPackageChoice.visibility = if (browserSettings.usesChromium) View.VISIBLE else View.GONE
+        disableBuiltInChoice.visibility = chromiumPackageChoice.visibility
+        if (!browserSettings.usesChromium) chromiumPackageChoice.dismiss()
+        chromiumPackageChoice.bind(installed, selected, available, accessAvailable, chromiumAccessReason(accessAvailable))
+        style.bindToggle(disableBuiltInChoice, browserSettings.disableBuiltIn, available)
         browserAuthorization.visibility = if (needsBrowserGrant) View.VISIBLE else View.GONE
         style.bindButton(browserAuthorization, available && !requestingShizuku)
     }
@@ -2153,22 +2174,15 @@ class PhoneActivity : Activity() {
     }
 
     private fun showAbout() {
-        if (!foreground || !hasWindowFocus() || isFinishing || isDestroyed || screen != Screen.HOME || aboutOpen) return
-        aboutOpen = true
-        val opened = runCatching {
-            productHeader.openPhoneAbout(headerTheme) { aboutOpen = false }
-        }.getOrDefault(false)
-        if (!opened) {
+        if (!foreground || !hasWindowFocus() || isFinishing || isDestroyed || screen != Screen.HOME) return
+        if (!runCatching { productHeader.openAbout() }.getOrDefault(false)) {
             closeAbout()
             showFeedback(R.string.rc_about_unavailable)
             render()
         }
     }
 
-    private fun closeAbout() {
-        aboutOpen = false
-        productHeader.closeAbout()
-    }
+    private fun closeAbout() = productHeader.closeAbout()
 
     private fun permissionSettingsAvailable() = !isFinishing && !isDestroyed && !requestingNotifications &&
         (screen == Screen.ONBOARDING || (screen == Screen.SETTINGS && !exports.busy && !savingTunnelConfig))
@@ -2283,19 +2297,6 @@ class PhoneActivity : Activity() {
         commandTranscript.bind(entries)
     }
 
-    private fun bindProductHeader(browserAvailable: Boolean) {
-        productHeader.bind(
-            theme = headerTheme,
-            identity = productIdentity,
-            aboutLabel = getString(R.string.rc_about_control),
-            onAbout = ::showAbout,
-            browser = if (browserAvailable && !ControlExports.browserBusy) ReverbHeaderAction(
-                getString(R.string.rc_open_browser), onClick = { if (!ControlExports.browserBusy) openBrowser() },
-            ) else null,
-            settings = ReverbHeaderAction(getString(R.string.rc_settings_title), onClick = { showScreen(Screen.SETTINGS) }),
-        )
-    }
-
     private fun render() {
         if (appearancePending && !publishingAppearance) publishAppearance()
         val appControlOwned = CrossAppSessionService.ownsSession
@@ -2315,10 +2316,12 @@ class PhoneActivity : Activity() {
         val inHome = screen == Screen.HOME
         val showTranscript = inHome && running
         val canEdit = !running && !openingController
-        val showProductHeader = !inBrowser && !inOnboarding && !inSettings
-        productHeader.visibility = visible(showProductHeader)
+        val inIntegrations = screen == Screen.INTEGRATIONS
+        productHeader.visibility = visible(inHome)
+        providerHeader.visibility = visible(inIntegrations)
+        providerSettings.view.visibility = visible(inIntegrations)
         settingsHeader.visibility = visible(inSettings)
-        if (showProductHeader) bindProductHeader(browserAvailable)
+        if (inHome) productHeader.showBrowser(browserAvailable && !ControlExports.browserBusy)
         onboarding.visibility = visible(inOnboarding)
         browserHost.visibility = visible(inBrowser)
         val browserPrompt = inBrowser && debugConfirmation
@@ -3194,6 +3197,7 @@ class PhoneActivity : Activity() {
         const val SELECTED_TARGETS = "rc.setup.selectedTargets"
         private const val SELECTED_SHIZUKU_UID = "rc.setup.selectedShizukuUid"
         const val SETTINGS_OPEN = "rc.settingsOpen"
+        const val INTEGRATIONS_OPEN = "rc.integrationsOpen"
         const val ROOT_SELECTED = "rc.rootSelected"
         const val RECONNECT_AFTER_FOREGROUND_SESSION = "rc.foregroundSession.showReconnectNotice"
         @Volatile var controllerStoreRevision = 0L

@@ -414,9 +414,16 @@ final class ControlUiDriver implements AutoCloseable {
     boolean expectIntegrationDiscovery() {
         View heading = find("rc_settings_integrations", Kind.TEXT);
         View section = main(() -> {
-            require(heading.isAccessibilityHeading() && heading.getParent() instanceof ViewGroup,
-                    "Integrations section lost its heading/group semantics");
-            return (View) heading.getParent();
+            require(heading.isAccessibilityHeading(), "Integrations heading semantics missing");
+            View pane = null;
+            for (View view : views(requiredActivity().getWindow().getDecorView())) {
+                if (!view.isShown() || !label("rc_settings_integrations").equals(view.getAccessibilityPaneTitle()))
+                    continue;
+                require(pane == null, "Multiple visible Integrations panes");
+                pane = view;
+            }
+            require(pane != null, "Integrations content pane missing");
+            return pane;
         });
         AtomicReference<View> evidence = new AtomicReference<>();
         AtomicReference<Boolean> empty = new AtomicReference<>();

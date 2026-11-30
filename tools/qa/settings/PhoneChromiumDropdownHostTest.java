@@ -6,14 +6,22 @@ import android.app.Activity;
 import android.app.Application;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.graphics.Color;
 import android.graphics.Rect;
+import android.graphics.drawable.ColorDrawable;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.view.Gravity;
+import android.view.InputDevice;
 import android.view.KeyEvent;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import dev.aicore.app.phone.browser.InstalledBrowser;
 import java.io.OutputStream;
 import java.nio.file.Files;
@@ -33,6 +41,10 @@ import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
 import org.robolectric.annotation.LooperMode;
 import smallthingz.ui.components.NativeThemeMode;
+import smallthingz.ui.reverb.ReverbControlScreenSections;
+import smallthingz.ui.reverb.ReverbEnvironment;
+import smallthingz.ui.reverb.ReverbIcon;
+import smallthingz.ui.reverb.ReverbIconDrawable;
 
 /** Exercises the Settings field and its actual native dropdown on a compact Android window. */
 @RunWith(RobolectricTestRunner.class)
@@ -47,11 +59,13 @@ public class PhoneChromiumDropdownHostTest {
     private ActivityController<Activity> controller;
     private Activity activity;
     private FrameLayout screen;
+    private View section;
     private PhoneChromiumChoice choice;
     private List<InstalledBrowser> available = List.of(chrome, brave);
     private String selected = chrome.getPackageName();
     private int inventoryChecks;
     private boolean allowed = true;
+    private final List<PhoneChromiumFeedback> feedback = new ArrayList<>();
 
     private void start(NativeThemeMode mode) {
         controller = Robolectric.buildActivity(Activity.class).setup().visible();
@@ -64,7 +78,8 @@ public class PhoneChromiumDropdownHostTest {
         screen.setBackgroundColor(style.getColors().getBackground());
         choice = new PhoneChromiumChoice(activity, style, () -> allowed, () -> {
             inventoryChecks++;
-            return available;
+            return PhoneChromiumPickerKt.phoneChromiumCandidatesForOpen(allowed, available != null,
+                false, () -> available, reason -> { feedback.add(reason); return Unit.INSTANCE; });
         }, id -> {
             submitted.add(id);
             selected = id;
@@ -73,10 +88,19 @@ public class PhoneChromiumDropdownHostTest {
         });
         FrameLayout.LayoutParams layout = new FrameLayout.LayoutParams(-1, -2, Gravity.CENTER);
         layout.setMargins(16, 0, 16, 0);
-        screen.addView(choice, layout);
+        ReverbControlScreenSections sections = new ReverbControlScreenSections(activity,
+            new ReverbEnvironment(activity, style.getDark()));
+        section = sections.browser(hiddenSlot(), choice, hiddenSlot(), hiddenSlot()).getView();
+        screen.addView(section, layout);
         choice.bind(available, selected, true, true);
         controller.windowFocusChanged(true);
         settle();
+    }
+
+    private View hiddenSlot() {
+        View slot = new View(activity);
+        slot.setVisibility(View.GONE);
+        return slot;
     }
 
     @After public void tearDown() {
@@ -159,6 +183,73 @@ public class PhoneChromiumDropdownHostTest {
         activate(option(open, brave));
         assertEquals(List.of(brave.getPackageName()), submitted);
         assertNull(pane());
+    }
+
+    @Test public void fingerOpensUnselectedFieldAndSelectsInstalledPackage() throws Exception {
+        selected = null;
+        start(NativeThemeMode.LIGHT);
+        ImageView identity = (ImageView) visibleTag("installed-browser-icon");
+        assertEquals(ReverbIcon.Browser, ((ReverbIconDrawable) identity.getDrawable()).getIcon());
+        capture(content(), "unselected-fallback");
+        ColorDrawable appIcon = new ColorDrawable(Color.MAGENTA);
+        Shadows.shadowOf(activity.getPackageManager()).setApplicationIcon(chrome.getPackageName(), appIcon);
+        tap(identity);
+        View first = option(openPane(), chrome);
+        assertFalse(first.createAccessibilityNodeInfo().isSelected());
+        tap(first);
+        assertEquals(List.of(chrome.getPackageName()), submitted);
+        assertNull(pane());
+        assertSame(appIcon, identity.getDrawable());
+        assertNull(identity.getImageTintList());
+        assertEquals(1, inventoryChecks);
+        capture(content(), "selected-installed-icon");
+    }
+
+    @Test public void fingerCanRecoverFromMissingAccessAndEmptyInventory() {
+        selected = null;
+        start(NativeThemeMode.DARK);
+        choice.bind(available, null, true, false, "Enable root or Shizuku access");
+        available = null;
+        View summary = visibleTag("installed-browser-summary");
+        assertTrue(summary.getContentDescription().toString().contains("Enable root or Shizuku access"));
+        tap(summary);
+        assertEquals(1, inventoryChecks);
+        assertEquals(List.of(PhoneChromiumFeedback.ACCESS_REQUIRED), feedback);
+        assertNull(pane());
+        available = List.of();
+        tap(visibleTag("installed-browser-icon"));
+        assertEquals(2, inventoryChecks);
+        assertEquals(List.of(PhoneChromiumFeedback.ACCESS_REQUIRED, PhoneChromiumFeedback.NO_BROWSER), feedback);
+        assertNull(pane());
+        assertTrue(submitted.isEmpty());
+        available = List.of(brave);
+        tap(visibleTag("installed-browser-summary"));
+        tap(option(openPane(), brave));
+        assertEquals(List.of(brave.getPackageName()), submitted);
+        assertFalse(visibleTag("installed-browser-summary").isClickable());
+        assertNull(pane());
+    }
+
+    @Test public void fingerOpensPartiallyVisibleFieldInScrolledSettings() {
+        selected = null;
+        start(NativeThemeMode.LIGHT);
+        screen.removeView(section);
+        ScrollView scroller = new ScrollView(activity);
+        LinearLayout column = new LinearLayout(activity);
+        column.setOrientation(LinearLayout.VERTICAL);
+        screen.addView(scroller, new FrameLayout.LayoutParams(-1, -1));
+        scroller.addView(column);
+        View space = new View(activity);
+        column.addView(space, -1, screen.getHeight() - 44);
+        column.addView(section, -1, -2);
+        column.addView(new View(activity), -1, screen.getHeight());
+        View field = visibleTag("installed-browser-dropdown");
+        Rect clipped = new Rect();
+        assertTrue(field.getGlobalVisibleRect(clipped));
+        assertTrue(clipped.height() < field.getHeight());
+        tap(field);
+        tap(option(openPane(), chrome));
+        assertEquals(List.of(chrome.getPackageName()), submitted);
     }
 
     @Test public void deniedOrEmptyInventoryCannotSubmitAndSingleCandidateUsesPackageIdentity() {
@@ -267,6 +358,37 @@ public class PhoneChromiumDropdownHostTest {
         assertTrue("key down " + keyCode, activity.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, keyCode)));
         assertTrue("key up " + keyCode, activity.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, keyCode)));
         settle();
+    }
+
+    private void tap(View target) {
+        Rect bounds = new Rect();
+        assertTrue(target.getGlobalVisibleRect(bounds));
+        MotionEvent.PointerProperties finger = new MotionEvent.PointerProperties();
+        finger.id = 0;
+        finger.toolType = MotionEvent.TOOL_TYPE_FINGER;
+        MotionEvent.PointerCoords point = new MotionEvent.PointerCoords();
+        point.x = bounds.exactCenterX();
+        point.y = bounds.exactCenterY();
+        point.pressure = point.size = 1f;
+        long down = SystemClock.uptimeMillis();
+        for (int action : new int[]{MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP}) {
+            MotionEvent event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, 1,
+                new MotionEvent.PointerProperties[]{finger}, new MotionEvent.PointerCoords[]{point},
+                0, 0, 1, 1, 0, 0, InputDevice.SOURCE_TOUCHSCREEN, 0);
+            try {
+                assertTrue("window handled finger event " + action, activity.dispatchTouchEvent(event));
+            } finally {
+                event.recycle();
+            }
+            Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(24));
+        }
+        settle();
+        // A pointer commit paints its pressed indication before posting the collapse animation.
+        if (pane() != null) {
+            Bitmap frame = Bitmap.createBitmap(content().getWidth(), content().getHeight(), Bitmap.Config.ARGB_8888);
+            try { content().draw(new Canvas(frame)); } finally { frame.recycle(); }
+            settle();
+        }
     }
 
     private static void activate(View view) {

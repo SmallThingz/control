@@ -1,10 +1,14 @@
 package dev.aicore.app.phone
 
 import android.content.Context
+import android.graphics.Rect
 import android.text.BidiFormatter
 import android.text.TextDirectionHeuristics
+import android.view.Gravity
+import android.view.TouchDelegate
 import android.view.View
 import android.widget.FrameLayout
+import android.widget.ImageView
 import androidx.core.view.doOnLayout
 import androidx.core.view.doOnPreDraw
 import dev.aicore.app.R
@@ -14,6 +18,9 @@ import smallthingz.ui.common.DropdownDismissPolicy
 import smallthingz.ui.common.DropdownGroup
 import smallthingz.ui.common.DropdownSelectionPolicy
 import smallthingz.ui.components.NativeSettingsRow
+import smallthingz.ui.components.NativeSettingsRowStyle
+import smallthingz.ui.reverb.ReverbIcon
+import smallthingz.ui.reverb.ReverbIconDrawable
 
 /** The library field owns keyboard, pointer, accessibility and anchored dropdown presentation. */
 internal class PhoneChromiumChoice(
@@ -35,6 +42,13 @@ internal class PhoneChromiumChoice(
         if (value != null && canUse()) onSelect(value)
     }
     private val summary = NativeSettingsRow(context, style.settingsSelectionPalette)
+    private val identity = ImageView(context).apply {
+        tag = "installed-browser-icon"
+        importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
+        scaleType = ImageView.ScaleType.FIT_CENTER
+    }
+    private var iconPackage: String? = null
+    private var fallbackInk: Int? = null
 
     init {
         filterTouchesWhenObscured = true
@@ -42,8 +56,39 @@ internal class PhoneChromiumChoice(
         field.view.filterTouchesWhenObscured = true
         summary.tag = "installed-browser-summary"
         summary.filterTouchesWhenObscured = true
-        addView(field.view, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
-        addView(summary, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+        val row = NativeSettingsRowStyle()
+        val inset = style.dp(row.horizontalPaddingDp)
+        val size = style.dp(row.iconSizeDp)
+        for (face in listOf(field.view, summary)) {
+            addView(face, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply {
+                marginStart = inset + size
+            })
+        }
+        addView(identity, LayoutParams(size, size, Gravity.START or Gravity.CENTER_VERTICAL).apply {
+            marginStart = inset
+        })
+    }
+
+    override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
+        super.onLayout(changed, left, top, right, bottom)
+        // Give taps on the decorative identity and its inset to the same native row as the label.
+        val face = if (field.view.visibility == VISIBLE) field.view else summary
+        touchDelegate = if (face.isClickable) TouchDelegate(Rect(0, 0, width, height), face) else null
+    }
+
+    private fun bindIcon(browser: InstalledBrowser?) {
+        val ink = style.reverbTheme.palette.muted
+        if (identity.drawable != null && iconPackage == browser?.packageName &&
+            (fallbackInk == null || fallbackInk == ink)) return
+        val installedIcon = browser?.icon(context)
+        iconPackage = browser?.packageName
+        fallbackInk = if (installedIcon == null) ink else null
+        identity.setImageDrawable(installedIcon ?: ReverbIconDrawable(ReverbIcon.Browser,
+            resources.displayMetrics.density, ink))
+    }
+
+    fun packageChanged(packageName: String?) {
+        if (packageName != null && packageName == iconPackage) identity.setImageDrawable(null)
     }
 
     private fun canUse() = !closed && isEnabled && isAttachedToWindow && isShown && inputAllowed()
@@ -63,7 +108,8 @@ internal class PhoneChromiumChoice(
     }
 
     @JvmOverloads
-    fun bind(browsers: List<InstalledBrowser>, selectedPackage: String?, enabled: Boolean, accessAvailable: Boolean = true) {
+    fun bind(browsers: List<InstalledBrowser>, selectedPackage: String?, enabled: Boolean,
+        accessAvailable: Boolean = true, accessReason: String? = null) {
         if (closed) return
         val previous = if (field.view.visibility == View.VISIBLE) field.view else summary
         val restoreFocus = !isInTouchMode && (previous.hasFocus() || group.isExpanded)
@@ -77,16 +123,21 @@ internal class PhoneChromiumChoice(
         group.bindTheme(style.reverbTheme.controls)
         val model = content()
         field.bind(model)
+        if (!accessAvailable) field.view.visibility = GONE
         field.view.isEnabled = enabled
         field.view.isFocusable = enabled && field.view.visibility == View.VISIBLE
         // The library hides its field when there is no alternative to select.
         val visible = if (field.view.visibility == View.VISIBLE) field.view else summary
         summary.visibility = if (visible === summary) View.VISIBLE else View.GONE
         summary.applyPalette(style.settingsSelectionPalette)
+        bindIcon(browsers.firstOrNull { it.packageName == selectedPackage })
+        setBackgroundColor(style.colors.field)
         val title = model.optionLabel(selectedPackage)
         val actionable = enabled && (browsers.isEmpty() || !accessAvailable)
-        if (summary.titleView.text != title || summary.isClickable != actionable) {
-            summary.bind(title = title, onClick = if (actionable) ::activateSummary else null)
+        val detail = if (accessAvailable) null else accessReason ?: context.getString(R.string.rc_settings_browser_access_required)
+        if (summary.titleView.text != title || summary.detailView.text.toString() != detail.orEmpty() ||
+            summary.isClickable != actionable) {
+            summary.bind(title = title, detail = detail, onClick = if (actionable) ::activateSummary else null)
         }
         summary.isEnabled = enabled
         summary.isFocusable = enabled && visible === summary
@@ -113,6 +164,9 @@ internal class PhoneChromiumChoice(
                 return null
             }
         }
+        val anchor = field.view
+        // An anchored Reverb dropdown requires its entire field inside the window.
+        anchor.requestRectangleOnScreen(Rect(0, 0, anchor.width, anchor.height), true)
         return rootView.findViewById<View>(android.R.id.content) as? FrameLayout
     }
 

@@ -91,8 +91,10 @@ public final class ControlOfflineExistingHistoryFlowTest {
             ui.expectEnabled("rc_settings_apply", false);
             ui.phase("offline_existing_history_request_dependency_and_undo");
 
+            ui.back();
+            ui.home();
+            ui.click("rc_settings_integrations");
             boolean emptyIntegrations = ui.expectIntegrationDiscovery();
-            ui.expectEnabled("rc_settings_apply", false);
             ui.phase(emptyIntegrations ? "offline_existing_history_integrations_empty" : "offline_existing_history_integrations_opted_out");
             ui.back();
             ui.home();
