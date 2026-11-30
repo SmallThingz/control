@@ -1,5 +1,7 @@
 # Android MCP provider access control v2
 
+For new integrations, use the [Android MCP provider library and sample](../android-mcp-provider/README.md). It implements this contract and supplies typed tool registration, consent, durable grants, revocation and foreground UI dispatch. The following is the wire contract for interoperability.
+
 Integration enablement uses the provider's consent screen. The provider owns the grant and uses the Android Binder caller's authenticated installation identity on every call. A grant belongs to that caller and the specific provider service.
 
 ## Capability and Binder contract

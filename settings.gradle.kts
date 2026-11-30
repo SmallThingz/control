@@ -7,4 +7,5 @@ dependencyResolutionManagement {
 }
 rootProject.name = "control"
 include(":app", ":ui-ownership-lint")
+include(":android-mcp-provider", ":samples:mcp-provider")
 apply(from = "gradle/native-ui.settings.gradle")

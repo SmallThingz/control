@@ -1,5 +1,7 @@
 # control
 
+App developers: the [Android MCP provider SDK](android-mcp-provider/README.md) in this repository exposes your app's actions, settings and screens through registered tools, with built-in consent and revocation. A runnable example lives in `samples/mcp-provider`.
+
 control runs its own outbound tunnel on Android. Enable the targets you want and tap **Start** to authorize those targets for the session. **Stop** revokes the session. **Tunnel connected** reports the connector connection.
 
 - **ChatGPT** uses the OpenAI tunnel client. Under **Settings → Tunnel**, select ChatGPT, enter your tunnel ID and dedicated runtime key, then apply the change. Undo discards pending edits.

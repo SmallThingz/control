@@ -1,0 +1,12 @@
+<resources>
+    <string name="app_name">MCP Provider Sample</string>
+    <string name="provider_description">Read or change the sample’s details setting and open its status dialog while the app is visible.</string>
+    <string name="show_details">Show extra details</string>
+    <string name="open_status">Open status dialog</string>
+    <string name="status_title">Sample status</string>
+    <string name="status_brief">The sample app is ready.</string>
+    <string name="status_detail">The sample app is ready. This setting is saved on this device.</string>
+    <string name="revoke_access">Revoke MCP access</string>
+    <string name="access_revoked">MCP access revoked for this sample.</string>
+    <string name="revoke_failed">Could not revoke MCP access. Try again.</string>
+</resources>

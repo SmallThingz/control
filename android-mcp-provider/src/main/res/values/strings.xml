@@ -1,0 +1,10 @@
+<resources>
+    <string name="mcp_consent_title">App access</string>
+    <string name="mcp_consent_requester">Requested by %1$s (%2$s)</string>
+    <string name="mcp_consent_allow">Allow</string>
+    <string name="mcp_consent_deny">Deny</string>
+    <string name="mcp_consent_provider">Providing app: %1$s
+Service: %2$s</string>
+    <string name="mcp_consent_duration">Allow grants access to the listed tools until revoked.</string>
+    <item type="id" name="mcp_consent_scope_scroll" />
+</resources>
