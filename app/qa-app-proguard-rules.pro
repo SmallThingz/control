@@ -669,6 +669,7 @@
   public boolean getDividerTop();
 }
 -keep class smallthingz.ui.components.NativeGroupLayout {
+  public long getPaintedTextSurface();
   public android.view.ViewGroup getPointerContent();
 }
 -keep class smallthingz.ui.components.NativeMaterialButtonView {
@@ -759,6 +760,10 @@
   public android.graphics.BitmapShader shader(int);
   smallthingz.ui.graphics.NoiseTexture INSTANCE;
 }
+-keep class smallthingz.ui.reverb.ReverbApplicationWidgets {
+  public <init>(android.content.Context, smallthingz.ui.reverb.ReverbTheme);
+  public smallthingz.ui.components.NativeMaterialButtonView icon(android.graphics.drawable.Drawable, java.lang.String, kotlin.jvm.functions.Function0);
+}
 -keep class smallthingz.ui.reverb.ReverbBottomActionDock {
 }
 -keep class smallthingz.ui.reverb.ReverbBrowserChrome {
@@ -807,8 +812,6 @@
   smallthingz.ui.reverb.ReverbPermissionOnboardingKind ACCESSIBILITY;
   smallthingz.ui.reverb.ReverbPermissionOnboardingKind BATTERY;
   smallthingz.ui.reverb.ReverbPermissionOnboardingKind NOTIFICATIONS;
-}
--keep class smallthingz.ui.reverb.ReverbProductTopBar {
 }
 -keep class smallthingz.ui.reverb.ReverbSettingsTopBar {
 }

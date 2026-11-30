@@ -5,16 +5,26 @@ import static org.junit.Assert.*;
 import android.app.Activity;
 import android.app.Application;
 import android.app.Dialog;
+import android.content.pm.ApplicationInfo;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.graphics.Color;
 import android.graphics.Rect;
+import android.graphics.drawable.AdaptiveIconDrawable;
+import android.graphics.drawable.Drawable;
 import android.os.Looper;
+import android.os.SystemClock;
+import android.view.InputDevice;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.accessibility.AccessibilityManager;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import dev.aicore.app.R;
 import java.io.FileOutputStream;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -23,12 +33,17 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
 import org.robolectric.Shadows;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
+import org.robolectric.annotation.Implementation;
+import org.robolectric.annotation.Implements;
 import org.robolectric.shadows.ShadowDialog;
 import smallthingz.ui.components.NativeMergedActionLayout;
 import smallthingz.ui.components.NativeThemeMode;
+import smallthingz.ui.reverb.ReverbIcon;
+import smallthingz.ui.reverb.ReverbIconDrawable;
 
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 36, application = Application.class, qualifiers = "en-rUS-w320dp-h568dp-port-mdpi",
@@ -47,13 +62,13 @@ public class PhoneHomeIntegrationsHostTest {
             events.add("back");
             frame.getChildAt(1).setVisibility(View.GONE);
             home[0].setVisibility(View.VISIBLE);
-            home[0].requestIntegrationsFocus();
+            home[0].restoreIntegrationsFocus(false);
             return Unit.INSTANCE;
         });
         home[0] = new PhoneHomeHeader(activity, style,
             () -> { assertTrue(home[0].openAbout()); return Unit.INSTANCE; },
             () -> { events.add("browser"); return Unit.INSTANCE; },
-            () -> {
+            accessibilityFocused -> {
                 events.add("integrations");
                 home[0].setVisibility(View.GONE);
                 destination.setVisibility(View.VISIBLE);
@@ -132,6 +147,227 @@ public class PhoneHomeIntegrationsHostTest {
         } finally {
             owner.pause().stop().destroy();
         }
+    }
+
+    @Implements(value = TunnelConfigStore.class, isInAndroidSdk = false)
+    public static class NoPrivateBootstrap {
+        @Implementation protected void seedPrivateChatGpt() {}
+    }
+
+    @Implements(value = RootShell.class, isInAndroidSdk = false)
+    public static class NoRoot {
+        @Implementation protected String executable() { return null; }
+    }
+
+    @Implements(className = "dev.aicore.app.phone.PhoneBridgeNative", isInAndroidSdk = false)
+    public static class IdleBridge {
+        @Implementation protected static void __staticInitializer__() {}
+        @Implementation protected static boolean isRunning() { return false; }
+    }
+
+    @Test
+    @Config(shadows = {NoPrivateBootstrap.class, NoRoot.class, IdleBridge.class})
+    public void touchExplorationBackReturnsToTheActivatedPlugAcrossRecreation() {
+        var app = RuntimeEnvironment.getApplication();
+        app.getSharedPreferences("rc.onboarding", 0).edit().putBoolean("complete", true).commit();
+        androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().setInTouchMode(true);
+        var manager = Shadows.shadowOf(app.getSystemService(AccessibilityManager.class));
+        manager.setEnabled(true);
+        manager.setTouchExplorationEnabled(true);
+        var owner = Robolectric.buildActivity(PhoneActivity.class).setup().visible();
+        try {
+            owner.windowFocusChanged(true);
+            settle();
+            View window = owner.get().getWindow().getDecorView();
+            View plug = action(window, R.string.rc_settings_integrations);
+            assertTrue(plug.isInTouchMode());
+            assertTrue(plug.performAccessibilityAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null));
+            assertTrue(plug.isAccessibilityFocused());
+            click(plug);
+            assertFalse(plug.isShown());
+            owner.recreate().windowFocusChanged(true);
+            settle();
+            window = owner.get().getWindow().getDecorView();
+            View back = action(window, R.string.rc_back_to_control);
+            assertTrue(back.performAccessibilityAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null)
+                || back.isAccessibilityFocused());
+            click(back);
+            View current = action(window, R.string.rc_settings_integrations);
+            assertNotSame(plug, current);
+            assertTrue("TalkBack returned to the current visible plug", current.isAccessibilityFocused());
+            assertFalse("TalkBack return does not take keyboard focus", current.isFocused());
+
+            click(current);
+            assertFalse(current.isShown());
+            owner.get().onBackPressed();
+            settle();
+            assertTrue("System Back returns TalkBack focus to the same plug", current.isAccessibilityFocused());
+            assertFalse(current.isFocused());
+
+            assertTrue(current.performAccessibilityAction(AccessibilityNodeInfo.ACTION_CLEAR_ACCESSIBILITY_FOCUS, null));
+            Rect target = localBounds(window, current);
+            tap(window, target.centerX(), target.centerY());
+            assertFalse(current.isShown());
+            owner.get().onBackPressed();
+            settle();
+            assertTrue(current.isShown());
+            assertFalse("Plain touch navigation does not acquire TalkBack focus", current.isAccessibilityFocused());
+            assertFalse(current.isFocused());
+        } finally { owner.pause().stop().destroy(); }
+    }
+
+    @Test
+    @Config(qualifiers = "ar-rEG-ldrtl-w320dp-h568dp-port-night-mdpi")
+    public void darkRtlKeepsSettingsAtTheEndAndIntegrationsInward() throws Exception {
+        assertHeaderLayout(320, true, false);
+    }
+
+    @Test public void narrowWindowStacksThePairBelowTheCenteredBadge() throws Exception {
+        assertHeaderLayout(220, false, true);
+    }
+
+    private static void assertHeaderLayout(int width, boolean rtl, boolean stacked) throws Exception {
+        assertTrue("Use the RTL-capable Control application manifest",
+            (RuntimeEnvironment.getApplication().getApplicationInfo().flags & ApplicationInfo.FLAG_SUPPORTS_RTL) != 0);
+        RuntimeEnvironment.setFontScale(2f);
+        var owner = Robolectric.buildActivity(Activity.class).setup().visible();
+        try {
+            Activity activity = owner.get();
+            var style = new PhoneStyle(activity, rtl ? NativeThemeMode.DARK : NativeThemeMode.LIGHT);
+            assertEquals(rtl, style.getDark());
+            assertEquals(2f, activity.getResources().getConfiguration().fontScale, 0f);
+            var events = new ArrayList<String>();
+            var header = new PhoneHomeHeader(activity, style,
+                () -> { events.add("about"); return Unit.INSTANCE; },
+                () -> { events.add("browser"); return Unit.INSTANCE; },
+                accessibilityFocused -> { events.add("integrations"); return Unit.INSTANCE; },
+                () -> { events.add("settings"); return Unit.INSTANCE; });
+            var frame = new FrameLayout(activity);
+            frame.setLayoutDirection(activity.getResources().getConfiguration().getLayoutDirection());
+            frame.addView(header, new FrameLayout.LayoutParams(width, -2));
+            activity.setContentView(frame);
+            header.showBrowser(true);
+            owner.windowFocusChanged(true);
+            settle();
+            assertEquals(rtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR, header.getLayoutDirection());
+            assertEquals(width, header.getWidth());
+            Rect browser = localBounds(header, action(header, R.string.rc_open_browser));
+            View about = action(header, R.string.rc_about_control);
+            Rect badge = localBounds(header, about);
+            Rect plug = localBounds(header, action(header, R.string.rc_settings_integrations));
+            Rect gear = localBounds(header, action(header, R.string.rc_settings_title));
+            assertEquals(width / 2, badge.centerX());
+            assertEquals(badge.centerY(), browser.centerY(), 1);
+            assertTrue(rtl ? browser.left >= badge.right : browser.right <= badge.left);
+            assertEquals(rtl ? gear.right : gear.left, rtl ? plug.left : plug.right);
+            assertEquals(plug.top, gear.top);
+            assertEquals(plug.bottom, gear.bottom);
+            assertEquals(48, plug.width());
+            assertEquals(48, gear.width());
+            assertEquals(48, plug.height());
+            assertTrue(rtl ? gear.centerX() < badge.centerX() : gear.centerX() > badge.centerX());
+            if (stacked) assertTrue(plug.top >= Math.max(browser.bottom, badge.bottom));
+            else {
+                assertEquals(badge.centerY(), plug.centerY(), 1);
+                assertTrue(rtl ? plug.right <= badge.left : plug.left >= badge.right);
+            }
+            Bitmap raster = Bitmap.createBitmap(width, header.getHeight(), Bitmap.Config.ARGB_8888);
+            try {
+                header.draw(new Canvas(raster));
+                assertEquals("Painted toolbar brightness", rtl, intensity(raster.getPixel(width / 4, 1)) < 100);
+                assertGlyph(raster, plug, 24, activity.getDrawable(R.drawable.rc_material_power));
+                assertGlyph(raster, gear, 24, new ReverbIconDrawable(ReverbIcon.Settings, 1f, Color.WHITE));
+                assertGlyph(raster, browser, Math.round(style.getAppearance().getToolbars().getAction().getGlyphDp()),
+                    new ReverbIconDrawable(ReverbIcon.Browser, 1f, Color.WHITE));
+                ImageView mark = visibleLauncher(about);
+                assertNotNull("About contains the visible adaptive launcher", mark);
+                Rect art = localBounds(header, mark);
+                // The launcher has contrasting foreground and ground inside its plate.
+                int low = 255, high = 0;
+                for (int x = art.centerX() - 8; x < art.centerX() + 8; x++) {
+                    for (int y = art.centerY() - 8; y < art.centerY() + 8; y++) {
+                        int value = intensity(raster.getPixel(x, y));
+                        low = Math.min(low, value);
+                        high = Math.max(high, value);
+                    }
+                }
+                assertTrue("Launcher artwork painted in the About target", high - low > 80);
+                String image = System.getProperty("control.home.image");
+                if (image != null) {
+                    Path output = Path.of(image).resolveSibling(rtl ? "home-dark-rtl.png" : "home-narrow.png");
+                    try (var file = new FileOutputStream(output.toFile())) {
+                        assertTrue(raster.compress(Bitmap.CompressFormat.PNG, 100, file));
+                    }
+                }
+            } finally { raster.recycle(); }
+            tap(header, browser.centerX(), browser.centerY());
+            tap(header, badge.centerX(), badge.centerY());
+            int seam = rtl ? gear.right : gear.left;
+            tap(header, seam + (rtl ? 2 : -2), plug.centerY());
+            tap(header, seam + (rtl ? -2 : 2), gear.centerY());
+            assertEquals(List.of("browser", "about", "integrations", "settings"), events);
+        } finally { owner.pause().stop().destroy(); }
+    }
+
+    private static ImageView visibleLauncher(View view) {
+        if (!view.isShown()) return null;
+        if (view instanceof ImageView image && image.getDrawable() instanceof AdaptiveIconDrawable) return image;
+        if (view instanceof ViewGroup group) for (int i = 0; i < group.getChildCount(); i++) {
+            ImageView image = visibleLauncher(group.getChildAt(i));
+            if (image != null) return image;
+        }
+        return null;
+    }
+
+    private static Rect localBounds(View root, View child) {
+        Rect result = bounds(child), origin = bounds(root);
+        result.offset(-origin.left, -origin.top);
+        return result;
+    }
+
+    private static int intensity(int color) {
+        return (Color.red(color) + Color.green(color) + Color.blue(color)) / 3;
+    }
+
+    /** Check the expected opaque strokes and transparent cutouts against the composed header pixels. */
+    private static void assertGlyph(Bitmap raster, Rect target, int size, Drawable glyph) {
+        Bitmap mask = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+        try {
+            glyph.setBounds(0, 0, size, size);
+            glyph.draw(new Canvas(mask));
+            int background = intensity(raster.getPixel(target.centerX() - size / 2 - 2, target.centerY()));
+            int correct = 0, checked = 0, stroke = 0;
+            for (int y = 0; y < size; y++) for (int x = 0; x < size; x++) {
+                int alpha = Color.alpha(mask.getPixel(x, y));
+                if (alpha > 16 && alpha < 239) continue;
+                boolean ink = alpha >= 239;
+                if (ink) stroke++;
+                int actual = raster.getPixel(target.centerX() - size / 2 + x, target.centerY() - size / 2 + y);
+                if (ink == (Math.abs(intensity(actual) - background) > 40)) correct++;
+                checked++;
+            }
+            assertTrue("Expected glyph must contain opaque strokes", stroke > size);
+            assertTrue("Glyph mask matches " + correct + "/" + checked, correct >= checked * .93);
+        } finally { mask.recycle(); }
+    }
+
+    private static void tap(View root, int x, int y) {
+        MotionEvent.PointerProperties finger = new MotionEvent.PointerProperties();
+        finger.id = 0;
+        finger.toolType = MotionEvent.TOOL_TYPE_FINGER;
+        MotionEvent.PointerCoords point = new MotionEvent.PointerCoords();
+        point.x = x;
+        point.y = y;
+        point.pressure = point.size = 1f;
+        long down = SystemClock.uptimeMillis();
+        for (int phase : new int[] {MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP}) {
+            MotionEvent event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), phase, 1,
+                new MotionEvent.PointerProperties[] {finger}, new MotionEvent.PointerCoords[] {point},
+                0, 0, 1f, 1f, 0, 0, InputDevice.SOURCE_TOUCHSCREEN, 0);
+            try { assertTrue("Header accepts touch at " + x + ", " + y, root.dispatchTouchEvent(event)); }
+            finally { event.recycle(); }
+        }
+        settle();
     }
 
     private static void click(View view) {

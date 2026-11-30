@@ -7,9 +7,11 @@ import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Matrix
+import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.drawable.AdaptiveIconDrawable
+import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.Drawable
 import android.os.Bundle
 import android.os.Process
@@ -47,6 +49,7 @@ import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
 import smallthingz.ui.components.NativeGroupLayout
+import smallthingz.ui.components.NativeMaterialButtonView
 import smallthingz.ui.components.NativePermissionRow
 import smallthingz.ui.components.NativeThemeMode
 import smallthingz.ui.components.NativeThemeSelector
@@ -450,20 +453,36 @@ class ControlMajorUiRegressionTest {
         assertEquals(dock.width - 2 * gutter, dock.action.width)
     }
 
-    private data class Appearance(val night: Int, val surface: Long, val foregroundInk: Int)
+    private data class Foreground(val tint: Int, val expectedTint: Int, val underlay: Long) {
+        val ink get() = textSurfaceForeground(underlay, tint)
+    }
+    private data class Appearance(val night: Int, val surface: Long, val foreground: Foreground)
+
     private fun appearance(activity: Activity): Appearance {
-        val control = foregroundControl(activity)
-        return Appearance(night(activity.resources.configuration),
-            (frame(activity).background as NoiseDrawable).paintedTextSurface,
-            textSurfaceForeground(ReverbTextSurface.sample(control.visual), control.sampledIconTint))
+        val night = night(activity.resources.configuration)
+        val theme = ReverbDesign.theme(activity, night == Configuration.UI_MODE_NIGHT_YES)
+        return Appearance(night, (frame(activity).background as NoiseDrawable).paintedTextSurface,
+            foreground(activity, theme))
     }
 
-    /** Public paint sample from the current visible ordinary Back/Undo or HOME Settings glyph. */
-    private fun foregroundControl(activity: Activity): ReverbToolbarActionView {
-        val settings = settingsHeader(activity).isShown
-        val header: View = if (settings) settingsHeader(activity) else productHeader(activity)
-        val labels = if (settings) setOf(activity.getString(R.string.rc_back_to_control),
-            activity.getString(R.string.rc_settings_undo)) else setOf(activity.getString(R.string.rc_settings_title))
+    private fun foreground(activity: Activity, theme: ReverbTheme): Foreground {
+        val header = settingsHeader(activity)
+        if (!header.isShown) {
+            val button = action(productHeader(activity), activity.getString(R.string.rc_settings_title))
+                as NativeMaterialButtonView
+            assertClickable(activity, button)
+            val surface = generateSequence(button.parent as? View) { it.parent as? View }
+                .filterIsInstance<NativeGroupLayout>().first()
+            // Bind an independent shared ICON to the expected theme. The material renderer applies
+            // its grain/contrast rule before publishing the glyph tint, including on a transparent fill.
+            var expected: Int? = null
+            val probe = object : ColorDrawable() {
+                override fun setTint(tintColor: Int) { expected = tintColor }
+            }
+            ReverbApplicationWidgets(activity, theme).icon(probe, "") {}.close()
+            return Foreground(settingsGlyphTint(button), checkNotNull(expected), surface.paintedTextSurface)
+        }
+        val labels = setOf(activity.getString(R.string.rc_back_to_control), activity.getString(R.string.rc_settings_undo))
         val semantic = views(header).filter { view ->
             if (!view.isClickable || !visible(view)) false else {
                 val node = requiredNode(view)
@@ -475,7 +494,32 @@ class ControlMajorUiRegressionTest {
             .single { it.accessibilityAction === semantic }
         assertClickable(activity, semantic)
         assertTrue(control.visual.isAttachedToWindow && visible(control.visual))
-        return control
+        return Foreground(control.sampledIconTint,
+            ReverbDesign.appearance.toolbars.actionTint(theme.palette, NativeToolbarActionTone.MUTED),
+            ReverbTextSurface.sample(control.visual))
+    }
+
+    /** Capture the shared Settings glyph's actual tinted mask before the button paints focus or ripple. */
+    private fun settingsGlyphTint(button: NativeMaterialButtonView): Int {
+        val drawing = Bitmap.createBitmap(button.width, button.height, Bitmap.Config.ARGB_8888)
+        val glyph = Bitmap.createBitmap(button.width, button.height, Bitmap.Config.ARGB_8888)
+        try {
+            val glyphCanvas = Canvas(glyph)
+            button.draw(object : Canvas(drawing) {
+                override fun drawBitmap(bitmap: Bitmap, src: Rect?, dst: Rect, paint: Paint?) {
+                    super.drawBitmap(bitmap, src, dst, paint)
+                    if (bitmap.config == Bitmap.Config.ALPHA_8) glyphCanvas.drawBitmap(bitmap, src, dst, paint)
+                }
+            })
+            val pixels = IntArray(glyph.width * glyph.height)
+            glyph.getPixels(pixels, 0, glyph.width, 0, 0, glyph.width, glyph.height)
+            return checkNotNull(pixels.firstOrNull { it ushr 24 == 255 }) {
+                "Visible Home Settings action painted no opaque glyph ink"
+            }
+        } finally {
+            glyph.recycle()
+            drawing.recycle()
+        }
     }
 
     private fun selectTheme(activity: Activity, mode: NativeThemeMode) {
@@ -498,11 +542,11 @@ class ControlMajorUiRegressionTest {
             val currentFrame = frame(activity)
             if (!currentFrame.isLaidOut || currentFrame.isTransitionRunning ||
                 night(activity.resources.configuration) != effectiveNight) false else {
-                val palette = ReverbDesign.theme(activity, effectiveNight == Configuration.UI_MODE_NIGHT_YES).palette
-                val control = foregroundControl(activity)
+                val theme = ReverbDesign.theme(activity, effectiveNight == Configuration.UI_MODE_NIGHT_YES)
+                val foreground = foreground(activity, theme)
                 (currentFrame.background as NoiseDrawable).paintedTextSurface ==
-                    ReverbDesign.appearance.backdrops.pageBackground(palette).paintedTextSurface &&
-                    control.sampledIconTint == ReverbDesign.appearance.toolbars.actionTint(palette, NativeToolbarActionTone.MUTED)
+                    ReverbDesign.appearance.backdrops.pageBackground(theme.palette).paintedTextSurface &&
+                    foreground.tint == foreground.expectedTint
             }
         }
     }
@@ -530,13 +574,12 @@ class ControlMajorUiRegressionTest {
         val palette = ReverbDesign.theme(activity, effectiveNight == Configuration.UI_MODE_NIGHT_YES).palette
         val expected = ReverbDesign.appearance.backdrops.pageBackground(palette).paintedTextSurface
         assertTrue(frame(activity).isShown)
-        assertEquals("Actual painted page palette", expected, appearance(activity).surface)
-        val control = foregroundControl(activity)
-        val expectedTint = ReverbDesign.appearance.toolbars.actionTint(palette, NativeToolbarActionTone.MUTED)
-        assertEquals("Actual settled visible toolbar foreground", expectedTint, control.sampledIconTint)
+        val actual = appearance(activity)
+        assertEquals("Actual painted page palette", expected, actual.surface)
+        val foreground = actual.foreground
+        assertEquals("Actual settled visible action foreground", foreground.expectedTint, foreground.tint)
         assertEquals("Actual visible glyph contrast against its current painted surface",
-            textSurfaceForeground(ReverbTextSurface.sample(control.visual), expectedTint), appearance(activity).foregroundInk)
-        // This samples the actual renderer state/contrast recipe, not screenshot pixel acceptance.
+            textSurfaceForeground(foreground.underlay, foreground.expectedTint), foreground.ink)
         // SYSTEM can legitimately resolve to the preceding palette; no inequality is required.
     }
 
@@ -1392,7 +1435,8 @@ class ControlMajorUiRegressionTest {
 
     private fun frame(activity: Activity) = views(activity.window.decorView)
         .filterIsInstance<ReverbControlScreenFrame>().single()
-    private fun productHeader(activity: Activity) = views(frame(activity)).filterIsInstance<ReverbProductTopBar>().single()
+    private fun productHeader(activity: Activity) =
+        views(frame(activity)).single { it.tag == "control-product-header" } as ViewGroup
     private fun settingsHeader(activity: Activity) = views(frame(activity)).filterIsInstance<ReverbSettingsTopBar>().single()
     private fun selector(activity: Activity) = views(frame(activity)).filterIsInstance<NativeThemeSelector>().single()
     private fun views(root: View): Sequence<View> = sequenceOf(root) +
