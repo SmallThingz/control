@@ -264,7 +264,7 @@ export async function runTransport(mcp, device, store) {
   assert.equal(jsProperties.async.type, 'boolean');
   assert.equal(jsProperties.async.default, false);
   assert.match(tools.js.description, /QuickJS/);
-  for (const detail of ['state.save', 'state.load', 'state.remove', 'state.history.get(id)', 'includeSubagents']) {
+  for (const detail of ['state.save', 'state.load', 'state.remove', 'state.history.get(id)', 'includeSubagents', 'this conversation', 'authenticated conversations']) {
     assert(tools.js.description.includes(detail), `Missing ${detail} in the js tool description`);
   }
   for (const detail of [
@@ -369,7 +369,7 @@ export async function runTransport(mcp, device, store) {
     assert(truth(eq(detail, ui_tools[name]["inputSchema"])), "Transport assertion 280");
   }
   assert(truth(eq((await call(one, "mcp_get", {"name": "files/cat_image"}, true)), "Unknown MCP tool")), "Transport assertion 281");
-  assert(truth(eq(setOf(catalog_by_name((await call(one, "mcp_get", {"name": "apps"}))["tools"])), new Set(["discover", "request_enable", "request_disable", "providers", "tools", "call", "batch"]))), "Transport assertion 282");
+  assert(truth(eq(setOf(catalog_by_name((await call(one, "mcp_get", {"name": "apps"}))["tools"])), new Set(["discover", "request_enable", "request_disable", "providers", "tools", "call", "batch", "save_file"]))), "Transport assertion 282");
   {
     const { inputSchema } = (await call(one, 'mcp_get', { name: 'apps/batch' })).tool;
     assert.deepEqual(inputSchema.required, ['provider', 'route_ref', 'calls']);
@@ -383,6 +383,17 @@ export async function runTransport(mcp, device, store) {
     assert.deepEqual(binding.required, ['from', 'path']);
     assert.equal(binding.additionalProperties, false);
     assert.equal(binding.properties.path.maxItems, 16);
+  }
+  {
+    const { inputSchema } = (await call(one, 'mcp_get', { name: 'apps/save_file' })).tool;
+    assert.deepEqual(inputSchema.required, ['provider', 'route_ref', 'uri']);
+    assert.equal(inputSchema.additionalProperties, false);
+    assert.equal(inputSchema.properties.name.default, 'file');
+    assert.equal(inputSchema.properties.name.maxLength, 255);
+    const uri = new RegExp(inputSchema.properties.uri.pattern);
+    assert(uri.test('content://notes.exports/export%20file?key=%26'));
+    assert(!uri.test('content://user@notes.exports/file'));
+    assert(!uri.test('content://notes.exports/file%'));
   }
   for (var name of ["ui", "upload", "download", "cat_image", "image"]) {
     assert(truth(eq((await raw_call(one, {"name": name, "arguments": {}}, true)), "Unknown tool")), "Transport assertion 286");
@@ -968,6 +979,66 @@ export async function runTransport(mcp, device, store) {
     assert.deepEqual(await call(two, 'job', { id: off.id, receipt_proof: off.receipt_proof }), confirmed);
     assert.deepEqual(await call(one, 'mcp', keyedDisable), off);
     assert.deepEqual(await phone('poll', { session }), { request: null });
+    await phone('disconnect', { session });
+  }
+  // The phone fixture publishes a provider link; only the direct save route consumes it.
+  {
+    const route = { provider: 'example.notes/Service', route_ref: 'a'.repeat(32) };
+    const uri = 'content://example.notes.exports/export%2Freport?revision=1';
+    const save = (args, error = false) => raw_call(one, module_call('apps', 'save_file', args), error);
+    const args = { ...route, uri };
+    const termux = (await phone('session', { targets: ['termux'] })).session;
+    await save(args, true);
+    assert.deepEqual(await phone('poll', { session: termux }), { request: null });
+    await phone('disconnect', { session: termux });
+
+    const { session } = await phone('session', { targets: ['android'] });
+    for (const bad of [{ ...args, path: '/tmp/escape' }, { ...args, name: '../escape' },
+      { ...args, name: null }, { ...args, uri: 'file:///tmp/example' }, { ...args, uri: uri + '%' }]) {
+      await save(bad, true);
+    }
+    const js = await scopedTool(one, null, 'js', {
+      code: "return await tools.mcp('apps', 'save_file', " + JSON.stringify(args) + ")",
+    }, true);
+    assert.equal(js.structuredContent.calls, 0);
+    assert.deepEqual(await phone('poll', { session }), { request: null });
+
+    const exported = await raw_call(one, module_call('apps', 'call', { ...route, tool: 'export' }));
+    assert.equal((await phone('poll', { session })).request.id, exported.id);
+    await phone('claim', { session, id: exported.id });
+    const link = { type: 'resource_link', uri, name: 'résumé.bin' };
+    await phone('result', { session, id: exported.id, outcome: 'completed',
+      mcp_result: { op: 'call', status: 'ok', value: { resultType: 'complete', content: [link] } } });
+    const receipt = await call(two, 'job', { id: exported.id, receipt_proof: exported.receipt_proof });
+    const resource = receipt.mcp_result.value.content[0];
+    const mode = await call(one, 'mode');
+    const key = [mode.request_scope, mode.request_time, randomBytes(32).toString('hex')].join('.');
+    const packet = { ...route, uri: resource.uri, name: resource.name };
+    const keyed = { ...packet, request_key: key };
+    const { id, receipt_proof } = await save(keyed);
+    assert.deepEqual((await phone('poll', { session })).request,
+      { id, target: 'android', action: 'mcp_provider', provider_request: { op: 'save_file', ...packet } });
+    await phone('claim', { session, id });
+    await phone('claim', { session, id, expected: 409 });
+    const bytes = Buffer.from([0, 0xff, 0x80, 10]);
+    const path = '/data/user/0/app.smallthingz.control/files/integration-files/01234567-89ab-4cde-8123-456789abcdef/' + resource.name;
+    const value = { path, bytes: bytes.length, sha256: createHash('sha256').update(bytes).digest('hex') };
+    const result = { session, id, outcome: 'completed', mcp_result: { op: 'save_file', status: 'ok', value } };
+    for (const malformed of [{ ...value, bytes: 104857601 }, { ...value, path: path + '.other' },
+      { ...value, sha256: value.sha256.toUpperCase() }]) {
+      await phone('result', { ...result, mcp_result: { ...result.mcp_result, value: malformed }, expected: 400 });
+    }
+    await phone('result', result);
+    assert.deepEqual((await call(two, 'job', { id, receipt_proof })).mcp_result, result.mcp_result);
+    assert.equal((await save(keyed)).id, id);
+    assert.deepEqual(await phone('poll', { session }), { request: null });
+
+    const denied = await save(args);
+    assert.deepEqual((await phone('poll', { session })).request.provider_request, { op: 'save_file', ...args });
+    await phone('claim', { session, id: denied.id });
+    const failure = { op: 'save_file', status: 'error', error: 'provider_denied' };
+    await phone('result', { session, id: denied.id, outcome: 'completed', mcp_result: failure });
+    assert.deepEqual((await call(one, 'job', { id: denied.id })).mcp_result, failure);
     await phone('disconnect', { session });
   }
   // Exercise advertised plugin discovery through the public MCP and phone endpoints.

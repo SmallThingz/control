@@ -32,7 +32,9 @@ The available queries are `tools.mode()`, `tools.mcp_get(args)`, `tools.apps.pro
 
 Across calls in the same paired conversation, use `state.save(key, value, ttlSeconds)` and `state.load(key)` for temporary JSON. An omitted TTL gives 15 minutes. A TTL over 24 hours is capped and the reply recommends `memory` for long-lived data. Call `state.remove(key)` when finished. `state.history(limit?, before?)` returns your calls newest first, with `entries` and a `next_cursor` for the next page.
 
-To include a subagent, the parent calls `state.history.invite("alpha")` and privately passes the single-use token to that child. The child accepts with `state.history.join(token)` using the same credential family and phone pairing. The parent can then call `state.history({includeSubagents:true, limit:10})` for its own calls and each directly joined child's calls since acceptance, newest first. Pass `next_cursor` as `before` for the next page. Each mixed entry has `source` set to `"self"` or `"subagent"`. A child entry also has the parent's display label in `subagent`.
+“Self” means the authenticated conversation. Workers that ChatGPT sends through the same conversation share its history and temporary key-value store. For separate histories, use separate conversations on the same phone pairing.
+
+To share history from a separate conversation, the parent calls `state.history.invite("alpha")` and privately sends the single-use token to the child. The child calls `state.history.join(token)` using the same credential family and phone pairing. The parent can then call `state.history({includeSubagents:true, limit:10})` for its own calls and each directly joined child's calls since acceptance, newest first. Pass `next_cursor` as `before` for the next page. Each mixed entry has `source` set to `"self"` or `"subagent"`. A child entry also has the parent's display label in `subagent`.
 
 The child can call `state.history.leave()` to remove its entries from the parent's view immediately. Ending the pairing clears invitations and sharing. Saved JSON stays private to each conversation.
 

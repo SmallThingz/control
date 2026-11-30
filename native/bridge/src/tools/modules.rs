@@ -175,6 +175,10 @@ const SOURCES: [Source; 4] = [
                 "batch",
                 "Run ordered calls on one authorized route. Read results and any failed.index and failed.error in mcp_result.value.",
             ),
+            (
+                "save_file",
+                "Save a provider-granted content URI in Control's private integration-files directory (up to 100 MiB). Read path, bytes and sha256 with job.",
+            ),
         ],
         schema: app_schema,
     },
@@ -303,6 +307,15 @@ fn app_schema(name: &str) -> JsonObject {
             }),
             &["provider", "route_ref", "tool"],
         ),
+        "save_file" => queued(
+            json!({"provider":provider, "route_ref":route,
+                "uri":{"type":"string","pattern":r"^content://[A-Za-z0-9._-]+(?:[/?](?:%[0-9A-Fa-f]{2}|[^%\u0000-\u0020\u007F-\u00A0\u1680\u2000-\u200A\u2028\u2029\u202F\u205F\u3000\\#])*)?$",
+                    "description":"content:// URI from the routed provider with a read grant for Control."},
+                "name":{"type":"string","minLength":1,"maxLength":255,"default":"file",
+                    "pattern":r"^(?!\.{1,2}$)[^/\\\u0000-\u001F\u007F-\u009F]+$",
+                    "description":"Destination basename, 1–255 UTF-8 bytes."}
+            }), &["provider", "route_ref", "uri"],
+        ),
         "batch" => queued(
             json!({"provider":provider, "route_ref":route,
                 "calls":{"type":"array","minItems":1,"maxItems":MAX_BATCH_CALLS,
@@ -364,7 +377,7 @@ pub(super) fn discover_tool() -> Tool {
 pub(super) fn js_tool() -> Tool {
     Tool::new(
         "js",
-        "Filter JSON and chain read-only calls in QuickJS. Use state.save, state.load and state.remove for temporary data. state.history.get(id) reads your calls by default. Set includeSubagents for joined children.",
+        "Filter JSON and chain read-only calls in QuickJS. Use state.save, state.load and state.remove for temporary data. state.history.get(id) reads calls from this conversation. Separately authenticated conversations can join by invitation. Set includeSubagents to include their future calls.",
         object(
             json!({
                 "code":{
@@ -376,10 +389,10 @@ pub(super) fn js_tool() -> Tool {
                         "tools.call and tools.mcp use the same allowlist. tools.wait(receipt) and job/get require this run's discovery receipt. ",
                         "Synchronous state.save(k,v,ttlSeconds=900) caps TTL at 24 h. state.load(k) returns undefined if missing. ",
                         "Use state.remove(k) when done and memory for long-lived data. ",
-                        "state.history(limit?,before?) pages your calls as {entries,next_cursor}. state.history.get(id) returns a row or null. ",
-                        "Privately pass state.history.invite(label) to a child on the same credential family and pairing. ",
+                        "state.history(limit?,before?) pages calls from this conversation as {entries,next_cursor}. state.history.get(id) returns a row or null. ",
+                        "Privately pass state.history.invite(label) to a separately authenticated conversation on the same credential family and pairing. ",
                         "After state.history.join(token), read its future calls with state.history({includeSubagents:true,limit?,before?}) ",
-                        "or state.history.get(id,{includeSubagents:true}). Mixed rows give source and the child's subagent label. ",
+                        "or state.history.get(id,{includeSubagents:true}). Mixed rows give source and the invited conversation's subagent label. ",
                         "state.history.leave() ends sharing. ",
                         "In async runs, await stdin.read() for a chunk or null at EOF. 30 s, 64 KiB per body or value. No Node or OS APIs."
                     ),
@@ -588,7 +601,8 @@ mod plugin_tests {
                 "request_disable",
                 "tools",
                 "call",
-                "batch"
+                "batch",
+                "save_file"
             ]
         );
         assert!(tools.iter().all(|tool| tool.get("inputSchema").is_none()));
@@ -704,6 +718,7 @@ mod plugin_tests {
                 json!({"provider":provider,"route_ref":route_ref}),
             ),
             ("tools", json!({"provider":provider,"route_ref":route_ref})),
+            ("save_file", json!({"provider":provider,"route_ref":route_ref,"uri":"content://notes.export/id"})),
             (
                 "call",
                 json!({"provider":provider,"route_ref":route_ref,"tool":"status","arguments":{}}),

@@ -22,6 +22,7 @@ pub enum ProviderOperation {
     Tools,
     Call,
     Batch,
+    SaveFile,
 }
 
 #[derive(Clone, Copy, Deserialize, PartialEq, Serialize)]
@@ -66,6 +67,17 @@ pub enum ProviderRequest {
         route_ref: String,
         calls: Vec<BatchCall>,
     },
+    SaveFile {
+        provider: String,
+        route_ref: String,
+        uri: String,
+        #[serde(
+            default,
+            deserialize_with = "present",
+            skip_serializing_if = "Option::is_none"
+        )]
+        name: Option<String>,
+    },
 }
 
 #[derive(Clone, Deserialize, PartialEq, Serialize)]
@@ -86,7 +98,7 @@ pub struct BatchCall {
     bindings: Option<BTreeMap<String, Binding>>,
 }
 
-// Keep explicit empty objects in the packet byte count and reject explicit null.
+// Preserve supplied values in the wire packet and reject explicit null.
 fn present<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(
     d: D,
 ) -> Result<Option<T>, D::Error> {
@@ -137,6 +149,7 @@ impl ProviderRequest {
             Self::Tools { .. } => ProviderOperation::Tools,
             Self::Call { .. } => ProviderOperation::Call,
             Self::Batch { .. } => ProviderOperation::Batch,
+            Self::SaveFile { .. } => ProviderOperation::SaveFile,
         }
     }
 
@@ -165,6 +178,17 @@ impl ProviderRequest {
                     tool,
                     ..
                 } => valid_provider(provider) && valid_route(route_ref) && valid_tool_name(tool),
+                Self::SaveFile {
+                    provider,
+                    route_ref,
+                    uri,
+                    name,
+                } => {
+                    valid_provider(provider)
+                        && valid_route(route_ref)
+                        && valid_content_uri(uri)
+                        && name.as_deref().is_none_or(valid_file_name)
+                }
                 Self::Batch {
                     provider,
                     route_ref,
@@ -280,6 +304,10 @@ impl ProviderResult {
                 }
                 ProviderOperation::Tools => valid_tools(value),
                 ProviderOperation::Call => valid_call(value),
+                ProviderOperation::SaveFile => {
+                    matches!(request, ProviderRequest::SaveFile { name, .. }
+                    if valid_saved_file(value, name.as_deref().unwrap_or("file")))
+                }
                 ProviderOperation::Batch => matches!(
                     request, ProviderRequest::Batch { calls, .. } if valid_batch(value, calls.len())
                 ),
@@ -303,10 +331,78 @@ fn valid_provider(id: &str) -> bool {
 }
 
 fn valid_route(reference: &str) -> bool {
-    reference.len() == 32
-        && reference
+    reference.len() == 32 && reference.bytes().all(lower_hex)
+}
+
+// Provider ownership and the URI grant are checked on Android against the captured route.
+fn valid_content_uri(uri: &str) -> bool {
+    let Some(rest) = uri.strip_prefix("content://") else {
+        return false;
+    };
+    let authority = rest.split(['/', '?']).next().unwrap_or_default();
+    // Inspect escapes without decoding provider path segments or query values.
+    let valid_escapes = uri.match_indices('%').all(|(offset, _)| {
+        uri.as_bytes()
+            .get(offset + 1..offset + 3)
+            .is_some_and(|digits| digits.iter().all(u8::is_ascii_hexdigit))
+    });
+    valid_escapes
+        && !authority.is_empty()
+        && authority
             .bytes()
-            .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'-'))
+        && !uri
+            .chars()
+            .any(|c| c.is_control() || c.is_whitespace() || matches!(c, '#' | '\\'))
+}
+
+fn valid_file_name(name: &str) -> bool {
+    (1..=255).contains(&name.len())
+        && !matches!(name, "." | "..")
+        && !name
+            .chars()
+            .any(|c| c.is_control() || matches!(c, '/' | '\\'))
+}
+
+fn lower_hex(b: u8) -> bool {
+    b.is_ascii_digit() || (b'a'..=b'f').contains(&b)
+}
+
+fn valid_saved_path(path: &str, name: &str) -> bool {
+    let Some((root, entry)) = path.rsplit_once("/integration-files/") else {
+        return false;
+    };
+    let Some((uuid, saved_name)) = entry.split_once('/') else {
+        return false;
+    };
+    saved_name == name
+        && valid_file_name(saved_name)
+        && root.strip_prefix('/').is_some_and(|root| {
+            root.split('/').all(|p| {
+                !matches!(p, "" | "." | "..") && !p.chars().any(|c| c.is_control() || c == '\\')
+            })
+        })
+        && uuid.len() == 36
+        && uuid.bytes().enumerate().all(|(i, b)| match i {
+            8 | 13 | 18 | 23 => b == b'-',
+            _ => lower_hex(b),
+        })
+}
+
+fn valid_saved_file(value: &Map<String, Value>, name: &str) -> bool {
+    value.len() == 3
+        && value
+            .get("path")
+            .and_then(Value::as_str)
+            .is_some_and(|p| valid_saved_path(p, name))
+        && value
+            .get("bytes")
+            .and_then(Value::as_u64)
+            .is_some_and(|n| n <= crate::files::MAX_TRANSFER_BYTES)
+        && value
+            .get("sha256")
+            .and_then(Value::as_str)
+            .is_some_and(|s| s.len() == 64 && s.bytes().all(lower_hex))
 }
 
 fn valid_tool_name(name: &str) -> bool {
@@ -470,6 +566,154 @@ mod tests {
             "arguments": arguments
         }))
         .unwrap()
+    }
+
+    #[test]
+    fn save_file_requires_an_enabled_route_content_uri_and_optional_basename() {
+        let request = json!({
+            "op":"save_file","provider":PROVIDER,"route_ref":REF,
+            "uri":"content://example.provider.exports/reports/report.pdf"
+        });
+        let admitted = |packet: Value| {
+            serde_json::from_value::<ProviderRequest>(packet).is_ok_and(|request| request.valid())
+        };
+        let parsed: ProviderRequest = serde_json::from_value(request.clone()).unwrap();
+        assert!(parsed.valid());
+        assert!(!parsed.requests_consent());
+        assert_eq!(serde_json::to_value(parsed).unwrap(), request);
+        for (field, bad) in [
+            ("provider", json!("")),
+            ("route_ref", json!("invalid")),
+            ("uri", json!("content://")),
+            ("uri", json!("file:///tmp/report")),
+            ("uri", Value::Null),
+            ("name", Value::Null),
+            ("name", json!(17)),
+            ("name", json!("")),
+            ("name", json!(".")),
+            ("name", json!("..")),
+            ("name", json!("one/two")),
+            ("name", json!("one\\two")),
+            ("name", json!("bad\nname")),
+            ("path", json!("/tmp/report")),
+        ] {
+            let mut packet = request.clone();
+            packet[field] = bad;
+            assert!(!admitted(packet), "field {field}");
+        }
+        for field in ["provider", "route_ref", "uri"] {
+            let mut packet = request.clone();
+            packet.as_object_mut().unwrap().remove(field);
+            assert!(!admitted(packet), "missing {field}");
+        }
+    }
+
+    #[test]
+    fn save_file_validates_uri_and_utf8_basename_boundaries() {
+        for uri in [
+            "content://a",
+            "content://A.b_0-1?q=%23",
+            "content://a/x%2Fy?q=%aF%00",
+        ] {
+            assert!(valid_content_uri(uri), "{uri}");
+        }
+        for uri in [
+            "content:",
+            "CONTENT://a",
+            "content:///p",
+            "content://?q",
+            "content://a:123/p",
+            "content://user@a/p",
+            "content://a%2eb/p",
+            "content://a/p#x",
+            "content://a/p\\x",
+            "content://a/p x",
+            "content://a?q=\n",
+            "content://a/p%",
+            "content://a/p%4",
+            "content://a?q=%fg",
+            "content://a?q=%あ",
+        ] {
+            assert!(!valid_content_uri(uri), "{uri:?}");
+        }
+        assert!(valid_file_name(&("é".repeat(127) + "a")));
+        assert!(!valid_file_name(&"é".repeat(128)));
+        assert!(!valid_file_name("x\u{0085}y"));
+    }
+
+    #[test]
+    fn save_file_receipt_matches_name_path_size_and_digest() {
+        let root = "/data/user/0/app.smallthingz.control/files";
+        let uuid = "01234567-89ab-4cde-8123-456789abcdef";
+        let sha = "a0".repeat(32);
+        let as_result = |value: Value| {
+            serde_json::from_value::<ProviderResult>(
+                json!({"op":"save_file","status":"ok","value":value}),
+            )
+            .unwrap()
+        };
+        for name in [None, Some("résumé %.pdf")] {
+            let request = ProviderRequest::SaveFile {
+                provider: PROVIDER.into(),
+                route_ref: REF.into(),
+                uri: "content://notes.export/file".into(),
+                name: name.map(str::to_owned),
+            };
+            let basename = name.unwrap_or("file");
+            let path = format!("{root}/integration-files/{uuid}/{basename}");
+            let value = json!({"path":path,"bytes":0,"sha256":sha});
+            assert!(as_result(value.clone()).valid(&request));
+            let mut at_cap = value.clone();
+            at_cap["bytes"] = json!(crate::files::MAX_TRANSFER_BYTES);
+            assert!(as_result(at_cap).valid(&request));
+            for (field, bad) in [
+                ("bytes", json!(crate::files::MAX_TRANSFER_BYTES + 1)),
+                ("bytes", json!(-1)),
+                ("bytes", json!(1.5)),
+                ("bytes", json!("10")),
+                ("sha256", json!(sha.to_uppercase())),
+                ("sha256", json!("a0")),
+                (
+                    "path",
+                    json!(format!("{root}/integration-files/{uuid}/other")),
+                ),
+                (
+                    "path",
+                    json!(format!(
+                        "{root}/../files/integration-files/{uuid}/{basename}"
+                    )),
+                ),
+                (
+                    "path",
+                    json!(format!("{root}//integration-files/{uuid}/{basename}")),
+                ),
+                (
+                    "path",
+                    json!(format!(
+                        "{root}/integration-files/{}/{basename}",
+                        uuid.to_uppercase()
+                    )),
+                ),
+                (
+                    "path",
+                    json!(format!("relative/integration-files/{uuid}/{basename}")),
+                ),
+                ("path", json!(format!("{root}/{uuid}/{basename}"))),
+                ("extra", Value::Null),
+            ] {
+                let mut wrong = value.clone();
+                wrong[field] = bad;
+                assert!(
+                    as_result(wrong).normalize_for_receipt(&request).is_err(),
+                    "field {field}"
+                );
+            }
+            for field in ["bytes", "sha256", "path"] {
+                let mut missing = value.clone();
+                missing.as_object_mut().unwrap().remove(field);
+                assert!(!as_result(missing).valid(&request));
+            }
+        }
     }
 
     fn plugins(mode: PluginMode, show_tools: bool) -> ProviderRequest {
