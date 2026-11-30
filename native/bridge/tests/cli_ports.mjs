@@ -106,8 +106,8 @@ async function checkClients(mcpPort, pairPort, session, env) {
   const provider = { id: route.provider, route_ref: route.route_ref, label: 'Notes', description: 'Example notes' };
   const program = `
     let checks = 0;
-    while (checks < 36 && (await tools.call("mode", {})).connected) checks++;
-    const receipt = await tools.wait(await tools.mcp("apps", "providers", {}));
+    while (checks < 36 && (await tools.mode()).connected) checks++;
+    const receipt = await tools.wait(await tools.apps.providers());
     return { checks, apps: receipt.mcp_result.value.providers.map(p => p.label) };
   `;
   const output = await invoke('js', program, { op: 'providers' }, { providers: [provider] });

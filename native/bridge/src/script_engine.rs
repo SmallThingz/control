@@ -20,9 +20,9 @@ const STACK_BYTES: usize = 256 * 1024;
 // Compile the body as a function argument. It cannot escape into this bootstrap.
 // Capture the JSON builtins and remove JS-visible string compilers before calling it.
 const START: &str = r#"
-((source, input, host) => {
+((source, host) => {
     const AsyncFunction = Object.getPrototypeOf(async function() {}).constructor;
-    const run = new AsyncFunction("input", "tools", '"use strict";\n' + source);
+    const run = new AsyncFunction("tools", '"use strict";\n' + source);
     for (const fn of [function(){}, async function(){}, function*(){}, async function*(){}]) {
         Object.defineProperty(Object.getPrototypeOf(fn), "constructor",
                               {value: undefined, writable: false, configurable: false});
@@ -75,7 +75,7 @@ const START: &str = r#"
             },
         }),
     });
-    return run(input, tools);
+    return run(tools);
 })
 "#;
 
@@ -139,7 +139,6 @@ fn diagnostic(ctx: &Ctx<'_>, error: rquickjs::Error) -> String {
 
 pub(crate) fn run_script<F, C>(
     code: &str,
-    input: &Value,
     deadline: Instant,
     cancelled: C,
     mut dispatch: F,
@@ -157,7 +156,6 @@ where
         stopped: Cell::new(None),
     });
     budget.check()?;
-    let input = encode(input)?;
     let runtime = Runtime::new().map_err(|e| e.to_string())?;
     runtime.set_memory_limit(HEAP_BYTES);
     runtime.set_max_stack_size(STACK_BYTES);
@@ -203,8 +201,7 @@ where
         let launched = (|| {
             let start: Function = ctx.eval(START)?;
             let host = Function::new(ctx.clone(), MutFn::new(invoke))?;
-            let input = ctx.json_parse(input)?;
-            start.call::<_, Promise>((code, input, host))
+            start.call::<_, Promise>((code, host))
         })();
 
         let result = (|| {
@@ -255,7 +252,6 @@ mod tests {
     fn run(code: &str) -> Result<Value, String> {
         run_script(
             code,
-            &Value::Null,
             Instant::now() + MAX_DURATION,
             || false,
             |_, _| Err("unexpected tool dispatch".into()),
@@ -268,7 +264,7 @@ mod tests {
         let attachment = envelope.clone();
         let value = run_script(
             r#"
-            let n = input.start;
+            let n = 10;
             for (let i = 0; i < 70; ++i) {
                 if (i % 2 === 0) n = await tools.call("increment", {n});
                 else n = await tools.mcp("apps", "increment", {n});
@@ -276,7 +272,6 @@ mod tests {
             const receipt = await tools.call("receipt");
             return {n, attachment: await tools.wait(receipt)};
         "#,
-            &json!({"start": 10}),
             Instant::now() + MAX_DURATION,
             || false,
             move |name, args| match name {
@@ -308,12 +303,11 @@ mod tests {
                 if (!Object.isFrozen(tools) || !Object.isFrozen(tools.apps))
                     throw new Error("mutable tools namespace");
                 return [
-                    await tools.mode(), await tools.mcp_get(), await tools.mcp_get(input.catalog),
+                    await tools.mode(), await tools.mcp_get(), await tools.mcp_get({mode:"active"}),
                     await tools.apps.providers(), await tools.apps.discover(),
-                    await tools.apps.discover({}), await tools.apps.tools(input.provider),
+                    await tools.apps.discover({}), await tools.apps.tools({provider:"x/y", route_ref:"a".repeat(32)}),
                 ];
             "#,
-            &json!({"catalog":{"mode":"active"}, "provider":{"provider":"x/y","route_ref":"a".repeat(32)}}),
             Instant::now() + MAX_DURATION,
             || false,
             |name, args| Ok(json!([name, args])),
@@ -350,7 +344,6 @@ mod tests {
         ] {
             let result = run_script(
                 &format!("return await {expression}"),
-                &Value::Null,
                 Instant::now() + MAX_DURATION,
                 || false,
                 |_, _| panic!("invalid helper dispatched"),
@@ -400,55 +393,56 @@ mod tests {
     }
 
     #[test]
-    fn source_input_call_and_return_sizes_use_utf8_bytes() {
-        let no_calls =
-            |_: &str, _: Value| -> Result<Value, String> { panic!("unexpected dispatch") };
-        let deadline = Instant::now() + MAX_DURATION;
-        assert!(
-            run(&"é".repeat(MAX_BYTES / 2 + 1))
-                .unwrap_err()
-                .contains("source byte")
-        );
-        assert!(
-            run_script(
-                "return input",
-                &json!("a".repeat(MAX_BYTES - 1)),
-                deadline,
-                || false,
-                no_calls
-            )
-            .unwrap_err()
-            .contains("byte limit")
-        );
-        let exact = json!("é".repeat((MAX_BYTES - 2) / 2));
+    fn tools_is_the_only_script_argument() {
         assert_eq!(
-            run_script("return input", &exact, deadline, || false, no_calls).unwrap(),
-            exact
+            run("return [arguments.length, arguments[0] === tools, typeof input]").unwrap(),
+            json!([1, true, "undefined"])
         );
+        assert!(run("return input").is_err());
+    }
+
+    #[test]
+    fn source_call_reply_and_return_sizes_use_utf8_bytes() {
+        let source = format!("//{}", "é".repeat((MAX_BYTES - 2) / 2));
+        assert_eq!(run(&source).unwrap(), Value::Null);
+        assert!(run(&(source + "x")).unwrap_err().contains("source byte"));
+
+        // Send the same exact-limit JSON object across all three value boundaries.
+        let deadline = Instant::now() + MAX_DURATION;
+        let result = run_script(
+            "return await tools.mcp_get({name:'x' + 'é'.repeat(32762)})",
+            deadline,
+            || false,
+            |name, args| {
+                assert_eq!(name, "mcp_get");
+                assert_eq!(serde_json::to_vec(&args).unwrap().len(), MAX_BYTES);
+                Ok(args)
+            },
+        )
+        .unwrap();
+        assert_eq!(result, json!({"name":format!("x{}", "é".repeat(32762))}));
         assert!(
             run_script(
-                "return await tools.call('read', {v:'é'.repeat(32768)})",
-                &Value::Null,
+                "return await tools.mcp_get({name:'xx' + 'é'.repeat(32762)})",
                 deadline,
                 || false,
-                no_calls
+                |_, _| panic!("oversized arguments dispatched")
             )
             .unwrap_err()
             .contains("byte limit")
         );
         assert!(
             run_script(
-                "await tools.call('read')",
-                &Value::Null,
+                "await tools.mode()",
                 deadline,
                 || false,
-                |_, _| Ok(json!("a".repeat(MAX_BYTES)))
+                |_, _| { Ok(json!("a".repeat(MAX_BYTES - 1))) }
             )
             .unwrap_err()
             .contains("byte limit")
         );
         assert!(
-            run("return 'é'.repeat(32768)")
+            run("return 'x' + 'é'.repeat(32767)")
                 .unwrap_err()
                 .contains("byte limit")
         );
@@ -464,7 +458,6 @@ mod tests {
             let start = Instant::now();
             let error = run_script(
                 source,
-                &Value::Null,
                 start + Duration::from_millis(100),
                 || false,
                 |_, _| panic!("unexpected dispatch"),
@@ -486,7 +479,6 @@ mod tests {
         let d = Instant::now() + Duration::from_secs(3);
         let err = run_script(
             "await tools.call('start'); while(true) {}",
-            &Value::Null,
             d,
             move || gone.load(Ordering::Acquire),
             move |_, _| {
@@ -505,7 +497,6 @@ mod tests {
         let signal = gone.clone();
         let err = run_script(
             "try { await tools.call('slow') } catch {} return 1",
-            &Value::Null,
             d,
             move || gone.get(),
             move |_, _| {
@@ -529,7 +520,6 @@ mod tests {
             let captured = guard.clone();
             let value = run_script(
                 source,
-                &Value::Null,
                 Instant::now() + MAX_DURATION,
                 || false,
                 move |_, _| {

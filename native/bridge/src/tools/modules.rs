@@ -374,7 +374,7 @@ pub(super) fn js_tool() -> Tool {
             "Write JavaScript in code. Call tools as functions inside it, then filter or combine their results. ",
             "Example: const m = await tools.mode(); if (!m.connected) return []; ",
             "const r = await tools.wait(await tools.apps.providers()); return r.mcp_result.value.providers.map(p => p.label); ",
-            "Only code is required. Optional input is JSON you already have from another call. ",
+            "Pass a single field, code. You can also put literal data directly in the script. ",
             "Read-only queries: tools.mode(), tools.mcp_get(args), tools.apps.providers(), tools.apps.discover(), tools.apps.tools(args). ",
             "tools.wait(receipt) waits for a catalog query from this invocation. ",
             "Return JSON for {result,calls}. Runs in embedded QuickJS without Node.js, browser or OS APIs. ",
@@ -383,8 +383,7 @@ pub(super) fn js_tool() -> Tool {
         ),
         object(
             json!({
-                "code":{"type":"string","maxLength":crate::script_engine::MAX_BYTES,"description":"Async JavaScript function body. Use await for tool calls and return the result."},
-                "input":{"description":"Optional existing JSON data, available as the variable input. Omit when fetching results inside code."}
+                "code":{"type":"string","maxLength":crate::script_engine::MAX_BYTES,"description":"Async JavaScript function body. Use await for tool calls and return the result."}
             }),
             &["code"],
         ),

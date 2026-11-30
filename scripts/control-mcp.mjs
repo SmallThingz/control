@@ -12,7 +12,6 @@ function parseData(text) {
 }
 
 async function readStdin() {
-  if (process.stdin.isTTY) return '';
   const chunks = [];
   let size = 0;
   for await (const chunk of process.stdin) {
@@ -23,12 +22,12 @@ async function readStdin() {
   return Buffer.concat(chunks).toString('utf8');
 }
 
-function readArguments(raw, requireObject) {
+function readArguments(raw) {
   const input = raw.trim();
   if (!input) return {};
   let value;
   try { value = parseData(input); } catch { throw new Error('Expected valid JSON on stdin'); }
-  if (requireObject && (!value || Object.getPrototypeOf(value) !== Object.prototype)) throw new Error('Expected a JSON object on stdin');
+  if (!value || Object.getPrototypeOf(value) !== Object.prototype) throw new Error('Expected a JSON object on stdin');
   return value;
 }
 
@@ -109,6 +108,12 @@ async function run(operation, args) {
 }
 
 async function readScript(path) {
+  if (path === undefined) return readStdin();
+  if (!process.stdin.isTTY) {
+    for await (const chunk of process.stdin) {
+      if (chunk.length) throw new Error('Choose one JavaScript source: a script file or code on stdin. Remove the extra stdin input.');
+    }
+  }
   const file = await open(path, 'r');
   try {
     const stat = await file.stat();
@@ -119,20 +124,23 @@ async function readScript(path) {
 
 const [operation, script, ...extra] = process.argv.slice(2);
 const usage = 'Usage: node scripts/control-mcp.mjs providers|discover|tools|call|batch < arguments.json\n' +
-  '       node scripts/control-mcp.mjs js [SCRIPT.js < input.json | < SCRIPT.js]';
+  '       node scripts/control-mcp.mjs js SCRIPT.js\n' +
+  '       node scripts/control-mcp.mjs js < SCRIPT.js';
 if (operation === '--help' && !script && !extra.length) console.log(usage);
-else if (!operations.includes(operation) || extra.length || (script && operation !== 'js')) {
+else if (operation === 'js' && extra.length) {
+  console.error('js accepts a single script file or code on stdin. Remove the extra arguments.');
+  process.exitCode = 2;
+} else if (!operations.includes(operation) || extra.length || (script && operation !== 'js')) {
   console.error(usage);
   process.exitCode = 2;
 } else {
   try {
-    const raw = await readStdin();
     if (operation === 'js') {
-      const code = script ? await readScript(script) : raw;
+      const code = await readScript(script);
       if (!code.trim()) throw new Error('Supply a JavaScript function body');
-      await run(operation, { code, input: script ? readArguments(raw, false) : null });
+      await run(operation, { code });
     } else {
-      await run(operation, readArguments(raw, true));
+      await run(operation, readArguments(process.stdin.isTTY ? '' : await readStdin()));
     }
   } catch (error) { console.error(error.message); process.exitCode = 1; }
 }

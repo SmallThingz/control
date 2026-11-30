@@ -331,9 +331,11 @@ pub(crate) async fn run(
     let Some(Value::String(code)) = args.remove("code") else {
         return failure("js requires code", 0);
     };
-    let input = args.remove("input").unwrap_or(Value::Null);
-    if !args.is_empty() || code.len() > script_engine::MAX_BYTES || size(&input).is_err() {
-        return failure("invalid js arguments or 65536 byte limit exceeded", 0);
+    if !args.is_empty() {
+        return failure("js accepts only code", 0);
+    }
+    if code.len() > script_engine::MAX_BYTES {
+        return failure("js code exceeds 65536 bytes", 0);
     }
     let Ok(permit) = WORKERS.try_acquire() else {
         return failure("js workers are busy", 0);
@@ -362,7 +364,6 @@ pub(crate) async fn run(
         let budget_stop = exhausted.clone();
         let result = script_engine::run_script(
             &code,
-            &input,
             deadline,
             move || {
                 cancel.is_cancelled()
@@ -557,11 +558,12 @@ mod tests {
             }
         };
         let script = r#"
+            if (typeof input !== 'undefined') throw Error('unexpected input binding');
             for (let i=0; i<36; ++i) {
-                const mode = await tools.call('mode');
+                const mode = await tools.mode();
                 if (!mode.connected || !mode.openai_session_present || mode.content) throw Error('wrong mode or actor');
             }
-            const receipt = await tools.mcp('apps','providers',{});
+            const receipt = await tools.apps.providers();
             const reading = await tools.call('job',{id:receipt.id, receipt_proof:receipt.receipt_proof});
             if (reading.id !== receipt.id) throw Error('invalid first read');
             return (await tools.wait(receipt)).mcp_result;
@@ -590,6 +592,28 @@ mod tests {
                 .text
                 .contains("outer-only-topic")
         );
+
+        for (key, extra) in [
+            ("input", Value::Null),
+            ("input", json!({"x":1})),
+            ("other", json!(false)),
+        ] {
+            let args = JsonObject::from_iter([
+                ("code".into(), json!("return await tools.mode();")),
+                (key.into(), extra),
+            ]);
+            let req = CallToolRequestParams::new("js").with_arguments(args);
+            let CallToolResponse::Complete(answer) =
+                phone.call_tool(req, context.clone()).await.unwrap()
+            else {
+                unreachable!()
+            };
+            assert_eq!(answer.is_error, Some(true));
+            assert_eq!(
+                answer.structured_content.unwrap(),
+                json!({"error":"js accepts only code","calls":0})
+            );
+        }
 
         let denied = CallToolRequestParams::new("js").with_arguments(JsonObject::from_iter([(
             "code".into(),
@@ -627,7 +651,7 @@ mod tests {
         };
         let waiting = CallToolRequestParams::new("js").with_arguments(JsonObject::from_iter([(
             "code".into(),
-            json!("return await tools.wait(await tools.mcp('apps','providers',{}));"),
+            json!("return await tools.wait(await tools.apps.providers());"),
         )]));
         let scenario =
             async { tokio::join!(cancel_wait, phone.call_tool(waiting, context.clone())).1 };

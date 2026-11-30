@@ -200,7 +200,7 @@ async fn public_script_reads_its_catalog_without_importing_receipts_or_inbox() {
     let access = json!({"op":"get","id":id,"receipt_proof":issued["receipt_proof"]});
 
     let reads_before = inbox_reads.load(Ordering::Relaxed);
-    let script = call("js", json!({"code":"return await tools.call('mode', {});"})).await;
+    let script = call("js", json!({"code":"return await tools.mode();"})).await;
     assert_eq!(script["isError"], false, "{script}");
     let returned = &script["structuredContent"]["result"];
     assert_eq!(returned["connected"], true, "{returned}");
@@ -210,7 +210,7 @@ async fn public_script_reads_its_catalog_without_importing_receipts_or_inbox() {
     let query = call(
         "js",
         json!({"code":"
-        const submitted = await tools.mcp('apps', 'providers', {});
+        const submitted = await tools.apps.providers();
         const done = await tools.wait(submitted);
         return {submitted, report: done.mcp_result};
     "}),
@@ -241,17 +241,15 @@ async fn public_script_reads_its_catalog_without_importing_receipts_or_inbox() {
     assert_eq!(completed["report"], report);
     let previous_script = &completed["submitted"];
     assert!(previous_script["receipt_proof"].is_string());
-    for (code, input) in [
-        ("return await tools.call('job', input);", &access),
-        ("return await tools.wait(input);", previous_script),
-        ("return await tools.wait(input);", &issued),
-        (
-            "return await tools.mcp('apps', 'providers', input);",
-            &keyed,
-        ),
+    for code in [
+        format!("return await tools.call('job', {access});"),
+        format!("return await tools.wait({previous_script});"),
+        format!("return await tools.wait({issued});"),
+        format!("return await tools.mcp('apps', 'providers', {keyed});"),
     ] {
-        let denied = call("js", json!({"code":code,"input":input})).await;
+        let denied = call("js", json!({"code":code})).await;
         assert_eq!(denied["isError"], true, "{denied}");
+        assert_eq!(denied["structuredContent"]["calls"], 0);
     }
 
     let direct = call("job", access).await;

@@ -1,6 +1,6 @@
 # Scripting Control tools
 
-Put the JavaScript you want to run in the `js` tool's `code` field. Call tools as functions inside the script. Each result is an ordinary JavaScript value you can use in the next call. Only `code` is required.
+The `js` tool takes one field, `code`. Call tools as functions inside the script. Keep their results in local variables, use a result in the next call, and return the value you want.
 
 This example checks the connection, lists the connected apps, and returns each app's first page of tool names. Send this body as `code` or save it as `catalog.js` for the shell example below.
 
@@ -23,14 +23,14 @@ return pages;
 ```
 
 ```sh
-node scripts/control-mcp.mjs js catalog.js </dev/null | jq '.result'
+node scripts/control-mcp.mjs js catalog.js | jq '.result'
 ```
 
-The optional `input` field lets you pass in JSON you already have, such as output from a previous tool call. If `input` is an array of rows, the script can simply `return input.filter(row => row.enabled)`. For live queries, the script gets its data directly from the tool functions.
+For data you already have, put a literal in the script, for example `return [2, 5, 8].filter(n => n > 4)`.
 
 The available queries are `tools.mode()`, `tools.mcp_get(args)`, `tools.apps.providers()`, `tools.apps.discover()`, and `tools.apps.tools(args)`. Use `tools.wait(receipt)` for queued discoveries from the same script. The generic forms `tools.call(name, args)` and `tools.mcp("apps", operation, args)` support the same reads.
 
-Each invocation has a fresh QuickJS runtime, an 8 MiB JavaScript heap and a 30-second deadline. Code, input and the returned JSON value each have a 64 KiB limit. Scripts use standard JavaScript promises and JSON. Node.js, browser APIs, timers, filesystem and network access are unavailable inside the runtime. There is no fixed number of queries per script. A script error or timeout can happen after an earlier tool has taken effect. For recovery, use that tool's normal receipt or request key.
+Each invocation has a fresh QuickJS runtime, an 8 MiB JavaScript heap and a 30-second deadline. The code and each JSON value have a 64 KiB limit. Scripts use standard JavaScript promises and JSON. Node.js, browser APIs, timers, filesystem and network access are unavailable inside the runtime. There is no fixed number of queries per script. A script error or timeout can happen after an earlier tool has taken effect. For recovery, use that tool's normal receipt or request key.
 
 ## Ordered app batches
 

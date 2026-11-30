@@ -255,14 +255,13 @@ export async function runTransport(mcp, device, store) {
   }
   var tools = catalog_by_name((await rpc("tools/list", {}, one))[0]["result"]["tools"]);
   assert(truth(eq(setOf(tools), new Set(["mode", "cd", "context", "exec", "interact", "read", "write", "patch", "mcp_get", "mcp", "js", "job", "skills", "memory", "messaging"]))), "Transport assertion 201");
-  assert.deepEqual(Object.keys(tools.js.inputSchema.properties).sort(), ['code', 'input']);
+  assert.deepEqual(Object.keys(tools.js.inputSchema.properties), ['code']);
   assert.deepEqual(tools.js.inputSchema.required, ['code']);
   assert.equal(tools.js.inputSchema.additionalProperties, false);
   assert.equal(tools.js.inputSchema.properties.code.type, 'string');
-  assert.equal(tools.js.inputSchema.properties.input.type, undefined);
   assert.equal(tools.js.inputSchema.properties.code.maxLength, 65536);
   for (const detail of [
-    'embedded QuickJS', 'await tools.mode()', 'await tools.apps.providers()', 'Only code is required',
+    'embedded QuickJS', 'await tools.mode()', 'await tools.apps.providers()', 'a single field, code',
     'Read-only', 'tools.mcp_get(args)', 'tools.apps.discover()', 'tools.apps.tools(args)',
     'tools.wait(receipt)', 'this invocation', '30 s', '64 KiB', '4 MiB',
   ]) assert(tools.js.description.includes(detail), `Missing public js description detail: ${detail}`);

@@ -93,21 +93,41 @@ test('unknown receipt stops without reissuing the app operation', async t => {
   assert.equal(requests.filter(r => r.params?.name === 'mcp').length, 1);
 });
 
-test('js reads the program file separately from JSON input and calls the public tool once', async t => {
+test('js sends only the original code from either a file or stdin', async t => {
   const dir = await mkdtemp(join(tmpdir(), 'control-js-cli-'));
   t.after(() => rm(dir, { recursive: true, force: true }));
   const path = join(dir, 'select.js');
-  const code = 'return input.filter(item => item.enabled).map(item => item.label);';
+  const code = "// Keep the program verbatim.\nreturn ['one', 'two'].filter(item => item === 'one');\n";
   await writeFile(path, code);
   const complete = { result: ['one'], calls: 0 };
   const { url, requests } = await endpoint(t, complete);
-  const input = [{ enabled: true, label: 'one' }, { enabled: false, label: 'two' }];
-  const result = await invoke(url, 'js', JSON.stringify(input), path);
-  assert.deepEqual(result, { code: 0, out: JSON.stringify(complete) + '\n', err: '' });
-  const calls = requests.filter(r => r.method === 'tools/call');
-  assert.equal(calls.length, 1);
-  assert.equal(calls[0].params.name, 'js');
-  assert.deepEqual(calls[0].params.arguments, { code, input });
+  for (const args of [['', path], [code]]) {
+    const start = requests.length;
+    const result = await invoke(url, 'js', ...args);
+    assert.deepEqual(result, { code: 0, out: JSON.stringify(complete) + '\n', err: '' });
+    assert.deepEqual(requests.slice(start).map(r => r.method), ['server/discover', 'tools/call']);
+    assert.equal(requests[start + 1].params.name, 'js');
+    assert.deepEqual(requests[start + 1].params.arguments, { code });
+  }
+});
+
+test('js rejects competing sources, extra arguments and empty code before discovery', async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'control-js-cli-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const path = join(dir, 'script.js');
+  await writeFile(path, 'return true;');
+  const { url, requests } = await endpoint(t, {});
+  for (const extraInput of ['{"old":"input"}', 'return false;']) {
+    const result = await invoke(url, 'js', extraInput, path);
+    assert.equal(result.code, 1);
+    assert.match(result.err, /script file or code on stdin/);
+    assert.equal(result.out, '');
+  }
+  const extra = await invoke(url, 'js', '', path, 'second.js');
+  assert.equal(extra.code, 2);
+  assert.match(extra.err, /extra arguments/);
+  assert.match((await invoke(url, 'js', ' \n ')).err, /Supply a JavaScript function body/);
+  assert.deepEqual(requests, []);
 });
 
 test('an older server cannot receive the app request', async t => {
