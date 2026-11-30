@@ -16,7 +16,7 @@ use std::time::{Duration, Instant};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-pub(crate) const DESCRIPTION: &str = "Read saved notes and plan with no arguments. Provide key and value to save or replace a note; an empty value deletes that key.";
+pub(crate) const DESCRIPTION: &str = "Read saved notes and plan with {}. Pass key and value to save a note.";
 const NOTHING_REMEMBERED: &str =
     "Nothing remembered for this project yet. This is a fresh start, not a lost history.";
 const DEFAULT_MEMORY_MAX_BYTES: usize = 16_384;
@@ -391,11 +391,11 @@ pub(crate) fn schema() -> Value {
         "properties": {
             "key": {
                 "type": "string",
-                "description": "Short stable identifier, e.g. \"auth-approach\" or \"why-not-esm\". Reusing a key overwrites that note."
+                "description": "Short, stable note ID. Reuse it to overwrite the note."
             },
             "value": {
                 "type": "string",
-                "description": "The note itself, in a sentence or two. Empty removes the key."
+                "description": "One or two sentences. An empty string deletes the note."
             }
         },
         "required": [],

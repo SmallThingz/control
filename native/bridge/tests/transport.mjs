@@ -261,10 +261,9 @@ export async function runTransport(mcp, device, store) {
   assert.equal(tools.js.inputSchema.properties.code.type, 'string');
   assert.equal(tools.js.inputSchema.properties.code.maxLength, 65536);
   for (const detail of [
-    'embedded QuickJS', 'await tools.mode()', 'await tools.apps.providers()', 'a single field, code',
-    'Read-only', 'tools.mcp_get(args)', 'tools.apps.discover()', 'tools.apps.tools(args)',
-    'tools.wait(receipt)', 'this invocation', '30 s', '64 KiB', '4 MiB',
+    'QuickJS', 'tools.mode()', 'tools.mcp_get', 'tools.apps.', 'wait', '64 KiB', '30 s',
   ]) assert(tools.js.description.includes(detail), `Missing public js description detail: ${detail}`);
+  assert.match(tools.js.description, /Example:[\s\S]*?\bawait\s+tools\.[\s\S]*?\breturn\b/i);
   assert.equal(await call(one, 'function', { code: 'return 1' }, true), 'Unknown tool');
   assert(truth(eq(tools["mcp"]["_meta"]["openai/fileParams"], ["file"])), "Transport assertion 205");
   assert(truth(tools["mcp_get"]["annotations"]["readOnlyHint"] === true), "Transport assertion 206");

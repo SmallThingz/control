@@ -51,13 +51,13 @@ fn proof_schema(description: &str) -> Value {
 fn queued(mut properties: Value, required: &[&str]) -> JsonObject {
     properties["request_key"] = json!({
         "type":"string", "pattern":"^[0-9a-f]{32}\\.[0-9]{1,20}\\.[0-9a-f]{64}$",
-        "description":"Private same-request recovery key."
+        "description":"Replay key."
     });
     properties["receipt_continuation"] = json!({
-        "type":"boolean", "default":true, "description":"Return the private proof needed to read this job on a later POST."
+        "type":"boolean", "default":true, "description":"Return proof for later POSTs."
     });
     properties["cancel_continuation"] = json!({
-        "type":"boolean", "description":"Return a private pre-claim cancellation proof."
+        "type":"boolean", "description":"Return a pre-claim cancel proof."
     });
     object(properties, required)
 }
@@ -598,7 +598,7 @@ impl ServerHandler for Phone {
     fn get_info(&self) -> ServerConfig {
         InitializeResult::new(ServerCapabilities::builder().enable_tools().enable_resources().build())
             .with_server_info(Implementation::new("rc", env!("CARGO_PKG_VERSION")).with_title("rc"))
-            .with_instructions("Check mode first. Use job with id and receipt_proof for queued work. Check file_result.status, process_result.type, or mcp_result.status. Use ctx after successful cd. Keep ctx, run, request keys and proofs private. Recover a lost submission with identical arguments and request_key within five minutes. Format request_key as request_scope.request_time.64 secure random lowercase hex. Shizuku uses its approved broker UID.")
+            .with_instructions("Check mode first. Poll job with id and receipt_proof. Check file_result.status, process_result.type or mcp_result.status. Keep ctx, run, keys and proofs private. For a lost submission, replay identical args and request_key within 5 min. Use request_scope.request_time.<64 secure random lowercase hex digits>.")
     }
 
     async fn list_resources(
@@ -683,19 +683,19 @@ impl ServerHandler for Phone {
         _: RequestContext<RoleServer>,
     ) -> Result<ListToolsResult, ErrorData> {
         self.check_gate()?;
-        let mode = json!({"type":"string", "enum":MODES, "description":"Backend from allowed_modes or process_modes for exec. Omit with ctx."});
-        let ctx = proof_schema("Private context from successful cd. Omit mode and cwd.");
-        let path = json!({"type":"string", "description":"Absolute with mode. Relative or absolute with ctx."});
+        let mode = json!({"type":"string", "enum":MODES, "description":"Use allowed_modes, or process_modes for exec. Omit with ctx."});
+        let ctx = proof_schema("From successful cd. Omit mode and cwd.");
+        let path = json!({"type":"string", "description":"Absolute unless using ctx."});
         Ok(ListToolsResult::with_all_items(vec![
             Tool::new(
                 "mode",
-                "Connection and backends. Android/Termux su -c needs usable su and that app's root grant. Root mode is separate.",
+                "Check connection and backends. Shizuku uses its broker UID. Android/Termux su needs its own grant.",
                 object(json!({}), &[]),
             )
             .with_annotations(ToolAnnotations::new().read_only(true).idempotent(true)),
             Tool::new(
                 "cd",
-                "Verify a working directory and return a context.",
+                "Verify a directory and return ctx.",
                 queued(
                     json!({
                         "mode":mode,
@@ -707,13 +707,13 @@ impl ServerHandler for Phone {
             ),
             Tool::new(
                 "context",
-                "Read the verified directory's operating instructions from the Git root through cwd, or cwd alone outside a repository. Each directory prefers AGENTS.override.md over AGENTS.md. Read every page before working. Use mode for available backends, skills for skill resources, and memory for saved notes and plan.",
+                "Read all instruction pages for the verified directory before working.",
                 queued(
                     json!({
                         "ctx":ctx,
-                        "offset":{"type":"integer", "minimum":0, "default":0, "description":"Continue at next_offset and supply the previous page's sha256."},
-                        "limit":{"type":"integer", "minimum":4, "maximum":16384, "default":8192, "description":"UTF-8 page limit in bytes."},
-                        "expected_sha256":{"type":"string", "pattern":"^[0-9a-f]{64}$", "description":"Previous page's sha256. Required for a nonzero offset. Restart at zero if context changed."}
+                        "offset":{"type":"integer", "minimum":0, "default":0, "description":"Continue at next_offset."},
+                        "limit":{"type":"integer", "minimum":4, "maximum":16384, "default":8192, "description":"UTF-8 page bytes."},
+                        "expected_sha256":{"type":"string", "pattern":"^[0-9a-f]{64}$", "description":"For nonzero offsets, pass the previous page's sha256. Restart at 0 on change."}
                     }),
                     &["ctx"],
                 ),
@@ -721,48 +721,48 @@ impl ServerHandler for Phone {
             .with_annotations(ToolAnnotations::new().read_only(true)),
             Tool::new(
                 "exec",
-                "Start a process and return its job and run key.",
+                "Start a process. Returns job and run key.",
                 queued(
                     json!({
                         "mode":mode,
                         "ctx":ctx,
-                        "executable":{"type":"string", "description":"Absolute executable path."},
+                        "executable":{"type":"string", "description":"Absolute path."},
                         "argv":{"type":"array", "items":{"type":"string"}, "maxItems":64},
-                        "cwd":{"type":"string", "description":"Absolute directory required with mode."},
+                        "cwd":{"type":"string", "description":"Required absolute path with mode."},
                         "agent":{"type":"string", "minLength":1, "maxLength":64,
                             "pattern":r"^[A-Za-z0-9._/@-](?:[A-Za-z0-9 ._/@-]{0,62}[A-Za-z0-9._/@-])?$",
-                            "description":"Caller-reported display label. Does not authenticate."},
-                        "yield_ms":{"type":"integer", "minimum":0, "maximum":5000, "default":1000, "description":"Maximum wait for initial output or exit."},
-                        "limit":{"type":"integer", "minimum":4, "maximum":16384, "default":8192, "description":"Initial page size in child bytes."}
+                            "description":"Caller-supplied display label only."},
+                        "yield_ms":{"type":"integer", "minimum":0, "maximum":5000, "default":1000, "description":"Wait for first output or exit."},
+                        "limit":{"type":"integer", "minimum":4, "maximum":16384, "default":8192, "description":"First page, in child bytes."}
                     }),
                     &["executable", "argv"],
                 ),
             ),
             Tool::new(
                 "interact",
-                "Read output, write stdin, close stdin, or stop. Drain to a closed empty page. Check output_end for EOF or capture failure. Check delivered_seq and input_error after input acknowledgment. On read_pending, keep the run and read again at the same cursor.",
+                "Read or control a run. Drain to a closed empty page and check output_end. On read_pending reuse the cursor. Check delivered_seq and input_error after writes.",
                 queued(
                     json!({
-                        "run":proof_schema("Private run key from exec."),
+                        "run":proof_schema("Run key from exec."),
                         "op":{"type":"string", "enum":["read","write","eof","stop"]},
-                        "cursor":{"type":"integer", "minimum":0, "description":"Byte cursor. Use 0 or next_cursor."},
-                        "limit":{"type":"integer", "minimum":4, "maximum":16384, "default":8192, "description":"Read limit in child bytes."},
-                        "seq":{"type":"integer", "minimum":0, "description":"Write/EOF sequence starts at 0. Increment after acceptance. Exact retry reuses the sequence."},
-                        "text":{"type":"string", "description":"Stdin text. 1–16,384 UTF-8 bytes."}
+                        "cursor":{"type":"integer", "minimum":0, "description":"0 or next_cursor, in bytes."},
+                        "limit":{"type":"integer", "minimum":4, "maximum":16384, "default":8192, "description":"Max child bytes."},
+                        "seq":{"type":"integer", "minimum":0, "description":"Start writes/EOF at 0. Advance on acceptance. Reuse seq for an exact retry."},
+                        "text":{"type":"string", "description":"Stdin, 1–16,384 UTF-8 bytes."}
                     }),
                     &["run", "op"],
                 ),
             ),
             Tool::new(
                 "read",
-                "Read UTF-8 text, SHA-256, and next offset. Files up to 8 MiB.",
+                "Page UTF-8 files up to 8 MiB with SHA-256 and next_offset.",
                 queued(
                     json!({
                         "mode":mode,
                         "ctx":ctx,
                         "path":path,
-                        "offset":{"type":"integer", "minimum":0, "default":0, "description":"UTF-8 byte boundary. Continue at next_offset."},
-                        "limit":{"type":"integer", "minimum":4, "maximum":16384, "default":8192, "description":"Page limit in bytes."}
+                        "offset":{"type":"integer", "minimum":0, "default":0, "description":"UTF-8 boundary. Resume at next_offset."},
+                        "limit":{"type":"integer", "minimum":4, "maximum":16384, "default":8192, "description":"Max page bytes."}
                     }),
                     &["path"],
                 ),
@@ -770,29 +770,29 @@ impl ServerHandler for Phone {
             .with_annotations(ToolAnnotations::new().read_only(true)),
             Tool::new(
                 "write",
-                "Create or replace UTF-8 text with a hash guard.",
+                "Create or replace a UTF-8 file.",
                 queued(
                     json!({
                         "mode":mode,
                         "ctx":ctx,
                         "path":path,
-                        "text":{"type":"string", "description":"Full UTF-8 content. At most 32,768 bytes."},
-                        "expected_sha256":{"type":"string", "pattern":"^([0-9a-f]{64}|missing)$", "description":"Full-file SHA-256 or missing for create-only."}
+                        "text":{"type":"string", "description":"Full UTF-8 text, up to 32 KiB."},
+                        "expected_sha256":{"type":"string", "pattern":"^([0-9a-f]{64}|missing)$", "description":"Whole-file hash or missing to create only."}
                     }),
                     &["path", "text", "expected_sha256"],
                 ),
             ),
             Tool::new(
                 "patch",
-                "Replace one exact match in a UTF-8 file up to 8 MiB with a hash guard.",
+                "Replace a unique match in a UTF-8 file up to 8 MiB.",
                 queued(
                     json!({
                         "mode":mode,
                         "ctx":ctx,
                         "path":path,
-                        "old_text":{"type":"string", "minLength":1, "description":"One exact match. Both texts total up to 32,768 UTF-8 bytes."},
-                        "new_text":{"type":"string", "description":"Replacement text."},
-                        "expected_sha256":{"type":"string", "pattern":"^[0-9a-f]{64}$", "description":"Full-file SHA-256."}
+                        "old_text":{"type":"string", "minLength":1, "description":"One exact match. Both texts total up to 32 KiB UTF-8."},
+                        "new_text":{"type":"string", "description":"Replacement."},
+                        "expected_sha256":{"type":"string", "pattern":"^[0-9a-f]{64}$", "description":"Whole-file hash."}
                     }),
                     &["path", "old_text", "new_text", "expected_sha256"],
                 ),
@@ -802,25 +802,25 @@ impl ServerHandler for Phone {
             modules::js_tool(),
             Tool::new(
                 "job",
-                "Read a job with id and receipt_proof, or cancel unclaimed work with id and cancel_proof.",
+                "Pass id with receipt_proof to read or cancel_proof to cancel before claim.",
                 object(
                     json!({
                         "id":{"type":"string"},
                         "op":{"type":"string", "enum":["get","cancel"], "default":"get"},
-                        "receipt_proof":proof_schema("Private receipt proof."),
-                        "cancel_proof":proof_schema("Private cancellation proof.")
+                        "receipt_proof":proof_schema("For receipt reads."),
+                        "cancel_proof":proof_schema("For pre-claim cancellation.")
                     }),
                     &["id"],
                 ),
             ),
             Tool::new(
                 "skills",
-                "List skills or read a resource.",
+                "Browse skill resources.",
                 object(json!({
-                    "name":{"type":"string", "description":"Skill name."},
-                    "resource":{"type":"string", "description":"Relative resource. Defaults to SKILL.md."},
-                    "offset":{"type":"integer", "minimum":0, "description":"Zero-based line offset."},
-                    "limit":{"type":"integer", "minimum":1, "maximum":1000, "description":"Maximum lines."}
+                    "name":{"type":"string", "description":"Omit to list."},
+                    "resource":{"type":"string", "description":"Relative path (default SKILL.md)."},
+                    "offset":{"type":"integer", "minimum":0, "description":"Lines to skip."},
+                    "limit":{"type":"integer", "minimum":1, "maximum":1000, "description":"Line limit."}
                 }), &[]),
             )
             .with_annotations(ToolAnnotations::new().read_only(true).idempotent(true)),

@@ -30,7 +30,7 @@ For data you already have, put a literal in the script, for example `return [2, 
 
 The available queries are `tools.mode()`, `tools.mcp_get(args)`, `tools.apps.providers()`, `tools.apps.discover()`, and `tools.apps.tools(args)`. Use `tools.wait(receipt)` for queued discoveries from the same script. The generic forms `tools.call(name, args)` and `tools.mcp("apps", operation, args)` support the same reads.
 
-Each invocation has a fresh QuickJS runtime, an 8 MiB JavaScript heap and a 30-second deadline. The code and each JSON value have a 64 KiB limit. Scripts use standard JavaScript promises and JSON. Node.js, browser APIs, timers, filesystem and network access are unavailable inside the runtime. There is no fixed number of queries per script. A script error or timeout can happen after an earlier tool has taken effect. For recovery, use that tool's normal receipt or request key.
+Up to two scripts can run concurrently. Each gets a fresh QuickJS runtime with an 8 MiB heap, a 256 KiB stack and a 30-second deadline. Code and individual JSON values are limited to 64 KiB each. The total JSON exchanged with tool callbacks is limited to 4 MiB per script. Scripts support standard JavaScript promises and JSON. Node.js, browser APIs, timers, filesystem and network access are unavailable inside the runtime.
 
 ## Ordered app batches
 
