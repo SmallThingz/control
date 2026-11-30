@@ -157,11 +157,14 @@ class PhoneActivity : Activity() {
     private lateinit var chromiumSettings: View
     private lateinit var browserSettingsSection: View
     private lateinit var chromiumPackageChoice: PhoneChromiumChoice
-    private val browserPackagesChanged = object : BroadcastReceiver() {
+    private val appPackagesChanged = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             if (foreground && screen == Screen.SETTINGS) {
                 chromiumPackageChoice.packageChanged(intent.data?.schemeSpecificPart)
                 renderBrowserSelection(installedCdpAccessAvailable(this@PhoneActivity))
+            }
+            if (foreground && screen == Screen.INTEGRATIONS) {
+                providerSettings.refresh(force = true)
             }
         }
     }
@@ -626,21 +629,67 @@ class PhoneActivity : Activity() {
         if (!backWithinRc()) super.onBackPressed()
     }
 
+    private fun predictiveBackTarget(): Pair<View, Any>? {
+        if (!foreground || !hasWindowFocus() || isFinishing || isDestroyed) return null
+        val content = screenFrame.content
+        return when (screen) {
+            Screen.INTEGRATIONS -> content to screen
+            Screen.SETTINGS -> if (firstConnectionSetup || savingTunnelConfig || hasSettingsDraft() ||
+                chromiumPackageChoice.isExpanded) null else content to screen
+            Screen.BROWSER -> if (debugConfirmation) null else browser?.predictiveBackTarget(content)
+            Screen.HOME, Screen.ONBOARDING -> null
+        }
+    }
+
+    private fun retireRouteBack() {
+        if (Build.VERSION.SDK_INT < 33) return
+        val callback = routeBack ?: return
+        routeBack = null
+        if (Build.VERSION.SDK_INT >= 34) (callback as? PhonePredictiveBack)?.invalidate()
+        onBackInvokedDispatcher.unregisterOnBackInvokedCallback(callback)
+    }
+
     private fun updateRouteBack() {
         if (Build.VERSION.SDK_INT < 33) return
-        if (screen == Screen.ONBOARDING || (screen == Screen.HOME && pairing?.backgroundProfile == null)) {
-            routeBack?.let(onBackInvokedDispatcher::unregisterOnBackInvokedCallback)
-            routeBack = null
-        } else if (routeBack == null) {
-            val callback = OnBackInvokedCallback { if (!backWithinRc()) finish() }
-            onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, callback)
-            routeBack = callback
+        if (!foreground || !hasWindowFocus() || isFinishing || isDestroyed || screen == Screen.ONBOARDING ||
+            (screen == Screen.HOME && pairing?.backgroundProfile == null)) {
+            retireRouteBack()
+            return
         }
+        val existing = routeBack
+        if (existing != null) {
+            if (Build.VERSION.SDK_INT >= 34) (existing as? PhonePredictiveBack)?.recheckTarget()
+            return
+        }
+        val callback = if (Build.VERSION.SDK_INT >= 34) {
+            PhonePredictiveBack(::predictiveBackTarget, { target ->
+                // Browser panels and the outer route can both be entering when a swipe starts.
+                screenFrame.cancelTransition()
+                if (target === browser) browser?.cancelBackEntryTransition()
+            }, invokeBack = {
+                retireRouteBack()
+                if (!backWithinRc()) finish()
+                updateRouteBack()
+            }, renew = {
+                retireRouteBack()
+                updateRouteBack()
+            })
+        } else object : OnBackInvokedCallback {
+            override fun onBackInvoked() {
+                if (routeBack !== this || !foreground || !hasWindowFocus() || isFinishing || isDestroyed) return
+                retireRouteBack()
+                if (!backWithinRc()) finish()
+                updateRouteBack()
+            }
+        }
+        routeBack = callback
+        onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, callback)
     }
 
     private fun showScreen(next: Screen) {
         if (next != screen) {
             if (screen == Screen.SETTINGS && savingTunnelConfig) return
+            retireRouteBack()
             // Retire queued viewport restores even if navigation keeps the same appearance.
             ++appearanceRevision
             dismissFeedback()
@@ -2028,6 +2077,7 @@ class PhoneActivity : Activity() {
         val selected = if (screen == Screen.SETTINGS) themeDraft.displayed(PhoneTheme.mode(this))
             else PhoneTheme.mode(this)
         if (!appearance.select(selected)) return
+        retireRouteBack()
         publishingAppearance = true
         try {
             val integrations = providerSettings.retainDraft()
@@ -2929,11 +2979,12 @@ class PhoneActivity : Activity() {
             attachServiceSession()
             pairing?.appControlReadinessChanged()
             integrationApproval.refresh(pairing)
-            providerSettings.refresh()
+            providerSettings.refresh(force = true)
             render()
             requestFirstRunNotifications()
         }
         if (!hasFocus) {
+            retireRouteBack()
             if (::chromiumPackageChoice.isInitialized) chromiumPackageChoice.dismiss()
             pairing?.markAppControlSettingsVisitAway(sessionPresentation)
             if (::chatGptFields.isInitialized && ::cloudflareFields.isInitialized) hideTunnelCredentials()
@@ -3042,12 +3093,12 @@ class PhoneActivity : Activity() {
             addAction(Intent.ACTION_PACKAGE_REMOVED)
             addDataScheme("package")
         }
-        ContextCompat.registerReceiver(this, browserPackagesChanged, packages, ContextCompat.RECEIVER_NOT_EXPORTED)
+        ContextCompat.registerReceiver(this, appPackagesChanged, packages, ContextCompat.RECEIVER_NOT_EXPORTED)
         uiStopped = false
     }
 
     override fun onStop() {
-        unregisterReceiver(browserPackagesChanged)
+        unregisterReceiver(appPackagesChanged)
         super.onStop()
         uiStopped = true
         // A paused/unfocused floating window can still be visible. Release disposable artwork
@@ -3103,6 +3154,7 @@ class PhoneActivity : Activity() {
         attachCloudflareSetup()
     }
     override fun onPause() {
+        retireRouteBack()
         detachCloudflareSetup()
         if (::feedback.isInitialized) feedback.bind(headerTheme, false, screen)
         dismissCloudflareRemoval()
@@ -3136,6 +3188,7 @@ class PhoneActivity : Activity() {
     }
 
     override fun onDestroy() {
+        retireRouteBack()
         detachCloudflareSetup()
         if (!isChangingConfigurations) discardCloudflareSetup()
         if (::feedback.isInitialized) feedback.close()

@@ -189,6 +189,8 @@ internal class PhoneChromiumChoice(
         }
     }
 
+    val isExpanded: Boolean get() = group.isExpanded
+
     fun dismiss(): Boolean {
         generation++
         val expanded = group.isExpanded

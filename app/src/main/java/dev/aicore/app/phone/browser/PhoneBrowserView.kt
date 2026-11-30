@@ -154,6 +154,11 @@ internal class PhoneBrowserView(
     private var activeTab = initialTab
     private val tabs = mutableListOf(activeTab)
     private data class PageRoute(val tab: Tab, val address: String?, val fullscreen: Boolean)
+    private data class BrowserBackKey(val tab: Tab, val page: WebView?, val loadingOperation: Long,
+        val historyRevision: Long, val destination: Any)
+    private enum class BackDestination { HISTORY, HOME }
+    private var historyRevision = 0L
+    private var fullscreenPresentation = Any()
     private val screenTransition = ReverbScreenTransition(this)
     private val page get() = activeTab.page
     private class SettingsPresentation(val screen: BrowserSettings, val opener: View?) {
@@ -769,6 +774,19 @@ internal class PhoneBrowserView(
         web.loadUrl(url)
         return true
     }
+
+    /** Same consumption order as goBack(), without dismissing a panel or navigating the WebView. */
+    fun predictiveBackTarget(routeContent: View): Pair<View, Any>? {
+        if (panelClosed || chromeModalShowing || sitePermissionRequest != null || fileSelection != null) return null
+        if (fullscreen.isShowing) return this to fullscreenPresentation
+        browserSettings?.let { return this to it.screen }
+        tabOverview?.let { return this to it }
+        val destination = if (page?.canGoBack() == true) BackDestination.HISTORY else BackDestination.HOME
+        val target = if (destination == BackDestination.HOME) routeContent else this
+        return target to BrowserBackKey(activeTab, page, activeTab.loadingOperation, historyRevision, destination)
+    }
+
+    fun cancelBackEntryTransition() = screenTransition.cancel()
 
     fun goBack(): Boolean {
         if (fullscreen.dismiss()) return true
@@ -2421,6 +2439,7 @@ internal class PhoneBrowserView(
     }
 
     private fun renderFullscreenChrome() {
+        fullscreenPresentation = Any()
         browserToolbar.visibility = if (fullscreen.isShowing || tabOverview != null || browserSettings != null)
             View.GONE else View.VISIBLE
         if (fullscreen.isShowing) hideAddressKeyboard()
@@ -2849,6 +2868,7 @@ internal class PhoneBrowserView(
 
         override fun doUpdateVisitedHistory(view: WebView, url: String, isReload: Boolean) {
             if (view !== tab.page) return
+            if (tab === activeTab) historyRevision++
             val history = fileSelection?.takeIf {
                 it.tab === tab && it.web === view && it.loadingOperation == tab.loadingOperation
             }?.historyNavigation?.takeIf { !isReload && it.document == url }
