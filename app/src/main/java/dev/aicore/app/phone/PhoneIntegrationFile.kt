@@ -9,11 +9,17 @@ import android.os.Process
 import android.os.UserHandle
 import dev.aicore.app.phone.mcp.AndroidMcpException
 import org.json.JSONObject
+import java.nio.channels.Channels
+import java.nio.channels.FileChannel
 import java.nio.file.FileAlreadyExistsException
 import java.nio.file.DirectoryNotEmptyException
 import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
+import java.nio.file.NoSuchFileException
 import java.nio.file.Path
+import java.nio.file.StandardCopyOption.ATOMIC_MOVE
+import java.nio.file.StandardOpenOption.CREATE_NEW
+import java.nio.file.attribute.BasicFileAttributes
 import java.nio.file.StandardOpenOption.WRITE
 import java.security.MessageDigest
 import java.util.UUID
@@ -24,7 +30,7 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
 
 /** [allowed] is a fast route/lease/deadline check. [checkAccess] may contact the integration.
- * [publish] synchronously admits the final no-replace link under the captured route's state lock. */
+ * [publish] synchronously admits the directory rename under the captured route's state lock. */
 internal class PhoneIntegrationFileAdmission(
     private val allowed: () -> Boolean,
     val checkAccess: () -> Unit,
@@ -121,6 +127,24 @@ private fun <T> awaitProvider(pool: ThreadPoolExecutor, check: () -> Unit, work:
 
 private data class FileEvidence(val bytes: Long, val sha256: String)
 
+private class OwnedEntry(val path: Path) {
+    private data class Inode(val device: Long, val number: Long)
+
+    private fun identity(at: Path): Any = Files.readAttributes(at, BasicFileAttributes::class.java, NOFOLLOW_LINKS)
+        .fileKey() ?: android.system.Os.lstat(at.toString()).let { Inode(it.st_dev, it.st_ino) }
+
+    private val key = identity(path)
+
+    fun isAt(at: Path): Boolean = try { key == identity(at) } catch (_: NoSuchFileException) { false }
+
+    fun remove(at: Path = path) {
+        if (!isAt(at)) return
+        try { Files.deleteIfExists(at) } catch (_: DirectoryNotEmptyException) {
+            // Siblings created by another operation are not ours to clean up.
+        }
+    }
+}
+
 internal fun savePhoneIntegrationFile(
     context: Context,
     expectedPackage: String,
@@ -146,13 +170,20 @@ internal fun savePhoneIntegrationFile(
     }
 
     val files = context.filesDir.toPath().toRealPath()
-    val stage = Files.createTempFile(files, ".integration-incoming-", ".tmp")
+    val staging = OwnedEntry(Files.createTempDirectory(files, ".integration-incoming-"))
+    val stage = staging.path.resolve(filename)
     val signal = CancellationSignal()
     val read = ControlImportRead(signal::cancel, cancelOpening, closeInput)
-    var directory: Path? = null
-    var linked: Path? = null
+    var reserved: OwnedEntry? = null
+    var payload: OwnedEntry? = null
+    var channel: FileChannel? = null
+    var published = false
     var complete = false
     try {
+        // CREATE_NEW opens the payload exactly once. Keep its inode pinned across rename and rollback.
+        val writer = FileChannel.open(stage, CREATE_NEW, WRITE)
+        channel = writer
+        payload = OwnedEntry(stage)
         var nextRemoteCheck = System.nanoTime() + TimeUnit.SECONDS.toNanos(1)
         val evidence = awaitProvider(copyWorkers, {
             checkLocal()
@@ -166,19 +197,18 @@ internal fun savePhoneIntegrationFile(
             var bytes = 0L
             read.open { openControlImportDocument(context.contentResolver, source, signal) }.use { input ->
                 checkFull()
-                // No CREATE: cancellation can unlink staging while open/read is still returning.
-                Files.newOutputStream(stage, WRITE, NOFOLLOW_LINKS).use { output ->
-                    val buffer = ByteArray(256 * 1024)
-                    while (true) {
-                        val count = input.read(buffer)
-                        checkLocal()
-                        if (count == -1) break
-                        if (count !in 1..buffer.size) unavailable()
-                        if (count > maxFileBytes - bytes) throw AndroidMcpException("provider_result_too_large")
-                        output.write(buffer, 0, count)
-                        digest.update(buffer, 0, count)
-                        bytes += count
-                    }
+                // The caller owns the channel. A cancelled worker cannot reopen or recreate a path.
+                val output = Channels.newOutputStream(writer)
+                val buffer = ByteArray(256 * 1024)
+                while (true) {
+                    val count = input.read(buffer)
+                    checkLocal()
+                    if (count == -1) break
+                    if (count !in 1..buffer.size) unavailable()
+                    if (count > maxFileBytes - bytes) throw AndroidMcpException("provider_result_too_large")
+                    output.write(buffer, 0, count)
+                    digest.update(buffer, 0, count)
+                    bytes += count
                 }
             }
             checkFull()
@@ -191,40 +221,48 @@ internal fun savePhoneIntegrationFile(
         } catch (_: FileAlreadyExistsException) {
             if (!Files.isDirectory(root, NOFOLLOW_LINKS)) unavailable()
         }
-        directory = Files.createDirectory(root.resolve(UUID.randomUUID().toString()))
-        val destination = directory.resolve(filename)
-        checkLocal()
-        val link = {
-            Files.createLink(destination, stage)
-            linked = destination
+        // mkdir exclusively reserves a fresh receipt path. Keep that directory open while verifying
+        // its identity. rename(2) can replace our empty reservation, never a populated directory.
+        val slot = OwnedEntry(Files.createDirectory(root.resolve(UUID.randomUUID().toString())))
+        reserved = slot
+        val destination = slot.path.resolve(filename)
+        Files.newDirectoryStream(slot.path).use {
+            checkLocal()
+            allowed.publish {
+                if (!slot.isAt(slot.path) || !staging.isAt(staging.path) || !payload.isAt(stage)) unavailable()
+                Files.newDirectoryStream(staging.path).use { entries ->
+                    val children = entries.iterator()
+                    if (!children.hasNext() || children.next() != stage || children.hasNext()) unavailable()
+                }
+                Files.move(staging.path, slot.path, ATOMIC_MOVE)
+                published = true
+            }
         }
-        allowed.publish(link)
-        if (linked == null) unavailable()
+        if (!published) unavailable()
         awaitProvider(accessWorkers, ::checkLocal, ::checkFull)
         checkLocal()
-        if (!Files.isRegularFile(destination, NOFOLLOW_LINKS) || !Files.isSameFile(stage, destination)) unavailable()
-        Files.delete(stage)
-        JSONObject().put("path", destination.toString()).put("bytes", evidence.bytes)
-            .put("sha256", evidence.sha256).also { complete = true }
+        if (!staging.isAt(slot.path) || !payload.isAt(destination)) unavailable()
+        val result = JSONObject().put("path", destination.toString()).put("bytes", evidence.bytes)
+            .put("sha256", evidence.sha256)
+        writer.close()
+        complete = true
+        result
     } finally {
-        if (!complete) {
-            read.cancel()
-            try {
-                linked?.let { destination ->
-                    if (Files.isRegularFile(destination, NOFOLLOW_LINKS) && Files.isSameFile(stage, destination)) {
-                        Files.deleteIfExists(destination)
-                    }
-                }
-            } finally {
+        try {
+            if (!complete) {
+                read.cancel()
+                val location = if (published) checkNotNull(reserved).path else staging.path
                 try {
-                    // Other files may have been placed beside the imported name. Those belong to their owners.
-                    directory?.let {
-                        try { Files.deleteIfExists(it) } catch (_: DirectoryNotEmptyException) { }
+                    if (staging.isAt(location)) {
+                        payload?.remove(location.resolve(filename))
+                        staging.remove(location)
                     }
                 } finally {
-                    Files.deleteIfExists(stage)
+                    if (!published) reserved?.remove()
                 }
             }
+        } finally {
+            channel?.close()
         }
     }
 }

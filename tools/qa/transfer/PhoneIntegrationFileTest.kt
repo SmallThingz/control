@@ -156,14 +156,19 @@ class PhoneIntegrationFileTest {
         noOutput()
     }
 
-    @Test fun guardedPublicationAndPostLinkGrantLossRetractOnlyOurFile() {
+    @Test fun guardedRenameAndPostPublicationGrantLossRetractOnlyOurFile() {
         error("provider_disabled") {
-            save(access = PhoneIntegrationFileAdmission({ true }, {}, { throw AndroidMcpException("provider_disabled") }))
+            save(access = PhoneIntegrationFileAdmission({ true }, {}, {
+                val staging = context.filesDir.listFiles()!!.single { it.name.startsWith(".integration-incoming-") }
+                assertArrayEquals(source.readBytes(), staging.listFiles()!!.single().readBytes())
+                assertTrue(outputRoot.listFiles()!!.single().listFiles()!!.isEmpty())
+                throw AndroidMcpException("provider_disabled")
+            }))
         }
         noOutput()
         error("provider_denied") {
-            save(access = PhoneIntegrationFileAdmission({ true }, {}, { link ->
-                link()
+            save(access = PhoneIntegrationFileAdmission({ true }, {}, { commit ->
+                commit()
                 assertTrue(File(outputRoot.listFiles()!!.single(), "file").isFile)
                 grant.set(false)
             }))
@@ -173,16 +178,45 @@ class PhoneIntegrationFileTest {
 
     @Test fun noReplaceCollisionPreservesExistingFile() {
         error("provider_unavailable") {
-            save("named.bin", PhoneIntegrationFileAdmission({ true }, {}, { link ->
+            save("named.bin", PhoneIntegrationFileAdmission({ true }, {}, { commit ->
                 File(outputRoot.listFiles()!!.single(), "named.bin").writeText("existing")
-                link()
+                commit()
             }))
         }
         assertEquals("existing", File(outputRoot.listFiles()!!.single(), "named.bin").readText())
         noScratch()
     }
 
-    @Test fun postLinkReplacementAndSiblingSurviveRollback() {
+    @Test fun replacedReservationIsPreservedEvenIfEmpty() {
+        val original = File(context.cacheDir, "relocated-reservation")
+        error("provider_unavailable") {
+            save(access = PhoneIntegrationFileAdmission({ true }, {}, { commit ->
+                val slot = outputRoot.listFiles()!!.single()
+                Files.move(slot.toPath(), original.toPath())
+                Files.createDirectory(slot.toPath())
+                commit()
+            }))
+        }
+        assertTrue(outputRoot.listFiles()!!.single().listFiles()!!.isEmpty())
+        assertTrue(original.isDirectory)
+        noScratch()
+    }
+
+    @Test fun stagingSiblingIsNeverPublishedOrRemoved() {
+        error("provider_unavailable") {
+            save(access = PhoneIntegrationFileAdmission({ true }, {}, { commit ->
+                val stage = context.filesDir.listFiles()!!.single { it.name.startsWith(".integration-incoming-") }
+                File(stage, "sibling").writeText("independent")
+                commit()
+            }))
+        }
+        assertTrue(outputRoot.listFiles().isNullOrEmpty())
+        val stage = context.filesDir.listFiles()!!.single { it.name.startsWith(".integration-incoming-") }
+        assertEquals("sibling", stage.listFiles()!!.single().name)
+        assertEquals("independent", File(stage, "sibling").readText())
+    }
+
+    @Test fun postRenameReplacementAndSiblingSurviveRollback() {
         var published = false
         error("provider_disabled") {
             save("named.bin", PhoneIntegrationFileAdmission({ true }, {
@@ -194,7 +228,7 @@ class PhoneIntegrationFileTest {
                     File(dir, "sibling").writeText("independent")
                     throw AndroidMcpException("provider_disabled")
                 }
-            }, { link -> link(); published = true }))
+            }, { commit -> commit(); published = true }))
         }
         val dir = outputRoot.listFiles()!!.single()
         assertEquals("replacement", File(dir, "named.bin").readText())
