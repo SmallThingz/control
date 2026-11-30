@@ -31,4 +31,4 @@ internal fun View.phoneAboutDialog(theme: ReverbTheme, identity: ReverbProductId
         onDismiss = onDismiss,
     )
 
-private const val PROJECT_REPOSITORY = "ItsMeSamey/control"
+private const val PROJECT_REPOSITORY = "SmallThingz/control"

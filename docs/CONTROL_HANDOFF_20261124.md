@@ -47,7 +47,7 @@ The user requested: commit and push current changes, then create a handoff. This
 
 - Edit source on CM (the remote phone), push Git, build on RD under /mnt/downloads/dev/ai, transfer qualified APK to CM, then test on CM.
 - CM project root: /data/data/com.termux/files/home/projects.
-- Control repository: https://github.com/ItsMeSamey/control.
+- Control repository: https://github.com/SmallThingz/control.
 - Shared library repository: https://github.com/SmallThingz/kotlin-ui.
 - All appearance decisions belong to the shared UI library and its owner. Control should supply semantic data/actions, not colors, spacing, custom knobs or replacement styling. Reverb is the reference.
 - Coordinate through RD messaging topic consistent-ui, UUID 1817bc9d-d9e4-43bc-a9bf-e1be3cde30e3. Last owner message read: 21245. Read from the last READ ID, not the last sent ID.

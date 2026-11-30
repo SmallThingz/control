@@ -55,7 +55,7 @@ Enable Termux in control and start its tunnel. Run development commands through 
 pkg install git gh rust nodejs ripgrep openjdk-25 python
 gh auth login --hostname github.com --git-protocol https --web --skip-ssh-key
 mkdir -p "$HOME/projects"
-gh repo clone ItsMeSamey/control "$HOME/projects/control"
+gh repo clone SmallThingz/control "$HOME/projects/control"
 cd "$HOME/projects/control"
 export JAVA_HOME="$(dirname "$(dirname "$(readlink -f "$(command -v java)")")")"
 sh ./gradlew --version

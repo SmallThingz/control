@@ -179,7 +179,7 @@ One `CloudDisplayProbeTest` ran under a 45-second external timeout:
   claimed. The owned QA process was stopped after the probe.
 
 Raw receipt and image are in `.tmp/8d4b190-evidence/`. Disposable fixture
-source is preserved in [the probe archive](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261124-cloud-probe/README.md).
+source is preserved in [the probe archive](https://github.com/SmallThingz/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/docs/qa/20261124-cloud-probe/README.md).
 Cleanup completed with exit 0: the disposable package was uninstalled, both
 task-uploaded APKs removed, and no owned display remained. The final claim
 release reported an absent/expired/other-owner lease; this task holds no active

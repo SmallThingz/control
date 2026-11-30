@@ -242,11 +242,11 @@ have been retired from the checkout. They are not current operating instructions
 Their exact historical versions remain at commit
 `104ec7f8dc2fc20f29a07e51f58d18268c2f0b54`:
 
-- [Historical capture guide](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/scripts/qa/external_perf/capture/README.md)
-- [Historical diagnostic configuration](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/scripts/qa/external_perf/capture/usb903-navigation-diagnostic-01.pbtxt)
-- [Historical device capability handoff](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/scripts/qa/external_perf/CAPABILITY.md)
-- [Historical source manifest](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/scripts/qa/external_perf/manifest-no-file-cap.json)
-- [Historical validation record](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/scripts/qa/external_perf/validation-no-file-cap.json)
+- [Historical capture guide](https://github.com/SmallThingz/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/scripts/qa/external_perf/capture/README.md)
+- [Historical diagnostic configuration](https://github.com/SmallThingz/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/scripts/qa/external_perf/capture/usb903-navigation-diagnostic-01.pbtxt)
+- [Historical device capability handoff](https://github.com/SmallThingz/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/scripts/qa/external_perf/CAPABILITY.md)
+- [Historical source manifest](https://github.com/SmallThingz/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/scripts/qa/external_perf/manifest-no-file-cap.json)
+- [Historical validation record](https://github.com/SmallThingz/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/scripts/qa/external_perf/validation-no-file-cap.json)
 
 These records bind their historical sources and observations, not the current
 Node modules or a current device. Capture completion, schema availability and

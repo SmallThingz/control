@@ -8,8 +8,8 @@ fixture. This implementation preserves that work, consolidates its four metadata
 samples into the requested three, and adds signer pinning, build tooling,
 floating launch and regression checks. It is not a production integration.
 
-The frozen root-only [provider phase client and guide](https://github.com/ItsMeSamey/control/tree/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/scripts/qa/mcp-provider-fixture)
-and its [recovery/pidfd helpers and operator tests](https://github.com/ItsMeSamey/control/tree/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/scripts)
+The frozen root-only [provider phase client and guide](https://github.com/SmallThingz/control/tree/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/scripts/qa/mcp-provider-fixture)
+and its [recovery/pidfd helpers and operator tests](https://github.com/SmallThingz/control/tree/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/scripts)
 were retired from the working tree. That client pinned one historical provider
 APK and exact Python dependency bytes; it was not a portable fixture runner.
 The provider APK sources, build/check tooling, and caller-policy, grant-ledger

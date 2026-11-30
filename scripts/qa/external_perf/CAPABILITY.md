@@ -8,7 +8,7 @@ or a capture/control runbook. No installed build, connected handset, active
 session or accepted performance result is asserted here.
 
 The former device-specific handoff is preserved only in
-[Git history at 104ec7f8](https://github.com/ItsMeSamey/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/scripts/qa/external_perf/CAPABILITY.md).
+[Git history at 104ec7f8](https://github.com/SmallThingz/control/blob/104ec7f8dc2fc20f29a07e51f58d18268c2f0b54/scripts/qa/external_perf/CAPABILITY.md).
 Its device serial, source registrations, capture instructions and historical
 receipts must not be treated as current state. JSON/JSONL records live in
 external evidence directories or history, not alongside these source files.
