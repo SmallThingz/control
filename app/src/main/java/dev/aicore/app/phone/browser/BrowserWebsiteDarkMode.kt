@@ -32,8 +32,11 @@ internal class BrowserWebsiteDarkMode(private val preferences: SharedPreferences
         if (Build.VERSION.SDK_INT >= 29) web.isForceDarkAllowed = false
         // Change the WebView's native preferences on the existing document. The engine uses
         // the context theme for prefers-color-scheme and handles darkening when the site allows it.
-        if (Build.VERSION.SDK_INT >= 33) web.settings.isAlgorithmicDarkeningAllowed = dark
-        else WebSettingsCompat.setAlgorithmicDarkeningAllowed(web.settings, dark)
+        if (Build.VERSION.SDK_INT >= 33) {
+            web.settings.isAlgorithmicDarkeningAllowed = dark
+        } else if (WebViewFeature.isFeatureSupported(WebViewFeature.ALGORITHMIC_DARKENING)) {
+            WebSettingsCompat.setAlgorithmicDarkeningAllowed(web.settings, dark)
+        }
     }
 
     private class PageTheme(context: Context, dark: Boolean) :

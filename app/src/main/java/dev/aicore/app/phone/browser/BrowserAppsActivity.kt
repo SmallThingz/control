@@ -139,6 +139,8 @@ class BrowserAppsActivity : Activity() {
         super.onSaveInstanceState(outState)
     }
 
+    // API 33+ uses the window callback when enabled. Legacy Back also covers platform opt-out.
+    @android.annotation.SuppressLint("GestureBackNavigation")
     @Suppress("DEPRECATION")
     override fun onBackPressed() = navigateBack()
 

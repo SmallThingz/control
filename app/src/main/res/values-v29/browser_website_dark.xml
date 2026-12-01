@@ -1,0 +1,8 @@
+<resources>
+    <style name="BrowserWebsiteDarkTheme">
+        <item name="android:isLightTheme">false</item>
+    </style>
+    <style name="BrowserWebsiteLightTheme">
+        <item name="android:isLightTheme">true</item>
+    </style>
+</resources>

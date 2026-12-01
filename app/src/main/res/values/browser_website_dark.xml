@@ -1,9 +1,11 @@
 <resources>
     <string name="browser_website_dark_mode">Dark mode for websites</string>
+    <!-- Pre-Q WebView looks up this theme attribute in the application package. -->
+    <attr name="isLightTheme" format="boolean"/>
     <style name="BrowserWebsiteDarkTheme">
-        <item name="android:isLightTheme">false</item>
+        <item name="isLightTheme">false</item>
     </style>
     <style name="BrowserWebsiteLightTheme">
-        <item name="android:isLightTheme">true</item>
+        <item name="isLightTheme">true</item>
     </style>
 </resources>
