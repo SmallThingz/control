@@ -16,6 +16,7 @@ import android.webkit.WebViewClient;
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
 import dev.aicore.app.R;
 import dev.aicore.app.phone.browser.BrowserAddressBinding;
+import dev.aicore.app.phone.browser.BrowserHistory;
 import dev.aicore.app.phone.browser.BrowserPopupProvenance;
 import dev.aicore.app.phone.browser.ClosedBrowserTab;
 import dev.aicore.app.phone.browser.PhoneBrowserView;
@@ -23,6 +24,7 @@ import java.lang.reflect.Field;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.Date;
+import java.util.List;
 import kotlin.Unit;
 import kotlin.jvm.functions.Function0;
 import org.junit.After;
@@ -71,6 +73,7 @@ public class BrowserRendererRecoveryHostTest {
         java.util.Set<String> methods = java.util.Set.of(
             "cdpPreparationPreservesRendererFailureUntilExplicitReload",
             "recreationRestoresRendererLossReloadAction",
+            "foregroundNavigationKeepsItsHistoryWhenCompletionArrivesAfterPause",
             "undoClampsSelectionToEmptyEditorAndCapturesOutgoingPreview",
             "unfocusedAccessibilityReplacementUpdatesSiteStateWithoutNavigation",
             "mediaNavigationCancellationKeepsNewRequestThroughLateOldCancellation");
@@ -130,6 +133,49 @@ public class BrowserRendererRecoveryHostTest {
             try { if (exports != null) exports.close(); }
             finally { if (controller != null) controller.pause().stop().destroy(); }
         }
+    }
+
+    @Config(shadows=CertificateWebView.class)
+    @Test public void foregroundNavigationKeepsItsHistoryWhenCompletionArrivesAfterPause() throws Exception {
+        WebView web = openCommittedPage();
+        BrowserHistory history = new BrowserHistory(BrowserContentBackupKt.browserContentPreferences(activity));
+        assertEquals(List.of(URL), historyUrls(history));
+
+        String pending = "https://browser.example/started-while-visible";
+        String committed = "https://browser.example/redirect-destination";
+        assertTrue(browser.navigate(pending));
+        WebViewClient client = Shadows.shadowOf(web).getWebViewClient();
+        controller.windowFocusChanged(false);
+        browser.setBrowserForeground(false);
+        controller.pause().stop();
+        browser.trimBackgroundResources();
+        web.loadUrl(committed); // Synthetic provider redirect, without network.
+        client.onPageStarted(web, committed, null);
+        client.onPageCommitVisible(web, committed);
+        client.onPageFinished(web, committed);
+        assertEquals(List.of(committed, URL), historyUrls(history));
+
+        String unsolicited = "https://browser.example/started-in-background";
+        web.loadUrl(unsolicited);
+        client.onPageStarted(web, unsolicited, null);
+        client.onPageFinished(web, unsolicited);
+        assertEquals(List.of(committed, URL), historyUrls(history));
+        controller.restart().resume().windowFocusChanged(true);
+        browser.setBrowserForeground(true);
+
+        String sensitive = "https://browser.example/private?token=synthetic";
+        assertTrue(browser.navigate(sensitive));
+        controller.windowFocusChanged(false);
+        browser.setBrowserForeground(false);
+        client.onPageStarted(web, sensitive, null);
+        client.onPageFinished(web, sensitive);
+        assertEquals(List.of(committed, URL), historyUrls(history));
+        controller.windowFocusChanged(true);
+        browser.setBrowserForeground(true);
+    }
+
+    private static List<String> historyUrls(BrowserHistory history) {
+        return history.recent(80).stream().map(BrowserHistory.Entry::getUrl).toList();
     }
 
     @Config(shadows=CertificateWebView.class)

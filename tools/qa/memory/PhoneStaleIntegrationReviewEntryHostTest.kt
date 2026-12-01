@@ -51,8 +51,11 @@ class PhoneStaleIntegrationReviewEntryHostTest {
             manager.activeNotifications.single().notification.contentIntent.send()
             val review = shadowOf(app).nextStartedActivity
             val controller = Robolectric.buildActivity(PhoneActivity::class.java, review)
+            var resumed = false
             try {
-                controller.create().start().resume().visible().windowFocusChanged(false)
+                controller.create().start().resume()
+                resumed = true
+                controller.visible().windowFocusChanged(false)
                 val activity = controller.get()
                 assertTrue(activity.window.decorView.isShown)
                 assertTrue(!activity.hasWindowFocus())
@@ -92,7 +95,7 @@ class PhoneStaleIntegrationReviewEntryHostTest {
                 shadowOf(Looper.getMainLooper()).idle()
                 assertEquals(listOf(replacement), source.claimed)
             } finally {
-                controller.pause().stop().destroy()
+                if (resumed) controller.pause().stop().destroy()
                 source.offer = null
                 IntegrationReviewNotifications.refresh(app, session)
                 ReflectionHelpers.setStaticField(PhoneSession::class.java, "current", null)
@@ -112,8 +115,11 @@ class PhoneStaleIntegrationReviewEntryHostTest {
             .setAction(IntegrationReviewNotifications.REVIEW_ACTION)
             .putExtra(IntegrationReviewNotifications.REVIEW_TICKET, "stale-ticket")
         val controller = Robolectric.buildActivity(PhoneActivity::class.java, stale)
+        var resumed = false
         try {
-            controller.create().start().resume().visible().windowFocusChanged(true)
+            controller.create().start().resume()
+            resumed = true
+            controller.visible().windowFocusChanged(true)
             shadowOf(Looper.getMainLooper()).idle()
             assertNull(shadowOf(app).nextStartedService)
 
@@ -123,7 +129,7 @@ class PhoneStaleIntegrationReviewEntryHostTest {
             assertEquals(BridgeAvailabilityService::class.java.name,
                 shadowOf(app).nextStartedService?.component?.className)
         } finally {
-            controller.pause().stop().destroy()
+            if (resumed) controller.pause().stop().destroy()
         }
     }
 }

@@ -132,6 +132,7 @@ internal class PhoneBrowserView(
         val loadingProgress = BrowserLoadingProgress()
         var loadingOperation = 0L
         var loadingFailed = false
+        var pendingHistoryVisit = false
         var pageReady = false
         val documentReadiness = BrowserDocumentReadiness<Navigation, Page>()
         var navigationListener: NavigationListener? = null
@@ -868,6 +869,7 @@ internal class PhoneBrowserView(
     }
 
     private fun destroyPage(tab: Tab) {
+        tab.pendingHistoryVisit = false
         retireCaptureOutputs(tab)
         retireFailure(tab, restoreRenderer = false)
         if (tab === activeTab) retireFeedback()
@@ -2421,6 +2423,9 @@ internal class PhoneBrowserView(
         tab.page?.let { fullscreen.dismiss(it) }
         if (tab === activeTab) { dismissBrowserModal(); invalidateSharedPage() }
         tab.permissionDenials.clear()
+        // A WebView start callback can continue the load (including a redirect) after pause.
+        tab.pendingHistoryVisit = tab === activeTab && (canPresentPage() ||
+            fromWebView && tab.pendingHistoryVisit)
         tab.pageReady = false
         tab.committedPermissionUrl = null
         tab.loadingFailed = false
@@ -2522,6 +2527,8 @@ internal class PhoneBrowserView(
     private fun finishDocument(tab: Tab, web: WebView, url: String) {
         clearDownloadActivation(tab)
         tab.attachmentNavigation = null
+        val pendingHistoryVisit = tab.pendingHistoryVisit
+        tab.pendingHistoryVisit = false
         tab.pageReady = !tab.loadingFailed && BrowserAddress.httpsOrigin(url) != null
         if (tab.pageReady) {
             retireFailure(tab)
@@ -2530,7 +2537,9 @@ internal class PhoneBrowserView(
         if (tab === activeTab) {
             resolveSitePermissionWhenVisible()
             updateAddressGlyph()
-            if (tab.pageReady && canPresentPage()) localHistory.record(url, tab.title)
+            val finishingInBackground = pendingHistoryVisit && !browserForeground && !panelClosed &&
+                !ControlExports.browserBusy
+            if (tab.pageReady && (canPresentPage() || finishingInBackground)) localHistory.record(url, tab.title)
             // Animate the settled document, not each redirect or loading-progress update.
             if (canPresentPage() && hasWindowFocus() && !chromeModalShowing &&
                 sitePermissionRequest == null && fileSelection == null) transitionToPage()
@@ -2638,6 +2647,7 @@ internal class PhoneBrowserView(
         tab.documentReadiness.clear()
         tab.pageReady = false
         tab.loadingFailed = true
+        tab.pendingHistoryVisit = false
         tab.loadingProgress.end()
         tabPreviews.remove(tab)
         invalidateRetainedPreview(tab)
