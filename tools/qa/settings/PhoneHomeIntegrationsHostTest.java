@@ -42,6 +42,7 @@ import org.robolectric.annotation.Implements;
 import org.robolectric.shadows.ShadowDialog;
 import smallthingz.ui.components.NativeMergedActionLayout;
 import smallthingz.ui.components.NativeThemeMode;
+import smallthingz.ui.graphics.NoiseDrawable;
 import smallthingz.ui.reverb.ReverbIcon;
 import smallthingz.ui.reverb.ReverbIconDrawable;
 
@@ -306,7 +307,52 @@ public class PhoneHomeIntegrationsHostTest {
             tap(header, seam + (rtl ? 2 : -2), plug.centerY());
             tap(header, seam + (rtl ? -2 : 2), gear.centerY());
             assertEquals(List.of("browser", "about", "integrations", "settings"), events);
+            assertToolbarBackground(header, style, frame, stacked);
         } finally { owner.pause().stop().destroy(); }
+    }
+
+    private static void assertToolbarBackground(PhoneHomeHeader header, PhoneStyle style,
+                                                FrameLayout frame, boolean stacked) {
+        Drawable actual = header.getBackground();
+        Drawable expected = style.background(true);
+        assertTrue(actual instanceof NoiseDrawable);
+        assertEquals(((NoiseDrawable) expected).getPaintedTextSurface(),
+            ((NoiseDrawable) actual).getPaintedTextSurface());
+        int width = header.getWidth(), height = header.getHeight();
+        Bitmap reference = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+        Bitmap pixels = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+        try {
+            expected.setBounds(0, 0, width, height);
+            expected.draw(new Canvas(reference));
+            actual.draw(new Canvas(pixels));
+            assertTrue("Outer toolbar fill and grain match the preceding recipe", reference.sameAs(pixels));
+            if (stacked) {
+                pixels.eraseColor(Color.TRANSPARENT);
+                header.draw(new Canvas(pixels));
+                // The narrow LTR header's lower row is clear of actions along its left edge.
+                for (int y = height - 12; y < height - 2; y++) for (int x = 2; x < 12; x++)
+                    assertEquals("Toolbar fill continues below the top bar", reference.getPixel(x, y), pixels.getPixel(x, y));
+            }
+
+            header.showBrowser(false);
+            header.showBrowser(true);
+            settle();
+            assertSame(actual, header.getBackground());
+            var placement = header.getLayoutParams();
+            frame.removeView(header);
+            assertFalse(header.isAttachedToWindow());
+            settle();
+            frame.addView(header, placement);
+            settle();
+            assertTrue(header.isAttachedToWindow());
+            assertSame(actual, header.getBackground());
+            pixels.eraseColor(Color.TRANSPARENT);
+            actual.draw(new Canvas(pixels));
+            assertTrue("Rebind and reattach retain the same toolbar paint", reference.sameAs(pixels));
+        } finally {
+            pixels.recycle();
+            reference.recycle();
+        }
     }
 
     private static ImageView visibleLauncher(View view) {

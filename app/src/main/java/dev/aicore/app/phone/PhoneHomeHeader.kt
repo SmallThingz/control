@@ -11,6 +11,7 @@ import androidx.core.view.doOnDetach
 import androidx.core.view.doOnPreDraw
 import dev.aicore.app.R
 import smallthingz.ui.components.NativeMergedActionLayout
+import smallthingz.ui.components.NativeToolbarBackground
 import smallthingz.ui.reverb.ReverbAboutDialog
 import smallthingz.ui.reverb.ReverbDesign
 import smallthingz.ui.reverb.ReverbIcon
@@ -49,7 +50,7 @@ internal class PhoneHomeHeader(
     init {
         tag = "control-product-header"
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
-        background = style.background(topBar = true)
+        NativeToolbarBackground(this, style.appearance.toolbars, theme.palette)
         addView(bar, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
         addView(actions, LayoutParams(2 * actionWidth, LayoutParams.WRAP_CONTENT, Gravity.END).apply {
             marginEnd = edge
