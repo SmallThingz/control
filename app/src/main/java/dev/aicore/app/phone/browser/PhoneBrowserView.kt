@@ -794,6 +794,10 @@ internal class PhoneBrowserView(
 
     fun cancelBackEntryTransition() = screenTransition.cancel()
 
+    fun settleBackPreviewIfIdle() {
+        if (!screenTransition.isRunning) screenTransition.cancel()
+    }
+
     fun goBack(): Boolean {
         if (fullscreen.dismiss()) return true
         if (browserSettings != null) {

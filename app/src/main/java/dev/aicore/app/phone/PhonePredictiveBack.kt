@@ -9,6 +9,8 @@ import android.view.animation.LinearInterpolator
 import android.window.BackEvent
 import android.window.OnBackAnimationCallback
 import androidx.annotation.RequiresApi
+import dev.aicore.app.phone.browser.PhoneBrowserView
+import smallthingz.ui.reverb.ReverbControlScreenFrame
 import kotlin.math.roundToLong
 import kotlin.math.sqrt
 
@@ -17,6 +19,7 @@ import kotlin.math.sqrt
 internal class PhonePredictiveBack(
     private val resolveTarget: () -> Pair<View, Any>?,
     private val cancelEntry: (View) -> Unit,
+    private val releaseTarget: (View) -> Unit,
     private val invokeBack: () -> Unit,
     private val renew: () -> Unit,
 ) : OnBackAnimationCallback {
@@ -132,10 +135,7 @@ internal class PhonePredictiveBack(
         val animator = returning
         returning = null
         animator?.cancel()
-        moving?.let {
-            it.alpha = 1f
-            it.translationY = 0f
-        }
+        moving?.let(releaseTarget)
         moving = null
     }
 
@@ -146,5 +146,15 @@ internal class PhonePredictiveBack(
         // NativeScreenTransition at native-ui 93f28a01 keeps these entry parameters private.
         const val ENTRY_MS = 180f
         const val ENTRY_DP = 8f
+    }
+}
+
+/** A replacement may already be drawing its entry on the captured view. */
+internal fun releaseBackPreview(target: View, frame: ReverbControlScreenFrame, browser: PhoneBrowserView?) {
+    if (target === frame.content) {
+        // The frame's cancel also settles onboarding. Both owners must be idle.
+        if (!frame.isTransitionRunning) frame.cancelTransition()
+    } else if (target === browser) {
+        browser.settleBackPreviewIfIdle()
     }
 }

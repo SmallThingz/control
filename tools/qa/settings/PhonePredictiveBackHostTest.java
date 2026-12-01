@@ -28,6 +28,7 @@ import org.robolectric.annotation.LooperMode;
 import org.robolectric.shadows.ShadowChoreographer;
 
 import java.time.Duration;
+import smallthingz.ui.components.NativeScreenTransition;
 
 import static org.junit.Assert.*;
 
@@ -46,6 +47,7 @@ public class PhonePredictiveBackHostTest {
     private int renewals;
     private Object route = new Object();
     private boolean canPreview = true;
+    private NativeScreenTransition entry;
     private PhonePredictiveBack owner;
     private OnBackAnimationCallback callback;
 
@@ -72,6 +74,7 @@ public class PhonePredictiveBackHostTest {
         ShadowChoreographer.setFrameDelay(Duration.ofMillis(16));
         ShadowChoreographer.setPaused(true);
         setScale(1f);
+        entry = new NativeScreenTransition(content);
         owner = newOwner();
         callback = owner;
     }
@@ -79,6 +82,7 @@ public class PhonePredictiveBackHostTest {
     @After public void destroyContent() throws Exception {
         try {
             if (owner != null) owner.invalidate();
+            if (entry != null) entry.close();
             if (controller != null) controller.pause().stop().destroy();
         } finally {
             ShadowChoreographer.setFrameDelay(previousFrameDelay);
@@ -90,7 +94,12 @@ public class PhonePredictiveBackHostTest {
     private PhonePredictiveBack newOwner() {
         return new PhonePredictiveBack(
             () -> canPreview ? new Pair<>(content, route) : null,
-            view -> Unit.INSTANCE,
+            view -> { entry.cancel(); return Unit.INSTANCE; },
+            view -> {
+                assertSame(content, view);
+                if (!entry.isRunning()) entry.cancel();
+                return Unit.INSTANCE;
+            },
             () -> { commits++; return Unit.INSTANCE; },
             () -> { renewals++; return Unit.INSTANCE; });
     }

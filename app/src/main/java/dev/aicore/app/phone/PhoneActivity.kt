@@ -665,7 +665,7 @@ class PhoneActivity : Activity() {
                 // Browser panels and the outer route can both be entering when a swipe starts.
                 screenFrame.cancelTransition()
                 if (target === browser) browser?.cancelBackEntryTransition()
-            }, invokeBack = {
+            }, releaseTarget = { target -> releaseBackPreview(target, screenFrame, browser) }, invokeBack = {
                 retireRouteBack()
                 if (!backWithinRc()) finish()
                 updateRouteBack()
