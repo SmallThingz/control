@@ -14,6 +14,8 @@ adb logcat -d -b main --uid="$control_uid" -v threadtime -s PhoneTunnel:I
 
 Follow one app PID and `child_generation` at a time. `child-retrying` followed by `child-recovered` on the same generation records in-place recovery. `child-close` gives Control's reason for terminating a child. An `unrequested_exit` records the exit status observed by Control. Identifying an external killer requires separate Android evidence. The native launcher records its own PID before attempting exec and records errno if exec fails. For a changed app PID, correlate Android's process-exit record with the service lifecycle events. Logcat is a rolling buffer, so capture the interval promptly.
 
+When logcat has rolled over, the affected app also keeps a short trace in its private device-protected no-backup directory under `control-diagnostics/`. Read `tunnel-previous.log` then `tunnel-current.log` for service and supervisor events. Read `launcher.previous.log` then `launcher.log` for native launches. Each file holds at most 16 KiB. Match wall-clock times and parent and child PIDs across the two sets. The trace contains fixed event names, process identifiers, and numeric outcomes. A missing record can mean the directory was unavailable, the writer was busy, or older records rotated out.
+
 ## Standalone launcher
 
 `rc-tunnel.mjs` is the native Node.js replacement for the former Python launcher.

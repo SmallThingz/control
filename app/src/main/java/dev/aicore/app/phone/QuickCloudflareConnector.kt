@@ -82,6 +82,7 @@ internal object QuickCloudflareConnector {
                 environment().clear()
                 environment().putAll(mapOf("HOME" to directory.path, "TMPDIR" to directory.path,
                     "PATH" to "/system/bin", "GODEBUG" to "netdns=cgo", "SSL_CERT_DIR" to "/system/etc/security/cacerts"))
+                TunnelIncidentLog.configureLauncherEnvironment(context, environment())
                 redirectInput(File("/dev/null"))
                 redirectErrorStream(true)
                 // Both output channels are drained through one bounded parser, never a disk log.

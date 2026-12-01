@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -32,9 +32,11 @@ static int __android_log_print(int priority, const char *tag, const char *format
   const binary = join(dir, 'librc_openai_tunnel.so');
   symlinkSync('/bin/false', binary);
   const secret = 'fixture-private-value';
-  function run(executable, { parent = process.pid, tail = secret } = {}) {
+  const trace = join(dir, 'private');
+  mkdirSync(trace, { mode: 0o700 });
+  function run(executable, { parent = process.pid, tail = secret, directory = trace } = {}) {
     const r = spawnSync(launcher, [String(parent), executable, secret, tail], {
-      env: { FIXTURE_AUTH: secret }, encoding: 'utf8',
+      env: { FIXTURE_AUTH: secret, RC_TUNNEL_DIAGNOSTICS_DIR: directory }, encoding: 'utf8',
     });
     assert.ifError(r.error);
     assert.equal(r.signal, null);
@@ -47,9 +49,17 @@ static int __android_log_print(int priority, const char *tag, const char *format
   const exited = run(binary);
   assert.equal(exited.status, 1);
   assert.equal(exited.stderr, line(exited, 'launcher_exec_attempt', 'chatgpt'));
+  const events = join(trace, 'launcher.log');
+  const withoutTimestamp = () => readFileSync(events, 'utf8').replace(/^time_ms=\d+ /gm, '');
+  assert.equal(withoutTimestamp(), exited.stderr.replace('PhoneTunnel ', ''));
+  assert.equal(statSync(events).mode & 0o777, 0o600);
+  const full = 'x'.repeat(16384);
+  writeFileSync(events, full);
   const rejected = run(binary, { parent: 1 });
   assert.equal(rejected.status, 2);
   assert.equal(rejected.stderr, line(rejected, 'launcher_parent_mismatch', 'chatgpt'));
+  assert.equal(readFileSync(join(trace, 'launcher.previous.log'), 'utf8'), full);
+  assert.equal(withoutTimestamp(), rejected.stderr.replace('PhoneTunnel ', ''));
   for (const [file, tail, role] of [
     ['librc_cloudflared.so', 'run', 'cloudflare'],
     ['librc_cloudflared.so', 'login', 'cloudflare_login'],
@@ -59,4 +69,8 @@ static int __android_log_print(int priority, const char *tag, const char *format
     assert.equal(missing.status, 126);
     assert.equal(missing.stderr, line(missing, 'launcher_exec_attempt', role) + line(missing, 'launcher_exec_failed', role, 2));
   }
+  assert.equal(readFileSync(events, 'utf8').includes(secret), false);
+  const cantWrite = run(binary, { directory: join(dir, 'missing') });
+  assert.equal(cantWrite.status, 1);
+  assert.equal(cantWrite.stderr, line(cantWrite, 'launcher_exec_attempt', 'chatgpt'));
 });

@@ -702,7 +702,7 @@ internal fun activateSettingsImport(context: Context): String? {
         AgentRequestSettings(context).reconcile()
         if (settings.has("tunnelProvider") || settings.has("chatgpt") || settings.has("cloudflareToken") ||
             settings.has("cloudflareOAuth") || settings.has("cloudflareMode") || settings.has("localEndpoint")) {
-            BridgeLifecycleReason.LOCAL_CONFIG_REFRESH.record()
+            BridgeLifecycleReason.LOCAL_CONFIG_REFRESH.record(context)
             PhoneTunnel.refresh()
         }
         return null

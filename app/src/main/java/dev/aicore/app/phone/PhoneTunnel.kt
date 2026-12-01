@@ -3,9 +3,10 @@ package dev.aicore.app.phone
 import android.content.Context
 import android.os.Process
 import android.os.SystemClock
-import android.util.Log
 import dev.aicore.app.BuildConfig
 import dev.aicore.app.R
+import dev.aicore.app.phone.TunnelIncidentLog.ChildReason
+import dev.aicore.app.phone.TunnelIncidentLog.ChildStage
 import org.json.JSONObject
 import java.io.InputStream
 import java.io.File
@@ -23,8 +24,6 @@ import java.util.concurrent.atomic.AtomicReference
 
 /** Owns the connector for the Android MCP listener, including its idle foreground service. */
 internal object PhoneTunnel {
-    private const val LOG_TAG = "PhoneTunnel"
-
     enum class State(val label: String, private val labelResource: Int) {
         STOPPED("Stopped", R.string.rc_diag_tunnel_stopped), STARTING("Connecting tunnel…", R.string.rc_diag_tunnel_connecting), CONNECTED("Tunnel connected", R.string.rc_diag_tunnel_connected),
         RETRYING("Tunnel disconnected · retrying", R.string.rc_diag_tunnel_retrying), MISSING("Tunnel client missing from this build", R.string.rc_diag_tunnel_missing),
@@ -36,9 +35,10 @@ internal object PhoneTunnel {
 
     private class Running(val process: java.lang.Process, val directory: File, val provider: TunnelProvider,
         val cloudflarePort: Int?, val childGeneration: Long) {
-        var closeReason: String? = null
+        var closeReason: ChildReason? = null
         var reportedControlPlaneRecovery = false
-        val logIdentity get() = "provider=${provider.name} child_generation=$childGeneration"
+        fun record(stage: ChildStage, reason: ChildReason, exit: Int? = null) =
+            TunnelIncidentLog.child(stage, provider, childGeneration, reason, exit)
         var unhealthySince = SystemClock.elapsedRealtime()
         fun port() = cloudflarePort ?: readHealthPort(directory.resolve("health.url"))
     }
@@ -92,11 +92,12 @@ internal object PhoneTunnel {
     private var generation = 0L
     // Diagnostic state on the serial worker. One supervisor ticket can launch several children.
     private var childGeneration = 0L
-    private var nextLaunchReason = "initial"
+    private var nextLaunchReason = ChildReason.INITIAL
     @Volatile private var running: Running? = null
     private var nextDelay = 1L
 
     fun initialize(context: Context) {
+        TunnelIncidentLog.bind(context)
         if (BuildConfig.PRIVATE_CHATGPT_BOOTSTRAP) TunnelConfigStore(context).seedPrivateChatGpt()
         app = context.applicationContext
         PhoneAppTools.initialize(context)
@@ -113,7 +114,7 @@ internal object PhoneTunnel {
 
     fun setProvider(context: Context, provider: TunnelProvider) {
         preferences(context).edit().putString("provider", provider.name).apply()
-        refresh("provider_setting")
+        refresh(ChildReason.PROVIDER_SETTING)
     }
 
     fun hasConfiguration(context: Context, provider: TunnelProvider): Boolean {
@@ -145,18 +146,18 @@ internal object PhoneTunnel {
             }
             if (credential == bearer) return@execute
             val reason = when {
-                credential == null -> "listener_stopped"
-                bearer == null -> "listener_started"
-                else -> "listener_credential_changed"
+                credential == null -> ChildReason.LISTENER_STOPPED
+                bearer == null -> ChildReason.LISTENER_STARTED
+                else -> ChildReason.LISTENER_CREDENTIAL_CHANGED
             }
             bearer = credential
             restart(reason)
         }
     }
 
-    fun refresh() = refresh("settings_refresh")
+    fun refresh() = refresh(ChildReason.SETTINGS_REFRESH)
 
-    private fun refresh(reason: String) {
+    private fun refresh(reason: ChildReason) {
         quick.get()?.let { stopQuick(it.owner); return }
         worker.execute { restart(reason) }
     }
@@ -310,7 +311,7 @@ internal object PhoneTunnel {
         if (!quick.compareAndSet(run, null)) return
         BridgeAvailabilityService.quickTunnelRetired()
         runCatching { run.port.onState(run.owner, run.ticket, null, State.STOPPED, null) }
-        if (bearer != null) restart("quick_retired")
+        if (bearer != null) restart(ChildReason.QUICK_RETIRED)
     }
 
     private fun publishQuick(run: QuickRun, attempt: QuickAttempt, value: State, origin: String?) {
@@ -325,7 +326,7 @@ internal object PhoneTunnel {
         worker.schedule({ if (quick.get() === run && run.wake == wake) work() }, seconds, TimeUnit.SECONDS)
     }
 
-    private fun restart(reason: String) {
+    private fun restart(reason: ChildReason) {
         if (quick.get() != null) return
         val ticket = ++generation
         nextDelay = 1
@@ -358,11 +359,11 @@ internal object PhoneTunnel {
         if (quickMode) {
             // A legacy listener notification is not a pending OAuth lease handoff.
             state = State.NOT_CONFIGURED
-            if (!closeChild("quick_selected")) schedule(ticket, 2, backOff = false)
+            if (!closeChild(ChildReason.QUICK_SELECTED)) schedule(ticket, 2, backOff = false)
             return
         }
         if (choice == TunnelProvider.LOCAL) {
-            if (running != null && !closeChild("local_selected")) {
+            if (running != null && !closeChild(ChildReason.LOCAL_SELECTED)) {
                 state = State.RETRYING
                 schedule(ticket, 2, backOff = false)
                 return
@@ -373,12 +374,12 @@ internal object PhoneTunnel {
         }
         var child = running
         if (child != null && !child.process.isAlive) {
-            closeChild(child.closeReason ?: "unrequested_exit")
+            closeChild(child.closeReason ?: ChildReason.UNREQUESTED_EXIT)
             state = State.RETRYING
             schedule(ticket, nextDelay)
             return
         }
-        if (child != null && child.provider != choice) { restart("provider_changed"); return }
+        if (child != null && child.provider != choice) { restart(ChildReason.PROVIDER_CHANGED); return }
         if (child == null) {
             val library = File(context.applicationInfo.nativeLibraryDir)
             val launcher = library.resolve("librc_tunnel_launcher.so")
@@ -388,10 +389,11 @@ internal object PhoneTunnel {
             val attempt = ++childGeneration
             child = try {
                 launch(context, launcher, binary, choice, credential, chatGpt, cloudflare, attempt).also {
-                    Log.i(LOG_TAG, "stage=child-start ${it.logIdentity} reason=$nextLaunchReason")
+                    it.record(ChildStage.START, nextLaunchReason)
                 }
             } catch (failure: Exception) {
-                Log.w(LOG_TAG, "stage=launch provider=${choice.name} child_generation=$attempt reason=$nextLaunchReason exception=${failure.javaClass.simpleName}")
+                TunnelIncidentLog.child(ChildStage.LAUNCH_FAILED, choice, attempt, nextLaunchReason,
+                    failure = TunnelIncidentLog.LaunchFailure.classify(failure))
                 null
             }
             running = child
@@ -413,7 +415,7 @@ internal object PhoneTunnel {
             state = State.CONNECTED
             if (child.reportedControlPlaneRecovery) {
                 child.reportedControlPlaneRecovery = false
-                Log.i(LOG_TAG, "stage=child-recovered ${child.logIdentity} reason=control_plane_healthy")
+                child.record(ChildStage.RECOVERED, ChildReason.CONTROL_PLANE_HEALTHY)
             }
             nextDelay = 1
             child.unhealthySince = 0
@@ -428,14 +430,14 @@ internal object PhoneTunnel {
                     state = State.RETRYING
                     if (!child.reportedControlPlaneRecovery) {
                         child.reportedControlPlaneRecovery = true
-                        Log.i(LOG_TAG, "stage=child-retrying ${child.logIdentity} reason=control_plane_recovering")
+                        child.record(ChildStage.RETRYING, ChildReason.CONTROL_PLANE_RECOVERING)
                     }
                     child.unhealthySince = now
                     schedule(ticket, 2, backOff = false)
                     return
                 }
-                val reason = if (locallyReady) "poll_stalled" else "local_readiness"
-                Log.w(LOG_TAG, "stage=health-timeout ${child.logIdentity} reason=$reason")
+                val reason = if (locallyReady) ChildReason.POLL_STALLED else ChildReason.LOCAL_READINESS
+                child.record(ChildStage.HEALTH_TIMEOUT, reason)
                 state = State.RETRYING
                 if (!closeChild(reason)) {
                     worker.schedule({ if (ticket == generation) restart(reason) }, 2, TimeUnit.SECONDS)
@@ -479,6 +481,7 @@ internal object PhoneTunnel {
                 env["TUNNEL_TOKEN"] = requireNotNull(cloudflare)
                 port
             }
+            TunnelIncidentLog.configureLauncherEnvironment(context, env)
             val child = ProcessBuilder(args).directory(directory).apply {
                 environment().clear()
                 environment().putAll(env)
@@ -493,21 +496,20 @@ internal object PhoneTunnel {
         }
     }
 
-    private fun closeChild(reason: String): Boolean {
+    private fun closeChild(reason: ChildReason): Boolean {
         nextLaunchReason = reason
         val child = running ?: return true
         if (child.process.isAlive) {
             if (child.closeReason == null) {
                 child.closeReason = reason
-                Log.i(LOG_TAG, "stage=child-close ${child.logIdentity} reason=$reason")
+                child.record(ChildStage.CLOSE, reason)
             }
             child.process.destroyForcibly()
             runCatching { child.process.waitFor(2, TimeUnit.SECONDS) }
         }
         if (child.process.isAlive) return false
-        val exitReason = child.closeReason ?: "unrequested_exit"
-        val exit = "stage=child-exit ${child.logIdentity} reason=$exitReason exit=${child.process.exitValue()}"
-        if (child.closeReason == null) Log.w(LOG_TAG, exit) else Log.i(LOG_TAG, exit)
+        val exitReason = child.closeReason ?: ChildReason.UNREQUESTED_EXIT
+        child.record(ChildStage.EXIT, exitReason, child.process.exitValue())
         running = null
         child.directory.deleteRecursively()
         return true

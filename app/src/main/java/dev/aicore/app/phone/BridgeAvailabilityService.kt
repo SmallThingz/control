@@ -38,8 +38,8 @@ internal enum class BridgeLifecycleReason {
     EXPLICIT_START, FOREGROUND_RESUME, BOOT, PACKAGE_UPDATE, VERIFIED_UPDATE, STICKY_RESTART,
     EXPLICIT_STOP, SESSION_END, NOTIFICATION_UNAVAILABLE, CONTROLLER_CHANGE, SETTINGS_IMPORT, LOCAL_CONFIG_REFRESH;
 
-    fun record() {
-        android.util.Log.i("PhoneTunnel", "stage=service-lifecycle reason=${name.lowercase()}")
+    fun record(context: Context) {
+        TunnelIncidentLog.service(context, this)
     }
 }
 
@@ -107,7 +107,7 @@ class BridgeAvailabilityService : Service() {
 
     override fun onCreate() {
         super.onCreate()
-        (if (previouslyCreated) BridgeLifecycleReason.RECREATE_IN_PROCESS else BridgeLifecycleReason.FIRST_CREATE).record()
+        (if (previouslyCreated) BridgeLifecycleReason.RECREATE_IN_PROCESS else BridgeLifecycleReason.FIRST_CREATE).record(this)
         previouslyCreated = true
     }
 
@@ -148,7 +148,7 @@ class BridgeAvailabilityService : Service() {
             return START_NOT_STICKY
         }
         val origin = if (intent == null) BackgroundRecoveryOrigin.STICKY else recoveryOrigin(intent.action)
-        if (origin == BackgroundRecoveryOrigin.STICKY) BridgeLifecycleReason.STICKY_RESTART.record()
+        if (origin == BackgroundRecoveryOrigin.STICKY) BridgeLifecycleReason.STICKY_RESTART.record(this)
         val restored = origin?.takeIf { activeGrant == null && stagedSession == null }?.let(runStore::recover)
         if (origin == BackgroundRecoveryOrigin.FOREGROUND_VERIFIED_UPDATE &&
             (restored == null || restored.id.toString() != intent?.getStringExtra(RESTORE_RUN))) {
@@ -213,7 +213,7 @@ class BridgeAvailabilityService : Service() {
             return START_NOT_STICKY
         }
         if (restored != null && origin != null) {
-            android.util.Log.i("PhoneTunnel", "stage=service-restored reason=${origin.lifecycleReason().name.lowercase()}")
+            TunnelIncidentLog.service(this, origin.lifecycleReason(), restored = true)
         }
         pendingQuickRecovery = restored?.takeIf { it.quick }?.id
         promotedProfile = id
@@ -607,7 +607,7 @@ class BridgeAvailabilityService : Service() {
     }
 
     override fun onDestroy() {
-        BridgeLifecycleReason.SERVICE_DESTROY.record()
+        BridgeLifecycleReason.SERVICE_DESTROY.record(this)
         admission = null
         detachSession()
         if (observingSystem) unregisterReceiver(systemChanges)
@@ -831,7 +831,7 @@ class BridgeAvailabilityService : Service() {
         private fun startService(context: Context, action: String?, reason: BridgeLifecycleReason, expectedRun: UUID? = null): Boolean = runCatching {
             val start = Intent(context, BridgeAvailabilityService::class.java).setAction(action)
             if (expectedRun != null) start.putExtra(RESTORE_RUN, expectedRun.toString())
-            reason.record()
+            reason.record(context)
             context.startForegroundService(start)
         }.isSuccess
 
@@ -843,7 +843,7 @@ class BridgeAvailabilityService : Service() {
                 Handler(Looper.getMainLooper()).post { disable(app, reason) }
                 return
             }
-            reason.record()
+            reason.record(context)
             runGeneration++
             val pending = stagedSession
             val service = runningService
