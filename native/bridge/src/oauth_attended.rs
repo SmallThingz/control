@@ -94,3 +94,32 @@ pub(super) fn denied(issuer: &str, grant: &Grant) -> Response {
     response.headers_mut().insert(header::SET_COOKIE, HeaderValue::from_static("__Host-rc-login=; Secure; HttpOnly; SameSite=Lax; Path=/; Max-Age=0"));
     response
 }
+
+pub(super) fn stale_page(headers: &HeaderMap) -> Response {
+    let accept = headers.get(header::ACCEPT).and_then(|value| value.to_str().ok()).unwrap_or("");
+    let quality = |mime: &str| {
+        accept.split(',').filter_map(|media| {
+            let mut parts = media.split(';').map(str::trim);
+            if !parts.next()?.eq_ignore_ascii_case(mime) { return None; }
+            parts.filter_map(|part| part.split_once('='))
+                .find(|(name, _)| name.trim().eq_ignore_ascii_case("q"))
+                .map_or(Some(1.0), |(_, value)| value.trim().parse::<f32>().ok())
+                .filter(|q| (0.0..=1.0).contains(q))
+        }).fold(0.0, f32::max)
+    };
+    if quality("text/html") <= quality("application/json") {
+        return error("invalid_request");
+    }
+    let html = Html(concat!(
+        "<!doctype html><html lang=\"en\"><meta charset=\"utf-8\">",
+        "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">",
+        "<title>Connection request unavailable</title><main><h1>This tab is out of date</h1>",
+        "<p>If you opened a newer approval tab, continue there. Otherwise, return to ChatGPT ",
+        "and start the connection again.</p></main></html>"
+    ));
+    (StatusCode::BAD_REQUEST, [
+        (header::CACHE_CONTROL, "no-store"),
+        (header::REFERRER_POLICY, "no-referrer"),
+        (header::CONTENT_SECURITY_POLICY, "default-src 'none'; frame-ancestors 'none'; base-uri 'none'"),
+    ], html).into_response()
+}

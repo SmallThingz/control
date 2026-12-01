@@ -114,14 +114,17 @@ fn connect(gate: &PendingOAuthGate) -> String {
     gate.authority.hub.lock().unwrap().connect(vec!["termux".into()], crate::state::AppControlAdmission::Unadmitted, vec![], 0)
         .unwrap()["session"].as_str().unwrap().into()
 }
-async fn authorize(gate: &Arc<PendingOAuthGate>) -> (String, serde_json::Value) {
-    let session = connect(gate);
+async fn open_approval_tab(gate: &Arc<PendingOAuthGate>) -> Response {
     let query = url::form_urlencoded::Serializer::new(String::new()).extend_pairs([
         ("client_id", MANUAL_CLIENT), ("redirect_uri", "https://chatgpt.com/connector_platform_oauth_redirect"),
         ("response_type", "code"), ("code_challenge", "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"),
         ("code_challenge_method", "S256"), ("state", "browser-state"), ("resource", "https://phone.example.com/mcp"),
     ]).finish();
-    let response = call(&gate.public_router(), Method::GET, &format!("/oauth/authorize?{query}")).await;
+    call(&gate.public_router(), Method::GET, &format!("/oauth/authorize?{query}")).await
+}
+async fn authorize(gate: &Arc<PendingOAuthGate>) -> (String, serde_json::Value) {
+    let session = connect(gate);
+    let response = open_approval_tab(gate).await;
     assert_eq!(response.status(), StatusCode::OK);
     let html = String::from_utf8(to_bytes(response.into_body(), 16384).await.unwrap().to_vec()).unwrap();
     assert!(html.contains("Approve on your phone"));
@@ -138,6 +141,51 @@ async fn approve_browser(gate: &Arc<PendingOAuthGate>, tx: &str) -> Response {
         .header(header::COOKIE, format!("__Host-rc-login={tx}"))
         .header(header::ORIGIN, ORIGIN)
         .body(Body::from(format!("transaction={tx}"))).unwrap()).await.unwrap()
+}
+
+#[tokio::test]
+async fn superseded_approval_tab_can_recover_without_replacing_the_current_cookie() {
+    let (_root, gate) = fixture();
+    assert_eq!(activate(&gate), Activation::Ready);
+    let (_, consent) = authorize(&gate).await;
+    let original = consent["transaction"].as_str().unwrap();
+    let current = open_approval_tab(&gate).await;
+    assert_eq!(current.status(), StatusCode::OK);
+    let cookie = current.headers()[header::SET_COOKIE].to_str().unwrap().split(';').next().unwrap();
+    let current_id = cookie.strip_prefix("__Host-rc-login=").unwrap();
+    assert_ne!(current_id, original);
+
+    for (accept, submitted, browser_cookie, html) in [
+        ("text/html,application/xhtml+xml", original, cookie, true),
+        ("text/html;q=0.9", original, cookie, true),
+        ("application/json", original, cookie, false),
+        ("application/json,text/html;q=0.5", original, cookie, false),
+        ("application/json,text/html;q=0", original, cookie, false),
+        ("text/html", "no-longer-pending", "__Host-rc-login=no-longer-pending", true),
+    ] {
+        let request = Request::post("/oauth/approve")
+            .header(header::ACCEPT, accept).header(header::COOKIE, browser_cookie)
+            .header(header::ORIGIN, ORIGIN).header(header::CONTENT_TYPE, "application/x-www-form-urlencoded")
+            .body(Body::from(format!("transaction={submitted}"))).unwrap();
+        let response = gate.public_router().oneshot(request).await.unwrap();
+        assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+        assert!(!response.headers().contains_key(header::LOCATION));
+        assert!(!response.headers().contains_key(header::SET_COOKIE));
+        let content_type = response.headers()[header::CONTENT_TYPE].to_str().unwrap();
+        assert_eq!(content_type.split(';').next().unwrap(), if html { "text/html" } else { "application/json" });
+        let body = to_bytes(response.into_body(), 16384).await.unwrap();
+        if html {
+            let page = std::str::from_utf8(&body).unwrap();
+            assert!(page.contains("return to ChatGPT"));
+            assert!(!page.contains(original));
+            assert!(!page.contains(current_id));
+        } else {
+            assert_eq!(serde_json::from_slice::<serde_json::Value>(&body).unwrap(), serde_json::json!({"error":"invalid_request"}));
+        }
+    }
+    let waiting = approve_browser(&gate, current_id).await;
+    assert_eq!(waiting.status(), StatusCode::OK);
+    assert!(std::str::from_utf8(&to_bytes(waiting.into_body(), 16384).await.unwrap()).unwrap().contains("Approve on your phone"));
 }
 
 #[tokio::test]

@@ -407,6 +407,7 @@ async fn approve(
     let _admission = match s.admit() { Ok(guard) => guard, Err(response) => return response };
     if cookie(&headers) != Some(p.transaction.as_str()) {
         tracing::warn!(target: "remote_control::oauth", reason = "cookie_mismatch", "OAuth approval rejected");
+        if s.authority.is_some() { return attended::stale_page(&headers); }
         return error("invalid_request");
     }
     let origin = headers.get(header::ORIGIN).and_then(|v| v.to_str().ok());
@@ -422,7 +423,7 @@ async fn approve(
     let mut store = s.store.lock().unwrap();
     store.prune();
     if let Some(authority) = &s.authority {
-        let Some(grant) = store.pending.get(&p.transaction) else { return error("invalid_request"); };
+        let Some(grant) = store.pending.get(&p.transaction) else { return attended::stale_page(&headers); };
         let Some(consent) = &grant.consent else { return error("invalid_request"); };
         if authority.session().as_deref() != Some(consent.session.as_str()) {
             store.pending.remove(&p.transaction);
