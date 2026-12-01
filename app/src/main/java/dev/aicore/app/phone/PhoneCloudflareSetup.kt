@@ -197,13 +197,27 @@ internal class PhoneCloudflareSetup internal constructor(
         if (!canChoose()) return
         retireRead()
         catalogueGeneration++
+        // Reload starts a fresh catalogue. Only its admitted failure can restore the old one.
+        val previousPage = page
+        val previousIds = pageIds.toMap()
         pageIds.clear()
         page = null
         requestedPage = 1
-        loadPage(1)
+        loadPage(1) { failure ->
+            if (previousPage != null && failure is CloudflareFailure &&
+                (failure.kind == CloudflareFailure.Kind.TRANSPORT ||
+                    (failure.kind == CloudflareFailure.Kind.HTTP && (failure.status ?: 0) in 500..599))) {
+                page = previousPage
+                pageIds.putAll(previousIds)
+                requestedPage = previousPage.number
+            }
+            readFailed(failure)
+        }
     }
 
-    internal fun loadPage(number: Int) {
+    internal fun loadPage(number: Int) = loadPage(number, ::readFailed)
+
+    private fun loadPage(number: Int, onFailure: (Throwable) -> Unit) {
         val value = catalogue ?: return
         val client = api ?: return
         if (!canChoose() || number !in 1..100) return
@@ -227,7 +241,7 @@ internal class PhoneCloudflareSetup internal constructor(
             if (result.items.any { it.id in otherIds }) throw CloudflareFailure(CloudflareFailure.Kind.INVALID_RESPONSE)
             scope.check()
             result
-        }, admitted = ::current, onFailure = { readFailed(it, listing = true) }) { result ->
+        }, admitted = ::current, onFailure = onFailure) { result ->
             pageIds[number] = result.items.map { it.id }.toSet()
             page = result
             phase = Phase.CHOOSING
@@ -261,7 +275,7 @@ internal class PhoneCloudflareSetup internal constructor(
             val resume = matchingPrepared(checked, scope)
             scope.check()
             Reviewed(choice, checked, resume)
-        }, admitted = ::current, onFailure = { readFailed(it) }) { result ->
+        }, admitted = ::current, onFailure = ::readFailed) { result ->
             reviewed = result
             phase = Phase.REVIEW
             refresh()
@@ -339,8 +353,8 @@ internal class PhoneCloudflareSetup internal constructor(
         return match
     }
 
-    private fun readFailed(failure: Throwable, listing: Boolean = false) {
-        if (!listing && failure is CloudflareFailure && failure.kind == CloudflareFailure.Kind.LOGIN_REQUIRED) {
+    private fun readFailed(failure: Throwable) {
+        if (failure is CloudflareFailure && failure.kind == CloudflareFailure.Kind.LOGIN_REQUIRED) {
             fail(R.string.rc_cloudflare_login_failed)
             return
         }
@@ -376,6 +390,7 @@ internal class PhoneCloudflareSetup internal constructor(
     }
 
     private fun messageFor(failure: CloudflareFailure): Int = when (failure.kind) {
+        CloudflareFailure.Kind.LOGIN_REQUIRED -> R.string.rc_cloudflare_login_failed
         CloudflareFailure.Kind.CAPABILITY_UNAVAILABLE, CloudflareFailure.Kind.PERMISSION -> R.string.rc_cloudflare_capability_denied
         else -> R.string.rc_cloudflare_setup_failed
     }

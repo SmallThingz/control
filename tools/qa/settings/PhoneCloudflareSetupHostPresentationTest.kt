@@ -120,6 +120,7 @@ class PhoneCloudflareSetupHostPresentationTest {
             }
         }
         val requests = mutableListOf<Pair<String, String>>()
+        var listStatus = 200
         var listItems = JSONArray().put(tunnel(TUNNEL, true)).put(tunnel(LOCAL, false))
         var browserOpened = 0
         var preparedCalls = 0
@@ -160,7 +161,8 @@ class PhoneCloudflareSetupHostPresentationTest {
                 else -> error("Unexpected synthetic operation")
             }
             val envelope = JSONObject().put("success", true).put("result", value)
-            Response.Builder().request(request).protocol(Protocol.HTTP_1_1).code(200).message("synthetic")
+            val status = if (path == "/accounts/$ACCOUNT/cfd_tunnel") listStatus else 200
+            Response.Builder().request(request).protocol(Protocol.HTTP_1_1).code(status).message("synthetic")
                 .body(envelope.toString().toResponseBody("application/json".toMediaType())).build()
         }.build())
         val setup = PhoneCloudflareSetup(login, SERVICE, journals, http, worker) { main.add(it) }
@@ -237,6 +239,39 @@ class PhoneCloudflareSetupHostPresentationTest {
         controller.windowFocusChanged(true)
         settle()
         return Fixture().also { current = it }
+    }
+
+    @Test fun expiredLoginLeavesAnAccessibleCloseAction() {
+        val f = start(true)
+        f.listStatus = 401
+        f.begin()
+        val signingIn = dialog()
+        val prompt = activity.getString(R.string.rc_cloudflare_signing_in)
+        val instructions = descendants(signingIn.window!!.decorView).filterIsInstance<TextView>()
+            .single { it.text.toString() == prompt }
+        reveal(instructions)
+        assertTrue(instructions.getGlobalVisibleRect(Rect()))
+        capture(signingIn, "browser-sign-in")
+        f.finishLogin()
+        f.worker.runNext()
+        f.until { f.setup.phase == PhoneCloudflareSetup.Phase.PAGE_LOADING }
+        f.worker.runNext()
+        f.until { f.setup.phase == PhoneCloudflareSetup.Phase.FAILED }
+        val failed = dialog()
+        val message = activity.getString(R.string.rc_cloudflare_login_failed)
+        val text = descendants(failed.window!!.decorView).filterIsInstance<TextView>().single { it.text.toString() == message }
+        reveal(text)
+        assertTrue(text.getGlobalVisibleRect(Rect()))
+        val close = action(failed, R.string.rc_about_close)
+        reveal(close)
+        reachable(close)
+        capture(failed, "expired-login")
+        activate(close)
+        assertFalse(failed.isShowing)
+        assertEquals(PhoneCloudflareSetup.Phase.CLOSED, f.setup.phase)
+        assertEquals(0, f.journalOpens)
+        assertEquals(0, f.preparedCalls)
+        assertEquals(1, f.closedCalls)
     }
 
     @Test fun selectionReviewBackCancel() {
@@ -463,7 +498,7 @@ class PhoneCloudflareSetupHostPresentationTest {
                 + "\n-----END ARGO TUNNEL TOKEN-----\n").toByteArray()
         }
         @JvmStatic fun main(args: Array<String>) {
-            require(args.size == 1 && args[0] in setOf("selectionReviewBackCancel", "compactFontTwoSelectionAndReview", "localOnlyPageThenFiftyMetadataRowsStayBounded"))
+            require(args.size == 1 && args[0] in setOf("selectionReviewBackCancel", "compactFontTwoSelectionAndReview", "localOnlyPageThenFiftyMetadataRowsStayBounded", "expiredLoginLeavesAnAccessibleCloseAction"))
             val core = org.junit.runner.JUnitCore()
             var assumptions = 0
             core.addListener(object : org.junit.runner.notification.RunListener() {

@@ -1,5 +1,6 @@
 package dev.aicore.app.phone
 
+import dev.aicore.app.R
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.IOException
@@ -202,6 +203,25 @@ class PhoneCloudflareSetupTest {
             assertEquals(0, journalOpens)
         }
 
+        fun openSecondPage() {
+            metadata = { number ->
+                envelope(JSONArray().put(tunnel(if (number == 1) TUNNEL else OTHER_TUNNEL, true)))
+            }
+            choices()
+            setup.loadPage(2)
+            finishPageLoad()
+            assertEquals(2, setup.page?.number)
+            assertEquals(OTHER_TUNNEL, setup.page?.items?.single()?.id)
+        }
+
+        fun finishPageLoad() {
+            worker.runNext()
+            until { setup.phase == PhoneCloudflareSetup.Phase.CHOOSING }
+        }
+
+        fun listPages() = requestUrls.filter { it.encodedPath.endsWith("/cfd_tunnel") }
+            .map { it.queryParameter("page") }
+
         fun existing() {
             assertEquals(1, setup.page?.number)
             assertNull(setup.browsingError)
@@ -390,10 +410,123 @@ class PhoneCloudflareSetupTest {
         assertTrue(f.journal.isEmpty()); assertNull(f.setup.reviewedTunnelId)
     }
 
+    @Test fun rejectedLoginWhileListingEndsSetupBeforeAnotherOperation() {
+        for (reload in listOf(false, true)) Fixture().use { f ->
+            if (reload) {
+                f.choices()
+                f.existing()
+                f.listStatus = 401
+                f.setup.browse()
+            } else {
+                f.listStatus = 401
+                f.startListing()
+            }
+            f.worker.runNext()
+            f.until { f.setup.phase != PhoneCloudflareSetup.Phase.PAGE_LOADING }
+            assertEquals(PhoneCloudflareSetup.Phase.FAILED, f.setup.phase)
+            assertNull(f.setup.page)
+            f.setup.browse()
+            f.setup.selectTunnel(TUNNEL)
+            f.setup.selectCreate()
+            f.setup.review()
+            f.setup.confirm()
+            f.worker.drain()
+            val listing = "GET" to "/accounts/$ACCOUNT/cfd_tunnel"
+            val expected = listOf("GET" to "/zones/$ZONE", listing)
+            assertEquals(if (reload) expected + listing else expected, f.requests)
+            assertEquals(0, f.journalOpens)
+            assertFalse(f.setup.remoteEffectsPossible)
+            assertEquals(0, f.host.delivered)
+        }
+    }
+
+    @Test fun explicitReloadTransportAndServerFailuresRestorePageAndPaginationIds() {
+        for (status in listOf(null, 503)) Fixture().use { f ->
+            f.openSecondPage()
+            val second = checkNotNull(f.setup.page)
+            f.setup.selectTunnel(OTHER_TUNNEL)
+            if (status == null) f.beforeResponse = { throw IOException("synthetic reload transport failure") }
+            else f.listStatus = status
+
+            f.setup.browse()
+            assertNull(f.setup.page)
+            f.finishPageLoad()
+            assertSame(second, f.setup.page)
+            assertEquals(R.string.rc_cloudflare_setup_failed, f.setup.browsingError)
+            val requests = f.requests.toList()
+            f.setup.review()
+            f.setup.confirm()
+            assertEquals(PhoneCloudflareSetup.Phase.CHOOSING, f.setup.phase)
+            assertEquals(requests, f.requests)
+            assertNull(f.setup.reviewedTunnelId)
+            assertEquals(0, f.historyReads)
+            assertEquals(0, f.journalOpens)
+            assertFalse(f.setup.remoteEffectsPossible)
+            assertEquals(0, f.host.delivered)
+
+            f.beforeResponse = null
+            f.listStatus = 200
+            // A new page 3 containing page 1's ID still overlaps the restored catalogue.
+            f.metadata = { envelope(JSONArray().put(tunnel(TUNNEL, true))) }
+            f.setup.loadPage(3)
+            f.finishPageLoad()
+            assertSame(second, f.setup.page)
+            assertNotNull(f.setup.browsingError)
+            assertEquals(listOf("1", "2", "1", "3"), f.listPages())
+            f.inspect(OTHER_TUNNEL)
+        }
+    }
+
+    @Test fun explicitReloadSuccessResetsPaginationIds() = Fixture().use { f ->
+        f.openSecondPage()
+        f.setup.selectTunnel(OTHER_TUNNEL)
+        // Both IDs can move to different pages in the new catalogue.
+        f.metadata = { number ->
+            envelope(JSONArray().put(tunnel(if (number == 1) OTHER_TUNNEL else TUNNEL, true)))
+        }
+        f.setup.browse()
+        f.finishPageLoad()
+        assertEquals(1, f.setup.page?.number)
+        assertEquals(OTHER_TUNNEL, f.setup.page?.items?.single()?.id)
+        assertNull(f.setup.browsingError)
+        f.setup.review()
+        assertEquals(PhoneCloudflareSetup.Phase.CHOOSING, f.setup.phase)
+        f.setup.loadPage(2)
+        f.finishPageLoad()
+        assertEquals(2, f.setup.page?.number)
+        assertEquals(TUNNEL, f.setup.page?.items?.single()?.id)
+        assertNull(f.setup.browsingError)
+        assertEquals(listOf("1", "2", "1", "2"), f.listPages())
+    }
+
+    @Test fun explicitReloadPermissionDenialDoesNotRestorePageOrIds() = Fixture().use { f ->
+        f.openSecondPage()
+        f.setup.selectTunnel(OTHER_TUNNEL)
+        f.listStatus = 403
+        f.setup.browse()
+        f.finishPageLoad()
+        assertNull(f.setup.page)
+        assertEquals(R.string.rc_cloudflare_capability_denied, f.setup.browsingError)
+        f.setup.selectTunnel(OTHER_TUNNEL)
+        f.setup.review()
+        assertEquals(PhoneCloudflareSetup.Phase.CHOOSING, f.setup.phase)
+        assertEquals(listOf("1", "2", "1"), f.listPages())
+        assertEquals(0, f.journalOpens)
+
+        f.listStatus = 200
+        f.metadata = { envelope(JSONArray().put(tunnel(OTHER_TUNNEL, true))) }
+        f.setup.loadPage(1)
+        f.finishPageLoad()
+        assertEquals(OTHER_TUNNEL, f.setup.page?.items?.single()?.id)
+        assertNull(f.setup.browsingError)
+        assertEquals(listOf("1", "2", "1", "1"), f.listPages())
+    }
+
     @Test fun createDoesNotDependOnAnyListPermissionAndListFailureKeepsCreate() = Fixture().use { f ->
         f.listStatus = 403
         f.choices()
-        assertNotNull(f.setup.browsingError)
+        assertNull(f.setup.page)
+        assertEquals(R.string.rc_cloudflare_capability_denied, f.setup.browsingError)
         assertEquals(2, f.requests.size)
         f.setup.selectCreate(); f.setup.review()
         assertEquals(PhoneCloudflareSetup.Phase.REVIEW, f.setup.phase)

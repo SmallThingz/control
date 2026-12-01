@@ -2,7 +2,7 @@
 <resources>
     <string name="rc_cloudflare_sign_in">Sign in to Cloudflare</string>
     <string name="rc_cloudflare_sign_in_hint">Sign in to Cloudflare. Choose your account and domain in Cloudflare. Control fills in the connection details.</string>
-    <string name="rc_cloudflare_signing_in">Complete sign-in in your browser.</string>
+    <string name="rc_cloudflare_signing_in">Use your browser to finish signing in to Cloudflare.</string>
     <string name="rc_cloudflare_choose_connection">Choose a connection</string>
     <string name="rc_cloudflare_create_connection">Create a new connection</string>
     <string name="rc_cloudflare_use_connection">Use this connection</string>
