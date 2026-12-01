@@ -25,8 +25,8 @@ public final class ControlBrowserNetworkFlowTest {
         try (ControlUiDriver ui = new ControlUiDriver()) {
             ui.launch();
             ui.home();
+            ui.expectEnabled("rc_open_browser", true);
             ui.settings();
-            ui.expectSelected("rc_settings_browser_builtin", true);
             ui.expectSelected("rc_tunnel_chatgpt", true);
             ui.expectEditor("rc_tunnel_chatgpt_id", "");
             ui.expectEditor("rc_tunnel_chatgpt_key", "");

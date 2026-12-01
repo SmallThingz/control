@@ -341,15 +341,6 @@
     </plurals>
     <string name="rc_onboarding_connection_title">Thiết lập kết nối</string>
     <string name="rc_onboarding_connection_later">Thiết lập sau</string>
-    <string name="rc_settings_browser_backend">Trình duyệt</string>
-    <string name="rc_settings_browser_builtin">Tích hợp sẵn</string>
-    <string name="rc_settings_browser_chromium">Chromium</string>
-    <string name="rc_settings_browser_choose">Chọn trình duyệt</string>
-    <string name="rc_settings_browser_package_label">%1$s (%2$s)</string>
-    <string name="rc_settings_browser_empty">Không tìm thấy trình duyệt Chromium.</string>
-    <string name="rc_settings_browser_disable_builtin">Tắt trình duyệt tích hợp sẵn</string>
-    <string name="rc_settings_browser_authorize">Cho phép gỡ lỗi trình duyệt</string>
-    <string name="rc_settings_browser_unavailable">%1$s (không khả dụng)</string>
     <string name="rc_settings_agent_notifications">Thông báo từ tác nhân</string>
     <string name="rc_settings_agent_requests">Thông báo yêu cầu</string>
     <string name="rc_settings_agent_overlays">Hiển thị yêu cầu trên ứng dụng khác</string>

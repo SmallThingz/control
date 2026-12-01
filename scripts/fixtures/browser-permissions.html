@@ -16,7 +16,12 @@
   <button id="both">Camera and microphone</button>
   <button id="location">Location</button>
   <button id="parallel">Camera, microphone, and location as separate requests</button>
+  <button id="accelerometer">Accelerometer</button>
+  <button id="gyroscope">Gyroscope</button>
+  <button id="widevine">Widevine availability</button>
 </div>
+<p><a href="browser-file.txt" download>Download the test file</a>, then choose it below.</p>
+<label>Test file <input id="testFile" type="file" accept="text/plain,.txt"></label>
 <output id="result" aria-live="polite"></output>
 <script>
   const result = document.getElementById("result");
@@ -119,6 +124,53 @@
     return names[error.code] || error.name || "Unknown";
   }
 
+  async function verifySensor(kind) {
+    const Sensor = kind === "accelerometer" ? window.Accelerometer : window.Gyroscope;
+    if (typeof Sensor !== "function") throw new DOMException("Sensor API unavailable", "NotSupportedError");
+    const sensor = new Sensor({frequency: 5});
+    try {
+      await deadline(new Promise((resolve, reject) => {
+        sensor.onreading = () => {
+          if ([sensor.x, sensor.y, sensor.z, sensor.timestamp].every(Number.isFinite)) resolve();
+        };
+        sensor.onerror = event => reject(event.error);
+        sensor.start();
+      }), 8000);
+    } finally {
+      sensor.onreading = null;
+      sensor.onerror = null;
+      sensor.stop();
+    }
+  }
+
+  async function verifyWidevine() {
+    const access = await navigator.requestMediaKeySystemAccess("com.widevine.alpha", [{
+      initDataTypes: ["cenc"],
+      videoCapabilities: [{contentType: 'video/mp4; codecs="avc1.42E01E"'}],
+      distinctiveIdentifier: "not-allowed",
+      persistentState: "not-allowed",
+      sessionTypes: ["temporary"],
+    }]);
+    await access.createMediaKeys();
+  }
+
+  const picker = document.getElementById("testFile");
+  picker.addEventListener("cancel", () => status("file", "cancelled"));
+  picker.addEventListener("change", async () => {
+    const file = picker.files[0];
+    picker.value = "";
+    const expected = "Control browser file picker fixture\n";
+    try {
+      if (!file || file.size !== expected.length || await file.text() !== expected) {
+        status("file", "Choose the supplied test file");
+        return;
+      }
+      status("file", "PASS (selected bytes read)");
+    } catch (error) {
+      status("file", "ERROR " + errorName(error));
+    }
+  });
+
   let active = false;
   async function run(mode) {
     if (active) return;
@@ -145,6 +197,12 @@
         }
       } else if (mode === "location") {
         await verifyLocation();
+      } else if (mode === "accelerometer" || mode === "gyroscope") {
+        await verifySensor(mode);
+      } else if (mode === "widevine") {
+        await verifyWidevine();
+        status(mode, "PASS (temporary media keys created; playback untested)");
+        return;
       } else {
         await verifyMedia(mode);
       }
@@ -156,7 +214,7 @@
     }
   }
 
-  for (const mode of [...Object.keys(modes), "location", "parallel"]) {
+  for (const mode of [...Object.keys(modes), "location", "parallel", "accelerometer", "gyroscope", "widevine"]) {
     document.getElementById(mode).addEventListener("click", () => run(mode));
   }
   const startup = new URLSearchParams(location.search).get("startup");

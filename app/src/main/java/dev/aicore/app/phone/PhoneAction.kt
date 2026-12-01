@@ -6,12 +6,21 @@ import org.json.JSONObject
 internal data class PhoneAction(val id: String, val target: String, val name: String, val argument: String = "",
     val command: ShellCommand? = null, val file: JSONObject? = null, val expectedUid: Int? = null,
     val process: PhoneProcessRequest? = null, val processGeneration: Long? = null, val text: String? = null,
-    val providerRequest: PhoneMcpProviderRequest? = null, val userRequest: AgentRequestCommand? = null) {
+    val providerRequest: PhoneMcpProviderRequest? = null, val userRequest: AgentRequestCommand? = null,
+    val browserSelection: PhoneBrowserSelection? = null, val siteRequest: PhoneSiteRequest? = null,
+    val browserPackage: String? = null) {
+    fun bindBrowser(selection: PhoneBrowserSelection?): PhoneAction =
+        if (name.startsWith("browser_") || name.startsWith("cdp_")) copy(browserSelection = selection) else this
+
+    fun browserCurrent(selection: PhoneBrowserSelection): Boolean = browserSelection == null || browserSelection == selection
+
     val description: String get() = when (name) {
         "mcp_provider" -> "Use an authorized Android MCP provider."
+        "site_request" -> "Manage a local mini-site in Control Browser."
         "user_request" -> "Send or check a user request."
         "execution_status" -> "Share control’s app UID, visible su availability, Shizuku state and Termux access status."
         "shell_identity" -> "Check the $target process identity and verify its fixed working directory."
+        "browser_open_external" -> "Open an HTTPS page visibly in $browserPackage."
         "cdp_status" -> "Check the selected browser’s CDP connection."
         "cdp_snapshot" -> "Inspect controls in the selected installed browser tab."
         "cdp_click" -> "Click a control in the selected installed browser tab."
@@ -68,6 +77,12 @@ internal data class PhoneAction(val id: String, val target: String, val name: St
             }
             val installedCdp = allowInstalledCdp && target == "android" && name.startsWith("cdp_")
             require(target in allowed || installedCdp)
+            if (name == "site_request") {
+                require(target == "android" && request.keys().asSequence().toSet() ==
+                    setOf("id", "target", "action", "site_request"))
+                return PhoneAction(id, target, name,
+                    siteRequest = PhoneSiteRequest.parse(request.getJSONObject("site_request")))
+            }
             if (name == "mcp_provider") {
                 require(target == "android" && request.keys().asSequence().toSet() ==
                     setOf("id", "target", "action", "provider_request"))
@@ -102,6 +117,7 @@ internal data class PhoneAction(val id: String, val target: String, val name: St
                 }
             }
             val fields = when (name) {
+                "browser_open_external" -> setOf("url", "browser_package")
                 "cdp_open", "browser_open" -> setOf("url")
                 "cdp_select" -> setOf("target_id")
                 "browser_fill", "cdp_fill" -> setOf("ref", "text")
@@ -115,7 +131,7 @@ internal data class PhoneAction(val id: String, val target: String, val name: St
                 "cdp_select" -> request.getString("target_id").also {
                     require(Regex("[A-Za-z0-9_-]{1,128}").matches(it))
                 }
-                "cdp_open", "browser_open" -> request.getString("url").also { address ->
+                "cdp_open", "browser_open", "browser_open_external" -> request.getString("url").also { address ->
                     val uri = URI(address)
                     require(address.length <= 2048 && address.all { it.code in 33..126 } &&
                         uri.scheme == "https" && uri.host != null && uri.rawUserInfo == null)
@@ -132,7 +148,10 @@ internal data class PhoneAction(val id: String, val target: String, val name: St
             val text = if (name == "browser_fill" || name == "cdp_fill") request.getString("text").also {
                 require(dev.aicore.app.phone.crossapp.ordinaryUiText(it))
             } else null
-            return PhoneAction(id, target, name, argument, text = text)
+            val browserPackage = if (name == "browser_open_external") request.getString("browser_package").also {
+                require(target == "android" && dev.aicore.app.phone.browser.BrowserBackend.isPackageName(it))
+            } else null
+            return PhoneAction(id, target, name, argument, text = text, browserPackage = browserPackage)
         }
     }
 }

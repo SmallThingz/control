@@ -110,6 +110,11 @@ internal class PhoneSession(
     private var workspaceUnknownSupported = false
     private var commandAdmissionSupported = false
     private var processOutputEndSupported = false
+    private var browserCatalogSupported = false
+    // Serial poll worker. Advance only after native accepts the catalog.
+    private var catalogSelection: PhoneBrowserSelection? = null
+    private var catalogReady = false
+    private var catalogRefreshAt = 0L
     private var cdpBackendSupported = false
     private var scriptHistoryLimitSupported = false
     private var userRequestsSupported = false
@@ -425,6 +430,7 @@ internal class PhoneSession(
             ownership.presentation?.let(::refreshOAuthConsent)
             commandAdmissionSupported = pairing.optBoolean("command_admission", false)
             processOutputEndSupported = pairing.opt("process_output_end_v1") == true
+            browserCatalogSupported = pairing.optBoolean("browser_catalog_supported", false)
             cdpBackendSupported = pairing.optBoolean("cdp_backend_supported", false)
             scriptHistoryLimitSupported = pairing.opt("script_history_limit_supported") == true
             userRequestsSupported = pairing.opt("user_requests_supported") == true
@@ -1063,10 +1069,13 @@ internal class PhoneSession(
     private fun pollRequest(): () -> PollReply {
         // Snapshot main-thread ownership here. A delayed retry omits stale diagnostics.
         val admission = if (commandAdmissionSupported) commandAdmissionStatus() else null
+        val readyBrowser = if (browserCatalogSupported && installedCdp.isEnabled)
+            phoneBrowserSelection(app).takeIf { it.revision == installedCdpRevision && installedCdp.readyFor(it.packageName) }
+        else null
         val sampledAt = SystemClock.elapsedRealtime()
         return {
             val elapsed = SystemClock.elapsedRealtime() - sampledAt
-            pollTransport(admission.takeIf { elapsed < 5_000L })
+            pollTransport(admission.takeIf { elapsed < 5_000L }, readyBrowser.takeIf { elapsed < 5_000L })
         }
     }
 
@@ -1079,15 +1088,27 @@ internal class PhoneSession(
         else -> "presentation_unavailable"
     }
 
-    private fun pollTransport(commandAdmission: String?): PollReply {
+    private fun pollTransport(commandAdmission: String?, readyBrowser: PhoneBrowserSelection?): PollReply {
         processes.revokeUnauthorized()
         PhoneBinaryTransfer.retireUnauthorized()
         val observations = if (mcp != null) processes.observations() else null
         val settings = phonePollSettings(app, browser = cdpBackendSupported, history = scriptHistoryLimitSupported)
+        val now = SystemClock.elapsedRealtime()
+        val selectedReady = readyBrowser != null && readyBrowser == settings.browser
+        val browserPackages = if (browserCatalogSupported && settings.browser != null &&
+            (settings.browser != catalogSelection || selectedReady != catalogReady || now >= catalogRefreshAt)) {
+            if ("android" in targets) runCatching { BrowserBackend.installed(app).map { it.packageName }.take(64) }
+                .getOrDefault(emptyList()) else emptyList()
+        } else null
         val reply = api.post("poll", session, processGeneration = observations?.generation,
             processObservations = observations?.payload(), commandAdmission = commandAdmission,
-            cdpBackend = settings.browser, scriptHistoryLimit = settings.historyLimit,
+            cdpBackend = settings.browser, browserPackages = browserPackages, selectedBrowserReady = selectedReady, scriptHistoryLimit = settings.historyLimit,
             userRequestsSupported = true.takeIf { userRequestsSupported })
+        if (browserPackages != null) {
+            catalogReady = selectedReady
+            catalogSelection = settings.browser
+            catalogRefreshAt = now + 60_000L
+        }
         if (observations != null) processes.acceptObservations(observations)
         return PollReply(reply.optJSONObject("request"), observations, reply.optJSONObject("provider_consent_offer"), settings.browser)
     }
@@ -1114,14 +1135,13 @@ internal class PhoneSession(
             if (!uiRecovery.enabled || uiPermanentRevoke || !uiTransportReady ||
                 appControl?.offer(raw, previousUiGeneration, appControlGeneration) != true) {
                 val installedCdp = reply.browserSelection?.packageName?.isNotEmpty() == true
-                val action = runCatching { PhoneAction.parse(raw, targets, allowInstalledCdp = installedCdp) }.getOrNull()
+                val action = runCatching { PhoneAction.parse(raw, targets, allowInstalledCdp = installedCdp) }.getOrNull()?.bindBrowser(reply.browserSelection)
                 if (action == null) {
                     val id = raw.optString("id")
                     if (id.isBlank() || id.length > 128) stop(app.getString(R.string.rc_diag_invalid_request)) else result(id, "denied", processGeneration = PhoneAction.generation(raw))
                 } else {
                     commandTranscript?.queue(action)
-                    if ((action.name.startsWith("cdp_") && reply.browserSelection != null &&
-                            reply.browserSelection != phoneBrowserSelection(app)) ||
+                    if ((action.browserSelection != null && action.browserSelection != phoneBrowserSelection(app)) ||
                         (requiresVisibleApp(action) && previousUiGeneration != appControlGeneration))
                         result(action.id, "cancelled", processGeneration = action.processGeneration)
                     else dispatch(action)
@@ -1290,7 +1310,10 @@ internal class PhoneSession(
         val cdp = cdpSelection(action)
         val installedCdp = cdp?.packageName?.isNotEmpty() == true
         val browserAvailable = if (action.name.startsWith("browser_") || action.name.startsWith("cdp_")) {
-            (cdp ?: phoneBrowserSelection(app)).allowsAction(action.name, installedCdp)
+            val current = phoneBrowserSelection(app)
+            action.browserCurrent(current) && if (action.name == "browser_open_external") {
+                browserCatalogSupported && action.browserSelection != null && action.browserPackage != current.packageName
+            } else current.allowsAction(action.name, installedCdp)
         } else true
         val presentationReady = if (installedCdp) ownership.presentation?.foreground == true
             else ownership.presentation?.focused == true
@@ -1306,7 +1329,7 @@ internal class PhoneSession(
     private fun requiresVisibleApp(action: PhoneAction): Boolean =
         (cdpSelection(action)?.packageName ?: BrowserBackend.BUILT_IN) == BrowserBackend.BUILT_IN &&
         action.command == null && action.file == null && action.process == null && action.providerRequest == null &&
-            action.userRequest == null &&
+            action.userRequest == null && action.siteRequest == null &&
             action.name !in setOf("execution_status", "shell_identity", "workspace_status")
 
     private fun dispatch(action: PhoneAction) {
@@ -1360,6 +1383,7 @@ internal class PhoneSession(
             val file = action.file
             val process = action.process
             when {
+                action.siteRequest != null -> executeSite(action.id, action.siteRequest, deadline, admission)
                 action.userRequest != null -> {
                     val report = AgentRequests.get(app).execute(stopId.toString(), action.id, action.userRequest)
                     result(action.id, "completed", content = report, contentKey = "mcp_result",
@@ -1377,6 +1401,26 @@ internal class PhoneSession(
                     backgroundLease != null || presentation?.foreground == true
                 }
                 else -> requireNotNull(presentation).dispatch(this, action, requireNotNull(focus), deadline)
+            }
+        }
+    }
+
+    private fun executeSite(id: String, request: PhoneSiteRequest, deadline: Long, admission: PhoneCommandAdmission) {
+        processWorker.execute {
+            if (!admission.isAllowed() || SystemClock.elapsedRealtime() >= deadline) {
+                main.post { if (active) result(id, "cancelled") }
+                return@execute
+            }
+            val report = try {
+                request.execute(dev.aicore.app.phone.browser.BrowserAppStore(app))
+            } catch (_: Exception) {
+                // A failed sync may follow an atomic write or delete. Report that uncertainty.
+                null
+            }
+            main.post {
+                if (active) result(id, if (report != null) "completed" else if (request.mutates) "unknown" else "failed",
+                    content = report, contentKey = "site_result", reportAllowed = admission::isAllowed,
+                    unauthorizedReportOutcome = if (request.mutates) "unknown" else "cancelled")
             }
         }
     }

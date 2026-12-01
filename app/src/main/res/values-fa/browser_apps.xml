@@ -1,0 +1,11 @@
+<resources>
+    <string name="browser_apps_title">برنامه‌ها</string>
+    <string name="browser_apps_back_to_list">بازگشت به فهرست برنامه‌ها</string>
+    <string name="browser_apps_empty">هنوز برنامه‌ای وجود ندارد</string>
+    <string name="browser_apps_empty_detail">از عامل متصل خود بخواهید یک برنامه برای مرورگر بسازد.</string>
+    <string name="browser_apps_reload_list">بازخوانی فهرست برنامه‌ها</string>
+    <string name="browser_apps_loading">در حال بارگیری برنامه‌ها…</string>
+    <string name="browser_apps_loading_site">در حال باز کردن برنامه…</string>
+    <string name="browser_apps_unavailable">باز کردن برنامه‌ها ممکن نشد.</string>
+    <string name="browser_apps_missing">این برنامه دیگر در دسترس نیست.</string>
+</resources>

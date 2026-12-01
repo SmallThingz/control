@@ -1,0 +1,11 @@
+<resources>
+    <string name="browser_apps_title">التطبيقات</string>
+    <string name="browser_apps_back_to_list">العودة إلى قائمة التطبيقات</string>
+    <string name="browser_apps_empty">لا توجد تطبيقات بعد</string>
+    <string name="browser_apps_empty_detail">اطلب من وكيلك المتصل إنشاء تطبيق للمتصفح.</string>
+    <string name="browser_apps_reload_list">إعادة تحميل قائمة التطبيقات</string>
+    <string name="browser_apps_loading">جارٍ تحميل التطبيقات…</string>
+    <string name="browser_apps_loading_site">جارٍ فتح التطبيق…</string>
+    <string name="browser_apps_unavailable">تعذّر فتح التطبيقات.</string>
+    <string name="browser_apps_missing">لم يعد هذا التطبيق متاحًا.</string>
+</resources>

@@ -90,15 +90,6 @@
     </plurals>
     <string name="rc_onboarding_connection_title">Configurazione della connessione</string>
     <string name="rc_onboarding_connection_later">Configura più tardi</string>
-    <string name="rc_settings_browser_backend">Browser</string>
-    <string name="rc_settings_browser_builtin">Integrato</string>
-    <string name="rc_settings_browser_chromium">Chromium</string>
-    <string name="rc_settings_browser_choose">Scegli un browser</string>
-    <string name="rc_settings_browser_package_label">%1$s (%2$s)</string>
-    <string name="rc_settings_browser_empty">Nessun browser Chromium trovato.</string>
-    <string name="rc_settings_browser_disable_builtin">Disabilita browser integrato</string>
-    <string name="rc_settings_browser_authorize">Autorizza debug del browser</string>
-    <string name="rc_settings_browser_unavailable">%1$s (non disponibile)</string>
     <string name="rc_settings_agent_notifications">Notifiche degli agenti</string>
     <string name="rc_settings_agent_requests">Notifiche delle richieste</string>
     <string name="rc_settings_agent_overlays">Mostra richieste sopra altre app</string>

@@ -28,7 +28,7 @@ internal class PhoneTransport(address: String, private val bearer: String) {
         processObservations: JSONArray? = null, commandAdmission: String? = null,
         cdpBackend: PhoneBrowserSelection? = null, userRequestsSupported: Boolean? = null,
         processStartFailure: ProcessStartFailure? = null, processIoFailure: ProcessIoFailure? = null,
-        scriptHistoryLimit: Int? = null): JSONObject {
+        scriptHistoryLimit: Int? = null, browserPackages: List<String>? = null, selectedBrowserReady: Boolean = false): JSONObject {
         val payload = JSONObject().apply {
             put("session", session); put("id", id); put("outcome", outcome); put(contentKey, content)
             if (targets != null) put("targets", JSONArray(targets.toList()))
@@ -43,7 +43,10 @@ internal class PhoneTransport(address: String, private val bearer: String) {
             if (processObservations != null) put("process_observations", processObservations)
             if (commandAdmission != null) put("command_admission", commandAdmission)
             if (cdpBackend != null) put("cdp_backend", JSONObject()
-                .put("package_name", cdpBackend.packageName).put("revision", cdpBackend.revision))
+                .put("package_name", cdpBackend.packageName).put("revision", cdpBackend.revision).apply {
+                    if (browserPackages != null) put("catalog", JSONObject().put("built_in", cdpBackend.builtInAvailable)
+                        .put("selected_ready", selectedBrowserReady).put("packages", JSONArray(browserPackages)))
+                })
             if (userRequestsSupported != null) put("user_requests_supported", userRequestsSupported)
         }.toString().toByteArray(Charsets.UTF_8)
         val url = origin.resolve("/phone/$path").toURL()

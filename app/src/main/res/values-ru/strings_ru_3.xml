@@ -36,15 +36,6 @@
     <string name="rc_browser_http_error">Страница вернула HTTP %1$d.</string>
     <string name="rc_onboarding_connection_title">Настройка подключения</string>
     <string name="rc_onboarding_connection_later">Настроить позже</string>
-    <string name="rc_settings_browser_backend">Браузер</string>
-    <string name="rc_settings_browser_builtin">Встроенный</string>
-    <string name="rc_settings_browser_chromium">Chromium</string>
-    <string name="rc_settings_browser_choose">Выберите браузер</string>
-    <string name="rc_settings_browser_package_label">%1$s (%2$s)</string>
-    <string name="rc_settings_browser_empty">Браузеры Chromium не найдены.</string>
-    <string name="rc_settings_browser_disable_builtin">Отключить встроенный браузер</string>
-    <string name="rc_settings_browser_authorize">Разрешить отладку браузера</string>
-    <string name="rc_settings_browser_unavailable">%1$s (недоступен)</string>
     <string name="rc_settings_agent_notifications">Уведомления агентов</string>
     <string name="rc_settings_agent_requests">Уведомления о запросах</string>
     <string name="rc_settings_agent_overlays">Показывать запросы поверх приложений</string>

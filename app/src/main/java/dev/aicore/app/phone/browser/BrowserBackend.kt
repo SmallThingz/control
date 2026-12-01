@@ -1,5 +1,6 @@
 package dev.aicore.app.phone.browser
 
+import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
@@ -59,6 +60,24 @@ internal object BrowserBackend {
 
     fun installed(context: Context): List<InstalledBrowser> = installed(context, chromiumOnly = false)
 
+    fun openPublicHttps(activity: Activity, packageName: String?, address: String, admitted: () -> Boolean): Boolean {
+        if (packageName == null || !isPackageName(packageName) || packageName == activity.packageName) return false
+        val url = runCatching { java.net.URI(address) }.getOrNull() ?: return false
+        if (url.scheme != "https" || url.host == null || url.rawUserInfo != null) return false
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(address)).addCategory(Intent.CATEGORY_BROWSABLE)
+            .setPackage(packageName)
+        return runCatching {
+            openResolvedBrowser(packageName, admitted, resolve = {
+                if (installed(activity).none { it.packageName == packageName }) return@openResolvedBrowser null
+                val handler = activity.packageManager.resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo
+                handler?.takeIf { it.exported && it.enabled && it.applicationInfo.enabled }?.let {
+                    if (it.packageName == packageName) intent.setClassName(packageName, it.name)
+                    it.packageName
+                }
+            }, open = { activity.startActivity(intent) })
+        }.getOrDefault(false)
+    }
+
     fun chromiumCandidates(context: Context): List<InstalledBrowser> = installed(context, chromiumOnly = true)
 
     private fun installed(context: Context, chromiumOnly: Boolean): List<InstalledBrowser> {
@@ -81,4 +100,11 @@ internal object BrowserBackend {
                 .thenBy { it.packageName })
             .toList()
     }
+}
+
+/** Resolve and launch synchronously from the focused Activity; recheck authority after package lookup. */
+internal fun openResolvedBrowser(packageName: String, admitted: () -> Boolean, resolve: () -> String?, open: () -> Unit): Boolean {
+    if (!admitted() || resolve() != packageName || !admitted()) return false
+    open()
+    return true
 }

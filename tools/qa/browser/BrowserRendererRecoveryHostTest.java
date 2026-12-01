@@ -76,7 +76,11 @@ public class BrowserRendererRecoveryHostTest {
             "foregroundNavigationKeepsItsHistoryWhenCompletionArrivesAfterPause",
             "undoClampsSelectionToEmptyEditorAndCapturesOutgoingPreview",
             "unfocusedAccessibilityReplacementUpdatesSiteStateWithoutNavigation",
-            "mediaNavigationCancellationKeepsNewRequestThroughLateOldCancellation");
+            "mediaNavigationCancellationKeepsNewRequestThroughLateOldCancellation",
+            "savedGeolocationAllowWaitsForAndroidLocation",
+            "lockedOrUnverifiedDocumentCannotUseSavedProtectedMediaAllow",
+            "lockedDocumentDoesNotInspectPickerOrAcceptAFileUri",
+            "combinedCaptureRequiresBothAndroidGrantsAndRejectsUnknownResources");
         if (args.length != 1 || !methods.contains(args[0]))
             throw new IllegalArgumentException("One exact method per fresh JVM required");
         org.junit.runner.JUnitCore core = new org.junit.runner.JUnitCore();
@@ -435,16 +439,174 @@ public class BrowserRendererRecoveryHostTest {
         assertEquals(operation, read(tab, "loadingOperation"));
     }
 
+    @Config(shadows=CertificateWebView.class)
+    @Test public void savedGeolocationAllowWaitsForAndroidLocation() throws Exception {
+        WebView web = openCommittedPage();
+        Application app = RuntimeEnvironment.getApplication();
+        Shadows.shadowOf(app).grantPermissions(android.Manifest.permission.ACCESS_COARSE_LOCATION);
+        Shadows.shadowOf(app.getPackageManager()).setSystemFeature(
+            android.content.pm.PackageManager.FEATURE_LOCATION, true);
+        android.location.LocationManager location =
+            (android.location.LocationManager) activity.getSystemService(Context.LOCATION_SERVICE);
+        assertTrue(activity.getSharedPreferences("phone_browser", Context.MODE_PRIVATE).edit()
+            .putString("site_permission.LOCATION.https://browser.example", "ALLOW").commit());
+        java.util.ArrayList<Boolean> replies = new java.util.ArrayList<>();
+        android.webkit.GeolocationPermissions.Callback callback = (origin, allowed, retained) -> {
+            assertEquals("https://browser.example", origin);
+            assertFalse("WebView's separate location store must not retain the permission", retained);
+            replies.add(allowed);
+        };
+        android.webkit.WebChromeClient chrome = Shadows.shadowOf(web).getWebChromeClient();
+
+        Shadows.shadowOf(location).setLocationEnabled(false);
+        chrome.onGeolocationPermissionsShowPrompt("https://browser.example", callback);
+        assertEquals(List.of(false), replies);
+        assertNull(read(browser, "permissionDialog"));
+        assertEquals("ALLOW", savedSiteChoices().get("site_permission.LOCATION.https://browser.example"));
+
+        Shadows.shadowOf(location).setLocationEnabled(true);
+        chrome.onGeolocationPermissionsShowPrompt("https://browser.example", callback);
+        assertEquals(List.of(false, true), replies);
+        assertNull(read(browser, "permissionDialog"));
+    }
+
+    @Config(shadows=CertificateWebView.class)
+    @Test public void lockedOrUnverifiedDocumentCannotUseSavedProtectedMediaAllow() throws Exception {
+        WebView web = openCommittedPage();
+        assertTrue(activity.getSharedPreferences("phone_browser", Context.MODE_PRIVATE).edit()
+            .putString("site_permission.PROTECTED_MEDIA.https://browser.example", "ALLOW").commit());
+        android.app.KeyguardManager keyguard = activity.getSystemService(android.app.KeyguardManager.class);
+        android.webkit.WebChromeClient chrome = Shadows.shadowOf(web).getWebChromeClient();
+
+        Shadows.shadowOf(keyguard).setIsDeviceLocked(true);
+        MediaRequest locked = new MediaRequest();
+        chrome.onPermissionRequest(locked);
+        assertEquals(1, locked.denials);
+        assertNull(read(browser, "permissionDialog"));
+
+        Shadows.shadowOf(keyguard).setIsDeviceLocked(false);
+        SslCertificate certificate = web.getCertificate();
+        web.setCertificate(null);
+        MediaRequest unverified = new MediaRequest();
+        chrome.onPermissionRequest(unverified);
+        assertEquals(1, unverified.denials);
+
+        web.setCertificate(certificate);
+        MediaRequest permitted = new MediaRequest(true);
+        chrome.onPermissionRequest(permitted);
+        assertEquals(0, permitted.denials);
+        assertEquals(1, permitted.grants);
+        assertNull(read(browser, "permissionDialog"));
+    }
+
+    @Config(shadows=CertificateWebView.class)
+    @Test public void lockedDocumentDoesNotInspectPickerOrAcceptAFileUri() throws Exception {
+        WebView web = openCommittedPage();
+        var chrome = Shadows.shadowOf(web).getWebChromeClient();
+        var keyguard = Shadows.shadowOf(activity.getSystemService(android.app.KeyguardManager.class));
+        var params = new android.webkit.WebChromeClient.FileChooserParams() {
+            int modeReads;
+            @Override public int getMode() { modeReads++; return MODE_OPEN; }
+            @Override public String[] getAcceptTypes() { return new String[] {"image/png", "image/jpeg"}; }
+            @Override public boolean isCaptureEnabled() { return false; }
+            @Override public CharSequence getTitle() { return null; }
+            @Override public String getFilenameHint() { return null; }
+            @Override public android.content.Intent createIntent() { throw new AssertionError("Use Control's scoped picker"); }
+        };
+        android.webkit.ValueCallback<android.net.Uri[]> unowned = uris -> {
+            throw new AssertionError("An unowned picker must not deliver a selection");
+        };
+
+        keyguard.setIsDeviceLocked(true);
+        assertFalse(chrome.onShowFileChooser(web, unowned, params));
+        assertEquals(0, params.modeReads);
+        keyguard.setIsDeviceLocked(false);
+        // This fixture Activity deliberately cannot launch PhoneActivity's picker transport.
+        assertFalse(chrome.onShowFileChooser(web, unowned, params));
+        assertEquals(1, params.modeReads);
+
+        var request = dev.aicore.app.phone.browser.BrowserFilePickerKt.browserFilePickerRequest(params, 36);
+        var picker = dev.aicore.app.phone.browser.BrowserFilePickerKt.browserFilePickerIntent(request, null);
+        assertEquals(android.content.Intent.ACTION_OPEN_DOCUMENT, picker.getAction());
+        assertEquals("image/*", picker.getType());
+        assertArrayEquals(new String[] {"image/png", "image/jpeg"},
+            picker.getStringArrayExtra(android.content.Intent.EXTRA_MIME_TYPES));
+        assertEquals(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION, picker.getFlags());
+        picker.setData(android.net.Uri.parse("file:///fixture.png"));
+        assertNull(dev.aicore.app.phone.browser.BrowserFilePickerKt.browserSelectedDocuments(
+            activity, picker, request, null));
+    }
+
+    @Config(shadows=CertificateWebView.class)
+    @Test public void combinedCaptureRequiresBothAndroidGrantsAndRejectsUnknownResources() throws Exception {
+        WebView web = openCommittedPage();
+        Application app = RuntimeEnvironment.getApplication();
+        var packages = Shadows.shadowOf(app.getPackageManager());
+        packages.setSystemFeature(android.content.pm.PackageManager.FEATURE_CAMERA_ANY, true);
+        packages.setSystemFeature(android.content.pm.PackageManager.FEATURE_MICROPHONE, true);
+        assertTrue(activity.getSharedPreferences("phone_browser", Context.MODE_PRIVATE).edit()
+            .putString("site_permission.CAMERA.https://browser.example", "ALLOW")
+            .putString("site_permission.MICROPHONE.https://browser.example", "ALLOW").commit());
+        Shadows.shadowOf(app).grantPermissions(android.Manifest.permission.CAMERA);
+        Shadows.shadowOf(app).denyPermissions(android.Manifest.permission.RECORD_AUDIO);
+
+        var chrome = Shadows.shadowOf(web).getWebChromeClient();
+        String camera = android.webkit.PermissionRequest.RESOURCE_VIDEO_CAPTURE;
+        String microphone = android.webkit.PermissionRequest.RESOURCE_AUDIO_CAPTURE;
+        var partial = new MediaRequest("https://browser.example", camera, microphone);
+        chrome.onPermissionRequest(partial);
+        assertEquals(0, partial.grants);
+        assertEquals(0, partial.denials);
+        soleMediaRequest(partial);
+        var dialog = org.robolectric.shadows.ShadowDialog.getLatestDialog();
+        assertTrue(dialog.isShowing());
+        chrome.onPermissionRequestCanceled(partial);
+        assertFalse(dialog.isShowing());
+        assertEquals(0, partial.grants);
+        assertEquals(0, partial.denials);
+        controller.windowFocusChanged(true);
+
+        Shadows.shadowOf(app).grantPermissions(android.Manifest.permission.RECORD_AUDIO);
+        var combined = new MediaRequest("https://browser.example", camera, microphone);
+        combined.allowGrant = true;
+        chrome.onPermissionRequest(combined);
+        assertEquals(1, combined.grants);
+        assertEquals(0, combined.denials);
+
+        var unknown = new MediaRequest("https://browser.example", camera, "test.unknown.resource");
+        chrome.onPermissionRequest(unknown);
+        assertEquals(0, unknown.grants);
+        assertEquals(1, unknown.denials);
+
+        var crossOrigin = new MediaRequest("https://other.example", camera, microphone);
+        chrome.onPermissionRequest(crossOrigin);
+        assertEquals(0, crossOrigin.grants);
+        assertEquals(1, crossOrigin.denials);
+    }
+
     /** Supplied callback sink only; it never contacts a provider or grants a capability. */
     private static final class MediaRequest extends android.webkit.PermissionRequest {
         int denials;
         int grants;
-        @Override public android.net.Uri getOrigin() { return android.net.Uri.parse("https://browser.example"); }
-        @Override public String[] getResources() { return new String[] { RESOURCE_PROTECTED_MEDIA_ID }; }
+        private boolean allowGrant;
+        private final android.net.Uri origin;
+        private final String[] requested;
+        MediaRequest() { this(false); }
+        MediaRequest(boolean allowGrant) {
+            this("https://browser.example", RESOURCE_PROTECTED_MEDIA_ID);
+            this.allowGrant = allowGrant;
+        }
+        MediaRequest(String origin, String... requested) {
+            this.origin = android.net.Uri.parse(origin);
+            this.requested = requested;
+        }
+        @Override public android.net.Uri getOrigin() { return origin; }
+        @Override public String[] getResources() { return requested; }
         @Override public void deny() { denials++; assertEquals("At most one denial", 1, denials); }
         @Override public void grant(String[] resources) {
-            grants++;
-            throw new AssertionError("This cancellation-only case must never grant");
+            assertTrue("Unexpected framework permission grant", allowGrant);
+            assertArrayEquals(requested, resources);
+            assertEquals("At most one grant", 1, ++grants);
         }
     }
 

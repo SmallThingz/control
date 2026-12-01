@@ -1,4 +1,4 @@
-//! QuickJS host bindings for read-only catalog queries and their own receipts.
+//! QuickJS host bindings for catalog queries, local mini-site management and their own receipts.
 use crate::{mcp_provider::ProviderRequest, script_engine, script_runs::ScriptRun, tools::Phone};
 use rmcp::{
     ServerHandler,
@@ -68,7 +68,7 @@ fn only(args: &JsonObject, fields: &[&str]) -> bool {
 enum Query {
     Mode,
     Catalog { submits: bool },
-    Apps,
+    Module,
     Receipt { wait: bool },
 }
 
@@ -95,6 +95,20 @@ impl Query {
                 Ok(Self::Catalog {
                     submits: args.contains_key("mode"),
                 })
+            }
+            "mcp" if args.get("source").and_then(Value::as_str) == Some("sites") => {
+                if !only(args, &["source", "tool", "arguments"]) {
+                    return Err("Unexpected mini-site call fields".into());
+                }
+                let op = args.get("tool").and_then(Value::as_str).ok_or("Expected a mini-site tool")?;
+                let mut body = match args.get("arguments") {
+                    None => JsonObject::new(),
+                    Some(Value::Object(params)) if !params.contains_key("op") => params.clone(),
+                    _ => return Err("Invalid mini-site arguments".into()),
+                };
+                body.insert("op".into(), json!(op));
+                crate::sites::SiteRequest::parse(body)?;
+                Ok(Self::Module)
             }
             "mcp" => {
                 if !only(args, &["source", "tool", "arguments"])
@@ -124,7 +138,7 @@ impl Query {
                     }
                     _ => return Err("unsupported js apps tool or catalog arguments".into()),
                 }
-                Ok(Self::Apps)
+                Ok(Self::Module)
             }
             "job"
                 if only(args, &["id", "receipt_proof", "op"])
@@ -312,6 +326,10 @@ impl Adapter {
         self.admitted()?;
         let label = if name == "mcp" {
             match args.get("tool").and_then(Value::as_str) {
+                Some("list") => "sites.list",
+                Some("read") => "sites.read",
+                Some("put") => "sites.put",
+                Some("remove") => "sites.remove",
                 Some("providers") => "apps.providers",
                 Some("discover") => "apps.discover",
                 Some("tools") => "apps.tools",
@@ -484,7 +502,7 @@ impl Adapter {
         let (name, submits) = match query {
             Query::Mode => ("mode", false),
             Query::Catalog { submits } => ("mcp_get", submits),
-            Query::Apps => ("mcp", true),
+            Query::Module => ("mcp", true),
             Query::Receipt { wait } => {
                 let args = self.receipts.get_args(&input, wait)?;
                 loop {

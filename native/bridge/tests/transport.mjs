@@ -289,7 +289,7 @@ export async function runTransport(mcp, device, store) {
   assert(truth(eq(tools["mcp"]["_meta"]["openai/fileParams"], ["file"])), "Transport assertion 205");
   assert(truth(tools["mcp_get"]["annotations"]["readOnlyHint"] === true), "Transport assertion 206");
   assert(truth(!truth(get(get(tools["mcp"], "annotations", {}), "readOnlyHint"))), "Transport assertion 207");
-  assert(truth(eq(Array.from((await call(one, "mcp_get"))["sources"]).map((item) => item["name"]), ["files", "ui", "requests", "apps"])), "Transport assertion 208");
+  assert(truth(eq(Array.from((await call(one, "mcp_get"))["sources"]).map((item) => item["name"]), ["files", "ui", "requests", "apps", "sites"])), "Transport assertion 208");
   var request_tools = catalog_by_name((await call(one, "mcp_get", {"name": "requests", "show_tools": true}))["tools"]);
   assert(truth(eq(setOf(request_tools), new Set(["show", "status", "cancel"]))), "Transport assertion 210");
   var continuations = new Set(["request_key", "receipt_continuation", "cancel_continuation"]);
@@ -318,13 +318,18 @@ export async function runTransport(mcp, device, store) {
     assert(truth(eq(schema["oneOf"], [{"required": ["ctx"]}, {"required": ["mode"]}])), "Transport assertion 229");
   }
   var ui_tools = catalog_by_name((await call(one, "mcp_get", {"name": "ui", "show_tools": true}))["tools"]);
-  assert(truth(eq(setOf(ui_tools), new Set(["show_controls", "open_termux", "browser_open", "browser_back", "browser_forward", "browser_reload", "browser_scroll", "browser_links", "browser_follow", "browser_snapshot", "browser_click", "browser_fill", "browser_enter", "cdp_status", "cdp_open", "cdp_back", "cdp_forward", "cdp_reload", "cdp_tabs", "cdp_select", "cdp_snapshot", "cdp_click", "cdp_fill", "cdp_enter", "cdp_scroll", "windows", "snapshot", "click", "scroll_forward", "scroll_backward", "set_text", "press_enter", "back", "home", "recents"]))), "Transport assertion 231");
+  assert(truth(eq(setOf(ui_tools), new Set(["show_controls", "open_termux", "browsers", "browser_open", "browser_back", "browser_forward", "browser_reload", "browser_scroll", "browser_links", "browser_follow", "browser_snapshot", "browser_click", "browser_fill", "browser_enter", "cdp_status", "cdp_open", "cdp_back", "cdp_forward", "cdp_reload", "cdp_tabs", "cdp_select", "cdp_snapshot", "cdp_click", "cdp_fill", "cdp_enter", "cdp_scroll", "windows", "snapshot", "click", "scroll_forward", "scroll_backward", "set_text", "press_enter", "back", "home", "recents"]))), "Transport assertion 231");
   var snapshot_tools = new Set(["browser_links", "browser_snapshot", "cdp_snapshot", "windows", "snapshot"]);
   var reference_tools = new Set(["browser_follow", "browser_click", "browser_fill", "browser_enter", "cdp_click", "cdp_fill", "cdp_enter", "click", "scroll_forward", "scroll_backward", "set_text", "press_enter", "back", "home", "recents"]);
   for (var [name, item] of Object.entries(ui_tools)) {
     var schema = item["inputSchema"];
     var properties = schema["properties"];
     var [required, optional] = [setOf(), setOf()];
+    if (name.startsWith("browser_") || name.startsWith("cdp_")) {
+      optional.add("browser");
+      assert.equal(properties.browser.type, "string");
+      assert.equal(properties.browser.maxLength, 255);
+    }
     if (truth(contains(new Set(["browser_open", "cdp_open"]), name))) {
       required.add("url");
       assert(truth(eq(properties["url"]["maxLength"], 2048)), "Transport assertion 250");
@@ -358,7 +363,7 @@ export async function runTransport(mcp, device, store) {
       }
     }
     assert(truth(eq(setOf(schema["required"]), required)), "Transport assertion 269");
-    assert(truth(eq(setOf(properties), union(union(continuations, required), optional))), "Transport assertion 270");
+    assert(truth(eq(setOf(properties), union(union(name === "browsers" ? setOf() : continuations, required), optional))), "Transport assertion 270");
     var dependencies = get(schema, "dependentRequired");
     if (truth(eq(name, "snapshot"))) {
       assert(truth(eq(dependencies, {"snapshot_id": ["ref_proof", "window_ref"], "ref_proof": ["snapshot_id", "window_ref"]})), "Transport assertion 273");

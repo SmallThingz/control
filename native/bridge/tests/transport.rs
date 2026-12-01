@@ -3,6 +3,15 @@ use tokio::net::TcpListener;
 
 #[tokio::test]
 async fn independent_mcp_and_phone_sessions() {
+    transport_test("tests/transport.mjs").await;
+}
+
+#[tokio::test]
+async fn mini_sites_over_authenticated_http() {
+    transport_test("tests/sites.mjs").await;
+}
+
+async fn transport_test(script: &'static str) {
     let mcp = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let phone = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let addresses = [
@@ -17,7 +26,7 @@ async fn independent_mcp_and_phone_sessions() {
     ));
     let status = tokio::task::spawn_blocking(move || {
         Command::new("node")
-            .arg("tests/transport.mjs")
+            .arg(script)
             .args(addresses)
             .status()
             .unwrap()

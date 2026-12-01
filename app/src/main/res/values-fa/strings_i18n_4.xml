@@ -58,15 +58,6 @@
     </plurals>
     <string name="rc_onboarding_connection_title">راه‌اندازی اتصال</string>
     <string name="rc_onboarding_connection_later">راه‌اندازی در زمانی دیگر</string>
-    <string name="rc_settings_browser_backend">مرورگر</string>
-    <string name="rc_settings_browser_builtin">داخلی</string>
-    <string name="rc_settings_browser_chromium">Chromium</string>
-    <string name="rc_settings_browser_choose">انتخاب مرورگر</string>
-    <string name="rc_settings_browser_package_label">%1$s (%2$s)</string>
-    <string name="rc_settings_browser_empty">مرورگر Chromium یافت نشد.</string>
-    <string name="rc_settings_browser_disable_builtin">غیرفعال کردن مرورگر داخلی</string>
-    <string name="rc_settings_browser_authorize">اجازهٔ اشکال‌زدایی مرورگر</string>
-    <string name="rc_settings_browser_unavailable">%1$s (در دسترس نیست)</string>
     <string name="rc_settings_agent_notifications">اعلان‌های عامل</string>
     <string name="rc_settings_agent_requests">اعلان درخواست‌ها</string>
     <string name="rc_settings_agent_overlays">نمایش درخواست‌ها روی برنامه‌های دیگر</string>

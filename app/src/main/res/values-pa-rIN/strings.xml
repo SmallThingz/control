@@ -348,15 +348,6 @@
     <string name="rc_settings_agent_overlays">ਬੇਨਤੀਆਂ ਹੋਰ ਐਪਾਂ ਉੱਤੇ ਦਿਖਾਓ</string>
     <string name="rc_settings_agent_requests">ਬੇਨਤੀਆਂ ਦੀਆਂ ਸੂਚਨਾਵਾਂ</string>
     <string name="rc_settings_apply">ਤਬਦੀਲੀਆਂ ਲਾਗੂ ਕਰੋ</string>
-    <string name="rc_settings_browser_authorize">ਬ੍ਰਾਊਜ਼ਰ ਡੀਬੱਗਿੰਗ ਨੂੰ ਅਧਿਕਾਰ ਦਿਓ</string>
-    <string name="rc_settings_browser_backend">ਬ੍ਰਾਊਜ਼ਰ</string>
-    <string name="rc_settings_browser_builtin">ਬਿਲਟ-ਇਨ</string>
-    <string name="rc_settings_browser_choose">ਬ੍ਰਾਊਜ਼ਰ ਚੁਣੋ</string>
-    <string name="rc_settings_browser_chromium">Chromium</string>
-    <string name="rc_settings_browser_disable_builtin">ਬਿਲਟ-ਇਨ ਬ੍ਰਾਊਜ਼ਰ ਬੰਦ ਕਰੋ</string>
-    <string name="rc_settings_browser_empty">ਕੋਈ Chromium ਬ੍ਰਾਊਜ਼ਰ ਨਹੀਂ ਮਿਲਿਆ।</string>
-    <string name="rc_settings_browser_package_label">%1$s (%2$s)</string>
-    <string name="rc_settings_browser_unavailable">%1$s (ਉਪਲਬਧ ਨਹੀਂ)</string>
     <string name="rc_settings_exports">ਇੰਪੋਰਟ ਅਤੇ ਐਕਸਪੋਰਟ</string>
     <string name="rc_settings_integration_apply_failed">ਕੁਝ ਇੰਟੀਗ੍ਰੇਸ਼ਨ ਤਬਦੀਲੀਆਂ ਲਾਗੂ ਕਰਨੀਆਂ ਬਾਕੀ ਹਨ। ਇੰਟੀਗ੍ਰੇਸ਼ਨ ਦੀ ਹਾਲਤ ਵੇਖ ਕੇ ਫਿਰ ਕੋਸ਼ਿਸ਼ ਕਰੋ।</string>
     <string name="rc_settings_integrations">ਇੰਟੀਗ੍ਰੇਸ਼ਨ</string>

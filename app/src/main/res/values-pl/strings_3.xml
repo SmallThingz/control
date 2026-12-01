@@ -110,15 +110,6 @@
     </plurals>
     <string name="rc_onboarding_connection_title">Konfiguracja połączenia</string>
     <string name="rc_onboarding_connection_later">Skonfiguruj później</string>
-    <string name="rc_settings_browser_backend">Przeglądarka</string>
-    <string name="rc_settings_browser_builtin">Wbudowana</string>
-    <string name="rc_settings_browser_chromium">Chromium</string>
-    <string name="rc_settings_browser_choose">Wybierz przeglądarkę</string>
-    <string name="rc_settings_browser_package_label">%1$s (%2$s)</string>
-    <string name="rc_settings_browser_empty">Nie znaleziono przeglądarki Chromium.</string>
-    <string name="rc_settings_browser_disable_builtin">Wyłącz wbudowaną przeglądarkę</string>
-    <string name="rc_settings_browser_authorize">Zezwól na debugowanie przeglądarki</string>
-    <string name="rc_settings_browser_unavailable">%1$s (niedostępna)</string>
     <string name="rc_settings_agent_notifications">Powiadomienia agentów</string>
     <string name="rc_settings_agent_requests">Powiadomienia o prośbach</string>
     <string name="rc_settings_agent_overlays">Pokazuj prośby nad innymi aplikacjami</string>

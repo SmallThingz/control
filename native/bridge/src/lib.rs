@@ -36,6 +36,7 @@ mod script_tools;
 mod skills;
 mod state;
 mod submissions;
+mod sites;
 mod tools;
 mod user_request;
 use axum::{
@@ -200,7 +201,7 @@ fn phone_request(hub: Arc<Mutex<Hub>>, uri: axum::http::Uri, v: Value) -> Result
                 (None, None) => {}
             }
             if let Some(Value::Object(backend)) = obj.get("cdp_backend") {
-                if backend.len() != 2 {
+                if backend.keys().any(|key| !matches!(key.as_str(), "package_name" | "revision" | "catalog")) {
                     return Err(StatusCode::BAD_REQUEST);
                 }
                 let field = |name| {
@@ -209,7 +210,12 @@ fn phone_request(hub: Arc<Mutex<Hub>>, uri: axum::http::Uri, v: Value) -> Result
                         .and_then(Value::as_str)
                         .ok_or(StatusCode::BAD_REQUEST)
                 };
+                let catalog = backend.get("catalog").map(|value| {
+                    serde_json::from_value::<state::BrowserCatalog>(value.clone())
+                        .ok().filter(|catalog| catalog.valid()).ok_or(StatusCode::BAD_REQUEST)
+                }).transpose()?;
                 h.observe_cdp_backend(field("package_name")?, field("revision")?)?;
+                if let Some(catalog) = catalog { h.observe_browser_catalog(catalog)?; }
             } else if obj.contains_key("cdp_backend") {
                 return Err(StatusCode::BAD_REQUEST);
             }

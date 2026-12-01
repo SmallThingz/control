@@ -110,15 +110,6 @@
     <string name="browser_reopen_closed_tab">बंद टैब फिर खोलें</string>
     <string name="rc_onboarding_connection_title">कनेक्शन सेटअप</string>
     <string name="rc_onboarding_connection_later">बाद में सेट अप करें</string>
-    <string name="rc_settings_browser_backend">ब्राउज़र</string>
-    <string name="rc_settings_browser_builtin">बिल्ट-इन</string>
-    <string name="rc_settings_browser_chromium">Chromium</string>
-    <string name="rc_settings_browser_choose">ब्राउज़र चुनें</string>
-    <string name="rc_settings_browser_package_label">%1$s (%2$s)</string>
-    <string name="rc_settings_browser_empty">कोई Chromium ब्राउज़र नहीं मिला।</string>
-    <string name="rc_settings_browser_disable_builtin">बिल्ट-इन ब्राउज़र बंद करें</string>
-    <string name="rc_settings_browser_authorize">ब्राउज़र डीबगिंग की अनुमति दें</string>
-    <string name="rc_settings_browser_unavailable">%1$s (उपलब्ध नहीं)</string>
     <string name="rc_settings_agent_notifications">एजेंट की सूचनाएँ</string>
     <string name="rc_settings_agent_requests">अनुरोधों की सूचनाएँ</string>
     <string name="rc_settings_agent_overlays">अनुरोध दूसरे ऐप्स के ऊपर दिखाएँ</string>

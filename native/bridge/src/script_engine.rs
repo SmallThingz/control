@@ -277,6 +277,25 @@ const START: &str = r#"
                 throw new TypeError("expected tools.mcp_get(args?)");
             return tools.call("mcp_get", args);
         },
+        sites: Object.freeze({
+            __proto__: null,
+            async list(args = {}) {
+                if (arguments.length > 1 || !isArgs(args)) throw new TypeError("expected tools.sites.list(args?)");
+                return tools.mcp("sites", "list", args);
+            },
+            async read(args) {
+                if (arguments.length !== 1 || !isArgs(args)) throw new TypeError("expected tools.sites.read(args)");
+                return tools.mcp("sites", "read", args);
+            },
+            async put(args) {
+                if (arguments.length !== 1 || !isArgs(args)) throw new TypeError("expected tools.sites.put(args)");
+                return tools.mcp("sites", "put", args);
+            },
+            async remove(args) {
+                if (arguments.length !== 1 || !isArgs(args)) throw new TypeError("expected tools.sites.remove(args)");
+                return tools.mcp("sites", "remove", args);
+            },
+        }),
         apps: Object.freeze({
             __proto__: null,
             async providers() {

@@ -126,11 +126,27 @@ Only the user can approve the change in the corresponding on-device dialog. The 
 
 Discover individual actions under `ui` with `mcp_get`. Use `mcp` with `source: "ui"` and the action as `tool`. Put action parameters in `arguments`. `open_termux` uses the Termux backend.
 
+### Browser choice
+
+Call `mcp` with `{"source":"ui","tool":"browsers"}` to read the current browser list directly. Each entry has an `id` and an `automation` capability. `connected` gives the default ID for this phone session, or null when no default is available. A ready, verified selected endpoint takes precedence over an enabled Control browser on the Android target. `selected_package` identifies the configured installed route even when its endpoint is offline.
+
+Omit `arguments.browser` or pass `"connected"` to use the default. Pass `"control"` or an exact listed package ID to choose a browser for one call. When sign-in matters, choose the browser where the user is already signed in.
+
+| Capability | Available operations |
+| --- | --- |
+| `visible_control` | Control's built-in browser actions while its presentation is authorized. |
+| `connected_endpoint` | Supported CDP actions on the selected verified endpoint, subject to current authorization. |
+| `selected_endpoint_requires_authorization` | The selected route must pass its existing endpoint and access checks before automation can run. |
+| `open_only` | `browser_open` or `cdp_open` with an HTTPS URL. Control must be visible and focused. |
+| `unavailable` | No browser action on this route. |
+
+For example, if discovery lists `org.example.browser` as `open_only`, send `{"source":"ui","tool":"browser_open","arguments":{"browser":"org.example.browser","url":"https://example.org/"}}` and read the job receipt. Android resolves the public browsable HTTPS handler again and opens the URL in that exact package. A completed receipt confirms the handoff. Tab inspection, input and navigation history require an automation-capable route.
+
 Android supports `show_controls`, `browser_open` (HTTPS `url`), `browser_back`, `browser_forward`, `browser_reload`, and `browser_scroll` (`direction` of `up` or `down`). The selected CDP browser supports `cdp_status` (receipt `detail` with `adapter`, `enabled`, and `ready`), `cdp_open` (HTTPS `url`), `cdp_back`, `cdp_forward`, and `cdp_reload`.
 
 For an installed browser, `cdp_status` identifies the selected `package_name`. `cdp_tabs` returns up to 40 eligible tabs with their IDs, titles, and URLs in a `cdp_tabs` receipt capped at 24 KiB. `cdp_select` takes a `target_id` from that list. `cdp_open` creates and selects a new tab. Selection and successful navigation return `cdp_selection` with `selected_target`. Installed-browser operations can use the live background command lease and require the selected browser's verified CDP endpoint and current Shizuku permission.
 
-A bridge advertises `cdp_backend_supported: true` in its `/phone/session` response. The phone then reports its committed selection on `/phone/poll` as `cdp_backend` with `package_name` (empty for the built-in browser) and the 32-hex `revision` of that selection. Switching selection cancels queued CDP work and marks claimed work unknown. Built-in browser CDP remains subject to visible-app admission.
+A bridge advertises `cdp_backend_supported: true` in its `/phone/session` response. The phone then reports its committed selection on `/phone/poll` as `cdp_backend` with `package_name` (empty for the built-in browser) and the 32-hex `revision` of that selection. A bridge advertising `browser_catalog_supported: true` also accepts an optional `cdp_backend.catalog` containing `built_in`, `selected_ready`, and up to 64 public HTTPS handler package IDs in `packages`. Switching selection cancels queued browser work and marks claimed work unknown. Built-in browser CDP remains subject to visible-app admission.
 
 A completed `browser_links` result includes a current `snapshot` with `origin`, `can_go_back`, `can_go_forward`, `ad_blocking`, and `links`. Each listed link has a `label` and an opaque `ref` for `browser_follow`. The app independently rejects refs after local navigation or document changes and reports `unavailable`.
 
@@ -281,3 +297,18 @@ The targeted result contains normal node refs for click, text, Enter and scroll;
 it never advertises global Back/Home/Recents. No other operation accepts
 `window_ref`. New discovery, dispatch, authorization withdrawal and stale-window
 handling retire old references; unknown dispatched actions must not be replayed.
+
+## Local browser apps
+
+The authenticated `sites` source queues library operations on the paired Android target. Read the terminal job’s `site_result` for the outcome of the operation.
+
+| Tool | Arguments | Result |
+| --- | --- | --- |
+| `sites/list` | Optional `after` ID | Up to 16 ID/title pairs in ID order and `next_after` |
+| `sites/put` | `id`, `title`, `html` | ID and title after the complete HTML document was saved |
+| `sites/read` | `id`, optional UTF-8 byte `offset` | Title, HTML chunk, origin, SHA-256, total bytes and `next_offset` |
+| `sites/remove` | `id` | ID and boolean `removed` |
+
+IDs allow 1–64 lowercase ASCII letters or digits separated by single hyphens. Titles allow up to 256 UTF-8 bytes and each write accepts 1–32,768 UTF-8 bytes of HTML. Reads return up to 4,096 UTF-8 bytes. Pass the returned offset until it is null. If the origin or document digest changes between chunks, restart the read. Domain errors appear as `op: "error"` with `not_found`, `invalid_offset`, or `library_full`.
+
+The reader returns the viewer’s exact HTTPS origin. API servers can allow it in their CORS configuration. Each app keeps this origin through updates and gets a fresh one if deleted and recreated. Embedded page scripts use ordinary web APIs. An agent manages the library through Control's authenticated MCP connection.

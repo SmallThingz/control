@@ -201,6 +201,15 @@ public class PhoneHistoryLimitHostTest {
 
     @Test public void committedReaderFollowsApplyAndUsesOriginalDuringRollback() throws Exception {
         var context = RuntimeEnvironment.getApplication();
+        // An older install or imported backup can retain browser preferences after the picker is gone.
+        var targetPrefs = context.getSharedPreferences("rc.target-selection", android.content.Context.MODE_PRIVATE);
+        var revision = "763bebc9e4de442d87aba5c1a583c286";
+        assertTrue(targetPrefs.edit().putString("browser_backend_package", "com.example.browser")
+            .putBoolean("browser_disable_builtin", false).putString("browser_backend_revision", revision).commit());
+        var sitePrefs = BrowserContentBackupKt.browserContentPreferences(context);
+        assertTrue(sitePrefs.edit().putBoolean("javascript", false).commit());
+        var savedTargets = Map.copyOf(targetPrefs.getAll());
+        var savedContent = Map.copyOf(sitePrefs.getAll());
         var draft = new SettingsThemeDraft<Integer>();
         assertEquals(4096, ControlImportKt.phoneHistoryLimit(context));
         draft.select(8192, 4096);
@@ -208,6 +217,8 @@ public class PhoneHistoryLimitHostTest {
         ControlImportKt.persistPhoneSettings(context, null, null, null, null, Map.of(), null,
             null, null, null, null, draft.getSelected(), null);
         assertEquals(8192, ControlImportKt.phoneHistoryLimit(context));
+        assertEquals(savedTargets, targetPrefs.getAll());
+        assertEquals(savedContent, sitePrefs.getAll());
         assertEquals(8192, ControlImportKt.controlSettingsBackup(context, null).getInt("scriptHistoryLimit"));
 
         var journal = ControlImportKt.pendingSettingsImport(context);

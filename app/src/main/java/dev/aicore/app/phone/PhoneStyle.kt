@@ -112,9 +112,6 @@ internal class PhoneStyle(
     fun toggle(label: TextView, changed: (Boolean) -> Unit) = widgets.toggle(label, changed)
     fun toggle(label: TextView, detail: TextView?, changed: (Boolean) -> Unit) = widgets.toggle(label, detail, changed)
     fun bindToggle(row: NativeToggleRow, checked: Boolean, enabled: Boolean = true) = widgets.bindToggle(row, checked, enabled)
-    fun settingsSegments(inputAllowed: () -> Boolean): NativeSegmentedControl = widgets.settingsSegments(inputAllowed)
-    fun selectorRow(label: String, selector: NativeSegmentedControl, titleAction: View? = null): View =
-        widgets.selectorRow(label, selector, titleAction)
     fun input() = widgets.input()
     fun labeledInput(label: String, editor: NativeTextField) = widgets.labeledInput(label, editor)
     fun joinedInputs(vararg inputs: Pair<String, NativeTextField>): View = widgets.joinedInputs(*inputs)

@@ -1,0 +1,11 @@
+<resources>
+    <string name="browser_apps_title">Aplikasi</string>
+    <string name="browser_apps_back_to_list">Kembali ke daftar aplikasi</string>
+    <string name="browser_apps_empty">Belum ada aplikasi</string>
+    <string name="browser_apps_empty_detail">Minta agen yang terhubung untuk membuat aplikasi browser.</string>
+    <string name="browser_apps_reload_list">Muat ulang daftar aplikasi</string>
+    <string name="browser_apps_loading">Memuat aplikasi…</string>
+    <string name="browser_apps_loading_site">Membuka aplikasi…</string>
+    <string name="browser_apps_unavailable">Aplikasi tidak dapat dibuka.</string>
+    <string name="browser_apps_missing">Aplikasi ini tidak lagi tersedia.</string>
+</resources>

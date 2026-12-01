@@ -1,0 +1,11 @@
+<resources>
+    <string name="browser_apps_title">應用程式</string>
+    <string name="browser_apps_back_to_list">返回應用程式清單</string>
+    <string name="browser_apps_empty">目前沒有應用程式</string>
+    <string name="browser_apps_empty_detail">請讓已連線的 AI 代理為瀏覽器建立一個應用程式。</string>
+    <string name="browser_apps_reload_list">重新載入應用程式清單</string>
+    <string name="browser_apps_loading">正在載入應用程式…</string>
+    <string name="browser_apps_loading_site">正在開啟應用程式…</string>
+    <string name="browser_apps_unavailable">無法開啟應用程式。</string>
+    <string name="browser_apps_missing">這個應用程式已無法使用。</string>
+</resources>

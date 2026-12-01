@@ -16,9 +16,9 @@ Control can host MCP directly on Android or connect through an outbound tunnel. 
 
 For Cloudflare in ChatGPT, copy the **MCP server URL**, choose OAuth and leave the advanced client fields empty. Control supports automatic client identification (CIMD) and asks you to approve the connection on your phone. For explicit client configuration, copy the generated **OAuth client ID** and leave the secret empty. **Rotate all fallback credentials** stages new Control credentials together until you select **Apply**. Cloudflare supplies the connector token when you select a tunnel. [Cloudflare setup](docs/cloudflare-setup.md)
 
-Use `mode` to check the connection, `cd` to select a phone working directory, and `context` to read project instructions. Use `exec` to run commands, `interact` to manage command output and input, and `read`, `write`, and `patch` for UTF-8 files. Use `mcp_get` to discover the `files`, `ui`, and `apps` sources, then call their tools with `mcp`. Use `job` for request outcomes and cancellation. [Android MCP profile](docs/ANDROID_MCP.md)
+Use `mode` to check the connection, `cd` to select a phone working directory, and `context` to read project instructions. Use `exec` to run commands, `interact` to manage command output and input, and `read`, `write`, and `patch` for UTF-8 files. Use `mcp_get` to discover the `files`, `ui`, `apps`, and `sites` sources, then call their tools with `mcp`. Use `job` for request outcomes and cancellation. [Android MCP profile](docs/ANDROID_MCP.md)
 
-Use `js` to parse and filter tool output with embedded QuickJS, or run multiple read-only Control and app-discovery queries in a loop. Use `apps/batch` for a fixed sequence of app calls with result bindings. [Scripting Control tools from MCP or Bash](docs/scripting.md)
+Use `js` to parse and filter tool output with embedded QuickJS, query connected apps, or manage local browser apps. Use `apps/batch` for a fixed sequence of app calls with result bindings. [Scripting Control tools from MCP or Bash](docs/scripting.md)
 
 An agent can ask to disconnect an active app integration. Control shows the app name and package on your phone. Choose **Allow** to switch off the integration and revoke its access, or **Deny** to keep it connected. [Integration settings requests](docs/ANDROID_MCP.md#agent-requested-disconnection)
 
@@ -27,6 +27,14 @@ Use the private `ctx` from `cd` with later commands and file operations, or supp
 Android can restore an authorized background connection after a restart or app update. The tunnel can report status before the first unlock. After unlock, control rechecks the previously enabled targets and adds them as they become available. Shizuku must use the broker UID approved at Start. Current requests keep running when a target rejoins.
 
 Previously admitted App control pauses while the screen is locked or Accessibility is reconnecting. It resumes after unlock and permission checks, without replaying input. Old UI references must be replaced with a new snapshot. Stop or revoking the Accessibility permission ends that admission; granting permission alone does not start a new session.
+
+## Browser
+
+Open the browser’s own Settings to toggle dark websites independently of the rest of Control. WebView uses a site’s dark theme when available and can darken eligible light pages.
+
+For agent navigation, `ui/browsers` lists the connected browser and supported routes. Browser calls use the connected route by default. Pass `browser: "control"` for Control’s built-in browser, or a reported Android package for operations it supports. For a task that needs a login, use the browser where the user is already signed in.
+
+**Apps** on the right of the browser toolbar opens local sites created for you. An agent can create a self-contained HTML app, update it in place, or remove it using the `sites` MCP source. Apps run while open and have their own website storage. To call an HTTPS API, configure that server to allow the exact origin returned by `sites/read`. [Local app scripting example](docs/scripting.md#local-browser-apps)
 
 ## Build
 

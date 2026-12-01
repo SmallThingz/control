@@ -1,0 +1,11 @@
+<resources>
+    <string name="browser_apps_title">Приложения</string>
+    <string name="browser_apps_back_to_list">Вернуться к списку приложений</string>
+    <string name="browser_apps_empty">Приложений пока нет</string>
+    <string name="browser_apps_empty_detail">Попросите подключённого агента создать приложение для браузера.</string>
+    <string name="browser_apps_reload_list">Обновить список приложений</string>
+    <string name="browser_apps_loading">Загрузка приложений…</string>
+    <string name="browser_apps_loading_site">Открытие приложения…</string>
+    <string name="browser_apps_unavailable">Не удалось открыть приложения.</string>
+    <string name="browser_apps_missing">Это приложение больше недоступно.</string>
+</resources>

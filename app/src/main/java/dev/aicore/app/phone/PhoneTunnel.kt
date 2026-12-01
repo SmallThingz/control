@@ -6,6 +6,7 @@ import android.os.SystemClock
 import android.util.Log
 import dev.aicore.app.BuildConfig
 import dev.aicore.app.R
+import org.json.JSONObject
 import java.io.InputStream
 import java.io.File
 import java.net.HttpURLConnection
@@ -14,6 +15,8 @@ import java.net.Proxy
 import java.net.ServerSocket
 import java.net.URL
 import java.nio.file.Files
+import java.time.Duration
+import java.time.Instant
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
@@ -381,13 +384,13 @@ internal object PhoneTunnel {
                 return
             }
         }
-        val ready = child.port()?.let { port ->
-            when (child.provider) {
-                TunnelProvider.CHATGPT -> healthy(port, "readyz") && healthy(port, "metrics")
-                TunnelProvider.CLOUDFLARE -> healthy(port, "ready")
-                TunnelProvider.LOCAL -> false
-            }
-        } == true
+        val port = child.port()
+        val locallyReady = child.provider == TunnelProvider.CHATGPT && port != null && healthy(port, "readyz")
+        val ready = port != null && when (child.provider) {
+            TunnelProvider.CHATGPT -> locallyReady && healthy(port, "metrics")
+            TunnelProvider.CLOUDFLARE -> healthy(port, "ready")
+            TunnelProvider.LOCAL -> false
+        }
         val now = SystemClock.elapsedRealtime()
         if (ready) {
             state = State.CONNECTED
@@ -398,7 +401,16 @@ internal object PhoneTunnel {
             if (child.unhealthySince == 0L) child.unhealthySince = now
             val duration = now - child.unhealthySince
             if (duration >= 60_000) {
-                Log.w("PhoneTunnel", "stage=health-timeout provider=${child.provider.name}")
+                // A lost upstream connection can leave the last successful poll stale. The client
+                // already retries in place. Replacing it here also terminates active deliveries.
+                if (locallyReady && port != null && healthy(port, "health/control-plane")) {
+                    state = State.RETRYING
+                    child.unhealthySince = now
+                    schedule(ticket, 2, backOff = false)
+                    return
+                }
+                val reason = if (locallyReady) "poll_stalled" else "local_readiness"
+                Log.w("PhoneTunnel", "stage=health-timeout provider=${child.provider.name} reason=$reason")
                 state = State.RETRYING
                 if (!closeChild()) {
                     worker.schedule({ if (ticket == generation) restart() }, 2, TimeUnit.SECONDS)
@@ -481,15 +493,52 @@ internal object PhoneTunnel {
             connection.connectTimeout = 1200
             connection.readTimeout = 1200
             connection.instanceFollowRedirects = false
-            connection.responseCode == 200 && (path != "metrics" || connection.inputStream.use {
-                val deadline = SystemClock.elapsedRealtime() + 1200
-                hasRecentTunnelPoll(it, System.currentTimeMillis() / 1000.0) {
-                    SystemClock.elapsedRealtime() >= deadline
+            connection.useCaches = false
+            val deadline = SystemClock.elapsedRealtime() + 1200
+            connection.responseCode == 200 && when (path) {
+                "metrics" -> connection.inputStream.use { input ->
+                    hasRecentTunnelPoll(input, System.currentTimeMillis() / 1000.0) { SystemClock.elapsedRealtime() >= deadline }
                 }
-            })
+                "health/control-plane" -> connection.inputStream.use { input ->
+                    // The pinned connector caps a component response at 24 KiB.
+                    val buffer = ByteArray(24 * 1024 + 1)
+                    var used = 0
+                    while (used < buffer.size && SystemClock.elapsedRealtime() < deadline) {
+                        val count = input.read(buffer, used, buffer.size - used)
+                        if (count == -1) return@use chatGptPollerRecovering(JSONObject(String(buffer, 0, used, Charsets.UTF_8)))
+                        if (count == 0) return@use false
+                        used += count
+                    }
+                    false
+                }
+                else -> true
+            }
         } finally { connection.disconnect() }
     }.getOrDefault(false)
 }
+
+/** Local v0.0.21 control-plane health at the instant the connector took its snapshot. */
+internal fun chatGptPollerRecovering(body: JSONObject, now: Instant = Instant.now()): Boolean = runCatching {
+    if (body.opt("schema_version") != 1 || body.opt("component") != "control-plane") return false
+    val snapshot = Instant.parse(body.getString("snapshot_at"))
+    if (Duration.between(snapshot, now).abs() > Duration.ofSeconds(5)) return false
+    val observed = Instant.parse(body.getString("observed_at"))
+    val age = Duration.between(observed, snapshot).toMillis()
+    if (age < 0) return false
+    val details = body.getJSONObject("details")
+    when (body.getString("state")) {
+        "polling" -> {
+            val deadline = (details.opt("deadline_seconds") as? Number)?.toDouble() ?: return false
+            deadline > 0 && deadline <= 600 && age <= deadline * 1000
+        }
+        "backoff" -> {
+            val retry = Instant.parse(details.getString("next_retry"))
+            !snapshot.isAfter(retry) && Duration.between(observed, retry) <= Duration.ofMinutes(1)
+        }
+        "backpressured", "idle" -> age <= 2_000
+        else -> false
+    }
+}.getOrDefault(false)
 
 private const val pollMetricName = "commands_poll_last_successful_timestamp_seconds"
 private val pollMetric = Regex("""^commands_poll_last_successful_timestamp_seconds(?:\{[^\r\n]*\})?[ \t]+(\S+)""")

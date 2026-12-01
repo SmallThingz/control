@@ -7,6 +7,7 @@ use crate::{
     },
     report::{McpResult, Report},
     submissions::Submissions,
+    sites::SiteRequest,
     user_request::UserRequest,
 };
 use axum::http::StatusCode;
@@ -101,6 +102,7 @@ pub fn allowed_action(target: &str, action: &str) -> bool {
                     action,
                     "show_controls"
                         | "browser_open"
+                        | "browser_open_external"
                         | "browser_back"
                         | "browser_forward"
                         | "browser_reload"
@@ -131,6 +133,7 @@ pub fn allowed_action(target: &str, action: &str) -> bool {
                         | "cdp_select"
                         | "mcp_provider"
                         | "user_request"
+                        | "site_request"
                 )
         }
         _ => false,
@@ -202,6 +205,8 @@ pub struct Action {
     pub url: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub target_id: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub browser_package: Option<String>,
     #[serde(
         default,
         deserialize_with = "present_window_ref",
@@ -224,6 +229,8 @@ pub struct Action {
     provider_request: Option<ProviderRequest>,
     #[serde(skip_deserializing, skip_serializing_if = "Option::is_none")]
     user_request: Option<UserRequest>,
+    #[serde(skip_deserializing, skip_serializing_if = "Option::is_none")]
+    site_request: Option<SiteRequest>,
 }
 fn present_window_ref<'de, D: serde::Deserializer<'de>>(
     deserializer: D,
@@ -243,6 +250,10 @@ impl Action {
         {
             return false;
         }
+        if (self.action == "browser_open_external") != self.browser_package.is_some()
+            || self.browser_package.as_deref().is_some_and(|id| !crate::report::valid_cdp_package(id)) {
+            return false;
+        }
         if (self.action == "cdp_select") != self.target_id.is_some()
             || self
                 .target_id
@@ -251,6 +262,13 @@ impl Action {
         {
             return false;
         }
+        if self.action == "site_request" {
+            return self.url.is_none() && self.direction.is_none() && self.text.is_none()
+                && self.reference.is_none() && self.command.is_none() && self.file.is_none()
+                && self.process.is_none() && self.provider_request.is_none() && self.user_request.is_none()
+                && self.site_request.as_ref().is_some_and(|r| r.validate().is_ok());
+        }
+        if self.site_request.is_some() { return false; }
         if self.action == "user_request" {
             return self.url.is_none()
                 && self.direction.is_none()
@@ -353,7 +371,7 @@ impl Action {
             return false;
         }
         match self.action.as_str() {
-            "browser_open" | "cdp_open" => {
+            "browser_open" | "cdp_open" | "browser_open_external" => {
                 self.direction.is_none()
                     && self.url.as_ref().is_some_and(|s| {
                         s.len() <= 2048
@@ -464,6 +482,20 @@ pub enum CommandAdmission {
     PresentationUnavailable,
 }
 
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrowserCatalog {
+    built_in: bool,
+    selected_ready: bool,
+    packages: Vec<String>,
+}
+
+impl BrowserCatalog {
+    pub fn valid(&self) -> bool {
+        self.packages.len() <= 64 && self.packages.iter().all(|id| crate::report::valid_cdp_package(id))
+    }
+}
+
 struct Session {
     id: String,
     script_runs: crate::script_runs::ScriptRuns,
@@ -477,6 +509,7 @@ struct Session {
     command_admission: Option<(CommandAdmission, Duration)>,
     cdp_backend: Option<String>,
     cdp_backend_revision: Option<String>,
+    browser_catalog: Option<BrowserCatalog>,
     seen: Duration,
     directories: VecDeque<Directory>,
     process_modes: Vec<String>,
@@ -1032,6 +1065,7 @@ impl Hub {
         let id = random_id();
         let mut response = json!({"session":id,"workspace_unknown":true,"root_shell":true,"command_admission":true});
         response["process_output_end_v1"] = json!(true);
+        response["browser_catalog_supported"] = json!(true);
         response["cdp_backend_supported"] = json!(true);
         response["user_requests_supported"] = json!(true);
         response["script_history_limit_supported"] = json!(true);
@@ -1061,6 +1095,7 @@ impl Hub {
             command_admission: None,
             cdp_backend: None,
             cdp_backend_revision: None,
+            browser_catalog: None,
             seen,
             directories: VecDeque::new(),
             process_modes,
@@ -1234,6 +1269,7 @@ impl Hub {
             Action {
                 action: "user_request".into(),
                 url: None,
+                browser_package: None,
                 target_id: None,
                 window_ref: None,
                 direction: None,
@@ -1244,6 +1280,36 @@ impl Hub {
                 process: None,
                 provider_request: None,
                 user_request: Some(request),
+                site_request: None,
+            },
+            continuations,
+        )
+    }
+
+    pub fn submit_site(
+        &mut self,
+        owner: &str,
+        request: SiteRequest,
+        continuations: Continuations,
+    ) -> Result<Value, &'static str> {
+        self.submit(
+            owner,
+            "android",
+            Action {
+                action: "site_request".into(),
+                url: None,
+                browser_package: None,
+                target_id: None,
+                window_ref: None,
+                direction: None,
+                text: None,
+                reference: None,
+                command: None,
+                file: None,
+                process: None,
+                provider_request: None,
+                user_request: None,
+                site_request: Some(request),
             },
             continuations,
         )
@@ -1289,6 +1355,7 @@ impl Hub {
             Action {
                 action: "mcp_provider".into(),
                 url: None,
+                browser_package: None,
                 target_id: None,
                 window_ref: None,
                 direction: None,
@@ -1298,10 +1365,72 @@ impl Hub {
                 file: None,
                 process: None,
                 provider_request: Some(request),
+                site_request: None,
                 user_request: None,
             },
             continuations,
         )
+    }
+
+    pub fn observe_browser_catalog(&mut self, catalog: BrowserCatalog) -> Result<(), StatusCode> {
+        self.session.as_mut().ok_or(StatusCode::CONFLICT)?.browser_catalog = Some(catalog);
+        Ok(())
+    }
+
+    pub fn browsers(&self) -> Result<Value, &'static str> {
+        let session = self.session.as_ref().ok_or("Phone session is disconnected")?;
+        let catalog = session.browser_catalog.as_ref().ok_or("Browser discovery is unavailable for this phone session")?;
+        let selected = session.cdp_backend.as_deref();
+        let connected = self.connected_browser(catalog, selected);
+        let mut browsers = vec![json!({"id":"control","automation":if catalog.built_in && self.permits("android") { "visible_control" } else { "unavailable" }})];
+        if let Some(package) = selected {
+            browsers.push(json!({"id":package,"automation":if catalog.selected_ready { "connected_endpoint" } else { "selected_endpoint_requires_authorization" }}));
+        }
+        for package in &catalog.packages {
+            if Some(package.as_str()) != selected {
+                browsers.push(json!({"id":package,"automation":if self.permits("android") { "open_only" } else { "unavailable" }}));
+            }
+        }
+        Ok(json!({"connected":connected,"selected_package":selected,"browsers":browsers}))
+    }
+
+    fn connected_browser<'a>(&self, catalog: &BrowserCatalog, selected: Option<&'a str>) -> Option<&'a str> {
+        selected.filter(|_| catalog.selected_ready).or_else(|| {
+            (catalog.built_in && self.permits("android")).then_some("control")
+        })
+    }
+
+    pub fn browser_action(&self, action: &str, browser: Option<&str>) -> Result<String, &'static str> {
+        let session = self.session.as_ref().ok_or("Phone session is disconnected")?;
+        let Some(catalog) = &session.browser_catalog else {
+            return if browser.is_none() { Ok(action.to_owned()) } else { Err("Browser choice is unavailable for this phone session") };
+        };
+        let selected = session.cdp_backend.as_deref();
+        let target = match browser {
+            None | Some("connected") => self.connected_browser(catalog, selected).ok_or("No browser is connected to this phone session")?,
+            Some(id) => id,
+        };
+        let (_, operation) = action.split_once('_').ok_or("Invalid browser action")?;
+        if target == "control" {
+            if !catalog.built_in { return Err("Control browser is disabled"); }
+            if action.starts_with("browser_") || selected.is_none() {
+                return Ok(action.to_owned());
+            }
+            if matches!(operation, "tabs" | "select" | "status") {
+                return Err("This operation is unavailable for the Control browser");
+            }
+            return Ok(format!("browser_{operation}"));
+        }
+        if Some(target) != selected {
+            if operation == "open" && self.permits("android") && catalog.packages.iter().any(|id| id == target) {
+                return Ok("browser_open_external".into());
+            }
+            return Err("Browser automation is unavailable for this package. Choose an authorized browser from ui/browsers");
+        }
+        if matches!(operation, "links" | "follow") {
+            return Err("Link listing and following are unavailable on this browser");
+        }
+        Ok(format!("cdp_{operation}"))
     }
 
     pub fn observe_cdp_backend(&mut self, backend: &str, revision: &str) -> Result<(), StatusCode> {
@@ -1326,12 +1455,12 @@ impl Hub {
             if self.last_snapshot.as_ref().is_some_and(|id| {
                 self.jobs
                     .iter()
-                    .any(|job| &job.id == id && job.action.action == "cdp_snapshot")
+                    .any(|job| &job.id == id && matches!(job.action.action.as_str(), "cdp_snapshot" | "browser_snapshot" | "browser_links"))
             }) {
                 self.last_snapshot = None;
             }
             for job in &mut self.jobs {
-                if job.active() && job.action.action.starts_with("cdp_") {
+                if job.active() && (job.action.action.starts_with("cdp_") || job.action.action.starts_with("browser_")) {
                     job.ui_revoked = true;
                     job.stage = if job.stage == "claimed" {
                         "unknown"
@@ -1356,6 +1485,7 @@ impl Hub {
         let action = Action {
             action: "file_op".into(),
             url: None,
+            browser_package: None,
             target_id: None,
             window_ref: None,
             direction: None,
@@ -1365,6 +1495,7 @@ impl Hub {
             file: Some(file),
             process: None,
             provider_request: None,
+            site_request: None,
             user_request: None,
         };
         self.submit_with_uid(owner, target, action, continuations, expected_uid)
@@ -1385,6 +1516,7 @@ impl Hub {
             }
             .into(),
             url: None,
+            browser_package: None,
             target_id: None,
             window_ref: None,
             direction: None,
@@ -1394,6 +1526,7 @@ impl Hub {
             file: None,
             process: Some(process),
             provider_request: None,
+            site_request: None,
             user_request: None,
         };
         self.submit_with_uid(owner, target, action, continuations, expected_uid)
@@ -1489,6 +1622,11 @@ impl Hub {
             .is_some_and(|session| session.cdp_backend.is_some());
         let installed_browser_action =
             installed_cdp && target == "android" && action.action.starts_with("cdp_");
+        if let Some(package) = &action.browser_package {
+            if self.browser_action("browser_open", Some(package))?.as_str() != "browser_open_external" {
+                return Err("Public browser route is unavailable");
+            }
+        }
         if action.action == "user_request" {
             if !self.user_requests_supported() {
                 return Err("User requests are unavailable for this phone session");
@@ -1945,6 +2083,7 @@ impl Hub {
                     | "browser_enter"
                     | "mcp_provider"
                     | "user_request"
+                    | "site_request"
             ) || cross_app_action(&j.action.action)
                 || cdp_mutating_action(&j.action.action)))
         {
@@ -1989,6 +2128,13 @@ impl Hub {
                 }
                 ("completed", _, _) => false,
                 (_, None, _) => true,
+                _ => false,
+            }
+        } else if let Some(request) = &j.action.site_request {
+            match (outcome, &report) {
+                ("completed", Some(Report::SiteResult(result))) => result.valid(request),
+                ("completed", _) => false,
+                (_, None) => true,
                 _ => false,
             }
         } else if let Some(request) = &j.action.user_request {
@@ -2851,6 +2997,37 @@ mod tests {
             hub.submit("owner", "android", snapshot, Continuations::default())
                 .is_err()
         );
+    }
+
+    #[test]
+    fn browser_choice_uses_only_connected_or_enabled_control() {
+        let mut hub = paired_with_test_clock();
+        let package = "org.example.selected";
+        let other = "org.example.other";
+        assert!(hub.browser_action("browser_open", Some(package)).is_err());
+        hub.observe_cdp_backend(package, "10000000000000000000000000000000").unwrap();
+        hub.observe_browser_catalog(BrowserCatalog { built_in: true, selected_ready: true, packages: vec![other.into(), package.into()] }).unwrap();
+        let catalog = hub.browsers().unwrap();
+        assert_eq!(catalog["connected"], package);
+        assert_eq!(catalog["browsers"][2], json!({"id":other,"automation":"open_only"}));
+        for browser in [None, Some("connected"), Some(package)] {
+            assert_eq!(hub.browser_action("browser_open", browser).unwrap(), "cdp_open");
+        }
+        assert_eq!(hub.browser_action("cdp_open", Some("control")).unwrap(), "browser_open");
+        assert!(hub.browser_action("cdp_tabs", Some("control")).is_err());
+        assert!(hub.browser_action("cdp_tabs", Some(other)).is_err());
+        assert_eq!(hub.browser_action("browser_open", Some(other)).unwrap(), "browser_open_external");
+        assert!(hub.browser_action("browser_open", Some("unknown")).is_err());
+        assert!(hub.browser_action("browser_links", None).is_err());
+        hub.observe_browser_catalog(BrowserCatalog { built_in: false, selected_ready: false, packages: vec![] }).unwrap();
+        assert!(hub.browser_action("browser_open", Some("control")).is_err());
+        hub.observe_cdp_backend(other, "20000000000000000000000000000000").unwrap();
+        assert!(hub.browser_action("cdp_tabs", Some(package)).is_err());
+        assert!(hub.browsers().unwrap()["connected"].is_null());
+        assert!(hub.browser_action("browser_open", None).is_err());
+        hub.observe_browser_catalog(BrowserCatalog { built_in: true, selected_ready: false, packages: vec![] }).unwrap();
+        assert_eq!(hub.browsers().unwrap()["connected"], "control");
+        assert_eq!(hub.browser_action("cdp_open", None).unwrap(), "browser_open");
     }
 
     fn window_test_hub() -> Hub {

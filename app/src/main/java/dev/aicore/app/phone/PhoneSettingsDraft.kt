@@ -93,42 +93,6 @@ internal class SettingsThemeDraft<T : Any> {
     fun discard() { selected = null }
 }
 
-
-internal data class RetainedBrowserDraft(
-    val preferences: PhoneBrowserPreferences?,
-    val chromiumPackage: String?,
-)
-
-internal class SettingsBrowserDraft {
-    private val values = SettingsThemeDraft<PhoneBrowserPreferences>()
-    private var chromiumPackage: String? = null
-
-    val selected get() = values.selected
-    val isDirty get() = values.isDirty
-
-    fun displayed(saved: PhoneBrowserPreferences) = values.displayed(saved)
-
-    fun packageForChromium(saved: PhoneBrowserPreferences, onlyCandidate: () -> String?): String? =
-        chromiumPackage ?: saved.packageName?.takeIf { it.isNotEmpty() } ?: onlyCandidate()
-
-    fun select(value: PhoneBrowserPreferences, saved: PhoneBrowserPreferences): Boolean {
-        if (value.usesChromium && value.packageName != null) chromiumPackage = value.packageName
-        return values.select(value, saved)
-    }
-
-    fun retain() = RetainedBrowserDraft(values.selected, chromiumPackage)
-
-    fun restore(retained: RetainedBrowserDraft?, saved: PhoneBrowserPreferences) {
-        values.restore(retained?.preferences, saved)
-        chromiumPackage = retained?.chromiumPackage
-    }
-
-    fun discard() {
-        values.discard()
-        chromiumPackage = null
-    }
-}
-
 /** A no-op commit may acknowledge an already matching connection. Receipt failure cannot undo a save. */
 internal fun applyPhoneSettingsAndAcknowledge(
     commit: () -> Unit,
@@ -217,7 +181,6 @@ internal class RetainedPhoneSettingsDraft(
     val integrations: RetainedSettingsIntegrationConsent,
     val applyOperation: SettingsApplyOperation?,
     val clientTokenRotation: ClientTokenRotation?,
-    val browser: RetainedBrowserDraft,
     val requestPreferences: AgentRequestPreferences?,
     val cloudflareMode: CloudflareConnectionMode? = null,
     val cloudflareSetup: PhoneCloudflareSetup? = null,

@@ -28,7 +28,7 @@ node scripts/control-mcp.mjs js catalog.js | jq '.result'
 
 For data you already have, put a literal in the script, for example `return [2, 5, 8].filter(n => n > 4)`.
 
-The available queries are `tools.mode()`, `tools.mcp_get(args)`, `tools.apps.providers()`, `tools.apps.discover()`, and `tools.apps.tools(args)`. Use `tools.wait(receipt)` for queued discoveries from the same script. The generic forms `tools.call(name, args)` and `tools.mcp("apps", operation, args)` support the same reads.
+The discovery queries are `tools.mode()`, `tools.mcp_get(args)`, `tools.apps.providers()`, `tools.apps.discover()`, and `tools.apps.tools(args)`. Use `tools.wait(receipt)` for queued discoveries from the same script. The generic forms `tools.call(name, args)` and `tools.mcp("apps", operation, args)` support the same reads.
 
 Across calls in the same paired conversation, use `state.save(key, value, ttlSeconds)` and `state.load(key)` for temporary JSON. An omitted TTL gives 15 minutes. A TTL over 24 hours is capped and the reply recommends `memory` for long-lived data. Call `state.remove(key)` when finished. `state.history(limit?, before?)` returns your calls newest first, with `entries` and a `next_cursor` for the next page.
 
@@ -97,3 +97,25 @@ node scripts/control-mcp.mjs batch < calls.json > result.json &&
 ```
 
 Use the JSON stream directly for multiline values whose trailing newlines matter. The client emits the completed prefix on a step failure and exits nonzero. It only polls an accepted job and never automatically resubmits a call. For ChatGPT's existing Control connection, invoke `apps/batch` through `mcp` directly.
+
+## Local browser apps
+
+With the Android target enabled, an agent can publish a small site to **Browser → Apps**. For example, this QuickJS script creates a counter that remembers its value the next time the user opens it.
+
+```js
+const html = `<!doctype html><html lang="en"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Counter</title><main><h1>Counter</h1><button id="add">Add one</button>
+<output id="count" aria-live="polite"></output></main>
+<script>
+  const count = document.getElementById("count");
+  count.value = localStorage.getItem("count") || "0";
+  document.getElementById("add").onclick = () => {
+    count.value = String(Number(count.value) + 1);
+    localStorage.setItem("count", count.value);
+  };
+</script></html>`;
+const result = await tools.wait(await tools.sites.put({id: "counter", title: "Counter", html}));
+return result.site_result ?? result.outcome;
+```
+
+Use `tools.sites.list({})` to discover apps, `read({id})` to inspect the HTML and HTTPS origin, and `remove({id})` to delete one. All four methods are under `tools.sites` and return receipts for `tools.wait`. Updating an ID preserves its origin and website storage. Removing and recreating it gives it a fresh origin.

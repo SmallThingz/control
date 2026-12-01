@@ -27,7 +27,7 @@ type ToolReply = Result<Value, &'static str>;
 
 // Internal request context only. The authenticated outer call owns inbox delivery.
 #[derive(Clone)]
-struct ScriptCallback;
+struct ScriptCallback { pairing: Option<String> }
 
 #[derive(Clone)]
 pub(super) struct Phone {
@@ -257,6 +257,9 @@ impl Phone {
         if name == "mcp_get" {
             return hub.submit_provider(&self.owner, modules::plugins(args)?, continuations);
         }
+        if name == "sites" {
+            return hub.submit_site(&self.owner, crate::sites::SiteRequest::parse(args)?, continuations);
+        }
         if name == "requests" {
             let request: UserRequest = serde_json::from_value(Value::Object(args))
                 .map_err(|_| "Invalid user request parameters")?;
@@ -268,6 +271,18 @@ impl Phone {
             return hub.submit_provider(&self.owner, request, continuations);
         }
         if name == "ui" {
+            if args.get("action").and_then(Value::as_str) == Some("browsers") {
+                return hub.browsers();
+            }
+            if let Some(action) = args.get("action").and_then(Value::as_str)
+                .filter(|action| action.starts_with("browser_") || action.starts_with("cdp_")).map(str::to_owned) {
+                let browser = string(&mut args, "browser", "Invalid browser ID")?;
+                let resolved = hub.browser_action(&action, browser.as_deref())?;
+                if resolved == "browser_open_external" {
+                    args.insert("browser_package".into(), json!(browser));
+                }
+                args.insert("action".into(), json!(resolved));
+            }
             continuations.issue_reference = flag(
                 &mut args,
                 "ref_continuation",
@@ -879,7 +894,13 @@ impl ServerHandler for Phone {
                 "mcp_get" => Some(self.discover(&mut hub, args.take().unwrap_or_default())),
                 "mcp" => Some(
                     modules::route(args.take().unwrap_or_default())
-                        .and_then(|(name, args)| self.submit(&mut hub, name, args)),
+                        .and_then(|(name, args)| {
+                            if name == "sites" && let Some(script) = context.extensions.get::<ScriptCallback>()
+                                && (session.is_none() || script.pairing != session || context.ct.is_cancelled()) {
+                                return Err("The phone pairing for this mini-site script ended");
+                            }
+                            self.submit(&mut hub, name, args)
+                        }),
                 ),
                 "job" => Some(self.job(&mut hub, args.take().unwrap_or_default())),
                 _ => Some(Err("Unknown tool")),
@@ -909,7 +930,7 @@ impl ServerHandler for Phone {
             }
             None if name == "js" => {
                 let mut script_context = context.clone();
-                script_context.extensions.insert(ScriptCallback);
+                script_context.extensions.insert(ScriptCallback { pairing: session.clone() });
                 if let Some(marker) = &private_js {
                     script_context.extensions.insert(marker.clone());
                 }
@@ -1242,6 +1263,53 @@ mod tests {
             );
             assert!(hub.poll()["request"].is_null());
         }
+    }
+
+    #[test]
+    fn browser_choice_routes_before_submission_and_cancels_on_revision_change() {
+        let phone = plugin_phone();
+        let mut hub = phone.hub.lock().unwrap();
+        hub.observe_cdp_backend("org.example.browser", "10000000000000000000000000000000").unwrap();
+        hub.observe_browser_catalog(serde_json::from_value(json!({"built_in":true,"selected_ready":true,"packages":[]})).unwrap()).unwrap();
+        let (name, parameters) = modules::route(args(json!({"source":"ui","tool":"browsers"}))).unwrap();
+        assert_eq!(phone.submit(&mut hub, name, parameters).unwrap()["connected"], "org.example.browser");
+        let (name, parameters) = modules::route(args(json!({
+            "source":"ui","tool":"browser_open","arguments":{"url":"https://example.org"}
+        }))).unwrap();
+        let issued = phone.submit(&mut hub, name, parameters).unwrap();
+        assert_eq!(hub.poll()["request"]["action"], "cdp_open");
+        hub.observe_cdp_backend("org.example.browser", "20000000000000000000000000000000").unwrap();
+        assert_eq!(hub.claim(issued["id"].as_str().unwrap()), Err(StatusCode::CONFLICT));
+        let (name, parameters) = modules::route(args(json!({
+            "source":"ui","tool":"cdp_open","arguments":{"browser":"control","url":"https://example.org"}
+        }))).unwrap();
+        phone.submit(&mut hub, name, parameters).unwrap();
+        assert_eq!(hub.poll()["request"]["action"], "browser_open");
+    }
+
+    #[test]
+    fn browser_choice_open_only_dispatches_exact_package_without_cdp() {
+        let phone = plugin_phone();
+        let mut hub = phone.hub.lock().unwrap();
+        let package = "org.example.public";
+        hub.observe_cdp_backend("", "10000000000000000000000000000000").unwrap();
+        hub.observe_browser_catalog(serde_json::from_value(json!({
+            "built_in":true,"selected_ready":false,"packages":[package]
+        })).unwrap()).unwrap();
+        for (tool, arguments) in [
+            ("cdp_tabs", json!({"browser":package})),
+            ("browser_open", json!({"browser":"org.example.absent","url":"https://example.org"})),
+        ] {
+            let (name, args) = modules::route(args(json!({"source":"ui","tool":tool,"arguments":arguments}))).unwrap();
+            assert!(phone.submit(&mut hub, name, args).is_err());
+        }
+        let (name, args) = modules::route(args(json!({"source":"ui","tool":"browser_open",
+            "arguments":{"browser":package,"url":"https://example.org"}}))).unwrap();
+        phone.submit(&mut hub, name, args).unwrap();
+        let offered = hub.poll();
+        assert_eq!(offered["request"]["action"], "browser_open_external");
+        assert_eq!(offered["request"]["browser_package"], package);
+        assert_eq!(offered["request"]["url"], "https://example.org");
     }
 
     #[test]

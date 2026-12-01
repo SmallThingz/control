@@ -1,0 +1,11 @@
+<resources>
+    <string name="browser_apps_title">Ứng dụng</string>
+    <string name="browser_apps_back_to_list">Quay lại danh sách ứng dụng</string>
+    <string name="browser_apps_empty">Chưa có ứng dụng nào</string>
+    <string name="browser_apps_empty_detail">Hãy yêu cầu tác nhân đang kết nối tạo một ứng dụng cho trình duyệt.</string>
+    <string name="browser_apps_reload_list">Tải lại danh sách ứng dụng</string>
+    <string name="browser_apps_loading">Đang tải ứng dụng…</string>
+    <string name="browser_apps_loading_site">Đang mở ứng dụng…</string>
+    <string name="browser_apps_unavailable">Không thể mở các ứng dụng.</string>
+    <string name="browser_apps_missing">Ứng dụng này không còn khả dụng.</string>
+</resources>

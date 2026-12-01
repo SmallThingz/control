@@ -301,15 +301,6 @@
     <string name="browser_reopen_closed_tab">Geschlossenen Tab wieder öffnen</string>
     <string name="rc_onboarding_connection_title">Verbindung einrichten</string>
     <string name="rc_onboarding_connection_later">Später einrichten</string>
-    <string name="rc_settings_browser_backend">Browser</string>
-    <string name="rc_settings_browser_builtin">Integriert</string>
-    <string name="rc_settings_browser_chromium">Chromium</string>
-    <string name="rc_settings_browser_choose">Browser auswählen</string>
-    <string name="rc_settings_browser_package_label">%1$s (%2$s)</string>
-    <string name="rc_settings_browser_empty">Kein Chromium-Browser gefunden.</string>
-    <string name="rc_settings_browser_disable_builtin">Integrierten Browser deaktivieren</string>
-    <string name="rc_settings_browser_authorize">Browser-Debugging erlauben</string>
-    <string name="rc_settings_browser_unavailable">%1$s (nicht verfügbar)</string>
     <string name="rc_settings_agent_notifications">Agentenbenachrichtigungen</string>
     <string name="rc_settings_agent_requests">Anfragebenachrichtigungen</string>
     <string name="rc_settings_agent_overlays">Anfragen über anderen Apps anzeigen</string>

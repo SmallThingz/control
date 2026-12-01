@@ -1,0 +1,11 @@
+<resources>
+    <string name="browser_apps_title">Apps</string>
+    <string name="browser_apps_back_to_list">Voltar à lista de apps</string>
+    <string name="browser_apps_empty">Ainda não há apps</string>
+    <string name="browser_apps_empty_detail">Peça ao seu agente conectado para criar um app para o navegador.</string>
+    <string name="browser_apps_reload_list">Recarregar a lista de apps</string>
+    <string name="browser_apps_loading">Carregando apps…</string>
+    <string name="browser_apps_loading_site">Abrindo o app…</string>
+    <string name="browser_apps_unavailable">Não foi possível abrir os apps.</string>
+    <string name="browser_apps_missing">Este app não está mais disponível.</string>
+</resources>

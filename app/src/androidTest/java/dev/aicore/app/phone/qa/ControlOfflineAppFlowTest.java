@@ -66,7 +66,6 @@ public final class ControlOfflineAppFlowTest {
             ui.expectEnabled("rc_settings_apply", false);
             ui.phase("offline_provider_switch_and_hidden_draft_undo");
 
-            ui.expectSelected("rc_settings_browser_builtin", true);
             ui.expectChecked(REQUESTS, false);
             boolean originalOverlay = ui.checked(OVERLAY);
             ui.expectEnabled(OVERLAY, false);

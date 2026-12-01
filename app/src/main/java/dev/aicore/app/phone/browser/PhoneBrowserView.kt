@@ -26,6 +26,7 @@ import android.text.TextUtils
 import android.util.LruCache
 import android.view.KeyEvent
 import android.view.View
+import android.view.ViewGroup
 import android.view.WindowInsets
 import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
@@ -92,6 +93,7 @@ internal class PhoneBrowserView(
     ReverbBrowserChromeAction("tabs", context.getString(R.string.rc_browser_tabs), BrowserSymbol.TABS.chromeIcon()),
     ReverbBrowserChromeAction("menu", context.getString(R.string.rc_browser_menu), BrowserSymbol.MENU.chromeIcon())) {
     private val preferences = browserContentPreferences(context)
+    private val websiteDarkMode = BrowserWebsiteDarkMode(preferences)
     private val rules = BrowserAdRules()
     private val localHistory = BrowserHistory(preferences)
     @Volatile private var contentSettings = readCommittedBrowserContentPreferences(context, preferences)
@@ -184,7 +186,6 @@ internal class PhoneBrowserView(
         var confirmed = false
         var awaitingAndroid = false
         var androidDenied = false
-        var locationNoticeDelivered = false
     }
 
     private var browserSettings: SettingsPresentation? = null
@@ -382,6 +383,7 @@ internal class PhoneBrowserView(
     private val menu = menuAction
     private val siteButton = siteAction
     private val browserToolbar = chromeToolbar
+    private val appsAction = style.toolbarIcon(R.drawable.rc_browser_apps, context.getString(R.string.browser_apps_title), ::showApps)
     private var addressTextBindingDepth = 0
     private val address = addressEditor.apply {
         hint = context.getString(R.string.rc_browser_address_hint)
@@ -480,6 +482,9 @@ internal class PhoneBrowserView(
                 "menu" -> showNavigationMenu()
             }
         }
+        // The pinned chrome places utilities in a relative row. Append at logical end,
+        // preserving its editor weight and the existing menu and tabs actions.
+        (menu.parent as ViewGroup).addView(appsAction)
         canSwipeToolbar = ::canSwipeTabs
         onToolbarSwipe = ::switchTabFromToolbar
         renderStartPage()
@@ -1016,6 +1021,7 @@ internal class PhoneBrowserView(
         dismissBrowserModal()
         val theme = style.reverbTheme
         bindTheme(theme)
+        style.bindToolbarIcon(appsAction, enabled = true, action = ::showApps)
         startPage?.bindTheme(theme)
         failurePage?.bindTheme(theme)
         tabOverview?.bindTheme(theme)
@@ -1217,6 +1223,13 @@ internal class PhoneBrowserView(
 
     private fun canPresentBrowserUi() = browserForeground && isAttachedToWindow && isShown &&
         windowVisibility == View.VISIBLE && !ControlExports.browserBusy
+
+    private fun showApps() {
+        if (panelClosed || chromeInputAllowed?.invoke() != true || !hasWindowFocus() ||
+            !browserActionOwnerPresent(appsAction) || !context.phoneActionUnlocked()) return
+        hideAddressKeyboard()
+        if (!BrowserAppsActivity.open(context)) showFeedback(context.getString(R.string.browser_apps_unavailable), activeTab)
+    }
 
     private fun canPresentPage() = tabOverview == null && browserSettings == null && canPresentBrowserUi()
 
@@ -1538,6 +1551,15 @@ internal class PhoneBrowserView(
             clearCookies,
         )
         screen.group(R.string.browser_content,
+            screen.toggle(R.string.browser_website_dark_mode, checked = { websiteDarkMode.enabled },
+                enabled = websiteDarkMode.supported) { enabled ->
+                if (browserSettings === settings && canPresentBrowserUi() && hasWindowFocus()) {
+                    websiteDarkMode.setEnabled(enabled)
+                    tabs.forEach { tab -> tab.page?.let(websiteDarkMode::applyTo) }
+                    invalidateRetainedPreview()
+                    tabPreviews.evictAll()
+                }
+            },
             screen.toggle(R.string.browser_javascript, checked = { draft.pending.javaScript }) {
                 updateDraft(draft.pending.copy(javaScript = it))
             },
@@ -1886,7 +1908,7 @@ internal class PhoneBrowserView(
         val origin = browserPermissionOrigin(document, requestedOrigin)
         if (document == null || origin == null || sitePermissionRequests.size >= MAX_PENDING_SITE_PERMISSIONS ||
             fileSelection != null || (!hasWindowFocus() && sitePermissionRequest == null) ||
-            !canPresentPage() || chromeModalShowing || cdpInvalidation != null ||
+            !canPresentPage() || !context.phoneActionUnlocked() || chromeModalShowing || cdpInvalidation != null ||
             tab !== activeTab || web !== tab.page || document != tab.pageAddress || tab.loadingFailed ||
             permissions.any { !supportsSitePermission(it) || sitePermissions.choice(origin, it) == BrowserPermissionChoice.BLOCK }) {
             respond(false)
@@ -1930,7 +1952,8 @@ internal class PhoneBrowserView(
             request.document == request.web.url && !request.tab.loadingFailed
 
     private fun canAnswerSitePermission(request: SitePermissionRequest) =
-        ownsSitePermissionDocument(request) && canActOnDocument(request.tab, request.web, request.document)
+        context.phoneActionUnlocked() && ownsSitePermissionDocument(request) &&
+            canActOnDocument(request.tab, request.web, request.document)
 
     @Suppress("DEPRECATION")
     private fun canActOnDocument(tab: Tab, web: WebView, document: String) =
@@ -1986,11 +2009,11 @@ internal class PhoneBrowserView(
             return
         }
         if (BrowserSitePermission.LOCATION in request.permissions &&
-            BrowserSitePermission.LOCATION.androidRecovery(context) == BrowserPermissionRecovery.DEVICE_LOCATION &&
-            !request.locationNoticeDelivered) {
-            // Recovery remains in Site Settings; deliver this request's notice only once.
-            request.locationNoticeDelivered = true
-            showFeedback(context.getString(R.string.browser_device_location_off_recovery), request.tab)
+            BrowserSitePermission.LOCATION.androidRecovery(context) == BrowserPermissionRecovery.DEVICE_LOCATION) {
+            val feedback = feedbackForCurrentPage()
+            finishSitePermissionRequest(allowed = false)
+            feedback(context.getString(R.string.browser_device_location_off_recovery))
+            return
         }
         if (!request.confirmed) {
             if (request.permissions.all {
@@ -2053,7 +2076,8 @@ internal class PhoneBrowserView(
         respond: ValueCallback<Array<Uri>>,
     ): Boolean {
         val document = web.url ?: return false
-        if (!canActOnDocument(tab, web, document) || !hasWindowFocus() || cancelingFileSelection ||
+        if (!context.phoneActionUnlocked() || !canActOnDocument(tab, web, document) ||
+            !hasWindowFocus() || cancelingFileSelection ||
             fileSelection != null || sitePermissionRequest != null) return false
         val picker = browserFilePickerRequest(params)
         if (picker == null) {
@@ -2145,7 +2169,7 @@ internal class PhoneBrowserView(
             request.document = history.document
             request.historyNavigation = null
         }
-        if (!canActOnDocument(request.tab, request.web, request.document)) {
+        if (!context.phoneActionUnlocked() || !canActOnDocument(request.tab, request.web, request.document)) {
             cancelFileSelection()
             return
         }
@@ -2310,7 +2334,7 @@ internal class PhoneBrowserView(
         if (ControlExports.browserBusy) return null
         val web = try {
             WebView.setWebContentsDebuggingEnabled(false)
-            WebView(context)
+            WebView(websiteDarkMode.pageContext(context))
         } catch (_: RuntimeException) {
             failLoading(tab, context.getString(R.string.rc_browser_webview_unavailable), retryUrl)
             return null
@@ -2332,6 +2356,7 @@ internal class PhoneBrowserView(
         tab.webAuthenticationConfiguration = configureBrowserCredentials(web)
         CookieManager.getInstance().setAcceptCookie(contentSettings.allowCookies)
         applyContentSettings(web)
+        websiteDarkMode.applyTo(web)
         web.setOnScrollChangeListener { _, _, _, _, _ -> if (tab === activeTab) invalidateSharedPage() }
         web.webViewClient = BrowserClient(tab)
         web.webChromeClient = object : WebChromeClient() {
