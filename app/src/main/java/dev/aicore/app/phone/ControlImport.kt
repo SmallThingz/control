@@ -701,14 +701,17 @@ internal fun activateSettingsImport(context: Context): String? {
         applySettingsImport(context, pending, settings, hasTools = false, settingsEdit = true)
         AgentRequestSettings(context).reconcile()
         if (settings.has("tunnelProvider") || settings.has("chatgpt") || settings.has("cloudflareToken") ||
-            settings.has("cloudflareOAuth") || settings.has("cloudflareMode") || settings.has("localEndpoint")) PhoneTunnel.refresh()
+            settings.has("cloudflareOAuth") || settings.has("cloudflareMode") || settings.has("localEndpoint")) {
+            BridgeLifecycleReason.LOCAL_CONFIG_REFRESH.record()
+            PhoneTunnel.refresh()
+        }
         return null
     }
     validateControlSettings(settings)
     val prepared = settings.optionalString("preparedControllerBearer")
     val hasTools = File(pending, toolDataPayload).isDirectory
     if (hasTools) check(controlToolDataRestoreAllowed(context))
-    else if (BridgeAvailabilityService.profileId(context) != null) BridgeAvailabilityService.disable(context)
+    else if (BridgeAvailabilityService.profileId(context) != null) BridgeAvailabilityService.disable(context, BridgeLifecycleReason.SETTINGS_IMPORT)
     if (hasTools) PhoneAppTools.withExclusiveData {
         // Do not take the native lifecycle lock while holding the tool-data gate.
         check(!hasRestoreBlockingBackgroundGrant(context))

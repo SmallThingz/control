@@ -729,10 +729,10 @@ class PhoneActivity : Activity() {
         val session = pairing
         when {
             session != null -> {
-                if (session.mcp != null) session.stop("") { BridgeAvailabilityService.disable(this) }
+                if (session.mcp != null) session.stop("") { BridgeAvailabilityService.disable(this, BridgeLifecycleReason.EXPLICIT_STOP) }
                 else session.stop("")
             }
-            BridgeAvailabilityService.restoringSession() -> BridgeAvailabilityService.disable(this)
+            BridgeAvailabilityService.restoringSession() -> BridgeAvailabilityService.disable(this, BridgeLifecycleReason.EXPLICIT_STOP)
             CrossAppSessionService.ownsSession -> { CrossAppSessionService.stop(); render() }
             else -> start(local = true)
         }
@@ -952,7 +952,7 @@ class PhoneActivity : Activity() {
             val latest = if (saved is RememberedControllerRead.Ready) saved else store.peek()
             handler.post {
                 if (saved is RememberedControllerRead.Ready && BridgeAvailabilityService.profileId(applicationContext) != null) {
-                    BridgeAvailabilityService.disable(applicationContext)
+                    BridgeAvailabilityService.disable(applicationContext, BridgeLifecycleReason.CONTROLLER_CHANGE)
                 }
                 if (revision == controllerRevision && !isDestroyed) {
                     controllerChanging = false
@@ -972,8 +972,8 @@ class PhoneActivity : Activity() {
         cancelControllerStart()
         rememberController = false
         val session = PhoneSession.current
-        if (session == null) BridgeAvailabilityService.disable(this)
-        else session.stop("") { BridgeAvailabilityService.disable(this) }
+        if (session == null) BridgeAvailabilityService.disable(this, BridgeLifecycleReason.CONTROLLER_CHANGE)
+        else session.stop("") { BridgeAvailabilityService.disable(this, BridgeLifecycleReason.CONTROLLER_CHANGE) }
         CrossAppSessionService.stop()
         clearPreparation()
         secret.text.clear()

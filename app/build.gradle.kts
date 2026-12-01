@@ -179,6 +179,14 @@ android {
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
+        create("diagnostic") {
+            initWith(getByName("debug"))
+            matchingFallbacks += listOf("debug")
+            applicationIdSuffix = ".diagnostic"
+            versionNameSuffix = "-diagnostic"
+            buildConfigField("int", "PHONE_PAIR_PORT", "28765")
+            buildConfigField("int", "PHONE_MCP_PORT", "28766")
+        }
         // This variant inherits only release; privateQa's generated assets are never a source.
         create("uiQa") {
             initWith(getByName("release"))
@@ -283,14 +291,16 @@ if (privateChatGptFile != null) {
     }
 }
 
-// UI QA shares only credential-free production payloads, even when privateQa is also configured.
-androidComponents.onVariants(androidComponents.selector().withBuildType("uiQa")) { variant ->
-    variant.sources.jniLibs?.addGeneratedSourceDirectory(releaseClients) { it.jniDirectory }
-    variant.sources.assets?.addGeneratedSourceDirectory(releaseClients) { it.licenseDirectory }
-    val verifyUiQaTunnelApk = tasks.register<VerifyReleaseTunnelApk>("verifyUiQaTunnelApk") {
-        apkDirectory.set(variant.artifacts.get(SingleArtifact.APK))
+// Both standalone variants use the credential-free release clients.
+for ((type, suffix) in listOf("uiQa" to "UiQa", "diagnostic" to "Diagnostic")) {
+    androidComponents.onVariants(androidComponents.selector().withBuildType(type)) { variant ->
+        variant.sources.jniLibs?.addGeneratedSourceDirectory(releaseClients) { it.jniDirectory }
+        variant.sources.assets?.addGeneratedSourceDirectory(releaseClients) { it.licenseDirectory }
+        val verifyTunnelApk = tasks.register<VerifyReleaseTunnelApk>("verify${suffix}TunnelApk") {
+            apkDirectory.set(variant.artifacts.get(SingleArtifact.APK))
+        }
+        tasks.matching { it.name == "assemble$suffix" }.configureEach { dependsOn(verifyTunnelApk) }
     }
-    tasks.matching { it.name == "assembleUiQa" }.configureEach { dependsOn(verifyUiQaTunnelApk) }
 }
 
 dependencies {

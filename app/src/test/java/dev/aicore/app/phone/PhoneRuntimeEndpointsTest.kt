@@ -4,6 +4,7 @@ import dev.aicore.app.BuildConfig
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.net.URI
 
@@ -11,6 +12,11 @@ class PhoneRuntimeEndpointsTest {
     @Test fun compiledVariantKeepsProductionDefaultsAndIsolatesQa() {
         val endpoints = PhoneRuntimeEndpoints.current
         val expectedPorts = when (BuildConfig.BUILD_TYPE) {
+            "diagnostic" -> {
+                assertTrue(BuildConfig.DEBUG)
+                assertEquals("app.smallthingz.control.diagnostic", BuildConfig.APPLICATION_ID)
+                28765 to 28766
+            }
             "uiQa" -> {
                 assertFalse(BuildConfig.DEBUG)
                 // The manual review adapter keeps uiQa but isolates its package and listeners.

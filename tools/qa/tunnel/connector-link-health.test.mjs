@@ -149,6 +149,13 @@ test('an established connector resumes polling in the same process after a link 
   await until(async () => (await lastPoll()) > 0 && (await get('/readyz')).ok, 'expected an established link');
   state.polling = false;
   await until(async () => state.failures >= 2, 'connector did not retry the interrupted link');
+  await until(async () => {
+    const response = await get('/health/control-plane');
+    if (!response.ok) return false;
+    const health = await response.json();
+    return health.schema_version === 1 && health.component === 'control-plane' &&
+      health.state === 'backoff' && health.details?.consecutive_failures > 0;
+  }, 'the live connector did not report active backoff');
   const before = await lastPoll();
   await delay(1100); // Metric values have whole-second resolution.
   assert.equal(await lastPoll(), before);
@@ -157,4 +164,5 @@ test('an established connector resumes polling in the same process after a link 
   await until(async () => (await lastPoll()) > before, 'same connector did not record a later poll');
   assert.equal(child.exitCode, null);
   assert.equal(child.signalCode, null);
+  t.diagnostic('Observed active backoff, local readiness, and successful polling without a child exit');
 });

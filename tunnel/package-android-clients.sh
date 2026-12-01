@@ -12,7 +12,7 @@ rm -f -- "$out/arm64-v8a/librc_openai_tunnel.so" "$out/arm64-v8a/librc_cloudflar
 rm -f -- "$assets/openai-tunnel-LICENSE.txt" "$assets/openai-tunnel-NOTICE.txt" \
     "$assets/cloudflared-LICENSE.txt" "$assets/cloudflared-THIRD-PARTY-NOTICES.txt"
 cc="$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android28-clang"
-"$cc" -Wall -Wextra -Werror -Os -s -Wl,-z,max-page-size=16384 "$here/launch-on-android.c" -o "$out/arm64-v8a/librc_tunnel_launcher.so"
+"$cc" -Wall -Wextra -Werror -Os -s -Wl,-z,max-page-size=16384 "$here/launch-on-android.c" -llog -o "$out/arm64-v8a/librc_tunnel_launcher.so"
 if [ -n "$openai" ]; then
     printf '%s  %s\n' 5f1d01a0ee50afd17608bef2a844f4bd6ff3eecf727c38994523a7c21e1cc9d1 "$openai/tunnel-client-runtime" | sha256sum -c
     install -m 755 "$openai/tunnel-client-runtime" "$out/arm64-v8a/librc_openai_tunnel.so"

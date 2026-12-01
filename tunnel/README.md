@@ -2,6 +2,18 @@
 
 ChatGPT and Cloudflare use a connector that forwards to the phone's authenticated loopback MCP listener. The Android launcher binds the connector's lifetime to the app process. The **Local** provider serves MCP directly on the configured phone address and port using the Client token. All three providers keep the device pairing listener on loopback.
 
+### Investigating an Android disconnect
+
+The `diagnostic` build uses its own application ID (`app.smallthingz.control.diagnostic`), Android UID, settings and listeners (28765/28766). It can be installed alongside Control. Each package records events for its own connectors. Production also emits these events after updating to a build containing them.
+
+After a disconnect, use the affected package's numeric UID from `adb shell pm list packages -U` to read its recent events:
+
+```sh
+adb logcat -d -b main --uid="$control_uid" -v threadtime -s PhoneTunnel:I
+```
+
+Follow one app PID and `child_generation` at a time. `child-retrying` followed by `child-recovered` on the same generation records in-place recovery. `child-close` gives Control's reason for terminating a child. An `unrequested_exit` records the exit status observed by Control. Identifying an external killer requires separate Android evidence. The native launcher records its own PID before attempting exec and records errno if exec fails. For a changed app PID, correlate Android's process-exit record with the service lifecycle events. Logcat is a rolling buffer, so capture the interval promptly.
+
 ## Standalone launcher
 
 `rc-tunnel.mjs` is the native Node.js replacement for the former Python launcher.
