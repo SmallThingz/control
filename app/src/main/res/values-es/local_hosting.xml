@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rc_tunnel_local">Local</string>
+    <string name="rc_local_host">Dirección IP de escucha</string>
+    <string name="rc_local_port">Puerto de escucha</string>
+    <string name="rc_local_public_origin">Origen público (opcional)</string>
+    <string name="rc_local_host_invalid">Introduce una dirección IPv4 concreta de este teléfono, como 127.0.0.1.</string>
+    <string name="rc_local_port_invalid">Elige un puerto del 1024 al 65535 que sea distinto del puerto de emparejamiento.</string>
+    <string name="rc_local_public_origin_invalid">Introduce un origen HTTP o HTTPS que contenga solo el host y, si lo necesitas, el puerto. También puedes dejarlo en blanco.</string>
+    <string name="rc_local_guide_bind">Usa 127.0.0.1 para los clientes de este teléfono. Para un cliente de la red local, introduce la dirección IPv4 del teléfono en esa red.</string>
+    <string name="rc_local_guide_forward">Si rediriges un puerto, introduce el origen que utilizarán los clientes, por ejemplo http://control.example.com:9443. Para usar HTTPS, configura TLS en el proxy.</string>
+    <string name="rc_local_guide_connect">Aplica los ajustes e inicia una sesión. Conéctate a la URL del servidor MCP con el token de cliente como token Bearer. HTTP envía el token en texto claro. Usa una red de confianza o un proxy HTTPS.</string>
+</resources>

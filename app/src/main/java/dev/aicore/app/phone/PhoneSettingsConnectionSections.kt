@@ -34,6 +34,7 @@ internal fun phoneSettingsConnectionBody(
     context: Context,
     chatGptForm: View,
     cloudflareForm: View,
+    localForm: View,
     inputAllowed: () -> Boolean,
 ): View = object : LinearLayout(context), NativeInputGate, ReverbTextSurfaceScope {
     override val acceptsNativeInput get() = inputAllowed()
@@ -41,6 +42,7 @@ internal fun phoneSettingsConnectionBody(
     orientation = LinearLayout.VERTICAL
     child(chatGptForm)
     child(cloudflareForm)
+    child(localForm)
 }
 
 /** Presentation groups do not determine editability or the retained draft's field order. */
@@ -70,6 +72,15 @@ internal enum class PhoneTunnelCredentialField(
         section = PhoneTunnelCredentialSection.GENERATE),
     CLIENT_TOKEN(TunnelProvider.CLOUDFLARE, R.string.rc_client_token, editable = false,
         section = PhoneTunnelCredentialSection.GENERATE),
+    LOCAL_HOST(TunnelProvider.LOCAL, R.string.rc_local_host, 16, keyboard = CredentialKeyboard.TEXT),
+    LOCAL_PORT(TunnelProvider.LOCAL, R.string.rc_local_port, 6, keyboard = CredentialKeyboard.TEXT),
+    LOCAL_PUBLIC_ORIGIN(TunnelProvider.LOCAL, R.string.rc_local_public_origin, 301, keyboard = CredentialKeyboard.URI),
+    LOCAL_SERVER_URL(TunnelProvider.LOCAL, R.string.rc_cloudflare_server_url, editable = false,
+        keyboard = CredentialKeyboard.URI, section = PhoneTunnelCredentialSection.READ_ONLY),
+    LOCAL_CLIENT_TOKEN(TunnelProvider.LOCAL, R.string.rc_client_token, editable = false,
+        section = PhoneTunnelCredentialSection.GENERATE);
+
+    val isClientToken get() = this == CLIENT_TOKEN || this == LOCAL_CLIENT_TOKEN
 }
 
 internal fun phoneTunnelCredentialPresentation(provider: TunnelProvider): List<PhoneTunnelCredentialField> =
@@ -81,11 +92,15 @@ internal val PhoneTunnelCredentialField.actions: List<CredentialFieldAction>
     get() = when (this) {
         PhoneTunnelCredentialField.CHATGPT_ID, PhoneTunnelCredentialField.CHATGPT_KEY ->
             listOf(CredentialFieldAction.REVEAL, CredentialFieldAction.COPY)
-        PhoneTunnelCredentialField.CLIENT_TOKEN, PhoneTunnelCredentialField.CLOUDFLARE_OWNER_KEY ->
+        PhoneTunnelCredentialField.LOCAL_HOST, PhoneTunnelCredentialField.LOCAL_PORT,
+        PhoneTunnelCredentialField.LOCAL_PUBLIC_ORIGIN -> emptyList()
+        PhoneTunnelCredentialField.LOCAL_CLIENT_TOKEN, PhoneTunnelCredentialField.CLIENT_TOKEN,
+        PhoneTunnelCredentialField.CLOUDFLARE_OWNER_KEY ->
             listOf(CredentialFieldAction.REVEAL, CredentialFieldAction.COPY, CredentialFieldAction.REROLL)
         PhoneTunnelCredentialField.CLOUDFLARE_CONNECTOR ->
             listOf(CredentialFieldAction.REVEAL, CredentialFieldAction.COPY)
-        PhoneTunnelCredentialField.CLOUDFLARE_ORIGIN, PhoneTunnelCredentialField.CLOUDFLARE_SERVER_URL ->
+        PhoneTunnelCredentialField.LOCAL_SERVER_URL, PhoneTunnelCredentialField.CLOUDFLARE_ORIGIN,
+        PhoneTunnelCredentialField.CLOUDFLARE_SERVER_URL ->
             listOf(CredentialFieldAction.COPY)
     }
 
@@ -167,10 +182,18 @@ internal class PhoneTunnelCredentialValues {
         fields.forEachIndexed { index, field -> edit(field, saved?.get(index).orEmpty()) }
     }
 
+    fun localEndpoint(): LocalMcpEndpoint? = LocalMcpEndpoint.fromFields(
+        get(PhoneTunnelCredentialField.LOCAL_HOST).trim(),
+        get(PhoneTunnelCredentialField.LOCAL_PORT).trim(),
+        get(PhoneTunnelCredentialField.LOCAL_PUBLIC_ORIGIN).trim(),
+    )
+
     fun clear() = values.clear()
 
     // Retained positional draft contract. Never derive this from presentation groups or enum order.
     private fun fields(provider: TunnelProvider): List<PhoneTunnelCredentialField> = when (provider) {
+        TunnelProvider.LOCAL -> listOf(PhoneTunnelCredentialField.LOCAL_HOST, PhoneTunnelCredentialField.LOCAL_PORT,
+            PhoneTunnelCredentialField.LOCAL_PUBLIC_ORIGIN)
         TunnelProvider.CHATGPT -> listOf(PhoneTunnelCredentialField.CHATGPT_ID, PhoneTunnelCredentialField.CHATGPT_KEY)
         TunnelProvider.CLOUDFLARE -> listOf(PhoneTunnelCredentialField.CLOUDFLARE_CONNECTOR,
             PhoneTunnelCredentialField.CLOUDFLARE_ORIGIN, PhoneTunnelCredentialField.CLOUDFLARE_OWNER_KEY)
@@ -229,6 +252,7 @@ internal class PhoneSettingsDiscardConfirmation<Destination : Any> {
 internal class PhoneTunnelValidationFailure(val provider: TunnelProvider,
     private val detail: Int? = null, private val field: PhoneTunnelCredentialField? = null) {
     val message: Int get() = detail ?: when (provider) {
+        TunnelProvider.LOCAL -> R.string.rc_local_host_invalid
         TunnelProvider.CHATGPT -> R.string.rc_tunnel_chatgpt_invalid
         TunnelProvider.CLOUDFLARE -> R.string.rc_tunnel_cloudflare_empty
     }
@@ -251,6 +275,17 @@ internal fun phoneTunnelValidationFailure(edited: Map<TunnelProvider, List<Strin
             R.string.rc_cloudflare_origin_invalid, PhoneTunnelCredentialField.CLOUDFLARE_ORIGIN)
         if (!CloudflareOAuthConfig.validOwnerKey(values[2])) return PhoneTunnelValidationFailure(TunnelProvider.CLOUDFLARE,
             R.string.rc_cloudflare_owner_invalid, PhoneTunnelCredentialField.CLOUDFLARE_OWNER_KEY)
+    }
+    edited[TunnelProvider.LOCAL]?.let { values ->
+        if (values.size != 3 || !LocalMcpEndpoint.validHost(values[0]))
+            return PhoneTunnelValidationFailure(TunnelProvider.LOCAL, R.string.rc_local_host_invalid,
+                PhoneTunnelCredentialField.LOCAL_HOST)
+        if (LocalMcpEndpoint.parsePort(values[1]) == null)
+            return PhoneTunnelValidationFailure(TunnelProvider.LOCAL, R.string.rc_local_port_invalid,
+                PhoneTunnelCredentialField.LOCAL_PORT)
+        if (LocalMcpEndpoint.fromFields(values[0], values[1], values[2]) == null)
+            return PhoneTunnelValidationFailure(TunnelProvider.LOCAL, R.string.rc_local_public_origin_invalid,
+                PhoneTunnelCredentialField.LOCAL_PUBLIC_ORIGIN)
     }
     return null
 }

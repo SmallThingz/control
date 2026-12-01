@@ -81,6 +81,7 @@ internal fun showPhoneTunnelProviderHelp(anchor: View, provider: TunnelProvider,
 
 private val TunnelProvider.guideTitle: Int
     get() = when (this) {
+        TunnelProvider.LOCAL -> R.string.rc_tunnel_local
         TunnelProvider.CHATGPT -> R.string.rc_tunnel_guide_chatgpt_title
         TunnelProvider.CLOUDFLARE -> R.string.rc_tunnel_guide_cloudflare_title
     }
@@ -123,6 +124,8 @@ private val cloudflareQuickGuide = listOf(
 )
 
 private fun TunnelProvider.guideSteps(mode: CloudflareConnectionMode): List<GuideStep> = when (this) {
+        TunnelProvider.LOCAL -> listOf(GuideStep(R.string.rc_local_guide_bind),
+            GuideStep(R.string.rc_local_guide_forward), GuideStep(R.string.rc_local_guide_connect))
         TunnelProvider.CHATGPT -> chatGptGuide
         TunnelProvider.CLOUDFLARE -> if (mode == CloudflareConnectionMode.QUICK) cloudflareQuickGuide else cloudflareGuide
     }

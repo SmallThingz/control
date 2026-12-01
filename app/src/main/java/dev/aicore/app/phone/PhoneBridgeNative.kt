@@ -7,6 +7,9 @@ internal object PhoneBridgeNative {
         topicsBridge: Class<*>, mcpPort: Int, pairPort: Int): Boolean
     @JvmStatic external fun startWithAuth(mcpToken: String, pairToken: String, appFilesDir: String,
         topicsBridge: Class<*>, mcpPort: Int, pairPort: Int, authJson: String): Boolean
+    /** Static bearer MCP on the selected IP and port. Pairing always binds IPv4 loopback. */
+    @JvmStatic external fun startLocal(mcpToken: String, pairToken: String, appFilesDir: String,
+        topicsBridge: Class<*>, mcpHost: String, mcpPort: Int, pairPort: Int, publicOrigin: String? = null): Boolean
     /** Null means busy or failed. A successful receipt is issued only after both loopback binds. */
     @JvmStatic external fun beginPendingOAuth(mcpToken: String, pairToken: String, appFilesDir: String,
         topicsBridge: Class<*>, mcpPort: Int, pairPort: Int, configJson: String): String?

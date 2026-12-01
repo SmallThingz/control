@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rc_tunnel_local">本地</string>
+    <string name="rc_local_host">监听 IP 地址</string>
+    <string name="rc_local_port">监听端口</string>
+    <string name="rc_local_public_origin">公开源地址（可选）</string>
+    <string name="rc_local_host_invalid">请输入此手机的具体 IPv4 地址，例如 127.0.0.1。</string>
+    <string name="rc_local_port_invalid">请选择 1024 到 65535 之间的端口，并避开配对端口。</string>
+    <string name="rc_local_public_origin_invalid">请输入仅包含主机和可选端口的 HTTP 或 HTTPS 源地址，或将此项留空。</string>
+    <string name="rc_local_guide_bind">此手机上的客户端可使用 127.0.0.1。对于局域网中的其他客户端，请输入此手机在该网络中的 IPv4 地址。</string>
+    <string name="rc_local_guide_forward">使用端口转发时，请输入客户端将使用的源地址，例如 http://control.example.com:9443。使用 HTTPS 时，请在代理上配置 TLS。</string>
+    <string name="rc_local_guide_connect">应用设置并启动会话。使用客户端令牌作为 Bearer 令牌连接到 MCP 服务器 URL。HTTP 会以明文发送令牌，请使用可信网络或 HTTPS 代理。</string>
+</resources>

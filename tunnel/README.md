@@ -1,6 +1,6 @@
 # control tunnel clients
 
-control launches one selected connector on Android. The MCP listener binds phone loopback and requires a bearer. The Android launcher binds the connector's lifetime to the app process.
+ChatGPT and Cloudflare use a connector that forwards to the phone's authenticated loopback MCP listener. The Android launcher binds the connector's lifetime to the app process. The **Local** provider serves MCP directly on the configured phone address and port using the Client token. All three providers keep the device pairing listener on loopback.
 
 ## Standalone launcher
 

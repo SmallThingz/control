@@ -145,8 +145,10 @@ private fun JSONObject.strings(key: String): List<String> {
 internal fun validateControlSettings(value: JSONObject) {
     require(value.get("schemaVersion") == 1 && value.string("format") == "control-settings")
     require(value.string("theme") in setOf("SYSTEM", "LIGHT", "DARK"))
-    TunnelProvider.valueOf(value.string("tunnelProvider"))
+    val provider = TunnelProvider.valueOf(value.string("tunnelProvider"))
     value.optionalString("cloudflareMode")?.let(CloudflareConnectionMode::valueOf)
+    val endpoint = value.optJSONObjectOrMissing("localEndpoint")?.toLocalMcpEndpoint()
+    if (provider == TunnelProvider.LOCAL) endpoint?.forListener()
     value.flag("rootSelected")
     value.optionalString("browserBackend")?.let { require(it == BrowserBackend.BUILT_IN || BrowserBackend.isPackageName(it)) }
     if (value.has(PhoneHistoryLimit.SETTINGS_KEY)) value.historyLimit()
@@ -446,6 +448,7 @@ private fun captureControlSettings(
         .put("theme", theme.getString("theme", null))
         .put("tunnelProvider", tunnel.getString("provider", null))
         .put("cloudflareMode", tunnel.getString("cloudflareMode", null))
+        .put("originalLocalEndpoint", tunnel.getString("localEndpoint", null))
         .put("selectedTargets", selection.getStringSet("rc.setup.selectedTargets", null)?.let { JSONArray(it) })
     if (includeBrowserContent) settings.put(BROWSER_CONTENT_SETTINGS_FIELD,
         writeBrowserContentBackup(JSONObject(), readBrowserContentPreferences(browserContentPreferences(context))))
@@ -504,7 +507,9 @@ private fun writeTransferPreferences(context: Context, settings: JSONObject, res
         .putString("theme", settings.optionalString("theme")).commit())
     check(deviceStorage(context).getSharedPreferences("control.tunnel", Context.MODE_PRIVATE).edit()
         .putString("provider", settings.optionalString("tunnelProvider"))
-        .putString("cloudflareMode", settings.optionalString("cloudflareMode")).commit())
+        .putString("cloudflareMode", settings.optionalString("cloudflareMode"))
+        .putString("localEndpoint", if (restoring) settings.optionalString("originalLocalEndpoint")
+            else settings.optJSONObjectOrMissing("localEndpoint")?.toLocalMcpEndpoint()?.toSettingsJson()?.toString()).commit())
 }
 
 private fun restoreOriginalSettings(context: Context, records: Set<String>, bytes: ByteArray) {
@@ -647,6 +652,7 @@ internal fun persistPhoneSettings(
     cloudflareOAuth: CloudflareOAuthConfig? = null,
     cloudflareMode: CloudflareConnectionMode? = null,
     historyLimit: Int? = null,
+    localEndpoint: LocalMcpEndpoint? = null,
 ) {
     val settings = JSONObject()
         .put(PhoneHistoryLimit.SETTINGS_KEY, historyLimit)
@@ -656,6 +662,7 @@ internal fun persistPhoneSettings(
         .put("disableBuiltInBrowser", browserPreferences?.disableBuiltIn)
         .putAgentRequestPreferences(requestPreferences)
         .put("tunnelProvider", provider?.name)
+        .put("localEndpoint", localEndpoint?.toSettingsJson())
         .put("cloudflareToken", cloudflare)
         .put("cloudflareOAuth", cloudflareOAuth?.toSettingsJson())
         .put("cloudflareMode", cloudflareMode?.name)
@@ -694,7 +701,7 @@ internal fun activateSettingsImport(context: Context): String? {
         applySettingsImport(context, pending, settings, hasTools = false, settingsEdit = true)
         AgentRequestSettings(context).reconcile()
         if (settings.has("tunnelProvider") || settings.has("chatgpt") || settings.has("cloudflareToken") ||
-            settings.has("cloudflareOAuth") || settings.has("cloudflareMode")) PhoneTunnel.refresh()
+            settings.has("cloudflareOAuth") || settings.has("cloudflareMode") || settings.has("localEndpoint")) PhoneTunnel.refresh()
         return null
     }
     validateControlSettings(settings)
@@ -752,14 +759,17 @@ private fun applySettingsImport(
                             check(context.getSharedPreferences("rc.appearance", Context.MODE_PRIVATE).edit()
                                 .putString("theme", it).commit())
                         }
-                        settings.optionalString("tunnelProvider")?.let {
-                            check(deviceStorage(context).getSharedPreferences("control.tunnel", Context.MODE_PRIVATE).edit()
-                                .putString("provider", it).commit())
-                        }
-                        settings.optionalString("cloudflareMode")?.let {
-                            val mode = CloudflareConnectionMode.valueOf(it)
-                            check(deviceStorage(context).getSharedPreferences("control.tunnel", Context.MODE_PRIVATE).edit()
-                                .putString("cloudflareMode", mode.name).commit())
+                        val provider = settings.optionalString("tunnelProvider")?.let(TunnelProvider::valueOf)
+                        val mode = settings.optionalString("cloudflareMode")?.let(CloudflareConnectionMode::valueOf)
+                        val local = settings.optJSONObjectOrMissing("localEndpoint")?.toLocalMcpEndpoint()?.forListener()
+                        if (provider != null || mode != null || local != null) {
+                            val preferences = deviceStorage(context).getSharedPreferences("control.tunnel", Context.MODE_PRIVATE)
+                            if (provider == TunnelProvider.LOCAL && local == null) preferences.storedLocalEndpoint().forListener()
+                            val editor = preferences.edit()
+                            provider?.let { editor.putString("provider", it.name) }
+                            mode?.let { editor.putString("cloudflareMode", it.name) }
+                            local?.let { editor.putString("localEndpoint", it.toSettingsJson().toString()) }
+                            check(editor.commit())
                         }
                     } else writeTransferPreferences(context, settings)
                     mcp?.writeSettingsOptIns(integrations)
@@ -804,6 +814,7 @@ internal fun controlSettingsBackup(context: Context, transientBearer: String?): 
     }
     transientBearer?.let { settings.put("preparedControllerBearer", it) }
     val tunnel = TunnelConfigStore(context)
+    settings.put("localEndpoint", tunnel.storedLocalEndpoint().toSettingsJson())
     tunnel.chatGptForExport()?.let { config ->
         settings.put("chatgpt", JSONObject().put("tunnelId", config.tunnelId).put("apiKey", config.apiKey)
             .put("organizationId", config.organizationId))

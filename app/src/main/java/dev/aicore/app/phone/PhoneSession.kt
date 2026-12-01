@@ -1623,11 +1623,12 @@ internal class PhoneSession(
     }
 
     private fun checkLocalMcp(mcp: McpBearer) {
-        // The listener captured OAuth on startup. A static bearer must not probe or bypass that boundary.
-        // Native startup acknowledgement and authenticated device pairing remain required independently.
-        if (PhoneBridgeAuthentication.isOAuthRunning) return
+        // Only the static tunnel listener owns the build's default loopback MCP port.
+        fun usesDefaultListener() = !PhoneBridgeAuthentication.isOAuthRunning &&
+            PhoneBridgeAuthentication.activeLocalEndpoint == null
+        if (!usesDefaultListener()) return
         connectionChecks.execute {
-            if (!active || PhoneBridgeAuthentication.isOAuthRunning) return@execute
+            if (!active || !usesDefaultListener()) return@execute
             val result = runCatching { PhoneMcpCheck.check(mcp.value) }
             if (!active) return@execute
             result.fold(

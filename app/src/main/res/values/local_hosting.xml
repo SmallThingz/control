@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rc_tunnel_local">Local</string>
+    <string name="rc_local_host">Listen IP address</string>
+    <string name="rc_local_port">Listen port</string>
+    <string name="rc_local_public_origin">Public origin (optional)</string>
+    <string name="rc_local_host_invalid">Enter a concrete IPv4 address on this phone, such as 127.0.0.1.</string>
+    <string name="rc_local_port_invalid">Choose a port from 1024 to 65535 other than the pairing port.</string>
+    <string name="rc_local_public_origin_invalid">Enter an HTTP or HTTPS origin with just the host and optional port, or leave it blank.</string>
+    <string name="rc_local_guide_bind">Use 127.0.0.1 for clients on this phone. For a LAN client, enter the phone’s IPv4 address on that network.</string>
+    <string name="rc_local_guide_forward">For port forwarding, enter the origin that clients will use, such as http://control.example.com:9443. When using HTTPS, configure TLS on your proxy.</string>
+    <string name="rc_local_guide_connect">Apply your settings and start a session. Connect to the MCP server URL using the client token as a bearer token. HTTP sends the token in clear text. Use a trusted network or an HTTPS proxy.</string>
+</resources>

@@ -35,11 +35,24 @@ internal object PhoneBridgeAuthentication {
     }
     @Volatile var isOAuthRunning: Boolean = false
         private set
+    @Volatile var activeLocalEndpoint: LocalMcpEndpoint? = null
+        private set
 
     fun start(context: Context, bearer: String, pairingToken: String, files: String): Boolean =
         CommittedPhoneSettings.access {
             if (settingsRouteRecoveryRequired(context, pendingSettingsImportWhenUnlocked(context))) return@access false
-            val oauth = PhoneTunnel.provider(context) == TunnelProvider.CLOUDFLARE
+            val provider = PhoneTunnel.provider(context)
+            if (provider == TunnelProvider.LOCAL) {
+                val local = TunnelConfigStore(context).localEndpoint()
+                val started = PhoneBridgeNative.startLocal(bearer, pairingToken, files, PhoneAppTools::class.java,
+                    local.host, local.port, PhoneRuntimeEndpoints.current.pairPort, local.publicOrigin)
+                if (started) {
+                    activeLocalEndpoint = local
+                    isOAuthRunning = false
+                }
+                return@access started
+            }
+            val oauth = provider == TunnelProvider.CLOUDFLARE
             if (oauth && TunnelConfigStore(context).cloudflareMode() == CloudflareConnectionMode.QUICK) return@access false
             val auth = try {
                 if (oauth) {
@@ -216,7 +229,10 @@ internal object PhoneBridgeAuthentication {
     fun stop() {
         val lease = pending.get()
         if (lease != null) { stopOwnedListener(lease); return }
-        try { PhoneBridgeNative.stop() } finally { isOAuthRunning = false }
+        try { PhoneBridgeNative.stop() } finally {
+            isOAuthRunning = false
+            activeLocalEndpoint = null
+        }
     }
 
     private fun privateDirectory(parent: File, name: String): File = File(parent, name).also {

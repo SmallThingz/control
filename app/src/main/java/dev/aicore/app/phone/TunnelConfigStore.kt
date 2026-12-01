@@ -1,11 +1,12 @@
 package dev.aicore.app.phone
 
 import android.content.Context
+import android.content.SharedPreferences
 import android.os.UserManager
 import java.io.File
 import org.json.JSONObject
 
-internal enum class TunnelProvider { CHATGPT, CLOUDFLARE }
+internal enum class TunnelProvider { CHATGPT, CLOUDFLARE, LOCAL }
 internal enum class CloudflareConnectionMode { NAMED, QUICK }
 internal class ChatGptTunnelConfig private constructor(val tunnelId: String, val apiKey: String, val organizationId: String?) {
     fun encode(): ByteArray = listOfNotNull(tunnelId, apiKey, organizationId).joinToString("\n").toByteArray(Charsets.US_ASCII)
@@ -32,6 +33,14 @@ internal class ChatGptTunnelConfig private constructor(val tunnelId: String, val
 internal class TunnelConfigStore(context: Context) {
     private val app = context.applicationContext
     private val storage = ControlStorage(app)
+
+    fun localEndpoint(): LocalMcpEndpoint = storedLocalEndpoint().forListener()
+
+    fun storedLocalEndpoint(): LocalMcpEndpoint = CommittedPhoneSettings.access {
+        val pending = pendingSettingsImportWhenUnlocked(app)
+        check(!settingsRouteRecoveryRequired(app, pending))
+        deviceStorage(app).getSharedPreferences("control.tunnel", Context.MODE_PRIVATE).storedLocalEndpoint()
+    }
 
     /** Proof for a prepared receipt, not a presentation getter with legacy defaults. */
     fun confirmsPreparedNamedSetup(prepared: CloudflarePreparedNamedSetup, ownerKey: String): Boolean =
@@ -176,3 +185,6 @@ internal fun seedPrivateChatGptTunnel(
     }
     markSeeded()
 }
+
+internal fun SharedPreferences.storedLocalEndpoint(): LocalMcpEndpoint =
+    getString("localEndpoint", null)?.let { JSONObject(it).toLocalMcpEndpoint() } ?: LocalMcpEndpoint.default

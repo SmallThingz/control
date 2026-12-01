@@ -1,6 +1,7 @@
-/// JNI accepts signed Java ints. Validate before narrowing, and never accept a host address.
+/// JNI accepts signed Java ints. Validate before narrowing. Only Local selects the MCP IP.
 #[cfg(any(target_os = "android", test))]
 fn listener_addresses(
+    mcp_ip: std::net::Ipv4Addr,
     mcp_port: i32,
     pair_port: i32,
 ) -> Option<(std::net::SocketAddrV4, std::net::SocketAddrV4)> {
@@ -12,7 +13,7 @@ fn listener_addresses(
         return None;
     }
     Some((
-        SocketAddrV4::new(Ipv4Addr::LOCALHOST, mcp_port as u16),
+        SocketAddrV4::new(mcp_ip, mcp_port as u16),
         SocketAddrV4::new(Ipv4Addr::LOCALHOST, pair_port as u16),
     ))
 }
@@ -32,9 +33,13 @@ mod android {
     mod pending { include!("lifecycle_pending.rs"); }
     use crate::pending_oauth::{PendingConfig, PendingOAuthGate};
 
-    enum Startup { Existing(crate::bridge_auth::BridgeAuthConfig), Pending(PendingConfig) }
+    enum Startup {
+        Existing(crate::bridge_auth::BridgeAuthConfig),
+        Local(crate::LocalMcpEndpoint),
+        Pending(PendingConfig),
+    }
     enum PreparedStartup {
-        Existing(Option<Arc<crate::oauth::OAuthState>>),
+        Existing(crate::McpAccess),
         Pending(PendingConfig),
     }
     struct Running {
@@ -154,6 +159,33 @@ mod android {
         }
     }
 
+    #[unsafe(no_mangle)]
+    pub unsafe extern "system" fn Java_dev_aicore_app_phone_PhoneBridgeNative_startLocal(
+        env: *mut JNIEnv,
+        _: jclass,
+        mcp: jstring,
+        pair: jstring,
+        files_dir: jstring,
+        topics_bridge: jclass,
+        mcp_host: jstring,
+        mcp_port: jint,
+        pair_port: jint,
+        public_origin: jstring,
+    ) -> jboolean {
+        let Some(host) = (unsafe { java_string(env, mcp_host, 15) }) else { return 0; };
+        let Ok(port) = u16::try_from(mcp_port) else { return 0; };
+        let origin = if public_origin.is_null() {
+            None
+        } else {
+            let Some(origin) = (unsafe { java_string(env, public_origin, 300) }) else { return 0; };
+            Some(origin)
+        };
+        let Ok(endpoint) = crate::LocalMcpEndpoint::new(&host, port, origin.as_deref()) else { return 0; };
+        u8::from(unsafe {
+            start_listener(env, mcp, pair, files_dir, topics_bridge, mcp_port, pair_port, Startup::Local(endpoint))
+        }.is_some())
+    }
+
     unsafe fn start_with_auth(
         env: *mut JNIEnv,
         mcp: jstring,
@@ -177,7 +209,11 @@ mod android {
         pair_port: jint,
         auth: Startup,
     ) -> Option<Option<Arc<PendingOAuthGate>>> {
-        let Some((mcp_address, pair_address)) = super::listener_addresses(mcp_port, pair_port)
+        let mcp_ip = match &auth {
+            Startup::Local(endpoint) => *endpoint.address().ip(),
+            Startup::Existing(_) | Startup::Pending(_) => std::net::Ipv4Addr::LOCALHOST,
+        };
+        let Some((mcp_address, pair_address)) = super::listener_addresses(mcp_ip, mcp_port, pair_port)
         else {
             return None;
         };
@@ -227,9 +263,10 @@ mod android {
                 // Any failure closes the acknowledgement channel; no listener is exposed.
                 let prepared = match auth {
                     Startup::Existing(auth) => match auth.prepare(&mcp) {
-                        Ok(oauth) => PreparedStartup::Existing(oauth),
+                        Ok(oauth) => PreparedStartup::Existing(crate::McpAccess::Loopback(oauth)),
                         Err(_) => return,
                     },
+                    Startup::Local(endpoint) => PreparedStartup::Existing(crate::McpAccess::Local(endpoint)),
                     Startup::Pending(config) => PreparedStartup::Pending(config),
                 };
                 let Ok(rt) = tokio::runtime::Builder::new_current_thread()
@@ -249,9 +286,9 @@ mod android {
                         return;
                     };
                     match prepared {
-                        PreparedStartup::Existing(oauth) => {
+                        PreparedStartup::Existing(access) => {
                             if ready.send(None).is_err() { return; }
-                            tokio::select! {_=crate::serve_with_app_tools_and_auth(m,p,mcp,pair,listener_tools,oauth)=>{},_=done=>{}}
+                            tokio::select! {_=crate::serve_with_app_tools_and_auth(m,p,mcp,pair,listener_tools,access)=>{},_=done=>{}}
                         }
                         PreparedStartup::Pending(config) => {
                             let Ok(gate) = crate::pending_oauth_listener::listener_gate(config, mcp, mcp_address.port(), pair_address.port(), listener_tools) else { return; };
@@ -339,8 +376,8 @@ mod endpoint_tests {
 
     #[test]
     fn production_and_qa_addresses_are_distinct_ipv4_loopback() {
-        let production = listener_addresses(8766, 8765).unwrap();
-        let qa = listener_addresses(18766, 18765).unwrap();
+        let production = listener_addresses(Ipv4Addr::LOCALHOST, 8766, 8765).unwrap();
+        let qa = listener_addresses(Ipv4Addr::LOCALHOST, 18766, 18765).unwrap();
         assert_eq!((production.0.port(), production.1.port()), (8766, 8765));
         assert_eq!((qa.0.port(), qa.1.port()), (18766, 18765));
         for address in [production.0, production.1, qa.0, qa.1] {
@@ -349,19 +386,27 @@ mod endpoint_tests {
     }
 
     #[test]
+    fn local_selects_only_the_mcp_interface_and_port() {
+        let ip = Ipv4Addr::new(192, 168, 4, 20);
+        let (mcp, pair) = listener_addresses(ip, 23456, 8765).unwrap();
+        assert_eq!((*mcp.ip(), mcp.port()), (ip, 23456));
+        assert_eq!((*pair.ip(), pair.port()), (Ipv4Addr::LOCALHOST, 8765));
+    }
+
+    #[test]
     fn rejects_invalid_java_ports_before_narrowing() {
         for invalid in [i32::MIN, -1, 0, 1, 1023, 65536, 65536 + 18765, i32::MAX] {
-            assert!(listener_addresses(invalid, 18765).is_none());
-            assert!(listener_addresses(18766, invalid).is_none());
+            assert!(listener_addresses(Ipv4Addr::LOCALHOST, invalid, 18765).is_none());
+            assert!(listener_addresses(Ipv4Addr::LOCALHOST, 18766, invalid).is_none());
         }
         for same in [1024, 8765, 18765, 65535] {
-            assert!(listener_addresses(same, same).is_none());
+            assert!(listener_addresses(Ipv4Addr::LOCALHOST, same, same).is_none());
         }
     }
 
     #[test]
     fn accepts_both_unprivileged_port_boundaries_without_swapping() {
-        let (mcp, pair) = listener_addresses(1024, 65535).unwrap();
+        let (mcp, pair) = listener_addresses(Ipv4Addr::LOCALHOST, 1024, 65535).unwrap();
         assert_eq!(mcp.port(), 1024);
         assert_eq!(pair.port(), 65535);
     }

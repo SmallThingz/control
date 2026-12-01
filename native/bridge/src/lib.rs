@@ -6,6 +6,8 @@ pub mod bridge_auth;
 mod cat_image;
 pub mod files;
 mod lifecycle;
+mod local_mcp;
+pub use local_mcp::LocalMcpEndpoint;
 #[cfg(any(target_os = "linux", target_os = "android"))]
 pub mod local_child;
 mod mcp_provider;
@@ -273,14 +275,28 @@ fn phone_request(hub: Arc<Mutex<Hub>>, uri: axum::http::Uri, v: Value) -> Result
 const MCP_PROTOCOLS: &[ProtocolVersion] = &[ProtocolVersion::V_2026_07_28];
 
 fn mcp_router(factory: impl Fn() -> io::Result<Phone> + Send + Sync + 'static) -> Router {
-    let config = StreamableHttpServerConfig::default()
+    mcp_router_at(factory, None)
+}
+
+fn mcp_router_at(
+    factory: impl Fn() -> io::Result<Phone> + Send + Sync + 'static,
+    local: Option<LocalMcpEndpoint>,
+) -> Router {
+    let mut config = StreamableHttpServerConfig::default()
         .with_legacy_session_mode(false)
         .with_stateless_protocol_metadata_required(true)
         .with_json_response(true);
-    Router::new().nest_service(
+    if let Some(endpoint) = &local {
+        config = endpoint.configure(config);
+    }
+    let app = Router::new().nest_service(
         "/mcp",
         StreamableHttpService::new(factory, Arc::new(LocalSessionManager::default()), config),
-    )
+    );
+    match local {
+        Some(endpoint) => app.layer(middleware::from_fn_with_state(endpoint, local_mcp::validate_headers)),
+        None => app,
+    }
 }
 
 pub async fn serve(
@@ -292,6 +308,21 @@ pub async fn serve(
     serve_with_app_tools(mcp, device, mcp_token, pair_token, None).await
 }
 
+enum McpAccess {
+    Loopback(Option<Arc<oauth::OAuthState>>),
+    Local(LocalMcpEndpoint),
+}
+
+pub async fn serve_local(
+    endpoint: LocalMcpEndpoint,
+    mcp: TcpListener,
+    device: TcpListener,
+    mcp_token: String,
+    pair_token: String,
+) -> io::Result<()> {
+    serve_with_app_tools_and_auth(mcp, device, mcp_token, pair_token, None, McpAccess::Local(endpoint)).await
+}
+
 pub(crate) async fn serve_with_app_tools(
     mcp: TcpListener,
     device: TcpListener,
@@ -299,31 +330,36 @@ pub(crate) async fn serve_with_app_tools(
     pair_token: String,
     app_tools: Option<Arc<app_tools::AppTools>>,
 ) -> io::Result<()> {
-    serve_with_app_tools_and_auth(mcp, device, mcp_token, pair_token, app_tools, None).await
+    serve_with_app_tools_and_auth(mcp, device, mcp_token, pair_token, app_tools, McpAccess::Loopback(None)).await
 }
 
-pub(crate) async fn serve_with_app_tools_and_auth(
+async fn serve_with_app_tools_and_auth(
     mcp: TcpListener,
     device: TcpListener,
     mcp_token: String,
     pair_token: String,
     app_tools: Option<Arc<app_tools::AppTools>>,
-    oauth: Option<Arc<oauth::OAuthState>>,
+    access: McpAccess,
 ) -> io::Result<()> {
+    let address = mcp.local_addr()?;
+    let (direct, oauth) = match access {
+        McpAccess::Local(endpoint) if address == endpoint.address().into() => (Some(endpoint), None),
+        McpAccess::Loopback(oauth) if address.ip().is_loopback() => (None, oauth),
+        _ => return Err(io::Error::new(io::ErrorKind::InvalidInput, "Invalid MCP listener address")),
+    };
     if !valid_token(&mcp_token)
         || !valid_token(&pair_token)
         || mcp_token == pair_token
-        || !mcp.local_addr()?.ip().is_loopback()
         || !device.local_addr()?.ip().is_loopback()
     {
         return Err(io::Error::new(
             io::ErrorKind::InvalidInput,
-            "Loopback listeners and two independent 64-character lowercase hex keys required",
+            "Loopback pairing listener and two independent 64-character lowercase hex keys required",
         ));
     }
     let hub = Arc::new(Mutex::new(Hub::default()));
     let shared = hub.clone();
-    let service = mcp_router(move || Ok(Phone::new(shared.clone(), app_tools.clone())));
+    let service = mcp_router_at(move || Ok(Phone::new(shared.clone(), app_tools.clone())), direct);
     let mcp_app = authenticated_mcp(service, mcp_token, oauth);
     let mut app = Router::new();
     for path in [

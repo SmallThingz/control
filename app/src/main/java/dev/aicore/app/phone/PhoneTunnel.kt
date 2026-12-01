@@ -107,6 +107,7 @@ internal object PhoneTunnel {
             if (settingsRouteRecoveryRequired(context, pending)) return@access false
             val store = TunnelConfigStore(context)
             when (provider) {
+                TunnelProvider.LOCAL -> runCatching { store.localEndpoint() }.isSuccess
                 TunnelProvider.CHATGPT -> store.chatGpt() != null
                 TunnelProvider.CLOUDFLARE -> runCatching {
                     store.cloudflareMode() == CloudflareConnectionMode.QUICK ||
@@ -338,6 +339,16 @@ internal object PhoneTunnel {
             if (!closeChild()) schedule(ticket, 2, backOff = false)
             return
         }
+        if (choice == TunnelProvider.LOCAL) {
+            if (running != null && !closeChild()) {
+                state = State.RETRYING
+                schedule(ticket, 2, backOff = false)
+                return
+            }
+            // listenerChanged is delivered after the native bind succeeds. Local has no connector child.
+            state = if (PhoneBridgeAuthentication.activeLocalEndpoint != null) State.CONNECTED else State.NOT_CONFIGURED
+            return
+        }
         var child = running
         if (child != null && !child.process.isAlive) {
             Log.w("PhoneTunnel", "stage=child-exit provider=${child.provider.name} exit=${child.process.exitValue()}")
@@ -370,6 +381,7 @@ internal object PhoneTunnel {
             when (child.provider) {
                 TunnelProvider.CHATGPT -> healthy(port, "readyz") && healthy(port, "metrics")
                 TunnelProvider.CLOUDFLARE -> healthy(port, "ready")
+                TunnelProvider.LOCAL -> false
             }
         } == true
         val now = SystemClock.elapsedRealtime()

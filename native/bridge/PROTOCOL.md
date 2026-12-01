@@ -1,6 +1,6 @@
 # control bridge
 
-`phone-bridge` serves Streamable HTTP MCP at `http://127.0.0.1:8766/mcp`. Route the separately authenticated tunnel only to this listener, preserving a loopback Host header. Supply `Authorization: Bearer <RC_MCP_TOKEN>` on every request.
+`phone-bridge` serves Streamable HTTP MCP at `http://127.0.0.1:8766/mcp` by default. A tunnel forwards only to this listener and preserves its loopback Host header. In Local mode, set `RC_MCP_HOST` to an IPv4 address assigned to the host and `RC_MCP_PORT` to its listening port. If clients connect through a port forward or HTTPS proxy, `RC_MCP_PUBLIC_ORIGIN` registers the external origin they use, including its port when nonstandard. Supply `Authorization: Bearer <RC_MCP_TOKEN>` on each Local request. The separate device pairing listener is always on loopback.
 
 The public bridge supports MCP `2026-07-28` through `server/discover` and per-request protocol metadata. It rejects `initialize` and the retired revisions `2024-11-05`, `2025-03-26`, `2025-06-18` and `2025-11-25`.
 
@@ -35,7 +35,7 @@ The bridge anchors `request_time` when the phone pairing starts. It uses the sam
 
 The Android app uses a second loopback listener at `http://127.0.0.1:8765`. Use JSON POST and `Authorization: Bearer <RC_PAIR_TOKEN>` on every operation. Both keys are independent 32-byte random secrets encoded as lowercase hex. The Android foreground service retains authorized background sessions and both listeners while control is away. Android uses `PhoneBridgeNative.start(mcpToken, pairToken)` and `stop()`. The standalone host binary uses the corresponding environment variables. An explicitly configured remote device client needs authenticated HTTPS to the phone listener.
 
-For a standalone host process, set `RC_MCP_PORT` and `RC_PAIR_PORT` to distinct decimal ports in the range 1 through 65535 when the defaults are in use. Both listeners bind to `127.0.0.1`. Point the MCP client and phone pairing client at their corresponding ports. The Android JNI bridge uses its fixed app-local ports.
+For a standalone host process, `RC_MCP_PORT` and `RC_PAIR_PORT` override the default ports. They must be distinct decimal values from 1 through 65535. Local mode requires an MCP port from 1024 through 65535. Android uses the configured Local MCP port and the build variant’s fixed pairing port. Point the MCP client at the listener or its configured public origin and the pairing client at its loopback port.
 
 On Android, optionally select **Remember this new controller on this phone** before starting with a new local MCP bearer or existing bridge pairing. RC keeps one controller in app-private, device-protected storage so the tunnel can start before first unlock. The file is readable only by the app's UID, without an extra application encryption layer. Choose its connection mode and use the normal local **Start session** to open it again. A new local session still creates a new device pairing key. Existing bridge profiles retain the exact saved origin. Requests remain limited to the targets and control scope enabled for the current phone session. **Stop and forget controller** ends the current session and removes the saved credential.
 

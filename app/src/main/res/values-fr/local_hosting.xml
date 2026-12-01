@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rc_tunnel_local">Local</string>
+    <string name="rc_local_host">Adresse IP d’écoute</string>
+    <string name="rc_local_port">Port d’écoute</string>
+    <string name="rc_local_public_origin">Origine publique (facultatif)</string>
+    <string name="rc_local_host_invalid">Saisissez une adresse IPv4 précise de ce téléphone, par exemple 127.0.0.1.</string>
+    <string name="rc_local_port_invalid">Choisissez un port de 1024 à 65535 différent du port d’association.</string>
+    <string name="rc_local_public_origin_invalid">Saisissez une origine HTTP ou HTTPS contenant uniquement l’hôte et éventuellement le port, ou laissez ce champ vide.</string>
+    <string name="rc_local_guide_bind">Utilisez 127.0.0.1 pour les clients sur ce téléphone. Pour un client du réseau local, saisissez l’adresse IPv4 du téléphone sur ce réseau.</string>
+    <string name="rc_local_guide_forward">Pour une redirection de port, saisissez l’origine utilisée par les clients, par exemple http://control.example.com:9443. Pour HTTPS, configurez TLS sur le proxy.</string>
+    <string name="rc_local_guide_connect">Appliquez les réglages et démarrez une session. Connectez-vous à l’URL du serveur MCP avec le jeton client comme jeton Bearer. HTTP transmet le jeton en clair. Utilisez un réseau de confiance ou un proxy HTTPS.</string>
+</resources>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rc_tunnel_local">ਸਥਾਨਕ</string>
+    <string name="rc_local_host">ਸੁਣਨ ਲਈ IP ਪਤਾ</string>
+    <string name="rc_local_port">ਸੁਣਨ ਲਈ ਪੋਰਟ</string>
+    <string name="rc_local_public_origin">ਜਨਤਕ ਮੂਲ ਪਤਾ (ਵਿਕਲਪਿਕ)</string>
+    <string name="rc_local_host_invalid">ਇਸ ਫ਼ੋਨ ਦਾ ਕੋਈ ਖ਼ਾਸ IPv4 ਪਤਾ ਦਾਖਲ ਕਰੋ, ਜਿਵੇਂ ਕਿ 127.0.0.1।</string>
+    <string name="rc_local_port_invalid">1024 ਤੋਂ 65535 ਵਿਚਕਾਰ ਕੋਈ ਅਜਿਹੀ ਪੋਰਟ ਚੁਣੋ ਜੋ ਜੋੜਾ ਬਣਾਉਣ ਵਾਲੀ ਪੋਰਟ ਤੋਂ ਵੱਖਰੀ ਹੋਵੇ।</string>
+    <string name="rc_local_public_origin_invalid">ਸਿਰਫ਼ ਹੋਸਟ ਅਤੇ ਵਿਕਲਪਿਕ ਪੋਰਟ ਵਾਲਾ HTTP ਜਾਂ HTTPS ਮੂਲ ਪਤਾ ਦਾਖਲ ਕਰੋ ਜਾਂ ਇਹ ਖੇਤਰ ਖਾਲੀ ਛੱਡੋ।</string>
+    <string name="rc_local_guide_bind">ਇਸ ਫ਼ੋਨ ਉੱਤੇ ਚੱਲ ਰਹੇ ਕਲਾਇੰਟਾਂ ਲਈ 127.0.0.1 ਵਰਤੋ। LAN ਕਲਾਇੰਟ ਲਈ ਉਸ ਨੈੱਟਵਰਕ ਉੱਤੇ ਫ਼ੋਨ ਦਾ IPv4 ਪਤਾ ਦਾਖਲ ਕਰੋ।</string>
+    <string name="rc_local_guide_forward">ਪੋਰਟ ਫਾਰਵਰਡਿੰਗ ਲਈ ਉਹ ਮੂਲ ਪਤਾ ਦਾਖਲ ਕਰੋ ਜੋ ਕਲਾਇੰਟ ਵਰਤਣਗੇ, ਜਿਵੇਂ ਕਿ http://control.example.com:9443। HTTPS ਵਰਤਣ ਲਈ ਆਪਣੇ ਪ੍ਰੌਕਸੀ ਉੱਤੇ TLS ਸੈੱਟ ਕਰੋ।</string>
+    <string name="rc_local_guide_connect">ਸੈਟਿੰਗਾਂ ਲਾਗੂ ਕਰੋ ਅਤੇ ਸੈਸ਼ਨ ਸ਼ੁਰੂ ਕਰੋ। ਕਲਾਇੰਟ ਟੋਕਨ ਨੂੰ Bearer ਟੋਕਨ ਵਜੋਂ ਵਰਤ ਕੇ MCP ਸਰਵਰ ਦੇ URL ਨਾਲ ਜੁੜੋ। HTTP ਟੋਕਨ ਨੂੰ ਸਾਦੇ ਟੈਕਸਟ ਵਿੱਚ ਭੇਜਦਾ ਹੈ। ਭਰੋਸੇਯੋਗ ਨੈੱਟਵਰਕ ਜਾਂ HTTPS ਪ੍ਰੌਕਸੀ ਵਰਤੋ।</string>
+</resources>

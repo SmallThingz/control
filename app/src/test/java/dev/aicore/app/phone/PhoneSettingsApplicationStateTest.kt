@@ -12,15 +12,17 @@ class PhoneSettingsApplicationStateTest {
     private enum class SettingsExit { ONBOARDING, HOME }
 
     private val original = mapOf(
+        TunnelProvider.LOCAL to listOf("127.0.0.1", "8766", ""),
         TunnelProvider.CHATGPT to listOf("tunnel_saved", "saved-key"),
         TunnelProvider.CLOUDFLARE to listOf("saved_connector_123456", "https://saved.example.com", "s".repeat(64)),
     )
     private val edits = mapOf(
+        TunnelProvider.LOCAL to listOf("192.0.2.4", "8100", "https://mcp.example.com"),
         TunnelProvider.CHATGPT to listOf("tunnel_draft", " draft-key "),
         TunnelProvider.CLOUDFLARE to listOf("draft_connector_123456", "https://draft.example.com", "d".repeat(64)),
     )
 
-    @Test fun delayedReadKeepsBothProvidersPendingAndReconcilesLosslessly() {
+    @Test fun delayedReadKeepsAllProviderDraftsPendingAndReconcilesLosslessly() {
         val restoration = PhoneTunnelDraftRestoration()
         restoration.restore(TunnelProvider.CLOUDFLARE, edits)
         val read = restoration.beginRead()

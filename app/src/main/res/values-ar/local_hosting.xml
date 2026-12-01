@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rc_tunnel_local">محلي</string>
+    <string name="rc_local_host">عنوان IP للاستماع</string>
+    <string name="rc_local_port">منفذ الاستماع</string>
+    <string name="rc_local_public_origin">عنوان الأصل العام (اختياري)</string>
+    <string name="rc_local_host_invalid">أدخل عنوان IPv4 محددًا لهذا الهاتف، مثل 127.0.0.1.</string>
+    <string name="rc_local_port_invalid">اختر منفذًا من 1024 إلى 65535 يختلف عن منفذ الإقران.</string>
+    <string name="rc_local_public_origin_invalid">أدخل عنوان أصل HTTP أو HTTPS يحتوي فقط على المضيف والمنفذ الاختياري، أو اترك الحقل فارغًا.</string>
+    <string name="rc_local_guide_bind">استخدم 127.0.0.1 للعملاء على هذا الهاتف. للاتصال من عميل على الشبكة المحلية، أدخل عنوان IPv4 الخاص بالهاتف على تلك الشبكة.</string>
+    <string name="rc_local_guide_forward">عند استخدام إعادة توجيه المنافذ، أدخل عنوان الأصل الذي سيستخدمه العملاء، مثل http://control.example.com:9443. عند استخدام HTTPS، اضبط TLS على الخادم الوكيل.</string>
+    <string name="rc_local_guide_connect">طبّق الإعدادات وابدأ جلسة. اتصل بعنوان URL لخادم MCP باستخدام رمز العميل كرمز Bearer. يرسل HTTP الرمز كنص صريح. استخدم شبكة موثوقة أو خادمًا وكيلاً يدعم HTTPS.</string>
+</resources>

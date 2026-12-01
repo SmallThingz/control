@@ -149,6 +149,7 @@ class PhoneSettingsDraftTest {
         val saved = mapOf(
             TunnelProvider.CHATGPT to listOf("tunnel_synthetic", "syntheticRuntime"),
             TunnelProvider.CLOUDFLARE to listOf("syntheticConnector"),
+            TunnelProvider.LOCAL to listOf("127.0.0.1", "8766", ""),
         )
         val fields = saved.toMutableMap()
         val draft = TunnelSettingsDraft(
@@ -163,6 +164,7 @@ class PhoneSettingsDraftTest {
         assertEquals(saved, fields)
         assertFalse(draft.isDirty())
 
+        fields[TunnelProvider.LOCAL] = listOf("192.0.2.5", "8100", "http://203.0.113.4:28100")
         fields[TunnelProvider.CHATGPT] = listOf("tunnel_synthetic", "")
         assertTrue(draft.isDirty())
         draft.discard()

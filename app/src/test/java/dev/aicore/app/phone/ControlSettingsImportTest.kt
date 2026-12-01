@@ -86,6 +86,48 @@ class ControlSettingsImportTest {
         }
     }
 
+    @Test fun localSettingsBackupCarriesOnlyTheValidatedEndpointAndAcceptsOlderBackups() {
+        val legacy = settings()
+        validateControlSettings(legacy)
+        val local = LocalMcpEndpoint("192.0.2.4", 8100, "http://203.0.113.8:9100")
+        val backup = settings().put("tunnelProvider", "LOCAL").put("localEndpoint", local.toSettingsJson())
+        validateControlSettings(backup)
+        assertEquals(local, backup.getJSONObject("localEndpoint").toLocalMcpEndpoint())
+        for (invalid in listOf(JSONObject.NULL, JSONObject(), JSONObject().put("host", local.host).put("port", "8100"),
+            local.toSettingsJson().put("port", PhoneRuntimeEndpoints.current.pairPort),
+            local.toSettingsJson().put("host", "0.0.0.0"),
+            local.toSettingsJson().put("publicOrigin", "http://example.com/path"))) {
+            assertThrows(Exception::class.java) { validateControlSettings(backup.put("localEndpoint", invalid)) }
+        }
+    }
+
+    @Test fun inactiveImportedPortSurvivesDestinationPairingCollisionUntilEdited() {
+        // QA reserves 18765 and production reserves 8765. Either is an ordinary MCP port in the other variant.
+        val reserved = PhoneRuntimeEndpoints.current.pairPort
+        val imported = JSONObject().put("host", "192.0.2.4").put("port", reserved)
+            .put("publicOrigin", "https://forward.example.com")
+        for (provider in listOf("CHATGPT", "CLOUDFLARE")) {
+            val backup = settings().put("tunnelProvider", provider).put("theme", "DARK").put("localEndpoint", imported)
+            validateControlSettings(backup)
+            val retained = JSONObject(backup.getJSONObject("localEndpoint").toLocalMcpEndpoint().toSettingsJson().toString())
+                .toLocalMcpEndpoint()
+            assertEquals(LocalMcpEndpoint("192.0.2.4", reserved, "https://forward.example.com"), retained)
+            assertThrows(IllegalArgumentException::class.java) { retained.forListener() }
+
+            val values = PhoneTunnelCredentialValues()
+            values.restore(TunnelProvider.LOCAL, listOf(retained.host, retained.port.toString(), retained.publicOrigin.orEmpty()))
+            val error = requireNotNull(phoneTunnelValidationFailure(mapOf(TunnelProvider.LOCAL to values.snapshot(TunnelProvider.LOCAL))))
+            assertEquals(error.message, error.errorFor(PhoneTunnelCredentialField.LOCAL_PORT))
+            values.edit(PhoneTunnelCredentialField.LOCAL_PORT, "8100")
+            val fixed = requireNotNull(values.localEndpoint()).forListener()
+            assertEquals(retained.copy(port = 8100), fixed)
+
+            backup.put("tunnelProvider", "LOCAL")
+            assertThrows(IllegalArgumentException::class.java) { validateControlSettings(backup) }
+            validateControlSettings(backup.put("localEndpoint", fixed.toSettingsJson()))
+        }
+    }
+
     @Test fun rejectsUnknownSchemaWrongTypesAndMalformedCredentials() {
         for (invalid in listOf(
             settings().put("format", "other"),

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rc_tunnel_local">Local</string>
+    <string name="rc_local_host">Endereço IP de escuta</string>
+    <string name="rc_local_port">Porta de escuta</string>
+    <string name="rc_local_public_origin">Origem pública (opcional)</string>
+    <string name="rc_local_host_invalid">Introduza um endereço IPv4 específico deste telefone, como 127.0.0.1.</string>
+    <string name="rc_local_port_invalid">Escolha uma porta entre 1024 e 65535 diferente da porta de emparelhamento.</string>
+    <string name="rc_local_public_origin_invalid">Introduza uma origem HTTP ou HTTPS apenas com o anfitrião e, opcionalmente, a porta, ou deixe o campo em branco.</string>
+    <string name="rc_local_guide_bind">Utilize 127.0.0.1 para clientes neste telefone. Para um cliente da rede local, introduza o endereço IPv4 do telefone nessa rede.</string>
+    <string name="rc_local_guide_forward">Para o reencaminhamento de portas, introduza a origem que os clientes vão utilizar, por exemplo http://control.example.com:9443. Para HTTPS, configure o TLS no proxy.</string>
+    <string name="rc_local_guide_connect">Aplique as definições e inicie uma sessão. Ligue-se ao URL do servidor MCP usando o token de cliente como token Bearer. O HTTP envia o token em texto simples. Utilize uma rede de confiança ou um proxy HTTPS.</string>
+</resources>

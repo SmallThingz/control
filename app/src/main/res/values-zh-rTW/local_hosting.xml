@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rc_tunnel_local">本機</string>
+    <string name="rc_local_host">監聽 IP 位址</string>
+    <string name="rc_local_port">監聽連接埠</string>
+    <string name="rc_local_public_origin">公開來源位址（選填）</string>
+    <string name="rc_local_host_invalid">請輸入這支手機的特定 IPv4 位址，例如 127.0.0.1。</string>
+    <string name="rc_local_port_invalid">請選擇 1024 到 65535 之間的連接埠，並避開配對連接埠。</string>
+    <string name="rc_local_public_origin_invalid">請輸入只含主機及選用連接埠的 HTTP 或 HTTPS 來源位址，或將此欄留白。</string>
+    <string name="rc_local_guide_bind">這支手機上的用戶端可使用 127.0.0.1。若要從區域網路中的其他裝置連線，請輸入手機在該網路中的 IPv4 位址。</string>
+    <string name="rc_local_guide_forward">使用連接埠轉送時，請輸入用戶端會使用的來源位址，例如 http://control.example.com:9443。使用 HTTPS 時，請在 Proxy 上設定 TLS。</string>
+    <string name="rc_local_guide_connect">套用設定並開始工作階段。將用戶端權杖當作 Bearer 權杖，連線至 MCP 伺服器網址。HTTP 會以明文傳送權杖，請使用可信任的網路或 HTTPS Proxy。</string>
+</resources>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rc_tunnel_local">Lokal</string>
+    <string name="rc_local_host">Alamat IP untuk mendengarkan</string>
+    <string name="rc_local_port">Port untuk mendengarkan</string>
+    <string name="rc_local_public_origin">Origin publik (opsional)</string>
+    <string name="rc_local_host_invalid">Masukkan alamat IPv4 tertentu pada ponsel ini, misalnya 127.0.0.1.</string>
+    <string name="rc_local_port_invalid">Pilih port dari 1024 hingga 65535 selain port penyambungan.</string>
+    <string name="rc_local_public_origin_invalid">Masukkan origin HTTP atau HTTPS yang hanya berisi host dan port opsional, atau kosongkan kolom ini.</string>
+    <string name="rc_local_guide_bind">Gunakan 127.0.0.1 untuk klien di ponsel ini. Untuk klien di LAN, masukkan alamat IPv4 ponsel pada jaringan tersebut.</string>
+    <string name="rc_local_guide_forward">Untuk penerusan port, masukkan origin yang akan dipakai klien, misalnya http://control.example.com:9443. Jika memakai HTTPS, konfigurasikan TLS pada proksi.</string>
+    <string name="rc_local_guide_connect">Terapkan setelan dan mulai sesi. Hubungkan ke URL server MCP dengan token klien sebagai token Bearer. HTTP mengirim token dalam bentuk teks biasa. Gunakan jaringan tepercaya atau proksi HTTPS.</string>
+</resources>

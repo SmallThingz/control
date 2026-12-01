@@ -8,6 +8,33 @@ import org.junit.Test
 import smallthingz.ui.common.CredentialFieldAction
 
 class PhoneTunnelCredentialPresentationTest {
+    @Test fun localFormPreviewsTheDraftUrlAndSharesClientTokenActions() {
+        val fields = phoneTunnelCredentialPresentation(TunnelProvider.LOCAL)
+        val host = PhoneTunnelCredentialField.LOCAL_HOST
+        val port = PhoneTunnelCredentialField.LOCAL_PORT
+        val origin = PhoneTunnelCredentialField.LOCAL_PUBLIC_ORIGIN
+        val token = PhoneTunnelCredentialField.LOCAL_CLIENT_TOKEN
+        val url = PhoneTunnelCredentialField.LOCAL_SERVER_URL
+        assertEquals(listOf(host, port, origin, token, url), fields)
+        assertEquals(listOf(host, port, origin), fields.filter { it.editable })
+        assertEquals(listOf(CredentialFieldAction.COPY), url.actions)
+        assertTrue(token.isClientToken)
+        assertEquals(PhoneTunnelCredentialField.CLIENT_TOKEN.actions, token.actions)
+        val values = PhoneTunnelCredentialValues()
+        val saved = listOf("127.0.0.1", "8100", "")
+        values.restore(TunnelProvider.LOCAL, saved)
+        assertEquals("http://127.0.0.1:8100/mcp", values.localEndpoint()?.serverUrl)
+        values.edit(origin, "https://mcp.example.com")
+        assertEquals("https://mcp.example.com/mcp", values.localEndpoint()?.serverUrl)
+        values.edit(port, "65536")
+        assertEquals(null, values.localEndpoint())
+        val invalid = requireNotNull(phoneTunnelValidationFailure(mapOf(TunnelProvider.LOCAL to values.snapshot(TunnelProvider.LOCAL))))
+        assertEquals(invalid.message, invalid.errorFor(port))
+        assertEquals(null, invalid.errorFor(host))
+        values.restore(TunnelProvider.LOCAL, saved)
+        assertEquals("http://127.0.0.1:8100/mcp", values.localEndpoint()?.serverUrl)
+    }
+
     @Test fun cloudflareSeparatesManualGeneratedAndAppliedFields() {
         val fields = phoneTunnelCredentialPresentation(TunnelProvider.CLOUDFLARE)
         assertEquals(listOf(
