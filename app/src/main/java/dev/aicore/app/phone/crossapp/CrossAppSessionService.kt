@@ -24,6 +24,7 @@ import androidx.core.content.ContextCompat
 import dev.aicore.app.R
 import dev.aicore.app.phone.BridgeAvailabilityService
 import dev.aicore.app.phone.PhoneActivity
+import dev.aicore.app.phone.TunnelIncidentLog
 import dev.aicore.app.phone.UiActionObservation
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicBoolean
@@ -113,28 +114,25 @@ class CrossAppSessionService : Service() {
             else startForeground(notificationId, notification)
         }.isSuccess
         val failure = when {
-            start.cancelled -> CrossAppStatus.INACTIVE
-            start.recoveryAdmitted?.invoke() == false -> CrossAppStatus.INACTIVE
-            !promoted -> CrossAppStatus.START_FAILED
-            !notificationsAvailable(this) -> CrossAppStatus.NOTIFICATIONS_REQUIRED
-            accessibility == null -> CrossAppStatus.ACCESSIBILITY_REQUIRED
-            crossAppPermissionGranted() != true -> CrossAppStatus.ACCESSIBILITY_REQUIRED
-            !crossAppScreenOpen() -> CrossAppStatus.INACTIVE
+            start.cancelled -> CrossAppStatus.INACTIVE to null
+            start.recoveryAdmitted?.invoke() == false -> CrossAppStatus.INACTIVE to
+                if (crossAppScreenOpen()) CrossAppClose.SERVICE_LOST else CrossAppClose.SCREEN_OFF
+            !promoted -> CrossAppStatus.START_FAILED to serviceFailureReason(start)
+            !notificationsAvailable(this) -> CrossAppStatus.NOTIFICATIONS_REQUIRED to serviceFailureReason(start)
+            accessibility == null || crossAppPermissionGranted() != true ->
+                CrossAppStatus.ACCESSIBILITY_REQUIRED to CrossAppClose.BINDING_LOST
+            !crossAppScreenOpen() -> CrossAppStatus.INACTIVE to CrossAppClose.SCREEN_OFF
             else -> null
         }
         if (failure != null) {
-            if (!start.cancelled) {
-                val reason = when (failure) {
-                    CrossAppStatus.INACTIVE -> screenCloseReason()
-                    CrossAppStatus.ACCESSIBILITY_REQUIRED -> CrossAppClose.BINDING_LOST
-                    CrossAppStatus.START_FAILED, CrossAppStatus.NOTIFICATIONS_REQUIRED -> serviceFailureReason(start)
-                    else -> CrossAppClose.END_SESSION
-                }
+            val (status, reason) = failure
+            if (!start.cancelled && reason != null) {
+                runCatching { TunnelIncidentLog.appControlClose(this, status, reason, duringStart = true) }
                 runCatching { start.transport.close(reason) }
             }
             stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf(startId)
-            publish(failure)
+            publish(status)
             return START_NOT_STICKY
         }
         val running = Session(start, requireNotNull(accessibility))
@@ -218,7 +216,7 @@ class CrossAppSessionService : Service() {
     private fun receive(running: Session, request: CrossAppRequest) {
         if (!running.connected || running.request != null) return
         if (!notificationsAvailable(this)) { endServiceFailure(CrossAppStatus.NOTIFICATIONS_REQUIRED); return }
-        if (!crossAppScreenOpen()) { end(CrossAppStatus.INACTIVE, screenCloseReason()); return }
+        if (!crossAppScreenOpen()) { end(CrossAppStatus.INACTIVE, CrossAppClose.SCREEN_OFF); return }
         val now = SystemClock.elapsedRealtime()
         val selected = running.references.find(request, now)
         val selectedWindow = request.windowRef?.let { running.windowReferences.find(it, now) }
@@ -387,9 +385,6 @@ class CrossAppSessionService : Service() {
         main.removeCallbacksAndMessages(pending)
     }
 
-    private fun screenCloseReason() = if (!crossAppScreenOpen())
-        CrossAppClose.SCREEN_OFF else CrossAppClose.END_SESSION
-
     private fun serviceFailureReason(start: Start): CrossAppClose {
         // An App Control failure can retire its own scope while leaving the
         // exact independently authorized Bridge pairing available.
@@ -419,6 +414,7 @@ class CrossAppSessionService : Service() {
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
         if (owner === this) { owner = null; publish(status) }
+        runCatching { TunnelIncidentLog.appControlClose(this, status, reason) }
         runCatching { running.start.transport.close(reason) }
     }
 

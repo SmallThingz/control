@@ -16,6 +16,8 @@ Follow one app PID and `child_generation` at a time. `child-retrying` followed b
 
 When logcat has rolled over, the affected app also keeps a short trace in its private device-protected no-backup directory under `control-diagnostics/`. Read `tunnel-previous.log` then `tunnel-current.log` for service and supervisor events. Read `launcher.previous.log` then `launcher.log` for native launches. Each file holds at most 16 KiB. Match wall-clock times and parent and child PIDs across the two sets. The trace contains fixed event names, process identifiers, and numeric outcomes. A missing record can mean the directory was unavailable, the writer was busy, or older records rotated out.
 
+An `app-control-close` record gives the cross-app service phase, status, and reason it passed to the transport. For example, `screen_off` suspends UI access. Check the bridge and connector records at the same time to determine whether the background MCP connection also stopped.
+
 ## Standalone launcher
 
 `rc-tunnel.mjs` is the native Node.js replacement for the former Python launcher.

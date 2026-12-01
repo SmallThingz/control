@@ -5,6 +5,8 @@ import android.os.Process
 import android.os.SystemClock
 import android.util.Log
 import androidx.annotation.WorkerThread
+import dev.aicore.app.phone.crossapp.CrossAppClose
+import dev.aicore.app.phone.crossapp.CrossAppStatus
 import java.io.File
 import java.io.IOException
 import java.nio.ByteBuffer
@@ -70,6 +72,12 @@ internal object TunnelIncidentLog {
             reason != BridgeLifecycleReason.VERIFIED_UPDATE && reason != BridgeLifecycleReason.STICKY_RESTART) return
         val stage = if (restored) "service-restored" else "service-lifecycle"
         emit(Log.INFO, "stage=$stage reason=${reason.name.lowercase()}")
+    }
+
+    fun appControlClose(context: Context, status: CrossAppStatus, reason: CrossAppClose, duringStart: Boolean = false) {
+        val phase = if (duringStart) "start" else "active"
+        emit(Log.INFO, "stage=app-control-close phase=$phase status=${status.name.lowercase()} reason=${reason.name.lowercase()}",
+            context.applicationContext)
     }
 
     fun child(stage: ChildStage, provider: TunnelProvider, generation: Long, reason: ChildReason,
