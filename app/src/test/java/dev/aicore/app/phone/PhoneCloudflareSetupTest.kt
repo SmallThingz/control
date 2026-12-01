@@ -270,6 +270,19 @@ class PhoneCloudflareSetupTest {
         assertEquals(0, next.opened)
     }
 
+    @Test fun expiredBrowserRequestIsNotLaunchedWhenSettingsReattaches() = Fixture().use { f ->
+        f.beginDetached()
+        f.process.finish(1)
+        // Resume Settings before main receives the login worker's terminal callback.
+        val replacement = Host()
+        f.attachment = f.setup.attachHost(replacement)
+        assertEquals("An expired login link must not open in the browser", 0, replacement.opened)
+        f.until { f.setup.phase == PhoneCloudflareSetup.Phase.FAILED }
+        assertEquals(0, replacement.opened)
+        assertTrue(f.requests.isEmpty())
+        assertEquals(0, f.journalOpens)
+    }
+
     @Test fun confirmedAdoptionWaitsForCurrentAttachmentAndStagesOnlyOnce() = Fixture().use { f ->
         f.choices()
         f.existing(); f.inspect()

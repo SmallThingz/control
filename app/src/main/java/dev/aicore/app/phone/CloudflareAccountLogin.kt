@@ -95,16 +95,20 @@ internal class CloudflareAccountLogin private constructor(
             if (failure == null) { failure = reason; processFailure = processReason }
         }
         internal fun failed(): Boolean = synchronized(lock) { failure != null || cancelled.get() }
+        internal fun canOpenBrowser(): Boolean = synchronized(lock) {
+            failure == null && !cancelled.get() && !completed && !exited && !cleanupStarted &&
+                active.get() === this && child?.isAlive == true
+        }
         internal fun accept(value: CloudflareCertificateSession) = synchronized(lock) {
             if (failed()) value.close() else session = value
         }
         internal fun emit(event: Event) {
             try {
                 post {
-                    val admitted = synchronized(lock) {
-                        !(event is Event.OpenBrowser && (failed() || completed || exited || cleanupStarted ||
-                            active.get() !== this || child?.isAlive != true)) &&
-                            !(event is Event.Cleaning && completed)
+                    val admitted = when (event) {
+                        is Event.OpenBrowser -> canOpenBrowser()
+                        is Event.Cleaning -> synchronized(lock) { !completed }
+                        else -> true
                     }
                     // Child callbacks hold their own event lock. Never invoke UI or
                     // child.cancel while holding ours: UI may cancel during Failed.

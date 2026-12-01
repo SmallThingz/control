@@ -41,7 +41,7 @@ internal class PhoneCloudflareSetup internal constructor(
     private var session: CloudflareCertificateSession? = null
     private var api: CloudflareManagementClient? = null
     private var calls: CloudflareRequestScope? = null
-    private var browserUrl: String? = null
+    private var pendingBrowser: CloudflareAccountLogin.Event.OpenBrowser? = null
     private var catalogue: Catalogue? = null
     private sealed class Selection {
         object Create : Selection()
@@ -120,17 +120,17 @@ internal class PhoneCloudflareSetup internal constructor(
             }
             when (event) {
                 is CloudflareAccountLogin.Event.OpenBrowser -> {
-                    browserUrl = event.url
+                    pendingBrowser = event
                     refresh()
                 }
                 is CloudflareAccountLogin.Event.Cleaning -> {
-                    browserUrl = null
+                    pendingBrowser = null
                     phase = Phase.CLEANING
                     refresh()
                 }
                 is CloudflareAccountLogin.Event.Failed -> fail(R.string.rc_cloudflare_login_failed)
                 is CloudflareAccountLogin.Event.Ready -> {
-                    browserUrl = null
+                    pendingBrowser = null
                     val credential = event.attempt.takeSession()
                     if (credential == null) fail(R.string.rc_cloudflare_login_failed)
                     else {
@@ -385,7 +385,7 @@ internal class PhoneCloudflareSetup internal constructor(
         // Confirmation must open its journal before it can start a remote operation.
         if (journal == null) remoteEffectsPossible = false
         generation++
-        browserUrl = null
+        pendingBrowser = null
         failureMessage = message
         phase = Phase.FAILED
         calls?.cancel(); calls = null
@@ -404,13 +404,15 @@ internal class PhoneCloudflareSetup internal constructor(
         val current = host ?: return
         try { current.render() } catch (_: RuntimeException) { close(); return }
         if (host !== current || phase == Phase.CLOSED) return
-        val url = browserUrl
-        if (url != null && phase == Phase.LOGIN) {
+        val request = pendingBrowser
+        if (request != null && phase == Phase.LOGIN) {
             // Consume before invoking the Activity: browser pause/reattach must not relaunch it.
-            browserUrl = null
-            val opened = runCatching { current.openBrowser(url) }.getOrDefault(false)
+            pendingBrowser = null
+            // A detached host may have outlived the process that requested this sign-in.
+            if (!request.attempt.canOpenBrowser()) return
+            val opened = runCatching { current.openBrowser(request.url) }.getOrDefault(false)
             if (!opened && phase == Phase.LOGIN) {
-                if (host !== current) browserUrl = url // Detached before launch; still unsent.
+                if (host !== current) pendingBrowser = request // Detached before launch; still unsent.
                 else fail(R.string.rc_cloudflare_login_open_failed)
             }
         }
@@ -427,7 +429,7 @@ internal class PhoneCloudflareSetup internal constructor(
         if (phase == Phase.CLOSED) return
         generation++ // Retire publication before cancelling owned work.
         phase = Phase.CLOSED
-        browserUrl = null
+        pendingBrowser = null
         prepared = null
         catalogue = null
         reviewed = null
