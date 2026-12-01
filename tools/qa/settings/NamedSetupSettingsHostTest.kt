@@ -4,7 +4,15 @@ import android.app.Application
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.SharedPreferences
+import android.graphics.Rect
+import android.os.Bundle
+import android.os.Looper
 import android.os.UserManager
+import android.view.View
+import android.view.ViewGroup
+import android.view.accessibility.AccessibilityNodeInfo
+import dev.aicore.app.R
+import java.time.Duration
 import java.io.File
 import java.io.IOException
 import java.util.UUID
@@ -14,10 +22,13 @@ import org.junit.Assert.*
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.Implements
+import org.robolectric.annotation.Implementation
 import org.robolectric.annotation.LooperMode
 
 /** Actual store reads/writes, Apply sequencing and durable journal acknowledgement.
@@ -98,6 +109,146 @@ class NamedSetupSettingsHostTest {
         val durable = CloudflareSetupJournalStore.history(context).single()
         assertTrue(durable.pending)
         assertFalse(durable.committed)
+    }
+
+    @Implements(value = TunnelConfigStore::class, isInAndroidSdk = false)
+    class NoPrivateBootstrap {
+        @Implementation fun seedPrivateChatGpt() {}
+    }
+
+    @Implements(value = RootShell::class, isInAndroidSdk = false)
+    class NoHostRoot {
+        @Implementation fun executable(): String? = null
+    }
+
+    @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+    @Config(qualifiers = "w480dp-h1600dp", shadows = [StoppedPhoneBridge::class, NoPrivateBootstrap::class, NoHostRoot::class])
+    @Test fun preparedNamedThenTemporaryApplyPreservesPreviousConnection() =
+        applyPreparedThroughSettings(R.string.rc_cloudflare_mode_quick, returnToNamed = false, missingClient = true)
+
+    @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+    @Config(qualifiers = "w480dp-h1600dp", shadows = [StoppedPhoneBridge::class, NoPrivateBootstrap::class, NoHostRoot::class])
+    @Test fun preparedNamedThenOtherProviderApplyPreservesPreviousConnection() =
+        applyPreparedThroughSettings(R.string.rc_tunnel_chatgpt, returnToNamed = false)
+
+    @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+    @Config(qualifiers = "w480dp-h1600dp", shadows = [StoppedPhoneBridge::class, NoPrivateBootstrap::class, NoHostRoot::class])
+    @Test fun returningToNamedBeforeApplyCommitsPreparedReceipt() =
+        applyPreparedThroughSettings(R.string.rc_cloudflare_mode_quick, returnToNamed = true)
+
+    @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+    @Config(qualifiers = "w480dp-h1600dp", shadows = [StoppedPhoneBridge::class, NoPrivateBootstrap::class, NoHostRoot::class])
+    @Test fun localRotationCanApplyWhilePreparedNamedCredentialsRemainPending() =
+        applyPreparedThroughSettings(R.string.rc_tunnel_local, returnToNamed = false)
+
+    private fun applyPreparedThroughSettings(away: Int, returnToNamed: Boolean, missingClient: Boolean = false) {
+        val oldConnector = "synthetic-previous-connector"
+        val oldOAuth = checkNotNull(CloudflareOAuthConfig.fromFields("https://previous.example.invalid", ownerKey))
+        assertTrue(store.saveCloudflare(oldConnector))
+        store.saveCloudflareOAuth(oldOAuth)
+        val previousOAuthBytes = oauthRecord.readBytes()
+        val controllers = RememberedControllerStore(context)
+        if (missingClient) ControlStorage(context).remove("control-native-controller")
+        var expectedBearer = if (missingClient) null else clientBearer
+        fun readBearer() = when (val read = controllers.readLocalClientCredential()) {
+            is RememberedControllerRead.Ready -> read.value.bearer
+            RememberedControllerRead.Missing -> null
+            else -> error("Local client record unreadable")
+        }
+        assertTrue(readBearer() == expectedBearer)
+
+        context.getSharedPreferences("rc.onboarding", Context.MODE_PRIVATE).edit().putBoolean("complete", true).commit()
+        val controller = Robolectric.buildActivity(PhoneActivity::class.java)
+        val activity = controller.get()
+        controller.create(Bundle().apply { putBoolean(PhoneActivity.SETTINGS_OPEN, true) })
+            .start().postCreate(null).resume().visible().windowFocusChanged(true)
+        try {
+            awaitSettings("stopped Named form") {
+                viewAction(activity, R.string.rc_cloudflare_sign_in)?.isEnabled == true
+            }
+            clickSettings(activity, R.string.rc_cloudflare_sign_in)
+            // Supply the remote worker's successful result at the real controller delivery boundary.
+            // No browser login, token fetch, DNS call, or remote resource creation takes place.
+            val setup = PhoneActivity::class.java.getDeclaredField("cloudflareSetup")
+                .apply { isAccessible = true }.get(activity) as PhoneCloudflareSetup
+            for ((name, value) in listOf("prepared" to prepared, "journal" to journal, "phase" to PhoneCloudflareSetup.Phase.READY)) {
+                PhoneCloudflareSetup::class.java.getDeclaredField(name).apply { isAccessible = true }.set(setup, value)
+            }
+            PhoneCloudflareSetup::class.java.getDeclaredMethod("refresh").apply { isAccessible = true }.invoke(setup)
+            assertSame(prepared, PhoneActivity::class.java.getDeclaredField("cloudflarePrepared")
+                .apply { isAccessible = true }.get(activity))
+            assertPending()
+            clickSettings(activity, away)
+            if (away == R.string.rc_tunnel_local) {
+                clickSettings(activity, R.string.rc_client_token_regenerate)
+                val draft = PhoneActivity::class.java.getDeclaredField("clientTokenDraft")
+                    .apply { isAccessible = true }.get(activity) as ClientTokenDraft
+                expectedBearer = checkNotNull(draft.rotation).bearer
+                assertTrue(expectedBearer != clientBearer)
+            }
+            if (returnToNamed) clickSettings(activity, R.string.rc_cloudflare_mode_named)
+            clickSettings(activity, R.string.rc_settings_apply)
+            awaitSettings("Apply completed and returned Home") {
+                viewAction(activity, R.string.rc_settings_title)?.isEnabled == true &&
+                    viewAction(activity, R.string.rc_settings_apply) == null
+            }
+            val expectedProvider = when (away) {
+                R.string.rc_tunnel_chatgpt -> TunnelProvider.CHATGPT
+                R.string.rc_tunnel_local -> TunnelProvider.LOCAL
+                else -> TunnelProvider.CLOUDFLARE
+            }
+            assertEquals(expectedProvider, PhoneTunnel.provider(context))
+            assertEquals(if (away == R.string.rc_cloudflare_mode_quick && !returnToNamed) CloudflareConnectionMode.QUICK
+                else CloudflareConnectionMode.NAMED, store.cloudflareMode())
+            if (returnToNamed) {
+                assertTrue(store.cloudflareTokenForExport() == token)
+                assertEquals(origin, store.cloudflareOAuthForExport()?.config?.publicOrigin)
+                assertTrue(CloudflareSetupJournalStore.history(context).single().committed)
+            } else {
+                assertTrue("Apply on another route overwrote the saved Named connector", store.cloudflareTokenForExport() == oldConnector)
+                assertTrue("Saved Named origin, owner and generation must remain intact", previousOAuthBytes.contentEquals(oauthRecord.readBytes()))
+                assertPending()
+            }
+            assertTrue("Local client credential did not match the applied route", readBearer() == expectedBearer)
+        } finally {
+            controller.pause().stop().destroy()
+        }
+    }
+
+    private fun awaitSettings(label: String, ready: () -> Boolean) {
+        val until = System.nanoTime() + 10_000_000_000L
+        while (System.nanoTime() < until) {
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(32))
+            if (ready()) return
+            Thread.sleep(10)
+        }
+        fail(label)
+    }
+
+    private fun viewAction(activity: PhoneActivity, label: Int): View? {
+        val wanted = activity.getString(label)
+        fun find(view: View): View? {
+            if (!view.isShown) return null
+            if (view.isClickable) {
+                val node = view.createAccessibilityNodeInfo() ?: AccessibilityNodeInfo(view).also(view::onInitializeAccessibilityNodeInfo)
+                if (node.text?.toString() == wanted || node.contentDescription?.toString() == wanted) return view
+            }
+            if (view is ViewGroup) for (i in 0 until view.childCount) find(view.getChildAt(i))?.let { return it }
+            return null
+        }
+        return find(activity.window.decorView)
+    }
+
+    private fun clickSettings(activity: PhoneActivity, label: Int) {
+        val view = checkNotNull(viewAction(activity, label)) { activity.getString(label) }
+        view.requestRectangleOnScreen(Rect(0, 0, view.width, view.height), true)
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(250))
+        val bounds = Rect()
+        assertTrue("Visible action ${activity.getString(label)} at ${view.width}x${view.height}", view.getGlobalVisibleRect(bounds) && !bounds.isEmpty)
+        assertNotNull(view.createAccessibilityNodeInfo())
+        assertTrue(view.hasWindowFocus() && view.isEnabled)
+        assertTrue(view.performAccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK, null))
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(200))
     }
 
     @Test fun unchangedExistingConnectionAcknowledgesWithoutRewritingAndRepeatedApplyIsIdempotent() {
