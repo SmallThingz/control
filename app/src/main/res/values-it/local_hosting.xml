@@ -10,4 +10,6 @@
     <string name="rc_local_guide_bind">Usa 127.0.0.1 per i client su questo telefono. Per un client sulla LAN, inserisci l’indirizzo IPv4 del telefono su quella rete.</string>
     <string name="rc_local_guide_forward">Per l’inoltro delle porte, inserisci l’origine usata dai client, ad esempio http://control.example.com:9443. Per HTTPS, configura TLS sul proxy.</string>
     <string name="rc_local_guide_connect">Applica le impostazioni e avvia una sessione. Collegati all’URL del server MCP usando il token client come token Bearer. HTTP invia il token in chiaro. Usa una rete fidata o un proxy HTTPS.</string>
+    <string name="rc_local_start_unavailable">Impossibile avviare l’hosting locale. Controlla l’indirizzo IP di ascolto sulla rete attuale del telefono e assicurati che le porte di ascolto e abbinamento siano libere.</string>
+    <string name="rc_local_listener_retrying">L’hosting locale non è disponibile. Controlla l’indirizzo IP di ascolto sulla rete attuale del telefono e assicurati che le porte di ascolto e abbinamento siano libere. Control riproverà automaticamente.</string>
 </resources>

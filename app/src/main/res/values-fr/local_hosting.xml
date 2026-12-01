@@ -10,4 +10,6 @@
     <string name="rc_local_guide_bind">Utilisez 127.0.0.1 pour les clients sur ce téléphone. Pour un client du réseau local, saisissez l’adresse IPv4 du téléphone sur ce réseau.</string>
     <string name="rc_local_guide_forward">Pour une redirection de port, saisissez l’origine utilisée par les clients, par exemple http://control.example.com:9443. Pour HTTPS, configurez TLS sur le proxy.</string>
     <string name="rc_local_guide_connect">Appliquez les réglages et démarrez une session. Connectez-vous à l’URL du serveur MCP avec le jeton client comme jeton Bearer. HTTP transmet le jeton en clair. Utilisez un réseau de confiance ou un proxy HTTPS.</string>
+    <string name="rc_local_start_unavailable">Impossible de démarrer l’hébergement local. Vérifiez l’adresse IP d’écoute sur le réseau actuel du téléphone et assurez-vous que les ports d’écoute et d’association sont libres.</string>
+    <string name="rc_local_listener_retrying">L’hébergement local est indisponible. Vérifiez l’adresse IP d’écoute sur le réseau actuel du téléphone et assurez-vous que les ports d’écoute et d’association sont libres. Control réessaiera automatiquement.</string>
 </resources>

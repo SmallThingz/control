@@ -255,6 +255,7 @@ class BridgeAvailabilityService : Service() {
         val credentialBoundToQuick = activeGrant?.quick == true
         val observedSession = ownedSession
         worker.execute {
+            var localUnavailable = false
             val (quick, ready) = try {
                 // Release the settings lock before entering LocalPhoneBridge: native startup
                 // already reads settings while holding the listener ownership monitor.
@@ -263,7 +264,7 @@ class BridgeAvailabilityService : Service() {
                         current() && observedSession != null && ownedSession === observedSession && observedSession.ownsQuickBackgroundListener(credential.bearer)
                     }, maintainNamed = {
                         checkBackgroundListener(
-                            attempt = { LocalPhoneBridge.shared.keepAvailable(this, credential.bearer) {
+                            attempt = { LocalPhoneBridge.shared.keepAvailable(this, credential.bearer, onLocalUnavailable = { localUnavailable = true }) {
                                 current() && !credentialBoundToQuick && !quickModeSelected(this)
                             } },
                             release = { if (current()) LocalPhoneBridge.shared.suspendAvailability(this) },
@@ -282,9 +283,14 @@ class BridgeAvailabilityService : Service() {
                 val openingQuick = quick && pendingQuickRecovery != null && observedSession == null
                 readyCredential = credential.takeIf { ready || openingQuick }
                 refreshProtection()
-                if (ready != lastReady) updateNotification(
-                    if (ready) availabilityMessage() else if (quick) R.string.rc_background_starting else R.string.rc_background_retrying
-                )
+                if (ready != lastReady || localUnavailable != (notificationMessage == R.string.rc_local_listener_retrying)) {
+                    updateNotification(when {
+                        ready -> availabilityMessage()
+                        localUnavailable -> R.string.rc_local_listener_retrying
+                        quick -> R.string.rc_background_starting
+                        else -> R.string.rc_background_retrying
+                    })
+                }
                 if (ready || openingQuick) restoreWhenUnlocked()
                 val nextCheck = if (ready) 60_000L else retryDelay
                 val nextRetry = if (ready) 1_000L else (retryDelay * 2).coerceAtMost(30_000L)

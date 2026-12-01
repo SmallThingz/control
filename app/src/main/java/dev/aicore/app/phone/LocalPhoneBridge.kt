@@ -2,6 +2,9 @@ package dev.aicore.app.phone
 
 import java.security.SecureRandom
 
+/** The native Local start returned false. Its ABI does not identify a socket or a cause. */
+internal class LocalListenerUnavailable : Exception()
+
 /** One loopback listener. An attended session borrows it or temporarily owns it. */
 internal class LocalPhoneBridge(
     private val startNative: (String, String) -> Boolean,
@@ -24,7 +27,8 @@ internal class LocalPhoneBridge(
     private var pending: Pending? = null
     private val random = SecureRandom()
 
-    @Synchronized fun keepAvailable(owner: Any, bearer: String, admitted: () -> Boolean): Boolean {
+    @Synchronized fun keepAvailable(owner: Any, bearer: String, onLocalUnavailable: (LocalListenerUnavailable) -> Unit = {},
+        admitted: () -> Boolean): Boolean {
         if (pending != null) return false
         if (!admitted()) return false
         val current = standby
@@ -33,7 +37,7 @@ internal class LocalPhoneBridge(
             standby = Standby(owner, bearer, token)
         }
         session?.let { return it.bearer == bearer && nativeRunning() }
-        return restoreStandby()
+        return restoreStandby(onLocalUnavailable)
     }
 
     @Synchronized fun suspendAvailability(owner: Any) {
@@ -56,8 +60,10 @@ internal class LocalPhoneBridge(
             return running.pairingToken
         }
         stopStandby()
-        if (!startListener(bearer, freshPairingToken)) {
+        var localFailure: LocalListenerUnavailable? = null
+        if (!startListener(bearer, freshPairingToken) { localFailure = it }) {
             restoreStandby()
+            localFailure?.let { throw it }
             return null
         }
         session = Session(owner, bearer, oauthLease = currentOAuthLease())
@@ -115,8 +121,14 @@ internal class LocalPhoneBridge(
         return true
     }
 
-    private fun startListener(bearer: String, pairingToken: String): Boolean {
-        if (!startNative(bearer, pairingToken)) return false
+    private fun startListener(bearer: String, pairingToken: String, onLocalUnavailable: (LocalListenerUnavailable) -> Unit): Boolean {
+        val started = try {
+            startNative(bearer, pairingToken)
+        } catch (unavailable: LocalListenerUnavailable) {
+            onLocalUnavailable(unavailable)
+            false
+        }
+        if (!started) return false
         try {
             listenerChanged(bearer)
         } catch (failure: Exception) {
@@ -136,12 +148,12 @@ internal class LocalPhoneBridge(
         runningStandby = null
     }
 
-    private fun restoreStandby(): Boolean {
+    private fun restoreStandby(onLocalUnavailable: (LocalListenerUnavailable) -> Unit = {}): Boolean {
         if (pending != null) return false
         val current = standby
         if (runningStandby != null && (runningStandby !== current || !nativeRunning())) stopStandby()
         if (current == null || runningStandby === current) return true
-        if (!startListener(current.bearer, current.pairingToken)) return false
+        if (!startListener(current.bearer, current.pairingToken, onLocalUnavailable)) return false
         runningStandby = current
         return true
     }

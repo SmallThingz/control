@@ -10,4 +10,6 @@
     <string name="rc_local_guide_bind">この端末上のクライアントには 127.0.0.1 を使います。LAN 上の別の端末から接続する場合は、この端末の LAN 側の IPv4 アドレスを入力してください。</string>
     <string name="rc_local_guide_forward">ポート転送を使う場合は、クライアントが接続するオリジン（例：http://control.example.com:9443）を入力してください。HTTPS を使う場合はプロキシで TLS を設定してください。</string>
     <string name="rc_local_guide_connect">設定を適用し、セッションを開始してください。クライアントトークンを Bearer トークンとして使い、MCP サーバーの URL に接続します。HTTP ではトークンが平文で送信されるため、信頼できるネットワークか HTTPS プロキシを使ってください。</string>
+    <string name="rc_local_start_unavailable">ローカルホスティングを開始できませんでした。この端末が現在接続しているネットワークの待ち受け IP アドレスを確認し、待ち受け用とペア設定用のポートが空いていることを確かめてください。</string>
+    <string name="rc_local_listener_retrying">ローカルホスティングを利用できません。この端末が現在接続しているネットワークの待ち受け IP アドレスを確認し、待ち受け用とペア設定用のポートが空いていることを確かめてください。Control が自動的に再試行します。</string>
 </resources>

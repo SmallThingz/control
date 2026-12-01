@@ -46,11 +46,10 @@ internal object PhoneBridgeAuthentication {
                 val local = TunnelConfigStore(context).localEndpoint()
                 val started = PhoneBridgeNative.startLocal(bearer, pairingToken, files, PhoneAppTools::class.java,
                     local.host, local.port, PhoneRuntimeEndpoints.current.pairPort, local.publicOrigin)
-                if (started) {
-                    activeLocalEndpoint = local
-                    isOAuthRunning = false
-                }
-                return@access started
+                if (!started) throw LocalListenerUnavailable()
+                activeLocalEndpoint = local
+                isOAuthRunning = false
+                return@access true
             }
             val oauth = provider == TunnelProvider.CLOUDFLARE
             if (oauth && TunnelConfigStore(context).cloudflareMode() == CloudflareConnectionMode.QUICK) return@access false

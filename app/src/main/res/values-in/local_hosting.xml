@@ -10,4 +10,6 @@
     <string name="rc_local_guide_bind">Gunakan 127.0.0.1 untuk klien di ponsel ini. Untuk klien di LAN, masukkan alamat IPv4 ponsel pada jaringan tersebut.</string>
     <string name="rc_local_guide_forward">Untuk penerusan port, masukkan origin yang akan dipakai klien, misalnya http://control.example.com:9443. Jika memakai HTTPS, konfigurasikan TLS pada proksi.</string>
     <string name="rc_local_guide_connect">Terapkan setelan dan mulai sesi. Hubungkan ke URL server MCP dengan token klien sebagai token Bearer. HTTP mengirim token dalam bentuk teks biasa. Gunakan jaringan tepercaya atau proksi HTTPS.</string>
+    <string name="rc_local_start_unavailable">Hosting lokal tidak dapat dimulai. Periksa alamat IP untuk mendengarkan di jaringan ponsel saat ini dan pastikan port mendengarkan dan penyambungan tidak digunakan.</string>
+    <string name="rc_local_listener_retrying">Hosting lokal tidak tersedia. Periksa alamat IP untuk mendengarkan di jaringan ponsel saat ini dan pastikan port mendengarkan dan penyambungan tidak digunakan. Control akan mencoba lagi secara otomatis.</string>
 </resources>

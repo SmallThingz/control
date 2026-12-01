@@ -1031,6 +1031,10 @@ internal class PhoneSession(
         val attempt = { recovery.attempt(work) }
         val finished: (Result<T>) -> Unit = { result ->
             result.fold(complete) { failure ->
+                if (failure is LocalListenerUnavailable) {
+                    stop(app.getString(R.string.rc_local_start_unavailable))
+                    return@fold
+                }
                 if (failure is PhoneOpeningAckLost || failure is PhoneOpeningWithdrawn) {
                     closePairing(failureMessage, preserveGrant = true)
                     return@fold
