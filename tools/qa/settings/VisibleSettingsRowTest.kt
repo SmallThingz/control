@@ -7,6 +7,7 @@ import android.content.ComponentName
 import android.os.Binder
 import org.robolectric.shadows.ShadowBinder
 import android.app.Activity
+import android.app.KeyguardManager
 import android.app.PendingIntent
 import android.os.Bundle
 import java.util.concurrent.atomic.AtomicInteger
@@ -24,6 +25,7 @@ import android.view.ViewGroup
 import dev.aicore.app.phone.mcp.AndroidMcpClient
 import dev.aicore.app.phone.mcp.AndroidMcpProtocol
 import java.util.concurrent.Executors
+import java.util.concurrent.ExecutorService
 import java.util.concurrent.TimeUnit
 import org.junit.Assert.*
 import org.junit.Test
@@ -252,20 +254,53 @@ class VisibleSettingsRowTest {
         }) { client, id, identity -> client.writeSettingsOptIns(mapOf(id to identity)) }
     }
 
+    @Test @Config(sdk = [34, 36]) fun settingsEnableTapLaunchesVerifiedProviderForResult() {
+        val target = Target().apply { granted = false }
+        withVisibleSettings(target) { host, owner, _ ->
+            assertTrue((switches(owner.view).single().parent as View).performClick())
+            awaitUi("Provider consent did not launch after the Settings tap") {
+                shadowOf(host).lastIntentSenderRequest != null
+            }
+            val request = shadowOf(host).lastIntentSenderRequest
+            assertNotNull(request.options)
+            assertTrue(PhoneProviderConsentRequestCodes.isSettings(request.requestCode))
+            val launch = shadowOf(host).nextStartedActivityForResult
+            assertEquals(ComponentName("fixture.synthetic.integration", "fixture.synthetic.integration.Consent"),
+                launch.intent.component)
+            assertEquals(request.requestCode, launch.requestCode)
+            assertEquals(1, target.consentRequests.get())
+            assertTrue(owner.onActivityResult(request.requestCode, Activity.RESULT_CANCELED))
+            assertFalse(AndroidMcpClient.get(host.applicationContext).providers().single().enabled)
+        }
+    }
+
     private fun assertSwitchUpdates(target: Target = Target(),
         afterEnabled: (AndroidMcpClient, NativeMaterialSwitchView, String, java.util.concurrent.ExecutorService) -> Unit = { _, _, _, _ -> },
-        commit: (AndroidMcpClient, String, String) -> Unit) {
+        commit: (AndroidMcpClient, String, String) -> Unit) = withVisibleSettings(target) { host, owner, worker ->
+        val client = AndroidMcpClient.get(host.applicationContext)
+        val initial = client.providers().single()
+        val identity = requireNotNull(initial.installationIdentity)
+        assertFalse(initial.enabled)
+        worker.submit {
+            commit(client, initial.id, identity)
+        }.get(5, TimeUnit.SECONDS)
+        assertEquals(identity, client.currentOptIns(setOf(initial.id))[initial.id])
+        assertTrue(client.providers().single().enabled)
+        awaitUi("Durable opt-in committed and discovery reports enabled, but the visible switch stayed unchecked") {
+            switches(owner.view).singleOrNull()?.checkedForPaint() == true
+        }
+        afterEnabled(client, switches(owner.view).single(), initial.id, worker)
+    }
+
+    private fun withVisibleSettings(target: Target, exercise: (Activity, PhoneMcpProviderSettings, ExecutorService) -> Unit) {
         // Each method receives a fresh Robolectric Application, while the process singleton survives.
         org.robolectric.util.ReflectionHelpers.setStaticField(AndroidMcpClient::class.java, "instance", null)
         val controller = Robolectric.buildActivity(Activity::class.java).setup()
         val host = controller.get()
         controller.windowFocusChanged(true)
         shadowOf(host.getSystemService(UserManager::class.java)!!).setUserUnlocked(true)
+        shadowOf(host.getSystemService(KeyguardManager::class.java)!!).setIsDeviceLocked(false)
         installProvider(host, target)
-        val client = AndroidMcpClient.get(host.applicationContext)
-        val initial = client.providers().single()
-        val identity = requireNotNull(initial.installationIdentity)
-        assertFalse(initial.enabled)
         val worker = Executors.newSingleThreadExecutor()
         lateinit var owner: PhoneMcpProviderSettings
         owner = PhoneMcpProviderSettings(host, PhoneStyle(host), worker, { true }, host::hasWindowFocus,
@@ -277,15 +312,7 @@ class VisibleSettingsRowTest {
             val row = switches(owner.view).single()
             assertFalse(row.checkedForPaint())
             assertTrue(row.isShown && row.isAttachedToWindow && row.hasWindowFocus())
-            worker.submit {
-                commit(client, initial.id, identity)
-            }.get(5, TimeUnit.SECONDS)
-            assertEquals(identity, client.currentOptIns(setOf(initial.id))[initial.id])
-            assertTrue(client.providers().single().enabled)
-            awaitUi("Durable opt-in committed and discovery reports enabled, but the visible switch stayed unchecked") {
-                switches(owner.view).singleOrNull()?.checkedForPaint() == true
-            }
-            afterEnabled(client, switches(owner.view).single(), initial.id, worker)
+            exercise(host, owner, worker)
         } finally {
             owner.close()
             worker.shutdownNow()

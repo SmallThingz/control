@@ -12,6 +12,7 @@ import dev.aicore.app.phone.mcp.AndroidMcpEnableRequest
 import dev.aicore.app.phone.mcp.AndroidMcpException
 import dev.aicore.app.phone.mcp.AndroidMcpIntegration
 import dev.aicore.app.phone.mcp.normalizeAndroidMcpDescription
+import smallthingz.ui.components.NativeDialogEdge
 import smallthingz.ui.components.NativePermissionDialog
 import java.util.concurrent.Future
 import java.util.concurrent.atomic.AtomicBoolean
@@ -56,11 +57,12 @@ internal class PhoneIntegrationApproval(
     private var closed = false
     private var attempt: Attempt? = null
 
-    fun refresh(session: PhoneSession?) {
-        refresh(session?.integrationOffer) { offer, prepare -> session?.beginProviderConsent(offer, prepare) }
+    fun refresh(session: PhoneSession?, reviewedOffer: PhoneIntegrationOffer? = null) {
+        refresh(session?.integrationOffer, reviewedOffer) { offer, prepare -> session?.beginProviderConsent(offer, prepare) }
     }
 
-    internal fun refresh(offer: PhoneIntegrationOffer?, begin: (PhoneIntegrationOffer, PhoneProviderConsentPreparation) -> Unit) {
+    internal fun refresh(offer: PhoneIntegrationOffer?, reviewedOffer: PhoneIntegrationOffer? = null,
+        begin: (PhoneIntegrationOffer, PhoneProviderConsentPreparation) -> Unit) {
         if (closed) return
         val current = attempt
         if (current != null) {
@@ -83,19 +85,19 @@ internal class PhoneIntegrationApproval(
             disableGeneration++
             return
         }
-        if (offer == null) return
+        if (offer == null || (reviewedOffer != null && reviewedOffer !== offer)) return
         val generation = disableGeneration
-        var disableClaimDelivered = false
+        var claimDelivered = false
         begin(offer) { allowed, holdForConsent, complete ->
+            if (claimDelivered) return@begin
+            claimDelivered = true
             if (offer.action.providerRequest is PhoneMcpProviderRequest.RequestDisable) {
-                if (disableClaimDelivered) return@begin
-                disableClaimDelivered = true
                 if (generation != disableGeneration) {
                     complete("provider_forbidden")
                     return@begin
                 }
             }
-            prepare(offer, allowed, holdForConsent, complete)
+            prepare(offer, allowed, holdForConsent, userReviewed = reviewedOffer === offer, done = complete)
         }
     }
 
@@ -108,7 +110,11 @@ internal class PhoneIntegrationApproval(
 
     /** Continuation invoked after the session claims a provider-consent offer. */
     internal fun prepare(offer: PhoneIntegrationOffer, allowed: () -> Boolean,
-        holdForConsent: () -> Unit, done: (String?) -> Unit) {
+        holdForConsent: () -> Unit, done: (String?) -> Unit) =
+        prepare(offer, allowed, holdForConsent, userReviewed = false, done = done)
+
+    private fun prepare(offer: PhoneIntegrationOffer, allowed: () -> Boolean,
+        holdForConsent: () -> Unit, userReviewed: Boolean, done: (String?) -> Unit) {
         if (closed || attempt != null || !visible() || !allowed() || !activity.phoneActionUnlocked()) {
             done("provider_forbidden")
             return
@@ -125,7 +131,7 @@ internal class PhoneIntegrationApproval(
         }
         current.foreground.set(focused)
         current.prepareWhenFocused = PhoneIntegrationPreparation(allowed) {
-            prepareProvider(current, offer, holdForConsent)
+            prepareProvider(current, offer, holdForConsent, userReviewed)
         }.also { it.onHostFocus(focused) }
     }
 
@@ -177,10 +183,11 @@ internal class PhoneIntegrationApproval(
             activity.getString(R.string.integration_disable_title),
             activity.getString(R.string.agent_requests_reject), activity.getString(R.string.agent_requests_approve),
             scopeBody = body, onDeny = decision::deny, onCancel = decision::deny, onAllow = decision::allow)
-        current.disableDialog?.show()
+        current.disableDialog?.showAtEdge(NativeDialogEdge.BOTTOM)
     }
 
-    private fun prepareProvider(current: Attempt, offer: PhoneIntegrationOffer, holdForConsent: () -> Unit) {
+    private fun prepareProvider(current: Attempt, offer: PhoneIntegrationOffer, holdForConsent: () -> Unit,
+        userReviewed: Boolean) {
         fun admitted() = admitted(current)
         worker.execute {
             val prepared = runCatching {
@@ -206,14 +213,13 @@ internal class PhoneIntegrationApproval(
                     finish(current, "provider_disabled")
                     return@post
                 }
-                val consent = request.consent
-                if (consent == null) verify(current)
+                if (request.consent == null) verify(current)
                 else {
                     val code = PhoneProviderConsentRequestCodes.approval(nextConsentCode++)
                     current.consentCode = code
                     current.waiting = true
                     holdForConsent()
-                    runCatching { activity.startIntentSenderForResult(consent.intentSender, code, null, 0, 0, 0) }
+                    runCatching { activity.launchProviderConsent(request, code, resumed = visible(), userReviewed = userReviewed) }
                         .onFailure { finish(current, error(it)) }
                 }
             }

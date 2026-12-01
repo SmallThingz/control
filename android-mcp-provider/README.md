@@ -130,6 +130,8 @@ For an already-open native dialog, expose its app-owned state instead of driving
 
 When the user enables the provider in Control, the SDK consent screen identifies the requester, provider and tools. Allow records one grant in the SDK ledger. Later calls within that grant use the recorded approval. Grants bind the caller's UID, package, installation time and current signing certificates to the service and approved tool fingerprints. Changing a tool's schema, scope text or `scopeVersion` requires fresh approval for that tool. Increment `scopeVersion` whenever behavior widens without another descriptor change.
 
+If an agent requests access while Control has an active background connection, Control posts a **Review request** notification when its window is hidden and notifications are enabled. Tapping it brings Control forward. Once unlocked and focused, Control checks the live request and opens the provider's own consent Activity using the provider-issued pending intent. The user makes one grant decision there. If alerts are muted, opening Control also resumes review while the request is live. After expiry, the agent must request access again.
+
 Give users one **Connected apps** list in provider settings. If your app already manages connections, integrate the SDK approvals into that screen. Load the immutable approval list off the main thread. Show each recorded installation's `packageName` and approved `scopeNames`. These rows describe recorded approvals, including after restart. The SDK checks the current installation and catalog when admitting work.
 
 ```java

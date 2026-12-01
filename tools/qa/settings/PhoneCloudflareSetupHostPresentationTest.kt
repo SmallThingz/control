@@ -27,6 +27,7 @@ import android.graphics.Canvas
 import android.graphics.Rect
 import android.os.Bundle
 import android.os.Looper
+import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.view.accessibility.AccessibilityNodeInfo
@@ -260,6 +261,7 @@ class PhoneCloudflareSetupHostPresentationTest {
         assertEquals(6, f.requests.size)
         val reads = f.requests.toList()
         val review = dialog()
+        assertEquals(Gravity.BOTTOM, review.window!!.attributes.gravity and Gravity.VERTICAL_GRAVITY_MASK)
         assertTrue(descendants(review.window!!.decorView).filterIsInstance<TextView>().any {
             it.text.toString() == activity.getString(R.string.rc_cloudflare_confirm_use, "https://" + HOSTNAME)
         })
@@ -330,6 +332,7 @@ class PhoneCloudflareSetupHostPresentationTest {
         val reads = f.requests.toList()
         click(selectedDialog, R.string.rc_onboarding_continue)
         val review = dialog()
+        assertEquals(Gravity.BOTTOM, review.window!!.attributes.gravity and Gravity.VERTICAL_GRAVITY_MASK)
         descendants(review.window!!.decorView).filterIsInstance<ScrollView>().forEach { it.fullScroll(View.FOCUS_DOWN) }
         settle()
         reachable(action(review, R.string.rc_browser_back))

@@ -71,12 +71,14 @@ class BridgeAvailabilityService : Service() {
                         credentialRecovery?.resume()
                     }
                     ownedSession?.appControlWake()
+                    ownedSession?.integrationNotificationChanged()
                     if (readyCredential != null) {
                         updateNotification(availabilityMessage())
                         restoreWhenUnlocked()
                     }
                 }
                 else -> if (!canNotify(this@BridgeAvailabilityService)) disable(this@BridgeAvailabilityService)
+                else ownedSession?.integrationNotificationChanged()
             }
         }
     }
@@ -264,9 +266,8 @@ class BridgeAvailabilityService : Service() {
         val stop = Intent(this, BridgeAvailabilityService::class.java).setAction(STOP).apply {
             grant?.let { data = Uri.parse("rc://background/${it.id}") }
         }
-        val text = if (ownedSession?.integrationOffer != null) R.string.rc_mcp_approval_notification else message
         return Notification.Builder(this, CHANNEL)
-            .setContentTitle(getString(R.string.rc_background_title)).setContentText(getString(text))
+            .setContentTitle(getString(R.string.rc_background_title)).setContentText(getString(message))
             .setSmallIcon(R.drawable.rc_session_controls).setOnlyAlertOnce(true).setOngoing(true)
             .setVisibility(Notification.VISIBILITY_PRIVATE)
             .setContentIntent(PendingIntent.getActivity(this, 0, open, immutable))
@@ -532,6 +533,7 @@ class BridgeAvailabilityService : Service() {
         if (ownedSession?.active == true || !session.transferTo(this)) return
         stagedSession = null
         ownedSession = session
+        session.integrationNotificationChanged()
         rootProtection = stagedRootProtection?.takeIf { it.session === session }
         if (rootProtection == null) stagedRootProtection?.close()
         stagedRootProtection = null
@@ -561,6 +563,12 @@ class BridgeAvailabilityService : Service() {
     internal companion object {
         private const val CHANNEL = "rc.background"
         private const val NOTIFICATION = 7320
+        internal const val INTEGRATION_REVIEW_ACTION = IntegrationReviewNotifications.REVIEW_ACTION
+        internal const val INTEGRATION_REVIEW_TICKET = IntegrationReviewNotifications.REVIEW_TICKET
+
+        internal fun takeIntegrationReview(ticket: String?): PhoneIntegrationReview? =
+            IntegrationReviewNotifications.takeReview(ticket)
+
         private const val STOP = "app.smallthingz.control.action.DISABLE_BACKGROUND"
         internal const val PROFILE = "profile"
         private const val NOTIFICATION_PERMISSION_ASKED = "notificationPermissionAsked"
@@ -578,13 +586,6 @@ class BridgeAvailabilityService : Service() {
             if (service.ownedSession === session) {
                 service.refreshProtection()
                 if (service.readyCredential != null) service.updateNotification(service.availabilityMessage())
-            }
-        }
-
-        fun integrationApprovalChanged(session: PhoneSession) {
-            val service = runningService ?: return
-            if (service.ownedSession === session && canNotify(service)) {
-                service.updateNotification(service.notificationMessage)
             }
         }
 

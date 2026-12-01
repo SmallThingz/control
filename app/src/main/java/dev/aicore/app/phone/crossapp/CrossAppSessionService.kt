@@ -69,7 +69,7 @@ class CrossAppSessionService : Service() {
     private val systemChanges = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             when {
-                !notificationsAvailable(context) -> end(CrossAppStatus.NOTIFICATIONS_REQUIRED)
+                !notificationsAvailable(context) -> endServiceFailure(CrossAppStatus.NOTIFICATIONS_REQUIRED)
                 intent.action == Intent.ACTION_SCREEN_OFF -> end(CrossAppStatus.INACTIVE, CrossAppClose.SCREEN_OFF)
             }
         }
@@ -127,8 +127,7 @@ class CrossAppSessionService : Service() {
                 val reason = when (failure) {
                     CrossAppStatus.INACTIVE -> screenCloseReason()
                     CrossAppStatus.ACCESSIBILITY_REQUIRED -> CrossAppClose.BINDING_LOST
-                    CrossAppStatus.START_FAILED -> if (start.recoveryAdmitted != null)
-                        CrossAppClose.SERVICE_LOST else CrossAppClose.END_SESSION
+                    CrossAppStatus.START_FAILED, CrossAppStatus.NOTIFICATIONS_REQUIRED -> serviceFailureReason(start)
                     else -> CrossAppClose.END_SESSION
                 }
                 runCatching { start.transport.close(reason) }
@@ -163,8 +162,7 @@ class CrossAppSessionService : Service() {
             }
             start.transport.start { event -> if (session === running) onTransportEvent(running, event) }
         } catch (_: RuntimeException) {
-            end(CrossAppStatus.START_FAILED, if (start.recoveryAdmitted != null)
-                CrossAppClose.SERVICE_LOST else CrossAppClose.END_SESSION)
+            endServiceFailure(CrossAppStatus.START_FAILED)
         }
         return START_NOT_STICKY
     }
@@ -180,7 +178,7 @@ class CrossAppSessionService : Service() {
             is CrossAppTransportEvent.Withdrawn -> {
                 running.request?.takeIf { it.request.id == event.id }?.let { clearRequest(running, it) }
             }
-            CrossAppTransportEvent.Disconnected -> end(CrossAppStatus.DISCONNECTED)
+            CrossAppTransportEvent.Disconnected -> endServiceFailure(CrossAppStatus.DISCONNECTED)
         }
     }
 
@@ -219,7 +217,7 @@ class CrossAppSessionService : Service() {
 
     private fun receive(running: Session, request: CrossAppRequest) {
         if (!running.connected || running.request != null) return
-        if (!notificationsAvailable(this)) { end(CrossAppStatus.NOTIFICATIONS_REQUIRED); return }
+        if (!notificationsAvailable(this)) { endServiceFailure(CrossAppStatus.NOTIFICATIONS_REQUIRED); return }
         if (!crossAppScreenOpen()) { end(CrossAppStatus.INACTIVE, screenCloseReason()); return }
         val now = SystemClock.elapsedRealtime()
         val selected = running.references.find(request, now)
@@ -280,7 +278,7 @@ class CrossAppSessionService : Service() {
         pending.stage = Stage.CLAIMING
         runCatching {
             running.start.transport.claim(pending.request.id) { claim -> dispatch(running, pending, claim) }
-        }.onFailure { if (session === running) end(CrossAppStatus.DISCONNECTED) }
+        }.onFailure { if (session === running) endServiceFailure(CrossAppStatus.DISCONNECTED) }
     }
 
     private fun dispatch(running: Session, pending: Pending, claim: CrossAppClaim) {
@@ -292,7 +290,7 @@ class CrossAppSessionService : Service() {
             complete(running, pending, CrossAppReceipt(CrossAppOutcome.CANCELLED))
             return
         }
-        if (!notificationsAvailable(this)) { end(CrossAppStatus.NOTIFICATIONS_REQUIRED); return }
+        if (!notificationsAvailable(this)) { endServiceFailure(CrossAppStatus.NOTIFICATIONS_REQUIRED); return }
         val target = pending.reference?.node
         clearReferences(running)
         pending.stage = Stage.DISPATCHING
@@ -379,7 +377,7 @@ class CrossAppSessionService : Service() {
 
     private fun sendReceipt(running: Session, request: CrossAppRequest, receipt: CrossAppReceipt) {
         runCatching { running.start.transport.finish(request.id, receipt) }
-            .onFailure { if (session === running) end(CrossAppStatus.DISCONNECTED) }
+            .onFailure { if (session === running) endServiceFailure(CrossAppStatus.DISCONNECTED) }
     }
 
     private fun clearRequest(running: Session, pending: Pending) {
@@ -391,6 +389,21 @@ class CrossAppSessionService : Service() {
 
     private fun screenCloseReason() = if (!crossAppScreenOpen())
         CrossAppClose.SCREEN_OFF else CrossAppClose.END_SESSION
+
+    private fun serviceFailureReason(start: Start): CrossAppClose {
+        // An App Control failure can retire its own scope while leaving the
+        // exact independently authorized Bridge pairing available.
+        val bridge = BridgeAvailabilityService.currentSession()
+        return if (start.recoveryAdmitted != null ||
+            (bridge != null && bridge.appControl === start.transport && bridge.backgroundActive())) {
+            CrossAppClose.SERVICE_LOST
+        } else CrossAppClose.END_SESSION
+    }
+
+    private fun endServiceFailure(status: CrossAppStatus) {
+        val running = session ?: return
+        end(status, serviceFailureReason(running.start))
+    }
 
     private fun end(status: CrossAppStatus, reason: CrossAppClose = CrossAppClose.END_SESSION) {
         val running = session ?: return
@@ -451,6 +464,9 @@ class CrossAppSessionService : Service() {
         var status = CrossAppStatus.INACTIVE
             private set
         val ownsSession: Boolean get() = staged != null || owner != null
+
+        internal fun ownsConnectedTransport(transport: CrossAppTransport): Boolean =
+            owner?.session?.let { it.connected && it.start.transport === transport } == true
 
         fun setupStatus(context: Context): CrossAppStatus? = when {
             CrossAppAccessibilityService.connected == null -> CrossAppStatus.ACCESSIBILITY_REQUIRED

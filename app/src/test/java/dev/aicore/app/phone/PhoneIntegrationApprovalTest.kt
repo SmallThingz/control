@@ -1,9 +1,17 @@
 package dev.aicore.app.phone
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PhoneIntegrationApprovalTest {
+    @Test fun onlyClaimReadyOffersWithoutAnAdmittingHostCanBeNotified() {
+        assertTrue(backgroundIntegrationAlertAllowed(claimReady = true, hostCanPresent = false))
+        assertFalse(backgroundIntegrationAlertAllowed(claimReady = false, hostCanPresent = false))
+        assertFalse(backgroundIntegrationAlertAllowed(claimReady = true, hostCanPresent = true))
+    }
+
     @Test fun claimedProviderConsentWaitsForHostFocusAndPreparesOnce() {
         var preparations = 0
         val pending = PhoneIntegrationPreparation({ true }) { preparations++ }

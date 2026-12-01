@@ -4,6 +4,7 @@ import android.app.Activity
 import android.view.View
 import android.widget.LinearLayout
 import dev.aicore.app.R
+import smallthingz.ui.components.NativeDialogEdge
 import smallthingz.ui.components.NativePermissionDialog
 
 /** Foreground, user-operated consent. Client metadata is descriptive, never proof of identity. */
@@ -73,7 +74,7 @@ internal class PhoneOAuthConsent(
                 dismissedTransaction = consent.transaction
                 pause()
             })
-        current.dialog?.show()
+        current.dialog?.showAtEdge(NativeDialogEdge.BOTTOM)
     }
 
     fun ownsSurface(owner: PhoneSession, surface: View, consent: PendingOAuthConsent): Boolean =

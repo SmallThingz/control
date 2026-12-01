@@ -49,6 +49,7 @@ internal class PhoneSession(
     interface Presentation {
         val foreground: Boolean
         val focused: Boolean
+        fun canPresentIntegrationOffer(session: PhoneSession, offer: PhoneIntegrationOffer): Boolean = foreground
         val focusGeneration: Long
         fun onStatus(session: PhoneSession, message: String)
         fun onDetached(session: PhoneSession, message: String)
@@ -151,12 +152,20 @@ internal class PhoneSession(
             if (previous.focused) return false
             detach(previous)
         }
-        return ownership.attach(presentation).also { attached -> if (attached) refreshOAuthConsent(presentation) }
+        return ownership.attach(presentation).also { attached ->
+            if (attached) {
+                refreshOAuthConsent(presentation)
+                integrationNotificationChanged()
+            }
+        }
     }
 
     fun detach(presentation: Presentation) {
         if (ownership.presentation === presentation) clearOAuthConsent(presentation)
-        if (ownership.detach(presentation)) presentation.onDetached(this, "")
+        if (ownership.detach(presentation)) {
+            presentation.onDetached(this, "")
+            integrationNotificationChanged()
+        }
     }
 
     fun transferTo(service: BridgeAvailabilityService): Boolean = ownership.transferTo(service)
@@ -178,6 +187,9 @@ internal class PhoneSession(
     fun backgroundActive(): Boolean = ownership.service != null && backgroundProfile?.let {
         BridgeAvailabilityService.isRunning(app, it)
     } == true
+
+    fun serviceBackedForIntegrationReview(): Boolean = active && current === this &&
+        (backgroundActive() || appControl?.let { CrossAppSessionService.ownsConnectedTransport(it) } == true)
 
     fun staysConnectedWithoutActivity(): Boolean =
         backgroundActive() || (appControl != null && CrossAppSessionService.ownsSession) ||
@@ -204,6 +216,7 @@ internal class PhoneSession(
         }
         main.removeCallbacksAndMessages(token)
         refreshOAuthConsent(next)
+        integrationNotificationChanged()
         return true
     }
 
@@ -254,6 +267,7 @@ internal class PhoneSession(
                 suspendAppControl()
             } else if (appControl != null) suspendAppControl()
         }
+        integrationNotificationChanged()
         if (presentation?.focused == true) {
             if (uiSettingsVisit?.leftControl == true) endAppControlSettingsVisit()
             presentation.onAppControlReadinessChanged(this)
@@ -599,6 +613,7 @@ internal class PhoneSession(
                         revokeAppControlAdmission()
                     }
                     appControlGeneration++
+                    setIntegrationOffer(null)
                     uiRecovery.suspend()
                     val heldReview = ownership.presentation?.screenOff(this) == true
                     uiPollHeld = uiPollHeld || heldPoll || heldReview
@@ -621,6 +636,7 @@ internal class PhoneSession(
     fun suspendAppControl() {
         if (!active) return
         appControlGeneration++
+        setIntegrationOffer(null)
         uiRecovery.suspend()
         if (appControl != null) CrossAppSessionService.suspend()
         driveAppControlTransition()
@@ -1027,6 +1043,7 @@ internal class PhoneSession(
         request(pollRequest(), retryTransport = true) { reply ->
             polling = false
             handleIntegrationOffer(reply.integrationOffer, previousUiGeneration)
+            integrationNotificationChanged()
             commandTranscript?.observe(reply.observations)
             val raw = reply.request
             if (raw == null || mcp != null) main.postDelayed(nextPoll, 500)
@@ -1056,11 +1073,30 @@ internal class PhoneSession(
         }
     }
 
+    fun integrationReviewAvailable(offer: PhoneIntegrationOffer): Boolean =
+        integrationOffer === offer && offer.appControlGeneration == appControlGeneration &&
+            SystemClock.elapsedRealtime() < offer.expiresAt && serviceBackedForIntegrationReview() && providerConsentAllowed()
+
+    fun backgroundIntegrationOffer(): PhoneIntegrationOffer? = integrationOffer?.takeIf {
+        backgroundIntegrationAlertAllowed(
+            claimReady = integrationReviewAvailable(it),
+            hostCanPresent = ownership.presentation?.canPresentIntegrationOffer(this, it) == true,
+        )
+    }
+
+    fun integrationNotificationChanged() = IntegrationReviewNotifications.refresh(app, this)
+
     private fun setIntegrationOffer(offer: PhoneIntegrationOffer?) {
         if (integrationOffer === offer) return
+        integrationOffer?.let(main::removeCallbacksAndMessages)
         integrationOffer = offer
+        if (offer != null) {
+            main.postDelayed({
+                if (integrationOffer === offer) setIntegrationOffer(null)
+            }, offer, (offer.expiresAt - SystemClock.elapsedRealtime()).coerceAtLeast(0L))
+        }
+        integrationNotificationChanged()
         ownership.presentation?.onIntegrationApprovalChanged(this)
-        BridgeAvailabilityService.integrationApprovalChanged(this)
     }
 
     private fun handleIntegrationOffer(raw: JSONObject?, offeredUiGeneration: Long) {
@@ -1073,6 +1109,9 @@ internal class PhoneSession(
         if (integrationOffer?.action?.id != id) setIntegrationOffer(null)
         if (mcp == null || id == null || !Regex("[0-9a-f]{32}").matches(id)) return
         if (lastIntegrationId != id) {
+            // Package/route resolution requires an unlocked phone. A poll received
+            // while locked is not a withdrawal; let the live offer be read on unlock.
+            if (!deviceUnlocked()) return
             lastIntegrationId = id
             val action = runCatching { PhoneAction.parse(requireNotNull(request), targets) }.getOrNull()
             val approval = action?.providerRequest as? PhoneMcpProviderRequest.ConsentChange
@@ -1701,3 +1740,6 @@ internal fun Context.phoneActionUnlocked(allowNonsecureKeyguard: Boolean = false
         allowNonsecureKeyguard = allowNonsecureKeyguard,
     )
 }
+
+internal fun backgroundIntegrationAlertAllowed(claimReady: Boolean, hostCanPresent: Boolean): Boolean =
+    claimReady && !hostCanPresent

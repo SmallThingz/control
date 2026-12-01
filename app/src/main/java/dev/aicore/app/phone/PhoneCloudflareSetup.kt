@@ -10,6 +10,7 @@ import java.util.UUID
 import java.util.concurrent.ExecutorService
 import smallthingz.ui.components.NativeChoice
 import smallthingz.ui.components.NativeChoiceSemantics
+import smallthingz.ui.components.NativeDialogEdge
 import smallthingz.ui.components.NativePermissionDialog
 import smallthingz.ui.components.NativeSegmentedChoice
 
@@ -570,7 +571,7 @@ internal class PhoneCloudflareSetup internal constructor(
                     }
                 }, onCancel = { if (admitted()) this@PhoneCloudflareSetup.close() }).also {
                 it.setAllowEnabled(enabled)
-                it.show()
+                if (shownPhase == Phase.REVIEW) it.showAtEdge(NativeDialogEdge.BOTTOM) else it.show()
             }
         }
 

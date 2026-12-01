@@ -257,7 +257,7 @@ internal class PhoneMcpProviderSettings(
     private fun startEnable(providerId: String) {
         val provider = rows[providerId]?.provider
         val identity = provider?.installationIdentity
-        if (closed || !canEdit() || attempt != null || discovery != Discovery.READY ||
+        if (closed || !canEdit() || !activity.phoneActionUnlocked() || attempt != null || discovery != Discovery.READY ||
             provider == null || identity.isNullOrBlank() || consent.isDisabling(providerId, identity) ||
             consent.displayed(providerId, provider.enabled, identity)
         ) {
@@ -300,14 +300,13 @@ internal class PhoneMcpProviderSettings(
                     onChanged()
                     return@post
                 }
-                val consent = request.consent
-                if (consent == null) {
+                if (request.consent == null) {
                     completeEnable(next)
                 } else {
                     val requestCode = PhoneProviderConsentRequestCodes.settings(nextRequest.getAndIncrement())
                     next.requestCode = requestCode
                     next.step = EnableStep.WAITING_FOR_CONSENT
-                    runCatching { activity.startIntentSenderForResult(consent.intentSender, requestCode, null, 0, 0, 0) }
+                    runCatching { activity.launchProviderConsent(request, requestCode, resumed = canEdit(), userReviewed = true) }
                         .onFailure { fail(next, it) }
                 }
             }

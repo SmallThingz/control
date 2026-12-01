@@ -1,15 +1,19 @@
 package dev.aicore.app.phone
 
 import android.app.Activity
+import android.app.ActivityOptions
 import android.app.Dialog
 import android.app.KeyguardManager
 import android.app.Application
 import android.app.PendingIntent
 import android.content.Intent
 import android.content.IntentSender
+import android.os.Build
+import android.os.Bundle
 import android.os.Looper
 import android.os.UserManager
 import android.view.MotionEvent
+import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.view.accessibility.AccessibilityNodeInfo
@@ -68,8 +72,54 @@ class PhoneProviderConsentFlowTest {
     class Host : Activity() {
         val launches = mutableListOf<Pair<IntentSender, Int>>()
         override fun startIntentSenderForResult(intent: IntentSender, requestCode: Int, fillInIntent: Intent?,
-            flagsMask: Int, flagsValues: Int, extraFlags: Int) {
+            flagsMask: Int, flagsValues: Int, extraFlags: Int, options: Bundle?) {
             launches += intent to requestCode
+            super.startIntentSenderForResult(intent, requestCode, fillInIntent, flagsMask, flagsValues, extraFlags, options)
+        }
+    }
+
+    @Test @Config(sdk = [34, 36]) fun onlyTheExactLocalReviewContributesSenderOptions() {
+        for (reviewed in listOf(false, true)) Fixture().use { f ->
+            val stale = PhoneIntegrationOffer(f.original.action, f.original.provider, f.original.expiresAt)
+            f.refresh(stale)
+            assertEquals(0, f.claims)
+            f.refresh(f.original.takeIf { reviewed })
+            f.drain()
+            f.refresh(f.original)
+            f.drain()
+            val sent = requireNotNull(shadowOf(f.host).lastIntentSenderRequest)
+            assertEquals(f.client.consent.intentSender, sent.intentSender)
+            assertTrue(PhoneProviderConsentRequestCodes.isApproval(sent.requestCode))
+            assertEquals(sent.requestCode, shadowOf(f.host).nextStartedActivityForResult.requestCode)
+            if (reviewed) {
+                val mode = if (Build.VERSION.SDK_INT >= 36) ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOW_IF_VISIBLE
+                else ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED
+                val expected = ActivityOptions.makeBasic().setPendingIntentBackgroundActivityStartMode(mode).toBundle()
+                val baseline = ActivityOptions.makeBasic().toBundle()
+                val changed = expected.keySet().filter { expected.get(it) != baseline.get(it) }
+                assertTrue(changed.isNotEmpty())
+                changed.forEach { assertEquals(expected.get(it), sent.options.get(it)) }
+            } else assertNull(sent.options)
+            assertEquals(1, f.host.launches.size)
+            assertEquals(1, f.claims)
+            assertEquals(0, f.client.saves)
+        }
+    }
+
+    @Test @Config(sdk = [34, 36]) fun reviewedLaunchRechecksForegroundAfterProviderPreparation() {
+        for (loss in listOf("pause", "focus", "lock")) Fixture().use { f ->
+            f.refresh(f.original) {
+                // The session holds the claim immediately before the framework send.
+                when (loss) {
+                    "pause" -> f.visible = false
+                    "focus" -> f.controller.windowFocusChanged(false)
+                    "lock" -> shadowOf(requireNotNull(f.host.getSystemService(KeyguardManager::class.java))).setIsDeviceLocked(true)
+                }
+            }
+            f.drain()
+            assertTrue(loss, f.host.launches.isEmpty())
+            assertEquals(loss, listOf("provider_forbidden"), f.receipts)
+            assertEquals(loss, 0, f.client.saves)
         }
     }
 
@@ -235,6 +285,7 @@ class PhoneProviderConsentFlowTest {
         owner.refresh(null)
         dialog.focus(true)
         val window = requireNotNull(dialog.window)
+        assertEquals(Gravity.BOTTOM, window.attributes.gravity and Gravity.VERTICAL_GRAVITY_MASK)
         val decor = window.decorView
         val metrics = host.resources.displayMetrics
         val width = window.attributes.width.takeIf { it > 0 } ?: metrics.widthPixels
@@ -396,11 +447,11 @@ class PhoneProviderConsentFlowTest {
             assertTrue(host.phoneActionUnlocked())
         }
 
-        fun refresh() = owner.refresh(offer) { selected, prepare ->
+        fun refresh(reviewed: PhoneIntegrationOffer? = null, onHold: () -> Unit = {}) = owner.refresh(offer, reviewed) { selected, prepare ->
             assertSame(original, selected)
             claims++
             offer = null
-            prepare({ allowed }, { holds++ }) { receipts += it }
+            prepare({ allowed }, { holds++; onHold() }) { receipts += it }
         }
 
         fun awaitPreparation() { worker.submit {}.get(5, TimeUnit.SECONDS) }

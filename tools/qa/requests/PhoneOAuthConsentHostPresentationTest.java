@@ -10,6 +10,7 @@ import android.graphics.Rect;
 import android.os.Bundle;
 import android.os.Looper;
 import android.os.SystemClock;
+import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityNodeInfo;
@@ -169,6 +170,7 @@ public final class PhoneOAuthConsentHostPresentationTest {
         Dialog dialog = ShadowDialog.getLatestDialog();
         assertNotNull("Actual helper must create its modal", dialog);
         assertTrue(dialog.isShowing());
+        assertEquals(Gravity.BOTTOM, dialog.getWindow().getAttributes().gravity & Gravity.VERTICAL_GRAVITY_MASK);
         View decor = dialog.getWindow().getDecorView();
         assertTrue(decor.isAttachedToWindow() && decor.isShown());
         controller.windowFocusChanged(false);

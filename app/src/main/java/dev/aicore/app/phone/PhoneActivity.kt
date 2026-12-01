@@ -82,6 +82,11 @@ class PhoneActivity : Activity() {
 
     private val handler = Handler(Looper.getMainLooper())
     private var pairing: PhoneSession? = null
+    private val integrationArrival = IntegrationReviewArrival<PhoneSession, PhoneIntegrationOffer>()
+    private class RetainedReviewArrival(
+        val arrival: IntegrationReviewArrival<PhoneSession, PhoneIntegrationOffer>,
+        val presentation: Any?,
+    )
     private var reviewing: PhoneAction? = null
     @Volatile private var foreground = false
     private var uiStopped = false
@@ -284,7 +289,15 @@ class PhoneActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // Android clears lastNonConfigurationInstance before onResume.
-        incomingAppearanceSession = lastNonConfigurationInstance as? RetainedAppearanceSession
+        val retained = lastNonConfigurationInstance
+        val retainedReview = retained as? RetainedReviewArrival
+        val retainedPresentation = if (retainedReview == null) retained else retainedReview.presentation
+        integrationArrival.restore(
+            intent.action == BridgeAvailabilityService.INTEGRATION_REVIEW_ACTION, reviewTicket(intent),
+            savedInstanceState?.getBoolean(REVIEW_ARRIVAL) == true, savedInstanceState?.getString(REVIEW_TICKET),
+            retainedReview?.arrival, BridgeAvailabilityService.Companion::takeIntegrationReview,
+        )
+        incomingAppearanceSession = retainedPresentation as? RetainedAppearanceSession
         exports = ControlExports(this, savedInstanceState, ::closeBrowser, { preparedToken?.value }, ::render,
             ::showFeedback, ::dismissFeedback)
         ControlExports.takeImportedPreparedBearer()?.let { preparedToken = McpBearer.supplied(it) }
@@ -344,7 +357,7 @@ class PhoneActivity : Activity() {
         }
         readController()
         if (screen == Screen.SETTINGS) {
-            val retainedSettings = lastNonConfigurationInstance as? RetainedPhoneSettingsDraft
+            val retainedSettings = retainedPresentation as? RetainedPhoneSettingsDraft
             retainedSettings?.let { tunnelRestoration.restore(it.provider, it.credentials) }
             settingsApplyOperation = retainedSettings?.applyOperation ?: inFlightSettingsApply
             savingTunnelConfig = settingsApplyOperation != null
@@ -360,7 +373,7 @@ class PhoneActivity : Activity() {
             cloudflarePrepared = retainedSettings?.cloudflarePrepared
             publishAppearance()
         }
-        (lastNonConfigurationInstance as? PhoneBrowserView.RecreationState)?.let {
+        (retainedPresentation as? PhoneBrowserView.RecreationState)?.let {
             if (!ControlExports.browserBusy) openBrowser()?.restoreAfterRecreation(it) ?: render() else render()
         } ?: render()
     }
@@ -515,6 +528,8 @@ class PhoneActivity : Activity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
+        outState.putBoolean(REVIEW_ARRIVAL, integrationArrival.marked)
+        if (integrationArrival.marked) outState.putString(REVIEW_TICKET, integrationArrival.ticket)
         exports.saveState(outState)
         outState.putBundle("command_transcript", commandTranscript.save())
         outState.putStringArrayList(SELECTED_TARGETS, ArrayList(allowed))
@@ -529,6 +544,11 @@ class PhoneActivity : Activity() {
     }
 
     override fun onRetainNonConfigurationInstance(): Any? {
+        val presentation = retainPhonePresentation()
+        return if (integrationArrival.marked) RetainedReviewArrival(integrationArrival, presentation) else presentation
+    }
+
+    private fun retainPhonePresentation(): Any? {
         appearanceSession?.let { return it }
         if (screen != Screen.SETTINGS) {
             return browser?.takeIf { screen == Screen.BROWSER && !protectWhilePaused && pairing == null }
@@ -2701,6 +2721,38 @@ class PhoneActivity : Activity() {
         PhoneIntegrationApproval(this) { foreground && !isFinishing && !isDestroyed }
     }
 
+    private fun reviewTicket(intent: Intent): String? =
+        if (intent.action == BridgeAvailabilityService.INTEGRATION_REVIEW_ACTION)
+            intent.getStringExtra(BridgeAvailabilityService.INTEGRATION_REVIEW_TICKET) else null
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        integrationArrival.receive(intent.action == BridgeAvailabilityService.INTEGRATION_REVIEW_ACTION,
+            reviewTicket(intent), BridgeAvailabilityService.Companion::takeIntegrationReview)
+        if (!uiStopped) pairing?.integrationNotificationChanged()
+        if (foreground) {
+            attachIntegrationArrivalSession()
+            refreshIntegrationApproval()
+        }
+    }
+
+    private fun attachIntegrationArrivalSession() {
+        if (!integrationArrival.marked) {
+            attachServiceSession()
+            return
+        }
+        val review = integrationArrival.target ?: return
+        if (review.session.integrationReviewAvailable(review.offer)) attachServiceSession(review.session)
+    }
+
+    private fun refreshIntegrationApproval() {
+        val session = pairing
+        integrationArrival.present(session, session?.integrationOffer,
+            foreground && hasWindowFocus() && !isFinishing && !isDestroyed,
+            PhoneSession::integrationReviewAvailable, integrationApproval::refresh)
+    }
+
     private val oauthConsent: PhoneOAuthConsent by lazy {
         PhoneOAuthConsent(this,
             admitted = { owner -> pairing === owner && foreground && !isFinishing && !isDestroyed },
@@ -2712,6 +2764,8 @@ class PhoneActivity : Activity() {
 
     private val sessionPresentation = object : PhoneSession.Presentation {
         override val foreground get() = this@PhoneActivity.foreground
+        override fun canPresentIntegrationOffer(session: PhoneSession, offer: PhoneIntegrationOffer) =
+            !uiStopped && integrationArrival.canPresent(session, offer)
         override val focused get() = foreground && hasWindowFocus() && !isFinishing && !isDestroyed
         override val focusGeneration get() = this@PhoneActivity.focusGeneration
 
@@ -2738,7 +2792,7 @@ class PhoneActivity : Activity() {
         }
 
         override fun onIntegrationApprovalChanged(session: PhoneSession) {
-            if (pairing === session) integrationApproval.refresh(session)
+            if (pairing === session) refreshIntegrationApproval()
         }
 
         override fun onOAuthConsentChanged(session: PhoneSession, consent: PendingOAuthConsent?) {
@@ -2764,10 +2818,10 @@ class PhoneActivity : Activity() {
         }
     }
 
-    private fun attachServiceSession() {
+    private fun attachServiceSession(expected: PhoneSession? = null) {
         if (pairing != null || !foreground) return
-        val session = BridgeAvailabilityService.currentSession() ?: return
-        if (!session.backgroundActive() || !session.attach(sessionPresentation)) return
+        val session = expected ?: BridgeAvailabilityService.currentSession() ?: PhoneSession.current ?: return
+        if (!session.serviceBackedForIntegrationReview() || !session.attach(sessionPresentation)) return
         showReconnectNotice = false
         pairing = session
         dismissFeedback()
@@ -2810,7 +2864,7 @@ class PhoneActivity : Activity() {
     }
 
     private fun refreshBackgroundPresentation() {
-        attachServiceSession()
+        attachIntegrationArrivalSession()
         val recoveryMessage = BridgeAvailabilityService.recoveryMessage().takeIf { pairing == null }
         val previous = displayedRecoveryMessage
         if (recoveryMessage != previous) {
@@ -3027,15 +3081,15 @@ class PhoneActivity : Activity() {
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        if (::execution.isInitialized) integrationApproval.refresh(pairing)
+        if (!hasFocus && ::execution.isInitialized) refreshIntegrationApproval()
         if (hasFocus && ::execution.isInitialized && foreground && !isDestroyed) {
             reconcileNotificationPermission()
             visitingPermissionSettings = false
             if (!controllerMetadataReady && !controllerChanging) readController()
             restoreAppearanceSession()
-            attachServiceSession()
+            attachIntegrationArrivalSession()
             pairing?.appControlReadinessChanged()
-            integrationApproval.refresh(pairing)
+            refreshIntegrationApproval()
             providerSettings.refresh(force = true)
             render()
             requestFirstRunNotifications()
@@ -3070,6 +3124,7 @@ class PhoneActivity : Activity() {
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        integrationArrival.childReturned()
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == BROWSER_PERMISSION_REQUEST) {
             val result = browserPermissionResult
@@ -3129,6 +3184,7 @@ class PhoneActivity : Activity() {
 
     @Deprecated("Uses the platform Activity document picker result")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        integrationArrival.childReturned()
         super.onActivityResult(requestCode, resultCode, data)
         if (browser?.handleDownloadPickerResult(requestCode, resultCode, data) == true) return
         if ((requestCode and BROWSER_FILE_PICKER_MASK.inv()) == BROWSER_FILE_PICKER_PREFIX) {
@@ -3152,12 +3208,20 @@ class PhoneActivity : Activity() {
         }
         ContextCompat.registerReceiver(this, appPackagesChanged, packages, ContextCompat.RECEIVER_NOT_EXPORTED)
         uiStopped = false
+        pairing?.integrationNotificationChanged()
+    }
+
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        integrationArrival.userLeaving()
     }
 
     override fun onStop() {
+        integrationArrival.stopped(isChangingConfigurations)
         unregisterReceiver(appPackagesChanged)
         super.onStop()
         uiStopped = true
+        pairing?.integrationNotificationChanged()
         // A paused/unfocused floating window can still be visible. Release disposable artwork
         // only once this Activity is hidden, keeping tabs, drafts and the live service intact.
         browser?.trimBackgroundResources()
@@ -3174,7 +3238,15 @@ class PhoneActivity : Activity() {
     }
 
     override fun onResume() {
-        super.onResume(); foreground = true; protectWhilePaused = false
+        super.onResume()
+        val wasMarked = integrationArrival.marked
+        integrationArrival.resume()
+        if (wasMarked && !integrationArrival.marked) {
+            setIntent(Intent(this, PhoneActivity::class.java))
+            pairing?.integrationNotificationChanged()
+        }
+        foreground = true
+        protectWhilePaused = false
         reconcileNotificationPermission()
         bindFeedback()
         if (showReconnectNotice) {
@@ -3187,7 +3259,7 @@ class PhoneActivity : Activity() {
         providerSettings.refresh()
         val retainedAppearanceSession = restoreAppearanceSession()
         refreshBackgroundPresentation()
-        integrationApproval.refresh(pairing)
+        refreshIntegrationApproval()
         if (!retainedAppearanceSession && pairing?.let { !it.staysConnectedWithoutActivity() } == true) {
             showReconnectNotice = true
             revoke(getString(R.string.rc_session_left_foreground))
@@ -3196,7 +3268,7 @@ class PhoneActivity : Activity() {
         pairing?.refreshOAuthConsent(sessionPresentation)
         pairing?.appControlReadinessChanged()
         browser?.setBrowserForeground(true)
-        BridgeAvailabilityService.resume(this)
+        if (!integrationArrival.marked) BridgeAvailabilityService.resume(this)
         refreshShizukuRequest()
         refreshBrowserAccess()
         if (!controllerMetadataReady && !controllerChanging) readController()
@@ -3307,6 +3379,8 @@ class PhoneActivity : Activity() {
     }
 
     internal companion object {
+        private const val REVIEW_ARRIVAL = "integration_review_arrival"
+        private const val REVIEW_TICKET = "integration_review_arrival_ticket"
         private const val BUILT_IN_BROWSER_CHOICE = "built-in"
         private const val CHROMIUM_BROWSER_CHOICE = "chromium"
         const val TERMUX_PERMISSION_REQUEST = 11
