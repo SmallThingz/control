@@ -262,6 +262,48 @@ class PhoneCloudflareSetupHostPresentationTest {
         assertFailureCanClose(f, activity.getString(R.string.rc_cloudflare_login_failed), "expired-login")
     }
 
+    @Test fun returningFromBrowserPickerCanResumeTheSameSignIn() {
+        val f = start(false)
+        f.begin()
+        val original = dialog()
+        f.attachment.close()
+        controller.pause()
+        assertFalse(original.isShowing)
+        assertTrue(f.process.isAlive)
+
+        controller.resume()
+        val reopened = mutableListOf<String>()
+        f.attachment = f.setup.attach(activity,
+            onOpenBrowser = { url -> reopened.add(url) },
+            onPrepared = { _, _ -> f.preparedCalls++; false }, onClosed = { f.closedCalls++ })
+        val returned = dialog()
+        assertEquals(PhoneCloudflareSetup.Phase.LOGIN, f.setup.phase)
+        assertTrue("Returning must not reopen the browser automatically", reopened.isEmpty())
+        val signIn = action(returned, R.string.rc_cloudflare_sign_in)
+        reveal(signIn)
+        reachable(signIn)
+        capture(returned, "returning-from-browser-picker")
+        assertTrue("Sign in to Cloudflare must be enabled on return", signIn.isEnabled)
+        activate(signIn)
+        assertEquals(listOf(loginUrl()), reopened)
+
+        val waiting = dialog()
+        val duplicate = action(waiting, R.string.rc_cloudflare_sign_in)
+        duplicate.performAccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK, null)
+        settle()
+        assertEquals("One manual launch per attachment", listOf(loginUrl()), reopened)
+        assertTrue(f.process.isAlive)
+        assertEquals(PhoneCloudflareSetup.Phase.LOGIN, f.setup.phase)
+
+        val active = dialog()
+        click(active, R.string.rc_main_cancel)
+        assertFalse(active.isShowing)
+        assertEquals(PhoneCloudflareSetup.Phase.CLOSED, f.setup.phase)
+        assertEquals(1, f.closedCalls)
+        assertEquals(0, f.preparedCalls)
+        assertTrue(f.requests.isEmpty())
+    }
+
     @Test fun browserSignInTimeoutExplainsHowToGetAFreshLink() {
         val f = start(true)
         f.begin()
@@ -517,7 +559,7 @@ class PhoneCloudflareSetupHostPresentationTest {
                 + "\n-----END ARGO TUNNEL TOKEN-----\n").toByteArray()
         }
         @JvmStatic fun main(args: Array<String>) {
-            require(args.size == 1 && args[0] in setOf("selectionReviewBackCancel", "compactFontTwoSelectionAndReview", "localOnlyPageThenFiftyMetadataRowsStayBounded", "expiredLoginLeavesAnAccessibleCloseAction", "browserSignInTimeoutExplainsHowToGetAFreshLink"))
+            require(args.size == 1 && args[0] in setOf("selectionReviewBackCancel", "compactFontTwoSelectionAndReview", "localOnlyPageThenFiftyMetadataRowsStayBounded", "expiredLoginLeavesAnAccessibleCloseAction", "browserSignInTimeoutExplainsHowToGetAFreshLink", "returningFromBrowserPickerCanResumeTheSameSignIn"))
             val core = org.junit.runner.JUnitCore()
             var assumptions = 0
             core.addListener(object : org.junit.runner.notification.RunListener() {
