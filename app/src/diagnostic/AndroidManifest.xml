@@ -2,4 +2,7 @@
     <instrumentation
         android:name="dev.aicore.app.phone.TunnelDiagnosticProbe"
         android:targetPackage="app.smallthingz.control.diagnostic" />
+    <instrumentation
+        android:name="dev.aicore.app.phone.LocalMcpLifecycleProbe"
+        android:targetPackage="app.smallthingz.control.diagnostic" />
 </manifest>
