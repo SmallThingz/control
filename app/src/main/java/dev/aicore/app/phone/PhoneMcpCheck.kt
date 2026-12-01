@@ -92,6 +92,7 @@ internal fun readMcpCheckReply(input: InputStream, events: Boolean, accepts: (St
         return text.takeIf { it.isNotBlank() && accepts(it) }
     }
     val buffered = input.buffered()
+    var afterCarriageReturn = false
     while (count < 32768 && !expired()) {
         val value = buffered.read()
         check(!expired()) { "Local MCP response timed out." }
@@ -102,11 +103,17 @@ internal fun readMcpCheckReply(input: InputStream, events: Boolean, accepts: (St
             break
         }
         count++
-        if (!events || value != 10) {
+        // Dispatch on CR immediately: an open stream need not send another byte.
+        if (afterCarriageReturn && value == '\n'.code) {
+            afterCarriageReturn = false
+            continue
+        }
+        afterCarriageReturn = events && value == '\r'.code
+        if (!afterCarriageReturn && (!events || value != '\n'.code)) {
             bytes.write(value)
             continue
         }
-        val line = bytes.toString("UTF-8").removeSuffix("\r")
+        val line = bytes.toString("UTF-8")
         bytes.reset()
         if (line.isEmpty()) {
             event()?.let { return it }

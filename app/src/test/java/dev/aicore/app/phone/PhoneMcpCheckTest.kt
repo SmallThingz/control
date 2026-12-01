@@ -12,8 +12,15 @@ class PhoneMcpCheckTest {
     }
 
     @Test fun acceptsMultilineDataAndStopsWithoutWaitingForEof() {
-        val bytes = "data: first\ndata: second\n\n".toByteArray()
-        val stream = object : InputStream() {
+        for (framing in listOf("data: first\ndata: second\n\n", "data: first\rdata: second\r\r",
+                "data: first\r\ndata: second\n\r")) {
+            assertEquals("first\nsecond", readMcpCheckReply(openStream(framing), true, { it == "first\nsecond" }))
+        }
+    }
+
+    private fun openStream(framing: String): InputStream {
+        val bytes = framing.toByteArray()
+        return object : InputStream() {
             var position = 0
             override fun read(): Int {
                 check(position < bytes.size) { "Must not read beyond the completed event." }
@@ -24,7 +31,6 @@ class PhoneMcpCheckTest {
                 return 1
             }
         }
-        assertEquals("first\nsecond", readMcpCheckReply(stream, true, { it == "first\nsecond" }))
     }
 
     @Test fun validatesJsonResponseAndRejectsIncompleteEvents() {
