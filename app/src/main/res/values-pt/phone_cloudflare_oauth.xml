@@ -3,10 +3,9 @@
     <string name="rc_cloudflare_public_origin">Origem HTTPS pública</string>
     <string name="rc_cloudflare_server_url">URL do servidor MCP</string>
     <string name="rc_cloudflare_owner_key">Chave de início de sessão do proprietário</string>
-    <string name="rc_cloudflare_owner_generate">Gerar chave de início de sessão do proprietário</string>
-    <string name="rc_cloudflare_owner_regenerate">Substituir chave de início de sessão do proprietário ao aplicar alterações</string>
     <string name="rc_connection_copy">Copiar detalhe da ligação</string>
-    <string name="rc_cloudflare_origin_invalid">Introduza uma origem HTTPS, como https://control.example.com, sem caminho, barra final, parâmetros de consulta, credenciais ou fragmento.</string>
-    <string name="rc_cloudflare_owner_invalid">Gere uma chave de início de sessão do proprietário ou introduza uma chave independente com 32–256 caracteres ASCII sem espaços. Não utilize o token do cliente.</string>
-    <string name="rc_cloudflare_setup_oauth">Antes de iniciar, preencha o token do conector Cloudflare, a origem HTTPS pública e a chave independente de início de sessão do proprietário nas Definições.</string>
+    <string name="rc_cloudflare_owner_invalid">A chave de início de sessão do proprietário é inválida. Selecione «%1$s» e aplique as alterações.</string>
+    <string name="rc_cloudflare_setup_oauth">Nas Definições, inicie sessão no Cloudflare e escolha uma ligação existente ou crie uma nova. Aplique as alterações antes de iniciar.</string>
+    <string name="rc_cloudflare_rotate_fallback_credentials">Renovar todas as credenciais alternativas</string>
+    <string name="rc_cloudflare_oauth_client_id">ID de cliente OAuth</string>
 </resources>

@@ -133,7 +133,7 @@ class PhoneSettingsApplicationStateTest {
         val failure = requireNotNull(phoneTunnelValidationFailure(original +
             (TunnelProvider.CLOUDFLARE to listOf("bad"))))
         assertEquals(TunnelProvider.CLOUDFLARE, failure.provider)
-        assertEquals(R.string.rc_tunnel_cloudflare_empty,
+        assertEquals(R.string.rc_cloudflare_setup_oauth,
             failure.errorFor(PhoneTunnelCredentialField.CLOUDFLARE_CONNECTOR))
         assertNull(failure.errorFor(PhoneTunnelCredentialField.CLIENT_TOKEN))
         assertNull(failure.errorFor(PhoneTunnelCredentialField.CHATGPT_ID))
@@ -166,7 +166,7 @@ class PhoneSettingsApplicationStateTest {
     @Test fun cloudflareOriginFailureDoesNotBlameOrRevealTheOwnerKey() {
         val failure = requireNotNull(phoneTunnelValidationFailure(mapOf(TunnelProvider.CLOUDFLARE to
             listOf("synthetic_connector_123456", "https://control.example.com/mcp", "o".repeat(64)))))
-        assertEquals(R.string.rc_cloudflare_origin_invalid, failure.errorFor(PhoneTunnelCredentialField.CLOUDFLARE_ORIGIN))
+        assertEquals(R.string.rc_cloudflare_setup_oauth, failure.errorFor(PhoneTunnelCredentialField.CLOUDFLARE_ORIGIN))
         assertNull(failure.errorFor(PhoneTunnelCredentialField.CLOUDFLARE_OWNER_KEY))
         assertNull(failure.errorFor(PhoneTunnelCredentialField.CLIENT_TOKEN))
     }

@@ -39,15 +39,16 @@ pub(crate) enum Activation {
 /// Shared by public router clones, OAuth commits, the phone session and MCP methods.
 /// Publish revocation before waiting for any previously admitted synchronous work.
 pub(crate) struct Authority {
+    pub token_generation: String,
     alive: AtomicBool,
     commit: Mutex<()>,
     closed: watch::Sender<bool>,
     pub hub: Arc<Mutex<Hub>>,
 }
 impl Authority {
-    fn new(hub: Arc<Mutex<Hub>>) -> Arc<Self> {
+    fn new(hub: Arc<Mutex<Hub>>, token_generation: String) -> Arc<Self> {
         let (closed, _) = watch::channel(false);
-        Arc::new(Self { alive: AtomicBool::new(true), commit: Mutex::new(()), closed, hub })
+        Arc::new(Self { token_generation, alive: AtomicBool::new(true), commit: Mutex::new(()), closed, hub })
     }
     pub fn is_alive(&self) -> bool { self.alive.load(Ordering::Acquire) }
     pub fn enter(&self) -> Option<MutexGuard<'_, ()>> {
@@ -108,7 +109,7 @@ impl PendingOAuthGate {
         crate::oauth::validate_pending_owner(&config.owner_key_file)?;
         let generation = NEXT_GENERATION.fetch_update(Ordering::AcqRel, Ordering::Acquire,
             |v| (v < i64::MAX as u64).then_some(v + 1)).map_err(|_| anyhow::anyhow!("Listener generation exhausted"))?;
-        let authority = Authority::new(hub);
+        let authority = Authority::new(hub, config.token_generation.clone());
         let base = make_base(authority.clone());
         Ok(Arc::new(Self {
             lease: Lease { native_lease: format!("{}{}", crate::state::random_id(), crate::state::random_id()),

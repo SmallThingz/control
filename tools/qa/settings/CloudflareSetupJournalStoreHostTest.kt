@@ -32,7 +32,7 @@ import org.robolectric.annotation.LooperMode
  * and credential readback. No live account, provider, Activity, or listener is initialized.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [36], application = Application::class)
+@Config(sdk = [36], application = Application::class, shadows = [StoppedPhoneBridge::class])
 @LooperMode(LooperMode.Mode.PAUSED)
 class CloudflareSetupJournalStoreHostTest {
     private lateinit var context: Context
@@ -343,7 +343,7 @@ class CloudflareSetupJournalStoreHostTest {
         val selected = receipts.last()
         val before = record.readBytes()
         assertEquals(8, original.size)
-        val privateRecords = listOf("control-cloudflare", "control-cloudflare-oauth").map {
+        val privateRecords = listOf("control-cloudflare", "control-cloudflare-oauth", "control-native-controller").map {
             File(deviceStorage(context).noBackupFilesDir, it)
         }
         val preferences = deviceStorage(context).getSharedPreferences("control.tunnel", Context.MODE_PRIVATE)
@@ -363,18 +363,19 @@ class CloudflareSetupJournalStoreHostTest {
                 assertEquals(original, journals.history()); assertArrayEquals(before, record.readBytes())
                 assertEquals(8, journals.history().sumOf { it.events.filterIsInstance<CloudflareSetupEvent.Started>().size })
                 assertTrue(f.requests.all { it.first == "GET" })
-                val oauth = prepared.oauthForDraft(null)
+                val fallback = prepared.fallbackForDraft(null, null)
+                val oauth = checkNotNull(CloudflareOAuthConfig.fromFields(prepared.binding.publicOrigin, fallback.ownerKey))
                 val committed = TunnelConfigStore(context)
                 assertThrows(java.io.IOException::class.java) {
-                    resumed.acknowledgeCommitted(prepared.binding) { committed.confirmsPreparedNamedSetup(prepared, oauth.ownerKey) }
+                    resumed.acknowledgeCommitted(prepared.binding) { committed.confirmsPreparedNamedSetup(prepared, oauth.ownerKey, fallback.clientBearer) }
                 }
                 assertArrayEquals(before, record.readBytes())
                 persistPhoneSettings(context, theme = null, provider = TunnelProvider.CLOUDFLARE,
                     chatGpt = null, cloudflare = prepared.connectorToken.value(), integrations = emptyMap(),
-                    clientTokenRotation = null, cloudflareOAuth = oauth, cloudflareMode = CloudflareConnectionMode.NAMED)
-                assertTrue(committed.confirmsPreparedNamedSetup(prepared, oauth.ownerKey))
+                    clientTokenRotation = ClientTokenRotation(fallback.clientBearer, null), cloudflareOAuth = oauth, cloudflareMode = CloudflareConnectionMode.NAMED)
+                assertTrue(committed.confirmsPreparedNamedSetup(prepared, oauth.ownerKey, fallback.clientBearer))
                 assertEquals(selected, resumed.snapshot())
-                resumed.acknowledgeCommitted(prepared.binding) { committed.confirmsPreparedNamedSetup(prepared, oauth.ownerKey) }
+                resumed.acknowledgeCommitted(prepared.binding) { committed.confirmsPreparedNamedSetup(prepared, oauth.ownerKey, fallback.clientBearer) }
                 assertEquals(selected.copy(committed = true), resumed.snapshot())
                 assertEquals(8, journals.history().size)
                 resumed.close()
@@ -452,7 +453,7 @@ class CloudflareSetupJournalStoreHostTest {
         val pem = ("-----BEGIN ARGO TUNNEL TOKEN-----\n" + Base64.getEncoder()
             .encodeToString(certificate.toString().toByteArray(Charsets.UTF_8)).chunked(64).joinToString("\n") +
             "\n-----END ARGO TUNNEL TOKEN-----\n").toByteArray(Charsets.US_ASCII)
-        val privateRecords = listOf("control-cloudflare", "control-cloudflare-oauth").map {
+        val privateRecords = listOf("control-cloudflare", "control-cloudflare-oauth", "control-native-controller").map {
             File(deviceStorage(context).noBackupFilesDir, it)
         }
         val preferences = deviceStorage(context).getSharedPreferences("control.tunnel", Context.MODE_PRIVATE)
@@ -475,23 +476,24 @@ class CloudflareSetupJournalStoreHostTest {
                     "/client/v4/accounts/$account/cfd_tunnel/$tunnel/token"), paths)
                 assertEquals(pending, journals.history())
                 assertArrayEquals(before, record.readBytes())
-                val oauth = prepared.oauthForDraft(null)
+                val fallback = prepared.fallbackForDraft(null, null)
+                val oauth = checkNotNull(CloudflareOAuthConfig.fromFields(prepared.binding.publicOrigin, fallback.ownerKey))
                 val committed = TunnelConfigStore(context)
-                assertFalse(committed.confirmsPreparedNamedSetup(prepared, oauth.ownerKey))
+                assertFalse(committed.confirmsPreparedNamedSetup(prepared, oauth.ownerKey, fallback.clientBearer))
                 assertThrows(java.io.IOException::class.java) {
                     resumedJournal.acknowledgeCommitted(binding) {
-                        committed.confirmsPreparedNamedSetup(prepared, oauth.ownerKey)
+                        committed.confirmsPreparedNamedSetup(prepared, oauth.ownerKey, fallback.clientBearer)
                     }
                 }
                 assertArrayEquals(before, record.readBytes())
                 // Real transaction; fresh Application never initializes a listener or tunnel bearer.
                 persistPhoneSettings(context, theme = null, provider = TunnelProvider.CLOUDFLARE,
                     chatGpt = null, cloudflare = prepared.connectorToken.value(), integrations = emptyMap(),
-                    clientTokenRotation = null, cloudflareOAuth = oauth, cloudflareMode = CloudflareConnectionMode.NAMED)
-                assertTrue(committed.confirmsPreparedNamedSetup(prepared, oauth.ownerKey))
+                    clientTokenRotation = ClientTokenRotation(fallback.clientBearer, null), cloudflareOAuth = oauth, cloudflareMode = CloudflareConnectionMode.NAMED)
+                assertTrue(committed.confirmsPreparedNamedSetup(prepared, oauth.ownerKey, fallback.clientBearer))
                 assertEquals(selected, resumedJournal.snapshot()) // Persistence alone is not acknowledgment.
                 resumedJournal.acknowledgeCommitted(binding) {
-                    committed.confirmsPreparedNamedSetup(prepared, oauth.ownerKey)
+                    committed.confirmsPreparedNamedSetup(prepared, oauth.ownerKey, fallback.clientBearer)
                 }
                 assertEquals(selected.copy(committed = true), resumedJournal.snapshot())
                 assertEquals(pending.filter { it.owner != owner }, CloudflareSetupJournalStore.pending(context))

@@ -7,18 +7,8 @@
     <string name="rc_tunnel_guide_chatgpt_key">2. トンネルのPlatform組織で、TunnelsのReadとUse権限を持つ制限付きランタイムキーを作成します。</string>
     <string name="rc_tunnel_guide_chatgpt_apply">3. トンネルIDとランタイムキーをcontrolに貼り付け、変更を適用してセッションを開始します。</string>
     <string name="rc_tunnel_guide_chatgpt_plugin">4. ウェブ版ChatGPTでPluginsを開き、このトンネルを使うカスタムMCPサーバーを追加します。リンク先の接続手順に従い、プラグインを確認してインストールし、チャットで選択します。アカウントとワークスペースの権限が適用されます。トンネルの接続だけでは、プラグインの接続は確認できません。</string>
-    <string name="rc_tunnel_guide_cloudflare_tunnel">1. Cloudflare アカウントと Cloudflare 上のドメインが必要です。Networking → Tunnels でリモート管理の Cloudflared トンネルを作成または選択します。Overview → Add a replica を開き、インストールコマンドからトークンだけをコピーします。トンネルは Control が実行します。</string>
-    <string name="rc_tunnel_guide_cloudflare_route">2. 選択したホスト名の公開先をサービス URL %1$s に設定し、パスは空欄のままにして、オリジンの HTTP Host ヘッダーを %2$s に設定します。/mcp、/.well-known、/oauth の各パスを同じサービスにルーティングします。デバイスのペア設定用ポートには絶対にルーティングしないでください。</string>
-    <string name="rc_tunnel_guide_cloudflare_apply">3. Control の設定で Cloudflare を選択します。コネクタートークンと、https://control.example.com のような公開 HTTPS オリジンを入力します。オリジンには末尾のスラッシュやパスを含めないでください。独立した所有者ログインキーを生成します。「変更を適用」を押してから、セッションを開始します。「変更を適用」を押すまでは、変更は下書きのままです。</string>
-    <string name="rc_tunnel_guide_cloudflare_client">4. 適用済みの設定から MCP サーバー URL をコピーします。ChatGPT では、この URL と OAuth を使用し、クライアントの自動識別（CIMD）のために詳細設定のクライアント ID とシークレットを空欄にします。Control は起動したままにしてください。手動設定を代わりに使う場合のみ、クライアント ID を remote-control にし、シークレットは指定しません。</string>
-    <string name="rc_tunnel_guide_cloudflare_chatgpt">所有者ログインキーは、自分の HTTPS ホスト名にある同意ページで使用します。そのページにログインするときにだけ表示またはコピーしてください。このキーは、OAuth クライアントシークレット、Cloudflare コネクタートークン、MCP のベアラートークンのいずれでもありません。別途用意されているクライアントトークンは、この OAuth 接続でのログインには使用しません。</string>
-    <string name="rc_tunnel_guide_cloudflare_plugin">5. 下のリンク先にある最新の ChatGPT 接続手順に従ってください。自分のホスト名にある同意ページで所有者ログインキーを入力し、接続を承認します。プラグインを確認してインストールし、チャットで選択します。アカウントとワークスペースの権限が適用されます。トンネルが接続されているだけでは、プラグインが接続されていることの確認にはなりません。</string>
     <string name="rc_tunnel_guide_open_platform_tunnels">Platformのトンネル設定を開く</string>
     <string name="rc_tunnel_guide_open_platform_keys">PlatformのAPIキーを開く</string>
-    <string name="rc_tunnel_guide_open_cloudflare_tunnels">Cloudflare Tunnelsを開く</string>
-    <string name="rc_tunnel_guide_open_cloudflare_route">公開アプリケーションルートの手順を開く</string>
     <string name="rc_tunnel_guide_link_unavailable">リンクを開けませんでした。ブラウザが利用可能になってから再試行してください。</string>
     <string name="rc_tunnel_guide_open_chatgpt_plugins">ChatGPT プラグインの接続手順を開く</string>
-    <string name="rc_tunnel_guide_cloudflare_temporary">Android での一時的な試用：Cloudflare 上のドメインを用意し、Cloudflare アカウント内の試用専用の名前付きトンネルと未使用のホスト名を使用します。このアプリに表示されるサービスアドレスを使い、以下の設定手順に従ってください。Control が Android 上でコネクターを実行します。一時的とは、試用後に自分で試用リソースを削除するという意味です。リソースは自動的には期限切れになりません。Control はアカウント不要の Quick Tunnel URL を作成しません。</string>
-    <string name="rc_tunnel_guide_cloudflare_cleanup">6. 試用が終わったら、Control でセッションを停止します。ChatGPT の試用プラグインと、Cloudflare の試用専用の公開アプリケーションルート、試用 DNS レコード、トンネルを削除してください。停止しても、これらのリモートリソースやアプリの保存済み設定は削除されません。ローカル設定を別途削除するには、Control の設定で「保存済みの Cloudflare 接続を削除」を使用します。このアプリに保存されたコネクタートークン、公開オリジン、所有者ログインキーが消去されます。ローカルで削除しても、リモートリソースの削除や Cloudflare 側でのコネクタートークンの失効は行われません。この試用のために作成したリソースだけを削除してください。</string>
 </resources>

@@ -185,6 +185,8 @@ class PhoneCloudflareSetupHostPresentationTest {
 
         fun choices() {
             begin(); finishLogin(); worker.runNext()
+            until { setup.phase == PhoneCloudflareSetup.Phase.PAGE_LOADING }
+            worker.runNext()
             until { setup.phase == PhoneCloudflareSetup.Phase.CHOOSING }
             assertTrue(requests.all { it.first == "GET" })
             assertTrue(journal.isEmpty())
@@ -239,9 +241,6 @@ class PhoneCloudflareSetupHostPresentationTest {
     @Test fun selectionReviewBackCancel() {
         val f = start(false)
         f.choices()
-        assertEquals(listOf("GET" to "/zones/$ZONE"), f.requests)
-        click(dialog(), R.string.rc_cloudflare_browse_connections)
-        f.worker.runNext(); f.until { f.setup.phase == PhoneCloudflareSetup.Phase.CHOOSING }
         assertEquals(2, f.requests.size)
         val choosing = dialog()
         assertFalse(action(choosing, R.string.rc_onboarding_continue).isEnabled)
@@ -349,8 +348,7 @@ class PhoneCloudflareSetupHostPresentationTest {
         f.listItems = JSONArray().apply { (1..50).forEach { index ->
             put(tunnel("55555555-5555-4555-8555-${index.toString().padStart(12, '0')}", false).put("name", "local-unactionable-$index"))
         } }
-        f.choices(); click(dialog(), R.string.rc_cloudflare_browse_connections)
-        f.worker.runNext(); f.until { f.setup.phase == PhoneCloudflareSetup.Phase.CHOOSING }
+        f.choices()
         val locals = dialog()
         val localTexts = descendants(locals.window!!.decorView).filterIsInstance<TextView>().map { it.text.toString() }
         assertTrue(localTexts.contains(activity.getString(R.string.rc_cloudflare_page_empty)))

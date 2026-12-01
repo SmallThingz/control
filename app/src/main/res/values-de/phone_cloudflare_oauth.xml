@@ -3,10 +3,9 @@
     <string name="rc_cloudflare_public_origin">Öffentlicher HTTPS-Ursprung</string>
     <string name="rc_cloudflare_server_url">MCP-Server-URL</string>
     <string name="rc_cloudflare_owner_key">Anmeldeschlüssel des Eigentümers</string>
-    <string name="rc_cloudflare_owner_generate">Anmeldeschlüssel des Eigentümers erzeugen</string>
-    <string name="rc_cloudflare_owner_regenerate">Anmeldeschlüssel des Eigentümers beim Übernehmen ersetzen</string>
     <string name="rc_connection_copy">Verbindungsangabe kopieren</string>
-    <string name="rc_cloudflare_origin_invalid">Geben Sie einen HTTPS-Ursprung wie https://control.example.com ein, ohne Pfad, abschließenden Schrägstrich, Abfrage, Zugangsdaten oder Fragment.</string>
-    <string name="rc_cloudflare_owner_invalid">Erzeugen Sie einen Anmeldeschlüssel des Eigentümers oder geben Sie einen unabhängigen Schlüssel mit 32–256 ASCII-Zeichen ohne Leerzeichen ein. Verwenden Sie nicht das Client-Token.</string>
-    <string name="rc_cloudflare_setup_oauth">Tragen Sie vor dem Start in den Einstellungen das Cloudflare-Connector-Token, den öffentlichen HTTPS-Ursprung und den unabhängigen Anmeldeschlüssel des Eigentümers ein.</string>
+    <string name="rc_cloudflare_owner_invalid">Der Anmeldeschlüssel des Eigentümers ist ungültig. Wähle „%1$s“ und übernimm dann die Änderungen.</string>
+    <string name="rc_cloudflare_setup_oauth">Melde dich in den Einstellungen bei Cloudflare an und wähle eine vorhandene Verbindung oder erstelle eine neue. Übernimm die Änderungen vor dem Start.</string>
+    <string name="rc_cloudflare_rotate_fallback_credentials">Alle Ersatz-Zugangsdaten erneuern</string>
+    <string name="rc_cloudflare_oauth_client_id">OAuth-Client-ID</string>
 </resources>

@@ -3,10 +3,9 @@
     <string name="rc_cloudflare_public_origin">ਜਨਤਕ HTTPS ਓਰਿਜਿਨ</string>
     <string name="rc_cloudflare_server_url">MCP ਸਰਵਰ URL</string>
     <string name="rc_cloudflare_owner_key">ਮਾਲਕ ਦੀ ਲੌਗਇਨ ਕੁੰਜੀ</string>
-    <string name="rc_cloudflare_owner_generate">ਮਾਲਕ ਦੀ ਲੌਗਇਨ ਕੁੰਜੀ ਬਣਾਓ</string>
-    <string name="rc_cloudflare_owner_regenerate">ਤਬਦੀਲੀਆਂ ਲਾਗੂ ਕਰਨ ਵੇਲੇ ਮਾਲਕ ਦੀ ਲੌਗਇਨ ਕੁੰਜੀ ਬਦਲੋ</string>
     <string name="rc_connection_copy">ਕਨੈਕਸ਼ਨ ਦਾ ਵੇਰਵਾ ਕਾਪੀ ਕਰੋ</string>
-    <string name="rc_cloudflare_origin_invalid">https://control.example.com ਵਰਗਾ HTTPS ਓਰਿਜਿਨ ਭਰੋ, ਜਿਸ ਵਿੱਚ ਪਾਥ, ਅੰਤ ਵਿੱਚ ਸਲੈਸ਼, ਕਿਊਰੀ, ਪ੍ਰਮਾਣ-ਪੱਤਰ ਜਾਂ ਫ੍ਰੈਗਮੈਂਟ ਨਾ ਹੋਵੇ।</string>
-    <string name="rc_cloudflare_owner_invalid">ਮਾਲਕ ਦੀ ਲੌਗਇਨ ਕੁੰਜੀ ਬਣਾਓ ਜਾਂ 32–256 ASCII ਅੱਖਰਾਂ ਵਾਲੀ ਵੱਖਰੀ ਕੁੰਜੀ ਭਰੋ, ਜਿਸ ਵਿੱਚ ਖਾਲੀ ਥਾਂ ਨਾ ਹੋਵੇ। ਕਲਾਇੰਟ ਟੋਕਨ ਨਾ ਵਰਤੋ।</string>
-    <string name="rc_cloudflare_setup_oauth">ਸ਼ੁਰੂ ਕਰਨ ਤੋਂ ਪਹਿਲਾਂ ਸੈਟਿੰਗਾਂ ਵਿੱਚ Cloudflare ਕਨੈਕਟਰ ਟੋਕਨ, ਜਨਤਕ HTTPS ਓਰਿਜਿਨ ਅਤੇ ਮਾਲਕ ਦੀ ਵੱਖਰੀ ਲੌਗਇਨ ਕੁੰਜੀ ਭਰੋ।</string>
+    <string name="rc_cloudflare_owner_invalid">ਮਾਲਕ ਦੀ ਲੌਗਇਨ ਕੁੰਜੀ ਅਵੈਧ ਹੈ। “%1$s” ਚੁਣੋ, ਫਿਰ ਤਬਦੀਲੀਆਂ ਲਾਗੂ ਕਰੋ।</string>
+    <string name="rc_cloudflare_setup_oauth">ਸੈਟਿੰਗਾਂ ਵਿੱਚ Cloudflare ਵਿੱਚ ਸਾਈਨ ਇਨ ਕਰੋ, ਫਿਰ ਕੋਈ ਮੌਜੂਦਾ ਕਨੈਕਸ਼ਨ ਚੁਣੋ ਜਾਂ ਨਵਾਂ ਬਣਾਓ। ਸ਼ੁਰੂ ਕਰਨ ਤੋਂ ਪਹਿਲਾਂ ਤਬਦੀਲੀਆਂ ਲਾਗੂ ਕਰੋ।</string>
+    <string name="rc_cloudflare_rotate_fallback_credentials">ਸਾਰੇ ਬਦਲਵੇਂ ਪ੍ਰਮਾਣ ਪੱਤਰ ਬਦਲੋ</string>
+    <string name="rc_cloudflare_oauth_client_id">OAuth ਕਲਾਇੰਟ ਆਈਡੀ</string>
 </resources>

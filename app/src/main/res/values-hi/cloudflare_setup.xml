@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="rc_cloudflare_sign_in">Cloudflare में साइन इन करें</string>
-    <string name="rc_cloudflare_sign_in_hint">Cloudflare में अपना खाता और डोमेन चुनें। Control कनेक्शन का विवरण भर देगा।</string>
+    <string name="rc_cloudflare_sign_in_hint">Cloudflare में साइन इन करें। Cloudflare में अपना खाता और डोमेन चुनें। Control कनेक्शन का विवरण भर देगा।</string>
     <string name="rc_cloudflare_signing_in">अपने ब्राउज़र में साइन इन पूरा करें।</string>
     <string name="rc_cloudflare_choose_connection">कनेक्शन चुनें</string>
     <string name="rc_cloudflare_create_connection">नया कनेक्शन बनाएँ</string>

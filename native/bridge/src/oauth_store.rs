@@ -60,11 +60,22 @@ struct LegacySnapshot {
     access: Vec<LegacyEntry>,
     refresh: Vec<LegacyEntry>,
 }
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct AttendedSnapshot {
+    version: u32,
+    manual_client_id: String,
+    origin: String,
+    owner_hash: String,
+    access: Vec<Entry>,
+    refresh: Vec<Entry>,
+}
+
 #[derive(Deserialize)]
 struct Version {
     version: u32,
 }
-fn decode_snapshot(bytes: &[u8]) -> anyhow::Result<Snapshot> {
+fn decode_snapshot(bytes: &[u8], manual_client_id: &str) -> anyhow::Result<Snapshot> {
     let version: Version = serde_json::from_slice(bytes)?;
     match version.version {
         1 => {
@@ -88,16 +99,32 @@ fn decode_snapshot(bytes: &[u8]) -> anyhow::Result<Snapshot> {
             })
         }
         2 => Ok(serde_json::from_slice(bytes)?),
+        3 => {
+            let bound: AttendedSnapshot = serde_json::from_slice(bytes)?;
+            if manual_client_id == super::CLIENT || bound.manual_client_id != manual_client_id {
+                bail!("OAuth token state client binding mismatch");
+            }
+            Ok(Snapshot {
+                version: bound.version,
+                origin: bound.origin,
+                owner_hash: bound.owner_hash,
+                access: bound.access,
+                refresh: bound.refresh,
+            })
+        }
         _ => bail!("Unsupported OAuth token state version"),
     }
 }
-fn valid_client(client_id: &str) -> bool {
-    client_id == super::CLIENT || client_id == super::client::CHATGPT_CLIENT_ID
+fn valid_client(client_id: &str, manual_client_id: &str) -> bool {
+    client_id == manual_client_id
+        || client_id == super::CLIENT
+        || client_id == super::client::CHATGPT_CLIENT_ID
 }
 pub(super) struct DurableStore {
     path: PathBuf,
     origin: String,
     owner_hash: String,
+    manual_client_id: String,
     _lock: File,
     committed_hash: Mutex<Option<[u8; 32]>>,
 }
@@ -180,6 +207,7 @@ fn valid_hash(hash: &str) -> bool {
 fn entries_to_map(
     entries: Vec<Entry>,
     max_lifetime: u64,
+    manual_client_id: &str,
 ) -> anyhow::Result<HashMap<String, Token>> {
     if entries.len() > 1024 {
         bail!("OAuth token state exceeds token limit");
@@ -187,7 +215,7 @@ fn entries_to_map(
     let mut result = HashMap::new();
     for entry in entries {
         if !valid_hash(&entry.hash)
-            || !valid_client(&entry.client_id)
+            || !valid_client(&entry.client_id, manual_client_id)
             || entry.expires > now().saturating_add(max_lifetime)
             || result
                 .insert(
@@ -210,6 +238,7 @@ impl DurableStore {
         path: PathBuf,
         origin: String,
         owner_hash: String,
+        manual_client_id: &str,
     ) -> anyhow::Result<(Self, HashMap<String, Token>, HashMap<String, Token>)> {
         private_parent(&path)?;
         let mut lock_name = path.as_os_str().to_os_string();
@@ -237,6 +266,7 @@ impl DurableStore {
             path,
             origin,
             owner_hash,
+            manual_client_id: manual_client_id.into(),
             _lock: lock,
             committed_hash: Mutex::new(None),
         };
@@ -260,7 +290,7 @@ impl DurableStore {
         if bytes.len() > 512 * 1024 {
             bail!("OAuth token state is too large");
         }
-        let snapshot = decode_snapshot(&bytes)
+        let snapshot = decode_snapshot(&bytes, manual_client_id)
             .map_err(|_| anyhow::anyhow!("Invalid OAuth token state; existing file preserved"))?;
         if snapshot.origin != durable.origin || snapshot.owner_hash != durable.owner_hash {
             bail!(
@@ -268,12 +298,18 @@ impl DurableStore {
             );
         }
         *durable.committed_hash.lock().unwrap() = Some(Sha256::digest(&bytes).into());
-        let access = entries_to_map(snapshot.access, 3600)?;
-        let refresh = entries_to_map(snapshot.refresh, 30 * 86400)?;
+        // Unbound versions could only have admitted the fixed public client and CIMD.
+        let row_client = if snapshot.version == 3 {
+            manual_client_id
+        } else {
+            super::CLIENT
+        };
+        let access = entries_to_map(snapshot.access, 3600, row_client)?;
+        let refresh = entries_to_map(snapshot.refresh, 30 * 86400, row_client)?;
         if access.keys().any(|hash| refresh.contains_key(hash)) {
             bail!("OAuth token state reuses a hash across token types");
         }
-        if snapshot.version == 1 {
+        if snapshot.version == 1 || (snapshot.version == 2 && manual_client_id != super::CLIENT) {
             // Persist only after every legacy record and owner/origin binding passes.
             // Existing atomic save and uncertain-write handling remain authoritative.
             durable.save(&access, &refresh)?;
@@ -312,6 +348,13 @@ impl DurableStore {
                 })
                 .collect()
         };
+        if access
+            .values()
+            .chain(refresh.values())
+            .any(|token| !valid_client(&token.client_id, &self.manual_client_id))
+        {
+            bail!("OAuth token state contains an unrecognized client");
+        }
         let snapshot = Snapshot {
             version: 2,
             origin: self.origin.clone(),
@@ -327,8 +370,19 @@ impl DurableStore {
             temp.as_file()
                 .set_permissions(std::fs::Permissions::from_mode(0o600))?;
         }
-        let encoded =
-            serde_json::to_vec(&snapshot).context("Cannot serialize OAuth token state")?;
+        let encoded = if self.manual_client_id == super::CLIENT {
+            serde_json::to_vec(&snapshot)
+        } else {
+            serde_json::to_vec(&AttendedSnapshot {
+                version: 3,
+                manual_client_id: self.manual_client_id.clone(),
+                origin: snapshot.origin,
+                owner_hash: snapshot.owner_hash,
+                access: snapshot.access,
+                refresh: snapshot.refresh,
+            })
+        }
+        .context("Cannot serialize OAuth token state")?;
         temp.write_all(&encoded)?;
         temp.flush()?;
         temp.as_file()

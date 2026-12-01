@@ -7,7 +7,7 @@ import org.junit.Test
 import smallthingz.ui.common.CredentialFieldAction
 
 class PhoneManagedCloudflareCredentialsTest {
-    @Test fun managedFieldsHaveNoManualEditorsAndUseTwoLocalizedGroups() {
+    @Test fun managedFieldsShareOneContiguousGroupWithoutRedundantHeadings() {
         val label: (Int) -> String = { "localized-$it" }
         val specs = phoneManagedCloudflareCredentialSpecs(label)
         assertEquals(listOf(
@@ -16,10 +16,10 @@ class PhoneManagedCloudflareCredentialsTest {
             PhoneTunnelCredentialField.CLOUDFLARE_CONNECTOR,
             PhoneTunnelCredentialField.CLOUDFLARE_ORIGIN,
             PhoneTunnelCredentialField.CLOUDFLARE_SERVER_URL,
+            PhoneTunnelCredentialField.CLOUDFLARE_OAUTH_CLIENT_ID,
         ), specs.map { it.id })
-        assertEquals(listOf(true, false, true, false, false), specs.map { it.startsGroup })
-        assertEquals(listOf(label(PhoneTunnelCredentialSection.GENERATE.label), null,
-            label(PhoneTunnelCredentialSection.READ_ONLY.label), null, null), specs.map { it.groupLabel })
+        assertEquals(listOf(true, false, false, false, false, false), specs.map { it.startsGroup })
+        assertTrue(specs.all { it.groupLabel == null })
         assertTrue(specs.all { !it.editable && it.maxInputLength == null })
         for (spec in specs) {
             assertEquals(label(spec.id.label), spec.label)
@@ -27,15 +27,33 @@ class PhoneManagedCloudflareCredentialsTest {
         }
     }
 
-    @Test fun managedActionsKeepGenerationSeparateFromConnectionCopyAndReveal() {
+    @Test fun managedRowsOfferCopyAndRevealWithoutIndividualRotation() {
         val actions = phoneManagedCloudflareCredentialSpecs { "label-$it" }.associate { it.id to it.id.actions }
-        val generated = listOf(CredentialFieldAction.REVEAL, CredentialFieldAction.COPY, CredentialFieldAction.REROLL)
+        val generated = listOf(CredentialFieldAction.REVEAL, CredentialFieldAction.COPY)
         assertEquals(generated, actions[PhoneTunnelCredentialField.CLOUDFLARE_OWNER_KEY])
         assertEquals(generated, actions[PhoneTunnelCredentialField.CLIENT_TOKEN])
         assertEquals(listOf(CredentialFieldAction.REVEAL, CredentialFieldAction.COPY),
             actions[PhoneTunnelCredentialField.CLOUDFLARE_CONNECTOR])
         assertEquals(listOf(CredentialFieldAction.COPY), actions[PhoneTunnelCredentialField.CLOUDFLARE_ORIGIN])
         assertEquals(listOf(CredentialFieldAction.COPY), actions[PhoneTunnelCredentialField.CLOUDFLARE_SERVER_URL])
+        assertEquals(listOf(CredentialFieldAction.COPY), actions[PhoneTunnelCredentialField.CLOUDFLARE_OAUTH_CLIENT_ID])
+    }
+
+    @Test fun clientIdIsAvailableOnlyForTheMatchingAppliedGeneration() {
+        val values = PhoneTunnelCredentialValues()
+        val config = requireNotNull(CloudflareOAuthConfig.fromFields("https://managed.example.com", "a".repeat(32)))
+        val stored = StoredCloudflareOAuth.forCommit(config, null, imported = false)
+        val saved = listOf("connector", config.publicOrigin, config.ownerKey)
+        values.restore(TunnelProvider.CLOUDFLARE, saved)
+        assertEquals(null, values.appliedCloudflareClientId(null))
+        assertEquals(stored.fallbackClientId, values.appliedCloudflareClientId(stored))
+        values.edit(PhoneTunnelCredentialField.CLOUDFLARE_OWNER_KEY, "b".repeat(32))
+        assertEquals(null, values.appliedCloudflareClientId(stored))
+        values.restore(TunnelProvider.CLOUDFLARE, saved)
+        values.edit(PhoneTunnelCredentialField.CLOUDFLARE_ORIGIN, "https://second.example.com")
+        assertEquals(null, values.appliedCloudflareClientId(stored))
+        values.restore(TunnelProvider.CLOUDFLARE, saved)
+        assertEquals(stored.fallbackClientId, values.appliedCloudflareClientId(stored))
     }
 
     @Test fun readOnlyPresentationPreservesInternalGeneratedUpdatesAndPositionalStorage() {

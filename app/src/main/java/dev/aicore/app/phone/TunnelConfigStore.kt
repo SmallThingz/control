@@ -43,29 +43,35 @@ internal class TunnelConfigStore(context: Context) {
     }
 
     /** Proof for a prepared receipt, not a presentation getter with legacy defaults. */
-    fun confirmsPreparedNamedSetup(prepared: CloudflarePreparedNamedSetup, ownerKey: String): Boolean =
+    fun confirmsPreparedNamedSetup(prepared: CloudflarePreparedNamedSetup, ownerKey: String, clientBearer: String): Boolean =
         CommittedPhoneSettings.access {
             runCatching {
                 if (app.getSystemService(UserManager::class.java)?.isUserUnlocked != true) return@runCatching false
                 val pending = pendingSettingsImportWhenUnlocked(app) ?: return@runCatching false
                 if (CommittedPhoneSettings.markerPresent(pending) || CommittedPhoneSettings.markerPresent(
                         File(deviceStorage(app).noBackupFilesDir, "control-settings-recovery"))) return@runCatching false
-                synchronized(lock) {
-                    val preferences = deviceStorage(app).getSharedPreferences("control.tunnel", Context.MODE_PRIVATE)
-                    if (preferences.getString("provider", null) != TunnelProvider.CLOUDFLARE.name) return@synchronized false
-                    // Successful absence is the legacy named schema. Exceptions and unknown values are not.
-                    val mode = preferences.getString("cloudflareMode", null)
-                    if (mode != null && mode != CloudflareConnectionMode.NAMED.name) return@synchronized false
-                    val bytes = storage.read(cloudflareOAuthRecord, maxLength) ?: return@synchronized false
-                    val actual = try {
-                        val value = JSONObject(bytes.toString(Charsets.UTF_8))
-                        check(value.opt("schema") == 1)
-                        StoredCloudflareOAuth(checkNotNull(CloudflareOAuthConfig.fromFields(
-                            value.get("publicOrigin") as String, value.get("ownerKey") as String)),
-                            value.get("generation") as String).config
-                    } finally { bytes.fill(0) }
-                    cloudflareTokenForExport() == prepared.connectorToken.value() &&
-                        actual.publicOrigin == prepared.binding.publicOrigin && actual.ownerKey == ownerKey
+                val controllers = RememberedControllerStore(app)
+                controllers.withTransferRecords {
+                    val local = controllers.readLocalClientCredential()
+                    if (local !is RememberedControllerRead.Ready || local.value.bearer != clientBearer ||
+                        clientBearer == ownerKey) return@withTransferRecords false
+                    synchronized(lock) {
+                        val preferences = deviceStorage(app).getSharedPreferences("control.tunnel", Context.MODE_PRIVATE)
+                        if (preferences.getString("provider", null) != TunnelProvider.CLOUDFLARE.name) return@synchronized false
+                        // Successful absence is the legacy named schema. Exceptions and unknown values are not.
+                        val mode = preferences.getString("cloudflareMode", null)
+                        if (mode != null && mode != CloudflareConnectionMode.NAMED.name) return@synchronized false
+                        val bytes = storage.read(cloudflareOAuthRecord, maxLength) ?: return@synchronized false
+                        val actual = try {
+                            val value = JSONObject(bytes.toString(Charsets.UTF_8))
+                            check(value.opt("schema") == 1)
+                            StoredCloudflareOAuth(checkNotNull(CloudflareOAuthConfig.fromFields(
+                                value.get("publicOrigin") as String, value.get("ownerKey") as String)),
+                                value.get("generation") as String).config
+                        } finally { bytes.fill(0) }
+                        cloudflareTokenForExport() == prepared.connectorToken.value() &&
+                            actual.publicOrigin == prepared.binding.publicOrigin && actual.ownerKey == ownerKey
+                    }
                 }
             }.getOrDefault(false)
         }

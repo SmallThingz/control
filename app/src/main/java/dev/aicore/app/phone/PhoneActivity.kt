@@ -213,6 +213,7 @@ class PhoneActivity : Activity() {
     private var cloudflareRemovalSheet: ReverbConfirmationSheet? = null
     private var cloudflareRemovalSnapshot: CloudflareRemovalSnapshot? = null
     private var savedTunnelInputs: Map<TunnelProvider, List<String>>? = null
+    private var savedCloudflareOAuth: StoredCloudflareOAuth? = null
     private val tunnelValues = PhoneTunnelCredentialValues()
     private var tunnelValidation: PhoneTunnelValidationFailure? = null
     private var validationProvider: TunnelProvider? = null
@@ -253,7 +254,7 @@ class PhoneActivity : Activity() {
     private lateinit var secret: EditText
     private lateinit var feedback: PhoneFeedbackController
     private var displayedTunnelError: PhoneTunnel.State? = null
-    private lateinit var cloudflareFields: CredentialFieldGroup<PhoneTunnelCredentialField>
+    private lateinit var namedDetails: PhoneManagedCloudflareDetails
     private var savedClientToken: RememberedControllerRead<RememberedControllerCredentials>? = null
     private val clientTokenDraft = ClientTokenDraft()
     private var clientTokenVisible = false
@@ -808,6 +809,25 @@ class PhoneActivity : Activity() {
         val previous = (savedClientToken as? RememberedControllerRead.Ready)?.value?.profile?.id
         clientTokenDraft.stage(previous) { randomToken() }
         hideClientToken()
+        onSettingsEdited()
+        render()
+    }
+
+    private fun cloudflareFallbackRotationAvailable() = selectedTunnelProvider() == TunnelProvider.CLOUDFLARE &&
+        selectedCloudflareMode() == CloudflareConnectionMode.NAMED && cloudflareSetup == null &&
+        tunnelSettingsAvailable() && clientTokenRotationAvailable() &&
+        CloudflareOAuthConfig.validOrigin(tunnelValues[PhoneTunnelCredentialField.CLOUDFLARE_ORIGIN]) &&
+        TunnelConfigStore.validCloudflareToken(tunnelValues[PhoneTunnelCredentialField.CLOUDFLARE_CONNECTOR])
+
+    private fun stageCloudflareFallbackRotation() {
+        if (!canUseTunnelSettings() || !cloudflareFallbackRotationAvailable()) return
+        val replacement = CloudflareFallbackCredentials.generate()
+        val previous = (savedClientToken as? RememberedControllerRead.Ready)?.value?.profile?.id
+        clientTokenDraft.stage(previous) { replacement.clientBearer }
+        tunnelValues.edit(PhoneTunnelCredentialField.CLOUDFLARE_OWNER_KEY, replacement.ownerKey)
+        hideTunnelCredentials()
+        hideClientToken()
+        clearTunnelValidation()
         onSettingsEdited()
         render()
     }
@@ -1428,8 +1448,8 @@ class PhoneActivity : Activity() {
             TunnelProvider.CHATGPT, ::onCredentialAction, ::onCredentialEdit)
         localFields = phoneTunnelCredentialGroup(this, settingsEnvironment.theme.controls,
             TunnelProvider.LOCAL, ::onCredentialAction, ::onCredentialEdit)
-        cloudflareFields = phoneManagedCloudflareCredentialGroup(this, settingsEnvironment.theme.controls,
-            ::onCredentialAction)
+        namedDetails = PhoneManagedCloudflareDetails(this, screenSections, settingsEnvironment.theme.controls,
+            ::onCredentialAction, ::stageCloudflareFallbackRotation)
         chatGptForm = chatGptFields.view
         cloudflareModeChoice = ReverbLabeledSegmentedSelector(
             this, settingsEnvironment, getString(R.string.rc_cloudflare_mode_title), cloudflareModeChoices,
@@ -1452,7 +1472,7 @@ class PhoneActivity : Activity() {
             addView(cloudflareModeChoice)
             cloudflareSignIn = button(getString(R.string.rc_cloudflare_sign_in), action = ::beginCloudflareSetup)
             addView(cloudflareSignIn)
-            addView(cloudflareFields.view)
+            addView(namedDetails.view)
             quickConnection = PhoneQuickConnection(this@PhoneActivity,
                 inputAllowed = { canUseTunnelSettings() && tunnelProviderVisible(TunnelProvider.CLOUDFLARE) &&
                     selectedCloudflareMode() == CloudflareConnectionMode.QUICK },
@@ -1516,6 +1536,7 @@ class PhoneActivity : Activity() {
             },
             onPrepared = { value, journal ->
                 if (cloudflareSetup !== owner || !foreground || !tunnelSettingsAvailable() ||
+                    (savedClientToken !is RememberedControllerRead.Ready && savedClientToken != RememberedControllerRead.Missing) ||
                     selectedTunnelProvider() != TunnelProvider.CLOUDFLARE ||
                     selectedCloudflareMode() != CloudflareConnectionMode.NAMED) false
                 else {
@@ -1523,10 +1544,13 @@ class PhoneActivity : Activity() {
                     val previous = CloudflareOAuthConfig.fromFields(
                         tunnelValues[PhoneTunnelCredentialField.CLOUDFLARE_ORIGIN],
                         tunnelValues[PhoneTunnelCredentialField.CLOUDFLARE_OWNER_KEY])
-                    val oauth = value.oauthForDraft(previous)
-                    if (!TunnelConfigStore.validCloudflareToken(token) || oauth.ownerKey == visibleClientToken()) false
+                    val existingBearer = visibleClientToken()
+                    val fallback = runCatching { value.fallbackForDraft(previous, existingBearer) }.getOrNull()
+                    if (!TunnelConfigStore.validCloudflareToken(token) || fallback == null ||
+                        (existingBearer == null && !clientTokenRotationAvailable())) false
                     else {
-                        tunnelValues.restore(TunnelProvider.CLOUDFLARE, listOf(token, oauth.publicOrigin, oauth.ownerKey))
+                        if (existingBearer == null) clientTokenDraft.stage(null) { fallback.clientBearer }
+                        tunnelValues.restore(TunnelProvider.CLOUDFLARE, listOf(token, value.binding.publicOrigin, fallback.ownerKey))
                         cloudflarePrepared = value
                         cloudflareSetupJournal = journal
                         clearTunnelValidation()
@@ -1651,18 +1675,10 @@ class PhoneActivity : Activity() {
             when (target.action) {
                 CredentialFieldAction.REVEAL -> toggleClientTokenReveal()
                 CredentialFieldAction.COPY -> copyClientToken()
-                CredentialFieldAction.REROLL -> stageClientToken()
+                CredentialFieldAction.REROLL -> if (target.field == PhoneTunnelCredentialField.LOCAL_CLIENT_TOKEN) stageClientToken()
             }
         } else if (target.action == CredentialFieldAction.COPY) {
             copyConnectionField(target.field)
-        } else if (target.field == PhoneTunnelCredentialField.CLOUDFLARE_OWNER_KEY &&
-            target.action == CredentialFieldAction.REROLL && canEditTunnelSettings() &&
-            tunnelProviderVisible(TunnelProvider.CLOUDFLARE)) {
-            revealedTunnelFields.remove(target.field)
-            tunnelValues.edit(target.field, randomToken())
-            onSettingsEdited()
-            updateWindowProtection()
-            renderTunnelSettings()
         } else if (target.action == CredentialFieldAction.REVEAL && canRevealTunnelCredential(target.field)) {
             if (target.field in revealedTunnelFields) revealedTunnelFields.remove(target.field) else {
                 browser?.setPreviewRetentionAllowed(false)
@@ -1683,6 +1699,7 @@ class PhoneActivity : Activity() {
         canUseTunnelSettings() && tunnelCredentialRevealAvailable(field)
 
     private fun connectionFieldValue(field: PhoneTunnelCredentialField): String = when (field) {
+        PhoneTunnelCredentialField.CLOUDFLARE_OAUTH_CLIENT_ID -> tunnelValues.appliedCloudflareClientId(savedCloudflareOAuth).orEmpty()
         PhoneTunnelCredentialField.LOCAL_SERVER_URL -> tunnelValues.localEndpoint()?.serverUrl.orEmpty()
         PhoneTunnelCredentialField.CLOUDFLARE_SERVER_URL -> tunnelValues[PhoneTunnelCredentialField.CLOUDFLARE_ORIGIN]
             .takeIf { CloudflareOAuthConfig.validOrigin(it) }?.let { "$it/mcp" }.orEmpty()
@@ -1716,7 +1733,7 @@ class PhoneActivity : Activity() {
         val group = when (provider) {
             TunnelProvider.LOCAL -> localFields
             TunnelProvider.CHATGPT -> chatGptFields
-            TunnelProvider.CLOUDFLARE -> cloudflareFields
+            TunnelProvider.CLOUDFLARE -> namedDetails.fields
         }
         // Paint reflects availability; callbacks separately require foreground window focus.
         val editable = tunnelSettingsAvailable() && tunnelProviderVisible(provider)
@@ -1738,7 +1755,7 @@ class PhoneActivity : Activity() {
                 revealed = field in revealedTunnelFields,
                 supportingText = if (provider == TunnelProvider.CLOUDFLARE || field.editable) null
                     else getString(R.string.rc_settings_credentials_read_only),
-                error = tunnelValidation?.errorFor(field)?.let { getString(it) })
+                error = tunnelValidation?.errorFor(field)?.let(::tunnelValidationMessage))
         }
         val actions = ArrayList<CredentialActionState<PhoneTunnelCredentialField>>()
         for (field in fields) {
@@ -1749,15 +1766,12 @@ class PhoneActivity : Activity() {
                     if (clientRevealed) R.string.rc_client_token_hide else R.string.rc_client_token_show,
                     selected && clientTokenRevealAvailable() && clientValue != null))
                 if (clientRevealed) actions.add(action(CredentialFieldAction.COPY, R.string.rc_token_copy, clientTokenRevealAvailable()))
-                actions.add(action(CredentialFieldAction.REROLL,
+                if (field == PhoneTunnelCredentialField.LOCAL_CLIENT_TOKEN) actions.add(action(CredentialFieldAction.REROLL,
                     if (clientValue == null) R.string.rc_client_token_generate else R.string.rc_client_token_regenerate,
                     selected && clientTokenRotationAvailable()))
             } else {
                 if (CredentialFieldAction.COPY in field.actions)
                     actions.add(action(CredentialFieldAction.COPY, R.string.rc_connection_copy, connectionFieldCopyAvailable(field)))
-                if (field == PhoneTunnelCredentialField.CLOUDFLARE_OWNER_KEY)
-                    actions.add(action(CredentialFieldAction.REROLL, if (tunnelValues[field].isEmpty())
-                        R.string.rc_cloudflare_owner_generate else R.string.rc_cloudflare_owner_regenerate, editable))
                 if (tunnelValues[field].isEmpty() || field.keyboard != smallthingz.ui.common.CredentialKeyboard.PASSWORD) continue
                 val revealed = field in revealedTunnelFields
                 val label = if (field == PhoneTunnelCredentialField.CLOUDFLARE_CONNECTOR) {
@@ -1788,6 +1802,7 @@ class PhoneActivity : Activity() {
         clearTunnelValidation()
         hideTunnelCredentials()
         savedTunnelInputs = null
+        savedCloudflareOAuth = null
         savedClientToken = null
         clientTokenDraft.discard()
         hideClientToken()
@@ -1799,24 +1814,24 @@ class PhoneActivity : Activity() {
         val revision = tunnelRestoration.beginRead()
         val app = applicationContext
         worker.execute {
-            val values = runCatching { CommittedPhoneSettings.access {
+            val (values, storedOAuth) = runCatching { CommittedPhoneSettings.access {
                 check(!settingsRouteRecoveryRequired(app, pendingSettingsImportWhenUnlocked(app)))
                 val store = TunnelConfigStore(app)
                 val chatGpt = store.chatGptForExport()
+                val oauth = store.cloudflareOAuthForExport()
                 mapOf(
                     TunnelProvider.LOCAL to store.storedLocalEndpoint().let { listOf(it.host, it.port.toString(), it.publicOrigin.orEmpty()) },
                     TunnelProvider.CHATGPT to listOf(chatGpt?.tunnelId.orEmpty(), chatGpt?.apiKey.orEmpty()),
-                    TunnelProvider.CLOUDFLARE to store.cloudflareOAuthForExport().let { oauth ->
-                        listOf(store.cloudflareTokenForExport().orEmpty(), oauth?.config?.publicOrigin.orEmpty(),
-                            oauth?.config?.ownerKey.orEmpty())
-                    },
-                )
-            } }.getOrNull()
+                    TunnelProvider.CLOUDFLARE to listOf(store.cloudflareTokenForExport().orEmpty(),
+                        oauth?.config?.publicOrigin.orEmpty(), oauth?.config?.ownerKey.orEmpty()),
+                ) to oauth
+            } }.getOrNull() ?: (null to null)
             val client = controllerStore.readLocalClientCredential()
             handler.post {
                 if (isDestroyed || !foreground || screen != Screen.SETTINGS || !tunnelRestoration.accepts(revision)) return@post
                 savedClientToken = client
                 savedTunnelInputs = values
+                savedCloudflareOAuth = storedOAuth
                 val retained = tunnelRestoration.reconcile(revision, succeeded = values != null)
                 if (values == null) {
                     val message = if (tunnelRestoration.awaitingStorage)
@@ -1895,7 +1910,7 @@ class PhoneActivity : Activity() {
 
     private fun dismissTunnelKeyboard() {
         chatGptFields.dismissKeyboard()
-        cloudflareFields.dismissKeyboard()
+        namedDetails.fields.dismissKeyboard()
         localFields.dismissKeyboard()
     }
 
@@ -1925,11 +1940,16 @@ class PhoneActivity : Activity() {
     private fun tunnelProviderVisible(provider: TunnelProvider) =
         provider == selectedTunnelProvider() || provider == validationProvider
 
+    private fun tunnelValidationMessage(resourceId: Int): String =
+        if (resourceId == R.string.rc_cloudflare_owner_invalid)
+            getString(resourceId, getString(R.string.rc_cloudflare_rotate_fallback_credentials))
+        else getString(resourceId)
+
     private fun clearTunnelValidation(keepProviderVisible: Boolean = false) {
         val previous = tunnelValidation
         tunnelValidation = null
         if (!keepProviderVisible) validationProvider = null
-        previous?.let { dismissFeedback(it.message) }
+        previous?.let { dismissFeedback(tunnelValidationMessage(it.message)) }
     }
 
     private fun showTunnelValidation(failure: PhoneTunnelValidationFailure) {
@@ -1940,7 +1960,8 @@ class PhoneActivity : Activity() {
         tunnelValidation = failure
         // Expose the invalid pair without replacing the user's pending provider selection.
         validationProvider = failure.provider
-        showFeedback(failure.message, NativeFeedbackTone.ERROR)
+        val message = tunnelValidationMessage(failure.message)
+        showFeedback(message, NativeFeedbackTone.ERROR)
         render()
         val form = when (failure.provider) {
             TunnelProvider.LOCAL -> localFields.view
@@ -1953,7 +1974,7 @@ class PhoneActivity : Activity() {
                 !canEditTunnelSettings() || !form.isShown) return@doOnLayout
             form.requestFocus(View.FOCUS_FORWARD)
             form.requestRectangleOnScreen(Rect(0, 0, form.width, minOf(form.height, dp(48))), true)
-            form.announceForAccessibility(getString(failure.message))
+            form.announceForAccessibility(message)
         }
     }
 
@@ -1969,6 +1990,7 @@ class PhoneActivity : Activity() {
         val preparedCloudflare = cloudflarePrepared
         val preparedJournal = cloudflareSetupJournal
         val preparedOwnerKey = tunnelValues[PhoneTunnelCredentialField.CLOUDFLARE_OWNER_KEY]
+        val preparedClientBearer = visibleClientToken()
         val edited = TunnelProvider.entries.filter(::hasTunnelEdits).associateWith { kind ->
             tunnelValues.snapshot(kind).map(String::trim)
         }
@@ -2026,7 +2048,8 @@ class PhoneActivity : Activity() {
             worker.execute {
                 val acknowledge: (() -> Unit)? = if (preparedCloudflare != null && preparedJournal != null) ({
                     preparedJournal.acknowledgeCommitted(preparedCloudflare.binding) {
-                        TunnelConfigStore(app).confirmsPreparedNamedSetup(preparedCloudflare, preparedOwnerKey)
+                        preparedClientBearer != null && TunnelConfigStore(app).confirmsPreparedNamedSetup(
+                            preparedCloudflare, preparedOwnerKey, preparedClientBearer)
                     }
                 }) else null
                 val saved = applyPhoneSettingsAndAcknowledge(commit = {
@@ -2132,7 +2155,7 @@ class PhoneActivity : Activity() {
             cloudflareModeChoice.close()
             quickConnection.close()
             chatGptFields.close()
-            cloudflareFields.close()
+            namedDetails.fields.close()
             localFields.close()
             providerGuide.close()
             browserChoices.close()
@@ -2224,11 +2247,12 @@ class PhoneActivity : Activity() {
             selectedCloudflareMode(), available, settingsEnvironment)
         // Keep credential drafts for Apply and Undo, but only present managed fields in Named mode.
         val hasNamedValues = tunnelValues.snapshot(TunnelProvider.CLOUDFLARE).any(String::isNotEmpty)
-        cloudflareFields.view.visibility = if (named && (hasNamedValues || clientTokenDraft.rotation != null ||
-            hasTunnelEdits(TunnelProvider.CLOUDFLARE) || validationProvider == TunnelProvider.CLOUDFLARE)) View.VISIBLE else View.GONE
-        removeCloudflareButton.visibility = if (named) cloudflareForm.visibility else View.GONE
-        style.bindButton(removeCloudflareButton, cloudflareRemovalAvailable() &&
-            savedTunnelInputs?.get(TunnelProvider.CLOUDFLARE)?.any(String::isNotEmpty) == true,
+        namedDetails.view.visibility = if (named && hasNamedValues) View.VISIBLE else View.GONE
+        style.bindButton(namedDetails.rotate, cloudflareFallbackRotationAvailable(),
+            label = getString(R.string.rc_cloudflare_rotate_fallback_credentials))
+        val savedNamedConnection = savedTunnelInputs?.get(TunnelProvider.CLOUDFLARE)?.any(String::isNotEmpty) == true
+        removeCloudflareButton.visibility = if (named && savedNamedConnection) cloudflareForm.visibility else View.GONE
+        style.bindButton(removeCloudflareButton, savedNamedConnection && cloudflareRemovalAvailable(),
             label = getString(R.string.rc_cloudflare_remove))
         bindTunnelCredentials(TunnelProvider.CHATGPT)
         renderClientToken()
@@ -3020,7 +3044,7 @@ class PhoneActivity : Activity() {
             retireRouteBack()
             if (::chromiumPackageChoice.isInitialized) chromiumPackageChoice.dismiss()
             pairing?.markAppControlSettingsVisitAway(sessionPresentation)
-            if (::chatGptFields.isInitialized && ::cloudflareFields.isInitialized) hideTunnelCredentials()
+            if (::chatGptFields.isInitialized && ::namedDetails.isInitialized) hideTunnelCredentials()
             focusGeneration++
             cancelControllerStart()
             if (::providerSettings.isInitialized) providerSettings.onWindowFocusLost()
@@ -3261,13 +3285,14 @@ class PhoneActivity : Activity() {
         cloudflareModeChoice.close()
         quickConnection.close()
         chatGptFields.close()
-        cloudflareFields.close()
+        namedDetails.fields.close()
         localFields.close()
         providerGuide.close()
         tunnelValues.clear()
         revealedTunnelFields.clear()
         clientTokenDraft.discard()
         savedTunnelInputs = null
+        savedCloudflareOAuth = null
         savedClientToken = null
         tunnelRestoration.discard()
         browserChoices.close()

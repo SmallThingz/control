@@ -46,4 +46,4 @@ bash scripts/run-jvm-check.sh scripts/qa/test_temporary_cloudflare_guide.groovy
 bash scripts/run-jvm-check.sh scripts/test_ui_qa_configuration.groovy
 ```
 
-The guide contract checks copy, step order, default resource fallback, and positional substitution; it does not validate Android rendering, network access, or a device. Add `--revision HEAD` to read its inputs from Git without checkout or edits. The UI QA contract checks source isolation, manifest settings, packaging hooks, and parameterized routes; the assembled APK credential audit remains authoritative.
+The guide contract checks managed and Quick copy, step order, and mode selection. Use `--revision REVISION` to run against a historical revision, including the resource fallback and route formatting assertions for the old manual guide. The UI QA contract checks source isolation, manifest settings, packaging hooks, and use of the compiled MCP origin in managed Cloudflare setup. The assembled APK credential audit remains authoritative.

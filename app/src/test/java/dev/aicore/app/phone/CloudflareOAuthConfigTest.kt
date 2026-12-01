@@ -10,10 +10,9 @@ class CloudflareOAuthConfigTest {
     private fun config(origin: String = "https://control.example.com", owner: String = key) =
         requireNotNull(CloudflareOAuthConfig.fromFields(origin, owner))
 
-    @Test fun publicConnectionUsesTheDesktopClientAndExactAppliedOrigin() {
+    @Test fun publicConnectionUsesTheExactAppliedOriginAndCallback() {
         assertEquals("https://control.example.com/mcp", config().serverUrl)
         assertEquals("https://control.example.com:8443/mcp", config("https://control.example.com:8443").serverUrl)
-        assertEquals("remote-control", CloudflareOAuthConfig.CLIENT_ID)
         assertEquals("remote-control", CloudflareOAuthConfig.SCOPE)
         assertEquals("https://chatgpt.com/connector_platform_oauth_redirect", CloudflareOAuthConfig.REDIRECT_URI)
     }
@@ -40,6 +39,8 @@ class CloudflareOAuthConfigTest {
         val saved = StoredCloudflareOAuth(config(), first)
         val unchanged = StoredCloudflareOAuth.forCommit(config(), saved, imported = false) { error("must not rotate") }
         assertEquals(first, unchanged.generation)
+        assertEquals("control-4c6d9f34055f88a0f6201bb2921f5148410c9b88aa77b4eb54080bafe2eb9edf", saved.fallbackClientId)
+        assertEquals(saved.fallbackClientId, unchanged.fallbackClientId)
     }
 
     @Test fun ownerAndOriginChangesNeverReuseAnOldTokenState() {
@@ -47,6 +48,7 @@ class CloudflareOAuthConfigTest {
         assertEquals(next, StoredCloudflareOAuth.forCommit(config(owner = "b".repeat(64)), saved, false) { next }.generation)
         assertEquals(next, StoredCloudflareOAuth.forCommit(config(origin = "https://other.example.com"), saved, false) { next }.generation)
         assertEquals(first, saved.generation)
+        assertNotEquals(saved.fallbackClientId, StoredCloudflareOAuth(config(), next).fallbackClientId)
     }
 
     @Test fun importingEvenAnIdenticalOwnerCannotRestoreOldRefreshCredentials() {

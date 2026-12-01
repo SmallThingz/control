@@ -34,9 +34,12 @@ import smallthingz.ui.common.CredentialActionState
 import smallthingz.ui.common.CredentialActionTarget
 import smallthingz.ui.common.CredentialFieldAction
 import smallthingz.ui.common.CredentialFieldGroup
+import smallthingz.ui.common.CredentialKeyboard
 import smallthingz.ui.common.CredentialFieldState
+import smallthingz.ui.components.NativeGroupLayout
 import smallthingz.ui.components.NativeLabeledTextField
-import smallthingz.ui.reverb.ReverbDesign
+import smallthingz.ui.reverb.ReverbControlScreenSections
+import smallthingz.ui.reverb.ReverbEnvironment
 import smallthingz.ui.reverb.ReverbStandardIconButtonView
 
 /** Actual managed factory/shared controls; synthetic public bind inputs and callback recorder.
@@ -62,15 +65,21 @@ class PhoneManagedCloudflareCredentialGroupHostTest {
     private lateinit var controller: ActivityController<Host>
     private lateinit var activity: Host
     private lateinit var group: CredentialFieldGroup<PhoneTunnelCredentialField>
+    private lateinit var details: PhoneManagedCloudflareDetails
+    private var rotations = 0
     private lateinit var scroll: ScrollView
     private val values = PhoneTunnelCredentialValues()
     private val calls = mutableListOf<CredentialActionTarget<PhoneTunnelCredentialField>>()
     private val revealed = mutableSetOf<PhoneTunnelCredentialField>()
+    private val stored = StoredCloudflareOAuth(
+        requireNotNull(CloudflareOAuthConfig.fromFields("https://managed.example.invalid", "synthetic-owner-key-00000000000000")),
+        "12345678-1234-4123-8123-123456789abc")
     private val fields = listOf(PhoneTunnelCredentialField.CLOUDFLARE_OWNER_KEY,
         PhoneTunnelCredentialField.CLIENT_TOKEN, PhoneTunnelCredentialField.CLOUDFLARE_CONNECTOR,
-        PhoneTunnelCredentialField.CLOUDFLARE_ORIGIN, PhoneTunnelCredentialField.CLOUDFLARE_SERVER_URL)
+        PhoneTunnelCredentialField.CLOUDFLARE_ORIGIN, PhoneTunnelCredentialField.CLOUDFLARE_SERVER_URL,
+        PhoneTunnelCredentialField.CLOUDFLARE_OAUTH_CLIENT_ID)
 
-    @Test fun compactManagedFieldsRejectEditsAndDispatchVisibleActionsOnce() {
+    private fun open(height: Int, fontScale: Float) {
         bindClass(Class.forName("dev.aicore.app.phone.PhoneSettingsConnectionSectionsKt"), "production")
         bindClass(PhoneTunnelCredentialValues::class.java, "production")
         bindClass(PhoneTunnelCredentialField::class.java, "production")
@@ -81,28 +90,58 @@ class PhoneManagedCloudflareCredentialGroupHostTest {
             val entry = type.name.replace('.', '/') + ".class"
             assertEquals("jar:" + shared.toUri().toURL() + "!/" + entry, type.getResource("/$entry").toString())
         }
-        RuntimeEnvironment.setFontScale(2f)
+        RuntimeEnvironment.setQualifiers("en-rUS-w380dp-h${height}dp-mdpi")
+        RuntimeEnvironment.setFontScale(fontScale)
         controller = Robolectric.buildActivity(Host::class.java).setup().visible()
         activity = controller.get()
-        val theme = ReverbDesign.theme(activity, false)
+        val environment = ReverbEnvironment(activity, false).forSettings()
+        val theme = environment.theme
         values.restore(TunnelProvider.CLOUDFLARE,
-            listOf("synthetic-connector-only", "https://managed.example.invalid", "synthetic-owner-only"))
-        val original = values.snapshot(TunnelProvider.CLOUDFLARE)
-        group = phoneManagedCloudflareCredentialGroup(activity, theme.controls) { calls += it }
+            listOf("synthetic-connector-only", stored.config.publicOrigin, stored.config.ownerKey))
+        details = PhoneManagedCloudflareDetails(activity, ReverbControlScreenSections(activity, environment),
+            theme.controls, onAction = { calls += it }, onRotate = { rotations++ })
+        group = details.fields
         scroll = ScrollView(activity).apply {
             isFillViewport = true
             setBackgroundColor(theme.palette.surface)
-            addView(group.view, ViewGroup.LayoutParams(-1, -2))
+            addView(details.view, ViewGroup.LayoutParams(-1, -2))
         }
         activity.setContentView(scroll)
         bindInputs()
         controller.windowFocusChanged(true) // Explicit component-host lifecycle, not a production focus workaround.
         settle()
         assertEquals(380, activity.resources.displayMetrics.widthPixels)
-        assertEquals(297, activity.resources.displayMetrics.heightPixels)
-        assertEquals(2f, activity.resources.configuration.fontScale, 0f)
+        assertEquals(height, activity.resources.displayMetrics.heightPixels)
+        assertEquals(fontScale, activity.resources.configuration.fontScale, 0f)
         assertTrue(activity.hasWindowFocus())
-        assertEquals(5, descendants(group.view).filterIsInstance<NativeLabeledTextField>().size)
+        val rows = descendants(group.view).filterIsInstance<NativeLabeledTextField>()
+        assertEquals(6, rows.size)
+        assertEquals(1, rows.map { row ->
+            generateSequence(row.parent) { it.parent }.filterIsInstance<NativeGroupLayout>().first()
+        }.distinct().size)
+    }
+
+    @Test fun fullNamedGroupShowsAppliedClientIdAndOneRotationAction() {
+        open(640, 1f)
+        assertEquals(stored.fallbackClientId, field(PhoneTunnelCredentialField.CLOUDFLARE_OAUTH_CLIENT_ID).editor.text.toString())
+        assertTrue(fields.none { CredentialFieldAction.REROLL in it.actions })
+        show(details.rotate)
+        val node = requireNotNull(details.rotate.createAccessibilityNodeInfo())
+        try {
+            val label = activity.getString(R.string.rc_cloudflare_rotate_fallback_credentials)
+            assertTrue(label.contentEquals(node.contentDescription ?: node.text))
+            assertTrue(node.isEnabled && node.isVisibleToUser && node.isClickable)
+        } finally { node.recycle() }
+        capture("00-named-full")
+        assertTrue(details.rotate.performAccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK, null))
+        settle()
+        assertEquals(1, rotations)
+        assertTrue(calls.isEmpty())
+    }
+
+    @Test fun compactManagedFieldsRejectEditsAndDispatchVisibleActionsOnce() {
+        open(297, 2f)
+        val original = values.snapshot(TunnelProvider.CLOUDFLARE)
 
         for (id in fields) {
             val editor = field(id).editor
@@ -152,7 +191,7 @@ class PhoneManagedCloudflareCredentialGroupHostTest {
         }
         for (id in fields) invokeOnce(action(id, CredentialFieldAction.COPY),
             CredentialActionTarget(id, CredentialFieldAction.COPY))
-        assertEquals(8, calls.size)
+        assertEquals(9, calls.size)
         assertEquals(original, values.snapshot(TunnelProvider.CLOUDFLARE))
 
         val retainedCopy = action(PhoneTunnelCredentialField.CLOUDFLARE_ORIGIN, CredentialFieldAction.COPY)
@@ -163,33 +202,47 @@ class PhoneManagedCloudflareCredentialGroupHostTest {
         assertFalse(group.view.hasWindowFocus())
         retainedCopy.performAccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK, null)
         settle()
-        assertEquals("Unfocused action cannot notify the owner", 8, calls.size)
+        assertEquals("Unfocused action cannot notify the owner", 9, calls.size)
         controller.windowFocusChanged(true)
         settle()
         invokeOnce(retainedCopy, CredentialActionTarget(PhoneTunnelCredentialField.CLOUDFLARE_ORIGIN, CredentialFieldAction.COPY))
+        show(details.rotate)
+        capture("04-group-rotation")
         group.close()
         retainedCopy.performAccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK, null)
         settle()
-        assertEquals("Closed group retires its callback", 9, calls.size)
+        assertEquals("Closed group retires its callback", 10, calls.size)
         assertEquals(View.GONE, group.view.visibility)
         assertEquals(original, values.snapshot(TunnelProvider.CLOUDFLARE))
-        println("MANAGED_GROUP compact380x297 font2 readonly5 reveal3 copy6 callbacks9 focusRetirement=true closeRetirement=true")
+        println("MANAGED_GROUP compact380x297 font2 readonly6 reveal3 copy7 callbacks10 focusRetirement=true closeRetirement=true")
     }
 
     private fun bindInputs() {
         group.bind(fields.map { id -> CredentialFieldState(id, when (id) {
-            PhoneTunnelCredentialField.CLIENT_TOKEN -> "synthetic-client-only"
+            PhoneTunnelCredentialField.CLIENT_TOKEN -> maskedClientTokenText("synthetic-client-only", id in revealed)
+            PhoneTunnelCredentialField.CLOUDFLARE_OAUTH_CLIENT_ID -> values.appliedCloudflareClientId(stored).orEmpty()
             PhoneTunnelCredentialField.CLOUDFLARE_SERVER_URL -> values[PhoneTunnelCredentialField.CLOUDFLARE_ORIGIN] + "/mcp"
             else -> values[id]
-        }, revealed = id in revealed) }, fields.flatMap { id -> id.actions.map { kind ->
-            CredentialActionState(CredentialActionTarget(id, kind), label(id, kind))
-        } })
+        }, revealed = id in revealed) }, fields.flatMap { id ->
+            id.actions.filter { kind ->
+                kind != CredentialFieldAction.COPY || !id.isClientToken || id in revealed
+            }.map { kind ->
+                val enabled = kind != CredentialFieldAction.COPY || id.keyboard != CredentialKeyboard.PASSWORD || id in revealed
+                CredentialActionState(CredentialActionTarget(id, kind), label(id, kind), enabled)
+            }
+        })
     }
     private fun label(id: PhoneTunnelCredentialField, action: CredentialFieldAction): String = when (action) {
-        CredentialFieldAction.COPY -> activity.getString(R.string.rc_connection_copy)
-        CredentialFieldAction.REVEAL -> activity.getString(if (id in revealed) R.string.rc_tunnel_hide_field
-            else R.string.rc_tunnel_show_field, activity.getString(id.label))
-        CredentialFieldAction.REROLL -> activity.getString(R.string.rc_client_token_regenerate)
+        CredentialFieldAction.COPY -> activity.getString(if (id.isClientToken) R.string.rc_token_copy else R.string.rc_connection_copy)
+        CredentialFieldAction.REVEAL -> when (id) {
+            PhoneTunnelCredentialField.CLIENT_TOKEN -> activity.getString(if (id in revealed) R.string.rc_client_token_hide
+                else R.string.rc_client_token_show)
+            PhoneTunnelCredentialField.CLOUDFLARE_CONNECTOR -> activity.getString(if (id in revealed) R.string.rc_cloudflare_connector_hide
+                else R.string.rc_cloudflare_connector_show)
+            else -> activity.getString(if (id in revealed) R.string.rc_tunnel_hide_field else R.string.rc_tunnel_show_field,
+                activity.getString(id.label))
+        }
+        CredentialFieldAction.REROLL -> error("Named fields have no individual rotation action")
     }
     private fun descendants(view: View): List<View> = listOf(view) + if (view is ViewGroup)
         (0 until view.childCount).flatMap { descendants(view.getChildAt(it)) } else emptyList()
@@ -255,7 +308,8 @@ class PhoneManagedCloudflareCredentialGroupHostTest {
         val directory = Path.of(required("output")).toRealPath()
         val decor = activity.window.decorView
         assertTrue(decor.isAttachedToWindow && decor.isShown && decor.hasWindowFocus())
-        assertTrue(decor.width in 1..380 && decor.height in 1..297)
+        assertEquals(380, decor.width)
+        assertEquals(activity.resources.displayMetrics.heightPixels, decor.height)
         val bitmap = Bitmap.createBitmap(decor.width, decor.height, Bitmap.Config.ARGB_8888)
         try {
             decor.draw(Canvas(bitmap))
@@ -287,7 +341,7 @@ class PhoneManagedCloudflareCredentialGroupHostTest {
             result.failures.forEach { System.err.println(it.trace) }
             println("MANAGED_GROUP_HOST run=${result.runCount} failures=${result.failureCount}" +
                 " ignored=${result.ignoreCount} assumptions=${result.assumptionFailureCount}")
-            kotlin.system.exitProcess(if (result.wasSuccessful() && result.runCount == 1 &&
+            kotlin.system.exitProcess(if (result.wasSuccessful() && result.runCount == 2 &&
                 result.ignoreCount == 0 && result.assumptionFailureCount == 0) 0 else 1)
         }
     }

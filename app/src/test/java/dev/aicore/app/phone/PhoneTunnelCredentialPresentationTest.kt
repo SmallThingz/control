@@ -19,7 +19,7 @@ class PhoneTunnelCredentialPresentationTest {
         assertEquals(listOf(host, port, origin), fields.filter { it.editable })
         assertEquals(listOf(CredentialFieldAction.COPY), url.actions)
         assertTrue(token.isClientToken)
-        assertEquals(PhoneTunnelCredentialField.CLIENT_TOKEN.actions, token.actions)
+        assertEquals(listOf(CredentialFieldAction.REVEAL, CredentialFieldAction.COPY, CredentialFieldAction.REROLL), token.actions)
         val values = PhoneTunnelCredentialValues()
         val saved = listOf("127.0.0.1", "8100", "")
         values.restore(TunnelProvider.LOCAL, saved)
@@ -43,12 +43,14 @@ class PhoneTunnelCredentialPresentationTest {
             PhoneTunnelCredentialField.CLOUDFLARE_OWNER_KEY,
             PhoneTunnelCredentialField.CLIENT_TOKEN,
             PhoneTunnelCredentialField.CLOUDFLARE_SERVER_URL,
+            PhoneTunnelCredentialField.CLOUDFLARE_OAUTH_CLIENT_ID,
         ), fields)
         assertEquals(listOf(
             PhoneTunnelCredentialSection.MANUAL_INPUTS,
             PhoneTunnelCredentialSection.MANUAL_INPUTS,
             PhoneTunnelCredentialSection.GENERATE,
             PhoneTunnelCredentialSection.GENERATE,
+            PhoneTunnelCredentialSection.READ_ONLY,
             PhoneTunnelCredentialSection.READ_ONLY,
         ), fields.map { it.section })
     }
@@ -63,12 +65,12 @@ class PhoneTunnelCredentialPresentationTest {
     @Test fun sharedSpecsPutLocalizedHeadingsOnlyOnCategoryBoundaries() {
         val label: (Int) -> String = { "localized-$it" }
         val cloudflare = phoneTunnelCredentialSpecs(TunnelProvider.CLOUDFLARE, label)
-        assertEquals(listOf(true, false, true, false, true), cloudflare.map { it.startsGroup })
+        assertEquals(listOf(true, false, true, false, true, false), cloudflare.map { it.startsGroup })
         assertEquals(listOf(label(PhoneTunnelCredentialSection.MANUAL_INPUTS.label), null,
             label(PhoneTunnelCredentialSection.GENERATE.label), null,
-            label(PhoneTunnelCredentialSection.READ_ONLY.label)), cloudflare.map { it.groupLabel })
-        assertEquals(listOf(true, true, true, false, false), cloudflare.map { it.editable })
-        assertEquals(listOf(8193, 2049, 257, null, null), cloudflare.map { it.maxInputLength })
+            label(PhoneTunnelCredentialSection.READ_ONLY.label), null), cloudflare.map { it.groupLabel })
+        assertEquals(listOf(true, true, true, false, false, false), cloudflare.map { it.editable })
+        assertEquals(listOf(8193, 2049, 257, null, null, null), cloudflare.map { it.maxInputLength })
         val chatGpt = phoneTunnelCredentialSpecs(TunnelProvider.CHATGPT, label)
         assertEquals(listOf(true, false), chatGpt.map { it.startsGroup })
         assertEquals(listOf(label(PhoneTunnelCredentialSection.MANUAL_INPUTS.label), null),
@@ -87,7 +89,7 @@ class PhoneTunnelCredentialPresentationTest {
         assertTrue(owner.editable)
         assertFalse(client.editable)
         assertFalse(url.editable)
-        val generatedActions = listOf(CredentialFieldAction.REVEAL, CredentialFieldAction.COPY, CredentialFieldAction.REROLL)
+        val generatedActions = listOf(CredentialFieldAction.REVEAL, CredentialFieldAction.COPY)
         assertEquals(generatedActions, owner.actions)
         assertEquals(generatedActions, client.actions)
         assertEquals(listOf(CredentialFieldAction.COPY), url.actions)

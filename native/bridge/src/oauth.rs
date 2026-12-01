@@ -98,6 +98,7 @@ impl Store {
 }
 pub struct OAuthState {
     config: OAuthConfig,
+    manual_client_id: String,
     owner_hash: [u8; 32],
     origin_key: String,
     store: Mutex<Store>,
@@ -105,6 +106,13 @@ pub struct OAuthState {
     clients: ClientResolver,
     authority: Option<Arc<crate::pending_oauth::Authority>>,
 }
+pub(crate) fn generation_client_id(generation: &str) -> String {
+    let mut hash = Sha256::new();
+    hash.update(b"control:oauth:public-client:v1\n");
+    hash.update(generation.as_bytes());
+    format!("control-{:x}", hash.finalize())
+}
+
 fn digest(s: &str) -> [u8; 32] {
     Sha256::digest(s.as_bytes()).into()
 }
@@ -129,19 +137,20 @@ fn cookie(headers: &HeaderMap) -> Option<&str> {
 }
 impl OAuthState {
     pub fn new(config: OAuthConfig, origin_key: String) -> anyhow::Result<Arc<Self>> {
-        Self::new_with_resolver(config, origin_key, ClientResolver::new()?)
+        Self::new_with_resolver(config, origin_key, ClientResolver::new()?, None)
     }
     #[cfg(test)]
     pub(crate) fn new_fixture(
         config: OAuthConfig,
         origin_key: String,
     ) -> anyhow::Result<Arc<Self>> {
-        Self::new_with_resolver(config, origin_key, ClientResolver::fixture())
+        Self::new_with_resolver(config, origin_key, ClientResolver::fixture(), None)
     }
     fn new_with_resolver(
         config: OAuthConfig,
         origin_key: String,
         clients: ClientResolver,
+        authority: Option<Arc<crate::pending_oauth::Authority>>,
     ) -> anyhow::Result<Arc<Self>> {
         config.validate()?;
         let key = persistence::owner_key(&config.owner_key_file)?;
@@ -153,10 +162,15 @@ impl OAuthState {
             .token_state_file
             .clone()
             .unwrap_or_else(|| config.owner_key_file.with_file_name("oauth-tokens.json"));
+        let manual_client_id = authority.as_ref().map_or_else(
+            || CLIENT.to_owned(),
+            |authority| generation_client_id(&authority.token_generation),
+        );
         let (durable, access, refresh) = DurableStore::open(
             state_path,
             config.public_origin.clone(),
             URL_SAFE_NO_PAD.encode(owner_hash),
+            &manual_client_id,
         )?;
         Ok(Arc::new(Self {
             config,
@@ -169,7 +183,8 @@ impl OAuthState {
             }),
             durable,
             clients,
-            authority: None,
+            authority,
+            manual_client_id,
         }))
     }
     fn resource(&self) -> String {
@@ -289,7 +304,7 @@ fn authorization_error(q: &AuthQuery, issuer: &str, code: &'static str) -> Respo
 async fn authorize(State(s): State<Arc<OAuthState>>, Query(q): Query<AuthQuery>) -> Response {
     // Never redirect an untrusted client/callback or reflect unbounded state.
     // Missing/malformed required fields are still rejected locally by Query.
-    if (q.client_id != CLIENT && q.client_id != client::CHATGPT_CLIENT_ID)
+    if (q.client_id != s.manual_client_id && q.client_id != client::CHATGPT_CLIENT_ID)
         || q.redirect_uri != CALLBACK
         || q.state.is_empty()
         || q.state.len() > 2048
@@ -297,7 +312,7 @@ async fn authorize(State(s): State<Arc<OAuthState>>, Query(q): Query<AuthQuery>)
         return error("invalid_request");
     }
     // Resolve before taking the token-store mutex; no outbound work under it.
-    if q.client_id != CLIENT {
+    if q.client_id == client::CHATGPT_CLIENT_ID {
         let resolved = match s.clients.resolve(&q.client_id).await {
             Ok(client) => client,
             Err(_) => return error("invalid_request"),
@@ -462,7 +477,9 @@ struct Exchange {
 }
 async fn token(State(s): State<Arc<OAuthState>>, Form(p): Form<Exchange>) -> Response {
     let _admission = match s.admit() { Ok(guard) => guard, Err(response) => return response };
-    if (p.client_id != CLIENT && p.client_id != client::CHATGPT_CLIENT_ID)
+    // Legacy Android tokens retain their original client binding through refresh.
+    let legacy_refresh = p.grant_type == "refresh_token" && p.client_id == CLIENT;
+    if (p.client_id != s.manual_client_id && p.client_id != client::CHATGPT_CLIENT_ID && !legacy_refresh)
         || p.resource != s.resource()
     {
         return error("invalid_grant");

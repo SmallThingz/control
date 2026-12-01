@@ -60,7 +60,6 @@
     <string name="rc_tunnel_chatgpt_id">ID do túnel</string>
     <string name="rc_tunnel_chatgpt_invalid">Insira um ID de túnel e uma chave de execução válidos.</string>
     <string name="rc_tunnel_chatgpt_key">Chave de execução</string>
-    <string name="rc_tunnel_cloudflare_empty">Insira um token válido do conector Cloudflare.</string>
     <string name="rc_tunnel_cloudflare_token">Token do conector Cloudflare</string>
     <string name="rc_tunnel_guide_chatgpt_apply">3. Cole o ID do túnel e a chave de execução no control, aplique as alterações e inicie uma sessão.</string>
     <string name="rc_tunnel_guide_chatgpt_plugin">4. No ChatGPT na Web, abra Plugins e adicione um servidor MCP personalizado através deste túnel. Siga as instruções de ligação abaixo, reveja e instale o plugin e selecione-o na conversa. Aplicam-se as permissões da conta e do espaço de trabalho. A ligação do túnel, por si só, não confirma a ligação do plugin.</string>
@@ -68,22 +67,13 @@
     <string name="rc_tunnel_guide_chatgpt_title">Configurar túnel privado do ChatGPT</string>
     <string name="rc_tunnel_guide_chatgpt_tunnel">1. Crie ou selecione um túnel nas definições da Platform, associe-o ao seu espaço de trabalho do ChatGPT e copie o ID do túnel.</string>
     <string name="rc_tunnel_guide_cloudflare_title">Configurar túnel do Cloudflare</string>
-    <string name="rc_tunnel_guide_cloudflare_tunnel">1. Precisa de uma conta Cloudflare e de um domínio na Cloudflare. Em Networking → Tunnels, crie ou selecione um túnel Cloudflared gerido remotamente. Abra Overview → Add a replica e copie apenas o token do comando de instalação. O Control executa o túnel por si.</string>
-    <string name="rc_tunnel_guide_cloudflare_route">2. Publique o nome de anfitrião escolhido com %1$s no campo Service URL, deixe o campo Path vazio e defina o cabeçalho HTTP Host do servidor de origem como %2$s. Encaminhe os caminhos /mcp, /.well-known e /oauth para este mesmo serviço. Nunca encaminhe tráfego para a porta de emparelhamento do dispositivo.</string>
-    <string name="rc_tunnel_guide_cloudflare_apply">3. Nas Definições do Control, selecione Cloudflare. Introduza o token do conector e a origem HTTPS pública, como https://control.example.com, sem barra final nem caminho. Gere uma chave independente de início de sessão do proprietário. Toque em Aplicar alterações e, em seguida, inicie a sessão. As alterações permanecem em rascunho até tocar em Aplicar alterações.</string>
-    <string name="rc_tunnel_guide_cloudflare_client">4. Copie o URL do servidor MCP das definições aplicadas. No ChatGPT, utilize este URL e OAuth; deixe vazios o ID e o segredo do cliente nas opções avançadas para a identificação automática do cliente (CIMD). Mantenha o Control em execução. Apenas como alternativa manual: ID do cliente remote-control, sem segredo.</string>
-    <string name="rc_tunnel_guide_cloudflare_chatgpt">A chave de início de sessão do proprietário destina-se à página de consentimento no seu próprio nome de anfitrião HTTPS. Revele-a ou copie-a apenas quando iniciar sessão nessa página. Não é um segredo do cliente OAuth, um token do conector Cloudflare nem um token de portador MCP. O token do cliente é separado e não é utilizado para iniciar sessão através desta ligação OAuth.</string>
-    <string name="rc_tunnel_guide_cloudflare_plugin">5. Siga as instruções atuais de ligação ao ChatGPT disponíveis na ligação abaixo. Na página de consentimento do seu nome de anfitrião, introduza a chave de início de sessão do proprietário e aprove a ligação. Reveja e instale o plugin e, em seguida, selecione-o na conversa. Aplicam-se as permissões da conta e do espaço de trabalho. A ligação do túnel, por si só, não comprova que o plugin esteja ligado.</string>
     <string name="rc_tunnel_guide_link_unavailable">Não foi possível abrir este link. Tente novamente quando houver um navegador disponível.</string>
-    <string name="rc_tunnel_guide_open_cloudflare_route">Abrir instruções de rotas de aplicações publicadas</string>
-    <string name="rc_tunnel_guide_open_cloudflare_tunnels">Abrir Cloudflare Tunnels</string>
     <string name="rc_tunnel_guide_open_platform_keys">Abrir chaves de API da Platform</string>
     <string name="rc_tunnel_guide_open_platform_tunnels">Abrir definições de túneis da Platform</string>
     <string name="rc_tunnel_hide_values">Ocultar credenciais</string>
     <string name="rc_tunnel_provider_help">Ajuda do fornecedor do túnel</string>
     <string name="rc_tunnel_read_failed">Não foi possível ler as credenciais guardadas do túnel. Reabra as definições para tentar novamente.</string>
     <string name="rc_tunnel_setup_chatgpt">Configure o túnel do ChatGPT antes de iniciar.</string>
-    <string name="rc_tunnel_setup_cloudflare">Insira o token do conector Cloudflare antes de iniciar.</string>
     <string name="rc_tunnel_show_values">Mostrar credenciais</string>
     <string name="rc_tunnel_guide_open_chatgpt_plugins">Abrir instruções de ligação de plugins ChatGPT</string>
 </resources>

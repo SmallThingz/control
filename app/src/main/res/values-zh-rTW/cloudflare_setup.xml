@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="rc_cloudflare_sign_in">登入 Cloudflare</string>
-    <string name="rc_cloudflare_sign_in_hint">在 Cloudflare 中選擇你的帳戶和網域。Control 會填入連線詳細資料。</string>
+    <string name="rc_cloudflare_sign_in_hint">登入 Cloudflare。在 Cloudflare 中選擇你的帳戶和網域。Control 會填入連線詳細資料。</string>
     <string name="rc_cloudflare_signing_in">請在瀏覽器中完成登入。</string>
     <string name="rc_cloudflare_choose_connection">選擇連線</string>
     <string name="rc_cloudflare_create_connection">建立新連線</string>

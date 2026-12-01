@@ -34,15 +34,11 @@ pub(crate) struct ConsentRequest {
 
 impl OAuthState {
     pub(crate) fn new_attended(config: OAuthConfig, key: String, authority: Arc<Authority>) -> anyhow::Result<Arc<Self>> {
-        let mut state = Self::new(config, key)?;
-        Arc::get_mut(&mut state).expect("unpublished OAuth state").authority = Some(authority);
-        Ok(state)
+        Self::new_with_resolver(config, key, ClientResolver::new()?, Some(authority))
     }
     #[cfg(test)]
     pub(crate) fn new_attended_fixture(config: OAuthConfig, key: String, authority: Arc<Authority>) -> anyhow::Result<Arc<Self>> {
-        let mut state = Self::new_fixture(config, key)?;
-        Arc::get_mut(&mut state).unwrap().authority = Some(authority);
-        Ok(state)
+        Self::new_with_resolver(config, key, ClientResolver::fixture(), Some(authority))
     }
     pub(super) fn admit(&self) -> Result<Option<MutexGuard<'_, ()>>, Response> {
         match &self.authority {

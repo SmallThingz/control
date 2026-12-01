@@ -18,6 +18,8 @@ internal class PendingOAuthLease internal constructor(
     val mcpOrigin = "http://127.0.0.1:$mcpPort"
     val pairOrigin = "http://127.0.0.1:$pairPort"
     val mcpUrl = "$mcpOrigin/mcp"
+    // Quick setup creates one directory per token generation. Named leases have no temporary directory.
+    val quickFallbackClientId = storageDirectory?.let { CloudflareOAuthConfig.fallbackClientId(it.name) }
     internal val closed = AtomicBoolean(false)
 }
 

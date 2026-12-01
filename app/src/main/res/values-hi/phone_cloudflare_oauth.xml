@@ -3,10 +3,9 @@
     <string name="rc_cloudflare_public_origin">सार्वजनिक HTTPS ऑरिजिन</string>
     <string name="rc_cloudflare_server_url">MCP सर्वर URL</string>
     <string name="rc_cloudflare_owner_key">मालिक की लॉगिन कुंजी</string>
-    <string name="rc_cloudflare_owner_generate">मालिक की लॉगिन कुंजी बनाएँ</string>
-    <string name="rc_cloudflare_owner_regenerate">बदलाव लागू करने पर मालिक की लॉगिन कुंजी बदलें</string>
     <string name="rc_connection_copy">कनेक्शन की जानकारी कॉपी करें</string>
-    <string name="rc_cloudflare_origin_invalid">https://control.example.com जैसा HTTPS ऑरिजिन डालें, जिसमें पाथ, अंत में स्लैश, क्वेरी, क्रेडेंशियल या फ़्रैगमेंट न हो।</string>
-    <string name="rc_cloudflare_owner_invalid">मालिक की लॉगिन कुंजी बनाएँ या 32–256 ASCII वर्णों वाली स्वतंत्र कुंजी डालें, जिसमें स्पेस न हो। क्लाइंट टोकन का इस्तेमाल न करें।</string>
-    <string name="rc_cloudflare_setup_oauth">शुरू करने से पहले सेटिंग में Cloudflare कनेक्टर टोकन, सार्वजनिक HTTPS ऑरिजिन और मालिक की स्वतंत्र लॉगिन कुंजी भरें।</string>
+    <string name="rc_cloudflare_owner_invalid">मालिक की लॉगिन कुंजी अमान्य है। “%1$s” चुनें, फिर बदलाव लागू करें।</string>
+    <string name="rc_cloudflare_setup_oauth">सेटिंग में Cloudflare में साइन इन करें, फिर कोई मौजूदा कनेक्शन चुनें या नया बनाएँ। शुरू करने से पहले बदलाव लागू करें।</string>
+    <string name="rc_cloudflare_rotate_fallback_credentials">सभी वैकल्पिक क्रेडेंशियल बदलें</string>
+    <string name="rc_cloudflare_oauth_client_id">OAuth क्लाइंट आईडी</string>
 </resources>

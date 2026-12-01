@@ -25,13 +25,11 @@
     <string name="rc_tunnel_chatgpt_key">Ключ среды выполнения</string>
     <string name="rc_tunnel_chatgpt_invalid">Введите действительные ID туннеля и ключ среды выполнения.</string>
     <string name="rc_tunnel_setup_chatgpt">Перед запуском укажите настройки туннеля ChatGPT.</string>
-    <string name="rc_tunnel_setup_cloudflare">Перед запуском введите токен коннектора Cloudflare.</string>
     <string name="rc_shizuku_mode_root">Shizuku (root)</string>
     <string name="rc_shizuku_mode_shell">Shizuku (shell)</string>
     <string name="rc_shizuku_uid_unverified">Не удалось проверить UID Shizuku. Перезапустите Shizuku и повторите попытку.</string>
     <string name="rc_shizuku_enable_current_mode">Перед запуском включите Shizuku для его текущего режима.</string>
     <string name="rc_tunnel_cloudflare_token">Токен коннектора Cloudflare</string>
-    <string name="rc_tunnel_cloudflare_empty">Введите действительный токен коннектора Cloudflare.</string>
     <string name="rc_session_left_foreground">Сеанс завершён, когда control перешёл в фоновый режим.</string>
     <string name="rc_adb_waiting">Ожидание одной разрешённой записи через ADB. Срок действия — 30 секунд.</string>
     <string name="rc_adb_active_label">Отменить настройку ADB\nКод настройки: %1$s</string>

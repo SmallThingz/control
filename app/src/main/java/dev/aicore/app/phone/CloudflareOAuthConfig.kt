@@ -2,6 +2,7 @@ package dev.aicore.app.phone
 
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import java.net.URI
+import java.security.MessageDigest
 import java.util.UUID
 
 /** Independent public OAuth configuration. Never use a pairing or local MCP bearer as its owner key. */
@@ -9,9 +10,14 @@ internal class CloudflareOAuthConfig private constructor(val publicOrigin: Strin
     val serverUrl: String get() = "$publicOrigin/mcp"
 
     companion object {
-        const val CLIENT_ID = "remote-control"
         const val SCOPE = "remote-control"
         const val REDIRECT_URI = "https://chatgpt.com/connector_platform_oauth_redirect"
+
+        /** Public PKCE client ID. The native listener uses the same generation and encoding. */
+        fun fallbackClientId(generation: String): String {
+            val input = "control:oauth:public-client:v1\n$generation".toByteArray(Charsets.UTF_8)
+            return "control-" + MessageDigest.getInstance("SHA-256").digest(input).toHexString()
+        }
 
         fun validOrigin(value: String): Boolean = runCatching {
             if (value.length !in 9..2048 || value.any { it.code !in 33..126 }) return false
@@ -48,6 +54,8 @@ internal class CloudflareOAuthConfig private constructor(val publicOrigin: Strin
 
 /** The token snapshot belongs to this exact configuration generation, never to settings backup/rollback. */
 internal class StoredCloudflareOAuth(val config: CloudflareOAuthConfig, val generation: String) {
+    val fallbackClientId: String get() = CloudflareOAuthConfig.fallbackClientId(generation)
+
     init { require(Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}").matches(generation)) }
 
     companion object {

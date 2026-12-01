@@ -3,10 +3,9 @@
     <string name="rc_cloudflare_public_origin">Publiczny adres bazowy HTTPS</string>
     <string name="rc_cloudflare_server_url">URL serwera MCP</string>
     <string name="rc_cloudflare_owner_key">Klucz logowania właściciela</string>
-    <string name="rc_cloudflare_owner_generate">Wygeneruj klucz logowania właściciela</string>
-    <string name="rc_cloudflare_owner_regenerate">Zastąp klucz logowania właściciela przy zastosowaniu zmian</string>
     <string name="rc_connection_copy">Kopiuj dane połączenia</string>
-    <string name="rc_cloudflare_origin_invalid">Wprowadź adres bazowy HTTPS, np. https://control.example.com, bez ścieżki, końcowego ukośnika, ciągu zapytania, danych uwierzytelniających ani fragmentu.</string>
-    <string name="rc_cloudflare_owner_invalid">Wygeneruj klucz logowania właściciela lub wprowadź niezależny klucz zawierający 32–256 znaków ASCII bez spacji. Nie używaj tokena klienta.</string>
-    <string name="rc_cloudflare_setup_oauth">Przed rozpoczęciem uzupełnij w Ustawieniach token łącznika Cloudflare, publiczny adres bazowy HTTPS i niezależny klucz logowania właściciela.</string>
+    <string name="rc_cloudflare_owner_invalid">Klucz logowania właściciela jest nieprawidłowy. Wybierz „%1$s”, a następnie zastosuj zmiany.</string>
+    <string name="rc_cloudflare_setup_oauth">W Ustawieniach zaloguj się do Cloudflare, a następnie wybierz istniejące połączenie lub utwórz nowe. Zastosuj zmiany przed rozpoczęciem sesji.</string>
+    <string name="rc_cloudflare_rotate_fallback_credentials">Odnów wszystkie zapasowe dane uwierzytelniające</string>
+    <string name="rc_cloudflare_oauth_client_id">Identyfikator klienta OAuth</string>
 </resources>

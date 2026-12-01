@@ -80,7 +80,7 @@ public final class PhoneCloudflareSetupActivityHostTest {
     private static final PhoneTunnelCredentialField[] MANAGED = {
         PhoneTunnelCredentialField.CLOUDFLARE_OWNER_KEY, PhoneTunnelCredentialField.CLIENT_TOKEN,
         PhoneTunnelCredentialField.CLOUDFLARE_CONNECTOR, PhoneTunnelCredentialField.CLOUDFLARE_ORIGIN,
-        PhoneTunnelCredentialField.CLOUDFLARE_SERVER_URL
+        PhoneTunnelCredentialField.CLOUDFLARE_SERVER_URL, PhoneTunnelCredentialField.CLOUDFLARE_OAUTH_CLIENT_ID
     };
 
     /** Negative external boundary only: never produce a login attempt, child or credential. */
@@ -278,7 +278,17 @@ public final class PhoneCloudflareSetupActivityHostTest {
         assertTrue(namedUrl.isShown());
         assertEquals(origin + "/mcp", namedUrl.getEditor().getText().toString());
         String showOwner = activity.getString(R.string.rc_tunnel_show_field, activity.getString(R.string.rc_cloudflare_owner_key));
-        click(action(managed, R.string.rc_cloudflare_owner_regenerate));
+        NativeLabeledTextField clientId = credentialRows(managed, PhoneTunnelCredentialField.CLOUDFLARE_OAUTH_CLIENT_ID).get(0);
+        String appliedId = store.cloudflareOAuthForExport().getFallbackClientId();
+        assertEquals(appliedId, clientId.getEditor().getText().toString());
+        click(action(managed, R.string.rc_cloudflare_rotate_fallback_credentials));
+        assertEquals("", clientId.getEditor().getText().toString());
+        show(clientId);
+        assertFalse("Pending client ID has no enabled copy action", PhoneActivityPublicUi.views(clientId).stream()
+            .filter(view -> view.isShown() && view.isEnabled())
+            .map(View::createAccessibilityNodeInfo)
+            .anyMatch(node -> node != null && node.isClickable() &&
+                activity.getString(R.string.rc_connection_copy).equals(String.valueOf(node.getContentDescription()))));
         click(action(managed, showOwner));
         NativeLabeledTextField owner = credentialRows(managed, PhoneTunnelCredentialField.CLOUDFLARE_OWNER_KEY).get(0);
         String generatedOwner = owner.getEditor().getText().toString();
@@ -308,7 +318,7 @@ public final class PhoneCloudflareSetupActivityHostTest {
         assertTrue("Switching modes retains the staged Owner key",
             generatedOwner.contentEquals(owner.getEditor().getText()));
 
-        click(action(managed, R.string.rc_client_token_generate));
+        // The same group action already staged both replacements.
         NativeLabeledTextField client = credentialRows(managed, PhoneTunnelCredentialField.CLIENT_TOKEN).get(0);
         click(action(managed, R.string.rc_client_token_show));
         String generatedClient = client.getEditor().getText().toString();
@@ -326,7 +336,7 @@ public final class PhoneCloudflareSetupActivityHostTest {
             client.getEditor().getTransformationMethod() instanceof PasswordTransformationMethod);
         assertNull("Copy stays hidden until the Client token is revealed again",
             PhoneActivityPublicUi.findAction(activity, R.string.rc_token_copy));
-        assertTrue(action(managed, R.string.rc_client_token_regenerate).isEnabled());
+        assertTrue(action(managed, R.string.rc_cloudflare_rotate_fallback_credentials).isEnabled());
         click(action(managed, R.string.rc_client_token_show));
         assertTrue("Public Reveal shows the exact staged Client token after switching modes",
             client.getEditor().getTransformationMethod() == null && generatedClient.contentEquals(client.getEditor().getText()));
@@ -348,7 +358,8 @@ public final class PhoneCloudflareSetupActivityHostTest {
         assertTrue(named.createAccessibilityNodeInfo().isChecked());
         assertTrue(namedUrl.isShown());
         assertFalse("Undo retires the staged Client token", action(decor, R.string.rc_settings_apply).isEnabled());
-        assertTrue(action(managed, R.string.rc_client_token_generate).isEnabled());
+        assertTrue(action(managed, R.string.rc_cloudflare_rotate_fallback_credentials).isEnabled());
+        assertEquals(appliedId, clientId.getEditor().getText().toString());
         assertTrue("Committed Named values stay intact", connector.equals(store.cloudflareTokenForExport())
             && ownerKey.equals(store.cloudflareOAuthForExport().getConfig().getOwnerKey()));
         assertNoExternalEffects();
@@ -454,9 +465,10 @@ public final class PhoneCloudflareSetupActivityHostTest {
         LinearLayout body = (LinearLayout) cloudflare.getParent();
         assertEquals(LinearLayout.VERTICAL, body.getOrientation());
         assertTrue(body instanceof NativeInputGate && body instanceof ReverbTextSurfaceScope);
-        assertEquals("Connection body contains only the two provider forms, including hidden children", 2, body.getChildCount());
+        assertEquals("Connection body contains all three provider forms, including hidden children", 3, body.getChildCount());
         assertEquals(1, credentialRows(body.getChildAt(0), PhoneTunnelCredentialField.CHATGPT_ID).size());
         assertSame(cloudflare, body.getChildAt(1));
+        assertEquals(1, credentialRows(body.getChildAt(2), PhoneTunnelCredentialField.LOCAL_HOST).size());
         for (int index = 0; index < body.getChildCount(); index++) {
             ViewGroup.LayoutParams params = body.getChildAt(index).getLayoutParams();
             assertEquals("Provider form fills the connection body width", ViewGroup.LayoutParams.MATCH_PARENT, params.width);
@@ -477,15 +489,23 @@ public final class PhoneCloudflareSetupActivityHostTest {
         List<NativeLabeledTextField> connectors = credentialRows(decor, PhoneTunnelCredentialField.CLOUDFLARE_CONNECTOR);
         assertEquals("Unique managed connector anchor", 1, connectors.size());
         assertTrue("Connector shares the owner-key managed container",
-            PhoneActivityPublicUi.views(managed).contains(connectors.get(0)));
+            PhoneActivityPublicUi.views(ownerGroup).contains(connectors.get(0)));
         int managedRows = 0;
         for (View view : PhoneActivityPublicUi.views(managed)) if (view instanceof NativeLabeledTextField) managedRows++;
-        assertEquals("Managed container has exactly its five configured rows", MANAGED.length, managedRows);
+        assertEquals("Managed container has exactly its configured rows", MANAGED.length, managedRows);
         return managed;
     }
 
     private void assertHiddenManagedFields() {
         View decor = activity.getWindow().getDecorView();
+        String removeLabel = activity.getString(R.string.rc_cloudflare_remove);
+        for (View view : PhoneActivityPublicUi.views(decor)) {
+            if (!view.isShown()) continue;
+            AccessibilityNodeInfo node = view.createAccessibilityNodeInfo();
+            if (node != null) assertFalse("A fresh account offers sign-in without a removal action",
+                android.text.TextUtils.equals(removeLabel, node.getText())
+                    || android.text.TextUtils.equals(removeLabel, node.getContentDescription()));
+        }
         View managed = managedCredentialContainer(decor);
         assertEquals("Empty managed container is hidden", View.GONE, managed.getVisibility());
         for (PhoneTunnelCredentialField field : MANAGED) {
@@ -493,7 +513,7 @@ public final class PhoneCloudflareSetupActivityHostTest {
             assertEquals("Actual managed row exists in the tree: " + field, 1, matches.size());
             assertFalse("Empty first-run managed row is not presented: " + field, matches.get(0).isShown());
         }
-        List<NativeLabeledTextField> outside = credentialRows(decor, PhoneTunnelCredentialField.CLOUDFLARE_SERVER_URL);
+        List<NativeLabeledTextField> outside = credentialRows((View) managed.getParent(), PhoneTunnelCredentialField.CLOUDFLARE_SERVER_URL);
         outside.removeAll(credentialRows(managed, PhoneTunnelCredentialField.CLOUDFLARE_SERVER_URL));
         assertEquals("Distinct Quick MCP row remains outside the managed group", 1, outside.size());
         assertFalse("Quick MCP row is hidden in named mode", outside.get(0).isShown());

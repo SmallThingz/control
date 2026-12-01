@@ -3,10 +3,9 @@
     <string name="rc_cloudflare_public_origin">عنوان أصل HTTPS العام</string>
     <string name="rc_cloudflare_server_url">عنوان URL لخادم MCP</string>
     <string name="rc_cloudflare_owner_key">مفتاح تسجيل دخول المالك</string>
-    <string name="rc_cloudflare_owner_generate">إنشاء مفتاح تسجيل دخول المالك</string>
-    <string name="rc_cloudflare_owner_regenerate">استبدال مفتاح تسجيل دخول المالك عند تطبيق التغييرات</string>
     <string name="rc_connection_copy">نسخ تفاصيل الاتصال</string>
-    <string name="rc_cloudflare_origin_invalid">أدخل عنوان أصل HTTPS مثل https://control.example.com، دون مسار أو شرطة مائلة في النهاية أو استعلام أو بيانات اعتماد أو جزء محدّد من الصفحة.</string>
-    <string name="rc_cloudflare_owner_invalid">أنشئ مفتاح تسجيل دخول المالك، أو أدخل مفتاحًا مستقلًا يتكوّن من 32–256 محرف ASCII دون مسافات. لا تستخدم رمز العميل.</string>
-    <string name="rc_cloudflare_setup_oauth">أكمل إدخال رمز موصل Cloudflare وعنوان أصل HTTPS العام ومفتاح تسجيل دخول مستقل للمالك في الإعدادات قبل البدء.</string>
+    <string name="rc_cloudflare_owner_invalid">مفتاح تسجيل دخول المالك غير صالح. اختر «%1$s»، ثم طبّق التغييرات.</string>
+    <string name="rc_cloudflare_setup_oauth">في الإعدادات، سجّل الدخول إلى Cloudflare، ثم اختر اتصالًا موجودًا أو أنشئ اتصالًا جديدًا. طبّق التغييرات قبل البدء.</string>
+    <string name="rc_cloudflare_rotate_fallback_credentials">تدوير جميع بيانات الاعتماد الاحتياطية</string>
+    <string name="rc_cloudflare_oauth_client_id">معرّف عميل OAuth</string>
 </resources>

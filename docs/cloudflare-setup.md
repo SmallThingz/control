@@ -1,13 +1,11 @@
 # Connect Control through Cloudflare with OAuth
 
-**Version requirement:** Automatic ChatGPT client identification requires a CIMD-enabled Control build. The earlier `3110490e` build supports only the manual OAuth client identity described below; updated guidance alone does not enable CIMD. That compatibility option is separate from configuring a Cloudflare connection.
-
-Open **Settings → Provider → Cloudflare**. **Tunnel type** offers **Named tunnel** for a managed connection with a stable hostname on your Cloudflare domain, the option for ongoing production use, and **Temporary link** for an accountless Quick Tunnel used only for temporary testing. The current production source implements both paths. This document does not claim live Cloudflare-account or ChatGPT automation acceptance for either path.
+In **Settings → Provider → Cloudflare**, choose **Named tunnel** to use a stable hostname on your Cloudflare domain, or **Temporary link** to get a short-lived address without signing in.
 
 ## Set up a named connection
 
 1. Select **Named tunnel**, then **Sign in to Cloudflare**. Complete the attended sign-in in your browser and choose your account and domain in Cloudflare. This requires a Cloudflare account, a domain on Cloudflare and permission for the setup operations.
-2. In **Choose a connection**, select **Create a new connection**, then **Continue** to review the proposed address. To reuse a tunnel, choose **Browse existing connections**, use **Next page** or **Previous page** as needed, select a tunnel and choose **Continue**. Control checks that selected tunnel's configuration and DNS before showing its address for confirmation with **Use this connection**. A listed name is not a compatibility check. Creating a new connection does not require browsing the existing tunnels. The current form does not provide a hostname editor.
+2. After sign-in, **Choose a connection** shows the authorized account and zone and automatically loads the first page of existing tunnels. No tunnel or create option is selected by default. Select a tunnel by name and use **Next page**, **Previous page**, or **Reload** as needed. **Continue** checks only the selected tunnel’s configuration and DNS. Review its address before choosing **Use this connection**. You can select **Create a new connection** and review its proposed address while the list is loading, if listing fails, or if the page limit is reached. Creating still requires confirmation. The form does not have a hostname editor.
 3. Control creates the named tunnel, route and DNS record for a new connection, or adopts a compatible existing connection. Adoption checks the existing tunnel configuration rather than rewriting it. Incompatible connections are not changed. Control fills in the connector token and public origin and supplies an independent owner login key; an existing key is retained when the origin is unchanged. It runs its own Android connector; no separate desktop service or pasted install command is needed.
 4. When **Connection details added. Apply your changes to use them.** appears, select **Apply changes**, then **Start**. Prepared connection details and generated keys remain a Settings draft until applied. Remote resources may already have been created during setup; discarding the draft does not delete them.
 
@@ -15,19 +13,16 @@ The managed setup uses this app's MCP loopback endpoint for the named route. A c
 
 ## Connection details in Settings
 
-Once named connection details are available, the managed form presents five fields in two groups. All five are non-editable text fields; generation, reveal and copy actions remain available as described below. There is no **Enter manually** group in this form.
+Sign-in and tunnel selection fill in the named connection. Control shows the details together in Settings.
 
-| Group | Field | Use |
-| --- | --- | --- |
-| Generate in Control | **Owner login key** | Supplied by managed setup. **Generate owner login key** when empty or **Replace owner login key on Apply** stages a generated key. Masked by default, with reveal/hide and **Copy connection detail** after reveal. The current named connection flow uses approval in Control on your phone; no manual Owner login key entry is required. |
-| Generate in Control | **Client token** | **Generate client token** or **Regenerate client token** stages a local/static MCP credential. Masked by default, with reveal/hide and **Copy client token** after reveal. |
-| Read-only | **Cloudflare connector token** | Filled by setup; masked by default, with **Show connector token** / **Hide connector token** and **Copy connection detail** after reveal. |
-| Read-only | **Public HTTPS origin** | Filled by setup, with **Copy connection detail**. |
-| Read-only | **MCP server URL** | The currently displayed named origin followed by `/mcp`, with **Copy connection detail**. It can reflect prepared draft details before Apply; copying it does not commit or start the connection. |
+| Field | Where it comes from |
+| --- | --- |
+| **Cloudflare connector token** | Cloudflare issues this credential for the selected tunnel. Its reveal and copy controls are available in Settings. |
+| **Public HTTPS origin** and **MCP server URL** | Control reads the published route and appends `/mcp` to the origin. Apply the connection before using the address. |
+| **Owner login key** and **Client token** | Control supplies independent credentials. The client token is the bearer for local/static MCP. Normal Cloudflare OAuth uses approval on the phone. |
+| **OAuth client ID** | Control generates a public fallback ID for the applied connection. Use it only if the client asks for an explicit ID. |
 
-The manual OAuth client identity is explained in the compatibility guidance below; it is not a Settings field or copy control. Automatic ChatGPT client identification leaves its advanced client ID and client secret unset. Historical instructions to paste the connector token, type the public origin or type an owner key do not apply to this managed form; there is no manual-entry fallback here.
-
-The separate **Client token** retains its local/static-MCP meaning. It is not used as the owner login key or as authentication to the Cloudflare OAuth endpoint. Credentials are not embedded in displayed URLs. Keep owner and connector keys private; do not put them in chat or logs.
+While stopped, **Rotate all fallback credentials** stages replacement Control credentials together. **Undo** discards the change. **Apply** switches the credentials and OAuth generation together. After applying, use the new bearer with local clients and the new client ID for manual OAuth connections. Cloudflare continues to own the connector token and tunnel address.
 
 ## Add the ChatGPT plugin for a named connection
 
@@ -39,14 +34,14 @@ OpenAI recommends [CIMD for supported OAuth connections](https://developers.open
 
 ### Manual OAuth client compatibility fallback
 
-The current OAuth server still accepts the predefined public client ID `remote-control` with an empty client secret. Use it only for an explicitly manual OAuth connection or compatibility with an older build. This preserves the desktop Remote Control contract at source `4f9fcd3a6f76e400103ebbee6d4f72024318748c`; it is not the default for a CIMD-enabled ChatGPT connection and does not restore editable Cloudflare fields. The OAuth scope remains `remote-control` in both paths. Both retain the exact callback `https://chatgpt.com/connector_platform_oauth_redirect`, resource binding, S256 PKCE and owner consent. Do not substitute a callback wildcard or use the owner key, connector token or separate Client token as a client secret.
+If your OAuth client requires an explicit client ID, copy **OAuth client ID** from Control and leave the client secret empty. This public client uses S256 PKCE, the exact ChatGPT callback, the selected resource and normal owner consent. A named connection retains its ID across restarts. Each new temporary connection has its own ID. Automatic ChatGPT setup leaves both advanced fields empty.
 
 If Cloudflare Access also protects the hostname, its policy must permit the selected client’s OAuth flow; it is an additional authentication layer, not a replacement for Control consent. See [Cloudflare route instructions](https://developers.cloudflare.com/tunnel/get-started/#publish-an-application).
 
 ## Quick mode: Temporary link
 
 1. Under **Tunnel type**, select **Temporary link**, select **Apply changes**, then **Start** a session. No Cloudflare account, domain or named-tunnel connector token is required.
-2. When the temporary endpoint is ready, Settings displays the session's read-only **MCP server URL** with **Copy connection detail**. The address is a generated HTTPS `trycloudflare.com` origin followed by `/mcp`, not a saved named-connection field. Add the session address in ChatGPT Plugins and review the connection request in Control.
+2. When the temporary endpoint is ready, Settings shows the session’s **MCP server URL** and its **OAuth client ID** with copy actions. The address is a generated HTTPS `trycloudflare.com` origin followed by `/mcp`, not a saved named-connection field. Add the session address in ChatGPT Plugins and review the connection request in Control.
 3. Use **Stop** to end the session. The link stops working when the session ends; the address changes each session. Copy the current session's address rather than reusing an earlier one.
 
 [Cloudflare Quick Tunnels](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/) are for testing only, have a limit of 200 in-flight requests and do not support Server-Sent Events (SSE). Use a named tunnel with a stable hostname for an ongoing production connection. The implemented Quick mode does not establish compatibility with SSE-dependent transports or clients, or successful ChatGPT automation. Endpoint readiness still requires separate end-to-end qualification.

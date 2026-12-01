@@ -4,7 +4,9 @@ use std::sync::{Barrier, mpsc};
 
 const ORIGIN: &str = "https://phone.example.com";
 const KEY: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
-const GENERATION: &str = "01234567-89ab-cdef-0123-456789abcdef";
+const GENERATION: &str = "00000000-0000-4000-8000-000000000001";
+const MANUAL_CLIENT: &str = "control-4c6d9f34055f88a0f6201bb2921f5148410c9b88aa77b4eb54080bafe2eb9edf";
+const CIMD_CLIENT: &str = "https://chatgpt.com/oauth/client.json";
 
 pub(crate) fn fixture() -> (tempfile::TempDir, Arc<PendingOAuthGate>) {
     let root = tempfile::tempdir().unwrap();
@@ -115,7 +117,7 @@ fn connect(gate: &PendingOAuthGate) -> String {
 async fn authorize(gate: &Arc<PendingOAuthGate>) -> (String, serde_json::Value) {
     let session = connect(gate);
     let query = url::form_urlencoded::Serializer::new(String::new()).extend_pairs([
-        ("client_id", "remote-control"), ("redirect_uri", "https://chatgpt.com/connector_platform_oauth_redirect"),
+        ("client_id", MANUAL_CLIENT), ("redirect_uri", "https://chatgpt.com/connector_platform_oauth_redirect"),
         ("response_type", "code"), ("code_challenge", "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"),
         ("code_challenge_method", "S256"), ("state", "browser-state"), ("resource", "https://phone.example.com/mcp"),
     ]).finish();
@@ -144,7 +146,7 @@ async fn consent_is_session_bound_once_only_and_browser_still_requires_decision(
     assert_eq!(activate(&gate), Activation::Ready);
     let (session, consent) = authorize(&gate).await;
     assert_eq!(consent["origin"], ORIGIN);
-    assert_eq!(consent["clientId"], "remote-control");
+    assert_eq!(consent["clientId"], MANUAL_CLIENT);
     assert!(consent["expiresInMillis"].as_u64().unwrap() <= 300000);
     let tx = consent["transaction"].as_str().unwrap();
     let capability = consent["capability"].as_str().unwrap();
@@ -215,13 +217,19 @@ fn close_publishes_revocation_then_waits_for_admitted_synchronous_work() {
 // client metadata source is the existing fixture whose fallback forbids network.
 #[tokio::test]
 async fn attended_allow_redeems_code_and_authenticates_gated_mcp_then_revokes_live_session() {
+    for (client, other) in [(MANUAL_CLIENT, CIMD_CLIENT), (CIMD_CLIENT, MANUAL_CLIENT)] {
+        attended_client_round_trip(client, other).await;
+    }
+}
+
+async fn attended_client_round_trip(client: &str, other: &str) {
     use base64::{Engine as _, engine::general_purpose::URL_SAFE_NO_PAD};
     use crate::protocol_version_tests::{reply, rpc};
     use serde_json::{Value, json};
     use sha2::{Digest, Sha256};
     use std::time::Duration;
 
-    const CLIENT: &str = "https://chatgpt.com/oauth/client.json";
+
     const CALLBACK: &str = "https://chatgpt.com/connector_platform_oauth_redirect";
     fn form(fields: &[(&str, &str)]) -> String {
         url::form_urlencoded::Serializer::new(String::new())
@@ -261,10 +269,19 @@ async fn attended_allow_redeems_code_and_authenticates_gated_mcp_then_revokes_li
         let challenge = URL_SAFE_NO_PAD.encode(Sha256::digest(verifier.as_bytes()));
         let resource = format!("{ORIGIN}/mcp");
         let query = form(&[
-            ("client_id", CLIENT), ("redirect_uri", CALLBACK), ("response_type", "code"),
+            ("client_id", client), ("redirect_uri", CALLBACK), ("response_type", "code"),
             ("code_challenge", &challenge), ("code_challenge_method", "S256"),
             ("state", "attended-fixture-state"), ("resource", &resource),
         ]);
+        let foreign = crate::oauth::generation_client_id("00000000-0000-4000-8000-000000000002");
+        for rejected in ["remote-control", foreign.as_str()] {
+            let denied = form(&[("client_id", rejected), ("redirect_uri", CALLBACK),
+                ("response_type", "code"), ("code_challenge", &challenge),
+                ("code_challenge_method", "S256"), ("state", "denied"), ("resource", &resource)]);
+            let response = call(&app, Method::GET, &format!("/oauth/authorize?{denied}")).await;
+            assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+            assert!(response.headers().get(header::LOCATION).is_none());
+        }
         let response = call(&app, Method::GET, &format!("/oauth/authorize?{query}")).await;
         assert_eq!(response.status(), StatusCode::OK);
         let browser_cookie = response.headers()[header::SET_COOKIE].to_str().unwrap()
@@ -276,7 +293,7 @@ async fn attended_allow_redeems_code_and_authenticates_gated_mcp_then_revokes_li
         let requests = serde_json::to_value(oauth.consent_requests(&phone_session)).unwrap();
         assert_eq!(requests.as_array().unwrap().len(), 1);
         let consent = &requests[0];
-        assert_eq!(consent["clientId"], CLIENT);
+        assert_eq!(consent["clientId"], client);
         assert_eq!(consent["session"], phone_session);
         assert_eq!(consent["origin"], ORIGIN);
         assert_eq!(consent["resource"], resource);
@@ -298,15 +315,20 @@ async fn attended_allow_redeems_code_and_authenticates_gated_mcp_then_revokes_li
         assert!(redirect.query_pairs().any(|(k, v)| k == "iss" && v == ORIGIN));
         let code = redirect.query_pairs().find(|(key, _)| key == "code").unwrap().1.into_owned();
         assert!(!code.is_empty());
-        let exchange = app.clone().oneshot(Request::builder().method(Method::POST).uri("/oauth/token")
+        let exchange_code = |claimant: &str| app.clone().oneshot(Request::builder().method(Method::POST).uri("/oauth/token")
             .header(header::CONTENT_TYPE, "application/x-www-form-urlencoded")
             .body(Body::from(form(&[
-                ("grant_type", "authorization_code"), ("client_id", CLIENT), ("code", &code),
+                ("grant_type", "authorization_code"), ("client_id", claimant), ("code", &code),
                 ("code_verifier", &verifier), ("redirect_uri", CALLBACK), ("resource", &resource),
-            ]))).unwrap()).await.unwrap();
+            ]))).unwrap());
+        for claimant in [other, foreign.as_str(), "remote-control"] {
+            assert_eq!(exchange_code(claimant).await.unwrap().status(), StatusCode::BAD_REQUEST);
+        }
+        let exchange = exchange_code(client).await.unwrap();
         assert_eq!(exchange.status(), StatusCode::OK);
         let tokens: Value = serde_json::from_slice(&to_bytes(exchange.into_body(), 65536).await.unwrap()).unwrap();
         assert!(tokens["token_type"] == "Bearer");
+        let original_refresh = tokens["refresh_token"].as_str().unwrap();
         let access = tokens["access_token"].as_str().unwrap();
         assert!(!access.is_empty());
         assert_eq!(rpc(&app, KEY, "server/discover", json!({})).await.status(), StatusCode::UNAUTHORIZED);
@@ -339,5 +361,49 @@ async fn attended_allow_redeems_code_and_authenticates_gated_mcp_then_revokes_li
             assert_eq!(revoked.headers()[header::CACHE_CONTROL], "no-store");
         }
         assert!(!oauth.decide_consent(&phone_session, tx, capability, true));
+        drop(oauth);
+        drop(old_ready_router);
+        drop(app);
+        let restarted = PendingOAuthGate::new(PendingConfig {
+            owner_key_file: directory.join("owner.key"), token_state_file: directory.join("tokens.state"),
+            token_generation: GENERATION.into(),
+        }, KEY.into(), 18766, 18765, Arc::new(Mutex::new(Hub::default())), |_| Router::new()).unwrap();
+        assert_eq!(activate(&restarted), Activation::Ready);
+        let restarted_app = restarted.public_router();
+        for (claimant, expected) in [(other, StatusCode::BAD_REQUEST), (foreign.as_str(), StatusCode::BAD_REQUEST),
+            ("remote-control", StatusCode::BAD_REQUEST), (client, StatusCode::OK), (client, StatusCode::BAD_REQUEST)] {
+            let response = restarted_app.clone().oneshot(Request::builder().method(Method::POST).uri("/oauth/token")
+                .header(header::CONTENT_TYPE, "application/x-www-form-urlencoded")
+                .body(Body::from(form(&[("grant_type", "refresh_token"), ("client_id", claimant),
+                    ("refresh_token", original_refresh), ("resource", &resource)]))).unwrap()).await.unwrap();
+            assert_eq!(response.status(), expected);
+        }
     }).await.expect("attended OAuth to gated MCP and revocation completed within 20 seconds");
+}
+
+#[tokio::test]
+async fn rotation_rejects_copied_empty_attended_snapshot_and_preserves_it() {
+    let (root, gate) = fixture();
+    assert_eq!(activate(&gate), Activation::Ready);
+    let source = root.path().join(GENERATION);
+    let snapshot = std::fs::read(source.join("tokens.state")).unwrap();
+    let state: serde_json::Value = serde_json::from_slice(&snapshot).unwrap();
+    assert_eq!(state["version"], 3);
+    assert_eq!(state["manual_client_id"], MANUAL_CLIENT);
+    assert!(state["access"].as_array().unwrap().is_empty());
+    assert!(state["refresh"].as_array().unwrap().is_empty());
+
+    let next_generation = "00000000-0000-4000-8000-000000000002";
+    let next = root.path().join(next_generation);
+    std::fs::create_dir(&next).unwrap();
+    std::fs::set_permissions(&next, std::fs::metadata(&source).unwrap().permissions()).unwrap();
+    for name in ["owner.key", "tokens.state"] {
+        std::fs::copy(source.join(name), next.join(name)).unwrap();
+    }
+    let rotated = PendingOAuthGate::new(PendingConfig {
+        owner_key_file: next.join("owner.key"), token_state_file: next.join("tokens.state"),
+        token_generation: next_generation.into(),
+    }, KEY.into(), 18766, 18765, Arc::new(Mutex::new(Hub::default())), |_| Router::new()).unwrap();
+    assert_eq!(activate(&rotated), Activation::PrepareFailed);
+    assert_eq!(std::fs::read(next.join("tokens.state")).unwrap(), snapshot);
 }

@@ -1630,6 +1630,10 @@ async fn supervised_refresh_of_unlinked_snapshot_starts_isolated_family_and_reje
     assert_ne!(first_scope, second_scope);
 
     let original = first["refresh_token"].as_str().unwrap();
+    let generated = crate::oauth::generation_client_id(generation);
+    assert_eq!(refresh_for(&app, &generated, original).await.status(), StatusCode::BAD_REQUEST);
+    let query = authorization_query_for(&"p".repeat(43), CALLBACK, "remote-control");
+    assert_local_error(&authorization_request(&app, &query).await, StatusCode::BAD_REQUEST);
     let (a, b) = tokio::join!(refresh(&app, original), refresh(&app, original));
     let (accepted, replay) = if a.status() == StatusCode::OK { (a, b) } else { (b, a) };
     assert_eq!(accepted.status(), StatusCode::OK);
@@ -1731,4 +1735,11 @@ async fn stateless_provider_job_and_receipt_with_static_and_oauth_bearers() {
         let result: Value = serde_json::from_str(&content(receipt, false).await).unwrap();
         assert_eq!(result, json!({"id":id,"outcome":"completed","mcp_result":report}));
     }
+}
+
+
+#[test]
+fn attended_manual_client_matches_android_vector() {
+    assert_eq!(crate::oauth::generation_client_id("00000000-0000-4000-8000-000000000001"),
+        "control-4c6d9f34055f88a0f6201bb2921f5148410c9b88aa77b4eb54080bafe2eb9edf");
 }

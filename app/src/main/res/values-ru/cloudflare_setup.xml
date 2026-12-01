@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="rc_cloudflare_sign_in">Войти в Cloudflare</string>
-    <string name="rc_cloudflare_sign_in_hint">Выберите аккаунт и домен в Cloudflare. Control заполнит данные подключения.</string>
+    <string name="rc_cloudflare_sign_in_hint">Войдите в Cloudflare. Выберите аккаунт и домен в Cloudflare. Control заполнит данные подключения.</string>
     <string name="rc_cloudflare_signing_in">Завершите вход в браузере.</string>
     <string name="rc_cloudflare_choose_connection">Выбрать подключение</string>
     <string name="rc_cloudflare_create_connection">Создать новое подключение</string>

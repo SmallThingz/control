@@ -65,10 +65,14 @@ internal object PhoneTunnel {
     val quickClosePending: Boolean get() = quick.get()?.stopping?.get() == true
     private class QuickEndpoint(val run: QuickRun, val attempt: QuickAttempt, val origin: String)
     private val quickEndpoint = AtomicReference<QuickEndpoint?>()
-    val quickPublicOrigin: String? get() = quickEndpoint.get()?.takeIf {
+    data class QuickConnectionDetails(val mcpUrl: String, val fallbackClientId: String)
+
+    val quickConnectionDetails: QuickConnectionDetails? get() = quickEndpoint.get()?.takeIf {
         quick.get() === it.run && it.run.attempt === it.attempt && !it.run.stopping.get() &&
             !it.attempt.failed.get() && !it.attempt.lease.closed.get()
-    }?.origin
+    }?.let { endpoint ->
+        endpoint.attempt.lease.quickFallbackClientId?.let { QuickConnectionDetails("${endpoint.origin}/mcp", it) }
+    }
 
     private val worker = PhoneTunnelScheduler(stopped = {
         state == State.STOPPED && bearer == null && running == null && quick.get() == null

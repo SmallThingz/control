@@ -3,10 +3,9 @@
     <string name="rc_cloudflare_public_origin">Origine HTTPS pubblica</string>
     <string name="rc_cloudflare_server_url">URL del server MCP</string>
     <string name="rc_cloudflare_owner_key">Chiave di accesso del proprietario</string>
-    <string name="rc_cloudflare_owner_generate">Genera la chiave di accesso del proprietario</string>
-    <string name="rc_cloudflare_owner_regenerate">Sostituisci la chiave del proprietario quando applichi le modifiche</string>
     <string name="rc_connection_copy">Copia il dettaglio di connessione</string>
-    <string name="rc_cloudflare_origin_invalid">Inserisci un’origine HTTPS come https://control.example.com, senza percorso, barra finale, parametri di query, credenziali o frammento.</string>
-    <string name="rc_cloudflare_owner_invalid">Genera una chiave di accesso del proprietario oppure inserisci una chiave indipendente di 32–256 caratteri ASCII senza spazi. Non usare il token client.</string>
-    <string name="rc_cloudflare_setup_oauth">Prima di avviare, completa nelle Impostazioni il token del connettore Cloudflare, l’origine HTTPS pubblica e la chiave di accesso indipendente del proprietario.</string>
+    <string name="rc_cloudflare_owner_invalid">La chiave di accesso del proprietario non è valida. Seleziona «%1$s», poi applica le modifiche.</string>
+    <string name="rc_cloudflare_setup_oauth">Nelle Impostazioni, accedi a Cloudflare, poi scegli una connessione esistente o creane una nuova. Applica le modifiche prima di avviare.</string>
+    <string name="rc_cloudflare_rotate_fallback_credentials">Rinnova tutte le credenziali di riserva</string>
+    <string name="rc_cloudflare_oauth_client_id">ID client OAuth</string>
 </resources>

@@ -176,13 +176,34 @@ class CloudflareNamedSetupTest {
         assertEquals(3, wire.requests.size); wire.drained()
     }
 
+    private fun reviewed() = CloudflareInspectedChoice(
+        CloudflareAccountSelection(account(), zone()),
+        CloudflareExistingChoice(CloudflareTunnel(ACCOUNT, TUNNEL, tunnelJson().getString("name"), true), HOST),
+        CloudflareTunnelConfiguration(routeConfig().toString()).fingerprint(), DNS,
+    )
+
+    @Test fun missingReviewedDnsDoesNotTriggerCreationOrTokenFetch() {
+        val wire = Wire(); val api = wire.client(); selection(wire)
+        wire.answer(envelope(JSONArray().put(tunnelJson()))); wire.answer(envelope(JSONArray()))
+        wire.answer(envelope(JSONArray()))
+        assertFailed(setup(api).adopt(reviewed(), CloudflareSetupJournal {}, CloudflareRequestScope()),
+            CloudflareFailure.Kind.INCOMPATIBLE)
+        val last = wire.requests.last()
+        assertEquals("/client/v4/zones/$ZONE/dns_records", last.url.encodedPath)
+        assertEquals(HOST, last.url.queryParameter("name"))
+        assertEquals("1", last.url.queryParameter("page"))
+        assertTrue(wire.requests.drop(1).all { it.method == "GET" && !it.url.encodedPath.endsWith("/token") })
+        wire.drained()
+    }
+
     @Test fun selectedMultirouteTunnelIsRejectedBeforeTokenOrMutation() {
         val wire = Wire(); val api = wire.client(); selection(wire)
         wire.answer(envelope(JSONArray().put(tunnelJson()))); wire.answer(envelope(JSONArray()))
         val config = routeConfig().apply { getJSONArray("ingress").put(0,
             JSONObject().put("hostname", "unrelated.example.invalid").put("service", "http://127.0.0.1:9000")) }
+        wire.answer(envelope(JSONArray().put(dnsJson()))); wire.answer(envelope(JSONArray()))
         wire.answer(configuration(config))
-        val result = setup(api).adopt(account(), zone(), HOST, TUNNEL, CloudflareSetupJournal {}, CloudflareRequestScope())
+        val result = setup(api).adopt(reviewed(), CloudflareSetupJournal {}, CloudflareRequestScope())
         assertFailed(result, CloudflareFailure.Kind.INCOMPATIBLE)
         assertTrue(wire.requests.drop(1).all { it.method == "GET" && !it.url.encodedPath.endsWith("/token") })
         wire.drained()
@@ -191,7 +212,7 @@ class CloudflareNamedSetupTest {
     @Test fun selectedLocallyManagedTunnelCannotBeJoined() {
         val wire = Wire(); val api = wire.client(); selection(wire)
         wire.answer(envelope(JSONArray().put(tunnelJson().put("config_src", "local")))); wire.answer(envelope(JSONArray()))
-        assertFailed(setup(api).adopt(account(), zone(), HOST, TUNNEL, CloudflareSetupJournal {}, CloudflareRequestScope()),
+        assertFailed(setup(api).adopt(reviewed(), CloudflareSetupJournal {}, CloudflareRequestScope()),
             CloudflareFailure.Kind.INCOMPATIBLE)
         wire.drained()
     }
@@ -199,9 +220,9 @@ class CloudflareNamedSetupTest {
     @Test fun compatibleExistingTunnelAndDnsAreAdoptedWithoutWrites() {
         val wire = Wire(); val api = wire.client(); selection(wire)
         wire.answer(envelope(JSONArray().put(tunnelJson()))); wire.answer(envelope(JSONArray()))
-        wire.answer(configuration(routeConfig())); wire.answer(envelope(JSONArray().put(dnsJson()))); wire.answer(envelope(JSONArray()))
+        wire.answer(envelope(JSONArray().put(dnsJson()))); wire.answer(envelope(JSONArray()))
         wire.answer(configuration(routeConfig())); wire.answer(envelope("synthetic-connector"))
-        val result = setup(api).adopt(account(), zone(), HOST, TUNNEL, CloudflareSetupJournal {}, CloudflareRequestScope())
+        val result = setup(api).adopt(reviewed(), CloudflareSetupJournal {}, CloudflareRequestScope())
         assertTrue(result is CloudflareNamedSetupResult.Ready)
         val prepared = (result as CloudflareNamedSetupResult.Ready).value
         assertEquals(2, prepared.binding.resources.size)
@@ -215,11 +236,11 @@ class CloudflareNamedSetupTest {
     @Test fun cancellationFromPreparedJournalReturnsFailureAndRetainsBothAdoptedIds() {
         val wire = Wire(); val api = wire.client(); selection(wire)
         wire.answer(envelope(JSONArray().put(tunnelJson()))); wire.answer(envelope(JSONArray()))
-        wire.answer(configuration(routeConfig())); wire.answer(envelope(JSONArray().put(dnsJson()))); wire.answer(envelope(JSONArray()))
+        wire.answer(envelope(JSONArray().put(dnsJson()))); wire.answer(envelope(JSONArray()))
         wire.answer(configuration(routeConfig())); wire.answer(envelope("synthetic-connector"))
         val calls = CloudflareRequestScope()
         val events = ArrayList<CloudflareSetupEvent>()
-        val result = setup(api).adopt(account(), zone(), HOST, TUNNEL, CloudflareSetupJournal {
+        val result = setup(api).adopt(reviewed(), CloudflareSetupJournal {
             events += it
             if (it is CloudflareSetupEvent.Prepared) calls.cancel()
         }, calls)
@@ -230,7 +251,7 @@ class CloudflareNamedSetupTest {
         assertTrue(failed.retainedResources.all { it.provenance == CloudflareSetupResource.Provenance.ADOPTED && it.tunnelId == TUNNEL })
         assertEquals(DNS, failed.retainedResources.single { it.kind == CloudflareSetupResource.Kind.DNS_RECORD }.dnsRecordId)
         assertTrue(wire.requests.drop(1).all { it.method == "GET" })
-        assertEquals(12, wire.requests.size); wire.drained()
+        assertEquals(11, wire.requests.size); wire.drained()
     }
 
     @Test fun successfulPutThenFailedVerificationRetainsConfigureUncertainty() {

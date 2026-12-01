@@ -23,9 +23,9 @@ class TemporaryCloudflareGuideTest {
         result
     }
 
-    static Map<String, String> strings(String qualifier) {
+    static Map<String, String> strings(String qualifier, String file = 'phone_tunnel_provider_guide.xml') {
         def root = LocaleValidator.xmlFactory().newDocumentBuilder().parse(new InputSource(new StringReader(
-            read("app/src/main/res/${qualifier}/phone_tunnel_provider_guide.xml")))).documentElement
+            read("app/src/main/res/${qualifier}/${file}")))).documentElement
         LocaleValidator.children(root, LocaleValidator.KINDS).collectEntries { item ->
             assert item.hasAttribute('name')
             [(item.getAttribute('name')): item.textContent]
@@ -35,7 +35,8 @@ class TemporaryCloudflareGuideTest {
     static List<String> steps() {
         String source = read(GUIDE)
         String start = 'private val cloudflareGuide = listOf('
-        String end = 'private val TunnelProvider.guideSteps'
+        String end = source.contains('private val cloudflareQuickGuide') ?
+            'private fun TunnelProvider.guideSteps' : 'private val TunnelProvider.guideSteps'
         assert source.contains(start) && source.contains(end)
         String section = source.substring(source.indexOf(start) + start.length(), source.indexOf(end))
         (section =~ /GuideStep\(R.string.(\w+)/).collect { it[1] }
@@ -58,7 +59,32 @@ class TemporaryCloudflareGuideTest {
             System.err.println('Usage: test_temporary_cloudflare_guide.groovy [--revision REVISION]')
             System.exit(2)
         }
-        def tests = [
+        def tests = read(GUIDE).contains('private val cloudflareQuickGuide') ? [
+            named_and_quick_show_their_own_setup_steps: {
+                assert steps() == [
+                    'rc_cloudflare_sign_in_hint', 'rc_cloudflare_setup_choose_help',
+                    'rc_cloudflare_setup_apply_help', 'rc_cloudflare_setup_connect_help',
+                    'rc_cloudflare_setup_cleanup_help', 'rc_cloudflare_quick_help', 'rc_cloudflare_quick_connect',
+                ]
+                String source = read(GUIDE)
+                assert source.contains('if (mode == CloudflareConnectionMode.QUICK) cloudflareQuickGuide else cloudflareGuide')
+                assert !(source =~ /GuideStep\(R.string.rc_tunnel_guide_cloudflare_/).find()
+                def named = strings('values', 'cloudflare_setup.xml')
+                assert named.rc_cloudflare_sign_in_hint.contains('Sign in to Cloudflare')
+                assert named.rc_cloudflare_setup_choose_help.contains('existing connection or create a new one')
+                assert named.rc_cloudflare_setup_apply_help.contains('Control fills in the connection details')
+                assert strings('values', 'cloudflare_connection.xml').rc_cloudflare_quick_help.contains('without an account or domain')
+            },
+            inline_and_scrollable_sheet_use_the_selected_mode: {
+                String source = read(GUIDE)
+                String activity = read('app/src/main/java/dev/aicore/app/phone/PhoneActivity.kt')
+                assert activity.contains('providerGuide.bind(provider, selectedCloudflareMode())')
+                assert activity.contains('showPhoneTunnelProviderHelp(tunnelProviderChoice, selectedTunnelProvider(), selectedCloudflareMode())')
+                assert source.contains('guide.bind(provider, mode)')
+                assert source.contains('content.bind(provider.guideSteps(mode).map')
+                assert source.contains('scrollable = true')
+            }
+        ] : [
             trial_scope_and_cleanup_are_in_the_shared_step_order: {
                 def order = steps()
                 assert order.first() == PREFIX + 'temporary'

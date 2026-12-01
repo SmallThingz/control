@@ -68,6 +68,8 @@ internal enum class PhoneTunnelCredentialField(
         keyboard = CredentialKeyboard.URI),
     CLOUDFLARE_SERVER_URL(TunnelProvider.CLOUDFLARE, R.string.rc_cloudflare_server_url, editable = false,
         keyboard = CredentialKeyboard.URI, section = PhoneTunnelCredentialSection.READ_ONLY),
+    CLOUDFLARE_OAUTH_CLIENT_ID(TunnelProvider.CLOUDFLARE, R.string.rc_cloudflare_oauth_client_id, editable = false,
+        keyboard = CredentialKeyboard.TEXT, section = PhoneTunnelCredentialSection.READ_ONLY),
     CLOUDFLARE_OWNER_KEY(TunnelProvider.CLOUDFLARE, R.string.rc_cloudflare_owner_key, 257,
         section = PhoneTunnelCredentialSection.GENERATE),
     CLIENT_TOKEN(TunnelProvider.CLOUDFLARE, R.string.rc_client_token, editable = false,
@@ -94,13 +96,13 @@ internal val PhoneTunnelCredentialField.actions: List<CredentialFieldAction>
             listOf(CredentialFieldAction.REVEAL, CredentialFieldAction.COPY)
         PhoneTunnelCredentialField.LOCAL_HOST, PhoneTunnelCredentialField.LOCAL_PORT,
         PhoneTunnelCredentialField.LOCAL_PUBLIC_ORIGIN -> emptyList()
-        PhoneTunnelCredentialField.LOCAL_CLIENT_TOKEN, PhoneTunnelCredentialField.CLIENT_TOKEN,
-        PhoneTunnelCredentialField.CLOUDFLARE_OWNER_KEY ->
+        PhoneTunnelCredentialField.LOCAL_CLIENT_TOKEN ->
             listOf(CredentialFieldAction.REVEAL, CredentialFieldAction.COPY, CredentialFieldAction.REROLL)
-        PhoneTunnelCredentialField.CLOUDFLARE_CONNECTOR ->
+        PhoneTunnelCredentialField.CLOUDFLARE_CONNECTOR, PhoneTunnelCredentialField.CLIENT_TOKEN,
+        PhoneTunnelCredentialField.CLOUDFLARE_OWNER_KEY ->
             listOf(CredentialFieldAction.REVEAL, CredentialFieldAction.COPY)
         PhoneTunnelCredentialField.LOCAL_SERVER_URL, PhoneTunnelCredentialField.CLOUDFLARE_ORIGIN,
-        PhoneTunnelCredentialField.CLOUDFLARE_SERVER_URL ->
+        PhoneTunnelCredentialField.CLOUDFLARE_SERVER_URL, PhoneTunnelCredentialField.CLOUDFLARE_OAUTH_CLIENT_ID ->
             listOf(CredentialFieldAction.COPY)
     }
 
@@ -136,18 +138,12 @@ internal fun phoneTunnelCredentialGroup(
 internal fun phoneManagedCloudflareCredentialSpecs(
     label: (Int) -> String,
 ): List<CredentialFieldSpec<PhoneTunnelCredentialField>> {
-    val groups = listOf(
-        PhoneTunnelCredentialSection.GENERATE to listOf(
-            PhoneTunnelCredentialField.CLOUDFLARE_OWNER_KEY, PhoneTunnelCredentialField.CLIENT_TOKEN),
-        PhoneTunnelCredentialSection.READ_ONLY to listOf(
-            PhoneTunnelCredentialField.CLOUDFLARE_CONNECTOR, PhoneTunnelCredentialField.CLOUDFLARE_ORIGIN,
-            PhoneTunnelCredentialField.CLOUDFLARE_SERVER_URL),
-    )
-    return groups.flatMap { (section, fields) ->
-        fields.mapIndexed { index, field ->
-            CredentialFieldSpec(field, label(field.label), editable = false, keyboard = field.keyboard,
-                startsGroup = index == 0, groupLabel = if (index == 0) label(section.label) else null)
-        }
+    val fields = listOf(PhoneTunnelCredentialField.CLOUDFLARE_OWNER_KEY, PhoneTunnelCredentialField.CLIENT_TOKEN,
+        PhoneTunnelCredentialField.CLOUDFLARE_CONNECTOR, PhoneTunnelCredentialField.CLOUDFLARE_ORIGIN,
+        PhoneTunnelCredentialField.CLOUDFLARE_SERVER_URL, PhoneTunnelCredentialField.CLOUDFLARE_OAUTH_CLIENT_ID)
+    return fields.mapIndexed { index, field ->
+        CredentialFieldSpec(field, label(field.label), editable = false, keyboard = field.keyboard,
+            startsGroup = index == 0)
     }
 }
 
@@ -161,6 +157,23 @@ internal fun phoneManagedCloudflareCredentialGroup(
         actions = fields.flatMap { spec ->
             spec.id.actions.map { CredentialActionTarget(spec.id, it) }
         }.toSet(), onAction = onAction, onEdit = { _, _ -> })
+}
+
+internal class PhoneManagedCloudflareDetails(
+    context: Context,
+    sections: ReverbControlScreenSections,
+    theme: ControlTheme,
+    onAction: (CredentialActionTarget<PhoneTunnelCredentialField>) -> Unit,
+    onRotate: () -> Unit,
+) {
+    val fields = phoneManagedCloudflareCredentialGroup(context, theme, onAction)
+    val rotate = sections.action(context.getString(R.string.rc_cloudflare_rotate_fallback_credentials),
+        false, onRotate).apply { filterTouchesWhenObscured = true }
+    val view = LinearLayout(context).apply {
+        orientation = LinearLayout.VERTICAL
+        addView(fields.view)
+        addView(rotate)
+    }
 }
 
 /** Main-thread draft storage, separate from editor lifetime and never serialized into a Bundle. */
@@ -187,6 +200,11 @@ internal class PhoneTunnelCredentialValues {
         get(PhoneTunnelCredentialField.LOCAL_PORT).trim(),
         get(PhoneTunnelCredentialField.LOCAL_PUBLIC_ORIGIN).trim(),
     )
+
+    fun appliedCloudflareClientId(stored: StoredCloudflareOAuth?): String? = stored?.takeIf {
+        it.config.publicOrigin == get(PhoneTunnelCredentialField.CLOUDFLARE_ORIGIN) &&
+            it.config.ownerKey == get(PhoneTunnelCredentialField.CLOUDFLARE_OWNER_KEY)
+    }?.fallbackClientId
 
     fun clear() = values.clear()
 
@@ -254,7 +272,7 @@ internal class PhoneTunnelValidationFailure(val provider: TunnelProvider,
     val message: Int get() = detail ?: when (provider) {
         TunnelProvider.LOCAL -> R.string.rc_local_host_invalid
         TunnelProvider.CHATGPT -> R.string.rc_tunnel_chatgpt_invalid
-        TunnelProvider.CLOUDFLARE -> R.string.rc_tunnel_cloudflare_empty
+        TunnelProvider.CLOUDFLARE -> R.string.rc_cloudflare_setup_oauth
     }
 
     // ChatGPT's ID/key are validated as a pair; expose the error on both retained editors.
@@ -272,7 +290,7 @@ internal fun phoneTunnelValidationFailure(edited: Map<TunnelProvider, List<Strin
         if (values.size != 3 || !TunnelConfigStore.validCloudflareToken(values[0]))
             return PhoneTunnelValidationFailure(TunnelProvider.CLOUDFLARE)
         if (!CloudflareOAuthConfig.validOrigin(values[1])) return PhoneTunnelValidationFailure(TunnelProvider.CLOUDFLARE,
-            R.string.rc_cloudflare_origin_invalid, PhoneTunnelCredentialField.CLOUDFLARE_ORIGIN)
+            R.string.rc_cloudflare_setup_oauth, PhoneTunnelCredentialField.CLOUDFLARE_ORIGIN)
         if (!CloudflareOAuthConfig.validOwnerKey(values[2])) return PhoneTunnelValidationFailure(TunnelProvider.CLOUDFLARE,
             R.string.rc_cloudflare_owner_invalid, PhoneTunnelCredentialField.CLOUDFLARE_OWNER_KEY)
     }

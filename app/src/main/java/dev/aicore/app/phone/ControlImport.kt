@@ -747,7 +747,9 @@ private fun applySettingsImport(
                         val config = chatGpt(it)
                         check(tunnel.saveChatGpt(if (settingsEdit) config.keepOrganizationFrom(tunnel.chatGptForExport()) else config))
                     }
-                    settings.optionalString("cloudflareToken")?.let { check(tunnel.saveCloudflare(it)) }
+                    settings.optionalString("cloudflareToken")?.let { connector ->
+                        if (!settingsEdit || tunnel.cloudflareToken() != connector) check(tunnel.saveCloudflare(connector))
+                    }
                     settings.optJSONObjectOrMissing("cloudflareOAuth")?.let {
                         tunnel.saveCloudflareOAuth(cloudflareOAuthConfig(it), freshGeneration = !settingsEdit)
                     }

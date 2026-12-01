@@ -141,29 +141,16 @@ class UiQaConfigurationTest {
                     }
                 }
             },
-            every_localized_route_formats_the_compiled_mcp_origin: {
-                Set<String> found = [] as Set
-                Files.newDirectoryStream(ROOT.resolve('app/src/main/res'), 'values*').withCloseable { dirs ->
-                    for (Path directory : dirs) {
-                        if (!Files.isDirectory(directory)) continue
-                        Files.newDirectoryStream(directory, '*.xml').withCloseable { paths ->
-                            for (Path path : paths) {
-                                for (Element node : children(xml(path), 'string')) {
-                                    if (node.getAttribute('name') != 'rc_tunnel_guide_cloudflare_route') continue
-                                    String value = node.textContent
-                                    assert value.count('%1$s') == 1 : path
-                                    assert !value.contains('127.0.0.1') : path
-                                    assert found.add(directory.fileName.toString()) : path
-                                }
-                            }
-                        }
-                    }
-                }
-                assert found.contains('values')
-                String guide = Files.readString(ROOT.resolve('app/src/main/java/dev/aicore/app/phone/PhoneTunnelProviderGuide.kt'))
-                // The current guide supplies both the service origin and HTTP Host Header.
-                // Keep the compiled-origin guard and verify the second argument too.
-                assert (guide =~ /context\.getString\(step\.instructions,\s*PhoneRuntimeEndpoints\.current\.mcpOrigin,\s*PhoneRuntimeEndpoints\.current\.mcpOrigin\.removePrefix\("http:\/\/"\)\)/).find()
+            managed_cloudflare_route_uses_the_compiled_mcp_origin: {
+                Path phone = ROOT.resolve('app/src/main/java/dev/aicore/app/phone')
+                String activity = Files.readString(phone.resolve('PhoneActivity.kt'))
+                String setup = Files.readString(phone.resolve('PhoneCloudflareSetup.kt'))
+                String named = Files.readString(phone.resolve('CloudflareNamedSetup.kt'))
+                String client = Files.readString(phone.resolve('CloudflareManagementClient.kt'))
+                assert activity.contains('PhoneCloudflareSetup(applicationContext, PhoneRuntimeEndpoints.current.mcpOrigin)')
+                assert setup.contains('CloudflareNamedSetup(client, loopbackOrigin)')
+                assert named.contains('api.configureCreated(created, hostname, loopbackOrigin, calls)')
+                assert client.contains('put("httpHostHeader", service.removePrefix("http://"))')
             },
             kotlin_block_reader_ignores_braces_in_strings_and_comments: {
                 assert block('marker { "}" /* } */ // }\n nested { "\\\"{" } done } tail', 'marker') ==

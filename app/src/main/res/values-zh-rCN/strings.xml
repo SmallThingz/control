@@ -25,13 +25,11 @@
     <string name="rc_tunnel_chatgpt_key">运行时密钥</string>
     <string name="rc_tunnel_chatgpt_invalid">请输入有效的隧道 ID 和运行时密钥。</string>
     <string name="rc_tunnel_setup_chatgpt">启动前请填写 ChatGPT 隧道配置。</string>
-    <string name="rc_tunnel_setup_cloudflare">启动前请填写 Cloudflare 连接器令牌。</string>
     <string name="rc_shizuku_mode_root">Shizuku（root）</string>
     <string name="rc_shizuku_mode_shell">Shizuku（shell）</string>
     <string name="rc_shizuku_uid_unverified">无法验证 Shizuku 身份。请重启 Shizuku 后重试。</string>
     <string name="rc_shizuku_enable_current_mode">启动前请为当前模式启用 Shizuku。</string>
     <string name="rc_tunnel_cloudflare_token">Cloudflare 连接器令牌</string>
-    <string name="rc_tunnel_cloudflare_empty">请输入有效的 Cloudflare 连接器令牌。</string>
     <string name="rc_session_left_foreground">control 离开前台时，会话已结束。</string>
     <string name="rc_adb_waiting">正在等待一次已授权的 ADB 写入，30 秒后过期。</string>
     <string name="rc_adb_active_label">取消 ADB 设置\n设置代码 %1$s</string>

@@ -30,16 +30,45 @@ internal data class CloudflareNamedBinding(
     val resources: List<CloudflareSetupResource>,
 )
 
+/** The two Control-owned secrets in the Settings draft for a named connection. */
+internal class CloudflareFallbackCredentials(val ownerKey: String, val clientBearer: String) {
+    init {
+        require(CloudflareOAuthConfig.validOwnerKey(ownerKey) && McpBearer.supplied(clientBearer) != null)
+        require(ownerKey != clientBearer)
+    }
+
+    override fun toString() = "CloudflareFallbackCredentials([redacted])"
+
+    companion object {
+        private val random = SecureRandom()
+
+        fun generate(): CloudflareFallbackCredentials {
+            val bytes = ByteArray(32)
+            return try {
+                random.nextBytes(bytes)
+                val owner = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes)
+                random.nextBytes(bytes)
+                CloudflareFallbackCredentials(owner, bytes.toHexString())
+            } finally {
+                bytes.fill(0)
+            }
+        }
+    }
+}
+
 internal class CloudflarePreparedNamedSetup internal constructor(
     val binding: CloudflareNamedBinding,
     val connectorToken: CloudflareSecret,
 ) {
-    // A fresh owner credential is independent of connector and local MCP credentials.
-    private val freshOwner = Base64.getUrlEncoder().withoutPadding()
-        .encodeToString(ByteArray(32).also(SecureRandom()::nextBytes))
+    private val fresh = CloudflareFallbackCredentials.generate()
+
+    /** Retain the shared local controller and the owner of an existing same-origin grant. */
+    fun fallbackForDraft(previous: CloudflareOAuthConfig?, existingClientBearer: String?): CloudflareFallbackCredentials =
+        CloudflareFallbackCredentials(oauthForDraft(previous).ownerKey, existingClientBearer ?: fresh.clientBearer)
+
     fun oauthForDraft(previous: CloudflareOAuthConfig?): CloudflareOAuthConfig =
         previous?.takeIf { it.publicOrigin == binding.publicOrigin }
-            ?: checkNotNull(CloudflareOAuthConfig.fromFields(binding.publicOrigin, freshOwner))
+            ?: checkNotNull(CloudflareOAuthConfig.fromFields(binding.publicOrigin, fresh.ownerKey))
     fun oauthForCommit(previous: StoredCloudflareOAuth?): CloudflareOAuthConfig = oauthForDraft(previous?.config)
     override fun toString() = "CloudflarePreparedNamedSetup([credentials redacted])"
 }
@@ -132,26 +161,22 @@ internal class CloudflareNamedSetup(
             op.finish(created.tunnel, dns)
         }
 
-    fun adopt(account: CloudflareAccount, zone: CloudflareZone, hostname: String, tunnelId: String,
-        journal: CloudflareSetupJournal, calls: CloudflareRequestScope): CloudflareNamedSetupResult =
-        operation(account, zone, hostname, journal, calls) { op ->
-            val tunnel = api.tunnels(account, calls).singleOrNull { it.id == tunnelId && it.remote }
+    fun adopt(reviewed: CloudflareInspectedChoice, journal: CloudflareSetupJournal,
+        calls: CloudflareRequestScope): CloudflareNamedSetupResult {
+        val (account, zone) = reviewed.selection
+        val (selectedTunnel, hostname) = reviewed.choice
+        return operation(account, zone, hostname, journal, calls) { op ->
+            val tunnel = api.tunnels(account, calls).singleOrNull { it.id == selectedTunnel.id && it.remote }
                 ?: throw CloudflareFailure(CloudflareFailure.Kind.INCOMPATIBLE)
-            if (!api.configuration(tunnel, calls).compatible(hostname, loopbackOrigin))
+            val dns = api.dns(zone, hostname, calls).singleOrNull()
+            if (dns == null || dns.id != reviewed.dnsRecordId || dns.type != "CNAME" ||
+                dns.target != "${tunnel.id}.cfargotunnel.com" || !dns.proxied)
                 throw CloudflareFailure(CloudflareFailure.Kind.INCOMPATIBLE)
             op.retain(tunnel, null, CloudflareSetupResource.Provenance.ADOPTED)
-            val existing = api.dns(zone, hostname, calls)
-            val dns = when {
-                existing.isEmpty() -> op.mutate(CloudflareSetupEvent.Step.CREATE_DNS, tunnel.id) {
-                    api.createDns(zone, tunnel, hostname, calls)
-                }.also { op.retain(tunnel, it, CloudflareSetupResource.Provenance.CREATED) }
-                existing.size == 1 && existing.single().let {
-                    it.type == "CNAME" && it.target == "${tunnel.id}.cfargotunnel.com" && it.proxied
-                } -> existing.single().also { op.retain(tunnel, it, CloudflareSetupResource.Provenance.ADOPTED) }
-                else -> throw CloudflareFailure(CloudflareFailure.Kind.CONFLICT)
-            }
-            op.finish(tunnel, dns)
+            op.retain(tunnel, dns, CloudflareSetupResource.Provenance.ADOPTED)
+            op.finish(tunnel, dns, reviewed.configurationFingerprint)
         }
+    }
 
     private fun operation(account: CloudflareAccount, zone: CloudflareZone, hostname: String,
         journal: CloudflareSetupJournal, calls: CloudflareRequestScope,
@@ -195,13 +220,15 @@ internal class CloudflareNamedSetup(
             resources += resource // Preserve returned IDs even if the journal write itself fails.
             record(CloudflareSetupEvent.Resource(resource))
         }
-        fun finish(tunnel: CloudflareTunnel, dns: CloudflareDnsRecord): CloudflarePreparedNamedSetup {
+        fun finish(tunnel: CloudflareTunnel, dns: CloudflareDnsRecord, reviewedFingerprint: String? = null): CloudflarePreparedNamedSetup {
             calls.check()
             val config = api.configuration(tunnel, calls)
-            if (!config.compatible(hostname, loopbackOrigin)) throw CloudflareFailure(CloudflareFailure.Kind.INCOMPATIBLE)
+            val fingerprint = config.fingerprint()
+            if (!config.compatible(hostname, loopbackOrigin) || (reviewedFingerprint != null && fingerprint != reviewedFingerprint))
+                throw CloudflareFailure(CloudflareFailure.Kind.INCOMPATIBLE)
             val token = api.connectorToken(tunnel, calls)
             val binding = CloudflareNamedBinding(account.id, tunnel.id, zone.id, dns.id,
-                "https://$hostname", id, config.fingerprint(), resources.toList())
+                "https://$hostname", id, fingerprint, resources.toList())
             calls.check()
             record(CloudflareSetupEvent.Prepared(binding))
             // The journal can synchronously retire this setup owner. Its durable

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="rc_cloudflare_sign_in">Masuk ke Cloudflare</string>
-    <string name="rc_cloudflare_sign_in_hint">Pilih akun dan domain Anda di Cloudflare. Control mengisi detail koneksi.</string>
+    <string name="rc_cloudflare_sign_in_hint">Masuk ke Cloudflare. Pilih akun dan domain Anda di Cloudflare. Control mengisi detail koneksi.</string>
     <string name="rc_cloudflare_signing_in">Selesaikan proses masuk di browser Anda.</string>
     <string name="rc_cloudflare_choose_connection">Pilih koneksi</string>
     <string name="rc_cloudflare_create_connection">Buat koneksi baru</string>

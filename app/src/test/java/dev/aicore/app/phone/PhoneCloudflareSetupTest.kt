@@ -189,8 +189,13 @@ class PhoneCloudflareSetupTest {
             assertFalse(home.exists())
         }
 
-        fun choices() {
+        fun startListing() {
             begin(); finishLogin(); worker.runNext()
+            until { setup.phase == PhoneCloudflareSetup.Phase.PAGE_LOADING }
+        }
+
+        fun choices() {
+            startListing(); worker.runNext()
             until { setup.phase == PhoneCloudflareSetup.Phase.CHOOSING }
             assertTrue(requests.all { it.first == "GET" })
             assertTrue(journal.isEmpty())
@@ -198,8 +203,7 @@ class PhoneCloudflareSetupTest {
         }
 
         fun existing() {
-            setup.browse(); worker.runNext()
-            until { setup.phase == PhoneCloudflareSetup.Phase.CHOOSING }
+            assertEquals(1, setup.page?.number)
             assertNull(setup.browsingError)
         }
 
@@ -239,6 +243,8 @@ class PhoneCloudflareSetupTest {
         f.attachment = f.setup.attachHost(replacement)
         assertEquals(0, replacement.opened)
         f.finishLogin(); f.worker.runNext()
+        f.until { f.setup.phase == PhoneCloudflareSetup.Phase.PAGE_LOADING }
+        f.worker.runNext()
         f.until { f.setup.phase == PhoneCloudflareSetup.Phase.CHOOSING }
         assertEquals(0, f.host.delivered)
         assertTrue(f.journal.isEmpty())
@@ -350,11 +356,21 @@ class PhoneCloudflareSetupTest {
         assertEquals(0, f.journalOpens); assertTrue(f.journal.isEmpty())
     }
 
-    @Test fun createReviewWith33RemotesNeverEnumeratesCatalogue() = Fixture().use { f ->
-        // The old production eager entry point enumerates this account and fails its 32-remote gate.
-        f.metadata = { envelope(JSONArray().apply { (1..33).forEach { put(tunnel(numberedId(it), true)) } }) }
+    @Test fun firstPageLoadsWithoutSelectingOrInspectingATunnel() = Fixture().use { f ->
         f.choices()
-        f.setup.select(0); f.setup.review()
+        assertEquals(TUNNEL, f.setup.page?.items?.singleOrNull { it.remote }?.id)
+        f.setup.review()
+        f.setup.confirm()
+        assertEquals(PhoneCloudflareSetup.Phase.CHOOSING, f.setup.phase)
+        assertNull(f.setup.reviewedTunnelId)
+        assertEquals(listOf("GET" to "/zones/$ZONE", "GET" to "/accounts/$ACCOUNT/cfd_tunnel"), f.requests)
+        assertEquals(0, f.journalOpens)
+        assertEquals(0, f.host.delivered)
+    }
+
+    @Test fun createReviewCanCancelQueuedAutomaticListing() = Fixture().use { f ->
+        f.startListing()
+        f.setup.select(0); f.setup.review(); f.worker.runNext()
         assertEquals(PhoneCloudflareSetup.Phase.REVIEW, f.setup.phase)
         assertEquals(listOf("GET" to "/zones/$ZONE"), f.requests)
         assertEquals(0, f.historyReads); assertEquals(0, f.journalOpens)
@@ -363,10 +379,7 @@ class PhoneCloudflareSetupTest {
 
     @Test fun createDoesNotDependOnAnyListPermissionAndListFailureKeepsCreate() = Fixture().use { f ->
         f.listStatus = 403
-        f.choices(); f.setup.select(0); f.setup.review()
-        assertEquals(listOf("GET" to "/zones/$ZONE"), f.requests)
-        f.setup.back(); f.setup.browse(); f.worker.runNext()
-        f.until { f.setup.phase == PhoneCloudflareSetup.Phase.CHOOSING }
+        f.choices()
         assertNotNull(f.setup.browsingError)
         assertEquals(2, f.requests.size)
         f.setup.selectCreate(); f.setup.review()
@@ -483,7 +496,7 @@ class PhoneCloudflareSetupTest {
     }
 
     @Test fun pageCompletionAfterCreateAndBackCannotOverwriteOwnerState() = Fixture().use { f ->
-        f.choices(); f.setup.browse(); f.worker.runNext()
+        f.startListing(); f.worker.runNext()
         f.setup.selectCreate(); f.setup.review()
         while (true) (f.main.poll() ?: break).invoke()
         assertEquals(PhoneCloudflareSetup.Phase.REVIEW, f.setup.phase); assertNull(f.setup.page)

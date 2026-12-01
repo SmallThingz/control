@@ -21,11 +21,10 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.LooperMode
 
 /** Actual store reads/writes, Apply sequencing and durable journal acknowledgement.
- * Uses only synthetic private records and framework preferences. No Activity state,
- * provider, listener, HTTP, or full persistPhoneSettings transaction is exercised.
+ * Private synthetic credentials flow through the ordinary stopped-listener settings transaction.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [36], application = Application::class)
+@Config(sdk = [36], application = Application::class, shadows = [StoppedPhoneBridge::class])
 @LooperMode(LooperMode.Mode.PAUSED)
 class NamedSetupSettingsHostTest {
     private lateinit var context: Context
@@ -33,6 +32,7 @@ class NamedSetupSettingsHostTest {
     private lateinit var store: TunnelConfigStore
     private lateinit var journal: CloudflareSetupJournalStore
     private lateinit var prepared: CloudflarePreparedNamedSetup
+    private val clientBearer = "b".repeat(64)
     private val ownerKey = "synthetic-owner-key-" + "x".repeat(32)
     private val token = "synthetic-connector-token"
     private val origin = "https://settings.example.invalid"
@@ -69,6 +69,7 @@ class NamedSetupSettingsHostTest {
         journal.record(CloudflareSetupEvent.Started(operation, account, zone, "settings.example.invalid"))
         resources.forEach { journal.record(CloudflareSetupEvent.Resource(it)) }
         journal.record(CloudflareSetupEvent.Prepared(binding))
+        RememberedControllerStore(context).rotateLocalClientCredential("Test controller", ClientTokenRotation(clientBearer, null))
         persistMatching()
     }
 
@@ -76,6 +77,7 @@ class NamedSetupSettingsHostTest {
         journal.close()
         shadowOf(context.getSystemService(UserManager::class.java)).setUserUnlocked(true)
         listOf(connectorRecord, oauthRecord, recoveryMarker, journalDirectory, pendingSettingsImport(context),
+            File(deviceStorage(context).noBackupFilesDir, "control-native-controller"),
             File(connectorRecord.path + ".new"), File(connectorRecord.path + ".bak")).forEach {
             check(!it.exists() || it.deleteRecursively())
         }
@@ -89,7 +91,7 @@ class NamedSetupSettingsHostTest {
     }
 
     private fun acknowledge(readStore: TunnelConfigStore = store) {
-        journal.acknowledgeCommitted(prepared.binding) { readStore.confirmsPreparedNamedSetup(prepared, ownerKey) }
+        journal.acknowledgeCommitted(prepared.binding) { readStore.confirmsPreparedNamedSetup(prepared, ownerKey, clientBearer) }
     }
 
     private fun assertPending() {
@@ -111,20 +113,67 @@ class NamedSetupSettingsHostTest {
 
     @Test fun successfullyAbsentLegacyModeAcknowledgesWithoutMaterializingAPreference() {
         assertTrue(preferences.edit().remove("cloudflareMode").commit())
-        assertTrue(store.confirmsPreparedNamedSetup(prepared, ownerKey))
+        assertTrue(store.confirmsPreparedNamedSetup(prepared, ownerKey, clientBearer))
         assertTrue(applyPhoneSettingsAndAcknowledge(commit = {}, acknowledge = { acknowledge() }))
         assertTrue(journal.snapshot()!!.committed)
         assertFalse(preferences.contains("cloudflareMode"))
     }
 
+    @Test fun groupedRotationCommitsBothSecretsAndGenerationOrRestoresAllThree() {
+        val controllers = RememberedControllerStore(context)
+        fun local() = (controllers.readLocalClientCredential() as RememberedControllerRead.Ready).value
+        fun stored() = checkNotNull(TunnelConfigStore(context).cloudflareOAuthForExport())
+        val previous = stored()
+        val profileBefore = local().profile.id
+        val connectorBefore = connectorRecord.readBytes()
+        val pair = CloudflareFallbackCredentials.generate()
+        val oauth = checkNotNull(CloudflareOAuthConfig.fromFields(origin, pair.ownerKey))
+        val rotation = ClientTokenRotation(pair.clientBearer, profileBefore)
+        assertEquals(clientBearer, local().bearer)
+        assertEquals(previous.generation, stored().generation)
+
+        // The history validation runs after both credential writes in the actual transaction.
+        fun apply(history: Int? = null) = persistPhoneSettings(context, theme = null, provider = null,
+            chatGpt = null, cloudflare = token, integrations = emptyMap(), clientTokenRotation = rotation,
+            cloudflareOAuth = oauth, historyLimit = history)
+        assertThrows(IllegalArgumentException::class.java) { apply(-1) }
+        assertEquals(clientBearer, local().bearer)
+        assertEquals(profileBefore, local().profile.id)
+        assertEquals(previous.config.ownerKey, stored().config.ownerKey)
+        assertEquals(previous.generation, stored().generation)
+        assertEquals(previous.fallbackClientId, stored().fallbackClientId)
+        assertArrayEquals(connectorBefore, connectorRecord.readBytes())
+        assertFalse(pendingSettingsImport(context).exists())
+
+        apply()
+        assertEquals(pair.clientBearer, local().bearer)
+        assertNotEquals(profileBefore, local().profile.id)
+        assertEquals(pair.ownerKey, stored().config.ownerKey)
+        assertEquals(origin, stored().config.publicOrigin)
+        assertArrayEquals(connectorBefore, connectorRecord.readBytes())
+        val committedGeneration = stored().generation
+        val committedClientId = stored().fallbackClientId
+        assertNotEquals(previous.fallbackClientId, committedClientId)
+        assertNotEquals(previous.generation, committedGeneration)
+        assertTrue(store.confirmsPreparedNamedSetup(prepared, pair.ownerKey, pair.clientBearer))
+        assertFalse(store.confirmsPreparedNamedSetup(prepared, pair.ownerKey, clientBearer))
+
+        persistPhoneSettings(context, theme = null, provider = null, chatGpt = null, cloudflare = token,
+            integrations = emptyMap(), clientTokenRotation = null, cloudflareOAuth = oauth)
+        assertEquals(committedGeneration, stored().generation)
+        assertEquals(committedClientId, stored().fallbackClientId)
+        assertEquals(pair.clientBearer, local().bearer)
+        assertArrayEquals(connectorBefore, connectorRecord.readBytes())
+    }
+
     @Test fun unknownWrongTypeAndQuickModesCannotUsePresentationFallbackAsProof() {
         for (mode in listOf("unknown", "named", "QUICK")) {
             assertTrue(preferences.edit().putString("cloudflareMode", mode).commit())
-            assertFalse(store.confirmsPreparedNamedSetup(prepared, ownerKey))
+            assertFalse(store.confirmsPreparedNamedSetup(prepared, ownerKey, clientBearer))
         }
         assertTrue(preferences.edit().putInt("cloudflareMode", 1).commit())
         assertEquals(CloudflareConnectionMode.NAMED, store.cloudflareMode())
-        assertFalse(store.confirmsPreparedNamedSetup(prepared, ownerKey))
+        assertFalse(store.confirmsPreparedNamedSetup(prepared, ownerKey, clientBearer))
         assertTrue(applyPhoneSettingsAndAcknowledge(commit = {}, acknowledge = { acknowledge() }))
         assertPending()
     }
@@ -132,20 +181,20 @@ class NamedSetupSettingsHostTest {
     @Test fun providerMustBeExplicitlyStoredCloudflare() {
         for (provider in listOf(null, "CHATGPT", "unknown")) {
             assertTrue(preferences.edit().putString("provider", provider).commit())
-            assertFalse(store.confirmsPreparedNamedSetup(prepared, ownerKey))
+            assertFalse(store.confirmsPreparedNamedSetup(prepared, ownerKey, clientBearer))
         }
         assertTrue(preferences.edit().putInt("provider", 1).commit())
-        assertFalse(store.confirmsPreparedNamedSetup(prepared, ownerKey))
+        assertFalse(store.confirmsPreparedNamedSetup(prepared, ownerKey, clientBearer))
     }
 
     @Test fun eachCredentialMismatchLeavesReceiptPending() {
         assertTrue(store.saveCloudflare("different-synthetic-connector"))
-        assertFalse(store.confirmsPreparedNamedSetup(prepared, ownerKey))
+        assertFalse(store.confirmsPreparedNamedSetup(prepared, ownerKey, clientBearer))
         persistMatching()
         store.saveCloudflareOAuth(checkNotNull(CloudflareOAuthConfig.fromFields("https://other.example.invalid", ownerKey)))
-        assertFalse(store.confirmsPreparedNamedSetup(prepared, ownerKey))
+        assertFalse(store.confirmsPreparedNamedSetup(prepared, ownerKey, clientBearer))
         persistMatching()
-        assertFalse(store.confirmsPreparedNamedSetup(prepared, "z".repeat(40)))
+        assertFalse(store.confirmsPreparedNamedSetup(prepared, "z".repeat(40), clientBearer))
         store.saveCloudflareOAuth(checkNotNull(CloudflareOAuthConfig.fromFields(origin, "z".repeat(40))))
         assertTrue(applyPhoneSettingsAndAcknowledge(commit = {}, acknowledge = { acknowledge() }))
         assertPending()
@@ -154,18 +203,18 @@ class NamedSetupSettingsHostTest {
     @Test fun missingMalformedAndCoercedCredentialRecordsCannotAcknowledge() {
         val valid = oauthRecord.readBytes()
         assertTrue(oauthRecord.delete())
-        assertFalse(store.confirmsPreparedNamedSetup(prepared, ownerKey))
+        assertFalse(store.confirmsPreparedNamedSetup(prepared, ownerKey, clientBearer))
         oauthRecord.writeText("not a record")
-        assertFalse(store.confirmsPreparedNamedSetup(prepared, ownerKey))
+        assertFalse(store.confirmsPreparedNamedSetup(prepared, ownerKey, clientBearer))
         for ((field, value) in listOf("schema" to "1", "schema" to 1.5, "ownerKey" to 123, "generation" to "invalid")) {
             oauthRecord.writeText(JSONObject(valid.toString(Charsets.UTF_8)).put(field, value).toString())
-            assertFalse(store.confirmsPreparedNamedSetup(prepared, ownerKey))
+            assertFalse(store.confirmsPreparedNamedSetup(prepared, ownerKey, clientBearer))
         }
         oauthRecord.writeBytes(valid)
         assertTrue(connectorRecord.delete())
-        assertFalse(store.confirmsPreparedNamedSetup(prepared, ownerKey))
+        assertFalse(store.confirmsPreparedNamedSetup(prepared, ownerKey, clientBearer))
         connectorRecord.writeText("invalid token with spaces")
-        assertFalse(store.confirmsPreparedNamedSetup(prepared, ownerKey))
+        assertFalse(store.confirmsPreparedNamedSetup(prepared, ownerKey, clientBearer))
         assertTrue(applyPhoneSettingsAndAcknowledge(commit = {}, acknowledge = { acknowledge() }))
         assertPending()
     }
@@ -173,13 +222,13 @@ class NamedSetupSettingsHostTest {
     @Test fun lockedUnavailableAndThrowingPreferenceReadsCannotAcknowledge() {
         val manager = context.getSystemService(UserManager::class.java)
         shadowOf(manager).setUserUnlocked(false)
-        assertFalse(store.confirmsPreparedNamedSetup(prepared, ownerKey))
+        assertFalse(store.confirmsPreparedNamedSetup(prepared, ownerKey, clientBearer))
         shadowOf(manager).setUserUnlocked(true)
         val unavailable = object : ContextWrapper(context) {
             override fun getApplicationContext(): Context = this
             override fun getSystemService(name: String): Any? = if (name == Context.USER_SERVICE) null else super.getSystemService(name)
         }
-        assertFalse(TunnelConfigStore(unavailable).confirmsPreparedNamedSetup(prepared, ownerKey))
+        assertFalse(TunnelConfigStore(unavailable).confirmsPreparedNamedSetup(prepared, ownerKey, clientBearer))
         val throwingDevice = object : ContextWrapper(deviceStorage(context)) {
             override fun getSharedPreferences(name: String, mode: Int): SharedPreferences = throw IOException("synthetic read failure")
         }
@@ -189,7 +238,7 @@ class NamedSetupSettingsHostTest {
         }
         val throwingStore = TunnelConfigStore(throwing)
         assertEquals(CloudflareConnectionMode.NAMED, throwingStore.cloudflareMode())
-        assertFalse(throwingStore.confirmsPreparedNamedSetup(prepared, ownerKey))
+        assertFalse(throwingStore.confirmsPreparedNamedSetup(prepared, ownerKey, clientBearer))
         assertTrue(applyPhoneSettingsAndAcknowledge(commit = {}, acknowledge = { acknowledge(throwingStore) }))
         assertPending()
     }
@@ -197,16 +246,16 @@ class NamedSetupSettingsHostTest {
     @Test fun pendingImportOrRecoveryMarkerPreventsJoiningPartiallyAppliedRecords() {
         val pending = pendingSettingsImport(context)
         assertTrue(pending.mkdir())
-        assertFalse(store.confirmsPreparedNamedSetup(prepared, ownerKey))
+        assertFalse(store.confirmsPreparedNamedSetup(prepared, ownerKey, clientBearer))
         File(pending, "rollback").writeText("pending")
-        assertFalse(store.confirmsPreparedNamedSetup(prepared, ownerKey))
+        assertFalse(store.confirmsPreparedNamedSetup(prepared, ownerKey, clientBearer))
         assertTrue(applyPhoneSettingsAndAcknowledge(commit = {}, acknowledge = { acknowledge() }))
         assertPending()
         assertTrue(pending.deleteRecursively())
         recoveryMarker.writeText("CLOUDFLARE")
-        assertFalse(store.confirmsPreparedNamedSetup(prepared, ownerKey))
+        assertFalse(store.confirmsPreparedNamedSetup(prepared, ownerKey, clientBearer))
         assertTrue(recoveryMarker.delete())
-        assertTrue(store.confirmsPreparedNamedSetup(prepared, ownerKey))
+        assertTrue(store.confirmsPreparedNamedSetup(prepared, ownerKey, clientBearer))
     }
 
     @Test fun failedActualCredentialWriteSkipsReadbackAndAcknowledgement() {
@@ -224,7 +273,7 @@ class NamedSetupSettingsHostTest {
 
     @Test fun successfulActualCredentialWriteIsReadBeforeAcknowledgement() {
         assertTrue(store.saveCloudflare("previous-synthetic-token"))
-        assertFalse(store.confirmsPreparedNamedSetup(prepared, ownerKey))
+        assertFalse(store.confirmsPreparedNamedSetup(prepared, ownerKey, clientBearer))
         assertTrue(applyPhoneSettingsAndAcknowledge(commit = {
             check(store.saveCloudflare(token))
         }, acknowledge = { acknowledge() }))
@@ -237,7 +286,7 @@ class NamedSetupSettingsHostTest {
         assertTrue(blocked.mkdir())
         File(blocked, "keep-directory").writeText("synthetic write failure")
         assertTrue(applyPhoneSettingsAndAcknowledge(commit = { persistMatching() }, acknowledge = { acknowledge() }))
-        assertTrue(store.confirmsPreparedNamedSetup(prepared, ownerKey))
+        assertTrue(store.confirmsPreparedNamedSetup(prepared, ownerKey, clientBearer))
         assertPending()
         assertTrue(blocked.deleteRecursively())
         assertTrue(applyPhoneSettingsAndAcknowledge(commit = {}, acknowledge = { acknowledge() }))
