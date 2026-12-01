@@ -169,11 +169,24 @@ class PhoneProcessesTest {
                         }
                         worker.soTimeout = 3000
                         remainedLive.countDown()
-                        val write = worker.receive()
-                        assertEquals("write", write.getString("op"))
-                        assertEquals("input 雪\u0000", write.getString("text"))
-                        worker.send(JSONObject().put("type", "ack").put("seq", write.getInt("seq")))
-                        assertEquals(-1, worker.getInputStream().read())
+                        // Losing the beacon allows recovery probes throughout the live exchange.
+                        // The controller's first write can race another probe at this boundary.
+                        var acknowledged = false
+                        while (true) {
+                            val request = try { worker.receive() } catch (_: EOFException) { break }
+                            when (request.getString("op")) {
+                                "take_output" -> worker.send(JSONObject().put("type", "error").put("error", "output_open"))
+                                "write" -> {
+                                    assertFalse("Only the authorized write may reach the worker", acknowledged)
+                                    assertEquals("input 雪\u0000", request.getString("text"))
+                                    assertEquals(0, request.getInt("seq"))
+                                    worker.send(JSONObject().put("type", "ack").put("seq", request.getInt("seq")))
+                                    acknowledged = true
+                                }
+                                else -> throw AssertionError("Unexpected worker operation: ${request.getString("op")}")
+                            }
+                        }
+                        assertTrue("Worker disconnected before acknowledging the authorized write", acknowledged)
                     }
                 } catch (failure: Throwable) {
                     caught.set(failure)
@@ -200,7 +213,9 @@ class PhoneProcessesTest {
                 phoneActionUnlocked(userUnlocked = true, deviceLocked = false, keyguardShowing = true,
                     keyguardSecure = false, allowNonsecureKeyguard = true)
             })
+            assertEquals("Authorized write result: ${caught.get()}", "completed", accepted.outcome)
             assertEquals("ack", accepted.report?.getString("type"))
+            assertEquals(0, accepted.report?.getInt("seq"))
             val admission = manager.admission()
             manager.revokeRuns()
             assertEquals("cancelled", manager.run(id, "android", 11316, start(), now() + 1000, admission).outcome)
