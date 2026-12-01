@@ -2,11 +2,14 @@ package app.smallthingz.mcp.provider;
 
 import android.app.Activity;
 import android.content.ComponentName;
-import android.content.pm.ServiceInfo;
-import android.view.MotionEvent;
 import android.content.pm.PackageManager;
+import android.content.pm.ServiceInfo;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.Gravity;
+import android.view.MotionEvent;
+import android.view.Window;
+import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.LinearLayout;
@@ -22,7 +25,8 @@ public final class McpConsentActivity extends Activity {
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         setResult(RESULT_CANCELED);
-        getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        Window window = getWindow();
+        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         final CharSequence label, providerLabel;
         try {
             pending = Grants.get(this).current(getIntent().getStringExtra(McpProviderService.TOKEN),
@@ -62,7 +66,7 @@ public final class McpConsentActivity extends Activity {
         scroll.addView(scopes);
         body.addView(scroll, new LinearLayout.LayoutParams(-1, -2, 1));
         LinearLayout actions = new LinearLayout(this);
-        actions.setGravity(Gravity.END);
+        actions.setOrientation(LinearLayout.HORIZONTAL);
         Button deny = new Button(this);
         deny.setText(R.string.mcp_consent_deny);
         deny.setOnClickListener(v -> finish());
@@ -71,10 +75,24 @@ public final class McpConsentActivity extends Activity {
         allow.setFilterTouchesWhenObscured(true);
         allow.setOnTouchListener((v, event) -> (event.getFlags() & MotionEvent.FLAG_WINDOW_IS_PARTIALLY_OBSCURED) != 0);
         allow.setOnClickListener(v -> approve());
-        actions.addView(deny);
-        actions.addView(allow);
+        // Share the available width so a large label cannot push the other decision offscreen.
+        for (Button decision : new Button[]{deny, allow}) {
+            decision.setMaxLines(Integer.MAX_VALUE);
+            decision.setHorizontallyScrolling(false);
+            actions.addView(decision, new LinearLayout.LayoutParams(0, -2, 1));
+        }
         body.addView(actions);
         setContentView(body);
+        // Keep the floating theme's width policy and let the scroll body absorb the height limit.
+        window.setLayout(WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT);
+        window.setGravity(Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+        window.setWindowAnimations(R.style.McpConsentWindowAnimations);
+        if (Build.VERSION.SDK_INT >= 30) {
+            WindowManager.LayoutParams attributes = window.getAttributes();
+            attributes.setFitInsetsTypes(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+            attributes.setFitInsetsSides(WindowInsets.Side.all());
+            window.setAttributes(attributes);
+        }
     }
 
     private static String safeLabel(CharSequence label) {

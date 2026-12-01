@@ -130,7 +130,7 @@ For an already-open native dialog, expose its app-owned state instead of driving
 
 When the user enables the provider in Control, the SDK consent screen identifies the requester, provider and tools. Allow records one grant in the SDK ledger. Later calls within that grant use the recorded approval. Grants bind the caller's UID, package, installation time and current signing certificates to the service and approved tool fingerprints. Changing a tool's schema, scope text or `scopeVersion` requires fresh approval for that tool. Increment `scopeVersion` whenever behavior widens without another descriptor change.
 
-In the provider's settings, load the immutable approval list off the main thread. Show each recorded installation's `packageName` and approved `scopeNames`. These rows describe recorded approvals, including after restart. The SDK checks the current installation and catalog when admitting work.
+Give users one **Connected apps** list in provider settings. If your app already manages connections, integrate the SDK approvals into that screen. Load the immutable approval list off the main thread. Show each recorded installation's `packageName` and approved `scopeNames`. These rows describe recorded approvals, including after restart. The SDK checks the current installation and catalog when admitting work.
 
 ```java
 List<McpApproval> clients = McpProviderService.approvedClients(context, MyProvider.class);
@@ -148,7 +148,7 @@ Alternatively, revoke every caller of this service:
 McpProviderService.revokeAll(context, MyProvider.class);
 ```
 
-The sample’s **Approved clients** list shows the package, install time, UID, abbreviated signing ID and approved tools for each recorded installation. **Revoke access** acts on one row. **Revoke all MCP access** applies to the service. The list refreshes on resume and after successful revocation. [Sample approval UI](../samples/mcp-provider/src/main/java/app/smallthingz/mcp/sample/ApprovedClientsView.java).
+The sample’s **Connected apps** list shows the package, install time, UID, abbreviated signing ID and approved tools for each recorded installation. **Revoke access** acts on one row. **Revoke all MCP access** applies to the service. The list refreshes on resume and after successful revocation. [Sample approval UI](../samples/mcp-provider/src/main/java/app/smallthingz/mcp/sample/ApprovedClientsView.java).
 
 Revocation returns after persistence succeeds and throws if it fails. Durable grants survive provider process restart. When the SDK opens its own schema v1 database, it adds the job-reference table in place and preserves its recorded approvals and revocation history.
 
@@ -205,6 +205,6 @@ Tool catalogs are paginated within Control's receipt limit. Large results should
   :android-mcp-provider:assembleRelease :samples:mcp-provider:assembleDebug
 ```
 
-Install the sample in an ordinary test environment, open it, and enable it in Control Integrations. Approve its SDK-owned consent dialog. Read `get_status`, call `set_show_details` and read it back. With the sample focused, call `open_status_dialog` and dismiss it. In **Approved clients**, find Control and tap its **Revoke access** button. Verify the row disappears after refresh and further calls are denied. Re-enable with fresh consent, then turn access off in Control to exercise revocation from the client.
+Install the sample in an ordinary test environment, open it, and enable it in Control Integrations. Approve its SDK-owned consent dialog. Read `get_status`, call `set_show_details` and read it back. With the sample focused, call `open_status_dialog` and dismiss it. In **Connected apps**, find Control and tap its **Revoke access** button. Verify the row disappears after refresh and further calls are denied. Re-enable with fresh consent, then turn access off in Control to exercise revocation from the client.
 
 Local unit and component tests do not by themselves establish installed, cross-app Binder or user-consent acceptance. Keep those results distinct when qualifying an app.

@@ -1,0 +1,6 @@
+<resources>
+    <style name="McpConsentWindowAnimations">
+        <item name="android:windowEnterAnimation">@anim/mcp_consent_enter</item>
+        <item name="android:windowExitAnimation">@anim/mcp_consent_exit</item>
+    </style>
+</resources>

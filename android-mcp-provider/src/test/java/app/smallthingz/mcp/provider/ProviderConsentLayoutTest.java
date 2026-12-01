@@ -1,5 +1,6 @@
 package app.smallthingz.mcp.provider;
 
+import android.app.Activity;
 import android.content.ComponentName;
 import android.content.Intent;
 import android.graphics.Bitmap;
@@ -8,13 +9,19 @@ import android.graphics.Rect;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.text.Layout;
+import android.view.Gravity;
 import android.view.InputDevice;
 import android.view.InputEvent;
 import android.view.KeyCharacterMap;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.WindowInsets;
+import android.view.WindowManager;
 import android.view.accessibility.AccessibilityNodeInfo;
+import android.view.animation.Animation;
+import android.view.animation.AnimationUtils;
+import android.view.animation.Transformation;
 import android.widget.Button;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -41,10 +48,16 @@ import static org.robolectric.Shadows.shadowOf;
 @Config(qualifiers = "en-rUS-w320dp-h480dp-port-mdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 public class ProviderConsentLayoutTest extends ProviderTestFixture {
-    @Test public void compactConsent() throws Exception { verifyConsent(1f); }
-    @Test public void compactConsentWithLargeText() throws Exception { verifyConsent(2f); }
+    @Test public void compactConsent() throws Exception { verifyConsent(320, 1f, false); }
+    @Test public void compactConsentWithLargeText() throws Exception { verifyConsent(320, 2f, false); }
 
-    private void verifyConsent(float scale) throws Exception {
+    @Test
+    @Config(qualifiers = "en-rUS-w411dp-h800dp-port-mdpi")
+    public void normalConsentIsBottomAlignedAndApprovesFromTheVisibleAction() throws Exception {
+        verifyConsent(411, 1f, true);
+    }
+
+    private void verifyConsent(int width, float scale, boolean approve) throws Exception {
         float originalScale = app.getResources().getConfiguration().fontScale;
         RuntimeEnvironment.setFontScale(scale);
         ActivityController<McpConsentActivity> owner = null;
@@ -68,7 +81,19 @@ public class ProviderConsentLayoutTest extends ProviderTestFixture {
             McpConsentActivity activity = owner.get();
             assertFalse(activity.isFinishing());
             assertTrue(activity.hasWindowFocus());
-            assertEquals(320, activity.getResources().getConfiguration().screenWidthDp);
+            assertEquals(width, activity.getResources().getConfiguration().screenWidthDp);
+            WindowManager.LayoutParams window = activity.getWindow().getAttributes();
+            assertEquals("Anchor the floating window at the safe bottom edge",
+                Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL, window.gravity);
+            assertEquals(R.style.McpConsentWindowAnimations, window.windowAnimations);
+            assertBottomAnimations(activity, window.windowAnimations);
+            assertEquals(WindowManager.LayoutParams.WRAP_CONTENT, window.width);
+            assertEquals(WindowManager.LayoutParams.WRAP_CONTENT, window.height);
+            assertEquals(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout(), window.getFitInsetsTypes());
+            assertEquals(WindowInsets.Side.all(), window.getFitInsetsSides());
+            assertTrue((window.flags & WindowManager.LayoutParams.FLAG_SECURE) != 0);
+            assertTrue(decor.getWidth() > width / 2);
+            assertTrue(decor.getWidth() <= width);
             assertEquals(scale, activity.getResources().getConfiguration().fontScale, 0f);
             assertEquals(View.VISIBLE, decor.getWindowVisibility());
             ScrollView scroll = activity.findViewById(R.id.mcp_consent_scope_scroll);
@@ -79,7 +104,8 @@ public class ProviderConsentLayoutTest extends ProviderTestFixture {
                 pm.getApplicationLabel(pm.getServiceInfo(component, 0).applicationInfo), pending.service);
             Button deny = Button.class.cast(text(decor, activity.getString(R.string.mcp_consent_deny)));
             Button allow = Button.class.cast(text(decor, activity.getString(R.string.mcp_consent_allow)));
-            capture(decor, "compact-" + (int) scale + "x-top");
+            String captureName = width == 320 ? "compact-" + (int) scale + "x" : "normal";
+            capture(decor, captureName + "-top");
             TextView title = decor.findViewById(android.R.id.title);
             assertNotNull("Platform dialog title", title);
             assertEquals(activity.getString(R.string.mcp_consent_title), title.getText().toString());
@@ -103,13 +129,16 @@ public class ProviderConsentLayoutTest extends ProviderTestFixture {
                         visible.top <= top && visible.bottom >= bottom);
                 }
             }
-            assertTrue("fixture must require scrolling", scroll.canScrollVertically(-1) || scroll.canScrollVertically(1));
+            if (width == 320) {
+                assertTrue("compact fixture must require scrolling",
+                    scroll.canScrollVertically(-1) || scroll.canScrollVertically(1));
+            }
             scroll.scrollTo(0, scroll.getChildAt(0).getHeight());
             idle();
-            assertTrue(scroll.getScrollY() > 0);
+            if (width == 320) assertTrue(scroll.getScrollY() > 0);
             assertFalse(scroll.canScrollVertically(1));
             McpTool last = tools.get(tools.size() - 1);
-            capture(decor, "compact-" + (int) scale + "x-last-scope");
+            capture(decor, captureName + "-last-scope");
             assertFullyVisible(text(scroll, last.name + "\n" + last.scope));
             assertDecisions(scroll, deny, allow);
 
@@ -123,10 +152,47 @@ public class ProviderConsentLayoutTest extends ProviderTestFixture {
             assertSame("Shift+Tab returns to Deny", deny, decor.findFocus());
             assertSame(pending, grants.current(pending.token, pending.activity, app));
             assertFalse(grants.read(pending.service, caller).permits(last));
+            assertTrue(allow.getFilterTouchesWhenObscured());
+            if (approve) {
+                assertTrue(allow.performAccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK, null));
+                assertTrue(activity.isFinishing());
+                assertEquals(Activity.RESULT_OK, shadowOf(activity).getResultCode());
+                assertTrue(grants.read(pending.service, caller).permits(last));
+                assertThrows(SecurityException.class, () -> grants.current(pending.token, pending.activity, app));
+            }
         } finally {
             if (owner != null) owner.pause().stop().destroy();
             RuntimeEnvironment.setFontScale(originalScale);
         }
+    }
+
+    private static void assertBottomAnimations(Activity activity, int style) {
+        var attributes = activity.obtainStyledAttributes(style, new int[]{
+            android.R.attr.windowEnterAnimation, android.R.attr.windowExitAnimation});
+        try {
+            assertTranslation(activity, attributes.getResourceId(0, 0), 100f, 0f);
+            assertTranslation(activity, attributes.getResourceId(1, 0), 0f, 100f);
+        } finally {
+            attributes.recycle();
+        }
+    }
+
+    private static void assertTranslation(Activity activity, int resId, float fromY, float toY) {
+        assertNotEquals(0, resId);
+        Animation animation = AnimationUtils.loadAnimation(activity, resId);
+        animation.initialize(200, 100, 320, 480);
+        assertTrue(animation.getDuration() > 0);
+        animation.setStartTime(1);
+        Transformation frame = new Transformation();
+        float[] point = {0f, 0f};
+        animation.getTransformation(1, frame);
+        frame.getMatrix().mapPoints(point);
+        assertArrayEquals(new float[]{0f, fromY}, point, 0.01f);
+        frame.clear();
+        point[0] = point[1] = 0f;
+        animation.getTransformation(1 + animation.getDuration(), frame);
+        frame.getMatrix().mapPoints(point);
+        assertArrayEquals(new float[]{0f, toY}, point, 0.01f);
     }
 
     private static TextView text(View view, String value) {
