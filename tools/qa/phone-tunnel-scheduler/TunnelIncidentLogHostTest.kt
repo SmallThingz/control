@@ -131,9 +131,46 @@ class TunnelIncidentLogHostTest {
         assertBounded(directory)
     }
 
-    private fun syntheticContext(pid: Int): Context {
+    @Test fun probeAndEnvironment() {
+        val app = syntheticContext(pid = FIRST_PID)
+        val probe = syntheticContext(pid = FIRST_PID, storage = "probe-no-backup")
+        val blocked = syntheticContext(pid = FIRST_PID, storage = "blocked-no-backup")
+        val appDirectory = app.noBackupFilesDir.resolve("control-diagnostics")
+        val probeDirectory = probe.noBackupFilesDir.resolve("control-diagnostics")
+        val blocker = blocked.noBackupFilesDir.resolve("control-diagnostics")
+        assertTrue(blocker.createNewFile())
+        val key = "RC_TUNNEL_DIAGNOSTICS_DIR"
+        val environment = mutableMapOf(key to "stale-value", "UNRELATED_FIXTURE_KEY" to "unchanged")
+
+        TunnelIncidentLog.configureLauncherEnvironment(probe, environment)
+        assertEquals(probeDirectory, File(requireNotNull(environment[key])))
+        assertEquals("unchanged", environment["UNRELATED_FIXTURE_KEY"])
+        TunnelIncidentLog.configureLauncherEnvironment(blocked, environment)
+        assertFalse(environment.containsKey(key))
+        assertEquals(mapOf("UNRELATED_FIXTURE_KEY" to "unchanged"), environment)
+        assertTrue(blocker.isFile)
+
+        TunnelIncidentLog.diagnosticProbe(probe)
+        val first = record(app, BridgeLifecycleReason.BOOT)
+        TunnelIncidentLog.diagnosticProbe(probe)
+        val last = record(app, BridgeLifecycleReason.SESSION_END)
+        await { rows(appDirectory).lastOrNull()?.elapsed == last }
+        assertEquals(listOf(first, last), rows(appDirectory).map(Row::elapsed))
+        assertEquals(listOf("boot", "session_end"), rows(appDirectory).map(Row::reason))
+
+        val probeFile = probeDirectory.resolve("tunnel-current.log")
+        val probeRows = probeFile.readLines()
+        assertEquals(2, probeRows.size)
+        val shape = Regex("time_ms=[0-9]+ elapsed_ms=[0-9]+ uid=$UID pid=$FIRST_PID source=java stage=diagnostic_probe")
+        assertTrue("Probe must retain only the fixed event and caller metadata", probeRows.all(shape::matches))
+        assertEquals(2, ShadowLog.getLogsForTag("PhoneTunnel").count { it.msg == "stage=diagnostic_probe" })
+        assertTrue("The diagnostic helper must use the supplied private context",
+            probeFile.canonicalFile.parentFile != appDirectory.canonicalFile)
+    }
+
+    private fun syntheticContext(pid: Int, storage: String = "device-no-backup"): Context {
         val sandbox = Path.of(requireNotNull(System.getProperty("control.incident.sandbox"))).toRealPath()
-        val privateRoot = sandbox.resolve("device-no-backup")
+        val privateRoot = sandbox.resolve(storage)
         Files.createDirectories(privateRoot)
         assertTrue(privateRoot.toRealPath().startsWith(sandbox))
         ShadowProcess.setUid(UID)
@@ -235,7 +272,7 @@ class TunnelIncidentLogHostTest {
         )
 
         @JvmStatic fun main(args: Array<String>) {
-            require(args.size == 1 && args[0] in setOf("seed", "reopen"))
+            require(args.size == 1 && args[0] in setOf("seed", "reopen", "probeAndEnvironment"))
             val result = JUnitCore().run(Request.method(TunnelIncidentLogHostTest::class.java, args[0]))
             result.failures.forEach { System.err.println(it.trace) }
             println("recorder phase=${args[0]} run=${result.runCount} failures=${result.failureCount}" +
