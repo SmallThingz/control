@@ -4,5 +4,6 @@
     <string name="rc_cloudflare_mode_named">名前付きトンネル</string>
     <string name="rc_cloudflare_mode_quick">一時リンク</string>
     <string name="rc_cloudflare_quick_help">セッションを開始すると、アカウントやドメインなしで一時的な Cloudflare リンクを作成できます。アドレスはセッションごとに変わります。一時リンクは短時間の利用向けで、サーバー送信イベントのストリームには対応していません。</string>
+    <string name="rc_cloudflare_quick_start_failed">Cloudflare の一時リンクが利用可能になりませんでした。インターネット接続を確認し、時間をおいてからセッションを開始してください。</string>
     <string name="rc_cloudflare_quick_connect">セッションの HTTPS MCP アドレスを ChatGPT の Plugins に追加し、Control で接続リクエストを確認してください。セッションが終了すると、リンクは使えなくなります。</string>
 </resources>

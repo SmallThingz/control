@@ -460,22 +460,22 @@ internal class PhoneSession(
         override fun ownsLease(lease: PendingOAuthLease): Boolean =
             active && oauthLease === lease && quickOAuth && LocalPhoneBridge.shared.ownsOAuthLease(this@PhoneSession, lease)
 
-        override fun onState(owner: Any, ticket: Long, lease: PendingOAuthLease?, state: PhoneTunnel.State, publicOrigin: String?) {
+        override fun onState(owner: Any, ticket: Long, lease: PendingOAuthLease?, state: PhoneTunnel.State, phase: QuickLinkPhase) {
             if (owner !== this@PhoneSession || !quickOAuth || lease != null && oauthLease !== lease) return
             main.post {
                 if (!active || current !== this@PhoneSession || quickTicket?.let { it != ticket } == true) return@post
                 quickTicket = ticket
-                if (state == PhoneTunnel.State.DISCONNECTED) stop(app.getString(R.string.rc_diag_bridge_disconnected))
+                if (state == PhoneTunnel.State.DISCONNECTED) stop(phase.feedback(app))
                 else updateTunnelStatus()
             }
         }
 
-        override fun retireLease(owner: Any, ticket: Long, lease: PendingOAuthLease, finished: () -> Unit) {
+        override fun retireLease(owner: Any, ticket: Long, lease: PendingOAuthLease, phase: QuickLinkPhase, finished: () -> Unit) {
             if (owner !== this@PhoneSession || oauthLease !== lease || !quickOAuth) return
             // This callback is issued only after the owning connector/readers/waiter are reaped.
             retirementMain.post {
                 if (oauthLease !== lease || quickTicket?.let { it != ticket } == true) return@post
-                if (active) stop(app.getString(R.string.rc_diag_bridge_disconnected))
+                if (active) stop(phase.feedback(app))
                 retireQuickListener(lease, finished)
             }
         }

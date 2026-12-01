@@ -133,14 +133,14 @@ public class QuickStopRestartHostTest {
             accepted = tunnel.startQuick(owner, lease, new PhoneTunnel.QuickOwnerPort() {
                 @Override public boolean ownsLease(PendingOAuthLease candidate) { return candidate == lease; }
                 @Override public void retireLease(Object captured, long ticket, PendingOAuthLease candidate,
-                        Function0<Unit> finished) {
+                        QuickLinkPhase phase, Function0<Unit> finished) {
                     assertSame(owner, captured);
                     assertSame(lease, candidate);
                     retiringListener.countDown();
                     listenerReleased.thenRun(finished::invoke);
                 }
                 @Override public void onState(Object captured, long ticket, PendingOAuthLease candidate,
-                        PhoneTunnel.State state, String origin) {
+                        PhoneTunnel.State state, QuickLinkPhase phase) {
                     if (state == PhoneTunnel.State.STOPPED) stopped.countDown();
                 }
             });

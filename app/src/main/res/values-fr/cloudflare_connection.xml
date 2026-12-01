@@ -4,5 +4,6 @@
     <string name="rc_cloudflare_mode_named">Tunnel nommé</string>
     <string name="rc_cloudflare_mode_quick">Lien temporaire</string>
     <string name="rc_cloudflare_quick_help">Démarrez une session pour créer un lien Cloudflare temporaire sans compte ni domaine. L’adresse change à chaque session. Les liens temporaires sont destinés à un usage de courte durée et ne prennent pas en charge les flux d’événements envoyés par le serveur.</string>
+    <string name="rc_cloudflare_quick_start_failed">Le lien Cloudflare temporaire n’est pas devenu disponible. Vérifiez votre connexion Internet et réessayez de démarrer la session plus tard.</string>
     <string name="rc_cloudflare_quick_connect">Ajoutez l’adresse HTTPS MCP de la session dans la section Plugins de ChatGPT, puis examinez la demande de connexion dans Control. Le lien cesse de fonctionner à la fin de la session.</string>
 </resources>

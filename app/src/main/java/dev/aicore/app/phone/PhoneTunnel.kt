@@ -52,8 +52,8 @@ internal object PhoneTunnel {
         /** Complete only after this lease's actual session and matching listener retire.
          * Idempotent for an already retired captured lease; never stop another owner.
          */
-        fun retireLease(owner: Any, ticket: Long, lease: PendingOAuthLease, finished: () -> Unit)
-        fun onState(owner: Any, ticket: Long, lease: PendingOAuthLease?, state: State, publicOrigin: String?)
+        fun retireLease(owner: Any, ticket: Long, lease: PendingOAuthLease, phase: QuickLinkPhase, finished: () -> Unit)
+        fun onState(owner: Any, ticket: Long, lease: PendingOAuthLease?, state: State, phase: QuickLinkPhase)
     }
     private class QuickAttempt(val ticket: Long, val lease: PendingOAuthLease) {
         var child: QuickCloudflareConnector.Child? = null
@@ -64,19 +64,19 @@ internal object PhoneTunnel {
         var retired = false
     }
     private class QuickRun(val owner: Any, val port: QuickOwnerPort, initial: QuickAttempt) {
-        val stopping = AtomicBoolean(false)
+        val link = QuickLinkProgress()
         @Volatile var attempt: QuickAttempt? = initial
         @Volatile var ticket: Long = initial.ticket
         var wake = 0L
     }
     private val quick = AtomicReference<QuickRun?>()
-    val quickClosePending: Boolean get() = quick.get()?.stopping?.get() == true
+    val quickClosePending: Boolean get() = quick.get()?.link?.phase?.closing == true
     private class QuickEndpoint(val run: QuickRun, val attempt: QuickAttempt, val origin: String)
     private val quickEndpoint = AtomicReference<QuickEndpoint?>()
     data class QuickConnectionDetails(val mcpUrl: String, val fallbackClientId: String)
 
     val quickConnectionDetails: QuickConnectionDetails? get() = quickEndpoint.get()?.takeIf {
-        quick.get() === it.run && it.run.attempt === it.attempt && !it.run.stopping.get() &&
+        quick.get() === it.run && it.run.attempt === it.attempt && !it.run.link.phase.closing &&
             !it.attempt.failed.get() && !it.attempt.lease.closed.get()
     }?.let { endpoint ->
         endpoint.attempt.lease.quickFallbackClientId?.let { QuickConnectionDetails("${endpoint.origin}/mcp", it) }
@@ -176,7 +176,7 @@ internal object PhoneTunnel {
                 if (quick.get() !== run) return@execute
                 val attempt = QuickAttempt(++generation, initialLease)
                 run.ticket = attempt.ticket; run.attempt = attempt
-                if (run.stopping.get()) cleanupQuick(run, attempt) else launchQuick(run, attempt)
+                if (run.link.phase.closing) cleanupQuick(run, attempt) else launchQuick(run, attempt)
             }
         } catch (_: Exception) { quick.compareAndSet(run, null); return false }
         return true
@@ -185,7 +185,7 @@ internal object PhoneTunnel {
     /** Gate revocation precedes queued work, including Stop during launch/activation. */
     fun stopQuick(owner: Any) {
         val run = quick.get()?.takeIf { it.owner === owner } ?: return
-        run.stopping.set(true)
+        run.link.close(requested = true)
         run.attempt?.lease?.let { runCatching { it.closeGate() } }
         worker.execute {
             if (quick.get() !== run) return@execute
@@ -203,7 +203,7 @@ internal object PhoneTunnel {
 
     private fun quickCurrent(run: QuickRun, attempt: QuickAttempt): Boolean =
         quick.get() === run && run.attempt === attempt && run.ticket == attempt.ticket &&
-            !run.stopping.get() && !attempt.failed.get() && !attempt.lease.closed.get()
+            !run.link.phase.closing && !attempt.failed.get() && !attempt.lease.closed.get()
 
     private fun quickOwned(run: QuickRun, attempt: QuickAttempt): Boolean =
         quickCurrent(run, attempt) && runCatching { run.port.ownsLease(attempt.lease) }.getOrDefault(false)
@@ -211,7 +211,7 @@ internal object PhoneTunnel {
     private fun launchQuick(run: QuickRun, attempt: QuickAttempt) {
         val context = app
         if (context == null || !quickSelected(context) || !quickOwned(run, attempt)) {
-            run.stopping.set(true); cleanupQuick(run, attempt); return
+            run.link.close(requested = true); cleanupQuick(run, attempt); return
         }
         publishQuick(run, attempt, State.STARTING, null)
         try {
@@ -254,7 +254,7 @@ internal object PhoneTunnel {
     private fun pollQuick(run: QuickRun, attempt: QuickAttempt) {
         if (quick.get() !== run || run.attempt !== attempt) return
         val context = app
-        if (context == null || !quickSelected(context)) run.stopping.set(true)
+        if (context == null || !quickSelected(context)) run.link.close(requested = true)
         val child = attempt.child
         if (!quickOwned(run, attempt) || child == null || !child.isAlive) { cleanupQuick(run, attempt); return }
         val healthy = healthy(child.metricsPort, "ready")
@@ -276,7 +276,7 @@ internal object PhoneTunnel {
 
     private fun cleanupQuick(run: QuickRun, attempt: QuickAttempt) {
         if (quick.get() !== run || run.attempt !== attempt) return
-        run.stopping.set(true)
+        val phase = run.link.close(requested = false)
         attempt.failed.set(true)
         runCatching { attempt.lease.closeGate() }
         attempt.child?.closeOutput()
@@ -290,7 +290,7 @@ internal object PhoneTunnel {
         if (!attempt.retirementRequested) {
             attempt.retirementRequested = true
             try {
-                run.port.retireLease(run.owner, attempt.ticket, attempt.lease) {
+                run.port.retireLease(run.owner, attempt.ticket, attempt.lease, phase) {
                     worker.execute {
                         attempt.retired = true
                         if (quick.get() === run && run.attempt === attempt) cleanupQuick(run, attempt)
@@ -310,15 +310,15 @@ internal object PhoneTunnel {
         state = State.STOPPED
         if (!quick.compareAndSet(run, null)) return
         BridgeAvailabilityService.quickTunnelRetired()
-        runCatching { run.port.onState(run.owner, run.ticket, null, State.STOPPED, null) }
+        runCatching { run.port.onState(run.owner, run.ticket, null, State.STOPPED, run.link.phase) }
         if (bearer != null) restart(ChildReason.QUICK_RETIRED)
     }
 
     private fun publishQuick(run: QuickRun, attempt: QuickAttempt, value: State, origin: String?) {
         if (quick.get() !== run || run.attempt !== attempt) return
-        if (origin != null && !quickOwned(run, attempt)) return
+        if (origin != null && (!quickOwned(run, attempt) || !run.link.markReady())) return
         state = value; quickEndpoint.set(origin?.let { QuickEndpoint(run, attempt, it) })
-        runCatching { run.port.onState(run.owner, attempt.ticket, attempt.lease, value, origin) }
+        runCatching { run.port.onState(run.owner, attempt.ticket, attempt.lease, value, run.link.phase) }
     }
 
     private fun scheduleQuick(run: QuickRun, seconds: Long, work: () -> Unit) {
