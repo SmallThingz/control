@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.app.Application;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.graphics.Rect;
 import android.os.Bundle;
 import android.os.Looper;
 import android.os.SystemClock;
@@ -95,6 +96,16 @@ public class PhoneHistoryLimitHostTest {
             settle();
             assertEquals(overlay.getBottom(), setting[0].getRow().getTop());
             assertEquals(rows.getHeight(), setting[0].getRow().getBottom());
+            assertEquals(rows.getWidth(), setting[0].getRow().getWidth());
+            assertEquals(rows.getWidth(), overlay.getWidth());
+            var joinedRow = setting[0].getRow();
+            assertNotNull(joinedRow.getForeground());
+            var seam = Bitmap.createBitmap(joinedRow.getWidth(), 2, Bitmap.Config.ARGB_8888);
+            try {
+                joinedRow.getForeground().draw(new Canvas(seam));
+                assertNotEquals(0, seam.getPixel(seam.getWidth() / 2, 0));
+                assertEquals(0, seam.getPixel(seam.getWidth() / 2, 1));
+            } finally { seam.recycle(); }
             String title = activity.getString(R.string.rc_settings_tool_history_limit);
             assertEquals("Tool call history limit", title);
             assertTrue(setting[0].getRow().getTitleView().isShown());
@@ -123,12 +134,10 @@ public class PhoneHistoryLimitHostTest {
             assertEquals(Integer.valueOf(8192), draft.getSelected());
 
             View pointerRoot = (View) slider.getParent();
-            long down = SystemClock.uptimeMillis();
-            for (int action : new int[] {MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP}) {
-                var event = MotionEvent.obtain(down, down + action, action, 1f, pointerRoot.getHeight() / 2f, 0);
-                try { assertTrue(pointerRoot.dispatchTouchEvent(event)); }
-                finally { event.recycle(); }
-            }
+            assertTrue(slider.getWidth() > 0 && slider.getHeight() > 0);
+            assertEquals(slider.getWidth(), pointerRoot.getWidth());
+            assertEquals(slider.getHeight(), pointerRoot.getHeight());
+            tap(pointerRoot, 1f);
             assertEquals(Integer.valueOf(256), draft.getSelected());
 
             var args = new Bundle();
@@ -137,12 +146,52 @@ public class PhoneHistoryLimitHostTest {
             assertEquals(List.of(8192, 256, 65536), events);
             assertEquals("65,536", setting[0].getRow().getValueView().getText().toString());
 
+            section.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+            settle();
+            assertEquals(View.LAYOUT_DIRECTION_RTL, step.getLayoutDirection());
+            assertTrue(step.requestFocusFromTouch());
+            assertTrue(activity.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_RIGHT)));
+            activity.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_DPAD_RIGHT));
+            assertEquals(Integer.valueOf(32768), draft.getSelected());
+
+            long drag = SystemClock.uptimeMillis();
+            float width = pointerRoot.getWidth();
+            touch(pointerRoot, drag, drag, MotionEvent.ACTION_DOWN, 1f);
+            touch(pointerRoot, drag, drag + 16, MotionEvent.ACTION_MOVE, width / 2f);
+            int midpoint = draft.displayed(4096);
+            touch(pointerRoot, drag, drag + 32, MotionEvent.ACTION_MOVE, width - 1f);
+            touch(pointerRoot, drag, drag + 48, MotionEvent.ACTION_UP, width - 1f);
+            int dragged = draft.displayed(4096);
+            assertTrue("Rightward RTL drag lowers the capacity", dragged < midpoint);
+            assertEquals(dragged, PhoneHistoryLimit.INSTANCE.capacity(PhoneHistoryLimit.INSTANCE.step(dragged)));
+            String value = java.text.NumberFormat.getIntegerInstance(
+                activity.getResources().getConfiguration().getLocales().get(0)).format(dragged);
+            assertEquals(value, setting[0].getRow().getValueView().getText().toString());
+
+            Rect visible = new Rect();
+            assertTrue(pointerRoot.getGlobalVisibleRect(visible));
+            assertEquals(pointerRoot.getWidth(), visible.width());
+            assertEquals(pointerRoot.getHeight(), visible.height());
+            tap(pointerRoot, width - 1f);
+            assertEquals(Integer.valueOf(256), draft.getSelected());
+            assertEquals("256", setting[0].getRow().getValueView().getText().toString());
+            assertEquals("256", slider.createAccessibilityNodeInfo().getStateDescription().toString());
+            tap(pointerRoot, 1f);
+            assertEquals(Integer.valueOf(65536), draft.getSelected());
+            assertEquals("65,536", setting[0].getRow().getValueView().getText().toString());
+            assertEquals("65,536", slider.createAccessibilityNodeInfo().getStateDescription().toString());
+
             allowed[0] = false;
+            int admittedEvents = events.size();
             slider.performAccessibilityAction(AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD, null);
+            assertEquals(admittedEvents, events.size());
             assertEquals(Integer.valueOf(65536), draft.getSelected());
             draft.discard();
             setting[0].bind(draft.displayed(4096), false);
             assertFalse(slider.isEnabled());
+            allowed[0] = true;
+            assertFalse(slider.performAccessibilityAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD, null));
+            assertEquals(admittedEvents, events.size());
             assertEquals("4,096", setting[0].getRow().getValueView().getText().toString());
         } finally {
             setting[0].close();
@@ -157,7 +206,7 @@ public class PhoneHistoryLimitHostTest {
         draft.select(8192, 4096);
         assertEquals(4096, ControlImportKt.phoneHistoryLimit(context));
         ControlImportKt.persistPhoneSettings(context, null, null, null, null, Map.of(), null,
-            null, null, null, null, draft.getSelected());
+            null, null, null, null, draft.getSelected(), null);
         assertEquals(8192, ControlImportKt.phoneHistoryLimit(context));
         assertEquals(8192, ControlImportKt.controlSettingsBackup(context, null).getInt("scriptHistoryLimit"));
 
@@ -174,6 +223,18 @@ public class PhoneHistoryLimitHostTest {
         } finally {
             ControlImportKt.removeControlTree(journal);
         }
+    }
+
+    private static void tap(View target, float x) {
+        long down = SystemClock.uptimeMillis();
+        touch(target, down, down, MotionEvent.ACTION_DOWN, x);
+        touch(target, down, down + 16, MotionEvent.ACTION_UP, x);
+    }
+
+    private static void touch(View target, long down, long time, int action, float x) {
+        var event = MotionEvent.obtain(down, time, action, x, target.getHeight() / 2f, 0);
+        try { assertTrue(target.dispatchTouchEvent(event)); }
+        finally { event.recycle(); }
     }
 
     private static void settle() {

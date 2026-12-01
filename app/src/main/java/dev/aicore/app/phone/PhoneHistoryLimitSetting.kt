@@ -4,14 +4,15 @@ import android.content.Context
 import android.os.Bundle
 import android.view.View
 import android.view.accessibility.AccessibilityNodeInfo
-import android.widget.FrameLayout
 import android.widget.LinearLayout
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
+import androidx.core.view.updateLayoutParams
 import dev.aicore.app.R
 import smallthingz.ui.components.NativeDiscreteSliderView
 import smallthingz.ui.components.NativeDividerLayout
 import smallthingz.ui.components.NativeGroupLayout
 import smallthingz.ui.components.NativeSettingsRow
+import smallthingz.ui.dsl.child
 import smallthingz.ui.geometry.Offset
 import smallthingz.ui.geometry.Size
 import smallthingz.ui.input.phase.NativeNestedPointerRoot
@@ -52,7 +53,7 @@ internal class PhoneHistoryLimitSetting(
     }
     private val pointerRoot = NativeNestedPointerRoot(context, geometry, hit).apply {
         filterTouchesWhenObscured = true
-        addView(slider, FrameLayout.LayoutParams(-1, -2))
+        child(slider)
     }
     val row = NativeSettingsRow(context, environment.palette.settingsControls).apply {
         setDetailContent(pointerRoot)
@@ -62,8 +63,9 @@ internal class PhoneHistoryLimitSetting(
     fun below(previousRow: View): View = NativeDividerLayout(row.context).apply {
         orientation = LinearLayout.VERTICAL
         setDividerColor(environment.appearance.groupSurfaces.settingsGroup.borderColor(environment.palette))
-        addView(previousRow, NativeGroupLayout.LayoutParams(-1, -2))
-        addView(row, NativeGroupLayout.LayoutParams(-1, -2).apply { dividerTop = true })
+        addView(previousRow)
+        addView(row)
+        row.updateLayoutParams<NativeGroupLayout.LayoutParams> { dividerTop = true }
     }
 
     init {
