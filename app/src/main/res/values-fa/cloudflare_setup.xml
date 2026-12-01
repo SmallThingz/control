@@ -3,6 +3,7 @@
     <string name="rc_cloudflare_sign_in">ورود به Cloudflare</string>
     <string name="rc_cloudflare_sign_in_hint">وارد Cloudflare شوید. حساب و دامنهٔ خود را در Cloudflare انتخاب کنید. Control جزئیات اتصال را تکمیل می‌کند.</string>
     <string name="rc_cloudflare_signing_in">ورود را در مرورگر خود تکمیل کنید.</string>
+    <string name="rc_cloudflare_sign_in_timeout">زمان انتظار برای ورود به پایان رسید. این پنجره را ببندید و دوباره وارد شوید.</string>
     <string name="rc_cloudflare_choose_connection">انتخاب اتصال</string>
     <string name="rc_cloudflare_create_connection">ایجاد اتصال جدید</string>
     <string name="rc_cloudflare_use_connection">استفاده از این اتصال</string>

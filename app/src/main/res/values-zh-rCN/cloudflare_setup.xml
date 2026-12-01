@@ -3,6 +3,7 @@
     <string name="rc_cloudflare_sign_in">登录 Cloudflare</string>
     <string name="rc_cloudflare_sign_in_hint">登录 Cloudflare。在 Cloudflare 中选择你的账户和域名。Control 会填写连接详情。</string>
     <string name="rc_cloudflare_signing_in">请在浏览器中完成登录。</string>
+    <string name="rc_cloudflare_sign_in_timeout">登录超时。请关闭此对话框，然后重新登录。</string>
     <string name="rc_cloudflare_choose_connection">选择连接</string>
     <string name="rc_cloudflare_create_connection">创建新连接</string>
     <string name="rc_cloudflare_use_connection">使用此连接</string>

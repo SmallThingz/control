@@ -3,6 +3,7 @@
     <string name="rc_cloudflare_sign_in">Cloudflare’da oturum aç</string>
     <string name="rc_cloudflare_sign_in_hint">Cloudflare’da oturum açın. Cloudflare’da hesabınızı ve alan adınızı seçin. Control bağlantı ayrıntılarını doldurur.</string>
     <string name="rc_cloudflare_signing_in">Tarayıcınızda oturum açmayı tamamlayın.</string>
+    <string name="rc_cloudflare_sign_in_timeout">Oturum açma zaman aşımına uğradı. Bu iletişim kutusunu kapatıp tekrar oturum açın.</string>
     <string name="rc_cloudflare_choose_connection">Bağlantı seç</string>
     <string name="rc_cloudflare_create_connection">Yeni bağlantı oluştur</string>
     <string name="rc_cloudflare_use_connection">Bu bağlantıyı kullan</string>

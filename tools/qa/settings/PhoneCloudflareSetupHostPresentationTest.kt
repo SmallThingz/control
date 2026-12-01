@@ -76,16 +76,18 @@ class PhoneCloudflareSetupHostPresentationTest {
 
     private class Process : java.lang.Process() {
         private val ended = CountDownLatch(1)
+        private val timedWait = CountDownLatch(1)
         @Volatile private var alive = true
         @Volatile private var code = 0
         private val input = ByteArrayInputStream((loginUrl() + "\n").toByteArray())
-        fun finish(value: Int) { code = value; alive = false; ended.countDown() }
+        fun finish(value: Int) { code = value; alive = false; ended.countDown(); timedWait.countDown() }
+        fun expireWait() { timedWait.countDown() }
         override fun getInputStream() = input
         override fun getErrorStream() = ByteArrayInputStream(byteArrayOf())
         override fun getOutputStream() = ByteArrayOutputStream()
         override fun isAlive() = alive
         override fun waitFor(): Int { ended.await(); return code }
-        override fun waitFor(timeout: Long, unit: TimeUnit) = ended.await(timeout, unit)
+        override fun waitFor(timeout: Long, unit: TimeUnit) = timedWait.await(timeout, unit) && !alive
         override fun exitValue(): Int { check(!alive); return code }
         override fun destroy() = finish(137)
         override fun destroyForcibly(): java.lang.Process { destroy(); return this }
@@ -257,15 +259,32 @@ class PhoneCloudflareSetupHostPresentationTest {
         f.until { f.setup.phase == PhoneCloudflareSetup.Phase.PAGE_LOADING }
         f.worker.runNext()
         f.until { f.setup.phase == PhoneCloudflareSetup.Phase.FAILED }
+        assertFailureCanClose(f, activity.getString(R.string.rc_cloudflare_login_failed), "expired-login")
+    }
+
+    @Test fun browserSignInTimeoutExplainsHowToGetAFreshLink() {
+        val f = start(true)
+        f.begin()
+        f.process.expireWait()
+        f.until { f.setup.phase == PhoneCloudflareSetup.Phase.FAILED }
+        assertFalse(f.process.isAlive)
+        assertFalse(f.home.exists())
+        assertTrue(f.requests.isEmpty())
+        assertEquals(1, f.browserOpened)
+        assertFailureCanClose(f, "Sign-in timed out. Close this dialog and sign in again.", "browser-sign-in-timeout")
+    }
+
+    private fun assertFailureCanClose(f: Fixture, message: String, screenshot: String) {
         val failed = dialog()
-        val message = activity.getString(R.string.rc_cloudflare_login_failed)
-        val text = descendants(failed.window!!.decorView).filterIsInstance<TextView>().single { it.text.toString() == message }
+        val matches = descendants(failed.window!!.decorView).filterIsInstance<TextView>().filter { it.text.toString() == message }
+        assertEquals("Expected recovery message: $message", 1, matches.count())
+        val text = matches.single()
         reveal(text)
         assertTrue(text.getGlobalVisibleRect(Rect()))
         val close = action(failed, R.string.rc_about_close)
         reveal(close)
         reachable(close)
-        capture(failed, "expired-login")
+        capture(failed, screenshot)
         activate(close)
         assertFalse(failed.isShowing)
         assertEquals(PhoneCloudflareSetup.Phase.CLOSED, f.setup.phase)
@@ -498,7 +517,7 @@ class PhoneCloudflareSetupHostPresentationTest {
                 + "\n-----END ARGO TUNNEL TOKEN-----\n").toByteArray()
         }
         @JvmStatic fun main(args: Array<String>) {
-            require(args.size == 1 && args[0] in setOf("selectionReviewBackCancel", "compactFontTwoSelectionAndReview", "localOnlyPageThenFiftyMetadataRowsStayBounded", "expiredLoginLeavesAnAccessibleCloseAction"))
+            require(args.size == 1 && args[0] in setOf("selectionReviewBackCancel", "compactFontTwoSelectionAndReview", "localOnlyPageThenFiftyMetadataRowsStayBounded", "expiredLoginLeavesAnAccessibleCloseAction", "browserSignInTimeoutExplainsHowToGetAFreshLink"))
             val core = org.junit.runner.JUnitCore()
             var assumptions = 0
             core.addListener(object : org.junit.runner.notification.RunListener() {

@@ -3,6 +3,7 @@
     <string name="rc_cloudflare_sign_in">Cloudflare에 로그인</string>
     <string name="rc_cloudflare_sign_in_hint">Cloudflare에 로그인하세요. Cloudflare에서 계정과 도메인을 선택하세요. Control이 연결 정보를 입력합니다.</string>
     <string name="rc_cloudflare_signing_in">브라우저에서 로그인을 완료하세요.</string>
+    <string name="rc_cloudflare_sign_in_timeout">로그인 대기 시간이 초과되었습니다. 이 대화 상자를 닫고 다시 로그인하세요.</string>
     <string name="rc_cloudflare_choose_connection">연결 선택</string>
     <string name="rc_cloudflare_create_connection">새 연결 만들기</string>
     <string name="rc_cloudflare_use_connection">이 연결 사용</string>

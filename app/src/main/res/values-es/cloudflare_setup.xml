@@ -3,6 +3,7 @@
     <string name="rc_cloudflare_sign_in">Iniciar sesión en Cloudflare</string>
     <string name="rc_cloudflare_sign_in_hint">Inicia sesión en Cloudflare. Elige tu cuenta y dominio en Cloudflare. Control rellena los detalles de la conexión.</string>
     <string name="rc_cloudflare_signing_in">Completa el inicio de sesión en tu navegador.</string>
+    <string name="rc_cloudflare_sign_in_timeout">Se agotó el tiempo de espera para iniciar sesión. Cierra este cuadro de diálogo y vuelve a iniciar sesión.</string>
     <string name="rc_cloudflare_choose_connection">Elegir una conexión</string>
     <string name="rc_cloudflare_create_connection">Crear una nueva conexión</string>
     <string name="rc_cloudflare_use_connection">Usar esta conexión</string>

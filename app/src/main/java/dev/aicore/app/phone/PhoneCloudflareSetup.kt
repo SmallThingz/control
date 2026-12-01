@@ -128,7 +128,10 @@ internal class PhoneCloudflareSetup internal constructor(
                     phase = Phase.CLEANING
                     refresh()
                 }
-                is CloudflareAccountLogin.Event.Failed -> fail(R.string.rc_cloudflare_login_failed)
+                is CloudflareAccountLogin.Event.Failed -> fail(
+                    if (event.processFailure == CloudflareLoginProcess.Failure.TIMEOUT)
+                        R.string.rc_cloudflare_sign_in_timeout else R.string.rc_cloudflare_login_failed
+                )
                 is CloudflareAccountLogin.Event.Ready -> {
                     pendingBrowser = null
                     val credential = event.attempt.takeSession()

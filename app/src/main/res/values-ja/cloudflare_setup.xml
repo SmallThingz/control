@@ -3,6 +3,7 @@
     <string name="rc_cloudflare_sign_in">Cloudflare にログイン</string>
     <string name="rc_cloudflare_sign_in_hint">Cloudflare にサインインしてください。Cloudflare でアカウントとドメインを選択してください。Control が接続情報を入力します。</string>
     <string name="rc_cloudflare_signing_in">ブラウザでログインを完了してください。</string>
+    <string name="rc_cloudflare_sign_in_timeout">ログインがタイムアウトしました。このダイアログを閉じて、もう一度ログインしてください。</string>
     <string name="rc_cloudflare_choose_connection">接続を選択</string>
     <string name="rc_cloudflare_create_connection">新しい接続を作成</string>
     <string name="rc_cloudflare_use_connection">この接続を使用</string>
