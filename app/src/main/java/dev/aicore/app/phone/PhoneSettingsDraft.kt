@@ -164,13 +164,28 @@ internal class ClientTokenDraft {
     var rotation: ClientTokenRotation? = null
         private set
 
+    // A prepared Named connection and its fallback rotation apply together.
+    var namedRotation: ClientTokenRotation? = null
+        private set
+
+    fun forRoute(deferNamed: Boolean): ClientTokenRotation? =
+        namedRotation.takeUnless { deferNamed } ?: rotation
+
     fun stage(previousProfileId: String?, generate: () -> String) {
         rotation = ClientTokenRotation(generate(), previousProfileId)
+        namedRotation = null
     }
 
-    fun restore(retained: ClientTokenRotation?) { rotation = retained }
+    fun stageNamed(previousProfileId: String?, generate: () -> String) {
+        namedRotation = ClientTokenRotation(generate(), previousProfileId)
+    }
 
-    fun discard() { rotation = null }
+    fun restore(retained: ClientTokenRotation?, named: ClientTokenRotation? = null) {
+        rotation = retained
+        namedRotation = named
+    }
+
+    fun discard() = restore(null, null)
 }
 
 // This object is Android non-configuration state only. It is never serialized to a Bundle.
@@ -187,4 +202,5 @@ internal class RetainedPhoneSettingsDraft(
     val cloudflareJournal: CloudflareSetupJournalStore? = null,
     val cloudflarePrepared: CloudflarePreparedNamedSetup? = null,
     val historyLimit: Int? = null,
+    val namedClientTokenRotation: ClientTokenRotation? = null,
 )

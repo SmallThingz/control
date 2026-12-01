@@ -48,6 +48,23 @@ class PhoneSettingsDraftTest {
         assertEquals(1, generated)
     }
 
+    @Test fun preparedNamedRotationIsDeferredWithoutDroppingAnIndependentRotation() {
+        val draft = ClientTokenDraft()
+        draft.stageNamed(null) { "ab".repeat(32) }
+        assertNull(draft.forRoute(deferNamed = true))
+        assertEquals(requireNotNull(draft.namedRotation), draft.forRoute(deferNamed = false))
+
+        draft.stage("local-profile") { "cd".repeat(32) }
+        draft.stageNamed("local-profile") { "ef".repeat(32) }
+        val recreated = ClientTokenDraft()
+        recreated.restore(draft.rotation, draft.namedRotation)
+        assertEquals(requireNotNull(draft.rotation), recreated.forRoute(deferNamed = true))
+        assertEquals(requireNotNull(draft.namedRotation), recreated.forRoute(deferNamed = false))
+        recreated.discard()
+        assertNull(recreated.forRoute(deferNamed = true))
+        assertNull(recreated.forRoute(deferNamed = false))
+    }
+
     @Test fun explicitConsentCancelCannotAuthorizeAndOldResultsAreIgnored() {
         val active = 101
         assertEquals(SettingsConsentResult.IGNORE, settingsConsentResult(active, 100, true, false))

@@ -343,7 +343,7 @@ class PhoneActivity : Activity() {
             savingTunnelConfig = settingsApplyOperation != null
             themeDraft.restore(retainedSettings?.theme, PhoneTheme.mode(this))
             retainedSettings?.integrations?.let(providerSettings::restoreDraft)
-            clientTokenDraft.restore(retainedSettings?.clientTokenRotation)
+            clientTokenDraft.restore(retainedSettings?.clientTokenRotation, retainedSettings?.namedClientTokenRotation)
             historyDraft.restore(retainedSettings?.historyLimit, phoneHistoryLimit(this))
             requestDraft.restore(retainedSettings?.requestPreferences, requestSettings.snapshot())
             cloudflareModeDraft.restore(retainedSettings?.cloudflareMode, TunnelConfigStore(this).cloudflareMode())
@@ -550,6 +550,7 @@ class PhoneActivity : Activity() {
             cloudflareSetupJournal,
             cloudflarePrepared,
             historyLimit = historyDraft.selected,
+            namedClientTokenRotation = clientTokenDraft.namedRotation,
         )
     }
 
@@ -768,8 +769,15 @@ class PhoneActivity : Activity() {
         }
     }
 
+    // Keep the prepared setup available when switching back within this Settings draft.
+    private fun preparedNamedDraftDeferred() = cloudflarePrepared != null &&
+        (selectedTunnelProvider() != TunnelProvider.CLOUDFLARE ||
+            selectedCloudflareMode() != CloudflareConnectionMode.NAMED)
+
+    private fun selectedClientTokenRotation() = clientTokenDraft.forRoute(preparedNamedDraftDeferred())
+
     private fun visibleClientToken() =
-        clientTokenDraft.rotation?.bearer ?: (savedClientToken as? RememberedControllerRead.Ready)?.value?.bearer
+        selectedClientTokenRotation()?.bearer ?: (savedClientToken as? RememberedControllerRead.Ready)?.value?.bearer
 
     private fun clientTokenRevealAvailable() = screen == Screen.SETTINGS && !savingTunnelConfig && !exports.busy &&
         when (selectedTunnelProvider()) {
@@ -816,7 +824,7 @@ class PhoneActivity : Activity() {
         if (!canUseTunnelSettings() || !cloudflareFallbackRotationAvailable()) return
         val replacement = CloudflareFallbackCredentials.generate()
         val previous = (savedClientToken as? RememberedControllerRead.Ready)?.value?.profile?.id
-        clientTokenDraft.stage(previous) { replacement.clientBearer }
+        clientTokenDraft.stageNamed(previous) { replacement.clientBearer }
         tunnelValues.edit(PhoneTunnelCredentialField.CLOUDFLARE_OWNER_KEY, replacement.ownerKey)
         hideTunnelCredentials()
         hideClientToken()
@@ -1270,6 +1278,7 @@ class PhoneActivity : Activity() {
             if (!canSelectTunnelProvider()) false else {
                 val changed = tunnelDraft.select(provider, PhoneTunnel.provider(this))
                 if (changed || validationProvider != null) {
+                    if (preparedNamedDraftDeferred()) dismissFeedback(R.string.rc_cloudflare_connection_ready_draft)
                     clearTunnelValidation()
                     onSettingsEdited()
                     dismissTunnelKeyboard()
@@ -1293,6 +1302,7 @@ class PhoneActivity : Activity() {
         ) { mode ->
             if (!canSelectTunnelProvider()) false else {
                 if (cloudflareModeDraft.select(mode, TunnelConfigStore(this).cloudflareMode())) {
+                    if (preparedNamedDraftDeferred()) dismissFeedback(R.string.rc_cloudflare_connection_ready_draft)
                     clearTunnelValidation()
                     onSettingsEdited()
                     dismissTunnelKeyboard()
@@ -1385,7 +1395,7 @@ class PhoneActivity : Activity() {
                     if (!TunnelConfigStore.validCloudflareToken(token) || fallback == null ||
                         (existingBearer == null && !clientTokenRotationAvailable())) false
                     else {
-                        if (existingBearer == null) clientTokenDraft.stage(null) { fallback.clientBearer }
+                        if (existingBearer == null) clientTokenDraft.stageNamed(null) { fallback.clientBearer }
                         tunnelValues.restore(TunnelProvider.CLOUDFLARE, listOf(token, value.binding.publicOrigin, fallback.ownerKey))
                         cloudflarePrepared = value
                         cloudflareSetupJournal = journal
@@ -1698,19 +1708,28 @@ class PhoneActivity : Activity() {
 
     private fun hasTunnelInput() = tunnelDraft.containsCredentials()
 
-    private fun hasSettingsDraft() = tunnelRestoration.hasDraft || tunnelDraft.isDirty() || themeDraft.isDirty || providerSettings.hasDraft ||
-        clientTokenDraft.rotation != null || requestDraft.isDirty || historyDraft.isDirty || cloudflareModeDraft.isDirty ||
-        cloudflarePrepared != null
+    private fun hasApplicableTunnelEdits(provider: TunnelProvider): Boolean =
+        hasTunnelEdits(provider) && (provider != TunnelProvider.CLOUDFLARE || !preparedNamedDraftDeferred())
 
-    private fun settingsApplyAvailable() = hasSettingsDraft() && screen == Screen.SETTINGS &&
+    private fun hasApplicableTunnelDraft() =
+        tunnelDraft.hasProviderChange || TunnelProvider.entries.any(::hasApplicableTunnelEdits)
+
+    private fun hasApplicableSettingsDraft() = tunnelRestoration.hasDraft || hasApplicableTunnelDraft() ||
+        themeDraft.isDirty || providerSettings.hasDraft || selectedClientTokenRotation() != null ||
+        requestDraft.isDirty || historyDraft.isDirty || cloudflareModeDraft.isDirty ||
+        (cloudflarePrepared != null && !preparedNamedDraftDeferred())
+
+    private fun hasSettingsDraft() = cloudflarePrepared != null || hasApplicableSettingsDraft()
+
+    private fun settingsApplyAvailable() = hasApplicableSettingsDraft() && screen == Screen.SETTINGS &&
         cloudflareSetup == null &&
         !tunnelRestoration.awaitingStorage &&
         !savingTunnelConfig && !exports.busy && !providerSettings.busy &&
-        (!tunnelDraft.isDirty() || tunnelSettingsAvailable()) &&
+        (!hasApplicableTunnelDraft() || tunnelSettingsAvailable()) &&
         (!cloudflareModeDraft.isDirty || tunnelSettingsAvailable()) &&
         (!themeDraft.isDirty || themeSettingsAvailable()) &&
         (!providerSettings.hasDraft || (providerSettingsAvailable() && providerSettings.readyForDraftApply)) &&
-        (clientTokenDraft.rotation == null || (preparedToken == null && canRotateLocalClientToken(this)))
+        (selectedClientTokenRotation() == null || (preparedToken == null && canRotateLocalClientToken(this)))
 
     private fun canApplyTunnelDraft() = foreground && hasWindowFocus() && settingsApplyAvailable()
 
@@ -1812,12 +1831,13 @@ class PhoneActivity : Activity() {
         val historyLimit = historyDraft.selected
         val requests = requestDraft.selected
         val cloudflareMode = cloudflareModeDraft.selected
-        val rotation = clientTokenDraft.rotation
-        val preparedCloudflare = cloudflarePrepared
-        val preparedJournal = cloudflareSetupJournal
+        val deferNamed = preparedNamedDraftDeferred()
+        val rotation = clientTokenDraft.forRoute(deferNamed)
+        val preparedCloudflare = cloudflarePrepared.takeUnless { deferNamed }
+        val preparedJournal = cloudflareSetupJournal.takeUnless { deferNamed }
         val preparedOwnerKey = tunnelValues[PhoneTunnelCredentialField.CLOUDFLARE_OWNER_KEY]
         val preparedClientBearer = visibleClientToken()
-        val edited = TunnelProvider.entries.filter(::hasTunnelEdits).associateWith { kind ->
+        val edited = TunnelProvider.entries.filter(::hasApplicableTunnelEdits).associateWith { kind ->
             tunnelValues.snapshot(kind).map(String::trim)
         }
         val validationInputs = if (provider == TunnelProvider.LOCAL && provider !in edited)

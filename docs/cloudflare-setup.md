@@ -9,6 +9,8 @@ In **Settings → Provider → Cloudflare**, choose **Named tunnel** to use a st
 3. Control creates the named tunnel, route and DNS record for a new connection, or adopts a compatible existing connection. Adoption checks the existing tunnel configuration rather than rewriting it. Incompatible connections are not changed. Control fills in the connector token and public origin and supplies an independent owner login key; an existing key is retained when the origin is unchanged. It runs its own Android connector; no separate desktop service or pasted install command is needed.
 4. When **Connection details added. Apply your changes to use them.** appears, select **Apply changes**, then **Start**. Prepared connection details and generated keys remain a Settings draft until applied. Remote resources may already have been created during setup; discarding the draft does not delete them.
 
+If you switch to **Temporary link** or another provider while reviewing a prepared Named connection, you can switch back before Apply to keep editing it. Applying the other route keeps your previously saved Named connection. To finish the prepared connection later, return to Named setup and select the existing tunnel.
+
 The managed setup uses this app's MCP loopback endpoint for the named route. A compatible route must send `/mcp`, `/.well-known/*` and `/oauth/*` to that listener, with the corresponding loopback HTTP Host Header; it must not expose the separate device-pairing listener. The QA app uses different ports from production, so a production connection is not automatically compatible with QA.
 
 ## Connection details in Settings
