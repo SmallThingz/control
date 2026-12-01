@@ -683,8 +683,8 @@ class BridgeAvailabilityService : Service() {
 
         private fun notifyObservers() { observers.toList().forEach { it() } }
 
-        // The tunnel worker outlives the detached session. Resolve current observers on main.
-        internal fun quickTunnelRetired() {
+        // Resolve observers on main so each render reads the current endpoint, even after detach.
+        internal fun quickPresentationChanged() {
             Handler(Looper.getMainLooper()).post { notifyObservers() }
         }
 

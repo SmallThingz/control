@@ -309,7 +309,7 @@ internal object PhoneTunnel {
         quickEndpoint.set(null)
         state = State.STOPPED
         if (!quick.compareAndSet(run, null)) return
-        BridgeAvailabilityService.quickTunnelRetired()
+        BridgeAvailabilityService.quickPresentationChanged()
         runCatching { run.port.onState(run.owner, run.ticket, null, State.STOPPED, run.link.phase) }
         if (bearer != null) restart(ChildReason.QUICK_RETIRED)
     }
@@ -317,8 +317,12 @@ internal object PhoneTunnel {
     private fun publishQuick(run: QuickRun, attempt: QuickAttempt, value: State, origin: String?) {
         if (quick.get() !== run || run.attempt !== attempt) return
         if (origin != null && (!quickOwned(run, attempt) || !run.link.markReady())) return
-        state = value; quickEndpoint.set(origin?.let { QuickEndpoint(run, attempt, it) })
+        // Session polls can observe state before the callback, so publish the endpoint first.
+        val previous = quickEndpoint.getAndSet(origin?.let { QuickEndpoint(run, attempt, it) })
+        state = value
         runCatching { run.port.onState(run.owner, attempt.ticket, attempt.lease, value, run.link.phase) }
+        // Session status can coalesce a readiness loss and recovery back to the same state.
+        if (previous?.origin != origin) BridgeAvailabilityService.quickPresentationChanged()
     }
 
     private fun scheduleQuick(run: QuickRun, seconds: Long, work: () -> Unit) {

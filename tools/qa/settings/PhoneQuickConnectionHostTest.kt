@@ -13,9 +13,13 @@ import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.ScrollView
 import android.widget.TextView
 import dev.aicore.app.R
+import java.io.File
 import java.nio.file.Files
 import java.nio.file.Path
 import java.time.Duration
+import java.util.concurrent.FutureTask
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicReference
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -118,6 +122,101 @@ class PhoneQuickConnectionHostTest {
                 it.isShown && it.text.toString() == host.getString(R.string.rc_cloudflare_quick_help)
             })
         } finally {
+            quick.close()
+            controller.pause().stop().destroy()
+        }
+    }
+
+    @Test fun endpointChangesRebindSettingsEvenWhenSessionStatusDoesNotRender() {
+        val controller = Robolectric.buildActivity(Host::class.java).setup().visible()
+        val host = controller.get()
+        val tunnel = PhoneTunnel
+        val fixtureLease = PendingOAuthLease("a".repeat(64), 1, 18766, 18765,
+            File("10000000-0000-4000-8000-000000000001"))
+        val origin = "https://quick-publication.example.invalid"
+        val owner = Any()
+        val port = object : PhoneTunnel.QuickOwnerPort {
+            override fun ownsLease(lease: PendingOAuthLease) = lease === fixtureLease
+
+            override fun retireLease(owner: Any, ticket: Long, lease: PendingOAuthLease,
+                phase: QuickLinkPhase, finished: () -> Unit) = error("Fixture never starts a connector")
+
+            override fun onState(owner: Any, ticket: Long, lease: PendingOAuthLease?,
+                state: PhoneTunnel.State, phase: QuickLinkPhase) = Unit
+        }
+        // Exercise the real publisher on a serial worker without starting a connector or listener.
+        val attemptType = Class.forName(tunnel.javaClass.name + "\$QuickAttempt")
+        val runType = Class.forName(tunnel.javaClass.name + "\$QuickRun")
+        val attempt = attemptType.declaredConstructors.single().apply { isAccessible = true }
+            .newInstance(1L, fixtureLease)
+        val run = runType.declaredConstructors.single().apply { isAccessible = true }
+            .newInstance(owner, port, attempt)
+        @Suppress("UNCHECKED_CAST")
+        val currentRun = tunnel.javaClass.getDeclaredField("quick").apply { isAccessible = true }
+            .get(tunnel) as AtomicReference<Any?>
+        val worker = PhoneTunnelScheduler(stopped = { currentRun.get() == null })
+        val publish = tunnel.javaClass.getDeclaredMethod("publishQuick", runType, attemptType,
+            PhoneTunnel.State::class.java, String::class.java).apply { isAccessible = true }
+        fun onWorker(block: () -> Unit) {
+            val task = FutureTask(block, Unit)
+            worker.execute { task.run() }
+            task.get(5, TimeUnit.SECONDS)
+        }
+        fun publish(state: PhoneTunnel.State, endpoint: String?) =
+            onWorker { publish.invoke(tunnel, run, attempt, state, endpoint) }
+
+        val quick = PhoneQuickConnection(host, inputAllowed = { true }, copy = {}, unavailable = {})
+        val renderedPairs = mutableListOf<List<String>>()
+        val expectedPair = listOf("$origin/mcp", checkNotNull(fixtureLease.quickFallbackClientId))
+        val observer = BridgeAvailabilityService.observe {
+            quick.bind(visible = true)
+            renderedPairs += shownFields(quick.view).map { it.editor.text.toString() }
+        }
+
+        try {
+            host.setContentView(quick.view)
+            assertTrue(currentRun.compareAndSet(null, run))
+            publish(PhoneTunnel.State.CONNECTED, origin)
+            quick.bind(visible = true)
+            settle()
+            assertEquals(2, shownFields(quick.view).size)
+
+            val readyRenders = renderedPairs.size
+            publish(PhoneTunnel.State.CONNECTED, origin)
+            settle()
+            assertEquals(readyRenders, renderedPairs.size)
+
+            publish(PhoneTunnel.State.STARTING, null)
+            settle()
+            assertTrue("Readiness loss refreshes the visible Quick fields", shownFields(quick.view).isEmpty())
+
+            publish(PhoneTunnel.State.CONNECTED, origin)
+            settle()
+            assertEquals(2, shownFields(quick.view).size)
+
+            // An unrelated render can see the outage while status callbacks still see CONNECTED
+            // on both sides of it. Endpoint notifications must rebind to the final live pair.
+            val previousState = tunnel.state
+            publish(PhoneTunnel.State.STARTING, null)
+            quick.bind(visible = true)
+            assertTrue(shownFields(quick.view).isEmpty())
+            publish(PhoneTunnel.State.CONNECTED, origin)
+            publish(PhoneTunnel.State.STARTING, null)
+            publish(PhoneTunnel.State.CONNECTED, origin)
+            assertEquals(previousState, tunnel.state)
+            renderedPairs.clear()
+            settle()
+            assertTrue(renderedPairs.isNotEmpty())
+            assertTrue(renderedPairs.all { it == expectedPair })
+            assertEquals(2, shownFields(quick.view).size)
+        } finally {
+            observer.close()
+            onWorker {
+                if (currentRun.get() === run) {
+                    publish.invoke(tunnel, run, attempt, PhoneTunnel.State.STOPPED, null)
+                    currentRun.set(null)
+                }
+            }
             quick.close()
             controller.pause().stop().destroy()
         }
