@@ -136,6 +136,7 @@ public class QuickStopRestartHostTest {
                         QuickLinkPhase phase, Function0<Unit> finished) {
                     assertSame(owner, captured);
                     assertSame(lease, candidate);
+                    assertSame(QuickLinkPhase.STOP_REQUESTED, phase);
                     retiringListener.countDown();
                     listenerReleased.thenRun(finished::invoke);
                 }
