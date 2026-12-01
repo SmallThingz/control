@@ -52,7 +52,7 @@ class BridgeAvailabilityService : Service() {
     private val accessibilityChanges = object : ContentObserver(main) {
         override fun onChange(selfChange: Boolean) { refreshAppControl() }
     }
-    private var readyCredential: RememberedControllerCredentials? = null
+    @Volatile private var readyCredential: RememberedControllerCredentials? = null
     private var restoringExecution: PhoneExecution? = null
     private var unverifiedRootExecutable: Pair<String, Long>? = null
     private var observingSystem = false
@@ -230,7 +230,7 @@ class BridgeAvailabilityService : Service() {
                 // already reads settings while holding the listener ownership monitor.
                 val quick = credentialBoundToQuick || quickModeSelected(this)
                 quick to BackgroundBridgePolicy.checkListener(quick, observeQuick = {
-                        current() && observedSession != null && ownedSession === observedSession && observedSession.ownsQuickBackgroundListener()
+                        current() && observedSession != null && ownedSession === observedSession && observedSession.ownsQuickBackgroundListener(credential.bearer)
                     }, maintainNamed = {
                         checkBackgroundListener(
                             attempt = { LocalPhoneBridge.shared.keepAvailable(this, credential.bearer) {
@@ -490,14 +490,19 @@ class BridgeAvailabilityService : Service() {
         return true
     }
 
-    private fun transportRecoveryAdmission(session: PhoneSession): (() -> Boolean)? {
+    private fun transportRecoveryAdmission(session: PhoneSession, quickBearer: String? = null): (() -> Boolean)? {
         val grant = activeGrant ?: return null
         val lease = protection.leaseFor(session) ?: return null
         if (ownedSession !== session || admission == null || runningService !== this ||
             !isRunning(this, grant.controller.toString()) || PhoneTunnel.provider(this) != grant.provider) return null
         val app = applicationContext
+        val profile = grant.controller.toString()
+        fun matchesQuickCredential() = quickBearer == null || readyCredential?.let {
+            it.profile.id == profile && it.bearer == quickBearer
+        } == true
+        if (!matchesQuickCredential()) return null
         return {
-            session.active && lease.isActive() && canNotify(app) &&
+            session.active && lease.isActive() && ownedSession === session && matchesQuickCredential() && canNotify(app) &&
                 PhoneTunnel.provider(app) == grant.provider
         }
     }
@@ -600,6 +605,8 @@ class BridgeAvailabilityService : Service() {
         private var stagedRootProtection: BackgroundDirectRootProtection? = null
         private val observers = mutableSetOf<() -> Unit>()
         private var stopPersistenceFailed = false
+        // Main-thread Start and Stop invalidate any update probe still returning from its worker.
+        private var runGeneration = 0L
 
         fun currentSession(): PhoneSession? = runningService?.ownedSession?.takeIf { it.active }
 
@@ -663,6 +670,7 @@ class BridgeAvailabilityService : Service() {
             require(profile.kind == RememberedControllerKind.ON_DEVICE_MCP)
             if (!canNotify(context)) return false
             check(stagedSession == null && currentSession() == null)
+            runGeneration++
             stopPersistenceFailed = false
             session.backgroundProfile = profile.id
             sessionProfileId = profile.id
@@ -683,8 +691,8 @@ class BridgeAvailabilityService : Service() {
             stagedRootProtection = BackgroundDirectRootProtection(context, session).also { it.prepare(su) }
         }
 
-        fun transportRecoveryAdmission(session: PhoneSession): (() -> Boolean)? =
-            runningService?.transportRecoveryAdmission(session)
+        fun transportRecoveryAdmission(session: PhoneSession, quickBearer: String? = null): (() -> Boolean)? =
+            runningService?.transportRecoveryAdmission(session, quickBearer)
 
         fun recoverExpiredPairing(session: PhoneSession): Boolean = runningService?.recoverExpiredPairing(session) == true
 
@@ -718,12 +726,13 @@ class BridgeAvailabilityService : Service() {
             val app = context.applicationContext
             resumeKnownProfile(app)
             if (stagedSession != null || runningService?.activeGrant != null || PhoneSession.current?.active == true) return
+            val generation = runGeneration
             // If Android interrupted package-replaced delivery, opening the app can finish
             // that same recovery only when Android records the update as the process exit.
             worker.execute {
                 val grant = BackgroundRunStore(app).recover(BackgroundRecoveryOrigin.FOREGROUND_VERIFIED_UPDATE) ?: return@execute
                 ContextCompat.getMainExecutor(app).execute {
-                    if (stillForeground() && stagedSession == null && runningService?.activeGrant == null &&
+                    if (generation == runGeneration && stillForeground() && stagedSession == null && runningService?.activeGrant == null &&
                         PhoneSession.current?.active != true && canNotify(app) && !settingsRouteRecoveryRequired(app)) {
                         startService(app, RECOVER_UPDATED_RUN, grant.id)
                     }
@@ -757,6 +766,7 @@ class BridgeAvailabilityService : Service() {
                 Handler(Looper.getMainLooper()).post { disable(app) }
                 return
             }
+            runGeneration++
             val pending = stagedSession
             val service = runningService
             val owned = service?.ownedSession

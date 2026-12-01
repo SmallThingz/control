@@ -6,6 +6,7 @@ import android.app.Activity
 import android.app.KeyguardManager
 import android.content.Context
 import dev.aicore.app.phone.browser.BrowserBackend
+import dev.aicore.app.phone.browser.cdp.OwnedCdpAction
 import dev.aicore.app.phone.browser.cdp.InstalledCdpSession
 import android.os.Handler
 import android.os.Looper
@@ -530,10 +531,10 @@ internal class PhoneSession(
     fun isConnectedForBackground(): Boolean = active && connected && current === this
 
     /** Observes this Start's acknowledged listener. It cannot create/borrow another owner's lease. */
-    fun ownsQuickBackgroundListener(): Boolean {
+    fun ownsQuickBackgroundListener(bearer: String? = mcp?.value): Boolean {
         val lease = oauthLease ?: return false
-        return quickOAuth && isConnectedForBackground() && !lease.closed.get() && PhoneBridgeNative.isRunning() &&
-            LocalPhoneBridge.shared.ownsOAuthLease(this, lease)
+        return bearer != null && quickOAuth && isConnectedForBackground() &&
+            LocalPhoneBridge.shared.ownsQuickListener(this, bearer, lease)
     }
 
     fun canRefreshTargets() = active && connected && mcp != null && backgroundActive() &&
@@ -969,6 +970,18 @@ internal class PhoneSession(
         }
     }
 
+    // A live grant may use this exact Quick pairing. It cannot replace a listener or origin.
+    private fun liveBackgroundAdmission(): (() -> Boolean)? {
+        if (!connected || !ownsBridge) return null
+        if (!quickOAuth) return BridgeAvailabilityService.transportRecoveryAdmission(this)
+        val lease = oauthLease ?: return null
+        val bearer = mcp?.value ?: return null
+        val service = BridgeAvailabilityService.transportRecoveryAdmission(this, bearer) ?: return null
+        return LocalPhoneBridge.shared.captureQuickAdmission(this, bearer, lease) {
+            service() && isConnectedForBackground() && oauthLease === lease
+        }
+    }
+
     private fun transportRecoveryAdmission(): (() -> Boolean)? =
         if (!quickOAuth && connected && ownsBridge) BridgeAvailabilityService.transportRecoveryAdmission(this) else null
 
@@ -989,14 +1002,17 @@ internal class PhoneSession(
                 if (failure is PhoneResultAuthorizationLost && onUncertainTransport != null) {
                     onUncertainTransport()
                 } else if ((failure is IOException || failure is PhoneTransportRetryWithdrawn) &&
-                    onUncertainTransport != null && transportRecoveryAdmission() != null) {
+                    onUncertainTransport != null && liveBackgroundAdmission()?.invoke() == true) {
                     onUncertainTransport()
                 } else if (failure is PhoneHttpFailure && failure.code == 409 && onConflict != null) onConflict()
                 else stop(if (failure is PhoneHttpFailure) app.getString(R.string.rc_diag_http_failure, failureMessage, failure.code) else failureMessage)
             }
         }
         if (retryTransport) {
-            requests.submitWithRetry(attempt, ::transportRecoveryAdmission,
+            // Capture once: a delayed poll or idempotent result must never pick up a successor service grant.
+            val quick = quickOAuth
+            val quickAdmission = if (quick) liveBackgroundAdmission() else null
+            requests.submitWithRetry(attempt, { if (quick) quickAdmission?.takeIf { it() } else transportRecoveryAdmission() },
                 { delay, task -> main.postDelayed({ task() }, delay) }, finished)
         } else requests.submit(attempt, finished)
     }
@@ -1016,7 +1032,7 @@ internal class PhoneSession(
 
     private fun commandAdmissionStatus(): String = when {
         !app.phoneUserUnlocked() -> "user_locked"
-        transportRecoveryAdmission()?.invoke() == true -> "ready_background"
+        liveBackgroundAdmission()?.invoke() == true -> "ready_background"
         ownership.presentation?.focused == true && deviceUnlocked() -> "ready_foreground"
         ownership.service != null -> "background_unavailable"
         !deviceUnlocked() -> "screen_locked"
@@ -1201,15 +1217,21 @@ internal class PhoneSession(
 
     private fun deviceUnlocked() = app.phoneActionUnlocked()
 
-    private fun captureBackgroundCommandLease(): (() -> Boolean)? =
-        transportRecoveryAdmission()?.takeIf { it() }
+    private fun captureBackgroundCommandLease(action: PhoneAction): (() -> Boolean)? {
+        val live = liveBackgroundAdmission()?.takeIf { it() } ?: return null
+        if (quickOAuth && action.name.startsWith("cdp_")) {
+            val selected = cdpSelection(action) ?: return null
+            return quickInstalledBrowserAdmission(action.name, selected, { cdpSelection(action) }, live)
+        }
+        return live
+    }
 
     private fun commandAdmission(backgroundLease: (() -> Boolean)?) = PhoneCommandAdmission(
         { active }, app::phoneUserUnlocked, { deviceUnlocked() }, backgroundLease,
     )
 
     private fun dispatchRejection(action: PhoneAction, backgroundLease: (() -> Boolean)? =
-        if (requiresVisibleApp(action)) null else captureBackgroundCommandLease()): String? {
+        if (requiresVisibleApp(action)) null else captureBackgroundCommandLease(action)): String? {
         val available = when (action.target) {
             "termux" -> TermuxWorkspace.accessState(app) == "probe_required"
             "shizuku" -> execution.reviewShellUid("shizuku", shizukuCommandUid) != null
@@ -1252,7 +1274,7 @@ internal class PhoneSession(
         val browserSelection = cdpSelection(action)
         val installedBrowser = browserSelection?.takeUnless { it.packageName == BrowserBackend.BUILT_IN }
         val requiresPresentation = requiresVisibleApp(action)
-        val backgroundLease = if (requiresPresentation) null else captureBackgroundCommandLease()
+        val backgroundLease = if (requiresPresentation) null else captureBackgroundCommandLease(action)
         val admission = commandAdmission(backgroundLease)
         val beforeClaim = dispatchRejection(action, backgroundLease)
         if (beforeClaim != null) {
@@ -1684,6 +1706,15 @@ internal class PhoneSession(
         private val worker = newIdleSerialWorker()
         private val connectionChecks = newIdleSerialWorker()
     }
+}
+
+/** Only installed-browser inspection and existing navigation may borrow a Quick worker lease. */
+internal fun quickInstalledBrowserAdmission(action: String, selected: PhoneBrowserSelection,
+    current: () -> PhoneBrowserSelection?, live: () -> Boolean): (() -> Boolean)? {
+    if (selected.packageName == BrowserBackend.BUILT_IN ||
+        (action != "cdp_status" && action != "cdp_tabs" && action != "cdp_select" &&
+            OwnedCdpAction.entries.none { it.wire == action })) return null
+    return { live() && current() == selected }
 }
 
 /** Check the complete wire envelope, including JSON escaping and UTF-8 expansion. */

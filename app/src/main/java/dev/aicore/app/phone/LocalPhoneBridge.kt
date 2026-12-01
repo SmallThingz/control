@@ -93,6 +93,17 @@ internal class LocalPhoneBridge(
     @Synchronized fun ownsOAuthLease(owner: Any, lease: PendingOAuthLease): Boolean =
         session?.let { it.owner === owner && it.oauthLease === lease && !lease.closed.get() } == true
 
+    /** Match the borrowed Quick listener, including the controller that supplied its private pairing. */
+    @Synchronized fun ownsQuickListener(owner: Any, bearer: String, lease: PendingOAuthLease): Boolean =
+        session?.let { it.owner === owner && it.bearer == bearer && it.pendingLease === lease &&
+            !lease.closed.get() && currentOAuthLease() === lease && nativeRunning() } == true
+
+    fun captureQuickAdmission(owner: Any, bearer: String, lease: PendingOAuthLease,
+        serviceAdmitted: () -> Boolean): (() -> Boolean)? {
+        val admitted = { serviceAdmitted() && ownsQuickListener(owner, bearer, lease) }
+        return admitted.takeIf { it() }
+    }
+
     @Synchronized fun stopOwnedListener(owner: Any, lease: PendingOAuthLease): Boolean {
         val current = pending ?: return false
         if (current.owner !== owner || current.lease !== lease) return false
