@@ -37,12 +37,13 @@ class BridgeAvailabilityService : Service() {
     private val worker = newIdleSerialWorker()
     private val main = Handler(Looper.getMainLooper())
     @Volatile private var admission: BackgroundControllerAdmission? = null
+    @Volatile private var credentialRevision = 0L
     private var credentialRecovery: BackgroundControllerCredentialRecovery<RememberedControllerCredentials>? = null
     private var promotedProfile: String? = null
     @Volatile private var ownedSession: PhoneSession? = null
     private val runStore by lazy { BackgroundRunStore(this) }
     private var pendingQuickRecovery: UUID? = null
-    private var activeGrant: BackgroundRunGrant? = null
+    @Volatile private var activeGrant: BackgroundRunGrant? = null
     private val protection = BackgroundSessionProtection<PhoneSession>(::acquireSessionWakeLock)
     private var shizukuProtection: BackgroundShizukuProtection? = null
     private var rootProtection: BackgroundDirectRootProtection? = null
@@ -194,6 +195,7 @@ class BridgeAvailabilityService : Service() {
         notifyObservers()
         PhoneTunnel.initialize(this)
         val request = BackgroundControllerAdmission(id)
+        credentialRevision = PhoneActivity.controllerStoreRevision
         admission = request
         refreshProtection()
         fun current() = request.current(admission, profileId(this)) && canNotify(this)
@@ -384,6 +386,8 @@ class BridgeAvailabilityService : Service() {
         val grant = activeGrant ?: return
         val credential = readyCredential?.takeIf { it.profile.id == grant.controller.toString() } ?: return
         val live = ownedSession
+        if (live == null && !grant.quick && (credentialRevision != PhoneActivity.controllerStoreRevision ||
+                settingsRouteRecoveryRequired(this))) return
         val quickRecovery = grant.quick && pendingQuickRecovery == grant.id && live == null
         if (live == null && !BackgroundBridgePolicy.allowsNewSession(grant.quick || quickModeSelected(this), quickRecovery)) return
         if (restoringExecution != null || PhoneSession.current !== live || !restoreUnlocked() || !canNotify(this)) return
@@ -599,7 +603,7 @@ class BridgeAvailabilityService : Service() {
         private const val RESTORE_RUN = "restore_run"
         internal const val PROFILE = "profile"
         private const val NOTIFICATION_PERMISSION_ASKED = "notificationPermissionAsked"
-        private var runningService: BridgeAvailabilityService? = null
+        @Volatile private var runningService: BridgeAvailabilityService? = null
         @Volatile private var sessionProfileId: String? = null
         private var stagedSession: PhoneSession? = null
         private var stagedRootProtection: BackgroundDirectRootProtection? = null
@@ -689,6 +693,46 @@ class BridgeAvailabilityService : Service() {
             if (session.admittedShizukuUid?.let { execution.reviewShellUid("shizuku", it) } != null) return
             val su = RootShell.executable() ?: return
             stagedRootProtection = BackgroundDirectRootProtection(context, session).also { it.prepare(su) }
+        }
+
+        fun stagedOpeningCurrent(session: PhoneSession, revision: Long): Boolean =
+            revision == PhoneActivity.controllerStoreRevision &&
+                (stagedSession === session || openingOwner(session, revision, stagedOnly = true)?.invoke() == true)
+
+        fun openingClosed(session: PhoneSession, retired: Boolean) {
+            if (stagedSession === session) {
+                stagedSession = null
+                stagedRootProtection?.close()
+                stagedRootProtection = null
+            }
+            val service = runningService ?: return
+            releaseWithdrawnOpening(session, retired, { runningService?.ownedSession?.takeIf { runningService === service } },
+                { delay, task -> service.main.postDelayed({ task() }, delay) }) {
+                service.ownedSession = null
+                service.clearProtection()
+                notifyObservers()
+            }
+        }
+
+        fun openingOwner(session: PhoneSession, revision: Long, stagedOnly: Boolean = false,
+            requireReady: Boolean = false): (() -> Boolean)? {
+            val service = runningService ?: return null
+            val grant = service.activeGrant ?: return null
+            val admitted = service.admission ?: return null
+            if (grant.quick || service.ownedSession !== session || (stagedOnly && grant.id != session.stopId)) return null
+            val credential = service.readyCredential
+            return {
+                val ready = service.readyCredential
+                val credentialCurrent = if (ready == null) !requireReady && credential == null && grant.id == session.stopId
+                    else (credential == null || ready === credential) && ready.profile.id == grant.controller.toString() &&
+                        ready.bearer == session.mcp?.value
+                credentialCurrent && session.active && service.ownedSession === session && runningService === service &&
+                    service.activeGrant === grant && service.admission === admitted &&
+                    service.credentialRevision == revision && PhoneActivity.controllerStoreRevision == revision &&
+                    admitted.current(service.admission, profileId(service)) &&
+                    canNotify(service) && !settingsRouteRecoveryRequired(service) && !quickModeSelected(service) &&
+                    PhoneTunnel.provider(service) == grant.provider && service.runStore.contains(grant.id)
+            }
         }
 
         fun transportRecoveryAdmission(session: PhoneSession, quickBearer: String? = null): (() -> Boolean)? =

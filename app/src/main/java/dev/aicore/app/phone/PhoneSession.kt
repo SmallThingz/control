@@ -320,55 +320,73 @@ internal class PhoneSession(
         val local = mcp != null
         val dormantAppControl = restoreAppControl || initialDormantAppControl
         val appControlAllowed = appControl != null || dormantAppControl
+        val revision = PhoneActivity.controllerStoreRevision
+        val openingOwner = BridgeAvailabilityService.openingOwner(this, revision)
+        val stagedOpening = openingOwner == null && backgroundProfile != null
+        var retryHandshake: (() -> Pair<JSONObject, List<String>?>)? = null
         request({
+            retryHandshake?.let { return@request it() }
             try {
-            var activePairingToken = pairingToken
-            if (mcp != null) {
-                quickOAuth = CommittedPhoneSettings.access {
-                    PhoneTunnel.provider(app) == TunnelProvider.CLOUDFLARE &&
-                        TunnelConfigStore(app).cloudflareMode() == CloudflareConnectionMode.QUICK
-                }
-                if (quickRecoveryCurrent != null) check(quickOAuth && active && quickRecoveryCurrent())
-                if (quickOAuth) {
-                    oauthLease = checkNotNull(LocalPhoneBridge.shared.beginPendingOAuth(this, app, mcp.value, pairingToken)) {
-                        "On-device OAuth listener is busy or unavailable."
+                if (openingOwner?.invoke() == false) throw PhoneOpeningWithdrawn()
+                var activePairingToken = pairingToken
+                if (mcp != null) {
+                    quickOAuth = CommittedPhoneSettings.access {
+                        PhoneTunnel.provider(app) == TunnelProvider.CLOUDFLARE &&
+                            TunnelConfigStore(app).cloudflareMode() == CloudflareConnectionMode.QUICK
                     }
+                    if (quickRecoveryCurrent != null) check(quickOAuth && active && quickRecoveryCurrent())
+                    if (quickOAuth) {
+                        oauthLease = checkNotNull(LocalPhoneBridge.shared.beginPendingOAuth(this, app, mcp.value, pairingToken)) {
+                            "On-device OAuth listener is busy or unavailable."
+                        }
+                        check(active)
+                    }
+                    val token = checkNotNull(LocalPhoneBridge.shared.open(this, mcp.value, pairingToken)) {
+                        "On-device bridge could not start."
+                    }
+                    ownsBridge = true
+                    if (!quickOAuth) oauthLease = PhoneBridgeAuthentication.currentOAuthLease()
+                    api = PhoneTransport(oauthLease?.pairOrigin ?: endpoint, token)
+                    activePairingToken = token
+                }
+                check(active)
+                val transport = api
+                val modes = if (local) execution.processModes(targets) else emptySet()
+                val generation = processes.admission().takeIf { local }
+                val historyLimit = if (local) phoneHistoryLimit(app) else null
+                fun handshake(): Pair<JSONObject, List<String>?> {
+                    if (openingOwner?.invoke() == false) throw PhoneOpeningWithdrawn()
+                    val connected = try {
+                        transport.post("session", targets = targets, appControl = appControlAllowed,
+                            appControlSuspended = dormantAppControl, processModes = modes,
+                            processGeneration = generation, scriptHistoryLimit = historyLimit)
+                    } catch (failure: IOException) {
+                        if (!local || quickOAuth) throw failure
+                        throw PhoneOpeningAckLost(failure)
+                    }
+                    val id = connected.getString("session")
+                    require(id.matches(Regex("[0-9a-f]{32}"))) { "Invalid bridge session." }
+                    session = id
+                    require(!appControlAllowed || connected.opt("app_control") == !dormantAppControl) { "App control was not accepted." }
+                    if (appControlAllowed) {
+                        val epoch = connected.opt("app_control_epoch")
+                        require(epoch == 1 || epoch == 1L) { "Invalid App control generation." }
+                    }
+                    workspaceUnknownSupported = connected.optBoolean("workspace_unknown", false)
+                    val knownSecrets = runCatching {
+                        val controllers = RememberedControllerStore(app)
+                        val tunnels = TunnelConfigStore(app)
+                        listOfNotNull(pairingToken, activePairingToken, mcp?.value, id,
+                            controllers.credentialsForExport(native = false)?.bearer,
+                            controllers.credentialsForExport(native = true)?.bearer,
+                            tunnels.chatGptForExport()?.apiKey, tunnels.cloudflareTokenForExport(),
+                            tunnels.cloudflareOAuthForExport()?.config?.ownerKey).distinct()
+                    }.getOrNull()
                     check(active)
+                    return connected to knownSecrets
                 }
-                val token = checkNotNull(LocalPhoneBridge.shared.open(this, mcp.value, pairingToken)) {
-                    "On-device bridge could not start."
-                }
-                ownsBridge = true
-                if (!quickOAuth) oauthLease = PhoneBridgeAuthentication.currentOAuthLease()
-                api = PhoneTransport(oauthLease?.pairOrigin ?: endpoint, token)
-                activePairingToken = token
-            }
-            check(active)
-            val connected = api.post("session", targets = targets, appControl = appControlAllowed,
-                appControlSuspended = dormantAppControl,
-                processModes = if (local) execution.processModes(targets) else emptySet(),
-                processGeneration = processes.admission().takeIf { local },
-                scriptHistoryLimit = if (local) phoneHistoryLimit(app) else null)
-            val id = connected.getString("session")
-            require(id.matches(Regex("[0-9a-f]{32}"))) { "Invalid bridge session." }
-            session = id
-            require(!appControlAllowed || connected.opt("app_control") == !dormantAppControl) { "App control was not accepted." }
-            if (appControlAllowed) {
-                val epoch = connected.opt("app_control_epoch")
-                require(epoch == 1 || epoch == 1L) { "Invalid App control generation." }
-            }
-            workspaceUnknownSupported = connected.optBoolean("workspace_unknown", false)
-            val knownSecrets = runCatching {
-                val controllers = RememberedControllerStore(app)
-                val tunnels = TunnelConfigStore(app)
-                listOfNotNull(pairingToken, activePairingToken, mcp?.value, id,
-                    controllers.credentialsForExport(native = false)?.bearer,
-                    controllers.credentialsForExport(native = true)?.bearer,
-                    tunnels.chatGptForExport()?.apiKey, tunnels.cloudflareTokenForExport(),
-                    tunnels.cloudflareOAuthForExport()?.config?.ownerKey).distinct()
-            }.getOrNull()
-            check(active)
-            connected to knownSecrets
+                retryHandshake = ::handshake
+                handshake()
             } catch (failure: Exception) {
                 // No connector is launched until the successful pairing completion on main.
                 // This also handles cancellation while begin/bind was in flight.
@@ -384,8 +402,16 @@ internal class PhoneSession(
                 // lost-listener and 410 recovery classification in request().
                 throw failure
             }
+        }, openingRecovery = PhoneOpeningAckRecovery(), openingAdmission = {
+            val current = BridgeAvailabilityService.openingOwner(this, revision, stagedOnly = openingOwner == null, requireReady = true)
+            current?.let { { openingOwner?.invoke() != false && it() } }
         }, failureMessage = if (local) app.getString(R.string.rc_diag_start_failed) else app.getString(R.string.rc_diag_connect_failed)) {
             (pairing, knownSecrets) ->
+            if (openingOwner?.invoke() == false || (stagedOpening && !quickOAuth &&
+                    !BridgeAvailabilityService.stagedOpeningCurrent(this, revision))) {
+                closePairing(app.getString(R.string.rc_diag_start_failed), preserveGrant = true)
+                return@request
+            }
             connected = true
             if (quickOAuth) {
                 val lease = oauthLease
@@ -924,7 +950,7 @@ internal class PhoneSession(
         })
     }
 
-    private fun closePairing(message: String, beforeDisconnect: () -> Unit = {}, afterExpiry: (() -> Unit)? = null) {
+    private fun closePairing(message: String, beforeDisconnect: () -> Unit = {}, afterExpiry: (() -> Unit)? = null, preserveGrant: Boolean = false) {
         val appearanceRecreation = ownership.appearanceRecreation
         if (!ownership.revoke()) return
         if (quickOAuth) {
@@ -951,7 +977,7 @@ internal class PhoneSession(
         TermuxWorkspace.cancel(app)
         if (appControl != null) CrossAppSessionService.stop()
         beforeDisconnect()
-        if (afterExpiry == null) backgroundProfile?.let { BridgeAvailabilityService.endSession(app, it, this) }
+        if (afterExpiry == null && !preserveGrant) backgroundProfile?.let { BridgeAvailabilityService.endSession(app, it, this) }
         ownership.presentation?.let {
             ownership.detach(it)
             it.onDetached(this, message)
@@ -963,10 +989,12 @@ internal class PhoneSession(
             if (quickOAuth && quickStarted) return@execute
             val disconnected = afterExpiry != null ||
                 runCatching { session?.let { api.post("disconnect", it) } != null }.getOrDefault(false)
-            if (ownsBridge) runCatching { LocalPhoneBridge.shared.close(this, disconnected) }
-            else if (quickOAuth) oauthLease?.let { runCatching { LocalPhoneBridge.shared.stopOwnedListener(this, it) } }
+            val retired = !ownsBridge || runCatching { LocalPhoneBridge.shared.close(this, disconnected) }.isSuccess
+            if (!ownsBridge && quickOAuth) oauthLease?.let { runCatching { LocalPhoneBridge.shared.stopOwnedListener(this, it) } }
             ownsBridge = false
-            if (afterExpiry != null) main.post { afterExpiry() }
+            if (preserveGrant || (afterExpiry != null && !retired)) {
+                main.post { BridgeAvailabilityService.openingClosed(this, retired) }
+            } else if (afterExpiry != null) main.post { afterExpiry() }
         }
     }
 
@@ -987,7 +1015,8 @@ internal class PhoneSession(
 
     private fun <T> request(work: () -> T, onConflict: (() -> Unit)? = null,
         failureMessage: String = app.getString(R.string.rc_diag_bridge_disconnected),
-        retryTransport: Boolean = false, onUncertainTransport: (() -> Unit)? = null, complete: (T) -> Unit) {
+        retryTransport: Boolean = false, openingRecovery: PhoneOpeningAckRecovery? = null,
+        openingAdmission: () -> (() -> Boolean)? = { null }, onUncertainTransport: (() -> Unit)? = null, complete: (T) -> Unit) {
         val recovery = PhoneLocalBridgeRecovery({ ownsBridge }, { PhoneBridgeNative.isRunning() }, {
             // An opening session has no acknowledged lease yet; the service still checks its grant.
             (!connected || transportRecoveryAdmission() != null) &&
@@ -996,7 +1025,15 @@ internal class PhoneSession(
         val attempt = { recovery.attempt(work) }
         val finished: (Result<T>) -> Unit = { result ->
             result.fold(complete) { failure ->
+                if (failure is PhoneOpeningAckLost || failure is PhoneOpeningWithdrawn) {
+                    closePairing(failureMessage, preserveGrant = true)
+                    return@fold
+                }
                 if (recovery.recover(failure)) return@fold
+                if (failure is PhoneLocalBridgeLost && failure.cause is PhoneOpeningAckLost) {
+                    closePairing(failureMessage, preserveGrant = true)
+                    return@fold
+                }
                 if (failure is PhoneHttpFailure && failure.code == HttpURLConnection.HTTP_GONE && ownsBridge &&
                     (!quickOAuth && BridgeAvailabilityService.recoverExpiredPairing(this))) return@fold
                 if (failure is PhoneResultAuthorizationLost && onUncertainTransport != null) {
@@ -1008,7 +1045,10 @@ internal class PhoneSession(
                 else stop(if (failure is PhoneHttpFailure) app.getString(R.string.rc_diag_http_failure, failureMessage, failure.code) else failureMessage)
             }
         }
-        if (retryTransport) {
+        if (openingRecovery != null) {
+            openingRecovery.submit(requests, attempt, openingAdmission,
+                { delay, task -> main.postDelayed({ task() }, delay) }, finished)
+        } else if (retryTransport) {
             // Capture once: a delayed poll or idempotent result must never pick up a successor service grant.
             val quick = quickOAuth
             val quickAdmission = if (quick) liveBackgroundAdmission() else null

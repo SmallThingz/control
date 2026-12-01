@@ -98,3 +98,43 @@ internal class PhoneTransportRetryWithdrawn : Exception()
 
 /** Do not replace a possibly committed result when its original report is no longer authorized. */
 internal class PhoneResultAuthorizationLost : Exception()
+
+/** Native sweeps its 45s lease under the connect lock. A live pairing returns 409 without renewal. */
+internal class PhoneOpeningAckRecovery {
+    fun <T> submit(requests: PhoneSessionRequests, work: () -> T, capture: () -> (() -> Boolean)?,
+        schedule: (Long, () -> Unit) -> Unit, complete: (Result<T>) -> Unit) {
+        fun attempt(owner: (() -> Boolean)?) {
+            requests.submit({
+                if (owner?.invoke() == false) throw PhoneOpeningWithdrawn()
+                work()
+            }) { result ->
+                val failure = result.exceptionOrNull()
+                val ambiguous = failure is PhoneOpeningAckLost ||
+                    (owner != null && failure is PhoneHttpFailure && failure.code == 409)
+                if (!ambiguous) {
+                    complete(if (owner?.invoke() == false) Result.failure(PhoneOpeningWithdrawn()) else result)
+                    return@submit
+                }
+                val current = owner ?: capture()
+                if (current == null) {
+                    complete(Result.failure(PhoneOpeningWithdrawn()))
+                } else {
+                    schedule(PHONE_OPENING_EXPIRY_MS) { attempt(current) }
+                }
+            }
+        }
+        attempt(null)
+    }
+}
+
+internal class PhoneOpeningAckLost(cause: IOException) : IOException(cause)
+internal class PhoneOpeningWithdrawn : Exception()
+
+private const val PHONE_OPENING_EXPIRY_MS = 46_000L
+
+/** Cleanup releases only the old owner slot. A later independent service admission owns recovery. */
+internal fun <T : Any> releaseWithdrawnOpening(session: T, retired: Boolean, owned: () -> T?,
+    schedule: (Long, () -> Unit) -> Unit, clear: () -> Unit) {
+    val release = { if (owned() === session) clear() }
+    if (retired) release() else schedule(PHONE_OPENING_EXPIRY_MS, release)
+}
