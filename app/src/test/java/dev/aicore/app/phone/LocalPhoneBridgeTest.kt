@@ -12,9 +12,13 @@ class LocalPhoneBridgeTest {
     private var starts = 0
     private var dead = false
     private var portBusy = false
+    private var unavailableLocalBearer: String? = null
+    private val attemptedPairingTokens = mutableListOf<String>()
     private val events = mutableListOf<String?>()
     private val bridge = LocalPhoneBridge({ token, pair ->
         check(running == null)
+        attemptedPairingTokens += pair
+        if (token == unavailableLocalBearer) throw LocalListenerUnavailable()
         if (!portBusy) {
             running = token to pair
             dead = false
@@ -92,6 +96,76 @@ class LocalPhoneBridgeTest {
         bridge.close(visit, disconnected = true)
         assertTrue(bridge.keepAvailable(service, "saved") { true })
         assertEquals("saved", running?.first)
+    }
+
+    @Test fun localStartFailureRestoresStandbyBeforeReturningToTheAttendedOwner() {
+        val service = Any()
+        val visit = Any()
+        assertTrue(bridge.keepAvailable(service, "saved") { true })
+        val standby = checkNotNull(running)
+        unavailableLocalBearer = "visit"
+
+        val requests = PhoneSessionRequests({ it() }, { it() }, { true }, { true }, { error("Admission lost") })
+        var failure: Throwable? = null
+        PhoneOpeningAckRecovery().submit(requests,
+            work = { bridge.open(visit, "visit", "fresh") },
+            capture = { error("A failed Local start requested handshake recovery") },
+            schedule = { _, _ -> error("A failed Local start scheduled a retry") },
+            complete = { failure = it.exceptionOrNull() })
+
+        assertTrue(failure is LocalListenerUnavailable)
+        assertEquals(standby, running)
+        assertEquals(listOf<String?>("saved", null, "saved"), events)
+        assertEquals(standby.second, bridge.open(visit, "saved", "other"))
+        assertEquals(2, starts)
+    }
+
+    @Test fun failedStandbyRestoreDoesNotRelabelAnUnrelatedAttendedRefusal() {
+        val service = Any()
+        val visit = Any()
+        assertTrue(bridge.keepAvailable(service, "saved") { true })
+        portBusy = true
+        unavailableLocalBearer = "saved"
+
+        assertNull(bridge.open(visit, "visit", "fresh"))
+        assertNull(running)
+        assertEquals(listOf<String?>("saved", null), events)
+
+        portBusy = false
+        unavailableLocalBearer = null
+        assertEquals("fresh", bridge.open(visit, "visit", "fresh"))
+    }
+
+    @Test fun onlyAnAttemptedLocalStartReportsTheRetryReasonAndPreservesStandby() {
+        val service = Any()
+        var releases = 0
+        var localFailures = 0
+        fun attempt(admitted: Boolean) = checkBackgroundListener(
+            attempt = { bridge.keepAvailable(service, "saved", onLocalUnavailable = { localFailures++ }) { admitted } },
+            release = {
+                releases++
+                bridge.suspendAvailability(service)
+            },
+        )
+        unavailableLocalBearer = "saved"
+        assertFalse(attempt(admitted = false))
+        assertTrue(attemptedPairingTokens.isEmpty())
+        assertEquals(0, localFailures)
+        assertFalse(attempt(admitted = true))
+        assertEquals(1, localFailures)
+        assertTrue(events.isEmpty())
+
+        unavailableLocalBearer = null
+        portBusy = true
+        assertFalse(attempt(admitted = true))
+        assertEquals(1, localFailures)
+        portBusy = false
+        assertTrue(attempt(admitted = true))
+        assertEquals(1, localFailures)
+        assertEquals(0, releases)
+        assertEquals(3, attemptedPairingTokens.size)
+        assertEquals(1, attemptedPairingTokens.distinct().size)
+        assertEquals(listOf<String?>("saved"), events)
     }
 
     @Test fun sameBearerBackgroundAdmissionUsesActiveListenerAndStopRevokesIt() {
