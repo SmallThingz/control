@@ -26,6 +26,22 @@ class BackgroundRunGrantTest {
         assertThrows(IllegalArgumentException::class.java) { BackgroundRunGrant.decode(unknownVersion) }
     }
 
+    @Test fun onlyAnExplicitQuickRecordCanReopenAnOwnedQuickLifecycle() {
+        val legacy = run.copy(provider = TunnelProvider.CLOUDFLARE)
+        val original = legacy.copy(quick = true, appControlRevoked = true)
+        val grant = requireNotNull(BackgroundRunGrant.decode(original.encode()))
+        assertEquals(original, grant)
+        assertFalse(requireNotNull(BackgroundRunGrant.decode(legacy.encode())).quick)
+        fun admitted(origin: BackgroundRecoveryOrigin, boot: Int, updated: Long, exit: BackgroundPreviousExit) =
+            grant.admitsRecovery(origin, boot, updated, false, exit) {}
+        assertTrue(admitted(BackgroundRecoveryOrigin.PACKAGE_REPLACED, 8, 1001, BackgroundPreviousExit.PACKAGE_UPDATED))
+        assertFalse(admitted(BackgroundRecoveryOrigin.PACKAGE_REPLACED, 8, 1000, BackgroundPreviousExit.PACKAGE_UPDATED))
+        assertTrue(admitted(BackgroundRecoveryOrigin.BOOT, 9, 1000, BackgroundPreviousExit.UNKNOWN))
+        assertFalse(admitted(BackgroundRecoveryOrigin.STICKY, 8, 1000, BackgroundPreviousExit.UNKNOWN))
+        assertTrue(admitted(BackgroundRecoveryOrigin.STICKY, 8, 1000, BackgroundPreviousExit.SYSTEM_INTERRUPTION))
+        assertFalse(admitted(BackgroundRecoveryOrigin.BOOT, 9, 1000, BackgroundPreviousExit.USER_STOP))
+    }
+
     @Test fun legacyFormatTwoNeverInventsAppControlAdmission() {
         // Retained format-2 record, independent of the current encoder.
         val encoded = Base64.getDecoder().decode(

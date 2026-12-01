@@ -84,6 +84,21 @@ class BackgroundBridgePolicyTest {
         assertFalse(BackgroundBridgePolicy.allowsNewSession(true))
     }
 
+    @Test fun recoveredQuickSessionReservesPairsAndRetiresOnlyItsOwnLease() {
+        val f = Fixture()
+        assertTrue(BackgroundBridgePolicy.allowsNewSession(true, matchingQuickRecovery = true))
+        assertSame(f.lease, f.reserve())
+        f.pair()
+        assertNull(f.bridge.reservePendingOAuth(Any(), "other", "other") { error("busy") })
+        assertTrue(f.check())
+        assertFalse(f.bridge.stopOwnedListener(Any(), f.lease))
+        assertTrue(f.bridge.stopOwnedListener(f.owner, f.lease))
+        f.bridge.close(f.owner, false)
+        assertFalse(f.check())
+        assertFalse(BackgroundBridgePolicy.allowsNewSession(true))
+        assertEquals(0, f.namedCalls)
+    }
+
     @Test fun namedAndStaticStillMaintainBorrowAndRestoreStandby() {
         val f = Fixture()
         assertTrue(BackgroundBridgePolicy.allowsServiceStart(false, false))

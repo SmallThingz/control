@@ -44,6 +44,8 @@ If Cloudflare Access also protects the hostname, its policy must permit the sele
 2. When the temporary endpoint is ready, Settings shows the session’s **MCP server URL** and its **OAuth client ID** with copy actions. The address is a generated HTTPS `trycloudflare.com` origin followed by `/mcp`, not a saved named-connection field. Add the session address in ChatGPT Plugins and review the connection request in Control.
 3. Use **Stop** to end the session. The link stops working when the session ends; the address changes each session. Copy the current session's address rather than reusing an earlier one.
 
+After an eligible app update or system restart, a recorded explicit background Start in Temporary link mode can open one new tunnel. Copy the new MCP server URL and current client ID from Settings and authorize the connection again. The previous address and OAuth authorization belong to the previous session. An older Start record without an explicit Quick mode binding requires a fresh Start.
+
 [Cloudflare Quick Tunnels](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/) are for testing only, have a limit of 200 in-flight requests and do not support Server-Sent Events (SSE). Use a named tunnel with a stable hostname for an ongoing production connection. The implemented Quick mode does not establish compatibility with SSE-dependent transports or clients, or successful ChatGPT automation. Endpoint readiness still requires separate end-to-end qualification.
 
 ## Temporary Android trial with a named tunnel

@@ -18,10 +18,22 @@ internal class BackgroundRunStore(context: Context) {
     private val revocation get() = deviceStorage(app).getSharedPreferences("control.background.revocation", Context.MODE_PRIVATE)
 
     fun newGrant(id: UUID, profile: String, targets: Set<String>, shizukuUid: Int?, appControlAdmitted: Boolean = false,
-        appControlRevoked: Boolean = false): BackgroundRunGrant? = runCatching {
-        BackgroundRunGrant(id, UUID.fromString(profile), PhoneTunnel.provider(app), targets.toSet(), shizukuUid,
-            Process.myPid(), System.currentTimeMillis(), packageInfo().lastUpdateTime, bootCount(), appControlAdmitted, appControlRevoked)
-    }.getOrNull()
+        appControlRevoked: Boolean = false): BackgroundRunGrant? = CommittedPhoneSettings.access {
+        runCatching {
+            BackgroundRunGrant(id, UUID.fromString(profile), PhoneTunnel.provider(app), targets.toSet(), shizukuUid,
+                Process.myPid(), System.currentTimeMillis(), packageInfo().lastUpdateTime, bootCount(),
+                appControlAdmitted, appControlRevoked, quickSelected())
+        }.getOrNull()
+    }
+
+    private fun quickSelected() = PhoneTunnel.provider(app) == TunnelProvider.CLOUDFLARE &&
+        TunnelConfigStore(app).cloudflareMode() == CloudflareConnectionMode.QUICK
+
+    fun quickRunCurrent(id: UUID): Boolean = CommittedPhoneSettings.access {
+        synchronized(lock) {
+            runCatching { quickSelected() && isUnrevoked(id) && read()?.let { it.quick && it.id == id } == true }.getOrDefault(false)
+        }
+    }
 
     // Recovery resolves the committed provider while holding the grant-store monitor.
     // Match settings mutation admission: settings -> background, never the reverse.
@@ -38,7 +50,7 @@ internal class BackgroundRunStore(context: Context) {
                 } else BackgroundPreviousExit.UNKNOWN
                 val admitted = saved.admitsRecovery(origin, boot, packageInfo.lastUpdateTime,
                     packageFlags and ApplicationInfo.FLAG_STOPPED != 0, lastExit) { revoke(it) }
-                if (!admitted || saved.provider != PhoneTunnel.provider(app)) return@runCatching null
+                if (!admitted || saved.provider != PhoneTunnel.provider(app) || saved.quick != quickSelected()) return@runCatching null
                 saved.copy(process = Process.myPid(), recordedAt = System.currentTimeMillis(),
                     packageUpdatedAt = packageInfo.lastUpdateTime, boot = boot)
             }.getOrNull()

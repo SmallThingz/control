@@ -18,8 +18,10 @@ internal data class BackgroundRunGrant(
     val boot: Int,
     val appControlAdmitted: Boolean = false,
     val appControlRevoked: Boolean = false,
+    val quick: Boolean = false,
 ) {
     init {
+        require(!quick || provider == TunnelProvider.CLOUDFLARE)
         require(targets.isNotEmpty() && targets.all(targetNames::contains))
         require(if ("shizuku" in targets) shizukuUid == ROOT_UID || shizukuUid == ANDROID_SHELL_UID else shizukuUid == null)
         require(process > 0 && recordedAt > 0 && packageUpdatedAt > 0 && boot >= 0)
@@ -35,7 +37,7 @@ internal data class BackgroundRunGrant(
     fun encode(): ByteArray {
         val bytes = ByteArrayOutputStream()
         DataOutputStream(bytes).use { output ->
-            output.writeByte(format)
+            output.writeByte(if (quick) quickFormat else format)
             output.writeBoolean(true)
             output.writeLong(id.mostSignificantBits)
             output.writeLong(id.leastSignificantBits)
@@ -62,6 +64,8 @@ internal data class BackgroundRunGrant(
     companion object {
         const val maxLength = 128
         private const val format = 4
+        // Format 5 is the same payload explicitly bound to a Quick Start.
+        private const val quickFormat = 5
         private val targetNames = listOf("android", "termux", "shizuku", "root")
         fun stopped(): ByteArray = byteArrayOf(format.toByte(), 0)
 
@@ -69,7 +73,7 @@ internal data class BackgroundRunGrant(
             require(bytes.size <= maxLength)
             val input = DataInputStream(ByteArrayInputStream(bytes))
             val version = input.readUnsignedByte()
-            require(version in 2..format)
+            require(version in 2..quickFormat)
             val state = input.readUnsignedByte()
             if (state == 0) {
                 require(input.read() == -1)
@@ -93,7 +97,7 @@ internal data class BackgroundRunGrant(
                 else -> input.readUnsignedByte().also { require(it in 0..2) }
             }
             val result = BackgroundRunGrant(id, controller, provider, targets, shizukuUid, process,
-                recordedAt, packageUpdatedAt, boot, appControlAdmitted = appControl == 1, appControlRevoked = appControl == 2)
+                recordedAt, packageUpdatedAt, boot, appControlAdmitted = appControl == 1, appControlRevoked = appControl == 2, quick = version == quickFormat)
             require(input.read() == -1)
             return result
         }
@@ -120,6 +124,7 @@ internal fun BackgroundRunGrant.admitsRecovery(origin: BackgroundRecoveryOrigin,
         return false
     }
     if (lastExit == BackgroundPreviousExit.LEGACY_PACKAGE_UPDATED && origin != BackgroundRecoveryOrigin.PACKAGE_REPLACED) return false
+    if (quick && origin == BackgroundRecoveryOrigin.STICKY && lastExit != BackgroundPreviousExit.SYSTEM_INTERRUPTION) return false
     return when (origin) {
         BackgroundRecoveryOrigin.STICKY -> bootNow == boot && packageUpdatedNow == packageUpdatedAt
         BackgroundRecoveryOrigin.BOOT -> bootNow > boot && packageUpdatedNow >= packageUpdatedAt

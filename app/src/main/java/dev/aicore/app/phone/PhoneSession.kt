@@ -311,7 +311,7 @@ internal class PhoneSession(
     }
 
     fun open(endpoint: String, pairingToken: String, restoreAppControl: Boolean = false,
-        initialDormantAppControl: Boolean = false) {
+        initialDormantAppControl: Boolean = false, quickRecoveryCurrent: (() -> Boolean)? = null) {
         require(!restoreAppControl || !initialDormantAppControl)
         check(current == null && active)
         this.initialDormantAppControl = initialDormantAppControl
@@ -327,6 +327,7 @@ internal class PhoneSession(
                     PhoneTunnel.provider(app) == TunnelProvider.CLOUDFLARE &&
                         TunnelConfigStore(app).cloudflareMode() == CloudflareConnectionMode.QUICK
                 }
+                if (quickRecoveryCurrent != null) check(quickOAuth && active && quickRecoveryCurrent())
                 if (quickOAuth) {
                     oauthLease = checkNotNull(LocalPhoneBridge.shared.beginPendingOAuth(this, app, mcp.value, pairingToken)) {
                         "On-device OAuth listener is busy or unavailable."
@@ -388,7 +389,7 @@ internal class PhoneSession(
             if (quickOAuth) {
                 val lease = oauthLease
                 quickStarted = true // Main serializes Start against Stop; retirement now owns port release.
-                if (lease == null || !runCatching { PhoneTunnel.startQuick(this, lease, quickOwnerPort) }.getOrDefault(false)) {
+                if (lease == null || quickRecoveryCurrent?.invoke() == false || !runCatching { PhoneTunnel.startQuick(this, lease, quickOwnerPort) }.getOrDefault(false)) {
                     quickStarted = false
                     stop(app.getString(R.string.rc_diag_start_failed))
                     return@request

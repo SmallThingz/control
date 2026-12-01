@@ -41,6 +41,7 @@ class BridgeAvailabilityService : Service() {
     @Volatile private var ownedSession: PhoneSession? = null
     private val runStore by lazy { BackgroundRunStore(this) }
     private var activeGrant: BackgroundRunGrant? = null
+    private var pendingQuickRecovery: UUID? = null
     private val protection = BackgroundSessionProtection<PhoneSession>(::acquireSessionWakeLock)
     private var shizukuProtection: BackgroundShizukuProtection? = null
     private var rootProtection: BackgroundDirectRootProtection? = null
@@ -121,13 +122,13 @@ class BridgeAvailabilityService : Service() {
             return START_NOT_STICKY
         }
         // Committed mode is authoritative even before PhoneSession.open reaches its worker.
+        val origin = if (intent == null) BackgroundRecoveryOrigin.STICKY else recoveryOrigin(intent.action)
+        val restored = origin?.takeIf { activeGrant == null && stagedSession == null }?.let(runStore::recover)
         if (!BackgroundBridgePolicy.allowsServiceStart(quickModeSelected(this),
-                stagedSession?.active == true || ownedSession?.active == true)) {
+                stagedSession?.active == true || ownedSession?.active == true || restored?.quick == true || pendingQuickRecovery != null)) {
             stopSelf(startId)
             return START_NOT_STICKY
         }
-        val origin = if (intent == null) BackgroundRecoveryOrigin.STICKY else recoveryOrigin(intent.action)
-        val restored = origin?.takeIf { activeGrant == null && stagedSession == null }?.let(runStore::recover)
         val id = restored?.controller?.toString() ?: profileId(this)
         val allowed = canNotify(this)
         if (allowed && id == promotedProfile && id != null && runningService === this && admission != null) {
@@ -179,6 +180,7 @@ class BridgeAvailabilityService : Service() {
             return START_NOT_STICKY
         }
         promotedProfile = id
+        pendingQuickRecovery = restored?.takeIf { it.quick }?.id
         runningService = this
         adoptSession(id)
         observeSystem()
@@ -214,17 +216,18 @@ class BridgeAvailabilityService : Service() {
         retryDelay: Long = 1_000L) {
         if (!current()) return
         val observedSession = ownedSession
+        val credentialBoundToQuick = activeGrant?.quick == true
         worker.execute {
             val (quick, ready) = try {
                 // Release the settings lock before entering LocalPhoneBridge: native startup
                 // already reads settings while holding the listener ownership monitor.
-                val quick = quickModeSelected(this)
+                val quick = credentialBoundToQuick || quickModeSelected(this)
                 quick to BackgroundBridgePolicy.checkListener(quick, observeQuick = {
                         current() && observedSession != null && ownedSession === observedSession && observedSession.ownsQuickBackgroundListener()
                     }, maintainNamed = {
                         checkBackgroundListener(
                             attempt = { LocalPhoneBridge.shared.keepAvailable(this, credential.bearer) {
-                                current() && !quickModeSelected(this)
+                                current() && !credentialBoundToQuick && !quickModeSelected(this)
                             } },
                             release = { if (current()) LocalPhoneBridge.shared.suspendAvailability(this) },
                         )
@@ -239,12 +242,13 @@ class BridgeAvailabilityService : Service() {
                     checkListener(credential, current)
                     return@post
                 }
-                readyCredential = credential.takeIf { ready }
+                val openingQuick = quick && pendingQuickRecovery != null && observedSession == null
+                readyCredential = credential.takeIf { ready || openingQuick }
                 refreshProtection()
                 if (ready != lastReady) updateNotification(
                     if (ready) availabilityMessage() else if (quick) R.string.rc_background_starting else R.string.rc_background_retrying
                 )
-                if (ready) restoreWhenUnlocked()
+                if (ready || openingQuick) restoreWhenUnlocked()
                 val nextCheck = if (ready) 60_000L else retryDelay
                 val nextRetry = if (ready) 1_000L else (retryDelay * 2).coerceAtMost(30_000L)
                 main.postDelayed({ checkListener(credential, current, ready, nextRetry) }, nextCheck)
@@ -373,7 +377,8 @@ class BridgeAvailabilityService : Service() {
         val grant = activeGrant ?: return
         val credential = readyCredential?.takeIf { it.profile.id == grant.controller.toString() } ?: return
         val live = ownedSession
-        if (live == null && !BackgroundBridgePolicy.allowsNewSession(quickModeSelected(this))) return
+        val quickRecovery = grant.quick && pendingQuickRecovery == grant.id && live == null
+        if (live == null && !BackgroundBridgePolicy.allowsNewSession(grant.quick || quickModeSelected(this), quickRecovery)) return
         if (restoringExecution != null || PhoneSession.current !== live || !restoreUnlocked() || !canNotify(this)) return
         val liveTargets = live?.targetsForRecovery()
         if (live != null && (!live.canRefreshTargets() || liveTargets?.containsAll(grant.targets) == true)) return
@@ -423,7 +428,8 @@ class BridgeAvailabilityService : Service() {
                 updateNotification(R.string.rc_background_targets_unavailable)
                 return@refreshBackgroundTargets
             }
-            if (!BackgroundBridgePolicy.allowsNewSession(quickModeSelected(this))) {
+            val routeAdmitted = if (quickRecovery) runStore.quickRunCurrent(grant.id) else !quickModeSelected(this)
+            if (!routeAdmitted || !runAdmitted()) {
                 execution.close()
                 return@refreshBackgroundTargets
             }
@@ -435,7 +441,13 @@ class BridgeAvailabilityService : Service() {
             session.backgroundProfile = credential.profile.id
             check(session.transferTo(this))
             ownedSession = session
-            session.open(endpoint, pairing, restoreAppControl = appControlAdmitted && "android" in targets)
+            pendingQuickRecovery = null
+            val quickAdmission: (() -> Boolean)? = if (quickRecovery) {
+                { ownedSession === session && admission != null && restoreUnlocked() && canNotify(this) &&
+                    !settingsRouteRecoveryRequired(this) && runStore.quickRunCurrent(grant.id) }
+            } else null
+            session.open(endpoint, pairing, restoreAppControl = appControlAdmitted && "android" in targets,
+                quickRecoveryCurrent = quickAdmission)
             notifyObservers()
         }
     }
@@ -513,6 +525,7 @@ class BridgeAvailabilityService : Service() {
         unverifiedRootExecutable = null
         readyCredential = null
         credentialRecovery = null
+        pendingQuickRecovery = null
         val grant = activeGrant
         activeGrant = null
         appControlAdmitted = false
@@ -694,8 +707,6 @@ class BridgeAvailabilityService : Service() {
         }
 
         fun systemResume(context: Context, action: String) {
-            if (!BackgroundBridgePolicy.allowsServiceStart(quickModeSelected(context),
-                    stagedSession?.active == true || runningService?.ownedSession?.active == true)) return
             if (!canNotify(context) || settingsRouteRecoveryRequired(context)) return
             val origin = recoveryOrigin(action) ?: return
             if (runningService?.activeGrant == null && BackgroundRunStore(context).recover(origin) == null) return
