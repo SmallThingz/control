@@ -3268,7 +3268,9 @@ class PhoneActivity : Activity() {
         pairing?.refreshOAuthConsent(sessionPresentation)
         pairing?.appControlReadinessChanged()
         browser?.setBrowserForeground(true)
-        if (!integrationArrival.marked) BridgeAvailabilityService.resume(this)
+        if (!integrationArrival.marked) BridgeAvailabilityService.resume(this, worker) {
+            foreground && !isFinishing && !isDestroyed && !integrationArrival.marked
+        }
         refreshShizukuRequest()
         refreshBrowserAccess()
         if (!controllerMetadataReady && !controllerChanging) readController()

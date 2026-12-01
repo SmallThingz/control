@@ -30,6 +30,7 @@ import dev.aicore.app.R
 import dev.aicore.app.phone.crossapp.crossAppPermissionGranted
 import java.io.File
 import java.util.UUID
+import java.util.concurrent.Executor
 
 /** Keeps the authenticated listener available under an opt-in foreground service. */
 class BridgeAvailabilityService : Service() {
@@ -40,8 +41,8 @@ class BridgeAvailabilityService : Service() {
     private var promotedProfile: String? = null
     @Volatile private var ownedSession: PhoneSession? = null
     private val runStore by lazy { BackgroundRunStore(this) }
-    private var activeGrant: BackgroundRunGrant? = null
     private var pendingQuickRecovery: UUID? = null
+    private var activeGrant: BackgroundRunGrant? = null
     private val protection = BackgroundSessionProtection<PhoneSession>(::acquireSessionWakeLock)
     private var shizukuProtection: BackgroundShizukuProtection? = null
     private var rootProtection: BackgroundDirectRootProtection? = null
@@ -121,9 +122,15 @@ class BridgeAvailabilityService : Service() {
             stopSelf(startId)
             return START_NOT_STICKY
         }
-        // Committed mode is authoritative even before PhoneSession.open reaches its worker.
         val origin = if (intent == null) BackgroundRecoveryOrigin.STICKY else recoveryOrigin(intent.action)
         val restored = origin?.takeIf { activeGrant == null && stagedSession == null }?.let(runStore::recover)
+        if (origin == BackgroundRecoveryOrigin.FOREGROUND_VERIFIED_UPDATE &&
+            (restored == null || restored.id.toString() != intent?.getStringExtra(RESTORE_RUN))) {
+            if (admission != null || stagedSession != null) return START_STICKY
+            stopSelf(startId)
+            return START_NOT_STICKY
+        }
+        // Committed mode is authoritative even before PhoneSession.open reaches its worker.
         if (!BackgroundBridgePolicy.allowsServiceStart(quickModeSelected(this),
                 stagedSession?.active == true || ownedSession?.active == true || restored?.quick == true || pendingQuickRecovery != null)) {
             stopSelf(startId)
@@ -131,7 +138,7 @@ class BridgeAvailabilityService : Service() {
         }
         val id = restored?.controller?.toString() ?: profileId(this)
         val allowed = canNotify(this)
-        if (allowed && id == promotedProfile && id != null && runningService === this && admission != null) {
+        if (restored == null && allowed && id == promotedProfile && id != null && runningService === this && admission != null) {
             val stagedGrant = newStagedGrant(id)
             if (stagedSession != null) {
                 if (stagedGrant != null && activateGrant(stagedGrant)) {
@@ -179,8 +186,8 @@ class BridgeAvailabilityService : Service() {
             stopSelf(startId)
             return START_NOT_STICKY
         }
-        promotedProfile = id
         pendingQuickRecovery = restored?.takeIf { it.quick }?.id
+        promotedProfile = id
         runningService = this
         adoptSession(id)
         observeSystem()
@@ -215,8 +222,8 @@ class BridgeAvailabilityService : Service() {
     private fun checkListener(credential: RememberedControllerCredentials, current: () -> Boolean, lastReady: Boolean? = null,
         retryDelay: Long = 1_000L) {
         if (!current()) return
-        val observedSession = ownedSession
         val credentialBoundToQuick = activeGrant?.quick == true
+        val observedSession = ownedSession
         worker.execute {
             val (quick, ready) = try {
                 // Release the settings lock before entering LocalPhoneBridge: native startup
@@ -524,8 +531,8 @@ class BridgeAvailabilityService : Service() {
         cancelRestore()
         unverifiedRootExecutable = null
         readyCredential = null
-        credentialRecovery = null
         pendingQuickRecovery = null
+        credentialRecovery = null
         val grant = activeGrant
         activeGrant = null
         appControlAdmitted = false
@@ -583,6 +590,8 @@ class BridgeAvailabilityService : Service() {
             IntegrationReviewNotifications.takeReview(ticket)
 
         private const val STOP = "app.smallthingz.control.action.DISABLE_BACKGROUND"
+        private const val RECOVER_UPDATED_RUN = "app.smallthingz.control.action.RECOVER_UPDATED_RUN"
+        private const val RESTORE_RUN = "restore_run"
         internal const val PROFILE = "profile"
         private const val NOTIFICATION_PERMISSION_ASKED = "notificationPermissionAsked"
         private var runningService: BridgeAvailabilityService? = null
@@ -658,7 +667,7 @@ class BridgeAvailabilityService : Service() {
             session.backgroundProfile = profile.id
             sessionProfileId = profile.id
             stagedSession = session
-            if (resume(context)) return true
+            if (resumeKnownProfile(context)) return true
             stagedSession = null
             sessionProfileId = null
             session.backgroundProfile = null
@@ -699,11 +708,27 @@ class BridgeAvailabilityService : Service() {
                 TunnelConfigStore(context).cloudflareMode() == CloudflareConnectionMode.QUICK
         }
 
-        fun resume(context: Context): Boolean {
-            if (!BackgroundBridgePolicy.allowsServiceStart(quickModeSelected(context),
-                    stagedSession?.active == true || runningService?.ownedSession?.active == true)) return false
-            if (settingsRouteRecoveryRequired(context) || profileId(context) == null || !canNotify(context)) return false
-            return startService(context, null)
+        private fun resumeKnownProfile(context: Context): Boolean =
+            profileId(context) != null && canNotify(context) && !settingsRouteRecoveryRequired(context) &&
+                BackgroundBridgePolicy.allowsServiceStart(quickModeSelected(context),
+                    stagedSession?.active == true || runningService?.ownedSession?.active == true) &&
+                startService(context, null)
+
+        fun resume(context: Context, worker: Executor, stillForeground: () -> Boolean) {
+            val app = context.applicationContext
+            resumeKnownProfile(app)
+            if (stagedSession != null || runningService?.activeGrant != null || PhoneSession.current?.active == true) return
+            // If Android interrupted package-replaced delivery, opening the app can finish
+            // that same recovery only when Android records the update as the process exit.
+            worker.execute {
+                val grant = BackgroundRunStore(app).recover(BackgroundRecoveryOrigin.FOREGROUND_VERIFIED_UPDATE) ?: return@execute
+                ContextCompat.getMainExecutor(app).execute {
+                    if (stillForeground() && stagedSession == null && runningService?.activeGrant == null &&
+                        PhoneSession.current?.active != true && canNotify(app) && !settingsRouteRecoveryRequired(app)) {
+                        startService(app, RECOVER_UPDATED_RUN, grant.id)
+                    }
+                }
+            }
         }
 
         fun systemResume(context: Context, action: String) {
@@ -716,11 +741,14 @@ class BridgeAvailabilityService : Service() {
         private fun recoveryOrigin(action: String?): BackgroundRecoveryOrigin? = when (action) {
             Intent.ACTION_LOCKED_BOOT_COMPLETED, Intent.ACTION_BOOT_COMPLETED -> BackgroundRecoveryOrigin.BOOT
             Intent.ACTION_MY_PACKAGE_REPLACED -> BackgroundRecoveryOrigin.PACKAGE_REPLACED
+            RECOVER_UPDATED_RUN -> BackgroundRecoveryOrigin.FOREGROUND_VERIFIED_UPDATE
             else -> null
         }
 
-        private fun startService(context: Context, action: String?): Boolean = runCatching {
-            context.startForegroundService(Intent(context, BridgeAvailabilityService::class.java).setAction(action))
+        private fun startService(context: Context, action: String?, expectedRun: UUID? = null): Boolean = runCatching {
+            val start = Intent(context, BridgeAvailabilityService::class.java).setAction(action)
+            if (expectedRun != null) start.putExtra(RESTORE_RUN, expectedRun.toString())
+            context.startForegroundService(start)
         }.isSuccess
 
         fun disable(context: Context) {

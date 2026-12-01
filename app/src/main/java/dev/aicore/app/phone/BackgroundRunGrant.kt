@@ -104,7 +104,7 @@ internal data class BackgroundRunGrant(
     }
 }
 
-internal enum class BackgroundRecoveryOrigin { STICKY, BOOT, PACKAGE_REPLACED }
+internal enum class BackgroundRecoveryOrigin { STICKY, BOOT, PACKAGE_REPLACED, FOREGROUND_VERIFIED_UPDATE }
 internal enum class BackgroundPreviousExit {
     UNKNOWN, SYSTEM_INTERRUPTION, PACKAGE_UPDATED, LEGACY_PACKAGE_UPDATED, USER_STOP, PERMISSION_CHANGE
 }
@@ -123,12 +123,17 @@ internal fun BackgroundRunGrant.admitsRecovery(origin: BackgroundRecoveryOrigin,
         revoke(id)
         return false
     }
-    if (lastExit == BackgroundPreviousExit.LEGACY_PACKAGE_UPDATED && origin != BackgroundRecoveryOrigin.PACKAGE_REPLACED) return false
+    val installedUpdate = lastExit == BackgroundPreviousExit.PACKAGE_UPDATED ||
+        lastExit == BackgroundPreviousExit.LEGACY_PACKAGE_UPDATED
+    if (lastExit == BackgroundPreviousExit.LEGACY_PACKAGE_UPDATED &&
+        origin != BackgroundRecoveryOrigin.PACKAGE_REPLACED && origin != BackgroundRecoveryOrigin.FOREGROUND_VERIFIED_UPDATE) return false
     if (quick && origin == BackgroundRecoveryOrigin.STICKY && lastExit != BackgroundPreviousExit.SYSTEM_INTERRUPTION) return false
     return when (origin) {
         BackgroundRecoveryOrigin.STICKY -> bootNow == boot && packageUpdatedNow == packageUpdatedAt
         BackgroundRecoveryOrigin.BOOT -> bootNow > boot && packageUpdatedNow >= packageUpdatedAt
         BackgroundRecoveryOrigin.PACKAGE_REPLACED -> bootNow == boot && packageUpdatedNow > packageUpdatedAt
+        BackgroundRecoveryOrigin.FOREGROUND_VERIFIED_UPDATE ->
+            installedUpdate && bootNow == boot && packageUpdatedNow > packageUpdatedAt
     }
 }
 

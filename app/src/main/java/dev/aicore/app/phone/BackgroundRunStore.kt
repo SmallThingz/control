@@ -44,6 +44,8 @@ internal class BackgroundRunStore(context: Context) {
                 if (!isUnrevoked(saved.id)) return@runCatching null
                 val packageInfo = packageInfo()
                 val boot = bootCount()
+                if (origin == BackgroundRecoveryOrigin.FOREGROUND_VERIFIED_UPDATE &&
+                    (boot != saved.boot || packageInfo.lastUpdateTime <= saved.packageUpdatedAt)) return@runCatching null
                 val packageFlags = requireNotNull(packageInfo.applicationInfo).flags
                 val lastExit = if (Build.VERSION.SDK_INT >= 30) {
                     runCatching { previousExit(saved) }.getOrDefault(BackgroundPreviousExit.UNKNOWN)

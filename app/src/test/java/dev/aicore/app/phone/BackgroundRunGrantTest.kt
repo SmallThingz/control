@@ -128,6 +128,20 @@ class BackgroundRunGrantTest {
         assertFalse(admitsRecovery(BackgroundRecoveryOrigin.PACKAGE_REPLACED, run.boot, 1000, false, BackgroundPreviousExit.UNKNOWN))
     }
 
+    @Test fun foregroundCanFinishAMissedUpdateOnlyWithTheRecordedPackageExit() {
+        val origin = BackgroundRecoveryOrigin.FOREGROUND_VERIFIED_UPDATE
+        for (exit in listOf(BackgroundPreviousExit.PACKAGE_UPDATED, BackgroundPreviousExit.LEGACY_PACKAGE_UPDATED)) {
+            assertTrue(admitsRecovery(origin, run.boot, run.packageUpdatedAt + 1, false, exit))
+            assertFalse(admitsRecovery(origin, run.boot, run.packageUpdatedAt, false, exit))
+            assertFalse(admitsRecovery(origin, run.boot + 1, run.packageUpdatedAt + 1, false, exit))
+            assertFalse(admitsRecovery(origin, run.boot, run.packageUpdatedAt + 1, true, exit))
+        }
+        for (exit in listOf(BackgroundPreviousExit.UNKNOWN, BackgroundPreviousExit.SYSTEM_INTERRUPTION,
+            BackgroundPreviousExit.USER_STOP, BackgroundPreviousExit.PERMISSION_CHANGE)) {
+            assertFalse(admitsRecovery(origin, run.boot, run.packageUpdatedAt + 1, false, exit))
+        }
+    }
+
     @Test fun legacyInstallExitRequiresMatchingDescriptionAndKnownAndroidVersion() {
         val packageName = "app.smallthingz.control"
         val exact = "stop $packageName due to installPackageLI"
