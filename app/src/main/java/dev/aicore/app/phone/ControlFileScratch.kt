@@ -34,7 +34,7 @@ internal class ControlFileScratch private constructor(
             val held = Os.fstat(file)
             val named = Os.lstat(entry)
             // A replacement belongs to another writer. Never unlink by name alone.
-            if (held.st_dev == named.st_dev && held.st_ino == named.st_ino) Os.unlink(entry)
+            if (held.st_dev == named.st_dev && held.st_ino == named.st_ino) Os.remove(entry)
             true
         } catch (e: ErrnoException) {
             e.errno == OsConstants.ENOENT
@@ -49,9 +49,14 @@ internal class ControlFileScratch private constructor(
             uid == 0 && scope == "control" && (op == "write" || op == "patch" || op == "transfer" && kind == "upload")
 
         private fun openDirectory(path: String): ParcelFileDescriptor {
-            val fd = Os.open(path, OsConstants.O_RDONLY or OsConstants.O_DIRECTORY or
+            val fd = Os.open(path, OsConstants.O_RDONLY or OsConstants.O_NONBLOCK or
                 OsConstants.O_NOFOLLOW or OsConstants.O_CLOEXEC, 0)
-            return try { ParcelFileDescriptor.dup(fd) } finally { Os.close(fd) }
+            return try {
+                require(OsConstants.S_ISDIR(Os.fstat(fd).st_mode))
+                ParcelFileDescriptor.dup(fd)
+            } finally {
+                Os.close(fd)
+            }
         }
 
         fun create(filesDir: File, route: PhoneFileRoute, path: String): ControlFileScratch {
