@@ -7,6 +7,7 @@ import java.io.IOException
 import java.lang.reflect.InvocationTargetException
 import java.net.InetSocketAddress
 import java.net.Socket
+import java.net.SocketException
 import java.net.SocketTimeoutException
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -1369,8 +1370,15 @@ class PhoneProcessesTest {
                 flush()
             }
             partialSnapshot.countDown()
-            assertEquals(-1, peer.getInputStream().read())
-            disconnected.countDown()
+            try {
+                // Retirement can close with part of the just-flushed frame still unread.
+                assertEquals(-1, peer.getInputStream().read())
+            } catch (failure: SocketException) {
+                if (failure.message !in setOf("Connection reset", "Connection reset by peer")) throw failure
+            } finally {
+                // withTermuxWorker propagates peer failures after the exercise returns.
+                disconnected.countDown()
+            }
         }) { manager ->
             assertTrue(partialSnapshot.await(3, TimeUnit.SECONDS))
             allowed.set(false)
