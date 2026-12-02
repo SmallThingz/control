@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="browser_app_backend_title">Разрешить запуск этого скрипта в Termux?</string>
+    <string name="browser_app_backend_scope">При открытии приложения указанный ниже скрипт получит доступ к вашей рабочей среде Termux. При закрытии окна просмотра служба приложения, работающая на переднем плане, остановится.\n\nПорт петлевого интерфейса: %1$s\n\n%2$s</string>
+    <string name="browser_app_backend_no_port">Нет</string>
+    <string name="browser_app_backend_run">Разрешить и запустить</string>
+    <string name="browser_app_backend_unavailable">Не удалось запустить службу Termux, или она остановилась. Проверьте, что Termux включён и разрешает доступ внешним приложениям, а у Control есть разрешение на выполнение команд Termux. Затем снова откройте это приложение.</string>
+</resources>

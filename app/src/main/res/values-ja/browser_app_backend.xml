@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="browser_app_backend_title">この起動スクリプトを Termux で実行することを許可しますか？</string>
+    <string name="browser_app_backend_scope">このアプリを開くと、次のスクリプトが Termux のワークスペースにアクセスできる状態で実行されます。アプリのビューアを閉じると、フォアグラウンドで動作するバックエンドが停止します。\n\nループバックポート：%1$s\n\n%2$s</string>
+    <string name="browser_app_backend_no_port">なし</string>
+    <string name="browser_app_backend_run">許可して実行</string>
+    <string name="browser_app_backend_unavailable">Termux のバックエンドを起動できなかったか、停止しました。Termux が有効で外部アプリを許可していることと、Control に Termux コマンドの実行権限があることを確認してから、このアプリを開き直してください。</string>
+</resources>

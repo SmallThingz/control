@@ -73,7 +73,10 @@ internal fun browserSitePermissionChanges(existingKeys: Set<String>, restored: M
     }
 
 /** The staging directory is freshly created, private, and contains no symlinks. */
-internal fun unpackControlBrowserArchive(archive: File, directory: File, checkCancelled: () -> Unit) {
+internal fun unpackControlBrowserArchive(archive: File, directory: File, checkCancelled: () -> Unit) =
+    unpackControlBrowserArchive(archive, directory, false, checkCancelled)
+
+internal fun unpackControlBrowserArchive(archive: File, directory: File, unified: Boolean, checkCancelled: () -> Unit) {
     checkControlZipDirectory(archive)
     val seen = mutableSetOf<String>()
     var total = 0L
@@ -82,6 +85,7 @@ internal fun unpackControlBrowserArchive(archive: File, directory: File, checkCa
         for (entry in zip.entries()) {
             checkCancelled()
             val name = entry.name
+            if (unified && !safeProfileEntry(name)) continue
             require(!entry.isDirectory && safeProfileEntry(name) && seen.add(name))
             val limit = if (name == "browser-settings.json") maxBrowserSettingsBytes.toLong() else maxProfileBytes - total
             require(entry.size in 0..limit)
@@ -91,10 +95,11 @@ internal fun unpackControlBrowserArchive(archive: File, directory: File, checkCa
             require(destination.canonicalFile == destination && destination.parentFile!!.let { it.isDirectory || it.mkdirs() })
             require(destination.createNewFile())
             val crc = CRC32()
-            destination.outputStream().buffered().use { out ->
+            destination.outputStream().use { out ->
                 zip.getInputStream(entry).use { input ->
                     require(copyControlBytes(input, out, entry.size, checkCancelled, crc) == entry.size)
                 }
+                out.fd.sync()
             }
             require(crc.value == entry.crc)
         }
@@ -170,10 +175,32 @@ internal fun installControlProfile(pending: File, live: File, commitPreferences:
     if (incoming.exists()) {
         if (live.exists()) {
             require(!previous.exists())
-            Files.move(live.toPath(), previous.toPath(), StandardCopyOption.ATOMIC_MOVE)
+            moveProfile(live, previous)
         }
-        Files.move(incoming.toPath(), live.toPath(), StandardCopyOption.ATOMIC_MOVE)
+        moveProfile(incoming, live)
     }
     check(live.isDirectory)
     commitPreferences()
+}
+
+private fun moveProfile(from: File, to: File) {
+    Files.move(from.toPath(), to.toPath(), StandardCopyOption.ATOMIC_MOVE)
+    syncTransferDirectory(requireNotNull(to.parentFile))
+    syncTransferDirectory(requireNotNull(from.parentFile))
+}
+
+internal fun captureProfilePresence(pending: File, live: File) {
+    require(!Files.isSymbolicLink(live.toPath()) && (!live.exists() || live.isDirectory))
+    writeTransferRecord(File(pending, "profile-present"), byteArrayOf(if (live.exists()) 1 else 0))
+}
+
+internal fun rollbackControlProfile(pending: File, live: File) {
+    val previous = File(pending, "previous")
+    val present = File(pending, "profile-present").inputStream().use { readControlBytes(it, 1) }.single()
+    require(present == 0.toByte() || present == 1.toByte())
+    if (previous.exists() || present == 0.toByte()) {
+        removeControlTree(live)
+        syncTransferDirectory(requireNotNull(live.parentFile))
+        if (previous.exists()) moveProfile(previous, live)
+    }
 }

@@ -11,7 +11,7 @@ struct Source {
     schema: fn(&str) -> JsonObject,
 }
 
-const SOURCES: [Source; 5] = [
+const SOURCES: &[Source] = &[
     Source {
         name: "files",
         description: "Phone file transfers and image previews via job.",
@@ -24,6 +24,7 @@ const SOURCES: [Source; 5] = [
                 "download",
                 "Download up to 100 MiB. Poll job for the resource link and pass its URI to resources/read for the bytes. The link lasts up to five minutes.",
             ),
+            ("delete", "Delete a regular file matching expected_sha256. Poll job for its removed digest."),
             ("image", "Preview a phone image. Poll job for the image content."),
         ],
         schema: file_schema,
@@ -183,45 +184,26 @@ const SOURCES: [Source; 5] = [
         ],
         schema: app_schema,
     },
-    Source {
-        name: "sites",
-        description: "Manage local HTML mini-sites in Control Browser's Apps library. Inspect site_result via job or tools.wait. Site JavaScript can use ordinary HTTPS APIs that allow the site's origin through CORS.",
-        entries: &[
-            ("list", "List up to 16 mini-sites by ID. Pass next_after as after for the next page."),
-            ("read", "Read HTML as text, up to 4096 UTF-8 bytes per page. Pass next_offset until null. Use origin as the exact HTTPS CORS origin. Compare origin and sha256 across pages to detect replacement or edits."),
-            ("put", "Create or replace the complete mini-site by ID. Supply its title and HTML, up to 32768 UTF-8 bytes. Saving does not open the site."),
-            ("remove", "Delete one mini-site by ID. removed is false if it was already absent."),
-        ],
-        schema: site_schema,
-    },
 ];
-
-fn site_schema(name: &str) -> JsonObject {
-    let id = json!({"type":"string","minLength":1,"maxLength":64,"pattern":crate::sites::ID_PATTERN});
-    match name {
-        "list" => queued(json!({"after": id}), &[]),
-        "read" => queued(json!({"id":id, "offset":{"type":"integer","minimum":0,"maximum":crate::sites::MAX_STORED_BYTES,
-            "default":0,"description":"UTF-8 byte offset from the previous read."}}), &["id"]),
-        "put" => queued(json!({"id":id, "title":{"type":"string","minLength":1,"maxLength":256,"description":"Nonblank, at most 256 UTF-8 bytes, without control characters."},
-            "html":{"type":"string","minLength":1,"maxLength":crate::sites::MAX_PUT_BYTES,"description":"Complete HTML document, at most 32768 UTF-8 bytes."}}), &["id","title","html"]),
-        _ => queued(json!({"id":id}), &["id"]),
-    }
-}
 
 fn file_schema(name: &str) -> JsonObject {
     let mut fields = json!({
         "mode":{"type":"string","enum":MODES,"description":"From allowed_modes. Omit with ctx."},
         "ctx":proof_schema("Private ctx from successful cd. Omit mode."),
-        "path":{"type":"string","description":"Absolute with mode, absolute or relative with ctx."}
+        "path":{"type":"string","description":"Absolute paths automatically select an authorized target. Relative paths require ctx."}
     });
     if name == "upload" {
         fields["expected_sha256"] = json!({"type":"string","default":"missing","pattern":"^([0-9a-f]{64}|missing)$",
             "description":"Current SHA-256 to replace, or missing to create."});
     }
-    let mut schema = queued(fields, &["path"]);
+    let required: &[&str] = if name == "delete" {
+        fields["expected_sha256"] = json!({"type":"string","pattern":"^[0-9a-f]{64}$"});
+        &["path", "expected_sha256"]
+    } else { &["path"] };
+    let mut schema = queued(fields, required);
     schema.insert(
-        "oneOf".into(),
-        json!([{"required":["ctx"]}, {"required":["mode"]}]),
+        "not".into(),
+        json!({"required":["ctx","mode"]}),
     );
     schema
 }
@@ -408,9 +390,9 @@ pub(super) fn js_tool() -> Tool {
     Tool::new(
         "js",
         concat!(
-            "Filter JSON, query catalogs and manage local mini-sites in QuickJS. Pass code, await calls, return JSON or console.log output. ",
+            "Filter JSON and query catalogs in QuickJS. Pass code, await calls, return JSON or console.log output. ",
             "Example: const r = await tools.wait(await tools.apps.providers()); return r.mcp_result.value.providers.map(p => p.label);\n",
-            "Use tools.sites.list/read/put/remove for the local Apps library. Use tools for mode, mcp_get and app discovery. Invoke apps/call or apps/batch via top-level mcp. ",
+            "Use tools for mode, mcp_get and app discovery. Invoke apps/call or apps/batch via top-level mcp. ",
             "Fresh runtime, 30 s, 64 KiB per body or value; no Node, timers, network or filesystem.\n",
             "Keep JSON for this conversation with state.save(key,value), state.load(key) and state.remove(key). ",
             "TTL defaults to 15 min, capped at 24 h; use memory for longer storage. ",
@@ -428,7 +410,8 @@ pub(super) fn js_tool() -> Tool {
                         "Async function body. A JSON return value appears in result. By default console.log(...) writes lines to output; in async runs read them from interact's text. ",
                         "On failure, inspect error for the source line and executed for per-tool counts before retrying. ",
                         "Await tools.mode(), tools.mcp_get(args?), tools.apps.providers(), tools.apps.discover() or tools.apps.tools(args). ",
-                        "tools.call and tools.mcp use the same allowlist. Use tools.sites.list(args?), read(args), put(args) and remove(args) for local mini-sites. tools.wait(receipt) and job/get require this run's receipt. ",
+                        "For absolute file paths, tools.files.read/write/patch/delete(args) submit file jobs. Await tools.wait(receipt) for file_result. ",
+                        "tools.call and tools.mcp use the same allowlist. tools.wait(receipt) and job/get require this run's receipt. ",
                         "Synchronous state.save(k,v,ttlSeconds=900) caps TTL at 24 h. state.load(k) returns undefined if missing. ",
                         "Use state.remove(k) when done and memory for long-lived data. ",
                         "state.history(limit?,before?) pages calls from this conversation as {entries,next_cursor}. state.history.get(id) returns a row or null. ",
@@ -583,10 +566,6 @@ pub(super) fn route(mut args: JsonObject) -> Result<(&'static str, JsonObject), 
             parameters.insert("action".into(), json!(name));
             Ok(("ui", parameters))
         }
-        ("sites", _, None) => {
-            parameters.insert("op".into(), json!(name));
-            Ok(("sites", parameters))
-        }
         ("requests", _, None) => {
             parameters.insert("op".into(), json!(name));
             Ok(("requests", parameters))
@@ -616,7 +595,7 @@ mod plugin_tests {
                 .iter()
                 .map(|source| source["name"].as_str().unwrap())
                 .collect::<Vec<_>>(),
-            ["files", "ui", "requests", "apps", "sites"]
+            ["files", "ui", "requests", "apps"]
         );
         assert!(sources.iter().all(|source| source.get("tools").is_none()));
         let expanded = discover(args(json!({"show_tools":true}))).unwrap();

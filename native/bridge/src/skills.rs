@@ -12,9 +12,33 @@ use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
 use std::path::Path;
 
 const SKILL_FILE: &str = "SKILL.md";
-const BUILTIN_NAME: &str = "create-skills";
-const BUILTIN_PATH: &str = "builtin:create-skills/SKILL.md";
-const CREATE_SKILLS: &str = include_str!("create_skills.md");
+const LOCAL_APPS: &str = "local-apps";
+const LOCAL_APPS_DISABLED: &str = ".local-apps-disabled";
+
+struct Builtin {
+    name: &'static str,
+    description: &'static str,
+    content: &'static str,
+}
+
+impl Builtin {
+    fn path(&self) -> String {
+        format!("builtin:{}/SKILL.md", self.name)
+    }
+}
+
+const BUILTINS: &[Builtin] = &[
+    Builtin {
+        name: "create-skills",
+        description: "Create, edit, and check Control skills using the Android file tools.",
+        content: include_str!("create_skills.md"),
+    },
+    Builtin {
+        name: LOCAL_APPS,
+        description: "Create and edit local apps with Android file and exec tools. Open them from Home → Apps, immediately left of Browser.",
+        content: include_str!("local_apps_skill.md"),
+    },
+];
 const FLOATING_WINDOWS: &str = include_str!("floating_windows_skill.md");
 const UI_TESTING: &str = include_str!("ui_testing_skill.md");
 const SEED_MARKER: &str = ".control-skills-initialized";
@@ -256,16 +280,26 @@ fn parse_frontmatter(contents: &str, default_name: &str) -> Option<(String, Stri
     None
 }
 
-fn catalog(files_dir: Option<&Path>) -> Catalog {
+fn local_apps_enabled(files_dir: Option<&Path>) -> bool {
+    files_dir.is_none_or(|dir| {
+        matches!(fs::symlink_metadata(dir.join(LOCAL_APPS_DISABLED)),
+            Err(error) if error.kind() == io::ErrorKind::NotFound)
+    })
+}
+
+fn catalog(files_dir: Option<&Path>, apps_enabled: bool) -> Catalog {
     let mut catalog = Catalog {
-        skills: vec![Skill {
-            name: BUILTIN_NAME.into(),
-            description: "Create, edit, and check Control skills using the Android file tools."
-                .into(),
-            scope: "builtin",
-            path: BUILTIN_PATH.into(),
-            folder: None,
-        }],
+        skills: BUILTINS
+            .iter()
+            .filter(|guide| apps_enabled || guide.name != LOCAL_APPS)
+            .map(|guide| Skill {
+                name: guide.name.into(),
+                description: guide.description.into(),
+                scope: "builtin",
+                path: guide.path(),
+                folder: None,
+            })
+            .collect(),
         root: None,
         limited: false,
         unavailable: files_dir.is_none(),
@@ -287,9 +321,12 @@ fn catalog(files_dir: Option<&Path>) -> Catalog {
         return catalog;
     };
     catalog.limited = limited;
-    let mut seen = HashSet::from([BUILTIN_NAME.to_string()]);
+    let mut seen: HashSet<_> = BUILTINS.iter().map(|guide| guide.name.to_owned()).collect();
     for folder in folders {
-        if folder.to_lowercase() == BUILTIN_NAME {
+        if BUILTINS
+            .iter()
+            .any(|guide| folder.eq_ignore_ascii_case(guide.name))
+        {
             continue;
         }
         let header = open_dir(&root, &folder)
@@ -545,7 +582,11 @@ fn call_inner(
         } else {
             files_dir
         };
-        return Ok(list(catalog(disk_root), files_dir, initialization_failed));
+        return Ok(list(
+            catalog(disk_root, local_apps_enabled(files_dir)),
+            files_dir,
+            initialization_failed,
+        ));
     }
     let fields = args
         .as_object()
@@ -577,55 +618,57 @@ fn call_inner(
 
     let wanted = name.to_lowercase();
 
-    // The guide can always be read, including while Android skill storage is unavailable.
-    let (name, path, content, files) = if wanted == BUILTIN_NAME {
-        if resource != SKILL_FILE {
-            return Err(format!("{BUILTIN_NAME} has no file at {resource}."));
-        }
-        let content = files_dir.map_or_else(
-            || CREATE_SKILLS.to_string(),
-            |path| CREATE_SKILLS.replace("<APP_FILES_DIR>", &path.to_string_lossy()),
-        );
-        (
-            BUILTIN_NAME.to_string(),
-            BUILTIN_PATH.to_string(),
-            content,
-            None,
-        )
-    } else {
-        if initialization_failed {
-            return Err(INITIALIZATION_NOTICE.into());
-        }
-        let catalog = catalog(files_dir);
-        let skill = catalog
-            .skills
-            .iter()
-            .find(|skill| skill.name.to_lowercase() == wanted);
-        let (Some(skill), Some(root)) = (skill, catalog.root) else {
-            return Err(if catalog.unavailable {
-                "Android skill storage is unavailable.".into()
-            } else {
-                format!("No skill named {name}. Use skills() to list available skills.")
-            });
-        };
-        let Some(folder) = skill.folder.as_deref() else {
-            return Err(format!("No skill named {name}."));
-        };
-        let dir = open_dir(&root, folder).map_err(|_| format!("No skill named {name}."))?;
-        let content = read_resource(&dir, &resource).map_err(|_| {
-            format!(
-                "{} has no readable UTF-8 file at {resource} (limit 8 MiB).",
-                skill.name
+    let (name, path, content, files) =
+        if let Some(guide) = BUILTINS.iter().find(|guide| guide.name == wanted) {
+            if guide.name == LOCAL_APPS && !local_apps_enabled(files_dir) {
+                return Err("Local apps are disabled.".into());
+            }
+            if resource != SKILL_FILE {
+                return Err(format!("{} has no file at {resource}.", guide.name));
+            }
+            let content = files_dir.map_or_else(
+                || guide.content.to_string(),
+                |path| {
+                    guide
+                        .content
+                        .replace("<APP_FILES_DIR>", &path.to_string_lossy())
+                },
+            );
+            (guide.name.to_string(), guide.path(), content, None)
+        } else {
+            if initialization_failed {
+                return Err(INITIALIZATION_NOTICE.into());
+            }
+            let catalog = catalog(files_dir, local_apps_enabled(files_dir));
+            let skill = catalog
+                .skills
+                .iter()
+                .find(|skill| skill.name.to_lowercase() == wanted);
+            let (Some(skill), Some(root)) = (skill, catalog.root) else {
+                return Err(if catalog.unavailable {
+                    "Android skill storage is unavailable.".into()
+                } else {
+                    format!("No skill named {name}. Use skills() to list available skills.")
+                });
+            };
+            let Some(folder) = skill.folder.as_deref() else {
+                return Err(format!("No skill named {name}."));
+            };
+            let dir = open_dir(&root, folder).map_err(|_| format!("No skill named {name}."))?;
+            let content = read_resource(&dir, &resource).map_err(|_| {
+                format!(
+                    "{} has no readable UTF-8 file at {resource} (limit 8 MiB).",
+                    skill.name
+                )
+            })?;
+            let path = Path::new(&skill.path).with_file_name(&resource);
+            (
+                skill.name.clone(),
+                path.to_string_lossy().into_owned(),
+                content,
+                Some(dir),
             )
-        })?;
-        let path = Path::new(&skill.path).with_file_name(&resource);
-        (
-            skill.name.clone(),
-            path.to_string_lossy().into_owned(),
-            content,
-            Some(dir),
-        )
-    };
+        };
     let (body, notice) = file_window(&content, offset, limit);
     let mut text = format!("{name} — {path}\n\n{body}");
     if let Some(notice) = notice {
@@ -695,7 +738,7 @@ mod tests {
         let offline = call(None, &json!({})).unwrap();
         assert_eq!(
             offline.structured.as_ref().unwrap()["skills"][0]["name"],
-            BUILTIN_NAME
+            "create-skills"
         );
         let guide = call(None, &json!({"name":"CREATE-SKILLS"})).unwrap();
         assert!(guide.text.contains("<APP_FILES_DIR>"));
@@ -712,7 +755,7 @@ mod tests {
         );
         let list = fixture.call(json!({}));
         let structured = list.structured.unwrap();
-        assert_eq!(structured["skills"].as_array().unwrap().len(), 1);
+        assert_eq!(structured["skills"].as_array().unwrap().len(), 2);
         assert_eq!(structured["content"], list.text);
         let guide = fixture.call(json!({"name":"create-skills"}));
         assert!(guide.text.contains(&*fixture.0.to_string_lossy()));
@@ -721,10 +764,65 @@ mod tests {
     }
 
     #[test]
+    fn initialized_install_discovers_local_apps_and_reads_its_resolved_path() {
+        let fixture = Fixture::new();
+        fs::write(fixture.0.join(SEED_MARKER), "").unwrap();
+        fixture.skill("local-apps", "---\nname: other\ndescription: Shadow\n---");
+        fixture.skill("alias", "---\nname: Local-Apps\ndescription: Shadow\n---");
+        provision(&fixture.0).unwrap();
+        let list = fixture.call(json!({})).structured.unwrap();
+        let skills = list["skills"].as_array().unwrap();
+        assert_eq!(skills.len(), 2);
+        assert_eq!(skills[1]["name"], "local-apps");
+        assert_eq!(skills[1]["scope"], "builtin");
+        let guide = fixture.call(json!({"name":"LOCAL-APPS"}));
+        assert!(
+            guide
+                .text
+                .contains(&format!("{}/apps/<slug>/", fixture.0.display()))
+        );
+        assert!(!guide.text.contains("<APP_FILES_DIR>"));
+    }
+
+    #[test]
+    fn local_apps_toggle_applies_to_the_next_list_and_read() {
+        let fixture = Fixture::new();
+        provision(&fixture.0).unwrap();
+        fixture.skill("alias", "---\nname: local-apps\ndescription: Shadow\n---");
+        let disabled = fixture.0.join(LOCAL_APPS_DISABLED);
+        let read = json!({"name":"LOCAL-APPS"});
+        for enabled in [true, false, true] {
+            if !enabled {
+                fs::write(&disabled, "").unwrap();
+            } else if disabled.exists() {
+                fs::remove_file(&disabled).unwrap();
+            }
+            for uninitialized in [false, true] {
+                let request = |args: &Value| call_inner(Some(&fixture.0), uninitialized, args);
+                let catalog = request(&json!({})).unwrap().structured.unwrap();
+                let skills = catalog["skills"].as_array().unwrap();
+                assert_eq!(skills.iter().any(|s| s["name"] == LOCAL_APPS), enabled);
+                assert_eq!(request(&read).is_ok(), enabled);
+                assert!(request(&json!({"name":"create-skills"})).is_ok());
+                assert_eq!(
+                    request(&json!({"name":"ui-testing"})).is_ok(),
+                    !uninitialized
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn host_without_android_storage_serves_the_default_local_apps_guide() {
+        let guide = call(None, &json!({"name":"local-apps"})).unwrap();
+        assert!(guide.text.contains("<APP_FILES_DIR>/apps/<slug>/"));
+    }
+
+    #[test]
     fn disk_list_and_read_do_not_provision_files() {
         let fixture = Fixture::new();
         let list = fixture.call(json!(null));
-        assert!(list.text.contains("1 skill available"));
+        assert!(list.text.contains("2 skills available"));
         assert!(call(Some(&fixture.0), &json!({"name":"ui-testing"})).is_err());
         assert!(!fixture.0.join("skills").exists());
         assert!(!fixture.0.join(SEED_MARKER).exists());
@@ -752,7 +850,7 @@ mod tests {
                 .iter()
                 .map(|skill| skill["name"].as_str().unwrap())
                 .collect::<Vec<_>>(),
-            ["Demo Skill", "create-skills", "fallback"]
+            ["Demo Skill", "create-skills", "fallback", "local-apps"]
         );
         assert_eq!(skills[0]["description"], "A folded description.");
         assert_eq!(skills[0]["scope"], "user");
@@ -898,7 +996,7 @@ mod tests {
         assert!(list.text.contains(INITIALIZATION_NOTICE));
         assert_eq!(
             list.structured.unwrap()["skills"].as_array().unwrap().len(),
-            1
+            2
         );
         let guide = call_uninitialized(&fixture.0, &json!({"name":"create-skills"})).unwrap();
         assert!(guide.text.contains(&*fixture.0.to_string_lossy()));

@@ -39,7 +39,6 @@ pub enum Report {
     FileResult(FileResult),
     ProcessResult(ProcessResult),
     McpResult(McpResult),
-    SiteResult(crate::sites::SiteResult),
 }
 #[derive(Clone, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]

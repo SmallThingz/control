@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="browser_app_backend_title">به این اسکریپت راه‌اندازی اجازه می‌دهید در Termux اجرا شود؟</string>
+    <string name="browser_app_backend_scope">با باز کردن این برنامه، اسکریپت زیر با دسترسی به فضای کاری شما در Termux اجرا می‌شود. با بستن نمایشگر برنامه، سرویس پیش‌زمینهٔ آن متوقف می‌شود.\n\nدرگاه حلقهٔ بازگشت: %1$s\n\n%2$s</string>
+    <string name="browser_app_backend_no_port">ندارد</string>
+    <string name="browser_app_backend_run">اجازه و اجرا</string>
+    <string name="browser_app_backend_unavailable">سرویس Termux راه‌اندازی نشد یا متوقف شده است. بررسی کنید که Termux فعال باشد و به برنامه‌های خارجی اجازهٔ دسترسی بدهد و Control مجوز اجرای فرمان‌های Termux را داشته باشد. سپس برنامه را دوباره باز کنید.</string>
+</resources>

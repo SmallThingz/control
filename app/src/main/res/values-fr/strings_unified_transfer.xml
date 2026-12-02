@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rc_unified_export">Exporter</string>
+    <string name="rc_unified_export_detail">Enregistrer les données de l’application et du navigateur dans un seul ZIP</string>
+    <string name="rc_unified_export_warning">Les onglets du navigateur seront fermés. Le ZIP contiendra les paramètres transférables, les identifiants, les jetons de tunnel, les compétences, la mémoire, les sujets, les fichiers d’intégration enregistrés, les applications locales, l’historique et les paramètres du navigateur, ainsi que les données de profil disponibles, dont les cookies et les sessions ouvertes. Des données en cours d’utilisation ou liées à l’appareil peuvent manquer. Les sessions et le stockage DOM des applications locales restent sur cette installation. Quiconque possède le ZIP non chiffré pourrait utiliser les identifiants qu’il contient. Conservez-le dans un endroit privé.</string>
+    <string name="rc_unified_export_saved">Sauvegarde enregistrée. Des données du navigateur en cours d’utilisation ou liées à l’appareil peuvent manquer. Conservez le ZIP dans un endroit privé.</string>
+    <string name="rc_unified_export_partial">Sauvegarde enregistrée. Certaines données du navigateur sont absentes. Conservez le ZIP dans un endroit privé.</string>
+    <string name="rc_unified_import_detail">Choisissez une sauvegarde complète ou une ancienne sauvegarde de l’application, du navigateur ou des paramètres</string>
+    <string name="rc_unified_import_title">Importer la sauvegarde ?</string>
+    <string name="rc_unified_import_warning">Les onglets du navigateur seront fermés. Le contenu du ZIP remplacera les paramètres transférables, les identifiants, les compétences, la mémoire, les sujets, les fichiers d’intégration enregistrés, les fichiers des applications locales, l’historique du navigateur, les paramètres des sites et le profil du navigateur. Les sessions et le stockage DOM des applications locales sont propres à chaque installation. Si le navigateur a déjà été lancé, arrêtez complètement Control et rouvrez-le pour terminer. Importez uniquement une sauvegarde de confiance.</string>
+    <string name="rc_unified_import_ready">Sauvegarde prête. Arrêtez complètement Control et rouvrez-le pour restaurer les données de l’application et du navigateur.</string>
+</resources>

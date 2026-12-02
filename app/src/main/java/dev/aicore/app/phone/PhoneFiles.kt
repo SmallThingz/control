@@ -11,11 +11,13 @@ internal object PhoneFiles {
     const val outputBytes = 32 * 1024
 
     fun command(context: Context, target: String, uid: Int, file: JSONObject, deadline: Long,
-        binaryTransfer: Boolean): ShellCommand? {
+        binaryTransfer: Boolean, route: PhoneFileRoute? = null): ShellCommand? {
         val helper = File(context.applicationInfo.nativeLibraryDir, "librc_files.so")
         if (!helper.isFile || !helper.canExecute()) return null
-        val workingDirectory = if (target == "termux") TermuxWorkspace.directory else "/"
-        val input = JSONObject().put("uid", uid).put("deadline", deadline).put("file", file).toString()
+        val workingDirectory = if (target == "termux")
+            route?.root ?: termuxHomeForUser(uid / 100000) else "/"
+        val input = JSONObject().put("uid", uid).put("deadline", deadline).put("file", file)
+            .apply { if (route != null) put("file_route", route.helperJson()) }.toString()
         if (input.toByteArray(Charsets.UTF_8).size > inputBytes) return null
         return ShellCommand(helper.absolutePath, emptyList(), workingDirectory, stdin = input, binaryTransfer = binaryTransfer)
     }

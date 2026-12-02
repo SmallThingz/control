@@ -277,24 +277,12 @@ const START: &str = r#"
                 throw new TypeError("expected tools.mcp_get(args?)");
             return tools.call("mcp_get", args);
         },
-        sites: Object.freeze({
+        files: Object.freeze({
             __proto__: null,
-            async list(args = {}) {
-                if (arguments.length > 1 || !isArgs(args)) throw new TypeError("expected tools.sites.list(args?)");
-                return tools.mcp("sites", "list", args);
-            },
-            async read(args) {
-                if (arguments.length !== 1 || !isArgs(args)) throw new TypeError("expected tools.sites.read(args)");
-                return tools.mcp("sites", "read", args);
-            },
-            async put(args) {
-                if (arguments.length !== 1 || !isArgs(args)) throw new TypeError("expected tools.sites.put(args)");
-                return tools.mcp("sites", "put", args);
-            },
-            async remove(args) {
-                if (arguments.length !== 1 || !isArgs(args)) throw new TypeError("expected tools.sites.remove(args)");
-                return tools.mcp("sites", "remove", args);
-            },
+            async read(args) { return tools.call("read", args); },
+            async write(args) { return tools.call("write", args); },
+            async patch(args) { return tools.call("patch", args); },
+            async delete(args) { return tools.mcp("files", "delete", args); },
         }),
         apps: Object.freeze({
             __proto__: null,
@@ -586,9 +574,10 @@ mod tests {
     fn named_helpers_use_the_existing_dispatch_routes() {
         let routes = run_script(
             r#"
-                if (!Object.isFrozen(tools) || !Object.isFrozen(tools.apps))
+                if (!Object.isFrozen(tools) || !Object.isFrozen(tools.apps) || !Object.isFrozen(tools.files))
                     throw new Error("mutable tools namespace");
                 return [
+                    await tools.files.read({path:"/sdcard/a"}), await tools.files.delete({path:"/sdcard/a", expected_sha256:"0".repeat(64)}),
                     await tools.mode(), await tools.mcp_get(), await tools.mcp_get({mode:"active"}),
                     await tools.apps.providers(), await tools.apps.discover(),
                     await tools.apps.discover({}), await tools.apps.tools({provider:"x/y", route_ref:"a".repeat(32)}),
@@ -602,6 +591,7 @@ mod tests {
         assert_eq!(
             routes,
             json!([
+                ["read", {"path":"/sdcard/a"}], ["mcp", {"source":"files","tool":"delete","arguments":{"path":"/sdcard/a","expected_sha256":"0".repeat(64)}}],
                 ["mode", {}], ["mcp_get", {}], ["mcp_get", {"mode":"active"}],
                 ["mcp", {"source":"apps","tool":"providers","arguments":{}}],
                 ["mcp", {"source":"apps","tool":"discover","arguments":{}}],

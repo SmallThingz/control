@@ -5,6 +5,7 @@ import android.view.Gravity
 import android.view.View
 import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.FrameLayout
+import android.widget.LinearLayout
 import androidx.core.view.descendants
 import androidx.core.view.doOnAttach
 import androidx.core.view.doOnDetach
@@ -18,7 +19,6 @@ import smallthingz.ui.reverb.ReverbIcon
 import smallthingz.ui.reverb.ReverbIconDrawable
 import smallthingz.ui.reverb.ReverbProductIdentity
 import smallthingz.ui.reverb.ReverbTopBar
-import smallthingz.ui.reverb.ReverbTopBarActionContent
 import smallthingz.ui.reverb.ReverbTitledTopBarLayout
 import smallthingz.ui.reverb.ReverbTopBarCenterContent
 import smallthingz.ui.reverb.ReverbToolbarContentActionView
@@ -27,6 +27,7 @@ internal class PhoneHomeHeader(
     context: Context,
     private val style: PhoneStyle,
     onAbout: () -> Unit,
+    onApps: () -> Unit,
     onBrowser: () -> Unit,
     private val onIntegrations: (accessibilityFocused: Boolean) -> Unit,
     onSettings: () -> Unit,
@@ -35,7 +36,11 @@ internal class PhoneHomeHeader(
     private val bar = ReverbTopBar(context, theme)
     private val identity = ReverbProductIdentity.Launcher(R.mipmap.ic_launcher, circularOutline = true)
     private val badge = ReverbTopBarCenterContent.Product(identity, context.getString(R.string.rc_about_control), onAbout)
-    private val browser = ReverbTopBarActionContent(ReverbIcon.Browser, context.getString(R.string.rc_open_browser), onBrowser)
+    private val apps = style.icon(R.drawable.rc_browser_apps, context.getString(R.string.browser_apps_title), onApps)
+    private val browser = style.icon(
+        ReverbIconDrawable(ReverbIcon.Browser, theme.density.density, theme.palette.muted),
+        context.getString(R.string.rc_open_browser), onBrowser)
+    private val navigation = LinearLayout(context)
     private val integrations = style.icon(R.drawable.rc_material_power, context.getString(R.string.rc_settings_integrations), ::openIntegrations)
     private val settings = style.icon(ReverbIconDrawable(ReverbIcon.Settings, theme.density.density, theme.palette.muted),
         context.getString(R.string.rc_settings_title), onSettings)
@@ -45,22 +50,29 @@ internal class PhoneHomeHeader(
     private val barHeight = style.dp(ReverbDesign.appearance.toolbars.compactHeightDp)
     private var about: ReverbAboutDialog? = null
     private var returnAboutFocus: (() -> Unit)? = null
-    private var hasBrowser: Boolean? = null
 
     init {
         tag = "control-product-header"
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
         NativeToolbarBackground(this, style.appearance.toolbars, theme.palette)
         addView(bar, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+        bar.bind(theme, center = badge)
+        navigation.addView(apps, actionWidth, actionWidth)
+        navigation.addView(browser, actionWidth, actionWidth)
+        addView(navigation, LayoutParams(LayoutParams.WRAP_CONTENT, actionWidth, Gravity.START).apply {
+            marginStart = edge
+        })
         addView(actions, LayoutParams(2 * actionWidth, LayoutParams.WRAP_CONTENT, Gravity.END).apply {
             marginEnd = edge
         })
     }
 
+    fun showApps(enabled: Boolean) {
+        apps.visibility = if (enabled) VISIBLE else GONE
+    }
+
     fun showBrowser(available: Boolean) {
-        if (hasBrowser == available) return
-        hasBrowser = available
-        bar.bind(theme, start = browser.takeIf { available }, center = badge)
+        browser.visibility = if (available) VISIBLE else GONE
     }
 
     fun openAbout(): Boolean {
@@ -144,7 +156,15 @@ internal class PhoneHomeHeader(
         val width = MeasureSpec.getSize(widthMeasureSpec)
         val stacked = width < 2 * (edge + 2 * actionWidth) + style.dp(48)
         val params = actions.layoutParams as LayoutParams
-        params.topMargin = if (stacked) barHeight else (barHeight - actionWidth) / 2
+        val navigationWidth = (if (apps.visibility == GONE) 0 else actionWidth) +
+            (if (browser.visibility == GONE) 0 else actionWidth)
+        val rowTop = if (stacked) barHeight else (barHeight - actionWidth) / 2
+        val navigationFitsBesideBadge = width >= 2 * (edge + navigationWidth) + style.dp(48)
+        (navigation.layoutParams as LayoutParams).topMargin =
+            if (navigationFitsBesideBadge) (barHeight - actionWidth) / 2 else rowTop
+        params.topMargin = if (!navigationFitsBesideBadge && navigationWidth > 0 && width < 2 * edge + navigationWidth + 2 * actionWidth) {
+            rowTop + actionWidth
+        } else rowTop
         super.onMeasure(widthMeasureSpec, heightMeasureSpec)
     }
 }

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="browser_app_backend_title">Cho phép chạy tập lệnh khởi động này trong Termux?</string>
+    <string name="browser_app_backend_scope">Khi bạn mở ứng dụng này, tập lệnh dưới đây sẽ chạy và có quyền truy cập vào không gian làm việc Termux của bạn. Khi bạn đóng trình xem ứng dụng, dịch vụ chạy ở tiền cảnh của ứng dụng sẽ dừng.\n\nCổng vòng lặp: %1$s\n\n%2$s</string>
+    <string name="browser_app_backend_no_port">Không có</string>
+    <string name="browser_app_backend_run">Cho phép và chạy</string>
+    <string name="browser_app_backend_unavailable">Dịch vụ Termux không khởi động được hoặc đã dừng. Hãy kiểm tra xem Termux đã được bật và cho phép ứng dụng bên ngoài hay chưa, đồng thời đảm bảo Control có quyền chạy lệnh Termux. Sau đó, hãy mở lại ứng dụng này.</string>
+</resources>

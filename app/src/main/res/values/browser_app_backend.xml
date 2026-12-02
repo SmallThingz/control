@@ -1,0 +1,7 @@
+<resources>
+    <string name="browser_app_backend_title">Allow this startup script to run in Termux?</string>
+    <string name="browser_app_backend_scope">Opening this app runs the following script with access to your Termux workspace. Closing the app viewer stops its foreground backend.\n\nLoopback port: %1$s\n\n%2$s</string>
+    <string name="browser_app_backend_no_port">None</string>
+    <string name="browser_app_backend_run">Allow and run</string>
+    <string name="browser_app_backend_unavailable">The Termux backend could not start or has stopped. Check that Termux is enabled, allows external apps, and that Control has Termux command access. Then open this app again.</string>
+</resources>

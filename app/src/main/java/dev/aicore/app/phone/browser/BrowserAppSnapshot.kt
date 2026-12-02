@@ -2,11 +2,29 @@ package dev.aicore.app.phone.browser
 
 import java.security.MessageDigest
 
+internal class BrowserAppAsset(val mime: String, bytes: ByteArray) {
+    private val content = bytes.copyOf()
+    fun open() = content.inputStream()
+    fun hashInto(digest: MessageDigest) = digest.field(content)
+}
+
+private fun MessageDigest.field(bytes: ByteArray) {
+    update(java.nio.ByteBuffer.allocate(4).putInt(bytes.size).array())
+    update(bytes)
+}
+
 internal class BrowserAppSnapshot(val app: BrowserApp) {
     /** The failed snapshot can survive recreation without putting HTML in saved state. */
     val revision: String = with(MessageDigest.getInstance("SHA-256")) {
         update(app.originId.toByteArray(Charsets.US_ASCII))
-        digest(app.html.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }
+        field(app.html.toByteArray())
+        field((app.backendPort ?: 0).toString().toByteArray())
+        app.startScript?.let { field(it.toByteArray()) }
+        for ((path, asset) in app.assets.toSortedMap()) {
+            field(path.toByteArray())
+            asset.hashInto(this)
+        }
+        digest().joinToString("") { "%02x".format(it) }
     }
 }
 

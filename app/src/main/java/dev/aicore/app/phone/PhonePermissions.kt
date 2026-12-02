@@ -168,11 +168,28 @@ internal class PhonePermissionScreen(
     openAccessibility: () -> Unit,
     openBatteryOptimization: () -> Unit,
     finish: () -> Unit,
+    openSharedFiles: (() -> Unit)?,
 ) : ReverbPermissionOnboardingScreen(context, style.reverbTheme,
     context.getString(R.string.rc_settings_access), context.getString(R.string.rc_onboarding_continue),
     context.getString(R.string.rc_cross_app_prerequisite_unavailable),
     permissionRequest(openNotifications, openAccessibility, openBatteryOptimization), finish, groupMissingPermissions = false) {
-    init { useExternalFooter() }
+    constructor(context: Context, style: PhoneStyle, notifications: () -> Unit, accessibility: () -> Unit,
+        battery: () -> Unit, finish: () -> Unit) : this(context, style, notifications, accessibility, battery, finish, null)
+
+    private val sharedFiles = openSharedFiles?.let {
+        PhonePermissionCard(context, style, R.string.rc_shared_files_access, R.string.rc_shared_files_access_detail, it)
+    }
+
+    init {
+        useExternalFooter()
+        sharedFiles?.let { (pageViewport.getChildAt(0) as android.widget.LinearLayout).addView(it.view) }
+    }
+
+    fun bindSharedFiles(granted: Boolean?, canOpen: Boolean) {
+        sharedFiles?.bind(granted, canOpen)
+    }
+
+    fun closeSharedFiles() { sharedFiles?.close() }
 
     fun bind(notificationsAllowed: Boolean, accessibilityAllowed: Boolean?, batteryExempt: Boolean?,
         canRequest: Boolean, canContinue: Boolean) {

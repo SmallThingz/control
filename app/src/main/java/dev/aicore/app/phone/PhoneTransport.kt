@@ -28,9 +28,10 @@ internal class PhoneTransport(address: String, private val bearer: String) {
         processObservations: JSONArray? = null, commandAdmission: String? = null,
         cdpBackend: PhoneBrowserSelection? = null, userRequestsSupported: Boolean? = null,
         processStartFailure: ProcessStartFailure? = null, processIoFailure: ProcessIoFailure? = null,
-        scriptHistoryLimit: Int? = null, browserPackages: List<String>? = null, selectedBrowserReady: Boolean = false): JSONObject {
+        scriptHistoryLimit: Int? = null, browserPackages: List<String>? = null, selectedBrowserReady: Boolean = false, fileRoutes: PhoneFileRoutes? = null): JSONObject {
         val payload = JSONObject().apply {
             put("session", session); put("id", id); put("outcome", outcome); put(contentKey, content)
+            if (fileRoutes != null) put("file_routes", fileRoutes.json())
             if (targets != null) put("targets", JSONArray(targets.toList()))
             if (scriptHistoryLimit != null) put("script_history_limit", scriptHistoryLimit)
             if (appControl) put("app_control", true)

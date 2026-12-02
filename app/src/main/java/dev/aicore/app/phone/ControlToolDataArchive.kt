@@ -4,7 +4,9 @@ import java.io.File
 import java.io.FileOutputStream
 import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
+import java.nio.file.Path
 import java.nio.file.StandardCopyOption.ATOMIC_MOVE
+import java.nio.file.attribute.BasicFileAttributes
 import java.util.zip.CRC32
 import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
@@ -20,17 +22,36 @@ private val portableStores = listOf(skillRoot, skillInit, memory, topicsDatabase
 private val liveStores = portableStores + listOf("$topicsDatabase-wal", "$topicsDatabase-shm", "$topicsDatabase-journal")
 private const val previousName = "previous-tool-data"
 
-private fun safeSkillPath(name: String): Boolean {
+private const val appsRoot = "apps"
+private const val integrationRoot = "integration-files"
+private val optionalTrees = listOf(appsRoot, integrationRoot)
+private val appSlug = Regex("[a-z0-9]+(?:-[a-z0-9]+)*")
+private val receiptId = Regex("[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}")
+
+private fun safeTreeEntry(name: String, directory: Boolean): Boolean {
     val parts = name.split('/')
-    return name.toByteArray(Charsets.UTF_8).size <= 2048 && parts.size in 2..64 &&
-        parts.first() == skillRoot && parts.drop(1).all {
-            it.isNotEmpty() && it != "." && it != ".." && it.length <= 255 &&
-                '\\' !in it && it.none(Char::isISOControl)
-        }
+    if (name.toByteArray().size > 2048 || parts.size > 64 || parts.any {
+        it.isEmpty() || it == "." || it == ".." || it.toByteArray().size > 255 ||
+            '\\' in it || it.any(Char::isISOControl)
+    }) return false
+    if (parts.size == 1) return directory && (name == skillRoot || name in optionalTrees)
+    return when (parts.first()) {
+        skillRoot -> true
+        appsRoot -> parts[1].length <= 64 && appSlug.matches(parts[1]) &&
+            (parts.size > 2 || directory) && parts.drop(2).none { it.startsWith(".") }
+        integrationRoot -> receiptId.matches(parts[1]) && parts.size == (if (directory) 2 else 3)
+        else -> false
+    }
 }
 
 private fun toolDataEntry(name: String) =
-    name == toolDataSettingsEntry || name in portableStores.drop(1) || safeSkillPath(name)
+    name == toolDataSettingsEntry || name in portableStores.drop(1) || safeTreeEntry(name, false)
+
+private fun entryLimit(name: String): Long = when {
+    name == toolDataSettingsEntry -> 64 * 1024L
+    name.startsWith("$integrationRoot/") -> 100L * 1024 * 1024
+    else -> maxProfileBytes
+}
 
 private fun File.existsWithoutLinks() = Files.exists(toPath(), NOFOLLOW_LINKS)
 
@@ -40,25 +61,50 @@ private fun ownedChild(parent: File, name: String): File {
     return child
 }
 
+private fun fileIdentity(path: Path, attributes: BasicFileAttributes): Any =
+    attributes.fileKey() ?: android.system.Os.lstat(path.toString()).let { it.st_dev to it.st_ino }
+
+private fun requireSingleLink(path: Path) {
+    val count = if (System.getProperty("java.vm.name") == "Dalvik") {
+        android.system.Os.lstat(path.toString()).st_nlink.toLong()
+    } else {
+        (Files.getAttribute(path, "unix:nlink", NOFOLLOW_LINKS) as Number).toLong()
+    }
+    require(count == 1L)
+}
+
 internal fun unpackControlToolDataArchive(archive: File, directory: File, checkCancelled: () -> Unit) {
+    unpackControlToolDataArchive(archive, directory, false, checkCancelled)
+}
+
+internal fun unpackControlToolDataArchive(archive: File, directory: File, unified: Boolean = false, checkCancelled: () -> Unit) {
     checkControlZipDirectory(archive)
     val seen = mutableSetOf<String>()
+    val paths = mutableSetOf<String>()
     var remaining = maxProfileBytes
     ZipFile(archive).use { zip ->
         require(zip.size() in 1..maxProfileEntries)
         for (entry in zip.entries()) {
             checkCancelled()
+            if (unified && safeProfileEntry(entry.name)) continue
             val name = if (entry.isDirectory) entry.name.removeSuffix("/") else entry.name
             require(seen.add(name))
+            require(if (entry.isDirectory) safeTreeEntry(name, true) else toolDataEntry(name))
+            // Count implied parent directories too, before creating any filesystem entries.
+            var component = name
+            while (paths.add(component)) {
+                require(paths.size <= maxProfileEntries)
+                val slash = component.lastIndexOf('/')
+                if (slash < 0) break
+                component = component.substring(0, slash)
+            }
             if (entry.isDirectory) {
-                require(entry.size == 0L && (name == skillRoot || safeSkillPath(name)))
+                require(entry.size == 0L)
                 val target = ownedChild(directory, name)
                 require(target.isDirectory || target.mkdirs())
                 continue
             }
-            require(toolDataEntry(name))
-            val limit = if (name == toolDataSettingsEntry) 64 * 1024L else remaining
-            require(entry.size in 0..minOf(limit, remaining))
+            require(entry.size in 0..minOf(entryLimit(name), remaining))
             remaining -= entry.size
             val destination = ownedChild(directory, name)
             require(destination.parentFile!!.let { it.isDirectory || it.mkdirs() })
@@ -82,6 +128,7 @@ internal fun writeControlToolDataArchive(
     snapshot: File,
     zip: ZipOutputStream,
     settings: ByteArray,
+    exportLegacyApps: (File) -> Unit = {},
     snapshotTopics: (File, File) -> Unit,
 ) {
     var remaining = maxProfileBytes - settings.size
@@ -92,31 +139,68 @@ internal fun writeControlToolDataArchive(
     zip.closeEntry()
     fun addFile(name: String, source: File) {
         checkControlExportInterrupted()
-        require(toolDataEntry(name) && source.isFile && ++entries <= maxProfileEntries)
+        require(toolDataEntry(name) && ++entries <= maxProfileEntries)
+        val path = source.toPath()
+        val before = Files.readAttributes(path, BasicFileAttributes::class.java, NOFOLLOW_LINKS)
+        require(before.isRegularFile && before.size() in 0..minOf(remaining, entryLimit(name)))
+        val identity = fileIdentity(path, before)
+        // A hard link could alias a private file outside the portable stores.
+        requireSingleLink(path)
         zip.putNextEntry(ZipEntry(name))
-        source.inputStream().use { remaining -= copyControlBytes(it, zip, remaining, ::checkControlExportInterrupted) }
+        Files.newInputStream(path, NOFOLLOW_LINKS).use { input ->
+            require(copyControlBytes(input, zip, before.size(), ::checkControlExportInterrupted) == before.size())
+        }
+        val after = Files.readAttributes(path, BasicFileAttributes::class.java, NOFOLLOW_LINKS)
+        require(fileIdentity(path, after) == identity && after.size() == before.size() &&
+            after.lastModifiedTime() == before.lastModifiedTime())
+        remaining -= before.size()
         zip.closeEntry()
     }
-    fun addSkills(directory: File, prefix: String) {
-        checkControlExportInterrupted()
-        val children = requireNotNull(directory.listFiles())
-        if (children.isEmpty()) {
-            require(++entries <= maxProfileEntries)
-            zip.putNextEntry(ZipEntry("$prefix/"))
-            zip.closeEntry()
+    fun addDirectory(name: String) {
+        require(++entries <= maxProfileEntries)
+        zip.putNextEntry(ZipEntry("$name/"))
+        zip.closeEntry()
+    }
+    var scanned = 0
+    fun addTree(directory: File, prefix: String, emitRoot: Boolean = true) {
+        val path = directory.toPath()
+        val before = Files.readAttributes(path, BasicFileAttributes::class.java, NOFOLLOW_LINKS)
+        require(before.isDirectory)
+        val directoryIdentity = fileIdentity(path, before)
+        if (emitRoot) addDirectory(prefix)
+        Files.newDirectoryStream(path).use { children ->
+            for (child in children) {
+                checkControlExportInterrupted()
+                require(++scanned <= maxProfileEntries)
+                val base = child.fileName.toString()
+                if (prefix.startsWith("$appsRoot/") && base.startsWith(".")) continue
+                val source = ownedChild(directory, base)
+                val name = "$prefix/$base"
+                val attrs = Files.readAttributes(child, BasicFileAttributes::class.java, NOFOLLOW_LINKS)
+                require(safeTreeEntry(name, attrs.isDirectory))
+                if (attrs.isDirectory) addTree(source, name) else addFile(name, source)
+            }
         }
-        for (child in children) {
-            val path = ownedChild(directory, child.name)
-            val name = "$prefix/${child.name}"
-            require(safeSkillPath(name))
-            if (path.isDirectory) addSkills(path, name) else addFile(name, path)
-        }
+        val after = Files.readAttributes(path, BasicFileAttributes::class.java, NOFOLLOW_LINKS)
+        require(fileIdentity(path, after) == directoryIdentity && after.lastModifiedTime() == before.lastModifiedTime())
+    }
+    for (tree in optionalTrees) {
+        addDirectory(tree)
+        val live = ownedChild(files, tree)
+        if (live.existsWithoutLinks()) addTree(live, tree, false)
+    }
+    val legacy = Files.createTempDirectory(snapshot.parentFile.toPath(), "legacy-apps-").toFile()
+    try {
+        exportLegacyApps(legacy)
+        addTree(legacy, appsRoot, false)
+    } finally {
+        removeControlTree(legacy)
     }
     for (name in portableStores) {
         val source = ownedChild(files, name)
         if (!source.existsWithoutLinks()) continue
         when (name) {
-            skillRoot -> addSkills(source, skillRoot)
+            skillRoot -> addTree(source, skillRoot)
             topicsDatabase -> {
                 require(source.isFile)
                 snapshotTopics(source, snapshot)
@@ -139,15 +223,30 @@ private fun syncToolDataDirectories(root: File) {
 internal fun captureOriginalToolData(pending: File, files: File) {
     val previous = ownedChild(pending, previousName)
     check(previous.mkdir())
-    val present = liveStores.filter { name -> ownedChild(files, name).existsWithoutLinks() }
+    val incoming = ownedChild(pending, toolDataPayload)
+    val optional = optionalTrees.filter { ownedChild(incoming, it).isDirectory }
+    writeTransferRecord(File(previous, "optional"), optional.joinToString("\n").toByteArray())
+    val present = (liveStores + optional).filter { name -> ownedChild(files, name).existsWithoutLinks() }
     writeTransferRecord(File(previous, "present"), present.joinToString("\n").toByteArray(Charsets.UTF_8))
     syncTransferDirectory(pending)
 }
 
-internal fun applyControlToolData(pending: File, files: File) {
+// Journals created by earlier releases only managed liveStores.
+private fun optionalStores(previous: File): List<String> {
+    val record = ownedChild(previous, "optional")
+    if (!record.existsWithoutLinks()) return emptyList()
+    require(record.isFile && record.length() <= 64)
+    return record.readLines().filter(String::isNotEmpty).also { names ->
+        require(names == optionalTrees.filter { it in names })
+    }
+}
+
+internal fun applyControlToolData(pending: File, files: File, stageLegacy: (File) -> Unit = {}) {
     val previous = ownedChild(pending, previousName)
     val incoming = ownedChild(pending, toolDataPayload)
-    for (name in liveStores) {
+    val optional = optionalStores(previous)
+    if (appsRoot in optional) stageLegacy(pending)
+    for (name in liveStores + optional) {
         checkControlExportInterrupted()
         val live = ownedChild(files, name)
         val saved = ownedChild(previous, name)
@@ -157,11 +256,14 @@ internal fun applyControlToolData(pending: File, files: File) {
     }
 }
 
-internal fun rollbackControlToolData(pending: File, files: File) {
+internal fun rollbackControlToolData(pending: File, files: File, rollbackLegacy: (File) -> Unit = {}) {
     val previous = ownedChild(pending, previousName)
     val present = ownedChild(previous, "present").readLines().filter(String::isNotEmpty).toSet()
-    require(present.all { it in liveStores })
-    for (name in liveStores) {
+    val optional = optionalStores(previous)
+    val stores = liveStores + optional
+    require(present.all { it in stores })
+    if (appsRoot in optional) rollbackLegacy(pending)
+    for (name in stores) {
         val live = ownedChild(files, name)
         val saved = ownedChild(previous, name)
         if (saved.existsWithoutLinks() || name !in present) {

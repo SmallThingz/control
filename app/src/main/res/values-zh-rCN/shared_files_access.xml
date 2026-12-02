@@ -1,0 +1,4 @@
+<resources>
+    <string name="rc_shared_files_access">共享存储空间访问权限</string>
+    <string name="rc_shared_files_access_detail">允许 Control 读取和写入此设备上的共享文件。</string>
+</resources>

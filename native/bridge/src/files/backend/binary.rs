@@ -10,6 +10,7 @@ const DATA_IDLE_TIMEOUT: Duration = Duration::from_secs(30);
 pub(super) fn transfer(
     path: &Path,
     raw_path: &str,
+    route: Option<&HelperRoute>,
     channel: &TransferChannel,
     kind: TransferKind,
     expected: Option<&str>,
@@ -29,7 +30,7 @@ pub(super) fn transfer(
     stream.set_write_timeout(Some(DATA_IDLE_TIMEOUT))?;
     match kind {
         TransferKind::Upload => {
-            let (parent, name) = open_parent(path, raw_path, libc::O_RDONLY)?;
+            let (parent, name) = open_parent(path, raw_path, route, libc::O_RDONLY)?;
             let _lock = DirectoryWriteLock::acquire(&parent)?;
             let dir = parent.as_raw_fd();
             let existing = open_at(dir, &name, libc::O_RDONLY, 0);
@@ -58,9 +59,7 @@ pub(super) fn transfer(
             };
             let mut stage = StagedFile::create(&parent)?;
             let result = receive(&mut stream, &mut stage.file, kind.limit(), deadline)?;
-            if let Some((source, metadata)) = &original {
-                preserve_metadata(source, metadata, &stage.file)?;
-            }
+            stage_metadata(route, original.as_ref().map(|(f, m)| (f, m)), &stage.file)?;
             stage.file.sync_all()?;
             check_deadline(deadline)?;
             stream.write_all(&[2])?;
@@ -69,6 +68,11 @@ pub(super) fn transfer(
             if commit != [1] {
                 return Err(FileError::Expired);
             }
+            check_directory(
+                route,
+                &parent,
+                path.parent().ok_or(FileError::WrongFileType)?,
+            )?;
             if let Some((_, metadata)) = original {
                 commit_replacement(&parent, stage, &name, &metadata, deadline)?;
             } else {
@@ -77,7 +81,7 @@ pub(super) fn transfer(
             Ok(result)
         }
         TransferKind::Download | TransferKind::CatImage => {
-            let (parent, name) = open_parent(path, raw_path, libc::O_PATH)?;
+            let (parent, name) = open_parent(path, raw_path, route, libc::O_PATH)?;
             let mut file = open_at(parent.as_raw_fd(), &name, libc::O_RDONLY, 0)?;
             let before = file.metadata()?;
             if !before.is_file() {
@@ -102,7 +106,11 @@ pub(super) fn transfer(
     }
 }
 
-fn hash_existing(file: &mut File, limit: u64, deadline: u64) -> Result<String, FileError> {
+pub(super) fn hash_existing(
+    file: &mut File,
+    limit: u64,
+    deadline: u64,
+) -> Result<String, FileError> {
     let mut total = 0;
     let mut sha = Sha256::new();
     let mut buf = [0; CHUNK];

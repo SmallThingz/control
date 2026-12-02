@@ -30,8 +30,198 @@ impl From<io::Error> for FileError {
 #[serde(deny_unknown_fields)]
 pub struct HelperRequest {
     pub uid: u32,
+    file_route: Option<HelperRoute>,
     pub deadline: u64,
     pub file: FileRequest,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct HelperRoute {
+    scope: String,
+    root: String,
+    owner_uid: u32,
+    owner_gid: u32,
+}
+
+impl HelperRoute {
+    fn validate(&self, file: &FileRequest, uid: u32) -> Result<(), FileError> {
+        let user = self.owner_uid / 100_000;
+        let path = file.path();
+        if !(10_000..=19_999).contains(&(self.owner_uid % 100_000))
+            || self.owner_gid != self.owner_uid
+            || !valid_physical_path(&self.root)
+            || !valid_physical_path(path)
+            || !Path::new(path).starts_with(&self.root)
+        {
+            return Err(FileError::PermissionDenied);
+        }
+        let mutation = matches!(
+            file,
+            FileRequest::Write { .. }
+                | FileRequest::Patch { .. }
+                | FileRequest::Delete { .. }
+                | FileRequest::Transfer {
+                    kind: TransferKind::Upload,
+                    ..
+                }
+        );
+        if let FileRequest::Cd { cwd, .. } = file {
+            self.validate(
+                &FileRequest::List {
+                    path: cwd.clone(),
+                    offset: None,
+                    limit: None,
+                },
+                uid,
+            )?;
+        }
+        if path == self.root
+            && !matches!(
+                file,
+                FileRequest::Cd { .. } | FileRequest::Context { .. } | FileRequest::List { .. }
+            )
+        {
+            return Err(FileError::PermissionDenied);
+        }
+        let private = format!("/data/user/{user}");
+        let valid = match self.scope.as_str() {
+            "control" => {
+                [
+                    "app.smallthingz.control",
+                    "app.smallthingz.control.diagnostic",
+                    "app.smallthingz.control.uiqa.cloud",
+                ]
+                .iter()
+                .any(|package| {
+                    self.root == format!("{private}/{package}/files")
+                        || (user == 0 && self.root == format!("/data/data/{package}/files"))
+                }) && (uid == self.owner_uid || (mutation && uid == 0))
+            }
+            "termux" => {
+                ["home", "usr"]
+                    .iter()
+                    .any(|dir| self.root == format!("{private}/com.termux/files/{dir}"))
+                    && uid != self.owner_uid
+                    && uid / 100_000 == user
+                    && (10_000..=19_999).contains(&(uid % 100_000))
+            }
+            "shared" => {
+                let tail = path.strip_prefix(&self.root).unwrap().to_ascii_lowercase();
+                self.root == format!("/storage/emulated/{user}")
+                    && (uid == self.owner_uid || (mutation && uid == 0))
+                    && !(tail == "/android"
+                        || (tail.starts_with("/android/")
+                            && tail != "/android/media"
+                            && !tail.starts_with("/android/media/")))
+            }
+            _ => false,
+        };
+        if !valid {
+            return Err(FileError::PermissionDenied);
+        }
+        Ok(())
+    }
+}
+
+// Resolve the trusted Android user-zero alias only. All components beneath
+// the selected root must agree with the physical path of the open descriptor.
+fn check_directory(
+    route: Option<&HelperRoute>,
+    directory: &File,
+    expected: &Path,
+) -> Result<(), FileError> {
+    let Some(route) = route else {
+        return Ok(());
+    };
+    let physical = std::fs::read_link(format!("/proc/self/fd/{}", directory.as_raw_fd()))?;
+    let normalize = |path: &Path| match path.strip_prefix("/data/data") {
+        Ok(tail) => Path::new("/data/user/0").join(tail),
+        Err(_) => path.to_owned(),
+    };
+    if normalize(expected) != normalize(&physical) || !expected.starts_with(&route.root) {
+        return Err(FileError::Changed);
+    }
+    if route.scope == "control" {
+        let root = open_directory(Path::new(&route.root), libc::O_PATH | libc::O_NOFOLLOW)?;
+        let observed = root.metadata()?;
+        if observed.uid() != route.owner_uid || observed.gid() != route.owner_gid {
+            return Err(FileError::PermissionDenied);
+        }
+    }
+    Ok(())
+}
+
+fn root_control(route: Option<&HelperRoute>) -> Option<&HelperRoute> {
+    route.filter(|route| route.scope == "control" && unsafe { libc::geteuid() } == 0)
+}
+
+fn validate_control_reader(route: &HelperRoute, file: &File) -> Result<(), FileError> {
+    let metadata = file.metadata()?;
+    if metadata.uid() != route.owner_uid || metadata.mode() & 0o400 == 0 {
+        return Err(FileError::MetadataUnsupported);
+    }
+    #[cfg(target_os = "android")]
+    {
+        // Require the same complete SELinux context (including MLS categories)
+        // as the verified files directory. Never relabel an existing inode.
+        let directory = open_directory(Path::new(&route.root), libc::O_NOFOLLOW)?;
+        check_directory(Some(route), &directory, Path::new(&route.root))?;
+        if security_context(&directory)? != security_context(file)? {
+            return Err(FileError::MetadataUnsupported);
+        }
+    }
+    Ok(())
+}
+
+#[cfg(target_os = "android")]
+fn security_context(file: &File) -> Result<Vec<u8>, FileError> {
+    let mut value = vec![0u8; 4096];
+    let count = unsafe {
+        libc::fgetxattr(
+            file.as_raw_fd(),
+            c"security.selinux".as_ptr(),
+            value.as_mut_ptr().cast(),
+            value.len(),
+        )
+    };
+    if count <= 0 {
+        return Err(FileError::MetadataUnsupported);
+    }
+    value.truncate(count as usize);
+    Ok(value)
+}
+
+fn stage_metadata(
+    route: Option<&HelperRoute>,
+    source: Option<(&File, &Metadata)>,
+    stage: &File,
+) -> Result<(), FileError> {
+    if route.is_some_and(|r| r.scope == "shared") {
+        // The emulated filesystem assigns ownership and permissions on creation.
+        if source.is_some_and(|(_, m)| m.nlink() != 1) {
+            return Err(FileError::MetadataUnsupported);
+        }
+        return Ok(());
+    }
+    let control = root_control(route);
+    if let Some((source, metadata)) = source {
+        if let Some(route) = control {
+            validate_control_reader(route, source)?;
+        }
+        preserve_metadata(source, metadata, stage)?;
+    } else if let Some(route) = control {
+        let fd = stage.as_raw_fd();
+        if unsafe { libc::fchown(fd, route.owner_uid, route.owner_gid) } != 0
+            || unsafe { libc::fchmod(fd, 0o600) } != 0
+        {
+            return Err(io::Error::last_os_error().into());
+        }
+    }
+    if let Some(route) = control {
+        validate_control_reader(route, stage)?;
+    }
+    Ok(())
 }
 
 /// Execute in the dedicated, single-request helper process. A directory probe changes its cwd.
@@ -54,7 +244,12 @@ pub fn execute(request: HelperRequest) -> Option<FileResult> {
         bytes: None,
         name: None,
     };
-    if let Err(error) = process(&request.file, request.deadline, &mut result) {
+    if let Err(error) = process(
+        &request.file,
+        request.file_route.as_ref(),
+        request.deadline,
+        &mut result,
+    ) {
         result.status = "error".into();
         result.error = Some(error);
     }
@@ -73,8 +268,16 @@ fn check_deadline(deadline: u64) -> Result<(), FileError> {
     Ok(())
 }
 
-fn process(request: &FileRequest, deadline: u64, result: &mut FileResult) -> Result<(), FileError> {
+fn process(
+    request: &FileRequest,
+    route: Option<&HelperRoute>,
+    deadline: u64,
+    result: &mut FileResult,
+) -> Result<(), FileError> {
     check_deadline(deadline)?;
+    if let Some(route) = route {
+        route.validate(request, result.uid)?;
+    }
     let path = Path::new(request.path());
     match request {
         FileRequest::Transfer {
@@ -88,6 +291,7 @@ fn process(request: &FileRequest, deadline: u64, result: &mut FileResult) -> Res
             let (bytes, sha) = binary::transfer(
                 path,
                 request.path(),
+                route,
                 channel,
                 *kind,
                 expected_sha256.as_deref(),
@@ -100,6 +304,17 @@ fn process(request: &FileRequest, deadline: u64, result: &mut FileResult) -> Res
         }
         FileRequest::Transfer { .. } => return Err(FileError::Io),
         FileRequest::Cd { cwd, .. } => {
+            if let Some(route) = route {
+                let directories = context_directories(path, Some(route), deadline)?;
+                let directory = directories.last().ok_or(FileError::WrongFileType)?;
+                if unsafe { libc::fchdir(directory.as_raw_fd()) } != 0 {
+                    return Err(io::Error::last_os_error().into());
+                }
+                check_directory(Some(route), directory, path)?;
+                check_deadline(deadline)?;
+                result.cwd = Some(request.path().into());
+                return Ok(());
+            }
             if path.is_relative() {
                 std::env::set_current_dir(cwd)?;
             }
@@ -116,7 +331,7 @@ fn process(request: &FileRequest, deadline: u64, result: &mut FileResult) -> Res
         }
         FileRequest::Read { offset, limit, .. } => {
             // Lookup of a known name uses the directory's search permission.
-            let (parent, name) = open_parent(path, request.path(), libc::O_PATH)?;
+            let (parent, name) = open_parent(path, request.path(), route, libc::O_PATH)?;
             let (text, _) = read_file(open_at(parent.as_raw_fd(), &name, libc::O_RDONLY, 0)?)?;
             text_page(&text, *offset, *limit, None, result)?;
         }
@@ -126,7 +341,7 @@ fn process(request: &FileRequest, deadline: u64, result: &mut FileResult) -> Res
             expected_sha256,
             ..
         } => {
-            let text = project_context(path, deadline)?;
+            let text = project_context(path, route, deadline)?;
             text_page(&text, *offset, *limit, expected_sha256.as_deref(), result)?;
         }
         FileRequest::List { offset, limit, .. } => {
@@ -135,6 +350,7 @@ fn process(request: &FileRequest, deadline: u64, result: &mut FileResult) -> Res
                 Path::new(if trimmed.is_empty() { "/" } else { trimmed }),
                 libc::O_NOFOLLOW,
             )?;
+            check_directory(route, &directory, path)?;
             let mut entries = directory_entries(directory, deadline)?;
             let start = offset.unwrap_or(0);
             if start > entries.len() {
@@ -157,6 +373,48 @@ fn process(request: &FileRequest, deadline: u64, result: &mut FileResult) -> Res
             result.next_offset = (end < entries.len()).then_some(end);
             result.entries = Some(entries.drain(start..end).collect());
         }
+        FileRequest::Delete {
+            expected_sha256, ..
+        } => {
+            let (parent, name) = open_parent(path, request.path(), route, libc::O_RDONLY)?;
+            let _lock = DirectoryWriteLock::acquire(&parent)?;
+            let dir = parent.as_raw_fd();
+            let check_parent = || -> Result<(), FileError> {
+                if route.is_some() {
+                    return check_directory(
+                        route,
+                        &parent,
+                        path.parent().ok_or(FileError::WrongFileType)?,
+                    );
+                }
+                let physical = std::fs::read_link(format!("/proc/self/fd/{dir}"))?;
+                if Some(physical.as_path()) != path.parent() {
+                    return Err(FileError::Changed);
+                }
+                Ok(())
+            };
+            check_parent()?;
+            let mut source = open_at(dir, &name, libc::O_RDONLY, 0)?;
+            let before = source.metadata()?;
+            if !before.is_file() {
+                return Err(FileError::WrongFileType);
+            }
+            let digest = binary::hash_existing(&mut source, MAX_TRANSFER_BYTES, deadline)?;
+            if digest != *expected_sha256 {
+                return Err(FileError::Changed);
+            }
+            check_parent()?;
+            let current = open_at(dir, &name, libc::O_PATH, 0)?.metadata()?;
+            if !same_metadata(&before, &current) {
+                return Err(FileError::Changed);
+            }
+            check_deadline(deadline)?;
+            if unsafe { libc::unlinkat(dir, name.as_ptr(), 0) } != 0 {
+                return Err(io::Error::last_os_error().into());
+            }
+            sync_committed_directory(&parent)?;
+            result.sha256 = Some(digest);
+        }
         FileRequest::Write {
             text,
             expected_sha256,
@@ -165,6 +423,7 @@ fn process(request: &FileRequest, deadline: u64, result: &mut FileResult) -> Res
             result.sha256 = Some(mutate(
                 path,
                 request.path(),
+                route,
                 expected_sha256,
                 deadline,
                 |_| Ok(text.clone()),
@@ -179,6 +438,7 @@ fn process(request: &FileRequest, deadline: u64, result: &mut FileResult) -> Res
             result.sha256 = Some(mutate(
                 path,
                 request.path(),
+                route,
                 expected_sha256,
                 deadline,
                 |text| {
@@ -235,9 +495,37 @@ fn text_page(
     Ok(())
 }
 
-fn context_directories(cwd: &Path, deadline: u64) -> Result<Vec<File>, FileError> {
-    let mut directories = vec![open_directory(Path::new("/"), libc::O_PATH)?];
-    for component in cwd.iter().skip(1) {
+fn context_directories(
+    cwd: &Path,
+    route: Option<&HelperRoute>,
+    deadline: u64,
+) -> Result<Vec<File>, FileError> {
+    let mut root = route
+        .map_or(Path::new("/"), |r| Path::new(&r.root))
+        .to_owned();
+    let relative = cwd
+        .strip_prefix(&root)
+        .map_err(|_| FileError::PermissionDenied)?;
+    // Android/media is the only admitted subtree inside shared Android.
+    let mut components = relative.iter();
+    if let Some(android) = components.next().filter(|c| {
+        route.is_some_and(|r| r.scope == "shared")
+            && c.as_encoded_bytes().eq_ignore_ascii_case(b"Android")
+    }) {
+        let media = components.next().ok_or(FileError::PermissionDenied)?;
+        if !media.as_encoded_bytes().eq_ignore_ascii_case(b"media") {
+            return Err(FileError::PermissionDenied);
+        }
+        root = root.join(android).join(media);
+    }
+    let directory = open_directory(&root, libc::O_PATH | libc::O_NOFOLLOW)?;
+    check_directory(route, &directory, &root)?;
+    let mut directories = vec![directory];
+    for component in cwd
+        .strip_prefix(&root)
+        .map_err(|_| FileError::PermissionDenied)?
+        .iter()
+    {
         check_deadline(deadline)?;
         // Walk the physical path from cd without following any replacement symlink.
         let component =
@@ -253,8 +541,12 @@ fn context_directories(cwd: &Path, deadline: u64) -> Result<Vec<File>, FileError
     Ok(directories)
 }
 
-fn project_context(cwd: &Path, deadline: u64) -> Result<String, FileError> {
-    let directories = context_directories(cwd, deadline)?;
+fn project_context(
+    cwd: &Path,
+    route: Option<&HelperRoute>,
+    deadline: u64,
+) -> Result<String, FileError> {
+    let directories = context_directories(cwd, route, deadline)?;
     let paths: Vec<_> = cwd.ancestors().collect();
     let mut root_distance = 0;
     for (distance, directory) in directories.iter().rev().enumerate() {
@@ -301,7 +593,7 @@ fn project_context(cwd: &Path, deadline: u64) -> Result<String, FileError> {
     }
 
     // A moved or replaced directory must not turn a verified cwd into a different tree.
-    let current = context_directories(cwd, deadline)?;
+    let current = context_directories(cwd, route, deadline)?;
     for (before, after) in directories.iter().zip(current.iter()) {
         let before = before.metadata()?;
         let after = after.metadata()?;
@@ -320,7 +612,12 @@ fn open_directory(path: &Path, flags: i32) -> io::Result<File> {
         .open(path)
 }
 
-fn open_parent(path: &Path, raw_path: &str, flags: i32) -> Result<(File, CString), FileError> {
+fn open_parent(
+    path: &Path,
+    raw_path: &str,
+    route: Option<&HelperRoute>,
+    flags: i32,
+) -> Result<(File, CString), FileError> {
     let name = raw_path
         .rsplit('/')
         .next()
@@ -329,6 +626,11 @@ fn open_parent(path: &Path, raw_path: &str, flags: i32) -> Result<(File, CString
         return Err(FileError::WrongFileType);
     }
     let parent = open_directory(path.parent().ok_or(FileError::WrongFileType)?, flags)?;
+    check_directory(
+        route,
+        &parent,
+        path.parent().ok_or(FileError::WrongFileType)?,
+    )?;
     Ok((
         parent,
         CString::new(name).map_err(|_| FileError::WrongFileType)?,
@@ -664,11 +966,12 @@ impl Drop for DirectoryWriteLock<'_> {
 fn mutate(
     path: &Path,
     raw_path: &str,
+    route: Option<&HelperRoute>,
     expected: &str,
     deadline: u64,
     edit: impl FnOnce(&str) -> Result<String, FileError>,
 ) -> Result<String, FileError> {
-    let (parent, name) = open_parent(path, raw_path, libc::O_RDONLY)?;
+    let (parent, name) = open_parent(path, raw_path, route, libc::O_RDONLY)?;
     // Serialize cooperating RC writers, including requests arriving in different processes.
     let _parent_lock = DirectoryWriteLock::acquire(&parent)?;
     let dir = parent.as_raw_fd();
@@ -692,16 +995,22 @@ fn mutate(
         return Err(FileError::TooLarge);
     }
     let digest = hash(&edited);
-    if before.is_some() && edited == original {
+    if let Some(source) = source.as_ref().filter(|_| edited == original) {
+        if let Some(route) = root_control(route) {
+            validate_control_reader(route, source)?;
+        }
         return Ok(digest);
     }
     check_deadline(deadline)?;
     let mut staged = StagedFile::create(&parent)?;
     staged.file.write_all(edited.as_bytes())?;
-    if let (Some(metadata), Some(source)) = (&before, &source) {
-        preserve_metadata(source, metadata, &staged.file)?;
-    }
+    stage_metadata(route, source.as_ref().zip(before.as_ref()), &staged.file)?;
     staged.file.sync_all()?;
+    check_directory(
+        route,
+        &parent,
+        path.parent().ok_or(FileError::WrongFileType)?,
+    )?;
     if let Some(before) = before {
         commit_replacement(&parent, staged, &name, &before, deadline)?;
     } else {
@@ -877,6 +1186,7 @@ mod tests {
 
     fn run(file: FileRequest) -> FileResult {
         execute(HelperRequest {
+            file_route: None,
             uid: unsafe { libc::geteuid() },
             deadline: u64::MAX,
             file,
@@ -930,12 +1240,12 @@ mod tests {
         assert_eq!(error.error, Some(FileError::Changed));
         fs::remove_file(sandbox.path("repo/src/nested/AGENTS.md")).unwrap();
         assert!(
-            project_context(Path::new(&path), u64::MAX)
+            project_context(Path::new(&path), None, u64::MAX)
                 .unwrap()
                 .contains("override😀")
         );
         assert!(
-            !project_context(Path::new(&path), u64::MAX)
+            !project_context(Path::new(&path), None, u64::MAX)
                 .unwrap()
                 .contains("root")
         );
@@ -949,7 +1259,7 @@ mod tests {
         fs::write(sandbox.path("AGENTS.md"), "parent").unwrap();
         fs::write(sandbox.path("cwd/AGENTS.md"), "local").unwrap();
         assert_eq!(
-            project_context(Path::new(&path), u64::MAX).unwrap(),
+            project_context(Path::new(&path), None, u64::MAX).unwrap(),
             format!("## {}\n\nlocal\n\n", sandbox.path("cwd/AGENTS.md"))
         );
 
@@ -1060,6 +1370,160 @@ mod tests {
         drop(directory);
         let _competing_lock = DirectoryWriteLock::acquire(&competing).unwrap();
         drop(inherited);
+    }
+
+    #[test]
+    fn private_reader_rejects_foreign_owned_or_owner_unreadable_file() {
+        let scratch = Sandbox::new();
+        let file = File::create(scratch.path("item")).unwrap();
+        let uid = file.metadata().unwrap().uid();
+        let mut route = HelperRoute {
+            scope: "control".into(),
+            root: scratch.0.to_str().unwrap().into(),
+            owner_uid: uid ^ 1,
+            owner_gid: uid,
+        };
+        assert_eq!(
+            validate_control_reader(&route, &file),
+            Err(FileError::MetadataUnsupported)
+        );
+        route.owner_uid = uid;
+        file.set_permissions(fs::Permissions::from_mode(0o200))
+            .unwrap();
+        assert_eq!(
+            validate_control_reader(&route, &file),
+            Err(FileError::MetadataUnsupported)
+        );
+    }
+
+    #[test]
+    fn private_scope_accepts_only_selected_control_package() {
+        for (suffix, allowed) in [
+            ("", true),
+            (".diagnostic", true),
+            (".uiqa.cloud", true),
+            (".uiqa", false),
+        ] {
+            let root = format!("/data/user/0/app.smallthingz.control{suffix}/files");
+            let route = HelperRoute {
+                scope: "control".into(),
+                root: root.clone(),
+                owner_uid: 10123,
+                owner_gid: 10123,
+            };
+            let write = |path| FileRequest::Write {
+                path,
+                text: "value".into(),
+                expected_sha256: "missing".into(),
+            };
+            assert_eq!(
+                route.validate(&write(format!("{root}/item")), 0).is_ok(),
+                allowed
+            );
+            if !suffix.is_empty() {
+                assert!(
+                    route
+                        .validate(
+                            &write("/data/user/0/app.smallthingz.control/files/item".into()),
+                            0
+                        )
+                        .is_err()
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn scoped_context_stops_at_media_boundary() {
+        let sandbox = Sandbox::new();
+        let media = sandbox.0.join("Android/media");
+        fs::create_dir_all(&media).unwrap();
+        fs::create_dir(sandbox.0.join("Android/.git")).unwrap();
+        fs::write(sandbox.0.join("Android/AGENTS.md"), "outside").unwrap();
+        fs::write(media.join("AGENTS.md"), "inside").unwrap();
+        let route = HelperRoute {
+            scope: "shared".into(),
+            root: sandbox.path("").trim_end_matches('/').to_owned(),
+            owner_uid: 10123,
+            owner_gid: 10123,
+        };
+        let context = project_context(&media, Some(&route), u64::MAX).unwrap();
+        assert!(context.contains("inside"));
+        assert!(!context.contains("outside"));
+        symlink(&sandbox.0, media.join("alias")).unwrap();
+        assert!(context_directories(&media.join("alias"), Some(&route), u64::MAX).is_err());
+    }
+
+    #[test]
+    fn scoped_helper_binds_authority_to_operation_and_destination() {
+        let route = HelperRoute {
+            scope: "shared".into(),
+            root: "/storage/emulated/0".into(),
+            owner_uid: 10123,
+            owner_gid: 10123,
+        };
+        let delete = |relative: &str| FileRequest::Delete {
+            path: format!("/storage/emulated/0/{relative}"),
+            expected_sha256: hash("data"),
+        };
+        assert!(route.validate(&delete("Android/media/item"), 0).is_ok());
+        for path in [
+            "Android",
+            "ANDROID/data/item",
+            "Android/obb/item",
+            "../item",
+        ] {
+            assert!(route.validate(&delete(path), 0).is_err());
+        }
+        let read = FileRequest::Read {
+            path: format!("{}/item", route.root),
+            offset: None,
+            limit: None,
+        };
+        assert!(route.validate(&read, 0).is_err());
+        assert!(route.validate(&read, 10123).is_ok());
+        let forged = HelperRoute {
+            root: "/".into(),
+            ..route
+        };
+        assert!(forged.validate(&delete("item"), 0).is_err());
+    }
+
+    #[test]
+    fn deletion_requires_matching_bytes_and_a_physical_regular_file() {
+        use std::os::unix::fs::symlink;
+        let scratch = Sandbox::new();
+        let path = scratch.path("payload");
+        let bytes = [0xff, 0, 1];
+        std::fs::write(&path, bytes).unwrap();
+        let digest = format!("{:x}", Sha256::digest(bytes));
+        let delete = |path: String, expected_sha256: String| {
+            run(FileRequest::Delete {
+                path,
+                expected_sha256,
+            })
+        };
+        assert_eq!(
+            delete(path.clone(), hash("stale")).error,
+            Some(FileError::Changed)
+        );
+        let link = scratch.path("link");
+        symlink(&path, &link).unwrap();
+        assert_eq!(
+            delete(link, digest.clone()).error,
+            Some(FileError::WrongFileType)
+        );
+        let alias = scratch.path("alias");
+        symlink(Path::new(&path).parent().unwrap(), &alias).unwrap();
+        assert_eq!(
+            delete(format!("{alias}/payload"), digest.clone()).error,
+            Some(FileError::Changed)
+        );
+        assert_eq!(
+            delete(path.clone(), digest.clone()).sha256,
+            Some(digest.clone())
+        );
+        assert_eq!(delete(path, digest).error, Some(FileError::NotFound));
     }
 
     #[test]
@@ -1358,6 +1822,7 @@ mod tests {
         let uid = unsafe { libc::geteuid() };
         assert!(
             execute(HelperRequest {
+                file_route: None,
                 uid: uid ^ 1,
                 deadline: u64::MAX,
                 file: patch.clone()
@@ -1365,6 +1830,7 @@ mod tests {
             .is_none()
         );
         let expired = execute(HelperRequest {
+            file_route: None,
             uid,
             deadline: 0,
             file: patch.clone(),

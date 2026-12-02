@@ -3,6 +3,7 @@ package dev.aicore.app.phone
 import android.app.Activity
 import android.content.ContentResolver
 import android.content.Context
+import android.content.SharedPreferences
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -14,6 +15,7 @@ import android.provider.DocumentsContract
 import android.view.View
 import android.webkit.CookieManager
 import dev.aicore.app.R
+import dev.aicore.app.phone.browser.BrowserAppStore
 import dev.aicore.app.phone.browser.BrowserAddress
 import dev.aicore.app.phone.browser.BrowserHistory
 import dev.aicore.app.phone.browser.BrowserProtectedMedia
@@ -28,6 +30,7 @@ import smallthingz.ui.components.NativeGroupLayout
 import smallthingz.ui.components.NativeFeedbackTone
 import java.util.concurrent.ExecutorService
 import java.io.File
+import java.io.OutputStream
 import java.io.IOException
 import java.lang.ref.WeakReference
 import java.nio.file.Files
@@ -44,21 +47,18 @@ internal class ControlExports(
     private val showFeedback: (Int, NativeFeedbackTone) -> Unit,
     private val dismissFeedback: (Int) -> Unit,
 ) {
-    enum class Kind(val title: Int, val detail: Int, val filename: String, val mimeType: String, val disclosure: Int) {
-        SETTINGS(R.string.rc_transfer_export_app, R.string.rc_transfer_export_app_detail, "control-data.zip", "application/zip", R.string.rc_transfer_export_app_warning),
-        BROWSER(R.string.rc_transfer_export_browser, R.string.rc_transfer_export_browser_detail, "control-browser.zip", "application/zip", R.string.rc_transfer_export_browser_warning),
-    }
-
     private var confirmation: ReverbConfirmationSheet? = null
-    private var pending = Kind.entries.firstOrNull { it.name == savedState?.getString(pendingKey) }
-    private var pendingPreparedBearer = pending != null && pending != Kind.BROWSER && savedState?.getBoolean(preparedKey) == true
+    // An old picker was authorized for a narrower archive. Retire its returned document.
+    private var pendingScope = savedState?.getString(pendingKey)
+    private val pending get() = pendingScope != null
+    private var pendingPreparedBearer = pending && savedState?.getBoolean(preparedKey) == true
     private var operation = savedState?.getString(operationKey)
     private var importInPicker = savedState?.getBoolean(importPickerKey) == true
     private var importReading = false
     private var importRead: ControlImportRead? = null
     @Volatile private var importGeneration = 0
     private var importDraft: ControlImport? = null
-    private enum class TransferAction { IMPORT, SETTINGS, BROWSER }
+    private enum class TransferAction { IMPORT, EXPORT }
     private lateinit var transfers: ReverbTransferSettings<TransferAction>
     private val importRow get() = transfers.anchor(TransferAction.IMPORT)
     private lateinit var stillAllowed: () -> Boolean
@@ -66,17 +66,18 @@ internal class ControlExports(
     // A refresh callback requests Activity recreation. Its current feedback owner must not
     // consume results intended for the replacement, even if it renders again before onDestroy.
     private var feedbackRetiring = false
-    val documentPickerInFlight get() = pending != null || importInPicker
-    val busy get() = !launchChecked || settingsQueued || documentPickerInFlight || active != null || importReading || importDraft != null
+    val documentPickerInFlight get() = pending || importInPicker
+    val busy get() = !launchChecked || settingsQueued || documentPickerInFlight || active || importReading || importDraft != null
     private val progress: ReverbTransferProgress<TransferAction>?
         get() {
             val current = when {
-                pending != null -> TransferAction.valueOf(pending!!.name) to R.string.rc_transfer_waiting_location
-                active != null -> if (restoring) TransferAction.IMPORT to R.string.rc_transfer_restoring
-                    else TransferAction.valueOf(active!!.name) to R.string.rc_transfer_saving
+                pending -> TransferAction.EXPORT to R.string.rc_transfer_waiting_location
+                active -> if (restoring) TransferAction.IMPORT to R.string.rc_transfer_restoring
+                    else TransferAction.EXPORT to R.string.rc_transfer_saving
                 importInPicker -> TransferAction.IMPORT to R.string.rc_transfer_waiting_backup
                 importReading -> TransferAction.IMPORT to R.string.rc_transfer_reading
                 importDraft != null -> TransferAction.IMPORT to R.string.rc_transfer_review
+                unifiedAwaitingRestart -> TransferAction.IMPORT to R.string.rc_unified_import_ready
                 settingsQueued -> TransferAction.IMPORT to R.string.rc_transfer_import_recovery
                 browserQueued -> TransferAction.IMPORT to R.string.rc_transfer_import_restart
                 else -> return null
@@ -103,7 +104,7 @@ internal class ControlExports(
         // A pre-pause Bundle can outlive the cancellation/completion that followed it.
         if (!newerOutcome && savedState?.getBoolean(importReviewKey) == true)
             terminalFeedback.offer(R.string.rc_transfer_import_interrupted)
-        if (operation != null && active == null) {
+        if (operation != null && !active) {
             if (!newerOutcome && operation != lastOperation) terminalFeedback.offer(R.string.rc_transfer_interrupted)
             operation = null
         }
@@ -112,7 +113,7 @@ internal class ControlExports(
     }
 
     fun saveState(state: Bundle) {
-        state.putString(pendingKey, pending?.name)
+        state.putString(pendingKey, pendingScope)
         state.putBoolean(importPickerKey, importInPicker)
         state.putBoolean(importReviewKey, importReading || importDraft != null)
         state.putBoolean(preparedKey, pendingPreparedBearer)
@@ -164,20 +165,18 @@ internal class ControlExports(
         transfers = ReverbTransferSettings(group, style.reverbTheme, transferActions(false)) { action ->
             if (activity.hasWindowFocus()) {
                 if (action == TransferAction.IMPORT) chooseImport()
-                else confirm(transfers.anchor(action), Kind.valueOf(action.name), stillAllowed)
+                else confirm(transfers.anchor(action), stillAllowed)
             }
         }
     }
 
     private fun transferActions(enabled: Boolean): List<ReverbTransferAction<TransferAction>> = buildList {
         add(ReverbTransferAction(TransferAction.IMPORT, activity.getString(R.string.rc_transfer_import_backup),
-            activity.getString(R.string.rc_transfer_import_backup_detail), ReverbTransferDirection.IMPORT,
+            activity.getString(R.string.rc_unified_import_detail), ReverbTransferDirection.IMPORT,
             enabled && !browserQueued))
-        Kind.entries.forEach { kind ->
-            add(ReverbTransferAction(TransferAction.valueOf(kind.name), activity.getString(kind.title),
-                activity.getString(kind.detail), ReverbTransferDirection.EXPORT,
-                enabled && (kind != Kind.BROWSER || !browserQueued)))
-        }
+        add(ReverbTransferAction(TransferAction.EXPORT, activity.getString(R.string.rc_unified_export),
+            activity.getString(R.string.rc_unified_export_detail), ReverbTransferDirection.EXPORT,
+            enabled && !browserQueued))
     }
 
     fun renderSettings() {
@@ -194,11 +193,11 @@ internal class ControlExports(
         )
     }
 
-    fun confirm(anchor: View, kind: Kind, stillAllowed: () -> Boolean) {
+    private fun confirm(anchor: View, stillAllowed: () -> Boolean) {
         if (confirmation != null || busy || !stillAllowed() || !isUnlocked(activity)) return
-        showConfirmation(anchor, activity.getString(kind.title), activity.getString(kind.disclosure), activity.getString(R.string.rc_transfer_choose_location),
+        showConfirmation(anchor, activity.getString(R.string.rc_unified_export), activity.getString(R.string.rc_unified_export_warning), activity.getString(R.string.rc_transfer_choose_location),
             onCancel = {}) {
-            if (!busy && stillAllowed() && isUnlocked(activity)) chooseDocument(kind)
+            if (!busy && stillAllowed() && isUnlocked(activity)) chooseDocument()
         }
     }
 
@@ -298,8 +297,9 @@ internal class ControlExports(
 
     private fun reviewImport() {
         val draft = importDraft ?: return
-        val browser = draft is ControlImport.Browser
-        val appData = draft is ControlImport.AppData
+        val unified = draft is ControlImport.Unified
+        val browser = unified || draft is ControlImport.Browser
+        val appData = unified || draft is ControlImport.AppData
         if (appData && !controlToolDataRestoreAllowed(activity)) {
             discard(draft)
             importDraft = null
@@ -308,11 +308,12 @@ internal class ControlExports(
             return
         }
         val title = when {
+            unified -> activity.getString(R.string.rc_unified_import_title)
             browser -> activity.getString(R.string.rc_transfer_import_browser_title)
             appData -> activity.getString(R.string.rc_transfer_import_app_title)
             else -> activity.getString(R.string.rc_transfer_import_settings_title)
         }
-        val detail = if (browser) {
+        val detail = if (unified) activity.getString(R.string.rc_unified_import_warning) else if (browser) {
             activity.getString(R.string.rc_transfer_import_browser_warning)
         } else if (appData) {
             activity.getString(R.string.rc_transfer_import_app_warning)
@@ -326,7 +327,7 @@ internal class ControlExports(
         }) {
             importDraft = null
             val appDataBlocked = appData && !controlToolDataRestoreAllowed(activity)
-            if (active != null || settingsQueued || browserQueued || !stillAllowed() || !isUnlocked(activity) || appDataBlocked) {
+            if (active || settingsQueued || browserQueued || !stillAllowed() || !isUnlocked(activity) || appDataBlocked) {
                 discard(draft)
                 terminalFeedback.offer(when {
                     appDataBlocked -> R.string.rc_transfer_import_stop
@@ -338,7 +339,7 @@ internal class ControlExports(
                 val context = activity.applicationContext
                 val id = UUID.randomUUID().toString()
                 operation = id
-                active = if (browser) Kind.BROWSER else Kind.SETTINGS
+                active = true
                 restoring = true
                 val restoreNow = browser && !browserStarted
                 val closed = !browser || runCatching { observers.mapNotNull { it.get() }.forEach { it.closeBrowser() } }.isSuccess
@@ -355,6 +356,10 @@ internal class ControlExports(
                             is ControlImport.AppData -> {
                                 stageAppDataImport(context, draft.directory)
                                 prepared = activateSettingsImport(context)
+                            }
+                            is ControlImport.Unified -> {
+                                stageAppDataImport(context, draft.directory)
+                                if (restoreNow) prepared = activateSettingsImport(context)
                             }
                             is ControlImport.Browser -> {
                                 val pending = pendingBrowserImport(context)
@@ -373,16 +378,19 @@ internal class ControlExports(
                         !success && appData -> R.string.rc_transfer_import_app_failed
                         !success && !browser -> R.string.rc_transfer_import_settings_failed
                         !success -> R.string.rc_transfer_import_browser_failed
+                        unified && restoreNow -> R.string.rc_transfer_restore_success
+                        unified -> R.string.rc_unified_import_ready
                         restoreNow -> R.string.rc_transfer_import_browser_success
                         browser -> R.string.rc_transfer_import_browser_ready
                         appData -> R.string.rc_transfer_import_app_success
                         else -> R.string.rc_transfer_import_settings_success
                     }
                     main.post {
+                        unifiedAwaitingRestart = unified && success && !restoreNow && retrySettings
                         settingsQueued = retrySettings
-                        if (!browser && success) importedPrepared = prepared
-                        if (browser) browserQueued = retryBrowser
-                        finish(id, message, refresh = !browser && success)
+                        if ((!browser || unified && restoreNow) && success) importedPrepared = prepared
+                        if (browser) browserQueued = retryBrowser || unified && retrySettings
+                        finish(id, message, refresh = (!browser || unified && restoreNow) && success)
                     }
                 }
             }
@@ -390,18 +398,18 @@ internal class ControlExports(
     }
 
     @Suppress("DEPRECATION")
-    private fun chooseDocument(kind: Kind) {
-        pending = kind
-        pendingPreparedBearer = kind != Kind.BROWSER && preparedBearer() != null
+    private fun chooseDocument() {
+        pendingScope = "EXPORT"
+        pendingPreparedBearer = preparedBearer() != null
         operation = null
         try {
             activity.startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
                 addCategory(Intent.CATEGORY_OPENABLE)
-                type = kind.mimeType
-                putExtra(Intent.EXTRA_TITLE, kind.filename)
+                type = "application/zip"
+                putExtra(Intent.EXTRA_TITLE, "control-data.zip")
             }, requestCode)
         } catch (_: Exception) {
-            pending = null
+            pendingScope = null
             pendingPreparedBearer = false
             terminalFeedback.offer(R.string.rc_transfer_picker_failed)
         }
@@ -414,9 +422,10 @@ internal class ControlExports(
             return true
         }
         if (request != requestCode) return false
-        val kind = pending ?: return true
+        if (!pending) return true
+        val unifiedDestination = pendingScope == "EXPORT"
         val needsPreparedBearer = pendingPreparedBearer
-        pending = null
+        pendingScope = null
         pendingPreparedBearer = false
         val uri = data?.data
         if (result != Activity.RESULT_OK) {
@@ -431,7 +440,7 @@ internal class ControlExports(
             return true
         }
         val context = activity.applicationContext
-        if (!isUnlocked(context) || active != null || (kind == Kind.BROWSER && browserBusy) || activity.isFinishing || activity.isDestroyed) {
+        if (!unifiedDestination || !isUnlocked(context) || browserBusy || activity.isFinishing || activity.isDestroyed) {
             terminalFeedback.offer(R.string.rc_transfer_export_start_failed)
             worker.execute { removeDocument(context, uri) }
             announce()
@@ -441,9 +450,9 @@ internal class ControlExports(
         val preparedBearerMissing = needsPreparedBearer && transientBearer == null
         val id = UUID.randomUUID().toString()
         operation = id
-        active = kind
-        if (kind == Kind.BROWSER) markBrowserStarted()
-        val browserClosed = kind != Kind.BROWSER || runCatching {
+        active = true
+        markBrowserStarted()
+        val browserClosed = runCatching {
             observers.mapNotNull { it.get() }.forEach { it.closeBrowser() }
         }.isSuccess
         updateObservers()
@@ -452,7 +461,7 @@ internal class ControlExports(
                 val removed = removeDocument(context, uri)
                 if (removed) R.string.rc_transfer_prepared_missing
                 else R.string.rc_transfer_prepared_missing_empty
-            } else writeArchive(context, uri, kind, transientBearer, browserClosed)
+            } else writeArchive(context, uri, transientBearer, browserClosed)
             main.post {
                 finish(id, message, refresh = false)
             }
@@ -481,7 +490,7 @@ internal class ControlExports(
         private val importCancellationWorker: ExecutorService = newIdleSerialWorker()
         private val importCloseWorker: ExecutorService = newIdleSerialWorker()
         // Main-thread state shared across activity recreation.
-        private var active: Kind? = null
+        private var active = false
         private var lastOperation: String? = null
         private val terminalFeedback = ControlTransferFeedback()
         private val observers = mutableListOf<WeakReference<ControlExports>>()
@@ -491,22 +500,23 @@ internal class ControlExports(
         fun takeImportedPreparedBearer() = importedPrepared.also { importedPrepared = null }
         private var browserStarted = false
         fun markBrowserStarted() { browserStarted = true }
+        private var unifiedAwaitingRestart = false
         private var settingsQueued = false
         private var browserQueued = false
-        val browserBusy get() = !launchChecked || restoring || settingsQueued || active == Kind.BROWSER || browserQueued
+        val browserBusy get() = !launchChecked || settingsQueued || active || browserQueued
 
         private fun recoverAtLaunch(context: Context) {
             if (launchChecked || !isUnlocked(context)) return
             launchChecked = true
-            browserQueued = pendingBrowserImport(context).exists()
+            val browserPending = pendingBrowserImport(context).exists()
+            browserQueued = browserPending || isPendingUnifiedImport(context)
             val settingsPending = pendingSettingsImport(context).exists()
             val settingsEdit = isPendingPhoneSettingsEdit(context)
             settingsQueued = settingsPending
             if (browserQueued || settingsPending) {
-                active = if (browserQueued) Kind.BROWSER else Kind.SETTINGS
+                active = true
                 restoring = true
             }
-            val browserPending = browserQueued
             worker.execute {
                 runCatching { removeControlTree(File(context.cacheDir, "control-import")) }
                 if (!browserPending && !settingsPending) return@execute
@@ -516,7 +526,7 @@ internal class ControlExports(
                 main.post {
                     settingsQueued = retrySettings
                     if (settings.isSuccess && settingsPending) importedPrepared = settings.getOrNull()
-                    browserQueued = !browserOk
+                    browserQueued = !browserOk || retrySettings && isPendingUnifiedImport(context)
                     val launchStatus = when {
                         settingsEdit && !browserPending && retrySettings -> R.string.rc_tunnel_apply_failed
                         settingsEdit && !browserPending && settings.isFailure -> R.string.rc_settings_interrupted
@@ -537,7 +547,7 @@ internal class ControlExports(
         }
 
         private fun finish(id: String?, message: Int, refresh: Boolean) {
-            active = null
+            active = false
             restoring = false
             lastOperation = id
             val refreshOwners = if (refresh) observers.mapNotNull { it.get() }.filter {
@@ -568,48 +578,34 @@ internal class ControlExports(
             DocumentsContract.deleteDocument(context.contentResolver, uri)
         }.getOrDefault(false)
 
-        private fun writeArchive(context: Context, uri: Uri, kind: Kind, transientBearer: String?, browserClosed: Boolean): Int {
+        private fun writeArchive(context: Context, uri: Uri, transientBearer: String?, browserClosed: Boolean): Int {
             val open = {
                 check(isUnlocked(context) && browserClosed)
                 context.contentResolver.openOutputStream(uri, "wt") ?: throw IOException("Document unavailable")
             }
             val remove = { removeDocument(context, uri) }
-            val result = when (kind) {
-                Kind.BROWSER -> writeControlExportArchive(open, remove) { writeBrowser(context, it) }
-                Kind.SETTINGS -> writeControlExportFile(open, remove) { output ->
-                    val cache = File(context.cacheDir.canonicalFile, "control-import")
-                    check(cache.isDirectory || cache.mkdir())
-                    val stage = Files.createTempDirectory(cache.toPath(), "app-export-").toFile()
-                    try {
-                        val archive = File(stage, "app-data.zip")
-                        val settings = controlSettingsBackup(context, transientBearer).toString(2).toByteArray(Charsets.UTF_8)
-                        try {
-                            PhoneAppTools.withExclusiveData {
-                                ZipOutputStream(archive.outputStream().buffered()).use { zip ->
-                                    writeControlToolDataArchive(
-                                        context.filesDir.canonicalFile, File(stage, topicsDatabase), zip,
-                                        settings, PhoneAppTools::snapshotTopics,
-                                    )
-                                }
-                            }
-                        } finally {
-                            settings.fill(0)
-                        }
-                        archive.inputStream().use {
-                            copyControlBytes(it, output, maxProfileBytes + 80L * 1024 * 1024, ::checkControlExportInterrupted)
-                        }
-                    } finally {
-                        runCatching { removeControlTree(stage) }
+            val result = writeControlExportFile(open, remove) { output ->
+                val cache = File(context.cacheDir.canonicalFile, "control-import")
+                check(cache.isDirectory || cache.mkdir())
+                val stage = Files.createTempDirectory(cache.toPath(), "full-export-").toFile()
+                try {
+                    val archive = File(stage, "control-data.zip")
+                    val complete = writeUnifiedArchive(archive, stage, context.filesDir.canonicalFile,
+                        context.dataDir.canonicalFile, BrowserAppStore(context), browserContentPreferences(context),
+                        settingsBackup = { controlSettingsBackup(context, transientBearer) },
+                        snapshotTopics = PhoneAppTools::snapshotTopics,
+                        flushCookies = { CookieManager.getInstance().flush() })
+                    archive.inputStream().use {
+                        copyControlBytes(it, output, maxProfileBytes + 80L * 1024 * 1024, ::checkControlExportInterrupted)
                     }
-                    true
+                    complete
+                } finally {
+                    runCatching { removeControlTree(stage) }
                 }
             }
             return when (result) {
-                is ControlExportArchiveResult.Saved -> when {
-                    kind == Kind.SETTINGS -> R.string.rc_transfer_export_app_success
-                    result.value -> R.string.rc_transfer_export_browser_success
-                    else -> R.string.rc_transfer_export_browser_partial
-                }
+                is ControlExportArchiveResult.Saved -> if (result.value) R.string.rc_unified_export_saved
+                    else R.string.rc_unified_export_partial
                 is ControlExportArchiveResult.Failed -> {
                     when {
                         result.interrupted && result.removed -> R.string.rc_transfer_export_interrupted_removed
@@ -621,17 +617,38 @@ internal class ControlExports(
             }
         }
 
-        private fun writeBrowser(context: Context, zip: ZipOutputStream): Boolean {
-            val preferences = browserContentPreferences(context)
+        internal fun writeUnifiedArchive(
+            archive: File, stage: File, files: File, data: File, apps: BrowserAppStore,
+            preferences: SharedPreferences, settingsBackup: () -> JSONObject,
+            snapshotTopics: (File, File) -> Unit, flushCookies: () -> Unit,
+        ): Boolean = ControlUnifiedZip(archive.outputStream().buffered()).use { zip ->
+            PhoneAppTools.withExclusiveData {
+                CommittedPhoneSettings.access {
+                    val settings = settingsBackup().toString(2).toByteArray(Charsets.UTF_8)
+                    try {
+                        apps.withFullRestoreLock {
+                            writeControlToolDataArchive(files, File(stage, topicsDatabase), zip, settings,
+                                exportLegacyApps = apps::exportLegacyApps, snapshotTopics = snapshotTopics)
+                        }
+                    } finally {
+                        settings.fill(0)
+                    }
+                }
+            }
+            writeBrowser(data, preferences, zip, flushCookies)
+        }
+
+        private fun writeBrowser(data: File, preferences: SharedPreferences, zip: ZipOutputStream,
+                                 flushCookies: () -> Unit): Boolean {
             val origins = exportBrowserAdExceptions(preferences.getStringSet("unblocked_origins", null).orEmpty())
-            val data = context.dataDir.canonicalFile
             val root = File(data, "app_webview")
             check(root.canonicalFile == root && !Files.isSymbolicLink(root.toPath()))
             val hasProfile = root.isDirectory
             check(!root.exists() || hasProfile)
-            val flushed = !hasProfile || runCatching { CookieManager.getInstance().flush() }.isSuccess
+            val flushed = !hasProfile || runCatching(flushCookies).isSuccess
             val copied = !hasProfile || copyProfile(data, root, zip, "app_webview", ProfileBudget())
-            val visitsReadable = (preferences.getString("recent_visits", null)?.length ?: 0) <= maxBrowserHistoryChars
+            val rawVisits = preferences.getString("recent_visits", null)
+            val visitsReadable = (rawVisits?.length ?: 0) <= maxBrowserHistoryChars
             val visits = JSONArray()
             if (visitsReadable) BrowserHistory(preferences).recent().forEach { entry ->
                 visits.put(JSONObject().put("url", entry.url).put("title", entry.title))
@@ -647,7 +664,12 @@ internal class ControlExports(
                 .put(browserSitePermissionsField, exportBrowserSitePermissions(preferences.all))
                 .put("limitations", "Some WebView state may be changing, private, or bound to this device.")
             zip.writeJson("browser-settings.json", browserSettings, maxBrowserSettingsBytes)
-            return flushed && copied && visitsReadable && protectedMedia.size <= maxBrowserExportOrigins
+            val historyComplete = visitsReadable && (rawVisits == null ||
+                runCatching { JSONArray(rawVisits).length() == visits.length() }.getOrDefault(false))
+            return flushed && copied && historyComplete &&
+                origins.size == preferences.getStringSet("unblocked_origins", null).orEmpty().size &&
+                protectedMedia.size <= maxBrowserExportOrigins &&
+                protectedMedia.size == preferences.getStringSet(BrowserProtectedMedia.ALLOWED_ORIGINS, null).orEmpty().size
         }
 
         private class ProfileBudget(var count: Int = 1, var remaining: Long = maxProfileBytes - maxBrowserSettingsBytes)
@@ -666,14 +688,17 @@ internal class ControlExports(
                 return complete
             }
             if (!canonical.isFile) return false
-            require(++budget.count <= maxProfileEntries && canonical.length() <= budget.remaining)
-            val input = try { canonical.inputStream() } catch (_: IOException) { return false }
+            val length = canonical.length()
+            val modified = canonical.lastModified()
+            require(++budget.count <= maxProfileEntries && length <= budget.remaining)
+            val input = try { Files.newInputStream(canonical.toPath(), java.nio.file.LinkOption.NOFOLLOW_LINKS) } catch (_: IOException) { return false }
             input.use {
                 zip.putNextEntry(ZipEntry(entry))
-                budget.remaining -= copyControlBytes(it, zip, budget.remaining, ::checkControlExportInterrupted)
+                val copied = copyControlBytes(it, zip, budget.remaining, ::checkControlExportInterrupted)
+                budget.remaining -= copied
                 zip.closeEntry()
+                return copied == length && canonical.isFile && canonical.length() == length && canonical.lastModified() == modified
             }
-            return true
         }
 
         private fun ZipOutputStream.writeJson(name: String, json: JSONObject, limit: Int) {
@@ -763,9 +788,9 @@ internal class ControlTransferFeedback {
 private fun transferFeedbackTone(message: Int): NativeFeedbackTone = when (message) {
     R.string.rc_transfer_import_browser_success, R.string.rc_transfer_import_app_success,
     R.string.rc_transfer_import_settings_success, R.string.rc_transfer_restore_success,
-    R.string.rc_transfer_export_app_success, R.string.rc_transfer_export_browser_success -> NativeFeedbackTone.SUCCESS
+    R.string.rc_unified_export_saved, R.string.rc_transfer_export_app_success, R.string.rc_transfer_export_browser_success -> NativeFeedbackTone.SUCCESS
     R.string.rc_transfer_import_cancelled, R.string.rc_transfer_import_browser_ready,
-    R.string.rc_transfer_import_restart, R.string.rc_transfer_export_browser_partial -> NativeFeedbackTone.INFO
+    R.string.rc_unified_import_ready, R.string.rc_unified_export_partial, R.string.rc_transfer_import_restart, R.string.rc_transfer_export_browser_partial -> NativeFeedbackTone.INFO
     else -> NativeFeedbackTone.ERROR
 }
 
@@ -794,3 +819,19 @@ internal fun browserExportOrigins(origins: Set<String>): List<String> = origins.
     .take(maxBrowserExportOrigins + 1)
     .sorted()
     .toList()
+
+private class ControlUnifiedZip(output: OutputStream) : ZipOutputStream(output) {
+    private var entries = 0
+    private var bytes = 0L
+
+    override fun putNextEntry(entry: ZipEntry) {
+        require(++entries <= maxProfileEntries)
+        super.putNextEntry(entry)
+    }
+
+    override fun write(buffer: ByteArray, offset: Int, length: Int) {
+        require(length <= maxProfileBytes - bytes)
+        super.write(buffer, offset, length)
+        bytes += length
+    }
+}

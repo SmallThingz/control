@@ -289,7 +289,7 @@ export async function runTransport(mcp, device, store) {
   assert(truth(eq(tools["mcp"]["_meta"]["openai/fileParams"], ["file"])), "Transport assertion 205");
   assert(truth(tools["mcp_get"]["annotations"]["readOnlyHint"] === true), "Transport assertion 206");
   assert(truth(!truth(get(get(tools["mcp"], "annotations", {}), "readOnlyHint"))), "Transport assertion 207");
-  assert(truth(eq(Array.from((await call(one, "mcp_get"))["sources"]).map((item) => item["name"]), ["files", "ui", "requests", "apps", "sites"])), "Transport assertion 208");
+  assert(truth(eq(Array.from((await call(one, "mcp_get"))["sources"]).map((item) => item["name"]), ["files", "ui", "requests", "apps"])), "Transport assertion 208");
   var request_tools = catalog_by_name((await call(one, "mcp_get", {"name": "requests", "show_tools": true}))["tools"]);
   assert(truth(eq(setOf(request_tools), new Set(["show", "status", "cancel"]))), "Transport assertion 210");
   var continuations = new Set(["request_key", "receipt_continuation", "cancel_continuation"]);
@@ -310,12 +310,12 @@ export async function runTransport(mcp, device, store) {
   }
   assert(truth(eq((await call(one, "mcp_get", {"name": "requests/approve"}, true)), "Unknown MCP tool")), "Transport assertion 222");
   var file_tools = (await call(one, "mcp_get", {"name": "files", "show_tools": true}))["tools"];
-  assert(truth(eq(Array.from(file_tools).map((item) => item["name"]), ["upload", "download", "image"])), "Transport assertion 224");
+  assert(truth(eq(Array.from(file_tools).map((item) => item["name"]), ["upload", "download", "delete", "image"])), "Transport assertion 224");
   for (var item of file_tools) {
     var schema = item["inputSchema"];
     assert(truth(!contains(schema["properties"], "file")), "Transport assertion 227");
     assert(truth(!contains(schema["properties"], "detail")), "Transport assertion 228");
-    assert(truth(eq(schema["oneOf"], [{"required": ["ctx"]}, {"required": ["mode"]}])), "Transport assertion 229");
+    assert(truth(eq(schema["not"], {"required": ["ctx", "mode"]})), "Transport assertion 229");
   }
   var ui_tools = catalog_by_name((await call(one, "mcp_get", {"name": "ui", "show_tools": true}))["tools"]);
   assert(truth(eq(setOf(ui_tools), new Set(["show_controls", "open_termux", "browsers", "browser_open", "browser_back", "browser_forward", "browser_reload", "browser_scroll", "browser_links", "browser_follow", "browser_snapshot", "browser_click", "browser_fill", "browser_enter", "cdp_status", "cdp_open", "cdp_back", "cdp_forward", "cdp_reload", "cdp_tabs", "cdp_select", "cdp_snapshot", "cdp_click", "cdp_fill", "cdp_enter", "cdp_scroll", "windows", "snapshot", "click", "scroll_forward", "scroll_backward", "set_text", "press_enter", "back", "home", "recents"]))), "Transport assertion 231");
@@ -422,7 +422,7 @@ export async function runTransport(mcp, device, store) {
   var skills_result = (await rpc("tools/call", {"name": "skills", "arguments": {}}, one))[0]["result"];
   assert(truth(skills_result["isError"] === false), "Transport assertion 310");
   assert(truth(eq(skills_result["structuredContent"]["content"], skills_result["content"][0]["text"])), "Transport assertion 311");
-  assert(truth(eq(Array.from(skills_result["structuredContent"]["skills"]).map((entry) => entry["name"]), ["create-skills"])), "Transport assertion 312");
+  assert(truth(eq(Array.from(skills_result["structuredContent"]["skills"]).map((entry) => entry["name"]), ["create-skills", "local-apps"])), "Transport assertion 312");
   var guide = (await rpc("tools/call", {"name": "skills", "arguments": {"name": "create-skills"}}, one))[0]["result"];
   assert(truth((guide["isError"] === false && contains(guide["content"][0]["text"], "create-skills"))), "Transport assertion 314");
   assert(truth(!contains(guide, "structuredContent")), "Transport assertion 315");

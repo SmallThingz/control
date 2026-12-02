@@ -1,0 +1,4 @@
+<resources>
+    <string name="rc_shared_files_access">Доступ к общему хранилищу</string>
+    <string name="rc_shared_files_access_detail">Разрешите Control читать и записывать общие файлы на этом устройстве.</string>
+</resources>

@@ -1,3 +1,4 @@
+use crate::files::destination::{self, Authority, Facts, Marker};
 use crate::{
     files::{FileRequest, TransferKind},
     mcp_provider::ProviderRequest,
@@ -7,7 +8,6 @@ use crate::{
     },
     report::{McpResult, Report},
     submissions::Submissions,
-    sites::SiteRequest,
     user_request::UserRequest,
 };
 use axum::http::StatusCode;
@@ -60,6 +60,8 @@ const RUN_CAPACITY_ERROR: &str =
     "Phone process capacity reached; drain or stop existing runs before retrying";
 #[derive(Default)]
 pub struct Continuations {
+    pub(crate) file_route: Option<Marker>,
+    pub(crate) file_only: bool,
     pub receipt: bool,
     pub cancel: bool,
     pub issue_reference: bool,
@@ -133,7 +135,6 @@ pub fn allowed_action(target: &str, action: &str) -> bool {
                         | "cdp_select"
                         | "mcp_provider"
                         | "user_request"
-                        | "site_request"
                 )
         }
         _ => false,
@@ -229,8 +230,6 @@ pub struct Action {
     provider_request: Option<ProviderRequest>,
     #[serde(skip_deserializing, skip_serializing_if = "Option::is_none")]
     user_request: Option<UserRequest>,
-    #[serde(skip_deserializing, skip_serializing_if = "Option::is_none")]
-    site_request: Option<SiteRequest>,
 }
 fn present_window_ref<'de, D: serde::Deserializer<'de>>(
     deserializer: D,
@@ -262,13 +261,6 @@ impl Action {
         {
             return false;
         }
-        if self.action == "site_request" {
-            return self.url.is_none() && self.direction.is_none() && self.text.is_none()
-                && self.reference.is_none() && self.command.is_none() && self.file.is_none()
-                && self.process.is_none() && self.provider_request.is_none() && self.user_request.is_none()
-                && self.site_request.as_ref().is_some_and(|r| r.validate().is_ok());
-        }
-        if self.site_request.is_some() { return false; }
         if self.action == "user_request" {
             return self.url.is_none()
                 && self.direction.is_none()
@@ -497,6 +489,8 @@ impl BrowserCatalog {
 }
 
 struct Session {
+    file_routes: Option<(Facts, Duration)>,
+    file_routes_supported: bool,
     id: String,
     script_runs: crate::script_runs::ScriptRuns,
     script_store: crate::script_store::ScriptStore,
@@ -519,6 +513,8 @@ struct Session {
 }
 
 pub struct Directory {
+    pub(crate) file_route: Option<Marker>,
+    pub(crate) file_only: bool,
     token: String,
     pub target: String,
     pub path: String,
@@ -629,6 +625,8 @@ pub enum ProcessIoCause {
 }
 
 struct Job {
+    file_only: bool,
+    file_route: Option<Marker>,
     id: String,
     owner: String,
     target: String,
@@ -897,6 +895,61 @@ impl Hub {
             .and_then(|session| session.app_control.as_ref())
             .is_some_and(|control| control.enabled)
     }
+    pub(crate) fn observe_file_routes(&mut self, facts: Option<Facts>) {
+        if let Some(session) = &mut self.session {
+            session.file_routes_supported |= facts.is_some();
+            session.file_routes = facts.map(|facts| (facts, session.seen));
+        }
+    }
+
+    pub(crate) fn guards_explicit_destination(&self, path: &str) -> bool {
+        self.session
+            .as_ref()
+            .is_some_and(|s| s.file_routes_supported)
+            && destination::managed_namespace(path)
+    }
+
+    pub(crate) fn file_destination(
+        &self,
+        path: &str,
+        mutation: bool,
+        target: Option<&str>,
+    ) -> Result<(String, Authority, Marker), &'static str> {
+        let now = self.pairing_elapsed().ok_or("Phone session unavailable")?;
+        let (facts, _) = self
+            .session
+            .as_ref()
+            .and_then(|s| s.file_routes.as_ref())
+            .filter(|(_, seen)| now.saturating_sub(*seen) < COMMAND_ADMISSION_FRESHNESS)
+            .ok_or("Phone file routing facts unavailable")?;
+        let destination = destination::classify(
+            path,
+            facts.android_uid,
+            &facts.files_root,
+            facts.mounted_primary.as_deref(),
+        )?;
+        let use_root = facts.verified_root
+            && self.permits("root")
+            && target.is_none_or(|requested| requested == "root");
+        let authority = destination.authority(
+            mutation,
+            facts.android_uid,
+            facts.termux_uid,
+            use_root,
+            facts.all_files,
+        )?;
+        let marker = Marker {
+            root: destination.root,
+            scope: destination.scope,
+        };
+        if !self.permits(authority.target)
+            || target.is_some_and(|requested| requested != authority.target)
+        {
+            return Err("File destination authority unavailable");
+        }
+        Ok((destination.path, authority, marker))
+    }
+
     pub fn command_admission(&self) -> Option<CommandAdmission> {
         let now = self.pairing_elapsed()?;
         self.session
@@ -1063,7 +1116,7 @@ impl Hub {
             return Err(StatusCode::CONFLICT);
         }
         let id = random_id();
-        let mut response = json!({"session":id,"workspace_unknown":true,"root_shell":true,"command_admission":true});
+        let mut response = json!({"session":id,"workspace_unknown":true,"file_routes":true,"root_shell":true,"command_admission":true});
         response["process_output_end_v1"] = json!(true);
         response["browser_catalog_supported"] = json!(true);
         response["cdp_backend_supported"] = json!(true);
@@ -1092,6 +1145,8 @@ impl Hub {
             app_control,
             app_control_revoked: false,
             user_requests_supported: false,
+            file_routes: None,
+            file_routes_supported: false,
             command_admission: None,
             cdp_backend: None,
             cdp_backend_revision: None,
@@ -1280,36 +1335,6 @@ impl Hub {
                 process: None,
                 provider_request: None,
                 user_request: Some(request),
-                site_request: None,
-            },
-            continuations,
-        )
-    }
-
-    pub fn submit_site(
-        &mut self,
-        owner: &str,
-        request: SiteRequest,
-        continuations: Continuations,
-    ) -> Result<Value, &'static str> {
-        self.submit(
-            owner,
-            "android",
-            Action {
-                action: "site_request".into(),
-                url: None,
-                browser_package: None,
-                target_id: None,
-                window_ref: None,
-                direction: None,
-                text: None,
-                reference: None,
-                command: None,
-                file: None,
-                process: None,
-                provider_request: None,
-                user_request: None,
-                site_request: Some(request),
             },
             continuations,
         )
@@ -1365,7 +1390,6 @@ impl Hub {
                 file: None,
                 process: None,
                 provider_request: Some(request),
-                site_request: None,
                 user_request: None,
             },
             continuations,
@@ -1495,7 +1519,6 @@ impl Hub {
             file: Some(file),
             process: None,
             provider_request: None,
-            site_request: None,
             user_request: None,
         };
         self.submit_with_uid(owner, target, action, continuations, expected_uid)
@@ -1526,7 +1549,6 @@ impl Hub {
             file: None,
             process: Some(process),
             provider_request: None,
-            site_request: None,
             user_request: None,
         };
         self.submit_with_uid(owner, target, action, continuations, expected_uid)
@@ -1774,6 +1796,8 @@ impl Hub {
             .or(action.window_ref.as_ref())
             .and(self.last_snapshot.clone());
         let job = Job {
+            file_route: continuations.file_route,
+            file_only: continuations.file_only,
             id: random_id(),
             owner: owner.into(),
             target: target.into(),
@@ -1932,8 +1956,35 @@ impl Hub {
         reply
     }
 
+    fn route_still_admitted(&self, job: &Job) -> bool {
+        let Some(file) = &job.action.file else {
+            return job.file_route.is_none();
+        };
+        let Some(marker) = &job.file_route else {
+            // An old request submitted before the first facts poll has no
+            // bound authority for a newly recognized managed namespace.
+            let path = file.path();
+            if let FileRequest::Cd { cwd, .. } = file
+                && !path.starts_with('/')
+            {
+                return !self.guards_explicit_destination(&format!("{cwd}/{path}"));
+            }
+            return !self.guards_explicit_destination(path);
+        };
+        let mutation = matches!(file.op(), "write" | "patch" | "delete" | "upload");
+        self.file_destination(file.path(), mutation, Some(&job.target))
+            .is_ok_and(|(path, authority, current)| {
+                path == file.path() && current == *marker && Some(authority.uid) == job.expected_uid
+            })
+    }
+
     fn poll_command(&mut self) -> Value {
         let index = loop {
+            if let Some(index) = self.jobs.iter().position(|job|
+                matches!(job.stage.as_str(), "queued" | "awaiting_approval") && !self.route_still_admitted(job)) {
+                self.jobs[index].stage = "cancelled".into();
+                continue;
+            }
             if let Some(index) = self.jobs.iter().position(|job| {
                 job.stage == "awaiting_approval" && !job.requests_provider_consent()
             }) {
@@ -1984,6 +2035,7 @@ impl Hub {
         let mut request = serde_json::to_value(&j.action).unwrap();
         request["id"] = json!(j.id);
         request["target"] = json!(j.target);
+        if let Some(route) = &j.file_route { request["file_route"] = json!(route); }
         if let Some(uid) = j.expected_uid {
             request["expected_uid"] = json!(uid);
         }
@@ -1997,6 +2049,10 @@ impl Hub {
             .pairing_elapsed()
             .ok_or(StatusCode::SERVICE_UNAVAILABLE)?;
         let app_control = self.app_control();
+        if let Some(index) = self.jobs.iter().position(|job| job.id == id && job.stage == "awaiting_approval" && !self.route_still_admitted(job)) {
+            self.jobs[index].stage = "cancelled".into();
+            return Err(StatusCode::CONFLICT);
+        }
         let j = self
             .jobs
             .iter_mut()
@@ -2083,7 +2139,6 @@ impl Hub {
                     | "browser_enter"
                     | "mcp_provider"
                     | "user_request"
-                    | "site_request"
             ) || cross_app_action(&j.action.action)
                 || cdp_mutating_action(&j.action.action)))
         {
@@ -2108,7 +2163,9 @@ impl Hub {
             return Err(StatusCode::BAD_REQUEST);
         }
         let valid_report = if let Some(file) = &j.action.file {
-            Report::valid_file(report.as_ref(), file, &j.target, outcome)
+            let scoped_cwd_matches = j.file_route.is_none() || !matches!(&report,
+                Some(Report::FileResult(result)) if result.physical_cwd().is_some_and(|cwd| cwd != file.path()));
+            scoped_cwd_matches && Report::valid_file(report.as_ref(), file, &j.target, outcome)
         } else if let Some(process) = &j.action.process {
             match (outcome, &report, process) {
                 ("completed", Some(Report::ProcessResult(result)), ProcessAction::Start(start)) => {
@@ -2128,13 +2185,6 @@ impl Hub {
                 }
                 ("completed", _, _) => false,
                 (_, None, _) => true,
-                _ => false,
-            }
-        } else if let Some(request) = &j.action.site_request {
-            match (outcome, &report) {
-                ("completed", Some(Report::SiteResult(result))) => result.valid(request),
-                ("completed", _) => false,
-                (_, None) => true,
                 _ => false,
             }
         } else if let Some(request) = &j.action.user_request {
@@ -2252,6 +2302,8 @@ impl Hub {
                         session.directories.pop_front();
                     }
                     session.directories.push_back(Directory {
+                        file_route: j.file_route.clone(),
+                        file_only: j.file_only,
                         token,
                         target: j.target.clone(),
                         path: path.into(),
@@ -4324,6 +4376,8 @@ mod tests {
                 cancel,
                 issue_reference,
                 reference: None,
+                file_route: None,
+                file_only: false,
             };
             assert_eq!(
                 hub.submit("owner", "android", action.clone(), flags),

@@ -1,0 +1,11 @@
+<resources>
+    <string name="rc_unified_export">Export</string>
+    <string name="rc_unified_export_detail">Save app and browser data in one ZIP</string>
+    <string name="rc_unified_export_warning">This closes browser tabs and saves portable settings, credentials, tunnel tokens, skills, memories, topics, saved integration files, local apps, browser history, settings and available profile data, including cookies and sign-ins. Live or device-bound data may be missing. Local app sessions and DOM storage stay on this installation. Anyone with the unencrypted ZIP may use its credentials. Keep it private.</string>
+    <string name="rc_unified_export_saved">Backup saved. Live or device-bound browser data may be unavailable. Keep the ZIP private.</string>
+    <string name="rc_unified_export_partial">Backup saved with some browser data missing. Keep the ZIP private.</string>
+    <string name="rc_unified_import_detail">Choose a full backup or an earlier app, browser or settings backup</string>
+    <string name="rc_unified_import_title">Import backup?</string>
+    <string name="rc_unified_import_warning">This closes browser tabs and replaces portable settings, credentials, skills, memories, topics, saved integration files, local app files, browser history, site settings and profile with the contents of this ZIP. Local app sessions and DOM storage are installation-specific. If the browser has run, fully stop and reopen Control to finish. Only import a backup you trust.</string>
+    <string name="rc_unified_import_ready">Backup ready. Fully stop and reopen Control to restore app and browser data.</string>
+</resources>

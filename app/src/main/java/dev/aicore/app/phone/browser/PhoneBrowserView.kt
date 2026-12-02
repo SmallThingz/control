@@ -26,7 +26,6 @@ import android.text.TextUtils
 import android.util.LruCache
 import android.view.KeyEvent
 import android.view.View
-import android.view.ViewGroup
 import android.view.WindowInsets
 import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
@@ -383,7 +382,6 @@ internal class PhoneBrowserView(
     private val menu = menuAction
     private val siteButton = siteAction
     private val browserToolbar = chromeToolbar
-    private val appsAction = style.toolbarIcon(R.drawable.rc_browser_apps, context.getString(R.string.browser_apps_title), ::showApps)
     private var addressTextBindingDepth = 0
     private val address = addressEditor.apply {
         hint = context.getString(R.string.rc_browser_address_hint)
@@ -482,9 +480,6 @@ internal class PhoneBrowserView(
                 "menu" -> showNavigationMenu()
             }
         }
-        // The pinned chrome places utilities in a relative row. Append at logical end,
-        // preserving its editor weight and the existing menu and tabs actions.
-        (menu.parent as ViewGroup).addView(appsAction)
         canSwipeToolbar = ::canSwipeTabs
         onToolbarSwipe = ::switchTabFromToolbar
         renderStartPage()
@@ -1025,7 +1020,6 @@ internal class PhoneBrowserView(
         dismissBrowserModal()
         val theme = style.reverbTheme
         bindTheme(theme)
-        style.bindToolbarIcon(appsAction, enabled = true, action = ::showApps)
         startPage?.bindTheme(theme)
         failurePage?.bindTheme(theme)
         tabOverview?.bindTheme(theme)
@@ -1227,13 +1221,6 @@ internal class PhoneBrowserView(
 
     private fun canPresentBrowserUi() = browserForeground && isAttachedToWindow && isShown &&
         windowVisibility == View.VISIBLE && !ControlExports.browserBusy
-
-    private fun showApps() {
-        if (panelClosed || chromeInputAllowed?.invoke() != true || !hasWindowFocus() ||
-            !browserActionOwnerPresent(appsAction) || !context.phoneActionUnlocked()) return
-        hideAddressKeyboard()
-        if (!BrowserAppsActivity.open(context)) showFeedback(context.getString(R.string.browser_apps_unavailable), activeTab)
-    }
 
     private fun canPresentPage() = tabOverview == null && browserSettings == null && canPresentBrowserUi()
 

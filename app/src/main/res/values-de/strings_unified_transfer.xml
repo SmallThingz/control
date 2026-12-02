@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rc_unified_export">Exportieren</string>
+    <string name="rc_unified_export_detail">App- und Browserdaten in einer ZIP-Datei sichern</string>
+    <string name="rc_unified_export_warning">Die Browser-Tabs werden geschlossen. Gesichert werden übertragbare Einstellungen, Zugangsdaten, Tunnel-Tokens, Skills, Erinnerungen, Themen, gespeicherte Integrationsdateien, lokale Apps, Browserverlauf, Einstellungen und verfügbare Profildaten einschließlich Cookies und Anmeldungen. Aktive oder gerätegebundene Daten können fehlen. Sitzungen und DOM-Speicher lokaler Apps bleiben auf dieser Installation. Wer die unverschlüsselte ZIP-Datei besitzt, kann die enthaltenen Zugangsdaten verwenden. Bewahre die Datei an einem privaten Ort auf.</string>
+    <string name="rc_unified_export_saved">Sicherung gespeichert. Aktive oder gerätegebundene Browserdaten können fehlen. Bewahre die ZIP-Datei an einem privaten Ort auf.</string>
+    <string name="rc_unified_export_partial">Sicherung gespeichert. Einige Browserdaten fehlen. Bewahre die ZIP-Datei an einem privaten Ort auf.</string>
+    <string name="rc_unified_import_detail">Wähle eine vollständige Sicherung oder eine frühere Sicherung der App, des Browsers oder der Einstellungen</string>
+    <string name="rc_unified_import_title">Sicherung importieren?</string>
+    <string name="rc_unified_import_warning">Die Browser-Tabs werden geschlossen. Der Inhalt dieser ZIP-Datei ersetzt die übertragbaren Einstellungen, Zugangsdaten, Skills, Erinnerungen, Themen, gespeicherten Integrationsdateien, lokalen App-Dateien, den Browserverlauf, die Website-Einstellungen und das Browserprofil. Sitzungen und DOM-Speicher lokaler Apps sind an die Installation gebunden. Falls der Browser bereits ausgeführt wurde, beende Control vollständig und öffne es erneut, um den Import abzuschließen. Importiere nur eine vertrauenswürdige Sicherung.</string>
+    <string name="rc_unified_import_ready">Sicherung bereit. Beende Control vollständig und öffne es erneut, um die App- und Browserdaten wiederherzustellen.</string>
+</resources>

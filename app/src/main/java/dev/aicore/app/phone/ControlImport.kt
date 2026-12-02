@@ -6,6 +6,8 @@ import android.os.UserManager
 import dev.aicore.app.phone.mcp.AndroidMcpClient
 import android.util.JsonReader
 import android.util.JsonToken
+import dev.aicore.app.phone.browser.BrowserAppStore
+import dev.aicore.app.phone.browser.browserSitePermissionPrefix
 import dev.aicore.app.phone.browser.BrowserBackend
 import dev.aicore.app.phone.browser.BrowserContentSettings
 import dev.aicore.app.phone.browser.BrowserAddress
@@ -26,11 +28,13 @@ import java.util.zip.ZipFile
 internal sealed class ControlImport {
     class Settings(val data: JSONObject) : ControlImport()
     class AppData(val directory: File) : ControlImport()
+    class Unified(val directory: File) : ControlImport()
     class Browser(val directory: File) : ControlImport()
 
     fun directoryOrNull(): File? = when (this) {
         is Settings -> null
         is AppData -> directory
+        is Unified -> directory
         is Browser -> directory
     }
 }
@@ -52,11 +56,20 @@ internal fun readControlImport(context: Context, source: InputStream, checkCance
         val archive = File(directory, "input.zip")
         archive.outputStream().buffered().use { copyControlBytes(input, it, maxProfileBytes + 80L * 1024 * 1024, checkCancelled) }
         checkControlZipDirectory(archive)
-        val appData = ZipFile(archive).use { it.getEntry(toolDataSettingsEntry) != null }
+        val (appData, browser) = ZipFile(archive).use { zip ->
+            var remaining = maxProfileBytes
+            for (entry in zip.entries()) {
+                checkCancelled()
+                require(entry.size in 0..remaining)
+                remaining -= entry.size
+            }
+            (zip.getEntry(toolDataSettingsEntry) != null) to (zip.getEntry("browser-settings.json") != null)
+        }
+        val unified = appData && browser
         if (appData) {
             val payload = File(directory, toolDataPayload)
             check(payload.mkdir())
-            unpackControlToolDataArchive(archive, payload, checkCancelled)
+            unpackControlToolDataArchive(archive, payload, unified, checkCancelled)
             val settings = File(payload, toolDataSettingsEntry)
             settings.inputStream().use { validateControlSettings(readControlJson(it, 64 * 1024)) }
             File(payload, "memory.json").takeIf(File::exists)?.let { memory ->
@@ -74,17 +87,23 @@ internal fun readControlImport(context: Context, source: InputStream, checkCance
             Files.move(settings.toPath(), File(directory, "settings.json").toPath())
             syncTransferDirectory(payload)
             syncTransferDirectory(directory)
-            check(archive.delete())
-            return ControlImport.AppData(directory)
+            if (!unified) {
+                check(archive.delete())
+                return ControlImport.AppData(directory)
+            }
         }
-        unpackControlBrowserArchive(archive, directory, checkCancelled)
+        unpackControlBrowserArchive(archive, directory, unified, checkCancelled)
         check(archive.delete())
         val profile = File(directory, "app_webview")
         val settings = browserManifest(directory)
         validateBrowserSettings(settings)
         require(settings.getBoolean("webViewProfilePresent") || !profile.exists())
         check(profile.isDirectory || profile.mkdir())
-        return ControlImport.Browser(directory)
+        Files.walk(profile.toPath()).use { paths ->
+            paths.filter { Files.isDirectory(it) }.sorted(Comparator.reverseOrder()).forEach { syncTransferDirectory(it.toFile()) }
+        }
+        syncTransferDirectory(directory)
+        return if (unified) ControlImport.Unified(directory) else ControlImport.Browser(directory)
     } catch (failure: Exception) {
         removeControlTree(directory)
         throw failure
@@ -149,6 +168,7 @@ internal fun validateControlSettings(value: JSONObject) {
     value.optionalString("cloudflareMode")?.let(CloudflareConnectionMode::valueOf)
     val endpoint = value.optJSONObjectOrMissing("localEndpoint")?.toLocalMcpEndpoint()
     if (provider == TunnelProvider.LOCAL) endpoint?.forListener()
+    if (value.has("localAppsEnabled")) value.flag("localAppsEnabled")
     value.flag("rootSelected")
     value.optionalString("browserBackend")?.let { require(it == BrowserBackend.BUILT_IN || BrowserBackend.isPackageName(it)) }
     if (value.has(PhoneHistoryLimit.SETTINGS_KEY)) value.historyLimit()
@@ -331,19 +351,89 @@ internal fun activateControlBrowserImport(context: Context) {
     val pending = pendingBrowserImport(context)
     if (!pending.exists()) return
     val settings = browserManifest(pending)
-    val sitePermissions = validateBrowserSettings(settings)
-    installControlProfile(pending, File(context.dataDir, "app_webview")) {
-        val preferences = browserContentPreferences(context)
-        val edit = preferences.edit().putBrowserContentSettings(readBrowserContentBackup(settings))
-            .putStringSet("unblocked_origins", settings.strings("unblockedOrigins").toSet())
-            .putStringSet(BrowserProtectedMedia.ALLOWED_ORIGINS, settings.strings("protectedMediaOrigins").toSet())
-            .putString("recent_visits", settings.getJSONArray("recentVisits").toString())
-        for ((key, choice) in browserSitePermissionChanges(preferences.all.keys, sitePermissions)) {
-            if (choice == null) edit.remove(key) else edit.putString(key, choice)
-        }
-        check(edit.commit())
-    }
+    val permissions = validateBrowserSettings(settings)
+    installControlProfile(pending, File(context.dataDir, "app_webview")) { applyBrowserManifest(context, settings, permissions) }
     retireControlImport(pending, File(context.cacheDir, "control-import"))
+}
+
+private fun applyBrowserManifest(context: Context, settings: JSONObject, sitePermissions: Map<String, String>) {
+    val preferences = browserContentPreferences(context)
+    val edit = preferences.edit().putBrowserContentSettings(readBrowserContentBackup(settings))
+        .putStringSet("unblocked_origins", settings.strings("unblockedOrigins").toSet())
+        .putStringSet(BrowserProtectedMedia.ALLOWED_ORIGINS, settings.strings("protectedMediaOrigins").toSet())
+        .putString("recent_visits", settings.getJSONArray("recentVisits").toString())
+    for ((key, choice) in browserSitePermissionChanges(preferences.all.keys, sitePermissions)) {
+        if (choice == null) edit.remove(key) else edit.putString(key, choice)
+    }
+    check(edit.commit())
+}
+
+internal fun isPendingUnifiedImport(context: Context) =
+    File(pendingSettingsImport(context), "browser-settings.json").isFile
+
+// Journal only preferences that browser import can replace. Keep raw history and presence
+// so rollback also preserves values that would be normalized by portable export.
+private fun browserRestoreKeys(preferences: SharedPreferences): Set<String> = buildSet {
+    add("unblocked_origins")
+    add(BrowserProtectedMedia.ALLOWED_ORIGINS)
+    add("recent_visits")
+    BrowserContentSettings().write({ key, _ -> add(key) }, { key, _ -> add(key) })
+    addAll(preferences.all.keys.filter { it.startsWith(browserSitePermissionPrefix) })
+}
+
+private fun captureBrowserPreferences(context: Context, pending: File) {
+    val preferences = browserContentPreferences(context)
+    val values = preferences.all
+    val json = JSONObject()
+    for (key in browserRestoreKeys(preferences)) {
+        when (val value = values[key]) {
+            null -> Unit
+            is Set<*> -> json.put(key, JSONArray(value.toList()))
+            is String, is Boolean -> json.put(key, value)
+            else -> error("Unexpected browser preference type")
+        }
+    }
+    val bytes = json.toString().toByteArray(Charsets.UTF_8)
+    require(bytes.size <= browserJournalBytes)
+    writeTransferRecord(File(pending, "original-browser.json"), bytes)
+}
+
+private const val browserJournalBytes = 16 * 1024 * 1024
+
+private fun rollbackBrowserPreferences(context: Context, pending: File) {
+    val json = File(pending, "original-browser.json").inputStream().use {
+        JSONObject(readControlBytes(it, browserJournalBytes).toString(Charsets.UTF_8))
+    }
+    val preferences = browserContentPreferences(context)
+    val editor = preferences.edit()
+    browserRestoreKeys(preferences).forEach { editor.remove(it) }
+    for (key in json.keys()) {
+        when (val value = json.get(key)) {
+            is Boolean -> editor.putBoolean(key, value)
+            is String -> editor.putString(key, value)
+            is JSONArray -> editor.putStringSet(key, json.strings(key).toSet())
+            else -> error("Invalid browser rollback record")
+        }
+    }
+    check(editor.commit())
+}
+
+internal fun captureUnifiedBrowser(context: Context, pending: File) {
+    captureProfilePresence(pending, File(context.dataDir, "app_webview"))
+    captureBrowserPreferences(context, pending)
+}
+
+internal fun applyUnifiedBrowser(context: Context, pending: File) {
+    val manifest = browserManifest(pending)
+    val permissions = validateBrowserSettings(manifest)
+    installControlProfile(pending, File(context.dataDir, "app_webview")) {
+        applyBrowserManifest(context, manifest, permissions)
+    }
+}
+
+internal fun rollbackUnifiedBrowser(context: Context, pending: File) {
+    rollbackControlProfile(pending, File(context.dataDir, "app_webview"))
+    rollbackBrowserPreferences(context, pending)
 }
 
 internal fun removeControlTree(file: File) {
@@ -425,7 +515,7 @@ private fun captureControlSettings(
     records: Map<String, Int>,
     integrations: Map<String, String?>,
     includeBrowserContent: Boolean,
-
+    includeLocalApps: Boolean = false,
 ): ByteArray {
     val files = ControlStorage(context)
     val credentials = JSONObject()
@@ -450,6 +540,7 @@ private fun captureControlSettings(
         .put("cloudflareMode", tunnel.getString("cloudflareMode", null))
         .put("originalLocalEndpoint", tunnel.getString("localEndpoint", null))
         .put("selectedTargets", selection.getStringSet("rc.setup.selectedTargets", null)?.let { JSONArray(it) })
+    if (includeLocalApps) settings.put("localAppsEnabled", LocalApps.isEnabled(context))
     if (includeBrowserContent) settings.put(BROWSER_CONTENT_SETTINGS_FIELD,
         writeBrowserContentBackup(JSONObject(), readBrowserContentPreferences(browserContentPreferences(context))))
     if (selection.contains("rc.setup.selectedShizukuUid")) settings.put("selectedShizukuUid", selection.getInt("rc.setup.selectedShizukuUid", -1))
@@ -494,7 +585,12 @@ private fun writeBrowserAndAgentPreferences(context: Context, settings: JSONObje
     }
 }
 
+internal fun restoreLocalAppsPreference(context: Context, settings: JSONObject) {
+    if (settings.has("localAppsEnabled")) LocalApps.setEnabled(context, settings.flag("localAppsEnabled"))
+}
+
 private fun writeTransferPreferences(context: Context, settings: JSONObject, restoring: Boolean = false) {
+    restoreLocalAppsPreference(context, settings)
     writeBrowserAndAgentPreferences(context, settings, restoring)
     val selection = context.getSharedPreferences("rc.target-selection", Context.MODE_PRIVATE).edit()
     selection.putStringSet("rc.setup.selectedTargets", if (settings.has("selectedTargets")) settings.strings("selectedTargets").toSet() else null)
@@ -725,6 +821,8 @@ internal fun activateSettingsImport(context: Context): String? {
 private fun applySettingsImport(
     context: Context, pending: File, settings: JSONObject, hasTools: Boolean, settingsEdit: Boolean = false,
 ) = CommittedPhoneSettings.access {
+    val apps = BrowserAppStore(context)
+    val unified = hasTools && isPendingUnifiedImport(context)
     val files = context.filesDir.canonicalFile
     val store = RememberedControllerStore(context)
     val tunnel = TunnelConfigStore(context)
@@ -736,16 +834,18 @@ private fun applySettingsImport(
             val records = controllerRecords + tunnelRecords
             val transaction = {
                 transactControlSettings(pending, File(context.cacheDir, "control-import"), {
+                    if (unified) captureUnifiedBrowser(context, pending)
                     if (hasTools) captureOriginalToolData(pending, files)
                     captureControlSettings(context, records, mcp?.currentOptIns(integrations.keys).orEmpty(),
-                        includeBrowserContent = settings.has(BROWSER_CONTENT_SETTINGS_FIELD))
+                        includeBrowserContent = settings.has(BROWSER_CONTENT_SETTINGS_FIELD),
+                        includeLocalApps = settings.has("localAppsEnabled"))
                 }, {
                     if (settingsEdit) settings.optionalString("clientTokenRotation")?.let { token ->
                         check(canRotateLocalClientToken(context))
                         store.rotateLocalClientCredential(context.getString(dev.aicore.app.R.string.rc_controller_local),
                             ClientTokenRotation(token, settings.optionalString("clientTokenPreviousProfile")))
                     }
-                    if (hasTools) applyControlToolData(pending, files)
+                    if (hasTools) applyControlToolData(pending, files, apps::stageLegacyForFullRestore)
                     settings.optJSONObjectOrMissing("chatgpt")?.let {
                         val config = chatGpt(it)
                         check(tunnel.saveChatGpt(if (settingsEdit) config.keepOrganizationFrom(tunnel.chatGptForExport()) else config))
@@ -777,14 +877,20 @@ private fun applySettingsImport(
                             check(editor.commit())
                         }
                     } else writeTransferPreferences(context, settings)
+                    if (unified) applyUnifiedBrowser(context, pending)
                     mcp?.writeSettingsOptIns(integrations)
                 }, {
-                    if (hasTools) rollbackControlToolData(pending, files)
+                    if (hasTools) rollbackControlToolData(pending, files, apps::rollbackLegacyFullRestore)
                     restoreOriginalSettings(context, records.keys, it)
+                    if (unified) rollbackUnifiedBrowser(context, pending)
                 })
             }
             withSettingsDeviceMarker(settingsDeviceMarker(context), pending, PhoneTunnel.provider(context).name) {
-                if (mcp == null) transaction() else mcp.withSettingsOptInTransaction(transaction)
+                when {
+                    hasTools -> apps.withFullRestoreLock(transaction)
+                    mcp != null -> mcp.withSettingsOptInTransaction(transaction)
+                    else -> transaction()
+                }
             }
         }
     }
@@ -797,6 +903,7 @@ internal fun controlSettingsBackup(context: Context, transientBearer: String?): 
     val selection = context.getSharedPreferences("rc.target-selection", Context.MODE_PRIVATE)
     val settings = JSONObject().put("format", "control-settings").put("schemaVersion", 1)
         .put("theme", PhoneTheme.mode(context).name)
+        .put("localAppsEnabled", LocalApps.isEnabled(context))
         .put("browserBackend", BrowserBackend.read(selection))
         .put("disableBuiltInBrowser", selection.getBoolean(BROWSER_DISABLE_BUILT_IN, true))
         .put(BROWSER_CONTENT_SETTINGS_FIELD,

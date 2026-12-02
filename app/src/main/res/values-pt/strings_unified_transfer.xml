@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rc_unified_export">Exportar</string>
+    <string name="rc_unified_export_detail">Guardar os dados da aplicação e do navegador num único ZIP</string>
+    <string name="rc_unified_export_warning">Os separadores do navegador serão fechados. A cópia inclui as definições transferíveis, as credenciais, os tokens do túnel, as competências, a memória, os tópicos, os ficheiros de integração guardados, as aplicações locais, o histórico e as definições do navegador e os dados de perfil disponíveis, incluindo cookies e sessões iniciadas. Podem faltar dados em utilização ou associados ao dispositivo. As sessões e o armazenamento DOM das aplicações locais ficam nesta instalação. Quem tiver o ZIP não encriptado poderá utilizar as credenciais nele contidas. Guarde-o num local privado.</string>
+    <string name="rc_unified_export_saved">Cópia de segurança guardada. Podem faltar dados do navegador em utilização ou associados ao dispositivo. Guarde o ZIP num local privado.</string>
+    <string name="rc_unified_export_partial">Cópia de segurança guardada. Faltam alguns dados do navegador. Guarde o ZIP num local privado.</string>
+    <string name="rc_unified_import_detail">Escolha uma cópia de segurança completa ou uma cópia anterior da aplicação, do navegador ou das definições</string>
+    <string name="rc_unified_import_title">Importar a cópia de segurança?</string>
+    <string name="rc_unified_import_warning">Os separadores do navegador serão fechados. O conteúdo do ZIP substituirá as definições transferíveis, as credenciais, as competências, a memória, os tópicos, os ficheiros de integração guardados, os ficheiros das aplicações locais, o histórico do navegador, as definições dos sites e o perfil do navegador. As sessões e o armazenamento DOM das aplicações locais são específicos de cada instalação. Se o navegador já tiver sido executado, pare completamente o Control e volte a abri-lo para concluir. Importe apenas cópias de segurança de confiança.</string>
+    <string name="rc_unified_import_ready">Cópia de segurança pronta. Pare completamente o Control e volte a abri-lo para restaurar os dados da aplicação e do navegador.</string>
+</resources>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rc_unified_export">Xuất</string>
+    <string name="rc_unified_export_detail">Lưu dữ liệu ứng dụng và trình duyệt vào một tệp ZIP</string>
+    <string name="rc_unified_export_warning">Các thẻ trình duyệt sẽ đóng. Tệp ZIP sẽ lưu các chế độ cài đặt có thể chuyển, thông tin xác thực, mã thông báo đường hầm, kỹ năng, bộ nhớ, chủ đề, tệp tích hợp đã lưu, ứng dụng cục bộ, nhật ký và chế độ cài đặt của trình duyệt, cùng dữ liệu hồ sơ hiện có, bao gồm cookie và phiên đăng nhập. Dữ liệu đang được sử dụng hoặc gắn với thiết bị có thể bị thiếu. Các phiên và bộ nhớ DOM của ứng dụng cục bộ vẫn ở bản cài đặt này. Bất cứ ai có tệp ZIP không mã hóa đều có thể sử dụng thông tin xác thực trong đó. Hãy giữ tệp ở nơi riêng tư.</string>
+    <string name="rc_unified_export_saved">Đã lưu bản sao lưu. Dữ liệu trình duyệt đang được sử dụng hoặc gắn với thiết bị có thể không có trong bản sao. Hãy giữ tệp ZIP ở nơi riêng tư.</string>
+    <string name="rc_unified_export_partial">Đã lưu bản sao lưu nhưng còn thiếu một số dữ liệu trình duyệt. Hãy giữ tệp ZIP ở nơi riêng tư.</string>
+    <string name="rc_unified_import_detail">Chọn bản sao lưu đầy đủ hoặc bản sao lưu ứng dụng, trình duyệt hay chế độ cài đặt từ trước</string>
+    <string name="rc_unified_import_title">Nhập bản sao lưu?</string>
+    <string name="rc_unified_import_warning">Các thẻ trình duyệt sẽ đóng. Nội dung tệp ZIP này sẽ thay thế các chế độ cài đặt có thể chuyển, thông tin xác thực, kỹ năng, bộ nhớ, chủ đề, tệp tích hợp đã lưu, tệp ứng dụng cục bộ, nhật ký trình duyệt, chế độ cài đặt trang web và hồ sơ trình duyệt. Phiên và bộ nhớ DOM của ứng dụng cục bộ gắn với từng bản cài đặt. Nếu trình duyệt đã chạy, hãy dừng hẳn Control rồi mở lại để hoàn tất. Chỉ nhập bản sao lưu mà bạn tin cậy.</string>
+    <string name="rc_unified_import_ready">Bản sao lưu đã sẵn sàng. Hãy dừng hẳn Control rồi mở lại để khôi phục dữ liệu ứng dụng và trình duyệt.</string>
+</resources>

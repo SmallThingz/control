@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rc_unified_export">Ekspor</string>
+    <string name="rc_unified_export_detail">Simpan data aplikasi dan browser dalam satu ZIP</string>
+    <string name="rc_unified_export_warning">Tab browser akan ditutup. Setelan yang dapat ditransfer, kredensial, token tunnel, keterampilan, memori, topik, file integrasi tersimpan, aplikasi lokal, histori browser, setelan browser, dan data profil yang tersedia, termasuk cookie dan sesi login, akan disimpan. Data yang sedang digunakan atau terikat pada perangkat mungkin tidak disertakan. Sesi dan penyimpanan DOM aplikasi lokal tetap berada di instalasi ini. Siapa pun yang memiliki ZIP yang tidak dienkripsi ini dapat menggunakan kredensial di dalamnya. Simpan ZIP di tempat pribadi.</string>
+    <string name="rc_unified_export_saved">Cadangan disimpan. Data browser yang sedang digunakan atau terikat pada perangkat mungkin tidak tersedia. Simpan ZIP di tempat pribadi.</string>
+    <string name="rc_unified_export_partial">Cadangan disimpan, tetapi sebagian data browser tidak disertakan. Simpan ZIP di tempat pribadi.</string>
+    <string name="rc_unified_import_detail">Pilih cadangan lengkap atau cadangan aplikasi, browser, atau setelan versi sebelumnya</string>
+    <string name="rc_unified_import_title">Impor cadangan?</string>
+    <string name="rc_unified_import_warning">Tab browser akan ditutup. Isi ZIP ini akan menggantikan setelan yang dapat ditransfer, kredensial, keterampilan, memori, topik, file integrasi tersimpan, file aplikasi lokal, histori browser, setelan situs, dan profil browser. Sesi dan penyimpanan DOM aplikasi lokal khusus untuk setiap instalasi. Jika browser sudah dijalankan, hentikan Control sepenuhnya lalu buka kembali untuk menyelesaikan impor. Impor hanya cadangan yang Anda percayai.</string>
+    <string name="rc_unified_import_ready">Cadangan siap. Hentikan Control sepenuhnya lalu buka kembali untuk memulihkan data aplikasi dan browser.</string>
+</resources>

@@ -30,6 +30,8 @@ For data you already have, put a literal in the script, for example `return [2, 
 
 The discovery queries are `tools.mode()`, `tools.mcp_get(args)`, `tools.apps.providers()`, `tools.apps.discover()`, and `tools.apps.tools(args)`. Use `tools.wait(receipt)` for queued discoveries from the same script. The generic forms `tools.call(name, args)` and `tools.mcp("apps", operation, args)` support the same reads.
 
+For file operations in QuickJS, call `tools.files.read(args)`, `tools.files.write(args)`, `tools.files.patch(args)`, or `tools.files.delete(args)`. Each helper requires a recognized absolute `path`. Omit both `mode` and `ctx`. Use `await tools.wait(receipt)` in the same script to obtain the job result. For example, `await tools.wait(await tools.files.read({path:"/sdcard/Download/notes.txt"}))` reads a shared file with the **All Files** grant.
+
 Across calls in the same paired conversation, use `state.save(key, value, ttlSeconds)` and `state.load(key)` for temporary JSON. An omitted TTL gives 15 minutes. A TTL over 24 hours is capped and the reply recommends `memory` for long-lived data. Call `state.remove(key)` when finished. `state.history(limit?, before?)` returns your calls newest first, with `entries` and a `next_cursor` for the next page.
 
 “Self” means the authenticated conversation. Workers that ChatGPT sends through the same conversation share its history and temporary key-value store. For separate histories, use separate conversations on the same phone pairing.
@@ -100,22 +102,8 @@ Use the JSON stream directly for multiline values whose trailing newlines matter
 
 ## Local browser apps
 
-With the Android target enabled, an agent can publish a small site to **Browser → Apps**. For example, this QuickJS script creates a counter that remembers its value the next time the user opens it.
+Call `skills({"name":"local-apps"})` for the Android app files path, editing instructions, and a working loopback backend example. Create the app directory with Android `exec`. For `index.html`, optional `title.txt`, and relative assets, pass the resolved absolute destination to the existing file tools. For example, `read({"path":"<APP_FILES_DIR>/apps/greeting/index.html"})` uses automatic routing. Direct MCP file calls also accept explicit `mode` or `ctx`. Automatic `cd` yields a file-only context. For `exec`, a context from explicit-mode `cd` retains its original UID and requires current grants. Open the app from **Home → Apps**. The **Apps** button is immediately left of **Browser**.
 
-```js
-const html = `<!doctype html><html lang="en"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Counter</title><main><h1>Counter</h1><button id="add">Add one</button>
-<output id="count" aria-live="polite"></output></main>
-<script>
-  const count = document.getElementById("count");
-  count.value = localStorage.getItem("count") || "0";
-  document.getElementById("add").onclick = () => {
-    count.value = String(Number(count.value) + 1);
-    localStorage.setItem("count", count.value);
-  };
-</script></html>`;
-const result = await tools.wait(await tools.sites.put({id: "counter", title: "Counter", html}));
-return result.site_result ?? result.outcome;
-```
+To remove a file, call `files/delete` through `mcp` with `path` and the current `expected_sha256`. A successful job reports the removed file’s digest in `file_result.sha256`. In QuickJS, pass an absolute `path` and omit `mode` and `ctx` when calling the `read`, `write`, `patch`, or `delete` helper on `tools.files`. Each returns a receipt. Use `await tools.wait(receipt)` to obtain the result.
 
-Use `tools.sites.list({})` to discover apps, `read({id})` to inspect the HTML and HTTPS origin, and `remove({id})` to delete one. All four methods are under `tools.sites` and return receipts for `tools.wait`. Updating an ID preserves its origin and website storage. Removing and recreating it gives it a fresh origin.
+An optional `start.sh` runs in Termux on explicit opening with Termux permission and native approval. It receives the exact synthetic HTTPS origin without a trailing slash and the decimal port from optional `backend.port` (empty if absent). A web backend binds the declared unprivileged port on `127.0.0.1` and returns the provided origin for browser CORS.

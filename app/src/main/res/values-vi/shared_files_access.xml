@@ -1,0 +1,4 @@
+<resources>
+    <string name="rc_shared_files_access">Quyền truy cập bộ nhớ dùng chung</string>
+    <string name="rc_shared_files_access_detail">Cho phép Control đọc và ghi các tệp dùng chung trên thiết bị này.</string>
+</resources>

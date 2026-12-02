@@ -68,6 +68,7 @@ public class PhoneHomeIntegrationsHostTest {
         });
         home[0] = new PhoneHomeHeader(activity, style,
             () -> { assertTrue(home[0].openAbout()); return Unit.INSTANCE; },
+            () -> { events.add("apps"); return Unit.INSTANCE; },
             () -> { events.add("browser"); return Unit.INSTANCE; },
             accessibilityFocused -> {
                 events.add("integrations");
@@ -109,6 +110,7 @@ public class PhoneHomeIntegrationsHostTest {
                 } finally { bitmap.recycle(); }
             }
 
+            click(action(home[0], R.string.browser_apps_title));
             click(action(home[0], R.string.rc_open_browser));
             click(settings);
             assertFalse("Keyboard mode required for focus restoration", settings.isInTouchMode());
@@ -120,11 +122,12 @@ public class PhoneHomeIntegrationsHostTest {
             click(action(destination, R.string.rc_back_to_control));
             assertTrue(home[0].isShown());
             assertTrue(plug.isFocused());
-            assertEquals(List.of("browser", "settings", "integrations", "back"), events);
+            assertEquals(List.of("apps", "browser", "settings", "integrations", "back"), events);
 
             home[0].showBrowser(false);
             settle();
             assertTrue(namedActions(home[0], R.string.rc_open_browser).isEmpty());
+            assertTrue(action(home[0], R.string.browser_apps_title).isShown());
             assertSame(settings, action(home[0], R.string.rc_settings_title));
             assertSame(plug, action(home[0], R.string.rc_settings_integrations));
             click(badge);
@@ -164,6 +167,97 @@ public class PhoneHomeIntegrationsHostTest {
     public static class IdleBridge {
         @Implementation protected static void __staticInitializer__() {}
         @Implementation protected static boolean isRunning() { return false; }
+    }
+
+    @Test
+    @Config(shadows = {NoPrivateBootstrap.class, NoRoot.class, IdleBridge.class})
+    public void appsSwitchPersistsAcrossRecreationAndRestoresHomeAction() throws Exception {
+        var app = RuntimeEnvironment.getApplication();
+        app.getSharedPreferences("rc.onboarding", 0).edit().putBoolean("complete", true).commit();
+        var marker = new java.io.File(app.getFilesDir(), ".local-apps-disabled");
+        assertFalse(marker.exists());
+        assertTrue(LocalApps.INSTANCE.isEnabled(app));
+        var owner = Robolectric.buildActivity(PhoneActivity.class).setup().visible();
+        try {
+            owner.windowFocusChanged(true);
+            settle();
+            View window = owner.get().getWindow().getDecorView();
+            click(action(window, R.string.rc_settings_title));
+            View toggle = revealAppsSwitch(window);
+            assertTrue(toggle.createAccessibilityNodeInfo().isChecked());
+            click(toggle);
+            assertTrue(marker.isFile());
+            assertFalse(LocalApps.INSTANCE.isEnabled(app));
+            assertFalse(toggle.createAccessibilityNodeInfo().isChecked());
+            owner.get().onBackPressed();
+            settle();
+            owner.recreate().windowFocusChanged(true);
+            settle();
+            window = owner.get().getWindow().getDecorView();
+            assertTrue(namedActions(window, R.string.browser_apps_title).isEmpty());
+            assertTrue(action(window, R.string.rc_open_browser).isShown());
+            click(action(window, R.string.rc_settings_title));
+            toggle = revealAppsSwitch(window);
+            assertFalse(toggle.createAccessibilityNodeInfo().isChecked());
+            click(toggle);
+            assertFalse(marker.exists());
+            assertTrue(LocalApps.INSTANCE.isEnabled(app));
+            owner.get().onBackPressed();
+            settle();
+            assertTrue(action(window, R.string.browser_apps_title).isShown());
+        } finally {
+            owner.pause().stop().destroy();
+            LocalApps.INSTANCE.setEnabled(app, true);
+        }
+    }
+
+    private static View revealAppsSwitch(View window) {
+        View toggle = findAppsSwitch(window, window.getContext().getString(R.string.browser_apps_title));
+        assertNotNull(toggle);
+        toggle.requestRectangleOnScreen(new Rect(0, 0, toggle.getWidth(), toggle.getHeight()), true);
+        settle();
+        assertTrue(toggle.getGlobalVisibleRect(new Rect()));
+        return toggle;
+    }
+
+    private static View findAppsSwitch(View view, String label) {
+        if (!view.isShown()) return null;
+        var node = view.createAccessibilityNodeInfo();
+        if (node.isCheckable() && (label.equals(node.getContentDescription()) || label.equals(node.getText()))) return view;
+        if (view instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View match = findAppsSwitch(group.getChildAt(i), label);
+                if (match != null) return match;
+            }
+        }
+        return null;
+    }
+
+    @Test
+    @Config(shadows = {NoPrivateBootstrap.class, NoRoot.class, IdleBridge.class})
+    public void appsLaunchesFromHomeAndIsAbsentFromBrowserNavigation() {
+        var app = RuntimeEnvironment.getApplication();
+        app.getSharedPreferences("rc.onboarding", 0).edit().putBoolean("complete", true).commit();
+        var owner = Robolectric.buildActivity(PhoneActivity.class).setup().visible();
+        try {
+            owner.windowFocusChanged(true);
+            settle();
+            View window = owner.get().getWindow().getDecorView();
+            click(action(window, R.string.browser_apps_title));
+            var intent = Shadows.shadowOf(owner.get()).getNextStartedActivity();
+            assertNotNull(intent);
+            assertEquals(dev.aicore.app.phone.browser.BrowserAppsActivity.class.getName(),
+                intent.getComponent().getClassName());
+            click(action(window, R.string.rc_open_browser));
+            View menu = action(window, R.string.rc_browser_menu);
+            assertTrue(namedActions(window, R.string.browser_apps_title).isEmpty());
+            click(menu);
+            View popup = android.view.inspector.WindowInspector.getGlobalWindowViews().stream()
+                .filter(root -> root != window && root.isShown() &&
+                    !namedActions(root, R.string.rc_browser_close_current_tab).isEmpty())
+                .findFirst().orElseThrow(() -> new AssertionError("Browser navigation menu did not open"));
+            assertTrue(namedActions(popup, R.string.browser_apps_title).isEmpty());
+        } finally { owner.pause().stop().destroy(); }
     }
 
     @Test
@@ -240,6 +334,7 @@ public class PhoneHomeIntegrationsHostTest {
             var events = new ArrayList<String>();
             var header = new PhoneHomeHeader(activity, style,
                 () -> { events.add("about"); return Unit.INSTANCE; },
+                () -> { events.add("apps"); return Unit.INSTANCE; },
                 () -> { events.add("browser"); return Unit.INSTANCE; },
                 accessibilityFocused -> { events.add("integrations"); return Unit.INSTANCE; },
                 () -> { events.add("settings"); return Unit.INSTANCE; });
@@ -252,14 +347,20 @@ public class PhoneHomeIntegrationsHostTest {
             settle();
             assertEquals(rtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR, header.getLayoutDirection());
             assertEquals(width, header.getWidth());
+            Rect apps = localBounds(header, action(header, R.string.browser_apps_title));
             Rect browser = localBounds(header, action(header, R.string.rc_open_browser));
             View about = action(header, R.string.rc_about_control);
             Rect badge = localBounds(header, about);
             Rect plug = localBounds(header, action(header, R.string.rc_settings_integrations));
             Rect gear = localBounds(header, action(header, R.string.rc_settings_title));
             assertEquals(width / 2, badge.centerX());
-            assertEquals(badge.centerY(), browser.centerY(), 1);
-            assertTrue(rtl ? browser.left >= badge.right : browser.right <= badge.left);
+            assertEquals(48, apps.width());
+            assertEquals(48, apps.height());
+            assertEquals(apps.top, browser.top);
+            assertEquals(rtl ? apps.left : apps.right, rtl ? browser.right : browser.left);
+            assertTrue(apps.left >= 0 && apps.right <= width);
+            assertFalse(Rect.intersects(browser, badge));
+            assertFalse(Rect.intersects(browser, plug));
             assertEquals(rtl ? gear.right : gear.left, rtl ? plug.left : plug.right);
             assertEquals(plug.top, gear.top);
             assertEquals(plug.bottom, gear.bottom);
@@ -267,8 +368,9 @@ public class PhoneHomeIntegrationsHostTest {
             assertEquals(48, gear.width());
             assertEquals(48, plug.height());
             assertTrue(rtl ? gear.centerX() < badge.centerX() : gear.centerX() > badge.centerX());
-            if (stacked) assertTrue(plug.top >= Math.max(browser.bottom, badge.bottom));
+            if (stacked) assertTrue(plug.top >= badge.bottom && browser.top >= badge.bottom);
             else {
+                assertEquals(badge.centerY(), browser.centerY(), 1);
                 assertEquals(badge.centerY(), plug.centerY(), 1);
                 assertTrue(rtl ? plug.right <= badge.left : plug.left >= badge.right);
             }
@@ -278,8 +380,8 @@ public class PhoneHomeIntegrationsHostTest {
                 assertEquals("Painted toolbar brightness", rtl, intensity(raster.getPixel(width / 4, 1)) < 100);
                 assertGlyph(raster, plug, 24, activity.getDrawable(R.drawable.rc_material_power));
                 assertGlyph(raster, gear, 24, new ReverbIconDrawable(ReverbIcon.Settings, 1f, Color.WHITE));
-                assertGlyph(raster, browser, Math.round(style.getAppearance().getToolbars().getAction().getGlyphDp()),
-                    new ReverbIconDrawable(ReverbIcon.Browser, 1f, Color.WHITE));
+                assertGlyph(raster, apps, 24, activity.getDrawable(R.drawable.rc_browser_apps));
+                assertGlyph(raster, browser, 24, new ReverbIconDrawable(ReverbIcon.Browser, 1f, Color.WHITE));
                 ImageView mark = visibleLauncher(about);
                 assertNotNull("About contains the visible adaptive launcher", mark);
                 Rect art = localBounds(header, mark);
@@ -301,13 +403,23 @@ public class PhoneHomeIntegrationsHostTest {
                     }
                 }
             } finally { raster.recycle(); }
+            tap(header, apps.centerX(), apps.centerY());
             tap(header, browser.centerX(), browser.centerY());
             tap(header, badge.centerX(), badge.centerY());
             int seam = rtl ? gear.right : gear.left;
             tap(header, seam + (rtl ? 2 : -2), plug.centerY());
             tap(header, seam + (rtl ? -2 : 2), gear.centerY());
-            assertEquals(List.of("browser", "about", "integrations", "settings"), events);
+            assertEquals(List.of("apps", "browser", "about", "integrations", "settings"), events);
             assertToolbarBackground(header, style, frame, stacked);
+            header.showApps(false);
+            settle();
+            assertTrue(namedActions(header, R.string.browser_apps_title).isEmpty());
+            Rect onlyBrowser = localBounds(header, action(header, R.string.rc_open_browser));
+            assertEquals(apps.left, onlyBrowser.left);
+            assertEquals(badge.centerX(), localBounds(header, about).centerX());
+            header.showApps(true);
+            settle();
+            assertEquals(apps, localBounds(header, action(header, R.string.browser_apps_title)));
         } finally { owner.pause().stop().destroy(); }
     }
 
@@ -329,8 +441,8 @@ public class PhoneHomeIntegrationsHostTest {
             if (stacked) {
                 pixels.eraseColor(Color.TRANSPARENT);
                 header.draw(new Canvas(pixels));
-                // The narrow LTR header's lower row is clear of actions along its left edge.
-                for (int y = height - 12; y < height - 2; y++) for (int x = 2; x < 12; x++)
+                // The narrow LTR header's lower row is clear of actions at the midpoint.
+                for (int y = height - 12; y < height - 2; y++) for (int x = width / 2 - 1; x <= width / 2; x++)
                     assertEquals("Toolbar fill continues below the top bar", reference.getPixel(x, y), pixels.getPixel(x, y));
             }
 

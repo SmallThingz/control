@@ -27,7 +27,7 @@ type ToolReply = Result<Value, &'static str>;
 
 // Internal request context only. The authenticated outer call owns inbox delivery.
 #[derive(Clone)]
-struct ScriptCallback { pairing: Option<String> }
+struct ScriptCallback;
 
 #[derive(Clone)]
 pub(super) struct Phone {
@@ -257,9 +257,6 @@ impl Phone {
         if name == "mcp_get" {
             return hub.submit_provider(&self.owner, modules::plugins(args)?, continuations);
         }
-        if name == "sites" {
-            return hub.submit_site(&self.owner, crate::sites::SiteRequest::parse(args)?, continuations);
-        }
         if name == "requests" {
             let request: UserRequest = serde_json::from_value(Value::Object(args))
                 .map_err(|_| "Invalid user request parameters")?;
@@ -312,19 +309,82 @@ impl Phone {
 
         let context = string(&mut args, "ctx", "Invalid directory context")?;
         let mode = string(&mut args, "mode", "Invalid execution mode")?;
-        let (mode, cwd, uid) = match (context.as_deref(), mode) {
-            (Some(_), Some(_)) => return Err("Use either ctx or mode"),
-            (Some(ctx), None) => {
-                let directory = hub.directory(ctx)?;
-                (
-                    directory.target.clone(),
-                    Some(directory.path.clone()),
-                    Some(directory.uid),
-                )
+        let file_tool = matches!(
+            name,
+            "cd" | "context"
+                | "read"
+                | "write"
+                | "patch"
+                | "delete"
+                | "upload"
+                | "download"
+                | "cat_image"
+        );
+        let mutation = matches!(name, "write" | "patch" | "delete" | "upload");
+        if context.is_some() && mode.is_some() {
+            return Err("Use either ctx or mode");
+        }
+        let directory = context
+            .as_deref()
+            .map(|ctx| hub.directory(ctx))
+            .transpose()?;
+        let requested = directory.map(|d| d.target.as_str()).or(mode.as_deref());
+        let mut cwd = directory.map(|d| d.path.clone());
+        let mut uid = directory.map(|d| d.uid);
+        let bound = directory.and_then(|d| d.file_route.as_ref());
+        if !file_tool && let Some(dir) = directory {
+            if dir.file_only {
+                return Err("This directory context is scoped to file operations");
             }
-            (None, Some(mode)) => (mode, None, None),
-            (None, None) => return Err("Supply mode or ctx"),
-        };
+            if let Some(marker) = bound {
+                let (_, authority, current) = hub.file_destination(&dir.path, false, requested)?;
+                if current != *marker || authority.uid != dir.uid {
+                    return Err("Directory context authority changed");
+                }
+            }
+        }
+        continuations.file_only =
+            name == "cd" && (requested.is_none() || directory.is_some_and(|d| d.file_only));
+        let mut mode = requested.map(str::to_owned);
+        if file_tool {
+            let path = if name == "context" {
+                cwd.clone().ok_or("Use ctx from a successful cd")?
+            } else {
+                let path = args
+                    .get("path")
+                    .and_then(Value::as_str)
+                    .filter(|s| !s.is_empty())
+                    .ok_or("Missing file path")?;
+                if path.starts_with('/') {
+                    path.into()
+                } else {
+                    format!(
+                        "{}/{path}",
+                        cwd.as_deref()
+                            .ok_or("Relative paths require ctx")?
+                            .trim_end_matches('/')
+                    )
+                }
+            };
+            if requested.is_none() || bound.is_some() || hub.guards_explicit_destination(&path) {
+                let (path, authority, marker) = hub.file_destination(&path, mutation, requested)?;
+                if uid.is_some_and(|u| u != authority.uid) || bound.is_some_and(|b| b != &marker) {
+                    return Err("Directory context does not authorize this destination");
+                }
+                if name == "context" {
+                    cwd = Some(path);
+                } else {
+                    args.insert("path".into(), json!(path));
+                    if name == "cd" {
+                        cwd = Some(marker.root.clone());
+                    }
+                }
+                mode = Some(authority.target.into());
+                uid = Some(authority.uid);
+                continuations.file_route = Some(marker);
+            }
+        }
+        let mode = mode.ok_or("Supply mode or ctx")?;
         match name {
             "cd" => {
                 let path =
@@ -439,7 +499,7 @@ impl Phone {
                     uid,
                 )
             }
-            "read" | "write" | "patch" => {
+            "read" | "write" | "patch" | "delete" => {
                 if args.insert("op".into(), json!(name)).is_some() {
                     return Err("The tool name selects the file operation");
                 }
@@ -700,7 +760,7 @@ impl ServerHandler for Phone {
         self.check_gate()?;
         let mode = json!({"type":"string", "enum":MODES, "description":"Use allowed_modes, or process_modes for exec. Omit with ctx."});
         let ctx = proof_schema("From successful cd. Omit mode and cwd.");
-        let path = json!({"type":"string", "description":"Absolute unless using ctx."});
+        let path = json!({"type":"string", "description":"Absolute paths automatically select an authorized file target. Supply mode to select a backend or ctx for a verified directory."});
         Ok(ListToolsResult::with_all_items(vec![
             Tool::new(
                 "mode",
@@ -710,7 +770,7 @@ impl ServerHandler for Phone {
             .with_annotations(ToolAnnotations::new().read_only(true).idempotent(true)),
             Tool::new(
                 "cd",
-                "Verify a directory and return ctx.",
+                "Verify a directory and return ctx. Omit mode for a file-only context. Explicit mode preserves supported exec use.",
                 queued(
                     json!({
                         "mode":mode,
@@ -894,13 +954,7 @@ impl ServerHandler for Phone {
                 "mcp_get" => Some(self.discover(&mut hub, args.take().unwrap_or_default())),
                 "mcp" => Some(
                     modules::route(args.take().unwrap_or_default())
-                        .and_then(|(name, args)| {
-                            if name == "sites" && let Some(script) = context.extensions.get::<ScriptCallback>()
-                                && (session.is_none() || script.pairing != session || context.ct.is_cancelled()) {
-                                return Err("The phone pairing for this mini-site script ended");
-                            }
-                            self.submit(&mut hub, name, args)
-                        }),
+                        .and_then(|(name, args)| self.submit(&mut hub, name, args)),
                 ),
                 "job" => Some(self.job(&mut hub, args.take().unwrap_or_default())),
                 _ => Some(Err("Unknown tool")),
@@ -930,7 +984,7 @@ impl ServerHandler for Phone {
             }
             None if name == "js" => {
                 let mut script_context = context.clone();
-                script_context.extensions.insert(ScriptCallback { pairing: session.clone() });
+                script_context.extensions.insert(ScriptCallback);
                 if let Some(marker) = &private_js {
                     script_context.extensions.insert(marker.clone());
                 }
@@ -1009,6 +1063,154 @@ mod tests {
         )
         .unwrap();
         Phone::new(Arc::new(Mutex::new(hub)), None)
+    }
+
+    fn route_facts(all_files: bool, root: bool) -> crate::files::destination::Facts {
+        serde_json::from_value(json!({"android_uid":10123,"files_root":"/data/user/0/app.smallthingz.control/files",
+            "mounted_primary":"/storage/emulated/0","all_files":all_files,"termux_uid":10124,"verified_root":root})).unwrap()
+    }
+
+    #[test]
+    fn file_module_route_replay_and_revocation_keep_original_authority() {
+        let phone = plugin_phone();
+        let mut hub = phone.hub.lock().unwrap();
+        hub.add_targets(vec!["root".into()], vec![]).unwrap();
+        hub.observe_file_routes(Some(route_facts(true, true)));
+        let (scope, time) = hub.request_scope().unwrap();
+        let key = format!("{scope}.{time}.{}", "a".repeat(64));
+        let (op, input) = modules::route(args(json!({"source":"files","tool":"delete","arguments":{
+            "path":"/sdcard/Android/media/test/a","expected_sha256":"0".repeat(64),"request_key":key
+        }}))).unwrap();
+        let reply = phone.submit(&mut hub, op, input.clone()).unwrap();
+        let request = hub.poll()["request"].clone();
+        assert_eq!(
+            request["file"]["path"],
+            "/storage/emulated/0/Android/media/test/a"
+        );
+        assert_eq!(request["expected_uid"], 0);
+        assert_eq!(request["target"], "root");
+        assert_eq!(
+            request["file_route"],
+            json!({"scope":"shared","root":"/storage/emulated/0"})
+        );
+        hub.observe_file_routes(Some(route_facts(false, false)));
+        assert_eq!(phone.submit(&mut hub, op, input).unwrap(), reply);
+        assert!(hub.claim(reply["id"].as_str().unwrap()).is_err());
+        assert!(hub.poll()["request"].is_null());
+        for mode in ["android", "root"] {
+            assert!(
+                phone
+                    .submit(
+                        &mut hub,
+                        "read",
+                        args(json!({"mode":mode,"path":"/sdcard/a"}))
+                    )
+                    .is_err()
+            );
+        }
+        let (op, input) = modules::route(args(json!({
+            "source":"files", "tool":"upload", "file":{"file_id":"test","download_url":"https://oaiusercontent.com/test"},
+            "arguments":{"mode":"root","path":"/data/local/tmp/update.apk"}
+        }))).unwrap();
+        phone.submit(&mut hub, op, input).unwrap();
+        let request = hub.poll()["request"].clone();
+        assert_eq!(request["target"], "root");
+        assert!(request.get("file_route").is_none());
+    }
+
+    #[test]
+    fn directory_context_keeps_android_uid_for_shared_mutation() {
+        let phone = plugin_phone();
+        let mut hub = phone.hub.lock().unwrap();
+        hub.add_targets(vec!["root".into()], vec![]).unwrap();
+        hub.observe_file_routes(Some(route_facts(true, true)));
+        let reply = phone
+            .submit(&mut hub, "cd", args(json!({"path":"/sdcard/Documents"})))
+            .unwrap();
+        let id = reply["id"].as_str().unwrap();
+        let request = hub.poll()["request"].clone();
+        assert_eq!(request["file"]["cwd"], "/storage/emulated/0");
+        assert_eq!(request["expected_uid"], 10123);
+        hub.claim(id).unwrap();
+        let report = serde_json::from_value(json!({"file_result":{"op":"cd","status":"ok","uid":10123,"cwd":"/storage/emulated/0/Documents"}})).unwrap();
+        hub.finish(id, "completed", Some(report), None).unwrap();
+        let ctx = reply["ctx"].as_str().unwrap();
+        phone
+            .submit(
+                &mut hub,
+                "write",
+                args(json!({"ctx":ctx,"path":"a","text":"test","expected_sha256":"missing"})),
+            )
+            .unwrap();
+        let request = hub.poll()["request"].clone();
+        assert_eq!(request["file"]["path"], "/storage/emulated/0/Documents/a");
+        assert_eq!(request["target"], "android");
+        assert_eq!(request["expected_uid"], 10123);
+    }
+
+    #[test]
+    fn termux_cd_retains_explicit_exec_intent_and_uid() {
+        for explicit in [true, false] {
+            let phone = plugin_phone();
+            let mut hub = phone.hub.lock().unwrap();
+            hub.add_targets(vec!["termux".into()], vec!["termux".into()])
+                .unwrap();
+            hub.observe_file_routes(Some(route_facts(true, true)));
+            let path = "/data/user/0/com.termux/files/home";
+            let mut input = args(json!({"path":path}));
+            if explicit {
+                input.insert("mode".into(), json!("termux"));
+            }
+            let cd = phone.submit(&mut hub, "cd", input).unwrap();
+            let id = cd["id"].as_str().unwrap();
+            assert_eq!(hub.poll()["request"]["target"], "termux");
+            hub.claim(id).unwrap();
+            let result = serde_json::from_value(
+                json!({"file_result":{"op":"cd","status":"ok","uid":10124,"cwd":path}}),
+            )
+            .unwrap();
+            hub.finish(id, "completed", Some(result), None).unwrap();
+            let exec = args(json!({"ctx":cd["ctx"],"executable":"/system/bin/pwd","argv":[]}));
+            assert_eq!(phone.submit(&mut hub, "exec", exec).is_ok(), explicit);
+            let request = hub.poll()["request"].clone();
+            if explicit {
+                assert_eq!(request["target"], "termux");
+                assert_eq!(request["expected_uid"], 10124);
+                assert!(request.get("file_route").is_none());
+            } else {
+                assert!(request.is_null());
+            }
+        }
+    }
+
+    #[test]
+    fn legacy_directory_context_acquires_scope_but_cannot_change_identity() {
+        let phone = plugin_phone();
+        let mut hub = phone.hub.lock().unwrap();
+        let reply = phone
+            .submit(
+                &mut hub,
+                "cd",
+                args(json!({"mode":"android","path":"/sdcard/Documents"})),
+            )
+            .unwrap();
+        let id = reply["id"].as_str().unwrap();
+        assert!(hub.poll()["request"].get("file_route").is_none());
+        hub.claim(id).unwrap();
+        let report = serde_json::from_value(json!({"file_result":{"op":"cd","status":"ok","uid":10123,"cwd":"/storage/emulated/0/Documents"}})).unwrap();
+        hub.finish(id, "completed", Some(report), None).unwrap();
+        let input = args(json!({"ctx":reply["ctx"],"path":"note"}));
+        hub.observe_file_routes(Some(route_facts(false, true)));
+        assert!(phone.submit(&mut hub, "read", input.clone()).is_err());
+        let mut changed_uid = route_facts(true, true);
+        changed_uid.android_uid += 1;
+        hub.observe_file_routes(Some(changed_uid));
+        assert!(phone.submit(&mut hub, "read", input.clone()).is_err());
+        hub.observe_file_routes(Some(route_facts(true, true)));
+        phone.submit(&mut hub, "read", input).unwrap();
+        let request = hub.poll()["request"].clone();
+        assert_eq!(request["file_route"]["scope"], "shared");
+        assert_eq!(request["expected_uid"], 10123);
     }
 
     fn plugin_report(value: Value) -> Report {

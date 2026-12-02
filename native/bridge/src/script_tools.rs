@@ -1,4 +1,4 @@
-//! QuickJS host bindings for catalog queries, local mini-site management and their own receipts.
+//! QuickJS host bindings for catalog queries and their own receipts.
 use crate::{mcp_provider::ProviderRequest, script_engine, script_runs::ScriptRun, tools::Phone};
 use rmcp::{
     ServerHandler,
@@ -66,6 +66,7 @@ fn only(args: &JsonObject, fields: &[&str]) -> bool {
 }
 
 enum Query {
+    File(&'static str),
     Mode,
     Catalog { submits: bool },
     Module,
@@ -73,6 +74,12 @@ enum Query {
 }
 
 impl Query {
+    fn absolute_file(args: &JsonObject) -> bool {
+        args.get("path").and_then(Value::as_str).is_some_and(|p| p.starts_with('/'))
+            && !args.contains_key("mode") && !args.contains_key("ctx")
+            && !args.contains_key("receipt_continuation")
+    }
+
     fn parse(name: &str, args: &JsonObject) -> Result<Self, String> {
         match name {
             "js" => Err("recursive js calls are not allowed".into()),
@@ -96,20 +103,14 @@ impl Query {
                     submits: args.contains_key("mode"),
                 })
             }
-            "mcp" if args.get("source").and_then(Value::as_str) == Some("sites") => {
-                if !only(args, &["source", "tool", "arguments"]) {
-                    return Err("Unexpected mini-site call fields".into());
-                }
-                let op = args.get("tool").and_then(Value::as_str).ok_or("Expected a mini-site tool")?;
-                let mut body = match args.get("arguments") {
-                    None => JsonObject::new(),
-                    Some(Value::Object(params)) if !params.contains_key("op") => params.clone(),
-                    _ => return Err("Invalid mini-site arguments".into()),
-                };
-                body.insert("op".into(), json!(op));
-                crate::sites::SiteRequest::parse(body)?;
-                Ok(Self::Module)
-            }
+            "read" | "write" | "patch" if Self::absolute_file(args) => Ok(Self::File(match name {
+                "read" => "read", "write" => "write", _ => "patch",
+            })),
+            "mcp" if only(args, &["source", "tool", "arguments"])
+                && args.get("source").and_then(Value::as_str) == Some("files")
+                && args.get("tool").and_then(Value::as_str) == Some("delete")
+                && args.get("arguments").and_then(Value::as_object).is_some_and(Self::absolute_file)
+                => Ok(Self::Module),
             "mcp" => {
                 if !only(args, &["source", "tool", "arguments"])
                     || args.get("source").and_then(Value::as_str) != Some("apps")
@@ -326,10 +327,6 @@ impl Adapter {
         self.admitted()?;
         let label = if name == "mcp" {
             match args.get("tool").and_then(Value::as_str) {
-                Some("list") => "sites.list",
-                Some("read") => "sites.read",
-                Some("put") => "sites.put",
-                Some("remove") => "sites.remove",
                 Some("providers") => "apps.providers",
                 Some("discover") => "apps.discover",
                 Some("tools") => "apps.tools",
@@ -500,6 +497,7 @@ impl Adapter {
             .ok_or("js tool arguments must be an object")?;
         let query = Query::parse(name, args)?;
         let (name, submits) = match query {
+            Query::File(name) => (name, true),
             Query::Mode => ("mode", false),
             Query::Catalog { submits } => ("mcp_get", submits),
             Query::Module => ("mcp", true),

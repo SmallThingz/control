@@ -1,0 +1,4 @@
+<resources>
+    <string name="rc_shared_files_access">共有ストレージへのアクセス</string>
+    <string name="rc_shared_files_access_detail">この端末の共有ファイルの読み書きを Control に許可します。</string>
+</resources>

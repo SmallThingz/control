@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="browser_app_backend_title">Permitir a execução deste script de arranque no Termux?</string>
+    <string name="browser_app_backend_scope">Ao abrir esta aplicação, o script abaixo é executado com acesso à sua área de trabalho do Termux. Ao fechar o visualizador da aplicação, o serviço em primeiro plano é interrompido.\n\nPorta de loopback: %1$s\n\n%2$s</string>
+    <string name="browser_app_backend_no_port">Nenhuma</string>
+    <string name="browser_app_backend_run">Permitir e executar</string>
+    <string name="browser_app_backend_unavailable">Não foi possível iniciar o serviço do Termux ou o serviço parou. Verifique se o Termux está ativado e permite aplicações externas e se o Control tem permissão para executar comandos do Termux. Depois, volte a abrir esta aplicação.</string>
+</resources>

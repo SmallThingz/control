@@ -1,0 +1,4 @@
+<resources>
+    <string name="rc_shared_files_access">共用儲存空間存取權</string>
+    <string name="rc_shared_files_access_detail">允許 Control 讀取和寫入這部裝置上的共用檔案。</string>
+</resources>

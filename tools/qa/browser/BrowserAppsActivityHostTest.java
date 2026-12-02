@@ -6,18 +6,24 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
 import android.graphics.Rect;
+import android.net.Uri;
 import android.os.UserManager;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.webkit.RenderProcessGoneDetail;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebView;
 import android.widget.TextView;
 import dev.aicore.app.R;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
@@ -82,6 +88,40 @@ public class BrowserAppsActivityHostTest {
     }
 
     @Test @Config(shadows = AppProcess.class)
+    public void disabledAppsRejectDirectEntryAndPreserveInstalledContent() throws Exception {
+        Application app = sandbox();
+        var store = new BrowserAppStore(app);
+        store.put(ID, TITLE, HTML);
+        dev.aicore.app.phone.LocalApps.INSTANCE.setEnabled(app, false);
+        try (var owner = launch(app)) {
+            assertTrue(owner.get().isFinishing());
+            assertNull(page(owner.get()));
+            assertEquals(HTML, store.read(ID).getHtml());
+        } finally {
+            dev.aicore.app.phone.LocalApps.INSTANCE.setEnabled(app, true);
+        }
+    }
+
+    @Test @Config(shadows = AppProcess.class)
+    public void disableWhilePausedRetiresViewerEvenIfImmediatelyEnabledAgain() throws Exception {
+        Application app = sandbox();
+        Shadows.shadowOf(app.getSystemService(UserManager.class)).setUserUnlocked(true);
+        new BrowserAppStore(app).put(ID, TITLE, HTML);
+        try (var owner = launch(app)) {
+            var activity = owner.get();
+            View decor = activity.getWindow().getDecorView();
+            click(awaitAction(decor, 380, 640, TITLE));
+            WebView first = await(decor, 380, 640, () -> page(activity), "app before disabling");
+            owner.windowFocusChanged(false).pause();
+            dev.aicore.app.phone.LocalApps.INSTANCE.setEnabled(app, false);
+            dev.aicore.app.phone.LocalApps.INSTANCE.setEnabled(app, true);
+            ShadowLooper.idleMainLooper();
+            assertTrue(activity.isFinishing());
+            assertTrue(Shadows.shadowOf(first).wasDestroyCalled());
+        }
+    }
+
+    @Test @Config(shadows = AppProcess.class)
     public void emptyStateReloadOpensAppAndBackReturnsThroughList() throws Exception {
         exercise(380, 640, 1f, false);
     }
@@ -89,6 +129,68 @@ public class BrowserAppsActivityHostTest {
     @Test @Config(shadows = AppProcess.class, qualifiers = "ar-rEG-ldrtl-w320dp-h420dp-port-mdpi")
     public void compactRtlAtTwoTimesTextKeepsTheActionsVisible() throws Exception {
         exercise(320, 420, 2f, true);
+    }
+
+    @Test @Config(shadows = AppProcess.class)
+    public void folderAppServesItsAssetsAndReopensUpdatedContentAfterResume() throws Exception {
+        Application app = sandbox();
+        Shadows.shadowOf(app.getSystemService(UserManager.class)).setUserUnlocked(true);
+        Path folder = app.getFilesDir().toPath().resolve("apps/folder-fixture");
+        Path css = Files.createDirectories(folder.resolve("assets")).resolve("fixture.css");
+        String title = "Folder fixture";
+        String entry = "<!doctype html><link rel=stylesheet href=assets/fixture.css><p>Folder body</p>";
+        Files.writeString(folder.resolve("title.txt"), title);
+        Files.writeString(folder.resolve("index.html"), entry);
+        Files.writeString(css, "p { color: red; }");
+
+        try (var owner = launch(app)) {
+            var activity = owner.get();
+            View decor = activity.getWindow().getDecorView();
+            click(awaitAction(decor, 380, 640, title));
+            WebView first = await(decor, 380, 640, () -> page(activity), "folder app");
+            String origin = first.getUrl();
+            assertResponse(first, origin, true, 200, "text/html", entry);
+            assertResponse(first, origin + "assets/fixture.css", false, 200, "text/css", "p { color: red; }");
+            assertResponse(first, origin + "assets/missing.css", false, 403, "text/plain", "");
+
+            owner.windowFocusChanged(false).pause();
+            Files.writeString(css, "p { color: blue; }");
+            owner.resume().windowFocusChanged(true);
+            WebView updated = await(decor, 380, 640, () -> {
+                WebView current = page(activity);
+                return current == first ? null : current;
+            }, "folder app with updated asset");
+            assertEquals("Editing an asset preserves the installation origin", origin, updated.getUrl());
+            assertTrue(Shadows.shadowOf(first).wasDestroyCalled());
+            assertResponse(updated, origin + "assets/fixture.css", false, 200, "text/css", "p { color: blue; }");
+
+            click(awaitAction(decor, 380, 640, app.getString(R.string.browser_apps_back_to_list)));
+            visible(awaitAction(decor, 380, 640, title));
+            assertNull(page(activity));
+            assertTrue(Shadows.shadowOf(updated).wasDestroyCalled());
+            assertFalse(activity.isFinishing());
+            click(awaitAction(decor, 380, 640, app.getString(R.string.rc_back_to_control)));
+            assertTrue(activity.isFinishing());
+        }
+    }
+
+    private static void assertResponse(WebView web, String address, boolean mainFrame,
+            int status, String mime, String body) throws Exception {
+        WebResourceRequest request = new WebResourceRequest() {
+            @Override public Uri getUrl() { return Uri.parse(address); }
+            @Override public boolean isForMainFrame() { return mainFrame; }
+            @Override public boolean isRedirect() { return false; }
+            @Override public boolean hasGesture() { return false; }
+            @Override public String getMethod() { return "GET"; }
+            @Override public Map<String, String> getRequestHeaders() { return Map.of(); }
+        };
+        WebResourceResponse response = Shadows.shadowOf(web).getWebViewClient().shouldInterceptRequest(web, request);
+        assertNotNull(address, response);
+        assertEquals(address, status, response.getStatusCode());
+        assertEquals(address, mime, response.getMimeType());
+        try (var data = response.getData()) {
+            assertEquals(address, body, new String(data.readAllBytes(), StandardCharsets.UTF_8));
+        }
     }
 
     @Test @Config(shadows = AppProcess.class)
@@ -208,9 +310,9 @@ public class BrowserAppsActivityHostTest {
             assertNull("Viewer is detached on Back", page.getParent());
             assertNull(activity.findViewById(R.id.browser_app_viewer_page));
             assertFalse(activity.isFinishing());
-            View returnToBrowser = awaitAction(decor, width, height, app.getString(R.string.browser_back_to_browser));
-            visible(returnToBrowser);
-            click(returnToBrowser);
+            View returnToControl = awaitAction(decor, width, height, app.getString(R.string.rc_back_to_control));
+            visible(returnToControl);
+            click(returnToControl);
             assertTrue("List Back finishes only the private Apps activity", activity.isFinishing());
         }
     }

@@ -1,0 +1,4 @@
+<resources>
+    <string name="rc_shared_files_access">공유 저장소 접근</string>
+    <string name="rc_shared_files_access_detail">Control이 이 기기의 공유 파일을 읽고 쓸 수 있도록 허용합니다.</string>
+</resources>

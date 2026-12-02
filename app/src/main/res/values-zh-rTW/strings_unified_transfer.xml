@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rc_unified_export">匯出</string>
+    <string name="rc_unified_export_detail">將應用程式和瀏覽器資料儲存到同一個 ZIP 檔</string>
+    <string name="rc_unified_export_warning">這會關閉瀏覽器分頁，並儲存可移轉的設定、認證資料、通道權杖、技能、記憶、主題、已儲存的整合檔案、本機應用程式、瀏覽記錄、瀏覽器設定，以及可取得的設定檔資料（包括 Cookie 和登入狀態）。使用中或與裝置綁定的資料可能會遺漏。本機應用程式的工作階段和 DOM 儲存空間會保留在目前的安裝環境中。任何取得這個未加密 ZIP 檔的人都可能使用其中的認證資料。請將檔案保存在私人位置。</string>
+    <string name="rc_unified_export_saved">已儲存備份。使用中或與裝置綁定的瀏覽器資料可能會遺漏。請將 ZIP 檔保存在私人位置。</string>
+    <string name="rc_unified_export_partial">已儲存備份，但缺少部分瀏覽器資料。請將 ZIP 檔保存在私人位置。</string>
+    <string name="rc_unified_import_detail">選擇完整備份，或先前的應用程式、瀏覽器或設定備份</string>
+    <string name="rc_unified_import_title">要匯入備份嗎？</string>
+    <string name="rc_unified_import_warning">這會關閉瀏覽器分頁，並以這個 ZIP 檔的內容取代可移轉的設定、認證資料、技能、記憶、主題、已儲存的整合檔案、本機應用程式檔案、瀏覽記錄、網站設定和瀏覽器設定檔。本機應用程式的工作階段和 DOM 儲存空間專屬於各自的安裝環境。如果瀏覽器已執行過，請完全停止 Control 後重新開啟，以完成匯入。請只匯入你信任的備份。</string>
+    <string name="rc_unified_import_ready">備份已就緒。請完全停止 Control 後重新開啟，以還原應用程式和瀏覽器資料。</string>
+</resources>

@@ -27,6 +27,7 @@ import android.widget.*
 import android.window.OnBackInvokedCallback
 import android.window.OnBackInvokedDispatcher
 import androidx.core.content.ContextCompat
+import dev.aicore.app.phone.browser.BrowserAppsActivity
 import dev.aicore.app.phone.browser.ClosedBrowserTab
 import dev.aicore.app.phone.browser.PhoneBrowserView
 import dev.aicore.app.phone.browser.browserActionAdmission
@@ -162,6 +163,7 @@ class PhoneActivity : Activity() {
     private lateinit var requestOverlayChoice: NativeToggleRow
     private lateinit var requestNotificationPermission: PhonePermissionCard
     private lateinit var requestOverlayPermission: PhonePermissionCard
+    private lateinit var localAppsChoice: NativeToggleRow
     private lateinit var requestSettingsSection: View
     private lateinit var providerGuide: PhoneTunnelProviderGuide
     private lateinit var normalSettingsSections: View
@@ -251,6 +253,7 @@ class PhoneActivity : Activity() {
     private val onboardingPreferences by lazy { getSharedPreferences("rc.onboarding", MODE_PRIVATE) }
     private val batteryOptimization by lazy { BatteryOptimizationAccess.forApp(this, ::launchPermissionSettings) }
     private lateinit var onboarding: PhonePermissionScreen
+    private lateinit var sharedFilesCard: PhonePermissionCard
     private lateinit var permissionRows: PhonePermissionRows
     private lateinit var rememberControllerChoice: NativeToggleRow
     private lateinit var controllerSection: View
@@ -366,6 +369,10 @@ class PhoneActivity : Activity() {
         settingsEnvironment = ReverbEnvironment(this, style.dark).forSettings()
         screenSections = ReverbControlScreenSections(this, settingsEnvironment)
         val home = PhoneHomeHeader(this, style, ::showAbout,
+            onApps = {
+                if (screen == Screen.HOME && hasWindowFocus() && phoneActionUnlocked() && LocalApps.isEnabled(this) &&
+                    !BrowserAppsActivity.open(this)) showFeedback(R.string.browser_apps_unavailable)
+            },
             onBrowser = { if (!ControlExports.browserBusy) openBrowser() },
             onIntegrations = { accessibilityFocused ->
                 integrationsOpenedWithAccessibilityFocus = accessibilityFocused
@@ -385,7 +392,7 @@ class PhoneActivity : Activity() {
             commandTranscript = PhoneCommandTranscriptView(this, style)
             commandTranscript.view.visibility = View.GONE
             onboarding = PhonePermissionScreen(this, style, ::openNotificationPermission, ::openAccessibilityPermission,
-                ::openBatteryOptimizationPermission, ::finishOnboarding)
+                ::openBatteryOptimizationPermission, ::finishOnboarding, ::openSharedFilesPermission)
             startButton = button(getString(R.string.rc_home_start), true, ::toggleSession)
             val headers = column().apply { addView(productHeader); addView(providerHeader) }
             screenFrame = ReverbControlScreenFrame(this, headerTheme, headers, settingsHeader,
@@ -415,7 +422,7 @@ class PhoneActivity : Activity() {
             replaceAppearanceView(oldTranscript, commandTranscript.view)
             val oldOnboarding = onboarding
             onboarding = PhonePermissionScreen(this, style, ::openNotificationPermission, ::openAccessibilityPermission,
-                ::openBatteryOptimizationPermission, ::finishOnboarding)
+                ::openBatteryOptimizationPermission, ::finishOnboarding, ::openSharedFilesPermission)
             replaceAppearanceView(oldOnboarding, onboarding)
         }
         screenFrame.configureOnboardingFooter(headerTheme, ::onboardingFooterBack, ::onboardingFooterContinue)
@@ -467,8 +474,24 @@ class PhoneActivity : Activity() {
         permissionRows = PhonePermissionRows(this, style, ::openNotificationPermission, ::openAccessibilityPermission,
             ::openBatteryOptimizationPermission)
         settings.addView(permissionRows.view)
+        sharedFilesCard = PhonePermissionCard(this, style, R.string.rc_shared_files_access,
+            R.string.rc_shared_files_access_detail, ::openSharedFilesPermission)
+        settings.addView(sharedFilesCard.view)
         val provider = column().also(::buildTunnelSettings)
-        accessSettingsSection = theme
+        localAppsChoice = style.toggle(getString(R.string.browser_apps_title)) { enabled ->
+            if (foreground && hasWindowFocus() && settingsInputsAvailable() && !firstConnectionSetup) {
+                try {
+                    LocalApps.setEnabled(this, enabled)
+                } catch (_: java.io.IOException) {
+                    showFeedback(R.string.rc_settings_interrupted, NativeFeedbackTone.ERROR)
+                }
+            }
+            render()
+        }
+        accessSettingsSection = column().apply {
+            addView(theme)
+            addView(screenSections.targets(listOf(localAppsChoice)))
+        }
         settings.addView(accessSettingsSection)
         settings.addView(provider)
         buildRequestSettings(settings)
@@ -1988,6 +2011,8 @@ class PhoneActivity : Activity() {
             // discovery operation. Input admission excludes an in-flight provider apply.
             providerSettings.close()
             themeSelector.close()
+            sharedFilesCard.close()
+            onboarding.closeSharedFiles()
             permissionRows.close()
             requestNotificationPermission.close()
             requestOverlayPermission.close()
@@ -2150,6 +2175,9 @@ class PhoneActivity : Activity() {
         val notifications = BridgeAvailabilityService.canNotify(this)
         val accessibility = crossAppPermissionGranted()
         val batteryExempt = batteryOptimization.exempt()
+        val shared = SharedFilesAccess.cardState(this)
+        sharedFilesCard.bind(shared, permissionSettingsAvailable(), shown = screen == Screen.SETTINGS)
+        onboarding.bindSharedFiles(shared, permissionSettingsAvailable())
         permissionRows.bind(notifications, accessibility, batteryExempt, permissionSettingsAvailable(),
             shown = screen == Screen.SETTINGS)
         onboarding.bind(notifications, accessibility, batteryExempt, permissionSettingsAvailable(), !requestingNotifications)
@@ -2216,6 +2244,27 @@ class PhoneActivity : Activity() {
         } else openPermissionSettings(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
     }
 
+    private fun openSharedFilesPermission() {
+        if (!canOpenPermissions() || SharedFilesAccess.cardState(this) != false) return
+        val uri = android.net.Uri.fromParts("package", packageName, null)
+        if (Build.VERSION.SDK_INT >= 30) {
+            if (!launchPermissionSettings(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, uri))) {
+                openPermissionSettings(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION))
+            }
+        } else {
+            val missing = SharedFilesAccess.missingLegacy(this)
+            if (missing.isNotEmpty()) {
+                if (getPreferences(MODE_PRIVATE).getBoolean("requestedLegacyStorage", false) &&
+                    missing.none(::shouldShowRequestPermissionRationale)) {
+                    openPermissionSettings(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, uri))
+                } else {
+                    getPreferences(MODE_PRIVATE).edit().putBoolean("requestedLegacyStorage", true).apply()
+                    requestPermissions(missing.toTypedArray(), SHARED_FILES_REQUEST)
+                }
+            }
+        }
+    }
+
     private fun openAccessibilityPermission() {
         if (!canOpenPermissions()) return
         val launch = { launchPermissionSettings(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
@@ -2277,7 +2326,11 @@ class PhoneActivity : Activity() {
         providerHeader.visibility = visible(inIntegrations)
         providerSettings.view.visibility = visible(inIntegrations)
         settingsHeader.visibility = visible(inSettings)
-        if (inHome) productHeader.showBrowser(browserAvailable && !ControlExports.browserBusy)
+        if (inHome) {
+            productHeader.showApps(LocalApps.isEnabled(this))
+            productHeader.showBrowser(browserAvailable && !ControlExports.browserBusy)
+        }
+        if (inSettings) style.bindToggle(localAppsChoice, LocalApps.isEnabled(this), settingsInputsAvailable())
         onboarding.visibility = visible(inOnboarding)
         browserHost.visibility = visible(inBrowser)
         val browserPrompt = inBrowser && debugConfirmation
@@ -2948,6 +3001,10 @@ class PhoneActivity : Activity() {
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         integrationArrival.childReturned()
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == SHARED_FILES_REQUEST) {
+            if (!isFinishing && !isDestroyed) render()
+            return
+        }
         if (requestCode == BROWSER_PERMISSION_REQUEST) {
             val result = browserPermissionResult
             browserPermissionResult = null
@@ -3170,6 +3227,8 @@ class PhoneActivity : Activity() {
         backgroundObserver?.close()
         exports.close()
         themeSelector.close()
+        sharedFilesCard.close()
+        onboarding.closeSharedFiles()
         permissionRows.close()
         requestNotificationPermission.close()
         requestOverlayPermission.close()
@@ -3206,6 +3265,7 @@ class PhoneActivity : Activity() {
         private const val BROWSER_FILE_PICKER_MASK = 0x1fff
         private val nextBrowserPickerCode = AtomicInteger()
         private const val ONBOARDING_COMPLETE = "complete"
+        private const val SHARED_FILES_REQUEST = 4872
         const val TERMUX_PERMISSION_NOTICE = "rc.setup.termuxPermissionNotice"
         const val SELECTED_TARGETS = "rc.setup.selectedTargets"
         private const val SELECTED_SHIZUKU_UID = "rc.setup.selectedShizukuUid"

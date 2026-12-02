@@ -1,0 +1,4 @@
+<resources>
+    <string name="rc_shared_files_access">Paylaşılan depolama alanına erişim</string>
+    <string name="rc_shared_files_access_detail">Control uygulamasının bu cihazdaki paylaşılan dosyaları okumasına ve yazmasına izin verin.</string>
+</resources>

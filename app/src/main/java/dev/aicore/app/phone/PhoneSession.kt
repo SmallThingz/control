@@ -107,6 +107,7 @@ internal class PhoneSession(
     @Volatile private var quickRetired = false
     private val oauthConsentPoll = PhoneOAuthConsentPoll<Presentation>()
     private val oauthConsentWake = Runnable { ownership.presentation?.let(::refreshOAuthConsent) }
+    @Volatile private var fileRoutesSupported = false
     private var workspaceUnknownSupported = false
     private var commandAdmissionSupported = false
     private var processOutputEndSupported = false
@@ -140,7 +141,7 @@ internal class PhoneSession(
     private var targetUpdatePending = false
     private var targetUpdatesUnavailable = false
     private var submittedTargets = targets.toSet()
-    var targets = targets.toSet()
+    @Volatile var targets = targets.toSet()
         private set
     val admittedShizukuUid get() = shizukuCommandUid.takeIf { "shizuku" in targets }
     var backgroundProfile: String? = null
@@ -377,6 +378,7 @@ internal class PhoneSession(
                         val epoch = connected.opt("app_control_epoch")
                         require(epoch == 1 || epoch == 1L) { "Invalid App control generation." }
                     }
+                    fileRoutesSupported = connected.opt("file_routes") == true
                     workspaceUnknownSupported = connected.optBoolean("workspace_unknown", false)
                     val knownSecrets = runCatching {
                         val controllers = RememberedControllerStore(app)
@@ -1092,6 +1094,44 @@ internal class PhoneSession(
         else -> "presentation_unavailable"
     }
 
+    private fun fileRoutes() = PhoneFileRoutes.observe(app, targets, "root" in targets && execution.rootState() == "verified")
+
+    private fun fileDestination(action: PhoneAction, facts: PhoneFileRoutes): PhoneFileDestination? {
+        val file = action.file ?: return null
+        val path = file.optString("path")
+        val route = action.fileRoute
+        if (route == null) {
+            val cd = file.optString("op") == "cd"
+            if (!cd && !path.startsWith('/')) return null
+            val cwd = if (cd) file.optString("cwd") else "/"
+            return facts.explicitDestination(path, cwd)
+        }
+        if (!fileRoutesSupported || action.expectedUid == null) return null
+        return PhoneFileDestination(path, route)
+    }
+
+    private fun scopedFileAllowed(action: PhoneAction, facts: PhoneFileRoutes = fileRoutes(),
+        destination: PhoneFileDestination? = fileDestination(action, facts)): Boolean {
+        val file = action.file ?: return true
+        if (destination == null || action.target !in targets) return false
+        val route = destination.route ?: return true
+        val uid = execution.reviewShellUid(action.target, shizukuCommandUid) ?: return false
+        if (action.expectedUid != null && action.expectedUid != uid) return false
+        val mutation = when (file.optString("op")) {
+            "write", "patch", "delete" -> true
+            "read", "context", "list", "cd" -> false
+            "transfer" -> when (file.optString("kind")) {
+                "upload" -> true
+                "download", "cat_image" -> false
+                else -> return false
+            }
+            else -> return false
+        }
+        return facts.permits(route, destination.path, mutation, action.target, uid) &&
+            (action.fileRoute == null || file.optString("op") != "cd" ||
+                facts.permits(route, file.optString("cwd"), false, action.target, uid))
+    }
+
     private fun pollTransport(commandAdmission: String?, readyBrowser: PhoneBrowserSelection?): PollReply {
         processes.revokeUnauthorized()
         PhoneBinaryTransfer.retireUnauthorized()
@@ -1104,7 +1144,7 @@ internal class PhoneSession(
             if ("android" in targets) runCatching { BrowserBackend.installed(app).map { it.packageName }.take(64) }
                 .getOrDefault(emptyList()) else emptyList()
         } else null
-        val reply = api.post("poll", session, processGeneration = observations?.generation,
+        val reply = api.post("poll", session, fileRoutes = if (fileRoutesSupported) fileRoutes() else null, processGeneration = observations?.generation,
             processObservations = observations?.payload(), commandAdmission = commandAdmission,
             cdpBackend = settings.browser, browserPackages = browserPackages, selectedBrowserReady = selectedReady, scriptHistoryLimit = settings.historyLimit,
             userRequestsSupported = true.takeIf { userRequestsSupported })
@@ -1323,7 +1363,7 @@ internal class PhoneSession(
             else ownership.presentation?.focused == true
         return ownership.dispatchRejection(commandAdmission(backgroundLease).isAllowed(),
             (action.target in targets || installedCdp || independentRequest) && available && processAvailable &&
-                providerAvailable && browserAvailable && (action.userRequest == null || userRequestsSupported),
+                providerAvailable && browserAvailable && (action.file == null || scopedFileAllowed(action)) && (action.userRequest == null || userRequestsSupported),
             presentationReady, background, visible)
     }
 
@@ -1333,7 +1373,7 @@ internal class PhoneSession(
     private fun requiresVisibleApp(action: PhoneAction): Boolean =
         (cdpSelection(action)?.packageName ?: BrowserBackend.BUILT_IN) == BrowserBackend.BUILT_IN &&
         action.command == null && action.file == null && action.process == null && action.providerRequest == null &&
-            action.userRequest == null && action.siteRequest == null &&
+            action.userRequest == null &&
             action.name !in setOf("execution_status", "shell_identity", "workspace_status")
 
     private fun dispatch(action: PhoneAction) {
@@ -1387,7 +1427,6 @@ internal class PhoneSession(
             val file = action.file
             val process = action.process
             when {
-                action.siteRequest != null -> executeSite(action.id, action.siteRequest, deadline, admission)
                 action.userRequest != null -> {
                     val report = AgentRequests.get(app).execute(stopId.toString(), action.id, action.userRequest)
                     result(action.id, "completed", content = report, contentKey = "mcp_result",
@@ -1405,26 +1444,6 @@ internal class PhoneSession(
                     backgroundLease != null || presentation?.foreground == true
                 }
                 else -> requireNotNull(presentation).dispatch(this, action, requireNotNull(focus), deadline)
-            }
-        }
-    }
-
-    private fun executeSite(id: String, request: PhoneSiteRequest, deadline: Long, admission: PhoneCommandAdmission) {
-        processWorker.execute {
-            if (!admission.isAllowed() || SystemClock.elapsedRealtime() >= deadline) {
-                main.post { if (active) result(id, "cancelled") }
-                return@execute
-            }
-            val report = try {
-                request.execute(dev.aicore.app.phone.browser.BrowserAppStore(app))
-            } catch (_: Exception) {
-                // A failed sync may follow an atomic write or delete. Report that uncertainty.
-                null
-            }
-            main.post {
-                if (active) result(id, if (report != null) "completed" else if (request.mutates) "unknown" else "failed",
-                    content = report, contentKey = "site_result", reportAllowed = admission::isAllowed,
-                    unauthorizedReportOutcome = if (request.mutates) "unknown" else "cancelled")
             }
         }
     }
@@ -1632,14 +1651,21 @@ internal class PhoneSession(
     private fun executeFile(action: PhoneAction, file: JSONObject, deadline: Long, admission: PhoneCommandAdmission) {
         val uid = execution.reviewShellUid(action.target, shizukuCommandUid)
             ?.takeIf { action.expectedUid == null || action.expectedUid == it }
-        if (uid == null) {
+        val facts = fileRoutes()
+        val destination = fileDestination(action, facts)
+        if (uid == null || destination == null || !scopedFileAllowed(action, facts, destination)) {
             result(action.id, "unavailable")
             return
         }
         val authorized = execution.processAuthorization(action.target, uid)
-        val operationAllowed = { admission.isAllowed() && authorized?.invoke() == true }
+        val operationAllowed = { admission.isAllowed() && authorized?.invoke() == true &&
+            (destination.route == null || scopedFileAllowed(action, fileRoutes(), destination)) }
+        val payload = if (action.fileRoute == null && destination.route != null) JSONObject(file.toString()).apply {
+            put("path", destination.path)
+            if (optString("op") == "cd") put("cwd", destination.route.root)
+        } else file
         fun launch(request: JSONObject, stopAt: Long, transfer: PhoneBinaryTransfer? = null) {
-            val command = PhoneFiles.command(app, action.target, uid, request, stopAt, binaryTransfer = transfer != null)
+            val command = PhoneFiles.command(app, action.target, uid, request, stopAt, binaryTransfer = transfer != null, route = destination.route)
             if (command == null) {
                 transfer?.cancel()
                 result(action.id, "unavailable")
@@ -1656,18 +1682,31 @@ internal class PhoneSession(
             }
             execution.runShell(action.target, command, uid, stopAt, operationAllowed) { finished ->
                 val parsed = PhoneFiles.receipt(finished, uid)
-                // Stop withdraws session admission before cancelling the shell observer.
-                if (parsed.outcome != "completed" || parsed.report?.optString("status") != "ok") transfer?.cancel()
-                finish(parsed)
+                fun complete(checked: ShellResult) {
+                    if (checked.outcome != "completed" || checked.report?.optString("status") != "ok") transfer?.cancel()
+                    finish(checked)
+                }
+                val route = destination.route
+                val op = request.optString("op")
+                val publishes = op == "write" || op == "patch" ||
+                    (op == "transfer" && request.optString("kind") == "upload")
+                if (uid == 0 && route?.scope == "control" && publishes &&
+                    parsed.outcome == "completed" && parsed.report?.optString("status") == "ok") {
+                    val digest = parsed.report.optString("sha256")
+                    processWorker.execute {
+                        val readable = ControlFileReadback.matches(route.root, destination.path, digest, stopAt)
+                        main.post { complete(if (readable) parsed else ShellResult("unknown")) }
+                    }
+                } else complete(parsed)
             }
         }
         if (file.optString("op") != "transfer") {
-            launch(file, minOf(deadline, SystemClock.elapsedRealtime() + shellObservationMillis))
+            launch(payload, minOf(deadline, SystemClock.elapsedRealtime() + shellObservationMillis))
         } else if (!operationAllowed()) {
             result(action.id, "unavailable")
         } else {
             pendingBinaryTransfers[action.id] = PhoneBinaryTransfer.enqueue(
-                app, file, deadline, action.target, uid, operationAllowed,
+                app, payload, deadline, action.target, uid, operationAllowed,
             ) { transfer ->
                 main.post {
                     val pending = pendingBinaryTransfers.remove(action.id) != null

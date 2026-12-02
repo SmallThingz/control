@@ -180,6 +180,21 @@
   public smallthingz.ui.components.NativeGroupLayout getView();
   public android.view.View noticeView(smallthingz.ui.reverb.ReverbPermissionOnboardingKind);
 }
+-keep class dev.aicore.app.phone.PhoneFileRoute {
+  public <init>(java.lang.String, java.lang.String);
+  public java.lang.String getRoot();
+  public org.json.JSONObject helperJson();
+}
+-keep class dev.aicore.app.phone.PhoneFileRoutes {
+  dev.aicore.app.phone.PhoneFileRoutes$Companion Companion;
+  public boolean getVerifiedRoot();
+  public java.lang.Integer getTermuxUid();
+  public org.json.JSONObject json();
+  public boolean permits(dev.aicore.app.phone.PhoneFileRoute, java.lang.String, boolean, java.lang.String, int);
+}
+-keep class dev.aicore.app.phone.PhoneFileRoutes$Companion {
+  public dev.aicore.app.phone.PhoneFileRoutes observe(android.content.Context, java.util.Set, boolean);
+}
 -keep class dev.aicore.app.phone.PhonePermissionScreen {
   public <init>(android.content.Context, dev.aicore.app.phone.PhoneStyle, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0);
   public void bind(boolean, java.lang.Boolean, java.lang.Boolean, boolean, boolean);

@@ -1,3 +1,4 @@
+pub(crate) mod destination;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
@@ -117,6 +118,10 @@ pub enum FileRequest {
         #[serde(skip_serializing_if = "Option::is_none")]
         limit: Option<usize>,
     },
+    Delete {
+        path: String,
+        expected_sha256: String,
+    },
     Write {
         path: String,
         text: String,
@@ -210,6 +215,9 @@ impl FileRequest {
                 offset.unwrap_or(0) <= DIRECTORY_LIMIT
                     && (1..=LIST_LIMIT).contains(&limit.unwrap_or(LIST_DEFAULT))
             }
+            Self::Delete {
+                expected_sha256, ..
+            } => valid_physical_path(path) && path != "/" && valid_hash(expected_sha256),
             Self::Write {
                 text,
                 expected_sha256,
@@ -231,25 +239,27 @@ impl FileRequest {
         }
     }
 
-    fn path(&self) -> &str {
+    pub(crate) fn path(&self) -> &str {
         match self {
             Self::Cd { path, .. }
             | Self::Read { path, .. }
             | Self::Context { path, .. }
             | Self::List { path, .. }
             | Self::Write { path, .. }
+            | Self::Delete { path, .. }
             | Self::Patch { path, .. }
             | Self::Transfer { path, .. } => path,
         }
     }
 
-    fn op(&self) -> &str {
+    pub(crate) fn op(&self) -> &str {
         match self {
             Self::Cd { .. } => "cd",
             Self::Read { .. } => "read",
             Self::Context { .. } => "context",
             Self::List { .. } => "list",
             Self::Write { .. } => "write",
+            Self::Delete { .. } => "delete",
             Self::Patch { .. } => "patch",
             Self::Transfer { kind, .. } => kind.name(),
         }
@@ -386,6 +396,7 @@ impl FileResult {
                     || matches!(
                         request,
                         FileRequest::Write { .. }
+                            | FileRequest::Delete { .. }
                             | FileRequest::Patch { .. }
                             | FileRequest::Transfer {
                                 kind: TransferKind::Upload,
@@ -471,6 +482,14 @@ impl FileResult {
                                 DIRECTORY_LIMIT,
                             )
                     })
+            }
+            FileRequest::Delete {
+                expected_sha256, ..
+            } => {
+                self.sha256.as_ref() == Some(expected_sha256)
+                    && self.text.is_none()
+                    && self.entries.is_none()
+                    && self.next_offset.is_none()
             }
             FileRequest::Write { .. } | FileRequest::Patch { .. } => {
                 has_hash
@@ -572,6 +591,21 @@ mod tests {
             DIRECTORY_LIMIT,
             json!({"entries":[{"name":"a","kind":"file"}]}),
         );
+    }
+
+    #[test]
+    fn delete_requires_an_exact_path_and_digest() {
+        let mut request = serde_json::json!({"op":"delete", "path":"/tmp/item"});
+        assert!(serde_json::from_value::<FileRequest>(request.clone()).is_err());
+        request["expected_sha256"] = "missing".into();
+        let parse = |request| serde_json::from_value::<FileRequest>(request).unwrap();
+        assert!(!parse(request.clone()).valid("root"));
+        request["expected_sha256"] = hash("item").into();
+        assert!(parse(request.clone()).valid("root"));
+        for path in ["/", "/tmp/item/", "/tmp/../item", "item"] {
+            request["path"] = path.into();
+            assert!(!parse(request.clone()).valid("root"));
+        }
     }
 
     #[test]

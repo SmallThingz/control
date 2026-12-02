@@ -1,0 +1,4 @@
+<resources>
+    <string name="rc_shared_files_access">शेयर किए गए स्टोरेज का ऐक्सेस</string>
+    <string name="rc_shared_files_access_detail">Control को इस डिवाइस पर शेयर की गई फ़ाइलें पढ़ने और लिखने की अनुमति दें।</string>
+</resources>

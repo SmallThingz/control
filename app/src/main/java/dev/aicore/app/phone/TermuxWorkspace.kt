@@ -76,13 +76,16 @@ internal fun termuxReadinessCallbackPhase(error: Int?, exitCode: Int?) = when {
     else -> TermuxReadinessPhase.CALLBACK_RECEIVED
 }
 
-internal fun termuxReadinessCwdPhase(exitCode: Int?, output: String?): TermuxReadinessPhase {
+internal fun termuxHomeForUser(user: Int): String =
+    if (user == 0) TermuxWorkspace.directory else "/data/user/$user/com.termux/files/home"
+
+internal fun termuxReadinessCwdPhase(exitCode: Int?, output: String?, user: Int = 0): TermuxReadinessPhase {
     if (exitCode == null || exitCode < 0) return TermuxReadinessPhase.CALLBACK_MALFORMED
     if (exitCode != 0) return TermuxReadinessPhase.PWD_EXIT_NONZERO
     if (output == null) return TermuxReadinessPhase.CALLBACK_MALFORMED
     return when (output.trimEnd('\r', '\n')) {
-        TermuxWorkspace.directory -> TermuxReadinessPhase.VERIFIED
-        "/data/user/0/com.termux/files/home" -> TermuxReadinessPhase.CWD_OWNER_ALIAS
+        termuxHomeForUser(user) -> TermuxReadinessPhase.VERIFIED
+        "/data/user/0/com.termux/files/home" -> if (user == 0) TermuxReadinessPhase.CWD_OWNER_ALIAS else TermuxReadinessPhase.CWD_OTHER
         else -> TermuxReadinessPhase.CWD_OTHER
     }
 }
@@ -140,10 +143,12 @@ internal object TermuxWorkspace {
         finish: (String, String, TermuxReadinessPhase) -> Unit) {
         fun message(resource: Int, diagnostic: String, vararg args: Any): String =
             if (localized) context.getString(resource, *args) else diagnostic
+        val user = android.os.Process.myUid() / 100000
+        val directory = termuxHomeForUser(user)
         val command = ShellCommand("/system/bin/pwd", emptyList(), directory)
         run(context, command, deadline) { outcome, data, observed ->
             val phase = if (outcome == "completed")
-                termuxReadinessCwdPhase(data?.getInt("exitCode", -1), data?.getString("stdout")) else observed
+                termuxReadinessCwdPhase(data?.getInt("exitCode", -1), data?.getString("stdout"), user) else observed
             when {
                 phase == TermuxReadinessPhase.VERIFIED ->
                     finish("completed", message(R.string.rc_diag_termux_verified, "Termux verified its working directory as $directory.", directory), phase)
@@ -233,6 +238,14 @@ internal object TermuxWorkspace {
         }
         val command = ShellCommand(helper, emptyList(), directory, stdin = configuration.toString(Charsets.UTF_8))
         return termuxWorkerServiceStartFailure { context.startTermuxRunCommandService(backgroundCommand(command)) != null }
+    }
+
+    /** Dispatch only. Browser Apps runs in its own process and does not await a workspace reply. */
+    fun startBrowserBackend(context: Context, command: ShellCommand): Boolean = try {
+        accessState(context) == "probe_required" &&
+            context.startTermuxRunCommandService(backgroundCommand(command)) != null
+    } catch (_: RuntimeException) {
+        false
     }
 
     private fun backgroundCommand(command: ShellCommand): Intent =

@@ -9,17 +9,17 @@ For a stateless `tools/call`, send the bearer and the headers `MCP-Protocol-Vers
 | MCP tool | Input |
 | --- | --- |
 | `mode` | Takes no arguments. Shows `connected` and `allowed_modes`. It also shows `process_modes` and `app_control` when available. A live pairing supplies `request_scope` and `request_time`. |
-| `cd` | Supply `path` and either an explicit `mode` or an existing `ctx`. |
-| `exec` | Supply `executable`, `argv`, and either `mode` with `cwd` or `ctx`. Optionally set `yield_ms` and `limit` for the first output page. |
+| `cd` | Supply a recognized absolute `path` for automatic routing, or select an explicit `mode` or existing `ctx`. |
+| `exec` | Supply `executable`, `argv`, and either `mode` with `cwd` or an exec-eligible `ctx`. Optionally set `yield_ms` and `limit` for the first output page. |
 | `interact` | Supply the private `run` key, an `op` of `read`, `write`, `eof`, or `stop`, and the fields required by that operation. |
-| `read` | Supply `path` and either `mode` or `ctx`. Optionally supply `offset` and `limit`. |
-| `write` | Supply `path`, complete `text`, `expected_sha256`, and either `mode` or `ctx`. |
-| `patch` | Supply `path`, `old_text`, `new_text`, `expected_sha256`, and either `mode` or `ctx`. |
+| `read` | Supply `path`. Optionally supply `offset` and `limit`. |
+| `write` | Supply `path`, complete `text` and `expected_sha256`. |
+| `patch` | Supply `path`, `old_text`, `new_text` and `expected_sha256`. |
 | `mcp_get` | Without `mode`, list static MCP sources; supply `name` as a source or `source/tool`, and set `show_tools` for full source schemas. With `mode: "active"` or `"inactive"`, queue Android plugin discovery and read its result with `job`. Omit `name` with `mode`; only active discovery supports `show_tools: true`. |
 | `mcp` | Supply `source`, `tool`, and its optional `arguments` object. Only `files/upload` takes a top-level native `file` attachment. |
 | `job` | Supply the returned `id` and `receipt_proof` to read a job. Use `op: "cancel"` with the `id` and `cancel_proof` to withdraw it before claim. |
 
-`mode` reports the currently authorized phone session on every call. `allowed_modes` is empty while disconnected. Select a backend from `allowed_modes` for `cd`, `read`, `write`, `patch`, and tools in the `files` source, or from `process_modes` for `exec`.
+`mode` reports the currently authorized phone session on every call. `allowed_modes` is empty while disconnected. Recognized absolute file paths support automatic routing. For explicit routing, select a backend from `allowed_modes` for `cd`, `read`, `write`, `patch`, and tools in the `files` source, or from `process_modes` for `exec`.
 
 Direct command and file operations and most tools called through `mcp` use the phone request queue. Put submission options in the nested `arguments` object for `mcp`. Use `job` with `op: "get"` to read the current outcome and the full result once available. A receipt with `outcome: "completed"` can still report an operation error in `file_result.status`, `process_result.type`, or `mcp_result.status`. Queued submissions return a private `receipt_proof` by default. Supply both the returned `id` and `receipt_proof` to `job`. Setting `receipt_continuation: false` forfeits subsequent receipt reads, including by the submitting client. Set `cancel_continuation: true` on submission to get a separate `cancel_proof` for `job` with `op: "cancel"`. Cancellation refuses while the phone has claimed the request. Use `interact` with `op: "stop"` to stop an owned process. A proof-based cancellation returns only `id` and `outcome` when the request is withdrawn or already terminal.
 
@@ -66,7 +66,7 @@ Poll returns the same pending ID until claim or cancellation. Claim once, after 
 
 ## Binary files and images
 
-Discover `files` with `mcp_get`. Call `upload`, `download`, or `image` with `mcp` using `source: "files"`. Supply `path` with either `mode` or `ctx` in `arguments`.
+Discover `files` with `mcp_get`. Call `upload`, `download`, or `image` with `mcp` using `source: "files"`. Supply a recognized absolute `path` in `arguments` for automatic routing. Explicit `mode` or `ctx` is also supported.
 
 `upload` imports a workspace attachment through the top-level `mcp.file` parameter. Use a client that supports `openai/fileParams`. The tool accepts up to 100 MiB in one attachment. The default guard, `missing`, creates a new file. For an existing file, supply its current SHA-256 as `expected_sha256`. The helper writes into a temporary file in the destination directory, verifies the received bytes and publishes with an atomic rename. The completed `file_result` reports the byte count and SHA-256.
 
@@ -154,9 +154,9 @@ To act on a reference from a later POST, set `ref_continuation: true` when submi
 
 ## Commands and files
 
-Use `cd` with an explicit `mode` and absolute `path`. Keep the private `ctx` returned with the submission. Check `job` for a completed `file_result` with `status: "ok"` and the physical `cwd` before using `ctx`. A failed, cancelled or expired `cd` produces no usable context.
+Call `cd` with a recognized absolute `path` alone for a file-only context. To obtain an exec-eligible context, supply an explicit `mode` and absolute `path`. Command execution requires the original UID and current backend grants. Keep the private `ctx` returned with the submission. Check `job` for a completed `file_result` with `status: "ok"` and the physical `cwd` before using `ctx`. A failed, cancelled or expired `cd` produces no usable context.
 
-Supply `ctx` on a later `context`, `exec`, `read`, `write`, `patch`, or `cd` call, including after an MCP reconnect. A relative file or `cd` path starts in the verified directory. An absolute path starts at the filesystem root. Another `cd` issues a new context and the earlier context remains usable while retained. RC retains at most the latest 128 successful contexts for the active pairing. A phone Stop, lease loss, bridge restart, or change in the observed backend UID invalidates the affected contexts. RC reopens the recorded path for each operation, so removal or replacement of the directory can affect later operations. Keep `ctx` private. Its bearer authority is separate from the job ID and receipt and cancellation proofs.
+Reuse the private `ctx` for subsequent file operations, including after an MCP reconnect. For `exec`, use an exec-eligible context. A relative file or `cd` path starts in the verified directory. An absolute path starts at the filesystem root. Another `cd` issues a new context and the earlier context remains usable while retained. RC retains at most the latest 128 successful contexts for the active pairing. A phone Stop, lease loss, bridge restart, or change in the observed backend UID invalidates the affected contexts. RC reopens the recorded path for each operation, so removal or replacement of the directory can affect later operations. Keep `ctx` private. Its bearer authority is separate from the job ID and receipt and cancellation proofs.
 
 Use `exec` with an absolute `executable` and `argv` containing the arguments that follow it. To choose the working directory explicitly, supply both `mode` and absolute `cwd`. For example, `{"mode":"android","executable":"/system/bin/id","argv":["-u"],"cwd":"/"}`. When using `ctx`, omit both `mode` and `cwd`. RC checks the contextual UID before dispatch.
 
@@ -187,7 +187,7 @@ An `exec` submission can include an `agent` label for the command transcript. Us
 
 The phone receives `process_start` with `process: {executable, argv, cwd, yield_ms, limit}` and optional `process.agent`. Follow-up actions use `process_io` with `process: {runner_id, op, ...parameters}`. `runner_id` is the launch job ID. Both actions have a top-level `process_generation`. Every follow-up and any contextual launch also carries a top-level `expected_uid` to check before dispatch. On `/phone/result` the phone echoes the request's `process_generation`, including for outcomes without a report. Results from an earlier generation return HTTP 409 after the phone advances the scope. For completed requests the phone also supplies `process_result: {runner_id, uid, type, ...fields}`. A successful launch returns `type: "started"` with initial read fields. Follow-ups return `read`, `ack`, `stopped`, or an operation-specific `error`. The bridge validates the runner, operation, UID, and cursor or sequence before accepting a receipt.
 
-The `read`, `write`, and `patch` tools require an absolute `path` with `mode` and accept relative paths with `ctx`. They use the selected execution identity and support UTF-8 files up to 8 MiB. Use `exec` with the backend's `ls` for directory listings.
+The direct `read`, `write`, and `patch` tools accept recognized absolute paths for automatic routing, absolute paths with explicit `mode`, and relative paths with `ctx`. They use the selected execution identity and support UTF-8 files up to 8 MiB. Use `exec` with the backend's `ls` for directory listings.
 
 - `read` takes a byte `offset` at a UTF-8 character boundary and returns `text`, the full-file `sha256`, and `next_offset` when more bytes remain. Its `limit` defaults to 8,192 bytes and can range from 4 to 16,384. A page may end early to fit the encoded result.
 - `write` takes complete `text` up to 32,768 UTF-8 bytes and `expected_sha256`. Use the current full-file hash to replace a file or `missing` to create it only if absent.
@@ -227,7 +227,7 @@ Build with `cargo build --locked`. Run `cargo test --locked` with Python 3 avail
 
 ## App tools
 
-`skills({})` lists app skills and the immutable `create-skills` guide. Set `name` to read a skill and use `resource` for a relative path within it. `offset` is a zero-based line number and `limit` caps the number of lines. Android supplies its actual app files directory. The editable `ui-testing` skill is provisioned once. Deleting it after provisioning leaves it deleted.
+`skills({})` lists app skills and the immutable `create-skills` and `local-apps` guides. Local apps are enabled by default. While `<APP_FILES_DIR>/.local-apps-disabled` exists, each catalog omits `local-apps` and direct reads of that skill fail. Set `name` to read a skill and use `resource` for a relative path within it. `offset` is a zero-based line number and `limit` caps the number of lines. Android supplies its actual app files directory. The editable `ui-testing` skill is provisioned once. Deleting it after provisioning leaves it deleted.
 
 `memory({})` recalls the saved plan and sorted notes. Update a key with `key` and `value`. A whitespace-only value deletes that key. Notes share a 16,384-byte UTF-8 limit and are stored in app-private `memory.json`.
 
@@ -300,15 +300,8 @@ handling retire old references; unknown dispatched actions must not be replayed.
 
 ## Local browser apps
 
-The authenticated `sites` source queues library operations on the paired Android target. Read the terminal job’s `site_result` for the outcome of the operation.
+Call `skills({"name":"local-apps"})` for the Android app files path, editing instructions, and a working loopback backend example. Create the app directory with Android `exec`. For `index.html`, optional `title.txt`, and relative assets, pass the resolved absolute destination to the existing file tools. For example, `read({"path":"<APP_FILES_DIR>/apps/greeting/index.html"})` uses automatic routing. Direct MCP file calls also accept explicit `mode` or `ctx`. Automatic `cd` yields a file-only context. For `exec`, a context from explicit-mode `cd` retains its original UID and requires current grants. Open the app from **Home → Apps**. The **Apps** button is immediately left of **Browser**.
 
-| Tool | Arguments | Result |
-| --- | --- | --- |
-| `sites/list` | Optional `after` ID | Up to 16 ID/title pairs in ID order and `next_after` |
-| `sites/put` | `id`, `title`, `html` | ID and title after the complete HTML document was saved |
-| `sites/read` | `id`, optional UTF-8 byte `offset` | Title, HTML chunk, origin, SHA-256, total bytes and `next_offset` |
-| `sites/remove` | `id` | ID and boolean `removed` |
+To remove a file, call `files/delete` through `mcp` with `path` and the current `expected_sha256`. A successful job reports the removed file’s digest in `file_result.sha256`. In QuickJS, pass an absolute `path` and omit `mode` and `ctx` when calling the `read`, `write`, `patch`, or `delete` helper on `tools.files`. Each returns a receipt. Use `await tools.wait(receipt)` to obtain the result.
 
-IDs allow 1–64 lowercase ASCII letters or digits separated by single hyphens. Titles allow up to 256 UTF-8 bytes and each write accepts 1–32,768 UTF-8 bytes of HTML. Reads return up to 4,096 UTF-8 bytes. Pass the returned offset until it is null. If the origin or document digest changes between chunks, restart the read. Domain errors appear as `op: "error"` with `not_found`, `invalid_offset`, or `library_full`.
-
-The reader returns the viewer’s exact HTTPS origin. API servers can allow it in their CORS configuration. Each app keeps this origin through updates and gets a fresh one if deleted and recreated. Embedded page scripts use ordinary web APIs. An agent manages the library through Control's authenticated MCP connection.
+An optional `start.sh` runs in Termux on explicit opening with Termux permission and native approval. It receives the exact synthetic HTTPS origin without a trailing slash and the decimal port from optional `backend.port` (empty if absent). A web backend binds the declared unprivileged port on `127.0.0.1` and returns the provided origin for browser CORS.

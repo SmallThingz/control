@@ -1,0 +1,4 @@
+<resources>
+    <string name="rc_shared_files_access">Shared storage access</string>
+    <string name="rc_shared_files_access_detail">Allow Control to read and write shared files on this device.</string>
+</resources>

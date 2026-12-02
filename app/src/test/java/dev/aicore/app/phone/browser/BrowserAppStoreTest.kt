@@ -133,4 +133,164 @@ class BrowserAppStoreTest {
             workers.shutdownNow()
         }
     }
+
+    @Test fun folderCapturesLocalFilesAndRotatesIdentityOnReplacement() {
+        val folder = File(directory, "notes").apply { mkdirs() }
+        folder.resolve("index.html").writeText("hello")
+        folder.resolve("start.sh").writeText("echo hello")
+        folder.resolve("backend.port").writeText("8080\n")
+        val css = folder.resolve("ui").apply { mkdir() }.resolve("theme.css")
+        css.writeText("p{}")
+        folder.resolve("ui/data.json").writeText("""{"count":2}""")
+        folder.resolve("ui/reader.woff2").writeBytes(byteArrayOf(0x77, 0x4f, 0x46, 0x32))
+        val original = requireNotNull(store().read("notes"))
+        assertEquals("notes", original.title)
+        assertEquals("echo hello", original.startScript)
+        assertEquals(8080, original.backendPort)
+        assertEquals(setOf("ui/theme.css", "ui/data.json", "ui/reader.woff2"), original.assets.keys)
+        val origin = BrowserAppOrigin(original.originId)
+        val data = original.assets.getValue(requireNotNull(origin.assetPath(java.net.URI(origin.entry + "ui/data.json"))))
+        assertEquals("application/json", data.mime)
+        assertEquals("""{"count":2}""", data.open().bufferedReader().use { it.readText() })
+        assertEquals("font/woff2", original.assets.getValue("ui/reader.woff2").mime)
+        val snapshot = BrowserAppSnapshot(original)
+        css.writeText("body{}")
+        val changed = requireNotNull(store().read("notes"))
+        assertEquals(original.originId, changed.originId)
+        assertEquals("p{}", original.assets.getValue("ui/theme.css").open().reader().readText())
+        assertNotEquals(snapshot.revision, BrowserAppSnapshot(changed).revision)
+        folder.resolve("backend.port").writeText("8081")
+        assertNotEquals(BrowserAppSnapshot(changed).revision, BrowserAppSnapshot(requireNotNull(store().read("notes"))).revision)
+        folder.deleteRecursively()
+        folder.mkdir()
+        folder.resolve("index.html").writeText("new")
+        assertNotEquals(original.originId, store().list().single().originId)
+    }
+
+    @Test fun incompleteFolderShadowsLegacyAndInvalidNeighborsAreIsolated() {
+        store().put("old", "Legacy", "Keep")
+        val folder = File(directory, "old").apply { mkdir() }
+        val good = File(directory, "good").apply { mkdir() }
+        good.resolve("index.html").writeText("good")
+        assertEquals(listOf("good"), store().list().map { it.id })
+        assertNull(store().read("old"))
+        folder.resolve("index.html").writeText("new")
+        folder.resolve("backend.port").writeText("9000")
+        assertNull(store().read("old"))
+        val script = folder.resolve("start.sh")
+        script.writeText("run")
+        for (value in listOf("80", "65536", "9000\n9001", " 9000")) {
+            folder.resolve("backend.port").writeText(value)
+            assertNull(store().read("old"))
+        }
+        folder.resolve("backend.port").delete()
+        script.writeBytes(byteArrayOf(0xff.toByte()))
+        assertNull(store().read("old"))
+        script.writeBytes(ByteArray(BrowserAppStore.MAX_SCRIPT_BYTES + 1))
+        assertNull(store().read("old"))
+        script.delete()
+        java.nio.file.Files.createSymbolicLink(folder.resolve("alias").toPath(), good.toPath())
+        assertNull(store().read("old"))
+        folder.deleteRecursively()
+        assertEquals("Keep", store().read("old")?.html)
+    }
+
+    @Test fun listingEnforcesRowLimitAndDefersScriptReadsUntilOpen() {
+        repeat(BrowserAppStore.MAX_APPS + 5) { index ->
+            val folder = File(directory, "app-$index").apply { mkdirs() }
+            folder.resolve("index.html").writeText("page")
+            folder.resolve("title.txt").writeText("Folder $index\n")
+            folder.resolve("start.sh").writeBytes(byteArrayOf(0xff.toByte()))
+        }
+        val rows = store().list()
+        assertEquals(BrowserAppStore.MAX_APPS, rows.size)
+        for (row in rows) {
+            assertEquals("Folder " + row.id.removePrefix("app-"), row.title)
+            assertNull(store().read(row.id))
+        }
+    }
+
+    @Test fun exportStagesOnlyPortableLegacyContentAndKeepsSourceBytes() {
+        store().put("shadow", "Old", "Old HTML")
+        directory.resolve("shadow").mkdir()
+        val old = directory.resolve("notes.site")
+        java.io.DataOutputStream(old.outputStream()).use { stream ->
+            stream.writeInt(1)
+            for (value in listOf("My notes", "<p>柑橘</p>")) {
+                val bytes = value.toByteArray()
+                stream.writeInt(bytes.size)
+                stream.write(bytes)
+            }
+        }
+        val original = old.readBytes()
+        val apps = temporary.newFolder("export").resolve("apps")
+        store().exportLegacyApps(apps)
+        assertEquals(listOf("notes"), apps.list()!!.toList())
+        val notes = apps.resolve("notes")
+        assertEquals(setOf("title.txt", "index.html"), notes.list()!!.toSet())
+        assertEquals("My notes", notes.resolve("title.txt").readText())
+        assertEquals("<p>柑橘</p>", notes.resolve("index.html").readText())
+        assertArrayEquals(original, old.readBytes())
+        notes.resolve("index.html").writeText("Already staged")
+        store().exportLegacyApps(apps)
+        assertEquals("Already staged", notes.resolve("index.html").readText())
+    }
+
+    @Test fun exportRejectsCorruptRecordAndUnsafeStage() {
+        store().put("notes", "Notes", "data")
+        assertThrows(IllegalArgumentException::class.java) { store().exportLegacyApps(directory) }
+        val stage = temporary.newFolder("stage")
+        java.nio.file.Files.createSymbolicLink(stage.resolve("notes").toPath(), directory.toPath())
+        assertThrows(java.io.IOException::class.java) { store().exportLegacyApps(stage) }
+        assertFalse(directory.resolve("index.html").exists())
+        stage.resolve("notes").delete()
+        directory.resolve("notes.site").appendText("trailing")
+        assertThrows(java.io.IOException::class.java) { store().exportLegacyApps(stage) }
+        assertTrue(stage.list()!!.isEmpty())
+    }
+
+    @Test fun fullRestoreCanRetireAndRollBackLegacyRecordsAcrossRetries() {
+        val pending = temporary.newFolder("transaction")
+        val old = store().put("old", "Legacy", "exact HTML")
+        val folder = directory.resolve("current").apply { mkdir() }
+        folder.resolve("index.html").writeText("current")
+        val current = requireNotNull(store().read("current")).originId
+        store().rollbackLegacyFullRestore(pending)
+        repeat(2) { store().stageLegacyForFullRestore(pending) }
+        assertNull(store().read("old"))
+        assertEquals(current, store().read("current")?.originId)
+        assertTrue(pending.resolve("previous-browser-sites/old.site").isFile)
+        repeat(2) { store().rollbackLegacyFullRestore(pending) }
+        assertEquals(old.originId, store().read("old")?.originId)
+        assertEquals("exact HTML", store().read("old")?.html)
+    }
+
+    @Test fun restoreLockSpansNestedStagingRollbackAndReaderAdmission() {
+        val writer = store()
+        writer.put("notes", "Notes", "hello")
+        val pending = temporary.newFolder("control-settings-restore")
+        val marker = pending.resolve("rollback")
+        val reader = Executors.newSingleThreadExecutor()
+        try {
+            lateinit var read: java.util.concurrent.Future<BrowserApp?>
+            writer.withFullRestoreLock {
+                marker.createNewFile()
+                writer.stageLegacyForFullRestore(pending)
+                val started = java.util.concurrent.CountDownLatch(1)
+                read = reader.submit(Callable { started.countDown(); store().read("notes") })
+                started.await()
+                writer.withFullRestoreLock { writer.rollbackLegacyFullRestore(pending) }
+                assertFalse(read.isDone)
+                marker.delete()
+            }
+            assertEquals("hello", read.get()?.html)
+            marker.createNewFile()
+            assertThrows(java.io.IOException::class.java) { store().list() }
+            assertThrows(java.io.IOException::class.java) { store().read("notes") }
+            writer.withFullRestoreLock { marker.delete() }
+            assertEquals("hello", store().read("notes")?.html)
+        } finally {
+            reader.shutdownNow()
+        }
+    }
 }

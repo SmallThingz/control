@@ -35,7 +35,8 @@ class ControlToolDataArchiveTest {
             }
         }
         ZipFile(archive).use { zip ->
-            assertEquals(setOf(toolDataSettingsEntry, "skills/custom/SKILL.md", "skills/custom/empty/",
+            assertEquals(setOf(toolDataSettingsEntry, "skills/", "skills/custom/", "skills/custom/SKILL.md", "skills/custom/empty/",
+                "apps/", "integration-files/",
                 ".control-skills-initialized", "memory.json", topicsDatabase), zip.entries().toList().map { it.name }.toSet())
         }
         val output = directory(root, "output")
@@ -44,9 +45,110 @@ class ControlToolDataArchiveTest {
         assertTrue(File(output, "skills/custom/empty").isDirectory)
     }
 
+    @Test fun completeBackupRestoresAppSourcesLegacyContentAndSavedProviderFiles() = fixture { root ->
+        val source = directory(root, "source")
+        val app = directory(directory(source, "apps"), "notes")
+        File(app, "start.sh").writeText("exit 1")
+        File(directory(app, "assets"), "notes.js").writeText("let notes = []")
+        File(app, ".installation").writeText("private identity")
+        File(app, ".env").writeText("private")
+        File(source, ".local-apps-disabled").createNewFile()
+        val receipt = java.util.UUID.randomUUID().toString()
+        val saved = directory(directory(source, "integration-files"), receipt)
+        File(saved, "report.txt").writeText("report")
+        val archive = File(root, "backup.zip")
+        ZipOutputStream(archive.outputStream()).use { zip ->
+            writeControlToolDataArchive(source, File(root, "snapshot"), zip, "{}".toByteArray(), { stage ->
+                File(directory(stage, "legacy"), "index.html").writeText("legacy")
+            }) { _, _ -> error("unexpected database") }
+        }
+        val pending = directory(root, "pending")
+        unpackControlToolDataArchive(archive, directory(pending, toolDataPayload)) {}
+        val files = directory(root, "files")
+        File(directory(files, "apps"), "original").writeText("old")
+        val legacyActions = mutableListOf<String>()
+        captureOriginalToolData(pending, files)
+        applyControlToolData(pending, files) { legacyActions.add("stage") }
+        assertEquals("exit 1", File(files, "apps/notes/start.sh").readText())
+        assertFalse(File(files, "apps/notes/start.sh").canExecute())
+        assertEquals("let notes = []", File(files, "apps/notes/assets/notes.js").readText())
+        assertEquals("legacy", File(files, "apps/legacy/index.html").readText())
+        assertFalse(File(files, "apps/notes/.installation").exists())
+        assertFalse(File(files, "apps/notes/.env").exists())
+        assertEquals("report", File(files, "integration-files/$receipt/report.txt").readText())
+        rollbackControlToolData(pending, files) { legacyActions.add("rollback") }
+        assertEquals(listOf("stage", "rollback"), legacyActions)
+        assertEquals("old", File(files, "apps/original").readText())
+        assertFalse(File(files, "integration-files").exists())
+    }
+
+    @Test fun olderPayloadLeavesOptionalTreesIntactEvenDuringRecovery() = fixture { root ->
+        val files = directory(root, "files")
+        val app = File(directory(files, "apps"), "keep").apply { writeText("old") }
+        val pending = directory(root, "pending")
+        directory(pending, toolDataPayload)
+        captureOriginalToolData(pending, files)
+        applyControlToolData(pending, files) { error("legacy archive") }
+        assertEquals("old", app.readText())
+        File(pending, "previous-tool-data/optional").delete() // Simulate a pre-upgrade recovery journal.
+        rollbackControlToolData(pending, files) { error("legacy journal") }
+        assertEquals("old", app.readText())
+    }
+
+    @Test fun newEmptyTreesExplicitlyClearDestinationAndRollback() = fixture { root ->
+        val files = directory(root, "files")
+        val pending = directory(root, "pending")
+        val payload = directory(pending, toolDataPayload)
+        for (name in listOf("apps", "integration-files")) {
+            directory(payload, name)
+            File(directory(files, name), "old").createNewFile()
+        }
+        captureOriginalToolData(pending, files)
+        applyControlToolData(pending, files)
+        assertTrue(File(files, "apps").list()!!.isEmpty())
+        assertTrue(File(files, "integration-files").list()!!.isEmpty())
+        rollbackControlToolData(pending, files)
+        assertTrue(File(files, "apps/old").exists())
+        assertTrue(File(files, "integration-files/old").exists())
+    }
+
+    @Test fun rejectsMemoryReplacementWhileReadingSnapshot() = fixture { root ->
+        val files = directory(root, "files")
+        val memory = File(files, "memory.json").apply { writeText("old") }
+        val replacement = File(files, "replacement").apply { writeText("new") }
+        val zip = object : ZipOutputStream(File(root, "result.zip").outputStream()) {
+            override fun putNextEntry(entry: ZipEntry) {
+                super.putNextEntry(entry)
+                if (entry.name == "memory.json") Files.move(replacement.toPath(), memory.toPath(), ATOMIC_MOVE)
+            }
+        }
+        zip.use {
+            assertThrows(IllegalArgumentException::class.java) {
+                writeControlToolDataArchive(files, File(root, "snapshot"), zip, byteArrayOf()) { _, _ -> }
+            }
+        }
+    }
+
+    @Test fun rejectsLinksInLiveAppTree() = fixture { root ->
+        val files = directory(root, "files")
+        val app = directory(directory(files, "apps"), "notes")
+        val secret = File(root, "secret").apply { writeText("private") }
+        val index = File(app, "index.html").toPath()
+        for (hard in listOf(false, true)) {
+            if (hard) Files.createLink(index, secret.toPath()) else Files.createSymbolicLink(index, secret.toPath())
+            assertThrows(IllegalArgumentException::class.java) {
+                ZipOutputStream(File(root, "backup.zip").outputStream()).use { zip ->
+                    writeControlToolDataArchive(files, File(root, "snapshot"), zip, byteArrayOf()) { _, _ -> }
+                }
+            }
+            Files.delete(index)
+        }
+    }
+
     @Test fun rejectsMalformedMixedAndEscapingArchives() = fixture { root ->
         for ((index, entry) in listOf("skills/../memory.json", "skills/look\\outside", "$topicsDatabase-wal",
-            "browser-settings.json", "settings.json", "../outside").withIndex()) {
+            "browser-settings.json", "settings.json", "apps/bad/../escape", "apps/demo/.installation",
+            ".local-apps-disabled", "integration-files/bad-id/report", "../outside").withIndex()) {
             val archive = archive(root, toolDataSettingsEntry, entry)
             val output = directory(root, "output-$index")
             assertThrows(IllegalArgumentException::class.java) {
@@ -57,6 +159,29 @@ class ControlToolDataArchiveTest {
         val complete = archive(root, toolDataSettingsEntry)
         java.io.RandomAccessFile(complete, "rw").use { it.setLength(it.length() - 4) }
         assertThrows(Exception::class.java) { unpackControlToolDataArchive(complete, directory(root, "truncated")) {} }
+    }
+
+    @Test fun refusesOverdeepAppTreeBeforeWritingPayload() = fixture { root ->
+        val name = "apps/demo/" + "dir/".repeat(64) + "index.html"
+        val input = archive(root, toolDataSettingsEntry, name)
+        val output = directory(root, "output")
+        assertThrows(IllegalArgumentException::class.java) {
+            unpackControlToolDataArchive(input, output) {}
+        }
+        assertFalse(File(output, "apps").exists())
+    }
+
+    @Test fun unifiedUnpackSkipsOnlyRecognizedProfileEntries() = fixture { root ->
+        val archive = archive(root, toolDataSettingsEntry, "browser-settings.json", "app_webview/db", "apps/ok/index.html")
+        val output = directory(root, "output")
+        unpackControlToolDataArchive(archive, output, unified = true) {}
+        assertEquals("{}", File(output, "apps/ok/index.html").readText())
+        assertFalse(File(output, "app_webview").exists())
+        assertFalse(File(output, "browser-settings.json").exists())
+        val invalid = archive(root, toolDataSettingsEntry, "app_webview/../outside")
+        assertThrows(IllegalArgumentException::class.java) {
+            unpackControlToolDataArchive(invalid, directory(root, "invalid"), unified = true) {}
+        }
     }
 
     @Test fun rejectsDestinationSymlinksAndExistingFiles() = fixture { root ->

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rc_unified_export">导出</string>
+    <string name="rc_unified_export_detail">将应用和浏览器数据保存到同一个 ZIP 文件</string>
+    <string name="rc_unified_export_warning">这会关闭浏览器标签页，并保存可迁移的设置、凭据、隧道令牌、技能、记忆、话题、已保存的集成文件、本地应用、浏览历史记录、浏览器设置，以及可用的配置文件数据（包括 Cookie 和登录状态）。正在使用或与设备绑定的数据可能缺失。本地应用的会话和 DOM 存储会保留在当前安装环境中。任何获得此未加密 ZIP 文件的人都可能使用其中的凭据。请将文件妥善保管在私密位置。</string>
+    <string name="rc_unified_export_saved">备份已保存。正在使用或与设备绑定的浏览器数据可能缺失。请将 ZIP 文件保存在私密位置。</string>
+    <string name="rc_unified_export_partial">备份已保存，但缺少部分浏览器数据。请将 ZIP 文件保存在私密位置。</string>
+    <string name="rc_unified_import_detail">选择完整备份，或以前的应用、浏览器或设置备份</string>
+    <string name="rc_unified_import_title">导入备份？</string>
+    <string name="rc_unified_import_warning">这会关闭浏览器标签页，并用此 ZIP 文件的内容替换可迁移的设置、凭据、技能、记忆、话题、已保存的集成文件、本地应用文件、浏览历史记录、网站设置和浏览器配置文件。本地应用的会话和 DOM 存储与其安装环境绑定。如果浏览器已经运行过，请彻底停止 Control 并重新打开，以完成导入。请仅导入你信任的备份。</string>
+    <string name="rc_unified_import_ready">备份已就绪。请彻底停止 Control 并重新打开，以恢复应用和浏览器数据。</string>
+</resources>

@@ -7,8 +7,8 @@ internal data class PhoneAction(val id: String, val target: String, val name: St
     val command: ShellCommand? = null, val file: JSONObject? = null, val expectedUid: Int? = null,
     val process: PhoneProcessRequest? = null, val processGeneration: Long? = null, val text: String? = null,
     val providerRequest: PhoneMcpProviderRequest? = null, val userRequest: AgentRequestCommand? = null,
-    val browserSelection: PhoneBrowserSelection? = null, val siteRequest: PhoneSiteRequest? = null,
-    val browserPackage: String? = null) {
+    val browserSelection: PhoneBrowserSelection? = null,
+    val browserPackage: String? = null, val fileRoute: PhoneFileRoute? = null) {
     fun bindBrowser(selection: PhoneBrowserSelection?): PhoneAction =
         if (name.startsWith("browser_") || name.startsWith("cdp_")) copy(browserSelection = selection) else this
 
@@ -16,7 +16,6 @@ internal data class PhoneAction(val id: String, val target: String, val name: St
 
     val description: String get() = when (name) {
         "mcp_provider" -> "Use an authorized Android MCP provider."
-        "site_request" -> "Manage a local mini-site in Control Browser."
         "user_request" -> "Send or check a user request."
         "execution_status" -> "Share control’s app UID, visible su availability, Shizuku state and Termux access status."
         "shell_identity" -> "Check the $target process identity and verify its fixed working directory."
@@ -77,12 +76,6 @@ internal data class PhoneAction(val id: String, val target: String, val name: St
             }
             val installedCdp = allowInstalledCdp && target == "android" && name.startsWith("cdp_")
             require(target in allowed || installedCdp)
-            if (name == "site_request") {
-                require(target == "android" && request.keys().asSequence().toSet() ==
-                    setOf("id", "target", "action", "site_request"))
-                return PhoneAction(id, target, name,
-                    siteRequest = PhoneSiteRequest.parse(request.getJSONObject("site_request")))
-            }
             if (name == "mcp_provider") {
                 require(target == "android" && request.keys().asSequence().toSet() ==
                     setOf("id", "target", "action", "provider_request"))
@@ -98,7 +91,14 @@ internal data class PhoneAction(val id: String, val target: String, val name: St
                 require(name != "process_io" || request.has("expected_uid"))
                 val generation = if (payload == "process") generation(request)
                     ?: throw IllegalArgumentException("Invalid process generation") else null
+                val route = if (payload == "file" && request.has("file_route")) {
+                    require(request.has("expected_uid"))
+                    val info = request.getJSONObject("file_route")
+                    require(info.keys().asSequence().toSet() == setOf("scope", "root"))
+                    PhoneFileRoute(info.get("scope") as String, info.get("root") as String)
+                } else null
                 val fields = setOf("id", "target", "action", payload) +
+                    (if (route != null) setOf("file_route") else emptySet()) +
                     if (generation != null) setOf("process_generation") else emptySet()
                 val expectedUid = if (request.has("expected_uid")) {
                     require(request.keys().asSequence().toSet() == fields + "expected_uid")
@@ -110,7 +110,7 @@ internal data class PhoneAction(val id: String, val target: String, val name: St
                 }
                 val body = request.getJSONObject(payload)
                 return when (payload) {
-                    "file" -> PhoneAction(id, target, name, file = body, expectedUid = expectedUid)
+                    "file" -> PhoneAction(id, target, name, file = body, expectedUid = expectedUid, fileRoute = route)
                     "command" -> PhoneAction(id, target, name, command = ShellCommand.parse(body), expectedUid = expectedUid)
                     else -> PhoneAction(id, target, name, expectedUid = expectedUid,
                         process = PhoneProcessRequest.parse(name, body), processGeneration = generation)

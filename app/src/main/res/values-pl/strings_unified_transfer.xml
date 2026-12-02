@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rc_unified_export">Eksportuj</string>
+    <string name="rc_unified_export_detail">Zapisz dane aplikacji i przeglądarki w jednym pliku ZIP</string>
+    <string name="rc_unified_export_warning">Karty przeglądarki zostaną zamknięte. W archiwum zostaną zapisane przenośne ustawienia, dane uwierzytelniające, tokeny tunelu, umiejętności, pamięć, tematy, zapisane pliki integracji, lokalne aplikacje, historia i ustawienia przeglądarki oraz dostępne dane profilu, w tym pliki cookie i sesje logowania. Może zabraknąć danych używanych w tej chwili lub powiązanych z urządzeniem. Sesje i magazyn DOM lokalnych aplikacji pozostaną w tej instalacji. Każdy, kto ma dostęp do niezaszyfrowanego pliku ZIP, może użyć zawartych w nim danych uwierzytelniających. Przechowuj go w prywatnym miejscu.</string>
+    <string name="rc_unified_export_saved">Zapisano kopię zapasową. Dane przeglądarki używane w tej chwili lub powiązane z urządzeniem mogą być niedostępne. Przechowuj plik ZIP w prywatnym miejscu.</string>
+    <string name="rc_unified_export_partial">Zapisano kopię zapasową. Brakuje w niej części danych przeglądarki. Przechowuj plik ZIP w prywatnym miejscu.</string>
+    <string name="rc_unified_import_detail">Wybierz pełną kopię zapasową lub wcześniejszą kopię aplikacji, przeglądarki albo ustawień</string>
+    <string name="rc_unified_import_title">Zaimportować kopię zapasową?</string>
+    <string name="rc_unified_import_warning">Karty przeglądarki zostaną zamknięte. Zawartość pliku ZIP zastąpi przenośne ustawienia, dane uwierzytelniające, umiejętności, pamięć, tematy, zapisane pliki integracji, pliki lokalnych aplikacji, historię przeglądarki, ustawienia witryn i profil. Sesje i magazyn DOM lokalnych aplikacji są przypisane do danej instalacji. Jeśli przeglądarka została już uruchomiona, całkowicie zatrzymaj Control i otwórz ponownie, aby zakończyć import. Importuj tylko zaufane kopie zapasowe.</string>
+    <string name="rc_unified_import_ready">Kopia zapasowa jest gotowa. Całkowicie zatrzymaj Control i otwórz ponownie, aby przywrócić dane aplikacji i przeglądarki.</string>
+</resources>

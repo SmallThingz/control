@@ -25,11 +25,14 @@ internal fun browserAppPage(
     origin: BrowserAppOrigin,
     admitted: () -> Boolean,
     externalLink: (WebView, URI) -> Unit,
+    backendApproved: Boolean = false,
     failed: (WebView) -> Unit,
 ): WebView {
     check(Application.getProcessName() == "${context.packageName}:browser_apps")
     WebView.setWebContentsDebuggingEnabled(false)
     val html = app.html.toByteArray(Charsets.UTF_8)
+    val backend = BrowserAppNetworkBackend(app.backendPort, backendApproved)
+    val policy = appContentPolicy(backend)
     val page = WebView(context)
     return try {
         page.apply {
@@ -63,17 +66,26 @@ internal fun browserAppPage(
 
                 override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
                     val address = request.url.toString().browserAppUri() ?: return blockedAppRequest()
+                    if (!admitted()) return blockedAppRequest()
                     if (origin.isEntry(address) && request.method == "GET" && request.isForMainFrame) {
                         return WebResourceResponse("text/html", "UTF-8", 200, "OK", mapOf(
                             "Cache-Control" to "no-store",
                             "X-Content-Type-Options" to "nosniff",
                             "Referrer-Policy" to "no-referrer",
-                            "Content-Security-Policy" to APP_CONTENT_POLICY,
+                            "Content-Security-Policy" to policy,
                         ), ByteArrayInputStream(html))
+                    }
+                    if (!request.isForMainFrame && request.method == "GET") {
+                        origin.assetPath(address)?.let(app.assets::get)?.let { asset ->
+                            return WebResourceResponse(asset.mime, null, 200, "OK", mapOf(
+                                "Cache-Control" to "no-store",
+                                "X-Content-Type-Options" to "nosniff",
+                            ), asset.open())
+                        }
                     }
                     // No network fallback for synthetic hosts and no remote main document,
                     // including POST navigations that bypass shouldOverrideUrlLoading.
-                    val safeSubresource = origin.externalAddress(address) || address.scheme in setOf("data", "blob")
+                    val safeSubresource = backend.permits(address) || origin.externalAddress(address) || address.scheme in setOf("data", "blob")
                     return if (admitted() && !request.isForMainFrame && safeSubresource) null else blockedAppRequest()
                 }
 
@@ -104,7 +116,9 @@ private fun blockedAppRequest() = WebResourceResponse("text/plain", "UTF-8", 403
 
 // The page can use inline app code, HTTPS resources, and ordinary CORS-controlled fetch.
 // It can't frame another document, install a worker, submit a remote form, or use local URLs.
-private const val APP_CONTENT_POLICY =
-    "default-src 'self' https: data: blob:; script-src 'self' https: 'unsafe-inline'; " +
-        "style-src 'self' https: 'unsafe-inline'; connect-src 'self' https:; " +
+internal fun appContentPolicy(backend: BrowserAppNetworkBackend): String {
+    val localConnect = backend.authority?.let { " http://$it" }.orEmpty()
+    return "default-src 'self' https: data: blob:; script-src 'self' https: 'unsafe-inline'; " +
+        "style-src 'self' https: 'unsafe-inline'; connect-src 'self' https:$localConnect; " +
         "object-src 'none'; frame-src 'none'; frame-ancestors 'none'; worker-src 'none'; base-uri 'self'; form-action 'self'"
+}

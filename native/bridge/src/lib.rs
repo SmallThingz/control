@@ -36,7 +36,6 @@ mod script_tools;
 mod skills;
 mod state;
 mod submissions;
-mod sites;
 mod tools;
 mod user_request;
 use axum::{
@@ -164,13 +163,14 @@ fn phone_request(hub: Arc<Mutex<Hub>>, uri: axum::http::Uri, v: Value) -> Result
         {
             h.add_targets(targets("targets")?, process_modes()?)
         }
-        ("/phone/poll", 1..=7)
+        ("/phone/poll", 1..=8)
             if obj.keys().all(|key| {
                 matches!(
                     key.as_str(),
                     "session"
                         | "process_generation"
                         | "process_observations"
+                        | "file_routes"
                         | "command_admission"
                         | "cdp_backend"
                         | "user_requests_supported"
@@ -179,6 +179,7 @@ fn phone_request(hub: Arc<Mutex<Hub>>, uri: axum::http::Uri, v: Value) -> Result
             }) =>
         {
             let limit = history_limit()?;
+            let routes = obj.get("file_routes").map(|v| serde_json::from_value(v.clone())).transpose().map_err(|_| StatusCode::BAD_REQUEST)?;
             let user_requests_supported = obj
                 .get("user_requests_supported")
                 .map(|value| value.as_bool().ok_or(StatusCode::BAD_REQUEST))
@@ -220,6 +221,7 @@ fn phone_request(hub: Arc<Mutex<Hub>>, uri: axum::http::Uri, v: Value) -> Result
                 return Err(StatusCode::BAD_REQUEST);
             }
             h.observe_user_requests_supported(user_requests_supported);
+            h.observe_file_routes(routes);
             h.observe_command_admission(admission);
             if let Some(limit) = limit {
                 h.set_script_history_limit(limit);

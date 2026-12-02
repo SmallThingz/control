@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="browser_app_backend_title">هل تسمح بتشغيل سكربت بدء التشغيل هذا في Termux؟</string>
+    <string name="browser_app_backend_scope">عند فتح التطبيق، يُشغَّل السكربت التالي مع إمكانية الوصول إلى مساحة عملك في Termux. عند إغلاق عارض التطبيق، تتوقف خدمة التطبيق التي تعمل في المقدمة.\n\nمنفذ الاسترجاع: %1$s\n\n%2$s</string>
+    <string name="browser_app_backend_no_port">لا يوجد</string>
+    <string name="browser_app_backend_run">السماح والتشغيل</string>
+    <string name="browser_app_backend_unavailable">تعذّر بدء الخدمة في Termux أو أنها توقفت. تأكد من تفعيل Termux ومن أنه يسمح بالتطبيقات الخارجية، ومن أن Control لديه إذن تشغيل أوامر Termux. ثم افتح التطبيق مجددًا.</string>
+</resources>

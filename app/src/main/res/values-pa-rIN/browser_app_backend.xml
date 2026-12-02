@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="browser_app_backend_title">ਕੀ ਇਸ ਸ਼ੁਰੂਆਤੀ ਸਕ੍ਰਿਪਟ ਨੂੰ Termux ਵਿੱਚ ਚੱਲਣ ਦੇਣਾ ਹੈ?</string>
+    <string name="browser_app_backend_scope">ਇਹ ਐਪ ਖੋਲ੍ਹਣ ’ਤੇ ਹੇਠਾਂ ਦਿੱਤੀ ਸਕ੍ਰਿਪਟ ਚੱਲਦੀ ਹੈ ਅਤੇ ਤੁਹਾਡੇ Termux ਕਾਰਜ-ਖੇਤਰ ਤੱਕ ਪਹੁੰਚ ਕਰ ਸਕਦੀ ਹੈ। ਐਪ ਵਿਊਅਰ ਬੰਦ ਕਰਨ ਨਾਲ ਅਗਲੇ ਪਾਸੇ ਚੱਲ ਰਿਹਾ ਇਸ ਦਾ ਬੈਕਐਂਡ ਬੰਦ ਹੋ ਜਾਂਦਾ ਹੈ।\n\nਲੂਪਬੈਕ ਪੋਰਟ: %1$s\n\n%2$s</string>
+    <string name="browser_app_backend_no_port">ਕੋਈ ਨਹੀਂ</string>
+    <string name="browser_app_backend_run">ਇਜਾਜ਼ਤ ਦਿਓ ਅਤੇ ਚਲਾਓ</string>
+    <string name="browser_app_backend_unavailable">Termux ਬੈਕਐਂਡ ਸ਼ੁਰੂ ਨਹੀਂ ਹੋ ਸਕਿਆ ਜਾਂ ਬੰਦ ਹੋ ਗਿਆ ਹੈ। ਜਾਂਚੋ ਕਿ Termux ਚਾਲੂ ਹੈ, ਬਾਹਰੀ ਐਪਾਂ ਨੂੰ ਇਜਾਜ਼ਤ ਦਿੰਦਾ ਹੈ ਅਤੇ Control ਕੋਲ Termux ਕਮਾਂਡਾਂ ਚਲਾਉਣ ਦੀ ਇਜਾਜ਼ਤ ਹੈ। ਫਿਰ ਇਹ ਐਪ ਦੁਬਾਰਾ ਖੋਲ੍ਹੋ।</string>
+</resources>

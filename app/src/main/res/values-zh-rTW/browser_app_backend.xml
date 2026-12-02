@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="browser_app_backend_title">允許在 Termux 中執行這個啟動指令碼嗎？</string>
+    <string name="browser_app_backend_scope">開啟這個應用程式時，系統會執行下列指令碼，並允許它存取你的 Termux 工作區。關閉應用程式檢視器後，在前景執行的後端服務就會停止。\n\n迴路連接埠：%1$s\n\n%2$s</string>
+    <string name="browser_app_backend_no_port">無</string>
+    <string name="browser_app_backend_run">允許並執行</string>
+    <string name="browser_app_backend_unavailable">Termux 後端服務無法啟動或已停止。請確認 Termux 已啟用並允許外部應用程式存取，且 Control 有權執行 Termux 指令，然後重新開啟這個應用程式。</string>
+</resources>

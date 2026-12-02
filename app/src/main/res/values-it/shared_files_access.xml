@@ -1,0 +1,4 @@
+<resources>
+    <string name="rc_shared_files_access">Accesso allo spazio di archiviazione condiviso</string>
+    <string name="rc_shared_files_access_detail">Consenti a Control di leggere e scrivere file condivisi su questo dispositivo.</string>
+</resources>

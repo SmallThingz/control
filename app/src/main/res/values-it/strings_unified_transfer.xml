@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rc_unified_export">Esporta</string>
+    <string name="rc_unified_export_detail">Salva i dati dell’app e del browser in un unico ZIP</string>
+    <string name="rc_unified_export_warning">Le schede del browser verranno chiuse. Il backup includerà le impostazioni trasferibili, le credenziali, i token del tunnel, le competenze, la memoria, gli argomenti, i file di integrazione salvati, le app locali, la cronologia e le impostazioni del browser e i dati del profilo disponibili, inclusi cookie e accessi. I dati in uso o legati al dispositivo potrebbero mancare. Le sessioni e lo spazio di archiviazione DOM delle app locali restano in questa installazione. Chiunque disponga dello ZIP non crittografato potrebbe usare le credenziali che contiene. Conservalo in un luogo privato.</string>
+    <string name="rc_unified_export_saved">Backup salvato. Potrebbero mancare dati del browser in uso o legati al dispositivo. Conserva lo ZIP in un luogo privato.</string>
+    <string name="rc_unified_export_partial">Backup salvato. Mancano alcuni dati del browser. Conserva lo ZIP in un luogo privato.</string>
+    <string name="rc_unified_import_detail">Scegli un backup completo o un backup precedente dell’app, del browser o delle impostazioni</string>
+    <string name="rc_unified_import_title">Importare il backup?</string>
+    <string name="rc_unified_import_warning">Le schede del browser verranno chiuse. Il contenuto dello ZIP sostituirà le impostazioni trasferibili, le credenziali, le competenze, la memoria, gli argomenti, i file di integrazione salvati, i file delle app locali, la cronologia del browser, le impostazioni dei siti e il profilo del browser. Le sessioni e lo spazio di archiviazione DOM delle app locali sono specifici di ogni installazione. Se il browser è già stato avviato, arresta completamente Control e riaprilo per terminare. Importa solo backup attendibili.</string>
+    <string name="rc_unified_import_ready">Backup pronto. Arresta completamente Control e riaprilo per ripristinare i dati dell’app e del browser.</string>
+</resources>
