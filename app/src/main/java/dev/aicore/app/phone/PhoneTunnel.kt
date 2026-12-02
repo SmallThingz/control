@@ -276,9 +276,10 @@ internal object PhoneTunnel {
 
     private fun cleanupQuick(run: QuickRun, attempt: QuickAttempt) {
         if (quick.get() !== run || run.attempt !== attempt) return
-        val phase = run.link.close(requested = false)
         attempt.failed.set(true)
         runCatching { attempt.lease.closeGate() }
+        val rateLimited = !run.link.phase.closing && attempt.child?.rateLimitedAfterExitDrain() == true
+        val phase = run.link.close(requested = false, rateLimited = rateLimited)
         attempt.child?.closeOutput()
         publishQuick(run, attempt, State.DISCONNECTED, null)
         // Keep the closed listener's ports reserved until the old connector and

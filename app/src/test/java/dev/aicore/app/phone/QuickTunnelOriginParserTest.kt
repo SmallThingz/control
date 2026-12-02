@@ -12,6 +12,8 @@ import org.junit.Test
  */
 class QuickTunnelOriginParserTest {
     private val announcement = "Your quick Tunnel has been created! Visit it at (it may take some time to be reachable):"
+    private val rateLimitStatus = "quick tunnel provisioning failed with status 429"
+    private val rateLimitLine = "$rateLimitStatus: [10000] Tunnelstore request failed"
     private val origin = "https://bounded-fixture.trycloudflare.com"
     private fun record(message: String) = JSONObject().put("level", "info").put("message", message).toString() + "\n"
 
@@ -26,6 +28,44 @@ class QuickTunnelOriginParserTest {
     @Test fun pinnedUnprotectedRowsAreAcceptedAcrossEveryByteBoundary() {
         val parser = QuickTunnelOriginParser()
         startup(origin).forEach { parser.accept(byteArrayOf(it)) }
+        parser.finish()
+        assertEquals(origin, parser.origin)
+        assertNull(parser.failure)
+    }
+
+    @Test fun statusOnly429IsRecognizedAcrossSplitReads() = assertRateLimited(rateLimitStatus)
+
+    @Test fun provisioning429WithProviderDetailIsRecognizedAcrossSplitReads() {
+        assertRateLimited(rateLimitLine)
+        assertRateLimited("$rateLimitStatus: [42] other provider detail $origin")
+    }
+
+    private fun assertRateLimited(diagnostic: String) {
+        for (ending in listOf("\n", "\r\n", "")) {
+            val parser = QuickTunnelOriginParser()
+            val output = record("Requesting new quick Tunnel on trycloudflare.com...") + diagnostic + ending
+            output.toByteArray().forEach { parser.accept(byteArrayOf(it)) }
+            parser.finish()
+            assertEquals(diagnostic, "RATE_LIMITED", parser.failure?.name)
+            assertNull(parser.origin)
+        }
+    }
+
+    @Test fun unrelatedOrIncompleteDiagnosticsDoNotIdentifyRateLimiting() {
+        for (line in listOf(rateLimitLine.replace("429", "503"), rateLimitLine.replace("429", "4290"),
+            "unrelated $rateLimitLine", "$rateLimitStatus extra", record(rateLimitLine), rateLimitStatus.dropLast(1))) {
+            val parser = QuickTunnelOriginParser()
+            parser.accept((line + "\n").toByteArray())
+            parser.finish()
+            assertEquals(line, QuickTunnelOriginParser.Failure.NO_ORIGIN, parser.failure)
+            assertNull(parser.origin)
+        }
+    }
+
+    @Test fun provisioningDiagnosticAfterDiscoveryLeavesEstablishedOriginAlone() {
+        val parser = QuickTunnelOriginParser()
+        parser.accept(startup(origin))
+        parser.accept((rateLimitLine + "\n").toByteArray())
         parser.finish()
         assertEquals(origin, parser.origin)
         assertNull(parser.failure)

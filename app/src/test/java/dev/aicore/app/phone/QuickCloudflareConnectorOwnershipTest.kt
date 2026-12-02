@@ -10,14 +10,13 @@ import java.nio.file.Files
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
-/** Controlled Error injection only: no Android Context, child OS process, tunnel or heap exhaustion. */
+/** Exercises connector monitors with an owned in-memory process on the host JVM. */
 class QuickCloudflareConnectorOwnershipTest {
-    private class OwnedProcess : Process() {
-        var alive = true
+    private class OwnedProcess(private val input: InputStream = ByteArrayInputStream(byteArrayOf())) : Process() {
+        @Volatile var alive = true
         var allowTermination = true
         var destroyCalls = 0
         var streamFailure: Throwable? = null
-        private val input = ByteArrayInputStream(byteArrayOf())
         private val error = ByteArrayInputStream(byteArrayOf())
         private val output = ByteArrayOutputStream()
         override fun getInputStream(): InputStream {
@@ -43,6 +42,42 @@ class QuickCloudflareConnectorOwnershipTest {
     private fun withDirectory(body: (File) -> Unit) {
         val directory = Files.createTempDirectory("quick-ownership-test-").toFile()
         try { body(directory) } finally { directory.deleteRecursively() }
+    }
+
+    @Test fun bufferedProvisioningFailureSurvivesBothReaderAndExitWaiterWinning() {
+        val diagnostic = "quick tunnel provisioning failed with status 429: [10000] Tunnelstore request failed"
+        for (exitFirst in listOf(false, true)) withDirectory { directory ->
+            // cloudflared has exited. Its final diagnostic remains in the pipe, including at EOF.
+            val process = OwnedProcess(diagnostic.byteInputStream()).apply { alive = false }
+            val events = mutableListOf<QuickCloudflareConnector.Event>()
+            val monitors = mutableMapOf<String, Thread>()
+            val child = QuickCloudflareConnector.launchOwned(directory, 23456, 7,
+                { _, event -> synchronized(events) { events.add(event) } }, spawn = { process },
+                startMonitor = { monitors[it.name] = it })
+            val reader = monitors.getValue("control-quick-output")
+            val waiter = monitors.getValue("control-quick-exit")
+            try {
+                val first = if (exitFirst) waiter else reader
+                val second = if (exitFirst) reader else waiter
+                first.start()
+                first.join(2000)
+                assertFalse(first.isAlive)
+                val failure = events.single() as QuickCloudflareConnector.Event.Failed
+                assertSame(child, failure.child)
+                val expected = if (exitFirst) QuickCloudflareConnector.Failure.PROCESS_EXITED
+                    else QuickCloudflareConnector.Failure.RATE_LIMITED
+                assertEquals(expected, failure.reason)
+
+                second.start()
+                assertTrue(child.rateLimitedAfterExitDrain())
+                child.closeOutput()
+                assertTrue(child.terminateAndReap(2000))
+                assertEquals(1, events.size)
+                assertFalse(directory.exists())
+            } finally {
+                child.terminateAndReap(2000)
+            }
+        }
     }
 
     @Test fun monitorConstructionErrorNeverSpawnsAChild() {

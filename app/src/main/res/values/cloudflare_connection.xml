@@ -6,4 +6,5 @@
     <string name="rc_cloudflare_quick_help">Start a session to create a temporary Cloudflare link without an account or domain. The address changes each session. Temporary links are for short-lived use and do not support server-sent event streams.</string>
     <string name="rc_cloudflare_quick_connect">Add the session’s HTTPS MCP address in ChatGPT Plugins, then review the connection request in Control. The link stops working when the session ends.</string>
     <string name="rc_cloudflare_quick_start_failed">The temporary Cloudflare link didn’t become available. Check your internet connection and try Start again later.</string>
+    <string name="rc_cloudflare_quick_rate_limited">Cloudflare is rate limiting temporary link requests. Try Start again later.</string>
 </resources>

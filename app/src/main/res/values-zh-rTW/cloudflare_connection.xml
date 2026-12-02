@@ -6,4 +6,5 @@
     <string name="rc_cloudflare_quick_help">啟動工作階段即可建立暫時的 Cloudflare 連結，無須帳戶或網域。位址會隨每次工作階段變更。暫時連結適合短期使用，不支援伺服器傳送事件串流。</string>
     <string name="rc_cloudflare_quick_start_failed">Cloudflare 暫時連結未能就緒。請檢查網路連線，稍後再試著啟動工作階段。</string>
     <string name="rc_cloudflare_quick_connect">在 ChatGPT 的 Plugins 中新增工作階段的 HTTPS MCP 位址，然後在 Control 中檢視連線請求。工作階段結束後，連結就會失效。</string>
+    <string name="rc_cloudflare_quick_rate_limited">Cloudflare 正在限制暫時連結的建立要求。請稍後再試。</string>
 </resources>

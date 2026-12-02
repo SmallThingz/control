@@ -6,4 +6,5 @@
     <string name="rc_cloudflare_quick_help">Hesap veya alan adı olmadan geçici bir Cloudflare bağlantısı oluşturmak için bir oturum başlatın. Adres her oturumda değişir. Geçici bağlantılar kısa süreli kullanım içindir ve sunucudan gönderilen olay akışlarını desteklemez.</string>
     <string name="rc_cloudflare_quick_start_failed">Geçici Cloudflare bağlantısı kullanıma hazır hale gelmedi. İnternet bağlantınızı kontrol edin ve oturumu daha sonra yeniden başlatmayı deneyin.</string>
     <string name="rc_cloudflare_quick_connect">Oturumun HTTPS MCP adresini ChatGPT’nin Plugins bölümüne ekleyin, ardından Control’de bağlantı isteğini inceleyin. Oturum sona erdiğinde bağlantı çalışmayı durdurur.</string>
+    <string name="rc_cloudflare_quick_rate_limited">Cloudflare geçici bağlantı isteklerini sınırlıyor. Daha sonra yeniden başlatmayı deneyin.</string>
 </resources>

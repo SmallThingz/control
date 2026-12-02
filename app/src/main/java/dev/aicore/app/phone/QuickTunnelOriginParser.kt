@@ -11,7 +11,7 @@ import java.nio.charset.CodingErrorAction
  * One instance belongs to one child and is fed by its single output reader.
  */
 internal class QuickTunnelOriginParser {
-    enum class Failure { LINE_TOO_LONG, OUTPUT_LIMIT, INVALID_RECORD, INVALID_ORIGIN, CONFLICTING_ORIGIN, NO_ORIGIN }
+    enum class Failure { LINE_TOO_LONG, OUTPUT_LIMIT, INVALID_RECORD, INVALID_ORIGIN, CONFLICTING_ORIGIN, NO_ORIGIN, RATE_LIMITED }
 
     var origin: String? = null
         private set
@@ -56,25 +56,30 @@ internal class QuickTunnelOriginParser {
     }
 
     fun finish() {
-        // A partial final line cannot establish an endpoint.
+        // EOF can terminate a provisioning diagnostic, but cannot establish an endpoint.
+        if (!finished && origin == null && failure == null && length > 0) consumeLine(terminated = false)
         if (origin == null && failure == null) failure = Failure.NO_ORIGIN
         line.fill(0)
         length = 0
         finished = true
     }
 
-    private fun consumeLine() {
+    private fun consumeLine(terminated: Boolean = true) {
         val size = if (length > 0 && line[length - 1] == 13.toByte()) length - 1 else length
         if (size == 0) return
         val text = try {
             Charsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT)
                 .onUnmappableCharacter(CodingErrorAction.REPORT).decode(ByteBuffer.wrap(line, 0, size)).toString()
         } catch (_: Exception) {
-            failure = Failure.INVALID_RECORD
+            if (terminated) failure = Failure.INVALID_RECORD
+            return
+        }
+        if (origin == null && rateLimitLine.matches(text)) {
+            failure = Failure.RATE_LIMITED
             return
         }
         // Non-JSON runtime diagnostics are not endpoint evidence. Never pass them to a callback.
-        if (!text.startsWith('{')) return
+        if (!terminated || !text.startsWith('{')) return
         val record = try {
             val parser = JSONTokener(text)
             val value = parser.nextValue() as? JSONObject ?: return
@@ -106,6 +111,7 @@ internal class QuickTunnelOriginParser {
     }
 
     companion object {
+        private val rateLimitLine = Regex("""quick tunnel provisioning failed with status 429(?:: .+)?""")
         const val MAX_LINE_BYTES = 4096
         const val MAX_DISCOVERY_BYTES = 256 * 1024
         private const val ANNOUNCEMENT = "Your quick Tunnel has been created! Visit it at (it may take some time to be reachable):"

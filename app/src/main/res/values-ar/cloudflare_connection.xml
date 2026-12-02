@@ -6,4 +6,5 @@
     <string name="rc_cloudflare_quick_help">ابدأ جلسة لإنشاء رابط Cloudflare مؤقت دون حساب أو نطاق. يتغير العنوان مع كل جلسة. الروابط المؤقتة مخصصة للاستخدام لفترة قصيرة ولا تدعم تدفقات الأحداث المرسلة من الخادم.</string>
     <string name="rc_cloudflare_quick_start_failed">لم يصبح رابط Cloudflare المؤقت متاحًا. تحقّق من اتصالك بالإنترنت وحاول بدء الجلسة مرة أخرى لاحقًا.</string>
     <string name="rc_cloudflare_quick_connect">أضف عنوان HTTPS MCP للجلسة في قسم Plugins في ChatGPT، ثم راجع طلب الاتصال في Control. يتوقف الرابط عن العمل عند انتهاء الجلسة.</string>
+    <string name="rc_cloudflare_quick_rate_limited">يفرض Cloudflare حدًا على طلبات الروابط المؤقتة. حاول البدء مرة أخرى لاحقًا.</string>
 </resources>

@@ -16,6 +16,25 @@ class QuickLinkProgressTest {
         assertEquals(failed, link.close(requested = false))
     }
 
+    @Test fun rateLimitedCreationKeepsItsFeedbackThroughCleanupAndRejectsLateReadiness() {
+        val link = QuickLinkProgress()
+        val limited = link.close(requested = false, rateLimited = true)
+        assertEquals(QuickLinkPhase.RATE_LIMITED, limited)
+        assertEquals(R.string.rc_cloudflare_quick_rate_limited, limited.feedbackResource)
+        assertFalse(link.markReady())
+        assertEquals(limited, link.close(requested = true))
+        assertEquals(limited, link.close(requested = false))
+    }
+
+    @Test fun rateLimitEvidencePreservesExplicitStopAndPostReadyLoss() {
+        val stopped = QuickLinkProgress()
+        assertEquals(QuickLinkPhase.STOP_REQUESTED, stopped.close(requested = true, rateLimited = true))
+        assertEquals(QuickLinkPhase.STOP_REQUESTED, stopped.close(requested = false, rateLimited = true))
+        val ready = QuickLinkProgress()
+        assertTrue(ready.markReady())
+        assertEquals(QuickLinkPhase.CONNECTION_LOST, ready.close(requested = false, rateLimited = true))
+    }
+
     @Test fun explicitStopStaysQuietEvenIfAChildFailureArrivesDuringCleanup() {
         for (alreadyReady in listOf(false, true)) {
             val link = QuickLinkProgress()

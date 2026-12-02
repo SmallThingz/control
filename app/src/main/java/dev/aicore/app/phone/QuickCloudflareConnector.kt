@@ -35,7 +35,7 @@ internal object QuickCloudflareConnector {
     enum class Failure {
         PROCESS_EXITED, DISCOVERY_TIMEOUT, LINE_TOO_LONG, OUTPUT_LIMIT, INVALID_RECORD,
         INVALID_ORIGIN, CONFLICTING_ORIGIN, NO_ORIGIN, OUTPUT_CLOSED, OUTPUT_READ_FAILED,
-        MONITOR_FAILED, CALLBACK_FAILED,
+        MONITOR_FAILED, CALLBACK_FAILED, RATE_LIMITED,
     }
 
     sealed class Event {
@@ -135,6 +135,7 @@ internal object QuickCloudflareConnector {
         private val closing = AtomicBoolean(false)
         private val failed = AtomicBoolean(false)
         private val discovered = AtomicBoolean(false)
+        @Volatile private var rateLimited = false
         private var startedNanos = 0L
         private var output: InputStream? = null
         // Failure reporting itself must not allocate an event after a monitor allocation failure.
@@ -173,7 +174,12 @@ internal object QuickCloudflareConnector {
                     }
                 }
                 parser.finish()
-                if (!closing.get()) fail(if (!isAlive) Failure.PROCESS_EXITED else if (parser.failure != null) Failure.NO_ORIGIN else Failure.OUTPUT_CLOSED)
+                if (!closing.get()) fail(when {
+                    parser.failure == QuickTunnelOriginParser.Failure.RATE_LIMITED -> Failure.RATE_LIMITED
+                    !isAlive -> Failure.PROCESS_EXITED
+                    parser.failure != null -> Failure.NO_ORIGIN
+                    else -> Failure.OUTPUT_CLOSED
+                })
             } catch (_: Exception) {
                 if (!closing.get()) fail(Failure.OUTPUT_READ_FAILED)
             } finally {
@@ -200,6 +206,8 @@ internal object QuickCloudflareConnector {
         }
 
         private fun fail(reason: Failure) {
+            // The exit waiter can already have revoked the lease while this line was buffered.
+            if (reason == Failure.RATE_LIMITED) rateLimited = true
             if (closing.get() || !failed.compareAndSet(false, true)) return
             try {
                 // The consumer closes the captured native gate HERE, not later on its worker.
@@ -208,8 +216,21 @@ internal object QuickCloudflareConnector {
                 // Never log callback details or raw process output. Force termination below; the
                 // PhoneTunnel owner also observes isAlive and retains responsibility for cleanup.
             } finally {
-                runCatching { process.destroyForcibly() }
+                // Destroy can close the pipe, including unread output from an already exited child.
+                runCatching { if (process.isAlive) process.destroyForcibly() }
             }
+        }
+
+        /** Called on the tunnel worker after gate revocation, before closing the output pipe. */
+        fun rateLimitedAfterExitDrain(): Boolean {
+            if (!isAlive && !discovered.get() && !rateLimited && !closing.get()) {
+                try {
+                    reader.join(EXIT_DRAIN_MILLIS)
+                } catch (_: InterruptedException) {
+                    Thread.currentThread().interrupt()
+                }
+            }
+            return rateLimited
         }
 
         /** Only after the consumer has synchronously closed its native gate. */
@@ -282,5 +303,6 @@ internal object QuickCloudflareConnector {
     }
 
     private const val DISCOVERY_TIMEOUT_MILLIS = 60_000L
+    private const val EXIT_DRAIN_MILLIS = 1_000L
     private const val MAX_REAP_MILLIS = 2_000L
 }

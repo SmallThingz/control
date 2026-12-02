@@ -6,4 +6,5 @@
     <string name="rc_cloudflare_quick_help">Starte eine Sitzung, um ohne Konto oder Domain einen temporären Cloudflare-Link zu erstellen. Die Adresse ändert sich bei jeder Sitzung. Temporäre Links sind für die kurzzeitige Nutzung gedacht und unterstützen keine vom Server gesendeten Ereignisstreams.</string>
     <string name="rc_cloudflare_quick_start_failed">Der temporäre Cloudflare-Link wurde nicht verfügbar. Prüfe deine Internetverbindung und versuche später erneut, die Sitzung zu starten.</string>
     <string name="rc_cloudflare_quick_connect">Füge die HTTPS-MCP-Adresse der Sitzung unter Plugins in ChatGPT hinzu und prüfe dann die Verbindungsanfrage in Control. Der Link funktioniert nicht mehr, sobald die Sitzung endet.</string>
+    <string name="rc_cloudflare_quick_rate_limited">Cloudflare begrenzt derzeit Anfragen für temporäre Links. Versuche es später erneut.</string>
 </resources>
