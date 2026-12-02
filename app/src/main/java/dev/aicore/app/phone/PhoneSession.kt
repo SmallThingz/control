@@ -1665,8 +1665,17 @@ internal class PhoneSession(
             if (optString("op") == "cd") put("cwd", destination.route.root)
         } else file
         fun launch(request: JSONObject, stopAt: Long, transfer: PhoneBinaryTransfer? = null) {
-            val command = PhoneFiles.command(app, action.target, uid, request, stopAt, binaryTransfer = transfer != null, route = destination.route)
+            val route = destination.route
+            var scratch: ControlFileScratch? = null
+            val command = try {
+                if (ControlFileScratch.required(uid, route?.scope, request.optString("op"), request.optString("kind"))) {
+                    scratch = ControlFileScratch.create(app.filesDir, requireNotNull(route), destination.path)
+                }
+                PhoneFiles.command(app, action.target, uid, request, stopAt, binaryTransfer = transfer != null,
+                    route = route, scratch = scratch)
+            } catch (_: Exception) { null }
             if (command == null) {
+                scratch?.release()
                 transfer?.cancel()
                 result(action.id, "unavailable")
                 return
@@ -1680,13 +1689,12 @@ internal class PhoneSession(
                 if (transfer == null) deliver(parsed)
                 else transfer.finish(parsed) { verified -> main.post { if (sessionActive()) deliver(verified) } }
             }
-            execution.runShell(action.target, command, uid, stopAt, operationAllowed) { finished ->
-                val parsed = PhoneFiles.receipt(finished, uid)
+            fun onFinished(finished: ShellResult) {
+                val parsed = if (scratch?.release() == false) ShellResult("unknown") else PhoneFiles.receipt(finished, uid)
                 fun complete(checked: ShellResult) {
                     if (checked.outcome != "completed" || checked.report?.optString("status") != "ok") transfer?.cancel()
                     finish(checked)
                 }
-                val route = destination.route
                 val op = request.optString("op")
                 val publishes = op == "write" || op == "patch" ||
                     (op == "transfer" && request.optString("kind") == "upload")
@@ -1698,6 +1706,13 @@ internal class PhoneSession(
                         main.post { complete(if (readable) parsed else ShellResult("unknown")) }
                     }
                 } else complete(parsed)
+            }
+            try {
+                execution.runShell(action.target, command, uid, stopAt, operationAllowed, ::onFinished)
+            } catch (_: RuntimeException) {
+                scratch?.release()
+                transfer?.cancel()
+                finish(ShellResult("unknown"))
             }
         }
         if (file.optString("op") != "transfer") {

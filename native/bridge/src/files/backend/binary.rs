@@ -57,10 +57,14 @@ pub(super) fn transfer(
                     Some((old, before))
                 }
             };
-            let mut stage = StagedFile::create(&parent)?;
+            let mut stage = StagedFile::for_publication(&parent, route)?;
             let result = receive(&mut stream, &mut stage.file, kind.limit(), deadline)?;
             stage_metadata(route, original.as_ref().map(|(f, m)| (f, m)), &stage.file)?;
             stage.file.sync_all()?;
+            let ready = route
+                .and_then(|r| r.scratch.as_ref())
+                .map(|_| stage.file.metadata())
+                .transpose()?;
             check_deadline(deadline)?;
             stream.write_all(&[2])?;
             let mut commit = [0];
@@ -73,6 +77,11 @@ pub(super) fn transfer(
                 &parent,
                 path.parent().ok_or(FileError::WrongFileType)?,
             )?;
+            if let Some(ready) = ready {
+                if !same_metadata(&ready, &stage.file.metadata()?) {
+                    return Err(FileError::Changed);
+                }
+            }
             if let Some((_, metadata)) = original {
                 commit_replacement(&parent, stage, &name, &metadata, deadline)?;
             } else {
@@ -128,7 +137,7 @@ pub(super) fn hash_existing(
     }
 }
 
-fn receive(
+pub(super) fn receive(
     input: &mut impl Read,
     output: &mut impl Write,
     limit: u64,

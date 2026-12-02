@@ -180,6 +180,15 @@
   public smallthingz.ui.components.NativeGroupLayout getView();
   public android.view.View noticeView(smallthingz.ui.reverb.ReverbPermissionOnboardingKind);
 }
+-keep class dev.aicore.app.phone.ControlFileScratch {
+  dev.aicore.app.phone.ControlFileScratch$Companion Companion;
+  public org.json.JSONObject frame();
+  public boolean release();
+}
+-keep class dev.aicore.app.phone.ControlFileScratch$Companion {
+  public boolean required(int, java.lang.String, java.lang.String, java.lang.String);
+  public dev.aicore.app.phone.ControlFileScratch create(java.io.File, dev.aicore.app.phone.PhoneFileRoute, java.lang.String);
+}
 -keep class dev.aicore.app.phone.PhoneFileRoute {
   public <init>(java.lang.String, java.lang.String);
   public java.lang.String getRoot();

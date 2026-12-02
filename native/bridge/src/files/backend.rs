@@ -42,6 +42,28 @@ struct HelperRoute {
     root: String,
     owner_uid: u32,
     owner_gid: u32,
+    scratch: Option<AppScratch>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct AppScratch {
+    name: String,
+    parent_dev: u64,
+    parent_ino: u64,
+    dev: u64,
+    ino: u64,
+}
+
+impl AppScratch {
+    fn valid_name(&self) -> bool {
+        self.name.strip_prefix(".rc-file-").is_some_and(|id| {
+            id.len() == 32
+                && id
+                    .bytes()
+                    .all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f'))
+        })
+    }
 }
 
 impl HelperRoute {
@@ -66,6 +88,17 @@ impl HelperRoute {
                     ..
                 }
         );
+        let needs_scratch = self.scope == "control"
+            && uid == 0
+            && mutation
+            && !matches!(file, FileRequest::Delete { .. });
+        if self.scratch.is_some() != needs_scratch
+            || self.scratch.as_ref().is_some_and(|s| {
+                !s.valid_name() || path.rsplit('/').next() == Some(s.name.as_str())
+            })
+        {
+            return Err(FileError::PermissionDenied);
+        }
         if let FileRequest::Cd { cwd, .. } = file {
             self.validate(
                 &FileRequest::List {
@@ -210,13 +243,6 @@ fn stage_metadata(
             validate_control_reader(route, source)?;
         }
         preserve_metadata(source, metadata, stage)?;
-    } else if let Some(route) = control {
-        let fd = stage.as_raw_fd();
-        if unsafe { libc::fchown(fd, route.owner_uid, route.owner_gid) } != 0
-            || unsafe { libc::fchmod(fd, 0o600) } != 0
-        {
-            return Err(io::Error::last_os_error().into());
-        }
     }
     if let Some(route) = control {
         validate_control_reader(route, stage)?;
@@ -782,6 +808,57 @@ struct StagedFile<'a> {
 }
 
 impl<'a> StagedFile<'a> {
+    fn for_publication(
+        directory: &'a File,
+        route: Option<&HelperRoute>,
+    ) -> Result<Self, FileError> {
+        let Some(route) = root_control(route) else {
+            return Self::create(directory);
+        };
+        let scratch = route.scratch.as_ref().ok_or(FileError::PermissionDenied)?;
+        Self::open_app_scratch(directory, route, scratch)
+    }
+
+    fn open_app_scratch(
+        directory: &'a File,
+        route: &HelperRoute,
+        scratch: &AppScratch,
+    ) -> Result<Self, FileError> {
+        let parent = directory.metadata()?;
+        if !scratch.valid_name()
+            || (parent.dev(), parent.ino()) != (scratch.parent_dev, scratch.parent_ino)
+        {
+            return Err(FileError::Changed);
+        }
+        let name = CString::new(scratch.name.as_str()).map_err(|_| FileError::WrongFileType)?;
+        let dir = directory.as_raw_fd();
+        let verify = |metadata: Metadata| {
+            if (metadata.dev(), metadata.ino()) != (scratch.dev, scratch.ino)
+                || !metadata.is_file()
+                || metadata.nlink() != 1
+                || metadata.len() != 0
+                || (metadata.uid(), metadata.gid()) != (route.owner_uid, route.owner_gid)
+                || metadata.mode() & 0o7777 != 0o600
+            {
+                return Err(FileError::MetadataUnsupported);
+            }
+            Ok(())
+        };
+        // Inspect the entry without opening devices, then independently check the
+        // writable descriptor. Never create, truncate, chown or relabel it.
+        verify(open_at(dir, &name, libc::O_PATH, 0)?.metadata()?)?;
+        let file = open_at(dir, &name, libc::O_WRONLY, 0)?;
+        verify(file.metadata()?)?;
+        validate_control_reader(route, &file)?;
+        let stage = Self {
+            file,
+            directory,
+            name: Some(name),
+        };
+        stage.validate_named()?;
+        Ok(stage)
+    }
+
     fn create(directory: &'a File) -> Result<Self, FileError> {
         Self::create_for_identity(
             directory,
@@ -868,7 +945,10 @@ impl<'a> StagedFile<'a> {
                 .and_then(|file| file.metadata())
                 .map_err(|_| FileError::Changed)?;
             let original = self.file.metadata()?;
-            if original.dev() != current.dev() || original.ino() != current.ino() {
+            if original.dev() != current.dev()
+                || original.ino() != current.ino()
+                || original.nlink() != 1
+            {
                 return Err(FileError::Changed);
             }
         }
@@ -998,11 +1078,14 @@ fn mutate(
     if let Some(source) = source.as_ref().filter(|_| edited == original) {
         if let Some(route) = root_control(route) {
             validate_control_reader(route, source)?;
+            // The app supplied an exclusive stage for this request even when
+            // its guarded edit turns out to be a no-op.
+            drop(StagedFile::for_publication(&parent, Some(route))?);
         }
         return Ok(digest);
     }
     check_deadline(deadline)?;
-    let mut staged = StagedFile::create(&parent)?;
+    let mut staged = StagedFile::for_publication(&parent, route)?;
     staged.file.write_all(edited.as_bytes())?;
     stage_metadata(route, source.as_ref().zip(before.as_ref()), &staged.file)?;
     staged.file.sync_all()?;
@@ -1372,6 +1455,165 @@ mod tests {
         drop(inherited);
     }
 
+    fn scratch_binding(directory: &File, name: &str, file: &File) -> AppScratch {
+        let parent = directory.metadata().unwrap();
+        let inode = file.metadata().unwrap();
+        AppScratch {
+            name: name.into(),
+            parent_dev: parent.dev(),
+            parent_ino: parent.ino(),
+            dev: inode.dev(),
+            ino: inode.ino(),
+        }
+    }
+
+    #[test]
+    fn scratch_wire_is_private_to_root_control_publication() {
+        let root = "/data/user/0/app.smallthingz.control/files";
+        let mut route = HelperRoute {
+            scope: "control".into(),
+            root: root.into(),
+            owner_uid: 10123,
+            owner_gid: 10123,
+            scratch: None,
+        };
+        let write = FileRequest::Write {
+            path: format!("{root}/note"),
+            text: "new".into(),
+            expected_sha256: "missing".into(),
+        };
+        assert!(route.validate(&write, 0).is_err());
+        assert!(route.validate(&write, 10123).is_ok());
+        let valid = ".rc-file-0123456789abcdef0123456789abcdef";
+        route.scratch = Some(AppScratch {
+            name: valid.into(),
+            parent_dev: 1,
+            parent_ino: 2,
+            dev: 1,
+            ino: 3,
+        });
+        assert!(route.validate(&write, 0).is_ok());
+        assert!(route.validate(&write, 10123).is_err());
+        let delete = FileRequest::Delete {
+            path: write.path().into(),
+            expected_sha256: hash("old"),
+        };
+        assert!(route.validate(&delete, 0).is_err());
+        for name in ["../x", ".rc-file-ABCD", "note"] {
+            route.scratch.as_mut().unwrap().name = name.into();
+            assert!(route.validate(&write, 0).is_err());
+        }
+    }
+
+    #[test]
+    fn app_scratch_publication_keeps_the_verified_inode_for_text_and_binary() {
+        for binary_upload in [false, true] {
+            let sandbox = Sandbox::new();
+            let directory = open_directory(&sandbox.0, 0).unwrap();
+            let name = ".rc-file-0123456789abcdef0123456789abcdef";
+            let pinned = open_at(
+                directory.as_raw_fd(),
+                &CString::new(name).unwrap(),
+                libc::O_CREAT | libc::O_EXCL | libc::O_RDWR,
+                0o600,
+            )
+            .unwrap();
+            let binding = scratch_binding(&directory, name, &pinned);
+            let inode = pinned.metadata().unwrap();
+            let route = HelperRoute {
+                scope: "control".into(),
+                root: sandbox.0.to_str().unwrap().into(),
+                owner_uid: inode.uid(),
+                owner_gid: inode.gid(),
+                scratch: Some(binding),
+            };
+            let mut stage =
+                StagedFile::open_app_scratch(&directory, &route, route.scratch.as_ref().unwrap())
+                    .unwrap();
+            let bytes: &[u8] = if binary_upload { &[0, 255, 1] } else { b"text" };
+            if binary_upload {
+                let mut frame = (bytes.len() as u32).to_be_bytes().to_vec();
+                frame.extend_from_slice(bytes);
+                frame.extend_from_slice(&0u32.to_be_bytes());
+                frame.extend_from_slice(&Sha256::digest(bytes));
+                binary::receive(
+                    &mut frame.as_slice(),
+                    &mut stage.file,
+                    MAX_TRANSFER_BYTES,
+                    u64::MAX,
+                )
+                .unwrap();
+            } else {
+                stage.file.write_all(bytes).unwrap();
+            }
+            stage.file.sync_all().unwrap();
+            let dest = c"published";
+            if binary_upload {
+                fs::write(sandbox.path("published"), "old").unwrap();
+                let before = fs::metadata(sandbox.path("published")).unwrap();
+                commit_replacement(&directory, stage, dest, &before, u64::MAX).unwrap();
+            } else {
+                commit_missing(&directory, stage, dest, u64::MAX).unwrap();
+            }
+            let result = fs::metadata(sandbox.path("published")).unwrap();
+            assert_eq!((result.dev(), result.ino()), (inode.dev(), inode.ino()));
+            assert_eq!(fs::read(sandbox.path("published")).unwrap(), bytes);
+            assert!(!sandbox.0.join(name).exists());
+        }
+    }
+
+    #[test]
+    fn app_scratch_rejects_invalid_binding_before_modifying_an_inode() {
+        let sandbox = Sandbox::new();
+        let directory = open_directory(&sandbox.0, 0).unwrap();
+        let name = ".rc-file-0123456789abcdef0123456789abcdef";
+        let path = sandbox.0.join(name);
+        let pinned = open_at(
+            directory.as_raw_fd(),
+            &CString::new(name).unwrap(),
+            libc::O_CREAT | libc::O_EXCL | libc::O_RDWR,
+            0o600,
+        )
+        .unwrap();
+        let inode = pinned.metadata().unwrap();
+        let mut route = HelperRoute {
+            scope: "control".into(),
+            root: sandbox.0.to_str().unwrap().into(),
+            owner_uid: inode.uid(),
+            owner_gid: inode.gid(),
+            scratch: None,
+        };
+        let mut binding = scratch_binding(&directory, name, &pinned);
+        let rejected = |route: &HelperRoute, binding: &AppScratch| {
+            assert!(StagedFile::open_app_scratch(&directory, route, binding).is_err())
+        };
+        binding.parent_ino ^= 1;
+        rejected(&route, &binding);
+        binding.parent_ino ^= 1;
+        binding.ino ^= 1;
+        rejected(&route, &binding);
+        binding.ino ^= 1;
+        route.owner_uid ^= 1;
+        rejected(&route, &binding);
+        route.owner_uid ^= 1;
+        pinned
+            .set_permissions(fs::Permissions::from_mode(0o640))
+            .unwrap();
+        rejected(&route, &binding);
+        pinned
+            .set_permissions(fs::Permissions::from_mode(0o600))
+            .unwrap();
+        fs::hard_link(&path, sandbox.path("alias")).unwrap();
+        rejected(&route, &binding);
+        fs::remove_file(sandbox.path("alias")).unwrap();
+        fs::write(&path, "keep").unwrap();
+        rejected(&route, &binding);
+        fs::rename(&path, sandbox.path("original")).unwrap();
+        symlink(sandbox.path("original"), &path).unwrap();
+        rejected(&route, &binding);
+        assert_eq!(fs::read(&path).unwrap(), b"keep");
+    }
+
     #[test]
     fn private_reader_rejects_foreign_owned_or_owner_unreadable_file() {
         let scratch = Sandbox::new();
@@ -1382,6 +1624,7 @@ mod tests {
             root: scratch.0.to_str().unwrap().into(),
             owner_uid: uid ^ 1,
             owner_gid: uid,
+            scratch: None,
         };
         assert_eq!(
             validate_control_reader(&route, &file),
@@ -1410,6 +1653,13 @@ mod tests {
                 root: root.clone(),
                 owner_uid: 10123,
                 owner_gid: 10123,
+                scratch: Some(AppScratch {
+                    name: format!(".rc-file-{}", "0".repeat(32)),
+                    parent_dev: 1,
+                    parent_ino: 2,
+                    dev: 1,
+                    ino: 3,
+                }),
             };
             let write = |path| FileRequest::Write {
                 path,
@@ -1446,6 +1696,7 @@ mod tests {
             root: sandbox.path("").trim_end_matches('/').to_owned(),
             owner_uid: 10123,
             owner_gid: 10123,
+            scratch: None,
         };
         let context = project_context(&media, Some(&route), u64::MAX).unwrap();
         assert!(context.contains("inside"));
@@ -1461,6 +1712,7 @@ mod tests {
             root: "/storage/emulated/0".into(),
             owner_uid: 10123,
             owner_gid: 10123,
+            scratch: None,
         };
         let delete = |relative: &str| FileRequest::Delete {
             path: format!("/storage/emulated/0/{relative}"),
