@@ -223,7 +223,7 @@ public class PhoneHomeIntegrationsHostTest {
     private static View findAppsSwitch(View view, String label) {
         if (!view.isShown()) return null;
         var node = view.createAccessibilityNodeInfo();
-        if (node.isCheckable() && (label.equals(node.getContentDescription()) || label.equals(node.getText()))) return view;
+        if (node != null && node.isCheckable() && (label.equals(node.getContentDescription()) || label.equals(node.getText()))) return view;
         if (view instanceof ViewGroup group) {
             for (int i = 0; i < group.getChildCount(); i++) {
                 View match = findAppsSwitch(group.getChildAt(i), label);
@@ -441,9 +441,19 @@ public class PhoneHomeIntegrationsHostTest {
             if (stacked) {
                 pixels.eraseColor(Color.TRANSPARENT);
                 header.draw(new Canvas(pixels));
-                // The narrow LTR header's lower row is clear of actions at the midpoint.
-                for (int y = height - 12; y < height - 2; y++) for (int x = width / 2 - 1; x <= width / 2; x++)
-                    assertEquals("Toolbar fill continues below the top bar", reference.getPixel(x, y), pixels.getPixel(x, y));
+                // Sample the space outside the action groups in the stacked rows.
+                Rect navigation = localBounds(header, (View) action(header, R.string.browser_apps_title).getParent());
+                Rect settings = localBounds(header, (View) action(header, R.string.rc_settings_title).getParent().getParent());
+                int samples = 0;
+                for (int y = height - 12; y < height - 2; y++) {
+                    for (int x = 4; x < width - 4; x++) {
+                        if (navigation.contains(x, y) || settings.contains(x, y)) continue;
+                        assertEquals("Toolbar fill continues below the top bar at " + x + "," + y,
+                            reference.getPixel(x, y), pixels.getPixel(x, y));
+                        samples++;
+                    }
+                }
+                assertTrue("Stacked rows have exposed toolbar fill", samples >= 20);
             }
 
             header.showBrowser(false);

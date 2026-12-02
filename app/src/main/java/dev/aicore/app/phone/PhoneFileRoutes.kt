@@ -1,7 +1,6 @@
 package dev.aicore.app.phone
 
 import android.content.Context
-import android.os.Environment
 import android.system.Os
 import java.nio.file.Paths
 import org.json.JSONObject
@@ -95,14 +94,12 @@ internal data class PhoneFileRoutes(
     companion object {
         fun observe(context: Context, targets: Set<String>, rootVerified: Boolean): PhoneFileRoutes {
             val uid = Os.getuid()
-            val mounted = Environment.getExternalStorageState() in setOf(Environment.MEDIA_MOUNTED, Environment.MEDIA_MOUNTED_READ_ONLY)
-            val primary = Environment.getExternalStorageDirectory().absolutePath.takeIf {
-                mounted && it == "/storage/emulated/${uid / 100000}"
-            }
+            val volume = SharedFilesAccess.mountedPrimary(context)
+            val primary = volume?.absolutePath?.takeIf { it == "/storage/emulated/${uid / 100000}" }
             val termux = if ("termux" in targets && TermuxWorkspace.accessState(context) == "probe_required")
                 TermuxWorkspace.shellIdentity(context)?.takeIf { it != uid && it / 100000 == uid / 100000 && it % 100000 in 10000..19999 }
             else null
-            return PhoneFileRoutes(uid, context.filesDir.absolutePath, primary, SharedFilesAccess.granted(context),
+            return PhoneFileRoutes(uid, context.filesDir.absolutePath, primary, SharedFilesAccess.cardState(context, volume) == true,
                 termux, "root" in targets && rootVerified)
         }
     }

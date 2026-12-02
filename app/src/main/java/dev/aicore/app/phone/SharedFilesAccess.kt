@@ -5,6 +5,8 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Environment
+import android.os.storage.StorageManager
+import java.io.File
 
 internal object SharedFilesAccess {
     val legacyPermissions = listOf(Manifest.permission.READ_EXTERNAL_STORAGE, Manifest.permission.WRITE_EXTERNAL_STORAGE)
@@ -16,9 +18,30 @@ internal object SharedFilesAccess {
         context.checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED
     }
 
-    fun cardState(context: Context): Boolean? = state(Build.VERSION.SDK_INT,
-        manager = { Environment.isExternalStorageManager() }, legacy = ::legacyAvailable,
-        storageGrants = { missingLegacy(context).isEmpty() })
+    fun mountedPrimary(context: Context): File? = try {
+        val volume = context.getSystemService(StorageManager::class.java)?.storageVolumes?.firstOrNull { it.isPrimary }
+        when {
+            volume == null -> null
+            volume.state != Environment.MEDIA_MOUNTED && volume.state != Environment.MEDIA_MOUNTED_READ_ONLY -> null
+            Build.VERSION.SDK_INT >= 30 -> volume.directory
+            else -> Environment.getExternalStorageDirectory()
+        }
+    } catch (_: RuntimeException) {
+        null
+    }
+
+    fun cardState(context: Context) = cardState(context, mountedPrimary(context))
+
+    fun cardState(context: Context, primary: File?): Boolean? {
+        if (primary == null) return null
+        // The volume can disappear between enumeration and the OS permission query.
+        return try {
+            state(Build.VERSION.SDK_INT, manager = { Environment.isExternalStorageManager(primary) },
+                legacy = ::legacyAvailable, storageGrants = { missingLegacy(context).isEmpty() })
+        } catch (_: RuntimeException) {
+            null
+        }
+    }
 
     fun state(sdk: Int, manager: () -> Boolean, legacy: () -> Boolean, storageGrants: () -> Boolean): Boolean? =
         when {
