@@ -36,7 +36,8 @@ internal object SharedFilesAccess {
         if (primary == null) return null
         // The volume can disappear between enumeration and the OS permission query.
         return try {
-            state(Build.VERSION.SDK_INT, manager = { Environment.isExternalStorageManager(primary) },
+            state(Build.VERSION.SDK_INT,
+                manager = { Build.VERSION.SDK_INT >= 30 && Environment.isExternalStorageManager(primary) },
                 legacy = ::legacyAvailable, storageGrants = { missingLegacy(context).isEmpty() })
         } catch (_: RuntimeException) {
             null
