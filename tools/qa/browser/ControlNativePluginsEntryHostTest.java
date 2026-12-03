@@ -1682,6 +1682,292 @@ public class ControlNativePluginsEntryHostTest {
         }
     }
 
+    @Test
+    @Config(qualifiers = "en-rUS-w380dp-h297dp-land-mdpi")
+    public void installedPluginMenuOwnsDialogKeyboardTraversalAndActivation() throws Exception {
+        RuntimeEnvironment.setFontScale(2f);
+        Application app = RuntimeEnvironment.getApplication();
+        assertEquals(ControlApplication.class, app.getClass());
+        assertEquals(app.getPackageName(), Application.getProcessName());
+        Path sandbox = Path.of(System.getProperty("control.apps.sandbox")).toRealPath();
+        assertTrue(app.getDataDir().toPath().toRealPath().startsWith(sandbox));
+        assertClassOrigin(ControlApplication.class, "control.apps.expectedClasses");
+        assertClassOrigin(PluginInputs.class, "control.apps.expectedPluginClasses");
+        assertClassOrigin(PluginDetailModel.class, "control.apps.expectedModelClasses");
+        assertClassOrigin(PluginDetailActivity.class, "control.apps.expectedDetailClasses");
+        for (String name : List.of("app.smallthingz.injector.InlinePluginEditor", "app.smallthingz.injector.PluginInputPanelKt")) {
+            assertClassOrigin(Class.forName(name), "control.apps.expectedPanelClasses");
+        }
+        Shadows.shadowOf(app.getSystemService(UserManager.class)).setUserUnlocked(true);
+        var keyguard = Shadows.shadowOf(app.getSystemService(KeyguardManager.class));
+        keyguard.setIsDeviceLocked(false);
+        keyguard.setKeyguardLocked(false);
+        PhoneTheme.INSTANCE.select(app, NativeThemeMode.DARK);
+        assertTrue(LocalApps.INSTANCE.isEnabled(app));
+
+        var store = new PluginStore(app);
+        var runtime = new PluginRuntime(app);
+        var instrumentation = InstrumentationRegistry.getInstrumentation();
+        boolean wasInTouchMode = ShadowWindowManagerGlobal.getInTouchMode();
+        boolean wasFramePaused = ShadowChoreographer.isPaused();
+        Duration oldFrameDelay = ShadowChoreographer.getFrameDelay();
+        float oldAnimatorScale = ValueAnimator.getDurationScale();
+        var setAnimatorScale = ValueAnimator.class.getDeclaredMethod("setDurationScale", float.class);
+        setAnimatorScale.setAccessible(true);
+        var ownedWorkers = new ArrayList<ExecutorService>();
+        var installed = store.install(new ByteArrayInputStream(configureArchive()), false);
+        try (AutoCloseable fixtureDirectories = () -> releaseFixtureDirectories(app, sandbox, installed);
+                AutoCloseable drainOwnedWork = () -> {
+                    for (var worker : ownedWorkers) assertTrue("Closed detail worker terminates",
+                        worker.awaitTermination(8, TimeUnit.SECONDS));
+                    assertTrue("Keyboard-only navigation creates no runtime receipt", runtime.listReceipts(CONFIGURE_ID).isEmpty());
+                };
+                AutoCloseable restoreInput = () -> {
+                    try { setAnimatorScale.invoke(null, oldAnimatorScale); }
+                    finally {
+                        ShadowChoreographer.setFrameDelay(oldFrameDelay);
+                        ShadowChoreographer.setPaused(wasFramePaused);
+                        instrumentation.setInTouchMode(wasInTouchMode);
+                    }
+                }) {
+            assertFalse(installed.getEnabled());
+            assertTrue(runtime.listReceipts(CONFIGURE_ID).isEmpty());
+            instrumentation.setInTouchMode(false);
+            ShadowChoreographer.setPaused(false);
+            ShadowChoreographer.setFrameDelay(Duration.ofMillis(16));
+            setAnimatorScale.invoke(null, 0f);
+            try (var home = Robolectric.buildActivity(PluginEntryActivity.class, PluginHost.INSTANCE.entryIntent(app))
+                    .setup().visible().windowFocusChanged(true);
+                    var detail = openInstalledConfigure(app, home)) {
+                var activity = detail.get();
+                var window = activity.getWindow().getDecorView();
+                var model = new androidx.lifecycle.ViewModelProvider(activity).get(PluginDetailModel.class);
+                ExecutorService worker = ReflectionHelpers.getField(model, "worker");
+                ownedWorkers.add(worker);
+                Predicate<View> fixtureMenu = view -> {
+                    if (!view.isAttachedToWindow() || !view.isShown() || !view.isEnabled() ||
+                            !view.isClickable() || !view.isFocusable()) return false;
+                    var node = view.createAccessibilityNodeInfo();
+                    if (node == null) return false;
+                    try { return node.isClickable() &&
+                        (CONFIGURE_NAME + " menu").equals(String.valueOf(node.getContentDescription())); }
+                    finally { node.recycle(); }
+                };
+                View menu = awaitCompact(window, () -> {
+                    Object state = ReflectionHelpers.getField(model, "state");
+                    InstalledPlugin current = ReflectionHelpers.getField(state, "installed");
+                    return current != null && installed.getInstallationId().equals(current.getInstallationId()) &&
+                        ReflectionHelpers.getField(state, "loading") == null ? find(window, fixtureMenu) : null;
+                }, "idle installed fixture menu leaf");
+                assertEquals(WIDTH, window.getWidth());
+                assertEquals(COMPACT_HEIGHT, window.getHeight());
+                assertEquals(2f, activity.getResources().getConfiguration().fontScale, 0f);
+                tabToAction(window, menu);
+                View opener = window.findFocus();
+                assertSame("The actual menu leaf owns keyboard focus before opening", menu, opener);
+                assertTrue(opener.isAttachedToWindow() && opener.isShown() && opener.isEnabled() && opener.hasWindowFocus());
+                assertFalse(opener.isInTouchMode());
+                assertInputAdmitted(opener);
+                Object activityRoot = ReflectionHelpers.callInstanceMethod(window, "getViewRootImpl");
+                assertNotNull(activityRoot);
+                assertNotNull(window.getWindowToken());
+
+                assertTrue(opener.performAccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK, null));
+                var firstDialog = ShadowDialog.getLatestDialog();
+                assertNotNull(firstDialog);
+                assertTrue(firstDialog.isShowing());
+                assertNotNull(firstDialog.getWindow());
+                View firstDecor = firstDialog.getWindow().getDecorView();
+                awaitCompact(firstDecor, () -> {
+                    Object parent = firstDecor.getParent();
+                    return firstDecor.isAttachedToWindow() && firstDecor.isShown() && parent != null &&
+                        parent == ReflectionHelpers.callInstanceMethod(firstDecor, "getViewRootImpl") ? Boolean.TRUE : null;
+                }, "first menu dialog attached to its actual ViewRoot");
+                Object firstRoot = firstDecor.getParent();
+                assertNotNull(firstRoot);
+                assertSame(firstRoot, ReflectionHelpers.callInstanceMethod(firstDecor, "getViewRootImpl"));
+                assertNotSame(activityRoot, firstRoot);
+                assertNotNull(firstDecor.getWindowToken());
+                assertNotSame(window.getWindowToken(), firstDecor.getWindowToken());
+                detail.windowFocusChanged(false);
+                org.robolectric.shadows.ShadowViewRootImpl firstShadow = org.robolectric.shadow.api.Shadow.extract(firstRoot);
+                firstShadow.callDispatchResized();
+                firstShadow.callWindowFocusChanged(true);
+                settleCompact(firstDecor);
+                assertTrue(firstDecor.hasWindowFocus());
+                assertFalse(activity.hasWindowFocus());
+                assertFalse(window.hasWindowFocus());
+                NativeSettingsRow firstFiles = (NativeSettingsRow) awaitCompact(firstDecor, () -> find(firstDecor, view ->
+                    view instanceof NativeSettingsRow row && "Files".contentEquals(row.getTitleView().getText()) &&
+                        view.isAttachedToWindow() && view.isShown() && view.isEnabled() && view.isClickable()),
+                    "first enabled Files menu row");
+                NativeSettingsRow firstLogs = (NativeSettingsRow) awaitCompact(firstDecor, () -> find(firstDecor, view ->
+                    view instanceof NativeSettingsRow row && "Logs".contentEquals(row.getTitleView().getText()) &&
+                        view.isAttachedToWindow() && view.isShown() && view.isEnabled() && view.isClickable()),
+                    "first enabled Logs menu row");
+                for (int step = 0; step < 24 && firstDecor.findFocus() != firstLogs; step++) {
+                    dispatchPluginMenuDialogKey(firstDecor, firstRoot, window, KeyEvent.KEYCODE_TAB, 0);
+                }
+                assertFocusedPluginMenuRow(firstDecor, firstLogs, window);
+                dispatchPluginMenuDialogKey(firstDecor, firstRoot, window, KeyEvent.KEYCODE_TAB, KeyEvent.META_SHIFT_ON);
+                assertFocusedPluginMenuRow(firstDecor, firstFiles, window);
+                dispatchPluginMenuDialogKey(firstDecor, firstRoot, window, KeyEvent.KEYCODE_TAB, 0);
+                assertFocusedPluginMenuRow(firstDecor, firstLogs, window);
+                captureFrame(firstDecor, "plugin-menu-keyboard-focused-logs");
+
+                dispatchPluginMenuDialogKey(firstDecor, firstRoot, window, KeyEvent.KEYCODE_ESCAPE, 0);
+                awaitCompact(window, () -> !firstDialog.isShowing() && !firstDecor.isAttachedToWindow()
+                    ? Boolean.TRUE : null, "Escape closes and detaches the actual menu dialog");
+                detail.windowFocusChanged(true);
+                settleCompact(window);
+                assertTrue(opener.isAttachedToWindow() && opener.isShown() && opener.isEnabled());
+                assertFalse(opener.isInTouchMode());
+                assertSame("Escape restores the exact captured menu opener", opener, window.findFocus());
+                assertTrue(opener.isFocused() && opener.hasWindowFocus() && activity.hasWindowFocus());
+                assertInputAdmitted(opener);
+                assertSame(opener, find(window, fixtureMenu));
+                assertFalse(activity.isFinishing());
+                assertEquals(androidx.lifecycle.Lifecycle.State.RESUMED, activity.getLifecycle().getCurrentState());
+
+                assertTrue(opener.performAccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK, null));
+                var secondDialog = ShadowDialog.getLatestDialog();
+                assertNotNull(secondDialog);
+                assertNotSame(firstDialog, secondDialog);
+                assertTrue(secondDialog.isShowing());
+                assertNotNull(secondDialog.getWindow());
+                View secondDecor = secondDialog.getWindow().getDecorView();
+                awaitCompact(secondDecor, () -> {
+                    Object parent = secondDecor.getParent();
+                    return secondDecor.isAttachedToWindow() && secondDecor.isShown() && parent != null &&
+                        parent == ReflectionHelpers.callInstanceMethod(secondDecor, "getViewRootImpl") ? Boolean.TRUE : null;
+                }, "second menu dialog attached to its actual ViewRoot");
+                Object secondRoot = secondDecor.getParent();
+                assertNotNull(secondRoot);
+                assertSame(secondRoot, ReflectionHelpers.callInstanceMethod(secondDecor, "getViewRootImpl"));
+                assertNotSame(activityRoot, secondRoot);
+                assertNotNull(secondDecor.getWindowToken());
+                assertNotNull(window.getWindowToken());
+                assertNotSame(window.getWindowToken(), secondDecor.getWindowToken());
+                detail.windowFocusChanged(false);
+                org.robolectric.shadows.ShadowViewRootImpl secondShadow = org.robolectric.shadow.api.Shadow.extract(secondRoot);
+                secondShadow.callDispatchResized();
+                secondShadow.callWindowFocusChanged(true);
+                settleCompact(secondDecor);
+                assertTrue(secondDecor.hasWindowFocus());
+                assertFalse(activity.hasWindowFocus());
+                assertFalse(window.hasWindowFocus());
+                NativeSettingsRow secondLogs = (NativeSettingsRow) awaitCompact(secondDecor, () -> find(secondDecor, view ->
+                    view instanceof NativeSettingsRow row && "Logs".contentEquals(row.getTitleView().getText()) &&
+                        view.isAttachedToWindow() && view.isShown() && view.isEnabled() && view.isClickable()),
+                    "second enabled Logs menu row");
+                for (int step = 0; step < 24 && secondDecor.findFocus() != secondLogs; step++) {
+                    dispatchPluginMenuDialogKey(secondDecor, secondRoot, window, KeyEvent.KEYCODE_TAB, 0);
+                }
+                assertFocusedPluginMenuRow(secondDecor, secondLogs, window);
+                dispatchPluginMenuDialogKey(secondDecor, secondRoot, window, KeyEvent.KEYCODE_ENTER, 0);
+                awaitCompact(window, () -> !secondDialog.isShowing() && !secondDecor.isAttachedToWindow()
+                    ? Boolean.TRUE : null, "Enter closes and detaches the selected Logs menu");
+                detail.windowFocusChanged(true);
+                Predicate<View> logsTitle = view -> view.isAttachedToWindow() && view.isShown() &&
+                    (view instanceof TextView label && "Plugin logs".contentEquals(label.getText()) ||
+                        view instanceof ParagraphView paragraph && "Plugin logs".equals(paragraph.getText()));
+                ScrollView logs = awaitCompact(window, () -> (ScrollView) find(window, view -> view instanceof ScrollView &&
+                    view.isAttachedToWindow() && view.isShown() && containsText(view, "No logs yet.")),
+                    "actual Logs route after dialog Enter");
+                awaitCompact(window, () -> {
+                    var bounds = new Rect();
+                    return logs.getGlobalVisibleRect(bounds) && bounds.width() == logs.getWidth() &&
+                        bounds.height() == logs.getHeight() && logs.getTranslationX() == 0f && logs.getTranslationY() == 0f &&
+                        logs.getAlpha() == 1f && nearestInputRoot(logs).admitsSurfaceInput(logs) && find(window, logsTitle) != null
+                        ? Boolean.TRUE : null;
+                }, "settled visible admitted Logs route");
+                assertInputAdmitted(logs);
+                assertTrue(activity.hasWindowFocus() && window.hasWindowFocus());
+                assertFalse(activity.isFinishing());
+                assertEquals(androidx.lifecycle.Lifecycle.State.RESUMED, activity.getLifecycle().getCurrentState());
+                View back = find(window, view -> {
+                    if (!view.isAttachedToWindow() || !view.isShown() || !view.isEnabled()) return false;
+                    var node = view.createAccessibilityNodeInfo();
+                    if (node == null) return false;
+                    try { return node.isClickable() && "Back".equals(String.valueOf(node.getContentDescription())); }
+                    finally { node.recycle(); }
+                });
+                assertNotNull("Actual Logs toolbar Back is available", back);
+                assertInputAdmitted(back);
+                assertTrue(back.performAccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK, null));
+                View returnedMenu = awaitCompact(window, () -> {
+                    View identity = find(window, fixtureMenu);
+                    EditText rate = numberField(window, "Rate");
+                    return (!logs.isAttachedToWindow() || logs.getVisibility() == View.GONE) && identity != null &&
+                        rate != null && rate.isAttachedToWindow() && rate.isShown() && rate.isEnabled() &&
+                        nearestInputRoot(rate).admitsSurfaceInput(rate) ? identity : null;
+                }, "one ordinary toolbar Back returns to installed Detail");
+                assertInputAdmitted(returnedMenu);
+                assertFalse(activity.isFinishing());
+                assertEquals(androidx.lifecycle.Lifecycle.State.RESUMED, activity.getLifecycle().getCurrentState());
+                assertTrue(activity.hasWindowFocus() && window.hasWindowFocus());
+                assertTrue(runtime.listReceipts(CONFIGURE_ID).isEmpty());
+                assertFalse(store.get(CONFIGURE_ID).getEnabled());
+                detail.pause().stop().destroy();
+                assertTrue(activity.isDestroyed());
+                assertTrue(worker.awaitTermination(8, TimeUnit.SECONDS));
+            }
+            assertTrue(runtime.listReceipts(CONFIGURE_ID).isEmpty());
+            var current = store.get(CONFIGURE_ID);
+            assertNotNull(current);
+            assertEquals(installed.getInstallationId(), current.getInstallationId());
+            assertFalse(current.getEnabled());
+        }
+    }
+
+    private static void dispatchPluginMenuDialogKey(View decor, Object expectedRoot, View activityWindow,
+            int code, int metaState) throws Exception {
+        assertSame("The key targets the captured dialog root", expectedRoot, decor.getParent());
+        assertSame(expectedRoot, ReflectionHelpers.callInstanceMethod(decor, "getViewRootImpl"));
+        assertNotSame(ReflectionHelpers.callInstanceMethod(activityWindow, "getViewRootImpl"), expectedRoot);
+        assertTrue("The dialog owns window focus before the key pair", decor.hasWindowFocus());
+        assertFalse("The Activity does not own dialog keyboard input", activityWindow.hasWindowFocus());
+        if (code != KeyEvent.KEYCODE_TAB) {
+            View before = decor.findFocus();
+            assertNotNull("The dialog has a focused target before terminal activation or dismissal", before);
+            assertSame(decor, before.getRootView());
+        }
+        var dispatch = expectedRoot.getClass().getMethod("dispatchInputEvent", InputEvent.class,
+            Class.forName("android.view.InputEventReceiver"));
+        long down = SystemClock.uptimeMillis();
+        for (int action : new int[] {KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP}) {
+            dispatch.invoke(expectedRoot, new KeyEvent(down, SystemClock.uptimeMillis(), action, code, 0, metaState,
+                KeyCharacterMap.VIRTUAL_KEYBOARD, 0, 0, InputDevice.SOURCE_KEYBOARD), null);
+        }
+        if (code == KeyEvent.KEYCODE_TAB) {
+            settleCompact(decor);
+            assertSame(expectedRoot, decor.getParent());
+            assertSame(expectedRoot, ReflectionHelpers.callInstanceMethod(decor, "getViewRootImpl"));
+            View focused = decor.findFocus();
+            assertNotNull("Traversal retains focus inside the dialog", focused);
+            assertSame(decor, focused.getRootView());
+            assertTrue(focused.hasWindowFocus() && decor.hasWindowFocus());
+            assertFalse(activityWindow.hasWindowFocus());
+        }
+    }
+
+    private static void assertFocusedPluginMenuRow(View decor, NativeSettingsRow row, View activityWindow) throws Exception {
+        assertSame("Keyboard traversal reaches the exact menu row", row, decor.findFocus());
+        assertTrue(row.isFocused() && row.hasWindowFocus() && row.isEnabled() && row.isClickable());
+        assertFalse(row.isInTouchMode());
+        awaitCompact(decor, () -> {
+            var bounds = new Rect();
+            var viewport = new Rect();
+            return row.isAttachedToWindow() && row.isShown() && row.getGlobalVisibleRect(bounds) &&
+                bounds.width() == row.getWidth() && bounds.height() == row.getHeight() &&
+                decor.getGlobalVisibleRect(viewport) && viewport.contains(bounds) ? row : null;
+        }, "fully visible focused plugin menu row");
+        assertSame(row, decor.findFocus());
+        assertTrue(row.isFocused() && row.hasWindowFocus() && decor.hasWindowFocus());
+        assertSame(decor, row.getRootView());
+        assertFalse(activityWindow.hasWindowFocus());
+    }
+
     private static View materialAction(View window, String label) {
         return find(window, view -> view instanceof NativeMaterialButtonView button && view.isShown() && view.isEnabled() &&
             label.contentEquals(button.getLabel().getText()));
