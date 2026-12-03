@@ -5,6 +5,7 @@ import android.content.ComponentName;
 import android.content.Intent;
 import android.database.sqlite.SQLiteDatabase;
 import android.os.Binder;
+import android.os.Bundle;
 import android.view.View;
 import android.widget.Button;
 import app.smallthingz.mcp.android.v1.IAndroidMcpProvider;
@@ -12,6 +13,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import org.junit.Test;
 import org.robolectric.Robolectric;
+import org.robolectric.annotation.Config;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.android.controller.ServiceController;
 import org.robolectric.shadows.ShadowBinder;
@@ -73,6 +75,52 @@ public class ProviderGrantTest extends ProviderTestFixture {
         }
         assertTrue(grants.read(service, caller).permits(read));
         assertThrows(SecurityException.class, () -> current(pending));
+    }
+
+    @Test @Config(shadows = DeferredConsentBind.class)
+    public void restoredActivityWaitsForFreshServiceCatalogBeforeAllow() throws Exception {
+        String service = notesService();
+        Grants.Pending pending = issue(service, caller, Collections.singleton(read));
+        Intent original = consentIntent(pending);
+        ActivityController<McpConsentActivity> first = Robolectric.buildActivity(McpConsentActivity.class, original)
+                .setup().visible();
+        Bundle saved = new Bundle();
+        assertNotNull(first.get().findViewById(R.id.mcp_consent_scope_scroll));
+        first.pause().stop().saveInstanceState(saved).destroy();
+        reopenStore();
+        assertThrows(SecurityException.class, () -> current(pending));
+
+        ComponentName component = new ComponentName(app, Notes.class);
+        DeferredConsentBind.provider = component;
+        ActivityController<McpConsentActivity> restored = Robolectric.buildActivity(McpConsentActivity.class, original)
+                .create(saved).start().restoreInstanceState(saved).postCreate(saved).resume().visible().windowFocusChanged(true);
+        ServiceController<Notes> serviceOwner = null;
+        try {
+            McpConsentActivity activity = restored.get();
+            assertNotNull(DeferredConsentBind.connection);
+            assertFalse(activity.isFinishing());
+            assertNull(activity.findViewById(R.id.mcp_consent_scope_scroll));
+            ArrayList<View> decisions = new ArrayList<>();
+            activity.getWindow().getDecorView().findViewsWithText(decisions,
+                    activity.getString(R.string.mcp_consent_allow), View.FIND_VIEWS_WITH_TEXT);
+            assertTrue(decisions.isEmpty());
+            assertFalse(grants.read(service, caller).permits(read));
+
+            serviceOwner = Robolectric.buildService(Notes.class).create();
+            DeferredConsentBind.connection.onServiceConnected(component,
+                    serviceOwner.get().onBind(new Intent(McpProviderService.ACTION).setComponent(component)));
+            assertSameOffer(pending, current(pending));
+            assertFalse(grants.read(service, caller).permits(read));
+            press(activity, R.string.mcp_consent_allow);
+            assertEquals(Activity.RESULT_OK, shadowOf(activity).getResultCode());
+            assertEquals(pending.revision, grants.read(service, caller).approved);
+            assertTrue(grants.read(service, caller).permits(read));
+            assertThrows(SecurityException.class, () -> current(pending));
+        } finally {
+            restored.pause().stop().destroy();
+            if (serviceOwner != null) serviceOwner.destroy();
+        }
+        assertNull(DeferredConsentBind.connection);
     }
 
     private String notesService() {

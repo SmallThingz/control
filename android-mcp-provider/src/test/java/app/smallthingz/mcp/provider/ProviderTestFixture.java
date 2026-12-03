@@ -5,6 +5,7 @@ import android.app.PendingIntent;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.content.ServiceConnection;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
 import android.content.pm.ServiceInfo;
@@ -26,7 +27,11 @@ import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
+import org.robolectric.annotation.Implementation;
+import org.robolectric.annotation.Implements;
+import org.robolectric.annotation.Resetter;
 import org.robolectric.annotation.LooperMode;
+import org.robolectric.shadows.ShadowContextImpl;
 import org.robolectric.shadows.ShadowPackageManager;
 import org.robolectric.util.ReflectionHelpers;
 import static org.junit.Assert.*;
@@ -94,6 +99,31 @@ public abstract class ProviderTestFixture {
         var application = shadowOf((Application) app);
         application.setBindServiceCallsOnServiceConnectedDirectly(true);
         application.setComponentNameAndServiceForBindServiceForIntent(bind, provider, binder);
+    }
+
+    @Implements(className = "android.app.ContextImpl", isInAndroidSdk = false)
+    public static class DeferredConsentBind extends ShadowContextImpl {
+        static ComponentName provider;
+        static ServiceConnection connection;
+
+        @Implementation protected boolean bindService(Intent intent, ServiceConnection client, int flags) {
+            if (provider == null || !provider.equals(intent.getComponent())) return super.bindService(intent, client, flags);
+            assertEquals(McpProviderService.ACTION, intent.getAction());
+            assertTrue((flags & Context.BIND_AUTO_CREATE) != 0);
+            assertNull(connection);
+            connection = client;
+            return true;
+        }
+
+        @Implementation protected void unbindService(ServiceConnection client) {
+            if (client == connection) connection = null;
+            else super.unbindService(client);
+        }
+
+        @Resetter public static void resetDeferredBinding() {
+            provider = null;
+            connection = null;
+        }
     }
 
     Intent consentIntent(Grants.Pending p) {
