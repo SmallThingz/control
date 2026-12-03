@@ -13,9 +13,11 @@ import android.widget.SeekBar
 import dev.aicore.app.R
 import dev.aicore.app.phone.PhoneStyle
 import java.io.Closeable
+import java.text.NumberFormat
 import smallthingz.ui.components.NativeChoice
 import smallthingz.ui.components.NativeChoiceSemantics
 import smallthingz.ui.components.NativeMaterialButtonView
+import smallthingz.ui.components.NativeRangeSlider
 import smallthingz.ui.components.NativeSegmentedChoice
 import smallthingz.ui.components.NativeSlider
 import smallthingz.ui.components.NativeToggleRow
@@ -37,6 +39,8 @@ internal class DrawingAppPage(
         val validateSubmit: (String) -> Boolean = { true },
     )
     private val fields = linkedMapOf<String, BoundInput>()
+    private class BoundRange(val read: () -> IntRange, val bind: (IntRange) -> Unit)
+    private val ranges = linkedMapOf<DrawingAppSpec.Range, BoundRange>()
     private val owned = mutableListOf<AutoCloseable>()
     private var closed = false
     private var enabled = false
@@ -60,7 +64,11 @@ internal class DrawingAppPage(
             val inputs = byGroup[group] ?: continue
             if (group != null) body.addView(style.text(spec.groups.getValue(group), heading = true))
             val surface = style.settingsGroup()
-            for (input in inputs) surface.addRow(control(input))
+            for (input in inputs) {
+                val range = spec.ranges.firstOrNull { input == it.lower || input == it.upper }
+                if (range == null) surface.addRow(control(input))
+                else if (range !in ranges) surface.addRow(rangeControl(range))
+            }
             body.addView(surface)
         }
         body.addView(action)
@@ -69,6 +77,34 @@ internal class DrawingAppPage(
     }
 
     private fun column() = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+
+    private fun rangeControl(range: DrawingAppSpec.Range): View {
+        val grid = range.grid
+        var committed = range.initial
+        val slider = NativeRangeSlider(context, style.settingsSelectionPalette, grid.min, grid.max,
+            grid.step, committed.first, committed.last,
+            "${range.label}, ${range.lower.label} ${range.unit}".trimEnd(),
+            "${range.label}, ${range.upper.label} ${range.unit}".trimEnd(), minGap = range.minGap)
+        val label = style.text()
+        val format = NumberFormat.getIntegerInstance(context.resources.configuration.locales[0])
+        fun readout(low: Int, high: Int) {
+            label.text = "${range.label}  ${format.format(low)}–${format.format(high)}${range.unit}"
+        }
+        readout(committed.first, committed.last)
+        slider.onRangePreview = ::readout
+        slider.onRangeCommitted = { low, high -> committed = low..high }
+        ranges[range] = BoundRange({ committed }) { values ->
+            committed = values
+            slider.setValues(values.first, values.last)
+            readout(values.first, values.last)
+        }
+        owned.add(AutoCloseable {
+            slider.onRangePreview = null
+            slider.onRangeCommitted = null
+            slider.isEnabled = false
+        })
+        return column().apply { addView(label); addView(slider) }
+    }
 
     private fun control(input: DrawingAppSpec.Input): View = when (val field = input.field) {
         is DrawingAppSpec.Field.Text -> editor(input, field.initial, null)
@@ -126,11 +162,7 @@ internal class DrawingAppPage(
             })
             fields[input.id] = BoundInput("slider/${input.id}", { field.value(slider.progress).toString() },
                 { value -> slider.progress = ((value.toLong() - field.min) / field.step).toInt() },
-                { value ->
-                    val n = value.toIntOrNull()
-                    n != null && n.toString() == value && n in field.min..field.value(field.intervals) &&
-                        (n.toLong() - field.min) % field.step == 0L
-                })
+                { value -> field.draftValue(value) != null })
             slider.id = View.generateViewId()
             label.labelFor = slider.id
             column().apply { addView(label); addView(slider) }
@@ -168,19 +200,32 @@ internal class DrawingAppPage(
     }
 
     /** At most MAX_INPUTS strings, each at most MAX_TEXT UTF-16 units. No action or result is saved. */
-    fun snapshotDraft(): Bundle = Bundle(fields.size).apply {
-        if (!closed) for (field in fields.values) putString(field.draftKey, field.read())
+    fun snapshotDraft(): Bundle = Bundle().apply {
+        if (closed) return@apply
+        for (field in fields.values) putString(field.draftKey, field.read())
+        for ((range, binding) in ranges) {
+            val values = binding.read()
+            putString("slider/${range.lower.id}", values.first.toString())
+            putString("slider/${range.upper.id}", values.last.toString())
+        }
     }
 
     /** Caller checks the snapshot revision. Accept the whole typed field set before binding any values. */
     fun restoreDraft(draft: Bundle): Boolean {
-        if (closed || draft.size() != fields.size) return false
+        if (closed || draft.size() != fields.size + 2 * ranges.size) return false
         val values = fields.values.map { field ->
             val value = draft.getString(field.draftKey) ?: return false
             if (value.length > DrawingAppSpec.MAX_TEXT || !field.acceptsDraft(value)) return false
             field to value
         }
+        val pairs = ranges.map { (range, binding) ->
+            val low = range.grid.draftValue(draft.getString("slider/${range.lower.id}")) ?: return false
+            val high = range.grid.draftValue(draft.getString("slider/${range.upper.id}")) ?: return false
+            if (!range.accepts(low, high)) return false
+            binding to (low..high)
+        }
         for ((field, value) in values) field.bind(value)
+        for ((binding, pair) in pairs) binding.bind(pair)
         return true
     }
 
@@ -201,6 +246,11 @@ internal class DrawingAppPage(
             val value = field.read()
             if (!field.validateSubmit(value)) return
             values[id] = value
+        }
+        for ((range, binding) in ranges) {
+            val pair = binding.read()
+            values[range.lower.id] = pair.first.toString()
+            values[range.upper.id] = pair.last.toString()
         }
         val ticket = ++generation
         result.visibility = View.GONE

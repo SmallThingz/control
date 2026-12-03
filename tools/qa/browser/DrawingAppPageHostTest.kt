@@ -9,6 +9,7 @@ import android.os.Bundle
 import android.os.Looper
 import android.os.Parcel
 import android.view.View
+import android.view.accessibility.AccessibilityNodeInfo
 import android.view.inputmethod.EditorInfo
 import android.widget.EditText
 import android.widget.TextView
@@ -18,6 +19,7 @@ import java.io.Closeable
 import java.nio.file.Files
 import java.nio.file.Path
 import java.time.Duration
+import org.json.JSONObject
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -30,6 +32,7 @@ import org.robolectric.annotation.GraphicsMode
 import org.robolectric.annotation.LooperMode
 import smallthingz.ui.components.NativeChip
 import smallthingz.ui.components.NativeMaterialButtonView
+import smallthingz.ui.components.NativeRangeSlider
 import smallthingz.ui.components.NativeSegmentedChoice
 import smallthingz.ui.components.NativeSlider
 import smallthingz.ui.components.NativeThemeMode
@@ -50,6 +53,14 @@ class DrawingAppPageHostTest {
             {"label":"Quiet","value":"quiet"},{"label":"Loud","value":"loud"}]},
           {"id":"copies","label":"Copies","type":"slider","min":2,"max":8,"step":2,"default":4}
         ]}
+    """.trimIndent()
+
+    private val rangeForm = """
+        {"submit":"Apply","inputs":[
+          {"id":"stop","label":"Stop","type":"slider","min":0,"max":10,"step":2,"default":6},
+          {"id":"title","label":"Title","type":"text","default":"Initial"},
+          {"id":"resume","label":"Resume","type":"slider","min":0,"max":10,"step":2,"default":2}
+        ],"ranges":[{"id":"window","label":"Window","lower":"resume","upper":"stop","minGap":2,"unit":"%"}]}
     """.trimIndent()
 
     private class Endpoint {
@@ -304,6 +315,79 @@ class DrawingAppPageHostTest {
                 }
             }
         } finally { owner.pause().stop().destroy() }
+    }
+
+    @Test fun pairedSliderUsesTwoThumbsAndRestoresBothEndpointIdsBeforeExplicitSubmit() {
+        val owner = Robolectric.buildActivity(Activity::class.java).setup().visible().windowFocusChanged(true)
+        val endpoint = Endpoint()
+        try {
+            val saved = mount(owner.get(), rangeForm, endpoint).use { page ->
+                page.setSubmissionEnabled(true)
+                val slider = page.view.descendants.filterIsInstance<NativeRangeSlider>().single()
+                assertFalse(page.view.descendants.any { it is NativeSlider })
+                page.reveal(slider)
+                fun setThumb(label: String, target: Float) {
+                    val thumb = slider.descendants.single { it.contentDescription == label }
+                    assertTrue(thumb.isFocusable)
+                    assertTrue(thumb.performAccessibilityAction(
+                        AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_PROGRESS.id,
+                        Bundle().apply { putFloat(AccessibilityNodeInfo.ACTION_ARGUMENT_PROGRESS_VALUE, target) }))
+                }
+                setThumb("Window, Stop %", 10f)
+                setThumb("Window, Resume %", 10f)
+                assertEquals(8..10, slider.lower..slider.upper)
+                assertTrue(page.hasResult("Window  8–10%"))
+                page.view.descendants.filterIsInstance<EditText>().single().setText("Edited")
+                page.snapshotDraft()
+            }
+            mount(owner.get(), rangeForm, endpoint).use { page ->
+                page.setSubmissionEnabled(true)
+                val slider = page.view.descendants.filterIsInstance<NativeRangeSlider>().single()
+                val title = page.view.descendants.filterIsInstance<EditText>().single()
+                for (invalid in listOf("10", "12", "9", "08")) {
+                    assertFalse(page.restoreDraft(Bundle(saved).apply { putString("slider/resume", invalid) }))
+                    assertEquals(2..6, slider.lower..slider.upper)
+                    assertEquals("Initial", title.text.toString())
+                }
+                assertTrue(page.restoreDraft(saved))
+                assertEquals(8..10, slider.lower..slider.upper)
+                assertTrue(page.hasResult("Window  8–10%"))
+                assertTrue(endpoint.submissions.isEmpty())
+                assertTrue(page.click())
+                assertEquals(listOf(mapOf("resume" to "8", "stop" to "10", "title" to "Edited")),
+                    endpoint.submissions)
+            }
+        } finally { owner.pause().stop().destroy() }
+    }
+
+    @Test fun rangeSchemaRequiresDistinctCompatibleSliderEndpointsAndFeasibleDefaults() {
+        fun rejected(mutate: (JSONObject, JSONObject, JSONObject) -> Unit) {
+            val form = JSONObject(rangeForm)
+            mutate(form, form.getJSONArray("ranges").getJSONObject(0), form.getJSONArray("inputs").getJSONObject(2))
+            assertThrows(IllegalArgumentException::class.java) { DrawingAppSpec.parse(form.toString()) }
+        }
+        rejected { _, range, _ -> range.put("lower", "missing") }
+        rejected { _, range, _ -> range.put("lower", "title") }
+        rejected { _, range, _ -> range.put("lower", "stop") }
+        rejected { form, range, _ -> form.getJSONArray("ranges").put(JSONObject(range.toString()).put("id", "other")) }
+        rejected { form, _, low ->
+            form.put("groups", org.json.JSONArray().put(JSONObject().put("id", "g").put("label", "Group")))
+            low.put("group", "g")
+        }
+        rejected { _, _, low -> low.put("max", 11) }
+        rejected { _, _, low -> low.put("step", 1) }
+        rejected { form, _, low -> low.put("max", 11); form.getJSONArray("inputs").getJSONObject(0).put("max", 11) }
+        rejected { _, range, _ -> range.put("minGap", -2) }
+        rejected { _, range, _ -> range.put("minGap", 1) }
+        rejected { _, range, _ -> range.put("minGap", 6) }
+        rejected { _, _, low -> low.put("default", 8) }
+        val optional = JSONObject(rangeForm)
+        optional.getJSONArray("ranges").getJSONObject(0).apply { remove("minGap"); remove("unit") }
+        optional.getJSONArray("inputs").getJSONObject(2).put("default", 6)
+        val range = DrawingAppSpec.parse(optional.toString()).ranges.single()
+        assertEquals(6..6, range.initial)
+        assertEquals(0, range.minGap)
+        assertEquals("", range.unit)
     }
 
     @Test fun rejectsMalformedOversizedAndUnsupportedFormsBeforeRendering() {

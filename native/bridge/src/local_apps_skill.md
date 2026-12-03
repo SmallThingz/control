@@ -159,6 +159,23 @@ Supply `inputs` and a nonblank `submit` label. Optional `layout` accepts `detail
 | `choice` | String matching one of up to 16 `options`. Each option has a unique nonblank string `value` and a display `label`. The backend receives the value. |
 | `slider` | Integer `min`, `max` and default. Optional positive integer `step` defaults to 1. Valid values start at `min` and advance by whole steps, up to 10,000 intervals. |
 
+To show two sliders on one track, add a top-level `ranges` array. This complete form submits `resume=60&stop=80` at its defaults.
+
+```json
+{
+  "submit": "Apply window",
+  "inputs": [
+    {"id": "resume", "label": "Resume at", "type": "slider", "min": 0, "max": 100, "step": 5, "default": 60},
+    {"id": "stop", "label": "Stop at", "type": "slider", "min": 0, "max": 100, "step": 5, "default": 80}
+  ],
+  "ranges": [
+    {"id": "window", "label": "Charge window", "lower": "resume", "upper": "stop", "minGap": 5, "unit": "%"}
+  ]
+}
+```
+
+Give each range a unique `id`, a `label`, and two distinct slider input IDs. The endpoints must share a group (or both be ungrouped), minimum, maximum and step. Each input can belong to one range. The span must be positive, fit in a signed 32-bit integer and contain a whole number of steps. Optional `minGap` defaults to zero and must be a nonnegative multiple of the step. The defaults and restored values must satisfy `upper - lower >= minGap`. Optional `unit` adds a plain-text suffix of up to 24 characters to the display. Moving either thumb edits the form. Tapping the action submits both values under their original input IDs.
+
 Control keeps edits in the displayed form. Opening, editing and resuming submit nothing. With an approved, ready backend, tapping the action sends `OPTIONS /action` with the exact `Origin` and requested method `POST`. Return a 2xx response allowing that exact origin and method. Control then sends one `application/x-www-form-urlencoded` POST of input IDs and string values, up to 64 KiB encoded. Return 2xx, the exact `Access-Control-Allow-Origin`, and up to 16 KiB of UTF-8 `text/plain` for the read-only result. Each phase has a 10-second call timeout. Redirects and automatic POST retries are disabled. Pausing or replacing the form cancels pending delivery. A server that already received the POST may have applied it.
 
 ## Optional startup after reboot
