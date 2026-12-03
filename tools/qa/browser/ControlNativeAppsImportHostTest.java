@@ -64,7 +64,7 @@ import static dev.aicore.app.phone.browser.PersonalAppsRepositoryPreviewHostTest
 import static org.junit.Assert.*;
 
 /** One consumer flow with actual tracked-source publication, packaging, FileProvider, hosted
- * Detail and Back. Only Termux transport and Android process/lifecycle delivery are simulated;
+ * Detail, Back and keyboard reopen. Only Termux transport and Android process/lifecycle delivery are simulated;
  * both Activities run in the host JVM despite their production manifest process separation.
  * Never presses Install or executes a native action. No MCP, privilege or device workflow.
  */
@@ -230,11 +230,66 @@ public class ControlNativeAppsImportHostTest {
             assertFalse(app.getNoBackupFilesDir().toPath().resolve("apps-repository/viewers/" + lease).toFile().exists());
             assertThrows(java.io.FileNotFoundException.class, () -> app.getContentResolver().openInputStream(uri));
             assertTrue(store.list().isEmpty());
+
+            // Reopen directly from the restored row: no Tab, mode change or focus repair.
+            assertSame(restored, restoredWindow.findFocus());
+            assertFalse(restored.isInTouchMode());
+            key(restoredWindow, KeyEvent.KEYCODE_ENTER);
+            BrowserAppsActivity reopeningCaller = caller.get();
+            var reopen = await(restoredWindow,
+                () -> Shadows.shadowOf(reopeningCaller).getNextStartedActivityForResult(), "keyboard reopen Intent");
+            assertEquals(new ComponentName(app, PluginDetailActivity.class), reopen.intent.getComponent());
+            assertEquals(0, reopen.intent.getFlags() & Intent.FLAG_ACTIVITY_NEW_TASK);
+            assertTrue((reopen.intent.getFlags() & Intent.FLAG_GRANT_READ_URI_PERMISSION) != 0);
+            Uri reopenedUri = reopen.intent.getData();
+            assertNotNull(reopenedUri);
+            assertNotEquals(uri, reopenedUri);
+            assertEquals("content", reopenedUri.getScheme());
+            assertEquals(app.getPackageName() + ".apps.review", reopenedUri.getAuthority());
+            assertEquals("review", reopenedUri.getPathSegments().get(0));
+            String reopenedLease = reopenedUri.getLastPathSegment().replaceFirst("\\.zip$", "");
+            assertNotEquals(lease, reopenedLease);
+            Path reopenedArchive = repository.reviewArchive(reopenedLease).toPath();
+            assertEquals(archive.getParent(), reopenedArchive.getParent());
+            assertArchive(app, reopenedUri);
+            caller.windowFocusChanged(false).pause().stop();
+            process(app, "");
+            child = Robolectric.buildActivity(PluginDetailActivity.class, reopen.intent)
+                .setup().visible().windowFocusChanged(true);
+            View reopenedReviewWindow = child.get().getWindow().getDecorView();
+            View reopenedInstall = await(reopenedReviewWindow,
+                () -> action(reopenedReviewWindow, "Install"), "reopened uninstalled review");
+            assertTrue(reopenedInstall.isEnabled());
+            assertTrue("Reopening has not installed anything", store.list().isEmpty());
+            capture(reopenedReviewWindow, "04-keyboard-reopened-review");
+            key(reopenedReviewWindow, KeyEvent.KEYCODE_BACK);
+            PluginDetailActivity reopenedReviewing = child.get();
+            await(reopenedReviewWindow, () -> reopenedReviewing.isFinishing() ? Boolean.TRUE : null, "reopened review Back");
+            child.pause().stop().destroy();
+            child = null;
+            process(app, ":browser_apps");
+            caller.get().onActivityResult(reopen.requestCode, Activity.RESULT_CANCELED, null);
+            caller.restart().resume().windowFocusChanged(true);
+            View returnedAgain = await(restoredWindow, () -> {
+                View candidate = nativeRow(restoredWindow, "Caffeine");
+                return candidate != null && candidate.isFocused() ? candidate : null;
+            }, "same source focus after reopened review");
+            assertSame(returnedAgain, restoredWindow.findFocus());
+            fullyVisible(returnedAgain);
+            capture(restoredWindow, "05-reopened-review-back-focus");
+            assertFalse(Files.exists(reopenedArchive));
+            assertFalse(app.getNoBackupFilesDir().toPath().resolve("apps-repository/viewers/" + reopenedLease).toFile().exists());
+            assertThrows(java.io.FileNotFoundException.class, () -> app.getContentResolver().openInputStream(reopenedUri));
+            assertFalse(Files.exists(archive));
+            assertThrows(java.io.FileNotFoundException.class, () -> app.getContentResolver().openInputStream(uri));
+            assertTrue(store.list().isEmpty());
+            assertEquals(1, completions.get());
             assertEquals(1, Shadows.shadowOf(app).getAllStartedServices().size());
             assertTrue(app.getSystemService(JobScheduler.class).getAllPendingJobs().isEmpty());
             System.out.println("Preview=real-tracked-source; Termux=simulated-transport; FileProvider=real-private-URI; "
-                + "freshReview=uninstalled; Install=not-pressed; callerRecreated=true; BackFocus=exact-native-row; "
-                + "archiveReleased=true; nativeExecution=none; processes=asserted-phases-in-single-JVM; resultDelivery=simulated");
+                + "freshReviews=2-uninstalled; Install=not-pressed; callerRecreated=true; BackFocus=exact-native-row; "
+                + "keyboardReopen=Enter-from-restored-row; archivesReleased=2; nativeExecution=none; "
+                + "processes=asserted-phases-in-single-JVM; resultDelivery=simulated");
         } finally {
             if (child != null) { process(app, ""); child.close(); }
             process(app, ":browser_apps");
