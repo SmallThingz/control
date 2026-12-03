@@ -1,7 +1,9 @@
 package dev.aicore.app.phone
 
 import android.content.Context
+import android.view.KeyEvent
 import android.view.View
+import android.view.ViewTreeObserver
 import android.widget.LinearLayout
 import dev.aicore.app.R
 import smallthingz.ui.common.CredentialFieldGroup
@@ -18,6 +20,7 @@ internal class PersonalAppsRepositorySettings(
     private val feedback: (Int) -> Unit,
 ) : AutoCloseable {
     private enum class Field { ACCOUNT, REMOTE }
+    private class FocusReturn(val operation: Any, val button: View, val fallback: View?)
     private var sheet: NativeActionSheet? = null
     private var refreshSheet: (() -> Unit)? = null
     private val repository = PersonalAppsRepository(context)
@@ -40,6 +43,38 @@ internal class PersonalAppsRepositorySettings(
         lateinit var dialog: NativeActionSheet
         dialog = style.informationalSheet(view, context.getString(R.string.apps_repository_title)) { dialog.dismiss() }
         sheet = dialog
+        var operationOwner: Any? = null
+        var focusReturn: FocusReturn? = null
+        var focusObserver: ViewTreeObserver? = null
+        var clearFocusReturn: () -> Unit = {}
+        val focusChanged = ViewTreeObserver.OnGlobalFocusChangeListener { _, next ->
+            if (focusReturn?.fallback !== next) clearFocusReturn()
+        }
+        val windowFocusChanged = ViewTreeObserver.OnWindowFocusChangeListener { focused ->
+            if (!focused) clearFocusReturn()
+        }
+        clearFocusReturn = {
+            focusReturn = null
+            focusObserver?.takeIf { it.isAlive }?.apply {
+                removeOnGlobalFocusChangeListener(focusChanged)
+                removeOnWindowFocusChangeListener(windowFocusChanged)
+            }
+            focusObserver = null
+            dialog.setOnKeyListener(null)
+        }
+        fun armFocusReturn(button: View, operation: Any) {
+            clearFocusReturn()
+            focusReturn = FocusReturn(operation, button, dialog.contentView.rootView.findFocus())
+            focusObserver = dialog.contentView.viewTreeObserver.also {
+                it.addOnGlobalFocusChangeListener(focusChanged)
+                it.addOnWindowFocusChangeListener(windowFocusChanged)
+            }
+            dialog.setOnKeyListener { _, _, event ->
+                // The activation's trailing UP is not subsequent keyboard navigation.
+                if (event.action == KeyEvent.ACTION_DOWN) clearFocusReturn()
+                false
+            }
+        }
         val body = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         var refresh: () -> Unit = {}
         val fields = CredentialFieldGroup(context, style.reverbTheme.controls,
@@ -84,6 +119,7 @@ internal class PersonalAppsRepositorySettings(
                     return@action
                 }
                 completion?.close()
+                operationOwner = Any()
                 completion = PersonalAppsGit.run(context, selection, operation) { result ->
                     result.onSuccess {
                         account = it.account
@@ -93,11 +129,17 @@ internal class PersonalAppsRepositorySettings(
                             else R.string.apps_repository_selected)
                     }.onFailure { feedback(repositoryFailureMessage(it)) }
                     refresh()
+                    operationOwner = null
                 }
             }.also(body::addView)
         }
         refresh = {
             val editable = available() && !PersonalAppsGit.busy
+            // Remember only keyboard focus displaced by this sheet's busy binding.
+            val captured = buttons.values.firstOrNull { button ->
+                operationOwner != null && PersonalAppsGit.busy && dialog.contentView.hasWindowFocus() && button.isShown &&
+                    button.isEnabled && button.isFocused && !button.isInTouchMode
+            }
             fields.bind(listOf(
                 CredentialFieldState(Field.ACCOUNT, account, enabled = editable),
                 CredentialFieldState(Field.REMOTE, remote, enabled = editable,
@@ -115,12 +157,23 @@ internal class PersonalAppsRepositorySettings(
                 }
                 style.bindButton(button, editable && enabled)
             }
+            if (captured != null) armFocusReturn(captured, checkNotNull(operationOwner))
+            if (!PersonalAppsGit.busy) {
+                val restore = focusReturn
+                clearFocusReturn()
+                if (restore != null && restore.operation === operationOwner && editable && sheet === dialog && dialog.isShowing &&
+                    dialog.contentView.hasWindowFocus() && dialog.contentView.rootView.findFocus() === restore.fallback &&
+                    restore.button.isAttachedToWindow && restore.button.isShown && restore.button.isEnabled &&
+                    !restore.button.isInTouchMode) restore.button.requestFocus()
+            }
         }
         val observation = PersonalAppsGit.observe { refresh() }
         refreshSheet = refresh
         dialog.setContent(body, View(context), emptyList(), scrollable = true)
         dialog.setTitle(context.getString(R.string.apps_repository_title))
         dialog.setOnDismissListener {
+            clearFocusReturn()
+            operationOwner = null
             completion?.close()
             observation.close()
             fields.close()

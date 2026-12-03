@@ -9,7 +9,12 @@ import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Rect;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.os.UserManager;
+import android.view.InputDevice;
+import android.view.InputEvent;
+import android.view.KeyCharacterMap;
+import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityNodeInfo;
@@ -49,7 +54,9 @@ import org.robolectric.shadow.api.Shadow;
 import org.robolectric.shadows.ShadowDialog;
 import org.robolectric.shadows.ShadowLooper;
 import org.robolectric.shadows.ShadowViewRootImpl;
+import org.robolectric.util.ReflectionHelpers;
 import smallthingz.ui.components.NativeThemeMode;
+import smallthingz.ui.components.NativeMaterialButtonView;
 import smallthingz.ui.text.view.ParagraphView;
 import static org.junit.Assert.*;
 
@@ -60,12 +67,13 @@ import static org.junit.Assert.*;
  * requests, installed Termux, phone, full PhoneActivity navigation or native-plugin claim.
  */
 @RunWith(RobolectricTestRunner.class)
-@Config(sdk = 36, application = Application.class, qualifiers = "en-rUS-w380dp-h640dp-port-mdpi",
+@Config(sdk = 36, application = Application.class, qualifiers = "en-rUS-w380dp-h297dp-land-mdpi",
     shadows = {BrowserAppLaunchIntentHostTest.AppProcess.class, PersonalAppsRepositoryPreviewHostTest.TermuxPaths.class},
     instrumentedPackages = {"smallthingz.ui.animation.view"})
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @LooperMode(LooperMode.Mode.PAUSED)
 public class PersonalAppsRepositoryPreviewHostTest {
+    private static final int WIDTH = 380, HEIGHT = 297;
     private static final String REMOTE = "https://apps.test/apps";
     private static final String FORM = "{\"submit\":\"Save\",\"inputs\":[{\"id\":\"note\",\"label\":\"Repository note\",\"type\":\"text\",\"default\":\"Published from tracked source\"}]}";
 
@@ -84,7 +92,11 @@ public class PersonalAppsRepositoryPreviewHostTest {
     }
 
     @Test public void explicitPreviewPublishesTrackedSourceAndOpensWithoutReplacingLocalApp() throws Exception {
+        RuntimeEnvironment.setFontScale(2f);
         Application app = RuntimeEnvironment.getApplication();
+        assertEquals(WIDTH, app.getResources().getConfiguration().screenWidthDp);
+        assertEquals(HEIGHT, app.getResources().getConfiguration().screenHeightDp);
+        assertEquals(2f, app.getResources().getConfiguration().fontScale, 0f);
         Path sandbox = Path.of(System.getProperty("control.apps.sandbox")).toRealPath();
         assertTrue(app.getDataDir().toPath().toRealPath().startsWith(sandbox));
         Path home = Files.createDirectories(Path.of(System.getProperty("control.apps.termuxHome")));
@@ -149,6 +161,7 @@ public class PersonalAppsRepositoryPreviewHostTest {
                 root.callWindowFocusChanged(true);
                 settle(window);
                 assertTrue(window.hasWindowFocus());
+                capture(window, "01-selected-repository");
                 assertNotNull(label(window, "fixture"));
                 assertNotNull(label(window, REMOTE));
                 View auth = requireAction(window, app.getString(R.string.apps_repository_github_cli));
@@ -158,12 +171,10 @@ public class PersonalAppsRepositoryPreviewHostTest {
                 assertTrue(requireAction(window, app.getString(R.string.apps_repository_select)).isEnabled());
                 assertFalse(requireAction(window, app.getString(R.string.apps_repository_create)).isEnabled());
                 assertTrue(requireAction(window, app.getString(R.string.apps_repository_update)).isEnabled());
-                capture(window, "01-selected-repository");
                 View preview = requireAction(window, app.getString(R.string.apps_repository_preview));
-                reveal(window, preview);
-                assertTrue(preview.requestFocusFromTouch());
+                reachByKeyboard(window, preview);
                 capture(window, "02-preview-ready");
-                click(preview);
+                key(window, KeyEvent.KEYCODE_ENTER);
                 assertTrue(PersonalAppsGit.INSTANCE.getBusy());
                 assertFalse(preview.isEnabled());
                 assertNull(repository.read().getPreview());
@@ -181,6 +192,8 @@ public class PersonalAppsRepositoryPreviewHostTest {
                 assertFalse(PersonalAppsGit.INSTANCE.getBusy());
                 assertTrue(preview.isEnabled());
                 assertTrue(window.hasWindowFocus());
+                assertSame("Completion restores the initiating keyboard control", preview, window.findFocus());
+                fullyVisible(preview);
                 capture(window, "03-preview-complete");
                 PersonalAppsSelection published = repository.read();
                 assertNotNull(published.getPreview());
@@ -191,12 +204,52 @@ public class PersonalAppsRepositoryPreviewHostTest {
                 assertTrue(Files.exists(generation.resolve("collision/index.html")));
                 System.out.println("Preview callback=preview_ready; callbacks=1; errors=0; busy=false; controlsEnabled=true; sheetFocus="
                     + window.hasWindowFocus() + "; focusedView=" + preview.isFocused() + "; shellExit=0; shellOutputBytes=0");
-                sheet.dismiss();
+                // A later navigation DOWN cancels even when disabled controls leave native focus parked.
+                key(window, KeyEvent.KEYCODE_ENTER);
+                Intent movedIntent = awaitIntent(app, window, 2);
+                assertTrue(PersonalAppsGit.INSTANCE.getBusy());
+                key(window, KeyEvent.KEYCODE_TAB);
+                assertNotSame(preview, window.findFocus());
+                root.callWindowFocusChanged(false);
                 owner.windowFocusChanged(true);
-                settings.getView().requestFocusFromTouch();
+                reachByKeyboard(decor, settings.getView());
+                transport = new FutureTask<>(() -> consumePreview(movedIntent, home, commands, checkout));
+                consumer = new Thread(transport, "Offline Preview after focus moved");
+                consumer.start();
+                await(decor, () -> callbacks.size() == 2 ? Boolean.TRUE : null, "completion after focus moved");
+                assertEquals("", transport.get(10, TimeUnit.SECONDS));
+                assertSame("Completion does not steal the later window's keyboard target", settings.getView(), decor.findFocus());
+                assertFalse(preview.isFocused());
+                owner.windowFocusChanged(false);
+                root.callWindowFocusChanged(true);
+                settings.bind();
+                settle(window);
+                assertFalse("Returning window focus cannot resurrect the cancelled request", preview.isFocused());
+                capture(window, "08-no-focus-reclaim");
+
+                // The final in-flight operation completes through the real receiver after Back closes its subscriber.
+                reachByKeyboard(window, preview);
+                key(window, KeyEvent.KEYCODE_ENTER);
+                Intent closedIntent = awaitIntent(app, window, 3);
+                String beforeClosed = repository.read().getPreview();
+                key(window, KeyEvent.KEYCODE_BACK);
+                await(decor, () -> !sheet.isShowing() ? Boolean.TRUE : null, "keyboard dismissal");
+                owner.windowFocusChanged(true);
+                reachByKeyboard(decor, settings.getView());
+                transport = new FutureTask<>(() -> consumePreview(closedIntent, home, commands, checkout));
+                consumer = new Thread(transport, "Offline Preview after sheet closed");
+                consumer.start();
+                await(decor, () -> !PersonalAppsGit.INSTANCE.getBusy() &&
+                    !beforeClosed.equals(repository.read().getPreview()) ? Boolean.TRUE : null, "closed-sheet publication");
+                assertEquals("", transport.get(10, TimeUnit.SECONDS));
+                settle(decor);
+                assertEquals("Dismissed subscriber receives no completion callback", 2, callbacks.size());
+                assertFalse(sheet.isShowing());
+                assertSame(settings.getView(), decor.findFocus());
                 await(decor, () -> label(decor, app.getString(R.string.apps_repository_preview_ready)), "rendered completion feedback");
                 assertTrue(settings.getView().isFocused());
                 capture(decor, "04-completion-feedback");
+                System.out.println("keyboard=Tab/Enter; restoredTrigger=true; movedFocusPreserved=true; refocusResurrection=false; dismissedCallback=false; viewport=380x297; fontScale=2");
             }
             owner.windowFocusChanged(false).pause();
             BrowserAppStore store = new BrowserAppStore(app);
@@ -216,7 +269,7 @@ public class PersonalAppsRepositoryPreviewHostTest {
                 click(await(window, () -> action(window, "Local collision"), "local collision row"));
                 await(window, () -> label(window, "Local note"), "local form wins collision");
                 capture(window, "07-local-collision");
-                assertEquals(1, Shadows.shadowOf(app).getAllStartedServices().size());
+                assertEquals(3, Shadows.shadowOf(app).getAllStartedServices().size());
                 assertTrue(app.getSharedPreferences("browser_app_backend_approvals", 0).getAll().isEmpty());
                 System.out.println("Apps published=2; opened=repository-form,local-form; localCollision=preserved; backendDispatches=0; approvals=0");
             }
@@ -224,6 +277,14 @@ public class PersonalAppsRepositoryPreviewHostTest {
             if (consumer != null) { consumer.join(15000); assertFalse(consumer.isAlive()); }
             if (transport != null && transport.isDone()) transport.get();
         }
+    }
+
+    private static Intent awaitIntent(Application app, View window, int count) throws Exception {
+        return await(window, () -> {
+            List<Intent> calls = Shadows.shadowOf(app).getAllStartedServices();
+            assertTrue(calls.size() <= count);
+            return calls.size() == count ? calls.get(count - 1) : null;
+        }, "captured Preview Intent " + count);
     }
 
     private static String consumePreview(Intent intent, Path home, Path commands, Path checkout) throws Exception {
@@ -301,6 +362,8 @@ public class PersonalAppsRepositoryPreviewHostTest {
 
     private static View action(View root, String label) {
         for (View view : descendants(root)) {
+            // Offscreen native buttons withhold accessibility nodes until public scrolling reveals them.
+            if (view instanceof NativeMaterialButtonView button && label.equals(button.getLabel().getText())) return view;
             AccessibilityNodeInfo info = view.createAccessibilityNodeInfo();
             if (info == null) continue;
             try {
@@ -316,10 +379,36 @@ public class PersonalAppsRepositoryPreviewHostTest {
         View result = action(root, label); assertNotNull(label, result); return result;
     }
 
-    private static void reveal(View window, View view) {
-        view.requestRectangleOnScreen(new Rect(0, 0, view.getWidth(), view.getHeight()), true);
-        settle(window);
-        Rect visible = new Rect(); assertTrue(view.getGlobalVisibleRect(visible));
+    private static void fullyVisible(View view) {
+        Rect visible = new Rect();
+        assertTrue(view.getGlobalVisibleRect(visible));
+        assertEquals("Entire action width is visible", view.getWidth(), visible.width());
+        assertEquals("Entire action height is visible", view.getHeight(), visible.height());
+    }
+
+    private static void reachByKeyboard(View window, View target) throws Exception {
+        for (int step = 0; step < 24 && window.findFocus() != target; step++) key(window, KeyEvent.KEYCODE_TAB);
+        assertSame("Public Tab traversal reaches the control", target, window.findFocus());
+        assertFalse(target.isInTouchMode());
+        await(window, () -> {
+            Rect visible = new Rect();
+            return target.getGlobalVisibleRect(visible) && visible.width() == target.getWidth() &&
+                visible.height() == target.getHeight() ? target : null;
+        }, "fully-visible keyboard action");
+        fullyVisible(target);
+    }
+
+    private static void key(View window, int code) throws Exception {
+        Object root = ReflectionHelpers.callInstanceMethod(window, "getViewRootImpl");
+        assertNotNull(root);
+        var dispatch = root.getClass().getMethod("dispatchInputEvent", InputEvent.class,
+            Class.forName("android.view.InputEventReceiver"));
+        long down = SystemClock.uptimeMillis();
+        for (int action : new int[] {KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP}) {
+            dispatch.invoke(root, new KeyEvent(down, SystemClock.uptimeMillis(), action, code, 0, 0,
+                KeyCharacterMap.VIRTUAL_KEYBOARD, 0, 0, InputDevice.SOURCE_KEYBOARD), null);
+            settle(window);
+        }
     }
 
     private static void click(View view) {
@@ -329,8 +418,8 @@ public class PersonalAppsRepositoryPreviewHostTest {
 
     private static void settle(View view) {
         ShadowLooper.getShadowMainLooper().idleFor(Duration.ofMillis(48));
-        view.measure(View.MeasureSpec.makeMeasureSpec(380, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(640, View.MeasureSpec.EXACTLY));
-        view.layout(0, 0, 380, 640);
+        view.measure(View.MeasureSpec.makeMeasureSpec(WIDTH, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(HEIGHT, View.MeasureSpec.EXACTLY));
+        view.layout(0, 0, WIDTH, HEIGHT);
     }
 
     private static <T> T await(View window, Supplier<T> read, String message) throws Exception {
@@ -343,7 +432,7 @@ public class PersonalAppsRepositoryPreviewHostTest {
 
     private static void capture(View view, String name) throws Exception {
         settle(view);
-        Bitmap bitmap = Bitmap.createBitmap(380, 640, Bitmap.Config.ARGB_8888);
+        Bitmap bitmap = Bitmap.createBitmap(WIDTH, HEIGHT, Bitmap.Config.ARGB_8888);
         try {
             view.draw(new Canvas(bitmap));
             Path file = Files.createDirectories(Path.of(System.getProperty("control.apps.images"))).resolve(name + ".png");
