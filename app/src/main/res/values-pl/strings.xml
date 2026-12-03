@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="apps_repository_title">Repozytorium aplikacji</string>
+    <string name="apps_repository_account">Powiązane konto</string>
+    <string name="apps_repository_url">Adres URL repozytorium</string>
+    <string name="apps_repository_github_cli">Użyj konta z GitHub CLI</string>
+    <string name="apps_repository_select">Wybierz repozytorium</string>
+    <string name="apps_repository_create">Utwórz prywatne repozytorium w serwisie GitHub</string>
+    <string name="apps_repository_update">Zaktualizuj lokalną kopię repozytorium</string>
+    <string name="apps_repository_preview">Podgląd</string>
+    <string name="apps_repository_native_source_invalid">Źródła aplikacji natywnej są niekompletne lub nieprawidłowe. Sprawdź plik plugin.json i upewnij się, że wszystkie wymagane hooki i zasoby są obecne i śledzone przez Git. Wygeneruj wszystkie zadeklarowane artefakty przed wybraniem opcji „Podgląd”.</string>
+    <string name="browser_apps_plugins">Wtyczki</string>
+    <string name="browser_apps_native_sources">Źródła aplikacji natywnych</string>
+    <string name="browser_apps_native_import">Importuj aplikację natywną · %1$s</string>
+    <string name="browser_apps_native_import_failed">Nie udało się zaimportować aplikacji natywnej. Sprawdź jej źródła, ponownie uruchom podgląd, a następnie ponów import. Zainstalowane aplikacje zachowają dotychczasowy stan.</string>
+    <string name="apps_repository_help">Używaj jednego osobistego repozytorium. Pozostaw pole adresu URL puste, aby użyć repozytorium control-apps w serwisie GitHub. GitHub CLI korzysta z sesji logowania gh lub z tokenu ustawionego w zmiennej środowiskowej. W przypadku innych dostawców Git używane jest skonfigurowane uwierzytelnianie przez SSH lub HTTPS. Podgląd kopiuje pliki źródłowe aplikacji śledzone przez Git oraz pliki dodane do indeksu. Aby otworzyć aplikacje, wybierz „Aplikacje” na ekranie głównym.</string>
+    <string name="apps_repository_invalid_input">Podaj powiązane konto i adres URL repozytorium w formacie HTTPS lub SSH. Przechowuj tokeny w narzędziu Git do obsługi danych uwierzytelniających.</string>
+    <string name="apps_repository_invalid_config">Nie udało się odczytać ustawień wyboru repozytorium aplikacji. Sprawdź plik apps-repository.properties za pomocą narzędzi do obsługi plików.</string>
+    <string name="apps_repository_selected">Wybrano repozytorium aplikacji. Ścieżka do jego lokalnej kopii jest widoczna w ustawieniach repozytorium aplikacji.</string>
+    <string name="apps_repository_preview_ready">Podgląd jest gotowy. Znajdziesz go w sekcji „Aplikacje” na ekranie głównym. Istniejące lokalne foldery aplikacji mają pierwszeństwo.</string>
+    <string name="apps_repository_termux_setup">Zainstaluj Git i coreutils w Termux, włącz wykonywanie poleceń z aplikacji zewnętrznych i zezwól aplikacji Control na dostęp do Termux. Jeśli korzystasz z GitHub CLI, zainstaluj także gh. Następnie spróbuj ponownie.</string>
+    <string name="apps_repository_github_login">W Termux zaloguj się na powiązane konto poleceniem gh auth login. Aby zalogować się za pomocą tokenu, użyj opcji --with-token. Następnie spróbuj ponownie. Aby skorzystać z innej metody uwierzytelniania Git, wyłącz opcję „Użyj konta z GitHub CLI”.</string>
+    <string name="apps_repository_dirty">Lokalna kopia repozytorium zawiera zmiany. Przed aktualizacją użyj Termux, aby zapisać je w commitach lub zachować w inny sposób. Podgląd może uwzględnić zmiany w śledzonych plikach.</string>
+    <string name="apps_repository_unpublished">Kopia repozytorium zawiera lokalne commity. Przed wybraniem odświeżonej kopii repozytorium użyj Termux, aby zachować te commity lub wysłać je do zdalnego repozytorium.</string>
+    <string name="apps_repository_busy">Trwa już operacja na repozytorium aplikacji.</string>
+    <string name="apps_repository_invalid_source">Podgląd wymaga zwykłych plików źródłowych aplikacji o niewielkim rozmiarze. Zapoznaj się z dołączoną umiejętnością local-apps i spróbuj ponownie po zakończeniu edycji.</string>
+    <string name="apps_repository_failed">Nie udało się zakończyć operacji na repozytorium. Sprawdź dostęp przez Git i podmoduły w Termux, a następnie spróbuj ponownie. Dotychczasowa lokalna kopia repozytorium i podgląd są nadal dostępne.</string>
+</resources>

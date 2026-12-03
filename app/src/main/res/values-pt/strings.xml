@@ -1,0 +1,27 @@
+<resources>
+    <string name="apps_repository_title">Repositório de aplicações</string>
+    <string name="apps_repository_account">Conta associada</string>
+    <string name="apps_repository_url">URL do repositório</string>
+    <string name="apps_repository_github_cli">Usar a conta do GitHub CLI</string>
+    <string name="apps_repository_select">Selecionar repositório</string>
+    <string name="apps_repository_create">Criar um repositório privado no GitHub</string>
+    <string name="apps_repository_update">Atualizar a cópia de trabalho</string>
+    <string name="apps_repository_preview">Pré-visualizar</string>
+    <string name="apps_repository_native_source_invalid">Os ficheiros-fonte da aplicação nativa estão incompletos ou são inválidos. Verifique o ficheiro plugin.json e confirme que todos os hooks e recursos necessários estão completos e sob controlo de versões. Se estiverem declarados artefactos a gerar, gere-os antes de selecionar «Pré-visualizar».</string>
+    <string name="browser_apps_plugins">Plugins</string>
+    <string name="browser_apps_native_sources">Ficheiros-fonte de aplicações nativas</string>
+    <string name="browser_apps_native_import">Importar aplicação nativa · %1$s</string>
+    <string name="browser_apps_native_import_failed">Não foi possível importar a aplicação nativa. Verifique os ficheiros-fonte, volte a pré-visualizar e tente novamente. As aplicações já instaladas permanecem inalteradas.</string>
+    <string name="apps_repository_help">Use um único repositório pessoal. Deixe o URL em branco para usar control-apps no GitHub. O GitHub CLI usa a sua sessão iniciada no gh ou um token definido no ambiente. Os outros fornecedores Git usam a autenticação SSH ou HTTPS que configurou. A pré-visualização copia os ficheiros-fonte das aplicações sob controlo de versões ou adicionados com git add. Abra as aplicações em Início → Aplicações.</string>
+    <string name="apps_repository_invalid_input">Introduza uma conta associada e o URL HTTPS ou SSH do repositório. Guarde os tokens no auxiliar de credenciais do Git.</string>
+    <string name="apps_repository_invalid_config">Não foi possível ler a seleção do repositório de aplicações. Reveja o ficheiro apps-repository.properties com as ferramentas de ficheiros.</string>
+    <string name="apps_repository_selected">Repositório de aplicações selecionado. O caminho da cópia de trabalho é apresentado nas definições do repositório de aplicações.</string>
+    <string name="apps_repository_preview_ready">A pré-visualização está disponível em Início → Aplicações. As pastas de aplicações locais já existentes têm prioridade.</string>
+    <string name="apps_repository_termux_setup">Instale o Git e o coreutils no Termux, ative a execução de comandos externos e dê ao Control permissão para usar o Termux. Para usar o GitHub CLI, instale também o gh. Depois, tente novamente.</string>
+    <string name="apps_repository_github_login">No Termux, inicie sessão na conta associada com gh auth login. Para usar um token, use a opção --with-token. Depois, tente novamente. Para usar outro método de autenticação do Git, desative «Usar a conta do GitHub CLI».</string>
+    <string name="apps_repository_dirty">A cópia de trabalho tem alterações locais. Registe-as num commit ou preserve-as no Termux antes de atualizar. A pré-visualização pode usar alterações em ficheiros sob controlo de versões.</string>
+    <string name="apps_repository_unpublished">A cópia de trabalho contém commits locais. Preserve-os ou publique-os no Termux antes de selecionar uma cópia de trabalho atualizada.</string>
+    <string name="apps_repository_busy">Já está em curso uma operação no repositório de aplicações.</string>
+    <string name="apps_repository_invalid_source">A pré-visualização requer ficheiros-fonte de aplicações que sejam ficheiros regulares e de tamanho reduzido. Consulte a competência local-apps incluída e tente novamente quando terminar a edição.</string>
+    <string name="apps_repository_failed">Não foi possível concluir a operação no repositório. No Termux, verifique o acesso do Git ao repositório e os submódulos. Depois, tente novamente. A cópia de trabalho e a pré-visualização existentes continuam disponíveis.</string>
+</resources>
