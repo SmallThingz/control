@@ -239,8 +239,8 @@ internal object QuickCloudflareConnector {
             runCatching { output?.close() }
         }
 
-        /** Bounded cleanup; false means the caller MUST retain this handle and retry.
-         * No credential directories or named-tunnel records are touched.
+        /** False means the process or its monitors could not be confirmed stopped.
+         * After reaping, bounded deletion is best effort. Residue stays in the private app cache.
          */
         fun terminateAndReap(timeoutMillis: Long): Boolean {
             require(timeoutMillis in 0..MAX_REAP_MILLIS)
@@ -269,16 +269,16 @@ internal object QuickCloudflareConnector {
             } catch (_: Throwable) {
                 return false
             }
-            return deleteOwnedDirectory(deadline)
+            deleteOwnedDirectory(deadline)
+            return true
         }
 
-        private fun deleteOwnedDirectory(deadline: Long): Boolean {
-            val root = directory.toPath()
-            if (Files.isSymbolicLink(root)) return false
-            if (!Files.exists(root, NOFOLLOW_LINKS)) return true
-            var visited = 0
-            fun withinBudget() = ++visited <= 256 && System.nanoTime() < deadline
-            return try {
+        private fun deleteOwnedDirectory(deadline: Long) {
+            try {
+                val root = directory.toPath()
+                if (Files.isSymbolicLink(root) || !Files.exists(root, NOFOLLOW_LINKS)) return
+                var visited = 0
+                fun withinBudget() = ++visited <= 256 && System.nanoTime() < deadline
                 // No FOLLOW_LINKS: delete a child symlink itself, never anything it points at.
                 Files.walkFileTree(root, object : SimpleFileVisitor<Path>() {
                     override fun preVisitDirectory(dir: Path, attrs: BasicFileAttributes): FileVisitResult =
@@ -297,8 +297,9 @@ internal object QuickCloudflareConnector {
                         return FileVisitResult.CONTINUE
                     }
                 })
-                !Files.exists(root, NOFOLLOW_LINKS)
-            } catch (_: Throwable) { false }
+            } catch (_: Throwable) {
+                // A cache deletion failure cannot keep the reaped child's listener reserved.
+            }
         }
     }
 

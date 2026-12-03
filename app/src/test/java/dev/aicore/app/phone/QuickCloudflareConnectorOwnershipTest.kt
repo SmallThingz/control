@@ -5,8 +5,10 @@ import org.junit.Test
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.IOException
 import java.io.InputStream
 import java.nio.file.Files
+import java.nio.file.Path
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
@@ -175,6 +177,51 @@ class QuickCloudflareConnectorOwnershipTest {
             child?.terminateAndReap(2000)
             monitors.forEach { it.join(2000) }
         }
+    }
+
+    @Test fun cacheCleanupFailureDoesNotBlockReaping() = withDirectory { directory ->
+        var cleanupAttempts = 0
+        val unavailableCache = object : File(directory.path) {
+            override fun toPath(): Path {
+                cleanupAttempts++
+                throw IOException("controlled cache access failure")
+            }
+        }
+        val process = OwnedProcess().apply { alive = false }
+        val monitors = mutableListOf<Thread>()
+        val child = QuickCloudflareConnector.launchOwned(unavailableCache, 23456, 7, { _, _ -> },
+            spawn = { process }, createMonitor = { task, name ->
+                Thread(task, name).also { monitors.add(it) }
+            })
+
+        assertTrue(child.terminateAndReap(2000))
+        assertFalse(child.isAlive)
+        assertEquals(2, monitors.size)
+        assertTrue(monitors.none { it.isAlive })
+        assertEquals(1, cleanupAttempts)
+        assertTrue(directory.isDirectory)
+    }
+
+    @Test fun exhaustedCacheCleanupBudgetDoesNotBlockReaping() = withDirectory { directory ->
+        val process = ProcessBuilder("sh", "-c", "exit 0").start()
+        try {
+            assertTrue(process.waitFor(2, TimeUnit.SECONDS))
+            assertEquals(0, process.exitValue())
+        } finally {
+            if (process.isAlive) process.destroyForcibly()
+        }
+        val monitors = mutableListOf<Thread>()
+        val child = QuickCloudflareConnector.launchOwned(directory, 23456, 7, { _, _ -> },
+            spawn = { process }, createMonitor = { task, name ->
+                Thread(task, name).also { monitors.add(it) }
+            })
+        assertEquals(2, monitors.size)
+        monitors.forEach { it.join(2000) }
+        assertTrue(monitors.all { it.state == Thread.State.TERMINATED })
+        assertFalse(child.isAlive)
+
+        assertTrue(child.terminateAndReap(0))
+        assertTrue(directory.isDirectory)
     }
 
     @Test fun streamAcquisitionErrorStillReturnsOwnedChild() = withDirectory { directory ->

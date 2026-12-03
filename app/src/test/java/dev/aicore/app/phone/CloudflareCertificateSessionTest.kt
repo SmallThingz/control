@@ -187,6 +187,45 @@ class CloudflareCertificateSessionTest {
         wire.done()
     }
 
+    @Test fun selectedInspectionAcceptsEmptyFallbackOriginRequest() {
+        val wire = Wire()
+        val configuration = route()
+        configuration.getJSONArray("ingress").getJSONObject(1).put("originRequest", JSONObject())
+        wire.answer(envelope(zoneJson()))
+        wire.answer(config(configuration))
+        wire.answer(envelope(JSONArray().put(dns())))
+        wire.answer(envelope(JSONArray()))
+        val checked = wire.api.inspectExisting(CloudflareAccountSelection(account(), zone()), tunnel(), SERVICE, CloudflareRequestScope())
+        assertEquals(CloudflareExistingChoice(tunnel(), HOST), checked?.choice)
+        wire.done()
+    }
+
+    @Test fun selectedInspectionRejectsNonemptyOrWrongTypeFallbackOriginRequest() {
+        val selection = CloudflareAccountSelection(account(), zone())
+        for (options in listOf(JSONObject().put("httpHostHeader", HOST), "{}", JSONArray(), JSONObject.NULL)) {
+            val wire = Wire()
+            val configuration = route()
+            configuration.getJSONArray("ingress").getJSONObject(1).put("originRequest", options)
+            wire.answer(envelope(zoneJson()))
+            wire.answer(config(configuration))
+            assertNull("fallback originRequest=$options", wire.api.inspectExisting(selection, tunnel(), SERVICE, CloudflareRequestScope()))
+            wire.done()
+        }
+    }
+
+    @Test fun selectedInspectionRejectsFallbackWithoutService() {
+        val selection = CloudflareAccountSelection(account(), zone())
+        for (fallback in listOf(JSONObject(), JSONObject().put("originRequest", JSONObject()))) {
+            val wire = Wire()
+            val configuration = route()
+            configuration.getJSONArray("ingress").put(1, fallback)
+            wire.answer(envelope(zoneJson()))
+            wire.answer(config(configuration))
+            assertNull("fallback=$fallback", wire.api.inspectExisting(selection, tunnel(), SERVICE, CloudflareRequestScope()))
+            wire.done()
+        }
+    }
+
     @Test fun selectedInspectionDoesNotTreatDifferentIngressOrDnsAsCompatible() {
         val wire = Wire()
         wire.answer(envelope(zoneJson()))

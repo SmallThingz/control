@@ -175,7 +175,11 @@ internal class CloudflareTunnelConfiguration internal constructor(private val so
             route.getString("hostname") == hostname && route.getString("service") == service &&
             route.getJSONObject("originRequest").let {
                 it.fieldNames() == setOf("httpHostHeader") && it.getString("httpHostHeader") == service.removePrefix("http://")
-            } && fallback.fieldNames() == setOf("service") && fallback.getString("service") == "http_status:404"
+            } && fallback.fieldNames().all { it in setOf("service", "originRequest") } &&
+            fallback.opt("service") == "http_status:404" &&
+            // Cloudflare may serialize an empty per-rule options object. It adds no
+            // override, unlike nonempty settings or a malformed value.
+            (!fallback.has("originRequest") || fallback.optJSONObject("originRequest")?.length() == 0)
     }
     fun compatibleHostname(zone: CloudflareZone, service: String): String? = cloudflareResponse {
         val route = JSONObject(source).optJSONArray("ingress")?.optJSONObject(0) ?: return@cloudflareResponse null
