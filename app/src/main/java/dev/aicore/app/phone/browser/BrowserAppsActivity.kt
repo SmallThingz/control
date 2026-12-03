@@ -9,8 +9,11 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.os.Build
 import android.os.Bundle
+import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewTreeObserver
 import android.webkit.WebView
 import android.widget.FrameLayout
 import android.window.OnBackInvokedCallback
@@ -61,6 +64,16 @@ class BrowserAppsActivity : Activity() {
     private var repositoryViewerLease: String? = null
     private var nativeReviewLease: String? = null
     private var nativeReviewLaunched = false
+    private class NativeFocusReturn(val slug: String, var handedOff: Boolean = false) {
+        var target: View? = null
+        var fallback: View? = null
+        var sawWindow = false
+    }
+    private var nativeFocusReturn: NativeFocusReturn? = null
+    private var nativeFocusObserver: ViewTreeObserver? = null
+    private val nativeFocusChanged = ViewTreeObserver.OnGlobalFocusChangeListener { _, next ->
+        if (hasWindowFocus() && nativeFocusReturn?.fallback !== next) clearNativeFocusReturn()
+    }
     private var returningId: String? = null
     private var listNotice: Int? = null
     private var expectedInstallation: String? = null
@@ -162,6 +175,9 @@ class BrowserAppsActivity : Activity() {
                 nativeReviewLaunched = true
             }
         }
+        savedInstanceState?.getString(NATIVE_RETURN_SLUG)?.takeIf {
+            it.length <= BrowserAppStore.MAX_ID_LENGTH && it.matches(Regex("[a-z0-9]+(?:-[a-z0-9]+)*"))
+        }?.let { nativeFocusReturn = NativeFocusReturn(it, handedOff = true) }
         selectedRepositoryGeneration = savedInstanceState?.getString(REPOSITORY_GENERATION)
         if (selectedId != null && selectedRepositoryGeneration != null) {
             repositoryViewerLease = runCatching {
@@ -188,6 +204,7 @@ class BrowserAppsActivity : Activity() {
         ContextCompat.registerReceiver(this, storeChanges, IntentFilter(BrowserAppStore.ACTION_CHANGED),
             ContextCompat.RECEIVER_NOT_EXPORTED)
         observingStore = true
+        armNativeFocusReturn()
         // Subscribe before reading so a concurrent committed change invalidates the read.
         readVisibleRoute()
     }
@@ -200,6 +217,12 @@ class BrowserAppsActivity : Activity() {
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) {
+            armNativeFocusReturn()
+            restoreNativeFocusReturn()
+        } else if (!nativeReviewLaunched && nativeFocusReturn?.sawWindow == true) {
+            clearNativeFocusReturn()
+        }
         if (hasFocus && resumed && pendingBackendLaunch?.waitingForFocus == true) {
             pendingBackendLaunch?.waitingForFocus = false
             readVisibleRoute()
@@ -208,6 +231,8 @@ class BrowserAppsActivity : Activity() {
 
     override fun onPause() {
         resumed = false
+        stopNativeFocusObservation()
+        if (!nativeReviewLaunched) clearNativeFocusReturn()
         clearBackendLaunch()
         if (::host.isInitialized) observer.close()
         if (!backendReady) closeBackend()
@@ -237,6 +262,7 @@ class BrowserAppsActivity : Activity() {
         outState.putString(REPOSITORY_GENERATION, selectedRepositoryGeneration)
         outState.putString(REPOSITORY_VIEWER_LEASE, repositoryViewerLease)
         outState.putString(NATIVE_REVIEW_LEASE, nativeReviewLease?.takeIf { nativeReviewLaunched })
+        outState.putString(NATIVE_RETURN_SLUG, nativeFocusReturn?.takeIf { it.handedOff }?.slug)
         outState.putString(SELECTED_INSTALLATION, expectedInstallation)
         outState.putString(FAILED_REVISION, failedRevision)
         val current = displayed
@@ -299,6 +325,7 @@ class BrowserAppsActivity : Activity() {
     private fun showList(apps: List<BrowserAppSummary>, bootApprovals: List<LocalAppBootApproval>,
         native: List<PersonalAppsNativeSource> = emptyList()) {
         if (apps.isEmpty() && bootApprovals.isEmpty() && native.isEmpty()) {
+            clearNativeFocusReturn()
             showListStatus(R.string.browser_apps_empty, R.string.browser_apps_empty_detail, reload = true,
                 notice = listNotice)
             return
@@ -312,14 +339,16 @@ class BrowserAppsActivity : Activity() {
         val notice = listNotice?.let { listOf(listNoticeRow(panel, it)) }.orEmpty()
         panel.addGroup(null, notice + rows)
         panel.addGroup(null, listOf(pluginLibraryRow(panel)))
-        if (native.isNotEmpty()) {
-            panel.addGroup(getString(R.string.browser_apps_native_sources), native.map { source ->
-                panel.createSetting(ReverbBrowserPanelSetting(source.metadata.name,
-                    getString(R.string.browser_apps_native_import, source.metadata.version),
-                    icon = getDrawable(R.drawable.rc_browser_apps), actionId = "native-${source.slug}")) {
-                    if (list === panel && resumed && hasWindowFocus() && phoneActionUnlocked()) importNative(source)
-                }
-            })
+        val nativeRows = native.map { source ->
+            lateinit var trigger: View
+            panel.createSetting(ReverbBrowserPanelSetting(source.metadata.name,
+                getString(R.string.browser_apps_native_import, source.metadata.version),
+                icon = getDrawable(R.drawable.rc_browser_apps), actionId = "native-${source.slug}")) {
+                if (list === panel && resumed && hasWindowFocus() && phoneActionUnlocked()) importNative(source, trigger)
+            }.also { trigger = it.view }
+        }
+        if (nativeRows.isNotEmpty()) {
+            panel.addGroup(getString(R.string.browser_apps_native_sources), nativeRows)
         }
         if (bootApprovals.isNotEmpty()) {
             panel.addGroup(getString(R.string.browser_app_backend_boot_approvals), bootApprovals.map { approval ->
@@ -343,7 +372,16 @@ class BrowserAppsActivity : Activity() {
                 }
             })
         }
+        stopNativeFocusObservation()
         replaceList(panel)
+        nativeFocusReturn?.let { pending ->
+            pending.target = native.indexOfFirst { it.slug == pending.slug }.takeIf { it >= 0 }?.let { nativeRows[it].view }
+            if (pending.target == null) clearNativeFocusReturn()
+            else {
+                armNativeFocusReturn()
+                restoreNativeFocusReturn()
+            }
+        }
         val index = apps.indexOfFirst { it.id == returningId }
         returningId = null
         if (index >= 0 && !panel.isInTouchMode) rows[index].view.post { if (list === panel) rows[index].view.requestFocus() }
@@ -367,7 +405,7 @@ class BrowserAppsActivity : Activity() {
         }
 
     @Suppress("DEPRECATION")
-    private fun importNative(source: PersonalAppsNativeSource) {
+    private fun importNative(source: PersonalAppsNativeSource, trigger: View) {
         if (nativeReviewLease != null || !appsAvailable()) return
         val repository = PersonalAppsRepository(this)
         val lease = runCatching { repository.pin(source.generation, taskId = taskId) }.getOrElse {
@@ -376,29 +414,40 @@ class BrowserAppsActivity : Activity() {
             return
         }
         nativeReviewLease = lease
+        clearNativeFocusReturn()
+        if (trigger.isFocused && !trigger.isInTouchMode) nativeFocusReturn = NativeFocusReturn(source.slug)
         val ticket = ++generation
         showListStatus(R.string.browser_apps_loading)
+        armNativeFocusReturn()
         worker.execute {
             val prepared = runCatching { PersonalAppsNative.prepareImport(this, source, lease) }
             runOnUiThread {
                 if (nativeReviewLease != lease || generation != ticket || !resumed ||
                     !hasWindowFocus() || !appsAvailable()) {
                     runCatching { repository.release(lease) }
-                    if (nativeReviewLease == lease) nativeReviewLease = null
+                    if (nativeReviewLease == lease) {
+                        nativeReviewLease = null
+                        clearNativeFocusReturn()
+                        if (resumed && appsAvailable()) reloadList()
+                    }
                     return@runOnUiThread
                 }
                 prepared.fold({ intent ->
                     try {
                         nativeReviewLaunched = true
+                        nativeFocusReturn?.handedOff = true
+                        stopNativeFocusObservation()
                         startActivityForResult(intent, NATIVE_REVIEW_REQUEST)
                     } catch (_: RuntimeException) {
                         nativeReviewLaunched = false
                         releaseNativeReview()
+                        clearNativeFocusReturn()
                         listNotice = R.string.browser_apps_native_import_failed
                         reloadList()
                     }
                 }, {
                     releaseNativeReview()
+                    clearNativeFocusReturn()
                     listNotice = R.string.browser_apps_native_import_failed
                     reloadList()
                 })
@@ -419,6 +468,48 @@ class BrowserAppsActivity : Activity() {
         nativeReviewLease?.let { runCatching { PersonalAppsRepository(this).release(it) } }
         nativeReviewLease = null
         nativeReviewLaunched = false
+    }
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        // The activation's trailing UP is retained; any later caller navigation owns focus.
+        if (event.action == KeyEvent.ACTION_DOWN) clearNativeFocusReturn()
+        return super.dispatchKeyEvent(event)
+    }
+
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+        if (event.actionMasked == MotionEvent.ACTION_DOWN) clearNativeFocusReturn()
+        return super.dispatchTouchEvent(event)
+    }
+
+    private fun stopNativeFocusObservation() {
+        nativeFocusObserver?.takeIf { it.isAlive }?.removeOnGlobalFocusChangeListener(nativeFocusChanged)
+        nativeFocusObserver = null
+    }
+
+    private fun clearNativeFocusReturn() {
+        stopNativeFocusObservation()
+        nativeFocusReturn = null
+    }
+
+    private fun armNativeFocusReturn() {
+        val pending = nativeFocusReturn ?: return
+        if (!resumed || nativeReviewLaunched || !hasWindowFocus() || !::host.isInitialized || nativeFocusObserver != null) return
+        pending.fallback = host.findFocus()
+        pending.sawWindow = true
+        nativeFocusObserver = host.viewTreeObserver.also { it.addOnGlobalFocusChangeListener(nativeFocusChanged) }
+    }
+
+    private fun restoreNativeFocusReturn() {
+        val pending = nativeFocusReturn ?: return
+        val target = pending.target ?: return
+        if (!pending.handedOff || nativeReviewLaunched || !resumed || !hasWindowFocus()) return
+        target.post {
+            if (nativeFocusReturn !== pending || nativeReviewLaunched || !resumed || !hasWindowFocus() ||
+                !target.isAttachedToWindow || !target.isShown || !target.isEnabled || target.isInTouchMode ||
+                !phoneActionUnlocked() || host.findFocus() !== pending.fallback) return@post
+            clearNativeFocusReturn()
+            target.requestFocus()
+        }
     }
 
     private fun showListStatus(@StringRes text: Int, @StringRes detail: Int? = null,
@@ -872,6 +963,7 @@ class BrowserAppsActivity : Activity() {
     }
 
     override fun onDestroy() {
+        clearNativeFocusReturn()
         if (isFinishing) releaseRepositoryViewer()
         // A launched native child owns the archive until its actual completion, even if this caller finishes.
         if (!nativeReviewLaunched) releaseNativeReview()
@@ -899,6 +991,7 @@ class BrowserAppsActivity : Activity() {
         private const val REPOSITORY_GENERATION = "browser_apps_repository_generation"
         private const val REPOSITORY_VIEWER_LEASE = "browser_apps_repository_viewer_lease"
         private const val NATIVE_REVIEW_LEASE = "browser_apps_native_review_lease"
+        private const val NATIVE_RETURN_SLUG = "browser_apps_native_return_slug"
         private const val NATIVE_REVIEW_REQUEST = 41
         private const val SELECTED_INSTALLATION = "browser_apps_installation"
         private const val FAILED_REVISION = "browser_apps_failed_revision"

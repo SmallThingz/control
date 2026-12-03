@@ -287,7 +287,7 @@ public class PersonalAppsRepositoryPreviewHostTest {
         }, "captured Preview Intent " + count);
     }
 
-    private static String consumePreview(Intent intent, Path home, Path commands, Path checkout) throws Exception {
+    static String consumePreview(Intent intent, Path home, Path commands, Path checkout) throws Exception {
         assertEquals("com.termux.RUN_COMMAND", intent.getAction());
         assertEquals(new ComponentName("com.termux", "com.termux.app.RunCommandService"), intent.getComponent());
         String bin = home.toString().replaceFirst("home$", "usr/bin");
@@ -325,7 +325,7 @@ public class PersonalAppsRepositoryPreviewHostTest {
         return builder;
     }
 
-    private static void git(Path directory, String... args) throws Exception {
+    static void git(Path directory, String... args) throws Exception {
         var command = new ArrayList<>(List.of("/usr/bin/git", "-c", "user.name=Apps fixture", "-c",
             "user.email=apps@example.invalid", "-c", "protocol.allow=never", "-C", directory.toString()));
         command.addAll(List.of(args));
