@@ -54,6 +54,7 @@ class PluginDetailActivity : InjectorActivity() {
     private val refreshRequest = PluginRefreshRequest()
     private val secondaryScroll = PluginDetailScroll()
     private var editor: InlinePluginEditor? = null
+    private var finalBackEdits: MutableMap<String, Any>? = null
     private var monitorStarted = false
     private var editorResumed = false
     private var editorHost: LinearLayout? = null
@@ -276,7 +277,10 @@ class PluginDetailActivity : InjectorActivity() {
             editorHost?.removeAllViews()
             editor = InlinePluginEditor(this, ui, plugin, state.inputs, model.inputDrafts, model.rawInputDrafts,
                 rootAuthorized = { model.cpuMonitorMayReadRoot(plugin) }) {
-                if (model.state.installed?.installationId == plugin.installationId) model.saveInputs(it)
+                if (model.state.installed?.installationId == plugin.installationId) {
+                    val batch = finalBackEdits
+                    if (batch == null) model.saveInputs(it) else batch.putAll(it)
+                }
             }.also { editorHost?.addView(it.view, item()) }
             restoreScroll()
         }
@@ -616,8 +620,9 @@ class PluginDetailActivity : InjectorActivity() {
     private fun navigateBack() {
         deferredReplaceReview.cancel()
         refreshRequest.cancel()
-        editor?.flush()
-        when (pluginDetailBack(page, filePath != null, homeAction)) {
+        val action = pluginDetailBack(page, filePath != null, homeAction)
+        if (action == PluginDetailBack.FINISH && page == "detail") flushInputsForFinalBack() else editor?.flush()
+        when (action) {
             PluginDetailBack.FILE_LIST -> navigateFile(null)
             PluginDetailBack.PREVIOUS_PAGE -> {
                 transitionPage(NativePageTransition.Direction.BACK) {
@@ -630,6 +635,25 @@ class PluginDetailActivity : InjectorActivity() {
                 }
             }
             PluginDetailBack.FINISH -> finish()
+        }
+    }
+
+    private fun flushInputsForFinalBack() {
+        val currentEditor = editor ?: return
+        val state = model.state
+        val plugin = state.installed
+        if (plugin == null || plugin.enabled || state.busy || state.waiting || model.hasPendingInputWork) {
+            currentEditor.flush()
+            return
+        }
+
+        // The model lets a started mutation finish after this screen closes. Submit the
+        // validated debounce callbacks together so every edit is in that mutation.
+        val edits = linkedMapOf<String, Any>()
+        finalBackEdits = edits
+        try { currentEditor.flush() } finally { finalBackEdits = null }
+        if (edits.isNotEmpty() && model.state.installed?.installationId == plugin.installationId) {
+            model.saveInputs(edits)
         }
     }
 
