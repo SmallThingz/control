@@ -19,6 +19,8 @@ import android.os.PersistableBundle
 import android.provider.Settings
 import android.graphics.Rect
 import android.text.InputType
+import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityManager
@@ -238,6 +240,8 @@ class PhoneActivity : Activity() {
     private lateinit var cdp: OwnedCdpSession
     private var debugConfirmation = false
     private lateinit var startButton: NativeMaterialButtonView
+    private class StartFocusReturn(val button: NativeMaterialButtonView, val fallback: View?)
+    private var startFocusReturn: StartFocusReturn? = null
     private lateinit var fields: LinearLayout
     private var termuxPermissionNotice: TermuxPermissionNotice? = null
     private lateinit var origin: EditText
@@ -362,6 +366,7 @@ class PhoneActivity : Activity() {
 
     /** Rebuild only presentation. Settings values and live session owners stay on this Activity. */
     private fun buildAppearanceContent(rebinding: Boolean = false) {
+        startFocusReturn = null
         targetChoices.clear()
         targetLabels.clear()
         renderedTheme = null
@@ -965,6 +970,7 @@ class PhoneActivity : Activity() {
     }
 
     private fun cancelControllerStart() {
+        startFocusReturn = null
         val admission = controllerStart ?: return
         admission.set(false)
         controllerStart = null
@@ -2387,7 +2393,7 @@ class PhoneActivity : Activity() {
             openingController || targetVerificationPending -> R.string.rc_home_preparing
             else -> R.string.rc_home_start
         }
-        style.bindButton(startButton, running || canStart, primary = true, label = getString(sessionLabel))
+        bindStartButton(running || canStart, getString(sessionLabel))
         rememberControllerChoice.visibility = visible(!running && externalBridge)
         style.bindToggle(rememberControllerChoice, rememberController, canEdit)
         val termuxSelected = "termux" in allowed && capabilities.canUse("termux")
@@ -2412,6 +2418,24 @@ class PhoneActivity : Activity() {
             else -> screen.name
         })
         if (!foreground || !hasWindowFocus()) screenFrame.cancelTransition()
+    }
+
+    private fun bindStartButton(enabled: Boolean, label: String) {
+        // Preparation disables Start across worker turns. Remember only the keyboard
+        // focus displaced by that binding, never an unrelated target or touch focus.
+        val capture = !enabled && screen == Screen.HOME && foreground && hasWindowFocus() &&
+            startButton.isShown && startButton.isEnabled && startButton.isFocused && !startButton.isInTouchMode &&
+            startButton.label.getText() == getString(R.string.rc_home_start)
+        style.bindButton(startButton, enabled, primary = true, label = label)
+        if (capture) startFocusReturn = StartFocusReturn(startButton, currentFocus)
+        val restore = startFocusReturn ?: return
+        if (!enabled) return
+        startFocusReturn = null
+        if (restore.button === startButton && currentFocus === restore.fallback &&
+            screen == Screen.HOME && foreground && hasWindowFocus() && !isFinishing && !isDestroyed &&
+            startButton.isAttachedToWindow && startButton.isShown && startButton.isEnabled && !startButton.isInTouchMode) {
+            startButton.requestFocus()
+        }
     }
 
     private fun bindTargetChoice(key: String, row: NativeToggleRow, title: String, display: PhoneTargetDisplay, enabled: Boolean) {
@@ -2955,7 +2979,29 @@ class PhoneActivity : Activity() {
         }
     }
 
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        // The activation's Enter UP may follow the disabling render; it is not
+        // subsequent navigation. A later DOWN withdraws before its target handles it.
+        if (event.action == KeyEvent.ACTION_DOWN) startFocusReturn = null
+        return super.dispatchKeyEvent(event)
+    }
+
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+        if (event.actionMasked == MotionEvent.ACTION_DOWN || event.actionMasked == MotionEvent.ACTION_SCROLL) {
+            startFocusReturn = null
+        }
+        return super.dispatchTouchEvent(event)
+    }
+
+    override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
+        if (event.actionMasked == MotionEvent.ACTION_DOWN || event.actionMasked == MotionEvent.ACTION_SCROLL) {
+            startFocusReturn = null
+        }
+        return super.dispatchGenericMotionEvent(event)
+    }
+
     override fun onWindowFocusChanged(hasFocus: Boolean) {
+        if (!hasFocus) startFocusReturn = null
         super.onWindowFocusChanged(hasFocus)
         if (!hasFocus && ::execution.isInitialized) refreshIntegrationApproval()
         if (hasFocus && ::execution.isInitialized && foreground && !isDestroyed) {
@@ -3163,6 +3209,7 @@ class PhoneActivity : Activity() {
         attachCloudflareSetup()
     }
     override fun onPause() {
+        startFocusReturn = null
         retireRouteBack()
         detachCloudflareSetup()
         if (::feedback.isInitialized) feedback.bind(headerTheme, false, screen)
@@ -3195,6 +3242,7 @@ class PhoneActivity : Activity() {
     }
 
     override fun onDestroy() {
+        startFocusReturn = null
         retireRouteBack()
         detachCloudflareSetup()
         if (!isChangingConfigurations) discardCloudflareSetup()
