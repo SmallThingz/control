@@ -487,6 +487,342 @@ public class ControlNativePluginsEntryHostTest {
 
     @Test
     @Config(qualifiers = "en-rUS-w380dp-h297dp-land-mdpi")
+    public void disabledInstalledConfigureMenuCancelsDeferredBackBeforeLogsCompletes() throws Exception {
+        RuntimeEnvironment.setFontScale(2f);
+        Application app = RuntimeEnvironment.getApplication();
+        assertEquals(ControlApplication.class, app.getClass());
+        assertEquals(app.getPackageName(), Application.getProcessName());
+        Path sandbox = Path.of(System.getProperty("control.apps.sandbox")).toRealPath();
+        assertTrue(app.getDataDir().toPath().toRealPath().startsWith(sandbox));
+        assertClassOrigin(ControlApplication.class, "control.apps.expectedClasses");
+        assertClassOrigin(PluginInputs.class, "control.apps.expectedPluginClasses");
+        assertClassOrigin(PluginDetailModel.class, "control.apps.expectedModelClasses");
+        assertClassOrigin(PluginDetailActivity.class, "control.apps.expectedDetailClasses");
+        for (String name : List.of("app.smallthingz.injector.InlinePluginEditor", "app.smallthingz.injector.PluginInputPanelKt")) {
+            assertClassOrigin(Class.forName(name), "control.apps.expectedPanelClasses");
+        }
+        Shadows.shadowOf(app.getSystemService(UserManager.class)).setUserUnlocked(true);
+        var keyguard = Shadows.shadowOf(app.getSystemService(KeyguardManager.class));
+        keyguard.setIsDeviceLocked(false);
+        keyguard.setKeyguardLocked(false);
+        PhoneTheme.INSTANCE.select(app, NativeThemeMode.DARK);
+        assertTrue(LocalApps.INSTANCE.isEnabled(app));
+
+        var store = new PluginStore(app);
+        var runtime = new PluginRuntime(app);
+        var instrumentation = InstrumentationRegistry.getInstrumentation();
+        boolean wasInTouchMode = ShadowWindowManagerGlobal.getInTouchMode();
+        boolean wasFramePaused = ShadowChoreographer.isPaused();
+        Duration oldFrameDelay = ShadowChoreographer.getFrameDelay();
+        float oldAnimatorScale = ValueAnimator.getDurationScale();
+        var setAnimatorScale = ValueAnimator.class.getDeclaredMethod("setDurationScale", float.class);
+        setAnimatorScale.setAccessible(true);
+        var ownedWorkers = new ArrayList<ExecutorService>();
+        var installed = store.install(new ByteArrayInputStream(configureArchive()), false);
+        try (AutoCloseable fixtureDirectories = () -> releaseFixtureDirectories(app, sandbox, installed);
+                AutoCloseable drainOwnedWork = () -> {
+                    for (var worker : ownedWorkers) assertTrue("Closed detail worker terminates",
+                        worker.awaitTermination(8, TimeUnit.SECONDS));
+                    if (!runtime.listReceipts(CONFIGURE_ID).isEmpty()) awaitConfigureReceipts(runtime);
+                };
+                AutoCloseable restoreInput = () -> {
+                    try { setAnimatorScale.invoke(null, oldAnimatorScale); }
+                    finally {
+                        ShadowChoreographer.setFrameDelay(oldFrameDelay);
+                        ShadowChoreographer.setPaused(wasFramePaused);
+                        instrumentation.setInTouchMode(wasInTouchMode);
+                    }
+                }) {
+            assertDisabledValues(store, installed, Map.of("delay", 2d, "rate", 3d));
+            assertTrue(runtime.listReceipts(CONFIGURE_ID).isEmpty());
+            instrumentation.setInTouchMode(false);
+            setAnimatorScale.invoke(null, 0f);
+            List<PluginReceipt> terminalReceipts;
+            try (var home = Robolectric.buildActivity(PluginEntryActivity.class, PluginHost.INSTANCE.entryIntent(app))
+                    .setup().visible().windowFocusChanged(true);
+                    var detail = openInstalledConfigure(app, home)) {
+                var activity = detail.get();
+                var window = activity.getWindow().getDecorView();
+                EditText delay = awaitCompact(window, () -> numberField(window, "Delay"), "Delay editor");
+                EditText rate = awaitCompact(window, () -> numberField(window, "Rate"), "Rate editor");
+                assertEquals(WIDTH, window.getWidth());
+                assertEquals(COMPACT_HEIGHT, window.getHeight());
+                assertEquals(2f, activity.getResources().getConfiguration().fontScale, 0f);
+                assertEquals("2", delay.getText().toString());
+                assertEquals("3", rate.getText().toString());
+                Predicate<View> toolbarBack = view -> {
+                    if (!view.isAttachedToWindow() || !view.isShown() || !view.isEnabled()) return false;
+                    var node = view.createAccessibilityNodeInfo();
+                    if (node == null) return false;
+                    try { return node.isClickable() && "Back".equals(String.valueOf(node.getContentDescription())); }
+                    finally { node.recycle(); }
+                };
+                Predicate<View> fixtureMenu = view -> {
+                    if (!view.isAttachedToWindow() || !view.isShown() || !view.isEnabled()) return false;
+                    var node = view.createAccessibilityNodeInfo();
+                    if (node == null) return false;
+                    try { return node.isClickable() &&
+                        (CONFIGURE_NAME + " menu").equals(String.valueOf(node.getContentDescription())); }
+                    finally { node.recycle(); }
+                };
+                Predicate<View> logsTitle = view -> view.isAttachedToWindow() && view.isShown() &&
+                    (view instanceof TextView label && "Plugin logs".contentEquals(label.getText()) ||
+                        view instanceof ParagraphView paragraph && "Plugin logs".equals(paragraph.getText()));
+                View back = find(window, toolbarBack);
+                assertNotNull("Actual detail toolbar Back is present", back);
+                var backBounds = new Rect();
+                assertTrue(back.getGlobalVisibleRect(backBounds));
+                assertEquals(back.getWidth(), backBounds.width());
+                assertEquals(back.getHeight(), backBounds.height());
+                tabToNumber(window, delay);
+
+                var model = new androidx.lifecycle.ViewModelProvider(activity).get(PluginDetailModel.class);
+                ExecutorService worker = ReflectionHelpers.getField(model, "worker");
+                ownedWorkers.add(worker);
+                var entered = new CountDownLatch(1);
+                var release = new CountDownLatch(1);
+                var gate = worker.submit(() -> {
+                    entered.countDown();
+                    if (!release.await(20, TimeUnit.SECONDS)) throw new AssertionError("Configure worker gate timed out");
+                    return null;
+                });
+                try (AutoCloseable releaseGate = () -> {
+                    release.countDown();
+                    gate.get(5, TimeUnit.SECONDS);
+                }) {
+                    assertTrue(entered.await(5, TimeUnit.SECONDS));
+                    ShadowChoreographer.setPaused(true);
+                    ShadowChoreographer.setFrameDelay(Duration.ofMillis(16));
+                    replaceThroughInputConnection(delay, "4");
+                    tabToNumber(window, rate);
+                    ShadowLooper.getShadowMainLooper().idleFor(Duration.ofMillis(600));
+                    Object active = modelInputObservation(model, "inputBackCandidate");
+                    assertNotNull("A starts on its ordinary debounce behind the worker gate", active);
+                    String firstKey = ReflectionHelpers.getField(active, "requestKey");
+                    String firstGeneration = ReflectionHelpers.getField(active, "installationId");
+                    assertNotNull(firstKey);
+                    assertEquals(installed.getInstallationId(), firstGeneration);
+                    assertFalse(gate.isDone());
+                    assertTrue(runtime.listReceipts(CONFIGURE_ID).isEmpty());
+
+                    long secondDeadline = SystemClock.uptimeMillis() + 600;
+                    replaceThroughInputConnection(rate, "6");
+                    assertPendingValidatedInput(activity);
+                    assertTrue(back.performAccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK, null));
+                    assertTrue("The first Back precedes B's debounce", SystemClock.uptimeMillis() < secondDeadline);
+                    assertEquals("WAITING", String.valueOf(modelInputObservation(model, "getInputBackStatus")));
+                    assertFalse("Back defers for active A and queued B", activity.isFinishing());
+                    assertTrue(runtime.listReceipts(CONFIGURE_ID).isEmpty());
+
+                    View menu = find(window, fixtureMenu);
+                    assertNotNull("Exact installed fixture menu is attached, shown and enabled", menu);
+                    assertInputAdmitted(menu);
+                    assertTrue(menu.performAccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK, null));
+                    // This witness precedes focus delivery and any Logs selection or main pumping.
+                    assertNull("Opening the menu itself cancels deferred Back",
+                        modelInputObservation(model, "getInputBackStatus"));
+                    assertFalse(activity.isFinishing());
+                    assertFalse("The menu opens while A remains held", gate.isDone());
+                    assertTrue(runtime.listReceipts(CONFIGURE_ID).isEmpty());
+                    ShadowChoreographer.setPaused(false);
+
+                    var menuDialog = ShadowDialog.getLatestDialog();
+                    assertNotNull(menuDialog);
+                    assertTrue(menuDialog.isShowing());
+                    assertNotNull(menuDialog.getWindow());
+                    detail.windowFocusChanged(false);
+                    View menuWindow = menuDialog.getWindow().getDecorView();
+                    View logsAction;
+                    try {
+                        View rawLogsAction = awaitCompact(menuWindow, () -> find(menuWindow, view -> view instanceof NativeSettingsRow row &&
+                            "Logs".contentEquals(row.getTitleView().getText()) && view.isAttachedToWindow() &&
+                            view.isShown() && view.isEnabled() && view.isClickable()), "raw Logs menu row");
+                        rawLogsAction.requestRectangleOnScreen(
+                            new Rect(0, 0, rawLogsAction.getWidth(), rawLogsAction.getHeight()), true);
+                        logsAction = awaitCompact(menuWindow, () -> find(menuWindow, view -> {
+                            if (!(view instanceof NativeSettingsRow row) || !"Logs".contentEquals(row.getTitleView().getText()) ||
+                                    !view.isAttachedToWindow() || !view.isShown() || !view.isEnabled() || !view.isClickable()) return false;
+                            var bounds = new Rect();
+                            var viewport = new Rect();
+                            return view.getGlobalVisibleRect(bounds) && bounds.width() == view.getWidth() &&
+                                bounds.height() == view.getHeight() && menuWindow.getGlobalVisibleRect(viewport) &&
+                                viewport.contains(bounds);
+                        }), "actual Logs menu row");
+                    } catch (AssertionError failure) {
+                        diagnoseLogsMenuAwaitFailure(menuDialog, menuWindow, failure);
+                        throw failure;
+                    }
+                    var actionBounds = new Rect();
+                    var menuBounds = new Rect();
+                    assertTrue(logsAction.getGlobalVisibleRect(actionBounds));
+                    assertEquals(logsAction.getWidth(), actionBounds.width());
+                    assertEquals(logsAction.getHeight(), actionBounds.height());
+                    assertTrue(menuWindow.getGlobalVisibleRect(menuBounds));
+                    assertTrue(menuBounds.contains(actionBounds));
+                    assertTrue(logsAction.performAccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK, null));
+                    awaitCompact(window, () -> !menuDialog.isShowing() ? Boolean.TRUE : null, "plugin menu dismissal");
+                    detail.windowFocusChanged(true);
+                    ScrollView logs = awaitCompact(window, () -> (ScrollView) find(window, view -> view instanceof ScrollView &&
+                        view.isAttachedToWindow() && view.isShown() && containsText(view, "Saving…")),
+                        "live Logs viewport while A is held");
+                    awaitCompact(window, () -> {
+                        var bounds = new Rect();
+                        return logs.isAttachedToWindow() && logs.isShown() && logs.getGlobalVisibleRect(bounds) &&
+                            bounds.width() == logs.getWidth() && bounds.height() == logs.getHeight() &&
+                            logs.getTranslationX() == 0f && logs.getTranslationY() == 0f && logs.getAlpha() == 1f &&
+                            nearestInputRoot(logs).admitsSurfaceInput(logs) && find(window, logsTitle) != null
+                            ? Boolean.TRUE : null;
+                    }, "fully visible settled admitted Logs before A release");
+                    assertInputAdmitted(logs);
+                    assertTrue(activity.hasWindowFocus() && window.hasWindowFocus());
+                    assertEquals(androidx.lifecycle.Lifecycle.State.RESUMED, activity.getLifecycle().getCurrentState());
+                    assertFalse(activity.isFinishing());
+                    assertNull(modelInputObservation(model, "getInputBackStatus"));
+                    assertFalse("Logs settled before releasing A", gate.isDone());
+                    assertTrue(runtime.listReceipts(CONFIGURE_ID).isEmpty());
+                    var logsParent = logs.getParent();
+
+                    release.countDown();
+                    gate.get(5, TimeUnit.SECONDS);
+                    var firstReceipts = awaitConfigureReceipts(runtime);
+                    assertEquals(1, firstReceipts.size());
+                    PluginReceipt first = firstReceipts.get(0);
+                    assertEquals(firstKey, first.getKey());
+                    assertEquals(firstGeneration, first.getGeneration());
+                    assertEquals("configure", first.getEvent());
+                    assertEquals("success", first.getStatus());
+                    assertEquals(first, runtime.snapshot(CONFIGURE_ID).getReceipt());
+                    worker.submit(() -> {}).get(5, TimeUnit.SECONDS);
+                    assertDisabledValues(store, installed, Map.of("delay", 4d, "rate", 3d));
+
+                    PluginReceipt second = awaitCompact(window, () -> runtime.listReceipts(CONFIGURE_ID).stream()
+                        .filter(receipt -> !firstKey.equals(receipt.getKey()) && receipt.getRevision() > first.getRevision() &&
+                            "configure".equals(receipt.getEvent()) && "success".equals(receipt.getStatus()) &&
+                            firstGeneration.equals(receipt.getGeneration())).findFirst().orElse(null),
+                        "distinct B success on the retained Logs page");
+                    awaitCompact(window, () -> inputReadBack(model, second) ? Boolean.TRUE : null,
+                        "ordinary B settings revision and Rate readback");
+                    terminalReceipts = List.of(second, first);
+                    assertEquals("Exactly A and B reached terminal success", terminalReceipts, runtime.listReceipts(CONFIGURE_ID));
+                    assertDisabledValues(store, installed, Map.of("delay", 4d, "rate", 6d));
+                    assertNull(modelInputObservation(model, "getInputBackStatus"));
+                    assertFalse("Queued completion cannot revive the cancelled return", activity.isFinishing());
+                    assertEquals(androidx.lifecycle.Lifecycle.State.RESUMED, activity.getLifecycle().getCurrentState());
+                    assertSame("Logs keeps its original viewport owner", logsParent, logs.getParent());
+                    assertTrue(logs.isAttachedToWindow() && logs.isShown());
+                    assertEquals(View.VISIBLE, logs.getVisibility());
+                    assertBaselinePose(logs);
+                    var logsBounds = new Rect();
+                    assertTrue(logs.getGlobalVisibleRect(logsBounds));
+                    assertEquals(logs.getWidth(), logsBounds.width());
+                    assertEquals(logs.getHeight(), logsBounds.height());
+                    assertInputAdmitted(logs);
+                    assertNotNull("The retained visible route is still Plugin logs", find(window, logsTitle));
+                    assertTrue(containsText(logs, second.getMessage()));
+                    assertTrue(activity.hasWindowFocus() && window.hasWindowFocus());
+                    var latestDialog = ShadowDialog.getLatestDialog();
+                    assertTrue("The completed work shows no dialog", latestDialog == null || !latestDialog.isShowing());
+                    captureFrame(window, "configure-menu-logs-after-b-success");
+
+                    View logsBack = find(window, toolbarBack);
+                    assertNotNull("Fresh public Logs toolbar Back is available", logsBack);
+                    assertInputAdmitted(logsBack);
+                    assertTrue(logsBack.performAccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK, null));
+                    EditText returnedRate = awaitCompact(window, () -> {
+                        View identity = find(window, fixtureMenu);
+                        EditText field = numberField(window, "Rate");
+                        if (identity == null || field == null || !field.isAttachedToWindow() ||
+                                !field.isShown() || !field.isEnabled() || !"6".contentEquals(field.getText())) return null;
+                        var bounds = new Rect();
+                        return (!logs.isAttachedToWindow() || logs.getVisibility() == View.GONE) &&
+                            field.getGlobalVisibleRect(bounds) && bounds.width() == field.getWidth() &&
+                            bounds.height() == field.getHeight() && nearestInputRoot(field).admitsSurfaceInput(field)
+                            ? field : null;
+                    }, "one fresh Back settles on fixture Detail with Rate 6");
+                    assertInputAdmitted(returnedRate);
+                    assertFalse(activity.isFinishing());
+                    assertEquals(androidx.lifecycle.Lifecycle.State.RESUMED, activity.getLifecycle().getCurrentState());
+                    tabToNumber(window, returnedRate);
+                    assertInputAdmitted(returnedRate);
+                    assertEquals("6", returnedRate.getText().toString());
+                    captureFrame(window, "configure-menu-detail-rate-after-tab");
+                    detail.pause().stop().destroy();
+                    assertTrue(activity.isDestroyed());
+                    assertTrue(worker.awaitTermination(8, TimeUnit.SECONDS));
+                }
+            }
+            assertEquals("Cleanup creates no additional Configure request", terminalReceipts, awaitConfigureReceipts(runtime));
+            assertDisabledValues(store, installed, Map.of("delay", 4d, "rate", 6d));
+        }
+    }
+
+    private static void diagnoseLogsMenuAwaitFailure(android.app.Dialog dialog, View decor, AssertionError failure) {
+        try {
+            var diagnostic = new StringBuilder("Passive Logs menu await diagnostics; diagnostic raster records decor drawing.");
+            diagnostic.append("\ndialogShowing=").append(dialog.isShowing());
+            var window = dialog.getWindow();
+            if (window != null) {
+                var attributes = window.getAttributes();
+                diagnostic.append("\nwindowActive=").append(window.isActive())
+                    .append(" currentFocus=").append(window.getCurrentFocus())
+                    .append(" sameDecor=").append(window.peekDecorView() == decor)
+                    .append(" size=").append(attributes.width).append('x').append(attributes.height)
+                    .append(" position=").append(attributes.x).append(',').append(attributes.y)
+                    .append(" gravity=").append(attributes.gravity).append(" type=").append(attributes.type)
+                    .append(" flags=").append(attributes.flags).append(" softInputMode=").append(attributes.softInputMode)
+                    .append(" alpha=").append(attributes.alpha).append(" dimAmount=").append(attributes.dimAmount);
+            }
+            appendLogsMenuViewGeometry(diagnostic, "decor", decor);
+            View rawLogs = find(decor, view -> view instanceof NativeSettingsRow row &&
+                "Logs".contentEquals(row.getTitleView().getText()));
+            diagnostic.append("\nrawLogsFound=").append(rawLogs != null);
+            int depth = 0;
+            for (View view = rawLogs; view != null; depth++) {
+                appendLogsMenuViewGeometry(diagnostic, "Logs ancestry " + depth, view);
+                var parent = view.getParent();
+                view = parent instanceof View ancestor ? ancestor : null;
+            }
+            System.out.println(diagnostic);
+        } catch (Throwable diagnosticFailure) {
+            failure.addSuppressed(diagnosticFailure);
+        }
+        try {
+            captureFrame(decor, "configure-menu-logs-await-failure-diagnostic-raster");
+        } catch (Throwable captureFailure) {
+            failure.addSuppressed(captureFailure);
+        }
+    }
+
+    private static void appendLogsMenuViewGeometry(StringBuilder diagnostic, String label, View view) {
+        var bounds = new Rect();
+        boolean globallyVisible = view.getGlobalVisibleRect(bounds);
+        diagnostic.append('\n').append(label).append(' ').append(view.getClass().getName())
+            .append('@').append(Integer.toHexString(System.identityHashCode(view)))
+            .append(" measured=").append(view.getMeasuredWidth()).append('x').append(view.getMeasuredHeight())
+            .append(" layout=").append(view.getLeft()).append(',').append(view.getTop()).append(',')
+            .append(view.getRight()).append(',').append(view.getBottom())
+            .append(" size=").append(view.getWidth()).append('x').append(view.getHeight())
+            .append(" globalVisible=").append(globallyVisible).append(" bounds=").append(bounds)
+            .append(" attached=").append(view.isAttachedToWindow()).append(" shown=").append(view.isShown())
+            .append(" enabled=").append(view.isEnabled()).append(" clickable=").append(view.isClickable())
+            .append(" visibility=").append(view.getVisibility()).append(" windowVisibility=").append(view.getWindowVisibility())
+            .append(" alpha=").append(view.getAlpha()).append(" translation=").append(view.getTranslationX())
+            .append(',').append(view.getTranslationY()).append(" focused=").append(view.isFocused())
+            .append(" hasFocus=").append(view.hasFocus()).append(" windowFocus=").append(view.hasWindowFocus())
+            .append(" focusable=").append(view.isFocusable()).append(" focus=").append(view.findFocus())
+            .append(" scroll=").append(view.getScrollX()).append(',').append(view.getScrollY())
+            .append(" padding=").append(view.getPaddingLeft()).append(',').append(view.getPaddingTop()).append(',')
+            .append(view.getPaddingRight()).append(',').append(view.getPaddingBottom())
+            .append(" clipBounds=").append(view.getClipBounds());
+        if (view instanceof ViewGroup group) {
+            diagnostic.append(" clipChildren=").append(group.getClipChildren())
+                .append(" clipToPadding=").append(group.getClipToPadding()).append(" children=").append(group.getChildCount());
+        }
+        if (view instanceof ScrollView scroll) diagnostic.append(" fillViewport=").append(scroll.isFillViewport());
+    }
+
+    @Test
+    @Config(qualifiers = "en-rUS-w380dp-h297dp-land-mdpi")
     public void disabledInstalledConfigureFailureCancelsQueuedBackReturn() throws Exception {
         RuntimeEnvironment.setFontScale(2f);
         Application app = RuntimeEnvironment.getApplication();
