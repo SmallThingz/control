@@ -120,10 +120,11 @@ public class ProviderApprovalInventoryTest extends ProviderTestFixture {
     }
 
     public static class UpgradedNotes extends McpProviderService {
+        private static final String INSTANCE = "upgrade-attempt";
         String reference;
         @Override protected List<McpTool> registeredTools() {
             return List.of(McpTool.action("read", "Read notes", "1", McpInputs.none(), (call, args) -> {
-                reference = call.captureForJob("upgraded-job");
+                reference = call.captureForJob("upgraded-job", INSTANCE);
                 return McpTool.text("scheduled");
             }));
         }
@@ -137,37 +138,49 @@ public class ProviderApprovalInventoryTest extends ProviderTestFixture {
         verifyDatabaseUpgrade(2);
     }
 
+    @Test public void openingVersionThreeDatabaseAlsoPreservesPendingConsent() throws Exception {
+        verifyDatabaseUpgrade(3);
+    }
+
     private void verifyDatabaseUpgrade(int version) throws Exception {
         String notes = service(UpgradedNotes.class);
         McpCaller other = installCaller("example.second", 17232);
         File path = new File(app.getNoBackupFilesDir(), "android-mcp-provider-v2.db");
-        assertFalse("No v2 database before opening the fixture", path.exists());
+        assertFalse("No SDK database before opening the fixture", path.exists());
         // The released SDK's v1 table, installation-key encoding, and read-tool fingerprint.
         String signer = "54373285aa21746c8f80ccfba6beedbee0b605aafa243d61e676e3558f881d38";
+        String callerKey = "17231:example.first:120000:" + signer;
         String scopes = "{\"read\":\"e486f7295aa8682fc34723e17339a2332b6de40328959dd5476cb30bf93a6076\"}";
         String reference = "fc39f64c-ff4d-4f38-82bf-18ca93ca0972";
+        String activity = McpConsentActivity.class.getName();
         try (SQLiteDatabase previous = SQLiteDatabase.openOrCreateDatabase(path, null)) {
             previous.execSQL("CREATE TABLE grants (service TEXT NOT NULL, caller TEXT NOT NULL, issued INTEGER NOT NULL,"
                     + " watermark INTEGER NOT NULL, approved INTEGER NOT NULL, scopes TEXT NOT NULL,"
                     + " PRIMARY KEY(service, caller), CHECK(0 <= watermark AND watermark <= issued),"
                     + " CHECK(approved = 0 OR (watermark < approved AND approved <= issued)))");
             previous.execSQL("INSERT INTO grants VALUES(?,?,?,?,?,?)", new Object[]{notes,
-                    "17231:example.first:120000:" + signer, 12, 7, 10, scopes});
+                    callerKey, 12, 7, 10, scopes});
             previous.execSQL("INSERT INTO grants VALUES(?,?,?,?,?,?)", new Object[]{notes,
                     "17232:example.second:120000:" + signer, 8, 8, 0, "{}"});
-            if (version == 2) {
+            if (version >= 2) {
                 previous.execSQL("CREATE TABLE jobs (reference TEXT PRIMARY KEY NOT NULL, service TEXT NOT NULL,"
                         + " job TEXT NOT NULL, caller_uid INTEGER NOT NULL, caller TEXT NOT NULL,"
                         + " revision INTEGER NOT NULL CHECK(revision > 0), tool TEXT NOT NULL,"
                         + " fingerprint TEXT NOT NULL, UNIQUE(service, job))");
                 previous.execSQL("INSERT INTO jobs VALUES(?,?,?,?,?,?,?,?)", new Object[]{reference, notes,
-                        "existing-job", caller.uid, "17231:example.first:120000:" + signer, 10, "read",
-                        new JSONObject(scopes).getString("read")});
+                        "existing-job", caller.uid, callerKey, 10, "read", new JSONObject(scopes).getString("read")});
+            }
+            if (version == 3) {
+                previous.execSQL("CREATE TABLE pending_consent (service TEXT NOT NULL, caller TEXT NOT NULL,"
+                        + " uid INTEGER NOT NULL, activity TEXT NOT NULL, revision INTEGER NOT NULL CHECK(revision > 0),"
+                        + " scopes TEXT NOT NULL, fingerprints TEXT NOT NULL, PRIMARY KEY(service, caller))");
+                previous.execSQL("INSERT INTO pending_consent VALUES(?,?,?,?,?,?,?)", new Object[]{notes,
+                        callerKey, caller.uid, activity, 12, "{\"read\":\"Read notes\"}", scopes});
             }
             previous.setVersion(version);
         }
         List<McpApproval> active = McpProviderService.approvedClients(app, UpgradedNotes.class);
-        assertEquals(3, grants.getReadableDatabase().getVersion());
+        assertEquals(4, grants.getReadableDatabase().getVersion());
         assertEquals(1, active.size());
         assertEquals(caller.packageName, active.get(0).packageName);
         assertEquals(10, active.get(0).approvedRevision);
@@ -183,7 +196,18 @@ public class ProviderApprovalInventoryTest extends ProviderTestFixture {
         try {
             IAndroidMcpProvider node = IAndroidMcpProvider.Stub.asInterface(
                     owner.get().onBind(new Intent(McpProviderService.ACTION)));
-            if (version == 2) McpProviderService.requireJobAccess(app, UpgradedNotes.class, "existing-job", reference);
+            if (version >= 2) {
+                McpProviderService.releaseAbandonedJobAccess(app, UpgradedNotes.class, "existing-job", UpgradedNotes.INSTANCE);
+                McpProviderService.requireJobAccess(app, UpgradedNotes.class, "existing-job", reference);
+            }
+            if (version == 3) {
+                Grants.Pending pending = grants.current(notes, callerKey, 12, activity, app);
+                assertEquals(12, pending.revision);
+                assertEquals("Read notes", pending.scopes.get("read"));
+                assertEquals(read.fingerprint, pending.fingerprints.get("read"));
+                assertSameOffer(pending, issue(notes, caller, List.of(read)));
+                grants.cancel(pending);
+            }
             ShadowBinder.setCallingUid(caller.uid);
             Reply reply = new Reply();
             node.rpc(request("tools/call", params().put("name", "read")), reply);
@@ -191,7 +215,11 @@ public class ProviderApprovalInventoryTest extends ProviderTestFixture {
             assertEquals(0, reply.status);
             assertEquals("scheduled", new JSONObject(reply.message).getJSONObject("result")
                     .getJSONArray("content").getJSONObject(0).getString("text"));
-            McpProviderService.requireJobAccess(app, UpgradedNotes.class, "upgraded-job", owner.get().reference);
+            String captured = owner.get().reference;
+            McpProviderService.requireJobAccess(app, UpgradedNotes.class, "upgraded-job", captured);
+            McpProviderService.releaseAbandonedJobAccess(app, UpgradedNotes.class, "upgraded-job", UpgradedNotes.INSTANCE);
+            assertThrows(SecurityException.class,
+                    () -> McpProviderService.requireJobAccess(app, UpgradedNotes.class, "upgraded-job", captured));
         } finally {
             ShadowBinder.setCallingUid(previous);
             owner.destroy();

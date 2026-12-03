@@ -132,6 +132,16 @@ public abstract class McpProviderService extends Service {
         Jobs.release(context, new ComponentName(context, serviceClass).flattenToString(), jobId, reference);
     }
 
+    /**
+     * Release only the matching abandoned instance, including after restart or revocation.
+     * The app must durably retire the instance and serialize all its capture and cleanup paths.
+     */
+    public static void releaseAbandonedJobAccess(Context context, Class<? extends McpProviderService> serviceClass,
+                                                String jobId, String expectedInstanceId) {
+        Jobs.releaseAbandoned(context, new ComponentName(context, serviceClass).flattenToString(),
+                jobId, expectedInstanceId);
+    }
+
     private final IAndroidMcpProvider.Stub binder = new IAndroidMcpProvider.Stub() {
         @Override public void getAccess(IAndroidMcpCallback cb) { dispatch(Op.ACCESS, null, cb); }
         @Override public void requestConsent(IAndroidMcpCallback cb) { dispatch(Op.CONSENT, null, cb); }
@@ -198,8 +208,8 @@ public abstract class McpProviderService extends Service {
             check(caller, captured.approved, null, deadline);
             response = Rpc.reply(input, tools, captured,
                     tool -> new McpCall(caller, deadline, () -> check(caller, captured.approved, tool, deadline),
-                            (jobId, checkCapture) -> Jobs.capture(getApplicationContext(), service, caller, captured.approved,
-                                    tool, jobId, checkCapture, CATALOGS)));
+                            (jobId, instanceId, checkCapture) -> Jobs.capture(getApplicationContext(), service, caller,
+                                    captured.approved, tool, jobId, instanceId, checkCapture, CATALOGS)));
             check(caller, captured.approved, null, deadline);
         } catch (SecurityException revoked) { status = DENIED; }
         catch (Exception failure) { status = UNAVAILABLE; }

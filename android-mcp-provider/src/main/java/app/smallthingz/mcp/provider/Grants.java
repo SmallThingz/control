@@ -28,7 +28,7 @@ final class Grants extends SQLiteOpenHelper {
 
     private Grants(Context app) {
         super(app, new File(app.getNoBackupFilesDir(), "android-mcp-provider-v2.db").getPath(),
-                null, 3, db -> { throw new IllegalStateException("Corrupt provider grant database"); });
+                null, 4, db -> { throw new IllegalStateException("Corrupt provider grant database"); });
     }
 
     @Override public void onCreate(SQLiteDatabase db) {
@@ -40,9 +40,10 @@ final class Grants extends SQLiteOpenHelper {
         createPendingTable(db);
     }
     @Override public void onUpgrade(SQLiteDatabase db, int from, int to) {
-        if (to != 3 || (from != 1 && from != 2)) throw new IllegalStateException("Unsupported grant database version");
+        if (to != 4 || from < 1 || from > 3) throw new IllegalStateException("Unsupported grant database version");
         if (from == 1) Jobs.createTable(db);
-        createPendingTable(db);
+        else db.execSQL("ALTER TABLE jobs ADD COLUMN instance TEXT");
+        if (from < 3) createPendingTable(db);
     }
 
     private static void createPendingTable(SQLiteDatabase db) {

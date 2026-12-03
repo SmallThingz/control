@@ -10,9 +10,14 @@ public final class McpCall {
         Unavailable() {}
         Unavailable(Throwable cause) { super("SDK authorization storage is unavailable", cause); }
     }
+    @FunctionalInterface
+    interface Capture {
+        String capture(String jobId, String instanceId, Runnable check);
+    }
+
     public final McpCaller caller;
     private final Runnable check;
-    private final java.util.function.BiFunction<String, Runnable, String> capture;
+    private final Capture capture;
     private final ThreadLocal<Integer> invocations = ThreadLocal.withInitial(() -> 0);
     private final AtomicBoolean finished = new AtomicBoolean();
 
@@ -22,8 +27,7 @@ public final class McpCall {
         this(caller, deadline, check, null);
     }
 
-    McpCall(McpCaller caller, long deadline, Runnable check,
-            java.util.function.BiFunction<String, Runnable, String> capture) {
+    McpCall(McpCaller caller, long deadline, Runnable check, Capture capture) {
         this.deadline = deadline;
         this.caller = caller;
         this.check = check;
@@ -39,9 +43,19 @@ public final class McpCall {
 
     /** Persist the returned reference with a unique app-owned job, then recheck before later effects. */
     public String captureForJob(String jobId) {
+        return captureJob(jobId, null);
+    }
+
+    /** Bind capture to an instance already recorded durably by the app before making its job runnable. */
+    public String captureForJob(String jobId, String instanceId) {
+        Jobs.validateInstance(instanceId);
+        return captureJob(jobId, instanceId);
+    }
+
+    private String captureJob(String jobId, String instanceId) {
         requireCapture();
         if (capture == null) throw new IllegalStateException("Job capture is available only inside an admitted tool handler");
-        try { return capture.apply(jobId, this::requireCapture); }
+        try { return capture.capture(jobId, instanceId, this::requireCapture); }
         catch (SQLiteException failure) { throw new Unavailable(failure); }
     }
 

@@ -152,7 +152,7 @@ McpProviderService.revokeAll(context, MyProvider.class);
 
 The sample’s **Connected apps** list shows the package, install time, UID, abbreviated signing ID and approved tools for each recorded installation. **Revoke access** acts on one row. **Revoke all MCP access** applies to the service. The list refreshes on resume and after successful revocation. [Sample approval UI](../samples/mcp-provider/src/main/java/app/smallthingz/mcp/sample/ApprovedClientsView.java).
 
-Revocation returns after persistence succeeds and throws if it fails. Durable grants survive provider process restart. When the SDK opens its own schema v1 database, it adds the job-reference table in place and preserves its recorded approvals and revocation history.
+Revocation returns after persistence succeeds and throws if it fails. Durable grants survive provider process restart. The SDK upgrades its own schema v1, v2 and v3 databases in place to v4, preserving recorded approvals, revocation history, pending consent and existing job references. Existing references retain their legacy null instance binding.
 
 Approved apps form a persistent allowlist for the exact provider service, installed caller identity and approved tools. Approval has no timeout. The SDK checks the package, signing identity and installation on each admission; reinstalling an app or changing a tool does not silently inherit permission.
 
@@ -164,17 +164,20 @@ A job is app-owned work that may run after the original RPC returns or the proce
 
 | Export tool | Handler contract |
 | --- | --- |
-| `start_export` | Look up the app’s durable receipt for this caller installation and request ID. On a retry, return the existing job and state. For a new export, assign a service-unique job ID, capture authorization inside the start handler, and persist the receipt and reference before making the job runnable. Return the job ID and `queued` once accepted. |
+| `start_export` | Look up the app’s durable receipt for this caller installation and request ID. On a retry, return the existing job and state. For a new export, durably record an inert job with a service-unique job ID and fresh instance UUID, capture authorization inside the start handler, and persist the receipt and reference before making the job runnable. Return the job ID and `queued` once accepted. |
 | `get_export_status` | Check that the job belongs to the authenticated caller installation. Return its recorded state and any completed result. A stable request ID lets the caller find the original job after a lost start reply. |
 | `cancel_export` | Check the same ownership and record cancellation. Return `cancel_requested` while the worker is stopping and `cancelled` once it has stopped. |
 
 Call `captureForJob` synchronously on the thread running the admitted handler, before it returns and within the original RPC deadline. A posted callback or a retained `McpCall` cannot capture later. Capture writes SQLite synchronously, so use a worker-backed `.action` for routine job starts. A capture storage failure is reported as provider unavailable. Keep the reference private and return the app job ID and status.
 
 ```java
-String reference = call.captureForJob(jobId);
+// instanceId is the fresh UUID already committed in the app's inert job record.
+String reference = call.captureForJob(jobId, instanceId);
 ```
 
-While a reference is live, capturing the same service and job ID returns that reference only for the same caller installation, approved revision and tool fingerprint. A conflicting live capture fails. After release or pruning of a revoked grant’s reference, a newly authorized capture for that job ID can return a new reference. Use the app’s durable receipt to prevent a retried start from executing the export twice. The SDK allows up to 1,024 live references in total. If a new job fails to enqueue, reconcile its durable state and release its reference once the app knows the job will never run.
+An instance ID contains 1 to 256 characters without NUL. Generate and persist a fresh UUID for each job incarnation, including when reusing a logical job ID. The SDK validates the length and characters without requiring UUID format. The instance identifies cleanup, while the SDK-generated opaque reference authorizes worker checks.
+
+While a reference is live, capturing the same service and job ID returns that reference only for the same instance binding, caller installation, approved revision and tool fingerprint. The one-argument `captureForJob(jobId)` overload uses a legacy null binding. A bound instance conflicts with a legacy row or a different instance, and capture preserves the existing binding. After release or pruning of a revoked grant’s reference, a newly authorized capture for that job ID can return a new reference. Use the app’s durable receipt to prevent a retried start from executing the export twice. The SDK allows up to 1,024 live references in total. If a new job fails to enqueue, reconcile its durable state and release its reference once the app knows the job will never run.
 
 On the worker, load the saved ID and reference. Check cancellation and call the following before starting protected work and again immediately before publishing or committing a later effect.
 
@@ -193,6 +196,16 @@ McpProviderService.releaseJobAccess(context, MyProvider.class, jobId, reference)
 ```
 
 Release is idempotent. Transient worker retries keep the reference while the job is live.
+
+A process can stop after SDK capture commits and before the app persists the returned reference. On restart, the app can reconcile its pre-recorded inert job using its persisted instance ID. Durably mark the attempt abandoned and serialize all capture and cleanup paths for that instance, including already-admitted handlers. Those paths must check retirement and prevent capture from committing after cleanup. The durable mark alone cannot stop an already-admitted handler.
+
+```java
+McpProviderService.releaseAbandonedJobAccess(context, MyProvider.class, jobId, instanceId);
+```
+
+This provider-local method deletes only the row matching the service, job ID and expected instance ID. Repeating cleanup or finding a different instance succeeds without deleting that other row. It can run after restart or revocation without catalog initialization. Malformed job or instance IDs throw `IllegalArgumentException`, and storage failures propagate as `SQLiteException` so the app can retry cleanup. Legacy null-bound rows continue to use exact-reference release.
+
+Cleanup provides no permanent fencing. A late or already-in-flight capture for the same instance can recreate its row after cleanup. Keep retired instances retired in the app, and use a fresh persisted instance for each new job incarnation. A replacement with a different instance is protected from cleanup for the old instance in either operation order.
 
 ## Completion and retries
 
