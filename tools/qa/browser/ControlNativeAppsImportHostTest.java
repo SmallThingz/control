@@ -24,6 +24,8 @@ import android.view.accessibility.AccessibilityNodeInfo;
 import app.smallthingz.injector.PluginDetailActivity;
 import app.smallthingz.injector.PluginDetailModel;
 import app.smallthingz.injector.PluginStore;
+import app.smallthingz.injector.InstalledPlugin;
+import app.smallthingz.injector.DeviceTweaks;
 import dev.aicore.app.phone.ControlApplication;
 import dev.aicore.app.phone.PersonalAppsGit;
 import dev.aicore.app.phone.PersonalAppsOperation;
@@ -32,7 +34,13 @@ import dev.aicore.app.phone.PersonalAppsSelection;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.FileVisitResult;
+import java.nio.file.SimpleFileVisitor;
+import java.nio.file.attribute.BasicFileAttributes;
+import java.nio.file.attribute.PosixFileAttributeView;
+import java.nio.file.attribute.PosixFilePermission;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -169,6 +177,7 @@ public class ControlNativeAppsImportHostTest {
         ActivityController<BrowserAppsActivity> caller = Robolectric.buildActivity(BrowserAppsActivity.class, listIntent)
             .setup().visible().windowFocusChanged(true);
         ActivityController<PluginDetailActivity> child = null;
+        List<ExecutorService> ownedWorkers = new ArrayList<>();
         try {
             View callerWindow = caller.get().getWindow().getDecorView();
             await(callerWindow, () -> nativeRow(callerWindow, "Caffeine"), "native source row");
@@ -194,6 +203,7 @@ public class ControlNativeAppsImportHostTest {
             process(app, "");
             child = Robolectric.buildActivity(PluginDetailActivity.class, launch.intent)
                 .setup().visible().windowFocusChanged(true);
+            ownedWorkers.add(reviewWorker(child.get()));
             View reviewWindow = child.get().getWindow().getDecorView();
             View install = await(reviewWindow, () -> action(reviewWindow, "Install"), "explicit Install review");
             assertTrue(install.isEnabled());
@@ -204,6 +214,7 @@ public class ControlNativeAppsImportHostTest {
             process(app, ":browser_apps");
             Bundle saved = new Bundle();
             caller.saveInstanceState(saved).destroy();
+            ownedWorkers.add(callerWorker(caller.get()));
             System.out.println("savedNativeReturnSlug=" + saved.getString("browser_apps_native_return_slug"));
             caller = Robolectric.buildActivity(BrowserAppsActivity.class, listIntent).create(saved);
             traceReturnFocus(caller.get(), "recreated");
@@ -263,6 +274,7 @@ public class ControlNativeAppsImportHostTest {
             process(app, "");
             child = Robolectric.buildActivity(PluginDetailActivity.class, reopen.intent)
                 .setup().visible().windowFocusChanged(true);
+            ownedWorkers.add(reviewWorker(child.get()));
             View reopenedReviewWindow = child.get().getWindow().getDecorView();
             View reopenedInstall = await(reopenedReviewWindow,
                 () -> action(reopenedReviewWindow, "Install"), "reopened uninstalled review");
@@ -309,6 +321,7 @@ public class ControlNativeAppsImportHostTest {
             process(app, "");
             child = Robolectric.buildActivity(PluginDetailActivity.class, installLaunch.intent)
                 .setup().visible().windowFocusChanged(true);
+            ownedWorkers.add(reviewWorker(child.get()));
             View installWindow = child.get().getWindow().getDecorView();
             View installAction = await(installWindow, () -> {
                 View candidate = action(installWindow, "Install");
@@ -403,12 +416,64 @@ public class ControlNativeAppsImportHostTest {
                 + "keyboardReopen=Enter-from-restored-row; archivesReleased=3; moduleSnapshotsReleased=true; nativeExecution=none; "
                 + "processes=asserted-phases-in-single-JVM; resultDelivery=simulated");
         } finally {
-            if (child != null) { process(app, ""); child.close(); }
-            process(app, ":browser_apps");
-            caller.close();
-            process(app, "");
-            androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().setInTouchMode(true);
+            try {
+                if (child != null) { process(app, ""); child.close(); }
+                process(app, ":browser_apps");
+                caller.close();
+                ownedWorkers.add(callerWorker(caller.get()));
+                process(app, "");
+                await(null, () -> ownedWorkers.stream().allMatch(ExecutorService::isTerminated) ? Boolean.TRUE : null,
+                    "all owned Activity workers drained");
+                var hostBarrier = DeviceTweaks.INSTANCE.getWorker().submit(() -> {});
+                await(null, () -> hostBarrier.isDone() ? Boolean.TRUE : null, "host worker drained");
+                hostBarrier.get(1, TimeUnit.SECONDS);
+                // Behavior assertions and worker completion precede test-only permission cleanup.
+                for (InstalledPlugin plugin : store.list()) releaseOwnedDirectoryPermissions(app, sandbox, plugin);
+            } finally {
+                process(app, "");
+                androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().setInTouchMode(true);
+            }
         }
+    }
+
+    private static ExecutorService reviewWorker(PluginDetailActivity activity) {
+        return ReflectionHelpers.getField(new androidx.lifecycle.ViewModelProvider(activity).get(PluginDetailModel.class), "worker");
+    }
+
+    private static ExecutorService callerWorker(BrowserAppsActivity activity) {
+        kotlin.Lazy<?> delegate = ReflectionHelpers.getField(activity, "worker$delegate");
+        assertTrue(delegate.isInitialized());
+        return (ExecutorService) delegate.getValue();
+    }
+
+    /** Match the qualified upstream fixture: no-follow directory-only cleanup of its installed object. */
+    private static void releaseOwnedDirectoryPermissions(Application app, Path sandbox, InstalledPlugin plugin) throws Exception {
+        Path files = app.getFilesDir().toPath().toAbsolutePath().normalize();
+        Path objects = files.resolve("plugins/objects");
+        Path root = plugin.getDirectory().toPath().toAbsolutePath().normalize();
+        assertEquals("caffeine", plugin.getManifest().getId());
+        assertFalse(plugin.getEnabled());
+        assertTrue(files.startsWith(sandbox));
+        assertEquals(objects, root.getParent());
+        assertEquals(objects.resolve(plugin.getInstallationId()), root);
+        assertEquals("Fixture ancestors must not traverse symlinks", root, root.toRealPath());
+        for (Path ancestor : List.of(files, objects.getParent(), objects, root))
+            assertTrue(Files.isDirectory(ancestor, java.nio.file.LinkOption.NOFOLLOW_LINKS));
+        Files.walkFileTree(root, new SimpleFileVisitor<Path>() {
+            @Override public FileVisitResult preVisitDirectory(Path directory, BasicFileAttributes ignored) throws java.io.IOException {
+                PosixFileAttributeView view = Files.getFileAttributeView(directory, PosixFileAttributeView.class,
+                    java.nio.file.LinkOption.NOFOLLOW_LINKS);
+                assertNotNull(view);
+                var attrs = view.readAttributes();
+                assertTrue(attrs.isDirectory());
+                assertFalse(attrs.isSymbolicLink());
+                var permissions = new HashSet<>(attrs.permissions());
+                permissions.add(PosixFilePermission.OWNER_WRITE);
+                view.setPermissions(permissions);
+                return FileVisitResult.CONTINUE;
+            }
+        });
+        System.out.println("fixtureOwnedDirectoryCleanup=ready; filesRemainSealed=true; workersDrained=true");
     }
 
     private static void assertProductionClass(Class<?> type, String property) throws Exception {
