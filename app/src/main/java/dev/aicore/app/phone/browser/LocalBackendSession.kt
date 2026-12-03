@@ -17,6 +17,9 @@ internal class LocalBackendSession(val revision: String) : Closeable {
     private val acknowledgement = UUID.randomUUID().toString()
     private var peer: Socket? = null
     private var closed = false
+    private var readyForRequests = false
+
+    @Synchronized fun isReady(): Boolean = !closed && readyForRequests
 
     fun command(app: BrowserApp) = backendCommand(checkNotNull(app.startScript),
         BrowserAppOrigin(app.originId).entry.removeSuffix("/"), app.backendPort, listener.localPort, proof, acknowledgement)
@@ -38,22 +41,34 @@ internal class LocalBackendSession(val revision: String) : Closeable {
                     }
                     socket.getOutputStream().write((acknowledgement + "\n").toByteArray())
                     socket.soTimeout = 0
+                    synchronized(this) {
+                        if (closed) return@use
+                        readyForRequests = true
+                    }
                     ready()
                     completed = input.read() == 0
                 }
             } catch (_: java.io.IOException) {
                 // Timeout, process exit and local cancellation all revoke this lease.
             } finally {
-                close()
-                ended(completed)
+                try {
+                    close()
+                } finally {
+                    ended(completed)
+                }
             }
         }
     }
 
     @Synchronized override fun close() {
         closed = true
-        listener.close()
-        peer?.close()
+        readyForRequests = false
+        try {
+            listener.close()
+        } finally {
+            peer?.close()
+            peer = null
+        }
     }
 }
 

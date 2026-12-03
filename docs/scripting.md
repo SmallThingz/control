@@ -106,4 +106,20 @@ Call `skills({"name":"local-apps"})` for the Android app files path, editing ins
 
 To remove a file, call `files/delete` through `mcp` with `path` and the current `expected_sha256`. A successful job reports the removed file’s digest in `file_result.sha256`. In QuickJS, pass an absolute `path` and omit `mode` and `ctx` when calling the `read`, `write`, `patch`, or `delete` helper on `tools.files`. Each returns a receipt. Use `await tools.wait(receipt)` to obtain the result.
 
-An optional `start.sh` runs in Termux on explicit opening with Termux permission and native approval. It receives the exact synthetic HTTPS origin without a trailing slash and the decimal port from optional `backend.port` (empty if absent). A web backend binds the declared unprivileged port on `127.0.0.1` and returns the provided origin for browser CORS.
+Control opens `index.html` when present. For a native form, create a folder with `drawing.ui` as its entry. Use a UTF-8 JSON object of up to 64 KiB. For example:
+
+```json
+{
+  "inputs": [
+    {"id": "name", "label": "Name", "type": "text", "default": "Ada"},
+    {"id": "upper", "label": "Uppercase", "type": "toggle", "default": false}
+  ],
+  "submit": "Preview greeting"
+}
+```
+
+The form opens with local drafts. Only tapping the labeled submit button sends the fields. An optional `start.sh` runs in Termux with native approval and the existing Termux permission. It receives the installation’s exact HTTPS origin as `$1` and the decimal port from `backend.port` as `$2` (empty if absent). For form actions, declare a port from 1024 through 65535 and bind it on `127.0.0.1`.
+
+At `/action`, answer an `OPTIONS` request allowing the exact origin and `POST`. The following `POST` carries URL-encoded input IDs and string values. Return a successful response with the same exact allowed origin and up to 16 KiB of UTF-8 `text/plain`. Control displays the reply and cancels a pending submission when the viewer is suspended or replaced. The skill includes the field schema and a complete handler.
+
+To request startup after reboot, add an `autostart` file containing `boot` beside `start.sh`, open the app, and review the native boot approval. After unlock, Control can start the backend once for that boot when it restores a connected background session with Termux access and notifications available. The viewer stays closed. Manage up to eight approvals in **Home → Apps → Boot startup approvals**. Replacing the installation or editing its script or port requires fresh approval.

@@ -18,12 +18,14 @@ internal class BrowserAppSnapshot(val app: BrowserApp) {
     val revision: String = with(MessageDigest.getInstance("SHA-256")) {
         update(app.originId.toByteArray(Charsets.US_ASCII))
         field(app.html.toByteArray())
+        app.drawing?.let { field("drawing".toByteArray()); field(it.toByteArray()) }
         field((app.backendPort ?: 0).toString().toByteArray())
         app.startScript?.let { field(it.toByteArray()) }
         for ((path, asset) in app.assets.toSortedMap()) {
             field(path.toByteArray())
             asset.hashInto(this)
         }
+        if (app.bootAutostart) field("boot".toByteArray())
         digest().joinToString("") { "%02x".format(it) }
     }
 }

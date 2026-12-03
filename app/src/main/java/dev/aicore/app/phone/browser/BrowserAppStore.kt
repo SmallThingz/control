@@ -26,15 +26,22 @@ data class BrowserApp(val id: String, val title: String, val html: String, val o
         private set
     var backendPort: Int? = null
         private set
+    var bootAutostart: Boolean = false
+        private set
+    internal var drawing: String? = null
+        private set
     internal var assets: Map<String, BrowserAppAsset> = emptyMap()
         private set
 
     internal companion object {
         fun folder(id: String, title: String, html: String, origin: String,
-                   script: String?, port: Int?, assets: Map<String, BrowserAppAsset>) =
+                   script: String?, port: Int?, assets: Map<String, BrowserAppAsset>, bootAutostart: Boolean = false,
+                   drawing: String? = null) =
             BrowserApp(id, title, html, origin).also {
                 it.startScript = script
                 it.backendPort = port
+                it.bootAutostart = bootAutostart
+                it.drawing = drawing
                 it.assets = java.util.Collections.unmodifiableMap(HashMap(assets))
             }
     }
@@ -136,8 +143,11 @@ class BrowserAppStore private constructor(
     private fun folderSummary(folder: Path, id: String, root: Path): BrowserAppSummary {
         require(Files.isDirectory(folder, NOFOLLOW_LINKS))
         val before = directoryAttributes(folder)
-        val index = folder.resolve("index.html")
-        require(Files.isRegularFile(index, NOFOLLOW_LINKS) && Files.size(index) <= MAX_HTML_BYTES)
+        val web = folder.resolve("index.html")
+        val index = if (Files.notExists(web, NOFOLLOW_LINKS)) folder.resolve("drawing.ui") else web
+        val limit = if (index == web) MAX_HTML_BYTES else DrawingAppSpec.MAX_BYTES
+        require(Files.isRegularFile(index, NOFOLLOW_LINKS) && Files.size(index) <= limit &&
+            (index == web || Files.size(index) > 0))
         val titleFile = folder.resolve("title.txt")
         val title = if (Files.notExists(titleFile, NOFOLLOW_LINKS)) id
             else folderTitle(boundedFile(titleFile, MAX_TITLE_BYTES))
@@ -165,11 +175,14 @@ class BrowserAppStore private constructor(
         val origin = folderOrigin(folder, root, id)
         val assets = mutableMapOf<String, BrowserAppAsset>()
         var html: String? = null
+        var drawing: String? = null
         var title = id
         var script: String? = null
         var port: Int? = null
+        var bootAutostart = false
         var remaining = MAX_FOLDER_BYTES
         var entries = 0
+        val drawingSelected = Files.notExists(folder.resolve("index.html"), NOFOLLOW_LINKS)
 
         fun visit(parent: Path, depth: Int) {
             require(depth <= 16)
@@ -182,16 +195,19 @@ class BrowserAppStore private constructor(
                     val attrs = Files.readAttributes(child, BasicFileAttributes::class.java, NOFOLLOW_LINKS)
                     require(attrs.isDirectory || attrs.isRegularFile)
                     if (name.startsWith(".")) continue
+                    if (path == "drawing.ui" && !drawingSelected) continue
                     if (attrs.isDirectory) {
-                        require(path !in setOf("index.html", "title.txt", "start.sh", "backend.port"))
+                        require(path !in setOf("index.html", "drawing.ui", "title.txt", "start.sh", "backend.port", "autostart"))
                         visit(child, depth + 1)
                         continue
                     }
                     val mime = browserAppAssetMime(path)
                     val limit = when (path) {
                         "index.html" -> MAX_HTML_BYTES
+                        "drawing.ui" -> DrawingAppSpec.MAX_BYTES
                         "title.txt" -> MAX_TITLE_BYTES
                         "backend.port" -> 7
+                        "autostart" -> 6
                         "start.sh" -> MAX_SCRIPT_BYTES
                         else -> if (mime != null) MAX_ASSET_BYTES else continue
                     }
@@ -199,6 +215,7 @@ class BrowserAppStore private constructor(
                     remaining -= bytes.size
                     when (path) {
                         "index.html" -> html = bytes.decodeToString(throwOnInvalidSequence = true)
+                        "drawing.ui" -> drawing = bytes.decodeToString(throwOnInvalidSequence = true)
                         "title.txt" -> title = folderTitle(bytes)
                         "backend.port" -> {
                             val value = bytes.decodeToString(throwOnInvalidSequence = true)
@@ -206,6 +223,10 @@ class BrowserAppStore private constructor(
                             port = value.trimEnd().toInt().also { require(it in 1024..65535) }
                         }
                         "start.sh" -> script = bytes.decodeToString(throwOnInvalidSequence = true)
+                        "autostart" -> {
+                            require(Regex("boot(?:\\r?\\n)?").matches(bytes.decodeToString(throwOnInvalidSequence = true)))
+                            bootAutostart = true
+                        }
                         else -> assets[path] = BrowserAppAsset(requireNotNull(mime), bytes)
                     }
                 }
@@ -214,10 +235,12 @@ class BrowserAppStore private constructor(
             require(before.fileKey() == after.fileKey() && before.lastModifiedTime() == after.lastModifiedTime())
         }
         visit(folder, 0)
-        require(port == null || script != null)
-        val entry = requireNotNull(html)
+        require(port == null && !bootAutostart || script != null)
+        val nativeForm = drawing.takeIf { html == null }
+        require(html != null || !nativeForm.isNullOrEmpty())
+        val entry = html.orEmpty()
         require(Files.isSameFile(folder.resolve(".installation"), root.resolve(".$id.installation")))
-        return BrowserApp.folder(id, title, entry, origin, script, port, assets)
+        return BrowserApp.folder(id, title, entry, origin, script, port, assets, bootAutostart, nativeForm)
     }
 
     private fun directoryAttributes(path: Path): BasicFileAttributes {

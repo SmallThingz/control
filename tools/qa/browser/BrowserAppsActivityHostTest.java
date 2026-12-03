@@ -16,6 +16,7 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebView;
 import android.widget.TextView;
+import android.widget.EditText;
 import dev.aicore.app.R;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -42,6 +43,7 @@ import org.robolectric.annotation.LooperMode;
 import org.robolectric.shadows.ShadowApplication;
 import org.robolectric.shadows.ShadowLooper;
 import smallthingz.ui.text.view.ParagraphView;
+import smallthingz.ui.components.NativeMaterialButtonView;
 import static org.junit.Assert.*;
 
 /**
@@ -129,6 +131,86 @@ public class BrowserAppsActivityHostTest {
     @Test @Config(shadows = AppProcess.class, qualifiers = "ar-rEG-ldrtl-w320dp-h420dp-port-mdpi")
     public void compactRtlAtTwoTimesTextKeepsTheActionsVisible() throws Exception {
         exercise(320, 420, 2f, true);
+    }
+
+    @Test @Config(shadows = AppProcess.class)
+    public void drawingFolderUsesNativeControlsPreservesPausedDraftAndRecoversFromBadLayout() throws Exception {
+        Application app = sandbox();
+        Shadows.shadowOf(app.getSystemService(UserManager.class)).setUserUnlocked(true);
+        Path folder = Files.createDirectories(app.getFilesDir().toPath().resolve("apps/native-fixture"));
+        String title = "Native fixture";
+        String form = "{\"submit\":\"Send\",\"inputs\":[{\"id\":\"name\",\"label\":\"Name\",\"type\":\"text\",\"default\":\"Ada\"}]}";
+        Files.writeString(folder.resolve("title.txt"), title);
+        Files.writeString(folder.resolve("drawing.ui"), form);
+        try (var owner = launch(app)) {
+            var activity = owner.get();
+            View decor = activity.getWindow().getDecorView();
+            click(awaitAction(decor, 380, 640, title));
+            EditText editor = await(decor, 380, 640, () -> descendants(decor).stream()
+                .filter(EditText.class::isInstance).map(EditText.class::cast)
+                .filter(it -> it.getText().toString().equals("Ada")).findFirst().orElse(null), "native editor");
+            assertNull("Native forms never create a WebView", page(activity));
+            View submitLabel = text(decor, "Send");
+            assertNotNull("The native submit label is present", submitLabel);
+            NativeMaterialButtonView submit = descendants(decor).stream()
+                .filter(NativeMaterialButtonView.class::isInstance).map(NativeMaterialButtonView.class::cast)
+                .filter(it -> it.getLabel() == submitLabel).findFirst().orElse(null);
+            assertNotNull("The native submit button is present", submit);
+            assertFalse("Without an approved backend submit is disabled", submit.isEnabled());
+            editor.setText("Unsaved Grace");
+            owner.windowFocusChanged(false).pause();
+            owner.resume().windowFocusChanged(true);
+            EditText restored = await(decor, 380, 640, () -> descendants(decor).stream()
+                .filter(EditText.class::isInstance).map(EditText.class::cast)
+                .filter(it -> it.getText().toString().equals("Unsaved Grace")).findFirst().orElse(null), "retained native draft");
+            assertSame(editor, restored);
+
+            owner.windowFocusChanged(false).pause();
+            Files.writeString(folder.resolve("drawing.ui"), "{\"submit\":true}");
+            owner.resume().windowFocusChanged(true);
+            View retry = awaitAction(decor, 380, 640, app.getString(R.string.rc_browser_reload));
+            assertNull(page(activity));
+            assertFalse(editor.isShown());
+            click(retry);
+            await(decor, 380, 640, () -> {
+                View current = action(decor, app.getString(R.string.rc_browser_reload));
+                return current == retry ? null : current;
+            }, "new retry action after malformed form reload");
+            owner.windowFocusChanged(false).pause();
+            Files.writeString(folder.resolve("drawing.ui"), form.replace("Ada", "Lin"));
+            owner.resume().windowFocusChanged(true);
+            await(decor, 380, 640, () -> text(decor, "Lin"), "repaired native form");
+            assertNull(page(activity));
+            click(awaitAction(decor, 380, 640, app.getString(R.string.browser_apps_back_to_list)));
+            visible(awaitAction(decor, 380, 640, title));
+        }
+    }
+
+    @Test @Config(shadows = AppProcess.class)
+    public void nativeDraftSurvivesActivityRecreationButNeverCrossesAChangedLayout() throws Exception {
+        Application app = sandbox();
+        Shadows.shadowOf(app.getSystemService(UserManager.class)).setUserUnlocked(true);
+        Path folder = Files.createDirectories(app.getFilesDir().toPath().resolve("apps/native-draft"));
+        String title = "Native draft";
+        String form = "{\"submit\":\"Send\",\"inputs\":[{\"id\":\"name\",\"label\":\"Name\",\"type\":\"text\",\"default\":\"Ada\"}]}";
+        Files.writeString(folder.resolve("title.txt"), title);
+        Files.writeString(folder.resolve("drawing.ui"), form);
+        try (var owner = launch(app)) {
+            View decor = owner.get().getWindow().getDecorView();
+            click(awaitAction(decor, 380, 640, title));
+            EditText original = await(decor, 380, 640, () -> (EditText) text(decor, "Ada"), "initial draft editor");
+            original.setText("Unsaved Grace");
+            owner.recreate().windowFocusChanged(true);
+            View recreated = owner.get().getWindow().getDecorView();
+            EditText retained = await(recreated, 380, 640, () -> (EditText) text(recreated, "Unsaved Grace"), "recreated draft");
+            assertNotSame(original, retained);
+            assertNull(page(owner.get()));
+            Files.writeString(folder.resolve("drawing.ui"), form.replace("Ada", "Lin"));
+            owner.recreate().windowFocusChanged(true);
+            View changed = owner.get().getWindow().getDecorView();
+            await(changed, 380, 640, () -> text(changed, "Lin"), "new layout defaults");
+            assertNull(text(changed, "Unsaved Grace"));
+        }
     }
 
     @Test @Config(shadows = AppProcess.class)

@@ -3,7 +3,7 @@ name: local-apps
 description: Create and edit local apps with Android file and exec tools. On Home, choose Apps from the merged Browser / Apps group.
 ---
 
-# Local browser apps
+# Local apps
 
 Create one directory per app under `<APP_FILES_DIR>/apps/<slug>/`. If the path still contains a placeholder, read this skill again with Android storage available. To create the example directory, call `exec` with these arguments and check the command exits successfully.
 
@@ -39,9 +39,9 @@ When the user explicitly opens an app, Control can launch its optional `start.sh
 
 For a web backend, declare one unprivileged port in `backend.port` and run the server in the foreground, bound to `127.0.0.1` on that port. Fetch the loopback endpoint directly from the page. The server should allow the exact origin from `$1` through CORS.
 
-Closing the viewer, changing the app installation, or disabling Apps ends the backend process group. Resuming or recreating the viewer, or changing the app folder, does not relaunch it. Detached daemons are outside the managed process group.
+Closing the viewer ends a backend started by that viewer. A foreground process in the managed group receives the lease shutdown. Keep the backend in the foreground so its lifetime follows the lease. Opening an app can also attach to an already running boot-started backend for the same revision.
 
-For example, with Python installed in Termux, create these three files in the same app directory.
+With Python installed in Termux, create the following `backend.port` and `start.sh`, then choose one of the two entry files below. The server handles both the web greeting and the native form.
 
 **backend.port**
 
@@ -55,10 +55,48 @@ For example, with Python installed in Termux, create these three files in the sa
 exec python - "$1" "$2" <<'PYTHON'
 import sys
 from http.server import BaseHTTPRequestHandler, HTTPServer
+from urllib.parse import parse_qs
 
 origin, port = sys.argv[1:]
 
 class Handler(BaseHTTPRequestHandler):
+    def form_request(self):
+        if self.path == "/action" and self.headers.get("Origin") == origin:
+            return True
+        self.send_error(403)
+        return False
+
+    def do_OPTIONS(self):
+        if not self.form_request():
+            return
+        if self.headers.get("Access-Control-Request-Method") != "POST":
+            self.send_error(405)
+            return
+        self.send_response(204)
+        self.send_header("Access-Control-Allow-Origin", origin)
+        self.send_header("Access-Control-Allow-Methods", "POST")
+        self.end_headers()
+
+    def do_POST(self):
+        if not self.form_request():
+            return
+        try:
+            size = int(self.headers.get("Content-Length", ""))
+            if not 0 <= size <= 65536:
+                raise ValueError()
+            fields = parse_qs(self.rfile.read(size).decode(), keep_blank_values=True, max_num_fields=32)
+        except ValueError:
+            self.send_error(400)
+            return
+        greeting = "Hello, " + fields.get("name", ["friend"])[0]
+        if fields.get("upper") == ["true"]:
+            greeting = greeting.upper()
+        self.send_response(200)
+        self.send_header("Access-Control-Allow-Origin", origin)
+        self.send_header("Content-Type", "text/plain; charset=utf-8")
+        self.end_headers()
+        self.wfile.write(greeting.encode())
+
     def do_GET(self):
         if self.path != "/hello" or self.headers.get("Origin") != origin:
             self.send_error(403)
@@ -94,3 +132,37 @@ document.querySelector("#load").onclick = async () => {
 };
 </script>
 ```
+
+**drawing.ui**
+
+Use this entry in a folder without `index.html`. Control prefers the HTML entry when both exist. Save the form as UTF-8 JSON, up to 64 KiB. This example submits to the same server on the declared port.
+
+```json
+{
+  "layout": "detail",
+  "groups": [{"id": "greeting", "label": "Greeting"}],
+  "inputs": [
+    {"id": "name", "group": "greeting", "label": "Name", "type": "text", "default": "Ada"},
+    {"id": "upper", "group": "greeting", "label": "Uppercase", "type": "toggle", "default": false}
+  ],
+  "submit": "Preview greeting"
+}
+```
+
+Supply `inputs` and a nonblank `submit` label. Optional `layout` accepts `detail`. Declare up to 16 groups and 32 inputs. Each input needs a unique `id` starting with an ASCII letter, followed by letters, digits or underscores, up to 64 characters total. Its optional `group` must match a declared group ID. Labels are plain text up to 160 characters. Use only the fields defined for the selected type.
+
+| Input type | Default and supported fields |
+| --- | --- |
+| `text` | String of up to 1024 characters. |
+| `toggle` | Boolean. The submitted value is `true` or `false`. |
+| `number` | Finite JSON number with optional numeric `min` and `max`. The submitted text must be within bounds. |
+| `choice` | String matching one of up to 16 `options`. Each option has a unique nonblank string `value` and a display `label`. The backend receives the value. |
+| `slider` | Integer `min`, `max` and default. Optional positive integer `step` defaults to 1. Valid values start at `min` and advance by whole steps, up to 10,000 intervals. |
+
+Control keeps edits in the displayed form. Opening, editing and resuming submit nothing. With an approved, ready backend, tapping the action sends `OPTIONS /action` with the exact `Origin` and requested method `POST`. Return a 2xx response allowing that exact origin and method. Control then sends one `application/x-www-form-urlencoded` POST of input IDs and string values, up to 64 KiB encoded. Return 2xx, the exact `Access-Control-Allow-Origin`, and up to 16 KiB of UTF-8 `text/plain` for the read-only result. Each phase has a 10-second call timeout. Redirects and automatic POST retries are disabled. Pausing or replacing the form cancels pending delivery. A server that already received the POST may have applied it.
+
+## Optional startup after reboot
+
+Add an `autostart` file containing `boot` (an optional final LF or CRLF is accepted) alongside `start.sh`. Open the app and review the native approval showing the script, port and boot scope. Control can hold up to eight such approvals, each tied to the installation, script and port. Review or remove an approval in **Home → Apps → Boot startup approvals**.
+
+Startup is eligible after reboot when Control restores a connected background session with the Termux target, the phone is unlocked, notifications are available, Local Apps is enabled, and Termux command access is available. Control attempts at most one automatic dispatch per approved installation per boot. It starts the backend in the background and leaves the form closed. Closing an attached viewer releases that viewer’s connection. Stopping Control, disabling Local Apps or revoking boot approval stops the boot-owned backend. A new installation, script or port needs fresh approval.

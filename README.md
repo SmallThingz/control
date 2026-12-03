@@ -34,7 +34,7 @@ Open the browser’s own Settings to toggle dark websites independently of the r
 
 For agent navigation, `ui/browsers` lists the connected browser and supported routes. Browser calls use the connected route by default. Pass `browser: "control"` for Control’s built-in browser, or a reported Android package for operations it supports. For a task that needs a login, use the browser where the user is already signed in.
 
-On **Home**, tap **Apps** in the **Browser / Apps** button group to open a local app. Agents can read the built-in `local-apps` skill for examples of creating an app directory with Android `exec` and editing its files by absolute path. [Local browser apps](docs/scripting.md#local-browser-apps)
+On **Home**, tap **Apps** in the **Browser / Apps** button group. Each app folder can provide an `index.html` WebView page or a `drawing.ui` native form. A form can submit its fields to an approved Termux backend and display the reply. Apps can also request backend startup when Control restores an eligible background session after reboot. The built-in `local-apps` skill includes a working example. [Local app authoring](docs/scripting.md#local-browser-apps)
 
 ## Build
 

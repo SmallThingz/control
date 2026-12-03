@@ -5,6 +5,49 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Test
 
 class BrowserAppBackendTest {
+    @Test fun lostOrCompletedLeaseStopsAdmissionBeforeItsOwnerCallbackReturns() {
+        for (completed in listOf(false, true)) {
+            val session = LocalBackendSession("revision")
+            val app = BrowserApp.folder("notes", "Notes", "", "a".repeat(32), "printf ready", 8080, emptyMap())
+            val command = session.command(app)
+            val ready = java.util.concurrent.CountDownLatch(1)
+            val ended = java.util.concurrent.CountDownLatch(1)
+            val releaseOwner = java.util.concurrent.CountDownLatch(1)
+            val callbackFinished = java.util.concurrent.CountDownLatch(1)
+            val stillReadyAtEnd = java.util.concurrent.atomic.AtomicBoolean(true)
+            val actualCompleted = java.util.concurrent.atomic.AtomicBoolean(!completed)
+            assertEquals(false, session.isReady())
+            session.observe(ready::countDown) { result ->
+                try {
+                    actualCompleted.set(result)
+                    stillReadyAtEnd.set(session.isReady())
+                    ended.countDown()
+                    check(releaseOwner.await(5, java.util.concurrent.TimeUnit.SECONDS))
+                } finally { callbackFinished.countDown() }
+            }
+            try {
+                java.net.Socket("127.0.0.1", command.argv[6].toInt()).use { peer ->
+                    peer.soTimeout = 5000
+                    peer.getOutputStream().write((command.argv[7] + "\n").toByteArray())
+                    assertEquals(command.argv[8], peer.getInputStream().bufferedReader().readLine())
+                    org.junit.Assert.assertTrue(ready.await(5, java.util.concurrent.TimeUnit.SECONDS))
+                    org.junit.Assert.assertTrue(session.isReady())
+                    if (completed) peer.getOutputStream().write(0)
+                    peer.shutdownOutput()
+                    org.junit.Assert.assertTrue(ended.await(5, java.util.concurrent.TimeUnit.SECONDS))
+                    assertEquals(completed, actualCompleted.get())
+                    assertEquals(false, stillReadyAtEnd.get())
+                    assertEquals(false, session.isReady())
+                    assertEquals(1L, callbackFinished.count)
+                }
+            } finally {
+                session.close()
+                releaseOwner.countDown()
+                org.junit.Assert.assertTrue(callbackFinished.await(5, java.util.concurrent.TimeUnit.SECONDS))
+            }
+        }
+    }
+
     @Test fun passesCapturedScriptAsStdinInTermuxHome() {
         val script = "# café\r\nprintf '%s' \"\$(pwd)\"\n"
         val origin = "https://site.invalid"

@@ -13,6 +13,67 @@ class BrowserAppStoreTest {
     private val directory get() = File(temporary.root, "sites")
     private fun store() = BrowserAppStore(directory)
 
+    @Test fun drawingFolderIsListedAndRevisionsFollowItsNativeEntry() {
+        val folder = File(directory, "form").apply { mkdirs() }
+        val entry = File(folder, "drawing.ui")
+        entry.writeText("""{"inputs":[],"submit":"Run"}""")
+        assertEquals(listOf("form"), store().list().map { it.id })
+        val first = requireNotNull(store().read("form"))
+        assertEquals(entry.readText(), first.drawing)
+        assertEquals("", first.html)
+        entry.writeText("""{"inputs":[],"submit":"Preview"}""")
+        val changed = requireNotNull(store().read("form"))
+        assertEquals(first.originId, changed.originId)
+        assertNotEquals(BrowserAppSnapshot(first).revision, BrowserAppSnapshot(changed).revision)
+        File(folder, "index.html").writeText("<p>Web entry wins explicitly</p>")
+        val web = requireNotNull(store().read("form"))
+        assertNull(web.drawing)
+        assertEquals("<p>Web entry wins explicitly</p>", web.html)
+        assertNotEquals(BrowserAppSnapshot(changed).revision, BrowserAppSnapshot(web).revision)
+        entry.writeBytes(byteArrayOf(0xff.toByte()))
+        assertEquals(web.html, requireNotNull(store().read("form")).html)
+        entry.writeText("x".repeat(DrawingAppSpec.MAX_BYTES + 1))
+        assertEquals(web.html, requireNotNull(store().read("form")).html)
+        File(folder, "index.html").writeText("")
+        assertEquals(listOf("form"), store().list().map { it.id })
+        assertEquals("", requireNotNull(store().read("form")).html)
+    }
+
+    @Test fun absentEmptyAndOversizedDrawingEntriesAreNotOpened() {
+        val folder = File(directory, "form").apply { mkdirs() }
+        assertNull(store().read("form"))
+        val entry = File(folder, "drawing.ui")
+        entry.writeText("")
+        assertNull(store().read("form"))
+        assertTrue(store().list().isEmpty())
+        entry.writeText("x".repeat(DrawingAppSpec.MAX_BYTES + 1))
+        assertNull(store().read("form"))
+        assertTrue(store().list().isEmpty())
+    }
+
+    @Test fun folderBootRequestRequiresABackendAndChangesTheApprovalSnapshot() {
+        val folder = File(directory, "notes").apply { mkdirs() }
+        File(folder, "index.html").writeText("<p>Notes</p>")
+        val request = File(folder, "autostart")
+        request.writeText("boot\n")
+        assertNull(store().read("notes"))
+
+        val script = File(folder, "start.sh")
+        script.writeText("printf ready")
+        val boot = BrowserAppSnapshot(requireNotNull(store().read("notes")))
+        assertTrue(boot.app.bootAutostart)
+        val approval = requireNotNull(LocalAppBootApproval.from(boot.app))
+        assertEquals(backendApproval("printf ready", null), approval.digest)
+
+        request.writeText("always")
+        assertNull(store().read("notes"))
+        assertTrue(request.delete())
+        val manual = BrowserAppSnapshot(requireNotNull(store().read("notes")))
+        assertFalse(manual.app.bootAutostart)
+        assertNull(LocalAppBootApproval.from(manual.app))
+        assertNotEquals(boot.revision, manual.revision)
+    }
+
     @Test fun independentInstancesSeeCommittedTitleAndExactMarkup() {
         val writer = store()
         val viewer = store()

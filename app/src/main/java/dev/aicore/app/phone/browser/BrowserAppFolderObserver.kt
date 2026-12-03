@@ -103,7 +103,7 @@ internal class BrowserAppFolderObserver(
                         val relevant = when (directory) {
                             files -> path == root.name
                             root -> route.id == null || path == null || path == route.id
-                            else -> route.id != null || path == null || path == "title.txt" || path == "index.html"
+                            else -> route.id != null || path == null || path == "title.txt" || path == "index.html" || path == "drawing.ui"
                         }
                         if (relevant) schedule(route)
                     }

@@ -27,6 +27,8 @@ import android.provider.Settings
 import android.widget.Toast
 import androidx.core.content.ContextCompat
 import dev.aicore.app.R
+import dev.aicore.app.phone.browser.LocalAppBootBackends
+import dev.aicore.app.phone.browser.LocalAppBootStore
 import dev.aicore.app.phone.crossapp.crossAppPermissionGranted
 import java.io.File
 import java.util.UUID
@@ -61,6 +63,8 @@ class BridgeAvailabilityService : Service() {
     @Volatile private var ownedSession: PhoneSession? = null
     private val runStore by lazy { BackgroundRunStore(this) }
     private var pendingQuickRecovery: UUID? = null
+    private val localAppBootBackends = LocalAppBootBackends(this, worker)
+    private var localAppBootGrant: UUID? = null
     @Volatile private var activeGrant: BackgroundRunGrant? = null
     private val protection = BackgroundSessionProtection<PhoneSession>(::acquireSessionWakeLock)
     private var shizukuProtection: BackgroundShizukuProtection? = null
@@ -79,6 +83,12 @@ class BridgeAvailabilityService : Service() {
     private val systemChanges = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             when (intent.action) {
+                LocalAppBootStore.ACTION_REVOKED -> {
+                    intent.getStringExtra(LocalAppBootStore.EXTRA_ORIGIN)?.let(localAppBootBackends::revoke)
+                }
+                LocalApps.ACTION_CHANGED -> {
+                    if (!intent.getBooleanExtra(LocalApps.EXTRA_ENABLED, false)) localAppBootBackends.stop()
+                }
                 Intent.ACTION_SCREEN_OFF -> {
                     val canRestore = restoreUnlocked()
                     if (!canRestore) cancelRestore()
@@ -97,6 +107,7 @@ class BridgeAvailabilityService : Service() {
                         updateNotification(availabilityMessage())
                         restoreWhenUnlocked()
                     }
+                    startLocalAppsAfterBoot()
                 }
                 else -> if (!canNotify(this@BridgeAvailabilityService)) disable(this@BridgeAvailabilityService, BridgeLifecycleReason.NOTIFICATION_UNAVAILABLE)
                 else ownedSession?.integrationNotificationChanged()
@@ -216,6 +227,7 @@ class BridgeAvailabilityService : Service() {
             TunnelIncidentLog.service(this, origin.lifecycleReason(), restored = true)
         }
         pendingQuickRecovery = restored?.takeIf { it.quick }?.id
+        localAppBootGrant = restored?.takeIf { origin == BackgroundRecoveryOrigin.BOOT }?.id
         promotedProfile = id
         runningService = this
         adoptSession(id)
@@ -343,6 +355,8 @@ class BridgeAvailabilityService : Service() {
             addAction(Intent.ACTION_USER_PRESENT)
             addAction(Intent.ACTION_SCREEN_ON)
             addAction(Intent.ACTION_SCREEN_OFF)
+            addAction(LocalApps.ACTION_CHANGED)
+            addAction(LocalAppBootStore.ACTION_REVOKED)
             addAction(NotificationManager.ACTION_APP_BLOCK_STATE_CHANGED)
             addAction(NotificationManager.ACTION_NOTIFICATION_CHANNEL_BLOCK_STATE_CHANGED)
         }
@@ -413,6 +427,18 @@ class BridgeAvailabilityService : Service() {
                 isRunning(this, it.controller.toString())
         } == true
         return phoneActionUnlocked(allowNonsecureKeyguard = promoted)
+    }
+
+    private fun startLocalAppsAfterBoot() {
+        val grant = activeGrant?.takeIf { it.id == localAppBootGrant && "termux" in it.targets } ?: return
+        val session = ownedSession ?: return
+        localAppBootBackends.start(grant.boot) {
+            activeGrant?.let { it.id == grant.id && it.boot == grant.boot && "termux" in it.targets } == true &&
+                localAppBootGrant == grant.id && ownedSession === session &&
+                runningService === this && admission != null && session.isConnectedForBackground() &&
+                "termux" in session.targets && phoneActionUnlocked() && restoreUnlocked() &&
+                canNotify(this)
+        }
     }
 
     private fun restoreWhenUnlocked() {
@@ -551,6 +577,7 @@ class BridgeAvailabilityService : Service() {
             activeGrant?.takeIf { admission != null && runningService === this &&
                 isRunning(this, it.controller.toString()) }
         }, release = { ready ->
+            localAppBootBackends.stop()
             cancelRestore()
             clearProtection()
             session.releaseExpiredPairing(ready)
@@ -570,6 +597,8 @@ class BridgeAvailabilityService : Service() {
     }
 
     private fun detachSession() {
+        localAppBootGrant = null
+        localAppBootBackends.stop()
         clearProtection()
         cancelRestore()
         unverifiedRootExecutable = null
@@ -655,6 +684,7 @@ class BridgeAvailabilityService : Service() {
             if (service.ownedSession === session) {
                 service.refreshProtection()
                 if (service.readyCredential != null) service.updateNotification(service.availabilityMessage())
+                service.startLocalAppsAfterBoot()
             }
         }
 
@@ -862,6 +892,8 @@ class BridgeAvailabilityService : Service() {
             service?.clearProtection()
             service?.ownedSession = null
             service?.activeGrant = null
+            service?.localAppBootGrant = null
+            service?.localAppBootBackends?.stop()
             service?.cancelRestore()
             fun persistStop() {
                 stopPersistenceFailed = !runCatching {

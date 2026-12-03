@@ -44,6 +44,8 @@ class BrowserAppsActivity : Activity() {
     private val store by lazy { BrowserAppStore(this) }
     private val observer by lazy { BrowserAppFolderObserver(this, worker) { if (resumed) readVisibleRoute() } }
     private var backend: LocalBackendSession? = null
+    private var bootAttachment: LocalAppBootLink.Attachment? = null
+    private var bootRevision: String? = null
     private var backendReady = false
     private var backendError: String? = null
     private lateinit var style: PhoneStyle
@@ -54,9 +56,12 @@ class BrowserAppsActivity : Activity() {
     private var listNotice: Int? = null
     private var expectedInstallation: String? = null
     private class Viewer(val pane: View, val heading: ParagraphView, val host: FrameLayout)
-    private class Displayed(var snapshot: BrowserAppSnapshot, val page: WebView, val admitted: AtomicBoolean, val viewer: Viewer)
+    private class Displayed(var snapshot: BrowserAppSnapshot, val page: WebView?, val admitted: AtomicBoolean,
+        val viewer: Viewer, val drawing: DrawingAppPage? = null)
     private var displayed: Displayed? = null
     private var failedRevision: String? = null
+    private var restoredDrawingRevision: String? = null
+    private var restoredDrawingDraft: Bundle? = null
     private var externalDialog: NativePermissionDialog? = null
     private var generation = 0L
     private var resumed = false
@@ -130,6 +135,8 @@ class BrowserAppsActivity : Activity() {
         selectedId = savedInstanceState?.getString(SELECTED_APP)
         expectedInstallation = savedInstanceState?.getString(SELECTED_INSTALLATION)
         failedRevision = savedInstanceState?.getString(FAILED_REVISION)
+        restoredDrawingRevision = savedInstanceState?.getString(DRAWING_REVISION)
+        restoredDrawingDraft = savedInstanceState?.getBundle(DRAWING_DRAFT)
         if (selectedId == null) showListStatus(R.string.browser_apps_loading)
         else showViewerStatus(getString(R.string.browser_apps_title), R.string.browser_apps_loading_site)
     }
@@ -168,8 +175,10 @@ class BrowserAppsActivity : Activity() {
         closeExternalDialog()
         displayed?.let { current ->
             if (current.admitted.getAndSet(false)) {
-                current.page.visibility = View.INVISIBLE
-                current.page.onPause()
+                current.page?.visibility = View.INVISIBLE
+                current.page?.onPause()
+                current.drawing?.setSubmissionEnabled(false)
+                current.drawing?.view?.visibility = View.INVISIBLE
             }
         }
     }
@@ -178,6 +187,10 @@ class BrowserAppsActivity : Activity() {
         outState.putString(SELECTED_APP, selectedId)
         outState.putString(SELECTED_INSTALLATION, expectedInstallation)
         outState.putString(FAILED_REVISION, failedRevision)
+        val current = displayed
+        val drawing = current?.drawing
+        outState.putString(DRAWING_REVISION, if (drawing != null) current.snapshot.revision else restoredDrawingRevision)
+        outState.putBundle(DRAWING_DRAFT, drawing?.snapshotDraft() ?: restoredDrawingDraft)
         super.onSaveInstanceState(outState)
     }
 
@@ -194,6 +207,8 @@ class BrowserAppsActivity : Activity() {
             selectedId = null
             expectedInstallation = null
             failedRevision = null
+            restoredDrawingRevision = null
+            restoredDrawingDraft = null
             returningId = id
             showListStatus(R.string.browser_apps_loading)
             reloadList()
@@ -208,9 +223,13 @@ class BrowserAppsActivity : Activity() {
         if (list == null) showListStatus(R.string.browser_apps_loading)
         worker.execute {
             val result = runCatching { store.list() }
+            val bootApprovals = runCatching { LocalAppBootStore(this).approvals() }.getOrDefault(emptyList())
             runOnUiThread {
                 if (generation != ticket || selectedId != null || !appsAvailable()) return@runOnUiThread
-                result.fold(::showList) { showListStatus(R.string.browser_apps_unavailable, reload = true) }
+                result.fold({ showList(it, bootApprovals) }) {
+                    if (bootApprovals.isEmpty()) showListStatus(R.string.browser_apps_unavailable, reload = true)
+                    else showList(emptyList(), bootApprovals)
+                }
             }
         }
     }
@@ -221,8 +240,8 @@ class BrowserAppsActivity : Activity() {
             getString(R.string.rc_settings_undo), getString(R.string.rc_settings_apply))
         .apply { onPanelAction = { if (it == ReverbBrowserPanelSettingsAction.BACK) navigateBack() } }
 
-    private fun showList(apps: List<BrowserAppSummary>) {
-        if (apps.isEmpty()) {
+    private fun showList(apps: List<BrowserAppSummary>, bootApprovals: List<LocalAppBootApproval>) {
+        if (apps.isEmpty() && bootApprovals.isEmpty()) {
             showListStatus(R.string.browser_apps_empty, R.string.browser_apps_empty_detail, reload = true,
                 notice = listNotice)
             return
@@ -235,6 +254,28 @@ class BrowserAppsActivity : Activity() {
         }
         val notice = listNotice?.let { listOf(listNoticeRow(panel, it)) }.orEmpty()
         panel.addGroup(null, notice + rows)
+        if (bootApprovals.isNotEmpty()) {
+            panel.addGroup(getString(R.string.browser_app_backend_boot_approvals), bootApprovals.map { approval ->
+                val name = apps.firstOrNull { it.originId == approval.origin }?.title ?: approval.id
+                panel.createSetting(ReverbBrowserPanelSetting(
+                    getString(R.string.browser_app_backend_boot_revoke, name), actionId = "revoke-boot-" + approval.origin,
+                )) {
+                    if (list === panel && resumed && hasWindowFocus() && phoneActionUnlocked()) {
+                        worker.execute {
+                            val revoked = runCatching { LocalAppBootStore(this).revoke(approval) }
+                            if (revoked.getOrDefault(false)) sendBroadcast(Intent(LocalAppBootStore.ACTION_REVOKED).setPackage(packageName)
+                                .putExtra(LocalAppBootStore.EXTRA_ORIGIN, approval.origin))
+                            runOnUiThread {
+                                if (list === panel && resumed) {
+                                    listNotice = if (revoked.isFailure) R.string.browser_app_backend_boot_revoke_failed else null
+                                    reloadList()
+                                }
+                            }
+                        }
+                    }
+                }
+            })
+        }
         replaceList(panel)
         val index = apps.indexOfFirst { it.id == returningId }
         returningId = null
@@ -284,24 +325,60 @@ class BrowserAppsActivity : Activity() {
         observer.show(id)
         suspendDocument()
         val ticket = ++generation
+        val canAttach = backend == null && bootAttachment == null
         worker.execute {
             val result = runCatching { store.read(id)?.let(::BrowserAppSnapshot) }
+            val snapshot = result.getOrNull()
+            val bootApproval = snapshot?.app?.let { LocalAppBootApproval.from(it) }
+            val bootApproved = bootApproval != null &&
+                runCatching { bootApproval in LocalAppBootStore(this).approvals() }.getOrDefault(false)
+            val attachment = if (canAttach && bootApproved && snapshot != null) {
+                LocalAppBootLink.connect(this, snapshot)
+            } else null
             runOnUiThread {
-                if (!resumed || generation != ticket || selectedId != id || !appsAvailable()) return@runOnUiThread
+                if (!resumed || generation != ticket || selectedId != id || !appsAvailable()) {
+                    attachment?.close()
+                    return@runOnUiThread
+                }
                 result.fold({ record ->
                     val app = record?.app
                     val script = app?.startScript
-                    if ((explicitOpen || confirmed != null) && app != null && script != null &&
+                    if (attachment != null) {
+                        if (record != null && app?.originId == expectedInstallation && phoneActionUnlocked()) {
+                            attachBootBackend(record, attachment)
+                            return@runOnUiThread
+                        }
+                        attachment.close()
+                    }
+                    if (bootAttachment == null && (explicitOpen || confirmed != null) && app != null && script != null &&
                         app.originId == expectedInstallation && hasWindowFocus() && phoneActionUnlocked()) {
                         val approvals = getSharedPreferences("browser_app_backend_approvals", MODE_PRIVATE)
                         val digest = backendApproval(script, app.backendPort)
+                        val approved = if (bootApproval == null) approvals.getString(app.originId, null) == digest
+                        else bootApproved
                         when {
                             confirmed != null && confirmed.revision != record.revision -> Unit
-                            confirmed == null && approvals.getString(app.originId, null) != digest -> {
+                            confirmed == null && !approved -> {
                                 confirmBackend(checkNotNull(record))
                                 return@runOnUiThread
                             }
                             else -> {
+                                if (confirmed != null && bootApproval != null) {
+                                    worker.execute {
+                                        val saved = runCatching {
+                                            LocalApps.isEnabled(this) && LocalAppBootStore(this).approve(bootApproval)
+                                        }.getOrDefault(false)
+                                        runOnUiThread {
+                                            if (!resumed || generation != ticket || selectedId != id ||
+                                                !appsAvailable() || !hasWindowFocus() || !phoneActionUnlocked()) return@runOnUiThread
+                                            if (saved) {
+                                                approvals.edit().putString(app.originId, digest).apply()
+                                                readApp(id, explicitOpen = true)
+                                            } else showViewerStatus(app.title, R.string.browser_app_backend_boot_not_saved)
+                                        }
+                                    }
+                                    return@runOnUiThread
+                                }
                                 if (confirmed != null) approvals.edit().putString(app.originId, digest).apply()
                                 startBackend(record)
                                 return@runOnUiThread
@@ -332,7 +409,8 @@ class BrowserAppsActivity : Activity() {
             getString(R.string.rc_main_cancel), getString(R.string.browser_app_backend_run),
             scopeBody = android.widget.ScrollView(this).apply {
                 val port = app.backendPort?.toString() ?: getString(R.string.browser_app_backend_no_port)
-                addView(style.text(getString(R.string.browser_app_backend_scope, port, app.startScript)))
+                val scope = if (app.bootAutostart) R.string.browser_app_backend_boot_scope else R.string.browser_app_backend_scope
+                addView(style.text(getString(scope, port, app.startScript)))
             }, onDeny = { choose(false) }, onCancel = { choose(false) }, onAllow = { choose(true) })
         externalDialog = dialog
         dialog.showAtEdge(NativeDialogEdge.BOTTOM)
@@ -340,10 +418,36 @@ class BrowserAppsActivity : Activity() {
 
     private fun closeBackend() {
         val old = backend
+        val attachment = bootAttachment
         backend = null
+        bootAttachment = null
+        bootRevision = null
         backendReady = false
         backendError = null
         old?.close()
+        attachment?.close()
+    }
+
+    private fun attachBootBackend(snapshot: BrowserAppSnapshot, attachment: LocalAppBootLink.Attachment) {
+        closeBackend()
+        bootAttachment = attachment
+        bootRevision = snapshot.revision
+        attachment.observe(ready = { runOnUiThread {
+            if (bootAttachment === attachment) {
+                backendReady = attachment.isReady()
+                if (backendReady && resumed) {
+                    clearContent()
+                    readVisibleRoute()
+                }
+            }
+        } }, ended = { completed -> runOnUiThread {
+            if (bootAttachment === attachment) {
+                closeBackend()
+                if (!completed) backendError = snapshot.revision
+                clearContent()
+                if (resumed) readVisibleRoute()
+            }
+        } })
     }
 
     private fun startBackend(snapshot: BrowserAppSnapshot) {
@@ -375,12 +479,13 @@ class BrowserAppsActivity : Activity() {
     private fun publishApp(record: BrowserAppSnapshot?) {
         if (!appsAvailable()) return
         if (backend != null && backend?.revision != record?.revision) closeBackend()
+        if (bootAttachment != null && bootRevision != record?.revision) closeBackend()
         if (record != null && record.app.originId == expectedInstallation) {
             if (backendError == record.revision) {
                 showViewerStatus(record.app.title, R.string.browser_app_backend_unavailable)
                 return
             }
-            if (backend != null && !backendReady) return
+            if ((backend != null || bootAttachment != null) && !backendReady) return
         }
         when (resolveBrowserApp(expectedInstallation, displayed?.snapshot, failedRevision, record)) {
             BrowserAppResolution.RETURN_TO_LIST -> {
@@ -399,8 +504,10 @@ class BrowserAppsActivity : Activity() {
                 }
                 this.snapshot = current
                 admitted.set(true)
-                page.onResume()
-                page.visibility = View.VISIBLE
+                page?.onResume()
+                page?.visibility = View.VISIBLE
+                drawing?.setSubmissionEnabled(backendReady && current.app.backendPort != null)
+                drawing?.view?.visibility = View.VISIBLE
             }
             BrowserAppResolution.WAIT_FOR_RETRY -> showFailedApp(checkNotNull(record))
             BrowserAppResolution.LOAD -> {
@@ -415,16 +522,25 @@ class BrowserAppsActivity : Activity() {
     private fun showApp(snapshot: BrowserAppSnapshot) {
         clearContent()
         val app = snapshot.app
+        if (app.drawing != null) {
+            showDrawingApp(snapshot)
+            return
+        }
         val admitted = AtomicBoolean(true)
+        val session = backend?.takeIf { it.revision == snapshot.revision }
+        val attachment = bootAttachment?.takeIf { bootRevision == snapshot.revision }
         val origin = runCatching { BrowserAppOrigin(app.originId) }.getOrNull()
         val page = origin?.let { site ->
             runCatching {
-                browserAppPage(this, app, site, admitted::get, ::confirmExternalLink, backendApproved = backendReady) { failed ->
+                browserAppPage(this, app, site, {
+                    admitted.get() && (session?.isReady() != false) && (attachment?.isReady() != false)
+                },
+                    ::confirmExternalLink, backendApproved = backendReady) { failed ->
                     displayed?.takeIf { it.page === failed }?.let { showFailedApp(it.snapshot) }
                 }
             }.getOrNull()
         }
-        if (page == null || origin == null) {
+        if (page == null) {
             showFailedApp(snapshot)
             return
         }
@@ -432,6 +548,36 @@ class BrowserAppsActivity : Activity() {
         displayed = Displayed(snapshot, page, admitted, viewer)
         viewer.host.addView(page)
         page.loadUrl(origin.entry)
+    }
+
+    private fun showDrawingApp(snapshot: BrowserAppSnapshot) {
+        val app = snapshot.app
+        val admitted = AtomicBoolean(true)
+        val session = backend?.takeIf { it.revision == snapshot.revision }
+        val attachment = bootAttachment?.takeIf { bootRevision == snapshot.revision }
+        fun maySubmit() = admitted.get() && (session?.isReady() == true || attachment?.isReady() == true)
+        val page = runCatching {
+            DrawingAppPage(this, style, DrawingAppSpec.parse(checkNotNull(app.drawing)), ::maySubmit) { values, reply ->
+                check(displayed?.admitted === admitted && resumed && hasWindowFocus() && phoneActionUnlocked())
+                check(maySubmit())
+                DrawingAppBackend(BrowserAppOrigin(app.originId), BrowserAppNetworkBackend(app.backendPort, true),
+                    ::maySubmit).submit(values, reply)
+            }
+        }.getOrNull()
+        if (page == null) {
+            admitted.set(false)
+            showFailedApp(snapshot)
+            return
+        }
+        if (restoredDrawingRevision == snapshot.revision) {
+            restoredDrawingDraft?.let(page::restoreDraft)
+        }
+        restoredDrawingRevision = null
+        restoredDrawingDraft = null
+        val viewer = viewer(app.title)
+        displayed = Displayed(snapshot, null, admitted, viewer, page)
+        viewer.host.addView(page.view)
+        page.setSubmissionEnabled(backendReady && app.backendPort != null)
     }
 
     private fun showFailedApp(snapshot: BrowserAppSnapshot) {
@@ -513,8 +659,11 @@ class BrowserAppsActivity : Activity() {
         displayed = null
         if (old != null) {
             old.admitted.set(false)
-            (old.page.parent as? ViewGroup)?.removeView(old.page)
-            old.page.destroy()
+            old.drawing?.close()
+            old.page?.let { page ->
+                (page.parent as? ViewGroup)?.removeView(page)
+                page.destroy()
+            }
         }
         host.removeAllViews()
     }
@@ -536,6 +685,8 @@ class BrowserAppsActivity : Activity() {
         private const val SELECTED_APP = "browser_apps_selected"
         private const val SELECTED_INSTALLATION = "browser_apps_installation"
         private const val FAILED_REVISION = "browser_apps_failed_revision"
+        private const val DRAWING_REVISION = "browser_apps_drawing_revision"
+        private const val DRAWING_DRAFT = "browser_apps_drawing_draft"
 
         internal fun open(context: Context): Boolean {
             val parent = context as? Activity ?: return false
