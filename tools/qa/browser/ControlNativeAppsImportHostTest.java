@@ -21,16 +21,20 @@ import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityNodeInfo;
+import app.smallthingz.injector.NativePluginSource;
 import app.smallthingz.injector.PluginDetailActivity;
 import app.smallthingz.injector.PluginDetailModel;
 import app.smallthingz.injector.PluginStore;
 import app.smallthingz.injector.InstalledPlugin;
 import app.smallthingz.injector.DeviceTweaks;
 import dev.aicore.app.phone.ControlApplication;
+import dev.aicore.app.phone.LocalApps;
 import dev.aicore.app.phone.PersonalAppsGit;
 import dev.aicore.app.phone.PersonalAppsOperation;
 import dev.aicore.app.phone.PersonalAppsRepository;
 import dev.aicore.app.phone.PersonalAppsSelection;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -44,6 +48,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
@@ -52,6 +57,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Supplier;
 import java.util.zip.ZipInputStream;
 import kotlin.Unit;
+import org.json.JSONObject;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
@@ -106,6 +112,140 @@ public class ControlNativeAppsImportHostTest {
         assertTrue(suffix.isEmpty() || suffix.equals(":browser_apps"));
         RoutedProcess.suffix = suffix;
         assertEquals(app.getPackageName() + suffix, Application.getProcessName());
+    }
+
+    @Test public void preparedReviewCannotOpenAfterRepositorySelectionChanges() throws Exception {
+        assertPreparedReviewRejected(true);
+    }
+
+    @Test public void preparedReviewCannotOpenAfterPhoneLocksWithSameSelection() throws Exception {
+        assertPreparedReviewRejected(false);
+    }
+
+    private static void assertPreparedReviewRejected(boolean switchRepository) throws Exception {
+        Application app = RuntimeEnvironment.getApplication();
+        process(app, "");
+        assertProductionClass(BrowserAppsActivity.class, "control.apps.expectedClasses");
+        assertProductionClass(PersonalAppsRepository.class, "control.apps.expectedClasses");
+        Path sandbox = Path.of(System.getProperty("control.apps.sandbox")).toRealPath();
+        assertTrue(app.getDataDir().toPath().toRealPath().startsWith(sandbox));
+        Shadows.shadowOf(app.getSystemService(UserManager.class)).setUserUnlocked(true);
+        var keyguard = Shadows.shadowOf(app.getSystemService(KeyguardManager.class));
+        keyguard.setIsDeviceLocked(false);
+        keyguard.setKeyguardLocked(false);
+
+        // This constructor uses the production commit operation with notification delivery held.
+        PersonalAppsRepository repository = new PersonalAppsRepository(app.getFilesDir(), app.getNoBackupFilesDir(),
+            System.getProperty("control.apps.termuxHome"), () -> null);
+        PersonalAppsSelection first = nativePreview(repository, "first", "Caffeine");
+        PersonalAppsSelection next = switchRepository ? nativePreview(repository, "second", "Current Caffeine") : first;
+        repository.save(first, null);
+        BrowserAppStore browserApps = new BrowserAppStore(app);
+        var local = browserApps.put("local-notes", "Local notes", "<p>Local edit</p>");
+        PluginStore plugins = new PluginStore(app);
+        var packageBytes = new ByteArrayOutputStream();
+        NativePluginSource.writePackage(repository.generationDirectory(first.getPreview()).toPath()
+            .resolve("caffeine").toFile(), packageBytes);
+        InstalledPlugin installed = plugins.install(new ByteArrayInputStream(packageBytes.toByteArray()), false);
+        assertFalse(installed.getEnabled());
+
+        var instrumentation = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation();
+        instrumentation.setInTouchMode(false);
+        process(app, ":browser_apps");
+        var caller = Robolectric.buildActivity(BrowserAppsActivity.class, new Intent(app, BrowserAppsActivity.class))
+            .setup().visible().windowFocusChanged(true);
+        BrowserAppsActivity activity = caller.get();
+        ExecutorService worker = callerWorker(activity);
+        CountDownLatch releasePrepare = new CountDownLatch(1);
+        String lease = null;
+        try {
+            View window = activity.getWindow().getDecorView();
+            await(window, () -> nativeRow(window, "Caffeine"), "initial native source row");
+            reachNativeRowByKeyboard(window, "Caffeine");
+            View oldRow = nativeRow(window, "Caffeine");
+            assertSame(oldRow, window.findFocus());
+            var blocked = worker.submit(() -> {
+                assertTrue("Prepare barrier timed out", releasePrepare.await(10, TimeUnit.SECONDS));
+                return null;
+            });
+            key(window, KeyEvent.KEYCODE_ENTER);
+            lease = ReflectionHelpers.getField(activity, "nativeReviewLease");
+            assertNotNull("Native activation must pin before preparing", lease);
+            assertNotNull("The keyboard activation owns a pending focus return",
+                ReflectionHelpers.getField(activity, "nativeFocusReturn"));
+            long ticket = ReflectionHelpers.getField(activity, "generation");
+            var prepared = worker.submit(() -> {});
+            releasePrepare.countDown();
+            blocked.get(10, TimeUnit.SECONDS);
+            prepared.get(10, TimeUnit.SECONDS);
+            // FIFO proves the real preparation has posted its UI callback. Main has yet to deliver it.
+            Path archive = repository.reviewArchive(lease).toPath();
+            Path stage = archive.resolveSibling(lease + ".part");
+            Path owner = app.getNoBackupFilesDir().toPath().resolve("apps-repository/viewers").resolve(lease);
+            assertTrue(Files.size(archive) > 0);
+            assertEquals(first.getPreview(), Files.readAllLines(owner).get(0));
+            assertFalse(Files.exists(stage));
+            assertNull(Shadows.shadowOf(activity).getNextStartedActivityForResult());
+
+            if (switchRepository) repository.save(next, first);
+            else keyguard.setIsDeviceLocked(true);
+            assertEquals(next, new PersonalAppsRepository(app).read());
+            assertEquals(!switchRepository, app.getSystemService(KeyguardManager.class).isDeviceLocked());
+            assertTrue(activity.hasWindowFocus());
+            assertTrue((Boolean) ReflectionHelpers.getField(activity, "resumed"));
+            assertTrue(LocalApps.INSTANCE.isEnabled(app));
+            assertEquals("No change notification has invalidated the read ticket", ticket,
+                ((Number) ReflectionHelpers.getField(activity, "generation")).longValue());
+            settle(window);
+            assertNull("The already-prepared archive must not open a review",
+                Shadows.shadowOf(activity).getNextStartedActivityForResult());
+            assertFalse(Files.exists(owner));
+            assertFalse(Files.exists(archive));
+            assertFalse(Files.exists(stage));
+            assertNull(ReflectionHelpers.getField(activity, "nativeReviewLease"));
+            assertNull(ReflectionHelpers.getField(activity, "nativeFocusReturn"));
+            assertFalse(oldRow.isAttachedToWindow());
+
+            keyguard.setIsDeviceLocked(false);
+            String title = switchRepository ? "Current Caffeine" : "Caffeine";
+            await(window, () -> nativeRow(window, title), "current native source row");
+            reachNativeRowByKeyboard(window, title);
+            assertSame(nativeRow(window, title), window.findFocus());
+            if (switchRepository) capture(window, "selection-handoff-current-source");
+            assertEquals(local.getOriginId(), browserApps.read("local-notes").getOriginId());
+            assertEquals("<p>Local edit</p>", browserApps.read("local-notes").getHtml());
+            InstalledPlugin current = plugins.get("caffeine");
+            assertNotNull(current);
+            assertEquals(installed.getInstallationId(), current.getInstallationId());
+            assertFalse(current.getEnabled());
+        } finally {
+            releasePrepare.countDown();
+            keyguard.setIsDeviceLocked(false);
+            try {
+                caller.close();
+                assertTrue("Caller worker drained", worker.awaitTermination(10, TimeUnit.SECONDS));
+                if (lease != null) repository.release(lease);
+                releaseOwnedDirectoryPermissions(app, sandbox, installed);
+            } finally {
+                process(app, "");
+                instrumentation.setInTouchMode(true);
+            }
+        }
+    }
+
+    private static PersonalAppsSelection nativePreview(PersonalAppsRepository repository, String account, String name)
+        throws Exception {
+        String home = System.getProperty("control.apps.termuxHome");
+        var selection = PersonalAppsSelection.Companion.create(account, "https://apps.test/" + account, false, home);
+        String generation = UUID.randomUUID().toString();
+        Path source = Files.createDirectories(repository.getPreviews().toPath().resolve(generation).resolve("caffeine"));
+        Path fixture = Path.of(System.getProperty("control.apps.nativeFixture"));
+        for (String hook : List.of("acquire.json", "release.json")) Files.copy(fixture.resolve(hook), source.resolve(hook));
+        var manifest = new JSONObject(Files.readString(fixture.resolve("plugin.json"))).put("name", name);
+        Files.writeString(source.resolve("plugin.json"), manifest.toString());
+        Files.writeString(source.getParent().resolve(".control-preview"), "1");
+        return selection.copy(selection.getAccount(), selection.getRemote(), selection.getGithubCli(),
+            selection.getCheckout(), generation);
     }
 
     @Test public void trackedNativeSourceOpensPrivateReviewAndBackRestoresRecreatedCaller() throws Exception {

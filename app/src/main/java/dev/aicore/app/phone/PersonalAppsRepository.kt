@@ -168,6 +168,12 @@ internal class PersonalAppsRepository private constructor(
         pinLocked(generation, existingLease, taskId)
     }
 
+    fun pinSelected(generation: String, taskId: Int = -1): String = locked {
+        checkReadable()
+        check(readSelection()?.preview == generation) { "Repository selection changed" }
+        pinLocked(generation, existingLease = null, taskId = taskId)
+    }
+
     private fun pinLocked(generation: String, existingLease: String?, taskId: Int): String {
         require(taskId >= -1)
         generationFile(generation)

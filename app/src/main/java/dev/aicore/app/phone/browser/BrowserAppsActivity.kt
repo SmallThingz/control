@@ -408,7 +408,7 @@ class BrowserAppsActivity : Activity() {
     private fun importNative(source: PersonalAppsNativeSource, trigger: View) {
         if (nativeReviewLease != null || !appsAvailable()) return
         val repository = PersonalAppsRepository(this)
-        val lease = runCatching { repository.pin(source.generation, taskId = taskId) }.getOrElse {
+        val lease = runCatching { repository.pinSelected(source.generation, taskId = taskId) }.getOrElse {
             listNotice = R.string.browser_apps_native_import_failed
             reloadList()
             return
@@ -423,7 +423,8 @@ class BrowserAppsActivity : Activity() {
             val prepared = runCatching { PersonalAppsNative.prepareImport(this, source, lease) }
             runOnUiThread {
                 if (nativeReviewLease != lease || generation != ticket || !resumed ||
-                    !hasWindowFocus() || !appsAvailable()) {
+                    !hasWindowFocus() || !appsAvailable() || !phoneActionUnlocked() ||
+                    !runCatching { repository.read()?.preview == source.generation }.getOrDefault(false)) {
                     runCatching { repository.release(lease) }
                     if (nativeReviewLease == lease) {
                         nativeReviewLease = null
@@ -538,7 +539,7 @@ class BrowserAppsActivity : Activity() {
 
     private fun openApp(entry: BrowserAppSummary) {
         val lease = entry.repositoryGeneration?.let { revision ->
-            runCatching { PersonalAppsRepository(this).pin(revision, taskId = taskId) }.getOrElse {
+            runCatching { PersonalAppsRepository(this).pinSelected(revision, taskId = taskId) }.getOrElse {
                 listNotice = R.string.browser_apps_missing
                 reloadList()
                 return
