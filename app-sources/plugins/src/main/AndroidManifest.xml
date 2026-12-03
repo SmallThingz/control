@@ -1,0 +1,168 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <uses-permission android:name="android.permission.WRITE_SETTINGS" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Core device automation must refresh arbitrary installed apps, including non-launcher apps.
+         A fixed queries list cannot receive their package-change hints. -->
+    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" tools:ignore="QueryAllPackagesPermission" />
+    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <uses-feature android:name="android.software.device_admin" android:required="false" />
+    <queries>
+        <package android:name="app.smallthingz.control" />
+        <package android:name="moe.shizuku.privileged.api" />
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+    </queries>
+    <!-- Control owns Application, theme, task, process and the Shizuku declaration.
+         Native activities inherit the host main process and task. -->
+    <application>
+        <activity android:name="app.smallthingz.injector.MainActivity" android:hardwareAccelerated="true" android:configChanges="uiMode" android:exported="false">
+            <layout android:defaultWidth="360dp" android:defaultHeight="504dp" />
+        </activity>
+        <activity android:name="app.smallthingz.injector.PluginEntryActivity" android:hardwareAccelerated="true" android:configChanges="uiMode" android:exported="false" android:launchMode="standard">
+            <layout android:defaultWidth="360dp" android:defaultHeight="504dp" />
+        </activity>
+        <receiver android:name="app.smallthingz.injector.BootReceiver" android:exported="false">
+            <intent-filter><action android:name="android.intent.action.BOOT_COMPLETED" /></intent-filter>
+        </receiver>
+        <receiver android:name="app.smallthingz.injector.PluginRecoveryReceiver" android:exported="false">
+            <intent-filter><action android:name="android.intent.action.MY_PACKAGE_REPLACED" /></intent-filter>
+        </receiver>
+        <service android:name="app.smallthingz.injector.PluginRecoveryService" android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Bounded recovery of previously enabled plugin sessions after app update or OS process restart, with visible Stop and verified restoration." />
+        </service>
+        <activity android:name="app.smallthingz.injector.PermissionsActivity" android:hardwareAccelerated="true" android:configChanges="uiMode" android:exported="false" />
+        <activity android:name="app.smallthingz.injector.PluginDetailActivity" android:hardwareAccelerated="true" android:configChanges="uiMode" android:exported="false" />
+        <activity android:name="app.smallthingz.injector.PluginCatalogActivity" android:hardwareAccelerated="true" android:configChanges="uiMode" android:exported="false" />
+        <activity android:name="app.smallthingz.injector.PluginIncidentsActivity" android:hardwareAccelerated="true" android:configChanges="uiMode" android:exported="false" />
+        <activity android:name="app.smallthingz.injector.IntegrationsActivity" android:hardwareAccelerated="true" android:configChanges="uiMode" android:exported="false" />
+        <service android:name="app.smallthingz.injector.awake.ScreenAwakeService" android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="User-started screen-awake session, ended by its timer, locking, or Stop." />
+        </service>
+        <service android:name="app.smallthingz.injector.PluginSessionService" android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="User-started plugin session with a visible Stop action and supervised restoration." />
+        </service>
+        <service android:name="app.smallthingz.injector.PluginTileService$Slot1" android:enabled="false"
+            android:exported="true" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"
+            android:label="@string/plugin_qs_tile" android:icon="@drawable/ic_plugin_generic">
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
+            <meta-data android:name="android.service.quicksettings.TOGGLEABLE_TILE" android:value="true" />
+        </service>
+        <service android:name="app.smallthingz.injector.PluginTileService$Slot2" android:enabled="false"
+            android:exported="true" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"
+            android:label="@string/plugin_qs_tile" android:icon="@drawable/ic_plugin_generic">
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
+            <meta-data android:name="android.service.quicksettings.TOGGLEABLE_TILE" android:value="true" />
+        </service>
+        <service android:name="app.smallthingz.injector.PluginTileService$Slot3" android:enabled="false"
+            android:exported="true" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"
+            android:label="@string/plugin_qs_tile" android:icon="@drawable/ic_plugin_generic">
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
+            <meta-data android:name="android.service.quicksettings.TOGGLEABLE_TILE" android:value="true" />
+        </service>
+        <service android:name="app.smallthingz.injector.PluginTileService$Slot4" android:enabled="false"
+            android:exported="true" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"
+            android:label="@string/plugin_qs_tile" android:icon="@drawable/ic_plugin_generic">
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
+            <meta-data android:name="android.service.quicksettings.TOGGLEABLE_TILE" android:value="true" />
+        </service>
+        <service android:name="app.smallthingz.injector.PluginTileService$Slot5" android:enabled="false"
+            android:exported="true" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"
+            android:label="@string/plugin_qs_tile" android:icon="@drawable/ic_plugin_generic">
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
+            <meta-data android:name="android.service.quicksettings.TOGGLEABLE_TILE" android:value="true" />
+        </service>
+        <service android:name="app.smallthingz.injector.PluginTileService$Slot6" android:enabled="false"
+            android:exported="true" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"
+            android:label="@string/plugin_qs_tile" android:icon="@drawable/ic_plugin_generic">
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
+            <meta-data android:name="android.service.quicksettings.TOGGLEABLE_TILE" android:value="true" />
+        </service>
+        <service android:name="app.smallthingz.injector.PluginTileService$Slot7" android:enabled="false"
+            android:exported="true" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"
+            android:label="@string/plugin_qs_tile" android:icon="@drawable/ic_plugin_generic">
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
+            <meta-data android:name="android.service.quicksettings.TOGGLEABLE_TILE" android:value="true" />
+        </service>
+        <service android:name="app.smallthingz.injector.PluginTileService$Slot8" android:enabled="false"
+            android:exported="true" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"
+            android:label="@string/plugin_qs_tile" android:icon="@drawable/ic_plugin_generic">
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
+            <meta-data android:name="android.service.quicksettings.TOGGLEABLE_TILE" android:value="true" />
+        </service>
+        <service android:name="app.smallthingz.injector.PluginTileService$Slot9" android:enabled="false"
+            android:exported="true" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"
+            android:label="@string/plugin_qs_tile" android:icon="@drawable/ic_plugin_generic">
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
+            <meta-data android:name="android.service.quicksettings.TOGGLEABLE_TILE" android:value="true" />
+        </service>
+        <service android:name="app.smallthingz.injector.PluginTileService$Slot10" android:enabled="false"
+            android:exported="true" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"
+            android:label="@string/plugin_qs_tile" android:icon="@drawable/ic_plugin_generic">
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
+            <meta-data android:name="android.service.quicksettings.TOGGLEABLE_TILE" android:value="true" />
+        </service>
+        <service android:name="app.smallthingz.injector.PluginTileService$Slot11" android:enabled="false"
+            android:exported="true" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"
+            android:label="@string/plugin_qs_tile" android:icon="@drawable/ic_plugin_generic">
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
+            <meta-data android:name="android.service.quicksettings.TOGGLEABLE_TILE" android:value="true" />
+        </service>
+        <service android:name="app.smallthingz.injector.PluginTileService$Slot12" android:enabled="false"
+            android:exported="true" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"
+            android:label="@string/plugin_qs_tile" android:icon="@drawable/ic_plugin_generic">
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
+            <meta-data android:name="android.service.quicksettings.TOGGLEABLE_TILE" android:value="true" />
+        </service>
+        <service android:name="app.smallthingz.injector.PluginTileService$Slot13" android:enabled="false"
+            android:exported="true" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"
+            android:label="@string/plugin_qs_tile" android:icon="@drawable/ic_plugin_generic">
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
+            <meta-data android:name="android.service.quicksettings.TOGGLEABLE_TILE" android:value="true" />
+        </service>
+        <service android:name="app.smallthingz.injector.PluginTileService$Slot14" android:enabled="false"
+            android:exported="true" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"
+            android:label="@string/plugin_qs_tile" android:icon="@drawable/ic_plugin_generic">
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
+            <meta-data android:name="android.service.quicksettings.TOGGLEABLE_TILE" android:value="true" />
+        </service>
+        <service android:name="app.smallthingz.injector.PluginTileService$Slot15" android:enabled="false"
+            android:exported="true" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"
+            android:label="@string/plugin_qs_tile" android:icon="@drawable/ic_plugin_generic">
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
+            <meta-data android:name="android.service.quicksettings.TOGGLEABLE_TILE" android:value="true" />
+        </service>
+        <service android:name="app.smallthingz.injector.PluginTileService$Slot16" android:enabled="false"
+            android:exported="true" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"
+            android:label="@string/plugin_qs_tile" android:icon="@drawable/ic_plugin_generic">
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
+            <meta-data android:name="android.service.quicksettings.TOGGLEABLE_TILE" android:value="true" />
+        </service>
+        <service android:name="app.smallthingz.injector.PluginJobService" android:exported="true"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+        <activity android:name="app.smallthingz.injector.AutomationsActivity" android:hardwareAccelerated="true" android:configChanges="uiMode" android:exported="false" />
+        <service android:name="app.smallthingz.injector.AutomationJobService" android:exported="true"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+        <receiver android:name="app.smallthingz.injector.InjectorDeviceAdminReceiver" android:exported="true"
+            android:label="@string/injector_admin_label" android:description="@string/injector_admin_description"
+            android:permission="android.permission.BIND_DEVICE_ADMIN">
+            <meta-data android:name="android.app.device_admin" android:resource="@xml/injector_device_admin" />
+            <intent-filter><action android:name="android.app.action.DEVICE_ADMIN_ENABLED" /></intent-filter>
+        </receiver>
+    </application>
+</manifest>

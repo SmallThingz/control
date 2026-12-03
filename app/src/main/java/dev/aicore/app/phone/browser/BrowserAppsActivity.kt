@@ -23,6 +23,9 @@ import androidx.core.view.WindowInsetsCompat
 import dev.aicore.app.R
 import dev.aicore.app.phone.LocalApps
 import dev.aicore.app.phone.PersonalAppsRepository
+import dev.aicore.app.phone.PersonalAppsNative
+import dev.aicore.app.phone.PersonalAppsNativeSource
+import app.smallthingz.injector.PluginHost
 import dev.aicore.app.phone.PhoneStyle
 import dev.aicore.app.phone.TermuxWorkspace
 import dev.aicore.app.phone.PhoneTheme
@@ -56,6 +59,8 @@ class BrowserAppsActivity : Activity() {
     private var selectedId: String? = null
     private var selectedRepositoryGeneration: String? = null
     private var repositoryViewerLease: String? = null
+    private var nativeReviewLease: String? = null
+    private var nativeReviewLaunched = false
     private var returningId: String? = null
     private var listNotice: Int? = null
     private var expectedInstallation: String? = null
@@ -151,6 +156,12 @@ class BrowserAppsActivity : Activity() {
             }
         }
         selectedId = savedInstanceState?.getString(SELECTED_APP)
+        savedInstanceState?.getString(NATIVE_REVIEW_LEASE)?.let { lease ->
+            if (runCatching { PersonalAppsRepository(this).reviewArchive(lease) }.isSuccess) {
+                nativeReviewLease = lease
+                nativeReviewLaunched = true
+            }
+        }
         selectedRepositoryGeneration = savedInstanceState?.getString(REPOSITORY_GENERATION)
         if (selectedId != null && selectedRepositoryGeneration != null) {
             repositoryViewerLease = runCatching {
@@ -225,6 +236,7 @@ class BrowserAppsActivity : Activity() {
         outState.putString(SELECTED_APP, selectedId)
         outState.putString(REPOSITORY_GENERATION, selectedRepositoryGeneration)
         outState.putString(REPOSITORY_VIEWER_LEASE, repositoryViewerLease)
+        outState.putString(NATIVE_REVIEW_LEASE, nativeReviewLease?.takeIf { nativeReviewLaunched })
         outState.putString(SELECTED_INSTALLATION, expectedInstallation)
         outState.putString(FAILED_REVISION, failedRevision)
         val current = displayed
@@ -266,11 +278,11 @@ class BrowserAppsActivity : Activity() {
         val ticket = ++generation
         if (list == null) showListStatus(R.string.browser_apps_loading)
         worker.execute {
-            val result = runCatching { store.list() }
+            val result = runCatching { store.list() to PersonalAppsNative.list(this) }
             val bootApprovals = runCatching { LocalAppBootStore(this).approvals() }.getOrDefault(emptyList())
             runOnUiThread {
                 if (generation != ticket || selectedId != null || !appsAvailable()) return@runOnUiThread
-                result.fold({ showList(it, bootApprovals) }) {
+                result.fold({ (apps, native) -> showList(apps, bootApprovals, native) }) {
                     if (bootApprovals.isEmpty()) showListStatus(R.string.browser_apps_unavailable, reload = true)
                     else showList(emptyList(), bootApprovals)
                 }
@@ -284,8 +296,9 @@ class BrowserAppsActivity : Activity() {
             getString(R.string.rc_settings_undo), getString(R.string.rc_settings_apply))
         .apply { onPanelAction = { if (it == ReverbBrowserPanelSettingsAction.BACK) navigateBack() } }
 
-    private fun showList(apps: List<BrowserAppSummary>, bootApprovals: List<LocalAppBootApproval>) {
-        if (apps.isEmpty() && bootApprovals.isEmpty()) {
+    private fun showList(apps: List<BrowserAppSummary>, bootApprovals: List<LocalAppBootApproval>,
+        native: List<PersonalAppsNativeSource> = emptyList()) {
+        if (apps.isEmpty() && bootApprovals.isEmpty() && native.isEmpty()) {
             showListStatus(R.string.browser_apps_empty, R.string.browser_apps_empty_detail, reload = true,
                 notice = listNotice)
             return
@@ -298,6 +311,16 @@ class BrowserAppsActivity : Activity() {
         }
         val notice = listNotice?.let { listOf(listNoticeRow(panel, it)) }.orEmpty()
         panel.addGroup(null, notice + rows)
+        panel.addGroup(null, listOf(pluginLibraryRow(panel)))
+        if (native.isNotEmpty()) {
+            panel.addGroup(getString(R.string.browser_apps_native_sources), native.map { source ->
+                panel.createSetting(ReverbBrowserPanelSetting(source.metadata.name,
+                    getString(R.string.browser_apps_native_import, source.metadata.version),
+                    icon = getDrawable(R.drawable.rc_browser_apps), actionId = "native-${source.slug}")) {
+                    if (list === panel && resumed && hasWindowFocus() && phoneActionUnlocked()) importNative(source)
+                }
+            })
+        }
         if (bootApprovals.isNotEmpty()) {
             panel.addGroup(getString(R.string.browser_app_backend_boot_approvals), bootApprovals.map { approval ->
                 val name = apps.firstOrNull { it.originId == approval.origin }?.title ?: approval.id
@@ -331,6 +354,73 @@ class BrowserAppsActivity : Activity() {
             view.accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
         }
 
+    private fun pluginLibraryRow(panel: ReverbBrowserPanelSettings) =
+        panel.createSetting(ReverbBrowserPanelSetting(getString(R.string.browser_apps_plugins),
+            icon = getDrawable(R.drawable.rc_browser_apps), actionId = "native-plugins")) {
+            if (list === panel && resumed && hasWindowFocus() && phoneActionUnlocked()) {
+                try { startActivity(PluginHost.entryIntent(this)) }
+                catch (_: ActivityNotFoundException) {
+                    listNotice = R.string.browser_apps_unavailable
+                    reloadList()
+                }
+            }
+        }
+
+    @Suppress("DEPRECATION")
+    private fun importNative(source: PersonalAppsNativeSource) {
+        if (nativeReviewLease != null || !appsAvailable()) return
+        val repository = PersonalAppsRepository(this)
+        val lease = runCatching { repository.pin(source.generation, taskId = taskId) }.getOrElse {
+            listNotice = R.string.browser_apps_native_import_failed
+            reloadList()
+            return
+        }
+        nativeReviewLease = lease
+        val ticket = ++generation
+        showListStatus(R.string.browser_apps_loading)
+        worker.execute {
+            val prepared = runCatching { PersonalAppsNative.prepareImport(this, source, lease) }
+            runOnUiThread {
+                if (nativeReviewLease != lease || generation != ticket || !resumed ||
+                    !hasWindowFocus() || !appsAvailable()) {
+                    runCatching { repository.release(lease) }
+                    if (nativeReviewLease == lease) nativeReviewLease = null
+                    return@runOnUiThread
+                }
+                prepared.fold({ intent ->
+                    try {
+                        nativeReviewLaunched = true
+                        startActivityForResult(intent, NATIVE_REVIEW_REQUEST)
+                    } catch (_: RuntimeException) {
+                        nativeReviewLaunched = false
+                        releaseNativeReview()
+                        listNotice = R.string.browser_apps_native_import_failed
+                        reloadList()
+                    }
+                }, {
+                    releaseNativeReview()
+                    listNotice = R.string.browser_apps_native_import_failed
+                    reloadList()
+                })
+            }
+        }
+    }
+
+    @Deprecated("Android Activity result callback")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == NATIVE_REVIEW_REQUEST) {
+            releaseNativeReview()
+            if (resumed && ::host.isInitialized) reloadList()
+        }
+    }
+
+    private fun releaseNativeReview() {
+        nativeReviewLease?.let { runCatching { PersonalAppsRepository(this).release(it) } }
+        nativeReviewLease = null
+        nativeReviewLaunched = false
+    }
+
     private fun showListStatus(@StringRes text: Int, @StringRes detail: Int? = null,
         reload: Boolean = false, @StringRes notice: Int? = null) {
         val panel = newList()
@@ -345,7 +435,7 @@ class BrowserAppsActivity : Activity() {
                 }
             }
         }
-        panel.addGroup(null, rows)
+        panel.addGroup(null, rows + pluginLibraryRow(panel))
         replaceList(panel)
     }
 
@@ -783,6 +873,8 @@ class BrowserAppsActivity : Activity() {
 
     override fun onDestroy() {
         if (isFinishing) releaseRepositoryViewer()
+        // A launched native child owns the archive until its actual completion, even if this caller finishes.
+        if (!nativeReviewLaunched) releaseNativeReview()
         generation++
         clearBackendLaunch()
         if (observingGate) unregisterReceiver(gateChanges)
@@ -806,6 +898,8 @@ class BrowserAppsActivity : Activity() {
         private const val SELECTED_APP = "browser_apps_selected"
         private const val REPOSITORY_GENERATION = "browser_apps_repository_generation"
         private const val REPOSITORY_VIEWER_LEASE = "browser_apps_repository_viewer_lease"
+        private const val NATIVE_REVIEW_LEASE = "browser_apps_native_review_lease"
+        private const val NATIVE_REVIEW_REQUEST = 41
         private const val SELECTED_INSTALLATION = "browser_apps_installation"
         private const val FAILED_REVISION = "browser_apps_failed_revision"
         private const val DRAWING_REVISION = "browser_apps_drawing_revision"

@@ -1,0 +1,7 @@
+<resources>
+    <string name="about_sheet_title">About %1$s</string>
+    <string name="about_sheet_version">Version %1$s</string>
+    <string name="about_sheet_close">Close</string>
+    <string name="about_sheet_repository">GitHub</string>
+    <string name="about_sheet_repository_detail">SmallThingz/Injector</string>
+</resources>

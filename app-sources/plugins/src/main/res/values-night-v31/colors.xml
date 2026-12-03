@@ -1,0 +1,10 @@
+<resources>
+    <color name="injector_surface">@android:color/system_neutral2_900</color>
+    <color name="injector_raised">@android:color/system_neutral2_800</color>
+    <color name="injector_content">@android:color/system_neutral2_100</color>
+    <color name="injector_muted">@android:color/system_neutral2_200</color>
+    <color name="injector_accent">@android:color/system_accent1_200</color>
+    <color name="injector_on_accent">@android:color/system_accent1_800</color>
+    <color name="injector_selection">@android:color/system_accent1_700</color>
+    <color name="injector_outline">@android:color/system_neutral2_700</color>
+</resources>

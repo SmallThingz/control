@@ -1,0 +1,230 @@
+package app.smallthingz.injector
+
+import org.junit.Assert.*
+import org.junit.Test
+import java.util.Locale
+
+class PluginUiSummaryTest {
+    private fun manifest() = PluginManifest.parse("""{
+      "id":"ui-test","name":"Focus","version":"1","description":"Keep the display awake",
+      "backend":"app","runtime":"shell","hooks":{"enable":"enable.sh"},
+      "ui":{"inputs":[
+        {"id":"minutes","label":"Duration","type":"slider","min":0,"max":60,"step":1,"default":30},
+        {"id":"mode","label":"Mode","type":"choice","default":"timed","options":[
+          {"value":"timed","label":"Timed"},{"value":"forever","label":"Indefinite"}]}],
+        "presentation":{"headline":"{minutes} min","sliderUnits":{"minutes":" min"}}}}
+    """)
+
+    @Test fun cardUsesOneDeclaredHeadlineWithoutVersionBackendOrRepeatedReadout() {
+        val manifest = manifest()
+        assertEquals("30 min", pluginCardSummary(manifest, manifest.ui!!.defaults(), Locale.US))
+        assertEquals("0 min", pluginCardSummary(manifest, manifest.ui.defaults() + ("minutes" to 0), Locale.US))
+    }
+
+    @Test fun cpuMonitorCardsShowSavedConfigurationWithoutLongInputLabels() {
+        val manifest = PluginManifest.parse("""{
+          "id":"different-id","name":"CPU controls","version":"1","description":"CPU settings",
+          "backend":"root","runtime":"shell","hooks":{"enable":"enable.sh"},
+          "ui":{"monitor":"cpu","inputs":[
+            {"id":"governor","label":"Frequency governor","type":"choice","default":"system",
+             "options":[{"value":"system","label":"System setting"},{"value":"walt","label":"WALT"}]},
+            {"id":"cap","label":"Maximum frequency","type":"choice","default":"system",
+             "options":[{"value":"system","label":"System setting"},{"value":"1708800","label":"1708.8 MHz"}]}]}}
+        """)
+        val defaults = manifest.ui!!.defaults()
+        assertEquals("Defaults", pluginCardSummary(manifest, defaults, Locale.US))
+        assertEquals("Custom", pluginCardSummary(manifest, defaults + ("cap" to "1708800"), Locale.US))
+        assertEquals("", pluginCardSummary(manifest, defaults + ("cap" to "unknown"), Locale.US))
+        assertEquals("", pluginCardSummary(manifest, defaults - "cap", Locale.US))
+    }
+
+    @Test fun explicitCoffeePresentationUsesExistingCoffeeGlyph() {
+        val manifest = PluginManifest.parse("""{
+          "id":"coffee-test","name":"Coffee test","version":"1","description":"Test icon",
+          "backend":"app","runtime":"shell","hooks":{"enable":"enable.sh"},
+          "ui":{"presentation":{"icon":"coffee"}}}
+        """)
+        assertEquals(PluginPresentationIcon.COFFEE, manifest.presentation?.icon)
+        assertEquals(R.drawable.ic_tile_coffee, pluginIcon(manifest))
+    }
+
+    @Test fun explicitChoiceLabelCarriesIndefiniteMeaning() {
+        val manifest = manifest()
+        val mode = manifest.ui!!.inputs.first { it.id == "mode" }
+        assertEquals("Indefinite", pluginInputText(mode, "forever", Locale.US))
+        assertNull(pluginInputText(mode, "unknown", Locale.US))
+    }
+
+    @Test fun normalStatusDoesNotRepeatToggleOrSuccess() {
+        for (status in listOf("success", "ok", "cancelled"))
+            assertNull(pluginLiveStatus(null, false, PluginReceipt("k", "id", "enable", status, "Enabled\nraw log")))
+        assertNull(pluginLiveStatus(null, false, null))
+    }
+
+    @Test fun specificFailureAppearsOnceWithoutRawLogTail() {
+        val failed = PluginReceipt("k", "id", "enable", "fail", "Root permission denied\nraw dispatch trace")
+        assertEquals("Root permission denied", pluginLiveStatus(null, false, failed))
+        assertEquals("Settings file is read-only", pluginLiveStatus(null, true, failed, "Settings file is read-only\ntrace"))
+        assertEquals("Enabling…", pluginLiveStatus(null, false, failed.copy(status = "running")))
+    }
+
+    @Test fun miuiWriteConflictUsesIncidentExplanationInLiveAndHomeFeedbackWithoutChangingReceipt() {
+        val message = "Hook exited with code 1. Side effects may have occurred."
+        val expected = "MIUI's activity list changed during an unfinished write. Recovery is still required."
+        for (field in listOf("hide_self", "show_hidden")) {
+            val log = "MIUI stage: starting worker (enable)\n" +
+                "MIUI worker failure java.io.IOException: Pending write differs from both saved images for $field\n" +
+                "  at Txn.reconcileWrite(Txn.java:540)\n"
+            for (status in listOf("fail", "unknown")) {
+                val receipt = PluginReceipt("request", MIUI_RETENTION_ID, "enable", status,
+                    "$message\n$log", 2852, "generation")
+                val original = receipt.copy()
+                assertEquals(expected, pluginIncidentTitle(receipt.id, message, log))
+                for (error in listOf(false, true)) {
+                    assertEquals(expected, pluginLiveStatus(null, error, receipt))
+                    val state = PluginDetailState(receipt = receipt, error = error)
+                    assertEquals(expected, pluginSettingsFeedback(state, hasDrafts = false))
+                    assertSame(receipt, state.receipt)
+                }
+                assertEquals(original, receipt)
+                assertEquals(status, receipt.status)
+                assertEquals("$message\n$log", receipt.message)
+            }
+        }
+    }
+
+    @Test fun miuiWriteExplanationRequiresExactPluginAndCompleteLogLine() {
+        val message = "Hook exited with code 1. Side effects may have occurred."
+        for (field in listOf("hide_self", "show_hidden")) {
+            val line = "MIUI worker failure java.io.IOException: Pending write differs from both saved images for $field"
+            for (status in listOf("fail", "unknown")) {
+                val receipt = PluginReceipt("request", MIUI_RETENTION_ID, "enable", status, "$message\n$line")
+                val unrelated = listOf(
+                    receipt.copy(id = "other"),
+                    receipt.copy(id = "$MIUI_RETENTION_ID-copy"),
+                    receipt.copy(message = message),
+                    receipt.copy(message = "$message\nquoted: $line"),
+                    receipt.copy(message = "$message\n$line extra"),
+                    receipt.copy(message = "$message\n${line.replace(field, "unknown")}"),
+                    receipt.copy(message = "$message\n${line.replace("java.io.IOException", "java.lang.IllegalStateException")}"),
+                    receipt.copy(message = "$message\nUnrelated worker failure"),
+                )
+                for (candidate in unrelated) for (error in listOf(false, true))
+                    assertEquals(candidate.message, message, pluginLiveStatus(null, error, candidate))
+                // A matching phrase in the summary alone is not log evidence.
+                assertEquals(line, pluginLiveStatus(null, false, receipt.copy(message = line)))
+            }
+        }
+    }
+
+    @Test fun failureExplanationPreservesLoadingExplicitErrorsAndNonFailureStatuses() {
+        val receipt = PluginReceipt("request", MIUI_RETENTION_ID, "enable", "fail",
+            "Hook exited with code 1.\n" +
+                "MIUI worker failure java.io.IOException: Pending write differs from both saved images for hide_self")
+        assertEquals("Saving…", pluginLiveStatus("Saving…", true, receipt, "Another error"))
+        assertEquals("Settings file is read-only", pluginLiveStatus(null, true, receipt,
+            "Settings file is read-only\nprivate trace"))
+        assertEquals("Enabling…", pluginLiveStatus(null, false, receipt.copy(status = "running")))
+        assertEquals("Waiting for root", pluginLiveStatus(null, false, receipt.copy(status = "waiting")))
+        for (status in listOf("success", "ok", "cancelled"))
+            assertNull(pluginLiveStatus(null, false, receipt.copy(status = status)))
+        assertEquals("Hook exited with code 1.", pluginLiveStatus(null, true, receipt.copy(status = "success")))
+    }
+
+    @Test fun unrelatedFailureFallbacksAndSummaryLengthStayUnchanged() {
+        for (status in listOf("fail", "unknown")) {
+            val receipt = PluginReceipt("request", "other", "run", status, "x".repeat(200) + "\nprivate trace")
+            for (error in listOf(false, true))
+                assertEquals("x".repeat(180), pluginLiveStatus(null, error, receipt))
+            val blank = receipt.copy(message = "\nprivate trace")
+            assertEquals(if (status == "fail") "Action failed" else "Outcome unknown; inspect logs before trying again",
+                pluginLiveStatus(null, false, blank))
+            assertEquals("", pluginLiveStatus(null, true, blank))
+        }
+        assertEquals("Action failed", pluginLiveStatus(null, true, null))
+    }
+
+    @Test fun progressDistinguishesLoadingExecutionAndPendingRootFromFailure() {
+        val receipt = PluginReceipt("k", "id", "enable", "running", "")
+        assertEquals("Saving…", pluginActionProgress("Saving…", null))
+        assertEquals("Enabling…", pluginActionProgress(null, receipt))
+        assertEquals("Disabling…", pluginActionProgress(null, receipt.copy(event = "disable")))
+        assertEquals("Applying…", pluginActionProgress(null, receipt.copy(event = "run")))
+        assertEquals("Waiting for root", pluginActionProgress(null, receipt.copy(status = "waiting")))
+        for (status in listOf("success", "fail", "unknown", "cancelled"))
+            assertNull(pluginActionProgress(null, receipt.copy(status = status)))
+    }
+
+    @Test fun runningRestorationVerificationUsesSpecificProgressForFeedbackAndAccessibility() {
+        val receipt = PluginReceipt("verify", "battery-charge-limit", VERIFY_RESTORATION, "running", "Submitted")
+        assertEquals("Verifying restoration…", pluginActionProgress(null, receipt))
+        assertEquals("Verifying restoration…", pluginLiveStatus(null, false, receipt))
+    }
+
+    @Test fun toggleUsesLocalIntentAndAllowsOnlyAnOffActionWhilePending() {
+        val receipt = PluginReceipt("k", "id", "enable", "waiting", "")
+        val pending = PluginDetailState(receipt = receipt)
+        assertEquals(true, pending.requestedEnabled)
+        assertTrue(pending.canToggle(checked = true))
+        assertFalse(pending.canToggle(checked = false))
+
+        val disabling = pending.copy(loading = "Disabling…", loadingEnabled = false)
+        assertEquals(false, disabling.requestedEnabled)
+        assertFalse(disabling.canToggle(checked = true))
+        assertFalse(disabling.canToggle(checked = false))
+
+        val completed = disabling.copy(loading = null, receipt = receipt.copy(status = "success"))
+        assertNull(completed.requestedEnabled)
+        assertTrue(completed.canToggle(checked = false))
+    }
+
+    @Test fun catalogFailureHasOneReasonWithNoGenericOrEmptyCompanion() {
+        assertEquals("HTTP 503", catalogErrorText(listOf("QA" to "HTTP 503")))
+        assertEquals("HTTP 503 · QA, Other", catalogErrorText(listOf("QA" to "HTTP 503", "Other" to "HTTP 503", "QA" to "HTTP 503")))
+    }
+    @Test fun unknownKeepsActionableRecoveryInsteadOfGenericOutcome() {
+        val receipt = PluginReceipt("k", "id", "run", "unknown", "Process ended before outcome was confirmed")
+        assertEquals("Inspect the receipt before applying changes", pluginLiveStatus(null, true, receipt,
+            "Inspect the receipt before applying changes"))
+        assertEquals(receipt.message, pluginLiveStatus(null, false, receipt))
+    }
+
+    @Test fun identicalMetadataDoesNotRepeatNameAndDistinctExplanationSurvives() {
+        val manifest = manifest()
+        assertNull(pluginDescription("Focus", " focus "))
+        assertEquals(emptyList<String>(), pluginInfoDescriptions(manifest.copy(description = "Focus")))
+        val info = manifest.copy(description = "Focus", presentation = manifest.presentation!!.copy(description = "0 means no timeout"))
+        assertEquals(listOf("0 means no timeout"), pluginInfoDescriptions(info))
+    }
+
+    @Test fun groupHeadingAddsNoRepeatedChildMeaning() {
+        val input = manifest().ui!!.inputs.first()
+        assertFalse(showPluginInputGroup("After restart", listOf(input.copy(label = "Reapply after restart while enabled"))))
+        assertFalse(showPluginInputGroup("Duration", listOf(input.copy(label = "Duration"))))
+        assertTrue(showPluginInputGroup("Scheduling", listOf(input.copy(label = "Duration"))))
+    }
+
+    @Test fun infoRemovesSharedSentenceButKeepsBothDistinctExplanations() {
+        val base = manifest()
+        val description = "Set the battery charge limit. Resume needs a writable start threshold. Disable restores the previous thresholds."
+        val info = base.copy(description = description, presentation = base.presentation!!.copy(
+            description = "Your charging window. Disable restores the previous thresholds."))
+        assertEquals(listOf(description, "Your charging window."), pluginInfoDescriptions(info))
+    }
+
+    @Test fun infoKeepsDifferentSentencesAndDecimalValuesVerbatim() {
+        val base = manifest()
+        val first = "Window timing. Use 1.5 seconds. Disable restores the previous thresholds."
+        val second = "Transition timing. Use 1.6 seconds. Disable does not restore the previous thresholds."
+        assertEquals(listOf(first, second), pluginInfoDescriptions(base.copy(description = first,
+            presentation = base.presentation!!.copy(description = second))))
+    }
+
+    @Test fun infoOmitsParagraphWhenItsSentencesAreAlreadyVisible() {
+        val base = manifest()
+        val first = "Use a writable threshold. Disable restores it."
+        assertEquals(listOf(first), pluginInfoDescriptions(base.copy(description = first,
+            presentation = base.presentation!!.copy(description = "Disable restores it. Use a writable threshold."))))
+    }
+
+}

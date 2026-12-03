@@ -79,6 +79,7 @@ internal class PersonalAppsRepository private constructor(
     private val metadata get() = File(files, "apps-repository.properties")
     private val privateState = File(privateRoot, "apps-repository")
     val previews get() = File(files, ".apps-repository-previews")
+    private val reviews get() = File(files, ".apps-repository-reviews")
 
     fun read(): PersonalAppsSelection? = locked { readSelection() }
 
@@ -153,7 +154,38 @@ internal class PersonalAppsRepository private constructor(
 
     fun release(lease: String) = locked {
         require(generationId.matches(lease))
+        if (Files.isDirectory(reviews.toPath(), NOFOLLOW_LINKS)) {
+            Files.deleteIfExists(File(reviews, "$lease.zip").toPath())
+            Files.deleteIfExists(File(reviews, "$lease.part").toPath())
+        }
         Files.deleteIfExists(File(privateState, "viewers/$lease").toPath())
+    }
+
+    fun reviewStage(lease: String, generation: String): File = locked {
+        require(readLease(File(privateState, "viewers/$lease"))?.first == generation)
+        reviewStageFile(lease)
+    }
+
+    private fun reviewStageFile(lease: String): File {
+        require(generationId.matches(lease) && readLease(File(privateState, "viewers/$lease")) != null)
+        Files.createDirectories(reviews.toPath())
+        require(Files.isDirectory(reviews.toPath(), NOFOLLOW_LINKS))
+        return File(reviews, "$lease.part")
+    }
+
+    fun publishReview(lease: String): File = locked {
+        val stage = reviewStageFile(lease)
+        require(Files.isRegularFile(stage.toPath(), NOFOLLOW_LINKS))
+        val archive = File(reviews, "$lease.zip")
+        Files.move(stage.toPath(), archive.toPath(), ATOMIC_MOVE)
+        syncTransferDirectory(reviews)
+        archive
+    }
+
+    fun reviewArchive(lease: String): File = locked {
+        require(generationId.matches(lease) && readLease(File(privateState, "viewers/$lease")) != null)
+        require(Files.isDirectory(reviews.toPath(), NOFOLLOW_LINKS))
+        File(reviews, "$lease.zip").also { require(Files.isRegularFile(it.toPath(), NOFOLLOW_LINKS)) }
     }
 
     private fun readLease(file: File): Pair<String, Int>? = runCatching {
@@ -178,6 +210,7 @@ internal class PersonalAppsRepository private constructor(
         val tasks = runCatching(currentTasks).getOrNull()
         val retired = locked {
             val keep = mutableSetOf<String>()
+            val retainedLeases = mutableSetOf<String>()
             readSelection()?.preview?.let(keep::add)
             previous?.let(keep::add)
             val leases = File(privateState, "viewers")
@@ -188,13 +221,26 @@ internal class PersonalAppsRepository private constructor(
                 // A newly pinned/restored viewer can appear after the task inventory was sampled.
                 if (sampledOwners[lease.name] == owner && owner.second >= 0 && tasks != null && owner.second !in tasks) {
                     Files.delete(lease.toPath())
-                } else keep.add(owner.first)
+                } else {
+                    keep.add(owner.first)
+                    retainedLeases.add(lease.name)
+                }
             }
             val garbage = mutableListOf<File>()
             fun claim(candidate: File) {
                 val target = File(candidate.parentFile, ".retired-${UUID.randomUUID()}")
                 Files.move(candidate.toPath(), target.toPath(), ATOMIC_MOVE)
                 garbage.add(target)
+            }
+            if (Files.isDirectory(reviews.toPath(), NOFOLLOW_LINKS)) {
+                for (archive in reviews.listFiles().orEmpty()) {
+                    if (!Files.isRegularFile(archive.toPath(), NOFOLLOW_LINKS)) continue
+                    val lease = archive.name.substringBeforeLast('.')
+                    if (archive.extension in setOf("zip", "part") && generationId.matches(lease) &&
+                        lease !in retainedLeases) claim(archive)
+                    else if (archive.name.startsWith(".retired-") &&
+                        generationId.matches(archive.name.removePrefix(".retired-"))) garbage.add(archive)
+                }
             }
             for (candidate in previews.listFiles().orEmpty()) {
                 if (candidate.name in keep || !Files.isDirectory(candidate.toPath(), NOFOLLOW_LINKS)) continue

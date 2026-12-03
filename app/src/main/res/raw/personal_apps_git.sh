@@ -103,13 +103,20 @@ if [[ "$operation" == preview ]]; then
         [[ "$path" == */* ]] || continue
         slug=${path%%/*}
         [[ "$slug" =~ ^[a-z0-9]+(-[a-z0-9]+)*$ && ${#slug} -le 64 ]] || continue
-        [[ -f "$slug/index.html" || -f "$slug/drawing.ui" ]] || continue
+        native=false
+        if [[ -f "$slug/plugin.json" ]]; then
+            [[ ! -e "$slug/index.html" && ! -e "$slug/drawing.ui" ]] || fail native_source_invalid
+            native=true
+        elif [[ ! -f "$slug/index.html" && ! -f "$slug/drawing.ui" ]]; then continue
+        fi
         relative=${path#*/}
-        case "/$path/" in */.*/*) continue ;; esac
-        case "$relative" in
-            index.html|drawing.ui|title.txt|start.sh|backend.port|autostart|*.css|*.js|*.mjs|*.json|*.woff|*.woff2|*.png|*.jpg|*.jpeg|*.gif|*.webp|*.svg|*.ico|*.avif) ;;
-            *) continue ;;
-        esac
+        if [[ "$native" == false ]]; then
+            case "/$path/" in */.*/*) continue ;; esac
+            case "$relative" in
+                index.html|drawing.ui|title.txt|start.sh|backend.port|autostart|*.css|*.js|*.mjs|*.json|*.woff|*.woff2|*.png|*.jpg|*.jpeg|*.gif|*.webp|*.svg|*.ico|*.avif) ;;
+                *) continue ;;
+            esac
+        fi
         [[ "$path" != *$'\n'* && "$path" != *$'\r'* ]] || fail invalid_source
         parent=$path
         while [[ "$parent" == */* ]]; do

@@ -3,6 +3,7 @@ package dev.aicore.app.phone
 import android.app.Application
 import android.content.Context
 import android.webkit.WebView
+import app.smallthingz.injector.PluginHost
 
 class ControlApplication : Application() {
     private var browserAppsProcess = false
@@ -17,9 +18,14 @@ class ControlApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         // Only the primary process owns the session and its review notifications.
-        if (browserAppsProcess) return
+        if (getProcessName() != packageName) return
         IntegrationReviewNotifications.initialize(this)
         // Observe the complete Activity lifetime before deciding that process UI is hidden.
         AgentRequestUiResources.installFromApplicationCreate(this)
+        PersonalAppsNative.installReviewLifetime(this)
+        PluginHost.install(this, PhoneTheme::mode) { activity ->
+            // Admission runs during onCreate, before the candidate window can own focus.
+            LocalApps.isEnabled(this) && activity.phoneActionUnlocked()
+        }
     }
 }

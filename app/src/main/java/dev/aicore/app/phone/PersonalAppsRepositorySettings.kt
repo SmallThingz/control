@@ -196,5 +196,6 @@ private fun repositoryFailureMessage(error: Throwable): Int = when ((error as? P
     "unpublished_commits" -> R.string.apps_repository_unpublished
     "busy" -> R.string.apps_repository_busy
     "invalid_source", "source_too_large", "source_changed" -> R.string.apps_repository_invalid_source
+    "native_source_invalid" -> R.string.apps_repository_native_source_invalid
     else -> R.string.apps_repository_failed
 }

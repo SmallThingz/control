@@ -1,0 +1,4 @@
+<resources>
+    <string name="injector_admin_label">injector screen lock</string>
+    <string name="injector_admin_description">Activate legacy device admin to lock the screen when you choose Lock in injector. Device ownership stays with its current owner.</string>
+</resources>

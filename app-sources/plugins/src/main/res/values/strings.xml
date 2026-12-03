@@ -1,0 +1,18 @@
+<resources>
+    <string name="injector_app_name">injector</string>
+    <string name="grant_write_settings">Allow system settings access</string>
+    <string name="plugin_qs_tile">injector plugin</string>
+    <string name="plugin_qs_pending">Applying…</string>
+    <string name="plugin_qs_binding_removed">Tile unlinked. Remove it in Quick Settings.</string>
+    <string name="plugin_qs_binding_pending">Unconfirmed. Add this tile again in injector.</string>
+    <string name="plugin_qs_binding_blocked">Tile conflict. Remove it in Quick Settings.</string>
+    <string name="plugin_qs_state_pending">State unavailable. Open injector to refresh.</string>
+    <string name="plugin_qs_review_required">Approval needed. Review in injector.</string>
+    <string name="plugin_qs_waiting">Action waiting. Review it in injector.</string>
+    <string name="plugin_qs_on">On</string>
+    <string name="plugin_qs_off">Off</string>
+    <string name="plugin_qs_tap_again">Tap the tile again to apply.</string>
+    <string name="plugin_qs_failed">Tile action failed. Open injector to review.</string>
+    <string name="plugin_qs_start_denied">Couldn’t start from Quick Settings. Open injector and try again.</string>
+    <string name="plugin_qs_unknown">Outcome unconfirmed. Open injector to review.</string>
+</resources>

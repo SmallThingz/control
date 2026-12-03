@@ -1,0 +1,33 @@
+apply plugin: 'com.android.library'
+
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
+android {
+    // Preserve the upstream R, BuildConfig and AIDL package names.
+    namespace = 'app.smallthingz.injector'
+    compileSdk = 37
+    buildFeatures { aidl = true; buildConfig = true }
+    defaultConfig { minSdk = 28 }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+kotlin { compilerOptions { jvmTarget = JvmTarget.JVM_17 } }
+
+dependencies {
+    implementation project(':native-ui')
+    implementation project(':android-mcp-provider')
+    // Match Control's dependency graph and let OkHttp supply its Okio version.
+    implementation 'com.squareup.okhttp3:okhttp:5.5.1'
+    implementation 'androidx.core:core:1.19.1'
+    implementation 'dev.rikka.shizuku:api:13.1.5'
+    implementation 'dev.rikka.shizuku:provider:13.1.5'
+    implementation 'io.github.iamr0s:Dhizuku-API:2.7.0'
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.json:json:20260814'
+    testImplementation 'org.robolectric:robolectric:4.15.1'
+}
+
+// Control supplies the shared UI and SDK projects, Application initialization and theme.

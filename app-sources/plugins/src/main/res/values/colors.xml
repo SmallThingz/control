@@ -1,0 +1,10 @@
+<resources>
+    <color name="injector_surface">#FAFAFA</color>
+    <color name="injector_raised">#EFEFEF</color>
+    <color name="injector_content">#1B1B1B</color>
+    <color name="injector_muted">#484848</color>
+    <color name="injector_accent">#555555</color>
+    <color name="injector_on_accent">#FFFFFF</color>
+    <color name="injector_selection">#E2E2E2</color>
+    <color name="injector_outline">#C6C6C6</color>
+</resources>

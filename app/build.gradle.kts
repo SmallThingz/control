@@ -306,6 +306,8 @@ for ((type, suffix) in listOf("uiQa" to "UiQa", "diagnostic" to "Diagnostic")) {
 dependencies {
     lintChecks(project(":ui-ownership-lint"))
     implementation(project(":native-ui"))
+    implementation(project(":android-mcp-provider"))
+    implementation(project(":injector-plugins"))
     implementation("androidx.core:core-ktx:1.19.1")
     implementation("androidx.webkit:webkit:1.18.0")
     implementation("dev.rikka.shizuku:api:13.1.5")

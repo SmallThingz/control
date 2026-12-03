@@ -134,6 +134,12 @@
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/browser_capture_paths" />
         </provider>
+        <provider android:name="dev.aicore.app.phone.PersonalAppsReviewFileProvider"
+            android:authorities="${applicationId}.apps.review"
+            android:exported="false" android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/apps_repository_review_paths" />
+        </provider>
         <provider android:name="rikka.shizuku.ShizukuProvider"
             android:authorities="${applicationId}.shizuku" android:multiprocess="false"
             android:exported="true" android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />

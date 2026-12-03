@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import dev.aicore.app.R
+import app.smallthingz.injector.NativePluginSource
 import dev.aicore.app.phone.browser.BrowserAppStore
 import dev.aicore.app.phone.browser.browserAppAssetMime
 import java.io.BufferedInputStream
@@ -141,6 +142,7 @@ internal object PersonalAppsGit {
         val counts = mutableMapOf<String, Int>()
         val sizes = mutableMapOf<String, Long>()
         val paths = mutableSetOf<String>()
+        val sources = mutableMapOf<String, MutableList<Pair<String, Long>>>()
         while (true) {
             val kind = input.line(16)
             if (kind == "DONE") break
@@ -148,21 +150,15 @@ internal object PersonalAppsGit {
             require(kind == "FILE")
             val path = input.line(2048)
             val parts = path.split('/')
-            require(parts.size in 2..18 && parts.all { it.isNotEmpty() && !it.startsWith('.') &&
+            require(parts.size in 2..18 && parts.all { it.isNotEmpty() && it != "." && it != ".." &&
+                !it.equals(".git", ignoreCase = true) &&
                 it.none { character -> character.isISOControl() || character == '\\' } })
             val id = parts.first()
             require(id.length <= BrowserAppStore.MAX_ID_LENGTH && Regex("[a-z0-9]+(?:-[a-z0-9]+)*").matches(id))
             val relative = parts.drop(1).joinToString("/")
-            val limit = when (relative) {
-                "index.html" -> BrowserAppStore.MAX_HTML_BYTES
-                "drawing.ui", "start.sh" -> BrowserAppStore.MAX_SCRIPT_BYTES
-                "title.txt" -> BrowserAppStore.MAX_TITLE_BYTES
-                "backend.port" -> 7
-                "autostart" -> 6
-                else -> { require(browserAppAssetMime(relative) != null); 2 * 1024 * 1024 }
-            }
             val size = input.line(16).toLong()
-            require(size in 0..limit.toLong() && paths.add(path))
+            require(size in 0..(2L * 1024 * 1024) && paths.add(path))
+            sources.getOrPut(id) { mutableListOf() }.add(relative to size)
             counts[id] = (counts[id] ?: 0) + 1
             sizes[id] = (sizes[id] ?: 0L) + size
             require(counts.size <= BrowserAppStore.MAX_APPS && counts.getValue(id) <= 512 && sizes.getValue(id) <= 8 * 1024 * 1024)
@@ -181,8 +177,30 @@ internal object PersonalAppsGit {
             }
         }
         val validation = BrowserAppStore(directory)
-        require(validation.list().map { it.id }.toSet() == counts.keys) { "An app needs a supported entry file" }
-        counts.keys.forEach { require(validation.read(it) != null) { "Invalid app source" } }
+        val web = counts.keys.filter { id ->
+            val folder = File(directory, id)
+            if (File(folder, "plugin.json").isFile) {
+                try { NativePluginSource.inspect(folder) }
+                catch (_: IllegalArgumentException) { throw PersonalAppsFailure("native_source_invalid") }
+                false
+            } else true
+        }.toSet()
+        require(validation.list().map { it.id }.toSet() == web) { "An app needs a supported entry file" }
+        web.forEach { id ->
+            sources.getValue(id).forEach { (relative, size) ->
+                require(relative.split('/').none { it.startsWith('.') })
+                val limit = when (relative) {
+                    "index.html" -> BrowserAppStore.MAX_HTML_BYTES
+                    "drawing.ui", "start.sh" -> BrowserAppStore.MAX_SCRIPT_BYTES
+                    "title.txt" -> BrowserAppStore.MAX_TITLE_BYTES
+                    "backend.port" -> 7
+                    "autostart" -> 6
+                    else -> { require(browserAppAssetMime(relative) != null); 2 * 1024 * 1024 }
+                }
+                require(size <= limit)
+            }
+            require(validation.read(id) != null) { "Invalid app source" }
+        }
     }
 
     private fun InputStream.line(limit: Int): String {
