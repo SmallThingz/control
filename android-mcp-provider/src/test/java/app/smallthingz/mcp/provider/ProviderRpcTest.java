@@ -14,6 +14,7 @@ import static org.junit.Assert.*;
 
 public class ProviderRpcTest extends ProviderTestFixture {
     private final Map<String, McpTool> tools = new TreeMap<>();
+    private String service;
     private final AtomicInteger actions = new AtomicInteger();
 
     private McpTool register(String name, String scope, String version, McpInputs inputs, McpTool.Action action) {
@@ -23,12 +24,13 @@ public class ProviderRpcTest extends ProviderTestFixture {
     }
 
     private void grant(String... names) throws Exception {
-        Grants.Pending p = issue("rpc", caller, tools.values());
+        service = initialize(ProviderGrantTest.Notes.class, tools.values());
+        Grants.Pending p = issue(service, caller, tools.values());
         grants.approve(p, Arrays.asList(names), app);
     }
 
     private JSONObject reply(String method, JSONObject params) throws Exception {
-        String raw = Rpc.reply(request(method, params), tools, grants.read("rpc", caller), tool -> liveCall());
+        String raw = Rpc.reply(request(method, params), tools, grants.read(service, caller), tool -> liveCall());
         assertTrue(raw.getBytes(StandardCharsets.UTF_8).length <= 65536);
         JSONObject response = new JSONObject(raw);
         assertEquals("fixture-1", response.getString("id"));
@@ -103,7 +105,7 @@ public class ProviderRpcTest extends ProviderTestFixture {
             JSONObject result = response.getJSONObject("result");
             assertTrue(result.getBoolean("isError"));
             assertFalse(response.toString().contains("Private"));
-            assertTrue(grants.read("rpc", caller).permits(tools.get("read")));
+            assertTrue(grants.read(service, caller).permits(tools.get("read")));
         }
         assertEquals("restored", call("read", new JSONObject()).getJSONObject("result")
                 .getJSONArray("content").getJSONObject(0).getString("text"));

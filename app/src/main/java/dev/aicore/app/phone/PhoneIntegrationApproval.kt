@@ -21,7 +21,6 @@ import java.util.concurrent.atomic.AtomicReference
 internal class PhoneIntegrationOffer(
     val action: PhoneAction,
     val provider: AndroidMcpIntegration,
-    val expiresAt: Long,
     val appControlGeneration: Long = 0L,
 )
 
@@ -53,6 +52,7 @@ internal class PhoneIntegrationApproval(
     private val main = Handler(Looper.getMainLooper())
     private val worker = newIdleSerialWorker()
     private val workerCloseLock = Any()
+    private var cancelGeneration = 0L
     private var disableGeneration = 0L
     private var closed = false
     private var attempt: Attempt? = null
@@ -86,16 +86,16 @@ internal class PhoneIntegrationApproval(
             return
         }
         if (offer == null || (reviewedOffer != null && reviewedOffer !== offer)) return
+        val cancellation = cancelGeneration
         val generation = disableGeneration
         var claimDelivered = false
         begin(offer) { allowed, holdForConsent, complete ->
             if (claimDelivered) return@begin
             claimDelivered = true
-            if (offer.action.providerRequest is PhoneMcpProviderRequest.RequestDisable) {
-                if (generation != disableGeneration) {
-                    complete("provider_forbidden")
-                    return@begin
-                }
+            if (cancellation != cancelGeneration ||
+                (offer.action.providerRequest is PhoneMcpProviderRequest.RequestDisable && generation != disableGeneration)) {
+                complete("provider_forbidden")
+                return@begin
             }
             prepare(offer, allowed, holdForConsent, userReviewed = reviewedOffer === offer, done = complete)
         }
@@ -281,7 +281,7 @@ internal class PhoneIntegrationApproval(
     }
 
     fun cancel() {
-        disableGeneration++
+        cancelGeneration++
         attempt?.let(::withdraw)
     }
 

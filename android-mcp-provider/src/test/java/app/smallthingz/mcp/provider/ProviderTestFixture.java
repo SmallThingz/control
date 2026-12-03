@@ -2,15 +2,21 @@ package app.smallthingz.mcp.provider;
 
 import android.app.Application;
 import android.app.PendingIntent;
+import android.content.ComponentName;
 import android.content.Context;
+import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
+import android.content.pm.ServiceInfo;
 import android.content.pm.Signature;
 import android.content.pm.SigningInfo;
+import android.net.Uri;
+import android.os.IBinder;
 import android.os.SystemClock;
 import app.smallthingz.mcp.android.v1.IAndroidMcpCallback;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import org.json.JSONObject;
@@ -57,10 +63,52 @@ public abstract class ProviderTestFixture {
         return McpCaller.resolve(app, uid);
     }
 
-    // Process death drops the singleton and its Pending objects. Keep the module's SQLite file.
+    // Drop the process-local store and tool catalogs while keeping the SQLite file.
     @After public void forgetProcess() {
         grants.close();
         ReflectionHelpers.setStaticField(Grants.class, "instance", null);
+        Map<?, ?> catalogs = ReflectionHelpers.getStaticField(McpProviderService.class, "CATALOGS");
+        catalogs.clear();
+    }
+
+    void reopenStore() {
+        forgetProcess();
+        grants = Grants.get(app);
+    }
+
+    String initialize(Class<? extends McpProviderService> service, Collection<McpTool> tools) {
+        McpProviderService.initialize(app, service, tools);
+        return new ComponentName(app, service).flattenToString();
+    }
+
+    Grants.Pending current(Grants.Pending p) {
+        return grants.current(p.service, p.caller.key(), p.revision, p.activity, app);
+    }
+
+    void connectConsentActivity(ComponentName provider, IBinder binder) {
+        ShadowPackageManager pm = shadowOf(app.getPackageManager());
+        ServiceInfo info = pm.addServiceIfNotPresent(provider);
+        info.processName = Application.getProcessName();
+        pm.addOrUpdateService(info);
+        Intent bind = new Intent(McpProviderService.ACTION).setComponent(provider);
+        var application = shadowOf((Application) app);
+        application.setBindServiceCallsOnServiceConnectedDirectly(true);
+        application.setComponentNameAndServiceForBindServiceForIntent(bind, provider, binder);
+    }
+
+    Intent consentIntent(Grants.Pending p) {
+        return new Intent(app, McpConsentActivity.class).setData(new Uri.Builder()
+                .scheme("android-mcp-consent").authority(app.getPackageName())
+                .appendPath(p.service).appendPath(p.caller.key()).appendPath(Long.toString(p.revision)).build());
+    }
+
+    void assertSameOffer(Grants.Pending expected, Grants.Pending actual) {
+        assertEquals(expected.revision, actual.revision);
+        assertEquals(expected.service, actual.service);
+        assertEquals(expected.activity, actual.activity);
+        assertEquals(expected.caller.key(), actual.caller.key());
+        assertEquals(expected.scopes, actual.scopes);
+        assertEquals(expected.fingerprints, actual.fingerprints);
     }
 
     Grants.Pending issue(String service, McpCaller who, Collection<McpTool> tools) {

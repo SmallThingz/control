@@ -2,14 +2,17 @@ package dev.aicore.app.phone
 
 import android.Manifest
 import android.app.Application
+import android.app.KeyguardManager
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.ComponentName
 import android.content.Intent
-import android.os.SystemClock
+import android.os.Looper
+import android.os.UserManager
 import dev.aicore.app.phone.mcp.AndroidMcpIntegration
+import java.util.concurrent.TimeUnit
 import org.junit.After
 import org.junit.Assert.*
 import org.junit.Before
@@ -53,17 +56,37 @@ class PhoneIntegrationNotificationHostTest {
         if (::execution.isInitialized) execution.close()
     }
 
-    @Test fun postsBoundedHighPriorityReviewWithOneShotExplicitActivityIntent() {
+    @Test fun unclaimedOfferIsPresentedAgainAfterAppControlSuspension() {
+        shadowOf(requireNotNull(app.getSystemService(KeyguardManager::class.java))).setIsDeviceLocked(false)
+        shadowOf(requireNotNull(app.getSystemService(UserManager::class.java))).setUserUnlocked(true)
+        val id = "0123456789abcdef0123456789abcdef"
+        val provider = AndroidMcpIntegration("example.provider/.Service", "Provider", "installation")
+        val action = PhoneAction(id, "android", "mcp_provider",
+            providerRequest = PhoneMcpProviderRequest.RequestEnable(provider.id))
+        val first = PhoneIntegrationOffer(action, provider, 0L)
+        session.synchronizeIntegrationOffer(id) { first }
+        assertSame(first, session.integrationOffer)
+        val ticket = sendReview()
+        session.synchronizeIntegrationOffer(id) { error("Repeated poll resolved a displayed offer") }
+        assertSame(first, session.integrationOffer)
+
+        session.suspendAppControl()
+        assertNull(session.integrationOffer)
+        assertNull(IntegrationReviewNotifications.takeReview(ticket))
+        val resumed = PhoneIntegrationOffer(action, provider, 1L)
+        session.synchronizeIntegrationOffer(id) { resumed }
+        assertSame(resumed, session.integrationOffer)
+        assertSame(resumed, requireNotNull(IntegrationReviewNotifications.takeReview(sendReview())).offer)
+    }
+
+    @Test fun postsHighPriorityReviewWithoutExpiryWithOneShotExplicitActivityIntent() {
         val offer = offer()
-        val before = SystemClock.elapsedRealtime()
         refresh(offer)
-        val after = SystemClock.elapsedRealtime()
         val alert = manager.activeNotifications.single().notification
         assertEquals(NotificationManager.IMPORTANCE_HIGH,
             manager.getNotificationChannel(alert.channelId).importance)
         assertTrue(alert.flags and Notification.FLAG_AUTO_CANCEL != 0)
-        assertTrue(alert.timeoutAfter > 0)
-        assertTrue(alert.timeoutAfter in (offer.expiresAt - after)..(offer.expiresAt - before))
+        assertEquals(0L, alert.timeoutAfter)
 
         val review = alert.contentIntent
         assertEquals(review, alert.actions.single().actionIntent)
@@ -83,6 +106,22 @@ class PhoneIntegrationNotificationHostTest {
         assertNull(shadowOf(app).nextStartedActivity)
     }
 
+    @Test fun unansweredOfferRemainsReviewableUntilWithdrawal() {
+        val offer = offer()
+        val setter = PhoneSession::class.java.getDeclaredMethod("setIntegrationOffer", PhoneIntegrationOffer::class.java)
+            .apply { isAccessible = true }
+        setter.invoke(session, offer)
+        val review = manager.activeNotifications.single().notification.contentIntent
+        shadowOf(Looper.getMainLooper()).idleFor(24, TimeUnit.HOURS)
+        assertSame(offer, source.offer)
+        assertEquals(review, manager.activeNotifications.single().notification.contentIntent)
+        assertTrue(source.claimed.isEmpty())
+
+        setter.invoke(session, null as PhoneIntegrationOffer?)
+        assertTrue(manager.activeNotifications.isEmpty())
+        assertNull(IntegrationReviewNotifications.takeReview(ticket(review)))
+    }
+
     @Test fun dismissedOfferStaysHiddenAndWithdrawalRevokesReplacement() {
         val original = offer()
         refresh(original)
@@ -100,9 +139,6 @@ class PhoneIntegrationNotificationHostTest {
         refresh(null)
         assertTrue(manager.activeNotifications.isEmpty())
         assertThrows(PendingIntent.CanceledException::class.java) { replacement.send() }
-
-        refresh(offer(expiresAt = SystemClock.elapsedRealtime()))
-        assertTrue(manager.activeNotifications.isEmpty())
     }
 
     @Test fun deniedNotificationPermissionPreventsPostingAndWithdrawsAnExistingAlert() {
@@ -197,7 +233,7 @@ class PhoneIntegrationNotificationHostTest {
         internal val claimed = mutableListOf<PhoneIntegrationOffer>()
 
         @Implementation protected fun integrationReviewAvailable(candidate: PhoneIntegrationOffer) =
-            offer === candidate && candidate.expiresAt > SystemClock.elapsedRealtime()
+            offer === candidate
 
         @Implementation protected fun backgroundIntegrationOffer(): PhoneIntegrationOffer? =
             if (useRealPresentation) Shadow.directlyOn(session, PhoneSession::class.java, "backgroundIntegrationOffer")
@@ -218,9 +254,8 @@ class PhoneIntegrationNotificationHostTest {
         }
     }
 
-    private fun offer(expiresAt: Long = SystemClock.elapsedRealtime() + 15_000L) = PhoneIntegrationOffer(
+    private fun offer() = PhoneIntegrationOffer(
         PhoneAction("request", "app", "mcp_provider"),
         AndroidMcpIntegration("provider", "Test provider", "identity"),
-        expiresAt,
     )
 }

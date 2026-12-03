@@ -173,7 +173,8 @@ public class ProviderUiTest extends ProviderTestFixture {
 
     @Test public void visibleConsentBlocksUiEvenWithAnAttachedFocusedApplicationScreen() throws Exception {
         Grants.Pending pending = issue(service, caller, Collections.singleton(owner.get().edit));
-        Intent intent = new Intent(app, McpConsentActivity.class).putExtra(McpProviderService.TOKEN, pending.token);
+        connectConsentActivity(ComponentName.unflattenFromString(service), binder.asBinder());
+        Intent intent = consentIntent(pending);
         ActivityController<McpConsentActivity> consent = Robolectric.buildActivity(McpConsentActivity.class, intent)
                 .setup().visible();
         try {

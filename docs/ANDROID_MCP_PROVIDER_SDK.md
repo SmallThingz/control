@@ -23,10 +23,10 @@ Both revisions are canonical ASCII decimal strings in the inclusive range `0` to
 
 ## Issuance, consent, and revocation
 
-- When issuing a consent PendingIntent, increment and persist the caller's revision before returning it. The private, immutable, one-shot consent activity checks the token, revision and current authenticated caller installation before applying the user's decision. Allow requires a matching pending request whose revision exceeds the current watermark. A replacement pending request invalidates the earlier token.
+- For a new or changed consent request, increment and persist the caller's revision before returning its PendingIntent. Reissuing an identical unanswered request reuses the existing revision. The private Activity receives a reusable immutable intent identifying the exact service, caller installation and revision, then checks the durable request and current tool catalog before applying the user's decision. Allow requires a matching pending revision above the current watermark. Replacing or withdrawing that request invalidates the earlier revision.
 - A grant authorizes `getAccess` and scoped RPCs only while its revision exceeds the caller's watermark. The original consent, access and RPC status and payload conventions continue to apply.
 - Authenticated callers may revoke their own grant or pending consent even when they currently lack a grant. Persist the maximum of the existing watermark and the supplied cutoff, clear that caller's grant and pending request at or below the watermark, and return its resulting AccessState. Handle replays idempotently. Newer grants and pending requests survive older revocations. Other callers and services keep their own state.
-- Persist the approved grant revision alongside the exact caller installation, issued revision and watermark. After a provider process restart, that caller retains access if the restored grant revision exceeds the watermark and is at most the issued revision. Pending consent expires after ten minutes or process exit.
+- Persist the approved grant revision alongside the exact caller installation, issued revision and watermark. After a provider process restart, that caller retains access if the restored grant revision exceeds the watermark and is at most the issued revision. Pending consent is durable and has no timeout; approval is tied to the stored request, current installation and tool catalog rather than a temporary consent token.
 
 ## Provider-local approvals and jobs
 

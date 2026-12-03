@@ -71,6 +71,7 @@ class PhoneProviderConsentLifecycleHostTest {
         f.controller.pause()
         f.resumed = false
         assertFalse(f.host.hasWindowFocus())
+        shadowOf(Looper.getMainLooper()).idleFor(24, TimeUnit.HOURS)
         assertTrue("Target consent pause must retain the pending attempt", f.receipts.isEmpty())
         f.client.granted = true
         assertTrue(f.owner.onActivityResult(code, Activity.RESULT_OK))
@@ -171,7 +172,7 @@ class PhoneProviderConsentLifecycleHostTest {
         fun newOffer(id: String) = PhoneIntegrationOffer(
             PhoneAction(id, "android", "mcp_provider",
                 providerRequest = PhoneMcpProviderRequest.RequestEnable(client.integration.id)),
-            client.integration, Long.MAX_VALUE, 1L,
+            client.integration, 1L,
         )
         var offer: PhoneIntegrationOffer? = original
         val receipts = mutableListOf<Pair<PhoneIntegrationOffer, String?>>()

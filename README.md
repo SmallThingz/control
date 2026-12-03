@@ -20,7 +20,7 @@ Use `mode` to check the connection, `cd` to select a phone working directory, an
 
 Use `js` to parse and filter tool output and query connected apps with embedded QuickJS. Use `apps/batch` for a fixed sequence of app calls with result bindings. [Scripting Control tools from MCP or Bash](docs/scripting.md)
 
-An agent can ask to disconnect an active app integration. Control shows the app name and package on your phone. Choose **Allow** to switch off the integration and revoke its access, or **Deny** to keep it connected. [Integration settings requests](docs/ANDROID_MCP.md#agent-requested-disconnection)
+An agent can ask to disconnect an active app integration. Control shows the app name and package on your phone. Choose **Allow** to switch off the integration and request provider revocation, or **Deny** to keep it connected. If the provider is unavailable, Control keeps the integration off and records that provider revocation is still unconfirmed. [Integration settings requests](docs/ANDROID_MCP.md#agent-requested-disconnection)
 
 Use a recognized absolute path for automatic file routing. Automatic `cd` returns a file-only `ctx`. Select an explicit `mode` with `cd` to reuse the directory for commands under the original UID and current grants. [MCP protocol](native/bridge/PROTOCOL.md)
 

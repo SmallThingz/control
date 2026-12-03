@@ -752,7 +752,7 @@ impl Hub {
                 job.cancel_proof = None;
                 job.reference_proof = None;
             }
-            if job.active() && now >= job.deadline {
+            if job.active() && !job.requests_provider_consent() && now >= job.deadline {
                 job.directory_token = None;
                 job.stage = if job.stage == "claimed" {
                     if let (Some(session), Some(ProcessAction::Io(io))) =
@@ -1350,6 +1350,11 @@ impl Hub {
             if !request.valid() || !self.permits("android") {
                 return Err("Provider consent requires an enabled Android target");
             }
+            let now = self.pairing_elapsed().ok_or("Pairing clock unavailable")?;
+            self.sweep_at(Some(now));
+            if !self.connected() {
+                return Err("Phone session is disconnected");
+            }
             let matching = self
                 .jobs
                 .iter_mut()
@@ -1360,8 +1365,10 @@ impl Hub {
                 }
                 let mut receipt = job.status();
                 if continuations.receipt || continuations.cancel {
-                    job.proof_expires_at
-                        .get_or_insert(job.deadline + CONTINUATION_LIFE - REQUEST_LIFE);
+                    let deadline = now
+                        .checked_add(CONTINUATION_LIFE)
+                        .ok_or("Pairing clock unavailable")?;
+                    job.proof_expires_at.get_or_insert(deadline);
                 }
                 if continuations.receipt {
                     receipt["receipt_proof"] =
@@ -1931,7 +1938,6 @@ impl Hub {
     }
 
     pub fn poll(&mut self) -> Value {
-        let now = self.pairing_elapsed();
         let offer = self
             .jobs
             .iter_mut()
@@ -1945,9 +1951,7 @@ impl Hub {
                 let mut request = serde_json::to_value(&job.action).unwrap();
                 request["id"] = json!(job.id);
                 request["target"] = json!(job.target);
-                let remaining_ms =
-                    now.map_or(0, |now| job.deadline.saturating_sub(now).as_millis() as u64);
-                json!({"request": request, "remaining_ms": remaining_ms})
+                json!({"request": request})
             });
         let mut reply = self.poll_command();
         if let Some(offer) = offer {
@@ -2067,7 +2071,7 @@ impl Hub {
             })
             .ok_or(StatusCode::CONFLICT)?;
         let remaining_ms = j.deadline.saturating_sub(now).as_millis() as u64;
-        if remaining_ms == 0 {
+        if !j.requests_provider_consent() && remaining_ms == 0 {
             j.stage = "expired".into();
             j.directory_token = None;
             return Err(StatusCode::CONFLICT);
@@ -2079,7 +2083,11 @@ impl Hub {
         {
             self.last_snapshot = None;
         }
-        Ok(json!({"ok":true,"remaining_ms":remaining_ms}))
+        if j.requests_provider_consent() {
+            Ok(json!({"ok":true}))
+        } else {
+            Ok(json!({"ok":true,"remaining_ms":remaining_ms}))
+        }
     }
     #[cfg(test)]
     pub fn finish(
@@ -2742,7 +2750,7 @@ mod tests {
         BOOT_SECONDS.set(Some(220));
         let session = hub.session.as_ref().unwrap().id.clone();
         hub.authenticate(&session).unwrap();
-        assert_eq!(hub.receipt("owner", id).unwrap()["outcome"], "unknown");
+        assert_eq!(hub.receipt("owner", id).unwrap()["outcome"], "claimed");
     }
 
     #[test]
@@ -2797,7 +2805,7 @@ mod tests {
     }
 
     #[test]
-    fn request_enable_reuses_claimed_consent_without_extending_deadline() {
+    fn request_enable_reuses_claimed_consent_without_a_second_dispatch() {
         let mut hub = paired_with_test_clock();
         hub.admit_app_control().unwrap();
         hub.set_app_control_enabled(1, true).unwrap();
@@ -2839,7 +2847,10 @@ mod tests {
             );
             assert_eq!(hub.jobs.len(), 1);
             assert_eq!(hub.jobs[0].deadline, deadline);
-            assert_eq!(hub.jobs[0].proof_expires_at, Some(CONTINUATION_LIFE));
+            assert_eq!(
+                hub.jobs[0].proof_expires_at,
+                Some(Duration::from_secs(10) + CONTINUATION_LIFE)
+            );
             assert_eq!(hub.poll(), json!({"request":null}));
         }
     }
@@ -2882,65 +2893,115 @@ mod tests {
     }
 
     #[test]
-    fn request_enable_deadline_rejects_expired_responses_and_late_completion() {
-        for claimed in [false, true] {
+    fn provider_consent_retry_renews_proofs_at_the_exact_deadline() {
+        let mut hub = paired_with_test_clock();
+        hub.admit_app_control().unwrap();
+        hub.set_app_control_enabled(1, true).unwrap();
+        let enable = ProviderRequest::RequestEnable {
+            provider: "dev.fixture/Service".into(),
+        };
+        let proofs = || Continuations {
+            receipt: true,
+            cancel: true,
+            ..Continuations::default()
+        };
+        let issued = hub
+            .submit_provider("owner", enable.clone(), proofs())
+            .unwrap();
+        let id = issued["id"].as_str().unwrap();
+        let old_receipt = issued["receipt_proof"].as_str().unwrap();
+        let old_cancel = issued["cancel_proof"].as_str().unwrap();
+
+        renew_test_pairing_until(&mut hub, 399);
+        assert!(hub.receipt_with_proof(id, old_receipt).is_ok());
+        // Cross the deadline after the last heartbeat, with no intervening sweep.
+        BOOT_SECONDS.set(Some(400));
+        let retry = hub.submit_provider("owner", enable, proofs()).unwrap();
+        assert_eq!(retry["id"], id);
+        assert_eq!(hub.jobs.len(), 1);
+        assert_eq!(
+            hub.receipt_with_proof(id, old_receipt),
+            Err("Unknown request")
+        );
+        assert_eq!(
+            hub.cancel("owner", id, Some(old_cancel)),
+            Err("Unknown request")
+        );
+        let receipt = retry["receipt_proof"].as_str().unwrap();
+        let cancel = retry["cancel_proof"].as_str().unwrap();
+        assert_eq!(
+            hub.receipt_with_proof(id, receipt).unwrap()["outcome"],
+            "queued"
+        );
+        assert_eq!(
+            hub.cancel("owner", id, Some(cancel)).unwrap()["outcome"],
+            "cancelled"
+        );
+    }
+
+    #[test]
+    fn provider_consent_remains_pending_after_a_day_until_a_user_decision() {
+        for stage in ["queued", "awaiting_provider_consent", "claimed"] {
             let mut hub = paired_with_test_clock();
-            let session = hub.session.as_ref().unwrap().id.clone();
             hub.admit_app_control().unwrap();
             hub.set_app_control_enabled(1, true).unwrap();
             let enable = ProviderRequest::RequestEnable {
                 provider: "dev.fixture/Service".into(),
             };
             let issued = hub
-                .submit_provider("owner", enable.clone(), Continuations::default())
+                .submit_provider(
+                    "owner",
+                    enable.clone(),
+                    Continuations {
+                        receipt: true,
+                        ..Continuations::default()
+                    },
+                )
                 .unwrap();
             let id = issued["id"].as_str().unwrap();
-            hub.poll();
-            if claimed {
-                hub.claim(id).unwrap();
+            let original_proof = issued["receipt_proof"].as_str().unwrap();
+            if stage != "queued" {
+                hub.poll();
             }
-            renew_test_pairing_until(&mut hub, 219);
-            assert_eq!(
-                hub.receipt("owner", id).unwrap()["outcome"],
-                if claimed {
-                    "claimed"
-                } else {
-                    "awaiting_provider_consent"
-                }
-            );
-            if !claimed {
-                assert_eq!(hub.poll()["provider_consent_offer"]["remaining_ms"], 1_000);
+            if stage == "claimed" {
+                assert_eq!(hub.claim(id).unwrap(), json!({"ok":true}));
             }
-
-            BOOT_SECONDS.set(Some(220));
-            // Phone authentication sweeps before accepting a claim or result.
-            hub.authenticate(&session).unwrap();
-            assert!(hub.connected());
-            let terminal = hub.receipt("owner", id).unwrap();
+            renew_test_pairing_until(&mut hub, 86_500);
+            assert_eq!(hub.receipt("owner", id).unwrap()["outcome"], stage);
+            // A short-lived receipt continuation is not the approval itself.
+            assert!(hub.receipt_with_proof(id, original_proof).is_err());
+            let same = hub
+                .submit_provider(
+                    "owner",
+                    enable.clone(),
+                    Continuations {
+                        receipt: true,
+                        ..Continuations::default()
+                    },
+                )
+                .unwrap();
+            assert_eq!(same["id"], id);
+            assert_eq!(hub.jobs.len(), 1);
+            let refreshed = same["receipt_proof"].as_str().unwrap();
+            assert_ne!(original_proof, refreshed);
             assert_eq!(
-                terminal,
-                json!({"id":id,"outcome":if claimed { "unknown" } else { "expired" }})
+                hub.receipt_with_proof(id, refreshed).unwrap()["outcome"],
+                stage
             );
-            assert_eq!(hub.claim(id), Err(StatusCode::CONFLICT));
+            if stage != "claimed" {
+                let offer = hub.poll()["provider_consent_offer"].clone();
+                assert_eq!(offer["request"]["id"], id);
+                assert!(offer.get("remaining_ms").is_none());
+                assert_eq!(hub.claim(id).unwrap(), json!({"ok":true}));
+            }
             let report: Report = serde_json::from_value(json!({"mcp_result":{
                 "op":"request_enable","status":"ok",
                 "value":{"provider":"dev.fixture/Service","enabled":true}
             }}))
             .unwrap();
-            assert_eq!(
-                hub.finish(id, "completed", Some(report), None),
-                Err(StatusCode::CONFLICT)
-            );
-            assert_eq!(hub.receipt("owner", id).unwrap(), terminal);
+            hub.finish(id, "completed", Some(report), None).unwrap();
+            assert_eq!(hub.receipt("owner", id).unwrap()["outcome"], "completed");
             assert_eq!(hub.poll(), json!({"request":null}));
-            let replacement = hub
-                .submit_provider("owner", enable, Continuations::default())
-                .unwrap();
-            assert_ne!(replacement["id"], id);
-            assert_eq!(
-                hub.poll()["provider_consent_offer"]["request"]["id"],
-                replacement["id"]
-            );
         }
     }
 

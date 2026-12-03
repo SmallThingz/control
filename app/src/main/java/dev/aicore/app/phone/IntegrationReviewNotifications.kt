@@ -11,7 +11,6 @@ import android.content.pm.PackageManager
 import android.graphics.drawable.Icon
 import android.net.Uri
 import android.os.Build
-import android.os.SystemClock
 import dev.aicore.app.R
 import java.util.UUID
 
@@ -76,8 +75,6 @@ internal object IntegrationReviewNotifications {
         }
         if (same?.visible == true) return
         clear()
-        val remaining = offer.expiresAt - SystemClock.elapsedRealtime()
-        if (remaining <= 0) return
         notifications.createNotificationChannel(NotificationChannel(CHANNEL,
             context.getString(R.string.rc_settings_integrations), NotificationManager.IMPORTANCE_HIGH))
         val ticket = UUID.randomUUID().toString()
@@ -90,7 +87,6 @@ internal object IntegrationReviewNotifications {
             .setContentText(context.getString(R.string.rc_mcp_approval_notification))
             .setVisibility(Notification.VISIBILITY_PRIVATE)
             .setAutoCancel(true)
-            .setTimeoutAfter(remaining)
             .setContentIntent(review)
             .addAction(Notification.Action.Builder(Icon.createWithResource(context, R.drawable.rc_session_controls),
                 context.getString(R.string.rc_review_request), review).build())

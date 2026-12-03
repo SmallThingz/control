@@ -296,7 +296,7 @@ class PhoneIntegrationApprovalWorkerControl {
         val offer = PhoneIntegrationOffer(
             PhoneAction("0123456789abcdef0123456789abcdef", "android", "mcp_provider",
                 providerRequest = PhoneMcpProviderRequest.RequestEnable(client.provider.id)),
-            client.provider, Long.MAX_VALUE,
+            client.provider,
         )
         val receipts = mutableListOf<String?>()
         val owner = PhoneIntegrationApproval(controller.get(), client) { true }

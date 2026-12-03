@@ -5,7 +5,6 @@ import android.app.Application
 import android.app.NotificationManager
 import android.content.Intent
 import android.os.Looper
-import android.os.SystemClock
 import android.os.UserManager
 import dev.aicore.app.phone.mcp.AndroidMcpIntegration
 import org.junit.Assert.assertEquals
@@ -45,7 +44,7 @@ class PhoneStaleIntegrationReviewEntryHostTest {
             source.useRealPresentation = true
             val provider = AndroidMcpIntegration("provider", "Test provider", "identity")
             val first = PhoneIntegrationOffer(PhoneAction("first", "app", "mcp_provider"),
-                provider, SystemClock.elapsedRealtime() + 15_000L)
+                provider)
             source.offer = first
             IntegrationReviewNotifications.refresh(app, session)
             manager.activeNotifications.single().notification.contentIntent.send()
@@ -64,7 +63,7 @@ class PhoneStaleIntegrationReviewEntryHostTest {
                     review.getStringExtra(IntegrationReviewNotifications.REVIEW_TICKET)))
 
                 val replacement = PhoneIntegrationOffer(PhoneAction("second", "app", "mcp_provider"),
-                    provider, SystemClock.elapsedRealtime() + 15_000L)
+                    provider)
                 source.offer = replacement
                 IntegrationReviewNotifications.refresh(app, session)
                 val next = manager.activeNotifications.single().notification.contentIntent

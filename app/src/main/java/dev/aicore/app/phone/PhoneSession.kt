@@ -67,7 +67,7 @@ internal class PhoneSession(
     private var commandTranscript: PhoneSessionTranscript? = null
     var integrationOffer: PhoneIntegrationOffer? = null
         private set
-    private var lastIntegrationId: String? = null
+    @Volatile private var consumedIntegrationId: String? = null
     private class IntegrationConsent(val host: Presentation, val active: AtomicBoolean)
     private var integrationConsent: IntegrationConsent? = null
 
@@ -305,7 +305,6 @@ internal class PhoneSession(
         val consent = integrationConsent ?: return
         if (consent.host === presentation && !consent.active.get()) {
             integrationConsent = null
-            main.removeCallbacksAndMessages(consent)
         }
     }
 
@@ -1196,7 +1195,7 @@ internal class PhoneSession(
 
     fun integrationReviewAvailable(offer: PhoneIntegrationOffer): Boolean =
         integrationOffer === offer && offer.appControlGeneration == appControlGeneration &&
-            SystemClock.elapsedRealtime() < offer.expiresAt && serviceBackedForIntegrationReview() && providerConsentAllowed()
+            serviceBackedForIntegrationReview() && providerConsentAllowed()
 
     fun backgroundIntegrationOffer(): PhoneIntegrationOffer? = integrationOffer?.takeIf {
         backgroundIntegrationAlertAllowed(
@@ -1209,13 +1208,7 @@ internal class PhoneSession(
 
     private fun setIntegrationOffer(offer: PhoneIntegrationOffer?) {
         if (integrationOffer === offer) return
-        integrationOffer?.let(main::removeCallbacksAndMessages)
         integrationOffer = offer
-        if (offer != null) {
-            main.postDelayed({
-                if (integrationOffer === offer) setIntegrationOffer(null)
-            }, offer, (offer.expiresAt - SystemClock.elapsedRealtime()).coerceAtLeast(0L))
-        }
         integrationNotificationChanged()
         ownership.presentation?.onIntegrationApprovalChanged(this)
     }
@@ -1229,16 +1222,12 @@ internal class PhoneSession(
         val id = request?.optString("id")
         if (integrationOffer?.action?.id != id) setIntegrationOffer(null)
         if (mcp == null || id == null || !Regex("[0-9a-f]{32}").matches(id)) return
-        if (lastIntegrationId != id) {
-            // Package/route resolution requires an unlocked phone. A poll received
-            // while locked is not a withdrawal; let the live offer be read on unlock.
-            if (!deviceUnlocked()) return
-            lastIntegrationId = id
+        synchronizeIntegrationOffer(id) {
             val action = runCatching { PhoneAction.parse(requireNotNull(request), targets) }.getOrNull()
             val approval = action?.providerRequest as? PhoneMcpProviderRequest.ConsentChange
             if (action == null || approval == null) {
                 result(id, "denied")
-                return
+                return@synchronizeIntegrationOffer null
             }
             val provider = runCatching {
                 val client = AndroidMcpClient.get(app)
@@ -1246,16 +1235,25 @@ internal class PhoneSession(
                 if (approval is PhoneMcpProviderRequest.RequestDisable &&
                     client.route(approval.provider, approval.routeRef).identity != installed.identity) null else installed
             }.getOrNull()
-            val expiresAt = SystemClock.elapsedRealtime() + raw.optLong("remaining_ms").coerceIn(0L, 120_000L) - 1000L
-            if (provider == null || expiresAt <= SystemClock.elapsedRealtime()) {
+            if (provider == null) {
                 result(id, "unavailable")
-                return
+                return@synchronizeIntegrationOffer null
             }
-            setIntegrationOffer(PhoneIntegrationOffer(action, provider, expiresAt, offeredUiGeneration))
-        } else if (integrationOffer != null) {
-            // Focus or AppControl admission may have become ready since the previous poll.
-            ownership.presentation?.onIntegrationApprovalChanged(this)
+            PhoneIntegrationOffer(action, provider, offeredUiGeneration)
         }
+    }
+
+    internal fun synchronizeIntegrationOffer(id: String, resolve: () -> PhoneIntegrationOffer?) {
+        if (consumedIntegrationId == id) return
+        // A different live ID replaces the previous native consent slot.
+        consumedIntegrationId = null
+        if (integrationOffer?.action?.id == id) {
+            ownership.presentation?.onIntegrationApprovalChanged(this)
+            return
+        }
+        if (!deviceUnlocked()) return
+        val offer = resolve()
+        if (offer == null) consumedIntegrationId = id else setIntegrationOffer(offer)
     }
 
     private fun providerConsentAllowed() = uiRecovery.agentApprovalReady && uiTransportReady && !uiPermanentRevoke &&
@@ -1268,49 +1266,41 @@ internal class PhoneSession(
         if (integrationOffer !== offer || !active || !presentation.foreground || !presentation.focused ||
             !providerConsentAllowed()) return
         // Consume before notifying the presentation: refresh must not claim this offer twice.
-        setIntegrationOffer(null)
         val id = offer.action.id
-        val now = SystemClock.elapsedRealtime()
-        if (offer.appControlGeneration != appControlGeneration || now >= offer.expiresAt) {
+        consumedIntegrationId = id
+        setIntegrationOffer(null)
+        if (offer.appControlGeneration != appControlGeneration) {
             result(id, "cancelled")
             return
         }
-        request({ api.post("claim", session, id).also { check(it.opt("ok") == true) } }, { withdrawn() }, onUncertainTransport = {
+        request({ api.post("claim", session, id).also { check(it.opt("ok") == true) } }, {
+            // A conflict confirms this claim did not run. A live re-offer may be claimed again.
+            if (consumedIntegrationId == id) consumedIntegrationId = null
+            withdrawn()
+        }, onUncertainTransport = {
             result(id, "cancelled")
-        }) { claimed ->
-            val deadline = minOf(offer.expiresAt, now + claimed.optLong("remaining_ms").coerceIn(0L, 120_000L) - 1000L)
-            if (ownership.presentation !== presentation || !presentation.foreground || !providerConsentAllowed() ||
-                offer.appControlGeneration != appControlGeneration ||
-                SystemClock.elapsedRealtime() >= deadline) {
+        }) {
+            if (consumedIntegrationId != id || ownership.presentation !== presentation || !presentation.foreground || !providerConsentAllowed() ||
+                offer.appControlGeneration != appControlGeneration) {
                 result(id, "cancelled")
                 return@request
             }
             val accepted = AtomicBoolean(true)
             val consent = IntegrationConsent(presentation, accepted)
             val complete: (String?) -> Unit = { error ->
-                val receiptError = if (SystemClock.elapsedRealtime() >= deadline && error == null) {
-                    "provider_unavailable"
-                } else error
                 if (accepted.getAndSet(false) && active) {
                     // Provider results can arrive before Activity.onResume.
                     if (integrationConsent === consent && consent.host.foreground) integrationConsent = null
-                    // Retain the deadline only while a completed provider result still awaits host resume.
-                    if (integrationConsent !== consent) main.removeCallbacksAndMessages(consent)
                     ownership.presentation?.onIntegrationApprovalChanged(this)
                     val report = JSONObject().put("op", change.op)
-                    if (receiptError == null) report.put("status", "ok").put("value",
+                    if (error == null) report.put("status", "ok").put("value",
                         JSONObject().put("provider", offer.provider.id).put("enabled", change is PhoneMcpProviderRequest.RequestEnable))
-                    else report.put("status", "error").put("error", receiptError)
+                    else report.put("status", "error").put("error", error)
                     result(id, "completed", content = report, contentKey = "mcp_result")
                 }
             }
-            main.postDelayed({
-                complete("provider_unavailable")
-                if (integrationConsent === consent) integrationConsent = null
-            }, consent, (deadline - SystemClock.elapsedRealtime()).coerceAtLeast(0))
-            val allowed = { active && accepted.get() && ownership.presentation === presentation &&
-                offer.appControlGeneration == appControlGeneration && providerConsentAllowed() &&
-                SystemClock.elapsedRealtime() < deadline }
+            val allowed = { active && accepted.get() && consumedIntegrationId == id && ownership.presentation === presentation &&
+                offer.appControlGeneration == appControlGeneration && providerConsentAllowed() }
             prepare(allowed, {
                 if (allowed() && ownership.presentation === presentation) integrationConsent = consent
             }, complete)

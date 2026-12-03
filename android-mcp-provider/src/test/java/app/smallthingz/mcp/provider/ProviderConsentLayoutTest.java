@@ -64,14 +64,15 @@ public class ProviderConsentLayoutTest extends ProviderTestFixture {
         try {
             ComponentName component = new ComponentName(app, ProviderGrantTest.Notes.class);
             var pm = app.getPackageManager();
-            shadowOf(pm).addServiceIfNotPresent(component);
+            connectConsentActivity(component, new android.os.Binder());
             List<McpTool> tools = new ArrayList<>();
             for (String subject : List.of("notes", "projects", "folders", "tags", "tasks", "reminders")) {
                 tools.add(McpTool.action("read_" + subject, "Read the names and contents of your " + subject,
                     "1", McpInputs.none(), (call, args) -> McpTool.text("fixture")));
             }
-            Grants.Pending pending = issue(component.flattenToString(), caller, tools);
-            Intent intent = new Intent(app, McpConsentActivity.class).putExtra(McpProviderService.TOKEN, pending.token);
+            String service = initialize(ProviderGrantTest.Notes.class, tools);
+            Grants.Pending pending = issue(service, caller, tools);
+            Intent intent = consentIntent(pending);
             owner = Robolectric.buildActivity(McpConsentActivity.class, intent).setup().visible();
             View decor = owner.get().getWindow().getDecorView();
             Object root = ReflectionHelpers.callInstanceMethod(decor, "getViewRootImpl");
@@ -150,7 +151,7 @@ public class ProviderConsentLayoutTest extends ProviderTestFixture {
             assertSame("Tab from Deny reaches Allow", allow, decor.findFocus());
             tab(decor, true);
             assertSame("Shift+Tab returns to Deny", deny, decor.findFocus());
-            assertSame(pending, grants.current(pending.token, pending.activity, app));
+            assertSameOffer(pending, current(pending));
             assertFalse(grants.read(pending.service, caller).permits(last));
             assertTrue(allow.getFilterTouchesWhenObscured());
             if (approve) {
@@ -158,7 +159,7 @@ public class ProviderConsentLayoutTest extends ProviderTestFixture {
                 assertTrue(activity.isFinishing());
                 assertEquals(Activity.RESULT_OK, shadowOf(activity).getResultCode());
                 assertTrue(grants.read(pending.service, caller).permits(last));
-                assertThrows(SecurityException.class, () -> grants.current(pending.token, pending.activity, app));
+                assertThrows(SecurityException.class, () -> current(pending));
             }
         } finally {
             if (owner != null) owner.pause().stop().destroy();

@@ -943,9 +943,9 @@ export async function runTransport(mcp, device, store) {
     await post(device, '/phone/poll', { session }, 'a', undefined, 401);
     const first = await phone('poll', { session });
     const offer = first.provider_consent_offer;
-    assert.deepEqual(Object.keys(offer).sort(), ['remaining_ms', 'request']);
+    assert.deepEqual(Object.keys(offer), ['request']);
     assert.deepEqual(offer.request, { id: pending.id, target: 'android', action: 'mcp_provider', provider_request: enable });
-    assert(Number.isInteger(offer.remaining_ms) && offer.remaining_ms > 0 && offer.remaining_ms <= 120000);
+    assert(!Object.hasOwn(offer, 'remaining_ms'));
     assert(!Object.hasOwn(first, 'integration_offer'));
     assert.equal(first.request.id, discovery.id);
     // The pairing is valid, but App Control is suspended. Discovery can still finish.
@@ -966,7 +966,7 @@ export async function runTransport(mcp, device, store) {
     const repeat = await phone('poll', { session });
     assert.equal(repeat.request, null);
     assert.deepEqual(repeat.provider_consent_offer.request, offer.request);
-    assert(repeat.provider_consent_offer.remaining_ms > 0 && repeat.provider_consent_offer.remaining_ms <= offer.remaining_ms);
+    assert(!Object.hasOwn(repeat.provider_consent_offer, 'remaining_ms'));
     assert.equal(await cancel(two, { id: pending.id }, { error: true }), 'Unknown request');
     const cancelled = { id: pending.id, outcome: 'cancelled' };
     assert.deepEqual(await cancel(one, { id: pending.id }), cancelled);
@@ -983,7 +983,7 @@ export async function runTransport(mcp, device, store) {
       assert.equal(next.request.id, job.id);
       const claimed = await phone('claim', { session, id: job.id });
       assert.equal(claimed.ok, true);
-      assert(Number.isInteger(claimed.remaining_ms) && claimed.remaining_ms > 0 && claimed.remaining_ms <= next.remaining_ms);
+      assert.deepEqual(claimed, { ok: true });
       assert.deepEqual(await phone('poll', { session }), { request: null });
       assert.equal(await cancel(one, { id: job.id }, { error: true }), 'Action already claimed; await outcome');
       const result = { session, id: job.id, outcome: 'completed', mcp_result: reply };

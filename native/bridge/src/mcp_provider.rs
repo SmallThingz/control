@@ -2049,8 +2049,9 @@ mod integration_tests {
         );
         assert_eq!(
             polled["provider_consent_offer"].as_object().unwrap().len(),
-            2
+            1
         );
+        assert!(polled["provider_consent_offer"].get("remaining_ms").is_none());
         assert!(polled["request"].is_null());
         hub.claim(id).unwrap();
         assert!(

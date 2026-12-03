@@ -254,7 +254,7 @@ public class ProviderCaptureLifetimeTest extends ProviderTestFixture {
             McpProviderService.requireJobAccess(app, CaptureService.class, "queued-1023", last);
         } finally { other.destroy(); }
 
-        String resumed = new ComponentName(app, ResumingCaptureService.class).flattenToString();
+        String resumed = initialize(ResumingCaptureService.class, service.registeredTools());
         Grants.Pending offer = issue(resumed, caller, service.registeredTools());
         grants.approve(offer, List.of("action"), app);
         owner.destroy();

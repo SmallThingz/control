@@ -5,27 +5,21 @@ import android.content.Context;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteOpenHelper;
-import android.os.SystemClock;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 import org.json.JSONException;
 import org.json.JSONObject;
 
 /** Transactions persist a single revision stream per service and exact caller installation. */
 final class Grants extends SQLiteOpenHelper {
-    // Unanswered offers share one process-wide budget. Approved grants have no offer timeout.
-    static final long PENDING_TTL_MS = 600_000L;
     static final int MAX_PENDING = 64;
     private static Grants instance;
-    private final Map<String, Pending> pending = new HashMap<>();
 
     static synchronized Grants get(Context context) {
         if (instance == null) instance = new Grants(context.getApplicationContext());
@@ -34,7 +28,7 @@ final class Grants extends SQLiteOpenHelper {
 
     private Grants(Context app) {
         super(app, new File(app.getNoBackupFilesDir(), "android-mcp-provider-v2.db").getPath(),
-                null, 2, db -> { throw new IllegalStateException("Corrupt provider grant database"); });
+                null, 3, db -> { throw new IllegalStateException("Corrupt provider grant database"); });
     }
 
     @Override public void onCreate(SQLiteDatabase db) {
@@ -43,13 +37,18 @@ final class Grants extends SQLiteOpenHelper {
                 + " PRIMARY KEY(service, caller), CHECK(0 <= watermark AND watermark <= issued),"
                 + " CHECK(approved = 0 OR (watermark < approved AND approved <= issued)))");
         Jobs.createTable(db);
+        createPendingTable(db);
     }
     @Override public void onUpgrade(SQLiteDatabase db, int from, int to) {
-        if (from == 1 && to == 2) {
-            Jobs.createTable(db);
-            return;
-        }
-        throw new IllegalStateException("Unsupported grant database version");
+        if (to != 3 || (from != 1 && from != 2)) throw new IllegalStateException("Unsupported grant database version");
+        if (from == 1) Jobs.createTable(db);
+        createPendingTable(db);
+    }
+
+    private static void createPendingTable(SQLiteDatabase db) {
+        db.execSQL("CREATE TABLE pending_consent (service TEXT NOT NULL, caller TEXT NOT NULL,"
+                + " uid INTEGER NOT NULL, activity TEXT NOT NULL, revision INTEGER NOT NULL CHECK(revision > 0),"
+                + " scopes TEXT NOT NULL, fingerprints TEXT NOT NULL, PRIMARY KEY(service, caller))");
     }
 
     static final class State {
@@ -128,97 +127,161 @@ final class Grants extends SQLiteOpenHelper {
     }
 
     static final class Pending {
-        final String token = UUID.randomUUID().toString();
-        final long expiresAt = SystemClock.elapsedRealtime() + PENDING_TTL_MS;
         final String service, activity;
         final McpCaller caller;
         final long revision;
         final Map<String, String> scopes;
         final Map<String, String> fingerprints;
-        Pending(String service, String activity, McpCaller caller, long revision, Collection<McpTool> tools) {
+        Pending(String service, String activity, McpCaller caller, long revision,
+                Map<String, String> scopes, Map<String, String> fingerprints) {
             this.service = service;
             this.activity = activity;
             this.caller = caller;
             this.revision = revision;
-            Map<String, String> labels = new LinkedHashMap<>();
-            Map<String, String> keys = new LinkedHashMap<>();
-            for (McpTool tool : tools) {
-                labels.put(tool.name, tool.scope);
-                keys.put(tool.name, tool.fingerprint);
-            }
-            scopes = Collections.unmodifiableMap(labels);
-            fingerprints = keys;
+            this.scopes = Collections.unmodifiableMap(scopes);
+            this.fingerprints = Collections.unmodifiableMap(fingerprints);
         }
 
-        boolean isFor(String service, String callerKey) {
-            return this.service.equals(service) && caller.key().equals(callerKey);
+        boolean matches(String activity, Map<String, String> scopes, Map<String, String> fingerprints) {
+            return this.activity.equals(activity) && this.scopes.equals(scopes) && this.fingerprints.equals(fingerprints);
         }
     }
 
     synchronized Pending issue(String service, String activity, McpCaller caller, Collection<McpTool> tools) {
-        pruneExpired();
-        String callerKey = caller.key();
-        if (pending.size() >= MAX_PENDING && pending.values().stream().noneMatch(p -> p.isFor(service, callerKey))) {
-            throw new IllegalStateException("Too many pending consent requests");
+        Map<String, String> scopes = new LinkedHashMap<>();
+        Map<String, String> fingerprints = new LinkedHashMap<>();
+        for (McpTool tool : tools) {
+            scopes.put(tool.name, tool.scope);
+            fingerprints.put(tool.name, tool.fingerprint);
         }
+        String callerKey = caller.key();
         SQLiteDatabase db = getWritableDatabase();
-        Pending next;
         db.beginTransaction();
         try {
             State s = read(service, callerKey);
+            Pending existing = readPending(db, service, caller);
+            if (existing != null && existing.revision == s.issued && existing.revision > s.watermark
+                    && existing.matches(activity, scopes, fingerprints)) {
+                db.setTransactionSuccessful();
+                return existing;
+            }
+            if (existing == null) try (Cursor count = db.rawQuery("SELECT COUNT(*) FROM pending_consent", null)) {
+                if (!count.moveToFirst() || count.getInt(0) >= MAX_PENDING)
+                    throw new IllegalStateException("Too many pending consent requests");
+            }
             if (s.issued == Long.MAX_VALUE) throw new IllegalStateException("Consent revisions exhausted");
-            next = new Pending(service, activity, caller, ++s.issued, tools);
+            Pending next = new Pending(service, activity, caller, ++s.issued, scopes, fingerprints);
             write(service, callerKey, s);
+            ContentValues row = new ContentValues();
+            row.put("service", service);
+            row.put("caller", callerKey);
+            row.put("uid", caller.uid);
+            row.put("activity", activity);
+            row.put("revision", next.revision);
+            row.put("scopes", new JSONObject(scopes).toString());
+            row.put("fingerprints", new JSONObject(fingerprints).toString());
+            db.replaceOrThrow("pending_consent", null, row);
+            db.setTransactionSuccessful();
+            return next;
+        } finally { endTransaction(db); }
+    }
+
+    private static Map<String, String> stringMap(String raw) throws JSONException {
+        JSONObject object = new JSONObject(raw);
+        Map<String, String> values = new LinkedHashMap<>();
+        for (Iterator<String> keys = object.keys(); keys.hasNext();) {
+            String key = keys.next();
+            values.put(key, object.getString(key));
+        }
+        return values;
+    }
+
+    private Pending readPending(SQLiteDatabase db, String service, McpCaller caller) {
+        try (Cursor row = db.query("pending_consent", new String[]{"uid", "activity", "revision", "scopes", "fingerprints"},
+                "service=? AND caller=?", new String[]{service, caller.key()}, null, null, null)) {
+            if (!row.moveToFirst()) return null;
+            if (caller.uid != row.getInt(0)) throw new SecurityException();
+            return new Pending(service, row.getString(1), caller, row.getLong(2),
+                    stringMap(row.getString(3)), stringMap(row.getString(4)));
+        } catch (JSONException e) { throw new IllegalStateException("Invalid stored pending consent", e); }
+    }
+
+    synchronized Pending current(String service, String callerKey, long revision, String activity, Context context) {
+        SQLiteDatabase db = getWritableDatabase();
+        Pending pending;
+        db.beginTransaction();
+        try {
+            pending = validatePending(db, service, callerKey, revision, activity, context);
             db.setTransactionSuccessful();
         } finally { endTransaction(db); }
-        retire(service, callerKey, next.revision);
-        pending.put(next.token, next);
-        return next;
+        if (pending == null) throw new SecurityException();
+        return pending;
     }
 
-    private void retire(String service, String callerKey, long cutoff) {
-        pending.values().removeIf(p -> p.isFor(service, callerKey) && p.revision <= cutoff);
-    }
+    /** Null means rejected. The caller commits any exact withdrawal before reporting rejection. */
+    private Pending validatePending(SQLiteDatabase db, String service, String callerKey, long revision,
+                                    String activity, Context context) {
+        final int uid;
+        try (Cursor row = db.query("pending_consent", new String[]{"uid"},
+                "service=? AND caller=? AND revision=? AND activity=?",
+                new String[]{service, callerKey, Long.toString(revision), activity}, null, null, null)) {
+            if (!row.moveToFirst()) return null;
+            uid = row.getInt(0);
+        }
+        State s = read(service, callerKey);
+        if (revision != s.issued || revision <= s.watermark) return null;
 
-    private void pruneExpired() {
-        long now = SystemClock.elapsedRealtime();
-        pending.values().removeIf(p -> now >= p.expiresAt);
-    }
-
-    synchronized Pending current(String token, String activity, Context context) {
-        pruneExpired();
-        Pending p = pending.get(token);
-        if (p == null || !p.activity.equals(activity)
-                || !p.caller.key().equals(McpCaller.resolve(context, p.caller.uid).key())) throw new SecurityException();
-        State s = read(p.service, p.caller);
-        if (p.revision != s.issued || p.revision <= s.watermark) throw new SecurityException();
+        // An unresolved lookup throws without withdrawal. A resolved replacement is conclusive.
+        McpCaller caller = McpCaller.resolve(context, uid);
+        if (!callerKey.equals(caller.key())) {
+            deletePending(db, service, callerKey, revision);
+            return null;
+        }
+        Pending p = readPending(db, service, caller);
+        if (p == null || p.revision != revision || !p.activity.equals(activity)) return null;
+        Map<String, String> catalog = McpProviderService.consentCatalog(service);
+        if (catalog == null) return null;
+        if (!catalog.equals(p.fingerprints)) {
+            deletePending(db, p);
+            return null;
+        }
         return p;
     }
 
     synchronized void approve(Pending p, Collection<String> selected, Context context) throws JSONException {
         SQLiteDatabase db = getWritableDatabase();
+        Pending now;
         db.beginTransaction();
         try {
-            if (current(p.token, p.activity, context) != p || selected.isEmpty()) throw new SecurityException();
-            State s = read(p.service, p.caller);
-            JSONObject scopes = new JSONObject();
-            for (String name : selected) {
-                if (!p.fingerprints.containsKey(name)) throw new SecurityException();
-                scopes.put(name, p.fingerprints.get(name));
+            now = validatePending(db, p.service, p.caller.key(), p.revision, p.activity, context);
+            if (now != null) {
+                if (!now.matches(p.activity, p.scopes, p.fingerprints) || selected.isEmpty()) throw new SecurityException();
+                State s = read(p.service, p.caller);
+                JSONObject scopes = new JSONObject();
+                for (String name : selected) {
+                    if (!p.fingerprints.containsKey(name)) throw new SecurityException();
+                    scopes.put(name, p.fingerprints.get(name));
+                }
+                s.approved = p.revision;
+                s.scopes = scopes;
+                write(p.service, p.caller.key(), s);
+                deletePending(db, p);
             }
-            if (SystemClock.elapsedRealtime() >= p.expiresAt) {
-                pending.remove(p.token);
-                throw new SecurityException();
-            }
-            s.approved = p.revision;
-            s.scopes = scopes;
-            write(p.service, p.caller.key(), s);
             db.setTransactionSuccessful();
         } finally { endTransaction(db); }
-        pending.remove(p.token);
+        if (now == null) throw new SecurityException();
     }
 
-    synchronized void cancel(Pending p) { pending.remove(p.token, p); }
+    private static void deletePending(SQLiteDatabase db, Pending p) {
+        deletePending(db, p.service, p.caller.key(), p.revision);
+    }
+
+    private static void deletePending(SQLiteDatabase db, String service, String callerKey, long revision) {
+        db.delete("pending_consent", "service=? AND caller=? AND revision=?",
+                new String[]{service, callerKey, Long.toString(revision)});
+    }
+
+    synchronized void cancel(Pending p) { deletePending(getWritableDatabase(), p); }
 
     synchronized State revoke(String service, McpCaller caller, Long cutoff) {
         return revoke(service, caller.key(), cutoff);
@@ -242,17 +305,22 @@ final class Grants extends SQLiteOpenHelper {
                 if (s.approved <= through) { s.approved = 0; s.scopes = new JSONObject(); }
                 write(service, callerKey, s);
             }
+            db.delete("pending_consent", "service=? AND caller=? AND revision<=?",
+                    new String[]{service, callerKey, Long.toString(s.watermark)});
             db.setTransactionSuccessful();
         } finally { endTransaction(db); }
-        retire(service, callerKey, s.watermark);
         return s;
     }
 
     synchronized void revokeAll(String service) {
         SQLiteDatabase db = getWritableDatabase();
-        db.execSQL("UPDATE grants SET watermark=issued, approved=0, scopes='{}' WHERE service=?",
-                new Object[]{service});
-        pending.values().removeIf(p -> p.service.equals(service));
+        db.beginTransaction();
+        try {
+            db.execSQL("UPDATE grants SET watermark=issued, approved=0, scopes='{}' WHERE service=?",
+                    new Object[]{service});
+            db.delete("pending_consent", "service=?", new String[]{service});
+            db.setTransactionSuccessful();
+        } finally { endTransaction(db); }
     }
 
     static long cutoff(String value) {

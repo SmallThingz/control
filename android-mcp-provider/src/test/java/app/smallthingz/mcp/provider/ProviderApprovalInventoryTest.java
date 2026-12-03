@@ -29,18 +29,23 @@ public class ProviderApprovalInventoryTest extends ProviderTestFixture {
         return new ComponentName(app, type).flattenToString();
     }
 
+    private void approveRead(String service, McpCaller who) throws Exception {
+        Grants.Pending offer = issue(service, who, List.of(read, edit));
+        grants.approve(offer, List.of(read.name), app);
+    }
+
     @Test public void storedInventoryIsOrderedImmutableAndIndependentOfPackageOrCatalog() throws Exception {
-        String notes = service(NOTES);
+        String notes = initialize(NOTES, List.of(read, edit));
         McpCaller other = installCaller("example.second", 17232);
         McpCaller pendingOnly = installCaller("example.pending", 17233);
         McpCaller revoked = installCaller("example.revoked", 17234);
-        approve(notes, other, read);
+        approveRead(notes, other);
         Grants.Pending choice = issue(notes, caller, List.of(read, edit));
         grants.approve(choice, List.of(read.name, edit.name), app);
         issue(notes, pendingOnly, List.of(read));
-        approve(notes, revoked, read);
+        approveRead(notes, revoked);
         grants.revoke(notes, revoked, 1L);
-        approve(service(OtherNotes.class), pendingOnly, edit);
+        approve(initialize(OtherNotes.class, List.of(edit)), pendingOnly, edit);
 
         shadowOf(app.getPackageManager()).removePackage(caller.packageName);
         assertThrows(SecurityException.class, () -> McpCaller.resolve(app, caller.uid));
@@ -67,15 +72,15 @@ public class ProviderApprovalInventoryTest extends ProviderTestFixture {
     }
 
     @Test public void keyedRevocationRetiresPendingThroughHighestIssueOnlyForSelectedClient() throws Exception {
-        String notes = service(NOTES);
+        String notes = initialize(NOTES, List.of(read, edit));
         McpCaller other = installCaller("example.second", 17232);
-        approve(notes, caller, read);
+        approveRead(notes, caller);
         String key = McpProviderService.approvedClients(app, NOTES).get(0).installationKey;
-        Grants.Pending pending = issue(notes, caller, List.of(edit));
-        approve(notes, other, read);
-        approve(service(OtherNotes.class), caller, read);
+        Grants.Pending pending = issue(notes, caller, List.of(read, edit));
+        approveRead(notes, other);
+        approve(initialize(OtherNotes.class, List.of(read)), caller, read);
         McpProviderService.revokeClient(app, NOTES, "unknown-installation");
-        assertSame(pending, grants.current(pending.token, pending.activity, app));
+        assertSameOffer(pending, current(pending));
         assertEquals(2, McpProviderService.approvedClients(app, NOTES).size());
 
         McpProviderService.revokeClient(app, NOTES, key);
@@ -88,13 +93,13 @@ public class ProviderApprovalInventoryTest extends ProviderTestFixture {
         assertFalse(selected.permits(read));
         assertTrue(grants.read(notes, other).permits(read));
         assertTrue(grants.read(service(OtherNotes.class), caller).permits(read));
-        assertEquals(3, issue(notes, caller, List.of(edit)).revision);
+        assertEquals(3, issue(notes, caller, List.of(read, edit)).revision);
     }
 
     @Test public void failedKeyedRevokeLeavesStoredApprovalAndPendingConsentUsable() throws Exception {
-        String notes = service(NOTES);
-        approve(notes, caller, read);
-        Grants.Pending pending = issue(notes, caller, List.of(edit));
+        String notes = initialize(NOTES, List.of(read, edit));
+        approveRead(notes, caller);
+        Grants.Pending pending = issue(notes, caller, List.of(read, edit));
         String key = McpProviderService.approvedClients(app, NOTES).get(0).installationKey;
         SQLiteDatabase db = grants.getWritableDatabase();
         db.setForeignKeyConstraintsEnabled(true);
@@ -107,7 +112,7 @@ public class ProviderApprovalInventoryTest extends ProviderTestFixture {
         assertEquals(1, saved.approvedRevision);
         assertEquals(List.of("read"), saved.scopeNames);
         assertEquals(0, grants.read(notes, caller).watermark);
-        assertSame(pending, grants.current(pending.token, pending.activity, app));
+        assertSameOffer(pending, current(pending));
         grants.getWritableDatabase().execSQL("DROP TRIGGER fail_revoke");
         grants.approve(pending, List.of(edit.name), app);
         assertEquals(2, McpProviderService.approvedClients(app, NOTES).get(0).approvedRevision);
@@ -125,6 +130,14 @@ public class ProviderApprovalInventoryTest extends ProviderTestFixture {
     }
 
     @Test public void openingVersionOneSdkDatabasePreservesExistingGrantAndRevokedHistory() throws Exception {
+        verifyDatabaseUpgrade(1);
+    }
+
+    @Test public void openingVersionTwoDatabasePreservesGrantHistoryAndExistingJobReference() throws Exception {
+        verifyDatabaseUpgrade(2);
+    }
+
+    private void verifyDatabaseUpgrade(int version) throws Exception {
         String notes = service(UpgradedNotes.class);
         McpCaller other = installCaller("example.second", 17232);
         File path = new File(app.getNoBackupFilesDir(), "android-mcp-provider-v2.db");
@@ -132,19 +145,29 @@ public class ProviderApprovalInventoryTest extends ProviderTestFixture {
         // The released SDK's v1 table, installation-key encoding, and read-tool fingerprint.
         String signer = "54373285aa21746c8f80ccfba6beedbee0b605aafa243d61e676e3558f881d38";
         String scopes = "{\"read\":\"e486f7295aa8682fc34723e17339a2332b6de40328959dd5476cb30bf93a6076\"}";
-        try (SQLiteDatabase v1 = SQLiteDatabase.openOrCreateDatabase(path, null)) {
-            v1.execSQL("CREATE TABLE grants (service TEXT NOT NULL, caller TEXT NOT NULL, issued INTEGER NOT NULL,"
+        String reference = "fc39f64c-ff4d-4f38-82bf-18ca93ca0972";
+        try (SQLiteDatabase previous = SQLiteDatabase.openOrCreateDatabase(path, null)) {
+            previous.execSQL("CREATE TABLE grants (service TEXT NOT NULL, caller TEXT NOT NULL, issued INTEGER NOT NULL,"
                     + " watermark INTEGER NOT NULL, approved INTEGER NOT NULL, scopes TEXT NOT NULL,"
                     + " PRIMARY KEY(service, caller), CHECK(0 <= watermark AND watermark <= issued),"
                     + " CHECK(approved = 0 OR (watermark < approved AND approved <= issued)))");
-            v1.execSQL("INSERT INTO grants VALUES(?,?,?,?,?,?)", new Object[]{notes,
+            previous.execSQL("INSERT INTO grants VALUES(?,?,?,?,?,?)", new Object[]{notes,
                     "17231:example.first:120000:" + signer, 12, 7, 10, scopes});
-            v1.execSQL("INSERT INTO grants VALUES(?,?,?,?,?,?)", new Object[]{notes,
+            previous.execSQL("INSERT INTO grants VALUES(?,?,?,?,?,?)", new Object[]{notes,
                     "17232:example.second:120000:" + signer, 8, 8, 0, "{}"});
-            v1.setVersion(1);
+            if (version == 2) {
+                previous.execSQL("CREATE TABLE jobs (reference TEXT PRIMARY KEY NOT NULL, service TEXT NOT NULL,"
+                        + " job TEXT NOT NULL, caller_uid INTEGER NOT NULL, caller TEXT NOT NULL,"
+                        + " revision INTEGER NOT NULL CHECK(revision > 0), tool TEXT NOT NULL,"
+                        + " fingerprint TEXT NOT NULL, UNIQUE(service, job))");
+                previous.execSQL("INSERT INTO jobs VALUES(?,?,?,?,?,?,?,?)", new Object[]{reference, notes,
+                        "existing-job", caller.uid, "17231:example.first:120000:" + signer, 10, "read",
+                        new JSONObject(scopes).getString("read")});
+            }
+            previous.setVersion(version);
         }
         List<McpApproval> active = McpProviderService.approvedClients(app, UpgradedNotes.class);
-        assertEquals(2, grants.getReadableDatabase().getVersion());
+        assertEquals(3, grants.getReadableDatabase().getVersion());
         assertEquals(1, active.size());
         assertEquals(caller.packageName, active.get(0).packageName);
         assertEquals(10, active.get(0).approvedRevision);
@@ -160,6 +183,7 @@ public class ProviderApprovalInventoryTest extends ProviderTestFixture {
         try {
             IAndroidMcpProvider node = IAndroidMcpProvider.Stub.asInterface(
                     owner.get().onBind(new Intent(McpProviderService.ACTION)));
+            if (version == 2) McpProviderService.requireJobAccess(app, UpgradedNotes.class, "existing-job", reference);
             ShadowBinder.setCallingUid(caller.uid);
             Reply reply = new Reply();
             node.rpc(request("tools/call", params().put("name", "read")), reply);

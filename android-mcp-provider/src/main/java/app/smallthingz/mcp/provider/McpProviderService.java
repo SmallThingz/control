@@ -27,7 +27,7 @@ import java.util.concurrent.TimeUnit;
 /** Subclass and register explicit tools. The SDK authenticates all five Binder methods. */
 public abstract class McpProviderService extends Service {
     public static final String ACTION = "app.smallthingz.mcp.android.BIND_PROVIDER_V1";
-    static final String TOKEN = "app.smallthingz.mcp.provider.consent";
+    static final String CONSENT_SCHEME = "android-mcp-consent";
     private static final int OK = 0, CONSENT_REQUIRED = 1, DENIED = 2, UNAVAILABLE = 3;
     private static final long TIMEOUT_MS = 5000;
     // Component names and idle executors survive Service recreation, without retaining a Context.
@@ -112,6 +112,10 @@ public abstract class McpProviderService extends Service {
         });
     }
 
+    static Map<String, String> consentCatalog(String service) {
+        return CATALOGS.get(service);
+    }
+
     /** Revalidate the original approval immediately before each background-job effect. */
     public static void requireJobAccess(Context context, Class<? extends McpProviderService> serviceClass,
                                         String jobId, String reference) {
@@ -182,13 +186,9 @@ public abstract class McpProviderService extends Service {
             throw new IllegalStateException("The private SDK consent activity must run in the provider service process");
         Grants.Pending p = grants.issue(service, component.getClassName(), caller, tools.values());
         Intent intent = new Intent().setComponent(component)
-                .setData(new Uri.Builder().scheme("android-mcp-consent").authority(getPackageName())
-                        .appendPath(p.token).build())
-                .putExtra(TOKEN, p.token);
-        try {
-            return PendingIntent.getActivity(this, 0, intent,
-                    PendingIntent.FLAG_ONE_SHOT | PendingIntent.FLAG_IMMUTABLE);
-        } catch (RuntimeException failure) { grants.cancel(p); throw failure; }
+                .setData(new Uri.Builder().scheme(CONSENT_SCHEME).authority(getPackageName())
+                        .appendPath(p.service).appendPath(p.caller.key()).appendPath(Long.toString(p.revision)).build());
+        return PendingIntent.getActivity(this, 0, intent, PendingIntent.FLAG_IMMUTABLE);
     }
 
     private void rpc(McpCaller caller, Grants.State captured, long deadline, String input, IAndroidMcpCallback cb) {

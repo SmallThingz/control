@@ -80,7 +80,7 @@ class PhoneProviderConsentFlowTest {
 
     @Test @Config(sdk = [34, 36]) fun onlyTheExactLocalReviewContributesSenderOptions() {
         for (reviewed in listOf(false, true)) Fixture().use { f ->
-            val stale = PhoneIntegrationOffer(f.original.action, f.original.provider, f.original.expiresAt)
+            val stale = PhoneIntegrationOffer(f.original.action, f.original.provider)
             f.refresh(stale)
             assertEquals(0, f.claims)
             f.refresh(f.original.takeIf { reviewed })
@@ -173,6 +173,54 @@ class PhoneProviderConsentFlowTest {
         }
     }
 
+    @Test fun longPausedConsentResultCommitsOnceAfterFocusedRefresh() = Fixture().use { f ->
+        f.refresh()
+        f.drain()
+        val (sender, code) = f.host.launches.single()
+        assertEquals(f.client.consent.intentSender, sender)
+        f.controller.windowFocusChanged(false)
+        f.visible = false
+        f.owner.pause()
+        f.controller.pause()
+        try {
+            assertFalse(f.host.hasWindowFocus())
+            shadowOf(Looper.getMainLooper()).idleFor(24, TimeUnit.HOURS)
+            f.client.granted = true
+            assertTrue(f.owner.onActivityResult(code, Activity.RESULT_OK))
+            f.refresh()
+            f.drain()
+            assertEquals(0, f.client.commits)
+            assertEquals(0, f.client.saves)
+            assertEquals(0, f.client.retirements)
+            assertTrue(f.receipts.isEmpty())
+        } finally {
+            f.controller.resume().visible().windowFocusChanged(false)
+            f.visible = true
+        }
+        assertFalse(f.host.hasWindowFocus())
+        f.refresh()
+        f.drain()
+        assertEquals(0, f.client.commits)
+        assertTrue(f.receipts.isEmpty())
+        f.controller.windowFocusChanged(true)
+        assertTrue(f.host.hasWindowFocus())
+        f.drain()
+        assertEquals(0, f.client.commits)
+        f.refresh()
+        f.drain()
+        assertEquals(listOf<String?>(null), f.receipts)
+        assertTrue(f.owner.onActivityResult(code, Activity.RESULT_OK))
+        f.refresh()
+        f.drain()
+        assertEquals(1, f.claims)
+        assertEquals(1, f.holds)
+        assertEquals(1, f.host.launches.size)
+        assertEquals(1, f.client.commits)
+        assertEquals(1, f.client.saves)
+        assertEquals(1, f.client.retirements)
+        assertEquals(listOf<String?>(null), f.receipts)
+    }
+
     @Test fun cancelledProviderConsentRejectsLateSuccessWithoutOptIn() = Fixture().use { f ->
         f.refresh()
         f.drain()
@@ -224,12 +272,42 @@ class PhoneProviderConsentFlowTest {
         assertEquals(listOf("provider_disabled"), f.receipts)
     }
 
+    @Test fun delayedEnableClaimAfterCancelIsRejectedOnceAndNextClaimSurvivesPause() = Fixture().use { f ->
+        lateinit var cancelledClaim: PhoneProviderConsentPreparation
+        f.owner.refresh(f.original) { _, prepare -> cancelledClaim = prepare }
+        f.owner.cancel()
+        repeat(2) {
+            cancelledClaim({ true }, { fail("Cancelled claim held provider consent") }) { f.receipts += it }
+        }
+        f.drain()
+        assertEquals(listOf("provider_forbidden"), f.receipts)
+        assertEquals(0, f.client.verifications)
+        assertEquals(0, f.client.preparations)
+        assertTrue(f.host.launches.isEmpty())
+
+        val next = PhoneIntegrationOffer(f.original.action.copy(id = "abcdef0123456789abcdef0123456789"),
+            f.original.provider)
+        lateinit var nextClaim: PhoneProviderConsentPreparation
+        f.owner.refresh(next) { _, prepare -> nextClaim = prepare }
+        f.owner.pause()
+        nextClaim({ true }, { f.holds++ }) { f.receipts += it }
+        f.drain()
+        val (sender, code) = f.host.launches.single()
+        assertEquals(f.client.consent.intentSender, sender)
+        assertEquals(1, f.holds)
+        f.client.granted = true
+        assertTrue(f.owner.onActivityResult(code, Activity.RESULT_OK))
+        f.drain()
+        assertEquals(1, f.client.saves)
+        assertEquals(listOf("provider_forbidden", null), f.receipts)
+    }
+
     @Test fun staleDisableClaimCannotOpenDialogAfterHostRecovers() {
         for (withdraw in listOf("pause", "focus", "cancel", "close")) Fixture().use { f ->
             val provider = f.client.integration
             val offer = PhoneIntegrationOffer(f.original.action.copy(providerRequest =
                 PhoneMcpProviderRequest.RequestDisable(provider.id, routeRef)),
-                provider, Long.MAX_VALUE)
+                provider)
             lateinit var claimed: PhoneProviderConsentPreparation
             f.owner.refresh(offer) { _, prepare -> claimed = prepare }
             when (withdraw) {
@@ -276,7 +354,7 @@ class PhoneProviderConsentFlowTest {
         controller.windowFocusChanged(true)
         val provider = client.integration
         val selected = PhoneIntegrationOffer(original.action.copy(providerRequest =
-            PhoneMcpProviderRequest.RequestDisable(provider.id, routeRef)), provider, Long.MAX_VALUE)
+            PhoneMcpProviderRequest.RequestDisable(provider.id, routeRef)), provider)
         owner.refresh(selected) { _, prepare -> prepare({ allowed }, { holds++ }) { receipts += it } }
         assertFalse(owner.respondAsAgent(selected, true))
         val dialog = requireNotNull(ShadowDialog.getLatestDialog())
@@ -393,8 +471,8 @@ class PhoneProviderConsentFlowTest {
         assertTrue(f.client.disables.isEmpty())
     }
 
-    @Test fun renderedApprovalWithdrawsOnLockFocusPauseCancelCloseOrExpiredClaim() {
-        for (loss in listOf("focus", "pause", "cancel", "close", "lock", "expiry")) Fixture().use { f ->
+    @Test fun renderedApprovalWithdrawsOnLockFocusPauseCancelCloseOrLostAdmission() {
+        for (loss in listOf("focus", "pause", "cancel", "close", "lock", "admission")) Fixture().use { f ->
             val dialog = f.showDisable()
             val allow = dialog.button("Allow")
             when (loss) {
@@ -406,7 +484,7 @@ class PhoneProviderConsentFlowTest {
                     shadowOf(requireNotNull(f.host.getSystemService(KeyguardManager::class.java))).setIsDeviceLocked(true)
                     allow.performClick()
                 }
-                "expiry" -> { f.allowed = false; allow.performClick() }
+                "admission" -> { f.allowed = false; allow.performClick() }
             }
             assertFalse(allow.performAccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK, null))
             allow.performClick()
@@ -428,7 +506,7 @@ class PhoneProviderConsentFlowTest {
         val original = PhoneIntegrationOffer(
             PhoneAction("0123456789abcdef0123456789abcdef", "android", "mcp_provider",
                 providerRequest = PhoneMcpProviderRequest.RequestEnable(client.integration.id)),
-            client.integration, Long.MAX_VALUE, 1L,
+            client.integration, 1L,
         )
         var offer: PhoneIntegrationOffer? = original
         val receipts = mutableListOf<String?>()

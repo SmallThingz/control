@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.content.ComponentName;
 import android.content.Intent;
 import android.database.sqlite.SQLiteDatabase;
+import android.os.Binder;
 import android.view.View;
 import android.widget.Button;
 import app.smallthingz.mcp.android.v1.IAndroidMcpProvider;
@@ -23,54 +24,65 @@ public class ProviderGrantTest extends ProviderTestFixture {
 
     @Test public void replacementSurvivesReplayedCutoffAcrossSeparateServiceAndCallerPartitions() throws Exception {
         McpCaller other = installCaller("example.second", 17232);
-        for (String service : new String[]{"first", "second"}) {
+        String first = notesService();
+        String second = initialize(ProviderApprovalInventoryTest.OtherNotes.class, Collections.singleton(read));
+        for (String service : new String[]{first, second}) {
             for (McpCaller who : new McpCaller[]{caller, other}) {
                 assertEquals(1, approve(service, who, read).revision);
             }
         }
 
-        Grants.Pending replacement = issue("first", caller, Collections.singleton(read));
+        Grants.Pending replacement = issue(first, caller, Collections.singleton(read));
         assertEquals(2, replacement.revision);
-        assertEquals(1, grants.revoke("first", caller, 1L).watermark);
-        assertFalse(grants.revoke("first", caller, 1L).permits(read));
+        assertEquals(1, grants.revoke(first, caller, 1L).watermark);
+        assertFalse(grants.revoke(first, caller, 1L).permits(read));
         grants.approve(replacement, Collections.singleton(read.name), app);
-        Grants.State replayed = grants.revoke("first", caller, 1L);
+        Grants.State replayed = grants.revoke(first, caller, 1L);
         assertEquals(2, replayed.approved);
         assertTrue(replayed.permits(read));
 
-        assertTrue(grants.read("first", other).permits(read));
-        assertEquals(0, grants.read("first", other).watermark);
-        grants.revokeAll("first");
-        assertFalse(grants.read("first", caller).permits(read));
-        assertFalse(grants.read("first", other).permits(read));
-        assertTrue(grants.read("second", caller).permits(read));
-        assertTrue(grants.read("second", other).permits(read));
-        assertEquals(1, grants.read("second", caller).issued);
+        assertTrue(grants.read(first, other).permits(read));
+        assertEquals(0, grants.read(first, other).watermark);
+        grants.revokeAll(first);
+        assertFalse(grants.read(first, caller).permits(read));
+        assertFalse(grants.read(first, other).permits(read));
+        assertTrue(grants.read(second, caller).permits(read));
+        assertTrue(grants.read(second, other).permits(read));
+        assertEquals(1, grants.read(second, caller).issued);
     }
 
-    @Test public void processLossDropsOnlyPendingAuthorityAndKeepsApprovedScopesAndWatermark() throws Exception {
-        approve("durable", caller, read);
-        approve("revoked", caller, read);
-        grants.revoke("revoked", caller, 1L);
-        Grants.Pending lost = issue("durable", caller, Collections.singleton(read));
-        forgetProcess();
-        grants = Grants.get(app);
-        assertEquals(1, grants.read("durable", caller).approved);
-        assertTrue(grants.read("durable", caller).permits(read));
-        assertEquals(1, grants.read("revoked", caller).watermark);
-        assertFalse(grants.read("revoked", caller).permits(read));
-        assertThrows(SecurityException.class, () -> grants.approve(lost, Collections.singleton(read.name), app));
-        assertEquals(lost.revision + 1, issue("durable", caller, Collections.singleton(read)).revision);
+    @Test public void dismissedRequestCanBeOpenedAfterStoreRecreationAndApproved() throws Exception {
+        String service = notesService();
+        Grants.Pending pending = issue(service, caller, Collections.singleton(read));
+        ActivityController<McpConsentActivity> first = showConsent(pending);
+        first.get().finish();
+        first.pause().stop().destroy();
+        reopenStore();
+        assertFalse(grants.read(service, caller).permits(read));
+        assertThrows(SecurityException.class, () -> current(pending));
+        ServiceController<Notes> serviceOwner = Robolectric.buildService(Notes.class).create();
+        connectConsentActivity(new ComponentName(app, Notes.class),
+                serviceOwner.get().onBind(new Intent(McpProviderService.ACTION)));
+        ActivityController<McpConsentActivity> restored = showConsent(pending);
+        try {
+            press(restored.get(), R.string.mcp_consent_allow);
+            assertEquals(Activity.RESULT_OK, shadowOf(restored.get()).getResultCode());
+        } finally {
+            restored.pause().stop().destroy();
+            serviceOwner.destroy();
+        }
+        assertTrue(grants.read(service, caller).permits(read));
+        assertThrows(SecurityException.class, () -> current(pending));
     }
 
     private String notesService() {
         ComponentName id = new ComponentName(app, Notes.class);
-        shadowOf(app.getPackageManager()).addServiceIfNotPresent(id);
-        return id.flattenToString();
+        connectConsentActivity(id, new Binder());
+        return initialize(Notes.class, Collections.singleton(read));
     }
 
     private ActivityController<McpConsentActivity> showConsent(Grants.Pending pending) {
-        Intent intent = new Intent(app, McpConsentActivity.class).putExtra(McpProviderService.TOKEN, pending.token);
+        Intent intent = consentIntent(pending);
         return Robolectric.buildActivity(McpConsentActivity.class, intent).setup().visible().windowFocusChanged(true);
     }
 
@@ -91,12 +103,13 @@ public class ProviderGrantTest extends ProviderTestFixture {
         ActivityController<McpConsentActivity> ui = showConsent(p);
         try {
             ui.recreate().windowFocusChanged(true);
-            assertSame(p, grants.current(p.token, p.activity, app));
+            assertSameOffer(p, current(p));
             press(ui.get(), R.string.mcp_consent_deny);
+            assertThrows(SecurityException.class, () -> current(p));
             assertTrue(ui.get().isFinishing());
             assertEquals(Activity.RESULT_CANCELED, shadowOf(ui.get()).getResultCode());
         } finally { ui.pause().stop().destroy(); }
-        assertThrows(SecurityException.class, () -> grants.current(p.token, p.activity, app));
+        assertThrows(SecurityException.class, () -> current(p));
         assertTrue(grants.read(service, caller).permits(read));
         assertEquals(1, grants.read(service, caller).approved);
     }
@@ -144,7 +157,7 @@ public class ProviderGrantTest extends ProviderTestFixture {
     }
 
     @Test public void failedRevokeCommitNeverAcknowledgesBinderSuccess() throws Exception {
-        String serviceName = new ComponentName(app, Notes.class).flattenToString();
+        String serviceName = notesService();
         approve(serviceName, caller, read);
         ServiceController<Notes> service = Robolectric.buildService(Notes.class).create();
         int previous = android.os.Binder.getCallingUid();

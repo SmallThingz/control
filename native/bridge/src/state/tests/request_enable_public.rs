@@ -111,9 +111,13 @@ impl Enable {
         );
         assert_eq!(
             offer["provider_consent_offer"].as_object().unwrap().len(),
-            2
+            1
         );
-        assert_eq!(offer["provider_consent_offer"]["remaining_ms"], 120_000);
+        assert!(
+            offer["provider_consent_offer"]
+                .get("remaining_ms")
+                .is_none()
+        );
         assert!(offer.get("integration_offer").is_none());
         assert!(offer["request"].is_null());
         this
@@ -169,11 +173,10 @@ impl Enable {
 }
 
 #[tokio::test(flavor = "current_thread")]
-async fn request_enable_public_valid_completion_is_accepted_before_the_deadline() {
+async fn request_enable_public_valid_completion_is_accepted() {
     let e = Enable::new(true).await;
     e.renew_until(219);
-    // Positive control: the identical report rejected after expiry is valid
-    // through the same public phone handler immediately before the boundary.
+    // A genuine provider decision completes the original claimed request.
     let result = enabled_result(&e.issued["id"]);
     assert_eq!(
         e.endpoint("result", result.clone()).await.unwrap(),
@@ -277,7 +280,7 @@ async fn request_enable_rejects_removed_arguments_before_replay_and_preserves_co
 }
 
 #[tokio::test(flavor = "current_thread")]
-async fn request_enable_offer_shares_poll_and_claim_returns_original_remaining_time() {
+async fn request_enable_offer_shares_poll_and_claim_has_no_consent_deadline() {
     let e = Enable::pending().await;
     let discovery = apps(&e.owner, "discover", json!({})).await.unwrap();
     e.renew_until(219);
@@ -287,12 +290,12 @@ async fn request_enable_offer_shares_poll_and_claim_returns_original_remaining_t
         poll["provider_consent_offer"]["request"]["id"],
         e.issued["id"]
     );
-    assert_eq!(poll["provider_consent_offer"]["remaining_ms"], 1_000);
+    assert!(poll["provider_consent_offer"].get("remaining_ms").is_none());
     assert_eq!(
         e.endpoint("claim", json!({"id":e.issued["id"]}))
             .await
             .unwrap(),
-        json!({"ok":true,"remaining_ms":1_000})
+        json!({"ok":true})
     );
     assert_eq!(
         e.endpoint("claim", json!({"id":e.issued["id"]})).await,
@@ -332,29 +335,38 @@ async fn request_enable_public_cancel_proof_only_cancels_before_claim() {
 }
 
 #[tokio::test(flavor = "current_thread")]
-async fn request_enable_public_deadline_rejects_late_claim_and_result() {
+async fn request_enable_public_day_old_consent_accepts_claim_and_result() {
     for claimed in [false, true] {
         let e = Enable::new(claimed).await;
-        e.renew_until(219);
+        e.renew_until(86_500);
+        assert_eq!(
+            e.receipt().await["outcome"],
+            if claimed {
+                "claimed"
+            } else {
+                "awaiting_provider_consent"
+            }
+        );
         if !claimed {
             let poll = e.endpoint("poll", json!({})).await.unwrap();
-            assert_eq!(poll["provider_consent_offer"]["remaining_ms"], 1_000);
+            assert_eq!(
+                poll["provider_consent_offer"]["request"]["id"],
+                e.issued["id"]
+            );
+            assert!(poll["provider_consent_offer"].get("remaining_ms").is_none());
+            assert_eq!(
+                e.endpoint("claim", json!({"id":e.issued["id"]}))
+                    .await
+                    .unwrap(),
+                json!({"ok":true})
+            );
         }
-        BOOT_SECONDS.set(Some(220));
-        let terminal = e.terminal(claimed, "expired");
-        assert_eq!(e.receipt().await, terminal);
+        let result = enabled_result(&e.issued["id"]);
         assert_eq!(
-            tool(
-                &e.other,
-                "job",
-                json!({"id":e.issued["id"],
-                "receipt_proof":e.issued["receipt_proof"]})
-            )
-            .await
-            .unwrap(),
-            terminal
+            e.endpoint("result", result.clone()).await.unwrap(),
+            json!({"ok":true})
         );
-        e.reject_late_completion(StatusCode::CONFLICT).await;
+        assert_eq!(e.receipt().await, result);
         assert_eq!(
             e.endpoint("poll", json!({})).await.unwrap(),
             json!({"request":null})
@@ -363,12 +375,10 @@ async fn request_enable_public_deadline_rejects_late_claim_and_result() {
 }
 
 #[tokio::test(flavor = "current_thread")]
-async fn request_enable_public_reused_keys_do_not_renew_the_request_deadline() {
+async fn request_enable_public_reused_keys_preserve_one_pending_request() {
     for claimed in [false, true] {
         let e = Enable::new(claimed).await;
         e.renew_until(219);
-        // Same-key replay recovers its historical submission, while a new key
-        // for the same owner/provider coalesces onto the pending consent.
         assert_eq!(
             apps(&e.owner, "request_enable", e.input.clone())
                 .await
@@ -382,41 +392,39 @@ async fn request_enable_public_reused_keys_do_not_renew_the_request_deadline() {
         submission_only(&reused);
         assert_eq!(reused["id"], e.issued["id"]);
         assert_eq!(reused["receipt_proof"], e.issued["receipt_proof"]);
-        assert_eq!(
-            reused["outcome"],
-            if claimed {
-                "claimed"
-            } else {
-                "awaiting_provider_consent"
-            }
-        );
+        let outcome = if claimed {
+            "claimed"
+        } else {
+            "awaiting_provider_consent"
+        };
+        assert_eq!(reused["outcome"], outcome);
         if claimed {
             assert!(reused.get("cancel_proof").is_none());
         }
-
         BOOT_SECONDS.set(Some(220));
-        // Replay itself must enter the public expiry gate. A cached reply is
-        // historical, not evidence that the job is still active or enabled.
         assert_eq!(
             apps(&e.owner, "request_enable", second_input)
                 .await
                 .unwrap(),
             reused
         );
-        let terminal = e.terminal(claimed, "expired");
-        assert_eq!(e.receipt().await, terminal);
+        assert_eq!(e.receipt().await["outcome"], outcome);
         assert_eq!(
             apps(&e.owner, "request_enable", e.input.clone())
                 .await
                 .unwrap(),
             e.issued
         );
-        e.reject_late_completion(StatusCode::CONFLICT).await;
-        assert_eq!(
-            e.endpoint("poll", json!({})).await.unwrap(),
-            json!({"request":null})
-        );
-        assert_eq!(e.receipt().await, terminal);
+        assert_eq!(e.hub.lock().unwrap().jobs.len(), 1);
+        let poll = e.endpoint("poll", json!({})).await.unwrap();
+        if claimed {
+            assert!(poll.get("provider_consent_offer").is_none());
+        } else {
+            assert_eq!(
+                poll["provider_consent_offer"]["request"]["id"],
+                e.issued["id"]
+            );
+        }
     }
 }
 
@@ -432,8 +440,20 @@ async fn request_enable_public_reused_key_cannot_extend_proofs_or_authorize_a_re
         submission_only(&reused);
         assert_eq!(reused["id"], e.issued["id"]);
         assert_eq!(reused["receipt_proof"], e.issued["receipt_proof"]);
-        e.renew_until(399); // original key/proofs still valid; job already terminal
-        let terminal = e.terminal(claimed, "expired");
+        // End this request explicitly; receipt proofs must still age out independently.
+        let terminal =
+            json!({"id":e.issued["id"],"outcome":if claimed { "denied" } else { "cancelled" }});
+        if claimed {
+            e.endpoint("result", terminal.clone()).await.unwrap();
+        } else {
+            assert_eq!(
+                tool(&e.owner, "job", json!({"id":e.issued["id"],"op":"cancel"}))
+                    .await
+                    .unwrap(),
+                terminal
+            );
+        }
+        e.renew_until(399); // Original receipt proofs remain valid for this terminal result.
         assert_eq!(
             tool(
                 &e.other,
