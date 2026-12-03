@@ -58,6 +58,7 @@ import org.robolectric.shadows.ShadowApplication;
 import org.robolectric.shadows.ShadowLooper;
 import org.robolectric.util.ReflectionHelpers;
 import smallthingz.ui.components.NativeMaterialButtonView;
+import smallthingz.ui.reverb.ReverbBrowserPanelSettingRow;
 import static dev.aicore.app.phone.browser.PersonalAppsRepositoryPreviewHostTest.consumePreview;
 import static dev.aicore.app.phone.browser.PersonalAppsRepositoryPreviewHostTest.git;
 import static org.junit.Assert.*;
@@ -153,18 +154,24 @@ public class ControlNativeAppsImportHostTest {
         assertTrue(store.list().isEmpty());
 
         Intent listIntent = new Intent(app, BrowserAppsActivity.class);
+        // API 36 ViewRoot sends display touch mode through IWindowManager. Robolectric 4.18.1
+        // only propagates it from the older IWindowSession into its add-window mode flag.
+        // Establish keyboard input before all windows, without later focus/mode repair.
+        androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().setInTouchMode(false);
+        assertFalse(org.robolectric.shadows.ShadowWindowManagerGlobal.getInTouchMode());
         process(app, ":browser_apps");
         ActivityController<BrowserAppsActivity> caller = Robolectric.buildActivity(BrowserAppsActivity.class, listIntent)
             .setup().visible().windowFocusChanged(true);
         ActivityController<PluginDetailActivity> child = null;
         try {
             View callerWindow = caller.get().getWindow().getDecorView();
-            View row = await(callerWindow, () -> action(callerWindow, "Caffeine"), "native source row");
-            reachByKeyboard(callerWindow, row);
+            await(callerWindow, () -> nativeRow(callerWindow, "Caffeine"), "native source row");
+            reachNativeRowByKeyboard(callerWindow, "Caffeine");
             capture(callerWindow, "01-native-source-row");
             key(callerWindow, KeyEvent.KEYCODE_ENTER);
             BrowserAppsActivity launchingCaller = caller.get();
             var launch = await(callerWindow, () -> Shadows.shadowOf(launchingCaller).getNextStartedActivityForResult(), "native review Intent");
+            traceReturnFocus(launchingCaller, "launched");
             assertEquals(new ComponentName(app, PluginDetailActivity.class), launch.intent.getComponent());
             assertEquals(0, launch.intent.getFlags() & Intent.FLAG_ACTIVITY_NEW_TASK);
             assertTrue((launch.intent.getFlags() & Intent.FLAG_GRANT_READ_URI_PERMISSION) != 0);
@@ -191,7 +198,9 @@ public class ControlNativeAppsImportHostTest {
             process(app, ":browser_apps");
             Bundle saved = new Bundle();
             caller.saveInstanceState(saved).destroy();
+            System.out.println("savedNativeReturnSlug=" + saved.getString("browser_apps_native_return_slug"));
             caller = Robolectric.buildActivity(BrowserAppsActivity.class, listIntent).create(saved);
+            traceReturnFocus(caller.get(), "recreated");
             assertTrue(Files.isRegularFile(archive));
             assertEquals(archive, repository.reviewArchive(lease).toPath());
             assertArchive(app, uri);
@@ -207,10 +216,13 @@ public class ControlNativeAppsImportHostTest {
             caller.get().onActivityResult(launch.requestCode, Activity.RESULT_CANCELED, null);
             caller.start().resume().visible().windowFocusChanged(true);
             View restoredWindow = caller.get().getWindow().getDecorView();
-            View restored = await(restoredWindow, () -> {
-                View candidate = action(restoredWindow, "Caffeine");
-                return candidate != null && candidate.isFocused() ? candidate : null;
-            }, "exact invoking row focus");
+            View restored;
+            try {
+                restored = await(restoredWindow, () -> {
+                    View candidate = nativeRow(restoredWindow, "Caffeine");
+                    return candidate != null && candidate.isFocused() ? candidate : null;
+                }, "exact invoking row focus");
+            } finally { traceReturnFocus(caller.get(), "returned"); }
             assertSame(restored, restoredWindow.findFocus());
             fullyVisible(restored);
             capture(restoredWindow, "03-caller-back-focus");
@@ -228,6 +240,7 @@ public class ControlNativeAppsImportHostTest {
             process(app, ":browser_apps");
             caller.close();
             process(app, "");
+            androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().setInTouchMode(true);
         }
     }
 
@@ -235,6 +248,19 @@ public class ControlNativeAppsImportHostTest {
         String resource = type.getName().replace('.', '/') + ".class";
         assertEquals(Path.of(System.getProperty(property), resource).toRealPath(),
             Path.of(type.getResource("/" + resource).toURI()).toRealPath());
+    }
+
+    private static void traceReturnFocus(BrowserAppsActivity activity, String phase) {
+        Object pending = ReflectionHelpers.getField(activity, "nativeFocusReturn");
+        View window = activity.getWindow().getDecorView();
+        System.out.println("nativeFocusPhase=" + phase + "; pending=" + (pending != null)
+            + "; launched=" + ReflectionHelpers.getField(activity, "nativeReviewLaunched")
+            + "; resumed=" + ReflectionHelpers.getField(activity, "resumed")
+            + "; windowFocus=" + window.hasWindowFocus() + "; touch=" + window.isInTouchMode()
+            + "; actual=" + window.findFocus()
+            + (pending == null ? "" : "; handedOff=" + ReflectionHelpers.getField(pending, "handedOff")
+                + "; fallback=" + ReflectionHelpers.getField(pending, "fallback")
+                + "; target=" + ReflectionHelpers.getField(pending, "target")));
     }
 
     private static void assertArchive(Application app, Uri uri) throws Exception {
@@ -264,11 +290,34 @@ public class ControlNativeAppsImportHostTest {
         return null;
     }
 
-    private static void reachByKeyboard(View window, View target) throws Exception {
-        for (int count = 0; count < 24 && window.findFocus() != target; count++) key(window, KeyEvent.KEYCODE_TAB);
-        assertSame(target, window.findFocus());
-        assertFalse(target.isInTouchMode());
-        fullyVisible(target);
+    private static View nativeRow(View view, String title) {
+        if (view instanceof ReverbBrowserPanelSettingRow row && title.contentEquals(row.getTitleView().getText())
+                && row.isAttachedToWindow() && row.isEnabled() && row.isClickable() && row.isFocusable()) return row;
+        if (view instanceof ViewGroup group) for (int i = 0; i < group.getChildCount(); i++) {
+            View found = nativeRow(group.getChildAt(i), title); if (found != null) return found;
+        }
+        return null;
+    }
+
+    private static void reachNativeRowByKeyboard(View window, String title) throws Exception {
+        View previous = nativeRow(window, title);
+        for (int count = 0; count <= 24; count++) {
+            View target = nativeRow(window, title);
+            if (target != previous) {
+                System.out.println("nativeRowReplacedDuringLoad=true; priorAttached=" + (previous != null && previous.isAttachedToWindow()));
+                previous = target;
+            }
+            if (target != null && window.findFocus() == target) {
+                assertTrue(target.isFocused());
+                assertFalse(target.isInTouchMode());
+                fullyVisible(target);
+                return;
+            }
+            if (count < 24) key(window, KeyEvent.KEYCODE_TAB);
+        }
+        capture(window, "failure-native-row-keyboard");
+        throw new AssertionError("Tab did not reach live native row; target=" + nativeRow(window, title)
+            + "; focus=" + window.findFocus());
     }
 
     private static void key(View window, int code) throws Exception {
