@@ -48,6 +48,7 @@ class BrowserAppsActivity : Activity() {
     private var bootRevision: String? = null
     private var backendReady = false
     private var backendError: String? = null
+    private var bootApprovalFailedRevision: String? = null
     private lateinit var style: PhoneStyle
     private lateinit var host: FrameLayout
     private var list: ReverbBrowserPanelSettings? = null
@@ -55,6 +56,17 @@ class BrowserAppsActivity : Activity() {
     private var returningId: String? = null
     private var listNotice: Int? = null
     private var expectedInstallation: String? = null
+    // A refresh invalidates a read, not the user's still-current launch. Once reviewed,
+    // the launch is bound to that exact snapshot until dispatch or cancellation.
+    private class BackendLaunch(val id: String, val origin: String) {
+        var snapshot: BrowserAppSnapshot? = null
+        var confirmed = false
+        var savingApproval = false
+        var savedApproval = false
+        var waitingForFocus = false
+        var dialog: NativePermissionDialog? = null
+    }
+    private var pendingBackendLaunch: BackendLaunch? = null
     private class Viewer(val pane: View, val heading: ParagraphView, val host: FrameLayout)
     private class Displayed(var snapshot: BrowserAppSnapshot, val page: WebView?, val admitted: AtomicBoolean,
         val viewer: Viewer, val drawing: DrawingAppPage? = null)
@@ -85,6 +97,7 @@ class BrowserAppsActivity : Activity() {
 
     private fun exitApps() {
         resumed = false
+        clearBackendLaunch()
         generation++
         closeBackend()
         if (::host.isInitialized) {
@@ -158,8 +171,17 @@ class BrowserAppsActivity : Activity() {
         if (id == null) reloadList() else readApp(id)
     }
 
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus && resumed && pendingBackendLaunch?.waitingForFocus == true) {
+            pendingBackendLaunch?.waitingForFocus = false
+            readVisibleRoute()
+        }
+    }
+
     override fun onPause() {
         resumed = false
+        clearBackendLaunch()
         if (::host.isInitialized) observer.close()
         if (!backendReady) closeBackend()
         generation++
@@ -171,8 +193,8 @@ class BrowserAppsActivity : Activity() {
         super.onPause()
     }
 
-    private fun suspendDocument() {
-        closeExternalDialog()
+    private fun suspendDocument(keepBackendConfirmation: Boolean = false) {
+        if (!keepBackendConfirmation || externalDialog !== pendingBackendLaunch?.dialog) closeExternalDialog()
         displayed?.let { current ->
             if (current.admitted.getAndSet(false)) {
                 current.page?.visibility = View.INVISIBLE
@@ -200,6 +222,7 @@ class BrowserAppsActivity : Activity() {
     override fun onBackPressed() = navigateBack()
 
     private fun navigateBack() {
+        clearBackendLaunch()
         val id = selectedId
         if (id == null) {
             finish()
@@ -217,6 +240,8 @@ class BrowserAppsActivity : Activity() {
 
     private fun reloadList() {
         if (!resumed || !appsAvailable()) return
+        clearBackendLaunch()
+        bootApprovalFailedRevision = null
         observer.show(null)
         closeBackend()
         val ticket = ++generation
@@ -312,18 +337,21 @@ class BrowserAppsActivity : Activity() {
     }
 
     private fun openApp(entry: BrowserAppSummary) {
+        clearBackendLaunch()
+        bootApprovalFailedRevision = null
         selectedId = entry.id
         expectedInstallation = entry.originId
+        pendingBackendLaunch = BackendLaunch(entry.id, entry.originId)
         failedRevision = null
         listNotice = null
         showViewerStatus(entry.title, R.string.browser_apps_loading_site)
-        readApp(entry.id, explicitOpen = true)
+        readApp(entry.id)
     }
 
-    private fun readApp(id: String, explicitOpen: Boolean = false, confirmed: BrowserAppSnapshot? = null) {
+    private fun readApp(id: String) {
         if (!resumed || !appsAvailable()) return
         observer.show(id)
-        suspendDocument()
+        suspendDocument(keepBackendConfirmation = true)
         val ticket = ++generation
         val canAttach = backend == null && bootAttachment == null
         worker.execute {
@@ -343,43 +371,76 @@ class BrowserAppsActivity : Activity() {
                 result.fold({ record ->
                     val app = record?.app
                     val script = app?.startScript
+                    val unlocked = phoneActionUnlocked()
+                    if (!unlocked) clearBackendLaunch()
+                    pendingBackendLaunch?.let { launch ->
+                        if (launch.id != id || launch.origin != expectedInstallation ||
+                            app?.originId != launch.origin || script == null ||
+                            (launch.snapshot != null && launch.snapshot?.revision != record?.revision)) {
+                            clearBackendLaunch()
+                        } else if (launch.snapshot == null) {
+                            launch.snapshot = record
+                        }
+                    }
                     if (attachment != null) {
-                        if (record != null && app?.originId == expectedInstallation && phoneActionUnlocked()) {
+                        if (record != null && app?.originId == expectedInstallation && unlocked) {
+                            clearBackendLaunch()
                             attachBootBackend(record, attachment)
                             return@runOnUiThread
                         }
                         attachment.close()
                     }
-                    if (bootAttachment == null && (explicitOpen || confirmed != null) && app != null && script != null &&
-                        app.originId == expectedInstallation && hasWindowFocus() && phoneActionUnlocked()) {
+                    val launch = pendingBackendLaunch
+                    val confirming = launch?.dialog?.let { it === externalDialog } == true
+                    if (bootAttachment == null && launch != null && app != null && script != null &&
+                        app.originId == expectedInstallation && unlocked) {
+                        if (launch.savingApproval) return@runOnUiThread
+                        if (!hasWindowFocus() && !confirming) {
+                            launch.waitingForFocus = true
+                            return@runOnUiThread
+                        }
+                        launch.waitingForFocus = false
                         val approvals = getSharedPreferences("browser_app_backend_approvals", MODE_PRIVATE)
                         val digest = backendApproval(script, app.backendPort)
                         val approved = if (bootApproval == null) approvals.getString(app.originId, null) == digest
                         else bootApproved
                         when {
-                            confirmed != null && confirmed.revision != record.revision -> Unit
-                            confirmed == null && !approved -> {
-                                confirmBackend(checkNotNull(record))
+                            launch.savedApproval && !bootApproved -> clearBackendLaunch()
+                            !launch.confirmed && (!approved || confirming) -> {
+                                confirmBackend(launch, checkNotNull(record))
                                 return@runOnUiThread
                             }
                             else -> {
-                                if (confirmed != null && bootApproval != null) {
+                                if (launch.confirmed && bootApproval != null && !bootApproved) {
+                                    launch.savingApproval = true
                                     worker.execute {
                                         val saved = runCatching {
                                             LocalApps.isEnabled(this) && LocalAppBootStore(this).approve(bootApproval)
                                         }.getOrDefault(false)
                                         runOnUiThread {
-                                            if (!resumed || generation != ticket || selectedId != id ||
-                                                !appsAvailable() || !hasWindowFocus() || !phoneActionUnlocked()) return@runOnUiThread
+                                            launch.savingApproval = false
+                                            if (pendingBackendLaunch !== launch) return@runOnUiThread
+                                            if (!resumed || selectedId != id || expectedInstallation != launch.origin ||
+                                                !appsAvailable() || !phoneActionUnlocked()) {
+                                                clearBackendLaunch()
+                                                return@runOnUiThread
+                                            }
                                             if (saved) {
-                                                approvals.edit().putString(app.originId, digest).apply()
-                                                readApp(id, explicitOpen = true)
-                                            } else showViewerStatus(app.title, R.string.browser_app_backend_boot_not_saved)
+                                                launch.savedApproval = true
+                                                // The save may outlive its read ticket. Revalidate the exact
+                                                // reviewed snapshot before any handoff; never restart an old read.
+                                                readApp(id)
+                                            } else {
+                                                clearBackendLaunch()
+                                                bootApprovalFailedRevision = record.revision
+                                                showViewerStatus(app.title, R.string.browser_app_backend_boot_not_saved)
+                                            }
                                         }
                                     }
                                     return@runOnUiThread
                                 }
-                                if (confirmed != null) approvals.edit().putString(app.originId, digest).apply()
+                                if (launch.confirmed) approvals.edit().putString(app.originId, digest).apply()
+                                clearBackendLaunch()
                                 startBackend(record)
                                 return@runOnUiThread
                             }
@@ -387,6 +448,7 @@ class BrowserAppsActivity : Activity() {
                     }
                     publishApp(record)
                 }) {
+                    clearBackendLaunch()
                     closeBackend()
                     showViewerStatus(getString(R.string.browser_apps_title), R.string.browser_apps_unavailable) { readApp(id) }
                 }
@@ -394,15 +456,28 @@ class BrowserAppsActivity : Activity() {
         }
     }
 
-    private fun confirmBackend(snapshot: BrowserAppSnapshot) {
-        if (!appsAvailable()) return
+    private fun clearBackendLaunch() {
+        val launch = pendingBackendLaunch
+        pendingBackendLaunch = null
+        if (launch?.dialog != null && externalDialog === launch.dialog) closeExternalDialog()
+    }
+
+    private fun confirmBackend(launch: BackendLaunch, snapshot: BrowserAppSnapshot) {
+        if (!appsAvailable() || pendingBackendLaunch !== launch) return
+        if (launch.dialog?.let { it === externalDialog } == true) return
         val app = snapshot.app
         lateinit var dialog: NativePermissionDialog
         fun choose(allow: Boolean) {
-            if (externalDialog !== dialog) return
+            if (externalDialog !== dialog || pendingBackendLaunch !== launch) return
             closeExternalDialog()
-            if (!resumed || !appsAvailable() || !phoneActionUnlocked()) return
-            if (allow) readApp(app.id, confirmed = snapshot) else publishApp(snapshot)
+            if (!allow || !resumed || !appsAvailable() || !phoneActionUnlocked() ||
+                selectedId != launch.id || expectedInstallation != launch.origin) {
+                clearBackendLaunch()
+                if (resumed && appsAvailable()) readVisibleRoute()
+                return
+            }
+            launch.confirmed = true
+            readApp(app.id)
         }
         dialog = NativePermissionDialog(this, style.reverbTheme.controlTheme, null,
             app.title, getString(R.string.browser_app_backend_title),
@@ -413,6 +488,7 @@ class BrowserAppsActivity : Activity() {
                 addView(style.text(getString(scope, port, app.startScript)))
             }, onDeny = { choose(false) }, onCancel = { choose(false) }, onAllow = { choose(true) })
         externalDialog = dialog
+        launch.dialog = dialog
         dialog.showAtEdge(NativeDialogEdge.BOTTOM)
     }
 
@@ -478,9 +554,14 @@ class BrowserAppsActivity : Activity() {
 
     private fun publishApp(record: BrowserAppSnapshot?) {
         if (!appsAvailable()) return
+        if (bootApprovalFailedRevision != record?.revision) bootApprovalFailedRevision = null
         if (backend != null && backend?.revision != record?.revision) closeBackend()
         if (bootAttachment != null && bootRevision != record?.revision) closeBackend()
         if (record != null && record.app.originId == expectedInstallation) {
+            if (bootApprovalFailedRevision == record.revision) {
+                showViewerStatus(record.app.title, R.string.browser_app_backend_boot_not_saved)
+                return
+            }
             if (backendError == record.revision) {
                 showViewerStatus(record.app.title, R.string.browser_app_backend_unavailable)
                 return
@@ -648,6 +729,7 @@ class BrowserAppsActivity : Activity() {
     private fun closeExternalDialog() {
         val old = externalDialog
         externalDialog = null
+        if (pendingBackendLaunch?.dialog === old) pendingBackendLaunch?.dialog = null
         old?.dismiss()
     }
 
@@ -670,6 +752,7 @@ class BrowserAppsActivity : Activity() {
 
     override fun onDestroy() {
         generation++
+        clearBackendLaunch()
         if (observingGate) unregisterReceiver(gateChanges)
         closeBackend()
         if (Build.VERSION.SDK_INT >= 33) back?.let(onBackInvokedDispatcher::unregisterOnBackInvokedCallback)
