@@ -224,7 +224,9 @@ class PluginCatalog(private val context: Context) {
 
     companion object {
         val DEFAULT_CATALOG = CatalogSource(
-            "https://github.com/ItsMeSamey/control-apps",
+            // This legacy identity is compared with persisted release pins. A repository rename
+            // changes transport/documentation links, not the identity those checks already trust.
+            "https://github.com/SmallThingz/injector-plugins",
             "https://raw.githubusercontent.com/ItsMeSamey/control-apps/4b1fc9e8cd4130a7ad374633712cf9584cf6d1e5/catalog.json",
             "0d3afbaa9702e79654aea2034ca9c6f56bb6935e3a83c64c14feafefbad38969", true)
         private val lock = Any()

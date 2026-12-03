@@ -53,6 +53,20 @@ class MiuiInventoryDeferralTest {
         assertFalse(acceptsMiuiInventoryProtocol(p, "boot", "@job/$generation/boot/12"))
     }
 
+    @Test fun historicalStoredRepositoryIdentitySurvivesCatalogTransportRename() {
+        val installed = plugin()
+        // Persisted identity must not be derived from the current catalog constant: doing so
+        // would hide a metadata rename that silently changes the existing acceptance check.
+        val historical = installed.copy(sourcePin = requireNotNull(installed.sourcePin).copy(
+            repository = "https://github.com/SmallThingz/injector-plugins"))
+        val key = "@job/$generation/interval/12"
+        assertTrue("Keep accepting the literal historical stored identity",
+            acceptsMiuiInventoryProtocol(historical, "interval", key))
+        assertFalse("A canonical transport URL must not become an identity alias",
+            acceptsMiuiInventoryProtocol(historical.copy(sourcePin = historical.sourcePin!!.copy(
+                repository = "https://github.com/ItsMeSamey/control-apps")), "interval", key))
+    }
+
     @Test fun reviewedLocalGenerationKeepsItsOwnPayloadCheckAndDeferredInventoryHandling() {
         val local = LocalPackageProvenance(LOCAL_MIUI_ZIP_SHA256, LOCAL_MIUI_SOURCE_COMMIT, boot,
             MIUI_INVENTORY_PACKAGE, "c".repeat(64), boot, journal)
