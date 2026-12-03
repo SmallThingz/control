@@ -6,6 +6,7 @@ import android.app.KeyguardManager;
 import android.app.job.JobScheduler;
 import android.content.ComponentName;
 import android.content.Intent;
+import android.database.sqlite.SQLiteDatabase;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Rect;
@@ -36,6 +37,8 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.FutureTask;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Supplier;
@@ -55,10 +58,12 @@ import org.robolectric.annotation.Implements;
 import org.robolectric.annotation.LooperMode;
 import org.robolectric.annotation.Resetter;
 import org.robolectric.shadows.ShadowApplication;
+import org.robolectric.shadows.ShadowChoreographer;
 import org.robolectric.shadows.ShadowLooper;
 import org.robolectric.util.ReflectionHelpers;
 import smallthingz.ui.components.NativeMaterialButtonView;
 import smallthingz.ui.reverb.ReverbBrowserPanelSettingRow;
+import smallthingz.ui.common.NativeSurfaceInputAdmission;
 import static dev.aicore.app.phone.browser.PersonalAppsRepositoryPreviewHostTest.consumePreview;
 import static dev.aicore.app.phone.browser.PersonalAppsRepositoryPreviewHostTest.git;
 import static org.junit.Assert.*;
@@ -66,7 +71,8 @@ import static org.junit.Assert.*;
 /** One consumer flow with actual tracked-source publication, packaging, FileProvider, hosted
  * Detail, Back and keyboard reopen. Only Termux transport and Android process/lifecycle delivery are simulated;
  * both Activities run in the host JVM despite their production manifest process separation.
- * Never presses Install or executes a native action. No MCP, privilege or device workflow.
+ * Final explicit Install is held before worker execution while Back retires the source URI.
+ * It installs disabled; no hook, MCP, privilege or device workflow runs.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 36, application = ControlApplication.class,
@@ -230,6 +236,7 @@ public class ControlNativeAppsImportHostTest {
             assertFalse(app.getNoBackupFilesDir().toPath().resolve("apps-repository/viewers/" + lease).toFile().exists());
             assertThrows(java.io.FileNotFoundException.class, () -> app.getContentResolver().openInputStream(uri));
             assertTrue(store.list().isEmpty());
+            assertTrue(reviewSnapshots(app).isEmpty());
 
             // Reopen directly from the restored row: no Tab, mode change or focus repair.
             assertSame(restored, restoredWindow.findFocus());
@@ -283,12 +290,117 @@ public class ControlNativeAppsImportHostTest {
             assertFalse(Files.exists(archive));
             assertThrows(java.io.FileNotFoundException.class, () -> app.getContentResolver().openInputStream(uri));
             assertTrue(store.list().isEmpty());
+            assertTrue(reviewSnapshots(app).isEmpty());
+
+            // Qualify the Control handoff lifetime: source URI removal precedes accepted work.
+            assertSame(returnedAgain, restoredWindow.findFocus());
+            key(restoredWindow, KeyEvent.KEYCODE_ENTER);
+            var installLaunch = await(restoredWindow,
+                () -> Shadows.shadowOf(reopeningCaller).getNextStartedActivityForResult(), "Install lifetime review Intent");
+            assertEquals(new ComponentName(app, PluginDetailActivity.class), installLaunch.intent.getComponent());
+            Uri installUri = installLaunch.intent.getData();
+            assertNotNull(installUri);
+            assertNotEquals(uri, installUri);
+            assertNotEquals(reopenedUri, installUri);
+            String installLease = installUri.getLastPathSegment().replaceFirst("\\.zip$", "");
+            Path installArchive = repository.reviewArchive(installLease).toPath();
+            assertArchive(app, installUri);
+            caller.windowFocusChanged(false).pause().stop();
+            process(app, "");
+            child = Robolectric.buildActivity(PluginDetailActivity.class, installLaunch.intent)
+                .setup().visible().windowFocusChanged(true);
+            View installWindow = child.get().getWindow().getDecorView();
+            View installAction = await(installWindow, () -> {
+                View candidate = action(installWindow, "Install");
+                return candidate != null && inputAdmitted(candidate) ? candidate : null;
+            }, "Install action admission");
+            PluginDetailModel acceptedModel = new androidx.lifecycle.ViewModelProvider(child.get()).get(PluginDetailModel.class);
+            Object reviewedManifest = ReflectionHelpers.getField(ReflectionHelpers.getField(acceptedModel, "state"), "manifest");
+            List<Path> snapshots = reviewSnapshots(app);
+            assertEquals(1, snapshots.size());
+            assertTrue(store.list().isEmpty());
+            ExecutorService acceptedWorker = ReflectionHelpers.getField(acceptedModel, "worker");
+            CountDownLatch entered = new CountDownLatch(1), release = new CountDownLatch(1);
+            boolean previousFramePaused = ShadowChoreographer.isPaused();
+            Duration previousFrameDelay = ShadowChoreographer.getFrameDelay();
+            var barrier = acceptedWorker.submit(() -> {
+                entered.countDown();
+                if (!release.await(20, TimeUnit.SECONDS)) throw new AssertionError("Install worker barrier timed out");
+                return null;
+            });
+            try {
+                // Auto-vsync can drain an indeterminate busy animation until the worker finishes.
+                // All windows are already attached; advance real frames only through settle().
+                ShadowChoreographer.setPaused(true);
+                ShadowChoreographer.setFrameDelay(Duration.ofMillis(16));
+                await(installWindow, () -> entered.getCount() == 0 ? Boolean.TRUE : null, "held Install worker");
+                reachActionByKeyboard(installWindow, installAction);
+                capture(installWindow, "06-explicit-install-keyboard");
+                assertFalse("Worker must still be held before Install", barrier.isDone());
+                key(installWindow, KeyEvent.KEYCODE_ENTER);
+                assertFalse("Key/frame delivery must not wait for accepted work", barrier.isDone());
+                Object acceptedState = ReflectionHelpers.getField(acceptedModel, "state");
+                assertEquals("Installing…", ReflectionHelpers.getField(acceptedState, "loading"));
+                Object retainedArchive = ReflectionHelpers.getField(acceptedModel, "zipArchive");
+                assertNotNull(retainedArchive);
+                assertEquals(1, ((Number) ReflectionHelpers.getField(retainedArchive, "leases")).intValue());
+                assertTrue(store.list().isEmpty());
+                capture(installWindow, "07-install-queued-before-back");
+                key(installWindow, KeyEvent.KEYCODE_BACK);
+                PluginDetailActivity installing = child.get();
+                await(installWindow, () -> installing.isFinishing() ? Boolean.TRUE : null, "accepted Install Back");
+                child.pause().stop().destroy();
+                child = null;
+                assertEquals(Boolean.TRUE, ReflectionHelpers.getField(acceptedModel, "cleared"));
+                assertTrue(acceptedWorker.isShutdown());
+                assertFalse(acceptedWorker.isTerminated());
+                process(app, ":browser_apps");
+                caller.get().onActivityResult(installLaunch.requestCode, Activity.RESULT_CANCELED, null);
+                caller.restart().resume().windowFocusChanged(true);
+                assertFalse(Files.exists(installArchive));
+                assertFalse(app.getNoBackupFilesDir().toPath().resolve("apps-repository/viewers/" + installLease).toFile().exists());
+                assertThrows(java.io.FileNotFoundException.class, () -> app.getContentResolver().openInputStream(installUri));
+                assertEquals(snapshots, reviewSnapshots(app));
+                assertTrue(store.list().isEmpty());
+                View afterAcceptedBack = await(restoredWindow, () -> {
+                    View candidate = nativeRow(restoredWindow, "Caffeine");
+                    return candidate != null && candidate.isFocused() ? candidate : null;
+                }, "caller focus with accepted Install queued");
+                assertSame(afterAcceptedBack, restoredWindow.findFocus());
+                fullyVisible(afterAcceptedBack);
+                capture(restoredWindow, "08-source-retired-work-retained");
+            } finally {
+                release.countDown();
+                ShadowChoreographer.setFrameDelay(previousFrameDelay);
+                ShadowChoreographer.setPaused(previousFramePaused);
+            }
+            barrier.get(5, TimeUnit.SECONDS);
+            await(restoredWindow, () -> acceptedWorker.isTerminated() ? Boolean.TRUE : null, "accepted Install completion after Back");
+            var installed = store.get("caffeine");
+            assertNotNull(installed);
+            assertEquals(reviewedManifest, installed.getManifest());
+            assertEquals(1, store.list().size());
+            assertFalse(installed.getEnabled());
+            assertNull(installed.getSourcePin());
+            for (String name : List.of("plugin.json", "acquire.json", "release.json"))
+                assertArrayEquals(Files.readAllBytes(fixture.resolve(name)), Files.readAllBytes(installed.getDirectory().toPath().resolve(name)));
+            assertEquals("tracked source closure", Files.readString(installed.getDirectory().toPath().resolve("notes.bin")));
+            assertTrue(reviewSnapshots(app).isEmpty());
+            assertFalse(Files.exists(installArchive));
+            for (String prefs : List.of("plugin-execution-approval", "plugin-session-owners", "integration_receipts"))
+                assertTrue(app.getSharedPreferences(prefs, 0).getAll().isEmpty());
+            Object runtime = ReflectionHelpers.getField(acceptedModel, "runtime");
+            SQLiteDatabase receipts = ReflectionHelpers.getField(runtime, "db");
+            try (var rows = receipts.rawQuery("SELECT COUNT(*) FROM receipts", null)) {
+                assertTrue(rows.moveToFirst());
+                assertEquals(0, rows.getLong(0));
+            }
             assertEquals(1, completions.get());
             assertEquals(1, Shadows.shadowOf(app).getAllStartedServices().size());
             assertTrue(app.getSystemService(JobScheduler.class).getAllPendingJobs().isEmpty());
             System.out.println("Preview=real-tracked-source; Termux=simulated-transport; FileProvider=real-private-URI; "
-                + "freshReviews=2-uninstalled; Install=not-pressed; callerRecreated=true; BackFocus=exact-native-row; "
-                + "keyboardReopen=Enter-from-restored-row; archivesReleased=2; nativeExecution=none; "
+                + "freshReviews=3-uninstalled; explicitInstall=queued-before-Back-completed-disabled; callerRecreated=true; BackFocus=exact-native-row; "
+                + "keyboardReopen=Enter-from-restored-row; archivesReleased=3; moduleSnapshotsReleased=true; nativeExecution=none; "
                 + "processes=asserted-phases-in-single-JVM; resultDelivery=simulated");
         } finally {
             if (child != null) { process(app, ""); child.close(); }
@@ -303,6 +415,33 @@ public class ControlNativeAppsImportHostTest {
         String resource = type.getName().replace('.', '/') + ".class";
         assertEquals(Path.of(System.getProperty(property), resource).toRealPath(),
             Path.of(type.getResource("/" + resource).toURI()).toRealPath());
+    }
+
+    private static List<Path> reviewSnapshots(Application app) throws Exception {
+        try (var entries = Files.list(app.getCacheDir().toPath())) {
+            return entries.filter(path -> path.getFileName().toString().startsWith("zip-review-")
+                && path.getFileName().toString().endsWith(".zip")).sorted().toList();
+        }
+    }
+
+    private static boolean inputAdmitted(View action) {
+        if (!action.isAttachedToWindow() || !action.isShown() || !action.isEnabled()) return false;
+        boolean hasOwner = false;
+        for (var parent = action.getParent(); parent instanceof View ancestor; parent = ancestor.getParent()) {
+            if (ancestor instanceof NativeSurfaceInputAdmission admission) {
+                hasOwner = true;
+                if (!admission.admitsSurfaceInput(action)) return false;
+            }
+        }
+        return hasOwner;
+    }
+
+    private static void reachActionByKeyboard(View window, View target) throws Exception {
+        for (int count = 0; count < 24 && window.findFocus() != target; count++) key(window, KeyEvent.KEYCODE_TAB);
+        assertSame(target, window.findFocus());
+        assertFalse(target.isInTouchMode());
+        assertTrue(inputAdmitted(target));
+        fullyVisible(target);
     }
 
     private static void traceReturnFocus(BrowserAppsActivity activity, String phase) {

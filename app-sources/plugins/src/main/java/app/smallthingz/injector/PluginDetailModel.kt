@@ -9,6 +9,7 @@ import android.os.Looper
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import java.util.UUID
+import java.util.concurrent.RejectedExecutionException
 
 internal fun PluginManifest.supportsApplicationRefresh(): Boolean =
     id == MIUI_RETENTION_ID && triggers.packageChanges && hooks.run != null
@@ -92,6 +93,7 @@ class PluginDetailModel(application: Application) : AndroidViewModel(application
         private set
     private var zipUri: Uri? = null
     private var zipReview: PluginZipReview? = null
+    private var zipArchive: PluginZipArchive? = null
     private val zipImport = PluginZipImport(store, application.cacheDir)
     private var observation: java.io.Closeable? = null
     private var observedId: String? = null
@@ -168,23 +170,23 @@ class PluginDetailModel(application: Application) : AndroidViewModel(application
     internal fun reload(message: String? = null) {
         if (busy || cleared || state.removed) return
         val zip = zipUri
+        val reviewed = zipReview
+        if (pluginId == null && reviewed != null) {
+            // Retained hosted bytes outlive the external URI; retry never reopens that URI.
+            publish(PluginDetailState(manifest = reviewed.manifest, message = message))
+            return
+        }
         if (pluginId == null && zip != null) {
-            val reviewed = zipReview
-            if (reviewed != null) {
-                // Keep the manifest/bytes the user actually reviewed until explicit Install or
-                // leaving this model. A refresh must not silently approve a changed content URI.
-                publish(PluginDetailState(manifest = reviewed.manifest, message = message))
-                return
-            }
             val reviewNew = PluginHost.isHosted(getApplication<Application>())
-            task("Reading ZIP…", {
+            task("Reading ZIP…", requestedEnabled = null, discard = { it: PluginZipSelection -> it.close() }, action = {
                 zipImport.select(openZip(zip), reviewNew = reviewNew).also {
                     if (it.review == null) runCatching { runtime.notifyStateChanged(requireNotNull(it.plugin).manifest.id) }
                         .onFailure { error -> Log.w("PluginDetailModel", "Could not notify observers of a committed installation", error) }
                 }
             }) { selection ->
                 zipReview = selection.review
-                if (selection.review == null) zipUri = null
+                zipArchive = selection.archive
+                if (selection.review == null || selection.archive != null) zipUri = null
                 val plugin = selection.plugin
                 if (plugin != null) installed(plugin)
                 else publish(PluginDetailState(manifest = requireNotNull(selection.review).manifest))
@@ -252,24 +254,35 @@ class PluginDetailModel(application: Application) : AndroidViewModel(application
         if (cleared || busy || state.installed != null) return
         val manual = zipReview
         if (manual != null) {
-            val zip = zipUri ?: return
             if (manual.installationId != null || manual.manifest != manifest) return
-            installPackage("Installing…") { zipImport.install(manual, openZip(zip)) }
+            val snapshot = zipArchive
+            if (snapshot != null) {
+                // In-memory acquisition on main precedes enqueue and any subsequent Activity close.
+                val lease = snapshot.acquire()
+                installPackage("Installing…", lease) { zipImport.install(manual, lease) }
+            } else {
+                if (PluginHost.isHosted(getApplication<Application>())) {
+                    publish(state.copy(error = true, message = "The ZIP review is unavailable. Choose the ZIP again."))
+                    return
+                }
+                val zip = zipUri ?: return
+                installPackage("Installing…") { zipImport.install(manual, openZip(zip)) }
+            }
             return
         }
         val selected = entry ?: return
         installPackage("Installing…") { catalog.install(selected, expectedManifest = manifest) }
     }
 
-    private fun installPackage(label: String, install: () -> InstalledPlugin) {
-        task(label, {
+    private fun installPackage(label: String, lease: PluginZipArchive.Lease? = null, install: () -> InstalledPlugin) {
+        task(label, requestedEnabled = null, release = { lease?.close() }, action = {
             install().also { committed ->
                 // The Store has returned. Publish even if the Detail UI closes before its callback.
                 runCatching { runtime.notifyStateChanged(committed.manifest.id) }
                     .onFailure { Log.w("PluginDetailModel", "Could not notify observers of a committed installation", it) }
             }
         }) { plugin ->
-            zipReview = null; zipUri = null
+            closeZipReview()
             installed(plugin)
         }
     }
@@ -283,12 +296,14 @@ class PluginDetailModel(application: Application) : AndroidViewModel(application
 
     /** Null means accepted; a rejected review never changes an operation already in progress. */
     internal fun replace(expectedInstallationId: String, reviewed: PluginManifest): String? {
-        if (cleared) return "This screen is closed. Reopen the catalog entry."
+        if (cleared || state.removed) return "This screen is closed. Reopen the catalog entry."
         val current = state.installed ?: return "This plugin is no longer installed. Close and review the catalog entry again."
         val selected = entry
         val manual = zipReview
         val zip = zipUri
-        if (selected == null && (manual == null || zip == null)) return "Close and review the package again."
+        if (manual != null && PluginHost.isHosted(getApplication<Application>()) && zipArchive == null)
+            return "The ZIP review is unavailable. Choose the ZIP again."
+        if (selected == null && (manual == null || zip == null && zipArchive == null)) return "Close and review the package again."
         if (manual != null && (manual.installationId != expectedInstallationId || manual.manifest != reviewed))
             return "Installation changed. Choose the ZIP again."
         if (busy || state.busy || state.replacing || pendingInputs.isNotEmpty() || enableAfterSave != null || inputRequest != null || pendingReset != null || refreshInputs) {
@@ -299,14 +314,17 @@ class PluginDetailModel(application: Application) : AndroidViewModel(application
             return "Installation changed. Close and review the catalog entry again."
         }
         val offer = updateOffer
+        val lease = if (manual != null) zipArchive?.acquire() else null
         state = state.copy(replacing = true)
-        task("Replacing…", {
+        val accepted = task("Replacing…", requestedEnabled = null, release = { lease?.close() }, action = {
             offer?.requireCurrent(store.get(offer.pluginId)?.installationId)
             val next = if (manual != null) {
                 runtime.checkReplacement(reviewed.id, expectedInstallationId)
-                zipImport.replace(manual, openZip(requireNotNull(zip))) { publish ->
+                val publication: (() -> InstalledPlugin) -> InstalledPlugin = { publish ->
                     runtime.replaceInstallation(reviewed.id, expectedInstallationId, publish = publish)
                 }
+                if (lease != null) zipImport.replace(manual, lease, publication)
+                else zipImport.replace(manual, openZip(requireNotNull(zip)), publication)
             } else {
                 catalog.replaceReviewed(requireNotNull(selected), current, reviewed)
             }
@@ -328,7 +346,7 @@ class PluginDetailModel(application: Application) : AndroidViewModel(application
             enableAfterSave = null; inputRequest = null; refreshInputs = false; pendingReset = null
             committedInputs.clear(); committedReset = null; observedInputRevision = 0L
             pluginId = next.manifest.id; entry = null
-            zipReview = null; zipUri = null
+            closeZipReview()
             completedCatalogUpdate = offer != null
             updateOffer = null
             val adopted = loaded.getOrElse { failure ->
@@ -341,7 +359,7 @@ class PluginDetailModel(application: Application) : AndroidViewModel(application
             publish(adopted.copy(replacing = true))
             publish(state.copy(replacing = false))
         }
-        return null
+        return if (accepted) null else "This screen is closed or unavailable. Reopen the plugin."
     }
 
     private fun installed(plugin: InstalledPlugin) {
@@ -655,33 +673,82 @@ class PluginDetailModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    private fun <T> task(label: String, action: () -> T, done: (T) -> Unit) =
+    private fun <T> task(label: String, action: () -> T, done: (T) -> Unit) {
         task(label, requestedEnabled = null, action = action, done = done)
+    }
 
     private fun <T> task(label: String, requestedEnabled: Boolean?, failed: (Throwable) -> Unit = {},
         preserveStatus: Boolean = false,
-        action: () -> T, done: (T) -> Unit) {
-        if (busy || cleared || state.removed) return
+        discard: (T) -> Unit = {}, release: () -> Unit = {},
+        action: () -> T, done: (T) -> Unit): Boolean {
+        if (busy || cleared || state.removed) { release(); return false }
         busy = true
-        publish(state.copy(loading = label, loadingEnabled = requestedEnabled,
-            message = if (preserveStatus) state.message else null, error = preserveStatus && state.error))
-        worker.execute {
-            val outcome = runCatching(action)
-            main.post {
-                if (cleared || state.removed) return@post
+        try {
+            publish(state.copy(loading = label, loadingEnabled = requestedEnabled,
+                message = if (preserveStatus) state.message else null, error = preserveStatus && state.error))
+            // Rendering may synchronously finish the Activity and clear/shut down this model.
+            // No submission was accepted yet; do not enqueue or turn normal teardown into a crash.
+            if (cleared || state.removed) {
+                release()
                 busy = false
-                outcome.fold(onSuccess = { done(it); drainInputs() }, onFailure = {
-                    failed(it)
-                    val message = if (it is CatalogHttpException)
-                        it.reviewMessage(getApplication<Application>().resources.configuration.locales[0])
-                    else it.message ?: "The action failed. Try again."
-                    publish(if (preserveStatus) state.copy(loading = null, inputError = message)
-                        else state.copy(loading = null, replacing = false, message = message, error = true,
-                            staleUpdateOffer = it is StaleCatalogUpdateOffer))
-                    if (!preserveStatus && refreshInputs) drainInputs()
-                })
+                state = state.copy(loading = null, loadingEnabled = null, replacing = false)
+                return false
             }
+            val command = Runnable {
+                val outcome = try { runCatching(action) } finally { release() }
+                val delivery = Runnable deliver@{
+                    if (cleared || state.removed) { outcome.onSuccess(discard); return@deliver }
+                    busy = false
+                    outcome.fold(onSuccess = {
+                        try { done(it) } catch (error: Throwable) { discard(it); throw error }
+                        drainInputs()
+                    }, onFailure = {
+                        failed(it)
+                        val message = if (it is CatalogHttpException)
+                            it.reviewMessage(getApplication<Application>().resources.configuration.locales[0])
+                        else it.message ?: "The action failed. Try again."
+                        publish(if (preserveStatus) state.copy(loading = null, inputError = message)
+                            else state.copy(loading = null, replacing = false, message = message, error = true,
+                                staleUpdateOffer = it is StaleCatalogUpdateOffer))
+                        if (!preserveStatus && refreshInputs) drainInputs()
+                    })
+                }
+                try {
+                    if (!main.post(delivery)) outcome.onSuccess(discard)
+                } catch (error: Throwable) {
+                    outcome.onSuccess(discard)
+                    throw error
+                }
+            }
+            // Catch only rejection by the executor, never an equally typed render/observer error.
+            val rejection = try { worker.execute(command); null }
+                catch (error: RejectedExecutionException) { error }
+            if (rejection != null) {
+                release()
+                busy = false
+                if (!cleared && !state.removed) failed(rejection)
+                val reset = state.copy(loading = null, loadingEnabled = null, replacing = false)
+                val message = "Could not start the action. Reopen the plugin."
+                val rejected = if (preserveStatus) reset.copy(inputError = message)
+                    else reset.copy(error = true, message = message)
+                if (cleared || state.removed) state = rejected else publish(rejected)
+                // Do not run success callbacks or automatically retry input work on rejection.
+                return false
+            }
+            return true
+        } catch (error: Throwable) {
+            release()
+            busy = false
+            state = state.copy(loading = null, loadingEnabled = null, replacing = false)
+            throw error
         }
+    }
+
+    private fun closeZipReview() {
+        zipArchive?.close()
+        zipArchive = null
+        zipReview = null
+        zipUri = null
     }
 
     private fun publish(value: PluginDetailState) {
@@ -706,6 +773,7 @@ class PluginDetailModel(application: Application) : AndroidViewModel(application
             }
         }
         cleared = true
+        closeZipReview()
         observation?.close()
         observation = null
         foregroundActivity = null
