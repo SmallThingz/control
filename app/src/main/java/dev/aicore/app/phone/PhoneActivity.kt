@@ -57,6 +57,7 @@ import smallthingz.ui.reverb.ReverbConfirmationSheet
 import smallthingz.ui.reverb.ReverbSettingsTopBar
 import smallthingz.ui.reverb.ReverbTheme
 import smallthingz.ui.reverb.onboarding.OnboardingFooterPresentation
+import smallthingz.ui.reverb.onboarding.ReverbOnboardingScreenHost
 import smallthingz.ui.reverb.settings.ReverbLabeledSegmentedSelector
 import smallthingz.ui.reverb.settings.ReverbSelectorHelp
 import androidx.core.view.children
@@ -77,6 +78,9 @@ import java.util.concurrent.atomic.AtomicInteger
 class PhoneActivity : Activity() {
     private enum class Screen { ONBOARDING, HOME, SETTINGS, INTEGRATIONS, BROWSER }
     private enum class TermuxPermissionNotice { DENIED, CANCELLED }
+    private data class SettingsBackKey(val destination: Screen, val saving: Boolean, val hasDraft: Boolean,
+                                       val guardRevision: Long)
+    private data class BrowserDisclosureBackKey(val target: PhoneBackTarget)
 
     private val handler = Handler(Looper.getMainLooper())
     private var pairing: PhoneSession? = null
@@ -194,6 +198,7 @@ class PhoneActivity : Activity() {
     private lateinit var cloudflareForm: View
     private var savingTunnelConfig = false
     private val settingsBackConfirmation = PhoneSettingsDiscardConfirmation<Screen>()
+    private var settingsBackRevision = 0L
     private val themeDraft = SettingsThemeDraft<NativeThemeMode>()
     private var renderedTheme: NativeThemeMode? = null
     private lateinit var appearance: PhoneAppearance
@@ -416,7 +421,7 @@ class PhoneActivity : Activity() {
             }
             browserHost = screenFrame.browserHost
             screenContent = screenFrame.content
-            setContentView(screenFrame)
+            setContentView(NativePageTransition.InputRoot(this).apply { addView(screenFrame) })
             feedback = PhoneFeedbackController(findViewById(android.R.id.content), headerTheme)
             bindFeedback()
         } else {
@@ -618,7 +623,13 @@ class PhoneActivity : Activity() {
     /** Both onboarding Back and the existing Home return retain the same draft/save guard. */
     private fun leaveSettings(destination: Screen): Boolean {
         if (savingTunnelConfig) return true
-        if (hasSettingsDraft() && !settingsBackConfirmation.confirm(destination)) {
+        val hasDraft = hasSettingsDraft()
+        if (hasDraft) {
+            // A competing header/footer action can advance the discard guard during a swipe.
+            ++settingsBackRevision
+            recheckRouteBack()
+        }
+        if (hasDraft && !settingsBackConfirmation.confirm(destination)) {
             dismissSettingsDiscardWarning()
             settingsHeader.showPendingCue()
             if (firstConnectionSetup && destination == Screen.HOME) {
@@ -663,15 +674,37 @@ class PhoneActivity : Activity() {
         if (!backWithinRc()) super.onBackPressed()
     }
 
-    private fun predictiveBackTarget(): Pair<View, Any>? {
-        if (!foreground || !hasWindowFocus() || isFinishing || isDestroyed) return null
+    private fun handlesRouteBack() = foreground && hasWindowFocus() && !isFinishing && !isDestroyed &&
+        screen != Screen.ONBOARDING && (screen != Screen.HOME || pairing?.backgroundProfile != null)
+
+    private fun predictiveBackTarget(): PhoneBackTarget? {
+        if (!handlesRouteBack()) return null
         val content = screenFrame.content
         return when (screen) {
-            Screen.INTEGRATIONS -> content to screen
-            Screen.SETTINGS -> if (firstConnectionSetup || savingTunnelConfig || hasSettingsDraft()) null else content to screen
-            Screen.BROWSER -> if (debugConfirmation) null else browser?.predictiveBackTarget(content)
-            Screen.HOME, Screen.ONBOARDING -> null
+            Screen.INTEGRATIONS -> PhoneBackTarget(content, screen)
+            Screen.SETTINGS -> {
+                val destination = if (firstConnectionSetup) Screen.ONBOARDING else Screen.HOME
+                val key = SettingsBackKey(destination, savingTunnelConfig, hasSettingsDraft(), settingsBackRevision)
+                val preview = when {
+                    key.saving || key.hasDraft -> null
+                    destination == Screen.ONBOARDING -> (controlsScroll.parent as? View)?.let {
+                        onboardingHostFor(it)?.pageArea
+                    }
+                    else -> content
+                }
+                PhoneBackTarget(content, key, preview)
+            }
+            Screen.BROWSER -> browser?.predictiveBackTarget(content)?.let { target ->
+                if (debugConfirmation) target.copy(key = BrowserDisclosureBackKey(target), preview = null)
+                else target
+            }
+            Screen.HOME -> pairing?.let { PhoneBackTarget(content, it, preview = null) }
+            Screen.ONBOARDING -> null
         }
+    }
+
+    private fun recheckRouteBack() {
+        if (Build.VERSION.SDK_INT >= 34) (routeBack as? PhonePredictiveBack)?.recheckTarget()
     }
 
     private fun retireRouteBack() {
@@ -684,39 +717,56 @@ class PhoneActivity : Activity() {
 
     private fun updateRouteBack() {
         if (Build.VERSION.SDK_INT < 33) return
-        if (!foreground || !hasWindowFocus() || isFinishing || isDestroyed || screen == Screen.ONBOARDING ||
-            (screen == Screen.HOME && pairing?.backgroundProfile == null)) {
+        if (!handlesRouteBack()) {
             retireRouteBack()
             return
         }
-        val existing = routeBack
-        if (existing != null) {
-            if (Build.VERSION.SDK_INT >= 34) (existing as? PhonePredictiveBack)?.recheckTarget()
+        if (routeBack != null) {
+            recheckRouteBack()
             return
         }
         val callback = if (Build.VERSION.SDK_INT >= 34) {
-            PhonePredictiveBack(::predictiveBackTarget, { target ->
-                // Browser panels and the outer route can both be entering when a swipe starts.
-                screenFrame.cancelTransition()
-                if (target === browser) browser?.cancelBackEntryTransition()
-            }, releaseTarget = { target -> releaseBackPreview(target, screenFrame, browser) }, invokeBack = {
-                retireRouteBack()
-                if (!backWithinRc()) finish()
-                updateRouteBack()
-            }, renew = {
-                retireRouteBack()
-                updateRouteBack()
-            })
+            PhonePredictiveBack(
+                resolveTarget = ::predictiveBackTarget,
+                cancelEntry = { target ->
+                    val onboardingHost = onboardingHostFor(target)
+                    if (onboardingHost != null) onboardingHost.cancelTransition() else {
+                        // Browser panels and the outer route can both be entering when a swipe starts.
+                        screenFrame.cancelTransition()
+                        if (target === browser) browser?.cancelBackEntryTransition()
+                    }
+                },
+                releaseTarget = { target -> releaseBackPreview(target, screenFrame, browser) },
+                invokeBack = ::invokeRouteBack,
+                renew = {
+                    retireRouteBack()
+                    updateRouteBack()
+                },
+                isCurrent = { routeBack === it && handlesRouteBack() },
+                blockInput = { NativePageTransition.InputRoot.blockFrom(it) },
+                captureCommitValidator = { target ->
+                    browser?.takeIf { target.owner === it }?.let { view ->
+                        val browserTarget = (target.key as? BrowserDisclosureBackKey)?.target ?: target
+                        view.captureBackCommitValidator(browserTarget)
+                    }
+                },
+            )
         } else object : OnBackInvokedCallback {
             override fun onBackInvoked() {
-                if (routeBack !== this || !foreground || !hasWindowFocus() || isFinishing || isDestroyed) return
-                retireRouteBack()
-                if (!backWithinRc()) finish()
-                updateRouteBack()
+                if (routeBack === this && handlesRouteBack()) invokeRouteBack()
             }
         }
         routeBack = callback
         onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, callback)
+    }
+
+    private fun invokeRouteBack() {
+        retireRouteBack()
+        // A separately owned browser surface keeps its Back. The Control disclosure still uses goBack().
+        val browserAdmitsBack = screen != Screen.BROWSER ||
+            browser?.predictiveBackTarget(screenFrame.content)?.preview != null
+        if (browserAdmitsBack && handlesRouteBack() && !backWithinRc()) finish()
+        updateRouteBack()
     }
 
     private fun showScreen(next: Screen) {
@@ -1782,6 +1832,8 @@ class PhoneActivity : Activity() {
 
     private fun resetSettingsStatus(draftChanged: Boolean) {
         settingsBackConfirmation.reset()
+        ++settingsBackRevision
+        recheckRouteBack()
         settingsHeader.clearPendingCue()
         dismissSettingsDiscardWarning()
         if (draftChanged) {
@@ -2327,7 +2379,6 @@ class PhoneActivity : Activity() {
             hideTabUndo()
             closeBrowser()
         }
-        updateRouteBack()
         val inBrowser = screen == Screen.BROWSER && browser != null
         val inSettings = screen == Screen.SETTINGS
         val inOnboarding = screen == Screen.ONBOARDING
@@ -2428,6 +2479,7 @@ class PhoneActivity : Activity() {
             else -> screen.name
         })
         if (!foreground || !hasWindowFocus()) screenFrame.cancelTransition()
+        updateRouteBack()
     }
 
     private fun bindStartButton(enabled: Boolean, label: String) {
@@ -2910,6 +2962,9 @@ class PhoneActivity : Activity() {
             it.onFeedbackRetired = {
                 if (browser === owner && screen == Screen.BROWSER) dismissFeedback()
             }
+            it.onBackTargetChanged = {
+                if (browser === owner && screen == Screen.BROWSER) recheckRouteBack()
+            }
             it.applySafeInsets(screenFrame.browserSafeInsets)
             it.setPreviewRetentionAllowed(window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE == 0)
             it.setBrowserForeground(foreground)
@@ -2956,6 +3011,7 @@ class PhoneActivity : Activity() {
 
     private fun closeBrowser() {
         val view = browser ?: return
+        if (screen == Screen.BROWSER) retireRouteBack()
         debugConfirmation = false
         cdp.disable()
         browser = null
@@ -3011,7 +3067,10 @@ class PhoneActivity : Activity() {
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
-        if (!hasFocus) startFocusReturn = null
+        if (!hasFocus) {
+            startFocusReturn = null
+            retireRouteBack()
+        }
         super.onWindowFocusChanged(hasFocus)
         if (!hasFocus && ::execution.isInitialized) refreshIntegrationApproval()
         if (hasFocus && ::execution.isInitialized && foreground && !isDestroyed) {
@@ -3027,7 +3086,6 @@ class PhoneActivity : Activity() {
             requestFirstRunNotifications()
         }
         if (!hasFocus) {
-            retireRouteBack()
             pairing?.markAppControlSettingsVisitAway(sessionPresentation)
             if (::chatGptFields.isInitialized && ::namedDetails.isInitialized) hideTunnelCredentials()
             focusGeneration++
@@ -3270,7 +3328,6 @@ class PhoneActivity : Activity() {
         integrationApproval.close()
         oauthConsent.close()
         screen = Screen.HOME
-        updateRouteBack()
         cancelControllerStart()
         val retainExecution = PhoneSession.current?.retainExecutionAfterDestroy(execution) == true
         pairing?.let { session ->

@@ -22,6 +22,8 @@ import android.view.accessibility.AccessibilityManager;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
+import android.window.BackEvent;
+import android.window.OnBackAnimationCallback;
 import dev.aicore.app.R;
 import java.io.FileOutputStream;
 import java.nio.file.Path;
@@ -40,6 +42,7 @@ import org.robolectric.annotation.GraphicsMode;
 import org.robolectric.annotation.Implementation;
 import org.robolectric.annotation.Implements;
 import org.robolectric.shadows.ShadowDialog;
+import org.robolectric.util.ReflectionHelpers;
 import smallthingz.ui.components.NativeMergedActionLayout;
 import smallthingz.ui.components.NativeThemeMode;
 import smallthingz.ui.graphics.NoiseDrawable;
@@ -167,6 +170,40 @@ public class PhoneHomeIntegrationsHostTest {
     public static class IdleBridge {
         @Implementation protected static void __staticInitializer__() {}
         @Implementation protected static boolean isRunning() { return false; }
+    }
+
+    @Test
+    @Config(shadows = {NoPrivateBootstrap.class, NoRoot.class, IdleBridge.class})
+    public void staleSettingsSwipeCannotConfirmTheHeaderDiscardWarning() {
+        var app = RuntimeEnvironment.getApplication();
+        app.getSharedPreferences("rc.onboarding", 0).edit().putBoolean("complete", true).commit();
+        var owner = Robolectric.buildActivity(PhoneActivity.class).setup().visible().windowFocusChanged(true);
+        try {
+            settle();
+            PhoneActivity activity = owner.get();
+            View window = activity.getWindow().getDecorView();
+            click(action(window, R.string.rc_settings_title));
+            SettingsThemeDraft<Integer> draft = ReflectionHelpers.getField(activity, "historyDraft");
+            assertTrue(draft.select(PhoneHistoryLimit.MIN, PhoneHistoryLimit.DEFAULT));
+            View header = ReflectionHelpers.getField(activity, "settingsHeader");
+            OnBackAnimationCallback swipe = ReflectionHelpers.getField(activity, "routeBack");
+            swipe.onBackStarted(new BackEvent(0f, 50f, 0f, BackEvent.EDGE_LEFT));
+
+            click(action(header, R.string.rc_back_to_control));
+            assertTrue(header.isShown());
+            assertTrue(draft.isDirty());
+            swipe.onBackInvoked();
+            assertTrue(header.isShown());
+            assertTrue(draft.isDirty());
+
+            OnBackAnimationCallback current = ReflectionHelpers.getField(activity, "routeBack");
+            assertNotSame(swipe, current);
+            current.onBackInvoked();
+            assertFalse(header.isShown());
+            assertFalse(draft.isDirty());
+        } finally {
+            owner.pause().stop().destroy();
+        }
     }
 
     @Test

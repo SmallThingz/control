@@ -9,8 +9,10 @@ import android.os.Bundle;
 import android.os.UserManager;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.WindowInsets;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.webkit.RenderProcessGoneDetail;
+import android.webkit.WebChromeClient;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
@@ -25,6 +27,8 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.util.Date;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 import kotlin.Unit;
 import kotlin.jvm.functions.Function0;
 import org.junit.After;
@@ -48,6 +52,7 @@ import org.robolectric.util.reflector.ForType;
 import org.robolectric.util.reflector.Reflector;
 import smallthingz.ui.components.NativeThemeMode;
 import smallthingz.ui.reverb.ReverbBrowserChromeFailurePage;
+import smallthingz.ui.reverb.ReverbBrowserPanelTabs;
 
 /**
  * Actual PhoneBrowserView and PhoneStyle hosted by a standard Activity, with a fresh synthetic
@@ -76,6 +81,9 @@ public class BrowserRendererRecoveryHostTest {
             "foregroundNavigationKeepsItsHistoryWhenCompletionArrivesAfterPause",
             "undoClampsSelectionToEmptyEditorAndCapturesOutgoingPreview",
             "unfocusedAccessibilityReplacementUpdatesSiteStateWithoutNavigation",
+            "predictiveHistoryRetiresForNewEntryAndUnreportedHistoryChange",
+            "predictiveOverviewRetiresWhenCurrentTabCloses",
+            "predictiveImeAndFullscreenKeepExistingOwners",
             "mediaNavigationCancellationKeepsNewRequestThroughLateOldCancellation",
             "savedGeolocationAllowWaitsForAndroidLocation",
             "lockedOrUnverifiedDocumentCannotUseSavedProtectedMediaAllow",
@@ -137,6 +145,120 @@ public class BrowserRendererRecoveryHostTest {
             try { if (exports != null) exports.close(); }
             finally { if (controller != null) controller.pause().stop().destroy(); }
         }
+    }
+
+    @Config(shadows=CertificateWebView.class)
+    @Test public void predictiveHistoryRetiresForNewEntryAndUnreportedHistoryChange() throws Exception {
+        WebView web = openCommittedPage();
+        ShadowWebView renderer = Shadows.shadowOf(web);
+        View frame = activity.findViewById(android.R.id.content);
+        String current = "https://browser.example/current";
+        assertTrue(browser.navigate(current));
+        // The shadow separates loadUrl from mutations of its back/forward list.
+        renderer.pushEntryToHistory(URL);
+        renderer.pushEntryToHistory(current);
+        PhoneBackTarget beforeCompletion = browser.predictiveBackTarget(frame);
+        assertSame(browser, beforeCompletion.getOwner());
+        assertSame(browser, beforeCompletion.getPreview());
+        AtomicInteger changes = new AtomicInteger();
+        browser.setOnBackTargetChanged(() -> { changes.incrementAndGet(); return Unit.INSTANCE; });
+
+        WebViewClient client = renderer.getWebViewClient();
+        client.onPageFinished(web, current);
+        PhoneBackTarget captured = browser.predictiveBackTarget(frame);
+        assertNotEquals("A new browser entry must retire its predecessor's preview", beforeCompletion, captured);
+        assertEquals(1, changes.get());
+        client.onPageFinished(web, current);
+        assertEquals("Repeating the same completion leaves its entry alone", 1, changes.get());
+        assertEquals(captured, browser.predictiveBackTarget(frame));
+
+        Function0<Boolean> validate = browser.captureBackCommitValidator(captured);
+        assertNotNull(validate);
+        assertEquals(Boolean.TRUE, validate.invoke());
+        assertEquals(0, renderer.getGoBackInvocations());
+
+        // Move the renderer's predecessor while preserving the current URL without delivering browser callbacks.
+        String newPredecessor = "https://browser.example/new-predecessor";
+        renderer.pushEntryToHistory(newPredecessor);
+        renderer.pushEntryToHistory(current);
+        assertEquals(captured, browser.predictiveBackTarget(frame));
+        assertEquals(Boolean.FALSE, validate.invoke());
+        assertEquals(0, renderer.getGoBackInvocations());
+
+        Function0<Boolean> validateFresh = browser.captureBackCommitValidator(browser.predictiveBackTarget(frame));
+        assertNotNull(validateFresh);
+        assertEquals(Boolean.TRUE, validateFresh.invoke());
+        int index = web.copyBackForwardList().getCurrentIndex();
+        assertTrue(browser.goBack());
+        assertEquals(1, renderer.getGoBackInvocations());
+        assertEquals(index - 1, web.copyBackForwardList().getCurrentIndex());
+        assertEquals(newPredecessor, web.copyBackForwardList().getCurrentItem().getUrl());
+    }
+
+    @Config(shadows=CertificateWebView.class)
+    @Test public void predictiveOverviewRetiresWhenCurrentTabCloses() throws Exception {
+        openCommittedPage();
+        View frame = activity.findViewById(android.R.id.content);
+        browser.getOnChromeAction().invoke("tabs");
+        settle();
+        String newTab = activity.getString(R.string.rc_browser_new_tab);
+        assertTrue(action(browser, newTab).performAccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK, null));
+        browser.getOnChromeAction().invoke("tabs");
+        settle();
+        View overview = views(browser).stream().filter(ReverbBrowserPanelTabs.class::isInstance).findFirst().orElseThrow();
+        PhoneBackTarget captured = browser.predictiveBackTarget(frame);
+        assertSame(browser, captured.getPreview());
+        AtomicReference<PhoneBackTarget> observed = new AtomicReference<>();
+        browser.setOnBackTargetChanged(() -> { observed.set(browser.predictiveBackTarget(frame)); return Unit.INSTANCE; });
+
+        String closeCurrent = activity.getString(R.string.rc_browser_close_tab_description, 2, newTab);
+        assertTrue(action(overview, closeCurrent).performAccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK, null));
+        assertSame(browser, overview.getParent());
+        assertSame(browser, observed.get().getPreview());
+        assertNotEquals(captured, observed.get());
+        assertEquals(observed.get(), browser.predictiveBackTarget(frame));
+        assertTrue(browser.goBack());
+        assertNull(overview.getParent());
+    }
+
+    @Config(shadows=CertificateWebView.class)
+    @Test public void predictiveImeAndFullscreenKeepExistingOwners() throws Exception {
+        WebView web = openCommittedPage();
+        View frame = activity.findViewById(android.R.id.content);
+        assertTrue(browser.getAddressEditor().requestFocus());
+        browser.getAddressEditor().setText(DRAFT);
+        browser.getAddressEditor().setSelection(3, 11);
+        assertSame("Focus alone leaves Browser to Home eligible", frame, browser.predictiveBackTarget(frame).getPreview());
+        AtomicReference<PhoneBackTarget> observed = new AtomicReference<>();
+        browser.setOnBackTargetChanged(() -> { observed.set(browser.predictiveBackTarget(frame)); return Unit.INSTANCE; });
+
+        browser.dispatchApplyWindowInsets(new WindowInsets.Builder().setVisible(WindowInsets.Type.ime(), true).build());
+        PhoneBackTarget imeOwned = observed.get();
+        assertSame(browser, imeOwned.getOwner());
+        assertNull(imeOwned.getPreview());
+        assertEquals(Boolean.FALSE, browser.captureBackCommitValidator(imeOwned).invoke());
+        browser.dispatchApplyWindowInsets(new WindowInsets.Builder().setVisible(WindowInsets.Type.ime(), false).build());
+        assertSame(frame, observed.get().getPreview());
+        assertTrue(browser.getAddressEditor().hasFocus());
+        assertEquals(DRAFT, browser.getAddressEditor().getText().toString());
+        assertEquals(3, browser.getAddressEditor().getSelectionStart());
+        assertEquals(11, browser.getAddressEditor().getSelectionEnd());
+
+        assertTrue(browser.requestFocus());
+        WebChromeClient chrome = Shadows.shadowOf(web).getWebChromeClient();
+        AtomicInteger exits = new AtomicInteger();
+        View media = new View(activity);
+        chrome.onShowCustomView(media, exits::incrementAndGet);
+        PhoneBackTarget fullscreen = observed.get();
+        assertSame(browser, fullscreen.getPreview());
+        assertNotNull(media.getParent());
+        assertEquals(0, exits.get());
+        assertNull(browser.captureBackCommitValidator(fullscreen));
+        assertTrue(browser.goBack());
+        assertEquals(1, exits.get());
+        assertNull(media.getParent());
+        assertSame(frame, observed.get().getPreview());
+        assertNotEquals(fullscreen, observed.get());
     }
 
     @Config(shadows=CertificateWebView.class)

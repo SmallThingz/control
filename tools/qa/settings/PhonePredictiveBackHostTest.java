@@ -11,7 +11,6 @@ import android.widget.FrameLayout;
 import android.window.BackEvent;
 import android.window.OnBackAnimationCallback;
 
-import kotlin.Pair;
 import kotlin.Unit;
 
 import org.junit.After;
@@ -29,6 +28,7 @@ import org.robolectric.shadows.ShadowChoreographer;
 
 import java.time.Duration;
 import smallthingz.ui.components.NativeScreenTransition;
+import smallthingz.ui.components.NativePageTransition;
 
 import static org.junit.Assert.*;
 
@@ -38,6 +38,7 @@ import static org.junit.Assert.*;
 @LooperMode(LooperMode.Mode.PAUSED)
 public class PhonePredictiveBackHostTest {
     private ActivityController<Activity> controller;
+    private NativePageTransition.InputRoot inputRoot;
     private FrameLayout content;
     private EditText draft;
     private float previousScale;
@@ -47,6 +48,8 @@ public class PhonePredictiveBackHostTest {
     private int renewals;
     private Object route = new Object();
     private boolean canPreview = true;
+    private boolean registered = true;
+    private Runnable onRelease = () -> {};
     private NativeScreenTransition entry;
     private PhonePredictiveBack owner;
     private OnBackAnimationCallback callback;
@@ -63,7 +66,9 @@ public class PhonePredictiveBackHostTest {
         draft.setShowSoftInputOnFocus(false);
         draft.setText("staged edit");
         content.addView(draft);
-        activity.setContentView(content);
+        inputRoot = new NativePageTransition.InputRoot(activity);
+        inputRoot.addView(content);
+        activity.setContentView(inputRoot);
         controller.windowFocusChanged(true);
         advance(64);
         assertTrue(content.isLaidOut() && content.hasWindowFocus());
@@ -93,15 +98,18 @@ public class PhonePredictiveBackHostTest {
 
     private PhonePredictiveBack newOwner() {
         return new PhonePredictiveBack(
-            () -> canPreview ? new Pair<>(content, route) : null,
+            () -> new PhoneBackTarget(content, route, canPreview ? content : null),
             view -> { entry.cancel(); return Unit.INSTANCE; },
             view -> {
                 assertSame(content, view);
                 if (!entry.isRunning()) entry.cancel();
+                onRelease.run();
                 return Unit.INSTANCE;
             },
             () -> { commits++; return Unit.INSTANCE; },
-            () -> { renewals++; return Unit.INSTANCE; });
+            () -> { renewals++; return Unit.INSTANCE; },
+            candidate -> registered && candidate == owner,
+            view -> NativePageTransition.InputRoot.Companion.blockFrom(view));
     }
 
     private static void setScale(float scale) throws Exception {
@@ -156,12 +164,34 @@ public class PhonePredictiveBackHostTest {
         assertEquals("progress follows the finger in either direction", firstAlpha, assertSeeking(), 0.001f);
         callback.onBackProgressed(event(0.80f));
         callback.onBackCancelled();
+        assertFalse(inputRoot.admitsSurfaceInput(draft));
         assertEquals("cancel starts at the presented pose", lowAlpha, content.getAlpha(), 0.01f);
         advance(32);
         float returningAlpha = assertSeeking();
         assertTrue("cancel has a visible return frame", returningAlpha > lowAlpha);
         advance(250);
         assertResting();
+        assertDraftPreserved();
+        assertTrue(inputRoot.admitsSurfaceInput(draft));
+        assertEquals(0, commits);
+    }
+
+    @Test public void aNewSwipeKeepsThePresentedCancelPoseAndInputLease() {
+        callback.onBackStarted(event(0f));
+        callback.onBackProgressed(event(0.8f));
+        callback.onBackCancelled();
+        advance(32);
+        float returningAlpha = assertSeeking();
+        callback.onBackStarted(event(0f));
+        assertEquals(returningAlpha, assertSeeking(), 0.001f);
+        assertFalse(inputRoot.admitsSurfaceInput(draft));
+        callback.onBackProgressed(event(0.6f));
+        assertTrue(assertSeeking() < returningAlpha);
+        callback.onBackProgressed(event(0f));
+        assertEquals(returningAlpha, assertSeeking(), 0.001f);
+        owner.invalidate();
+        assertResting();
+        assertTrue(inputRoot.admitsSurfaceInput(draft));
         assertDraftPreserved();
         assertEquals(0, commits);
     }
@@ -220,6 +250,23 @@ public class PhonePredictiveBackHostTest {
         assertResting();
     }
 
+    @Test public void staleRegistrationCannotDeliverButtonBack() {
+        registered = false;
+        callback.onBackInvoked();
+        assertEquals(0, commits);
+    }
+
+    @Test public void commitRechecksOwnershipAfterPresentationRelease() {
+        callback.onBackStarted(event(0f));
+        callback.onBackProgressed(event(0.8f));
+        onRelease = () -> route = new Object();
+        callback.onBackInvoked();
+        assertEquals(0, commits);
+        assertEquals(1, renewals);
+        assertResting();
+        assertTrue(inputRoot.admitsSurfaceInput(draft));
+    }
+
     @Test public void guardedScreenDefersItsBackDecisionUntilInvoke() {
         canPreview = false;
         callback.onBackStarted(event(0f));
@@ -229,6 +276,8 @@ public class PhonePredictiveBackHostTest {
         advance(250);
         assertEquals(0, commits);
         assertDraftPreserved();
+        owner = newOwner();
+        callback = owner;
         callback.onBackStarted(event(0f));
         callback.onBackProgressed(event(0.85f));
         callback.onBackInvoked();
@@ -244,6 +293,8 @@ public class PhonePredictiveBackHostTest {
         callback.onBackCancelled();
         assertEquals(0, commits);
         assertDraftPreserved();
+        owner = newOwner();
+        callback = owner;
         callback.onBackStarted(event(0f));
         callback.onBackProgressed(event(0.5f));
         callback.onBackInvoked();

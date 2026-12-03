@@ -47,6 +47,8 @@ import android.webkit.WebViewClient
 import androidx.annotation.MainThread
 import androidx.annotation.WorkerThread
 import androidx.core.graphics.Insets
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.doOnLayout
 import androidx.core.widget.doAfterTextChanged
 import androidx.webkit.Navigation
@@ -56,6 +58,7 @@ import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import dev.aicore.app.R
 import dev.aicore.app.phone.ControlExports
+import dev.aicore.app.phone.PhoneBackTarget
 import dev.aicore.app.phone.browserContentPreferences
 import dev.aicore.app.phone.putBrowserContentSettings
 import dev.aicore.app.phone.readCommittedBrowserContentPreferences
@@ -156,11 +159,27 @@ internal class PhoneBrowserView(
     private var activeTab = initialTab
     private val tabs = mutableListOf(activeTab)
     private data class PageRoute(val tab: Tab, val address: String?, val fullscreen: Boolean)
-    private data class BrowserBackKey(val tab: Tab, val page: WebView?, val loadingOperation: Long,
-        val historyRevision: Long, val destination: Any)
+    private data class BrowserBackKey(
+        val tab: Tab,
+        val page: WebView?,
+        val address: String?,
+        val rendererAddress: String?,
+        val loadingOperation: Long,
+        val historyRevision: Long,
+        val entryRoute: Any?,
+        val destination: Any,
+        val blocker: Any?,
+    )
+    private data class HistoryBackPosition(
+        val index: Int,
+        val size: Int,
+        val current: String,
+        val previous: String,
+    )
     private enum class BackDestination { HISTORY, HOME }
     private var historyRevision = 0L
     private var fullscreenPresentation = Any()
+    private var entryRoute: Any? = null
     private val screenTransition = ReverbScreenTransition(this)
     private val page get() = activeTab.page
     private class SettingsPresentation(val screen: BrowserSettings, val opener: View?) {
@@ -169,8 +188,23 @@ internal class PhoneBrowserView(
     }
 
     private var popup: ReverbBrowserChromePopup? = null
+        set(value) {
+            if (field === value) return
+            field = value
+            onBackTargetChanged?.invoke()
+        }
     private var confirmation: ReverbConfirmationSheet? = null
+        set(value) {
+            if (field === value) return
+            field = value
+            onBackTargetChanged?.invoke()
+        }
     private var pendingModalAction: (() -> Unit)? = null
+        set(value) {
+            if (field === value) return
+            field = value
+            onBackTargetChanged?.invoke()
+        }
     private val chromeModalShowing get() = popup != null || confirmation != null || pendingModalAction != null
     private class SitePermissionRequest(
         val tab: Tab,
@@ -222,6 +256,7 @@ internal class PhoneBrowserView(
 
     private var cancelingFileSelection = false
     private val pendingFilePicker = PendingBrowserFilePicker(FileSelection::web) { request ->
+        onBackTargetChanged?.invoke()
         val cancellation = request.cancelTransport
         request.cancelTransport = null
         cancellation?.close()
@@ -366,11 +401,13 @@ internal class PhoneBrowserView(
     private var previewWorkEpoch = 0L
     private var previewCodecRunning = false
     private var addressKeyboardHidePending = false
+    private var imeVisible = false
     private var browserForeground = false
     private var resumedPage: WebView? = null
     var onBrowserDebugging: (() -> Unit)? = null
     var onFeedback: ((String) -> Unit)? = null
     var onFeedbackRetired: (() -> Unit)? = null
+    var onBackTargetChanged: (() -> Unit)? = null
     private var feedbackRevision = 0L
     private val pageContainer = pageHost
     private val fullscreen = BrowserFullscreen(pageContainer, ::renderFullscreenChrome)
@@ -580,12 +617,20 @@ internal class PhoneBrowserView(
         renderLoadingProgress()
         updateTabSelector()
         transitionToPage()
+        onBackTargetChanged?.invoke()
     }
 
     private fun transitionToPage() {
         if (tabOverview == null && browserSettings == null) {
-            screenTransition.transitionTo(PageRoute(activeTab, activeTab.pageAddress, fullscreen.isShowing))
+            transitionToBrowserRoute(PageRoute(activeTab, activeTab.pageAddress, fullscreen.isShowing))
         }
+    }
+
+    private fun transitionToBrowserRoute(route: Any) {
+        if (entryRoute == route) return
+        entryRoute = route
+        screenTransition.transitionTo(route)
+        onBackTargetChanged?.invoke()
     }
 
     private fun canSwipeTabs() =
@@ -777,14 +822,47 @@ internal class PhoneBrowserView(
     }
 
     /** Same consumption order as goBack(), without dismissing a panel or navigating the WebView. */
-    fun predictiveBackTarget(routeContent: View): Pair<View, Any>? {
-        if (panelClosed || chromeModalShowing || sitePermissionRequest != null || fileSelection != null) return null
-        if (fullscreen.isShowing) return this to fullscreenPresentation
-        browserSettings?.let { return this to it.screen }
-        tabOverview?.let { return this to it }
-        val destination = if (page?.canGoBack() == true) BackDestination.HISTORY else BackDestination.HOME
-        val target = if (destination == BackDestination.HOME) routeContent else this
-        return target to BrowserBackKey(activeTab, page, activeTab.loadingOperation, historyRevision, destination)
+    fun predictiveBackTarget(routeContent: View): PhoneBackTarget {
+        val tab = activeTab
+        val web = tab.page
+        val blocker = popup ?: confirmation ?: pendingModalAction ?: sitePermissionRequest ?: fileSelection
+        val settings = browserSettings
+        val overview = tabOverview
+        val destination = when {
+            fullscreen.isShowing -> fullscreenPresentation
+            settings != null -> settings.screen
+            overview != null -> overview
+            web?.canGoBack() == true -> BackDestination.HISTORY
+            else -> BackDestination.HOME
+        }
+        val imeOwnsBack = imeVisible ||
+            ViewCompat.getRootWindowInsets(this)?.isVisible(WindowInsetsCompat.Type.ime()) == true
+        val preview = when {
+            panelClosed || !canPresentBrowserUi() || !hasWindowFocus() || blocker != null || imeOwnsBack -> null
+            destination == BackDestination.HOME -> routeContent
+            else -> this
+        }
+        return PhoneBackTarget(this, BrowserBackKey(tab, web, tab.pageAddress, web?.url,
+            tab.loadingOperation, historyRevision, entryRoute, destination, blocker), preview)
+    }
+
+    /** The native history index can change before doUpdateVisitedHistory reaches the host. */
+    fun captureBackCommitValidator(target: PhoneBackTarget): (() -> Boolean)? {
+        if (target.owner !== this || target.preview == null) return { false }
+        val key = target.key as? BrowserBackKey ?: return { false }
+        if (key.destination != BackDestination.HISTORY) return null
+        val web = key.page ?: return { false }
+        val position = historyBackPosition(web) ?: return { false }
+        return { historyBackPosition(web) == position }
+    }
+
+    private fun historyBackPosition(web: WebView): HistoryBackPosition? {
+        val history = runCatching(web::copyBackForwardList).getOrNull() ?: return null
+        val index = history.currentIndex
+        if (index !in 1 until history.size) return null
+        val current = history.currentItem?.url ?: return null
+        val previous = history.getItemAtIndex(index - 1)?.url ?: return null
+        return HistoryBackPosition(index, history.size, current, previous)
     }
 
     fun cancelBackEntryTransition() = screenTransition.cancel()
@@ -852,6 +930,8 @@ internal class PhoneBrowserView(
     }
 
     fun dispose() {
+        val notifyBackTargetChanged = onBackTargetChanged
+        onBackTargetChanged = null
         invalidateRetainedPreview()
         retireFeedback()
         onFeedback = null
@@ -870,6 +950,7 @@ internal class PhoneBrowserView(
         tabs.forEach(::destroyPage)
         removeStartPage()
         super.close()
+        notifyBackTargetChanged?.invoke()
     }
 
     private fun destroyPage(tab: Tab) {
@@ -907,6 +988,7 @@ internal class PhoneBrowserView(
         if (resumedPage === web) resumedPage = null
         if (web.parent === pageContainer) pageContainer.removeView(web)
         web.destroy()
+        if (tab === activeTab) onBackTargetChanged?.invoke()
     }
 
     fun prepareCdpPage(onInvalidated: () -> Unit): Boolean {
@@ -970,7 +1052,17 @@ internal class PhoneBrowserView(
         invalidateSharedPage()
     }
 
+    override fun onApplyWindowInsets(insets: WindowInsets): WindowInsets {
+        val visible = WindowInsetsCompat.toWindowInsetsCompat(insets, this).isVisible(WindowInsetsCompat.Type.ime())
+        if (imeVisible != visible) {
+            imeVisible = visible
+            onBackTargetChanged?.invoke()
+        }
+        return super.onApplyWindowInsets(insets)
+    }
+
     override fun onDetachedFromWindow() {
+        imeVisible = false
         cancelSitePermissionRequests()
         cancelFileSelection()
         suspendBrowser()
@@ -980,6 +1072,7 @@ internal class PhoneBrowserView(
     override fun onWindowFocusChanged(hasWindowFocus: Boolean) {
         super.onWindowFocusChanged(hasWindowFocus)
         if (!hasWindowFocus) screenTransition.cancel()
+        onBackTargetChanged?.invoke()
         if (hasWindowFocus) {
             refreshStartPageHistory()
             val pending = pendingModalAction
@@ -1004,6 +1097,7 @@ internal class PhoneBrowserView(
             if (browserForeground) cancelFileSelection()
             suspendBrowser()
         }
+        onBackTargetChanged?.invoke()
     }
 
     internal fun leaveBrowserScreen() {
@@ -1039,6 +1133,7 @@ internal class PhoneBrowserView(
             previewWorkEpoch++
             suspendBrowser()
         }
+        onBackTargetChanged?.invoke()
     }
 
     /**
@@ -1322,7 +1417,7 @@ internal class PhoneBrowserView(
         bindTabOverview()
         overview.restoreScrollPosition(tabOverviewScrollY)
         overview.focusBackAction()
-        screenTransition.transitionTo(overview)
+        transitionToBrowserRoute(overview)
     }
 
     private fun moveTabFromOverview(key: Any, targetKey: Any) {
@@ -1386,6 +1481,7 @@ internal class PhoneBrowserView(
         browserToolbar.visibility = View.VISIBLE
         pageContainer.visibility = View.VISIBLE
         bindSafeInsets()
+        onBackTargetChanged?.invoke()
     }
 
     private fun canUseTabPreviews(): Boolean {
@@ -1563,7 +1659,7 @@ internal class PhoneBrowserView(
                 updateDraft(draft.pending.copy(searchEngine = it))
             },
         )
-        screenTransition.transitionTo(screen)
+        transitionToBrowserRoute(screen)
     }
 
     private fun showSiteSettings() {
@@ -1615,7 +1711,7 @@ internal class PhoneBrowserView(
             }
         }
         screen.group(R.string.browser_permissions, *permissions.toTypedArray())
-        screenTransition.transitionTo(screen)
+        transitionToBrowserRoute(screen)
     }
 
     private fun openPermissionSettings(screen: BrowserSettings, recovery: BrowserPermissionRecovery) {
@@ -1678,6 +1774,7 @@ internal class PhoneBrowserView(
         pageContainer.visibility = View.VISIBLE
         renderLoadingProgress()
         transitionToPage()
+        onBackTargetChanged?.invoke()
         return settings
     }
 
@@ -1908,6 +2005,7 @@ internal class PhoneBrowserView(
         val request = SitePermissionRequest(tab, web, key, document, tab.loadingOperation, origin, permissions, respond)
         sitePermissionRequests.addLast(request)
         if (sitePermissionRequest === request) {
+            onBackTargetChanged?.invoke()
             invalidateSharedPage()
             resolveSitePermissionWhenVisible()
         }
@@ -2033,6 +2131,7 @@ internal class PhoneBrowserView(
 
     private fun finishSitePermissionRequest(allowed: Boolean?) {
         val request = sitePermissionRequests.removeFirstOrNull() ?: return
+        onBackTargetChanged?.invoke()
         dismissPermissionDialog()
         if (allowed == true) request.permissions.forEach { request.tab.permissionGrants.add(request.origin to it) }
         if (sitePermissionRequests.isNotEmpty()) post { resolveSitePermissionWhenVisible() }
@@ -2042,6 +2141,7 @@ internal class PhoneBrowserView(
     private fun cancelSitePermissionRequests() {
         val requests = sitePermissionRequests.toList()
         sitePermissionRequests.clear()
+        if (requests.isNotEmpty()) onBackTargetChanged?.invoke()
         dismissPermissionDialog()
         requests.forEach { it.respond(false) }
     }
@@ -2078,6 +2178,7 @@ internal class PhoneBrowserView(
         val activity = context as? PhoneActivity ?: return false
         val request = FileSelection(tab, web, document, tab.loadingOperation, picker, respond)
         pendingFilePicker.current = request
+        onBackTargetChanged?.invoke()
         invalidateSharedPage()
         if (picker.captureMimeType != null &&
             context.checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
@@ -2174,6 +2275,7 @@ internal class PhoneBrowserView(
             request.invalidResult = true
         }
         pendingFilePicker.current = null
+        onBackTargetChanged?.invoke()
         request.capture?.let { capture ->
             request.capture = null
             if (request.result != null) request.tab.captureOutputs.add(capture) else capture.close()
@@ -2289,6 +2391,7 @@ internal class PhoneBrowserView(
             !sameBrowserDownloadUrl(navigation.url, tab.pageAddress)) return
         tab.attachmentNavigation = null
         tab.loadingProgress.end()
+        val addressBefore = tab.pageAddress
         val previous = navigation.previousDocument
         val history = if (previous == null) null else runCatching(web::copyBackForwardList).getOrNull()
         if (previous != null && history != null &&
@@ -2311,6 +2414,7 @@ internal class PhoneBrowserView(
             invalidateSharedPage()
             updateAddressGlyph()
             renderLoadingProgress()
+            if (tab.pageAddress != addressBefore) onBackTargetChanged?.invoke()
         }
     }
 
@@ -2418,6 +2522,7 @@ internal class PhoneBrowserView(
         observeDocumentReadiness(tab, web)
         if (tab === activeTab) attachPage(web)
         if (tab === activeTab && canPresentPage()) syncPageLifecycle() else web.onPause()
+        if (tab === activeTab) onBackTargetChanged?.invoke()
         return web
     }
 
@@ -2456,7 +2561,10 @@ internal class PhoneBrowserView(
         tab.loadingOperation = ++nextLoadingOperation
         tab.attachmentNavigation = PendingAttachmentNavigation(url, tab.loadingOperation, previous)
         tab.loadingProgress.start()
-        if (tab === activeTab) renderLoadingProgress()
+        if (tab === activeTab) {
+            renderLoadingProgress()
+            onBackTargetChanged?.invoke()
+        }
     }
 
     private fun renderFullscreenChrome() {
@@ -2467,6 +2575,7 @@ internal class PhoneBrowserView(
         invalidateSharedPage()
         renderLoadingProgress()
         if (canPresentPage()) transitionToPage()
+        onBackTargetChanged?.invoke()
     }
 
     private fun renderLoadingProgress() {
@@ -2481,6 +2590,10 @@ internal class PhoneBrowserView(
             val listener = object : NavigationListener {
                 override fun onNavigationStarted(navigation: Navigation) {
                     if (web === tab.page) {
+                        if (tab === activeTab) {
+                            historyRevision++
+                            onBackTargetChanged?.invoke()
+                        }
                         val sameDocument = navigation.isSameDocument
                         tab.externalNavigation.start(navigation, navigation.url,
                             !sameDocument && navigation.wasInitiatedByPage(), SystemClock.uptimeMillis())
@@ -2907,6 +3020,7 @@ internal class PhoneBrowserView(
                 invalidateSharedPage()
             }
             updateAddress(tab, url)
+            if (tab === activeTab) onBackTargetChanged?.invoke()
             restoreDocumentReadiness(tab, view)
             reconcileLoadingProgress(tab, view)
             resolveFileSelectionWhenVisible()

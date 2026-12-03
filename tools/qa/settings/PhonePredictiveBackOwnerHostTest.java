@@ -11,7 +11,6 @@ import android.window.BackEvent;
 
 import dev.aicore.app.phone.browser.ClosedBrowserTab;
 import dev.aicore.app.phone.browser.PhoneBrowserView;
-import kotlin.Pair;
 import kotlin.Unit;
 import org.junit.After;
 import org.junit.Before;
@@ -95,7 +94,8 @@ public class PhonePredictiveBackOwnerHostTest {
 
     private void beginSwipe() {
         owner = new PhonePredictiveBack(
-            () -> browser == null ? new Pair<>(frame.getContent(), route) : browser.predictiveBackTarget(frame.getContent()),
+            () -> browser == null ? new PhoneBackTarget(frame.getContent(), route, frame.getContent())
+                : browser.predictiveBackTarget(frame.getContent()),
             target -> {
                 frame.cancelTransition();
                 if (target == browser) browser.cancelBackEntryTransition();
@@ -140,7 +140,7 @@ public class PhonePredictiveBackOwnerHostTest {
         browser.setBrowserForeground(true);
         finishFrames();
         browser.getOnChromeAction().invoke("tabs");
-        assertSame(browser, browser.predictiveBackTarget(frame.getContent()).getFirst());
+        assertSame(browser, browser.predictiveBackTarget(frame.getContent()).getPreview());
     }
 
     @Test public void overviewReturnPreservesBothPlayingBrowserAndOuterFrameEntries() {
@@ -148,7 +148,7 @@ public class PhonePredictiveBackOwnerHostTest {
         awaitInteriorFrame(browser);
         beginSwipe();
         assertTrue(browser.goBack()); // showTab() starts the page entry on this same PhoneBrowserView.
-        assertSame(frame.getContent(), browser.predictiveBackTarget(frame.getContent()).getFirst());
+        assertSame(frame.getContent(), browser.predictiveBackTarget(frame.getContent()).getPreview());
         frame.transitionTo("new outer frame");
         awaitInteriorFrame(browser);
         awaitInteriorFrame(frame.getContent());
