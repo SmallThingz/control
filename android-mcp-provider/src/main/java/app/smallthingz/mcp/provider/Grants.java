@@ -74,8 +74,12 @@ final class Grants extends SQLiteOpenHelper {
     }
 
     private State read(String service, String callerKey) {
+        return read(getReadableDatabase(), service, callerKey);
+    }
+
+    static State read(SQLiteDatabase db, String service, String callerKey) {
         State state = new State();
-        try (Cursor c = getReadableDatabase().query("grants",
+        try (Cursor c = db.query("grants",
                 new String[]{"issued", "watermark", "approved", "scopes"}, "service=? AND caller=?",
                 new String[]{service, callerKey}, null, null, null)) {
             if (c.moveToFirst()) {

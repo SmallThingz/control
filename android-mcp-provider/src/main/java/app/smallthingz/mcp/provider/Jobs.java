@@ -14,6 +14,22 @@ import java.util.UUID;
 final class Jobs {
     static final int MAX_REFERENCES = 1024;
 
+    static final class Authorization {
+        final int callerUid;
+        final String callerKey;
+        final long revision;
+        final String tool;
+        final String fingerprint;
+
+        Authorization(int callerUid, String callerKey, long revision, String tool, String fingerprint) {
+            this.callerUid = callerUid;
+            this.callerKey = callerKey;
+            this.revision = revision;
+            this.tool = tool;
+            this.fingerprint = fingerprint;
+        }
+    }
+
     static void createTable(SQLiteDatabase db) {
         db.execSQL("CREATE TABLE jobs (reference TEXT PRIMARY KEY NOT NULL, service TEXT NOT NULL,"
                 + " job TEXT NOT NULL, caller_uid INTEGER NOT NULL, caller TEXT NOT NULL,"
@@ -86,25 +102,41 @@ final class Jobs {
 
     static void requireCurrent(Context context, String service, String jobId, String reference,
                                Map<String, String> catalog) {
-        validateJob(jobId);
-        validateReference(reference);
+        validateAccess(jobId, reference);
         Grants grants = Grants.get(context);
         synchronized (grants) {
-            try (Cursor row = grants.getReadableDatabase().query("jobs",
-                    new String[]{"caller_uid", "caller", "revision", "tool", "fingerprint"},
-                    "service=? AND job=? AND reference=?", new String[]{service, jobId, reference},
-                    null, null, null)) {
-                if (!row.moveToFirst()) throw new SecurityException("Job authorization is missing or has been released");
-                McpCaller caller = McpCaller.resolve(context, row.getInt(0));
-                if (!caller.key().equals(row.getString(1)))
-                    throw new SecurityException("The job's requesting app installation changed");
-                Grants.State current = grants.read(service, caller);
-                String tool = row.getString(3), fingerprint = row.getString(4);
-                if (current.approved != row.getLong(2) || current.approved <= current.watermark
-                        || !fingerprint.equals(current.scopes.opt(tool)) || !fingerprint.equals(catalog.get(tool)))
-                    throw new SecurityException("Job access was revoked or its approved tool scope changed");
-            }
+            SQLiteDatabase db = grants.getReadableDatabase();
+            Authorization authorization = readAuthorization(db, service, jobId, reference);
+            McpCaller caller = McpCaller.resolve(context, authorization.callerUid);
+            requireCurrent(db, service, authorization, caller, catalog);
         }
+    }
+
+    static void validateAccess(String jobId, String reference) {
+        validateJob(jobId);
+        validateReference(reference);
+    }
+
+    static Authorization readAuthorization(SQLiteDatabase db, String service, String jobId, String reference) {
+        try (Cursor row = db.query("jobs",
+                new String[]{"caller_uid", "caller", "revision", "tool", "fingerprint"},
+                "service=? AND job=? AND reference=?", new String[]{service, jobId, reference},
+                null, null, null)) {
+            if (!row.moveToFirst()) throw new SecurityException("Job authorization is missing or has been released");
+            return new Authorization(row.getInt(0), row.getString(1), row.getLong(2),
+                    row.getString(3), row.getString(4));
+        }
+    }
+
+    static void requireCurrent(SQLiteDatabase db, String service, Authorization authorization,
+                               McpCaller caller, Map<String, String> catalog) {
+        if (caller.uid != authorization.callerUid || !caller.key().equals(authorization.callerKey))
+            throw new SecurityException("The job's requesting app installation changed");
+        Grants.State current = Grants.read(db, service, caller.key());
+        String tool = authorization.tool, fingerprint = authorization.fingerprint;
+        if (current.approved != authorization.revision || current.approved <= current.watermark
+                || !fingerprint.equals(current.scopes.opt(tool)) || !fingerprint.equals(catalog.get(tool)))
+            throw new SecurityException("Job access was revoked or its approved tool scope changed");
     }
 
     static void release(Context context, String service, String jobId, String reference) {

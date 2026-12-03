@@ -51,6 +51,13 @@ public final class McpUi {
         return focused;
     }
 
+    static <A extends Activity> A focusedActivity(Class<A> exact) {
+        requireMain();
+        Activity current = focused();
+        return current != null && current.getClass() == exact && !(current instanceof McpConsentActivity)
+                ? exact.cast(current) : null;
+    }
+
     private static void requireMain() {
         if (Looper.myLooper() != Looper.getMainLooper()) throw new IllegalStateException("Activity lifecycle runs on main");
     }
