@@ -3,8 +3,6 @@ package app.smallthingz.injector
 import android.os.Bundle
 import android.widget.FrameLayout
 import android.widget.LinearLayout
-import androidx.activity.BackEventCompat
-import androidx.activity.OnBackPressedCallback
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.ViewModelProvider
@@ -34,25 +32,42 @@ internal class MainSettingsOwner(
     private var closed = false
     private var restoredScroll = 0
     private var childBack = false
+    private var gestureVisit: SettingsPermissionSession? = null
     private lateinit var panels: MainSettingsHost
-    private val back = object : OnBackPressedCallback(false) {
-        override fun handleOnBackStarted(backEvent: BackEventCompat) {
+    private val back = ScreenBackCallback(exitsScreen = { true },
+        begin = {
+            gestureVisit = session
             childBack = hasNestedBack()
             if (!childBack) panels.beginBack()
-        }
-        override fun handleOnBackProgressed(backEvent: BackEventCompat) {
-            if (!childBack) panels.progressBack(backEvent.progress)
-        }
-        override fun handleOnBackCancelled() {
-            if (!childBack) panels.cancelBack()
+        },
+        progress = { if (gestureVisit === session && !childBack) panels.progressBack(it) },
+        cancel = {
+            if (gestureVisit === session && !childBack) panels.cancelBack()
             childBack = false
-        }
-        override fun handleOnBackPressed() {
+            gestureVisit = null
+        },
+        commit = {
+            val owner = gestureVisit
             val nestedGesture = childBack
+            gestureVisit = null
             childBack = false
-            if (nestedGesture) { consumeNestedBack(); return }
-            requestBack()
-        }
+            if (owner == null || owner === session) {
+                if (nestedGesture || hasNestedBack()) {
+                    panels.stopPreview()
+                    consumeNestedBack()
+                } else requestBack()
+            }
+        },
+        canStart = { !closed && resumed && panels.settingsShown && session != null && root.hasWindowFocus() },
+        onPlatformDispatch = activity::claimBackInput
+    ).apply { isEnabled = false }
+    private val ownerInvalidation = activity.observeBackInvalidation(::retireBack)
+
+    private fun retireBack() {
+        back.retireGesture()
+        gestureVisit = null
+        childBack = false
+        panels.stopPreview()
     }
     val settingsShown: Boolean get() = panels.settingsShown
     val homeActive: Boolean get() = panels.homeActive
@@ -219,6 +234,7 @@ internal class MainSettingsOwner(
         session?.setPresentation(null)
         session?.onPause()
         panels.setResumed(false)
+        retireBack()
         prepareStartedSettings()
         updateBack()
     }
@@ -239,6 +255,7 @@ internal class MainSettingsOwner(
     override fun close() {
         if (closed) return
         closed = true
+        ownerInvalidation.close()
         themePixelSample?.close()
         back.remove()
         session?.setPresentation(null)

@@ -92,25 +92,33 @@ class PermissionsActivity : InjectorActivity() {
         // Only onboarding has an internal page to consume Back before leaving the Activity.
         if (onboarding) onBackPressedDispatcher.addCallback(this, screenBackCallback(onBack = {
             if (setupBackPreview?.commit() != true) {
-                if (page == 1 && !permissionSession.applyingGrants && permissionSession.pending == null) navigateSetupPage(0)
+                if (canReturnToSetupStart()) navigateSetupPage(0)
                 else finish()
             }
         }, beginInternal = {
             setupPages[page]?.let { current ->
-                setupBackPreview?.begin(setupPages[0], current) {
+                val owner = permissionSession
+                setupBackPreview?.begin(setupPages[0], current, current = {
+                    entryAdmitted && !isFinishing && !isDestroyed && hasWindowFocus() &&
+                        permissionSession === owner && canReturnToSetupStart() && !owner.externalReview &&
+                        setupPages[page] === current && current.parent === setupHost
+                }) {
                     committingSetupPreview = true
                     try { navigateSetupPage(0) } finally { committingSetupPreview = false }
                 }
             }
         }, progressInternal = { setupBackPreview?.progress(it) },
             cancelInternal = { setupBackPreview?.cancel() },
-            exitsScreen = { page != 1 || permissionSession.applyingGrants || permissionSession.pending != null }))
+            pagePreview = setupBackPreview,
+            exitsScreen = { !canReturnToSetupStart() }))
         refreshObservedStatus()
         if (BuildConfig.DEBUG && !onboarding) {
             SettingsThemeDiagnostic.install(this, root, ui.scheme, diagnosticBuildStartNs,
                 diagnosticBuildEndNs, settingsDiagnostic)
         }
     }
+
+    private fun canReturnToSetupStart() = page == 1 && !permissionSession.applyingGrants && permissionSession.pending == null
 
     private fun navigateSetupPage(destination: Int) {
         if (destination == page) return

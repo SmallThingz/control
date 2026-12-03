@@ -56,6 +56,7 @@ internal class ActivityScreenTransition(
     private var preview = false
     private var complete: (() -> Unit)? = null
     private var releaseInput: (() -> Unit)? = null
+    private var restoreFocus = true
     private val resize = android.view.View.OnLayoutChangeListener { _, l, t, r, b, oldL, oldT, oldR, oldB ->
         if (oldR > oldL && oldB > oldT && (r - l != oldR - oldL || b - t != oldB - oldT)) stop()
     }
@@ -125,7 +126,9 @@ internal class ActivityScreenTransition(
         releaseInput = {
             page.importantForAccessibility = accessibility
             if (focusability != null) group?.descendantFocusability = focusability
-            if (!closed && page.visibility == android.view.View.VISIBLE && page.isAttachedToWindow) focused?.requestFocus()
+            if (restoreFocus && !closed && page.visibility == android.view.View.VISIBLE && page.parent === host &&
+                page.isAttachedToWindow && page.hasWindowFocus() && focused?.isShown == true &&
+                focused.rootView === page.rootView) focused.requestFocus()
             input?.close()
         }
     }
@@ -181,6 +184,11 @@ internal class ActivityScreenTransition(
         closing = true
         panels.commitPreview(predictiveSettlement)
         return true
+    }
+
+    fun stopWithoutRestoringFocus() {
+        restoreFocus = false
+        try { stop() } finally { restoreFocus = true }
     }
 
     /** Leaving the foreground cannot retain a bitmap, shield, or half-presented route. */

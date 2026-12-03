@@ -16,6 +16,11 @@ import android.graphics.drawable.LayerDrawable
 import android.os.Build
 import android.os.Bundle
 import android.view.View
+import android.window.BackEvent
+import android.window.OnBackAnimationCallback
+import android.window.OnBackInvokedCallback
+import android.window.OnBackInvokedDispatcher
+import androidx.annotation.RequiresApi
 import androidx.activity.ComponentActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
@@ -38,6 +43,10 @@ abstract class InjectorActivity : ComponentActivity() {
     private var screenSourceId: String? = null
     private var screenHost: FrameLayout? = null
     private var screenMotion: ActivityScreenTransition? = null
+    private var previewMotion: ActivityScreenTransition? = null
+    private val backInvalidations = mutableSetOf<() -> Unit>()
+    private var backResumed = false
+    private var platformBack: ScreenBackInput? = null
     private var entrySnapshot: Bitmap? = null
     private var animateEntry = false
     private var contentMotion = false
@@ -124,13 +133,60 @@ abstract class InjectorActivity : ComponentActivity() {
         cancelInternal: () -> Unit = {},
         exitsScreen: () -> Boolean,
     ): OnBackPressedCallback =
+        screenBackCallback(onBack, beginInternal, progressInternal, cancelInternal, null, exitsScreen)
+
+    internal fun screenBackCallback(
+        onBack: () -> Unit,
+        beginInternal: () -> Unit,
+        progressInternal: (Float) -> Unit,
+        cancelInternal: () -> Unit,
+        pagePreview: PageBackPreview?,
+        exitsScreen: () -> Boolean,
+    ): OnBackPressedCallback =
         ScreenBackCallback(exitsScreen,
-            begin = { screenMotion?.beginBack(::finishScreenNow) },
+            begin = { screenMotion?.let { if (it.beginBack(::finishScreenNow)) previewMotion = it } },
             progress = { screenMotion?.seekBack(it) },
             cancel = { screenMotion?.cancelBack() },
-            commit = { if (!exitsScreen()) screenMotion?.stop(); onBack() },
+            commit = { previewMotion = null; if (!exitsScreen()) screenMotion?.stop(); onBack() },
             beginInternal = { screenMotion?.stop(); beginInternal() },
-            progressInternal = progressInternal, cancelInternal = cancelInternal)
+            progressInternal = progressInternal, cancelInternal = cancelInternal,
+            canStart = { entryAdmitted && !isFinishing && !isDestroyed && hasWindowFocus() &&
+                lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED) },
+            captureInternalOwner = { pagePreview?.captureOwner() }, onPlatformDispatch = ::claimBackInput)
+            .also { observeBackInvalidation(it::retireGesture) }
+
+    internal fun observeBackInvalidation(action: () -> Unit): AutoCloseable {
+        backInvalidations += action
+        return AutoCloseable { backInvalidations.remove(action) }
+    }
+
+    private fun retireBackOwner() {
+        backInvalidations.toList().forEach { it() }
+        val previous = previewMotion
+        previewMotion = null
+        previous?.stopWithoutRestoringFocus()
+        if (Build.VERSION.SDK_INT >= 34) platformBack?.retire()
+    }
+
+    internal fun claimBackInput(owner: ScreenBackCallback) {
+        if (Build.VERSION.SDK_INT >= 34) platformBack?.claim(owner)
+    }
+
+    @RequiresApi(33)
+    override fun getOnBackInvokedDispatcher(): OnBackInvokedDispatcher {
+        val dispatcher = super.getOnBackInvokedDispatcher()
+        if (Build.VERSION.SDK_INT < 34) return dispatcher
+        return platformBack ?: ScreenBackInput(dispatcher) {
+            backResumed && entryAdmitted && !isFinishing && !isDestroyed && hasWindowFocus() &&
+                screenHost?.isAttachedToWindow == true
+        }.also { platformBack = it }
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (!hasFocus) retireBackOwner()
+        else if (Build.VERSION.SDK_INT >= 34) platformBack?.rearm()
+    }
 
     /** Existing Activity stack/lifecycles stay intact; only same-task explicit app launches opt in. */
     override fun startActivity(intent: Intent, options: Bundle?) {
@@ -163,6 +219,7 @@ abstract class InjectorActivity : ComponentActivity() {
 
     override fun setContentView(view: View?, params: ViewGroup.LayoutParams?) {
         if (!entryAdmitted) return
+        retireBackOwner()
         screenMotion?.close()
         screenMotion = null
         if (view == null) {
@@ -177,6 +234,19 @@ abstract class InjectorActivity : ComponentActivity() {
             addView(view, FrameLayout.LayoutParams(contentParams.width, contentParams.height))
         }
         screenHost = host
+        host.addOnLayoutChangeListener { _, l, t, r, b, ol, ot, or, ob ->
+            if (host === screenHost && or > ol && ob > ot && (r - l != or - ol || b - t != ob - ot)) {
+                retireBackOwner()
+            }
+        }
+        host.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(view: View) {
+                if (Build.VERSION.SDK_INT >= 34 && host === screenHost) platformBack?.rearm()
+            }
+            override fun onViewDetachedFromWindow(view: View) {
+                if (host === screenHost) retireBackOwner()
+            }
+        })
         super.setContentView(host)
         val mode = route
         screenMotion = if (contentMotion && mode != null) ActivityScreenTransition(host, view, mode,
@@ -290,7 +360,9 @@ abstract class InjectorActivity : ComponentActivity() {
     }
 
     override fun onPause() {
+        backResumed = false
         if (!screenCreated) { super.onPause(); return }
+        retireBackOwner()
         animateEntry = false
         entrySnapshot?.recycle(); entrySnapshot = null
         // A committed Back has hidden the page and left only its decorative source image.
@@ -316,6 +388,8 @@ abstract class InjectorActivity : ComponentActivity() {
         val admitted = recheckEntry()
         super.onResume()
         if (!admitted) return
+        backResumed = true
+        if (Build.VERSION.SDK_INT >= 34) platformBack?.rearm()
         // Resample delivered token resources; deferred platform changes still arrive via the flow.
         PluginHost.displayNightObserver(this)?.resample()
         refreshThemeSelection()
@@ -329,6 +403,8 @@ abstract class InjectorActivity : ComponentActivity() {
     override fun onDestroy() {
         entryAdmitted = false
         screenDisposed = true
+        retireBackOwner()
+        backInvalidations.clear()
         screenMotion?.close(); screenMotion = null
         entrySnapshot?.recycle(); entrySnapshot = null
         if (screenCreated) ScreenMotionSources.unregister(screenId, this)
@@ -337,6 +413,7 @@ abstract class InjectorActivity : ComponentActivity() {
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
+        retireBackOwner()
         screenMotion?.stop()
         super.onConfigurationChanged(newConfig)
         if (!screenCreated || !entryAdmitted) return
@@ -369,5 +446,146 @@ abstract class InjectorActivity : ComponentActivity() {
         if (!observingTheme || themeRecreationPending || isFinishing || isDestroyed) return
         themeRecreationPending = true
         window.decorView.post(recreateForTheme)
+    }
+}
+
+/** AndroidX retains one platform input for every default handler. Drain that exact input when
+ * its native screen gesture loses its window, including when Android sends no terminal event.
+ * Selection remains in the AndroidX dispatcher. Native modal and popup callbacks use OVERLAY.
+ * A future independent DEFAULT registration at the same priority would need an ordering review.
+ */
+@RequiresApi(34)
+internal class ScreenBackInput(
+    private val platform: OnBackInvokedDispatcher,
+    private val ready: () -> Boolean,
+) : OnBackInvokedDispatcher {
+    private val registrations = java.util.IdentityHashMap<OnBackInvokedCallback, Registration>()
+    private var starting: Epoch? = null
+    private var finishing: Epoch? = null
+    private var active: Epoch? = null
+
+    override fun registerOnBackInvokedCallback(priority: Int, callback: OnBackInvokedCallback) {
+        if (priority != OnBackInvokedDispatcher.PRIORITY_DEFAULT || callback !is OnBackAnimationCallback) {
+            platform.registerOnBackInvokedCallback(priority, callback)
+            return
+        }
+        val registration = registrations.getOrPut(callback) { Registration(callback) }
+        registration.requested = true
+        registration.arm()
+    }
+
+    override fun unregisterOnBackInvokedCallback(callback: OnBackInvokedCallback) {
+        val registration = registrations[callback]
+        if (registration == null) {
+            platform.unregisterOnBackInvokedCallback(callback)
+            return
+        }
+        registration.requested = false
+        val epoch = registration.epoch
+        if (epoch == null) registrations.remove(callback) else epoch.retire()
+    }
+
+    /** A native handler must acknowledge this specific platform start before we own its gesture. */
+    fun claim(owner: ScreenBackCallback) {
+        finishing?.registration?.nativeHandler = true
+        starting?.let {
+            it.registration.nativeHandler = true
+            it.owner = owner
+            active = it
+        }
+    }
+
+    fun retire() { active?.retire() }
+
+    fun rearm() {
+        if (ready()) registrations.values.toList().forEach { it.arm() }
+    }
+
+    private inner class Registration(val callback: OnBackAnimationCallback) {
+        var requested = true
+        var nativeHandler = false
+        var epoch: Epoch? = null
+        fun arm() {
+            if (!requested || epoch != null || !ready()) return
+            val next = Epoch(this)
+            epoch = next
+            platform.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, next)
+        }
+    }
+
+    private inner class Epoch(val registration: Registration) : OnBackAnimationCallback {
+        var owner: ScreenBackCallback? = null
+        private var retired = false
+        private var deliveringTerminal = false
+        private var started = false
+        private val callback get() = registration.callback
+        private val current get() = !retired && !deliveringTerminal && registration.epoch === this && ready()
+
+        override fun onBackStarted(backEvent: BackEvent) {
+            if (!current) return
+            started = true
+            starting = this
+            try { callback.onBackStarted(backEvent) } finally {
+                starting = null
+                // AndroidX writes its predictive input flag *after* returning from the app start.
+                if (retired) drainAndRemove()
+            }
+        }
+
+        override fun onBackProgressed(backEvent: BackEvent) {
+            if (current) callback.onBackProgressed(backEvent)
+        }
+
+        override fun onBackInvoked() {
+            terminal { callback.onBackInvoked() }
+        }
+
+        override fun onBackCancelled() {
+            // A plain selection handler can own the same AndroidX input. Its real cancellation
+            // must reach that input even if window focus was lost before the event arrived.
+            terminal(allowUnfocused = started) { callback.onBackCancelled() }
+        }
+
+        private fun terminal(allowUnfocused: Boolean = false, deliver: () -> Unit) {
+            if (retired || deliveringTerminal || registration.epoch !== this || !allowUnfocused && !ready()) return
+            if (active === this) active = null
+            owner = null
+            started = false
+            deliveringTerminal = true
+            val previous = finishing
+            finishing = this
+            try { deliver() } finally {
+                finishing = previous
+                deliveringTerminal = false
+                if (registration.nativeHandler || retired) {
+                    retired = true
+                    if (starting !== this) drainAndRemove()
+                }
+            }
+        }
+
+        fun retire() {
+            if (retired) return
+            retired = true
+            if (active === this) active = null
+            if (starting !== this && !deliveringTerminal) drainAndRemove()
+        }
+
+        private fun drainAndRemove() {
+            if (registration.epoch !== this) return
+            val previous = owner
+            owner = null
+            try {
+                if (started) {
+                    started = false
+                    try { callback.onBackCancelled() } finally { previous?.inputCancelled() }
+                }
+            } finally {
+                platform.unregisterOnBackInvokedCallback(this)
+                registration.epoch = null
+                // Cancellation may have removed the handler from AndroidX in this same call.
+                if (registration.requested) registration.arm() else registrations.remove(callback)
+            }
+        }
     }
 }

@@ -6,7 +6,9 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.FrameLayout
+import androidx.core.view.descendants
 import smallthingz.ui.common.NativeSurfaceInputAdmission
 import smallthingz.ui.components.NativePageTransition
 import smallthingz.ui.injector.InjectMainSettingsMotion
@@ -60,6 +62,8 @@ internal class MainSettingsHost(
     private var preview = false
     private var cancelling = false
     private var committing = false
+    private var previewFocus: View? = null
+    private var previewAccessibilityFocus: View? = null
     private var closed = false
     private var inputLease: AutoCloseable? = null
     private var lastAdmission: Triple<Boolean, Boolean, Boolean>? = null
@@ -122,8 +126,12 @@ internal class MainSettingsHost(
     }
 
     fun beginBack(): Boolean {
-        if (closed || !resumed || !settingsShown || preview || committing) return false
-        if (cancelling) stop()
+        if (closed || !resumed || !settingsShown || preview && !cancelling || committing || !viewport.hasWindowFocus()) return false
+        if (!cancelling) {
+            previewFocus = settings.findFocus()
+            previewAccessibilityFocus = settings.descendants.firstOrNull { it.isAccessibilityFocused }
+        }
+        cancelling = false
         val expected = beginMotion()
         if (closed || !resumed || !moving || generation != expected || !settingsShown) return false
         preview = true
@@ -133,7 +141,7 @@ internal class MainSettingsHost(
                 settle()
             }
         }
-        if (!accepted) complete(expected)
+        if (!accepted && generation == expected) settle(restoreFocus = true)
         return accepted
     }
 
@@ -143,7 +151,7 @@ internal class MainSettingsHost(
         if (!preview || cancelling || closed) return
         cancelling = true
         val expected = generation
-        motion.cancelPreview(onFinished = { complete(expected) })
+        motion.cancelPreview(onFinished = { if (!closed && generation == expected) settle(restoreFocus = true) })
     }
 
     fun commitBack(): Boolean {
@@ -164,7 +172,11 @@ internal class MainSettingsHost(
 
     private fun complete(expected: Long) { if (!closed && generation == expected) settle() }
 
-    private fun settle() {
+    private fun settle(restoreFocus: Boolean = false) {
+        val focus = previewFocus
+        val accessibilityFocus = previewAccessibilityFocus
+        previewFocus = null
+        previewAccessibilityFocus = null
         moving = false
         preview = false
         cancelling = false
@@ -172,7 +184,15 @@ internal class MainSettingsHost(
         motion.settle(settingsShown)
         inputLease?.close()
         inputLease = null
+        val expected = generation
         publishAdmission()
+        if (restoreFocus && expected == generation && settingsActive && settings.hasWindowFocus() && settings.isAttachedToWindow) {
+            if (focus?.isShown == true && settings.descendants.any { it === focus }) focus.requestFocus()
+            if (accessibilityFocus?.isShown == true && !accessibilityFocus.isAccessibilityFocused &&
+                settings.descendants.any { it === accessibilityFocus }) {
+                accessibilityFocus.performAccessibilityAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null)
+            }
+        }
     }
 
     private fun publishAdmission() {
@@ -183,6 +203,10 @@ internal class MainSettingsHost(
             lastAdmission = next
             onAdmission(next.first, next.second)
         }
+    }
+
+    fun stopPreview() {
+        if (preview || cancelling) stop()
     }
 
     /** Ordinary navigation settles; uncommitted predictive Back keeps Settings. */

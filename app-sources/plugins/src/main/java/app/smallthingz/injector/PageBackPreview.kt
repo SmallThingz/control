@@ -11,13 +11,26 @@ internal class PageBackPreview(
     private val motion: NativePageTransition.Panels,
     private val inputRoot: ViewGroup,
 ) : AutoCloseable {
-    private class Preview(val incoming: View, val outgoing: View, val cleanup: () -> Unit,
-                          val commit: () -> Unit, val restoreInput: () -> Unit) {
+    private class Preview(val incoming: View, val outgoing: View, val placeholder: Boolean,
+                          val release: (Boolean) -> Unit, val current: () -> Boolean,
+                          val admitCommit: () -> Boolean, val commit: () -> Unit) {
         var committed = false
         var cancelling = false
+        var restoreFocus = true
     }
     private var active: Preview? = null
     private var closed = false
+    fun captureOwner(): ((Boolean) -> Boolean)? {
+        val run = active?.takeUnless { it.cancelling || it.committed } ?: return null
+        return { invoking ->
+            when {
+                active !== run -> false
+                run.current() && (!invoking || run.admitCommit()) -> true
+                else -> { stop(); false }
+            }
+        }
+    }
+    private val ownerInvalidation = (host.context as? InjectorActivity)?.observeBackInvalidation(::stop)
     private val attachment = object : View.OnAttachStateChangeListener {
         override fun onViewAttachedToWindow(view: View) = Unit
         override fun onViewDetachedFromWindow(view: View) = stop()
@@ -27,10 +40,23 @@ internal class PageBackPreview(
     }
     init { host.addOnAttachStateChangeListener(attachment); host.addOnLayoutChangeListener(resize) }
 
-    fun begin(incoming: View?, outgoing: View, commit: () -> Unit): Boolean {
-        if (active?.cancelling == true) stop()
+    fun begin(incoming: View?, outgoing: View, commit: () -> Unit): Boolean =
+        begin(incoming, outgoing, { true }, commit)
+
+    fun begin(incoming: View?, outgoing: View, current: () -> Boolean, commit: () -> Unit): Boolean =
+        begin(incoming, outgoing, current, { true }, commit)
+
+    fun begin(incoming: View?, outgoing: View, current: () -> Boolean, admitCommit: () -> Boolean, commit: () -> Unit): Boolean {
+        val previous = active
+        if (previous?.cancelling == true) {
+            if (previous.outgoing === outgoing && (incoming === previous.incoming || incoming == null && previous.placeholder) &&
+                motion.reversalTarget(outgoing, NativePageTransition.Direction.BACK) === previous.incoming && current()) {
+                return start(Preview(previous.incoming, outgoing, previous.placeholder, previous.release, current, admitCommit, commit))
+            }
+            stop()
+        }
         if (closed || active != null || !host.isAttachedToWindow || !host.isLaidOut ||
-            host.windowVisibility != View.VISIBLE || !host.isShown) return false
+            host.windowVisibility != View.VISIBLE || !host.isShown || !current()) return false
         // The root owner covers siblings (notably the toolbar) beyond this page viewport.
         // Without an owner, leave Back to the ordinary route; do not offer a partly fenced preview.
         val pointerBlock = NativePageTransition.InputRoot.blockFrom(inputRoot) ?: return false
@@ -43,33 +69,42 @@ internal class PageBackPreview(
                 View.MeasureSpec.makeMeasureSpec(host.height, View.MeasureSpec.EXACTLY))
             layout(0, 0, host.width, host.height)
         } else null
-        val previous = incoming ?: checkNotNull(placeholder)
+        val target = incoming ?: checkNotNull(placeholder)
         val accessibility = inputRoot.importantForAccessibility
         val focusability = inputRoot.descendantFocusability
         val focused = inputRoot.findFocus()
         inputRoot.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
         inputRoot.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
         inputRoot.clearFocus()
-        val run = Preview(previous, outgoing, { placeholder?.let(host::removeView) }, commit, {
+        return start(Preview(target, outgoing, placeholder != null, { restoreFocus ->
+            placeholder?.let(host::removeView)
             pointerBlock.close()
             inputRoot.importantForAccessibility = accessibility
             inputRoot.descendantFocusability = focusability
-            if (!closed && focused?.isShown == true) focused.requestFocus()
-        })
+            if (restoreFocus && !closed && inputRoot.hasWindowFocus() && focused?.isAttachedToWindow == true &&
+                focused.isShown && focused.rootView === inputRoot.rootView) focused.requestFocus()
+        }, current, admitCommit, commit))
+    }
+
+    private fun start(run: Preview): Boolean {
         active = run
         val accepted = try {
-            motion.preview(previous, outgoing, NativePageTransition.Direction.BACK) {
+            motion.preview(run.incoming, run.outgoing, NativePageTransition.Direction.BACK) {
                 if (active === run && run.committed) {
                     active = null
-                    try { run.commit() } finally { run.cleanup(); run.restoreInput() }
+                    try {
+                        if (run.current() && run.admitCommit()) run.commit() else {
+                            if (run.incoming.parent === host) run.incoming.visibility = View.GONE
+                            if (run.outgoing.parent === host) run.outgoing.visibility = View.VISIBLE
+                        }
+                    } finally { run.release(run.restoreFocus) }
                 }
             }
         } catch (failure: Throwable) {
-            active = null
-            try { run.cleanup() } finally { run.restoreInput() }
+            if (active === run) { active = null; run.release(false) }
             throw failure
         }
-        if (!accepted) { active = null; run.cleanup(); run.restoreInput() }
+        if (!accepted && active === run) { active = null; run.release(run.restoreFocus) }
         return accepted
     }
 
@@ -84,7 +119,7 @@ internal class PageBackPreview(
         motion.show(run.outgoing, run.incoming, NativePageTransition.Direction.FORWARD) {
             if (active === run) {
                 active = null
-                run.cleanup(); run.restoreInput()
+                run.release(run.restoreFocus)
             }
         }
     }
@@ -93,7 +128,8 @@ internal class PageBackPreview(
         val run = active ?: return false
         if (run.committed) return true
         if (run.cancelling) { stop(); return false }
-        if (!motion.isRunning) { active = null; run.cleanup(); run.restoreInput(); return false }
+        if (!run.current() || !run.admitCommit()) { stop(); return true }
+        if (!motion.isRunning) { active = null; run.release(run.restoreFocus); return false }
         run.committed = true
         motion.commitPreview()
         return true
@@ -102,20 +138,22 @@ internal class PageBackPreview(
     fun stop() {
         // An idle preview owns no motion. Ordinary navigation may still need to reverse its pair.
         val run = active ?: return
+        run.restoreFocus = false
         motion.cancel() // Accepted commits deliver; uncommitted previews restore the outgoing route.
         if (active === run) {
             active = null
-            run.cleanup(); run.restoreInput()
+            run.release(false)
         }
     }
 
     override fun close() {
         if (closed) return
         closed = true
+        ownerInvalidation?.close()
         val run = active
         active = null
         motion.cancel()
-        run?.cleanup?.invoke(); run?.restoreInput?.invoke()
+        run?.release?.invoke(false)
         host.removeOnAttachStateChangeListener(attachment)
         host.removeOnLayoutChangeListener(resize)
     }
