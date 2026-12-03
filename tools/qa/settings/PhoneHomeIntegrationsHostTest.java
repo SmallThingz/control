@@ -347,8 +347,17 @@ public class PhoneHomeIntegrationsHostTest {
             settle();
             assertEquals(rtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR, header.getLayoutDirection());
             assertEquals(width, header.getWidth());
-            Rect apps = localBounds(header, action(header, R.string.browser_apps_title));
-            Rect browser = localBounds(header, action(header, R.string.rc_open_browser));
+            View browserAction = action(header, R.string.rc_open_browser);
+            View appsAction = action(header, R.string.browser_apps_title);
+            var leadingRows = (ViewGroup) browserAction.getParent();
+            assertSame(leadingRows, appsAction.getParent());
+            assertSame(browserAction, leadingRows.getChildAt(0));
+            assertSame(appsAction, leadingRows.getChildAt(1));
+            ViewGroup leadingSurface = (ViewGroup) leadingRows.getParent();
+            assertTrue(leadingSurface.getParent() instanceof NativeMergedActionLayout);
+            assertSame(leadingSurface, ((NativeMergedActionLayout) leadingSurface.getParent()).getActionSurface());
+            Rect apps = localBounds(header, appsAction);
+            Rect browser = localBounds(header, browserAction);
             View about = action(header, R.string.rc_about_control);
             Rect badge = localBounds(header, about);
             Rect plug = localBounds(header, action(header, R.string.rc_settings_integrations));
@@ -357,10 +366,14 @@ public class PhoneHomeIntegrationsHostTest {
             assertEquals(48, apps.width());
             assertEquals(48, apps.height());
             assertEquals(apps.top, browser.top);
-            assertEquals(rtl ? apps.left : apps.right, rtl ? browser.right : browser.left);
+            assertEquals(48, browser.width());
+            assertEquals(48, browser.height());
+            assertEquals(rtl ? browser.left : browser.right, rtl ? apps.right : apps.left);
             assertTrue(apps.left >= 0 && apps.right <= width);
             assertFalse(Rect.intersects(browser, badge));
             assertFalse(Rect.intersects(browser, plug));
+            assertFalse(Rect.intersects(apps, badge));
+            assertFalse(Rect.intersects(apps, plug));
             assertEquals(rtl ? gear.right : gear.left, rtl ? plug.left : plug.right);
             assertEquals(plug.top, gear.top);
             assertEquals(plug.bottom, gear.bottom);
@@ -415,11 +428,15 @@ public class PhoneHomeIntegrationsHostTest {
             settle();
             assertTrue(namedActions(header, R.string.browser_apps_title).isEmpty());
             Rect onlyBrowser = localBounds(header, action(header, R.string.rc_open_browser));
-            assertEquals(apps.left, onlyBrowser.left);
+            assertSame(browserAction, action(header, R.string.rc_open_browser));
+            assertEquals(browser.left, onlyBrowser.left);
+            assertEquals(onlyBrowser, localBounds(header, leadingSurface));
             assertEquals(badge.centerX(), localBounds(header, about).centerX());
             header.showApps(true);
             settle();
-            assertEquals(apps, localBounds(header, action(header, R.string.browser_apps_title)));
+            assertSame(appsAction, action(header, R.string.browser_apps_title));
+            assertEquals(apps, localBounds(header, appsAction));
+            assertEquals(browser, localBounds(header, browserAction));
         } finally { owner.pause().stop().destroy(); }
     }
 

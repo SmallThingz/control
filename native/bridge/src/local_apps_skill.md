@@ -1,6 +1,6 @@
 ---
 name: local-apps
-description: Create and edit local apps with Android file and exec tools. Open them from Home → Apps, immediately left of Browser.
+description: Create and edit local apps with Android file and exec tools. On Home, choose Apps from the merged Browser / Apps group.
 ---
 
 # Local browser apps
@@ -21,7 +21,7 @@ For direct MCP file operations, pass the resolved absolute app path to route aut
 | Add an image | Call `mcp` with `source: "files"`, `tool: "upload"`, and the absolute destination `path` in `arguments`. Supply the native attachment in the top-level `file` field. |
 | Inspect or export an asset | Call `files/image` or `files/download` through `mcp` with the absolute `path` in `arguments`. |
 
-Check the returned job with its `id` and `receipt_proof`. Add optional `title.txt` for a library display name. Reference CSS, JavaScript and images relative to the page, for example `./style.css`, `./main.js` and `./images/icon.png`. Open the app from **Home → Apps**. The **Apps** button is immediately left of **Browser**.
+Check the returned job with its `id` and `receipt_proof`. Add optional `title.txt` for a library display name. Reference CSS, JavaScript and images relative to the page, for example `./style.css`, `./main.js` and `./images/icon.png`. Open the app from **Home → Apps**. The merged group lists **Browser** first, then **Apps**.
 
 The QuickJS methods `tools.files.read(args)`, `tools.files.write(args)`, `tools.files.patch(args)`, and `tools.files.delete(args)` each return a job receipt. Pass an absolute `path` and omit both `mode` and `ctx` in each helper call. Wait for the result before using its digest. For example, to remove an obsolete stylesheet after reading its current hash:
 

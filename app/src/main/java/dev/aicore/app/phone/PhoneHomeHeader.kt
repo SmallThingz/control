@@ -5,7 +5,6 @@ import android.view.Gravity
 import android.view.View
 import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.FrameLayout
-import android.widget.LinearLayout
 import androidx.core.view.descendants
 import androidx.core.view.doOnAttach
 import androidx.core.view.doOnDetach
@@ -40,7 +39,7 @@ internal class PhoneHomeHeader(
     private val browser = style.icon(
         ReverbIconDrawable(ReverbIcon.Browser, theme.density.density, theme.palette.muted),
         context.getString(R.string.rc_open_browser), onBrowser)
-    private val navigation = LinearLayout(context)
+    private val navigation = NativeMergedActionLayout(context, listOf(browser, apps), theme.palette)
     private val integrations = style.icon(R.drawable.rc_material_power, context.getString(R.string.rc_settings_integrations), ::openIntegrations)
     private val settings = style.icon(ReverbIconDrawable(ReverbIcon.Settings, theme.density.density, theme.palette.muted),
         context.getString(R.string.rc_settings_title), onSettings)
@@ -57,9 +56,7 @@ internal class PhoneHomeHeader(
         NativeToolbarBackground(this, style.appearance.toolbars, theme.palette)
         addView(bar, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
         bar.bind(theme, center = badge)
-        navigation.addView(apps, actionWidth, actionWidth)
-        navigation.addView(browser, actionWidth, actionWidth)
-        addView(navigation, LayoutParams(LayoutParams.WRAP_CONTENT, actionWidth, Gravity.START).apply {
+        addView(navigation, LayoutParams(2 * actionWidth, actionWidth, Gravity.START).apply {
             marginStart = edge
         })
         addView(actions, LayoutParams(2 * actionWidth, LayoutParams.WRAP_CONTENT, Gravity.END).apply {
@@ -160,8 +157,9 @@ internal class PhoneHomeHeader(
             (if (browser.visibility == GONE) 0 else actionWidth)
         val rowTop = if (stacked) barHeight else (barHeight - actionWidth) / 2
         val navigationFitsBesideBadge = width >= 2 * (edge + navigationWidth) + style.dp(48)
-        (navigation.layoutParams as LayoutParams).topMargin =
-            if (navigationFitsBesideBadge) (barHeight - actionWidth) / 2 else rowTop
+        val navigationParams = navigation.layoutParams as LayoutParams
+        navigationParams.width = navigationWidth
+        navigationParams.topMargin = if (navigationFitsBesideBadge) (barHeight - actionWidth) / 2 else rowTop
         params.topMargin = if (!navigationFitsBesideBadge && navigationWidth > 0 && width < 2 * edge + navigationWidth + 2 * actionWidth) {
             rowTop + actionWidth
         } else rowTop
