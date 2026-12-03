@@ -71,7 +71,11 @@ internal fun readControlImport(context: Context, source: InputStream, checkCance
             check(payload.mkdir())
             unpackControlToolDataArchive(archive, payload, unified, checkCancelled)
             val settings = File(payload, toolDataSettingsEntry)
-            settings.inputStream().use { validateControlSettings(readControlJson(it, 64 * 1024)) }
+            settings.inputStream().use {
+                val value = readControlJson(it, 64 * 1024)
+                validateControlSettings(value)
+                PersonalAppsRepository(context).validateBackup(value, payload)
+            }
             File(payload, "memory.json").takeIf(File::exists)?.let { memory ->
                 val decoder = Charsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT)
                 JsonReader(InputStreamReader(memory.inputStream(), decoder)).use { reader ->
@@ -808,11 +812,18 @@ internal fun activateSettingsImport(context: Context): String? {
     val hasTools = File(pending, toolDataPayload).isDirectory
     if (hasTools) check(controlToolDataRestoreAllowed(context))
     else if (BridgeAvailabilityService.profileId(context) != null) BridgeAvailabilityService.disable(context, BridgeLifecycleReason.SETTINGS_IMPORT)
-    if (hasTools) PhoneAppTools.withExclusiveData {
-        // Do not take the native lifecycle lock while holding the tool-data gate.
-        check(!hasRestoreBlockingBackgroundGrant(context))
-        applySettingsImport(context, pending, settings, hasTools)
-    } else applySettingsImport(context, pending, settings, hasTools)
+    val repository = PersonalAppsRepository(context)
+    val hasRepository = hasTools && settings.has(personalAppsBackupKey)
+    val previousRepository = try {
+        if (hasTools) PhoneAppTools.withExclusiveData {
+            // Do not take the native lifecycle lock while holding the tool-data gate.
+            check(!hasRestoreBlockingBackgroundGrant(context))
+            applySettingsImport(context, pending, settings, hasTools)
+        } else applySettingsImport(context, pending, settings, hasTools)
+    } finally {
+        if (hasRepository) runCatching { repository.cleanupRetiredBackups() }
+    }
+    if (hasRepository) repository.notifyBackupRestored(previousRepository)
     AgentRequestSettings(context).reconcile()
     runCatching { PhoneTunnel.refresh() }
     return prepared
@@ -824,6 +835,9 @@ private fun applySettingsImport(
     val apps = BrowserAppStore(context)
     val unified = hasTools && isPendingUnifiedImport(context)
     val files = context.filesDir.canonicalFile
+    val repository = PersonalAppsRepository(context)
+    val repositoryBackup = if (hasTools) repository.readBackup(settings) else null
+    var previousRepository: String? = null
     val store = RememberedControllerStore(context)
     val tunnel = TunnelConfigStore(context)
     val integrations = if (settingsEdit) settings.integrationOptIns() else emptyMap()
@@ -832,10 +846,12 @@ private fun applySettingsImport(
     store.withTransferRecords { controllerRecords ->
         tunnel.withTransferRecords { tunnelRecords ->
             val records = controllerRecords + tunnelRecords
-            val transaction = {
+            val transaction = { repositoryRestore: PersonalAppsRepository.BackupRestore? ->
+                repositoryRestore?.checkForwardResume(File(context.cacheDir, "control-import"))
                 transactControlSettings(pending, File(context.cacheDir, "control-import"), {
                     if (unified) captureUnifiedBrowser(context, pending)
                     if (hasTools) captureOriginalToolData(pending, files)
+                    repositoryRestore?.capture()
                     captureControlSettings(context, records, mcp?.currentOptIns(integrations.keys).orEmpty(),
                         includeBrowserContent = settings.has(BROWSER_CONTENT_SETTINGS_FIELD),
                         includeLocalApps = settings.has("localAppsEnabled"))
@@ -846,6 +862,7 @@ private fun applySettingsImport(
                             ClientTokenRotation(token, settings.optionalString("clientTokenPreviousProfile")))
                     }
                     if (hasTools) applyControlToolData(pending, files, apps::stageLegacyForFullRestore)
+                    previousRepository = repositoryRestore?.apply()
                     settings.optJSONObjectOrMissing("chatgpt")?.let {
                         val config = chatGpt(it)
                         check(tunnel.saveChatGpt(if (settingsEdit) config.keepOrganizationFrom(tunnel.chatGptForExport()) else config))
@@ -881,19 +898,23 @@ private fun applySettingsImport(
                     mcp?.writeSettingsOptIns(integrations)
                 }, {
                     if (hasTools) rollbackControlToolData(pending, files, apps::rollbackLegacyFullRestore)
+                    repositoryRestore?.rollback()
                     restoreOriginalSettings(context, records.keys, it)
                     if (unified) rollbackUnifiedBrowser(context, pending)
                 })
             }
             withSettingsDeviceMarker(settingsDeviceMarker(context), pending, PhoneTunnel.provider(context).name) {
                 when {
-                    hasTools -> apps.withFullRestoreLock(transaction)
-                    mcp != null -> mcp.withSettingsOptInTransaction(transaction)
-                    else -> transaction()
+                    hasTools -> apps.withFullRestoreLock {
+                        repository.withBackupRestore(pending, repositoryBackup, transaction)
+                    }
+                    mcp != null -> mcp.withSettingsOptInTransaction { transaction(null) }
+                    else -> transaction(null)
                 }
             }
         }
     }
+    previousRepository
 }
 
 internal fun controlSettingsBackup(context: Context, transientBearer: String?): JSONObject = CommittedPhoneSettings.access {

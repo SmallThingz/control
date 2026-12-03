@@ -1,5 +1,6 @@
 package dev.aicore.app.phone
 
+import org.json.JSONObject
 import java.io.File
 import java.io.FileOutputStream
 import java.nio.file.Files
@@ -34,11 +35,13 @@ private fun safeTreeEntry(name: String, directory: Boolean): Boolean {
         it.isEmpty() || it == "." || it == ".." || it.toByteArray().size > 255 ||
             '\\' in it || it.any(Char::isISOControl)
     }) return false
-    if (parts.size == 1) return directory && (name == skillRoot || name in optionalTrees)
+    if (parts.size == 1) return directory && (name == skillRoot || name in optionalTrees || name == personalAppsBackupRoot)
     return when (parts.first()) {
         skillRoot -> true
         appsRoot -> parts[1].length <= 64 && appSlug.matches(parts[1]) &&
             (parts.size > 2 || directory) && parts.drop(2).none { it.startsWith(".") }
+        personalAppsBackupRoot -> parts[1].length <= 64 && appSlug.matches(parts[1]) &&
+            (parts.size > 2 || directory) && parts.drop(2).none { it.equals(".git", ignoreCase = true) }
         integrationRoot -> receiptId.matches(parts[1]) && parts.size == (if (directory) 2 else 3)
         else -> false
     }
@@ -49,6 +52,7 @@ private fun toolDataEntry(name: String) =
 
 private fun entryLimit(name: String): Long = when {
     name == toolDataSettingsEntry -> 64 * 1024L
+    name.startsWith("$personalAppsBackupRoot/") -> 2L * 1024 * 1024
     name.startsWith("$integrationRoot/") -> 100L * 1024 * 1024
     else -> maxProfileBytes
 }
@@ -129,7 +133,25 @@ internal fun writeControlToolDataArchive(
     zip: ZipOutputStream,
     settings: ByteArray,
     exportLegacyApps: (File) -> Unit = {},
+    repository: PersonalAppsRepository? = null,
     snapshotTopics: (File, File) -> Unit,
+) {
+    if (repository == null) {
+        writeControlToolDataEntries(files, snapshot, zip, settings, exportLegacyApps, null, snapshotTopics)
+        return
+    }
+    repository.withBackupSnapshot { backup, preview ->
+        val portable = JSONObject(settings.toString(Charsets.UTF_8))
+            .put(personalAppsBackupKey, backup.toJson()).toString().toByteArray(Charsets.UTF_8)
+        try {
+            writeControlToolDataEntries(files, snapshot, zip, portable, exportLegacyApps, preview, snapshotTopics)
+        } finally { portable.fill(0) }
+    }
+}
+
+private fun writeControlToolDataEntries(
+    files: File, snapshot: File, zip: ZipOutputStream, settings: ByteArray,
+    exportLegacyApps: (File) -> Unit, preview: File?, snapshotTopics: (File, File) -> Unit,
 ) {
     var remaining = maxProfileBytes - settings.size
     var entries = 1
@@ -162,7 +184,7 @@ internal fun writeControlToolDataArchive(
         zip.closeEntry()
     }
     var scanned = 0
-    fun addTree(directory: File, prefix: String, emitRoot: Boolean = true) {
+    fun addTree(directory: File, prefix: String, emitRoot: Boolean = true, omitHidden: Boolean = false) {
         val path = directory.toPath()
         val before = Files.readAttributes(path, BasicFileAttributes::class.java, NOFOLLOW_LINKS)
         require(before.isDirectory)
@@ -174,16 +196,21 @@ internal fun writeControlToolDataArchive(
                 require(++scanned <= maxProfileEntries)
                 val base = child.fileName.toString()
                 if (prefix.startsWith("$appsRoot/") && base.startsWith(".")) continue
+                // Preview roots also contain host lock/origin files. Web folders have local identity markers.
+                if ((prefix == personalAppsBackupRoot || omitHidden) && base.startsWith(".")) continue
                 val source = ownedChild(directory, base)
                 val name = "$prefix/$base"
                 val attrs = Files.readAttributes(child, BasicFileAttributes::class.java, NOFOLLOW_LINKS)
                 require(safeTreeEntry(name, attrs.isDirectory))
-                if (attrs.isDirectory) addTree(source, name) else addFile(name, source)
+                if (attrs.isDirectory) addTree(source, name, omitHidden = omitHidden ||
+                    prefix == personalAppsBackupRoot && !Files.isRegularFile(File(source, "plugin.json").toPath(), NOFOLLOW_LINKS))
+                else addFile(name, source)
             }
         }
         val after = Files.readAttributes(path, BasicFileAttributes::class.java, NOFOLLOW_LINKS)
         require(fileIdentity(path, after) == directoryIdentity && after.lastModifiedTime() == before.lastModifiedTime())
     }
+    preview?.let { addTree(it, personalAppsBackupRoot) }
     for (tree in optionalTrees) {
         addDirectory(tree)
         val live = ownedChild(files, tree)

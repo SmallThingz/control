@@ -195,7 +195,9 @@ internal class ControlExports(
 
     private fun confirm(anchor: View, stillAllowed: () -> Boolean) {
         if (confirmation != null || busy || !stillAllowed() || !isUnlocked(activity)) return
-        showConfirmation(anchor, activity.getString(R.string.rc_unified_export), activity.getString(R.string.rc_unified_export_warning), activity.getString(R.string.rc_transfer_choose_location),
+        val warning = activity.getString(R.string.rc_unified_export_warning) + "\n\n" +
+            activity.getString(R.string.rc_personal_apps_export_coverage)
+        showConfirmation(anchor, activity.getString(R.string.rc_unified_export), warning, activity.getString(R.string.rc_transfer_choose_location),
             onCancel = {}) {
             if (!busy && stillAllowed() && isUnlocked(activity)) chooseDocument()
         }
@@ -320,7 +322,8 @@ internal class ControlExports(
         } else {
             activity.getString(R.string.rc_transfer_import_settings_warning)
         }
-        showConfirmation(importRow, title, detail, activity.getString(R.string.rc_transfer_import), onCancel = {
+        val warning = if (appData) detail + "\n\n" + activity.getString(R.string.rc_personal_apps_import_coverage) else detail
+        showConfirmation(importRow, title, warning, activity.getString(R.string.rc_transfer_import), onCancel = {
             discard(draft)
             importDraft = null
             announce()
@@ -594,6 +597,7 @@ internal class ControlExports(
                         context.dataDir.canonicalFile, BrowserAppStore(context), browserContentPreferences(context),
                         settingsBackup = { controlSettingsBackup(context, transientBearer) },
                         snapshotTopics = PhoneAppTools::snapshotTopics,
+                        repository = PersonalAppsRepository(context),
                         flushCookies = { CookieManager.getInstance().flush() })
                     archive.inputStream().use {
                         copyControlBytes(it, output, maxProfileBytes + 80L * 1024 * 1024, ::checkControlExportInterrupted)
@@ -621,6 +625,7 @@ internal class ControlExports(
             archive: File, stage: File, files: File, data: File, apps: BrowserAppStore,
             preferences: SharedPreferences, settingsBackup: () -> JSONObject,
             snapshotTopics: (File, File) -> Unit, flushCookies: () -> Unit,
+            repository: PersonalAppsRepository? = null,
         ): Boolean = ControlUnifiedZip(archive.outputStream().buffered()).use { zip ->
             PhoneAppTools.withExclusiveData {
                 CommittedPhoneSettings.access {
@@ -628,7 +633,7 @@ internal class ControlExports(
                     try {
                         apps.withFullRestoreLock {
                             writeControlToolDataArchive(files, File(stage, topicsDatabase), zip, settings,
-                                exportLegacyApps = apps::exportLegacyApps, snapshotTopics = snapshotTopics)
+                                exportLegacyApps = apps::exportLegacyApps, repository = repository, snapshotTopics = snapshotTopics)
                         }
                     } finally {
                         settings.fill(0)

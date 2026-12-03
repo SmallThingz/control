@@ -8,4 +8,7 @@
     <string name="rc_unified_import_title">Import backup?</string>
     <string name="rc_unified_import_warning">This closes browser tabs and replaces portable settings, credentials, skills, memories, topics, saved integration files, local app files, browser history, site settings and profile with the contents of this ZIP. Local app sessions and DOM storage are installation-specific. If the browser has run, fully stop and reopen Control to finish. Only import a backup you trust.</string>
     <string name="rc_unified_import_ready">Backup ready. Fully stop and reopen Control to restore app and browser data.</string>
+    <!-- Explicit English fallback for repository coverage until localized copy is available. -->
+    <string name="rc_personal_apps_export_coverage" translatable="false">Apps repository selection and the published preview are included. Unpublished checkout files, Git credentials and installed native plugin state are excluded.</string>
+    <string name="rc_personal_apps_import_coverage" translatable="false">Apps repository selection and the published preview are restored when included. The editable checkout, Git credentials and installed native plugin state are excluded.</string>
 </resources>
