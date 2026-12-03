@@ -6,15 +6,18 @@ import android.app.KeyguardManager;
 import android.content.ComponentName;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
+import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Rect;
 import android.net.Uri;
+import android.os.Build;
 import android.os.SystemClock;
 import android.os.UserManager;
 import android.text.InputType;
+import android.view.Choreographer;
 import android.view.InputDevice;
 import android.view.InputEvent;
 import android.view.KeyCharacterMap;
@@ -57,6 +60,7 @@ import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Properties;
 import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
@@ -65,6 +69,8 @@ import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
+import javax.xml.XMLConstants;
+import javax.xml.parsers.DocumentBuilderFactory;
 import org.junit.Test;
 import org.json.JSONObject;
 import org.junit.runner.RunWith;
@@ -84,6 +90,7 @@ import org.robolectric.shadows.ShadowDialog;
 import org.robolectric.shadows.ShadowLooper;
 import org.robolectric.shadows.ShadowWindowManagerGlobal;
 import org.robolectric.util.ReflectionHelpers;
+import org.w3c.dom.Element;
 import smallthingz.ui.components.NativeSettingsRow;
 import smallthingz.ui.components.NativeMaterialButtonView;
 import smallthingz.ui.components.NativePageTransition;
@@ -1684,6 +1691,640 @@ public class ControlNativePluginsEntryHostTest {
 
     @Test
     @Config(qualifiers = "en-rUS-w380dp-h297dp-land-mdpi")
+    public void installedPluginMenuSpaceAndRegisteredDialogBackKeepOwnership() throws Exception {
+        RuntimeEnvironment.setFontScale(2f);
+        Application app = RuntimeEnvironment.getApplication();
+        assertEquals(ControlApplication.class, app.getClass());
+        assertEquals(app.getPackageName(), Application.getProcessName());
+        Path sandbox = Path.of(System.getProperty("control.apps.sandbox")).toRealPath();
+        assertTrue(app.getDataDir().toPath().toRealPath().startsWith(sandbox));
+        assertClassOrigin(ControlApplication.class, "control.apps.expectedClasses");
+        assertClassOrigin(PluginInputs.class, "control.apps.expectedPluginClasses");
+        assertClassOrigin(PluginDetailModel.class, "control.apps.expectedModelClasses");
+        assertClassOrigin(PluginDetailActivity.class, "control.apps.expectedDetailClasses");
+        for (String name : List.of("app.smallthingz.injector.InlinePluginEditor", "app.smallthingz.injector.PluginInputPanelKt")) {
+            assertClassOrigin(Class.forName(name), "control.apps.expectedPanelClasses");
+        }
+        Shadows.shadowOf(app.getSystemService(UserManager.class)).setUserUnlocked(true);
+        var keyguard = Shadows.shadowOf(app.getSystemService(KeyguardManager.class));
+        keyguard.setIsDeviceLocked(false);
+        keyguard.setKeyguardLocked(false);
+        PhoneTheme.INSTANCE.select(app, NativeThemeMode.DARK);
+        assertTrue(LocalApps.INSTANCE.isEnabled(app));
+
+        var store = new PluginStore(app);
+        var runtime = new PluginRuntime(app);
+        var instrumentation = InstrumentationRegistry.getInstrumentation();
+        boolean wasInTouchMode = ShadowWindowManagerGlobal.getInTouchMode();
+        boolean wasFramePaused = ShadowChoreographer.isPaused();
+        Duration oldFrameDelay = ShadowChoreographer.getFrameDelay();
+        float oldAnimatorScale = ValueAnimator.getDurationScale();
+        var setAnimatorScale = ValueAnimator.class.getDeclaredMethod("setDurationScale", float.class);
+        setAnimatorScale.setAccessible(true);
+        var ownedWorkers = new ArrayList<ExecutorService>();
+        var installed = store.install(new ByteArrayInputStream(configureArchive()), false);
+        try (AutoCloseable fixtureDirectories = () -> releaseFixtureDirectories(app, sandbox, installed);
+                AutoCloseable drainOwnedWork = () -> {
+                    for (var worker : ownedWorkers) assertTrue("Closed detail worker terminates",
+                        worker.awaitTermination(8, TimeUnit.SECONDS));
+                    assertTrue("Menu interaction creates no runtime receipt", runtime.listReceipts(CONFIGURE_ID).isEmpty());
+                };
+                AutoCloseable restoreInput = () -> {
+                    try { setAnimatorScale.invoke(null, oldAnimatorScale); }
+                    finally {
+                        ShadowChoreographer.setFrameDelay(oldFrameDelay);
+                        ShadowChoreographer.setPaused(wasFramePaused);
+                        instrumentation.setInTouchMode(wasInTouchMode);
+                    }
+                }) {
+            assertFalse(installed.getEnabled());
+            assertTrue(runtime.listReceipts(CONFIGURE_ID).isEmpty());
+            instrumentation.setInTouchMode(false);
+            ShadowChoreographer.setPaused(false);
+            ShadowChoreographer.setFrameDelay(Duration.ofMillis(16));
+            setAnimatorScale.invoke(null, 0f);
+            try (var restoreBackMetadata = representInstalledPluginMenuBackMetadata(app);
+                    var home = Robolectric.buildActivity(PluginEntryActivity.class, PluginHost.INSTANCE.entryIntent(app));
+                    var detail = buildInstalledConfigure(app, home.setup().visible().windowFocusChanged(true))) {
+                detail.setup().visible().windowFocusChanged(true);
+                var activity = detail.get();
+                var window = activity.getWindow().getDecorView();
+                var model = new androidx.lifecycle.ViewModelProvider(activity).get(PluginDetailModel.class);
+                ExecutorService worker = ReflectionHelpers.getField(model, "worker");
+                ownedWorkers.add(worker);
+                Predicate<View> fixtureMenu = view -> {
+                    if (!view.isAttachedToWindow() || !view.isShown() || !view.isEnabled() ||
+                            !view.isClickable() || !view.isFocusable()) return false;
+                    var node = view.createAccessibilityNodeInfo();
+                    if (node == null) return false;
+                    try { return node.isClickable() &&
+                        (CONFIGURE_NAME + " menu").equals(String.valueOf(node.getContentDescription())); }
+                    finally { node.recycle(); }
+                };
+                View menu = awaitCompact(window, () -> {
+                    Object state = ReflectionHelpers.getField(model, "state");
+                    InstalledPlugin current = ReflectionHelpers.getField(state, "installed");
+                    return current != null && installed.getInstallationId().equals(current.getInstallationId()) &&
+                        ReflectionHelpers.getField(state, "loading") == null ? find(window, fixtureMenu) : null;
+                }, "idle installed fixture menu leaf");
+                assertEquals(WIDTH, window.getWidth());
+                assertEquals(COMPACT_HEIGHT, window.getHeight());
+                assertEquals(2f, activity.getResources().getConfiguration().fontScale, 0f);
+                enqueueWindowKey(window, KeyEvent.KEYCODE_TAB);
+                settleCompact(window);
+                tabToAction(window, menu);
+                assertSame(menu, window.findFocus());
+                assertTrue(menu.hasWindowFocus());
+                assertFalse(menu.isInTouchMode());
+                assertInputAdmitted(menu);
+                Object activityRoot = ReflectionHelpers.callInstanceMethod(window, "getViewRootImpl");
+                assertNotNull(activityRoot);
+                assertNotNull(window.getWindowToken());
+
+                assertTrue(menu.performAccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK, null));
+                var spaceDialog = ShadowDialog.getLatestDialog();
+                assertNotNull(spaceDialog);
+                assertTrue(spaceDialog.isShowing());
+                assertNotNull(spaceDialog.getWindow());
+                View spaceDecor = spaceDialog.getWindow().getDecorView();
+                awaitCompact(spaceDecor, () -> {
+                    Object parent = spaceDecor.getParent();
+                    return spaceDecor.isAttachedToWindow() && spaceDecor.isShown() && parent != null &&
+                        parent == ReflectionHelpers.callInstanceMethod(spaceDecor, "getViewRootImpl") ? Boolean.TRUE : null;
+                }, "Space menu attached to its actual ViewRoot");
+                Object spaceRoot = spaceDecor.getParent();
+                assertNotNull(spaceRoot);
+                assertSame(spaceRoot, ReflectionHelpers.callInstanceMethod(spaceDecor, "getViewRootImpl"));
+                assertNotSame(activityRoot, spaceRoot);
+                assertNotNull(spaceDecor.getWindowToken());
+                assertNotSame(window.getWindowToken(), spaceDecor.getWindowToken());
+                detail.windowFocusChanged(false);
+                org.robolectric.shadows.ShadowViewRootImpl spaceShadow = org.robolectric.shadow.api.Shadow.extract(spaceRoot);
+                spaceShadow.callDispatchResized();
+                spaceShadow.callWindowFocusChanged(true);
+                settleCompact(spaceDecor);
+                assertTrue(spaceDecor.hasWindowFocus());
+                assertFalse(activity.hasWindowFocus());
+                assertFalse(window.hasWindowFocus());
+                NativeSettingsRow spaceLogs = (NativeSettingsRow) awaitCompact(spaceDecor, () -> find(spaceDecor, view ->
+                    view instanceof NativeSettingsRow row && "Logs".contentEquals(row.getTitleView().getText()) &&
+                        view.isAttachedToWindow() && view.isShown() && view.isEnabled() && view.isClickable()),
+                    "enabled Logs row for Space");
+                for (int step = 0; step < 24 && spaceDecor.findFocus() != spaceLogs; step++) {
+                    dispatchPluginMenuDialogKey(spaceDecor, spaceRoot, window, KeyEvent.KEYCODE_TAB, 0);
+                }
+                assertFocusedPluginMenuRow(spaceDecor, spaceLogs, window);
+                dispatchPluginMenuDialogKey(spaceDecor, spaceRoot, window, KeyEvent.KEYCODE_SPACE, 0);
+                awaitCompact(window, () -> !spaceDialog.isShowing() && !spaceDecor.isAttachedToWindow()
+                    ? Boolean.TRUE : null, "unmodified Space closes the selected Logs menu");
+                detail.windowFocusChanged(true);
+                Predicate<View> logsTitle = view -> view.isAttachedToWindow() && view.isShown() &&
+                    (view instanceof TextView label && "Plugin logs".contentEquals(label.getText()) ||
+                        view instanceof ParagraphView paragraph && "Plugin logs".equals(paragraph.getText()));
+                ScrollView logs = awaitCompact(window, () -> (ScrollView) find(window, view -> view instanceof ScrollView &&
+                    view.isAttachedToWindow() && view.isShown() && containsText(view, "No logs yet.")),
+                    "actual Logs route selected by Space");
+                awaitCompact(window, () -> {
+                    var bounds = new Rect();
+                    return logs.getGlobalVisibleRect(bounds) && bounds.width() == logs.getWidth() &&
+                        bounds.height() == logs.getHeight() && logs.getTranslationX() == 0f && logs.getTranslationY() == 0f &&
+                        logs.getAlpha() == 1f && nearestInputRoot(logs).admitsSurfaceInput(logs) && find(window, logsTitle) != null
+                        ? Boolean.TRUE : null;
+                }, "settled Logs after Space");
+                assertInputAdmitted(logs);
+                assertTrue(activity.hasWindowFocus() && window.hasWindowFocus());
+                assertFalse(activity.isFinishing());
+                assertEquals(androidx.lifecycle.Lifecycle.State.RESUMED, activity.getLifecycle().getCurrentState());
+                View back = find(window, view -> {
+                    if (!view.isAttachedToWindow() || !view.isShown() || !view.isEnabled()) return false;
+                    var node = view.createAccessibilityNodeInfo();
+                    if (node == null) return false;
+                    try { return node.isClickable() && "Back".equals(String.valueOf(node.getContentDescription())); }
+                    finally { node.recycle(); }
+                });
+                assertNotNull("Actual Logs toolbar Back is available", back);
+                assertInputAdmitted(back);
+                assertTrue(back.performAccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK, null));
+                View returnedMenu = awaitCompact(window, () -> {
+                    View identity = find(window, fixtureMenu);
+                    EditText rate = numberField(window, "Rate");
+                    return (!logs.isAttachedToWindow() || logs.getVisibility() == View.GONE) && identity != null &&
+                        rate != null && rate.isAttachedToWindow() && rate.isShown() && rate.isEnabled() &&
+                        nearestInputRoot(rate).admitsSurfaceInput(rate) ? identity : null;
+                }, "toolbar Back settles on installed Detail after Space");
+                assertInputAdmitted(returnedMenu);
+                assertFalse(activity.isFinishing());
+                assertEquals(androidx.lifecycle.Lifecycle.State.RESUMED, activity.getLifecycle().getCurrentState());
+
+                enqueueWindowKey(window, KeyEvent.KEYCODE_TAB);
+                settleCompact(window);
+                tabToAction(window, returnedMenu);
+                View opener = window.findFocus();
+                assertSame(returnedMenu, opener);
+                assertTrue(opener.isAttachedToWindow() && opener.isShown() && opener.isEnabled() && opener.hasWindowFocus());
+                assertFalse(opener.isInTouchMode());
+                assertInputAdmitted(opener);
+                setAnimatorScale.invoke(null, 1f);
+                assertEquals(1f, ValueAnimator.getDurationScale(), 0f);
+                assertTrue(opener.performAccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK, null));
+                var backDialog = ShadowDialog.getLatestDialog();
+                assertNotNull(backDialog);
+                assertNotSame(spaceDialog, backDialog);
+                assertTrue(backDialog.isShowing());
+                assertNotNull(backDialog.getWindow());
+                View backDecor = backDialog.getWindow().getDecorView();
+                awaitCompact(backDecor, () -> {
+                    Object parent = backDecor.getParent();
+                    return backDecor.isAttachedToWindow() && backDecor.isShown() && parent != null &&
+                        parent == ReflectionHelpers.callInstanceMethod(backDecor, "getViewRootImpl") ? Boolean.TRUE : null;
+                }, "Back menu attached to its actual ViewRoot");
+                Object backRoot = backDecor.getParent();
+                assertNotNull(backRoot);
+                assertSame(backRoot, ReflectionHelpers.callInstanceMethod(backDecor, "getViewRootImpl"));
+                assertNotSame(activityRoot, backRoot);
+                assertNotNull(window.getWindowToken());
+                assertNotNull(backDecor.getWindowToken());
+                assertNotSame(window.getWindowToken(), backDecor.getWindowToken());
+                detail.windowFocusChanged(false);
+                org.robolectric.shadows.ShadowViewRootImpl backShadow = org.robolectric.shadow.api.Shadow.extract(backRoot);
+                backShadow.callDispatchResized();
+                backShadow.callWindowFocusChanged(true);
+                settleCompact(backDecor);
+                assertTrue(backDecor.hasWindowFocus());
+                assertFalse(activity.hasWindowFocus());
+                assertFalse(window.hasWindowFocus());
+                NativeSettingsRow backLogs = (NativeSettingsRow) awaitCompact(backDecor, () -> find(backDecor, view ->
+                    view instanceof NativeSettingsRow row && "Logs".contentEquals(row.getTitleView().getText()) &&
+                        view.isAttachedToWindow() && view.isShown() && view.isEnabled() && view.isClickable()),
+                    "enabled Logs row in the predictive Back menu");
+                var surface = (smallthingz.ui.components.NativeFloatingPanelSurface) awaitCompact(backDecor, () ->
+                    find(backDecor, view -> view instanceof smallthingz.ui.components.NativeFloatingPanelSurface &&
+                        view.isAttachedToWindow() && view.isShown()), "actual forPanel surface in the menu dialog");
+                assertSame("The actual moving surface owns this menu row", backLogs, find(surface, view -> view == backLogs));
+                awaitCompact(backDecor, () -> {
+                    var bounds = new Rect();
+                    var viewport = new Rect();
+                    return surface.getWidth() > 0 && surface.getHeight() > 0 && surface.getTranslationX() == 0f &&
+                        surface.getTranslationY() == 0f && surface.getAlpha() == 1f && surface.getGlobalVisibleRect(bounds) &&
+                        bounds.width() == surface.getWidth() && bounds.height() == surface.getHeight() &&
+                        backDecor.getGlobalVisibleRect(viewport) && viewport.contains(bounds) ? Boolean.TRUE : null;
+                }, "fully settled scale-one menu entry");
+                for (int step = 0; step < 24 && backDecor.findFocus() != backLogs; step++) {
+                    dispatchPluginMenuDialogKey(backDecor, backRoot, window, KeyEvent.KEYCODE_TAB, 0);
+                }
+                assertFocusedPluginMenuRow(backDecor, backLogs, window);
+                assertBaselinePose(surface);
+                assertEquals(1f, ValueAnimator.getDurationScale(), 0f);
+
+                var gesture = registeredPluginMenuBack(backDialog, backDecor, backRoot, activity, window);
+                gesture.onBackStarted(new android.window.BackEvent(0f, 40f, 0f, android.window.BackEvent.EDGE_LEFT));
+                gesture.onBackProgressed(new android.window.BackEvent(0f, 40f, .7f, android.window.BackEvent.EDGE_LEFT));
+                assertPluginMenuBackPose(surface, .7f);
+                assertPluginMenuBackOwnership(backDialog, backDecor, backRoot, activity, backLogs);
+                assertSame(opener, find(window, fixtureMenu));
+                float forwardY = surface.getTranslationY();
+                float forwardAlpha = surface.getAlpha();
+                gesture.onBackProgressed(new android.window.BackEvent(0f, 40f, .3f, android.window.BackEvent.EDGE_LEFT));
+                assertPluginMenuBackPose(surface, .3f);
+                assertTrue("Reversing progress moves the same surface toward rest", surface.getTranslationY() > forwardY);
+                assertTrue(surface.getAlpha() > forwardAlpha);
+                assertPluginMenuBackOwnership(backDialog, backDecor, backRoot, activity, backLogs);
+                assertSame(opener, find(window, fixtureMenu));
+
+                float releaseY = surface.getTranslationY();
+                float releaseAlpha = surface.getAlpha();
+                PluginMenuCancelTrace cancelTrace = null;
+                Throwable cancelTraceSetupFailure = null;
+                try {
+                    cancelTrace = new PluginMenuCancelTrace(releaseY, releaseAlpha);
+                } catch (Throwable diagnosticFailure) {
+                    cancelTraceSetupFailure = diagnosticFailure;
+                }
+                var choreographer = Choreographer.getInstance();
+                class CancelObserver implements Choreographer.FrameCallback {
+                    boolean active = true;
+                    int observations;
+                    long frameNanos;
+                    float y;
+                    float alpha;
+                    boolean owned;
+                    boolean captured;
+                    Throwable failure;
+
+                    @Override public void doFrame(long frameTimeNanos) {
+                        if (!active || captured || failure != null || observations >= 16) return;
+                        try {
+                            observations++;
+                            frameNanos = frameTimeNanos;
+                            y = surface.getTranslationY();
+                            alpha = surface.getAlpha();
+                            if (releaseY < y && y < 0f && releaseAlpha < alpha && alpha < 1f) {
+                                owned = backDialog.isShowing() && backDialog.getWindow().getDecorView() == backDecor &&
+                                    backDecor.isAttachedToWindow() && backDecor.isShown() && backDecor.getParent() == backRoot &&
+                                    surface.getRootView() == backDecor && backDecor.findFocus() == backLogs &&
+                                    backLogs.getRootView() == backDecor && backLogs.isAttachedToWindow() &&
+                                    backLogs.isShown() && backLogs.isFocused() && backLogs.hasWindowFocus() &&
+                                    backDecor.hasWindowFocus() && !activity.hasWindowFocus() && !window.hasWindowFocus() &&
+                                    !activity.isFinishing() && activity.getLifecycle().getCurrentState() ==
+                                        androidx.lifecycle.Lifecycle.State.RESUMED;
+                                captureFrame(backDecor, "plugin-menu-back-cancel-interior");
+                                captured = true;
+                            } else if (observations < 16) {
+                                choreographer.postFrameCallback(this);
+                            }
+                        } catch (Throwable callbackFailure) {
+                            failure = callbackFailure;
+                        }
+                    }
+                }
+                var observer = new CancelObserver();
+                try {
+                    gesture.onBackCancelled();
+                    choreographer.postFrameCallback(observer);
+                    if (cancelTrace != null) cancelTrace.sample("postCancel", 0, surface, 0f, 0f);
+                    assertPluginMenuBackPose(surface, .3f);
+                    assertPluginMenuBackOwnership(backDialog, backDecor, backRoot, activity, backLogs);
+                    if (cancelTrace != null) cancelTrace.sample("preIdle", 1, surface, 0f, 0f);
+                    // The first normal callback may establish the clock at the unchanged release pose.
+                    for (int frame = 0; frame < 16; frame++) {
+                        ShadowLooper.getShadowMainLooper().idleFor(Duration.ofMillis(16));
+                        if (frame == 0 && cancelTrace != null) cancelTrace.sample("postIdleBeforeOwnership", 1, surface, 0f, 0f);
+                        assertPluginMenuBackOwnership(backDialog, backDecor, backRoot, activity, backLogs);
+                        if (frame == 0 && cancelTrace != null) cancelTrace.sample("postOwnershipBeforeFind", 1, surface, 0f, 0f);
+                        assertSame(opener, find(window, fixtureMenu));
+                        float returningY = surface.getTranslationY();
+                        float returningAlpha = surface.getAlpha();
+                        if (cancelTrace != null) cancelTrace.sample("postIdle", frame + 1, null, returningY, returningAlpha);
+                        if (observer.captured || observer.failure != null || observer.observations == 16) break;
+                    }
+                    try {
+                        if (observer.failure != null) throw new AssertionError("Reading or capturing a cancellation frame", observer.failure);
+                        assertTrue("Expected an owned interior cancellation frame after " + observer.observations +
+                            " observations, last frameNanos=" + observer.frameNanos + " y=" + observer.y +
+                            " alpha=" + observer.alpha + " owned=" + observer.owned, observer.captured && observer.owned);
+                    } catch (AssertionError failure) {
+                        if (cancelTraceSetupFailure != null) suppressPluginMenuCancelDiagnostic(failure, cancelTraceSetupFailure);
+                        if (cancelTrace != null) cancelTrace.attachTo(failure);
+                        throw failure;
+                    }
+                } finally {
+                    observer.active = false;
+                    choreographer.removeFrameCallback(observer);
+                }
+                awaitCompact(backDecor, () -> Math.abs(surface.getTranslationY()) < .001f &&
+                    Math.abs(surface.getAlpha() - 1f) < .001f ? Boolean.TRUE : null,
+                    "cancelled menu returns to its baseline without dismissal");
+                assertBaselinePose(surface);
+                assertPluginMenuBackOwnership(backDialog, backDecor, backRoot, activity, backLogs);
+                assertFocusedPluginMenuRow(backDecor, backLogs, window);
+                assertSame(opener, find(window, fixtureMenu));
+
+                var commit = registeredPluginMenuBack(backDialog, backDecor, backRoot, activity, window);
+                commit.onBackStarted(new android.window.BackEvent(0f, 40f, 0f, android.window.BackEvent.EDGE_LEFT));
+                commit.onBackProgressed(new android.window.BackEvent(0f, 40f, .6f, android.window.BackEvent.EDGE_LEFT));
+                assertPluginMenuBackPose(surface, .6f);
+                assertPluginMenuBackOwnership(backDialog, backDecor, backRoot, activity, backLogs);
+                commit.onBackInvoked();
+                assertTrue("A partial-progress commit retains the dialog until its normal continuation", backDialog.isShowing());
+                awaitCompact(window, () -> !backDialog.isShowing() && !backDecor.isAttachedToWindow()
+                    ? Boolean.TRUE : null, "registered dialog Back commits and detaches its window");
+                detail.windowFocusChanged(true);
+                settleCompact(window);
+                assertTrue(opener.isAttachedToWindow() && opener.isShown() && opener.isEnabled());
+                assertFalse(opener.isInTouchMode());
+                assertSame("Dialog Back restores the exact captured opener", opener, window.findFocus());
+                assertTrue(opener.isFocused() && opener.hasWindowFocus() && activity.hasWindowFocus());
+                assertSame(opener, find(window, fixtureMenu));
+                assertInputAdmitted(opener);
+                assertFalse(activity.isFinishing());
+                assertEquals(androidx.lifecycle.Lifecycle.State.RESUMED, activity.getLifecycle().getCurrentState());
+                assertTrue(runtime.listReceipts(CONFIGURE_ID).isEmpty());
+                var current = store.get(CONFIGURE_ID);
+                assertNotNull(current);
+                assertEquals(installed.getInstallationId(), current.getInstallationId());
+                assertFalse(current.getEnabled());
+                detail.pause().stop().destroy();
+                assertTrue(activity.isDestroyed());
+                assertTrue(worker.awaitTermination(8, TimeUnit.SECONDS));
+            }
+            assertTrue(runtime.listReceipts(CONFIGURE_ID).isEmpty());
+            var current = store.get(CONFIGURE_ID);
+            assertNotNull(current);
+            assertEquals(installed.getInstallationId(), current.getInstallationId());
+            assertFalse(current.getEnabled());
+        }
+    }
+
+    private static final class PluginMenuCancelTrace {
+        private final StringBuilder values = new StringBuilder("Dialog predictive Back cancellation");
+        private final List<Throwable> readFailures = new ArrayList<>();
+
+        PluginMenuCancelTrace(float releaseY, float releaseAlpha) {
+            values.append("\nrelease y=").append(releaseY).append(" alpha=").append(releaseAlpha);
+        }
+
+        void sample(String stage, int frame, View surface, float returningY, float returningAlpha) {
+            try {
+                Long uptime = read(SystemClock::uptimeMillis);
+                Float y = surface == null ? Float.valueOf(returningY) : read(surface::getTranslationY);
+                Float alpha = surface == null ? Float.valueOf(returningAlpha) : read(surface::getAlpha);
+                Float scale = read(ValueAnimator::getDurationScale);
+                Boolean enabled = read(ValueAnimator::areAnimatorsEnabled);
+                Float effectiveScale = null;
+                if (Boolean.FALSE.equals(enabled)) {
+                    effectiveScale = 0f;
+                } else if (enabled != null && scale != null) {
+                    effectiveScale = Float.isFinite(scale) && scale >= 0f ? scale : 1f;
+                }
+                values.append('\n').append(stage).append(" frame=").append(frame)
+                    .append(" uptimeMillis=").append(uptime)
+                    .append(" y=").append(y).append(" alpha=").append(alpha)
+                    .append(" durationScale=").append(scale).append(" animatorsEnabled=").append(enabled)
+                    .append(" impliedEffectiveScale=").append(effectiveScale);
+            } catch (Throwable diagnosticFailure) {
+                rememberFailure(diagnosticFailure);
+            }
+        }
+
+        private <T> T read(Supplier<T> read) {
+            try {
+                return read.get();
+            } catch (Throwable diagnosticFailure) {
+                rememberFailure(diagnosticFailure);
+                return null;
+            }
+        }
+
+        private void rememberFailure(Throwable diagnosticFailure) {
+            try {
+                readFailures.add(diagnosticFailure);
+            } catch (Throwable ignored) {
+                // A diagnostic buffer failure must not interrupt the gesture.
+            }
+        }
+
+        void attachTo(AssertionError failure) {
+            try {
+                for (Throwable readFailure : readFailures) {
+                    suppressPluginMenuCancelDiagnostic(failure, readFailure);
+                }
+                suppressPluginMenuCancelDiagnostic(failure, new AssertionError(values.toString()));
+            } catch (Throwable diagnosticFailure) {
+                suppressPluginMenuCancelDiagnostic(failure, diagnosticFailure);
+            }
+        }
+    }
+
+    private static void suppressPluginMenuCancelDiagnostic(AssertionError failure, Throwable diagnosticFailure) {
+        try {
+            if (diagnosticFailure != failure) failure.addSuppressed(diagnosticFailure);
+        } catch (Throwable ignored) {
+            // Preserve the original assertion even if attaching diagnostics fails.
+        }
+    }
+
+    private static AutoCloseable representInstalledPluginMenuBackMetadata(Application app) throws Exception {
+        ApplicationInfo info = app.getApplicationInfo();
+        assertEquals(36, Build.VERSION.SDK_INT);
+        assertEquals(37, info.targetSdkVersion);
+
+        var config = new Properties();
+        try (var stream = ControlNativePluginsEntryHostTest.class
+                .getResourceAsStream("/com/android/tools/test_config.properties")) {
+            assertNotNull("The host classpath supplies test_config.properties", stream);
+            config.load(stream);
+        }
+        String manifestPath = config.getProperty("android_merged_manifest");
+        assertNotNull("The selected host config supplies the merged manifest", manifestPath);
+        var factory = DocumentBuilderFactory.newDefaultInstance();
+        factory.setNamespaceAware(true);
+        factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
+        factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
+        factory.setAttribute(XMLConstants.ACCESS_EXTERNAL_DTD, "");
+        factory.setAttribute(XMLConstants.ACCESS_EXTERNAL_SCHEMA, "");
+        var manifest = factory.newDocumentBuilder().parse(Path.of(manifestPath).toFile()).getDocumentElement();
+        assertEquals(app.getPackageName(), manifest.getAttribute("package"));
+        var applications = manifest.getElementsByTagName("application");
+        assertEquals(1, applications.getLength());
+        var application = (Element) applications.item(0);
+        String android = "http://schemas.android.com/apk/res/android";
+        String callbackAttribute = "enableOnBackInvokedCallback";
+        assertEquals("The merged application explicitly enables predictive Back", "true",
+            application.getAttributeNS(android, callbackAttribute));
+        var activities = application.getElementsByTagName("activity");
+        for (var activityClass : List.of(PluginEntryActivity.class, PluginDetailActivity.class)) {
+            String name = activityClass.getName();
+            int declarations = 0;
+            for (int index = 0; index < activities.getLength(); index++) {
+                var activity = (Element) activities.item(index);
+                if (!name.equals(activity.getAttributeNS(android, "name"))) continue;
+                declarations++;
+                if (activity.hasAttributeNS(android, callbackAttribute)) {
+                    assertEquals(name + " enables predictive Back when it overrides the application", "true",
+                        activity.getAttributeNS(android, callbackAttribute));
+                }
+            }
+            assertEquals("The merged manifest declares " + name, 1, declarations);
+        }
+
+        // Represent the installed application metadata when Robolectric's legacy parser omits it.
+        boolean original = (Boolean) ApplicationInfo.class.getMethod("isOnBackInvokedCallbackEnabled").invoke(info);
+        if (original) return () -> {};
+        var setter = ApplicationInfo.class.getMethod("setEnableOnBackInvokedCallback", boolean.class);
+        AutoCloseable restore = () -> setter.invoke(info, original);
+        try {
+            setter.invoke(info, true);
+        } catch (ReflectiveOperationException | RuntimeException | Error failure) {
+            try (restore) {
+                throw failure;
+            }
+        }
+        return restore;
+    }
+
+    private static android.window.OnBackAnimationCallback registeredPluginMenuBack(android.app.Dialog dialog,
+            View decor, Object expectedRoot, PluginDetailActivity activity, View activityWindow) {
+        assertSame("The registered Back belongs to the actual dialog root", expectedRoot, decor.getParent());
+        assertSame(expectedRoot, ReflectionHelpers.callInstanceMethod(decor, "getViewRootImpl"));
+        assertNotSame(ReflectionHelpers.callInstanceMethod(activityWindow, "getViewRootImpl"), expectedRoot);
+        assertTrue(decor.hasWindowFocus());
+        assertFalse(activityWindow.hasWindowFocus());
+        Object dispatcher = ReflectionHelpers.callInstanceMethod(expectedRoot, "getOnBackInvokedDispatcher");
+        assertNotNull(dispatcher);
+        Object top = ReflectionHelpers.callInstanceMethod(dispatcher, "getTopCallback");
+        try {
+            assertTrue("The current dialog registration supports predictive Back", top instanceof android.window.OnBackAnimationCallback);
+        } catch (AssertionError failure) {
+            try {
+                diagnosePluginMenuBackRegistration(failure, dialog, activity, activityWindow, dispatcher, top);
+            } catch (Throwable diagnosticFailure) {
+                if (diagnosticFailure != failure) failure.addSuppressed(diagnosticFailure);
+            }
+            throw failure;
+        }
+        assertSame("The captured registration is still the actual top callback", top,
+            ReflectionHelpers.callInstanceMethod(dispatcher, "getTopCallback"));
+        return (android.window.OnBackAnimationCallback) top;
+    }
+
+    private static void diagnosePluginMenuBackRegistration(AssertionError failure, android.app.Dialog dialog,
+            PluginDetailActivity activity, View activityWindow, Object rootDispatcher, Object top) {
+        var values = new StringBuilder("Dialog predictive Back registration");
+        appendPluginMenuBackRead(values, failure, "ViewRoot.topCallback", () -> top);
+        appendPluginMenuBackRead(values, failure, "dialog.ViewRoot.dispatcher", () -> rootDispatcher);
+        Object dialogDispatcher = appendPluginMenuBackRead(values, failure, "dialog.dispatcher",
+            () -> publicBackDispatcher(dialog));
+        Object dialogWindowDispatcher = appendPluginMenuBackRead(values, failure, "dialog.window.dispatcher",
+            () -> publicBackDispatcher(dialog.getWindow()));
+        Object activityDispatcher = appendPluginMenuBackRead(values, failure, "activity.dispatcher",
+            () -> publicBackDispatcher(activity));
+        Object activityWindowDispatcher = appendPluginMenuBackRead(values, failure, "activity.window.dispatcher",
+            () -> publicBackDispatcher(activity.getWindow()));
+        Object activityRootDispatcher = appendPluginMenuBackRead(values, failure, "activity.ViewRoot.dispatcher",
+            () -> publicBackDispatcher(activityWindow.getParent()));
+        values.append("\ndialog.dispatcher == activity.dispatcher: ")
+            .append(samePluginMenuBackDispatcher(dialogDispatcher, activityDispatcher));
+        values.append("\ndialog.window.dispatcher == activity.window.dispatcher: ")
+            .append(samePluginMenuBackDispatcher(dialogWindowDispatcher, activityWindowDispatcher));
+        values.append("\ndialog.ViewRoot.dispatcher == activity.ViewRoot.dispatcher: ")
+            .append(samePluginMenuBackDispatcher(rootDispatcher, activityRootDispatcher));
+
+        values.append("\ndialog.dispatcher == dialog.window.dispatcher: ")
+            .append(samePluginMenuBackDispatcher(dialogDispatcher, dialogWindowDispatcher));
+        values.append("\ndialog.window.dispatcher == dialog.ViewRoot.dispatcher: ")
+            .append(samePluginMenuBackDispatcher(dialogWindowDispatcher, rootDispatcher));
+        values.append("\ndialog.dispatcher == dialog.ViewRoot.dispatcher: ")
+            .append(samePluginMenuBackDispatcher(dialogDispatcher, rootDispatcher));
+
+        values.append("\ndialog.class=").append(dialog.getClass().getName());
+        if (dialog instanceof androidx.activity.ComponentDialog componentDialog) {
+            appendPluginMenuBackRead(values, failure, "ComponentDialog.lifecycle.state",
+                () -> componentDialog.getLifecycle().getCurrentState());
+            appendPluginMenuBackRead(values, failure, "ComponentDialog.onBackPressedDispatcher.hasEnabledCallbacks",
+                () -> componentDialog.getOnBackPressedDispatcher().hasEnabledCallbacks());
+        }
+
+        var context = appendPluginMenuBackRead(values, failure, "dialog.context", dialog::getContext);
+        var baseContext = appendPluginMenuBackRead(values, failure, "dialog.baseContext",
+            () -> context instanceof android.content.ContextWrapper wrapper ? wrapper.getBaseContext() : null);
+        appendPluginMenuBackContext(values, failure, "dialog.context", context);
+        appendPluginMenuBackContext(values, failure, "dialog.baseContext", baseContext);
+        appendPluginMenuBackRead(values, failure, "dialog.ViewRoot.dispatcher.isOnBackInvokedCallbackEnabled()",
+            () -> rootDispatcher.getClass().getMethod("isOnBackInvokedCallbackEnabled").invoke(rootDispatcher));
+        appendPluginMenuBackRead(values, failure, "dialog.ViewRoot.dispatcher.isOnBackInvokedCallbackEnabled(dialog.context)",
+            () -> rootDispatcher.getClass().getMethod("isOnBackInvokedCallbackEnabled", android.content.Context.class)
+                .invoke(null, java.util.Objects.requireNonNull(context, "dialog.context")));
+        failure.addSuppressed(new AssertionError(values.toString()));
+    }
+
+    private static Object publicBackDispatcher(Object owner) throws ReflectiveOperationException {
+        return owner.getClass().getMethod("getOnBackInvokedDispatcher").invoke(owner);
+    }
+
+    private static String samePluginMenuBackDispatcher(Object first, Object second) {
+        return first == null || second == null ? "unavailable" : Boolean.toString(first == second);
+    }
+
+    private static void appendPluginMenuBackContext(StringBuilder values, AssertionError failure, String label,
+            android.content.Context context) {
+        if (context == null) return;
+        appendPluginMenuBackRead(values, failure, label + ".package", context::getPackageName);
+        var appInfo = appendPluginMenuBackRead(values, failure, label + ".applicationInfo", context::getApplicationInfo);
+        if (appInfo == null) return;
+        appendPluginMenuBackRead(values, failure, label + ".targetSdkVersion", () -> appInfo.targetSdkVersion);
+        appendPluginMenuBackRead(values, failure, label + ".applicationInfo.isOnBackInvokedCallbackEnabled",
+            () -> appInfo.getClass().getMethod("isOnBackInvokedCallbackEnabled").invoke(appInfo));
+    }
+
+    @FunctionalInterface
+    private interface PluginMenuBackRead<T> {
+        T get() throws ReflectiveOperationException;
+    }
+
+    private static <T> T appendPluginMenuBackRead(StringBuilder values, AssertionError failure, String label,
+            PluginMenuBackRead<T> read) {
+        values.append('\n').append(label).append('=');
+        try {
+            T value = read.get();
+            if (value == null || value instanceof String || value instanceof Boolean ||
+                    value instanceof Integer || value instanceof Enum<?>) {
+                values.append(value);
+            } else {
+                values.append(value.getClass().getName()).append('@')
+                    .append(Integer.toHexString(System.identityHashCode(value)));
+            }
+            return value;
+        } catch (Throwable readFailure) {
+            values.append("read failed (").append(readFailure.getClass().getName()).append(')');
+            failure.addSuppressed(new IllegalStateException(label, readFailure));
+            return null;
+        }
+    }
+
+    private static void assertPluginMenuBackPose(View surface, float progress) {
+        assertTrue(surface.isAttachedToWindow() && surface.isShown() && surface.getHeight() > 0);
+        assertEquals(0f, surface.getTranslationX(), .001f);
+        assertEquals(-surface.getHeight() * progress, surface.getTranslationY(), .01f);
+        assertEquals(1f - .22f * progress, surface.getAlpha(), .001f);
+    }
+
+    private static void assertPluginMenuBackOwnership(android.app.Dialog dialog, View decor, Object expectedRoot,
+            PluginDetailActivity activity, View target) {
+        assertTrue(dialog.isShowing() && decor.isAttachedToWindow() && decor.isShown());
+        assertSame(expectedRoot, decor.getParent());
+        assertSame(expectedRoot, ReflectionHelpers.callInstanceMethod(decor, "getViewRootImpl"));
+        assertSame(target, decor.findFocus());
+        assertSame(decor, target.getRootView());
+        assertTrue(target.isAttachedToWindow() && target.isShown() && target.isFocused() && target.hasWindowFocus());
+        assertTrue(decor.hasWindowFocus());
+        assertFalse(activity.hasWindowFocus());
+        assertFalse(activity.getWindow().getDecorView().hasWindowFocus());
+        assertFalse(activity.isFinishing());
+        assertEquals(androidx.lifecycle.Lifecycle.State.RESUMED, activity.getLifecycle().getCurrentState());
+    }
+
+    @Test
+    @Config(qualifiers = "en-rUS-w380dp-h297dp-land-mdpi")
     public void installedPluginMenuOwnsDialogKeyboardTraversalAndActivation() throws Exception {
         RuntimeEnvironment.setFontScale(2f);
         Application app = RuntimeEnvironment.getApplication();
@@ -2117,6 +2758,11 @@ public class ControlNativePluginsEntryHostTest {
 
     private static ActivityController<PluginDetailActivity> openInstalledConfigure(Application app,
             ActivityController<PluginEntryActivity> home) throws Exception {
+        return buildInstalledConfigure(app, home).setup().visible().windowFocusChanged(true);
+    }
+
+    private static ActivityController<PluginDetailActivity> buildInstalledConfigure(Application app,
+            ActivityController<PluginEntryActivity> home) throws Exception {
         var activity = home.get();
         var window = activity.getWindow().getDecorView();
         View row = awaitCompact(window, () -> find(window, view -> view instanceof NativeSettingsRow item
@@ -2129,8 +2775,7 @@ public class ControlNativePluginsEntryHostTest {
         assertEquals(CONFIGURE_ID, launch.getStringExtra("pluginId"));
         assertNull(launch.getData());
         home.windowFocusChanged(false).pause().stop();
-        return Robolectric.buildActivity(PluginDetailActivity.class, launch)
-            .setup().visible().windowFocusChanged(true);
+        return Robolectric.buildActivity(PluginDetailActivity.class, launch);
     }
 
     private static EditText numberField(View window, String label) {
