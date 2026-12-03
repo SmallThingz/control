@@ -376,7 +376,7 @@ public class BrowserAppLaunchIntentHostTest {
         }
     }
 
-    private static void admitSyntheticTermux(Application app) {
+    static void admitSyntheticTermux(Application app) {
         ApplicationInfo application = new ApplicationInfo();
         application.packageName = "com.termux";
         application.uid = 19321;
