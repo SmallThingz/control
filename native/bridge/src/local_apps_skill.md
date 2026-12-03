@@ -1,17 +1,50 @@
 ---
 name: local-apps
-description: Create and edit local apps with Android file and exec tools. On Home, choose Apps from the merged Browser / Apps group.
+description: Author disposable web and native form apps in your personal Apps repository and preview them in Control.
 ---
 
 # Local apps
 
-Create one directory per app under `<APP_FILES_DIR>/apps/<slug>/`. If the path still contains a placeholder, read this skill again with Android storage available. To create the example directory, call `exec` with these arguments and check the command exits successfully.
+## Personal Apps repository
+
+Each user owns one linked account and one personal Apps repository. The default name is `control-apps`. Use the selected repository URL, which can have a custom name or use another Git provider. Create, edit, and remove apps directly in that repository.
+
+In **Settings → Apps repository**, use **Linked account** and **Repository URL**, then choose **Select repository**. To create a new private GitHub repository, use **Create private GitHub repository**.
+
+- For GitHub CLI authentication, enable **Use GitHub CLI account** after signing in to the linked account with `gh auth login` or supplying a token through `GH_TOKEN` from the credential environment. For HTTPS Git commands, use `gh auth setup-git` if Git needs to use that authentication.
+- Use the chosen provider's normal Git authentication, such as an SSH agent or an HTTPS credential helper. The credentials must also cover any private submodules you use. Keep credentials out of remote URLs and source files.
+
+Work in the selected Termux checkout. To find its full path, parse `<APP_FILES_DIR>/apps-repository.properties` as standard Java Properties, including escape sequences, and read `checkout`. If the file is absent, select a repository first.
+
+Use **Update checkout** for a managed refresh. A depth-1 refresh stages a fresh checkout alongside the existing one. When preparing a fresh checkout with Git, use the selected repository URL and a separate destination. Clone the root and any recursive submodules at depth 1.
+
+```sh
+git clone --depth 1 --recurse-submodules --shallow-submodules "$repo_url" "$checkout"
+```
+
+Use `git submodule update --init --recursive --depth 1` only in a clean managed checkout whose submodules have no edits or unpublished commits. The depth flag applies to clone and fetch operations. Use a fresh clone to replace existing full history with a shallow checkout. Submodule update can move a submodule's HEAD. Check the staged checkout and its pinned submodules before switching to it. Keep the existing checkout in use while the root or any submodule has edits or unpublished commits.
+
+## Create, preview, and commit an app
+
+Create each disposable app as a direct child of the repository root at `<selected-checkout>/<slug>/`. That folder can itself be a submodule. Use a slug of up to 64 lowercase ASCII letters or digits, with single hyphens between segments, such as `greeting`. App publication looks for a direct `index.html` or `drawing.ui` in each app folder. Other folders, such as documentation, stay in Git and are skipped for app publication.
+
+- For a web app, create `index.html`. Start with `<!doctype html><title>Greeting</title><p>Hello</p>` and add CSS, JavaScript, and images using relative URLs such as `./style.css` and `./images/icon.png`.
+- For a native form, use `drawing.ui` with the schema below. Add `title.txt` to either kind of app for an optional display name.
+- Sync only compact app sources and required small assets. Keep private app data, drafts, local runtime files such as `.installation`, and credentials local and out of uploads. Leave installed dependencies and build output out of Git. Keep Native UI host and delegate integration separate from the Apps repository.
+
+Use **Preview** in **Settings → Apps repository** to publish app sources from the selected checkout. Preview includes modified tracked files and new files after `git add`. Stage new files inside the submodule if the app lives in one. To run the preview, open the app from **Home → Apps**. Opening the app can start its optional backend with existing Termux permission and native approval. Check that the entry and assets load, then try the fetch or form submission if the app has an approved backend. Make fixes in the checkout and use **Preview** again.
+
+Review `git status`, stage the intended app source changes with `git add`, inspect `git diff --cached`, and commit. For an app in a submodule, commit inside the submodule first, then stage and commit the updated pointer in the parent. When asked to push, push the reviewed source changes and publish the submodule commit before the parent commit that references it. To retire an app, commit the removal of its source folder from the personal repository.
+
+## Direct local authoring
+
+For direct local authoring, create the app at `<APP_FILES_DIR>/apps/<slug>/`. A direct local app takes precedence over a repository app with the same slug. The Android MCP steps below apply to direct local authoring. If the path still contains a placeholder, read this skill again with Android storage available. To create a direct local `greeting`, call `exec` and check that it exits successfully.
 
 ```json
 {"mode":"android","executable":"/system/bin/mkdir","argv":["-p","apps/greeting"],"cwd":"<APP_FILES_DIR>"}
 ```
 
-For direct MCP file operations, pass the resolved absolute app path to route automatically. Explicit `mode` or an existing `ctx` also works. Relative file paths require a `ctx`. A context from automatic `cd` is file-only. To reuse a directory for `exec`, call `cd` with an explicit `mode`. That context remains eligible for commands under its original UID and current grants. The app directory is private Control storage. For assets in scoped shared storage, **All Files** permission is required even with an explicit mode. Within shared storage’s Android directory, only `Android/media` is accessible. Existing staging in `/data/local/tmp` uses an explicit mode.
+Put the app's files in that folder, preserving their relative paths. For MCP file operations, pass the resolved absolute path for automatic routing. Relative paths require a `ctx`. Use explicit-mode `cd` for a context usable by `exec` under current grants. Automatic `cd` gives a file-only context. Scoped shared storage requires **All Files** permission. Within shared storage's Android directory, only `Android/media` is accessible. Use an explicit mode for existing staging in `/data/local/tmp`.
 
 | Task | Tool and inputs |
 | --- | --- |
@@ -21,17 +54,7 @@ For direct MCP file operations, pass the resolved absolute app path to route aut
 | Add an image | Call `mcp` with `source: "files"`, `tool: "upload"`, and the absolute destination `path` in `arguments`. Supply the native attachment in the top-level `file` field. |
 | Inspect or export an asset | Call `files/image` or `files/download` through `mcp` with the absolute `path` in `arguments`. |
 
-Check the returned job with its `id` and `receipt_proof`. Add optional `title.txt` for a library display name. Reference CSS, JavaScript and images relative to the page, for example `./style.css`, `./main.js` and `./images/icon.png`. Open the app from **Home → Apps**. The merged group lists **Browser** first, then **Apps**.
-
-The QuickJS methods `tools.files.read(args)`, `tools.files.write(args)`, `tools.files.patch(args)`, and `tools.files.delete(args)` each return a job receipt. Pass an absolute `path` and omit both `mode` and `ctx` in each helper call. Wait for the result before using its digest. For example, to remove an obsolete stylesheet after reading its current hash:
-
-```js
-const path = "<APP_FILES_DIR>/apps/greeting/old.css";
-const read = await tools.wait(await tools.files.read({path}));
-if (read.file_result?.status !== "ok") return read;
-const receipt = await tools.files.delete({path, expected_sha256: read.file_result.sha256});
-return await tools.wait(receipt);
-```
+Check each returned job with its `id` and `receipt_proof`. In QuickJS, the `tools.files.read`, `write`, `patch`, and `delete` methods take absolute paths with `mode` and `ctx` omitted. Use `await tools.wait(receipt)` before using the result or its digest.
 
 ## Optional Termux backend
 

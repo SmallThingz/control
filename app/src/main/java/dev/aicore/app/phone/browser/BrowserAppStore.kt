@@ -2,6 +2,7 @@ package dev.aicore.app.phone.browser
 
 import android.content.Context
 import android.content.Intent
+import dev.aicore.app.phone.PersonalAppsRepository
 import java.io.ByteArrayOutputStream
 import java.io.DataInputStream
 import java.io.DataOutputStream
@@ -20,7 +21,8 @@ import java.nio.file.StandardOpenOption.WRITE
 import java.nio.file.attribute.BasicFileAttributes
 import java.util.UUID
 
-data class BrowserAppSummary(val id: String, val title: String, val originId: String)
+data class BrowserAppSummary @JvmOverloads constructor(val id: String, val title: String, val originId: String,
+    val repositoryGeneration: String? = null)
 data class BrowserApp(val id: String, val title: String, val html: String, val originId: String) {
     var startScript: String? = null
         private set
@@ -51,12 +53,18 @@ class BrowserAppStore private constructor(
     private val directory: File,
     private val folders: File,
     private val changed: () -> Unit,
+    private val repositoryFolders: (String?) -> File? = { null },
 ) {
     internal constructor(directory: File, changed: () -> Unit = {}) : this(directory, directory, changed)
+    internal constructor(directory: File, folders: File, repositoryFolders: (String?) -> File?) :
+        this(directory, folders, {}, repositoryFolders)
     constructor(context: Context) : this(File(context.applicationContext.noBackupFilesDir, "browser-apps"),
         File(context.applicationContext.filesDir, "apps"), {
             context.sendBroadcast(Intent(ACTION_CHANGED).setPackage(context.packageName))
-        })
+        }, { generation -> runCatching {
+            val repository = PersonalAppsRepository(context)
+            if (generation == null) repository.previewDirectory() else repository.generationDirectory(generation)
+        }.getOrNull() })
 
     private val restoreRoot = ThreadLocal<Path>()
 
@@ -81,7 +89,9 @@ class BrowserAppStore private constructor(
         checkReadable(root)
         val rows = sortedMapOf<String, BrowserAppSummary>()
         val apps = folderRoot()
+        val preview = repositoryFolders(null)?.toPath()
         fun collect(parent: Path, legacy: Boolean) {
+            val fromRepository = parent == preview
             Files.newDirectoryStream(parent).use { entries ->
                 for (path in entries.asSequence().take(MAX_ROOT_ENTRIES)) {
                     if (rows.size == MAX_APPS) break
@@ -89,8 +99,13 @@ class BrowserAppStore private constructor(
                     if (legacy && !name.endsWith(SUFFIX)) continue
                     val id = if (legacy) name.removeSuffix(SUFFIX) else name
                     if (id.length > MAX_ID_LENGTH || !slug.matches(id)) continue
+                    if (id in rows) continue
+                    if (fromRepository && (!Files.notExists(apps.resolve(id), NOFOLLOW_LINKS) ||
+                        !Files.notExists(root.resolve(id + SUFFIX), NOFOLLOW_LINKS))) continue
                     val row = readable {
-                        if (!legacy) folderSummary(path, id, root)
+                        if (fromRepository) folderSummary(path, id, repositoryOrigins(root, parent.fileName.toString()))
+                            .copy(repositoryGeneration = parent.fileName.toString())
+                        else if (!legacy) folderSummary(path, id, root)
                         else if (Files.notExists(apps.resolve(id), NOFOLLOW_LINKS)) legacySummary(root, id)
                         else null
                     }
@@ -100,6 +115,7 @@ class BrowserAppStore private constructor(
         }
         collect(apps, false)
         collect(root, true)
+        if (preview != null) collect(preview, false)
         rows.values.toList()
     }
 
@@ -115,14 +131,37 @@ class BrowserAppStore private constructor(
         null
     }
 
-    fun read(id: String): BrowserApp? {
+    fun read(id: String): BrowserApp? = read(id, null)
+
+    fun read(id: String, repositoryGeneration: String?): BrowserApp? {
         checkId(id)
         return locked { root ->
             checkReadable(root)
             readable {
+                if (repositoryGeneration != null) {
+                    return@readable repositoryFolders(repositoryGeneration)?.toPath()?.resolve(id)?.let {
+                        folderApp(it, id, repositoryOrigins(root, repositoryGeneration))
+                    }
+                }
                 val folder = folderRoot().resolve(id)
-                if (Files.notExists(folder, NOFOLLOW_LINKS)) legacyApp(root, id) else folderApp(folder, id, root)
+                when {
+                    !Files.notExists(folder, NOFOLLOW_LINKS) -> folderApp(folder, id, root)
+                    !Files.notExists(root.resolve(id + SUFFIX), NOFOLLOW_LINKS) -> legacyApp(root, id)
+                    else -> repositoryFolders(null)?.toPath()?.let { preview ->
+                        folderApp(preview.resolve(id), id, repositoryOrigins(root, preview.fileName.toString()))
+                    }
+                }
             }
+        }
+    }
+
+    private fun repositoryOrigins(root: Path, generation: String): Path {
+        require(Regex("[0-9a-f-]{36}").matches(generation))
+        val parent = root.resolve(".repository-origins")
+        Files.createDirectories(parent)
+        require(Files.isDirectory(parent, NOFOLLOW_LINKS))
+        return Files.createDirectories(parent.resolve(generation)).also {
+            require(Files.isDirectory(it, NOFOLLOW_LINKS))
         }
     }
 
@@ -244,8 +283,7 @@ class BrowserAppStore private constructor(
     }
 
     private fun directoryAttributes(path: Path): BasicFileAttributes {
-        require(path.toRealPath() == folders.toPath().toAbsolutePath().parent.toRealPath().resolve(folders.name)
-            .resolve(folders.toPath().relativize(path)))
+        require(path.toRealPath() == path.toAbsolutePath().parent.toRealPath().resolve(path.fileName))
         return Files.readAttributes(path, BasicFileAttributes::class.java, NOFOLLOW_LINKS).also {
             require(it.isDirectory)
         }

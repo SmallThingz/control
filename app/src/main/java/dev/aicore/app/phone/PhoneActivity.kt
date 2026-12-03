@@ -166,6 +166,7 @@ class PhoneActivity : Activity() {
     private lateinit var requestNotificationPermission: PhonePermissionCard
     private lateinit var requestOverlayPermission: PhonePermissionCard
     private lateinit var localAppsChoice: NativeToggleRow
+    private lateinit var appsRepositorySettings: PersonalAppsRepositorySettings
     private lateinit var requestSettingsSection: View
     private lateinit var providerGuide: PhoneTunnelProviderGuide
     private lateinit var normalSettingsSections: View
@@ -493,9 +494,14 @@ class PhoneActivity : Activity() {
             }
             render()
         }
+        appsRepositorySettings = PersonalAppsRepositorySettings(this, style,
+            available = { foreground && settingsInputsAvailable() && !firstConnectionSetup &&
+                phoneActionUnlocked() && LocalApps.isEnabled(this) },
+            feedback = { showFeedback(it) })
         accessSettingsSection = column().apply {
             addView(theme)
             addView(screenSections.targets(listOf(localAppsChoice)))
+            addView(appsRepositorySettings.view)
         }
         settings.addView(accessSettingsSection)
         settings.addView(provider)
@@ -2025,6 +2031,7 @@ class PhoneActivity : Activity() {
             tunnelProviderChoice.close()
             cloudflareModeChoice.close()
             quickConnection.close()
+            appsRepositorySettings.close()
             chatGptFields.close()
             namedDetails.fields.close()
             localFields.close()
@@ -2336,7 +2343,10 @@ class PhoneActivity : Activity() {
             productHeader.showApps(LocalApps.isEnabled(this))
             productHeader.showBrowser(browserAvailable && !ControlExports.browserBusy)
         }
-        if (inSettings) style.bindToggle(localAppsChoice, LocalApps.isEnabled(this), settingsInputsAvailable())
+        if (inSettings) {
+            style.bindToggle(localAppsChoice, LocalApps.isEnabled(this), settingsInputsAvailable())
+            appsRepositorySettings.bind()
+        }
         onboarding.visibility = visible(inOnboarding)
         browserHost.visibility = visible(inBrowser)
         val browserPrompt = inBrowser && debugConfirmation
@@ -3283,6 +3293,7 @@ class PhoneActivity : Activity() {
         tunnelProviderChoice.close()
         cloudflareModeChoice.close()
         quickConnection.close()
+        appsRepositorySettings.close()
         chatGptFields.close()
         namedDetails.fields.close()
         localFields.close()

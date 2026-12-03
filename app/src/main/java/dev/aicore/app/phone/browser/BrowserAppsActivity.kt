@@ -22,6 +22,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import dev.aicore.app.R
 import dev.aicore.app.phone.LocalApps
+import dev.aicore.app.phone.PersonalAppsRepository
 import dev.aicore.app.phone.PhoneStyle
 import dev.aicore.app.phone.TermuxWorkspace
 import dev.aicore.app.phone.PhoneTheme
@@ -53,6 +54,8 @@ class BrowserAppsActivity : Activity() {
     private lateinit var host: FrameLayout
     private var list: ReverbBrowserPanelSettings? = null
     private var selectedId: String? = null
+    private var selectedRepositoryGeneration: String? = null
+    private var repositoryViewerLease: String? = null
     private var returningId: String? = null
     private var listNotice: Int? = null
     private var expectedInstallation: String? = null
@@ -81,7 +84,8 @@ class BrowserAppsActivity : Activity() {
     private var observingStore = false
     private val storeChanges = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
-            if (resumed && intent.action == BrowserAppStore.ACTION_CHANGED) readVisibleRoute()
+            if (resumed && intent.action == BrowserAppStore.ACTION_CHANGED &&
+                (selectedId == null || selectedRepositoryGeneration == null)) readVisibleRoute()
         }
     }
 
@@ -97,6 +101,7 @@ class BrowserAppsActivity : Activity() {
 
     private fun exitApps() {
         resumed = false
+        releaseRepositoryViewer()
         clearBackendLaunch()
         generation++
         closeBackend()
@@ -146,6 +151,17 @@ class BrowserAppsActivity : Activity() {
             }
         }
         selectedId = savedInstanceState?.getString(SELECTED_APP)
+        selectedRepositoryGeneration = savedInstanceState?.getString(REPOSITORY_GENERATION)
+        if (selectedId != null && selectedRepositoryGeneration != null) {
+            repositoryViewerLease = runCatching {
+                PersonalAppsRepository(this).pin(checkNotNull(selectedRepositoryGeneration),
+                    savedInstanceState?.getString(REPOSITORY_VIEWER_LEASE), taskId)
+            }.getOrElse {
+                selectedId = null
+                selectedRepositoryGeneration = null
+                null
+            }
+        }
         expectedInstallation = savedInstanceState?.getString(SELECTED_INSTALLATION)
         failedRevision = savedInstanceState?.getString(FAILED_REVISION)
         restoredDrawingRevision = savedInstanceState?.getString(DRAWING_REVISION)
@@ -207,6 +223,8 @@ class BrowserAppsActivity : Activity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putString(SELECTED_APP, selectedId)
+        outState.putString(REPOSITORY_GENERATION, selectedRepositoryGeneration)
+        outState.putString(REPOSITORY_VIEWER_LEASE, repositoryViewerLease)
         outState.putString(SELECTED_INSTALLATION, expectedInstallation)
         outState.putString(FAILED_REVISION, failedRevision)
         val current = displayed
@@ -227,6 +245,7 @@ class BrowserAppsActivity : Activity() {
         if (id == null) {
             finish()
         } else {
+            releaseRepositoryViewer()
             selectedId = null
             expectedInstallation = null
             failedRevision = null
@@ -337,6 +356,16 @@ class BrowserAppsActivity : Activity() {
     }
 
     private fun openApp(entry: BrowserAppSummary) {
+        val lease = entry.repositoryGeneration?.let { revision ->
+            runCatching { PersonalAppsRepository(this).pin(revision, taskId = taskId) }.getOrElse {
+                listNotice = R.string.browser_apps_missing
+                reloadList()
+                return
+            }
+        }
+        releaseRepositoryViewer()
+        selectedRepositoryGeneration = entry.repositoryGeneration
+        repositoryViewerLease = lease
         clearBackendLaunch()
         bootApprovalFailedRevision = null
         selectedId = entry.id
@@ -354,8 +383,9 @@ class BrowserAppsActivity : Activity() {
         suspendDocument(keepBackendConfirmation = true)
         val ticket = ++generation
         val canAttach = backend == null && bootAttachment == null
+        val repositoryGeneration = selectedRepositoryGeneration
         worker.execute {
-            val result = runCatching { store.read(id)?.let(::BrowserAppSnapshot) }
+            val result = runCatching { store.read(id, repositoryGeneration)?.let(::BrowserAppSnapshot) }
             val snapshot = result.getOrNull()
             val bootApproval = snapshot?.app?.let { LocalAppBootApproval.from(it) }
             val bootApproved = bootApproval != null &&
@@ -570,6 +600,7 @@ class BrowserAppsActivity : Activity() {
         }
         when (resolveBrowserApp(expectedInstallation, displayed?.snapshot, failedRevision, record)) {
             BrowserAppResolution.RETURN_TO_LIST -> {
+                releaseRepositoryViewer()
                 selectedId = null
                 expectedInstallation = null
                 failedRevision = null
@@ -751,6 +782,7 @@ class BrowserAppsActivity : Activity() {
     }
 
     override fun onDestroy() {
+        if (isFinishing) releaseRepositoryViewer()
         generation++
         clearBackendLaunch()
         if (observingGate) unregisterReceiver(gateChanges)
@@ -763,9 +795,17 @@ class BrowserAppsActivity : Activity() {
         super.onDestroy()
     }
 
+    private fun releaseRepositoryViewer() {
+        repositoryViewerLease?.let { lease -> runCatching { PersonalAppsRepository(this).release(lease) } }
+        repositoryViewerLease = null
+        selectedRepositoryGeneration = null
+    }
+
     companion object {
         private const val THEME = "browser_apps_theme"
         private const val SELECTED_APP = "browser_apps_selected"
+        private const val REPOSITORY_GENERATION = "browser_apps_repository_generation"
+        private const val REPOSITORY_VIEWER_LEASE = "browser_apps_repository_viewer_lease"
         private const val SELECTED_INSTALLATION = "browser_apps_installation"
         private const val FAILED_REVISION = "browser_apps_failed_revision"
         private const val DRAWING_REVISION = "browser_apps_drawing_revision"

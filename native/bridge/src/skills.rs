@@ -403,6 +403,12 @@ fn list(catalog: Catalog, files_dir: Option<&Path>, initialization_failed: bool)
             "\nUser skills: {}\n",
             files_dir.join("skills").display()
         ));
+        if local_apps_enabled(Some(files_dir)) {
+            text.push_str(&format!(
+                "Personal Apps repository selection: {} (Java Properties; checkout is the editable Termux path). Configure it in Settings → Apps repository.\n",
+                files_dir.join("apps-repository.properties").display()
+            ));
+        }
     }
     if initialization_failed {
         text.push_str(&format!("\n{INITIALIZATION_NOTICE}\n"));
@@ -810,6 +816,20 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn personal_repository_selection_is_discoverable_without_creating_configuration() {
+        let fixture = Fixture::new();
+        let metadata = fixture.0.join("apps-repository.properties");
+        let catalog = fixture.call(json!({}));
+        assert!(catalog.text.contains(metadata.to_str().unwrap()));
+        assert!(!metadata.exists());
+        let guide = fixture.call(json!({"name":"local-apps"}));
+        assert!(guide.text.contains("Settings → Apps repository"));
+        assert!(guide.text.contains(metadata.to_str().unwrap()));
+        fs::write(fixture.0.join(LOCAL_APPS_DISABLED), "").unwrap();
+        assert!(!fixture.call(json!({})).text.contains(metadata.to_str().unwrap()));
     }
 
     #[test]

@@ -203,4 +203,24 @@
     <string name="rc_cloudflare_remove_confirm">Remove connection</string>
     <string name="rc_cloudflare_removed">Saved Cloudflare connection removed</string>
     <string name="rc_cloudflare_remove_failed">Could not confirm removal of the saved Cloudflare connection</string>
+    <string name="apps_repository_title">Apps repository</string>
+    <string name="apps_repository_account">Linked account</string>
+    <string name="apps_repository_url">Repository URL</string>
+    <string name="apps_repository_github_cli">Use GitHub CLI account</string>
+    <string name="apps_repository_select">Select repository</string>
+    <string name="apps_repository_create">Create private GitHub repository</string>
+    <string name="apps_repository_update">Update checkout</string>
+    <string name="apps_repository_preview">Preview</string>
+    <string name="apps_repository_help">Use one personal repository. Leave the URL blank for control-apps on GitHub. GitHub CLI uses your gh login or token environment. Other Git providers use your configured SSH or HTTPS authentication. Preview copies tracked and git-added app sources. Open them from Home → Apps.</string>
+    <string name="apps_repository_invalid_input">Enter a linked account and an HTTPS or SSH repository URL. Keep tokens in your Git credential helper.</string>
+    <string name="apps_repository_invalid_config">The Apps repository selection could not be read. Review apps-repository.properties with the file tools.</string>
+    <string name="apps_repository_selected">Apps repository selected. Its checkout path is shown in Apps repository settings.</string>
+    <string name="apps_repository_preview_ready">Preview is ready in Home → Apps. Existing local app folders take priority.</string>
+    <string name="apps_repository_termux_setup">Install Git and coreutils in Termux, enable its external command access, and allow Control to use Termux. For GitHub CLI, also install gh. Then retry.</string>
+    <string name="apps_repository_github_login">In Termux, sign in to the linked account with gh auth login. Use its --with-token option for a token. Then retry. Other Git authentication is available by turning off Use GitHub CLI account.</string>
+    <string name="apps_repository_dirty">The checkout has local edits. Commit or preserve them in Termux before updating. Preview can use tracked edits.</string>
+    <string name="apps_repository_unpublished">The checkout contains local commits. Preserve or publish them in Termux before selecting a refreshed checkout.</string>
+    <string name="apps_repository_busy">An Apps repository operation is already running.</string>
+    <string name="apps_repository_invalid_source">Preview needs compact regular app source files. Check the bundled local-apps skill and retry after editing stops.</string>
+    <string name="apps_repository_failed">The repository operation could not finish. Check Git access and submodules in Termux, then retry. The existing checkout and preview remain available.</string>
 </resources>
