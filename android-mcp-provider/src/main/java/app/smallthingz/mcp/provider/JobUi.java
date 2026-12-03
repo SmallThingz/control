@@ -11,6 +11,8 @@ import android.os.CancellationSignal;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
+import app.smallthingz.mcp.provider.McpUi.JobResult;
+import app.smallthingz.mcp.provider.McpUi.JobStatus;
 import java.io.File;
 import java.util.Map;
 import java.util.Objects;
@@ -22,24 +24,8 @@ import java.util.function.Predicate;
 
 /** Worker-only prototype for one expiring, job-authorized UI admission. */
 final class JobUi {
-    enum Status {
-        NOT_FOCUSED, STALE_TARGET, DENIED, BUSY, TIMEOUT_BEFORE_CLAIM,
-        CANCELLED_BEFORE_CLAIM, UNAVAILABLE_BEFORE_CLAIM, UNSUPPORTED_API,
-        EFFECT_RETURNED, CLAIMED_EFFECT_UNCERTAIN
-    }
-
-    static final class Result {
-        final Status status;
-        final Throwable cause;
-
-        private Result(Status status, Throwable cause) {
-            this.status = status;
-            this.cause = cause;
-        }
-    }
-
     private static final long MAX_HANDOFF_MS = 5000;
-    private static final Result CLAIMED = new Result(Status.CLAIMED_EFFECT_UNCERTAIN, null);
+    private static final JobResult CLAIMED = new JobResult(JobStatus.CLAIMED_EFFECT_UNCERTAIN, null);
     private static final Handler main = new Handler(Looper.getMainLooper());
     private static final ScheduledThreadPoolExecutor expiry = new ScheduledThreadPoolExecutor(1, task -> {
         Thread thread = new Thread(task, "McpJobUiExpiry");
@@ -50,13 +36,13 @@ final class JobUi {
 
     private JobUi() {}
 
-    static <A extends Activity> Result runJobUi(Context context,
+    static <A extends Activity> JobResult runJobUi(Context context,
             Class<? extends McpProviderService> serviceClass, String jobId, String reference,
             Class<A> exactActivity, Predicate<? super A> targetIsCurrent, Consumer<? super A> effect,
             long deadlineElapsedRealtime, CancellationSignal cancellation) {
         if (Looper.myLooper() == Looper.getMainLooper())
             throw new IllegalStateException("Job UI admission runs on a worker");
-        if (Build.VERSION.SDK_INT < 30) return new Result(Status.UNSUPPORTED_API, null);
+        if (Build.VERSION.SDK_INT < 30) return new JobResult(JobStatus.UNSUPPORTED_API, null);
         long entryElapsed = SystemClock.elapsedRealtime();
         long entryNanos = System.nanoTime();
         Objects.requireNonNull(context);
@@ -72,14 +58,14 @@ final class JobUi {
         ScheduledFuture<?> expiration = null;
         try {
             if (cancellation != null)
-                cancellation.setOnCancelListener(() -> attempt.retire(Status.CANCELLED_BEFORE_CLAIM, null));
-            expiration = expiry.schedule(() -> attempt.retire(Status.TIMEOUT_BEFORE_CLAIM, null),
+                cancellation.setOnCancelListener(() -> attempt.retire(JobStatus.CANCELLED_BEFORE_CLAIM, null));
+            expiration = expiry.schedule(() -> attempt.retire(JobStatus.TIMEOUT_BEFORE_CLAIM, null),
                     Math.max(0, attempt.remainingNanos()), TimeUnit.NANOSECONDS);
             admit(context.getApplicationContext(), serviceClass, jobId, reference,
                     exactActivity, targetIsCurrent, effect, attempt);
             return attempt.result();
         } catch (Throwable failure) {
-            attempt.fail(Status.UNAVAILABLE_BEFORE_CLAIM, failure);
+            attempt.fail(JobStatus.UNAVAILABLE_BEFORE_CLAIM, failure);
             return attempt.result();
         } finally {
             if (expiration != null) expiration.cancel(false);
@@ -115,9 +101,9 @@ final class JobUi {
             attempt.readyTask = () -> {
                 try {
                     if (!attempt.live()) return;
-                    if (McpUi.focusedActivity(exact) == null) attempt.retire(Status.NOT_FOCUSED, null);
+                    if (McpUi.focusedActivity(exact) == null) attempt.retire(JobStatus.NOT_FOCUSED, null);
                     else attempt.ready();
-                } catch (Throwable failure) { attempt.fail(Status.UNAVAILABLE_BEFORE_CLAIM, failure); }
+                } catch (Throwable failure) { attempt.fail(JobStatus.UNAVAILABLE_BEFORE_CLAIM, failure); }
             };
             if (!main.post(attempt.readyTask)) throw new IllegalStateException("Main thread unavailable");
             if (!attempt.awaitReady()) return;
@@ -142,22 +128,22 @@ final class JobUi {
                     try { effect.accept(currentActivity); }
                     catch (Throwable failure) { effectFailure = failure; }
                     finally { attempt.effectFinished(effectFailure); }
-                } catch (Throwable failure) { attempt.fail(Status.UNAVAILABLE_BEFORE_CLAIM, failure); }
+                } catch (Throwable failure) { attempt.fail(JobStatus.UNAVAILABLE_BEFORE_CLAIM, failure); }
             };
             if (!main.post(attempt.claimTask)) throw new IllegalStateException("Main thread unavailable");
             attempt.awaitDecision();
         } catch (InterruptedException failure) {
             attempt.interrupted = true;
-            attempt.fail(Status.CANCELLED_BEFORE_CLAIM, failure);
+            attempt.fail(JobStatus.CANCELLED_BEFORE_CLAIM, failure);
         } catch (SecurityException failure) {
-            attempt.fail(Status.DENIED, failure);
+            attempt.fail(JobStatus.DENIED, failure);
         } catch (SQLiteDatabaseLockedException failure) {
-            attempt.fail(Status.BUSY, failure);
+            attempt.fail(JobStatus.BUSY, failure);
         } catch (Throwable failure) {
-            attempt.fail(Status.UNAVAILABLE_BEFORE_CLAIM, failure);
+            attempt.fail(JobStatus.UNAVAILABLE_BEFORE_CLAIM, failure);
         } finally {
             // Every path retires an unclaimed permit before releasing the writer barrier.
-            attempt.retire(Status.UNAVAILABLE_BEFORE_CLAIM, null);
+            attempt.retire(JobStatus.UNAVAILABLE_BEFORE_CLAIM, null);
             if (transaction) {
                 try { owned.endTransaction(); }
                 catch (Throwable failure) { attempt.cleanupFailed(failure); }
@@ -174,11 +160,11 @@ final class JobUi {
         if (!attempt.live()) return null;
         A current = McpUi.focusedActivity(exact);
         if (current == null) {
-            attempt.retire(Status.NOT_FOCUSED, null);
+            attempt.retire(JobStatus.NOT_FOCUSED, null);
             return null;
         }
         if (!guard.test(current)) {
-            attempt.retire(Status.STALE_TARGET, null);
+            attempt.retire(JobStatus.STALE_TARGET, null);
             return null;
         }
         return current;
@@ -218,7 +204,7 @@ final class JobUi {
         private final long deadlineNanos;
         private final CancellationSignal cancellation;
         private final Thread owner;
-        private Result decision;
+        private JobResult decision;
         private boolean ready;
         private boolean effectComplete;
         private boolean effectInTime;
@@ -249,24 +235,24 @@ final class JobUi {
             if (decision != null) return false;
             if (interrupted || owner.isInterrupted()) {
                 interrupted = true;
-                retireLocked(Status.CANCELLED_BEFORE_CLAIM,
+                retireLocked(JobStatus.CANCELLED_BEFORE_CLAIM,
                         new InterruptedException("Job UI owner interrupted"));
-            } else if (remainingNanos() <= 0) retireLocked(Status.TIMEOUT_BEFORE_CLAIM, null);
+            } else if (remainingNanos() <= 0) retireLocked(JobStatus.TIMEOUT_BEFORE_CLAIM, null);
             else if (cancellation != null && cancellation.isCanceled())
-                retireLocked(Status.CANCELLED_BEFORE_CLAIM, null);
+                retireLocked(JobStatus.CANCELLED_BEFORE_CLAIM, null);
             return decision == null;
         }
 
-        synchronized void retire(Status status, Throwable cause) {
+        synchronized void retire(JobStatus status, Throwable cause) {
             if (liveLocked()) retireLocked(status, cause);
         }
 
-        private void retireLocked(Status status, Throwable cause) {
-            decision = new Result(status, cause);
+        private void retireLocked(JobStatus status, Throwable cause) {
+            decision = new JobResult(status, cause);
             notifyAll();
         }
 
-        synchronized void fail(Status status, Throwable cause) {
+        synchronized void fail(JobStatus status, Throwable cause) {
             if (decision == CLAIMED) {
                 ownerFailure = combine(ownerFailure, cause);
                 notifyAll();
@@ -300,7 +286,7 @@ final class JobUi {
                 catch (InterruptedException failure) {
                     // timedWait clears the flag. Fence claim before releasing this monitor.
                     interrupted = true;
-                    if (decision == null) retireLocked(Status.CANCELLED_BEFORE_CLAIM, failure);
+                    if (decision == null) retireLocked(JobStatus.CANCELLED_BEFORE_CLAIM, failure);
                     else if (decision == CLAIMED) {
                         ownerFailure = combine(ownerFailure, failure);
                         notifyAll();
@@ -308,7 +294,7 @@ final class JobUi {
                     throw failure;
                 }
             }
-            else if (decision == null) retireLocked(Status.TIMEOUT_BEFORE_CLAIM, null);
+            else if (decision == null) retireLocked(JobStatus.TIMEOUT_BEFORE_CLAIM, null);
         }
 
         synchronized void effectFinished(Throwable failure) {
@@ -322,8 +308,8 @@ final class JobUi {
             cleanupFailure = combine(cleanupFailure, failure);
         }
 
-        synchronized Result result() {
-            if (decision != CLAIMED) return new Result(decision.status, combine(decision.cause, cleanupFailure));
+        synchronized JobResult result() {
+            if (decision != CLAIMED) return new JobResult(decision.status, combine(decision.cause, cleanupFailure));
             if (interrupted || owner.isInterrupted()) {
                 interrupted = true;
                 ownerFailure = combine(ownerFailure, new InterruptedException("Job UI owner interrupted"));
@@ -341,8 +327,8 @@ final class JobUi {
             if (failure == null && effectComplete && effectInTime && remainingNanos() > 0
                     && !interrupted && !owner.isInterrupted()
                     && (cancellation == null || !cancellation.isCanceled()))
-                return new Result(Status.EFFECT_RETURNED, null);
-            return new Result(Status.CLAIMED_EFFECT_UNCERTAIN, failure);
+                return new JobResult(JobStatus.EFFECT_RETURNED, null);
+            return new JobResult(JobStatus.CLAIMED_EFFECT_UNCERTAIN, failure);
         }
     }
 }

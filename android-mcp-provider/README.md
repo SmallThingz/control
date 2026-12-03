@@ -207,6 +207,36 @@ This provider-local method deletes only the row matching the service, job ID and
 
 Cleanup provides no permanent fencing. A late or already-in-flight capture for the same instance can recreate its row after cleanup. Keep retired instances retired in the app, and use a fresh persisted instance for each new job incarnation. A replacement with a different instance is protected from cleanup for the old instance in either operation order.
 
+## Run a job's foreground UI effect
+
+Use `McpUi.runJob` from a worker with the job ID and opaque reference already saved by the app. Initialize the service catalog before resuming jobs. The target Activity uses the existing `McpUi.attach` in `onResume` and `McpUi.detach` in `onPause`. Admission requires that exact concrete Activity class to be attached, visible and focused, with no SDK consent window visible.
+
+```java
+CancellationSignal cancellation = new CancellationSignal();
+McpUi.JobResult result = McpUi.runJob(context, MyProvider.class, jobId, reference,
+        MyActivity.class, targetIsCurrent, effect, deadlineElapsedRealtime, cancellation);
+```
+
+`targetIsCurrent` is an app-owned, pure in-memory predicate that checks the prepared target and revision. It runs only at final main-thread admission after the SDK refetches current foreground ownership. `effect` performs the bounded UI operation inline on main. The SDK performs its PackageManager checks, SQL validation and cleanup on the worker. Calling `runJob` on main throws `IllegalStateException` before that work. Admission covers this inline callback; later app-owned continuations retain their existing job-authorization obligations.
+
+The method supports admission on API 30 and later. Earlier API levels return `UNSUPPORTED_API` without a fallback or a minimum-SDK change. It uses one absolute `SystemClock.elapsedRealtime()` deadline, capped at five seconds from entry, together with an independent monotonic budget. The budget is never restarted. It bounds normal SQL-contention and UI-wait admission, and does not force a blocked PackageManager, native I/O or thread to terminate. The method retains no `McpCall` and creates or renews no grant.
+
+Pass null for no explicit cancellation, or a fresh, exclusive `CancellationSignal` dedicated to this one attempt. The SDK sets and clears its single listener until the method returns. The caller may call `cancel()`, and must not replace the listener, share the signal with another operation, or reuse it for a later attempt. Pre-claim cancellation or worker interruption prevents effect invocation. The worker's interrupt flag is preserved on return. Cancellation or interruption after claim cannot undo an admitted effect.
+
+| `JobStatus` | Outcome for this attempt |
+| --- | --- |
+| `NOT_FOCUSED`, `STALE_TARGET` | Current foreground ownership or the target predicate rejected admission. |
+| `DENIED` | The job reference, requesting installation, original approval or current tool scope was rejected. |
+| `BUSY` | The single writer-acquisition attempt encountered contention. The SDK does not retry with an old identity snapshot. |
+| `TIMEOUT_BEFORE_CLAIM`, `CANCELLED_BEFORE_CLAIM` | The attempt retired before admission. |
+| `UNAVAILABLE_BEFORE_CLAIM`, `UNSUPPORTED_API` | Preparation failed or the platform does not support admission. |
+| `EFFECT_RETURNED` | The callback returned normally and was observed within the fixed budget, with successful lease cleanup. |
+| `CLAIMED_EFFECT_UNCERTAIN` | Admission occurred, but callback failure, late or unobserved completion, interruption, cancellation or cleanup failure left the outcome uncertain. |
+
+For pre-claim outcomes, `JobResult.status` retains the first decision. `cause` is an optional diagnostic and may be null even for an uncertain outcome. `wasClaimed()` is true only for `EFFECT_RETURNED` and `CLAIMED_EFFECT_UNCERTAIN`. False means the SDK never invoked this attempt's effect callback. App receipts and stable operation identity govern cross-attempt deduplication and establish durable completion. Record and reconcile the app's actual outcome before retrying an uncertain effect. The SDK never automatically replays it.
+
+The final main-thread claim is the admission point for the original job approval. Ledger validation and that claim are ordered against SDK ledger writers, and a later approval cannot revive an old job reference. An effect already admitted at claim cannot be rolled back by later revocation. Requesting-app installation is checked at fresh worker preflight. SQLite does not fence OS installation changes at claim.
+
 ## Completion and retries
 
 Each service serializes RPC dispatch on a bounded worker; its idle thread expires. Action handlers run on that worker, and UI handlers run on the main thread. Queue time counts toward the five-second deadline, which is checked again before returning the result. Keep work bounded and release owned resources in `finally`. The SDK does not automatically replay a tool. A timeout, lost reply, or revocation after execution can leave an operation's outcome uncertain. Read the existing operation receipt or current state before retrying a mutation.

@@ -1,6 +1,8 @@
 package app.smallthingz.mcp.provider;
 
 import android.app.Activity;
+import android.content.Context;
+import android.os.CancellationSignal;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
@@ -13,6 +15,8 @@ import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Consumer;
+import java.util.function.Predicate;
 import org.json.JSONObject;
 
 /** A provider can explicitly attach its current in-app Activity from onResume and detach in onPause. */
@@ -21,6 +25,49 @@ public final class McpUi {
     private static final Set<Activity> active = Collections.newSetFromMap(new WeakHashMap<>());
     private static final Set<McpConsentActivity> consentWindows = Collections.newSetFromMap(new WeakHashMap<>());
     private McpUi() {}
+
+    /** The two effect statuses record admission. All other values are pre-claim outcomes. */
+    public enum JobStatus {
+        NOT_FOCUSED, STALE_TARGET, DENIED, BUSY, TIMEOUT_BEFORE_CLAIM,
+        CANCELLED_BEFORE_CLAIM, UNAVAILABLE_BEFORE_CLAIM, UNSUPPORTED_API,
+        EFFECT_RETURNED, CLAIMED_EFFECT_UNCERTAIN
+    }
+
+    /** Outcome of one attempt. App receipts govern reconciliation and retries across attempts. */
+    public static final class JobResult {
+        public final JobStatus status;
+        /** Optional diagnostic, including {@code null} for an uncertain outcome. */
+        public final Throwable cause;
+
+        JobResult(JobStatus status, Throwable cause) {
+            this.status = status;
+            this.cause = cause;
+        }
+
+        /** Whether this attempt was admitted. False establishes no SDK effect invocation for it. */
+        public boolean wasClaimed() {
+            return status == JobStatus.EFFECT_RETURNED || status == JobStatus.CLAIMED_EFFECT_UNCERTAIN;
+        }
+    }
+
+    /**
+     * Worker-only job-authorized UI admission. Returns UNSUPPORTED_API below API 30.
+     * The fixed
+     * elapsed-realtime deadline and five-second nano-time cap never extend; actual
+     * PackageManager preflight and blocking I/O cannot be hard-preempted. Installation
+     * identity is established at worker preflight. The final
+     * pure target guard and effect run inline on main. The app owns durable receipts
+     * and outcome reconciliation; EFFECT_RETURNED only means the effect returned.
+     * Each non-null cancellation signal must be fresh and exclusive to this one
+     * attempt. The SDK owns its listener. Callers may only cancel and must never reuse it.
+     */
+    public static <A extends Activity> JobResult runJob(Context context,
+            Class<? extends McpProviderService> serviceClass, String jobId, String reference,
+            Class<A> exactActivity, Predicate<? super A> targetIsCurrent, Consumer<? super A> effect,
+            long deadlineElapsedRealtime, CancellationSignal cancellation) {
+        return JobUi.runJobUi(context, serviceClass, jobId, reference, exactActivity,
+                targetIsCurrent, effect, deadlineElapsedRealtime, cancellation);
+    }
 
     public static void attach(Activity activity) {
         requireMain();

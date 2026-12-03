@@ -304,20 +304,20 @@ public class ProviderJobUiBarrierTest extends ProviderTestFixture {
         assertEquals(View.VISIBLE, decor.getWindowVisibility());
     }
 
-    private Future<JobUi.Result> start(Predicate<? super NotesScreen> predicate,
+    private Future<McpUi.JobResult> start(Predicate<? super NotesScreen> predicate,
             Consumer<? super NotesScreen> effect, long budgetMillis, CancellationSignal cancellation) {
         main.idle();
         assertTrue(main.isIdle());
         long deadline = SystemClock.elapsedRealtime() + budgetMillis;
         return workers.submit(() -> {
-            JobUi.Result result = JobUi.runJobUi(observedContext, JobService.class, JOB, reference,
+            McpUi.JobResult result = McpUi.runJob(observedContext, JobService.class, JOB, reference,
                     NotesScreen.class, predicate, effect, deadline, cancellation);
             ownerReturnedInterrupted.set(Thread.currentThread().isInterrupted());
             return result;
         });
     }
 
-    private void awaitMainPost(Future<JobUi.Result> attempt) {
+    private void awaitMainPost(Future<McpUi.JobResult> attempt) {
         long stop = System.nanoTime() + TimeUnit.SECONDS.toNanos(3);
         while (main.isIdle() && !attempt.isDone() && System.nanoTime() < stop)
             LockSupport.parkNanos(TimeUnit.MILLISECONDS.toNanos(1));
@@ -325,28 +325,30 @@ public class ProviderJobUiBarrierTest extends ProviderTestFixture {
         assertFalse("Caller is still awaiting main delivery", attempt.isDone());
     }
 
-    private Future<JobUi.Result> ready(Predicate<? super NotesScreen> predicate,
+    private Future<McpUi.JobResult> ready(Predicate<? super NotesScreen> predicate,
             Consumer<? super NotesScreen> effect, long budgetMillis, CancellationSignal cancellation) {
-        Future<JobUi.Result> attempt = start(predicate, effect, budgetMillis, cancellation);
+        Future<McpUi.JobResult> attempt = start(predicate, effect, budgetMillis, cancellation);
         awaitMainPost(attempt);
         main.runOneTask();
         return attempt;
     }
 
-    private Future<JobUi.Result> queued(Predicate<? super NotesScreen> predicate,
+    private Future<McpUi.JobResult> queued(Predicate<? super NotesScreen> predicate,
             Consumer<? super NotesScreen> effect, long budgetMillis, CancellationSignal cancellation) {
-        Future<JobUi.Result> attempt = ready(predicate, effect, budgetMillis, cancellation);
+        Future<McpUi.JobResult> attempt = ready(predicate, effect, budgetMillis, cancellation);
         awaitMainPost(attempt);
         return attempt;
     }
 
-    private Future<JobUi.Result> queued() {
+    private Future<McpUi.JobResult> queued() {
         return queued(activity -> true, activity -> effects.incrementAndGet(), 3000, null);
     }
 
-    private JobUi.Result result(Future<JobUi.Result> attempt, JobUi.Status expected) throws Exception {
-        JobUi.Result result = attempt.get(6, TimeUnit.SECONDS);
+    private McpUi.JobResult result(Future<McpUi.JobResult> attempt, McpUi.JobStatus expected) throws Exception {
+        McpUi.JobResult result = attempt.get(6, TimeUnit.SECONDS);
         assertEquals(expected, result.status);
+        assertEquals(result.status == McpUi.JobStatus.EFFECT_RETURNED
+                || result.status == McpUi.JobStatus.CLAIMED_EFFECT_UNCERTAIN, result.wasClaimed());
         return result;
     }
 
@@ -388,13 +390,13 @@ public class ProviderJobUiBarrierTest extends ProviderTestFixture {
     @Test public void unchangedJobRunsOnceWithNoNativeSqlOrPackageManagerGetterOnMain() throws Exception {
         SqlThreads.watching = true;
         try {
-            Future<JobUi.Result> attempt = queued(activity -> true, activity -> {
+            Future<McpUi.JobResult> attempt = queued(activity -> true, activity -> {
                 assertSame(Looper.getMainLooper(), Looper.myLooper());
                 assertSame(ui.get(), activity);
                 effects.incrementAndGet();
             }, 3000, null);
             main.runOneTask();
-            assertNull(result(attempt, JobUi.Status.EFFECT_RETURNED).cause);
+            assertNull(result(attempt, McpUi.JobStatus.EFFECT_RETURNED).cause);
             main.idle();
             assertEquals(1, effects.get());
             assertEquals(0, SqlThreads.onMain.get());
@@ -407,8 +409,8 @@ public class ProviderJobUiBarrierTest extends ProviderTestFixture {
     @Test public void completedRevocationAndReapprovalCannotAuthorizeTheOldJob() throws Exception {
         McpProviderService.revoke(app, JobService.class, caller);
         assertEquals(2, approve(service, caller, owner.get().registeredTools().get(0)).revision);
-        Future<JobUi.Result> attempt = ready(activity -> true, activity -> effects.incrementAndGet(), 3000, null);
-        result(attempt, JobUi.Status.DENIED);
+        Future<McpUi.JobResult> attempt = ready(activity -> true, activity -> effects.incrementAndGet(), 3000, null);
+        result(attempt, McpUi.JobStatus.DENIED);
         main.idle();
         assertEquals(0, effects.get());
     }
@@ -416,7 +418,7 @@ public class ProviderJobUiBarrierTest extends ProviderTestFixture {
     @Test public void nativeWriterIsBlockedUntilIndependentExpiryAndLateMainDeliveryIsInert() throws Exception {
         AtomicInteger predicates = new AtomicInteger();
         try (SQLiteDatabase writer = independentDatabase()) {
-            Future<JobUi.Result> attempt = queued(activity -> {
+            Future<McpUi.JobResult> attempt = queued(activity -> {
                 predicates.incrementAndGet();
                 return true;
             }, activity -> effects.incrementAndGet(), 1000, null);
@@ -424,7 +426,7 @@ public class ProviderJobUiBarrierTest extends ProviderTestFixture {
             // This handle owns a separate native connection pool and never enters the Grants monitor.
             assertThrows(SQLiteDatabaseLockedException.class, () -> commitProbe(writer));
             assertFalse("The valid LIVE attempt still owns its barrier", attempt.isDone());
-            result(attempt, JobUi.Status.TIMEOUT_BEFORE_CLAIM);
+            result(attempt, McpUi.JobStatus.TIMEOUT_BEFORE_CLAIM);
             assertEquals("Independent expiry does not require Android clock progress",
                     androidTime, SystemClock.elapsedRealtime());
             commitProbe(writer);
@@ -442,9 +444,9 @@ public class ProviderJobUiBarrierTest extends ProviderTestFixture {
         try (SQLiteDatabase writer = independentDatabase()) {
             writer.beginTransactionNonExclusive();
             try {
-                Future<JobUi.Result> attempt = ready(activity -> true,
+                Future<McpUi.JobResult> attempt = ready(activity -> true,
                         activity -> effects.incrementAndGet(), 3000, null);
-                result(attempt, JobUi.Status.BUSY);
+                result(attempt, McpUi.JobStatus.BUSY);
                 main.idle();
                 assertEquals(0, effects.get());
             } finally {
@@ -455,16 +457,16 @@ public class ProviderJobUiBarrierTest extends ProviderTestFixture {
     }
 
     @Test public void finalDeliveryRechecksFocusAttachmentAndExactScreen() throws Exception {
-        Future<JobUi.Result> detached = queued();
+        Future<McpUi.JobResult> detached = queued();
         McpUi.detach(ui.get());
         main.runOneTask();
-        result(detached, JobUi.Status.NOT_FOCUSED);
+        result(detached, McpUi.JobStatus.NOT_FOCUSED);
         McpUi.attach(ui.get());
 
         workerPackageLookupEntered = new CountDownLatch(1);
         resumeWorkerPackageLookup = new CountDownLatch(1);
         try {
-            Future<JobUi.Result> unfocused = ready(activity -> true,
+            Future<McpUi.JobResult> unfocused = ready(activity -> true,
                     activity -> effects.incrementAndGet(), 3000, null);
             assertTrue(workerPackageLookupEntered.await(3, TimeUnit.SECONDS));
             // No FINAL exists yet, so the public window event can deliver before that callback.
@@ -477,7 +479,7 @@ public class ProviderJobUiBarrierTest extends ProviderTestFixture {
             assertFalse(ui.get().hasWindowFocus());
             assertFalse(ui.get().getWindow().getDecorView().hasWindowFocus());
             main.runOneTask();
-            result(unfocused, JobUi.Status.NOT_FOCUSED);
+            result(unfocused, McpUi.JobStatus.NOT_FOCUSED);
         } finally {
             resumeWorkerPackageLookup.countDown();
             workerPackageLookupEntered = null;
@@ -489,11 +491,11 @@ public class ProviderJobUiBarrierTest extends ProviderTestFixture {
         try {
             focusWindow(other);
             focusWindow(ui);
-            Future<JobUi.Result> wrongScreen = queued();
+            Future<McpUi.JobResult> wrongScreen = queued();
             McpUi.detach(ui.get());
             McpUi.attach(other.get());
             main.runOneTask();
-            result(wrongScreen, JobUi.Status.NOT_FOCUSED);
+            result(wrongScreen, McpUi.JobStatus.NOT_FOCUSED);
         } finally {
             McpUi.detach(other.get());
             other.pause().stop().destroy();
@@ -509,7 +511,7 @@ public class ProviderJobUiBarrierTest extends ProviderTestFixture {
         ActivityController<McpConsentActivity> consent = Robolectric.buildActivity(
                 McpConsentActivity.class, consentIntent(pending)).create();
         try {
-            Future<JobUi.Result> attempt = queued(activity -> {
+            Future<McpUi.JobResult> attempt = queued(activity -> {
                 predicates.incrementAndGet();
                 return true;
             }, activity -> effects.incrementAndGet(), 3000, null);
@@ -517,42 +519,42 @@ public class ProviderJobUiBarrierTest extends ProviderTestFixture {
             consent.start().resume();
             assertFalse(consent.get().isFinishing());
             main.idle();
-            result(attempt, JobUi.Status.NOT_FOCUSED);
+            result(attempt, McpUi.JobStatus.NOT_FOCUSED);
             assertEquals(0, predicates.get());
         } finally {
             consent.pause().stop().destroy();
         }
         focusWindow(ui);
-        Future<JobUi.Result> stale = queued(activity -> false, activity -> effects.incrementAndGet(), 3000, null);
+        Future<McpUi.JobResult> stale = queued(activity -> false, activity -> effects.incrementAndGet(), 3000, null);
         main.runOneTask();
-        result(stale, JobUi.Status.STALE_TARGET);
+        result(stale, McpUi.JobStatus.STALE_TARGET);
         assertEquals(0, effects.get());
     }
 
     @Test public void predicateAndEffectFailuresRetainTheirDifferentClaimOutcomes() throws Exception {
         IllegalStateException predicateFailure = new IllegalStateException("target lookup failed");
-        Future<JobUi.Result> predicate = queued(activity -> { throw predicateFailure; },
+        Future<McpUi.JobResult> predicate = queued(activity -> { throw predicateFailure; },
                 activity -> effects.incrementAndGet(), 3000, null);
         main.runOneTask();
-        assertSame(predicateFailure, result(predicate, JobUi.Status.UNAVAILABLE_BEFORE_CLAIM).cause);
+        assertSame(predicateFailure, result(predicate, McpUi.JobStatus.UNAVAILABLE_BEFORE_CLAIM).cause);
         assertEquals(0, effects.get());
 
         IllegalStateException effectFailure = new IllegalStateException("effect result unknown");
-        Future<JobUi.Result> effect = queued(activity -> true, activity -> {
+        Future<McpUi.JobResult> effect = queued(activity -> true, activity -> {
             effects.incrementAndGet();
             throw effectFailure;
         }, 3000, null);
         main.runOneTask();
-        assertSame(effectFailure, result(effect, JobUi.Status.CLAIMED_EFFECT_UNCERTAIN).cause);
+        assertSame(effectFailure, result(effect, McpUi.JobStatus.CLAIMED_EFFECT_UNCERTAIN).cause);
         assertEquals(1, effects.get());
     }
 
     @Test public void cancellationBeforeFinalDeliveryRetiresTheAttemptAndReleasesItsBarrier() throws Exception {
         CancellationSignal cancellation = new CancellationSignal();
-        Future<JobUi.Result> attempt = queued(activity -> true,
+        Future<McpUi.JobResult> attempt = queued(activity -> true,
                 activity -> effects.incrementAndGet(), 3000, cancellation);
         cancellation.cancel();
-        result(attempt, JobUi.Status.CANCELLED_BEFORE_CLAIM);
+        result(attempt, McpUi.JobStatus.CANCELLED_BEFORE_CLAIM);
         try (SQLiteDatabase writer = independentDatabase()) {
             commitProbe(writer);
         }
@@ -566,7 +568,7 @@ public class ProviderJobUiBarrierTest extends ProviderTestFixture {
         resumeWorkerPackageLookup = new CountDownLatch(1);
         workerPackageLookupInterrupted = new CountDownLatch(1);
         try {
-            Future<JobUi.Result> attempt = ready(activity -> {
+            Future<McpUi.JobResult> attempt = ready(activity -> {
                 predicates.incrementAndGet();
                 return true;
             }, activity -> effects.incrementAndGet(), 3000, null);
@@ -579,7 +581,7 @@ public class ProviderJobUiBarrierTest extends ProviderTestFixture {
                     workerPackageLookupInterrupted.await(3, TimeUnit.SECONDS));
             assertFalse("The getter is still waiting normally", attempt.isDone());
             resumeWorkerPackageLookup.countDown();
-            result(attempt, JobUi.Status.CANCELLED_BEFORE_CLAIM);
+            result(attempt, McpUi.JobStatus.CANCELLED_BEFORE_CLAIM);
             assertTrue("The actual PM getter returned normally with interrupt status",
                     packageLookupReturnedInterrupted.get());
             assertTrue("JobUi preserved the flag before the executor could clear it",
@@ -600,8 +602,8 @@ public class ProviderJobUiBarrierTest extends ProviderTestFixture {
     @Test public void effectCompletingAfterTheFixedBudgetRemainsClaimedAndUncertain() throws Exception {
         CountDownLatch entered = new CountDownLatch(1);
         CountDownLatch releaseEffect = new CountDownLatch(1);
-        AtomicReference<JobUi.Result> observed = new AtomicReference<>();
-        Future<JobUi.Result> attempt = queued(activity -> true, activity -> {
+        AtomicReference<McpUi.JobResult> observed = new AtomicReference<>();
+        Future<McpUi.JobResult> attempt = queued(activity -> true, activity -> {
             entered.countDown();
             try {
                 assertTrue("Owner stops waiting independently of main",
@@ -631,7 +633,7 @@ public class ProviderJobUiBarrierTest extends ProviderTestFixture {
                     assertEquals(1, releaseEffect.getCount());
                     assertEquals(0, effects.get());
                 }
-                observed.set(result(attempt, JobUi.Status.CLAIMED_EFFECT_UNCERTAIN));
+                observed.set(result(attempt, McpUi.JobStatus.CLAIMED_EFFECT_UNCERTAIN));
             } finally {
                 releaseEffect.countDown();
             }
