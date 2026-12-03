@@ -2,6 +2,11 @@
 <resources>
     <string name="browser_app_backend_title">Izinkan skrip awal ini berjalan di Termux?</string>
     <string name="browser_app_backend_scope">Saat aplikasi ini dibuka, skrip berikut berjalan dengan akses ke ruang kerja Termux Anda. Menutup penampil aplikasi akan menghentikan layanan aplikasi yang berjalan di latar depan.\n\nPort loopback: %1$s\n\n%2$s</string>
+    <string name="browser_app_backend_boot_scope">Izinkan skrip ini berjalan dengan akses ke ruang kerja Termux Anda saat Anda membuka aplikasi ini dan setelah ponsel dimulai ulang, ketika Control memulihkan sesi latar belakang Anda dan kunci ponsel sudah dibuka. Untuk menghentikan layanan yang dimulai saat boot, hentikan Control atau nonaktifkan aplikasi lokal.\n\nPort loopback: %1$s\n\n%2$s</string>
+    <string name="browser_app_backend_boot_not_saved">Izin untuk berjalan saat boot tidak dapat disimpan. Maksimal delapan aplikasi lokal dapat memiliki izin ini.</string>
+    <string name="browser_app_backend_boot_approvals">Izin untuk berjalan saat boot</string>
+    <string name="browser_app_backend_boot_revoke">Cabut izin %1$s untuk berjalan saat boot</string>
+    <string name="browser_app_backend_boot_revoke_failed">Izin untuk berjalan saat boot tidak dapat dicabut.</string>
     <string name="browser_app_backend_no_port">Tidak ada</string>
     <string name="browser_app_backend_run">Izinkan dan jalankan</string>
     <string name="browser_app_backend_unavailable">Layanan Termux gagal dimulai atau telah berhenti. Pastikan Termux aktif dan mengizinkan aplikasi eksternal, serta Control memiliki izin untuk menjalankan perintah Termux. Lalu buka kembali aplikasi ini.</string>

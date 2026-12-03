@@ -2,6 +2,11 @@
 <resources>
     <string name="browser_app_backend_title">Consentire l’esecuzione di questo script di avvio in Termux?</string>
     <string name="browser_app_backend_scope">Quando apri questa app, lo script seguente viene eseguito con accesso al tuo spazio di lavoro Termux. Chiudendo il visualizzatore, interrompi il servizio dell’app in esecuzione in primo piano.\n\nPorta di loopback: %1$s\n\n%2$s</string>
+    <string name="browser_app_backend_boot_scope">Consenti a questo script di accedere al tuo spazio di lavoro Termux e di essere eseguito quando apri questa app e dopo un riavvio, quando Control ripristina la sessione in background e il telefono è sbloccato. Per fermare un servizio avviato all’accensione, arresta Control o disattiva le app locali.\n\nPorta di loopback: %1$s\n\n%2$s</string>
+    <string name="browser_app_backend_boot_not_saved">Impossibile salvare l’autorizzazione all’esecuzione all’avvio. Questa autorizzazione può essere concessa a un massimo di otto app locali.</string>
+    <string name="browser_app_backend_boot_approvals">Autorizzazioni all’esecuzione all’avvio</string>
+    <string name="browser_app_backend_boot_revoke">Revoca l’autorizzazione di %1$s all’esecuzione all’avvio</string>
+    <string name="browser_app_backend_boot_revoke_failed">Impossibile revocare l’autorizzazione all’esecuzione all’avvio.</string>
     <string name="browser_app_backend_no_port">Nessuna</string>
     <string name="browser_app_backend_run">Consenti ed esegui</string>
     <string name="browser_app_backend_unavailable">Il servizio Termux non si è avviato o si è arrestato. Verifica che Termux sia attivo, che consenta le app esterne e che Control abbia il permesso di eseguire i comandi Termux. Poi riapri questa app.</string>

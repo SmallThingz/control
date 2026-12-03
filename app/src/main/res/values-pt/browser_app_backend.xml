@@ -2,6 +2,11 @@
 <resources>
     <string name="browser_app_backend_title">Permitir a execução deste script de arranque no Termux?</string>
     <string name="browser_app_backend_scope">Ao abrir esta aplicação, o script abaixo é executado com acesso à sua área de trabalho do Termux. Ao fechar o visualizador da aplicação, o serviço em primeiro plano é interrompido.\n\nPorta de loopback: %1$s\n\n%2$s</string>
+    <string name="browser_app_backend_boot_scope">Permitir que este script seja executado com acesso à sua área de trabalho do Termux ao abrir esta aplicação e após um reinício, quando o Control restabelecer a sessão em segundo plano e o telemóvel estiver desbloqueado. Para parar um serviço iniciado no arranque, pare o Control ou desative as aplicações locais.\n\nPorta de loopback: %1$s\n\n%2$s</string>
+    <string name="browser_app_backend_boot_not_saved">Não foi possível guardar a autorização de arranque. Até oito aplicações locais podem ter esta autorização.</string>
+    <string name="browser_app_backend_boot_approvals">Autorizações de arranque</string>
+    <string name="browser_app_backend_boot_revoke">Revogar a autorização de arranque de %1$s</string>
+    <string name="browser_app_backend_boot_revoke_failed">Não foi possível revogar a autorização de arranque.</string>
     <string name="browser_app_backend_no_port">Nenhuma</string>
     <string name="browser_app_backend_run">Permitir e executar</string>
     <string name="browser_app_backend_unavailable">Não foi possível iniciar o serviço do Termux ou o serviço parou. Verifique se o Termux está ativado e permite aplicações externas e se o Control tem permissão para executar comandos do Termux. Depois, volte a abrir esta aplicação.</string>

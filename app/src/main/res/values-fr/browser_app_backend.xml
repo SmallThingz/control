@@ -2,6 +2,11 @@
 <resources>
     <string name="browser_app_backend_title">Autoriser l’exécution de ce script de démarrage dans Termux ?</string>
     <string name="browser_app_backend_scope">À l’ouverture de cette application, le script suivant s’exécute avec accès à votre espace de travail Termux. Fermer la visionneuse arrête le service de l’application exécuté au premier plan.\n\nPort de bouclage : %1$s\n\n%2$s</string>
+    <string name="browser_app_backend_boot_scope">Autoriser ce script à s’exécuter avec accès à votre espace de travail Termux à l’ouverture de cette application et après un redémarrage, lorsque Control rétablit votre session en arrière-plan et que le téléphone est déverrouillé. Pour arrêter un service lancé au démarrage, arrêtez Control ou désactivez les applications locales.\n\nPort de bouclage : %1$s\n\n%2$s</string>
+    <string name="browser_app_backend_boot_not_saved">Impossible d’enregistrer l’autorisation de lancement au démarrage. Huit applications locales au maximum peuvent recevoir cette autorisation.</string>
+    <string name="browser_app_backend_boot_approvals">Autorisations de lancement au démarrage</string>
+    <string name="browser_app_backend_boot_revoke">Retirer à %1$s l’autorisation de se lancer au démarrage</string>
+    <string name="browser_app_backend_boot_revoke_failed">Impossible de retirer l’autorisation de lancement au démarrage.</string>
     <string name="browser_app_backend_no_port">Aucun</string>
     <string name="browser_app_backend_run">Autoriser et exécuter</string>
     <string name="browser_app_backend_unavailable">Le service Termux n’a pas pu démarrer ou s’est arrêté. Vérifiez que Termux est activé et autorise les applications externes, et que Control est autorisé à exécuter des commandes Termux. Rouvrez ensuite cette application.</string>

@@ -2,6 +2,11 @@
 <resources>
     <string name="browser_app_backend_title">允许在 Termux 中运行此启动脚本吗？</string>
     <string name="browser_app_backend_scope">打开此应用时，以下脚本将运行，并可访问你的 Termux 工作区。关闭应用查看器后，在前台运行的后端将停止。\n\n环回端口：%1$s\n\n%2$s</string>
+    <string name="browser_app_backend_boot_scope">允许此脚本在你打开此应用时运行并访问你的 Termux 工作区。手机重启后，当 Control 恢复后台会话且手机已解锁时，也允许运行此脚本。要停止开机时启动的后端，请停止 Control 或停用本地应用。\n\n环回端口：%1$s\n\n%2$s</string>
+    <string name="browser_app_backend_boot_not_saved">无法保存开机启动授权。最多可允许八个本地应用开机启动。</string>
+    <string name="browser_app_backend_boot_approvals">开机启动授权</string>
+    <string name="browser_app_backend_boot_revoke">撤销 %1$s 的开机启动授权</string>
+    <string name="browser_app_backend_boot_revoke_failed">无法撤销开机启动授权。</string>
     <string name="browser_app_backend_no_port">无</string>
     <string name="browser_app_backend_run">允许运行</string>
     <string name="browser_app_backend_unavailable">Termux 后端无法启动或已停止。请确认 Termux 已启用并允许外部应用访问，且 Control 有权运行 Termux 命令，然后重新打开此应用。</string>

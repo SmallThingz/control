@@ -2,6 +2,11 @@
 <resources>
     <string name="browser_app_backend_title">この起動スクリプトを Termux で実行することを許可しますか？</string>
     <string name="browser_app_backend_scope">このアプリを開くと、次のスクリプトが Termux のワークスペースにアクセスできる状態で実行されます。アプリのビューアを閉じると、フォアグラウンドで動作するバックエンドが停止します。\n\nループバックポート：%1$s\n\n%2$s</string>
+    <string name="browser_app_backend_boot_scope">このアプリを開いたときに、このスクリプトが Termux のワークスペースにアクセスして実行されることを許可します。再起動後も、Control がバックグラウンドセッションを復元し、スマートフォンのロックが解除されている場合に実行を許可します。端末の起動時に開始されたバックエンドを停止するには、Control を停止するか、ローカルアプリを無効にしてください。\n\nループバックポート：%1$s\n\n%2$s</string>
+    <string name="browser_app_backend_boot_not_saved">端末の起動時に実行する許可を保存できませんでした。この許可を付与できるローカルアプリは最大 8 個です。</string>
+    <string name="browser_app_backend_boot_approvals">端末の起動時に実行する許可</string>
+    <string name="browser_app_backend_boot_revoke">%1$s の端末起動時の実行許可を取り消す</string>
+    <string name="browser_app_backend_boot_revoke_failed">端末起動時の実行許可を取り消せませんでした。</string>
     <string name="browser_app_backend_no_port">なし</string>
     <string name="browser_app_backend_run">許可して実行</string>
     <string name="browser_app_backend_unavailable">Termux のバックエンドを起動できなかったか、停止しました。Termux が有効で外部アプリを許可していることと、Control に Termux コマンドの実行権限があることを確認してから、このアプリを開き直してください。</string>

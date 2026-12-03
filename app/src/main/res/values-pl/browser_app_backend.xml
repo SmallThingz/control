@@ -2,6 +2,11 @@
 <resources>
     <string name="browser_app_backend_title">Zezwolić na uruchomienie tego skryptu startowego w Termux?</string>
     <string name="browser_app_backend_scope">Po otwarciu aplikacji poniższy skrypt zostanie uruchomiony z dostępem do Twojego obszaru roboczego Termux. Zamknięcie podglądu aplikacji zatrzyma jej usługę działającą na pierwszym planie.\n\nPort pętli zwrotnej: %1$s\n\n%2$s</string>
+    <string name="browser_app_backend_boot_scope">Zezwól na uruchamianie tego skryptu z dostępem do obszaru roboczego Termux po otwarciu tej aplikacji oraz po ponownym uruchomieniu telefonu, gdy Control przywróci sesję w tle i telefon będzie odblokowany. Aby zatrzymać usługę uruchomioną przy starcie systemu, zatrzymaj Control lub wyłącz aplikacje lokalne.\n\nPort pętli zwrotnej: %1$s\n\n%2$s</string>
+    <string name="browser_app_backend_boot_not_saved">Nie udało się zapisać zgody na uruchamianie przy starcie systemu. Taką zgodę może mieć maksymalnie osiem aplikacji lokalnych.</string>
+    <string name="browser_app_backend_boot_approvals">Zgody na uruchamianie przy starcie systemu</string>
+    <string name="browser_app_backend_boot_revoke">Cofnij zgodę na uruchamianie %1$s przy starcie systemu</string>
+    <string name="browser_app_backend_boot_revoke_failed">Nie udało się cofnąć zgody na uruchamianie przy starcie systemu.</string>
     <string name="browser_app_backend_no_port">Brak</string>
     <string name="browser_app_backend_run">Zezwól i uruchom</string>
     <string name="browser_app_backend_unavailable">Nie udało się uruchomić usługi Termux lub została ona zatrzymana. Sprawdź, czy Termux jest włączony i zezwala na dostęp aplikacjom zewnętrznym oraz czy Control ma uprawnienia do wykonywania poleceń Termux. Następnie ponownie otwórz tę aplikację.</string>

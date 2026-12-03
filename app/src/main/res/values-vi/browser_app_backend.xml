@@ -2,6 +2,11 @@
 <resources>
     <string name="browser_app_backend_title">Cho phép chạy tập lệnh khởi động này trong Termux?</string>
     <string name="browser_app_backend_scope">Khi bạn mở ứng dụng này, tập lệnh dưới đây sẽ chạy và có quyền truy cập vào không gian làm việc Termux của bạn. Khi bạn đóng trình xem ứng dụng, dịch vụ chạy ở tiền cảnh của ứng dụng sẽ dừng.\n\nCổng vòng lặp: %1$s\n\n%2$s</string>
+    <string name="browser_app_backend_boot_scope">Cho phép tập lệnh này chạy và truy cập không gian làm việc Termux của bạn khi bạn mở ứng dụng này. Sau khi điện thoại khởi động lại, tập lệnh cũng được phép chạy khi Control khôi phục phiên chạy nền và điện thoại đã được mở khóa. Để dừng dịch vụ đã chạy từ lúc khởi động, hãy dừng Control hoặc tắt các ứng dụng cục bộ.\n\nCổng vòng lặp: %1$s\n\n%2$s</string>
+    <string name="browser_app_backend_boot_not_saved">Không thể lưu quyền chạy khi khởi động. Tối đa tám ứng dụng cục bộ có thể được cấp quyền này.</string>
+    <string name="browser_app_backend_boot_approvals">Quyền chạy khi khởi động</string>
+    <string name="browser_app_backend_boot_revoke">Thu hồi quyền chạy khi khởi động của %1$s</string>
+    <string name="browser_app_backend_boot_revoke_failed">Không thể thu hồi quyền chạy khi khởi động.</string>
     <string name="browser_app_backend_no_port">Không có</string>
     <string name="browser_app_backend_run">Cho phép và chạy</string>
     <string name="browser_app_backend_unavailable">Dịch vụ Termux không khởi động được hoặc đã dừng. Hãy kiểm tra xem Termux đã được bật và cho phép ứng dụng bên ngoài hay chưa, đồng thời đảm bảo Control có quyền chạy lệnh Termux. Sau đó, hãy mở lại ứng dụng này.</string>

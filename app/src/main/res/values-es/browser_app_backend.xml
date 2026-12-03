@@ -2,6 +2,11 @@
 <resources>
     <string name="browser_app_backend_title">¿Permitir que este script de inicio se ejecute en Termux?</string>
     <string name="browser_app_backend_scope">Al abrir esta aplicación, se ejecuta el siguiente script con acceso a tu espacio de trabajo de Termux. Al cerrar el visor, se detiene el servicio de la aplicación que se ejecuta en primer plano.\n\nPuerto de bucle local: %1$s\n\n%2$s</string>
+    <string name="browser_app_backend_boot_scope">Permite que este script se ejecute con acceso a tu espacio de trabajo de Termux al abrir esta aplicación y después de reiniciar el teléfono, cuando Control restablezca tu sesión en segundo plano y el teléfono esté desbloqueado. Para detener un servicio que se haya iniciado al arrancar, detén Control o desactiva las aplicaciones locales.\n\nPuerto de bucle local: %1$s\n\n%2$s</string>
+    <string name="browser_app_backend_boot_not_saved">No se pudo guardar el permiso de ejecución al arrancar. Hasta ocho aplicaciones locales pueden tener este permiso.</string>
+    <string name="browser_app_backend_boot_approvals">Permisos de ejecución al arrancar</string>
+    <string name="browser_app_backend_boot_revoke">Retirar a %1$s el permiso de ejecución al arrancar</string>
+    <string name="browser_app_backend_boot_revoke_failed">No se pudo retirar el permiso de ejecución al arrancar.</string>
     <string name="browser_app_backend_no_port">Ninguno</string>
     <string name="browser_app_backend_run">Permitir y ejecutar</string>
     <string name="browser_app_backend_unavailable">El servicio de Termux no se pudo iniciar o se ha detenido. Comprueba que Termux esté habilitado, que permita aplicaciones externas y que Control tenga permiso para ejecutar comandos de Termux. Después, vuelve a abrir esta aplicación.</string>

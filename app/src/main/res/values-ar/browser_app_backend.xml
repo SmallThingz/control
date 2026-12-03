@@ -2,6 +2,11 @@
 <resources>
     <string name="browser_app_backend_title">هل تسمح بتشغيل سكربت بدء التشغيل هذا في Termux؟</string>
     <string name="browser_app_backend_scope">عند فتح التطبيق، يُشغَّل السكربت التالي مع إمكانية الوصول إلى مساحة عملك في Termux. عند إغلاق عارض التطبيق، تتوقف خدمة التطبيق التي تعمل في المقدمة.\n\nمنفذ الاسترجاع: %1$s\n\n%2$s</string>
+    <string name="browser_app_backend_boot_scope">اسمح بتشغيل هذا السكربت مع إمكانية الوصول إلى مساحة عملك في Termux عند فتح هذا التطبيق، وكذلك بعد إعادة التشغيل عندما يستعيد Control جلستك في الخلفية ويكون الهاتف غير مقفل. لإيقاف خدمة بدأت عند الإقلاع، أوقف Control أو عطّل التطبيقات المحلية.\n\nمنفذ الاسترجاع: %1$s\n\n%2$s</string>
+    <string name="browser_app_backend_boot_not_saved">تعذّر حفظ إذن التشغيل عند الإقلاع. يمكن منح هذا الإذن لثمانية تطبيقات محلية كحد أقصى.</string>
+    <string name="browser_app_backend_boot_approvals">أذونات التشغيل عند الإقلاع</string>
+    <string name="browser_app_backend_boot_revoke">إلغاء إذن التشغيل عند الإقلاع للتطبيق %1$s</string>
+    <string name="browser_app_backend_boot_revoke_failed">تعذّر إلغاء إذن التشغيل عند الإقلاع.</string>
     <string name="browser_app_backend_no_port">لا يوجد</string>
     <string name="browser_app_backend_run">السماح والتشغيل</string>
     <string name="browser_app_backend_unavailable">تعذّر بدء الخدمة في Termux أو أنها توقفت. تأكد من تفعيل Termux ومن أنه يسمح بالتطبيقات الخارجية، ومن أن Control لديه إذن تشغيل أوامر Termux. ثم افتح التطبيق مجددًا.</string>
