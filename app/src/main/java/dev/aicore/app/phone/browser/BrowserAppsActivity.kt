@@ -39,6 +39,7 @@ import dev.aicore.app.phone.phoneActionUnlocked
 import smallthingz.ui.components.NativeDialogEdge
 import smallthingz.ui.components.NativePageTransition
 import smallthingz.ui.components.NativePermissionDialog
+import smallthingz.ui.components.NativeScreenTransition
 import smallthingz.ui.components.NativeThemeMode
 import smallthingz.ui.reverb.ReverbBrowserPanelSetting
 import smallthingz.ui.reverb.ReverbBrowserPanelSettings
@@ -325,8 +326,7 @@ class BrowserAppsActivity : Activity() {
                 resolveTarget = { target.takeIf { ownsBack() } },
                 cancelEntry = {},
                 releaseTarget = { view ->
-                    view.alpha = 1f
-                    view.translationY = 0f
+                    NativeScreenTransition.seekEntry(view, 1f)
                 },
                 invokeBack = ::commit,
                 renew = {

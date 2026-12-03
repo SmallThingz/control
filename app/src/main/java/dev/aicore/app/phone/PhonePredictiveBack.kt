@@ -4,16 +4,15 @@ import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
 import android.view.View
-import android.view.animation.DecelerateInterpolator
 import android.view.animation.LinearInterpolator
 import android.window.BackEvent
 import android.window.OnBackAnimationCallback
 import androidx.annotation.RequiresApi
 import dev.aicore.app.phone.browser.PhoneBrowserView
+import smallthingz.ui.components.NativeScreenTransition
 import smallthingz.ui.reverb.ReverbControlScreenFrame
 import smallthingz.ui.reverb.onboarding.ReverbOnboardingScreenHost
 import kotlin.math.roundToLong
-import kotlin.math.sqrt
 
 /** A Back decision has an owner even when its route guard leaves the presentation stationary. */
 internal data class PhoneBackTarget(val owner: View, val key: Any, val preview: View? = owner)
@@ -30,7 +29,6 @@ internal class PhonePredictiveBack @JvmOverloads constructor(
     private val blockInput: (View) -> AutoCloseable? = { null },
     private val captureCommitValidator: (PhoneBackTarget) -> (() -> Boolean)? = { null },
 ) : OnBackAnimationCallback {
-    private val curve = DecelerateInterpolator()
     private val detach = object : View.OnAttachStateChangeListener {
         override fun onViewAttachedToWindow(view: View) = Unit
 
@@ -83,7 +81,7 @@ internal class PhonePredictiveBack @JvmOverloads constructor(
                 return
             }
         }
-        startTime = 1f - sqrt(1f - alpha)
+        startTime = NativeScreenTransition.entryFractionForAlpha(alpha)
         seek(startTime * (1f - backEvent.progress.coerceIn(0f, 1f)))
     }
 
@@ -106,7 +104,8 @@ internal class PhonePredictiveBack @JvmOverloads constructor(
         }
         val motion = ValueAnimator.ofFloat(entryTime, 1f)
         returning = motion
-        motion.duration = ((1f - entryTime) * ENTRY_MS).roundToLong().coerceAtLeast(1L)
+        motion.duration = ((1f - entryTime) * NativeScreenTransition.ENTRY_DURATION_MILLIS)
+            .roundToLong().coerceAtLeast(1L)
         motion.interpolator = LinearInterpolator()
         motion.addUpdateListener {
             if (returning !== motion || !matchesTarget()) return@addUpdateListener
@@ -184,9 +183,7 @@ internal class PhonePredictiveBack @JvmOverloads constructor(
     private fun seek(time: Float) {
         val view = moving ?: return
         entryTime = time
-        val alpha = curve.getInterpolation(time)
-        view.alpha = alpha
-        view.translationY = (1f - alpha) * ENTRY_DP * view.resources.displayMetrics.density
+        NativeScreenTransition.seekEntry(view, time)
     }
 
     private fun stopReturning() {
@@ -206,12 +203,6 @@ internal class PhonePredictiveBack @JvmOverloads constructor(
 
     private fun canAnimate(view: View) = view.isAttachedToWindow && view.isShown && view.hasWindowFocus() &&
         view.windowVisibility == View.VISIBLE && ValueAnimator.areAnimatorsEnabled()
-
-    private companion object {
-        // NativeScreenTransition at native-ui 93f28a01 keeps these entry parameters private.
-        const val ENTRY_MS = 180f
-        const val ENTRY_DP = 8f
-    }
 }
 
 /** A replacement may already be drawing its entry on the captured view. */

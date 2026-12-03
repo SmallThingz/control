@@ -479,12 +479,16 @@ public class PhoneHomeIntegrationsHostTest {
 
     private static void assertToolbarBackground(PhoneHomeHeader header, PhoneStyle style,
                                                 FrameLayout frame, boolean stacked) {
-        Drawable actual = header.getBackground();
+        assertEquals(1, header.getChildCount());
+        View toolbar = header.getChildAt(0);
+        int width = header.getWidth(), height = header.getHeight();
+        assertEquals("Toolbar child spans the header", new Rect(0, 0, width, height),
+            localBounds(header, toolbar));
+        Drawable actual = toolbar.getBackground();
         Drawable expected = style.background(true);
         assertTrue(actual instanceof NoiseDrawable);
         assertEquals(((NoiseDrawable) expected).getPaintedTextSurface(),
             ((NoiseDrawable) actual).getPaintedTextSurface());
-        int width = header.getWidth(), height = header.getHeight();
         Bitmap reference = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
         Bitmap pixels = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
         try {
@@ -513,7 +517,7 @@ public class PhoneHomeIntegrationsHostTest {
             header.showBrowser(false);
             header.showBrowser(true);
             settle();
-            assertSame(actual, header.getBackground());
+            assertSame(actual, header.getChildAt(0).getBackground());
             var placement = header.getLayoutParams();
             frame.removeView(header);
             assertFalse(header.isAttachedToWindow());
@@ -521,7 +525,7 @@ public class PhoneHomeIntegrationsHostTest {
             frame.addView(header, placement);
             settle();
             assertTrue(header.isAttachedToWindow());
-            assertSame(actual, header.getBackground());
+            assertSame(actual, header.getChildAt(0).getBackground());
             pixels.eraseColor(Color.TRANSPARENT);
             actual.draw(new Canvas(pixels));
             assertTrue("Rebind and reattach retain the same toolbar paint", reference.sameAs(pixels));

@@ -1,7 +1,6 @@
 package dev.aicore.app.phone
 
 import android.content.Context
-import android.view.Gravity
 import android.view.View
 import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.FrameLayout
@@ -11,9 +10,7 @@ import androidx.core.view.doOnDetach
 import androidx.core.view.doOnPreDraw
 import dev.aicore.app.R
 import smallthingz.ui.components.NativeMergedActionLayout
-import smallthingz.ui.components.NativeToolbarBackground
 import smallthingz.ui.reverb.ReverbAboutDialog
-import smallthingz.ui.reverb.ReverbDesign
 import smallthingz.ui.reverb.ReverbIcon
 import smallthingz.ui.reverb.ReverbIconDrawable
 import smallthingz.ui.reverb.ReverbProductIdentity
@@ -21,6 +18,7 @@ import smallthingz.ui.reverb.ReverbTopBar
 import smallthingz.ui.reverb.ReverbTitledTopBarLayout
 import smallthingz.ui.reverb.ReverbTopBarCenterContent
 import smallthingz.ui.reverb.ReverbToolbarContentActionView
+import smallthingz.ui.reverb.compactProductHeader
 
 internal class PhoneHomeHeader(
     context: Context,
@@ -44,24 +42,14 @@ internal class PhoneHomeHeader(
     private val settings = style.icon(ReverbIconDrawable(ReverbIcon.Settings, theme.density.density, theme.palette.muted),
         context.getString(R.string.rc_settings_title), onSettings)
     private val actions = NativeMergedActionLayout(context, listOf(integrations, settings), theme.palette)
-    private val edge = style.dp(ReverbDesign.appearance.toolbars.compactEdgeInsetDp)
-    private val actionWidth = style.dp(style.appearance.buttons.raisedIcon.surface.minimumWidthDp)
-    private val barHeight = style.dp(ReverbDesign.appearance.toolbars.compactHeightDp)
     private var about: ReverbAboutDialog? = null
     private var returnAboutFocus: (() -> Unit)? = null
 
     init {
         tag = "control-product-header"
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
-        NativeToolbarBackground(this, style.appearance.toolbars, theme.palette)
-        addView(bar, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
         bar.bind(theme, center = badge)
-        addView(navigation, LayoutParams(2 * actionWidth, actionWidth, Gravity.START).apply {
-            marginStart = edge
-        })
-        addView(actions, LayoutParams(2 * actionWidth, LayoutParams.WRAP_CONTENT, Gravity.END).apply {
-            marginEnd = edge
-        })
+        addView(theme.compactProductHeader(bar, navigation, actions))
     }
 
     fun showApps(enabled: Boolean) {
@@ -146,24 +134,6 @@ internal class PhoneHomeHeader(
         } else if (!isInTouchMode) {
             integrations.requestFocus()
         }
-    }
-
-    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        // A floating window can be narrower than two segments plus the centered launcher.
-        val width = MeasureSpec.getSize(widthMeasureSpec)
-        val stacked = width < 2 * (edge + 2 * actionWidth) + style.dp(48)
-        val params = actions.layoutParams as LayoutParams
-        val navigationWidth = (if (apps.visibility == GONE) 0 else actionWidth) +
-            (if (browser.visibility == GONE) 0 else actionWidth)
-        val rowTop = if (stacked) barHeight else (barHeight - actionWidth) / 2
-        val navigationFitsBesideBadge = width >= 2 * (edge + navigationWidth) + style.dp(48)
-        val navigationParams = navigation.layoutParams as LayoutParams
-        navigationParams.width = navigationWidth
-        navigationParams.topMargin = if (navigationFitsBesideBadge) (barHeight - actionWidth) / 2 else rowTop
-        params.topMargin = if (!navigationFitsBesideBadge && navigationWidth > 0 && width < 2 * edge + navigationWidth + 2 * actionWidth) {
-            rowTop + actionWidth
-        } else rowTop
-        super.onMeasure(widthMeasureSpec, heightMeasureSpec)
     }
 }
 
