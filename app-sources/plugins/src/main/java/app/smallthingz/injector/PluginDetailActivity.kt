@@ -136,6 +136,7 @@ class PluginDetailActivity : InjectorActivity() {
             beginInternal = ::beginPageBackPreview,
             progressInternal = pageBackPreview::progress,
             cancelInternal = pageBackPreview::cancel,
+            pagePreview = pageBackPreview,
             exitsScreen = ::exitsScreenOnBack))
         restoredCompletedUpdate = savedInstanceState?.getBoolean("completedCatalogUpdate") == true
         val entry = runCatching { if (restoredCompletedUpdate) null else catalogEntry(intent) }.getOrElse {
@@ -625,7 +626,19 @@ class PluginDetailActivity : InjectorActivity() {
                 state.replacement == null && !state.staleUpdateOffer) applicationsHost else detailViewport
         } else secondaryRoutes.entries.lastOrNull { it.value == (destination to null) }?.key
         val outgoing = currentPanel()
-        pageBackPreview.begin(previous?.takeIf { it !== outgoing }, outgoing) {
+        val previewPage = page
+        val previewFilePath = filePath
+        val previewReturnPage = returnPage
+        val installationId = model.state.installed?.installationId
+        pageBackPreview.begin(previous?.takeIf { it !== outgoing }, outgoing, current = {
+            val state = model.state
+            entryAdmitted && !isFinishing && !isDestroyed && hasWindowFocus() &&
+                lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED) &&
+                page == previewPage && filePath == previewFilePath && returnPage == previewReturnPage &&
+                state.installed?.installationId == installationId && !state.removed &&
+                currentPanel() === outgoing && outgoing.parent === pageHost && outgoing.isAttachedToWindow &&
+                pageHost.windowVisibility == View.VISIBLE
+        }, admitCommit = { PluginHost.canEnter(this) }) {
             committingPagePreview = true
             try { navigateBack() } finally { committingPagePreview = false }
         }

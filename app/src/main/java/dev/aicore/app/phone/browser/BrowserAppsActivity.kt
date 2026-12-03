@@ -29,12 +29,15 @@ import dev.aicore.app.phone.PersonalAppsRepository
 import dev.aicore.app.phone.PersonalAppsNative
 import dev.aicore.app.phone.PersonalAppsNativeSource
 import app.smallthingz.injector.PluginHost
+import dev.aicore.app.phone.PhoneBackTarget
+import dev.aicore.app.phone.PhonePredictiveBack
 import dev.aicore.app.phone.PhoneStyle
 import dev.aicore.app.phone.TermuxWorkspace
 import dev.aicore.app.phone.PhoneTheme
 import dev.aicore.app.phone.newIdleSerialWorker
 import dev.aicore.app.phone.phoneActionUnlocked
 import smallthingz.ui.components.NativeDialogEdge
+import smallthingz.ui.components.NativePageTransition
 import smallthingz.ui.components.NativePermissionDialog
 import smallthingz.ui.components.NativeThemeMode
 import smallthingz.ui.reverb.ReverbBrowserPanelSetting
@@ -57,7 +60,7 @@ class BrowserAppsActivity : Activity() {
     private var backendError: String? = null
     private var bootApprovalFailedRevision: String? = null
     private lateinit var style: PhoneStyle
-    private lateinit var host: FrameLayout
+    private lateinit var host: NativePageTransition.InputRoot
     private var list: ReverbBrowserPanelSettings? = null
     private var selectedId: String? = null
     private var selectedRepositoryGeneration: String? = null
@@ -98,6 +101,8 @@ class BrowserAppsActivity : Activity() {
     private var externalDialog: NativePermissionDialog? = null
     private var generation = 0L
     private var resumed = false
+    private var imeVisible = false
+    private var clearingContent = false
     private var back: OnBackInvokedCallback? = null
     private var observingStore = false
     private val storeChanges = object : BroadcastReceiver() {
@@ -119,6 +124,7 @@ class BrowserAppsActivity : Activity() {
 
     private fun exitApps() {
         resumed = false
+        retireViewerBack()
         releaseRepositoryViewer()
         clearBackendLaunch()
         generation++
@@ -150,7 +156,7 @@ class BrowserAppsActivity : Activity() {
         val mode = NativeThemeMode.entries.firstOrNull { it.name == intent.getStringExtra(THEME) } ?: NativeThemeMode.SYSTEM
         style = PhoneStyle(this, mode)
         WindowCompat.setDecorFitsSystemWindows(window, false)
-        host = FrameLayout(this)
+        host = NativePageTransition.InputRoot(this)
         window.setBackgroundDrawable(style.background())
         setContentView(host)
         WindowCompat.getInsetsController(window, host).apply {
@@ -161,12 +167,13 @@ class BrowserAppsActivity : Activity() {
             val safe = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout() or
                 WindowInsetsCompat.Type.ime())
             layout.setPadding(safe.left, safe.top, safe.right, safe.bottom)
-            WindowInsetsCompat.CONSUMED
-        }
-        if (Build.VERSION.SDK_INT >= 33) {
-            back = OnBackInvokedCallback { navigateBack() }.also {
-                onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, it)
+            val visible = insets.isVisible(WindowInsetsCompat.Type.ime())
+            if (imeVisible != visible) {
+                imeVisible = visible
+                retireViewerBack()
+                updateViewerBack()
             }
+            WindowInsetsCompat.CONSUMED
         }
         selectedId = savedInstanceState?.getString(SELECTED_APP)
         savedInstanceState?.getString(NATIVE_REVIEW_LEASE)?.let { lease ->
@@ -207,6 +214,7 @@ class BrowserAppsActivity : Activity() {
         armNativeFocusReturn()
         // Subscribe before reading so a concurrent committed change invalidates the read.
         readVisibleRoute()
+        updateViewerBack()
     }
 
     private fun readVisibleRoute() {
@@ -217,6 +225,7 @@ class BrowserAppsActivity : Activity() {
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
+        if (!hasFocus) retireViewerBack()
         if (hasFocus) {
             armNativeFocusReturn()
             restoreNativeFocusReturn()
@@ -227,10 +236,12 @@ class BrowserAppsActivity : Activity() {
             pendingBackendLaunch?.waitingForFocus = false
             readVisibleRoute()
         }
+        if (hasFocus) updateViewerBack()
     }
 
     override fun onPause() {
         resumed = false
+        retireViewerBack()
         stopNativeFocusObservation()
         if (!nativeReviewLaunched) clearNativeFocusReturn()
         clearBackendLaunch()
@@ -277,7 +288,67 @@ class BrowserAppsActivity : Activity() {
     @Suppress("DEPRECATION")
     override fun onBackPressed() = navigateBack()
 
+    private fun viewerBackEligible() = resumed && hasWindowFocus() && !isFinishing && !isDestroyed &&
+        !clearingContent && externalDialog == null
+
+    private fun retireViewerBack() {
+        if (Build.VERSION.SDK_INT < 33) return
+        val callback = back ?: return
+        back = null
+        if (Build.VERSION.SDK_INT >= 34) (callback as? PhonePredictiveBack)?.invalidate()
+        onBackInvokedDispatcher.unregisterOnBackInvokedCallback(callback)
+    }
+
+    private fun updateViewerBack() {
+        if (Build.VERSION.SDK_INT < 33) return
+        val id = selectedId
+        // The Apps list leaves cross-activity Back in the launching task to Android.
+        if (id == null || !viewerBackEligible()) {
+            retireViewerBack()
+            return
+        }
+        if (back != null) return
+        val repositoryGeneration = selectedRepositoryGeneration
+        val pane = host.getChildAt(0)
+        val owner = pane ?: host
+        lateinit var callback: OnBackInvokedCallback
+        fun ownsBack() = back === callback && viewerBackEligible() && selectedId == id &&
+            selectedRepositoryGeneration == repositoryGeneration && host.getChildAt(0) === pane &&
+            owner.isAttachedToWindow
+        fun commit() {
+            if (ownsBack()) navigateBack()
+        }
+        callback = if (Build.VERSION.SDK_INT >= 34) {
+            // The IME has priority when it owns Back. Keep a semantic fallback during IME and backend handoffs.
+            val target = PhoneBackTarget(owner, Any(), preview = pane.takeUnless { imeVisible })
+            PhonePredictiveBack(
+                resolveTarget = { target.takeIf { ownsBack() } },
+                cancelEntry = {},
+                releaseTarget = { view ->
+                    view.alpha = 1f
+                    view.translationY = 0f
+                },
+                invokeBack = ::commit,
+                renew = {
+                    if (back === callback) {
+                        retireViewerBack()
+                        updateViewerBack()
+                    }
+                },
+                isCurrent = { back === it && ownsBack() },
+                blockInput = { NativePageTransition.InputRoot.blockFrom(it) },
+            )
+        } else OnBackInvokedCallback { commit() }
+        back = callback
+        onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, callback)
+    }
+
+    private fun toolbarBack() {
+        if (host.admitsSurfaceInput(host)) navigateBack()
+    }
+
     private fun navigateBack() {
+        retireViewerBack()
         clearBackendLaunch()
         val id = selectedId
         if (id == null) {
@@ -320,7 +391,7 @@ class BrowserAppsActivity : Activity() {
         @StringRes backLabel: Int = R.string.rc_back_to_control) =
         ReverbBrowserPanelSettings(this, style.reverbTheme, title, getString(backLabel),
             getString(R.string.rc_settings_undo), getString(R.string.rc_settings_apply))
-        .apply { onPanelAction = { if (it == ReverbBrowserPanelSettingsAction.BACK) navigateBack() } }
+        .apply { onPanelAction = { if (it == ReverbBrowserPanelSettingsAction.BACK) toolbarBack() } }
 
     private fun showList(apps: List<BrowserAppSummary>, bootApprovals: List<LocalAppBootApproval>,
         native: List<PersonalAppsNativeSource> = emptyList()) {
@@ -535,6 +606,7 @@ class BrowserAppsActivity : Activity() {
         clearContent()
         list = panel
         host.addView(panel)
+        updateViewerBack()
     }
 
     private fun openApp(entry: BrowserAppSummary) {
@@ -563,6 +635,7 @@ class BrowserAppsActivity : Activity() {
         if (!resumed || !appsAvailable()) return
         observer.show(id)
         suspendDocument(keepBackendConfirmation = true)
+        updateViewerBack()
         val ticket = ++generation
         val canAttach = backend == null && bootAttachment == null
         val repositoryGeneration = selectedRepositoryGeneration
@@ -682,6 +755,7 @@ class BrowserAppsActivity : Activity() {
         fun choose(allow: Boolean) {
             if (externalDialog !== dialog || pendingBackendLaunch !== launch) return
             closeExternalDialog()
+            updateViewerBack()
             if (!allow || !resumed || !appsAvailable() || !phoneActionUnlocked() ||
                 selectedId != launch.id || expectedInstallation != launch.origin) {
                 clearBackendLaunch()
@@ -701,6 +775,7 @@ class BrowserAppsActivity : Activity() {
             }, onDeny = { choose(false) }, onCancel = { choose(false) }, onAllow = { choose(true) })
         externalDialog = dialog
         launch.dialog = dialog
+        retireViewerBack()
         dialog.showAtEdge(NativeDialogEdge.BOTTOM)
     }
 
@@ -725,6 +800,7 @@ class BrowserAppsActivity : Activity() {
                 backendReady = attachment.isReady()
                 if (backendReady && resumed) {
                     clearContent()
+                    updateViewerBack()
                     readVisibleRoute()
                 }
             }
@@ -733,6 +809,7 @@ class BrowserAppsActivity : Activity() {
                 closeBackend()
                 if (!completed) backendError = snapshot.revision
                 clearContent()
+                updateViewerBack()
                 if (resumed) readVisibleRoute()
             }
         } })
@@ -758,7 +835,10 @@ class BrowserAppsActivity : Activity() {
             if (backend === session) {
                 closeBackend()
                 if (!completed) backendError = snapshot.revision
-                displayed?.let { clearContent() }
+                displayed?.let {
+                    clearContent()
+                    updateViewerBack()
+                }
                 if (resumed) readVisibleRoute()
             }
         } })
@@ -897,9 +977,8 @@ class BrowserAppsActivity : Activity() {
 
     private fun viewer(title: String): Viewer {
         val theme = style.reverbTheme
-        val backButton = style.toolbarIcon(BrowserSymbol.BACK.drawable, getString(R.string.browser_apps_back_to_list)) {
-            navigateBack()
-        }
+        val backButton = style.toolbarIcon(BrowserSymbol.BACK.drawable, getString(R.string.browser_apps_back_to_list),
+            ::toolbarBack)
         val heading = theme.paragraph(this, title, style.appearance.toolbars.centeredTitleRole).apply {
             ViewCompat.setAccessibilityHeading(this, true)
         }
@@ -910,6 +989,7 @@ class BrowserAppsActivity : Activity() {
                 View(this).apply { visibility = View.GONE }),
         )
         host.addView(pane)
+        updateViewerBack()
         return Viewer(pane, heading, pane.findViewById(R.id.browser_app_viewer_page))
     }
 
@@ -920,6 +1000,7 @@ class BrowserAppsActivity : Activity() {
             if (externalDialog === dialog) {
                 externalDialog = null
                 dialog.dismiss()
+                updateViewerBack()
             }
         }
         dialog = NativePermissionDialog(this, style.reverbTheme.controlTheme, null,
@@ -936,6 +1017,7 @@ class BrowserAppsActivity : Activity() {
                 }
             })
         externalDialog = dialog
+        retireViewerBack()
         dialog.show()
     }
 
@@ -947,23 +1029,31 @@ class BrowserAppsActivity : Activity() {
     }
 
     private fun clearContent() {
-        closeExternalDialog()
-        list?.close()
-        list = null
-        val old = displayed
-        displayed = null
-        if (old != null) {
-            old.admitted.set(false)
-            old.drawing?.close()
-            old.page?.let { page ->
-                (page.parent as? ViewGroup)?.removeView(page)
-                page.destroy()
+        // Dismissing the dialog can return focus before the outgoing pane is detached.
+        clearingContent = true
+        try {
+            retireViewerBack()
+            closeExternalDialog()
+            list?.close()
+            list = null
+            val old = displayed
+            displayed = null
+            if (old != null) {
+                old.admitted.set(false)
+                old.drawing?.close()
+                old.page?.let { page ->
+                    (page.parent as? ViewGroup)?.removeView(page)
+                    page.destroy()
+                }
             }
+            host.removeAllViews()
+        } finally {
+            clearingContent = false
         }
-        host.removeAllViews()
     }
 
     override fun onDestroy() {
+        retireViewerBack()
         clearNativeFocusReturn()
         if (isFinishing) releaseRepositoryViewer()
         // A launched native child owns the archive until its actual completion, even if this caller finishes.
@@ -972,7 +1062,6 @@ class BrowserAppsActivity : Activity() {
         clearBackendLaunch()
         if (observingGate) unregisterReceiver(gateChanges)
         closeBackend()
-        if (Build.VERSION.SDK_INT >= 33) back?.let(onBackInvokedDispatcher::unregisterOnBackInvokedCallback)
         if (::host.isInitialized) {
             clearContent()
             worker.shutdownNow()
