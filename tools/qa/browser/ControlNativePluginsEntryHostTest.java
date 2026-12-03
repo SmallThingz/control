@@ -485,6 +485,280 @@ public class ControlNativePluginsEntryHostTest {
         exerciseConfigureBackCancellation(ConfigureBackCancellation.INVALID_DRAFT);
     }
 
+    @Test
+    @Config(qualifiers = "en-rUS-w380dp-h297dp-land-mdpi")
+    public void disabledInstalledConfigureFailureCancelsQueuedBackReturn() throws Exception {
+        RuntimeEnvironment.setFontScale(2f);
+        Application app = RuntimeEnvironment.getApplication();
+        assertEquals(ControlApplication.class, app.getClass());
+        assertEquals(app.getPackageName(), Application.getProcessName());
+        Path sandbox = Path.of(System.getProperty("control.apps.sandbox")).toRealPath();
+        assertTrue(app.getDataDir().toPath().toRealPath().startsWith(sandbox));
+        assertClassOrigin(ControlApplication.class, "control.apps.expectedClasses");
+        assertClassOrigin(PluginInputs.class, "control.apps.expectedPluginClasses");
+        assertClassOrigin(PluginDetailModel.class, "control.apps.expectedModelClasses");
+        assertClassOrigin(PluginDetailActivity.class, "control.apps.expectedDetailClasses");
+        for (String name : List.of("app.smallthingz.injector.InlinePluginEditor", "app.smallthingz.injector.PluginInputPanelKt")) {
+            assertClassOrigin(Class.forName(name), "control.apps.expectedPanelClasses");
+        }
+        Shadows.shadowOf(app.getSystemService(UserManager.class)).setUserUnlocked(true);
+        var keyguard = Shadows.shadowOf(app.getSystemService(KeyguardManager.class));
+        keyguard.setIsDeviceLocked(false);
+        keyguard.setKeyguardLocked(false);
+        PhoneTheme.INSTANCE.select(app, NativeThemeMode.DARK);
+        assertTrue(LocalApps.INSTANCE.isEnabled(app));
+
+        String defaultNote = "";
+        // The text alone uses 32,768 UTF-8 bytes. The JSON object exceeds the storage limit.
+        String oversizedNote = "\u00e9".repeat(16384);
+        String shortNote = "ok";
+        var store = new PluginStore(app);
+        var runtime = new PluginRuntime(app);
+        var instrumentation = InstrumentationRegistry.getInstrumentation();
+        boolean wasInTouchMode = ShadowWindowManagerGlobal.getInTouchMode();
+        boolean wasFramePaused = ShadowChoreographer.isPaused();
+        Duration oldFrameDelay = ShadowChoreographer.getFrameDelay();
+        float oldAnimatorScale = ValueAnimator.getDurationScale();
+        var setAnimatorScale = ValueAnimator.class.getDeclaredMethod("setDurationScale", float.class);
+        setAnimatorScale.setAccessible(true);
+        var ownedWorkers = new ArrayList<ExecutorService>();
+        var installed = store.install(new ByteArrayInputStream(configureFailureArchive(defaultNote)), false);
+        try (AutoCloseable fixtureDirectories = () -> releaseFixtureDirectories(app, sandbox, installed);
+                AutoCloseable drainOwnedWork = () -> {
+                    for (var worker : ownedWorkers) assertTrue("Closed detail worker terminates",
+                        worker.awaitTermination(8, TimeUnit.SECONDS));
+                    if (!runtime.listReceipts(CONFIGURE_ID).isEmpty()) awaitConfigureReceipts(runtime);
+                };
+                AutoCloseable restoreInput = () -> {
+                    try { setAnimatorScale.invoke(null, oldAnimatorScale); }
+                    finally {
+                        ShadowChoreographer.setFrameDelay(oldFrameDelay);
+                        ShadowChoreographer.setPaused(wasFramePaused);
+                        instrumentation.setInTouchMode(wasInTouchMode);
+                    }
+                }) {
+            assertDisabledNote(store, installed, defaultNote);
+            assertTrue(runtime.listReceipts(CONFIGURE_ID).isEmpty());
+            instrumentation.setInTouchMode(false);
+            setAnimatorScale.invoke(null, 0f);
+            try (var home = Robolectric.buildActivity(PluginEntryActivity.class, PluginHost.INSTANCE.entryIntent(app))
+                    .setup().visible().windowFocusChanged(true);
+                    var detail = openInstalledConfigure(app, home)) {
+                var activity = detail.get();
+                var window = activity.getWindow().getDecorView();
+                EditText note = awaitCompact(window, () -> noteField(window), "Note editor");
+                assertEquals(WIDTH, window.getWidth());
+                assertEquals(COMPACT_HEIGHT, window.getHeight());
+                assertEquals(2f, activity.getResources().getConfiguration().fontScale, 0f);
+                assertEquals(defaultNote, note.getText().toString());
+                assertEquals(InputType.TYPE_CLASS_TEXT, note.getInputType() & InputType.TYPE_MASK_CLASS);
+                tabToAction(window, note);
+                assertInputAdmitted(note);
+                View back = find(window, view -> {
+                    if (!view.isAttachedToWindow() || !view.isShown() || !view.isEnabled()) return false;
+                    var node = view.createAccessibilityNodeInfo();
+                    if (node == null) return false;
+                    try { return node.isClickable() && "Back".equals(String.valueOf(node.getContentDescription())); }
+                    finally { node.recycle(); }
+                });
+                assertNotNull("Actual detail toolbar Back is present", back);
+
+                var model = new androidx.lifecycle.ViewModelProvider(activity).get(PluginDetailModel.class);
+                ExecutorService worker = ReflectionHelpers.getField(model, "worker");
+                ownedWorkers.add(worker);
+                var entered = new CountDownLatch(1);
+                var release = new CountDownLatch(1);
+                var gate = worker.submit(() -> {
+                    entered.countDown();
+                    if (!release.await(20, TimeUnit.SECONDS)) throw new AssertionError("Configure worker gate timed out");
+                    return null;
+                });
+                try (AutoCloseable releaseGate = () -> {
+                    release.countDown();
+                    gate.get(5, TimeUnit.SECONDS);
+                }) {
+                    assertTrue(entered.await(5, TimeUnit.SECONDS));
+                    ShadowChoreographer.setPaused(true);
+                    ShadowChoreographer.setFrameDelay(Duration.ofMillis(16));
+
+                    assertSame(note, window.findFocus());
+                    var connection = note.onCreateInputConnection(new EditorInfo());
+                    assertNotNull(connection);
+                    String firstKey;
+                    long secondDeadline;
+                    try {
+                        assertTrue(note.isFocused() && note.hasWindowFocus());
+                        assertTrue(connection.setSelection(0, note.length()));
+                        assertTrue(connection.commitText(oversizedNote, 1));
+                        assertTrue("The editor accepts the whole A draft", oversizedNote.contentEquals(note.getText()));
+                        assertPendingValidatedInput(activity);
+                        advanceToDebounce(SystemClock.uptimeMillis() + 600);
+                        Object active = modelInputObservation(model, "inputBackCandidate");
+                        assertNotNull("A became active on its own debounce", active);
+                        assertEquals(installed.getInstallationId(), ReflectionHelpers.getField(active, "installationId"));
+                        firstKey = ReflectionHelpers.getField(active, "requestKey");
+                        assertNotNull("Active A has a request key", firstKey);
+
+                        assertSame(note, window.findFocus());
+                        assertTrue(note.isFocused() && note.hasWindowFocus());
+                        secondDeadline = SystemClock.uptimeMillis() + 600;
+                        assertTrue(connection.setSelection(0, note.length()));
+                        assertTrue(connection.commitText(shortNote, 1));
+                        assertEquals(shortNote, note.getText().toString());
+                        assertPendingValidatedInput(activity);
+                    } finally { connection.closeConnection(); }
+
+                    assertFalse("A is held on the detail worker", gate.isDone());
+                    assertTrue(back.performAccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK, null));
+                    assertTrue("The first Back occurs before B's debounce", SystemClock.uptimeMillis() < secondDeadline);
+                    assertFalse("The first Back defers for A and queued B", activity.isFinishing());
+                    assertEquals("WAITING", String.valueOf(modelInputObservation(model, "getInputBackStatus")));
+                    assertTrue("Back queues B without creating a receipt behind the held worker",
+                        runtime.listReceipts(CONFIGURE_ID).isEmpty());
+
+                    class FailureWitness {
+                        PluginReceipt expected;
+                        PluginReceipt observed;
+                        AssertionError failure;
+                    }
+                    var witness = new FailureWitness();
+                    PluginReceipt first;
+                    // Detail already observes this installation. FIFO delivery reaches its model first.
+                    try (java.io.Closeable failureObserver = runtime.observe(CONFIGURE_ID, snapshot -> {
+                        PluginReceipt expected = witness.expected;
+                        PluginReceipt receipt = snapshot.getReceipt();
+                        if (witness.observed != null || expected == null || receipt == null ||
+                                !expected.getKey().equals(receipt.getKey()) ||
+                                !expected.getGeneration().equals(receipt.getGeneration()) ||
+                                !"configure".equals(receipt.getEvent()) || !"fail".equals(receipt.getStatus()) ||
+                                receipt.getRevision() != expected.getRevision()) return kotlin.Unit.INSTANCE;
+
+                        witness.observed = receipt;
+                        try {
+                            Object state = ReflectionHelpers.getField(model, "state");
+                            PluginReceipt presented = ReflectionHelpers.getField(state, "receipt");
+                            assertEquals("Detail already presents A's exact failure", expected, presented);
+                            assertNull("A's delivered failure cancels deferred Back",
+                                modelInputObservation(model, "getInputBackStatus"));
+                            assertFalse("Detail stays open at A's failure", activity.isFinishing());
+                            assertEquals(androidx.lifecycle.Lifecycle.State.RESUMED, activity.getLifecycle().getCurrentState());
+                            assertSame("The live Note is unchanged", note, noteField(window));
+                            assertSame("The live Note retains focus", note, window.findFocus());
+                            assertTrue("The focused Note stays attached, shown and enabled",
+                                note.isAttachedToWindow() && note.hasWindowFocus() && note.isShown() && note.isEnabled());
+                            assertInputAdmitted(note);
+                            assertEquals(shortNote, note.getText().toString());
+                        } catch (AssertionError failure) {
+                            witness.failure = failure;
+                        } catch (Exception failure) {
+                            witness.failure = new AssertionError("Could not observe Detail at A's failure", failure);
+                        }
+                        return kotlin.Unit.INSTANCE;
+                    })) {
+                        release.countDown();
+                        gate.get(5, TimeUnit.SECONDS);
+                        var firstReceipts = awaitConfigureReceipts(runtime);
+                        assertEquals(1, firstReceipts.size());
+                        first = firstReceipts.get(0);
+                        assertEquals("The journal failure belongs to active A", firstKey, first.getKey());
+                        assertEquals("configure", first.getEvent());
+                        assertEquals("fail", first.getStatus());
+                        assertEquals(installed.getInstallationId(), first.getGeneration());
+                        assertEquals("Plugin inputs exceed 32768 bytes as JSON. Shorten input values or use shorter defaults.",
+                            first.getMessage());
+                        // Synchronize with terminal emission and claim release before delivering main work.
+                        PluginReceipt terminalSnapshot = runtime.snapshot(CONFIGURE_ID).getReceipt();
+                        assertEquals(first, terminalSnapshot);
+                        worker.submit(() -> {}).get(5, TimeUnit.SECONDS);
+                        assertDisabledNote(store, installed, defaultNote);
+                        assertEquals("Disk settlement alone leaves the Back ticket armed", "WAITING",
+                            String.valueOf(modelInputObservation(model, "getInputBackStatus")));
+
+                        witness.expected = terminalSnapshot;
+                        assertEquals(first, awaitCompact(window, () -> witness.observed, "FIFO observation of A's failure"));
+                    }
+                    if (witness.failure != null) throw witness.failure;
+
+                    PluginReceipt deliveredSuccess = awaitCompact(window, () -> {
+                        Object state = ReflectionHelpers.getField(model, "state");
+                        PluginReceipt receipt = ReflectionHelpers.getField(state, "receipt");
+                        Long revision = ReflectionHelpers.getField(state, "settingsReceiptRevision");
+                        Map<?, ?> inputs = ReflectionHelpers.getField(state, "inputs");
+                        return receipt != null && !firstKey.equals(receipt.getKey()) && "success".equals(receipt.getStatus()) &&
+                            revision != null && revision >= receipt.getRevision() && inputs != null &&
+                            shortNote.equals(inputs.get("note")) && ReflectionHelpers.getField(state, "loading") == null
+                            ? receipt : null;
+                    }, "ordinary B success and Note readback");
+                    var terminalReceipts = runtime.listReceipts(CONFIGURE_ID);
+                    assertEquals(2, terminalReceipts.size());
+                    assertEquals(first, terminalReceipts.get(1));
+                    PluginReceipt second = terminalReceipts.get(0);
+                    assertEquals(deliveredSuccess.getKey(), second.getKey());
+                    assertEquals(deliveredSuccess.getRevision(), second.getRevision());
+                    assertTrue(second.getRevision() > first.getRevision());
+                    assertEquals("configure", second.getEvent());
+                    assertEquals("success", second.getStatus());
+                    assertEquals(installed.getInstallationId(), second.getGeneration());
+                    assertDisabledNote(store, installed, shortNote);
+
+                    assertFalse("B success cannot revive the cancelled return", activity.isFinishing());
+                    assertEquals(androidx.lifecycle.Lifecycle.State.RESUMED, activity.getLifecycle().getCurrentState());
+                    assertNull(modelInputObservation(model, "getInputBackStatus"));
+                    assertSame(note, noteField(window));
+                    assertSame(note, window.findFocus());
+                    assertTrue(note.isAttachedToWindow() && note.hasWindowFocus() && note.isShown() && note.isEnabled());
+                    assertInputAdmitted(note);
+                    assertEquals(shortNote, note.getText().toString());
+                    assertTrue(back.performAccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK, null));
+                    assertTrue("A later deliberate Back exits normally", activity.isFinishing());
+                    detail.pause().stop().destroy();
+                    assertTrue(activity.isDestroyed());
+                    assertTrue(worker.awaitTermination(8, TimeUnit.SECONDS));
+                    assertEquals("Final Back creates no additional Configure request",
+                        terminalReceipts, runtime.listReceipts(CONFIGURE_ID));
+                    assertDisabledNote(store, installed, shortNote);
+                }
+            }
+        }
+    }
+
+    private static EditText noteField(View window) {
+        return (EditText) find(window, view -> {
+            if (!(view instanceof EditText)) return false;
+            var node = view.createAccessibilityNodeInfo();
+            if (node == null) return false;
+            try { return "Note".equals(String.valueOf(node.getHintText())); }
+            finally { node.recycle(); }
+        });
+    }
+
+    private static byte[] configureFailureArchive(String defaultNote) throws IOException {
+        var bytes = new ByteArrayOutputStream();
+        try (var zip = new ZipOutputStream(bytes)) {
+            zip.putNextEntry(new ZipEntry("plugin.json"));
+            zip.write("""
+                {"id":"configure.back.fixture","name":"Configure fixture","version":"1",
+                 "description":"Offline settings fixture","backend":"app","runtime":"binary",
+                 "hooks":{"run":"bin/inert"},"ui":{"layout":"detail","inputs":[
+                   {"id":"note","type":"text","label":"Note","default":%s}
+                 ]}}
+                """.formatted(JSONObject.quote(defaultNote)).getBytes(StandardCharsets.UTF_8));
+            zip.closeEntry();
+            zip.putNextEntry(new ZipEntry("bin/inert"));
+            zip.write("Inert archive member".getBytes(StandardCharsets.UTF_8));
+            zip.closeEntry();
+        }
+        return bytes.toByteArray();
+    }
+
+    private static void assertDisabledNote(PluginStore store, InstalledPlugin installed, String note) {
+        var current = store.get(CONFIGURE_ID);
+        assertNotNull(current);
+        assertEquals(installed.getInstallationId(), current.getInstallationId());
+        assertFalse(current.getEnabled());
+        assertEquals(Map.of("note", note), PluginInputs.Companion.loadValues(current));
+    }
+
     private enum ConfigureBackCancellation { SECOND_BACK, INVALID_DRAFT }
 
     private static void exerciseConfigureBackCancellation(ConfigureBackCancellation cancellation) throws Exception {
