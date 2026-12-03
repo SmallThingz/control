@@ -41,6 +41,7 @@ internal class InlinePluginEditor(
     rootAuthorized: () -> Boolean,
     showPresentation: Boolean = true,
     embedded: Boolean = false,
+    private val onDraftChanged: () -> Unit = {},
     private val onSave: (Map<String, Any>) -> Unit,
 ) : AutoCloseable {
     private var cpuPanel: CpuPanel? = null
@@ -77,6 +78,7 @@ internal class InlinePluginEditor(
     private var savedValues = saved
     private val submitted = mutableMapOf<String, Any>()
     private val pending = mutableMapOf<String, Runnable>()
+    val hasPendingValidatedEdits: Boolean get() = pending.isNotEmpty()
     private val fallbackErrors = linkedMapOf<String, String>()
     private val error = ui.paragraph("", BODY_SMALL, ui.scheme.error).apply {
         visibility = View.GONE
@@ -261,6 +263,7 @@ internal class InlinePluginEditor(
     }
 
     private fun recordDraft(id: String, value: Any?) {
+        onDraftChanged()
         if (value == CpuPolicyProjection.savedChoice(inputSchema, savedValues, id) && id !in submitted) values.remove(id)
         else values[id] = value
     }

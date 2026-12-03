@@ -72,6 +72,9 @@ internal data class PluginDetailState(
     } else null
 }
 
+internal data class PluginInputBackCandidate(val installationId: String, val requestKey: String)
+internal enum class PluginInputBackStatus { WAITING, READY }
+
 /** Survives configuration changes without resubmitting installs or plugin actions. */
 class PluginDetailModel(application: Application) : AndroidViewModel(application) {
     private val store = PluginStore(application)
@@ -107,6 +110,17 @@ class PluginDetailModel(application: Application) : AndroidViewModel(application
     private data class CommittedInput(val value: Any, val revision: Long, val drafts: PluginInputDraftSnapshot)
     private data class InputRead(val snapshot: PluginRuntimeState, val revision: Long?, val values: Result<Map<String, Any>>?)
     private var inputRequest: InputRequest? = null
+    private data class InputBackTicket(
+        val candidate: PluginInputBackCandidate,
+        val queued: Map<String, QueuedInput>,
+        val activeValues: Map<String, Any>,
+        val expectedValues: Map<String, Any>,
+        var activeSucceeded: Boolean = false,
+        var queuedKey: String? = null,
+        var successRevision: Long? = null,
+        var ready: Boolean = false,
+    )
+    private var inputBackTicket: InputBackTicket? = null
     private val committedInputs = linkedMapOf<String, CommittedInput>()
     private var committedReset: InputRequest? = null
     private var observedInputRevision = 0L
@@ -168,6 +182,7 @@ class PluginDetailModel(application: Application) : AndroidViewModel(application
     }
 
     internal fun reload(message: String? = null) {
+        cancelInputBack()
         if (busy || cleared || state.removed) return
         val zip = zipUri
         val reviewed = zipReview
@@ -296,6 +311,7 @@ class PluginDetailModel(application: Application) : AndroidViewModel(application
 
     /** Null means accepted; a rejected review never changes an operation already in progress. */
     internal fun replace(expectedInstallationId: String, reviewed: PluginManifest): String? {
+        cancelInputBack()
         if (cleared || state.removed) return "This screen is closed. Reopen the catalog entry."
         val current = state.installed ?: return "This plugin is no longer installed. Close and review the catalog entry again."
         val selected = entry
@@ -396,6 +412,7 @@ class PluginDetailModel(application: Application) : AndroidViewModel(application
 
     /** Call on a committed edit/release. Pending edits coalesce by input ID while work is in flight. */
     internal fun saveInputs(edits: Map<String, Any>, enable: Boolean = false) {
+        cancelInputBack()
         val plugin = state.installed ?: return
         if (cleared || state.replacing) return
         val validated = runCatching {
@@ -427,6 +444,7 @@ class PluginDetailModel(application: Application) : AndroidViewModel(application
                 action = { readInputs(plugin).also { it.values?.getOrThrow() } }) { read ->
                 if (state.installed?.installationId != plugin.installationId) return@task
                 if (!isCurrentSettingsRead(read.revision, observedInputRevision)) {
+                    cancelInputBack()
                     refreshInputs = true
                     publish(state.copy(loading = null))
                     read.snapshot.receipt?.takeIf { it.isConfigureInFlight() }?.let(::acceptReceipt)
@@ -450,6 +468,7 @@ class PluginDetailModel(application: Application) : AndroidViewModel(application
                 reset?.drafts?.forEach { (id, draft) -> clearIfUnchanged(id, draft) }
                 if (committedReset === reset) committedReset = null
                 if (inputDrafts.isEmpty() && rawInputDrafts.isEmpty()) sessionDrafts.remove(plugin.installationId)
+                observeInputBackRead(read, saved, revision)
                 publish(state.copy(inputs = saved, inputRevision = ++inputRevision, settingsReceiptRevision = revision,
                     loading = null, inputError = null, corruptInputs = false))
             }
@@ -468,6 +487,7 @@ class PluginDetailModel(application: Application) : AndroidViewModel(application
             reset ?: queued.mapValues { it.value.draft }, reset != null)
         pendingReset = null
         inputRequest = request
+        observeInputBackRequest(plugin, request)
         task("Saving…", requestedEnabled = null, failed = {
             if (inputRequest?.key == request.key) {
                 inputRequest = null
@@ -487,6 +507,7 @@ class PluginDetailModel(application: Application) : AndroidViewModel(application
     }
 
     internal fun resetInputs() {
+        cancelInputBack()
         if (state.installed == null || cleared || state.replacing) return
         pendingInputs.clear()
         pendingReset = (inputDrafts.keys + rawInputDrafts.keys).associateWith(::captureDraft)
@@ -504,6 +525,97 @@ class PluginDetailModel(application: Application) : AndroidViewModel(application
     internal val hasPendingInputWork: Boolean
         get() = hasPendingInputEdits || inputRequest != null || refreshInputs || state.loading == "Saving…"
 
+    /** A pure preflight for Back previews. Committing Back captures only work accepted by saveInputs. */
+    internal fun inputBackCandidate(): PluginInputBackCandidate? {
+        val plugin = state.installed ?: return null
+        val request = inputRequest ?: return null
+        if (cleared || plugin.enabled || request.reset || request.edits.isEmpty() || pendingReset != null ||
+            enableAfterSave != null || state.waiting || state.replacing || state.removed || state.staleUpdateOffer ||
+            state.error || state.inputError != null || state.corruptInputs || state.inputs == null) return null
+        return PluginInputBackCandidate(plugin.installationId, request.key)
+    }
+
+    internal fun trackInputBack(candidate: PluginInputBackCandidate): Boolean {
+        cancelInputBack()
+        if (inputBackCandidate() != candidate || pendingInputs.isEmpty()) return false
+        val request = requireNotNull(inputRequest)
+        val queued = pendingInputs.toMap()
+        val activeValues = requireNotNull(state.inputs) + request.edits
+        inputBackTicket = InputBackTicket(candidate, queued, activeValues,
+            activeValues + queued.mapValues { it.value.value })
+        return true
+    }
+
+    internal val inputBackStatus: PluginInputBackStatus?
+        get() = inputBackTicket?.let { if (it.ready) PluginInputBackStatus.READY else PluginInputBackStatus.WAITING }
+
+    internal fun cancelInputBack() { inputBackTicket = null }
+
+    private fun observeInputBackRequest(plugin: InstalledPlugin, request: InputRequest) {
+        val ticket = inputBackTicket ?: return
+        if (plugin.installationId != ticket.candidate.installationId || plugin.enabled || !ticket.activeSucceeded ||
+            ticket.queuedKey != null || request.reset || request.edits != ticket.queued.mapValues { it.value.value } ||
+            request.drafts != ticket.queued.mapValues { it.value.draft }) {
+            cancelInputBack()
+            return
+        }
+        ticket.queuedKey = request.key
+    }
+
+    private fun observeInputBackReceipt(receipt: PluginReceipt) {
+        val ticket = inputBackTicket ?: return
+        if (receipt.event != "configure" ||
+            receipt.generation != null && receipt.generation != ticket.candidate.installationId ||
+            receipt.key != ticket.candidate.requestKey && receipt.key != ticket.queuedKey ||
+            receipt.status in setOf("fail", "unknown", "cancelled", "waiting")) {
+            cancelInputBack()
+            return
+        }
+        // Configure's direct callback can precede the generation-bearing journal snapshot.
+        // It can report failure, but only the ordinary snapshot/readback proves success.
+        if (receipt.generation == null) return
+        if (receipt.status == "success") {
+            if (receipt.key == ticket.candidate.requestKey) ticket.activeSucceeded = true
+            else ticket.successRevision = receipt.revision
+        }
+    }
+
+    private fun observeInputBackRead(read: InputRead, saved: Map<String, Any>, revision: Long) {
+        val ticket = inputBackTicket ?: return
+        val snapshot = read.snapshot
+        val receipt = snapshot.receipt
+        if (snapshot.installationId != ticket.candidate.installationId || snapshot.enabled ||
+            receipt == null || receipt.generation != ticket.candidate.installationId || receipt.event != "configure" ||
+            receipt.status != "success" || revision < receipt.revision || pendingReset != null || enableAfterSave != null) {
+            cancelInputBack()
+            return
+        }
+        if (ticket.queuedKey == null) {
+            if (receipt.key != ticket.candidate.requestKey || !inputBackValuesMatch(ticket.activeValues, saved) ||
+                pendingInputs != ticket.queued) {
+                cancelInputBack()
+            } else {
+                ticket.activeSucceeded = true
+            }
+            return
+        }
+        val successRevision = ticket.successRevision
+        if (successRevision != null && receipt.revision != successRevision || receipt.key != ticket.queuedKey ||
+            !inputBackValuesMatch(ticket.expectedValues, saved) || pendingInputs.isNotEmpty() || inputRequest != null) {
+            cancelInputBack()
+            return
+        }
+        ticket.successRevision = receipt.revision
+        // The caller publishes these incoming values next. Do not inspect the previous loading state.
+        ticket.ready = true
+    }
+
+    private fun inputBackValuesMatch(expected: Map<String, Any>, saved: Map<String, Any>): Boolean =
+        (expected.keys + saved.keys).all { id ->
+            CpuPolicyProjection.savedChoice(state.manifest?.ui, expected, id) ==
+                CpuPolicyProjection.savedChoice(state.manifest?.ui, saved, id)
+        }
+
     internal fun canRefreshApplications(): Boolean = state.canRefreshApplications(
         hasPendingInputWork || inputDrafts.isNotEmpty() || rawInputDrafts.isNotEmpty(),
     )
@@ -516,6 +628,7 @@ class PluginDetailModel(application: Application) : AndroidViewModel(application
         execute(event, progress, activityAtRequest = foregroundActivity)
 
     private fun execute(event: String, progress: String?, activityAtRequest: WeakReference<Activity>?) {
+        cancelInputBack()
         val plugin = state.installed ?: return
         if (event == "disable") {
             pendingInputs.clear()
@@ -578,6 +691,12 @@ class PluginDetailModel(application: Application) : AndroidViewModel(application
 
     private fun acceptReceipt(receipt: PluginReceipt) {
         if (cleared || receipt.id != observedId) return
+        val ticket = inputBackTicket
+        if (receipt.key == ticket?.candidate?.requestKey || receipt.key == ticket?.queuedKey ||
+            acceptDetailReceipt(state.receipt, receipt) || inputRequest?.key == receipt.key &&
+            (state.receipt?.key != receipt.key || acceptDetailReceipt(state.receipt, receipt))) {
+            observeInputBackReceipt(receipt)
+        }
         // A later request can own the public status while this edit's acknowledgement is still in flight.
         inputRequest?.takeIf { it.key == receipt.key &&
             (state.receipt?.key != receipt.key || acceptDetailReceipt(state.receipt, receipt)) }?.let { request ->
@@ -651,6 +770,7 @@ class PluginDetailModel(application: Application) : AndroidViewModel(application
     }
 
     internal fun remove() {
+        cancelInputBack()
         val plugin = state.installed ?: return
         if (busy || plugin.enabled || state.receipt?.status in setOf("running", "waiting", "unknown")) return
         task("Removing…", { runtime.remove(plugin.manifest.id, plugin.installationId) }) {
@@ -682,6 +802,7 @@ class PluginDetailModel(application: Application) : AndroidViewModel(application
         discard: (T) -> Unit = {}, release: () -> Unit = {},
         action: () -> T, done: (T) -> Unit): Boolean {
         if (busy || cleared || state.removed) { release(); return false }
+        if (label != "Saving…") cancelInputBack()
         busy = true
         try {
             publish(state.copy(loading = label, loadingEnabled = requestedEnabled,
@@ -703,6 +824,7 @@ class PluginDetailModel(application: Application) : AndroidViewModel(application
                         try { done(it) } catch (error: Throwable) { discard(it); throw error }
                         drainInputs()
                     }, onFailure = {
+                        cancelInputBack()
                         failed(it)
                         val message = if (it is CatalogHttpException)
                             it.reviewMessage(getApplication<Application>().resources.configuration.locales[0])
@@ -724,6 +846,7 @@ class PluginDetailModel(application: Application) : AndroidViewModel(application
             val rejection = try { worker.execute(command); null }
                 catch (error: RejectedExecutionException) { error }
             if (rejection != null) {
+                cancelInputBack()
                 release()
                 busy = false
                 if (!cleared && !state.removed) failed(rejection)
@@ -737,6 +860,7 @@ class PluginDetailModel(application: Application) : AndroidViewModel(application
             }
             return true
         } catch (error: Throwable) {
+            cancelInputBack()
             release()
             busy = false
             state = state.copy(loading = null, loadingEnabled = null, replacing = false)
@@ -752,6 +876,11 @@ class PluginDetailModel(application: Application) : AndroidViewModel(application
     }
 
     private fun publish(value: PluginDetailState) {
+        inputBackTicket?.let { ticket ->
+            if (value.installed?.installationId != ticket.candidate.installationId || value.installed?.enabled != false ||
+                value.removed || value.replacing || value.staleUpdateOffer || value.error || value.inputError != null ||
+                value.corruptInputs || value.loadingEnabled == true) cancelInputBack()
+        }
         if (state.installed == null && value.installed != null && inputDrafts.isEmpty()) {
             sessionDrafts[value.installed.installationId]?.let { (values, raw) ->
                 inputDrafts.putAll(values)
@@ -766,6 +895,7 @@ class PluginDetailModel(application: Application) : AndroidViewModel(application
     internal fun releaseApplicationPageModel() = onCleared()
 
     override fun onCleared() {
+        cancelInputBack()
         state.installed?.let { plugin ->
             if (inputDrafts.isNotEmpty() || rawInputDrafts.isNotEmpty()) {
                 sessionDrafts[plugin.installationId] = inputDrafts.toMap() to rawInputDrafts.toMap()

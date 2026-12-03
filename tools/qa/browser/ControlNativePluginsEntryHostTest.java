@@ -49,10 +49,14 @@ import java.nio.file.SimpleFileVisitor;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.nio.file.attribute.PosixFilePermission;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.zip.ZipEntry;
@@ -70,6 +74,7 @@ import org.robolectric.annotation.Implements;
 import org.robolectric.annotation.LooperMode;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.shadows.ShadowApplication;
+import org.robolectric.shadows.ShadowChoreographer;
 import org.robolectric.shadows.ShadowLooper;
 import org.robolectric.shadows.ShadowWindowManagerGlobal;
 import org.robolectric.util.ReflectionHelpers;
@@ -292,6 +297,169 @@ public class ControlNativePluginsEntryHostTest {
                     assertEquals("6", rate.getText().toString());
                     tabToNumber(window, rate);
                     captureFrame(window, "03-configure-compact-reopened-rate");
+                }
+            }
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "en-rUS-w380dp-h297dp-land-mdpi")
+    public void disabledInstalledConfigureCompletesQueuedEditBeforeBackFinishes() throws Exception {
+        RuntimeEnvironment.setFontScale(2f);
+        Application app = RuntimeEnvironment.getApplication();
+        assertEquals(ControlApplication.class, app.getClass());
+        assertEquals(app.getPackageName(), Application.getProcessName());
+        Path sandbox = Path.of(System.getProperty("control.apps.sandbox")).toRealPath();
+        assertTrue(app.getDataDir().toPath().toRealPath().startsWith(sandbox));
+        assertClassOrigin(ControlApplication.class, "control.apps.expectedClasses");
+        assertClassOrigin(PluginInputs.class, "control.apps.expectedPluginClasses");
+        assertClassOrigin(PluginDetailModel.class, "control.apps.expectedModelClasses");
+        assertClassOrigin(PluginDetailActivity.class, "control.apps.expectedDetailClasses");
+        for (String name : List.of("app.smallthingz.injector.InlinePluginEditor", "app.smallthingz.injector.PluginInputPanelKt")) {
+            assertClassOrigin(Class.forName(name), "control.apps.expectedPanelClasses");
+        }
+        Shadows.shadowOf(app.getSystemService(UserManager.class)).setUserUnlocked(true);
+        var keyguard = Shadows.shadowOf(app.getSystemService(KeyguardManager.class));
+        keyguard.setIsDeviceLocked(false);
+        keyguard.setKeyguardLocked(false);
+        PhoneTheme.INSTANCE.select(app, NativeThemeMode.DARK);
+        assertTrue(LocalApps.INSTANCE.isEnabled(app));
+
+        var store = new PluginStore(app);
+        var runtime = new PluginRuntime(app);
+        var instrumentation = InstrumentationRegistry.getInstrumentation();
+        boolean wasInTouchMode = ShadowWindowManagerGlobal.getInTouchMode();
+        boolean wasFramePaused = ShadowChoreographer.isPaused();
+        Duration oldFrameDelay = ShadowChoreographer.getFrameDelay();
+        float oldAnimatorScale = ValueAnimator.getDurationScale();
+        var setAnimatorScale = ValueAnimator.class.getDeclaredMethod("setDurationScale", float.class);
+        setAnimatorScale.setAccessible(true);
+        var ownedWorkers = new ArrayList<ExecutorService>();
+        var installed = store.install(new ByteArrayInputStream(configureArchive()), false);
+        try (AutoCloseable fixtureDirectories = () -> releaseFixtureDirectories(app, sandbox, installed);
+                AutoCloseable drainOwnedWork = () -> {
+                    for (var worker : ownedWorkers) assertTrue("Closed detail worker terminates",
+                        worker.awaitTermination(8, TimeUnit.SECONDS));
+                    if (!runtime.listReceipts(CONFIGURE_ID).isEmpty()) awaitConfigureReceipts(runtime);
+                };
+                AutoCloseable restoreInput = () -> {
+                    try { setAnimatorScale.invoke(null, oldAnimatorScale); }
+                    finally {
+                        ShadowChoreographer.setFrameDelay(oldFrameDelay);
+                        ShadowChoreographer.setPaused(wasFramePaused);
+                        instrumentation.setInTouchMode(wasInTouchMode);
+                    }
+                }) {
+            assertFalse(installed.getEnabled());
+            assertEquals(Map.of("delay", 2d, "rate", 3d), PluginInputs.Companion.loadValues(installed));
+            assertTrue(runtime.listReceipts(CONFIGURE_ID).isEmpty());
+            instrumentation.setInTouchMode(false);
+            setAnimatorScale.invoke(null, 0f);
+            try (var home = Robolectric.buildActivity(PluginEntryActivity.class, PluginHost.INSTANCE.entryIntent(app))
+                    .setup().visible().windowFocusChanged(true)) {
+                boolean deferred;
+                PluginReceipt first;
+                try (var detail = openInstalledConfigure(app, home)) {
+                    var activity = detail.get();
+                    var window = activity.getWindow().getDecorView();
+                    EditText delay = awaitCompact(window, () -> numberField(window, "Delay"), "Delay editor");
+                    EditText rate = awaitCompact(window, () -> numberField(window, "Rate"), "Rate editor");
+                    assertEquals(WIDTH, window.getWidth());
+                    assertEquals(COMPACT_HEIGHT, window.getHeight());
+                    assertEquals(2f, activity.getResources().getConfiguration().fontScale, 0f);
+                    View back = find(window, view -> {
+                        if (!view.isAttachedToWindow() || !view.isShown() || !view.isEnabled()) return false;
+                        var node = view.createAccessibilityNodeInfo();
+                        try { return node.isClickable() && "Back".equals(String.valueOf(node.getContentDescription())); }
+                        finally { node.recycle(); }
+                    });
+                    assertNotNull("Actual detail toolbar Back is present", back);
+                    var backBounds = new Rect();
+                    assertTrue(back.getGlobalVisibleRect(backBounds));
+                    assertEquals(back.getWidth(), backBounds.width());
+                    assertEquals(back.getHeight(), backBounds.height());
+                    tabToNumber(window, delay);
+
+                    var model = new androidx.lifecycle.ViewModelProvider(activity).get(PluginDetailModel.class);
+                    ExecutorService worker = ReflectionHelpers.getField(model, "worker");
+                    ownedWorkers.add(worker);
+                    var entered = new CountDownLatch(1);
+                    var release = new CountDownLatch(1);
+                    var gate = worker.submit(() -> {
+                        entered.countDown();
+                        if (!release.await(20, TimeUnit.SECONDS)) throw new AssertionError("Configure worker gate timed out");
+                        return null;
+                    });
+                    try (AutoCloseable releaseGate = () -> {
+                        release.countDown();
+                        gate.get(5, TimeUnit.SECONDS);
+                    }) {
+                        assertTrue(entered.await(5, TimeUnit.SECONDS));
+                        ShadowChoreographer.setPaused(true);
+                        ShadowChoreographer.setFrameDelay(Duration.ofMillis(16));
+                        replaceThroughInputConnection(delay, "4");
+                        tabToNumber(window, rate);
+                        ShadowLooper.getShadowMainLooper().idleFor(Duration.ofMillis(600));
+                        assertFalse("A is accepted behind the owned worker gate", gate.isDone());
+                        assertSame(rate, window.findFocus());
+                        assertTrue(runtime.listReceipts(CONFIGURE_ID).isEmpty());
+
+                        release.countDown();
+                        gate.get(5, TimeUnit.SECONDS);
+                        // All following A evidence is observed with main receipt delivery paused.
+                        first = awaitConfigureReceipts(runtime).get(0);
+                        assertEquals("configure", first.getEvent());
+                        assertEquals("success", first.getStatus());
+                        assertEquals(installed.getInstallationId(), first.getGeneration());
+                        worker.submit(() -> {}).get(5, TimeUnit.SECONDS);
+                        assertEquals(Map.of("delay", 4d, "rate", 3d),
+                            PluginInputs.Companion.loadValues(store.get(CONFIGURE_ID)));
+
+                        replaceThroughInputConnection(rate, "6");
+                        assertSame(rate, window.findFocus());
+                        var insets = window.getRootWindowInsets();
+                        assertNotNull(insets);
+                        assertFalse(insets.isVisible(WindowInsets.Type.ime()));
+                        assertTrue(back.performAccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK, null));
+                        deferred = !activity.isFinishing();
+                        if (deferred) {
+                            awaitCompact(window, () -> activity.isFinishing() ? Boolean.TRUE : null,
+                                "queued Configure Back completion");
+                        }
+                        // A baseline that exits now must lose B before any A main completion can drain it.
+                        detail.pause().stop().destroy();
+                        assertTrue(activity.isDestroyed());
+                    }
+                }
+
+                var receipts = awaitConfigureReceipts(runtime);
+                var persisted = store.get(CONFIGURE_ID);
+                assertNotNull(persisted);
+                assertEquals(installed.getInstallationId(), persisted.getInstallationId());
+                assertFalse(persisted.getEnabled());
+                assertEquals("Queued B must be durable before reopening or checking deferred navigation",
+                    Map.of("delay", 4d, "rate", 6d), PluginInputs.Companion.loadValues(persisted));
+                assertTrue("The first Back waited for its queued edit", deferred);
+                assertTrue("The normal drain submitted a distinct B Configure request",
+                    receipts.stream().anyMatch(receipt -> !first.getKey().equals(receipt.getKey())));
+                for (PluginReceipt receipt : receipts) {
+                    assertEquals("configure", receipt.getEvent());
+                    assertEquals(receipt.toString(), "success", receipt.getStatus());
+                    assertEquals(installed.getInstallationId(), receipt.getGeneration());
+                }
+
+                // Restore normal window attachment after the durable queued-edit proof.
+                ShadowChoreographer.setFrameDelay(oldFrameDelay);
+                ShadowChoreographer.setPaused(wasFramePaused);
+                home.restart().resume().windowFocusChanged(true);
+                try (var reopened = openInstalledConfigure(app, home)) {
+                    var window = reopened.get().getWindow().getDecorView();
+                    EditText delay = awaitCompact(window, () -> numberField(window, "Delay"), "reopened Delay editor");
+                    EditText rate = awaitCompact(window, () -> numberField(window, "Rate"), "reopened Rate editor");
+                    assertEquals("4", delay.getText().toString());
+                    assertEquals("6", rate.getText().toString());
+                    tabToNumber(window, rate);
+                    captureFrame(window, "04-configure-queued-back-reopened-rate");
                 }
             }
         }

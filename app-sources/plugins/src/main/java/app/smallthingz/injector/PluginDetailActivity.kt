@@ -55,6 +55,7 @@ class PluginDetailActivity : InjectorActivity() {
     private val secondaryScroll = PluginDetailScroll()
     private var editor: InlinePluginEditor? = null
     private var finalBackEdits: MutableMap<String, Any>? = null
+    private var pendingInputBack = false
     private var monitorStarted = false
     private var editorResumed = false
     private var editorHost: LinearLayout? = null
@@ -135,7 +136,7 @@ class PluginDetailActivity : InjectorActivity() {
             beginInternal = ::beginPageBackPreview,
             progressInternal = pageBackPreview::progress,
             cancelInternal = pageBackPreview::cancel,
-            exitsScreen = { pluginDetailBack(page, filePath != null, homeAction) == PluginDetailBack.FINISH }))
+            exitsScreen = ::exitsScreenOnBack))
         restoredCompletedUpdate = savedInstanceState?.getBoolean("completedCatalogUpdate") == true
         val entry = runCatching { if (restoredCompletedUpdate) null else catalogEntry(intent) }.getOrElse {
             bindStatus(it.message?.lineSequence()?.firstOrNull().orEmpty(), error = true)
@@ -176,6 +177,7 @@ class PluginDetailActivity : InjectorActivity() {
 
     override fun onPause() {
         if (!contentCreated) { super.onPause(); return }
+        cancelPendingInputBack()
         if (::pageBackPreview.isInitialized) pageBackPreview.stop()
         // The Activity owns ordinary navigation settlement; an idle Back preview does not.
         if (::pageMotion.isInitialized) pageMotion.cancel()
@@ -220,6 +222,15 @@ class PluginDetailActivity : InjectorActivity() {
     private fun render() {
         if (!contentCreated || !entryAdmitted || isFinishing) return
         val state = model.state
+        if (pendingInputBack) {
+            val inputBackStatus = model.inputBackStatus
+            if (!editorResumed || page != "detail" || inputBackStatus == null) cancelPendingInputBack()
+            else if (inputBackStatus == PluginInputBackStatus.READY) {
+                cancelPendingInputBack()
+                finish()
+                return
+            }
+        }
         if (state.removed) {
             editor?.setMonitorActive(false)
             finish()
@@ -276,7 +287,7 @@ class PluginDetailActivity : InjectorActivity() {
         if (hasEditor && state.inputs != null && editor == null) {
             editorHost?.removeAllViews()
             editor = InlinePluginEditor(this, ui, plugin, state.inputs, model.inputDrafts, model.rawInputDrafts,
-                rootAuthorized = { model.cpuMonitorMayReadRoot(plugin) }) {
+                rootAuthorized = { model.cpuMonitorMayReadRoot(plugin) }, onDraftChanged = ::cancelPendingInputBack) {
                 if (model.state.installed?.installationId == plugin.installationId) {
                     val batch = finalBackEdits
                     if (batch == null) model.saveInputs(it) else batch.putAll(it)
@@ -382,6 +393,7 @@ class PluginDetailActivity : InjectorActivity() {
         if (state.installed == null) return
         val checked = state.switchChecked()
         if (enabled == checked || !canToggle(state, checked)) return
+        cancelPendingInputBack()
         deferredReplaceReview.cancel()
         refreshRequest.cancel()
         if (applicationPage != null) applicationPage?.setEnabled(enabled)
@@ -391,6 +403,7 @@ class PluginDetailActivity : InjectorActivity() {
     }
 
     private fun showPluginMenu() {
+        cancelPendingInputBack()
         deferredReplaceReview.cancel()
         refreshRequest.cancel()
         val state = model.state
@@ -416,6 +429,7 @@ class PluginDetailActivity : InjectorActivity() {
             showPluginMenu()
             return
         }
+        cancelPendingInputBack()
         applicationPage?.pause()
         deferredReplaceReview.cancel()
         refreshRequest.cancel()
@@ -617,11 +631,38 @@ class PluginDetailActivity : InjectorActivity() {
         }
     }
 
+    private fun exitsScreenOnBack(): Boolean {
+        if (pluginDetailBack(page, filePath != null, homeAction) != PluginDetailBack.FINISH) return false
+        if (pendingInputBack || page != "detail" || !modelOwner.isInitialized()) return true
+        return model.inputBackCandidate() == null ||
+            (!model.hasPendingInputEdits && editor?.hasPendingValidatedEdits != true)
+    }
+
+    private fun cancelPendingInputBack() {
+        pendingInputBack = false
+        if (modelOwner.isInitialized()) model.cancelInputBack()
+    }
+
     private fun navigateBack() {
         deferredReplaceReview.cancel()
         refreshRequest.cancel()
         val action = pluginDetailBack(page, filePath != null, homeAction)
-        if (action == PluginDetailBack.FINISH && page == "detail") flushInputsForFinalBack() else editor?.flush()
+        if (action == PluginDetailBack.FINISH && page == "detail") {
+            if (pendingInputBack) {
+                cancelPendingInputBack()
+                finish()
+                return
+            }
+            val candidate = model.inputBackCandidate()
+            flushInputsForFinalBack()
+            if (candidate != null && model.trackInputBack(candidate)) {
+                pendingInputBack = true
+                return
+            }
+        } else {
+            cancelPendingInputBack()
+            editor?.flush()
+        }
         when (action) {
             PluginDetailBack.FILE_LIST -> navigateFile(null)
             PluginDetailBack.PREVIOUS_PAGE -> {
@@ -773,6 +814,7 @@ class PluginDetailActivity : InjectorActivity() {
 
     override fun onDestroy() {
         if (!contentCreated) { super.onDestroy(); return }
+        cancelPendingInputBack()
         deferredReplaceReview.cancel()
         refreshRequest.cancel()
         pageBackPreview.close()
