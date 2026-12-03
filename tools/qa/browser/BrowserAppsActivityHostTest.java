@@ -6,8 +6,15 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
 import android.graphics.Rect;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
 import android.net.Uri;
+import android.os.SystemClock;
 import android.os.UserManager;
+import android.view.InputDevice;
+import android.view.InputEvent;
+import android.view.KeyCharacterMap;
+import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityNodeInfo;
@@ -42,6 +49,7 @@ import org.robolectric.annotation.Implements;
 import org.robolectric.annotation.LooperMode;
 import org.robolectric.shadows.ShadowApplication;
 import org.robolectric.shadows.ShadowLooper;
+import org.robolectric.util.ReflectionHelpers;
 import smallthingz.ui.text.view.ParagraphView;
 import smallthingz.ui.components.NativeMaterialButtonView;
 import static org.junit.Assert.*;
@@ -51,7 +59,9 @@ import static org.junit.Assert.*;
  * and the matching R classes, merged manifest, and linked Android resources.
  * Set {@code control.apps.package} to the merged manifest's application package and
  * {@code control.apps.sandbox} to a fresh isolated host data root containing the
- * Robolectric app data directory. Use synthetic data only.
+ * Robolectric app data directory. The keyboard case also binds
+ * {@code control.apps.expectedClasses}; optional {@code control.apps.keyboardImages}
+ * retains its two native frames. Use synthetic data only.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 36, qualifiers = "en-rUS-w380dp-h640dp-port-mdpi",
@@ -131,6 +141,80 @@ public class BrowserAppsActivityHostTest {
     @Test @Config(shadows = AppProcess.class, qualifiers = "ar-rEG-ldrtl-w320dp-h420dp-port-mdpi")
     public void compactRtlAtTwoTimesTextKeepsTheActionsVisible() throws Exception {
         exercise(320, 420, 2f, true);
+    }
+
+    @Test @Config(shadows = AppProcess.class)
+    public void keyboardOpeningAndBackRestoreTheSelectedApp() throws Exception {
+        Path expected = Path.of(System.getProperty("control.apps.expectedClasses"));
+        String resource = "dev/aicore/app/phone/browser/BrowserAppsActivity.class";
+        assertEquals(expected.resolve(resource).toRealPath(),
+            Path.of(BrowserAppsActivity.class.getResource("/" + resource).toURI()).toRealPath());
+        Application app = sandbox();
+        Shadows.shadowOf(app.getSystemService(UserManager.class)).setUserUnlocked(true);
+        var store = new BrowserAppStore(app);
+        store.put("first-app", "First app", HTML);
+        store.put("second-app", "Second app", HTML);
+        String secondOrigin = "https://" + store.read("second-app").getOriginId() + "-control-app.invalid/";
+        try (var owner = launch(app)) {
+            var activity = owner.get();
+            View decor = activity.getWindow().getDecorView();
+            View second = awaitAction(decor, 380, 640, "Second app");
+            reachByKeyboard(decor, second);
+            captureKeyboard(decor, "01-selected-app");
+            key(decor, KeyEvent.KEYCODE_ENTER);
+            assertEquals(secondOrigin, await(decor, 380, 640, () -> page(activity), "keyboard-opened app").getUrl());
+
+            View back = awaitAction(decor, 380, 640, app.getString(R.string.browser_apps_back_to_list));
+            reachByKeyboard(decor, back);
+            key(decor, KeyEvent.KEYCODE_ENTER);
+            View returned = awaitAction(decor, 380, 640, "Second app");
+            await(decor, 380, 640, () -> decor.findFocus() == returned ? returned : null,
+                "keyboard focus restored to the selected app");
+            assertNull(page(activity));
+            visible(returned);
+            captureKeyboard(decor, "02-restored-app-focus");
+            key(decor, KeyEvent.KEYCODE_ENTER);
+            assertEquals("Enter after Back reopens the same app, not the first row", secondOrigin,
+                await(decor, 380, 640, () -> page(activity), "reopened focused app").getUrl());
+        }
+    }
+
+    private static void reachByKeyboard(View decor, View target) throws Exception {
+        for (int step = 0; step < 16 && decor.findFocus() != target; step++) {
+            key(decor, KeyEvent.KEYCODE_TAB);
+            await(decor, 380, 640, () -> decor.findFocus(), "keyboard focus");
+        }
+        assertSame("Tab reaches the public semantic action", target, decor.findFocus());
+        visible(target);
+        AccessibilityNodeInfo info = target.createAccessibilityNodeInfo();
+        try { assertTrue(info.isFocused()); } finally { info.recycle(); }
+    }
+
+    /** Dispatch through Android's window input stages, including Tab traversal after the Activity. */
+    private static void key(View decor, int code) throws Exception {
+        Object root = ReflectionHelpers.callInstanceMethod(decor, "getViewRootImpl");
+        assertNotNull(root);
+        var dispatch = root.getClass().getMethod("dispatchInputEvent", InputEvent.class,
+            Class.forName("android.view.InputEventReceiver"));
+        long down = SystemClock.uptimeMillis();
+        for (int action : new int[] {KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP}) {
+            dispatch.invoke(root, new KeyEvent(down, SystemClock.uptimeMillis(), action, code, 0, 0,
+                KeyCharacterMap.VIRTUAL_KEYBOARD, 0, 0, InputDevice.SOURCE_KEYBOARD), null);
+            ShadowLooper.idleMainLooper();
+        }
+    }
+
+    private static void captureKeyboard(View decor, String name) throws Exception {
+        String directory = System.getProperty("control.apps.keyboardImages");
+        if (directory == null) return;
+        Bitmap image = Bitmap.createBitmap(decor.getWidth(), decor.getHeight(), Bitmap.Config.ARGB_8888);
+        try {
+            decor.draw(new Canvas(image));
+            Path target = Files.createDirectories(Path.of(directory)).resolve(name + ".png");
+            try (var out = Files.newOutputStream(target)) {
+                assertTrue(image.compress(Bitmap.CompressFormat.PNG, 100, out));
+            }
+        } finally { image.recycle(); }
     }
 
     @Test @Config(shadows = AppProcess.class)
