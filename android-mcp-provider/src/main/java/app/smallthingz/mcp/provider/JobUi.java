@@ -1,5 +1,6 @@
 package app.smallthingz.mcp.provider;
 
+import android.annotation.TargetApi;
 import android.app.Activity;
 import android.content.ComponentName;
 import android.content.Context;
@@ -177,6 +178,7 @@ final class JobUi {
         }
     }
 
+    @TargetApi(30)
     private static final class Api30 {
         static SQLiteDatabase open(String path, String journal, String synchronous) {
             SQLiteDatabase.OpenParams params = new SQLiteDatabase.OpenParams.Builder()
