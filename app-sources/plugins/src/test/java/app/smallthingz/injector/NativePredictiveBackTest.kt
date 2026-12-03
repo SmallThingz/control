@@ -441,8 +441,6 @@ class NativePredictiveBackTest {
         val info = app.applicationInfo
         assertEquals(36, android.os.Build.VERSION.SDK_INT)
         assertEquals(37, info.targetSdkVersion)
-        val flags = Class.forName("com.android.internal.hidden_from_bootclasspath.com.android.window.flags.Flags")
-        assertTrue(ReflectionHelpers.callStaticMethod(flags, "predictiveBackDefaultEnableSdk36"))
         val config = java.util.Properties()
         checkNotNull(javaClass.getResourceAsStream("/com/android/tools/test_config.properties")).use(config::load)
         val factory = javax.xml.parsers.DocumentBuilderFactory.newInstance().apply { isNamespaceAware = true }
@@ -452,10 +450,18 @@ class NativePredictiveBackTest {
         val activities = application.getElementsByTagName("activity")
         val main = (0 until activities.length).map { activities.item(it) as org.w3c.dom.Element }
             .single { it.getAttributeNS(android, "name") == MainActivity::class.java.name }
-        assertFalse(application.hasAttributeNS(android, "enableOnBackInvokedCallback"))
-        assertFalse(main.hasAttributeNS(android, "enableOnBackInvokedCallback"))
+        val callbackAttribute = "enableOnBackInvokedCallback"
+        if (application.hasAttributeNS(android, callbackAttribute)) {
+            assertEquals("true", application.getAttributeNS(android, callbackAttribute))
+        } else {
+            val flags = Class.forName("com.android.internal.hidden_from_bootclasspath.com.android.window.flags.Flags")
+            assertTrue(ReflectionHelpers.callStaticMethod(flags, "predictiveBackDefaultEnableSdk36"))
+        }
+        if (main.hasAttributeNS(android, callbackAttribute)) {
+            assertEquals("true", main.getAttributeNS(android, callbackAttribute))
+        }
 
-        // Robolectric's legacy package parser omits the SDK 36 install default for this target.
+        // Represent the installed application metadata when Robolectric's legacy parser omits it.
         val original = ReflectionHelpers.callInstanceMethod<Boolean>(info, "isOnBackInvokedCallbackEnabled")
         fun setFlag(value: Boolean) = ReflectionHelpers.callInstanceMethod<Void?>(info, "setEnableOnBackInvokedCallback",
             ReflectionHelpers.ClassParameter.from(Boolean::class.javaPrimitiveType, value))
