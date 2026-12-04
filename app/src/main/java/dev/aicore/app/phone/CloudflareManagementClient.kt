@@ -1,5 +1,7 @@
 package dev.aicore.app.phone
 
+import dev.aicore.app.phone.CloudflareConfigRejection.Reason
+import dev.aicore.app.phone.CloudflareConfigRejection.Shape
 import dev.aicore.app.phone.CloudflareInspection.Operation
 import dev.aicore.app.phone.CloudflareInspection.Result
 import java.io.IOException
@@ -154,9 +156,26 @@ internal data class CloudflareInspection(
     val result: Result,
     val failure: CloudflareFailure.Kind? = null,
     val httpStatus: Int? = null,
+    val configRejection: CloudflareConfigRejection? = null,
 ) {
     enum class Operation { ZONE_GET, CONFIG_GET, CONFIG_VALIDATION, DNS_GET, DNS_VALIDATION }
     enum class Result { OK, FAILED, UNEXPECTED, CONFIG_REJECTED, DNS_MISSING, DNS_AMBIGUOUS, DNS_MISMATCH }
+}
+
+internal data class CloudflareConfigRejection(val reason: Reason, val shapes: Set<Shape> = emptySet()) {
+    enum class Reason {
+        SNAPSHOT_MALFORMED, INGRESS_MISSING_OR_NOT_ARRAY, PRIMARY_RULE_MISSING_OR_NOT_OBJECT,
+        PRIMARY_HOSTNAME_MISSING_OR_NOT_STRING, PRIMARY_HOSTNAME_INVALID, PRIMARY_HOSTNAME_OUTSIDE_ZONE,
+        GLOBAL_FIELDS, GLOBAL_OPTIONS_NOT_OBJECT, GLOBAL_OPTIONS_NONEMPTY, INGRESS_RULE_COUNT, FALLBACK_NOT_OBJECT,
+        PRIMARY_FIELDS, PRIMARY_SERVICE_MALFORMED, PRIMARY_SERVICE_MISMATCH, PRIMARY_OPTIONS_NOT_OBJECT,
+        PRIMARY_OPTIONS_FIELDS, PRIMARY_HOST_HEADER_MALFORMED, PRIMARY_HOST_HEADER_MISMATCH, FALLBACK_FIELDS,
+        FALLBACK_SERVICE_MISMATCH, FALLBACK_OPTIONS_NOT_OBJECT, FALLBACK_OPTIONS_NONEMPTY, UNCLASSIFIED,
+    }
+
+    enum class Shape {
+        WARP_DISABLED_ONLY, PRIMARY_EMPTY_PATH, FALLBACK_EMPTY_HOSTNAME, FALLBACK_EMPTY_PATH,
+        OTHER_GLOBAL_FIELDS, OTHER_PRIMARY_FIELDS, OTHER_FALLBACK_FIELDS,
+    }
 }
 
 internal data class CloudflareNewConnection(val tunnelName: String, val hostname: String) {
@@ -200,6 +219,76 @@ internal class CloudflareTunnelConfiguration internal constructor(private val so
         if (!cloudflareHostname(hostname) || (hostname != zone.name && !hostname.endsWith(".${zone.name}"))) return@cloudflareResponse null
         hostname.takeIf { compatible(it, service) }
     }
+
+    /** Called only for an already rejected inspect snapshot. Never decides compatibility. */
+    fun describeRejection(zone: CloudflareZone, service: String): CloudflareConfigRejection {
+        val config = try { JSONObject(source) } catch (_: JSONException) {
+            return CloudflareConfigRejection(Reason.SNAPSHOT_MALFORMED)
+        }
+        val rules = config.optJSONArray("ingress")
+        val route = rules?.optJSONObject(0)
+        val fallback = rules?.optJSONObject(1)
+        val reason = rejectionReason(config, rules, route, fallback, zone, service)
+        val shapes = buildSet {
+            val disabledWarp = config.optJSONObject("warp-routing")?.let {
+                it.fieldNames() == setOf("enabled") && it.opt("enabled") == false
+            } == true
+            val primaryEmptyPath = route?.opt("path") == ""
+            val fallbackEmptyHostname = fallback?.opt("hostname") == ""
+            val fallbackEmptyPath = fallback?.opt("path") == ""
+            if (disabledWarp) add(Shape.WARP_DISABLED_ONLY)
+            if (primaryEmptyPath) add(Shape.PRIMARY_EMPTY_PATH)
+            if (fallbackEmptyHostname) add(Shape.FALLBACK_EMPTY_HOSTNAME)
+            if (fallbackEmptyPath) add(Shape.FALLBACK_EMPTY_PATH)
+            if (config.fieldNames().any {
+                    it !in setOf("ingress", "originRequest") && !(it == "warp-routing" && disabledWarp)
+                }) add(Shape.OTHER_GLOBAL_FIELDS)
+            if (route?.fieldNames()?.any {
+                    it !in setOf("hostname", "service", "originRequest") && !(it == "path" && primaryEmptyPath)
+                } == true) add(Shape.OTHER_PRIMARY_FIELDS)
+            if (fallback?.fieldNames()?.any {
+                    it !in setOf("service", "originRequest") && !(it == "hostname" && fallbackEmptyHostname) &&
+                        !(it == "path" && fallbackEmptyPath)
+                } == true) add(Shape.OTHER_FALLBACK_FIELDS)
+        }
+        return CloudflareConfigRejection(reason, shapes)
+    }
+
+    private fun rejectionReason(config: JSONObject, rules: JSONArray?, route: JSONObject?, fallback: JSONObject?,
+        zone: CloudflareZone, service: String): Reason {
+        if (rules == null) return Reason.INGRESS_MISSING_OR_NOT_ARRAY
+        if (route == null) return Reason.PRIMARY_RULE_MISSING_OR_NOT_OBJECT
+        val hostname = route.opt("hostname") as? String ?: return Reason.PRIMARY_HOSTNAME_MISSING_OR_NOT_STRING
+        if (!cloudflareHostname(hostname)) return Reason.PRIMARY_HOSTNAME_INVALID
+        if (hostname != zone.name && !hostname.endsWith("." + zone.name)) return Reason.PRIMARY_HOSTNAME_OUTSIDE_ZONE
+        if (config.fieldNames().any { it !in setOf("ingress", "originRequest") }) return Reason.GLOBAL_FIELDS
+        if (config.has("originRequest")) {
+            val options = config.optJSONObject("originRequest") ?: return Reason.GLOBAL_OPTIONS_NOT_OBJECT
+            if (options.length() != 0) return Reason.GLOBAL_OPTIONS_NONEMPTY
+        }
+        if (rules.length() != 2) return Reason.INGRESS_RULE_COUNT
+        // The original validator gets both rule objects before checking any primary fields.
+        if (fallback == null) return Reason.FALLBACK_NOT_OBJECT
+        if (route.fieldNames() != setOf("hostname", "service", "originRequest")) return Reason.PRIMARY_FIELDS
+        // The original hostname comparison uses the string just extracted from this same rule.
+        val configuredService = route.inspectedString("service") ?: return Reason.PRIMARY_SERVICE_MALFORMED
+        if (configuredService != service) return Reason.PRIMARY_SERVICE_MISMATCH
+        val primaryOptions = route.optJSONObject("originRequest") ?: return Reason.PRIMARY_OPTIONS_NOT_OBJECT
+        if (primaryOptions.fieldNames() != setOf("httpHostHeader")) return Reason.PRIMARY_OPTIONS_FIELDS
+        val hostHeader = primaryOptions.inspectedString("httpHostHeader") ?: return Reason.PRIMARY_HOST_HEADER_MALFORMED
+        if (hostHeader != service.removePrefix("http://")) return Reason.PRIMARY_HOST_HEADER_MISMATCH
+        if (fallback.fieldNames().any { it !in setOf("service", "originRequest") }) return Reason.FALLBACK_FIELDS
+        if (fallback.opt("service") != "http_status:404") return Reason.FALLBACK_SERVICE_MISMATCH
+        if (fallback.has("originRequest")) {
+            val options = fallback.optJSONObject("originRequest") ?: return Reason.FALLBACK_OPTIONS_NOT_OBJECT
+            if (options.length() != 0) return Reason.FALLBACK_OPTIONS_NONEMPTY
+        }
+        return Reason.UNCLASSIFIED
+    }
+
+    private fun JSONObject.inspectedString(key: String): String? =
+        try { getString(key) } catch (_: JSONException) { null }
+
     fun fingerprint(): String = java.security.MessageDigest.getInstance("SHA-256")
         .digest(canonical(JSONObject(source)).toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }
     private fun canonical(value: Any): String = when (value) {
@@ -271,8 +360,9 @@ internal class CloudflareManagementClient(
         requireLoopbackService(loopbackOrigin)
         require(tunnel.accountId == selection.account.id && tunnel.remote)
         var operation = Operation.ZONE_GET
+        var validationRejection: CloudflareConfigRejection? = null
         fun observed(result: Result, failure: CloudflareFailure? = null) {
-            runCatching { observe(CloudflareInspection(operation, result, failure?.kind, failure?.status)) }
+            runCatching { observe(CloudflareInspection(operation, result, failure?.kind, failure?.status, validationRejection)) }
         }
         try {
             verifySelection(selection.account, selection.zone, calls)
@@ -280,8 +370,15 @@ internal class CloudflareManagementClient(
             operation = Operation.CONFIG_GET
             val config = configuration(tunnel, calls)
             operation = Operation.CONFIG_VALIDATION
-            val hostname = config.compatibleHostname(selection.zone, loopbackOrigin)
+            fun describeRejection() = runCatching { config.describeRejection(selection.zone, loopbackOrigin) }.getOrNull()
+            val hostname = try {
+                config.compatibleHostname(selection.zone, loopbackOrigin)
+            } catch (failure: CloudflareFailure) {
+                if (failure.kind == CloudflareFailure.Kind.INVALID_RESPONSE) validationRejection = describeRejection()
+                throw failure
+            }
             if (hostname == null) {
+                validationRejection = describeRejection()
                 observed(Result.CONFIG_REJECTED)
                 return null
             }

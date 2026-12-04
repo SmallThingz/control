@@ -1,5 +1,7 @@
 package dev.aicore.app.phone
 
+import dev.aicore.app.phone.CloudflareConfigRejection.Reason
+import dev.aicore.app.phone.CloudflareConfigRejection.Shape
 import dev.aicore.app.phone.CloudflareInspection.Operation
 import dev.aicore.app.phone.CloudflareInspection.Result
 import java.util.ArrayDeque
@@ -239,7 +241,8 @@ class CloudflareCertificateSessionTest {
         val unrelated = route().apply { getJSONArray("ingress").getJSONObject(0).put("service", "http://127.0.0.1:9999") }
         wire.answer(config(unrelated))
         assertNull(wire.api.inspectExisting(selection, tunnel(), SERVICE, CloudflareRequestScope()) { outcomes += it })
-        assertEquals(listOf(CloudflareInspection(Operation.CONFIG_VALIDATION, Result.CONFIG_REJECTED)), outcomes)
+        assertEquals(listOf(CloudflareInspection(Operation.CONFIG_VALIDATION, Result.CONFIG_REJECTED,
+            configRejection = CloudflareConfigRejection(Reason.PRIMARY_SERVICE_MISMATCH))), outcomes)
         assertEquals(2, wire.requests.size)
         val cases = listOf(
             JSONArray() to Result.DNS_MISSING,
@@ -289,6 +292,100 @@ class CloudflareCertificateSessionTest {
                 wire.requests.map { it.method to it.url.encodedPath })
             wire.done()
         }
+    }
+
+    @Test fun selectedInspectionExplainsRejectedConfigWithoutExposingSnapshot() {
+        data class Rejection(val snapshot: JSONObject, val reason: Reason, val invalidResponse: Boolean = false,
+            val shapes: Set<Shape> = emptySet())
+
+        fun primary(change: (JSONObject) -> Unit) =
+            route().apply { change(getJSONArray("ingress").getJSONObject(0)) }
+        fun fallback(change: (JSONObject) -> Unit) =
+            route().apply { change(getJSONArray("ingress").getJSONObject(1)) }
+
+        val canary = "private-snapshot-canary"
+        val compound = route().apply {
+            put("warp-routing", JSONObject().put("enabled", false))
+            put("unknown-global-$canary", canary)
+            getJSONArray("ingress").getJSONObject(0).put("path", "").put("unknown-primary-$canary", canary)
+            getJSONArray("ingress").getJSONObject(1).put("hostname", "").put("path", "")
+                .put("unknown-fallback-$canary", canary)
+        }
+        val cases = listOf(
+            Rejection(JSONObject(), Reason.INGRESS_MISSING_OR_NOT_ARRAY),
+            Rejection(JSONObject().put("ingress", canary), Reason.INGRESS_MISSING_OR_NOT_ARRAY),
+            Rejection(JSONObject().put("ingress", JSONArray().put(canary)), Reason.PRIMARY_RULE_MISSING_OR_NOT_OBJECT),
+            Rejection(primary { it.remove("hostname") }, Reason.PRIMARY_HOSTNAME_MISSING_OR_NOT_STRING),
+            Rejection(primary { it.put("hostname", "BAD_$canary") }, Reason.PRIMARY_HOSTNAME_INVALID),
+            Rejection(primary { it.put("hostname", "private-other.invalid") }, Reason.PRIMARY_HOSTNAME_OUTSIDE_ZONE),
+            Rejection(compound, Reason.GLOBAL_FIELDS, shapes = setOf(Shape.WARP_DISABLED_ONLY, Shape.PRIMARY_EMPTY_PATH,
+                Shape.FALLBACK_EMPTY_HOSTNAME, Shape.FALLBACK_EMPTY_PATH, Shape.OTHER_GLOBAL_FIELDS,
+                Shape.OTHER_PRIMARY_FIELDS, Shape.OTHER_FALLBACK_FIELDS)),
+            Rejection(route().put("warp-routing", JSONObject().put("enabled", "false")), Reason.GLOBAL_FIELDS,
+                shapes = setOf(Shape.OTHER_GLOBAL_FIELDS)),
+            Rejection(route().put("warp-routing", JSONObject().put("enabled", false).put("extra-$canary", canary)),
+                Reason.GLOBAL_FIELDS, shapes = setOf(Shape.OTHER_GLOBAL_FIELDS)),
+            Rejection(route().put("originRequest", JSONArray()), Reason.GLOBAL_OPTIONS_NOT_OBJECT, invalidResponse = true),
+            Rejection(route().put("originRequest", JSONObject().put("private-option", canary)), Reason.GLOBAL_OPTIONS_NONEMPTY),
+            Rejection(route().apply { getJSONArray("ingress").put(JSONObject()) }, Reason.INGRESS_RULE_COUNT),
+            Rejection(primary { it.put("path", "") }.apply { getJSONArray("ingress").put(1, canary) },
+                Reason.FALLBACK_NOT_OBJECT, invalidResponse = true, shapes = setOf(Shape.PRIMARY_EMPTY_PATH)),
+            Rejection(primary { it.put("path", "") }, Reason.PRIMARY_FIELDS, shapes = setOf(Shape.PRIMARY_EMPTY_PATH)),
+            Rejection(primary { it.put("path", JSONObject.NULL) }, Reason.PRIMARY_FIELDS,
+                shapes = setOf(Shape.OTHER_PRIMARY_FIELDS)),
+            Rejection(primary { it.put("service", JSONArray()) }, Reason.PRIMARY_SERVICE_MALFORMED, invalidResponse = true),
+            Rejection(primary { it.put("service", "http://127.0.0.1:9999") }, Reason.PRIMARY_SERVICE_MISMATCH),
+            Rejection(primary { it.put("originRequest", canary) }, Reason.PRIMARY_OPTIONS_NOT_OBJECT, invalidResponse = true),
+            Rejection(primary { it.getJSONObject("originRequest").put("unknown-$canary", canary) }, Reason.PRIMARY_OPTIONS_FIELDS),
+            Rejection(primary { it.getJSONObject("originRequest").put("httpHostHeader", JSONArray()) },
+                Reason.PRIMARY_HOST_HEADER_MALFORMED, invalidResponse = true),
+            Rejection(primary { it.getJSONObject("originRequest").put("httpHostHeader", canary) }, Reason.PRIMARY_HOST_HEADER_MISMATCH),
+            Rejection(fallback { it.put("hostname", "").put("path", "") }, Reason.FALLBACK_FIELDS,
+                shapes = setOf(Shape.FALLBACK_EMPTY_HOSTNAME, Shape.FALLBACK_EMPTY_PATH)),
+            Rejection(fallback { it.put("hostname", false).put("path", " ") }, Reason.FALLBACK_FIELDS,
+                shapes = setOf(Shape.OTHER_FALLBACK_FIELDS)),
+            Rejection(fallback { it.remove("service") }, Reason.FALLBACK_SERVICE_MISMATCH),
+            Rejection(fallback { it.put("originRequest", canary) }, Reason.FALLBACK_OPTIONS_NOT_OBJECT),
+            Rejection(fallback { it.put("originRequest", JSONObject().put("private-option", canary)) }, Reason.FALLBACK_OPTIONS_NONEMPTY),
+        )
+        val selection = CloudflareAccountSelection(account(), zone())
+        val expectedGets = listOf("GET" to "/client/v4/zones/$ZONE",
+            "GET" to "/client/v4/accounts/$ACCOUNT/cfd_tunnel/$TUNNEL/configurations")
+        for (case in cases) {
+            val wire = Wire()
+            wire.answer(envelope(zoneJson()))
+            wire.answer(config(case.snapshot))
+            val outcomes = mutableListOf<CloudflareInspection>()
+            val inspect = {
+                wire.api.inspectExisting(selection, tunnel(), SERVICE, CloudflareRequestScope()) { outcomes += it }
+            }
+            val expectedResult = if (case.invalidResponse) Result.FAILED else Result.CONFIG_REJECTED
+            val expectedFailure = if (case.invalidResponse) CloudflareFailure.Kind.INVALID_RESPONSE else null
+            if (expectedFailure == null) assertNull(inspect())
+            else assertNull(failure(expectedFailure) { inspect() }.status)
+            assertEquals(CloudflareInspection(Operation.CONFIG_VALIDATION, expectedResult, expectedFailure,
+                configRejection = CloudflareConfigRejection(case.reason, case.shapes)), outcomes.single())
+            val message = TunnelIncidentLog.NamedLogin.Inspection(outcomes.single()).message()
+            val failureMessage = if (case.invalidResponse) " failure=invalid_response" else ""
+            val shapeMessage = if (case.shapes.isEmpty()) "" else
+                case.shapes.joinToString(",", prefix = " config_shape=") { it.name.lowercase() }
+            assertEquals("stage=named-setup-inspect operation=config_validation result=" + expectedResult.name.lowercase() +
+                failureMessage + " config_reason=" + case.reason.name.lowercase() + shapeMessage, message)
+            assertEquals(expectedGets, wire.requests.map { it.method to it.url.encodedPath })
+            wire.done()
+        }
+
+        val wire = Wire()
+        wire.answer(envelope(zoneJson()))
+        wire.answer(envelope(JSONObject().put("config", canary)))
+        val outcomes = mutableListOf<CloudflareInspection>()
+        failure(CloudflareFailure.Kind.INVALID_RESPONSE) {
+            wire.api.inspectExisting(selection, tunnel(), SERVICE, CloudflareRequestScope()) { outcomes += it }
+        }
+        assertEquals(CloudflareInspection(Operation.CONFIG_GET, Result.FAILED, CloudflareFailure.Kind.INVALID_RESPONSE),
+            outcomes.single())
+        assertEquals(expectedGets, wire.requests.map { it.method to it.url.encodedPath })
+        wire.done()
     }
 
     @Test fun metadataRejectsDuplicatesOversizeAndInvalidPaginationWithoutFollowup() {

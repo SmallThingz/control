@@ -94,6 +94,13 @@ internal object TunnelIncidentLog {
                 append("stage=named-setup-inspect operation=${value.operation.name.lowercase()} result=${value.result.name.lowercase()}")
                 value.failure?.let { append(" failure=${it.name.lowercase()}") }
                 value.httpStatus?.let { append(" http_status=$it") }
+                value.configRejection?.let { rejection ->
+                    append(" config_reason=${rejection.reason.name.lowercase()}")
+                    if (rejection.shapes.isNotEmpty()) {
+                        append(rejection.shapes.sortedBy { it.ordinal }
+                            .joinToString(",", prefix = " config_shape=") { it.name.lowercase() })
+                    }
+                }
             }
         }
     }
