@@ -62,6 +62,29 @@ internal object TunnelIncidentLog {
         }
     }
 
+    sealed interface NamedLogin {
+        data class ProcessFailure(val failure: CloudflareLoginProcess.Failure) : NamedLogin
+        data class ChildExit(val exitCode: Int) : NamedLogin
+        data class Certificate(val result: CertificateResult) : NamedLogin
+        data class Management(val operation: ManagementOperation, val result: ManagementResult,
+            val failure: CloudflareFailure.Kind? = null, val httpStatus: Int? = null) : NamedLogin
+
+        enum class CertificateResult { MISSING, UNREADABLE, INVALID, UNSUPPORTED_REGION, CANCELLED, ACCEPTED_IN_MEMORY }
+        enum class ManagementOperation { ZONE_DETAILS, TUNNEL_LIST }
+        enum class ManagementResult { OK, FAILED, UNEXPECTED }
+
+        fun message(): String = when (this) {
+            is ProcessFailure -> "stage=named-login-process-failure failure=${failure.name.lowercase()}"
+            is ChildExit -> "stage=named-login-child-exit exit_code=$exitCode"
+            is Certificate -> "stage=named-login-certificate result=${result.name.lowercase()}"
+            is Management -> buildString {
+                append("stage=named-login-management operation=${operation.name.lowercase()} result=${result.name.lowercase()}")
+                failure?.let { append(" failure=${it.name.lowercase()}") }
+                httpStatus?.let { append(" http_status=$it") }
+            }
+        }
+    }
+
     fun bind(context: Context) {
         if (application == null) application = context.applicationContext
     }
@@ -91,6 +114,8 @@ internal object TunnelIncidentLog {
             (stage == ChildStage.EXIT && reason == ChildReason.UNREQUESTED_EXIT)
         emit(if (warn) Log.WARN else Log.INFO, message)
     }
+
+    fun namedLogin(context: Context, event: NamedLogin) = emit(Log.INFO, event.message(), context)
 
     /** Exercise the real queue and files in the diagnostic instrumentation's isolated context. */
     fun diagnosticProbe(context: Context) {

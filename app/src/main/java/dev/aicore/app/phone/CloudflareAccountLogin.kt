@@ -3,6 +3,8 @@ package dev.aicore.app.phone
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import dev.aicore.app.phone.TunnelIncidentLog.NamedLogin
+import dev.aicore.app.phone.TunnelIncidentLog.NamedLogin.CertificateResult
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
@@ -18,10 +20,12 @@ import java.util.concurrent.atomic.AtomicReference
 internal class CloudflareAccountLogin private constructor(
     private val launch: (Long, (Long, CloudflareLoginProcess.Event) -> Unit) -> CloudflareLoginProcess.Child,
     private val post: (() -> Unit) -> Unit,
+    private val record: (NamedLogin) -> Unit,
 ) {
     constructor(context: Context) : this(
         launch = { ticket, callback -> CloudflareLoginProcess.launch(context.applicationContext, ticket, callback) },
         post = { work -> check(Handler(Looper.getMainLooper()).post(work)) },
+        record = { event -> TunnelIncidentLog.namedLogin(context.applicationContext, event) },
     )
 
     enum class Failure { BUSY, CANCELLED, CLIENT_UNAVAILABLE, PROCESS_FAILED, INVALID_CERTIFICATE, UNSUPPORTED_REGION }
@@ -66,6 +70,7 @@ internal class CloudflareAccountLogin private constructor(
         @Volatile internal var exited = false
         @Volatile internal var cleanupStarted = false
         internal var parsed = false
+        internal var childReported = false
         internal var cleaningNotified = false
         internal var cleanupWake = 0L
         private var failure: Failure? = null
@@ -99,8 +104,13 @@ internal class CloudflareAccountLogin private constructor(
             failure == null && !cancelled.get() && !completed && !exited && !cleanupStarted &&
                 active.get() === this && child?.isAlive == true
         }
-        internal fun accept(value: CloudflareCertificateSession) = synchronized(lock) {
-            if (failed()) value.close() else session = value
+        internal fun accept(value: CloudflareCertificateSession): Boolean = synchronized(lock) {
+            if (failed()) {
+                value.close()
+                return@synchronized false
+            }
+            session = value
+            true
         }
         internal fun emit(event: Event) {
             try {
@@ -140,7 +150,11 @@ internal class CloudflareAccountLogin private constructor(
         try {
             attempt.child = launch(attempt.ticket) { ticket, event ->
                 // Failed may precede launch return; mark the captured owner immediately.
-                if (event is CloudflareLoginProcess.Event.Failed) attempt.fail(Failure.PROCESS_FAILED, event.reason)
+                if (event is CloudflareLoginProcess.Event.Failed) {
+                    attempt.fail(Failure.PROCESS_FAILED, event.reason)
+                    // This callback runs before the child is killed on the failure path.
+                    runCatching { record(NamedLogin.ProcessFailure(event.reason)) }
+                }
                 worker.execute {
                     if (active.get() !== attempt || ticket != attempt.ticket || attempt.child !== event.child) return@execute
                     when (event) {
@@ -170,15 +184,35 @@ internal class CloudflareAccountLogin private constructor(
         if (child != null && !attempt.exited && !attempt.failed()) return
         attempt.cleanupStarted = true
         if (child != null && !child.reap(2000)) { retryCleanup(attempt); return }
+        if (child != null && !attempt.childReported) {
+            attempt.childReported = true
+            child.reapedExitCode()?.let { code -> runCatching { record(NamedLogin.ChildExit(code)) } }
+        }
         if (child != null && !attempt.parsed && !attempt.failed()) {
             attempt.parsed = true
-            try {
+            val result = try {
                 val bytes = child.readCertificate()
-                try { attempt.accept(CloudflareCertificateSession.parse(bytes)) }
+                try {
+                    if (attempt.accept(CloudflareCertificateSession.parse(bytes))) CertificateResult.ACCEPTED_IN_MEMORY
+                    else CertificateResult.CANCELLED
+                }
                 finally { bytes.fill(0) }
+            } catch (failure: CloudflareLoginProcess.CertificateReadException) {
+                attempt.fail(Failure.INVALID_CERTIFICATE)
+                failure.result
             } catch (failure: CloudflareFailure) {
-                attempt.fail(if (failure.kind == CloudflareFailure.Kind.UNSUPPORTED_REGION) Failure.UNSUPPORTED_REGION else Failure.INVALID_CERTIFICATE)
-            } catch (_: Exception) { attempt.fail(Failure.INVALID_CERTIFICATE) }
+                if (failure.kind == CloudflareFailure.Kind.UNSUPPORTED_REGION) {
+                    attempt.fail(Failure.UNSUPPORTED_REGION)
+                    CertificateResult.UNSUPPORTED_REGION
+                } else {
+                    attempt.fail(Failure.INVALID_CERTIFICATE)
+                    CertificateResult.INVALID
+                }
+            } catch (_: Exception) {
+                attempt.fail(Failure.INVALID_CERTIFICATE)
+                CertificateResult.INVALID
+            }
+            runCatching { record(NamedLogin.Certificate(result)) }
         }
         // No Ready or replacement admission until ALL owned resources are gone.
         if (child != null && !child.cleanup()) { retryCleanup(attempt); return }
@@ -210,6 +244,7 @@ internal class CloudflareAccountLogin private constructor(
         internal fun controlled(
             launch: (Long, (Long, CloudflareLoginProcess.Event) -> Unit) -> CloudflareLoginProcess.Child,
             post: (() -> Unit) -> Unit,
-        ) = CloudflareAccountLogin(launch, post)
+            record: (NamedLogin) -> Unit = {},
+        ) = CloudflareAccountLogin(launch, post, record)
     }
 }

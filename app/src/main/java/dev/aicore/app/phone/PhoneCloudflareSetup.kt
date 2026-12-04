@@ -6,6 +6,9 @@ import android.os.Handler
 import android.os.Looper
 import android.widget.LinearLayout
 import dev.aicore.app.R
+import dev.aicore.app.phone.TunnelIncidentLog.NamedLogin
+import dev.aicore.app.phone.TunnelIncidentLog.NamedLogin.ManagementOperation
+import dev.aicore.app.phone.TunnelIncidentLog.NamedLogin.ManagementResult
 import java.util.UUID
 import java.util.concurrent.ExecutorService
 import smallthingz.ui.components.NativeChoice
@@ -25,12 +28,14 @@ internal class PhoneCloudflareSetup internal constructor(
     private val journals: Journals,
     private val http: CloudflareManagementHttp,
     private val worker: ExecutorService,
+    private val record: (NamedLogin) -> Unit = {},
     private val post: (() -> Unit) -> Unit,
 ) : AutoCloseable {
     constructor(context: Context, loopbackOrigin: String) : this(
         CloudflareAccountLogin(context.applicationContext), loopbackOrigin, durableJournals(context),
         CloudflareManagementHttp(), newIdleSerialWorker(),
-        { work -> check(Handler(Looper.getMainLooper()).post(work)) },
+        record = { event -> TunnelIncidentLog.namedLogin(context.applicationContext, event) },
+        post = { work -> check(Handler(Looper.getMainLooper()).post(work)) },
     )
 
     internal enum class Phase { INTRO, LOGIN, CLEANING, LOADING, CHOOSING, PAGE_LOADING, INSPECTING, REVIEW, PREPARING, FAILED, READY, CLOSED }
@@ -147,14 +152,16 @@ internal class PhoneCloudflareSetup internal constructor(
                         phase = Phase.LOADING
                         refresh()
                         if (phase != Phase.LOADING || generation != ticket) return@begin
-                        dispatch(ticket, {
-                            val selection = client.certificateSelection(it)
+                        dispatch(ticket, { scope ->
+                            val selection = observeManagement(ManagementOperation.ZONE_DETAILS) {
+                                client.certificateSelection(scope)
+                            }
                             Catalogue(selection, client.suggestNewConnection(selection))
                         }) { value ->
                             catalogue = value
                             selected = null
                             phase = Phase.CHOOSING
-                            loadPage(1)
+                            loadPage(1, initialLogin = true, onFailure = ::readFailed)
                         }
                     }
                 }
@@ -222,9 +229,9 @@ internal class PhoneCloudflareSetup internal constructor(
         }
     }
 
-    internal fun loadPage(number: Int) = loadPage(number, ::readFailed)
+    internal fun loadPage(number: Int) = loadPage(number, onFailure = ::readFailed)
 
-    private fun loadPage(number: Int, onFailure: (Throwable) -> Unit) {
+    private fun loadPage(number: Int, initialLogin: Boolean = false, onFailure: (Throwable) -> Unit) {
         val value = catalogue ?: return
         val client = api ?: return
         if (!canChoose() || number !in 1..100) return
@@ -244,7 +251,8 @@ internal class PhoneCloudflareSetup internal constructor(
         refresh()
         if (!current()) return
         dispatch(ticket, { scope ->
-            val result = client.tunnelsPage(value.selection.account, number, scope)
+            fun readPage() = client.tunnelsPage(value.selection.account, number, scope)
+            val result = if (initialLogin) observeManagement(ManagementOperation.TUNNEL_LIST, ::readPage) else readPage()
             if (result.items.any { it.id in otherIds }) throw CloudflareFailure(CloudflareFailure.Kind.INVALID_RESPONSE)
             scope.check()
             result
@@ -394,6 +402,17 @@ internal class PhoneCloudflareSetup internal constructor(
             scope.cancel()
             if (generation == ticket && phase != Phase.CLOSED && admitted()) onFailure(failure)
         }
+    }
+
+    private fun <T> observeManagement(operation: ManagementOperation, read: () -> T): T {
+        val result = runCatching(read)
+        val event = when (val error = result.exceptionOrNull()) {
+            null -> NamedLogin.Management(operation, ManagementResult.OK)
+            is CloudflareFailure -> NamedLogin.Management(operation, ManagementResult.FAILED, error.kind, error.status)
+            else -> NamedLogin.Management(operation, ManagementResult.UNEXPECTED)
+        }
+        runCatching { record(event) }
+        return result.getOrThrow()
     }
 
     private fun messageFor(failure: CloudflareFailure): Int = when (failure.kind) {

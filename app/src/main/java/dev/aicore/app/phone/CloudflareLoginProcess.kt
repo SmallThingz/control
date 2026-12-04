@@ -5,6 +5,7 @@ import android.os.Process
 import android.os.SystemClock
 import android.os.UserManager
 import android.provider.Settings
+import dev.aicore.app.phone.TunnelIncidentLog.NamedLogin.CertificateResult
 import java.io.File
 import java.io.InputStream
 import java.io.IOException
@@ -12,6 +13,7 @@ import java.nio.ByteBuffer
 import java.nio.file.FileVisitResult
 import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
+import java.nio.file.NoSuchFileException
 import java.nio.file.Path
 import java.nio.file.SimpleFileVisitor
 import java.nio.file.StandardOpenOption.READ
@@ -31,6 +33,9 @@ internal object CloudflareLoginProcess {
         TIMEOUT, MONITOR_FAILED, OUTPUT_READ_FAILED, LINE_TOO_LONG, OUTPUT_LIMIT,
         INVALID_URL, CONFLICTING_URL, CALLBACK_FAILED,
     }
+
+    internal class CertificateReadException(val result: CertificateResult) :
+        IllegalStateException("Cloudflare login certificate unavailable")
 
     sealed class Event {
         abstract val child: Child
@@ -233,6 +238,12 @@ internal object CloudflareLoginProcess {
             } catch (_: Throwable) { return false }
         }
 
+        /** A terminated child can have an exit value even when the waiter already reported a timeout. */
+        internal fun reapedExitCode(): Int? {
+            if (!reaped) return null
+            return exitCode ?: runCatching { process.exitValue() }.getOrNull()
+        }
+
         /** Caller owns/wipes returned bytes. No imported session or certificate text is retained here. */
         fun readCertificate(): ByteArray = synchronized(files) {
             var bytes: ByteArray? = null
@@ -243,7 +254,8 @@ internal object CloudflareLoginProcess {
                 val home = directory.toPath()
                 val config = home.resolve(".cloudflared")
                 val certificate = config.resolve("cert.pem")
-                check(Files.isDirectory(home, NOFOLLOW_LINKS) && Files.isDirectory(config, NOFOLLOW_LINKS))
+                check(Files.isDirectory(home, NOFOLLOW_LINKS))
+                check(Files.readAttributes(config, BasicFileAttributes::class.java, NOFOLLOW_LINKS).isDirectory)
                 val attributes = Files.readAttributes(certificate, BasicFileAttributes::class.java, NOFOLLOW_LINKS)
                 check(attributes.isRegularFile && attributes.size() in 1..MAX_CERTIFICATE_BYTES.toLong())
                 Files.newByteChannel(certificate, setOf(READ, NOFOLLOW_LINKS)).use { channel ->
@@ -260,9 +272,10 @@ internal object CloudflareLoginProcess {
                 }
                 check(!cancelled && !failed && !cleanupStarted)
                 checkNotNull(bytes)
-            } catch (_: Throwable) {
+            } catch (failure: Throwable) {
                 bytes?.fill(0)
-                throw IllegalStateException("Cloudflare login certificate unavailable")
+                throw CertificateReadException(if (failure is NoSuchFileException) CertificateResult.MISSING
+                    else CertificateResult.UNREADABLE)
             }
         }
 

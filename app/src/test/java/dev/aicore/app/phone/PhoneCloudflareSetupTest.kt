@@ -9,6 +9,7 @@ import java.util.ArrayDeque
 import java.util.Base64
 import java.util.UUID
 import java.util.concurrent.AbstractExecutorService
+import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
@@ -89,12 +90,14 @@ class PhoneCloudflareSetupTest {
         var openedResume: CloudflareSetupJournalSnapshot? = null
         var historyReads = 0
         var history = listOfNotNull(pending)
+        var zoneStatus = 200
         var listStatus = 200
         var dnsId = DNS
         var metadata: ((Int) -> JSONObject)? = null
         var beforeResponse: ((Request) -> Unit)? = null
         val requests = mutableListOf<Pair<String, String>>()
         val requestUrls = mutableListOf<okhttp3.HttpUrl>()
+        val diagnostics = CopyOnWriteArrayList<String>()
         val host = Host()
         private val launched = CountDownLatch(1)
         private var loginRequested = false
@@ -110,7 +113,7 @@ class PhoneCloudflareSetupTest {
                     deliver()
                     if (terminal) loginTerminalDelivered = true
                 }
-            })
+            }, record = { diagnostics.add(it.message()) })
         private val http = CloudflareManagementHttp(OkHttpClient.Builder().addInterceptor { chain ->
             val request = chain.request()
             val path = request.url.encodedPath.removePrefix("/client/v4")
@@ -144,7 +147,12 @@ class PhoneCloudflareSetupTest {
             val isList = path == "/accounts/$ACCOUNT/cfd_tunnel"
             val envelope = if (isList && metadata != null) metadata!!.invoke(request.url.queryParameter("page")!!.toInt())
                 else JSONObject().put("success", true).put("result", value)
-            Response.Builder().request(request).protocol(Protocol.HTTP_1_1).code(if (isList) listStatus else 200).message("synthetic")
+            val status = when {
+                isList -> listStatus
+                path == "/zones/$ZONE" -> zoneStatus
+                else -> 200
+            }
+            Response.Builder().request(request).protocol(Protocol.HTTP_1_1).code(status).message("synthetic")
                 .body(envelope.toString().toResponseBody("application/json".toMediaType())).build()
         }.build())
         val setup = PhoneCloudflareSetup(login, SERVICE, journalsOverride ?: object : PhoneCloudflareSetup.Journals {
@@ -159,7 +167,7 @@ class PhoneCloudflareSetupTest {
                 else if (history.size >= 8) throw CloudflareSetupJournalCapacityException()
                 return journalSink
             }
-        }, http, worker) { main.add(it) }
+        }, http, worker, record = { diagnostics.add(it.message()) }) { main.add(it) }
         var attachment = setup.attachHost(host)
 
         fun begin() {
@@ -251,6 +259,52 @@ class PhoneCloudflareSetupTest {
             while (true) (main.poll() ?: break).invoke()
             assertFalse(process.isAlive)
             assertTrue(worker.isTerminated)
+        }
+    }
+
+    @Test fun namedLoginDiagnosticsDistinguishChildExitAndCertificateFailures() {
+        for ((code, certificate) in listOf(23 to null, 0 to null, 0 to "invalid-certificate-canary")) {
+            Fixture().use { f ->
+                f.begin()
+                if (certificate != null) {
+                    val config = f.home.resolve(".cloudflared").also { check(it.mkdir()) }
+                    config.resolve("cert.pem").writeText(certificate)
+                }
+                f.process.finish(code)
+                f.until { f.setup.phase == PhoneCloudflareSetup.Phase.FAILED }
+                val expected = mutableListOf("stage=named-login-child-exit exit_code=$code")
+                if (code == 0) {
+                    val result = if (certificate == null) "missing" else "invalid"
+                    expected += "stage=named-login-certificate result=$result"
+                }
+                assertEquals(expected, f.diagnostics)
+                assertTrue(f.requests.isEmpty())
+                assertFalse(f.home.exists())
+            }
+        }
+    }
+
+    @Test fun namedLoginDiagnosticsDistinguishZoneAndInitialTunnelListUnauthorized() {
+        for (zoneDenied in listOf(true, false)) {
+            Fixture().use { f ->
+                if (zoneDenied) f.zoneStatus = 401 else f.listStatus = 401
+                f.begin(); f.finishLogin(); f.worker.runNext()
+                if (!zoneDenied) {
+                    f.until { f.setup.phase == PhoneCloudflareSetup.Phase.PAGE_LOADING }
+                    f.worker.runNext()
+                }
+                f.until { f.setup.phase == PhoneCloudflareSetup.Phase.FAILED }
+                val expected = mutableListOf(
+                    "stage=named-login-child-exit exit_code=0",
+                    "stage=named-login-certificate result=accepted_in_memory",
+                )
+                if (!zoneDenied) expected += "stage=named-login-management operation=zone_details result=ok"
+                val operation = if (zoneDenied) "zone_details" else "tunnel_list"
+                expected += "stage=named-login-management operation=$operation result=failed failure=login_required http_status=401"
+                assertEquals(expected, f.diagnostics)
+                assertEquals(if (zoneDenied) 1 else 2, f.requests.size)
+                assertEquals(0, f.journalOpens)
+            }
         }
     }
 

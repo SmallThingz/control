@@ -39,6 +39,7 @@ class CloudflareAccountLoginTest {
         val process = FakeProcess(input)
         val posted = LinkedBlockingQueue<() -> Unit>()
         val events = CopyOnWriteArrayList<CloudflareAccountLogin.Event>()
+        val diagnostics = CopyOnWriteArrayList<Pair<String, Boolean>>()
         val failedEntered = CountDownLatch(1)
         val browserObserved = CountDownLatch(1)
         val exitedObserved = CountDownLatch(1)
@@ -54,7 +55,7 @@ class CloudflareAccountLoginTest {
                 }
                 event(value, notification)
             }, { process }).also { child = it; launched.countDown() }
-        }, post = { posted.add(it) })
+        }, post = { posted.add(it) }, record = { diagnostics.add(it.message() to process.isAlive) })
         lateinit var attempt: CloudflareAccountLogin.Attempt
         fun begin() {
             attempt = login.begin(17) { ticket, event ->
@@ -125,6 +126,33 @@ class CloudflareAccountLoginTest {
         assertTrue(f.events.none { it is CloudflareAccountLogin.Event.OpenBrowser || it is CloudflareAccountLogin.Event.Ready })
         assertEquals(CloudflareAccountLogin.Failure.CANCELLED, (f.events.last() as CloudflareAccountLogin.Event.Failed).reason)
         assertNull(f.attempt.takeSession()); assertFalse(f.home.exists())
+    }
+
+    @Test fun firstMonitorFailureIsRecordedBeforeItsCleanupExit() {
+        val failRead = CountDownLatch(1)
+        val first = ByteArrayInputStream((url() + "\n").toByteArray())
+        val input = object : InputStream() {
+            override fun read(): Int = error("buffered read required")
+            override fun read(bytes: ByteArray, offset: Int, length: Int): Int {
+                val count = first.read(bytes, offset, length)
+                if (count >= 0) return count
+                check(failRead.await(5, TimeUnit.SECONDS))
+                throw IOException("synthetic private data canary")
+            }
+        }
+        Fixture(input).use { f ->
+            f.begin(); await(f.launched); await(f.browserObserved)
+            assertTrue(f.deliver())
+            failRead.countDown()
+            f.until { f.events.any { it is CloudflareAccountLogin.Event.Failed } }
+            val failed = f.events.filterIsInstance<CloudflareAccountLogin.Event.Failed>().single()
+            assertEquals(CloudflareAccountLogin.Failure.PROCESS_FAILED, failed.reason)
+            assertEquals(CloudflareLoginProcess.Failure.OUTPUT_READ_FAILED, failed.processFailure)
+            assertEquals(listOf(
+                "stage=named-login-process-failure failure=output_read_failed" to true,
+                "stage=named-login-child-exit exit_code=137" to false,
+            ), f.diagnostics)
+        }
     }
 
     @Test fun queuedBrowserAfterExitIsSuppressedAndCancelDiscardsUnclaimedReady() = Fixture().use { f ->
