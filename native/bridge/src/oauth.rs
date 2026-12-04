@@ -105,6 +105,8 @@ pub struct OAuthState {
     durable: DurableStore,
     clients: ClientResolver,
     authority: Option<Arc<crate::pending_oauth::Authority>>,
+    #[cfg(test)]
+    approval_rejections: Mutex<Vec<ApprovalRejection>>,
 }
 pub(crate) fn generation_client_id(generation: &str) -> String {
     let mut hash = Sha256::new();
@@ -185,6 +187,8 @@ impl OAuthState {
             clients,
             authority,
             manual_client_id,
+            #[cfg(test)]
+            approval_rejections: Mutex::new(Vec::new()),
         }))
     }
     fn resource(&self) -> String {
@@ -399,40 +403,124 @@ struct Approval {
     #[serde(default)]
     owner_key: String,
 }
+
+#[derive(Clone, Copy)]
+enum ApprovalRejection {
+    ApprovalAdmissionClosed,
+    CookieMismatch,
+    OriginMissingOrInvalid,
+    OriginNull,
+    OriginMismatch,
+    AttendedPendingMissingOrExpired,
+    AttendedConsentMissing,
+    AttendedSessionMismatch,
+    TransactionMissingOrExpired,
+    OwnerKeyRejected,
+}
+
+impl ApprovalRejection {
+    #[cfg(any(target_os = "android", test))]
+    fn message(self) -> &'static core::ffi::CStr {
+        match self {
+            Self::ApprovalAdmissionClosed => c"approval_admission_closed",
+            Self::CookieMismatch => c"cookie_mismatch",
+            Self::OriginMissingOrInvalid => c"origin_missing_or_invalid",
+            Self::OriginNull => c"origin_null",
+            Self::OriginMismatch => c"origin_mismatch",
+            Self::AttendedPendingMissingOrExpired => c"attended_pending_missing_or_expired",
+            Self::AttendedConsentMissing => c"attended_consent_missing",
+            Self::AttendedSessionMismatch => c"attended_session_mismatch",
+            Self::TransactionMissingOrExpired => c"transaction_missing_or_expired",
+            Self::OwnerKeyRejected => c"owner_key_rejected",
+        }
+    }
+}
+
+#[cfg(target_os = "android")]
+#[link(name = "log")]
+unsafe extern "C" {
+    fn __android_log_write(
+        priority: core::ffi::c_int,
+        tag: *const core::ffi::c_char,
+        text: *const core::ffi::c_char,
+    ) -> core::ffi::c_int;
+}
+
+impl OAuthState {
+    fn record_approval_rejection(&self, rejection: ApprovalRejection) {
+        #[cfg(target_os = "android")]
+        {
+            const ANDROID_LOG_WARN: core::ffi::c_int = 5;
+            // Both pointers are NUL-terminated static strings. Delivery is best-effort.
+            let _ = unsafe {
+                __android_log_write(ANDROID_LOG_WARN, c"ControlOAuthApprove".as_ptr(), rejection.message().as_ptr())
+            };
+        }
+        #[cfg(test)]
+        if let Ok(mut rejections) = self.approval_rejections.lock() {
+            rejections.push(rejection);
+        }
+        #[cfg(not(any(target_os = "android", test)))]
+        let _ = rejection;
+    }
+
+    #[cfg(test)]
+    pub(crate) fn take_approval_rejections(&self) -> Vec<&'static core::ffi::CStr> {
+        std::mem::take(&mut *self.approval_rejections.lock().unwrap())
+            .into_iter().map(ApprovalRejection::message).collect()
+    }
+}
+
 async fn approve(
     State(s): State<Arc<OAuthState>>,
     headers: HeaderMap,
     Form(p): Form<Approval>,
 ) -> Response {
-    let _admission = match s.admit() { Ok(guard) => guard, Err(response) => return response };
+    let _admission = match s.admit() {
+        Ok(guard) => guard,
+        Err(response) => {
+            s.record_approval_rejection(ApprovalRejection::ApprovalAdmissionClosed);
+            return response;
+        }
+    };
     if cookie(&headers) != Some(p.transaction.as_str()) {
         tracing::warn!(target: "remote_control::oauth", reason = "cookie_mismatch", "OAuth approval rejected");
+        s.record_approval_rejection(ApprovalRejection::CookieMismatch);
         if s.authority.is_some() { return attended::stale_page(&headers); }
         return error("invalid_request");
     }
     let origin = headers.get(header::ORIGIN).and_then(|v| v.to_str().ok());
     if origin != Some(s.config.public_origin.as_str()) {
-        let reason = match origin {
-            None => "origin_missing_or_invalid",
-            Some("null") => "origin_null",
-            Some(_) => "origin_mismatch",
+        let (reason, rejection) = match origin {
+            None => ("origin_missing_or_invalid", ApprovalRejection::OriginMissingOrInvalid),
+            Some("null") => ("origin_null", ApprovalRejection::OriginNull),
+            Some(_) => ("origin_mismatch", ApprovalRejection::OriginMismatch),
         };
         tracing::warn!(target: "remote_control::oauth", reason, "OAuth approval rejected");
+        s.record_approval_rejection(rejection);
         return error("invalid_request");
     }
     let mut store = s.store.lock().unwrap();
     store.prune();
     if let Some(authority) = &s.authority {
-        let Some(grant) = store.pending.get(&p.transaction) else { return attended::stale_page(&headers); };
-        let Some(consent) = &grant.consent else { return error("invalid_request"); };
+        let Some(grant) = store.pending.get(&p.transaction) else {
+            s.record_approval_rejection(ApprovalRejection::AttendedPendingMissingOrExpired);
+            return attended::stale_page(&headers);
+        };
+        let Some(consent) = &grant.consent else {
+            s.record_approval_rejection(ApprovalRejection::AttendedConsentMissing);
+            return error("invalid_request");
+        };
         if authority.session().as_deref() != Some(consent.session.as_str()) {
             store.pending.remove(&p.transaction);
+            s.record_approval_rejection(ApprovalRejection::AttendedSessionMismatch);
             return error("access_denied");
         }
         if consent.decision.is_none() { return attended::page(&p.transaction); }
     }
     let Some(mut grant) = store.pending.remove(&p.transaction) else {
         tracing::warn!(target: "remote_control::oauth", reason = "transaction_missing_or_expired", "OAuth approval rejected");
+        s.record_approval_rejection(ApprovalRejection::TransactionMissingOrExpired);
         return error("invalid_request");
     };
     if grant.consent.as_ref().is_some_and(|consent| consent.decision == Some(false)) {
@@ -440,6 +528,7 @@ async fn approve(
     }
     if s.authority.is_none() && !equal(&digest(&p.owner_key), &s.owner_hash) {
         tracing::warn!(target: "remote_control::oauth", reason = "owner_key_rejected", "OAuth approval rejected");
+        s.record_approval_rejection(ApprovalRejection::OwnerKeyRejected);
         return (
             StatusCode::UNAUTHORIZED,
             "Owner key rejected. Return to ChatGPT and connect again.",

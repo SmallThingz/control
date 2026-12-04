@@ -189,6 +189,77 @@ async fn superseded_approval_tab_can_recover_without_replacing_the_current_cooki
 }
 
 #[tokio::test]
+async fn approval_rejections_report_fixed_reasons_without_changing_responses() {
+    use axum::http::HeaderValue;
+
+    let (_root, gate) = fixture();
+    assert_eq!(activate(&gate), Activation::Ready);
+    let (session, consent) = authorize(&gate).await;
+    let tx = consent["transaction"].as_str().unwrap();
+    let capability = consent["capability"].as_str().unwrap();
+    let lease = gate.lease();
+    let oauth = gate.oauth(&lease.native_lease, lease.generation).unwrap();
+    let cookie_canary = "synthetic-cookie-canary";
+    let stale_canary = "synthetic-stale-transaction-canary";
+    let foreign_origin = "https://synthetic-origin-canary.invalid";
+    let exact_origin = || Some(HeaderValue::from_static(ORIGIN));
+    let cases = [
+        ("text/html", tx, cookie_canary, Some(HeaderValue::from_static(foreign_origin)), c"cookie_mismatch", true),
+        ("application/json", tx, cookie_canary, exact_origin(), c"cookie_mismatch", false),
+        ("text/html", tx, tx, None, c"origin_missing_or_invalid", false),
+        ("text/html", tx, tx, Some(HeaderValue::from_bytes(b"\xff").unwrap()), c"origin_missing_or_invalid", false),
+        ("text/html", tx, tx, Some(HeaderValue::from_static("null")), c"origin_null", false),
+        ("text/html", tx, tx, Some(HeaderValue::from_static(foreign_origin)), c"origin_mismatch", false),
+        ("text/html", stale_canary, stale_canary, exact_origin(), c"attended_pending_missing_or_expired", true),
+        ("application/json", stale_canary, stale_canary, exact_origin(), c"attended_pending_missing_or_expired", false),
+    ];
+    for (accept, submitted, browser_cookie, origin, reason, html) in cases {
+        let mut request = Request::post("/oauth/approve")
+            .header(header::ACCEPT, accept)
+            .header(header::COOKIE, format!("__Host-rc-login={browser_cookie}"))
+            .header(header::HOST, "127.0.0.1:28766")
+            .header(header::CONTENT_TYPE, "application/x-www-form-urlencoded");
+        if let Some(origin) = origin {
+            request = request.header(header::ORIGIN, origin);
+        }
+        let request = request.body(Body::from(format!("transaction={submitted}"))).unwrap();
+        let response = gate.public_router().oneshot(request).await.unwrap();
+        assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+        assert!(!response.headers().contains_key(header::SET_COOKIE));
+        assert!(!response.headers().contains_key(header::LOCATION));
+        let content_type = response.headers()[header::CONTENT_TYPE].to_str().unwrap();
+        assert_eq!(content_type.split(';').next().unwrap(), if html { "text/html" } else { "application/json" });
+        let body = to_bytes(response.into_body(), 16384).await.unwrap();
+        if html {
+            let page = std::str::from_utf8(&body).unwrap();
+            assert!(page.contains("This tab is out of date"));
+            assert!(!page.contains(tx));
+            assert!(!page.contains(stale_canary));
+        } else {
+            assert_eq!(serde_json::from_slice::<serde_json::Value>(&body).unwrap(), serde_json::json!({"error":"invalid_request"}));
+        }
+        assert_eq!(oauth.take_approval_rejections(), vec![reason]);
+    }
+
+    let waiting = approve_browser(&gate, tx).await;
+    assert_eq!(waiting.status(), StatusCode::OK);
+    let waiting_body = to_bytes(waiting.into_body(), 16384).await.unwrap();
+    assert!(std::str::from_utf8(&waiting_body).unwrap().contains("Approve on your phone"));
+    assert!(oauth.take_approval_rejections().is_empty());
+
+    assert!(oauth.decide_consent(&session, tx, capability, true));
+    let approved = approve_browser(&gate, tx).await;
+    assert_eq!(approved.status(), StatusCode::SEE_OTHER);
+    let location = url::Url::parse(approved.headers()[header::LOCATION].to_str().unwrap()).unwrap();
+    assert_eq!(location.origin().ascii_serialization(), "https://chatgpt.com");
+    assert_eq!(location.path(), "/connector_platform_oauth_redirect");
+    assert!(location.query_pairs().any(|(name, value)| name == "state" && value == "browser-state"));
+    assert!(location.query_pairs().any(|(name, value)| name == "iss" && value == ORIGIN));
+    assert!(location.query_pairs().any(|(name, value)| name == "code" && !value.is_empty()));
+    assert!(oauth.take_approval_rejections().is_empty());
+}
+
+#[tokio::test]
 async fn consent_is_session_bound_once_only_and_browser_still_requires_decision() {
     let (_root, gate) = fixture();
     assert_eq!(activate(&gate), Activation::Ready);
