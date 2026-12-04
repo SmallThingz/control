@@ -107,6 +107,8 @@ pub struct OAuthState {
     authority: Option<Arc<crate::pending_oauth::Authority>>,
     #[cfg(test)]
     approval_rejections: Mutex<Vec<ApprovalRejection>>,
+    #[cfg(test)]
+    origin_null_contexts: Mutex<Vec<OriginNullContext>>,
 }
 pub(crate) fn generation_client_id(generation: &str) -> String {
     let mut hash = Sha256::new();
@@ -189,6 +191,8 @@ impl OAuthState {
             manual_client_id,
             #[cfg(test)]
             approval_rejections: Mutex::new(Vec::new()),
+            #[cfg(test)]
+            origin_null_contexts: Mutex::new(Vec::new()),
         }))
     }
     fn resource(&self) -> String {
@@ -446,16 +450,20 @@ unsafe extern "C" {
     ) -> core::ffi::c_int;
 }
 
+#[cfg(target_os = "android")]
+fn write_approval_warning(tag: &'static core::ffi::CStr, message: &'static core::ffi::CStr) {
+    const ANDROID_LOG_WARN: core::ffi::c_int = 5;
+    // Both pointers are NUL-terminated static strings. Delivery is best-effort.
+    let _ = unsafe { __android_log_write(ANDROID_LOG_WARN, tag.as_ptr(), message.as_ptr()) };
+}
+
+#[cfg(any(target_os = "android", test))]
+type OriginNullContext = [&'static core::ffi::CStr; 3];
+
 impl OAuthState {
     fn record_approval_rejection(&self, rejection: ApprovalRejection) {
         #[cfg(target_os = "android")]
-        {
-            const ANDROID_LOG_WARN: core::ffi::c_int = 5;
-            // Both pointers are NUL-terminated static strings. Delivery is best-effort.
-            let _ = unsafe {
-                __android_log_write(ANDROID_LOG_WARN, c"ControlOAuthApprove".as_ptr(), rejection.message().as_ptr())
-            };
-        }
+        write_approval_warning(c"ControlOAuthApprove", rejection.message());
         #[cfg(test)]
         if let Ok(mut rejections) = self.approval_rejections.lock() {
             rejections.push(rejection);
@@ -464,10 +472,55 @@ impl OAuthState {
         let _ = rejection;
     }
 
+    #[cfg(any(target_os = "android", test))]
+    fn record_origin_null_context(&self, headers: &HeaderMap) {
+        // Origin:null already matched the first HeaderMap value. This is app-observed
+        // multiplicity; earlier HTTP hops may have normalized the request.
+        let origin_count = if headers.get_all(header::ORIGIN).iter().nth(1).is_some() {
+            c"origin_headers_multiple"
+        } else {
+            c"origin_headers_one"
+        };
+        let sites = headers.get_all("sec-fetch-site");
+        let mut sites = sites.iter();
+        let site = match (sites.next().map(HeaderValue::as_bytes), sites.next()) {
+            (None, _) => c"fetch_site_absent",
+            (Some(b"same-origin"), None) => c"fetch_site_same_origin",
+            (Some(b"same-site"), None) => c"fetch_site_same_site",
+            (Some(b"cross-site"), None) => c"fetch_site_cross_site",
+            (Some(b"none"), None) => c"fetch_site_none",
+            _ => c"fetch_site_other_or_repeated",
+        };
+        let expected = self.config.public_origin.as_bytes();
+        let referers = headers.get_all(header::REFERER);
+        let mut referers = referers.iter();
+        let referer = match (referers.next().map(HeaderValue::as_bytes), referers.next()) {
+            (None, _) => c"referer_absent",
+            (Some(value), None) if value == expected || value.split_last() == Some((&b'/', expected)) => {
+                c"referer_expected_origin"
+            }
+            _ => c"referer_other_or_repeated",
+        };
+        let context: OriginNullContext = [origin_count, site, referer];
+        #[cfg(target_os = "android")]
+        for message in context {
+            write_approval_warning(c"ControlOAuthContext", message);
+        }
+        #[cfg(test)]
+        if let Ok(mut contexts) = self.origin_null_contexts.lock() {
+            contexts.push(context);
+        }
+    }
+
     #[cfg(test)]
     pub(crate) fn take_approval_rejections(&self) -> Vec<&'static core::ffi::CStr> {
         std::mem::take(&mut *self.approval_rejections.lock().unwrap())
             .into_iter().map(ApprovalRejection::message).collect()
+    }
+
+    #[cfg(test)]
+    pub(crate) fn take_origin_null_contexts(&self) -> Vec<OriginNullContext> {
+        std::mem::take(&mut *self.origin_null_contexts.lock().unwrap())
     }
 }
 
@@ -498,6 +551,10 @@ async fn approve(
         };
         tracing::warn!(target: "remote_control::oauth", reason, "OAuth approval rejected");
         s.record_approval_rejection(rejection);
+        #[cfg(any(target_os = "android", test))]
+        if matches!(rejection, ApprovalRejection::OriginNull) && s.authority.is_some() {
+            s.record_origin_null_context(&headers);
+        }
         return error("invalid_request");
     }
     let mut store = s.store.lock().unwrap();

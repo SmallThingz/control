@@ -260,6 +260,90 @@ async fn approval_rejections_report_fixed_reasons_without_changing_responses() {
 }
 
 #[tokio::test]
+async fn attended_null_origin_reports_only_fixed_request_context() {
+    async fn assert_invalid_request(response: Response) {
+        assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+        assert!(!response.headers().contains_key(header::SET_COOKIE));
+        assert!(!response.headers().contains_key(header::LOCATION));
+        let body = to_bytes(response.into_body(), 16384).await.unwrap();
+        assert_eq!(serde_json::from_slice::<serde_json::Value>(&body).unwrap(), serde_json::json!({"error":"invalid_request"}));
+    }
+
+    let (_root, gate) = fixture();
+    assert_eq!(activate(&gate), Activation::Ready);
+    let (_, consent) = authorize(&gate).await;
+    let tx = consent["transaction"].as_str().unwrap();
+    let lease = gate.lease();
+    let oauth = gate.oauth(&lease.native_lease, lease.generation).unwrap();
+    let request = |cookie: &str, origin: &str| {
+        Request::post("/oauth/approve")
+            .header(header::ACCEPT, "application/json")
+            .header(header::COOKIE, format!("__Host-rc-login={cookie}"))
+            .header(header::ORIGIN, origin)
+            .header(header::CONTENT_TYPE, "application/x-www-form-urlencoded")
+            .body(Body::from(format!("transaction={tx}"))).unwrap()
+    };
+
+    let origin_slash = format!("{ORIGIN}/");
+    let referer_canary = format!("{ORIGIN}/private-page-canary?private-query-canary");
+    let cases: &[(&[&str], &[&str], bool, [&core::ffi::CStr; 3])] = &[
+        (&[], &[], false, [c"origin_headers_one", c"fetch_site_absent", c"referer_absent"]),
+        (&["same-origin"], &[ORIGIN], false,
+            [c"origin_headers_one", c"fetch_site_same_origin", c"referer_expected_origin"]),
+        (&["same-site"], &[origin_slash.as_str()], false,
+            [c"origin_headers_one", c"fetch_site_same_site", c"referer_expected_origin"]),
+        (&["cross-site"], &[referer_canary.as_str()], false,
+            [c"origin_headers_one", c"fetch_site_cross_site", c"referer_other_or_repeated"]),
+        (&["none"], &[], true, [c"origin_headers_multiple", c"fetch_site_none", c"referer_absent"]),
+        (&["same-origin", "same-origin"], &[ORIGIN, ORIGIN], false,
+            [c"origin_headers_one", c"fetch_site_other_or_repeated", c"referer_other_or_repeated"]),
+        (&["SAME-ORIGIN"], &["https://phone.example.com.private-referrer-canary.invalid/"], false,
+            [c"origin_headers_one", c"fetch_site_other_or_repeated", c"referer_other_or_repeated"]),
+        (&["private-fetch-site-canary"], &[], false,
+            [c"origin_headers_one", c"fetch_site_other_or_repeated", c"referer_absent"]),
+    ];
+    for &(sites, referers, repeat_origin, expected) in cases {
+        let mut post = request(tx, "null");
+        let headers = post.headers_mut();
+        if repeat_origin {
+            headers.append(header::ORIGIN, header::HeaderValue::from_static(ORIGIN));
+        }
+        for &site in sites {
+            headers.append("sec-fetch-site", site.parse().unwrap());
+        }
+        for &referer in referers {
+            headers.append(header::REFERER, referer.parse().unwrap());
+        }
+        assert_invalid_request(gate.public_router().oneshot(post).await.unwrap()).await;
+        assert_eq!(oauth.take_approval_rejections(), vec![c"origin_null"]);
+        assert_eq!(oauth.take_origin_null_contexts(), vec![expected]);
+    }
+
+    for (cookie, origin, reason) in [
+        ("wrong-cookie-canary", "null", c"cookie_mismatch"),
+        (tx, "https://wrong-origin-canary.invalid", c"origin_mismatch"),
+    ] {
+        let response = gate.public_router().oneshot(request(cookie, origin)).await.unwrap();
+        assert_invalid_request(response).await;
+        assert_eq!(oauth.take_approval_rejections(), vec![reason]);
+        assert!(oauth.take_origin_null_contexts().is_empty());
+    }
+    assert_eq!(approve_browser(&gate, tx).await.status(), StatusCode::OK);
+    assert!(oauth.take_approval_rejections().is_empty());
+    assert!(oauth.take_origin_null_contexts().is_empty());
+
+    let (_legacy_root, legacy_gate) = fixture();
+    let legacy = OAuthState::new_fixture(OAuthConfig {
+        public_origin: ORIGIN.into(),
+        owner_key_file: legacy_gate.config.owner_key_file.clone(),
+        token_state_file: Some(legacy_gate.config.token_state_file.clone()),
+    }, KEY.into()).unwrap();
+    assert_invalid_request(legacy.routes().oneshot(request(tx, "null")).await.unwrap()).await;
+    assert_eq!(legacy.take_approval_rejections(), vec![c"origin_null"]);
+    assert!(legacy.take_origin_null_contexts().is_empty());
+}
+
+#[tokio::test]
 async fn consent_is_session_bound_once_only_and_browser_still_requires_decision() {
     let (_root, gate) = fixture();
     assert_eq!(activate(&gate), Activation::Ready);
