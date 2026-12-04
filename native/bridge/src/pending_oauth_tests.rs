@@ -7,6 +7,7 @@ const KEY: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 const GENERATION: &str = "00000000-0000-4000-8000-000000000001";
 const MANUAL_CLIENT: &str = "control-4c6d9f34055f88a0f6201bb2921f5148410c9b88aa77b4eb54080bafe2eb9edf";
 const CIMD_CLIENT: &str = "https://chatgpt.com/oauth/client.json";
+const ATTENDED_BROWSER_TYPE: &str = "application/vnd.control.oauth-approval+json";
 
 pub(crate) fn fixture() -> (tempfile::TempDir, Arc<PendingOAuthGate>) {
     let root = tempfile::tempdir().unwrap();
@@ -115,10 +116,14 @@ fn connect(gate: &PendingOAuthGate) -> String {
         .unwrap()["session"].as_str().unwrap().into()
 }
 async fn open_approval_tab(gate: &Arc<PendingOAuthGate>) -> Response {
+    open_approval_tab_at(gate, ORIGIN).await
+}
+async fn open_approval_tab_at(gate: &Arc<PendingOAuthGate>, origin: &str) -> Response {
+    let resource = format!("{origin}/mcp");
     let query = url::form_urlencoded::Serializer::new(String::new()).extend_pairs([
         ("client_id", MANUAL_CLIENT), ("redirect_uri", "https://chatgpt.com/connector_platform_oauth_redirect"),
         ("response_type", "code"), ("code_challenge", "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"),
-        ("code_challenge_method", "S256"), ("state", "browser-state"), ("resource", "https://phone.example.com/mcp"),
+        ("code_challenge_method", "S256"), ("state", "browser-state"), ("resource", &resource),
     ]).finish();
     call(&gate.public_router(), Method::GET, &format!("/oauth/authorize?{query}")).await
 }
@@ -141,6 +146,154 @@ async fn approve_browser(gate: &Arc<PendingOAuthGate>, tx: &str) -> Response {
         .header(header::COOKIE, format!("__Host-rc-login={tx}"))
         .header(header::ORIGIN, ORIGIN)
         .body(Body::from(format!("transaction={tx}"))).unwrap()).await.unwrap()
+}
+
+#[tokio::test]
+async fn attended_page_pins_the_rendered_script_and_exact_approval_endpoint() {
+    use base64::{Engine as _, engine::general_purpose::STANDARD};
+    use sha2::{Digest, Sha256};
+
+    let (_root, gate) = fixture();
+    assert_eq!(activate(&gate), Activation::Ready);
+    connect(&gate);
+    let response = open_approval_tab(&gate).await;
+    assert_eq!(response.status(), StatusCode::OK);
+    assert_eq!(response.headers()[header::CACHE_CONTROL], "no-store");
+    assert_eq!(response.headers()[header::REFERRER_POLICY], "strict-origin");
+    let policy = response.headers()[header::CONTENT_SECURITY_POLICY].to_str().unwrap().to_owned();
+    let body = to_bytes(response.into_body(), 16384).await.unwrap();
+    let html = std::str::from_utf8(&body).unwrap();
+    let script = html.split_once("<script>").unwrap().1.split_once("</script>").unwrap().0;
+    assert_eq!(script, include_str!("oauth_attended_continue.js"));
+    let hash = STANDARD.encode(Sha256::digest(script.as_bytes()));
+    assert_eq!(policy, format!(concat!(
+        "default-src 'none'; form-action 'self' https://chatgpt.com/connector_platform_oauth_redirect; ",
+        "frame-ancestors 'none'; base-uri 'none'; script-src 'sha256-{}'; connect-src {}/oauth/approve",
+    ), hash, ORIGIN));
+    assert!(html.contains(r#"method="post" action="/oauth/approve""#));
+    assert!(html.contains(r#"<button type="submit">Continue</button>"#));
+}
+
+#[tokio::test]
+async fn attended_negotiated_results_require_cookie_origin_and_phone_decision() {
+    for allow in [true, false] {
+        let (_root, gate) = fixture();
+        assert_eq!(activate(&gate), Activation::Ready);
+        let (session, consent) = authorize(&gate).await;
+        let tx = consent["transaction"].as_str().unwrap();
+        let capability = consent["capability"].as_str().unwrap();
+        let lease = gate.lease();
+        let oauth = gate.oauth(&lease.native_lease, lease.generation).unwrap();
+        let app = gate.public_router();
+        let submit = |origin: &str, cookie_tx: &str, accept: &[&str]| {
+            let mut request = Request::post("/oauth/approve")
+                .header(header::CONTENT_TYPE, "application/x-www-form-urlencoded")
+                .header(header::COOKIE, format!("__Host-rc-login={cookie_tx}"))
+                .header(header::ORIGIN, origin);
+            for value in accept {
+                request = request.header(header::ACCEPT, *value);
+            }
+            app.clone().oneshot(request.body(Body::from(format!("transaction={tx}"))).unwrap())
+        };
+        let exact_accept = [ATTENDED_BROWSER_TYPE];
+        for duplicate_accept in [
+            [ATTENDED_BROWSER_TYPE, "text/html"],
+            ["text/html", ATTENDED_BROWSER_TYPE],
+            [ATTENDED_BROWSER_TYPE, ATTENDED_BROWSER_TYPE],
+        ] {
+            let legacy = submit(ORIGIN, tx, &duplicate_accept).await.unwrap();
+            assert_eq!(legacy.status(), StatusCode::OK);
+            assert!(legacy.headers()[header::CONTENT_TYPE].to_str().unwrap().starts_with("text/html"));
+            assert!(!legacy.headers().contains_key(header::LOCATION));
+            assert!(!legacy.headers().contains_key(header::SET_COOKIE));
+        }
+        let pending = submit(ORIGIN, tx, &exact_accept).await.unwrap();
+        assert_eq!(pending.status(), StatusCode::OK);
+        assert_eq!(pending.headers()[header::CONTENT_TYPE], ATTENDED_BROWSER_TYPE);
+        assert_eq!(pending.headers()[header::CACHE_CONTROL], "no-store");
+        assert!(!pending.headers().contains_key(header::SET_COOKIE));
+        assert!(!pending.headers().contains_key(header::LOCATION));
+        assert_eq!(
+            serde_json::from_slice::<serde_json::Value>(&to_bytes(pending.into_body(), 16384).await.unwrap()).unwrap(),
+            serde_json::json!({"status": "pending"}),
+        );
+        assert!(oauth.decide_consent(&session, tx, capability, allow));
+
+        for (origin, cookie_tx) in [("null", tx), ("https://foreign.invalid", tx), (ORIGIN, "other-tab")] {
+            let rejected = submit(origin, cookie_tx, &exact_accept).await.unwrap();
+            assert_eq!(rejected.status(), StatusCode::BAD_REQUEST);
+            assert_ne!(rejected.headers()[header::CONTENT_TYPE], ATTENDED_BROWSER_TYPE);
+            assert!(!rejected.headers().contains_key(header::LOCATION));
+            assert!(!rejected.headers().contains_key(header::SET_COOKIE));
+        }
+
+        let completed = submit(ORIGIN, tx, &exact_accept).await.unwrap();
+        assert_eq!(completed.status(), StatusCode::OK);
+        assert_eq!(completed.headers()[header::CONTENT_TYPE], ATTENDED_BROWSER_TYPE);
+        assert_eq!(completed.headers()[header::CACHE_CONTROL], "no-store");
+        assert_eq!(completed.headers()[header::SET_COOKIE], "__Host-rc-login=; Secure; HttpOnly; SameSite=Lax; Path=/; Max-Age=0");
+        assert!(!completed.headers().contains_key(header::LOCATION));
+        assert!(!completed.headers().contains_key(header::ACCESS_CONTROL_ALLOW_ORIGIN));
+        let body = to_bytes(completed.into_body(), 16384).await.unwrap();
+        let result: serde_json::Value = serde_json::from_slice(&body).unwrap();
+        assert_eq!(result["status"], if allow { "allow" } else { "deny" });
+        let mut callback = url::Url::parse(result["callback"].as_str().unwrap()).unwrap();
+        let pairs: Vec<_> = callback.query_pairs().into_owned().collect();
+        assert_eq!(pairs.len(), 3);
+        if allow {
+            assert_eq!(pairs[0].0, "code");
+            assert_eq!(pairs[0].1.len(), 43);
+        } else {
+            assert_eq!((pairs[0].0.as_str(), pairs[0].1.as_str()), ("error", "access_denied"));
+        }
+        assert_eq!((pairs[1].0.as_str(), pairs[1].1.as_str()), ("state", "browser-state"));
+        assert_eq!((pairs[2].0.as_str(), pairs[2].1.as_str()), ("iss", ORIGIN));
+        assert!(callback.fragment().is_none());
+        callback.set_query(None);
+        assert_eq!(callback.as_str(), "https://chatgpt.com/connector_platform_oauth_redirect");
+        assert_eq!(submit(ORIGIN, tx, &exact_accept).await.unwrap().status(), StatusCode::BAD_REQUEST);
+    }
+}
+
+#[tokio::test]
+async fn attended_ip_origins_keep_the_form_and_redirect_even_with_browser_accept() {
+    async fn assert_legacy_page(response: Response) {
+        assert_eq!(response.status(), StatusCode::OK);
+        assert_eq!(response.headers()[header::CONTENT_SECURITY_POLICY], concat!(
+            "default-src 'none'; form-action 'self' https://chatgpt.com/connector_platform_oauth_redirect; ",
+            "frame-ancestors 'none'; base-uri 'none'",
+        ));
+        let body = to_bytes(response.into_body(), 16384).await.unwrap();
+        let html = std::str::from_utf8(&body).unwrap();
+        assert!(html.contains(r#"method="post" action="/oauth/approve""#));
+        assert!(!html.contains("<script"));
+    }
+
+    for origin in ["https://192.0.2.1", "https://[2001:db8::1]"] {
+        let (_root, gate) = fixture();
+        let lease = gate.lease();
+        assert_eq!(
+            gate.activate_with(&lease.native_lease, lease.generation, origin, OAuthState::new_attended_fixture),
+            Activation::Ready,
+        );
+        let session = connect(&gate);
+        assert_legacy_page(open_approval_tab_at(&gate, origin).await).await;
+        let oauth = gate.oauth(&lease.native_lease, lease.generation).unwrap();
+        let requests = serde_json::to_value(oauth.consent_requests(&session)).unwrap();
+        let tx = requests[0]["transaction"].as_str().unwrap();
+        let capability = requests[0]["capability"].as_str().unwrap();
+        let submit = || gate.public_router().oneshot(Request::post("/oauth/approve")
+            .header(header::ACCEPT, ATTENDED_BROWSER_TYPE)
+            .header(header::CONTENT_TYPE, "application/x-www-form-urlencoded")
+            .header(header::COOKIE, format!("__Host-rc-login={tx}"))
+            .header(header::ORIGIN, origin)
+            .body(Body::from(format!("transaction={tx}"))).unwrap());
+        assert_legacy_page(submit().await.unwrap()).await;
+        assert!(oauth.decide_consent(&session, tx, capability, false));
+        let denied = submit().await.unwrap();
+        assert_eq!(denied.status(), StatusCode::SEE_OTHER);
+        assert!(denied.headers()[header::LOCATION].to_str().unwrap().contains("error=access_denied"));
+    }
 }
 
 #[tokio::test]
@@ -421,11 +574,22 @@ fn close_publishes_revocation_then_waits_for_admitted_synchronous_work() {
 #[tokio::test]
 async fn attended_allow_redeems_code_and_authenticates_gated_mcp_then_revokes_live_session() {
     for (client, other) in [(MANUAL_CLIENT, CIMD_CLIENT), (CIMD_CLIENT, MANUAL_CLIENT)] {
-        attended_client_round_trip(client, other).await;
+        attended_client_round_trip(client, other, ApprovalFormat::Form).await;
     }
 }
 
-async fn attended_client_round_trip(client: &str, other: &str) {
+#[tokio::test]
+async fn attended_cimd_typed_approval_redeems_code_and_authenticates_gated_mcp() {
+    attended_client_round_trip(CIMD_CLIENT, MANUAL_CLIENT, ApprovalFormat::Typed).await;
+}
+
+#[derive(Clone, Copy)]
+enum ApprovalFormat {
+    Form,
+    Typed,
+}
+
+async fn attended_client_round_trip(client: &str, other: &str, format: ApprovalFormat) {
     use base64::{Engine as _, engine::general_purpose::URL_SAFE_NO_PAD};
     use crate::protocol_version_tests::{reply, rpc};
     use serde_json::{Value, json};
@@ -438,11 +602,15 @@ async fn attended_client_round_trip(client: &str, other: &str) {
         url::form_urlencoded::Serializer::new(String::new())
             .extend_pairs(fields.iter().copied()).finish()
     }
-    async fn browser_approval(app: &Router, tx: &str, cookie: &str) -> Response {
-        app.clone().oneshot(Request::builder().method(Method::POST).uri("/oauth/approve")
+    async fn browser_approval(app: &Router, tx: &str, cookie: &str, format: ApprovalFormat) -> Response {
+        let mut request = Request::builder().method(Method::POST).uri("/oauth/approve")
             .header(header::CONTENT_TYPE, "application/x-www-form-urlencoded")
-            .header(header::COOKIE, cookie).header(header::ORIGIN, ORIGIN)
-            .body(Body::from(form(&[("transaction", tx)]))).unwrap()).await.unwrap()
+            .header(header::COOKIE, cookie).header(header::ORIGIN, ORIGIN);
+        if matches!(format, ApprovalFormat::Typed) {
+            request = request.header(header::ACCEPT, ATTENDED_BROWSER_TYPE);
+        }
+        app.clone().oneshot(request.body(Body::from(form(&[("transaction", tx)]))).unwrap())
+            .await.unwrap()
     }
     tokio::time::timeout(Duration::from_secs(20), async {
         let root = tempfile::tempdir().unwrap();
@@ -504,12 +672,25 @@ async fn attended_client_round_trip(client: &str, other: &str) {
         let tx = consent["transaction"].as_str().unwrap();
         let capability = consent["capability"].as_str().unwrap();
         assert!(browser_cookie == format!("__Host-rc-login={tx}"));
-        assert_eq!(browser_approval(&app, tx, &browser_cookie).await.status(), StatusCode::OK);
+        assert_eq!(browser_approval(&app, tx, &browser_cookie, format).await.status(), StatusCode::OK);
         assert!(oauth.decide_consent(&phone_session, tx, capability, true));
-        // The browser submits only its transaction, cookie and origin: no owner key.
-        let approved = browser_approval(&app, tx, &browser_cookie).await;
-        assert_eq!(approved.status(), StatusCode::SEE_OTHER);
-        let redirect = url::Url::parse(approved.headers()[header::LOCATION].to_str().unwrap()).unwrap();
+        // The approval request carries no owner key.
+        let approved = browser_approval(&app, tx, &browser_cookie, format).await;
+        let redirect = match format {
+            ApprovalFormat::Form => {
+                assert_eq!(approved.status(), StatusCode::SEE_OTHER);
+                url::Url::parse(approved.headers()[header::LOCATION].to_str().unwrap()).unwrap()
+            }
+            ApprovalFormat::Typed => {
+                assert_eq!(approved.status(), StatusCode::OK);
+                assert_eq!(approved.headers()[header::CONTENT_TYPE], ATTENDED_BROWSER_TYPE);
+                assert!(!approved.headers().contains_key(header::LOCATION));
+                let body = to_bytes(approved.into_body(), 16384).await.unwrap();
+                let result: Value = serde_json::from_slice(&body).unwrap();
+                assert_eq!(result["status"], "allow");
+                url::Url::parse(result["callback"].as_str().unwrap()).unwrap()
+            }
+        };
         let mut destination = redirect.clone();
         destination.set_query(None);
         destination.set_fragment(None);

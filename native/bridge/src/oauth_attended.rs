@@ -4,6 +4,11 @@ use crate::pending_oauth::Authority;
 use serde::Serialize;
 use std::sync::MutexGuard;
 
+const CONTINUE_SCRIPT: &str = include_str!("oauth_attended_continue.js");
+// Hash the embedded script bytes, including the final newline.
+const CONTINUE_SCRIPT_SHA256: &str = "c8lE+2w7rryr+JZM50JPHq2UtYpqAZ6ivxNZn4rTscs=";
+const APPROVAL_MEDIA_TYPE: &str = "application/vnd.control.oauth-approval+json";
+
 #[derive(Clone)]
 pub(super) struct Consent {
     pub session: String,
@@ -77,21 +82,66 @@ impl OAuthState {
     }
 }
 
-pub(super) fn page(id: &str) -> Response {
+pub(super) fn supports_browser_fetch(origin: &str) -> bool {
+    let Ok(url) = url::Url::parse(origin) else { return false; };
+    // CSP host-sources have restricted IP matching and a narrower host grammar than URLs.
+    let Some(url::Host::Domain(host)) = url.host() else { return false; };
+    host.split('.').all(|label| {
+        !label.is_empty() && label.bytes().all(|byte| byte.is_ascii_alphanumeric() || byte == b'-')
+    })
+}
+
+pub(super) fn page(id: &str, origin: &str) -> Response {
     // id is generated base64url, never external HTML. Continue remains in the
     // original public-origin browser, preserving its HttpOnly transaction cookie.
-    let mut response = Html(format!("<!doctype html><html lang=\"en\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Connect Remote Control</title><main><h1>Approve on your phone</h1><p>Open Control on the connected phone and review this connection. Choose Allow or Deny there, then continue here.</p><form method=\"post\" action=\"/oauth/approve\"><input type=\"hidden\" name=\"transaction\" value=\"{id}\"><button type=\"submit\">Continue</button></form></main></html>")).into_response();
+    let mut html = format!(concat!(
+        "<!doctype html><html lang=\"en\"><meta charset=\"utf-8\">",
+        "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">",
+        "<title>Connect Remote Control</title><main><h1>Approve on your phone</h1>",
+        "<p>Open Control on the connected phone and review this connection. ",
+        "Choose Allow or Deny there, then continue here.</p>",
+        "<form id=\"approval\" method=\"post\" action=\"/oauth/approve\">",
+        "<input type=\"hidden\" name=\"transaction\" value=\"{}\">",
+        "<button type=\"submit\">Continue</button></form>",
+    ), id);
+    let mut policy = format!("default-src 'none'; form-action 'self' {CALLBACK}; frame-ancestors 'none'; base-uri 'none'");
+    if supports_browser_fetch(origin) {
+        html.push_str("<p id=\"approval-status\" role=\"status\"></p></main><script>");
+        html.push_str(CONTINUE_SCRIPT);
+        html.push_str("</script></html>");
+        policy.push_str(&format!("; script-src 'sha256-{CONTINUE_SCRIPT_SHA256}'; connect-src {origin}/oauth/approve"));
+    } else {
+        html.push_str("</main></html>");
+    }
+    let mut response = Html(html).into_response();
     response.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
     response.headers_mut().insert(header::REFERRER_POLICY, HeaderValue::from_static("strict-origin"));
-    response.headers_mut().insert(header::CONTENT_SECURITY_POLICY, HeaderValue::from_str(&format!("default-src 'none'; form-action 'self' {CALLBACK}; frame-ancestors 'none'; base-uri 'none'")).unwrap());
+    response.headers_mut().insert(
+        header::CONTENT_SECURITY_POLICY,
+        HeaderValue::from_str(&policy).unwrap(),
+    );
     response
 }
-pub(super) fn denied(issuer: &str, grant: &Grant) -> Response {
-    let mut callback = url::Url::parse(&grant.redirect).unwrap();
-    callback.query_pairs_mut().append_pair("error", "access_denied").append_pair("state", &grant.state).append_pair("iss", issuer);
-    let mut response = Redirect::to(callback.as_str()).into_response();
+
+pub(super) fn wants_browser_result(headers: &HeaderMap) -> bool {
+    let accept = headers.get_all(header::ACCEPT);
+    let mut values = accept.iter();
+    matches!((values.next(), values.next()), (Some(value), None) if value.as_bytes() == APPROVAL_MEDIA_TYPE.as_bytes())
+}
+
+#[derive(Serialize)]
+#[serde(tag = "status", rename_all = "snake_case")]
+pub(super) enum BrowserApproval<'a> {
+    Pending,
+    Allow { callback: &'a str },
+    Deny { callback: &'a str },
+}
+
+pub(super) fn browser_result(result: BrowserApproval<'_>) -> Response {
+    let mut response = Json(result).into_response();
+    response.headers_mut().insert(header::CONTENT_TYPE, HeaderValue::from_static(APPROVAL_MEDIA_TYPE));
     response.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
-    response.headers_mut().insert(header::SET_COOKIE, HeaderValue::from_static("__Host-rc-login=; Secure; HttpOnly; SameSite=Lax; Path=/; Max-Age=0"));
+    response.headers_mut().insert(header::X_CONTENT_TYPE_OPTIONS, HeaderValue::from_static("nosniff"));
     response
 }
 

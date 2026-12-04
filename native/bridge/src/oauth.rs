@@ -374,8 +374,11 @@ async fn authorize(State(s): State<Arc<OAuthState>>, Query(q): Query<AuthQuery>)
             expires: Instant::now() + Duration::from_secs(300),
         },
     );
-    let mut r=Html(format!("<!doctype html><html lang=\"en\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Connect Remote Control</title><main><h1>Connect Remote Control</h1><p>Authorize ChatGPT to use this phone's Control tools. Existing phone access settings and approval requirements still apply.</p><form method=\"post\" action=\"/oauth/approve\"><input type=\"hidden\" name=\"transaction\" value=\"{id}\"><label for=\"key\">Owner key</label><input id=\"key\" name=\"owner_key\" type=\"password\" autocomplete=\"current-password\" required><button type=\"submit\">Authorize Remote Control</button></form><p>Close this page to cancel.</p></main></html>")).into_response();
-    if attended { r = attended::page(&id); }
+    let mut r = if attended {
+        attended::page(&id, &s.config.public_origin)
+    } else {
+        Html(format!("<!doctype html><html lang=\"en\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Connect Remote Control</title><main><h1>Connect Remote Control</h1><p>Authorize ChatGPT to use this phone's Control tools. Existing phone access settings and approval requirements still apply.</p><form method=\"post\" action=\"/oauth/approve\"><input type=\"hidden\" name=\"transaction\" value=\"{id}\"><label for=\"key\">Owner key</label><input id=\"key\" name=\"owner_key\" type=\"password\" autocomplete=\"current-password\" required><button type=\"submit\">Authorize Remote Control</button></form><p>Close this page to cancel.</p></main></html>")).into_response()
+    };
     r.headers_mut().insert(
         header::SET_COOKIE,
         HeaderValue::from_str(&format!(
@@ -383,6 +386,9 @@ async fn authorize(State(s): State<Arc<OAuthState>>, Query(q): Query<AuthQuery>)
         ))
         .unwrap(),
     );
+    if attended {
+        return r;
+    }
     r.headers_mut()
         .insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
     r.headers_mut().insert(
@@ -557,6 +563,9 @@ async fn approve(
         }
         return error("invalid_request");
     }
+    let browser_fetch = s.authority.is_some()
+        && attended::wants_browser_result(&headers)
+        && attended::supports_browser_fetch(&s.config.public_origin);
     let mut store = s.store.lock().unwrap();
     store.prune();
     if let Some(authority) = &s.authority {
@@ -573,16 +582,19 @@ async fn approve(
             s.record_approval_rejection(ApprovalRejection::AttendedSessionMismatch);
             return error("access_denied");
         }
-        if consent.decision.is_none() { return attended::page(&p.transaction); }
+        if consent.decision.is_none() {
+            return if browser_fetch {
+                attended::browser_result(attended::BrowserApproval::Pending)
+            } else {
+                attended::page(&p.transaction, &s.config.public_origin)
+            };
+        }
     }
     let Some(mut grant) = store.pending.remove(&p.transaction) else {
         tracing::warn!(target: "remote_control::oauth", reason = "transaction_missing_or_expired", "OAuth approval rejected");
         s.record_approval_rejection(ApprovalRejection::TransactionMissingOrExpired);
         return error("invalid_request");
     };
-    if grant.consent.as_ref().is_some_and(|consent| consent.decision == Some(false)) {
-        return attended::denied(&s.config.public_origin, &grant);
-    }
     if s.authority.is_none() && !equal(&digest(&p.owner_key), &s.owner_hash) {
         tracing::warn!(target: "remote_control::oauth", reason = "owner_key_rejected", "OAuth approval rejected");
         s.record_approval_rejection(ApprovalRejection::OwnerKeyRejected);
@@ -592,16 +604,35 @@ async fn approve(
         )
             .into_response();
     }
-    grant.expires = Instant::now() + Duration::from_secs(60);
-    let code = random();
+    let denied = grant.consent.as_ref().is_some_and(|consent| consent.decision == Some(false));
+    // authorize admitted this exact callback before storing the immutable redirect.
     let mut callback = url::Url::parse(&grant.redirect).unwrap();
+    let code = if denied {
+        callback.query_pairs_mut().append_pair("error", "access_denied");
+        None
+    } else {
+        grant.expires = Instant::now() + Duration::from_secs(60);
+        let code = random();
+        callback.query_pairs_mut().append_pair("code", &code);
+        Some(code)
+    };
     callback
         .query_pairs_mut()
-        .append_pair("code", &code)
         .append_pair("state", &grant.state)
         .append_pair("iss", &s.config.public_origin);
-    store.codes.insert(code, grant);
-    let mut r = Redirect::to(callback.as_str()).into_response();
+    if let Some(code) = code {
+        store.codes.insert(code, grant);
+    }
+    let mut r = if browser_fetch {
+        let callback = callback.as_str();
+        attended::browser_result(if denied {
+            attended::BrowserApproval::Deny { callback }
+        } else {
+            attended::BrowserApproval::Allow { callback }
+        })
+    } else {
+        Redirect::to(callback.as_str()).into_response()
+    };
     r.headers_mut().insert(
         header::SET_COOKIE,
         HeaderValue::from_static(

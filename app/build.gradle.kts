@@ -229,6 +229,7 @@ val buildPhoneBridge = tasks.register<BuildPhoneBridgeTask>("buildPhoneBridge") 
     jniDirectory.set(destination)
     inputs.files(crate.asFileTree.matching {
         include("Cargo.toml", "Cargo.lock", "build.rs", "src/**/*.rs", "src/**/*.md", "src/memory/LICENSE", "build-android.sh")
+        include("src/oauth_attended_continue.js")
     }).withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.property("ndkVersion", android.ndkVersion.orEmpty())
     val ndk = androidComponents.sdkComponents.ndkDirectory
