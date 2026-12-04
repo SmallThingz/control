@@ -207,6 +207,68 @@ class CloudflareCertificateSessionTest {
         wire.done()
     }
 
+    @Test fun selectedInspectionAcceptsOnlyExplicitlyDisabledWarpRouting() {
+        fun disabledWarp() = JSONObject().put("enabled", false)
+        fun routeWithDisabledWarp() = route().put("warp-routing", disabledWarp())
+        val selection = CloudflareAccountSelection(account(), zone())
+        val configGets = listOf("GET" to "/client/v4/zones/$ZONE",
+            "GET" to "/client/v4/accounts/$ACCOUNT/cfd_tunnel/$TUNNEL/configurations")
+        val dnsGet = "GET" to "/client/v4/zones/$ZONE/dns_records"
+        val fingerprints = mutableListOf<String>()
+        for (snapshot in listOf(routeWithDisabledWarp(), route())) {
+            val wire = Wire()
+            wire.answer(envelope(zoneJson()))
+            wire.answer(config(snapshot))
+            wire.answer(envelope(JSONArray().put(dns())))
+            wire.answer(envelope(JSONArray()))
+            val outcomes = mutableListOf<CloudflareInspection>()
+            val inspected = wire.api.inspectExisting(selection, tunnel(), SERVICE, CloudflareRequestScope()) { outcomes += it }
+            assertNotNull("disabled-only warp read-back or omission must reach DNS", inspected)
+            assertEquals(HOST, inspected!!.choice.hostname)
+            fingerprints += inspected.configurationFingerprint
+            assertEquals(listOf(CloudflareInspection(Operation.DNS_VALIDATION, Result.OK)), outcomes)
+            assertEquals(configGets + listOf(dnsGet, dnsGet), wire.requests.map { it.method to it.url.encodedPath })
+            wire.done()
+        }
+        assertNotEquals("the real read-back shape still contributes to the fingerprint", fingerprints[0], fingerprints[1])
+        assertFalse(CloudflareTunnelConfiguration(JSONObject().put("warp-routing", disabledWarp()).toString()).isEmpty())
+
+        data class Rejection(val snapshot: JSONObject, val reason: Reason, val shapes: Set<Shape>)
+        val invalidWarp: List<Any> = listOf(
+            JSONObject().put("enabled", true), JSONObject().put("enabled", "false"), JSONObject().put("enabled", 0),
+            JSONObject().put("enabled", JSONObject.NULL), JSONObject(), disabledWarp().put("connectTimeout", "1s"),
+            JSONObject.NULL, JSONArray(), false, "false",
+        )
+        val rejected = invalidWarp.map {
+            Rejection(route().put("warp-routing", it), Reason.GLOBAL_FIELDS, setOf(Shape.OTHER_GLOBAL_FIELDS))
+        } + listOf(
+            Rejection(routeWithDisabledWarp().put("unrecognized", false), Reason.GLOBAL_FIELDS,
+                setOf(Shape.WARP_DISABLED_ONLY, Shape.OTHER_GLOBAL_FIELDS)),
+            Rejection(routeWithDisabledWarp().put("originRequest", JSONObject().put("httpHostHeader", "unexpected")),
+                Reason.GLOBAL_OPTIONS_NONEMPTY, setOf(Shape.WARP_DISABLED_ONLY)),
+            Rejection(routeWithDisabledWarp().apply {
+                getJSONArray("ingress").getJSONObject(0).put("path", "")
+            }, Reason.PRIMARY_FIELDS, setOf(Shape.WARP_DISABLED_ONLY, Shape.PRIMARY_EMPTY_PATH)),
+            Rejection(routeWithDisabledWarp().apply {
+                getJSONArray("ingress").getJSONObject(0).put("service", "http://127.0.0.1:9999")
+            }, Reason.PRIMARY_SERVICE_MISMATCH, setOf(Shape.WARP_DISABLED_ONLY)),
+            Rejection(routeWithDisabledWarp().apply {
+                getJSONArray("ingress").getJSONObject(1).put("hostname", "").put("path", "")
+            }, Reason.FALLBACK_FIELDS, setOf(Shape.WARP_DISABLED_ONLY, Shape.FALLBACK_EMPTY_HOSTNAME, Shape.FALLBACK_EMPTY_PATH)),
+        )
+        for (case in rejected) {
+            val wire = Wire()
+            wire.answer(envelope(zoneJson()))
+            wire.answer(config(case.snapshot))
+            val outcomes = mutableListOf<CloudflareInspection>()
+            assertNull(wire.api.inspectExisting(selection, tunnel(), SERVICE, CloudflareRequestScope()) { outcomes += it })
+            assertEquals(CloudflareInspection(Operation.CONFIG_VALIDATION, Result.CONFIG_REJECTED,
+                configRejection = CloudflareConfigRejection(case.reason, case.shapes)), outcomes.single())
+            assertEquals(configGets, wire.requests.map { it.method to it.url.encodedPath })
+            wire.done()
+        }
+    }
+
     @Test fun selectedInspectionRejectsNonemptyOrWrongTypeFallbackOriginRequest() {
         val selection = CloudflareAccountSelection(account(), zone())
         for (options in listOf(JSONObject().put("httpHostHeader", HOST), "{}", JSONArray(), JSONObject.NULL)) {

@@ -318,6 +318,7 @@ class CloudflareNamedSetupTest {
 
     @Test fun createSuppliesRemoteConfigDnsAndReturnedIdsWithoutPastedCredentials() {
         val wire = Wire(); val api = wire.client(); selection(wire)
+        val returnedConfig = routeConfig().put("warp-routing", JSONObject().put("enabled", false))
         wire.answer(envelope(JSONArray())) // Hostname unoccupied before tunnel creation.
         wire.answer(envelope(tunnelJson())) {
             assertEquals("POST", it.method); assertEquals("/client/v4/accounts/$ACCOUNT/cfd_tunnel", it.url.encodedPath)
@@ -327,27 +328,31 @@ class CloudflareNamedSetupTest {
         wire.answer(configuration(JSONObject()))
         wire.answer(envelope(JSONObject())) {
             assertEquals("PUT", it.method)
-            val rules = jsonBody(it).getJSONObject("config").getJSONArray("ingress")
+            val sentConfig = jsonBody(it).getJSONObject("config")
+            assertFalse(sentConfig.has("warp-routing"))
+            val rules = sentConfig.getJSONArray("ingress")
             assertEquals(2, rules.length()); assertEquals(HOST, rules.getJSONObject(0).getString("hostname"))
             assertEquals(SERVICE, rules.getJSONObject(0).getString("service")); assertFalse(rules.getJSONObject(0).has("path"))
             assertEquals("127.0.0.1:18888", rules.getJSONObject(0).getJSONObject("originRequest").getString("httpHostHeader"))
         }
-        wire.answer(configuration(routeConfig())); wire.answer(envelope(JSONArray()))
+        wire.answer(configuration(returnedConfig)); wire.answer(envelope(JSONArray()))
         wire.answer(envelope(dnsJson())) {
             assertEquals("POST", it.method); assertEquals("/client/v4/zones/$ZONE/dns_records", it.url.encodedPath)
             assertEquals("$TUNNEL.cfargotunnel.com", jsonBody(it).getString("content"))
             assertTrue(jsonBody(it).getBoolean("proxied"))
         }
-        wire.answer(configuration(routeConfig())); wire.answer(envelope("synthetic-connector"))
+        wire.answer(configuration(returnedConfig)); wire.answer(envelope("synthetic-connector"))
         val events = ArrayList<CloudflareSetupEvent>()
         val result = setup(api).create(account(), zone(), HOST, "control-test", CloudflareSetupJournal(events::add), CloudflareRequestScope())
         assertTrue(result is CloudflareNamedSetupResult.Ready)
         val binding = (result as CloudflareNamedSetupResult.Ready).value.binding
         assertEquals(TUNNEL, binding.tunnelId); assertEquals(DNS, binding.dnsRecordId)
+        assertEquals(CloudflareTunnelConfiguration(returnedConfig.toString()).fingerprint(), binding.configurationFingerprint)
         assertEquals(setOf(CloudflareSetupResource.Kind.TUNNEL, CloudflareSetupResource.Kind.DNS_RECORD), binding.resources.map { it.kind }.toSet())
         assertTrue(binding.resources.all { it.accountId == ACCOUNT && it.provenance == CloudflareSetupResource.Provenance.CREATED })
         assertEquals(listOf(CloudflareSetupEvent.Step.CREATE_TUNNEL, CloudflareSetupEvent.Step.CONFIGURE_TUNNEL, CloudflareSetupEvent.Step.CREATE_DNS),
             events.filterIsInstance<CloudflareSetupEvent.BeforeMutation>().map { it.step })
+        assertEquals(CloudflareSetupEvent.Prepared(binding), events.last())
         wire.drained()
     }
 

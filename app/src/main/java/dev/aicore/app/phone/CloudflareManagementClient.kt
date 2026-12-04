@@ -197,7 +197,7 @@ internal class CloudflareTunnelConfiguration internal constructor(private val so
     }
     fun compatible(hostname: String, service: String): Boolean = cloudflareResponse {
         val config = JSONObject(source)
-        if (config.fieldNames().any { it !in setOf("ingress", "originRequest") } ||
+        if (config.hasUnexpectedGlobalFields() ||
             (config.has("originRequest") && config.getJSONObject("originRequest").length() != 0)) return@cloudflareResponse false
         val rules = config.optJSONArray("ingress") ?: return@cloudflareResponse false
         if (rules.length() != 2) return@cloudflareResponse false
@@ -230,19 +230,14 @@ internal class CloudflareTunnelConfiguration internal constructor(private val so
         val fallback = rules?.optJSONObject(1)
         val reason = rejectionReason(config, rules, route, fallback, zone, service)
         val shapes = buildSet {
-            val disabledWarp = config.optJSONObject("warp-routing")?.let {
-                it.fieldNames() == setOf("enabled") && it.opt("enabled") == false
-            } == true
             val primaryEmptyPath = route?.opt("path") == ""
             val fallbackEmptyHostname = fallback?.opt("hostname") == ""
             val fallbackEmptyPath = fallback?.opt("path") == ""
-            if (disabledWarp) add(Shape.WARP_DISABLED_ONLY)
+            if (config.hasDisabledOnlyWarpRouting()) add(Shape.WARP_DISABLED_ONLY)
             if (primaryEmptyPath) add(Shape.PRIMARY_EMPTY_PATH)
             if (fallbackEmptyHostname) add(Shape.FALLBACK_EMPTY_HOSTNAME)
             if (fallbackEmptyPath) add(Shape.FALLBACK_EMPTY_PATH)
-            if (config.fieldNames().any {
-                    it !in setOf("ingress", "originRequest") && !(it == "warp-routing" && disabledWarp)
-                }) add(Shape.OTHER_GLOBAL_FIELDS)
+            if (config.hasUnexpectedGlobalFields()) add(Shape.OTHER_GLOBAL_FIELDS)
             if (route?.fieldNames()?.any {
                     it !in setOf("hostname", "service", "originRequest") && !(it == "path" && primaryEmptyPath)
                 } == true) add(Shape.OTHER_PRIMARY_FIELDS)
@@ -261,7 +256,7 @@ internal class CloudflareTunnelConfiguration internal constructor(private val so
         val hostname = route.opt("hostname") as? String ?: return Reason.PRIMARY_HOSTNAME_MISSING_OR_NOT_STRING
         if (!cloudflareHostname(hostname)) return Reason.PRIMARY_HOSTNAME_INVALID
         if (hostname != zone.name && !hostname.endsWith("." + zone.name)) return Reason.PRIMARY_HOSTNAME_OUTSIDE_ZONE
-        if (config.fieldNames().any { it !in setOf("ingress", "originRequest") }) return Reason.GLOBAL_FIELDS
+        if (config.hasUnexpectedGlobalFields()) return Reason.GLOBAL_FIELDS
         if (config.has("originRequest")) {
             val options = config.optJSONObject("originRequest") ?: return Reason.GLOBAL_OPTIONS_NOT_OBJECT
             if (options.length() != 0) return Reason.GLOBAL_OPTIONS_NONEMPTY
@@ -288,6 +283,14 @@ internal class CloudflareTunnelConfiguration internal constructor(private val so
 
     private fun JSONObject.inspectedString(key: String): String? =
         try { getString(key) } catch (_: JSONException) { null }
+
+    private fun JSONObject.hasUnexpectedGlobalFields(): Boolean =
+        fieldNames().any { it !in setOf("ingress", "originRequest", "warp-routing") } ||
+            (has("warp-routing") && !hasDisabledOnlyWarpRouting())
+
+    // This exact read-back shape leaves the pinned connector's warp options at their omitted defaults.
+    private fun JSONObject.hasDisabledOnlyWarpRouting(): Boolean =
+        optJSONObject("warp-routing")?.let { it.fieldNames() == setOf("enabled") && it.opt("enabled") == false } == true
 
     fun fingerprint(): String = java.security.MessageDigest.getInstance("SHA-256")
         .digest(canonical(JSONObject(source)).toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }
