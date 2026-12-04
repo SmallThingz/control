@@ -80,6 +80,7 @@ internal object TunnelIncidentLog {
                 terminal?.let {
                     append(" category=${it.category.name.lowercase()}")
                     it.httpStatus?.let { status -> append(" http_status=$status") }
+                    it.transferCause?.let { cause -> append(" transfer_cause=${cause.name.lowercase()}") }
                 }
             }
             is Certificate -> "stage=named-login-certificate result=${result.name.lowercase()}"

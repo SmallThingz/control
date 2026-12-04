@@ -9,6 +9,7 @@ import dev.aicore.app.phone.TunnelIncidentLog.NamedLogin.CertificateResult
 import java.io.File
 import java.io.InputStream
 import java.io.IOException
+import java.net.URI
 import java.nio.ByteBuffer
 import java.nio.file.FileVisitResult
 import java.nio.file.Files
@@ -40,7 +41,20 @@ internal object CloudflareLoginProcess {
         CERTIFICATE_DECODE_FAILED, CERTIFICATE_ENCODE_FAILED, CERTIFICATE_WRITE_FAILED, UNCLASSIFIED,
     }
 
-    data class TerminalError(val category: TerminalCategory, val httpStatus: Int? = null)
+    enum class TransferCause {
+        HTTP_PROTOCOL, REQUEST_EOF, REQUEST_TIMEOUT, REDIRECT_LIMIT, REQUEST_OTHER,
+        TLS_HANDSHAKE_TIMEOUT, TLS_VERIFY_ROOTS_UNAVAILABLE, TLS_VERIFY_UNKNOWN_AUTHORITY,
+        TLS_VERIFY_VALIDITY, TLS_VERIFY_HOSTNAME, TLS_VERIFY_OTHER, TLS_OTHER, DNS_LOOKUP,
+        SOCKET_CONNECTION_REFUSED, SOCKET_CONNECTION_RESET, SOCKET_NETWORK_UNREACHABLE,
+        SOCKET_PERMISSION_DENIED, SOCKET_BROKEN_PIPE, SOCKET_TIMEOUT, SOCKET_OTHER,
+        UNEXPECTED_EOF, BODY_FRAMING, BODY_TIMEOUT, UNWRAPPED_OTHER,
+    }
+
+    data class TerminalError(
+        val category: TerminalCategory,
+        val httpStatus: Int? = null,
+        val transferCause: TransferCause? = null,
+    )
 
     internal class CertificateReadException(val result: CertificateResult) :
         IllegalStateException("Cloudflare login certificate unavailable")
@@ -429,7 +443,7 @@ internal object CloudflareLoginProcess {
             if (record.opt("level") != "error") return
             val message = record.opt("message") as? String ?: return
             val candidate = when {
-                message.startsWith(TRANSFER_MESSAGE_PREFIX) -> transferError(record.opt("error") as? String)
+                message.startsWith(TRANSFER_MESSAGE_PREFIX) -> transferError(record.opt("error") as? String, url ?: return)
                 message == "failed to decode origin certificate" -> TerminalError(TerminalCategory.CERTIFICATE_DECODE_FAILED)
                 message == "failed to encode origin certificate" -> TerminalError(TerminalCategory.CERTIFICATE_ENCODE_FAILED)
                 else -> return
@@ -475,12 +489,157 @@ internal object CloudflareLoginProcess {
         return runCatching { JSONObject(text) }.getOrNull()
     }
 
-    private fun transferError(error: String?): TerminalError {
-        if (error == "Failed to fetch resource") return TerminalError(TerminalCategory.TRANSFER_EXHAUSTED)
+    private fun transferError(error: String?, loginUrl: String): TerminalError {
+        // RunTransfer puts the remote body after this envelope. Only the status belongs in diagnostics.
         val status = error?.let { serverErrorPrefix.find(it) }?.groupValues?.get(1)?.toIntOrNull()?.takeIf { it >= 500 }
-        return if (status == null) TerminalError(TerminalCategory.TRANSFER_FAILED)
-            else TerminalError(TerminalCategory.TRANSFER_SERVER_ERROR, status)
+        if (status != null) return TerminalError(TerminalCategory.TRANSFER_SERVER_ERROR, status)
+        if (error == "Failed to fetch resource") return TerminalError(TerminalCategory.TRANSFER_EXHAUSTED)
+        val cause = when {
+            error == null -> null
+            error.startsWith("Get ") -> {
+                // net/url uses %q. Every byte of the expected padded capability is quote-safe ASCII.
+                val key = LOGIN_URL.matchEntire(loginUrl)?.groupValues?.get(1)
+                val prefix = "Get \"https://$TRANSFER_HOST/$key=\": "
+                if (key != null && error.startsWith(prefix)) requestCause(error.substring(prefix.length))
+                else TransferCause.REQUEST_OTHER
+            }
+            error == "unexpected EOF" -> TransferCause.UNEXPECTED_EOF
+            error in bodyFramingErrors -> TransferCause.BODY_FRAMING
+            error in bodyTimeoutErrors -> TransferCause.BODY_TIMEOUT
+            else -> TransferCause.UNWRAPPED_OTHER
+        }
+        return TerminalError(TerminalCategory.TRANSFER_FAILED, transferCause = cause)
     }
+
+    private fun requestCause(error: String): TransferCause {
+        val http1Wrapper = http1ReadWrappers.firstOrNull { error.startsWith(it) }
+        if (http1Wrapper != null) {
+            val inner = error.substring(http1Wrapper.length)
+            return when {
+                inner == "EOF" || inner == "unexpected EOF" -> TransferCause.REQUEST_EOF
+                malformedResponsePrefixes.any { inner.startsWith(it) } -> TransferCause.HTTP_PROTOCOL
+                else -> TransferCause.REQUEST_OTHER
+            }
+        }
+        return when {
+            malformedResponsePrefixes.any { error.startsWith(it) } || http2Error.containsMatchIn(error) ||
+                error == "http: server gave HTTP response to HTTPS client" -> TransferCause.HTTP_PROTOCOL
+            error == "net/http: TLS handshake timeout" ||
+                error == "net/http: TLS handshake timeout$REQUEST_TIMEOUT_SUFFIX" -> TransferCause.TLS_HANDSHAKE_TIMEOUT
+            error.startsWith(TLS_VERIFY_PREFIX) -> tlsVerificationCause(error.substring(TLS_VERIFY_PREFIX.length))
+            error.startsWith("tls: ") || error.startsWith("remote error: tls: ") -> TransferCause.TLS_OTHER
+            isTransferDnsError(error) -> TransferCause.DNS_LOOKUP
+            error in requestTimeoutErrors -> TransferCause.REQUEST_TIMEOUT
+            error == "stopped after 10 redirects" -> TransferCause.REDIRECT_LIMIT
+            error == "EOF" || error == "unexpected EOF" -> TransferCause.REQUEST_EOF
+            else -> socketCause(error) ?: TransferCause.REQUEST_OTHER
+        }
+    }
+
+    private fun tlsVerificationCause(error: String): TransferCause = when {
+        error == TLS_ROOTS_UNAVAILABLE || error.startsWith("$TLS_ROOTS_UNAVAILABLE; ") ->
+            TransferCause.TLS_VERIFY_ROOTS_UNAVAILABLE
+        error == TLS_UNKNOWN_AUTHORITY || error.startsWith("$TLS_UNKNOWN_AUTHORITY (possibly because of \"") ->
+            TransferCause.TLS_VERIFY_UNKNOWN_AUTHORITY
+        error.startsWith("x509: certificate has expired or is not yet valid: ") ->
+            TransferCause.TLS_VERIFY_VALIDITY
+        error == "x509: certificate relies on legacy Common Name field, use SANs instead" ||
+            error == "x509: certificate is not valid for any names, but wanted to match $TRANSFER_HOST" ||
+            certificateNameMismatch.matches(error) -> TransferCause.TLS_VERIFY_HOSTNAME
+        else -> TransferCause.TLS_VERIFY_OTHER
+    }
+
+    private fun isTransferDnsError(error: String): Boolean {
+        val dial = tcpDialPrefix.find(error)
+        val lookup = if (dial == null) error else error.substring(dial.range.last + 1)
+        if (lookup.startsWith("lookup $TRANSFER_HOST: ")) return true
+        val prefix = "lookup $TRANSFER_HOST on "
+        if (!lookup.startsWith(prefix)) return false
+        val end = lookup.indexOf(": ", prefix.length)
+        return end >= 0 && isNumericEndpoint(lookup.substring(prefix.length, end))
+    }
+
+    private fun socketCause(error: String): TransferCause? {
+        val operation = tcpOperationPrefix.find(error) ?: return null
+        val start = operation.range.last + 1
+        val end = error.indexOf(": ", start)
+        if (end < 0 || !error.substring(start, end).split("->", limit = 2).all(::isNumericEndpoint)) return null
+        val syscall = if (operation.groupValues[1] == "dial") "connect" else operation.groupValues[1]
+        val leaf = error.substring(end + 2).removePrefix("$syscall: ")
+        return when (leaf) {
+            "connection refused" -> TransferCause.SOCKET_CONNECTION_REFUSED
+            "connection reset by peer" -> TransferCause.SOCKET_CONNECTION_RESET
+            "network is unreachable", "no route to host" -> TransferCause.SOCKET_NETWORK_UNREACHABLE
+            "permission denied", "operation not permitted" -> TransferCause.SOCKET_PERMISSION_DENIED
+            "broken pipe" -> TransferCause.SOCKET_BROKEN_PIPE
+            "i/o timeout", "connection timed out" -> TransferCause.SOCKET_TIMEOUT
+            else -> TransferCause.SOCKET_OTHER
+        }
+    }
+
+    private fun isNumericEndpoint(endpoint: String): Boolean {
+        val match = numericEndpoint.matchEntire(endpoint) ?: return false
+        if (match.groupValues[2].toInt() > 65535) return false
+        val host = match.groupValues[1]
+        // URI validates the numeric IPv6 literal without resolving it. Scope names are never emitted.
+        if (host.startsWith('[')) return runCatching { URI("http://$endpoint").host != null }.getOrDefault(false)
+        return host.split('.').all { it.toInt() <= 255 }
+    }
+
+    private const val TRANSFER_HOST = "login.cloudflareaccess.org"
+    private const val TLS_VERIFY_PREFIX = "tls: failed to verify certificate: "
+    private const val TLS_ROOTS_UNAVAILABLE = "x509: failed to load system roots and no roots provided"
+    private const val TLS_UNKNOWN_AUTHORITY = "x509: certificate signed by unknown authority"
+    private const val REQUEST_TIMEOUT_SUFFIX = " (Client.Timeout exceeded while awaiting headers)"
+    private const val BODY_TIMEOUT_SUFFIX = " (Client.Timeout or context cancellation while reading body)"
+    private val http1ReadWrappers = listOf(
+        "net/http: HTTP/1.x transport connection broken: ",
+        "net/http: Transport failed to read from server: ",
+    )
+    private val malformedResponsePrefixes = listOf(
+        "malformed HTTP response \"",
+        "malformed HTTP status code \"",
+        "malformed HTTP version \"",
+        "malformed MIME header initial line: \"",
+        "malformed MIME header line: \"",
+        "malformed MIME header: missing colon: \"",
+    )
+    // Go's HTTP/2 error codes and envelope are local. The optional explanation can come from the peer.
+    private const val HTTP2_CODE = "(?:NO_ERROR|PROTOCOL_ERROR|INTERNAL_ERROR|FLOW_CONTROL_ERROR|SETTINGS_TIMEOUT|" +
+        "STREAM_CLOSED|FRAME_SIZE_ERROR|REFUSED_STREAM|CANCEL|COMPRESSION_ERROR|CONNECT_ERROR|ENHANCE_YOUR_CALM|" +
+        "INADEQUATE_SECURITY|HTTP_1_1_REQUIRED|unknown error code 0x[0-9a-f]+)"
+    private val http2Error = Regex(
+        "^(?:stream error: stream ID [0-9]+; $HTTP2_CODE(?:; |\\z)|connection error: $HTTP2_CODE\\z|" +
+            "http2: connection error: $HTTP2_CODE: )"
+    )
+    private val certificateNameMismatch = Regex(
+        """x509: certificate is valid for (?:[A-Za-z0-9_.*-]++(?:, [A-Za-z0-9_.*-]++){0,98}, not |""" +
+            """[1-9][0-9]{2,} names, but none matched )""" + Regex.escape(TRANSFER_HOST)
+    )
+    private val tcpDialPrefix = Regex("""^dial tcp[46]?: """)
+    private val tcpOperationPrefix = Regex("""^(dial|read|write) tcp[46]? """)
+    private val numericEndpoint = Regex("""((?:[0-9]{1,3}\.){3}[0-9]{1,3}|\[[0-9A-Fa-f:.]+(?:%[A-Za-z0-9_.-]+)?\]):([0-9]{1,5})""")
+    private val requestTimeoutErrors = setOf(
+        "context deadline exceeded",
+        "i/o timeout",
+        "context deadline exceeded$REQUEST_TIMEOUT_SUFFIX",
+        "net/http: request canceled while waiting for connection$REQUEST_TIMEOUT_SUFFIX",
+        "net/http: request canceled$REQUEST_TIMEOUT_SUFFIX",
+        "i/o timeout$REQUEST_TIMEOUT_SUFFIX",
+    )
+    private val bodyFramingErrors = setOf(
+        "malformed chunked encoding",
+        "chunked encoding contains too much non-data",
+        "header line too long",
+        "chunked line ends with bare LF",
+        "invalid CR in chunked line",
+        "empty hex number for chunk length",
+        "invalid byte in chunk length",
+        "http chunk length too large",
+    )
+    private val bodyTimeoutErrors = setOf(
+        "net/http: request canceled", "context deadline exceeded", "context canceled", "i/o timeout", "unexpected EOF",
+    ).mapTo(mutableSetOf()) { it + BODY_TIMEOUT_SUFFIX }
 
     /** Exact Go url.Values.Encode output, with canonical padded base64url for the ephemeral key. */
     internal fun canonicalLoginUrl(value: String): String? {
