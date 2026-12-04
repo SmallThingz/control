@@ -68,6 +68,7 @@ internal object TunnelIncidentLog {
         data class Certificate(val result: CertificateResult) : NamedLogin
         data class Management(val operation: ManagementOperation, val result: ManagementResult,
             val failure: CloudflareFailure.Kind? = null, val httpStatus: Int? = null) : NamedLogin
+        data class Inspection(val value: CloudflareInspection) : NamedLogin
 
         enum class CertificateResult { MISSING, UNREADABLE, INVALID, UNSUPPORTED_REGION, CANCELLED, ACCEPTED_IN_MEMORY }
         enum class ManagementOperation { ZONE_DETAILS, TUNNEL_LIST }
@@ -88,6 +89,11 @@ internal object TunnelIncidentLog {
                 append("stage=named-login-management operation=${operation.name.lowercase()} result=${result.name.lowercase()}")
                 failure?.let { append(" failure=${it.name.lowercase()}") }
                 httpStatus?.let { append(" http_status=$it") }
+            }
+            is Inspection -> buildString {
+                append("stage=named-setup-inspect operation=${value.operation.name.lowercase()} result=${value.result.name.lowercase()}")
+                value.failure?.let { append(" failure=${it.name.lowercase()}") }
+                value.httpStatus?.let { append(" http_status=$it") }
             }
         }
     }

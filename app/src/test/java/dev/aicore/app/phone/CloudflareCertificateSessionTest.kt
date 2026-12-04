@@ -1,5 +1,7 @@
 package dev.aicore.app.phone
 
+import dev.aicore.app.phone.CloudflareInspection.Operation
+import dev.aicore.app.phone.CloudflareInspection.Result
 import java.util.ArrayDeque
 import java.util.Base64
 import okhttp3.OkHttpClient
@@ -169,15 +171,18 @@ class CloudflareCertificateSessionTest {
 
     @Test fun selectedInspectionReadsOnlyItsConfigurationAndDnsWithoutToken() {
         val wire = Wire()
+        val outcomes = mutableListOf<CloudflareInspection>()
         wire.answer(envelope(zoneJson()))
         wire.answer(config(route()))
         wire.answer(envelope(JSONArray().put(dns())))
         wire.answer(envelope(JSONArray()))
-        val checked = wire.api.inspectExisting(CloudflareAccountSelection(account(), zone()), tunnel(), SERVICE, CloudflareRequestScope())!!
+        val checked = wire.api.inspectExisting(CloudflareAccountSelection(account(), zone()), tunnel(), SERVICE,
+            CloudflareRequestScope()) { outcomes += it }!!
         assertEquals(TUNNEL, checked.choice.tunnel.id)
         assertEquals("https://$HOST", checked.choice.publicOrigin)
         assertEquals(dns().getString("id"), checked.dnsRecordId)
         assertEquals(CloudflareTunnelConfiguration(route().toString()).fingerprint(), checked.configurationFingerprint)
+        assertEquals(listOf(CloudflareInspection(Operation.DNS_VALIDATION, Result.OK)), outcomes)
         assertEquals(listOf(
             "GET" to "/client/v4/zones/$ZONE",
             "GET" to "/client/v4/accounts/$ACCOUNT/cfd_tunnel/$TUNNEL/configurations",
@@ -228,18 +233,62 @@ class CloudflareCertificateSessionTest {
 
     @Test fun selectedInspectionDoesNotTreatDifferentIngressOrDnsAsCompatible() {
         val wire = Wire()
+        val selection = CloudflareAccountSelection(account(), zone())
+        val outcomes = mutableListOf<CloudflareInspection>()
         wire.answer(envelope(zoneJson()))
         val unrelated = route().apply { getJSONArray("ingress").getJSONObject(0).put("service", "http://127.0.0.1:9999") }
         wire.answer(config(unrelated))
-        assertNull(wire.api.inspectExisting(CloudflareAccountSelection(account(), zone()), tunnel(), SERVICE, CloudflareRequestScope()))
+        assertNull(wire.api.inspectExisting(selection, tunnel(), SERVICE, CloudflareRequestScope()) { outcomes += it })
+        assertEquals(listOf(CloudflareInspection(Operation.CONFIG_VALIDATION, Result.CONFIG_REJECTED)), outcomes)
         assertEquals(2, wire.requests.size)
-        wire.answer(envelope(zoneJson()))
-        wire.answer(config(route()))
-        wire.answer(envelope(JSONArray().put(dns().put("content", "$SECOND.cfargotunnel.com"))))
-        wire.answer(envelope(JSONArray()))
-        assertNull(wire.api.inspectExisting(CloudflareAccountSelection(account(), zone()), tunnel(), SERVICE, CloudflareRequestScope()))
-        assertEquals(6, wire.requests.size)
+        val cases = listOf(
+            JSONArray() to Result.DNS_MISSING,
+            JSONArray().put(dns()).put(dns().put("id", OTHER)) to Result.DNS_AMBIGUOUS,
+            JSONArray().put(dns().put("content", "$SECOND.cfargotunnel.com")) to Result.DNS_MISMATCH,
+        )
+        for ((records, result) in cases) {
+            val start = wire.requests.size
+            outcomes.clear()
+            wire.answer(envelope(zoneJson()))
+            wire.answer(config(route()))
+            wire.answer(envelope(records))
+            if (records.length() != 0) wire.answer(envelope(JSONArray()))
+            assertNull(wire.api.inspectExisting(selection, tunnel(), SERVICE, CloudflareRequestScope()) { outcomes += it })
+            assertEquals(listOf(CloudflareInspection(Operation.DNS_VALIDATION, result)), outcomes)
+            assertEquals(if (records.length() == 0) 3 else 4, wire.requests.size - start)
+        }
+        assertTrue(wire.requests.all { it.method == "GET" && !it.url.encodedPath.endsWith("/token") })
         wire.done()
+    }
+
+    @Test fun selectedInspectionDistinguishesReadFailuresWithoutFollowup() {
+        val cases = listOf(
+            Triple(Operation.ZONE_GET, 401, CloudflareFailure.Kind.LOGIN_REQUIRED),
+            Triple(Operation.CONFIG_GET, 503, CloudflareFailure.Kind.HTTP),
+            Triple(Operation.DNS_GET, 429, CloudflareFailure.Kind.RATE_LIMITED),
+        )
+        val paths = listOf("/client/v4/zones/$ZONE", "/client/v4/accounts/$ACCOUNT/cfd_tunnel/$TUNNEL/configurations",
+            "/client/v4/zones/$ZONE/dns_records")
+        for ((index, test) in cases.withIndex()) {
+            val (operation, status, kind) = test
+            val wire = Wire()
+            val outcomes = mutableListOf<CloudflareInspection>()
+            if (index > 0) wire.answer(envelope(zoneJson()))
+            if (index > 1) wire.answer(config(route()))
+            wire.answer(envelope(JSONObject()), status)
+            val error = failure(kind) {
+                wire.api.inspectExisting(CloudflareAccountSelection(account(), zone()), tunnel(), SERVICE,
+                    CloudflareRequestScope()) {
+                    outcomes += it
+                    error("synthetic diagnostic callback failure")
+                }
+            }
+            assertEquals(status, error.status)
+            assertEquals(listOf(CloudflareInspection(operation, Result.FAILED, kind, status)), outcomes)
+            assertEquals(paths.take(index + 1).map { "GET" to it },
+                wire.requests.map { it.method to it.url.encodedPath })
+            wire.done()
+        }
     }
 
     @Test fun metadataRejectsDuplicatesOversizeAndInvalidPaginationWithoutFollowup() {

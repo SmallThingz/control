@@ -1,5 +1,7 @@
 package dev.aicore.app.phone
 
+import dev.aicore.app.phone.CloudflareInspection.Operation
+import dev.aicore.app.phone.CloudflareInspection.Result
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
@@ -146,6 +148,17 @@ internal data class CloudflareTunnelPage(val accountId: String, val number: Int,
     val items: List<CloudflareTunnel>, val next: Int?, val complete: Boolean)
 internal data class CloudflareInspectedChoice(val selection: CloudflareAccountSelection,
     val choice: CloudflareExistingChoice, val configurationFingerprint: String, val dnsRecordId: String)
+
+internal data class CloudflareInspection(
+    val operation: Operation,
+    val result: Result,
+    val failure: CloudflareFailure.Kind? = null,
+    val httpStatus: Int? = null,
+) {
+    enum class Operation { ZONE_GET, CONFIG_GET, CONFIG_VALIDATION, DNS_GET, DNS_VALIDATION }
+    enum class Result { OK, FAILED, UNEXPECTED, CONFIG_REJECTED, DNS_MISSING, DNS_AMBIGUOUS, DNS_MISMATCH }
+}
+
 internal data class CloudflareNewConnection(val tunnelName: String, val hostname: String) {
     val publicOrigin: String get() = "https://$hostname"
 }
@@ -253,17 +266,51 @@ internal class CloudflareManagementClient(
      * and null means a successfully inspected but incompatible configuration/DNS binding.
      */
     fun inspectExisting(selection: CloudflareAccountSelection, tunnel: CloudflareTunnel,
-        loopbackOrigin: String, calls: CloudflareRequestScope): CloudflareInspectedChoice? {
+        loopbackOrigin: String, calls: CloudflareRequestScope,
+        observe: (CloudflareInspection) -> Unit = {}): CloudflareInspectedChoice? {
         requireLoopbackService(loopbackOrigin)
         require(tunnel.accountId == selection.account.id && tunnel.remote)
-        verifySelection(selection.account, selection.zone, calls)
-        calls.check()
-        val config = configuration(tunnel, calls)
-        val hostname = config.compatibleHostname(selection.zone, loopbackOrigin) ?: return null
-        val dns = dns(selection.zone, hostname, calls).singleOrNull() ?: return null
-        if (dns.type != "CNAME" || !dns.proxied || dns.target != "${tunnel.id}.cfargotunnel.com") return null
-        calls.check()
-        return CloudflareInspectedChoice(selection, CloudflareExistingChoice(tunnel, hostname), config.fingerprint(), dns.id)
+        var operation = Operation.ZONE_GET
+        fun observed(result: Result, failure: CloudflareFailure? = null) {
+            runCatching { observe(CloudflareInspection(operation, result, failure?.kind, failure?.status)) }
+        }
+        try {
+            verifySelection(selection.account, selection.zone, calls)
+            calls.check()
+            operation = Operation.CONFIG_GET
+            val config = configuration(tunnel, calls)
+            operation = Operation.CONFIG_VALIDATION
+            val hostname = config.compatibleHostname(selection.zone, loopbackOrigin)
+            if (hostname == null) {
+                observed(Result.CONFIG_REJECTED)
+                return null
+            }
+            operation = Operation.DNS_GET
+            val records = dns(selection.zone, hostname, calls)
+            operation = Operation.DNS_VALIDATION
+            val dns = records.singleOrNull()
+            if (dns == null) {
+                observed(if (records.isEmpty()) Result.DNS_MISSING else Result.DNS_AMBIGUOUS)
+                return null
+            }
+            if (dns.type != "CNAME" || !dns.proxied || dns.target != "${tunnel.id}.cfargotunnel.com") {
+                observed(Result.DNS_MISMATCH)
+                return null
+            }
+            calls.check()
+            operation = Operation.CONFIG_VALIDATION
+            val inspected = CloudflareInspectedChoice(selection, CloudflareExistingChoice(tunnel, hostname),
+                config.fingerprint(), dns.id)
+            operation = Operation.DNS_VALIDATION
+            observed(Result.OK)
+            return inspected
+        } catch (failure: CloudflareFailure) {
+            observed(Result.FAILED, failure)
+            throw failure
+        } catch (failure: Throwable) {
+            observed(Result.UNEXPECTED)
+            throw failure
+        }
     }
 
     fun zones(account: CloudflareAccount, calls: CloudflareRequestScope): List<CloudflareZone> =

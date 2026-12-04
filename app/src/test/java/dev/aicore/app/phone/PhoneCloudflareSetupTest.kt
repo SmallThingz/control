@@ -743,6 +743,13 @@ class PhoneCloudflareSetupTest {
         assertNull(f.setup.reviewedTunnelId); assertNull(f.setup.browsingError)
         assertTrue(f.requests.none { it.second.endsWith("/dns_records") || it.second.endsWith("/token") })
         assertEquals(0, f.historyReads); assertEquals(0, f.journalOpens); assertTrue(f.journal.isEmpty())
+        assertTrue(f.diagnostics.none { it.startsWith("stage=named-setup-inspect ") })
+
+        f.beforeResponse = null
+        f.setup.back()
+        f.inspect()
+        assertEquals(listOf("stage=named-setup-inspect operation=dns_validation result=ok"),
+            f.diagnostics.filter { it.startsWith("stage=named-setup-inspect ") })
     }
 
     @Test fun eightPartialReceiptsCannotResumeOrBypassExistingCapacity() = Fixture().use { f ->

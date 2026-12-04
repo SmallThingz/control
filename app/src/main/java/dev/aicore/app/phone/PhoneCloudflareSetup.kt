@@ -284,13 +284,22 @@ internal class PhoneCloudflareSetup internal constructor(
             selected == choice && phase == Phase.INSPECTING
         refresh()
         if (!current()) return
+        var inspection: CloudflareInspection? = null
+        fun publishInspection() {
+            inspection?.let { runCatching { record(NamedLogin.Inspection(it)) } }
+        }
         dispatch(ticket, { scope ->
-            val checked = client.inspectExisting(value.selection, choice.tunnel, loopbackOrigin, scope)
-                ?: throw CloudflareFailure(CloudflareFailure.Kind.INCOMPATIBLE)
+            val checked = client.inspectExisting(value.selection, choice.tunnel, loopbackOrigin, scope) {
+                inspection = it
+            } ?: throw CloudflareFailure(CloudflareFailure.Kind.INCOMPATIBLE)
             val resume = matchingPrepared(checked, scope)
             scope.check()
             Reviewed(choice, checked, resume)
-        }, admitted = ::current, onFailure = ::readFailed) { result ->
+        }, admitted = ::current, onFailure = { failure ->
+            publishInspection()
+            readFailed(failure)
+        }) { result ->
+            publishInspection()
             reviewed = result
             phase = Phase.REVIEW
             refresh()
