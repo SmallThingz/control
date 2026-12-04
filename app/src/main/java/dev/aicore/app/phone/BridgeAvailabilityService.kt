@@ -218,7 +218,7 @@ class BridgeAvailabilityService : Service() {
             stopSelf(startId)
             return START_NOT_STICKY
         }
-        if (grant != null && !activateGrant(grant)) {
+        if (grant != null && !activateGrant(grant, restoring = restored != null)) {
             abandonStagedSession(id)
             stopSelf(startId)
             return START_NOT_STICKY
@@ -339,8 +339,9 @@ class BridgeAvailabilityService : Service() {
         ?.takeIf { it.active && it.backgroundProfile == profile }
         ?.let { runStore.newGrant(it.stopId, profile, it.targets, it.admittedShizukuUid, it.appControlAdmitted, it.appControlRevoked) }
 
-    private fun activateGrant(grant: BackgroundRunGrant): Boolean {
-        if (!runStore.save(grant)) return false
+    private fun activateGrant(grant: BackgroundRunGrant, restoring: Boolean = false): Boolean {
+        val stagedQuickRun = stagedSession?.quickBackgroundRun?.takeIf { it.id == grant.id }
+        if (!runStore.save(grant, stagedQuickRun, restoring)) return false
         activeGrant = grant
         appControlAdmitted = grant.appControlAdmitted
         appControlRevoked = grant.appControlRevoked
@@ -510,6 +511,7 @@ class BridgeAvailabilityService : Service() {
                 execution, requireNotNull(McpBearer.supplied(credential.bearer)), backgroundNotificationsMissing = false,
                 closeExecutionOnStop = true)
             session.backgroundProfile = credential.profile.id
+            if (quickRecovery) session.bindRecoveredQuickGrant(grant.id)
             check(session.transferTo(this))
             ownedSession = session
             pendingQuickRecovery = null

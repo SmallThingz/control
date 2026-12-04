@@ -63,7 +63,8 @@ internal object PhoneTunnel {
         var retirementRequested = false
         var retired = false
     }
-    private class QuickRun(val owner: Any, val port: QuickOwnerPort, initial: QuickAttempt) {
+    private class QuickRun(val owner: Any, val port: QuickOwnerPort, initial: QuickAttempt,
+        val onRateLimited: () -> Unit) {
         val link = QuickLinkProgress()
         @Volatile var attempt: QuickAttempt? = initial
         @Volatile var ticket: Long = initial.ticket
@@ -165,11 +166,13 @@ internal object PhoneTunnel {
     /** Call only after the root-owned session has borrowed this exact pending lease.
      * false leaves the rejected lease with the caller for matched retirement.
      */
-    fun startQuick(owner: Any, initialLease: PendingOAuthLease, ownerPort: QuickOwnerPort): Boolean {
+    @JvmOverloads
+    fun startQuick(owner: Any, initialLease: PendingOAuthLease, ownerPort: QuickOwnerPort,
+        onRateLimited: () -> Unit = {}): Boolean {
         val context = app ?: return false
         if (initialLease.closed.get() || bearer != null || running != null ||
             !quickSelected(context) || !runCatching { ownerPort.ownsLease(initialLease) }.getOrDefault(false)) return false
-        val run = QuickRun(owner, ownerPort, QuickAttempt(0, initialLease))
+        val run = QuickRun(owner, ownerPort, QuickAttempt(0, initialLease), onRateLimited)
         if (!quick.compareAndSet(null, run)) return false
         try {
             worker.execute {
@@ -218,6 +221,11 @@ internal object PhoneTunnel {
             // Failed may run synchronously BEFORE launch returns its child. Revoke
             // the captured lease first; installed-child identity is checked later.
             attempt.child = QuickCloudflareConnector.launch(context, attempt.lease.mcpOrigin, attempt.ticket) { ticket, event ->
+                if (event is QuickCloudflareConnector.Event.RateLimited) {
+                    // The captured grant still belongs to this child after session detach.
+                    runCatching { run.onRateLimited() }
+                    return@launch
+                }
                 if (event is QuickCloudflareConnector.Event.Failed) {
                     attempt.failed.set(true)
                     runCatching { attempt.lease.closeGate() }
@@ -227,6 +235,7 @@ internal object PhoneTunnel {
                     if (quick.get() !== run || run.attempt !== attempt || ticket != attempt.ticket || attempt.child !== event.child)
                         return@execute
                     when (event) {
+                        is QuickCloudflareConnector.Event.RateLimited -> Unit
                         is QuickCloudflareConnector.Event.Failed -> cleanupQuick(run, attempt)
                         is QuickCloudflareConnector.Event.Origin -> {
                             if (!quickOwned(run, attempt) || !event.child.isAlive) { cleanupQuick(run, attempt); return@execute }

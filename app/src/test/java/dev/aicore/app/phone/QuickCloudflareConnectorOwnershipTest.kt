@@ -48,9 +48,17 @@ class QuickCloudflareConnectorOwnershipTest {
 
     @Test fun bufferedProvisioningFailureSurvivesBothReaderAndExitWaiterWinning() {
         val diagnostic = "quick tunnel provisioning failed with status 429: [10000] Tunnelstore request failed"
-        for (exitFirst in listOf(false, true)) withDirectory { directory ->
-            // cloudflared has exited. Its final diagnostic remains in the pipe, including at EOF.
-            val process = OwnedProcess(diagnostic.byteInputStream()).apply { alive = false }
+        val orderAndReadFailure = listOf(false to false, true to false, false to true, true to true)
+        for ((exitFirst, readFails) in orderAndReadFailure) withDirectory { directory ->
+            // The child has exited with an unterminated diagnostic still buffered in the pipe.
+            val output = object : ByteArrayInputStream(diagnostic.toByteArray()) {
+                override fun read(buffer: ByteArray, offset: Int, length: Int): Int {
+                    val count = super.read(buffer, offset, length)
+                    if (readFails && count == -1) throw IOException("controlled pipe read failure")
+                    return count
+                }
+            }
+            val process = OwnedProcess(output).apply { alive = false }
             val events = mutableListOf<QuickCloudflareConnector.Event>()
             val monitors = mutableMapOf<String, Thread>()
             val child = QuickCloudflareConnector.launchOwned(directory, 23456, 7,
@@ -64,17 +72,22 @@ class QuickCloudflareConnectorOwnershipTest {
                 first.start()
                 first.join(2000)
                 assertFalse(first.isAlive)
-                val failure = events.single() as QuickCloudflareConnector.Event.Failed
+                val failure = events.filterIsInstance<QuickCloudflareConnector.Event.Failed>().single()
                 assertSame(child, failure.child)
-                val expected = if (exitFirst) QuickCloudflareConnector.Failure.PROCESS_EXITED
-                    else QuickCloudflareConnector.Failure.RATE_LIMITED
+                val expected = when {
+                    exitFirst -> QuickCloudflareConnector.Failure.PROCESS_EXITED
+                    readFails -> QuickCloudflareConnector.Failure.OUTPUT_READ_FAILED
+                    else -> QuickCloudflareConnector.Failure.RATE_LIMITED
+                }
                 assertEquals(expected, failure.reason)
 
                 second.start()
                 assertTrue(child.rateLimitedAfterExitDrain())
                 child.closeOutput()
                 assertTrue(child.terminateAndReap(2000))
-                assertEquals(1, events.size)
+                assertEquals(2, events.size)
+                assertSame(failure, events.filterIsInstance<QuickCloudflareConnector.Event.Failed>().single())
+                assertSame(child, events.filterIsInstance<QuickCloudflareConnector.Event.RateLimited>().single().child)
                 assertFalse(directory.exists())
             } finally {
                 child.terminateAndReap(2000)

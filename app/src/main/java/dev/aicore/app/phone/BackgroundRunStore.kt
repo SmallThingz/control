@@ -11,6 +11,17 @@ import android.provider.Settings
 import androidx.annotation.RequiresApi
 import java.util.UUID
 
+/** The grant identity survives service detach and can differ from a recovered session's Stop ID. */
+internal class QuickBackgroundRun(val id: UUID) {
+    @Volatile var rateLimited = false
+        private set
+
+    fun revokeForRateLimit(store: BackgroundRunStore): Boolean {
+        rateLimited = true
+        return store.stopQuick(id)
+    }
+}
+
 /** A background grant contains only the user's selected scope and recovery provenance. */
 internal class BackgroundRunStore(context: Context) {
     private val app = context.applicationContext
@@ -64,14 +75,26 @@ internal class BackgroundRunStore(context: Context) {
         runCatching { read()?.let { isPersistentlyUnrevoked(it.id) } ?: false }.getOrDefault(true)
     }
 
-    private fun isUnrevoked(id: UUID) = id != revokedInProcess && isPersistentlyUnrevoked(id)
+    private fun isUnrevoked(id: UUID) = id != revokedInProcess && id !in failedQuickRevocations && isPersistentlyUnrevoked(id)
 
     private fun isPersistentlyUnrevoked(id: UUID) =
         backgroundGrantIsUnrevoked(id, revocation.getString(revokedRunKey, null))
 
-    fun save(grant: BackgroundRunGrant): Boolean = synchronized(lock) {
-        runCatching { storage.write(recordName, grant.encode()) }.isSuccess
-    }
+    @JvmOverloads
+    fun save(grant: BackgroundRunGrant, stagedQuickRun: QuickBackgroundRun? = null, restoring: Boolean = false): Boolean =
+        synchronized(lock) {
+            runCatching {
+                if (grant.quick) {
+                    // Check under the same lock as stopQuick: if a write is already in progress,
+                    // stopQuick will see it. A queued restore also needs its original record.
+                    if (stagedQuickRun?.rateLimited == true) return@runCatching false
+                    if (restoring && (!isUnrevoked(grant.id) ||
+                            read()?.let { it.quick && it.id == grant.id } != true)) return@runCatching false
+                }
+                storage.write(recordName, grant.encode())
+                true
+            }.getOrDefault(false)
+        }
 
     fun contains(expected: UUID): Boolean = synchronized(lock) {
         runCatching { read()?.matchesStop(expected) == true }.getOrDefault(false)
@@ -94,11 +117,37 @@ internal class BackgroundRunStore(context: Context) {
         revoke(runCatching { read()?.id }.getOrNull())
     }
 
-    private fun revoke(stopped: UUID?): Boolean {
-        revokedInProcess = stopped ?: revokedInProcess
-        return persistBackgroundRevocation({ storage.write(recordName, BackgroundRunGrant.stopped()) }, { storage.remove(recordName) }) {
-            stopped != null && revocation.edit().putString(revokedRunKey, stopped.toString()).commit()
+    fun stopQuick(expected: UUID): Boolean = synchronized(lock) {
+        val persisted = runCatching { read() }.fold(
+            onSuccess = { saved ->
+                saved == null || !saved.quick || saved.id != expected || revoke(expected, preserveOtherVeto = true)
+            },
+            onFailure = {
+                // The unreadable record may belong to a later Start. Veto only the captured ID.
+                runCatching { persistRevocationVeto(expected, preserveOtherVeto = true) }.getOrDefault(false)
+            },
+        )
+        if (!persisted) failedQuickRevocations.add(expected)
+        persisted
+    }
+
+    private fun revoke(stopped: UUID?, preserveOtherVeto: Boolean = false): Boolean {
+        if (!preserveOtherVeto && stopped != null) revokedInProcess = stopped
+        return persistBackgroundRevocation(
+            { storage.write(recordName, BackgroundRunGrant.stopped()) },
+            { storage.remove(recordName) },
+        ) {
+            stopped != null && persistRevocationVeto(stopped, preserveOtherVeto)
         }
+    }
+
+    private fun persistRevocationVeto(id: UUID, preserveOtherVeto: Boolean): Boolean {
+        val value = id.toString()
+        if (preserveOtherVeto) {
+            val existing = revocation.getString(revokedRunKey, null)
+            if (existing != null && existing != value) return false
+        }
+        return revocation.edit().putString(revokedRunKey, value).commit()
     }
 
     private fun read() = storage.read(recordName, BackgroundRunGrant.maxLength)?.let(BackgroundRunGrant::decode)
@@ -130,5 +179,6 @@ internal class BackgroundRunStore(context: Context) {
         const val recordName = "control-background-run"
         const val revokedRunKey = "run"
         var revokedInProcess: UUID? = null
+        val failedQuickRevocations = mutableSetOf<UUID>()
     }
 }

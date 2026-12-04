@@ -42,6 +42,8 @@ internal object QuickCloudflareConnector {
         abstract val child: Child
         class Origin(override val child: Child, val origin: String) : Event()
         class Failed(override val child: Child, val reason: Failure) : Event()
+        // Provisioning evidence can arrive after the single terminal Failed event.
+        class RateLimited(override val child: Child) : Event()
         // Deliberately no data-class toString: diagnostics must not acquire origins or raw output.
     }
 
@@ -140,6 +142,7 @@ internal object QuickCloudflareConnector {
         private var output: InputStream? = null
         // Failure reporting itself must not allocate an event after a monitor allocation failure.
         private val failureEvents = Failure.entries.map { Event.Failed(this, it) }.toTypedArray()
+        private val rateLimitEvent = Event.RateLimited(this)
         private val reader = createMonitor(Runnable { readOutput() }, "control-quick-output")
         private val waiter = createMonitor(Runnable { waitForExit() }, "control-quick-exit")
 
@@ -174,8 +177,11 @@ internal object QuickCloudflareConnector {
                     }
                 }
                 parser.finish()
+                if (parser.failure == QuickTunnelOriginParser.Failure.RATE_LIMITED) {
+                    fail(Failure.RATE_LIMITED)
+                    return
+                }
                 if (!closing.get()) fail(when {
-                    parser.failure == QuickTunnelOriginParser.Failure.RATE_LIMITED -> Failure.RATE_LIMITED
                     !isAlive -> Failure.PROCESS_EXITED
                     parser.failure != null -> Failure.NO_ORIGIN
                     else -> Failure.OUTPUT_CLOSED
@@ -187,6 +193,12 @@ internal object QuickCloudflareConnector {
                 buffer.fill(0)
                 // Also covers an unexpected reader termination, without emitting exception text.
                 if (!closing.get() && !failed.get()) fail(Failure.OUTPUT_CLOSED)
+                // The reader is the sole source of this event. Finish can find a complete
+                // unterminated diagnostic after a read exception has already reported failure.
+                if (parser.failure == QuickTunnelOriginParser.Failure.RATE_LIMITED) {
+                    rateLimited = true
+                    runCatching { onEvent(ticket, rateLimitEvent) }
+                }
             }
         }
 
@@ -206,7 +218,6 @@ internal object QuickCloudflareConnector {
         }
 
         private fun fail(reason: Failure) {
-            // The exit waiter can already have revoked the lease while this line was buffered.
             if (reason == Failure.RATE_LIMITED) rateLimited = true
             if (closing.get() || !failed.compareAndSet(false, true)) return
             try {

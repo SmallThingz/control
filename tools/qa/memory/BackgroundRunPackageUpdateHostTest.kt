@@ -192,6 +192,56 @@ class BackgroundRunPackageUpdateHostTest {
         noStart()
     }
 
+    @Test fun quickRateLimitRevokesOnlyItsBoundGrant() {
+        route(TunnelProvider.CLOUDFLARE, CloudflareConnectionMode.QUICK)
+        val original = saveRun()
+        replacePackage(original)
+        val recovery = requireNotNull(store.recover(BackgroundRecoveryOrigin.PACKAGE_REPLACED))
+        broadcastReplacement()
+        withService { service ->
+            assertEquals(Service.START_STICKY, service.onStartCommand(nextStart(Intent.ACTION_MY_PACKAGE_REPLACED), 0, 1))
+        }
+        // Ordinary service detach preserves the grant for recovery.
+        assertTrue(store.quickRunCurrent(original.id))
+        val recoveredRun = QuickBackgroundRun(recovery.id)
+        assertTrue(recoveredRun.revokeForRateLimit(store))
+        assertFalse(store.quickRunCurrent(original.id))
+        assertFalse(store.hasUnrevokedGrant())
+        assertFalse(store.save(recovery, restoring = true))
+
+        val fresh = saveRun()
+        assertEquals(original.controller, fresh.controller)
+        assertTrue(recoveredRun.revokeForRateLimit(store))
+        assertFalse(store.save(recovery, restoring = true))
+        assertTrue(store.quickRunCurrent(fresh.id))
+
+        // This explicit Start's grant has been prepared, but activation has yet to save it.
+        val pending = fresh.copy(id = UUID.randomUUID())
+        val pendingRun = QuickBackgroundRun(pending.id)
+        assertTrue(pendingRun.revokeForRateLimit(store))
+        assertFalse(store.save(pending, stagedQuickRun = pendingRun))
+        assertTrue(store.quickRunCurrent(fresh.id))
+
+        val storage = ControlStorage(app)
+        val record = "control-background-run"
+        val invalidGrant = byteArrayOf(0)
+        val veto = deviceStorage(app).getSharedPreferences("control.background.revocation", Context.MODE_PRIVATE)
+        val unknown = fresh.copy(id = UUID.randomUUID())
+        storage.write(record, invalidGrant)
+        assertTrue(store.stopQuick(unknown.id))
+        assertTrue(store.stopQuick(unknown.id))
+        assertEquals(unknown.id.toString(), veto.getString("run", null))
+        assertArrayEquals(invalidGrant, storage.read(record, BackgroundRunGrant.maxLength))
+
+        assertFalse(store.stopQuick(fresh.id))
+        assertEquals(unknown.id.toString(), veto.getString("run", null))
+        assertArrayEquals(invalidGrant, storage.read(record, BackgroundRunGrant.maxLength))
+        storage.write(record, fresh.encode())
+        assertFalse(store.quickRunCurrent(fresh.id))
+        storage.write(record, unknown.encode())
+        assertFalse(store.quickRunCurrent(unknown.id))
+    }
+
     @Test fun ordinaryOpenRequiresMatchingUpdateExitSameBootAndVisibleCaller() {
         val grant = saveRun()
         probe()

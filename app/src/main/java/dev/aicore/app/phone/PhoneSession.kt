@@ -138,6 +138,8 @@ internal class PhoneSession(
     private val uiRetryToken = Any()
     private var initialDormantAppControl = false
     val stopId: UUID = UUID.randomUUID()
+    var quickBackgroundRun = QuickBackgroundRun(stopId)
+        private set
     private var targetUpdatePending = false
     private var targetUpdatesUnavailable = false
     private var submittedTargets = targets.toSet()
@@ -316,6 +318,11 @@ internal class PhoneSession(
         }
     }
 
+    fun bindRecoveredQuickGrant(id: UUID) {
+        check(active && current == null)
+        quickBackgroundRun = QuickBackgroundRun(id)
+    }
+
     fun open(endpoint: String, pairingToken: String, restoreAppControl: Boolean = false,
         initialDormantAppControl: Boolean = false, quickRecoveryCurrent: (() -> Boolean)? = null) {
         require(!restoreAppControl || !initialDormantAppControl)
@@ -422,7 +429,15 @@ internal class PhoneSession(
             if (quickOAuth) {
                 val lease = oauthLease
                 quickStarted = true // Main serializes Start against Stop; retirement now owns port release.
-                if (lease == null || quickRecoveryCurrent?.invoke() == false || !runCatching { PhoneTunnel.startQuick(this, lease, quickOwnerPort) }.getOrDefault(false)) {
+                val backgroundRun = quickBackgroundRun
+                val started = lease != null && quickRecoveryCurrent?.invoke() != false && runCatching {
+                    PhoneTunnel.startQuick(this, lease, quickOwnerPort) {
+                        if (!backgroundRun.revokeForRateLimit(BackgroundRunStore(app))) {
+                            Log.w("PhoneTunnel", "Could not persist Quick background grant revocation")
+                        }
+                    }
+                }.getOrDefault(false)
+                if (!started) {
                     quickStarted = false
                     stop(app.getString(R.string.rc_diag_start_failed))
                     return@request
