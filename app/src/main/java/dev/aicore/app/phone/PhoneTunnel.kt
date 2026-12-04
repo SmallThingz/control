@@ -221,6 +221,7 @@ internal object PhoneTunnel {
                 if (event is QuickCloudflareConnector.Event.Failed) {
                     attempt.failed.set(true)
                     runCatching { attempt.lease.closeGate() }
+                    runCatching { TunnelIncidentLog.quickFailure(event.reason) }
                 }
                 worker.execute {
                     if (quick.get() !== run || run.attempt !== attempt || ticket != attempt.ticket || attempt.child !== event.child)

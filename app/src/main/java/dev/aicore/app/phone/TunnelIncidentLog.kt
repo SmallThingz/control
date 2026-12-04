@@ -115,6 +115,9 @@ internal object TunnelIncidentLog {
         emit(if (warn) Log.WARN else Log.INFO, message)
     }
 
+    fun quickFailure(reason: QuickCloudflareConnector.Failure) =
+        emit(Log.WARN, "stage=quick-connector-failed reason=${reason.name}")
+
     fun namedLogin(context: Context, event: NamedLogin) = emit(Log.INFO, event.message(), context)
 
     /** Exercise the real queue and files in the diagnostic instrumentation's isolated context. */
