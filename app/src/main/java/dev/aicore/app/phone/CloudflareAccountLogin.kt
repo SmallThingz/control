@@ -67,7 +67,7 @@ internal class CloudflareAccountLogin private constructor(
         private val lock = Any()
         private val cancelled = AtomicBoolean()
         @Volatile internal var child: CloudflareLoginProcess.Child? = null
-        @Volatile internal var exited = false
+        @Volatile internal var exitCode: Int? = null
         @Volatile internal var cleanupStarted = false
         internal var parsed = false
         internal var childReported = false
@@ -101,7 +101,7 @@ internal class CloudflareAccountLogin private constructor(
         }
         internal fun failed(): Boolean = synchronized(lock) { failure != null || cancelled.get() }
         internal fun canOpenBrowser(): Boolean = synchronized(lock) {
-            failure == null && !cancelled.get() && !completed && !exited && !cleanupStarted &&
+            failure == null && !cancelled.get() && !completed && exitCode == null && !cleanupStarted &&
                 active.get() === this && child?.isAlive == true
         }
         internal fun accept(value: CloudflareCertificateSession): Boolean = synchronized(lock) {
@@ -162,7 +162,7 @@ internal class CloudflareAccountLogin private constructor(
                             if (!attempt.failed()) attempt.emit(Event.OpenBrowser(attempt, event.url))
                         is CloudflareLoginProcess.Event.Failed -> cleanup(attempt)
                         is CloudflareLoginProcess.Event.Exited -> {
-                            attempt.exited = true
+                            attempt.exitCode = event.exitCode
                             if (event.exitCode != 0) attempt.fail(Failure.PROCESS_FAILED)
                             cleanup(attempt)
                         }
@@ -180,13 +180,17 @@ internal class CloudflareAccountLogin private constructor(
     private fun cleanup(attempt: Attempt) {
         if (active.get() !== attempt) return
         val child = attempt.child
-        if (attempt.failed()) child?.cancel()
-        if (child != null && !attempt.exited && !attempt.failed()) return
+        val drainNonzeroExit = attempt.exitCode?.let { it != 0 } == true && !attempt.isCancelled
+        if (attempt.failed() && !drainNonzeroExit) child?.cancel()
+        if (child != null && attempt.exitCode == null && !attempt.failed()) return
         attempt.cleanupStarted = true
-        if (child != null && !child.reap(2000)) { retryCleanup(attempt); return }
+        if (child != null && !child.reap(2000, drainNonzeroExit)) { retryCleanup(attempt); return }
         if (child != null && !attempt.childReported) {
             attempt.childReported = true
-            child.reapedExitCode()?.let { code -> runCatching { record(NamedLogin.ChildExit(code)) } }
+            child.reapedExitCode()?.let { code ->
+                val terminal = if (drainNonzeroExit && !attempt.isCancelled) child.reapedTerminalError() else null
+                runCatching { record(NamedLogin.ChildExit(code, terminal)) }
+            }
         }
         if (child != null && !attempt.parsed && !attempt.failed()) {
             attempt.parsed = true

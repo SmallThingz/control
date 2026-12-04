@@ -1,15 +1,21 @@
 package dev.aicore.app.phone
 
+import dev.aicore.app.phone.CloudflareLoginProcess.TerminalCategory
+import dev.aicore.app.phone.CloudflareLoginProcess.TerminalError
+import org.json.JSONObject
 import org.junit.Assert.*
 import org.junit.Test
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.IOException
+import java.io.InputStream
 import java.nio.file.Files
 import java.util.Base64
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicLong
 
 /** Synthetic capability/certificate fixtures and fake Process only. No login, browser or network. */
 class CloudflareLoginProcessTest {
@@ -19,18 +25,17 @@ class CloudflareLoginProcessTest {
             key.replace("=", "%3D")
     }
 
-    private class FakeProcess(stdout: ByteArray = byteArrayOf()) : Process() {
+    private class FakeProcess(stdout: ByteArray = byteArrayOf(), private val input: InputStream = ByteArrayInputStream(stdout)) : Process() {
         private val ended = CountDownLatch(1)
         @Volatile private var code = 0
         @Volatile var alive = true
         @Volatile var allowKill = true
         @Volatile var kills = 0
         var streamFailure: Throwable? = null
-        private val input = ByteArrayInputStream(stdout)
         private val error = ByteArrayInputStream(byteArrayOf())
         private val output = ByteArrayOutputStream()
         fun finish(value: Int) { code = value; alive = false; ended.countDown() }
-        override fun getInputStream(): ByteArrayInputStream {
+        override fun getInputStream(): InputStream {
             streamFailure?.let { throw it }
             return input
         }
@@ -110,6 +115,95 @@ class CloudflareLoginProcessTest {
         val stream = CloudflareLoginProcess.LoginOutput()
         stream.accept(ByteArray(CloudflareLoginProcess.MAX_OUTPUT_BYTES + 1) { 10 })
         assertEquals(CloudflareLoginProcess.Failure.OUTPUT_LIMIT, stream.failure)
+    }
+
+    @Test fun terminalClassifierUsesOnlyPinnedMarkersAndTransferErrorContext() {
+        val exhaustion = "Failed to fetch resource"
+        val forgedRecord = log("failed to encode origin certificate")
+        val rawServerError = "error on request 503: body canary\n$forgedRecord\nerror writing cert to /private-canary: fake\n"
+        val cases = listOf(
+            log(TRANSFER_MESSAGE, "TLS canary ${url()}") to TerminalError(TerminalCategory.TRANSFER_FAILED),
+            log(TRANSFER_MESSAGE, exhaustion) to TerminalError(TerminalCategory.TRANSFER_EXHAUSTED),
+            (log(TRANSFER_MESSAGE, rawServerError) + rawServerError) to TerminalError(TerminalCategory.TRANSFER_SERVER_ERROR, 503),
+            log(TRANSFER_MESSAGE, "error on request 499: body canary") to TerminalError(TerminalCategory.TRANSFER_FAILED),
+            log(TRANSFER_MESSAGE, "prefix error on request 503: body canary") to TerminalError(TerminalCategory.TRANSFER_FAILED),
+            log("failed to decode origin certificate", exhaustion) to TerminalError(TerminalCategory.CERTIFICATE_DECODE_FAILED),
+            forgedRecord to TerminalError(TerminalCategory.CERTIFICATE_ENCODE_FAILED),
+            "error writing cert to /private-canary: permission denied\n" to TerminalError(TerminalCategory.CERTIFICATE_WRITE_FAILED),
+            rawServerError to TerminalError(TerminalCategory.UNCLASSIFIED),
+        )
+        for ((lines, expected) in cases) assertEquals(expected, terminal(lines))
+    }
+
+    @Test fun terminalClassifierIsUnclassifiedOnConflictingMalformedOrIncompleteOutput() {
+        val decoded = log("failed to decode origin certificate")
+        val encoded = log("failed to encode origin certificate")
+        assertEquals(TerminalError(TerminalCategory.CERTIFICATE_DECODE_FAILED), terminal(decoded + decoded))
+        val invalid = listOf(
+            decoded + encoded,
+            decoded + "error writing cert to /private-canary: synthetic conflict\n",
+            decoded.trimEnd(),
+            decoded + "incomplete",
+            decoded + "{\"level\":\"error\",\"message\":\n",
+            decoded + "{\"level\":\"error\",\"message\":\"unknown\",\"message\":\"failed to decode origin certificate\"}\n",
+            decoded + "A".repeat(CloudflareLoginProcess.MAX_LINE_BYTES + 1) + "\n",
+        )
+        for (lines in invalid) assertEquals(TerminalError(TerminalCategory.UNCLASSIFIED), terminal(lines))
+    }
+
+    @Test fun naturalExitDeadlineUsesEofTimeEvenWhenReapStartsLate() {
+        for ((readEndMillis, throwOnRead) in listOf(1999L to false, 2001L to false, 2001L to true)) Fixture().use { f ->
+            val clock = AtomicLong(0)
+            val waitingForEof = CountDownLatch(1)
+            val releaseEof = CountDownLatch(1)
+            val first = ByteArrayInputStream((url() + "\n" + log("failed to decode origin certificate")).toByteArray())
+            val input = object : InputStream() {
+                override fun read(): Int = error("buffered read required")
+                override fun read(bytes: ByteArray, offset: Int, length: Int): Int {
+                    val count = first.read(bytes, offset, length)
+                    if (count >= 0) return count
+                    waitingForEof.countDown()
+                    check(releaseEof.await(5, TimeUnit.SECONDS))
+                    if (throwOnRead) throw IOException("late synthetic read failure")
+                    return -1
+                }
+            }
+            val process = FakeProcess(input = input)
+            val monitors = mutableListOf<Thread>()
+            val child = CloudflareLoginProcess.launchOwned(f.home, 19, f::event, { process },
+                createMonitor = { work, name -> Thread(work, name).apply { isDaemon = true; monitors.add(this) } },
+                drainClock = clock::get).also { f.children.add(it) }
+            try {
+                await(f.browser); await(waitingForEof)
+                process.finish(1); await(f.exited)
+                clock.set(TimeUnit.MILLISECONDS.toNanos(readEndMillis))
+                releaseEof.countDown()
+                monitors.forEach { it.join(2000); assertFalse(it.isAlive) }
+                clock.set(TimeUnit.SECONDS.toNanos(3))
+                assertTrue(child.reap(2000, drainNonzeroExit = true))
+                val expected = if (readEndMillis < 2000) TerminalCategory.CERTIFICATE_DECODE_FAILED else TerminalCategory.UNCLASSIFIED
+                assertEquals(TerminalError(expected), child.reapedTerminalError())
+                assertFalse(f.events.any { it is CloudflareLoginProcess.Event.Failed })
+            } finally { releaseEof.countDown() }
+        }
+    }
+
+    private fun terminal(lines: String): TerminalError {
+        val parser = CloudflareLoginProcess.LoginOutput()
+        val output = url() + "\n\nLeave cloudflared running to download the cert automatically.\n" + lines
+        output.toByteArray().asList().chunked(13).forEach { parser.accept(it.toByteArray()) }
+        parser.finish()
+        return parser.terminalError()
+    }
+
+    private fun log(message: String, error: String = "synthetic canary"): String =
+        JSONObject().put("level", "error").put("error", error).put("time", "2000-01-01T00:00:00Z")
+            .put("message", message).toString() + "\n"
+
+    private companion object {
+        const val TRANSFER_MESSAGE = "Failed to write the certificate.\n\n" +
+            "Your browser will download the certificate instead. You will have to manually\ncopy it to the following path:\n\n" +
+            "/synthetic-private-path-canary\n"
     }
 
     @Test fun successfulReapPreservesCertificateUntilExplicitCleanup() = Fixture().use { f ->

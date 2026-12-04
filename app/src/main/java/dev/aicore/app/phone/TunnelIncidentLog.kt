@@ -64,7 +64,7 @@ internal object TunnelIncidentLog {
 
     sealed interface NamedLogin {
         data class ProcessFailure(val failure: CloudflareLoginProcess.Failure) : NamedLogin
-        data class ChildExit(val exitCode: Int) : NamedLogin
+        data class ChildExit(val exitCode: Int, val terminal: CloudflareLoginProcess.TerminalError? = null) : NamedLogin
         data class Certificate(val result: CertificateResult) : NamedLogin
         data class Management(val operation: ManagementOperation, val result: ManagementResult,
             val failure: CloudflareFailure.Kind? = null, val httpStatus: Int? = null) : NamedLogin
@@ -75,7 +75,13 @@ internal object TunnelIncidentLog {
 
         fun message(): String = when (this) {
             is ProcessFailure -> "stage=named-login-process-failure failure=${failure.name.lowercase()}"
-            is ChildExit -> "stage=named-login-child-exit exit_code=$exitCode"
+            is ChildExit -> buildString {
+                append("stage=named-login-child-exit exit_code=$exitCode")
+                terminal?.let {
+                    append(" category=${it.category.name.lowercase()}")
+                    it.httpStatus?.let { status -> append(" http_status=$status") }
+                }
+            }
             is Certificate -> "stage=named-login-certificate result=${result.name.lowercase()}"
             is Management -> buildString {
                 append("stage=named-login-management operation=${operation.name.lowercase()} result=${result.name.lowercase()}")

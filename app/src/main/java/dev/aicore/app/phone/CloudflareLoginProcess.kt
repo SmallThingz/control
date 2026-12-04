@@ -21,6 +21,7 @@ import java.nio.file.attribute.BasicFileAttributes
 import java.security.MessageDigest
 import java.util.Base64
 import java.util.concurrent.TimeUnit
+import org.json.JSONObject
 
 /** Only the pinned cloudflared login command. The facade owns attempts, UI, and cleanup retries.
  * Callbacks contain no raw output; OpenBrowser carries an ephemeral capability and must never be
@@ -33,6 +34,13 @@ internal object CloudflareLoginProcess {
         TIMEOUT, MONITOR_FAILED, OUTPUT_READ_FAILED, LINE_TOO_LONG, OUTPUT_LIMIT,
         INVALID_URL, CONFLICTING_URL, CALLBACK_FAILED,
     }
+
+    enum class TerminalCategory {
+        TRANSFER_FAILED, TRANSFER_EXHAUSTED, TRANSFER_SERVER_ERROR,
+        CERTIFICATE_DECODE_FAILED, CERTIFICATE_ENCODE_FAILED, CERTIFICATE_WRITE_FAILED, UNCLASSIFIED,
+    }
+
+    data class TerminalError(val category: TerminalCategory, val httpStatus: Int? = null)
 
     internal class CertificateReadException(val result: CertificateResult) :
         IllegalStateException("Cloudflare login certificate unavailable")
@@ -88,12 +96,13 @@ internal object CloudflareLoginProcess {
         createMonitor: (Runnable, String) -> Thread = { task, name -> Thread(task, name).apply { isDaemon = true } },
         startMonitor: (Thread) -> Unit = { it.start() },
         timeoutMillis: Long = LOGIN_TIMEOUT_MILLIS,
+        drainClock: () -> Long = System::nanoTime,
     ): Child {
         val child: Child
         val process: java.lang.Process
         try {
             require(timeoutMillis in 1..LOGIN_TIMEOUT_MILLIS)
-            child = Child(directory, ticket, onEvent, createMonitor, startMonitor, timeoutMillis)
+            child = Child(directory, ticket, onEvent, createMonitor, startMonitor, timeoutMillis, drainClock)
             process = spawn()
         } catch (_: Throwable) {
             directory.delete()
@@ -110,6 +119,7 @@ internal object CloudflareLoginProcess {
         createMonitor: (Runnable, String) -> Thread,
         private val startMonitor: (Thread) -> Unit,
         private val timeoutMillis: Long,
+        private val drainClock: () -> Long,
     ) {
         private lateinit var process: java.lang.Process
         private var output: InputStream? = null
@@ -120,6 +130,9 @@ internal object CloudflareLoginProcess {
         @Volatile private var exitCode: Int? = null
         @Volatile private var reaped = false
         @Volatile private var cleanupStarted = false
+        @Volatile private var drainCutoff = false
+        @Volatile private var drainDeadlineNanos: Long? = null
+        private var outputEofNanos: Long? = null // Read only after the reader has joined.
         private var certificateRead = false
         private var cleaned = false
         private var emittedUrl: String? = null
@@ -142,15 +155,20 @@ internal object CloudflareLoginProcess {
         private fun readOutput() {
             try {
                 val input = checkNotNull(output)
-                while (!cancelled && !failed) {
+                while (!cancelled && !failed && !drainCutoff) {
                     val count = input.read(buffer)
-                    if (count < 0) break
+                    if (drainCutoff) break
+                    if (count < 0) {
+                        outputEofNanos = drainClock()
+                        break
+                    }
                     if (count == 0) continue
+                    if (drainDeadlineNanos?.let { it - drainClock() <= 0 } == true) break
                     parser.accept(buffer, count)
                     parser.failure?.let { fail(it); return }
                     val url = parser.url ?: continue
                     synchronized(events) {
-                        if (!cancelled && !failed && !cleanupStarted && emittedUrl == null) {
+                        if (!cancelled && !failed && !drainCutoff && !cleanupStarted && emittedUrl == null) {
                             emittedUrl = url
                             try { onEvent(ticket, Event.OpenBrowser(this, url)) }
                             catch (_: Throwable) { fail(Failure.CALLBACK_FAILED) }
@@ -158,7 +176,7 @@ internal object CloudflareLoginProcess {
                     }
                 }
             } catch (_: Throwable) {
-                if (!cancelled && !failed) fail(Failure.OUTPUT_READ_FAILED)
+                if (!cancelled && !failed) fail(Failure.OUTPUT_READ_FAILED, observedReadFailureAt = drainClock())
             } finally {
                 buffer.fill(0)
                 parser.finish() // A partial final line is never a browser URL.
@@ -171,10 +189,13 @@ internal object CloudflareLoginProcess {
                     fail(Failure.TIMEOUT)
                     return
                 }
+                val observedAt = drainClock()
                 val code = process.exitValue()
+                val deadline = if (code != 0) observedAt + TimeUnit.MILLISECONDS.toNanos(MAX_REAP_MILLIS) else null
                 synchronized(events) {
                     exitCode = code
                     if (!cancelled && !failed && !cleanupStarted) {
+                        drainDeadlineNanos = deadline
                         try { onEvent(ticket, Event.Exited(this, code)) }
                         catch (_: Throwable) { fail(Failure.CALLBACK_FAILED) }
                     }
@@ -187,9 +208,12 @@ internal object CloudflareLoginProcess {
             }
         }
 
-        private fun fail(reason: Failure) {
+        private fun fail(reason: Failure, observedReadFailureAt: Long? = null) {
             synchronized(events) {
-                if (cancelled || failed || cleanupStarted) return
+                if (cancelled || failed || drainCutoff || cleanupStarted) return
+                // A late read exception cannot replace an already ended drain window
+                // just because the cleanup worker has yet to close the pipe.
+                if (observedReadFailureAt != null && drainDeadlineNanos?.let { it - observedReadFailureAt < 0 } == true) return
                 failed = true
                 emittedUrl = null
                 try { onEvent(ticket, failures[reason.ordinal]) }
@@ -208,11 +232,17 @@ internal object CloudflareLoginProcess {
         }
 
         /** Does not cancel or erase a normal successful exit. False retains ALL child ownership. */
-        fun reap(timeoutMillis: Long): Boolean {
+        fun reap(timeoutMillis: Long, drainNonzeroExit: Boolean = false): Boolean {
             require(timeoutMillis in 0..MAX_REAP_MILLIS)
             if (reaped) return true
-            val deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(timeoutMillis)
-            fun remaining() = TimeUnit.NANOSECONDS.toMillis((deadline - System.nanoTime()).coerceAtLeast(0))
+            // Only the first cleanup of a natural nonzero exit can drain. Later calls
+            // may still join owned monitors but never open a second drain window.
+            val drainDeadline = drainDeadlineNanos.takeIf { drainNonzeroExit && !drainCutoff && !cancelled && !failed }
+            val deadline = drainDeadline ?: (System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(timeoutMillis))
+            fun remaining(): Long {
+                val now = if (drainDeadline != null) drainClock() else System.nanoTime()
+                return TimeUnit.NANOSECONDS.toMillis((deadline - now).coerceAtLeast(0))
+            }
             try {
                 if (process.isAlive && !process.waitFor(remaining(), TimeUnit.MILLISECONDS)) return false
                 if (process.isAlive) return false
@@ -236,12 +266,25 @@ internal object CloudflareLoginProcess {
                 Thread.currentThread().interrupt()
                 return false
             } catch (_: Throwable) { return false }
+            finally {
+                if (drainDeadline != null && !reaped && !cancelled && !failed) {
+                    drainCutoff = true
+                    runCatching { output?.close() }
+                }
+            }
         }
 
         /** A terminated child can have an exit value even when the waiter already reported a timeout. */
         internal fun reapedExitCode(): Int? {
             if (!reaped) return null
             return exitCode ?: runCatching { process.exitValue() }.getOrNull()
+        }
+
+        internal fun reapedTerminalError(): TerminalError? {
+            if (!reaped || cancelled || failed) return null
+            val deadline = drainDeadlineNanos ?: return null
+            val eof = outputEofNanos ?: return unclassifiedTerminal
+            return if (!drainCutoff && deadline - eof >= 0) parser.terminalError() else unclassifiedTerminal
         }
 
         /** Caller owns/wipes returned bytes. No imported session or certificate text is retained here. */
@@ -323,6 +366,10 @@ internal object CloudflareLoginProcess {
         private var length = 0
         private var total = 0
         private var finished = false
+        private var terminal: TerminalError? = null
+        private var terminalUnclassified = false
+        private var plainTerminal = false
+
         fun accept(bytes: ByteArray, count: Int = bytes.size) {
             require(count in 0..bytes.size)
             if (finished || failure != null) return
@@ -331,15 +378,7 @@ internal object CloudflareLoginProcess {
                 val value = bytes[index]
                 if (value == 10.toByte()) {
                     val size = if (length > 0 && line[length - 1] == 13.toByte()) length - 1 else length
-                    if (size > 0 && line.take(size).all { it.toInt() in 32..126 }) {
-                        val text = String(line, 0, size, Charsets.US_ASCII)
-                        if (text.startsWith("https://")) {
-                            val candidate = canonicalLoginUrl(text)
-                            if (candidate == null) failure = Failure.INVALID_URL
-                            else if (url != null && url != candidate) failure = Failure.CONFLICTING_URL
-                            else url = candidate
-                        }
-                    }
+                    if (size > 0) consumeLine(size)
                     line.fill(0, 0, length); length = 0
                     if (failure != null) { finish(); return }
                 } else {
@@ -348,7 +387,99 @@ internal object CloudflareLoginProcess {
                 }
             }
         }
-        fun finish() { line.fill(0); length = 0; url = null; finished = true }
+
+        private fun consumeLine(size: Int) {
+            val ascii = line.take(size).all { it.toInt() in 32..126 }
+            if (!ascii && url == null) return
+            val text = if (ascii) String(line, 0, size, Charsets.US_ASCII) else try {
+                Charsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(line, 0, size)).toString()
+            } catch (_: Exception) {
+                if (!plainTerminal) terminalUnclassified = true
+                return
+            }
+            if (ascii && text.startsWith("https://")) {
+                val candidate = canonicalLoginUrl(text)
+                if (candidate == null) failure = Failure.INVALID_URL
+                else if (url != null && url != candidate) failure = Failure.CONFLICTING_URL
+                else url = candidate
+            } else if (url != null && !plainTerminal && !terminalUnclassified) {
+                // Diagnostic recognition must never create a process failure.
+                runCatching { observeTerminal(text) }.onFailure { terminalUnclassified = true }
+            }
+        }
+
+        private fun observeTerminal(text: String) {
+            if (text.isBlank() || text == LOGIN_BROWSER_FALLBACK || text == LOGIN_BROWSER_OPENED) return
+            if (!text.startsWith('{')) {
+                // The CLI prints its error as plain stderr after structured logging.
+                // Continuation lines may contain a remote body and cannot change the category.
+                plainTerminal = true
+                val separator = text.indexOf(": ", CERTIFICATE_WRITE_PREFIX.length)
+                if (text.startsWith(CERTIFICATE_WRITE_PREFIX) &&
+                    separator > CERTIFICATE_WRITE_PREFIX.length && separator + 2 < text.length) {
+                    noteTerminal(TerminalError(TerminalCategory.CERTIFICATE_WRITE_FAILED))
+                }
+                return
+            }
+            val record = strictLogRecord(text)
+            if (record == null) {
+                terminalUnclassified = true
+                return
+            }
+            if (record.opt("level") != "error") return
+            val message = record.opt("message") as? String ?: return
+            val candidate = when {
+                message.startsWith(TRANSFER_MESSAGE_PREFIX) -> transferError(record.opt("error") as? String)
+                message == "failed to decode origin certificate" -> TerminalError(TerminalCategory.CERTIFICATE_DECODE_FAILED)
+                message == "failed to encode origin certificate" -> TerminalError(TerminalCategory.CERTIFICATE_ENCODE_FAILED)
+                else -> return
+            }
+            noteTerminal(candidate)
+        }
+
+        private fun noteTerminal(candidate: TerminalError) {
+            if (terminal == null) terminal = candidate
+            else if (terminal != candidate) terminalUnclassified = true
+        }
+
+        fun finish() {
+            if (length != 0 || failure != null) terminalUnclassified = true
+            line.fill(0)
+            length = 0
+            url = null
+            finished = true
+        }
+
+        fun terminalError(): TerminalError = if (finished && !terminalUnclassified) terminal ?: unclassifiedTerminal
+            else unclassifiedTerminal
+    }
+
+    // The pinned zerolog login records are compact flat objects of string fields.
+    // Validate that grammar and field uniqueness before Android's lenient JSON parser.
+    private const val JSON_STRING = """\x22(?:[^\x22\\\x00-\x1f]|\\(?:[\x22\\/bfnrt]|u[0-9a-fA-F]{4}))*+\x22"""
+    private const val LOG_FIELD = """\x22([a-z]+)\x22:""" + JSON_STRING
+    private val logRecord = Regex("""\{$LOG_FIELD(?:,$LOG_FIELD)*+\}""")
+    private val logField = Regex(LOG_FIELD)
+    private val serverErrorPrefix = Regex("""^error on request ([0-9]{3}): """)
+    private val unclassifiedTerminal = TerminalError(TerminalCategory.UNCLASSIFIED)
+    private const val CERTIFICATE_WRITE_PREFIX = "error writing cert to "
+    private const val TRANSFER_MESSAGE_PREFIX = "Failed to write the certificate.\n\n" +
+        "Your browser will download the certificate instead. You will have to manually\ncopy it to the following path:\n\n"
+    private const val LOGIN_BROWSER_FALLBACK = "Leave cloudflared running to download the cert automatically."
+    private const val LOGIN_BROWSER_OPENED = "If the browser failed to open, please visit the URL above directly in your browser."
+
+    private fun strictLogRecord(text: String): JSONObject? {
+        if (!logRecord.matches(text)) return null
+        val fields = logField.findAll(text).map { it.groupValues[1] }.toList()
+        if (fields.size != fields.toSet().size) return null
+        return runCatching { JSONObject(text) }.getOrNull()
+    }
+
+    private fun transferError(error: String?): TerminalError {
+        if (error == "Failed to fetch resource") return TerminalError(TerminalCategory.TRANSFER_EXHAUSTED)
+        val status = error?.let { serverErrorPrefix.find(it) }?.groupValues?.get(1)?.toIntOrNull()?.takeIf { it >= 500 }
+        return if (status == null) TerminalError(TerminalCategory.TRANSFER_FAILED)
+            else TerminalError(TerminalCategory.TRANSFER_SERVER_ERROR, status)
     }
 
     /** Exact Go url.Values.Encode output, with canonical padded base64url for the ephemeral key. */

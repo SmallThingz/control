@@ -272,7 +272,8 @@ class PhoneCloudflareSetupTest {
                 }
                 f.process.finish(code)
                 f.until { f.setup.phase == PhoneCloudflareSetup.Phase.FAILED }
-                val expected = mutableListOf("stage=named-login-child-exit exit_code=$code")
+                val category = if (code != 0) " category=unclassified" else ""
+                val expected = mutableListOf("stage=named-login-child-exit exit_code=$code$category")
                 if (code == 0) {
                     val result = if (certificate == null) "missing" else "invalid"
                     expected += "stage=named-login-certificate result=$result"

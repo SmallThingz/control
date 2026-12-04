@@ -19,19 +19,43 @@ import org.junit.Test
 class CloudflareAccountLoginTest {
     private class FakeProcess(private val input: InputStream) : Process() {
         private val ended = CountDownLatch(1)
+        val deadObserved = CountDownLatch(1)
         @Volatile var alive = true
         @Volatile var allowKill = true
+        @Volatile var kills = 0
+            private set
         @Volatile private var code = 0
         fun finish(value: Int) { code = value; alive = false; ended.countDown() }
         override fun getInputStream() = input
         override fun getErrorStream() = ByteArrayInputStream(byteArrayOf())
         override fun getOutputStream() = ByteArrayOutputStream()
-        override fun isAlive() = alive
+        override fun isAlive(): Boolean = alive.also { if (!it) deadObserved.countDown() }
         override fun waitFor(): Int { ended.await(); return code }
         override fun waitFor(timeout: Long, unit: TimeUnit) = ended.await(timeout, unit)
         override fun exitValue(): Int { check(!alive); return code }
-        override fun destroy() { if (allowKill) finish(137) }
+        override fun destroy() { kills++; if (allowKill) finish(137) }
         override fun destroyForcibly(): Process { destroy(); return this }
+    }
+
+    private class GatedLoginOutput(private val failTail: Boolean = false) : InputStream() {
+        private val first = ByteArrayInputStream((url() + "\n").toByteArray())
+        private val tail = ByteArrayInputStream(("{\"level\":\"error\",\"message\":\"failed to decode origin certificate\"}\n").toByteArray())
+        val readingTail = CountDownLatch(1)
+        val releaseTail = CountDownLatch(1)
+        val closed = CountDownLatch(1)
+
+        override fun read(): Int = error("buffered read required")
+        override fun read(bytes: ByteArray, offset: Int, length: Int): Int {
+            val count = first.read(bytes, offset, length)
+            if (count >= 0) return count
+            readingTail.countDown()
+            check(releaseTail.await(8, TimeUnit.SECONDS))
+            if (failTail) throw IOException("synthetic terminal reader failure")
+            // Model a read already in flight that can return buffered bytes after close.
+            return tail.read(bytes, offset, length)
+        }
+
+        override fun close() = closed.countDown()
     }
 
     private class Fixture(input: InputStream = ByteArrayInputStream((url() + "\n").toByteArray())) : AutoCloseable {
@@ -152,6 +176,70 @@ class CloudflareAccountLoginTest {
                 "stage=named-login-process-failure failure=output_read_failed" to true,
                 "stage=named-login-child-exit exit_code=137" to false,
             ), f.diagnostics)
+        }
+    }
+
+    @Test fun naturalNonzeroExitDrainsTerminalOutputBeforeClosing() {
+        val output = GatedLoginOutput()
+        Fixture(output).use { f ->
+            try {
+                f.begin(); await(f.launched); await(f.browserObserved)
+                assertTrue(f.deliver()); await(output.readingTail)
+                f.process.finish(1); await(f.process.deadObserved)
+                assertEquals(0, f.process.kills)
+                assertEquals(1L, output.closed.count)
+                output.releaseTail.countDown()
+                f.until { f.events.any { it is CloudflareAccountLogin.Event.Failed } }
+                val failure = f.events.filterIsInstance<CloudflareAccountLogin.Event.Failed>().single()
+                assertEquals(CloudflareAccountLogin.Failure.PROCESS_FAILED, failure.reason)
+                assertNull(failure.processFailure)
+                assertEquals(listOf(
+                    "stage=named-login-child-exit exit_code=1 category=certificate_decode_failed" to false,
+                ), f.diagnostics)
+                assertNull(f.attempt.takeSession())
+                assertFalse(f.home.exists())
+            } finally { output.releaseTail.countDown() }
+        }
+    }
+
+    @Test fun naturalNonzeroDrainCutoffDiscardsLateOutputAndKeepsOwnershipUntilReaped() {
+        val output = GatedLoginOutput()
+        Fixture(output).use { f ->
+            try {
+                f.begin(); await(f.launched); await(f.browserObserved)
+                assertTrue(f.deliver()); await(output.readingTail)
+                f.process.finish(1)
+                assertTrue("bounded drain closed the pipe", output.closed.await(4, TimeUnit.SECONDS))
+                f.until { f.events.any { it is CloudflareAccountLogin.Event.Cleaning } }
+                assertEquals(0, f.process.kills)
+                assertTrue(f.home.exists())
+                assertTrue(f.diagnostics.isEmpty())
+                output.releaseTail.countDown()
+                f.until { f.events.any { it is CloudflareAccountLogin.Event.Failed } }
+                assertEquals(listOf(
+                    "stage=named-login-child-exit exit_code=1 category=unclassified" to false,
+                ), f.diagnostics)
+                assertNull(f.attempt.takeSession())
+                assertFalse(f.home.exists())
+            } finally { output.releaseTail.countDown() }
+        }
+    }
+
+    @Test fun readerFailureAfterNaturalNonzeroExitSuppressesTerminalCategory() {
+        val output = GatedLoginOutput(failTail = true)
+        Fixture(output).use { f ->
+            try {
+                f.begin(); await(f.launched); await(f.browserObserved)
+                assertTrue(f.deliver()); await(output.readingTail)
+                f.process.finish(1); await(f.process.deadObserved)
+                output.releaseTail.countDown()
+                f.until { f.events.any { it is CloudflareAccountLogin.Event.Failed } }
+                assertEquals(listOf(
+                    "stage=named-login-process-failure failure=output_read_failed" to false,
+                    "stage=named-login-child-exit exit_code=1" to false,
+                ), f.diagnostics)
+                assertNull(f.attempt.takeSession())
+            } finally { output.releaseTail.countDown() }
         }
     }
 
