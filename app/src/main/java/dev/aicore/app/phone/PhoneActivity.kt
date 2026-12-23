@@ -169,6 +169,7 @@ class PhoneActivity : Activity() {
     private lateinit var requestOverlayChoice: NativeToggleRow
     private lateinit var requestNotificationPermission: PhonePermissionCard
     private lateinit var requestOverlayPermission: PhonePermissionCard
+    private var returningFromApps = false
     private lateinit var localAppsChoice: NativeToggleRow
     private lateinit var appsRepositorySettings: PersonalAppsRepositorySettings
     private lateinit var requestSettingsSection: View
@@ -381,8 +382,10 @@ class PhoneActivity : Activity() {
         screenSections = ReverbControlScreenSections(this, settingsEnvironment)
         val home = PhoneHomeHeader(this, style, ::showAbout,
             onApps = {
-                if (screen == Screen.HOME && hasWindowFocus() && phoneActionUnlocked() && LocalApps.isEnabled(this) &&
-                    !BrowserAppsActivity.open(this)) showFeedback(R.string.browser_apps_unavailable)
+                if (screen == Screen.HOME && hasWindowFocus() && phoneActionUnlocked() && LocalApps.isEnabled(this)) {
+                    returningFromApps = BrowserAppsActivity.open(this)
+                    if (!returningFromApps) showFeedback(R.string.browser_apps_unavailable)
+                }
             },
             onBrowser = { if (!ControlExports.browserBusy) openBrowser() },
             onIntegrations = { accessibilityFocused ->
@@ -505,8 +508,7 @@ class PhoneActivity : Activity() {
             feedback = { showFeedback(it) })
         accessSettingsSection = column().apply {
             addView(theme)
-            addView(screenSections.targets(listOf(localAppsChoice)))
-            addView(appsRepositorySettings.view)
+            addView(screenSections.targets(listOf(localAppsChoice, appsRepositorySettings.view)))
         }
         settings.addView(accessSettingsSection)
         settings.addView(provider)
@@ -799,7 +801,7 @@ class PhoneActivity : Activity() {
                 browser?.invalidateSharedPage()
             }
             screen = next
-            if (next == Screen.INTEGRATIONS) providerSettings.refresh()
+            if (next == Screen.INTEGRATIONS) providerSettings.refresh(force = true)
             if (next == Screen.SETTINGS) {
                 val inFlight = inFlightSettingsApply
                 if (inFlight == null) readTunnelInputs() else observeSettingsApply(inFlight)
@@ -3072,6 +3074,11 @@ class PhoneActivity : Activity() {
             retireRouteBack()
         }
         super.onWindowFocusChanged(hasFocus)
+        if (hasFocus && returningFromApps) {
+            returningFromApps = false
+            screenFrame.transitionTo("APPS")
+            screenFrame.transitionTo(screen.name)
+        }
         if (!hasFocus && ::execution.isInitialized) refreshIntegrationApproval()
         if (hasFocus && ::execution.isInitialized && foreground && !isDestroyed) {
             reconcileNotificationPermission()
@@ -3195,6 +3202,7 @@ class PhoneActivity : Activity() {
         super.onStart()
         val packages = IntentFilter().apply {
             addAction(Intent.ACTION_PACKAGE_ADDED)
+            addAction(Intent.ACTION_PACKAGE_REPLACED)
             addAction(Intent.ACTION_PACKAGE_CHANGED)
             addAction(Intent.ACTION_PACKAGE_REMOVED)
             addDataScheme("package")
@@ -3249,7 +3257,7 @@ class PhoneActivity : Activity() {
         visitingPermissionSettings = false
         exports.onResume()
         if (screen == Screen.SETTINGS && savedTunnelInputs == null && !savingTunnelConfig && !exports.busy) readTunnelInputs()
-        providerSettings.refresh()
+        providerSettings.refresh(force = screen == Screen.INTEGRATIONS)
         val retainedAppearanceSession = restoreAppearanceSession()
         refreshBackgroundPresentation()
         refreshIntegrationApproval()

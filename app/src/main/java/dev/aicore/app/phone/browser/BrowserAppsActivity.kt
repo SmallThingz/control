@@ -144,6 +144,14 @@ class BrowserAppsActivity : Activity() {
         return false
     }
 
+    private var entry: NativeScreenTransition? = null
+
+    @Suppress("DEPRECATION")
+    override fun finish() {
+        super.finish()
+        if (Build.VERSION.SDK_INT < 34) overridePendingTransition(0, 0)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (Application.getProcessName() != "$packageName:browser_apps") {
@@ -160,6 +168,8 @@ class BrowserAppsActivity : Activity() {
         host = NativePageTransition.InputRoot(this)
         window.setBackgroundDrawable(style.background())
         setContentView(host)
+        if (Build.VERSION.SDK_INT >= 34) overrideActivityTransition(Activity.OVERRIDE_TRANSITION_CLOSE, 0, 0)
+        if (savedInstanceState == null) entry = NativeScreenTransition(host).apply { transitionTo("HOME") }
         WindowCompat.getInsetsController(window, host).apply {
             isAppearanceLightStatusBars = !style.dark
             isAppearanceLightNavigationBars = !style.dark
@@ -226,6 +236,7 @@ class BrowserAppsActivity : Activity() {
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) entry?.transitionTo("APPS") else entry?.cancel()
         if (!hasFocus) retireViewerBack()
         if (hasFocus) {
             armNativeFocusReturn()
@@ -1053,6 +1064,7 @@ class BrowserAppsActivity : Activity() {
     }
 
     override fun onDestroy() {
+        entry?.close()
         retireViewerBack()
         clearNativeFocusReturn()
         if (isFinishing) releaseRepositoryViewer()
@@ -1093,7 +1105,8 @@ class BrowserAppsActivity : Activity() {
             if (!LocalApps.isEnabled(parent)) return false
             return try {
                 parent.startActivity(Intent(parent, BrowserAppsActivity::class.java)
-                    .putExtra(THEME, PhoneTheme.windowMode(parent).name))
+                    .putExtra(THEME, PhoneTheme.windowMode(parent).name),
+                    android.app.ActivityOptions.makeCustomAnimation(parent, 0, 0).toBundle())
                 true
             } catch (_: ActivityNotFoundException) {
                 false
