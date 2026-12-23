@@ -194,6 +194,12 @@ async fn async_main() {
 async fn run(mut cli: Cli) -> anyhow::Result<()> {
     if let Some(command) = cli.command.take() {
         match command {
+            CliCommand::Ui => {
+                let executable = std::env::current_exe()?.with_file_name("control-dashboard");
+                let status = std::process::Command::new(executable).status()?;
+                anyhow::ensure!(status.success(), "Dashboard exited with {status}");
+                return Ok(());
+            }
             CliCommand::PcWorker => {
                 let mut config = load_config(cli).map_err(anyhow::Error::msg)?;
                 config.pcs.enabled = false;

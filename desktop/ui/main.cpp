@@ -1,9 +1,10 @@
 #include <QtWidgets>
 
-static const QString root = QDir::homePath() + "/.config/remote-control/";
+static const QString root = QDir::homePath() + "/.config/control/";
 static const QString prefs = root + "integrations.json";
-static const QString startup = QStandardPaths::writableLocation(QStandardPaths::ConfigLocation)
-    + "/autostart/smallthingz-control.desktop";
+static bool service(const QString &action) {
+    return QProcess::execute("systemctl", {"--user", action, "control.service", "--quiet"}) == 0;
+}
 
 static QJsonDocument readJson(const QString &path) {
     QFile file(path);
@@ -15,15 +16,6 @@ static bool save(const QString &path, const QByteArray &bytes) {
     return QDir().mkpath(QFileInfo(path).absolutePath()) && file.open(QFile::WriteOnly)
         && file.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner)
         && file.write(bytes) == bytes.size() && file.commit();
-}
-
-static bool setStartup(bool enabled, QString cli) {
-    if (!enabled) return !QFile::exists(startup) || QFile::remove(startup);
-    if (!QFileInfo(cli).isExecutable() || cli.contains(QRegularExpression("[\x00-\x1f]"))) return false;
-    cli.replace("\\", "\\\\\\\\").replace("%", "%%");
-    for (auto c : QString("\"$`")) cli.replace(QString(c), QString("\\\\") + c);
-    return save(startup, ("[Desktop Entry]\nType=Application\nName=Control\nExec=\"" + cli
-                          + "\"\nTerminal=false\n").toUtf8());
 }
 
 class Control : public QWidget {
@@ -55,7 +47,7 @@ class Control : public QWidget {
         auto service = readJson(root + "service.json").object();
         auto age = QDateTime::currentSecsSinceEpoch() - service["time"].toInteger();
         bool active = age >= 0 && age < 5;
-        status->setText(active ? (service["invalid"].toBool() ? "Invalid MCP settings" : "●  Running") : "○  Offline");
+        status->setText(active ? (service["invalid"].toBool() ? "Invalid MCP settings" : "Running") : "Offline");
         status->setStyleSheet(active ? "color:#7ae1c4" : "color:#acb6be");
         auto rows = readJson(root + "commands.json").array();
         if (rows != commands) {
@@ -137,7 +129,8 @@ public:
             QWidget {background:#11171c;color:#e3e9ed;font-size:14px}
             QLabel#title {font-size:28px;font-weight:600}
             QTabWidget::pane {border:0}
-            QTabBar::tab {padding:12px 18px;color:#a6b2ba}
+            QTabBar::tab {border:none;border-bottom:2px solid transparent;padding:12px 18px;color:#a6b2ba}
+            QTabBar::tab:hover {color:#dcffef}
             QTabBar::tab:selected {color:#80e3c7;border-bottom:2px solid #80e3c7}
             QLineEdit,QTreeWidget {background:#1c252b;border:1px solid #303d46;border-radius:10px;padding:10px}
             QTreeWidget::item {padding:8px}
@@ -146,6 +139,12 @@ public:
             QPushButton {background:#88e5ca;color:#092e26;border-radius:16px;padding:9px 16px}
             QPushButton:disabled {background:#364046;color:#a9b3bb}
             QPushButton:hover:enabled {background:#abf5dd}
+            QScrollBar:vertical {background:transparent;width:8px}
+            QScrollBar:horizontal {background:transparent;height:8px}
+            QScrollBar::handle {background:#465864;border-radius:4px;min-height:22px;min-width:22px}
+            QScrollBar::add-line,QScrollBar::sub-line {height:0;width:0}
+            QCheckBox::indicator {width:15px;height:15px;border-radius:7px;background:#445561;border-left:14px solid #afc0ca}
+            QCheckBox::indicator:checked {background:#31504e;border-left:none;border-right:14px solid #80e3c7}
             QCheckBox {spacing:10px;padding:8px}
         )");
         auto layout = new QVBoxLayout(this);
@@ -192,16 +191,13 @@ public:
         integrations->addWidget(remove,0,Qt::AlignRight);
         auto settings = page("Settings");
         auto boot = new QCheckBox("Start the Control service at login");
-        boot->setChecked(QFile::exists(startup));
+        boot->setChecked(service("is-enabled"));
         settings->addWidget(boot);
         settings->addStretch();
         connect(boot,&QCheckBox::clicked,this,[this,boot](bool enabled){
-            auto cli = QStandardPaths::findExecutable("remote-control",{QCoreApplication::applicationDirPath()});
-            if (cli.isEmpty()) cli = QStandardPaths::findExecutable("remote-control");
-            if (enabled && cli.isEmpty()) cli = QFileDialog::getOpenFileName(this,"Select remote-control",{},"Service (remote-control)");
-            if (!setStartup(enabled,cli)) {
+            if (!service(enabled ? "enable" : "disable")) {
                 boot->setChecked(!enabled);
-                if (!enabled || !cli.isEmpty()) QMessageBox::warning(this,"Control","Could not update login settings.");
+                QMessageBox::warning(this,"Control","Could not update login settings.");
             }
         });
         connect(search,&QLineEdit::textChanged,this,&Control::filter);

@@ -1,9 +1,9 @@
 //! CLI parsing and config loading. Ports `src/config.ts`.
 //!
-//! An existing `remote-control.config.json` keeps working: every field is read with its
+//! An existing `control.config.json` keeps working: every field is read with its
 //! original camelCase name, absent sections fall back to the same defaults the
 //! TypeScript used, and a missing config file is tolerated. Server-level config
-//! defaults to `~/.config/remote-control/remote-control.config.json`; the old working-directory file
+//! defaults to `~/.config/control/control.config.json`; the old working-directory file
 //! remains a warned compatibility fallback.
 
 use std::ffi::{OsStr, OsString};
@@ -32,18 +32,18 @@ use crate::types::{
 use crate::util::home_dir;
 
 pub const REMOTE_CONTROL_CONFIG_ENV: &str = "REMOTE_CONTROL_CONFIG";
-const CONFIG_FILE_NAME: &str = "remote-control.config.json";
+const CONFIG_FILE_NAME: &str = "control.config.json";
 
 #[derive(Parser, Debug)]
 #[command(
-    name = "remote-control",
+    name = "control",
     version,
-    about = "Remote Control MCP bridge (Rust): expose Codex-style agent tools over Streamable HTTP.",
+    about = "Control MCP service: expose Codex-style agent tools over Streamable HTTP.",
     subcommand_negates_reqs = true,
     args_conflicts_with_subcommands = true
 )]
 pub struct Cli {
-    /// Public transport. Defaults to codex; codex selects the native Codex tunnel.
+    /// Public transport. Use codex (default) or a named cloudflare tunnel.
     #[arg(long, value_enum)]
     pub transport: Option<crate::transport::Transport>,
 
@@ -140,8 +140,8 @@ pub struct Cli {
     #[arg(long = "api-key")]
     pub api_key: Option<String>,
 
-    /// Config file path. Default: REMOTE_CONTROL_CONFIG, then ~/.config/remote-control/remote-control.config.json.
-    /// A working-directory remote-control.config.json remains a warned legacy fallback.
+    /// Config file path. Default: REMOTE_CONTROL_CONFIG, then ~/.config/control/control.config.json.
+    /// A working-directory control.config.json remains a warned legacy fallback.
     #[arg(long, global = true)]
     pub config: Option<String>,
 
@@ -180,6 +180,8 @@ pub struct Cli {
 
 #[derive(Subcommand, Debug)]
 pub enum CliCommand {
+    /// Launch the Qt dashboard.
+    Ui,
     /// Private stdio worker launched by the host PC router; never opens a tunnel.
     PcWorker,
     /// Inspect the read-only project catalogue used by multi-project mode.
@@ -461,6 +463,7 @@ impl PartialMcpServerSpec {
 #[serde(rename_all = "camelCase")]
 struct FileConfig {
     transport: Option<crate::transport::Transport>,
+    cloudflare: Option<crate::transport::CloudflareConfig>,
     pcs: Option<crate::pc::PcConfig>,
     api_key: Option<String>,
     conversation_auth_token: Option<String>,
@@ -523,7 +526,7 @@ fn merge_mcp_servers(
         let imported_entry = imported.remove(&name);
         if imported_entry.is_some() {
             report.push(format!(
-                "{name} -> imported fields overlaid by remote-control.config.json"
+                "{name} -> imported fields overlaid by control.config.json"
             ));
         }
         let base = imported_entry.unwrap_or_default();
@@ -625,6 +628,7 @@ pub fn default_config(work_dir: std::path::PathBuf) -> AppConfig {
         tool_logging: ToolLoggingConfig::default(),
         audit: AuditConfig::default(),
         allowed_hosts: Vec::new(),
+        cloudflare: None,
         openai_tunnel: None,
         mcp_servers: HashMap::new(),
         generated_skills_dir: None,
@@ -1288,6 +1292,7 @@ pub fn load_config(cli: Cli) -> Result<AppConfig, String> {
     let api_key = cli.api_key.or(file.api_key);
     if browser.enabled {
         if openai_tunnel.is_none()
+            && file.cloudflare.is_none()
             && api_key.as_deref().is_none_or(|key| key.trim().is_empty())
         {
             return Err("Browser control requires MCP authentication: set apiKey/--api-key or configure openaiTunnel, then use --browser.".into());
@@ -1312,6 +1317,7 @@ pub fn load_config(cli: Cli) -> Result<AppConfig, String> {
 
     Ok(AppConfig {
         transport,
+        cloudflare: file.cloudflare,
         pcs: file.pcs.unwrap_or_default(),
         browser,
         work_dir,
@@ -2180,7 +2186,7 @@ mod tests {
         };
         let automatic = resolve_mcp_servers_from(
             &mut automatic_file,
-            &cli(root.path(), &root.path().join("remote-control.config.json")),
+            &cli(root.path(), &root.path().join("control.config.json")),
             Ok(codex_config.clone()),
             Some(missing_cli.clone()),
         )
@@ -2200,7 +2206,7 @@ mod tests {
             }),
             ..Default::default()
         };
-        let mut required_cli = cli(root.path(), &root.path().join("remote-control.config.json"));
+        let mut required_cli = cli(root.path(), &root.path().join("control.config.json"));
         required_cli.codex_cli = true;
         let error = resolve_mcp_servers_from(
             &mut required_file,
@@ -2232,7 +2238,7 @@ mod tests {
 
         let servers = resolve_mcp_servers_from(
             &mut file,
-            &cli(root.path(), &root.path().join("remote-control.config.json")),
+            &cli(root.path(), &root.path().join("control.config.json")),
             Ok(codex_config),
             Some(root.path().join("missing-codex-cli").into_os_string()),
         )

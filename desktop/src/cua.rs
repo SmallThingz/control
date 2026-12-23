@@ -945,7 +945,7 @@ pub fn execute(request: CuaRequest) -> Result<Value,String> {
 }
 pub fn mapped_screenshot(path: &str) -> Result<PathBuf, String> {
     let native = Path::new(path);
-    let prefix = Path::new("/home/a/.config/remote-control/cua/screenshots");
+    let prefix = Path::new("/home/a/.config/control/cua/screenshots");
     // Existing receipts may still refer to old captures; read them without
     // creating or writing any legacy directory.
     let legacy = Path::new("/home/a/Pictures/Screenshots");
@@ -983,17 +983,17 @@ mod tests {
     fn capture_mapping_accepts_config_tree_and_rejects_other_paths() {
         assert!(
             mapped_screenshot(
-                "/home/a/.config/remote-control/cua/screenshots/codex-free-cua-test.png"
+                "/home/a/.config/control/cua/screenshots/codex-free-cua-test.png"
             )
             .is_ok()
         );
         assert!(mapped_screenshot("/home/a/codex-free-cua-test.png").is_err());
         assert!(
-            mapped_screenshot("/home/a/.config/remote-control/cua/screenshots/../secret.png")
+            mapped_screenshot("/home/a/.config/control/cua/screenshots/../secret.png")
                 .is_err()
         );
         assert!(
-            mapped_screenshot("/home/a/.config/remote-control/cua/screenshots/other.png").is_err()
+            mapped_screenshot("/home/a/.config/control/cua/screenshots/other.png").is_err()
         );
     }
     #[test]

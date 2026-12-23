@@ -993,14 +993,14 @@ mod tests {
         let work_dir = root.path().join("project");
         let config = root
             .path()
-            .join("home/.config/remote-control/remote-control.config.json");
+            .join("home/.config/control/control.config.json");
 
         let default_command = launch_command(&executable, &work_dir, &config, false);
         assert!(!default_command.contains("--config"));
 
         let explicit_default_command = launch_command(&executable, &work_dir, &config, true);
         assert!(explicit_default_command.contains("--config"));
-        assert!(explicit_default_command.contains("remote-control.config.json"));
+        assert!(explicit_default_command.contains("control.config.json"));
     }
 
     #[test]
@@ -1008,7 +1008,7 @@ mod tests {
         let root = TempDir::new().unwrap();
         let project = root.path().join("project");
         fs::create_dir_all(&project).unwrap();
-        let config_path = project.join("remote-control.config.json");
+        let config_path = project.join("control.config.json");
         let environment = environment(&root, &project);
         let home_dir = environment.home_dir.clone();
         let input = format!("\n\n\n\n{TUNNEL_ID}\nn\n");
@@ -1140,7 +1140,7 @@ mod tests {
         let root = TempDir::new().unwrap();
         let project = root.path().join("project");
         fs::create_dir_all(&project).unwrap();
-        let config_path = project.join("remote-control.config.json");
+        let config_path = project.join("control.config.json");
         let environment = environment(&root, &project);
         let input = format!("\nn\n\n\ninvalid-tunnel\n{TUNNEL_ID}\nn\n");
         let invalid_key = "not a valid key!";
@@ -1163,7 +1163,7 @@ mod tests {
         let root = TempDir::new().unwrap();
         let project = root.path().join("project");
         fs::create_dir_all(&project).unwrap();
-        let config_path = project.join("remote-control.config.json");
+        let config_path = project.join("control.config.json");
         fs::write(
             &config_path,
             r#"{"conversationAuthToken":"not valid whitespace"}"#,
@@ -1192,7 +1192,7 @@ mod tests {
         let root = TempDir::new().unwrap();
         let project = root.path().join("project");
         fs::create_dir_all(&project).unwrap();
-        let config_path = project.join("remote-control.config.json");
+        let config_path = project.join("control.config.json");
         fs::write(&config_path, r#"{"openaiTunnel":"invalid"}"#).unwrap();
         let environment = environment(&root, &project);
         let credentials = crate::storage_paths::config_root(&environment.home_dir);
@@ -1217,7 +1217,7 @@ mod tests {
         let project = root.path().join("project");
         fs::create_dir_all(&project).unwrap();
         let target = project.join("actual.json");
-        let config_path = project.join("remote-control.config.json");
+        let config_path = project.join("control.config.json");
         fs::write(&target, "{}").unwrap();
         symlink(&target, &config_path).unwrap();
         let environment = environment(&root, &project);

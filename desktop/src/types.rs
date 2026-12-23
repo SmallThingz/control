@@ -758,6 +758,7 @@ pub struct WorktreeConfig {
 #[derive(Debug, Clone)]
 pub struct AppConfig {
     pub transport: crate::transport::Transport,
+    pub cloudflare: Option<crate::transport::CloudflareConfig>,
     pub pcs: crate::pc::PcConfig,
     pub browser: crate::browser::BrowserConfig,
     pub work_dir: std::path::PathBuf,

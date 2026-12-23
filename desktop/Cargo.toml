@@ -2,12 +2,12 @@
 name = "remote-control"
 version = "0.1.0"
 edition = "2024"
-default-run = "remote-control"
+default-run = "control"
 description = "Agent's PC: an MCP server that gives the agent its own computer for files, shell, Git, and MCP tools, not the user's PC."
 license = "MIT"
 
 [[bin]]
-name = "remote-control"
+name = "control"
 path = "src/main.rs"
 
 [dependencies]
@@ -58,9 +58,8 @@ windows-sys = { version = "0.59", features = [
     "Win32_Storage_FileSystem",
 ] }
 
-# `thin` LTO keeps nearly all of full-LTO's runtime benefit for an I/O-bound
-# MCP server while cutting release build time roughly in half; the default
-# codegen-units (16) restores parallel codegen instead of serialising on one.
 [profile.release]
-lto = "thin"
+lto = "fat"
+opt-level = "s"
+codegen-units = 1
 strip = true

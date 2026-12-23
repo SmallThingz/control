@@ -455,7 +455,7 @@ impl ServerHandler for CodexHandler {
                 .expect("static MCP Apps capability must be an object"),
         );
         capabilities.extensions = Some(extensions);
-        let mut implementation = Implementation::new("remote-control", env!("CARGO_PKG_VERSION"));
+        let mut implementation = Implementation::new("control", env!("CARGO_PKG_VERSION"));
         implementation.title = Some("Remote Control".to_string());
         implementation.description = Some(
             "Agent's PC. This plugin gives the agent its own computer for files, shell commands, Git, and MCP tools. It is the agent's computer, not the user's PC."
@@ -891,6 +891,7 @@ fn remote_http_config() -> StreamableHttpServerConfig {
 
 pub async fn start_http_server(mut config: AppConfig) -> anyhow::Result<()> {
     crate::transport::validate(&config)?;
+    let native_tunnel = config.transport == crate::transport::Transport::Codex;
     {
         if config.api_key.is_some() {
             anyhow::bail!(
@@ -948,7 +949,11 @@ pub async fn start_http_server(mut config: AppConfig) -> anyhow::Result<()> {
     // `application/json` rather than SSE.
     let mut http_config = remote_http_config();
     let mcp_cancellation = http_config.cancellation_token.clone();
-    http_config.allowed_hosts = vec!["127.0.0.1".into(), "localhost".into(), "::1".into()];
+    http_config.allowed_hosts = if native_tunnel {
+        vec!["127.0.0.1".into(), "localhost".into(), "::1".into()]
+    } else {
+        config.allowed_hosts.clone()
+    };
     let factory_pcs = pcs.clone();
     let factory_config = config.clone();
     let factory_tools = tools.clone();
@@ -992,6 +997,25 @@ pub async fn start_http_server(mut config: AppConfig) -> anyhow::Result<()> {
             config.clone(),
             require_auth,
         ));
+    let app = if native_tunnel {
+        app
+    } else {
+        let oauth = crate::oauth::OAuthState::new(
+            config
+                .cloudflare
+                .as_ref()
+                .expect("validated Cloudflare config")
+                .oauth
+                .clone(),
+            config.api_key.clone().expect("generated origin key"),
+        )?;
+        app.layer(axum::middleware::from_fn_with_state(
+            oauth.clone(),
+            crate::oauth::authenticate,
+        ))
+        .merge(oauth.routes())
+    };
+
     let app = app.layer(axum::middleware::from_fn(mcp_http_diagnostics));
     let bind_host = "127.0.0.1";
     let listener = tokio::net::TcpListener::bind((bind_host, config.port)).await?;
@@ -1033,6 +1057,9 @@ pub async fn start_http_server(mut config: AppConfig) -> anyhow::Result<()> {
                 "disabled"
             }
         );
+    }
+    if !native_tunnel {
+        return crate::transport::serve_cloudflare(listener, app, &config).await;
     }
     println!("Exposure: loopback only; starting OpenAI Secure MCP Tunnel");
     run_with_openai_tunnel(listener, app, config, mcp_cancellation).await

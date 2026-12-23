@@ -7,6 +7,7 @@ fn main() {
             "build",
             "-mod=readonly",
             "-trimpath",
+            "-ldflags=-s -w",
             "-buildmode=c-archive",
             "-o",
             &format!("{out}/libcontrol_tunnel.a"),

@@ -41,7 +41,7 @@ impl Default for PcConfig {
                 "--workdir".into(),
                 "/home/a".into(),
                 "desktop-commander-box".into(),
-                "/home/a/.local/bin/remote-control".into(),
+                "/mnt/ogroot/usr/bin/control".into(),
                 "pc-worker".into(),
             ],
         }
@@ -72,7 +72,7 @@ impl PcRouter {
         anyhow::ensure!(
             matches!(config.command.as_str(), "podman" | "/usr/bin/podman") &&
                 config.args==PcConfig::default().args,
-            "Only the built-in Podman remote-control worker is supported"
+            "Only the built-in Podman control worker is supported"
         );
         let mut command=tokio::process::Command::new(&config.command);
         crate::process_env::scrub_untrusted_child_env(&mut command,app);

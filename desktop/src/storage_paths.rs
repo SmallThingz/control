@@ -2,7 +2,7 @@
 use std::path::{Path, PathBuf};
 
 pub fn config_root(home: &Path) -> PathBuf {
-    home.join(".config").join("remote-control")
+    home.join(".config").join("control")
 }
 
 /// The retained Codex transport keeps separate state inside the same tree.
@@ -24,7 +24,7 @@ mod tests {
     fn default_root_is_a_single_standard_config_tree() {
         assert_eq!(
             config_root(Path::new("/users/alice")),
-            PathBuf::from("/users/alice/.config/remote-control")
+            PathBuf::from("/users/alice/.config/control")
         );
 
     }

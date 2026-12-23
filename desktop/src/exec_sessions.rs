@@ -1699,7 +1699,7 @@ mod tests {
     #[tokio::test]
     async fn conversation_owned_exec_session_survives_replacement_transport() {
         let dir = std::env::temp_dir();
-        let mut config = crate::config::default_config(dir.clone());
+        let config = crate::config::default_config(dir.clone());
         let store = ConversationExecSessionStore::new();
         let identity =
             ConversationIdentity::from_openai_session("conversation-resident-process").unwrap();
