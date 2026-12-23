@@ -1,0 +1,104 @@
+:root {
+  color-scheme: light dark;
+  --paper: #fafafa;
+  --ink: #171717;
+  --muted: #545454;
+  --line: #dedede;
+  --panel: #efefef;
+  --hover: #e6e6e6;
+  --contrast: #fff;
+  --editor: #fff;
+  --accent: #171717;
+  --accent-ink: #ffffff;
+  --danger: #292929;
+  --chosen: #e6e6e6;
+  --shadow: 0 6px 20px rgb(0 0 0 / 16%);
+  --select-caret: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2 4.5 6 8l4-3.5' fill='none' stroke='%23545454' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E");
+  --outline: 2px solid var(--accent);
+  --motion-fast: 120ms;
+  --motion-medium: 160ms;
+  --motion-ease: cubic-bezier(.2,.65,.3,1);
+  --mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  font: 14px/1.45 system-ui, sans-serif;
+}
+@media (prefers-color-scheme:dark) {
+  :root {
+    --paper: #181818; --ink: #f4f4f4; --muted: #b5b5b5; --line: #3d3d3d;
+    --panel: #232323; --hover: #303030; --contrast: #151515; --editor: #141414;
+    --accent: #f4f4f4; --accent-ink: #181818; --danger: #eeeeee; --chosen: #393939;
+    --shadow: 0 6px 22px rgb(0 0 0 / 40%);
+    --select-caret: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2 4.5 6 8l4-3.5' fill='none' stroke='%23b5b5b5' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E");
+  }
+}
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); }
+p, h1, h2, h3, ul { margin: 0; }
+button, input, select, textarea { font: inherit; }
+a { color: var(--ink); text-underline-offset: 2px; }
+a:visited { color: var(--ink); }
+/* Artwork and favicons retain their original colours. UI controls use the neutral palette. */
+button { color: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: 6px; cursor: pointer; font-weight: 580; }
+button:hover:not(:disabled) { background: var(--hover); }
+:where(button, select, input, textarea):disabled { opacity: .56; cursor: default; }
+:where(button, input, select, a, summary, textarea):focus-visible { outline: var(--outline); outline-offset: 2px; }
+:where(input, select, textarea) { accent-color: var(--accent); caret-color: var(--ink); }
+:where(input:not([type]), input:is([type="text"],[type="url"],[type="search"],[type="number"]), select) {
+  color: var(--ink); background: var(--editor); border: 1px solid var(--line); border-radius: 5px;
+}
+:where(input, textarea)::placeholder { color: var(--muted); }
+:where(input, textarea, select)[aria-invalid="true"] { border-color: var(--danger); }
+:where(button, select) { transition: background-color var(--motion-fast), border-color var(--motion-fast), color var(--motion-fast); }
+select { min-inline-size: 0; cursor: pointer; }
+select:disabled { cursor: default; }
+
+/* Keep the native select, including its keyboard model. Chromium also lets
+   that same control use our palette inside the actual open option picker. */
+@supports (appearance: base-select) and selector(select::picker(select)) {
+  select:not([multiple]):not([size]), select:not([multiple]):not([size])::picker(select) { appearance: base-select; }
+  select::picker-icon { color: var(--muted); transition: rotate var(--motion-fast) var(--motion-ease); }
+  select:open::picker-icon { rotate: 180deg; }
+  select::picker(select) {
+    color: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: 7px;
+    box-shadow: var(--shadow); padding: 3px; margin-block: 3px; overflow-x: clip;
+    max-inline-size: calc(100dvi - 16px); max-block-size: min(320px, 64dvh);
+    scrollbar-width: thin;
+  }
+  select:open::picker(select) { animation: control-reveal var(--motion-fast) var(--motion-ease) both; }
+  select option {
+    min-block-size: 28px; padding: 4px 7px; border-radius: 4px; gap: 7px;
+    color: var(--ink); white-space: normal; overflow-wrap: anywhere;
+  }
+  select option:checked { color: var(--accent); background: var(--chosen); }
+  select option:hover:not(:disabled), select option:focus-visible { color: var(--ink); background: var(--hover); }
+  select option::checkmark { color: var(--accent); order: 1; }
+  select option:disabled { color: var(--muted); }
+}
+@supports not (appearance: base-select) {
+  select:not([multiple]):not([size]) {
+    appearance: none;
+    padding-inline-end: 23px;
+    background-image: var(--select-caret);
+    background-repeat: no-repeat; background-size: 12px;
+    background-position: right 6px center;
+  }
+  select:dir(rtl):not([multiple]):not([size]) { background-position: left 6px center; }
+}
+@media (forced-colors: active) {
+  :root { --outline: 2px solid Highlight; }
+  select:not([multiple]):not([size]) { appearance: auto; background-image: none; }
+}
+
+@keyframes control-reveal { from { opacity: .55; translate: 0 -2px; } to { opacity: 1; translate: none; } }
+dialog:modal {
+  max-block-size: calc(100dvh - 24px); box-shadow: var(--shadow);
+  animation: control-reveal var(--motion-medium) var(--motion-ease) both;
+}
+.dropdown[open] > .menu, .menu:popover-open { animation: control-reveal var(--motion-fast) var(--motion-ease) both; }
+.menu:popover-open { box-shadow: var(--shadow); }
+::selection { background: var(--ink); color: var(--contrast); }
+[hidden] { display: none !important; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+@media (prefers-reduced-motion:reduce) {
+  *, *::after, *::before { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
+  select::picker(select), select::picker-icon, details::details-content { transition: none !important; animation: none !important; }
+}

@@ -1,0 +1,274 @@
+//! Private, single-writer durable OAuth token snapshots. Never store bearer values.
+use anyhow::{Context, bail};
+use base64::{Engine as _, engine::general_purpose::URL_SAFE_NO_PAD};
+use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
+use std::{
+    collections::HashMap,
+    fs::{File, OpenOptions},
+    io::{Read, Write},
+    path::{Path, PathBuf},
+    sync::Mutex,
+    time::{SystemTime, UNIX_EPOCH},
+};
+
+pub(super) fn now() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_secs()
+}
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct Token {
+    pub expires: u64,
+    pub(super) client: super::Client,
+}
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Entry {
+    hash: String,
+    expires: u64,
+    #[serde(default, skip_serializing_if = "super::Client::is_chatgpt")]
+    client: super::Client,
+}
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Snapshot {
+    version: u32,
+    origin: String,
+    owner_hash: String,
+    access: Vec<Entry>,
+    refresh: Vec<Entry>,
+}
+pub(super) struct DurableStore {
+    path: PathBuf,
+    origin: String,
+    owner_hash: String,
+    _lock: File,
+    committed_hash: Mutex<Option<[u8; 32]>>,
+}
+fn private_parent(path: &Path) -> anyhow::Result<&Path> {
+    let parent = path
+        .parent()
+        .filter(|p| !p.as_os_str().is_empty())
+        .context("OAuth token state needs an absolute path")?;
+    if !path.is_absolute() {
+        bail!("OAuth token state needs an absolute path");
+    }
+    let meta =
+        std::fs::symlink_metadata(parent).context("OAuth token state directory unavailable")?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        if !meta.is_dir() || meta.uid() != unsafe { libc::geteuid() } || meta.mode() & 0o077 != 0 {
+            bail!(
+                "OAuth token state directory must be owned by the running user and private (0700)"
+            );
+        }
+    }
+    #[cfg(not(unix))]
+    {
+        let _ = meta;
+        bail!("Private OAuth token storage requires Unix file permissions");
+    }
+    Ok(parent)
+}
+fn open_private(path: &Path, create: bool) -> anyhow::Result<File> {
+    let mut options = OpenOptions::new();
+    options.read(true);
+    if create {
+        options.write(true).create_new(true);
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        options
+            .mode(0o600)
+            .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK);
+    }
+    let file = options.open(path)?;
+    let meta = file.metadata()?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        if !meta.is_file()
+            || meta.uid() != unsafe { libc::geteuid() }
+            || meta.mode() & 0o777 != 0o600
+            || meta.nlink() != 1
+        {
+            bail!(
+                "OAuth token state must be a private owned regular file (0600), without hard links"
+            );
+        }
+    }
+    Ok(file)
+}
+fn valid_hash(hash: &str) -> bool {
+    hash.len() == 43
+        && URL_SAFE_NO_PAD
+            .decode(hash)
+            .is_ok_and(|bytes| bytes.len() == 32 && URL_SAFE_NO_PAD.encode(bytes) == hash)
+}
+fn entries_to_map(
+    entries: Vec<Entry>,
+    max_lifetime: u64,
+) -> anyhow::Result<HashMap<String, Token>> {
+    if entries.len() > 1024 {
+        bail!("OAuth token state exceeds token limit");
+    }
+    let mut result = HashMap::new();
+    for entry in entries {
+        if !valid_hash(&entry.hash)
+            || entry.expires > now().saturating_add(max_lifetime)
+            || result
+                .insert(
+                    entry.hash,
+                    Token {
+                        expires: entry.expires,
+                        client: entry.client,
+                    },
+                )
+                .is_some()
+        {
+            bail!("OAuth token state contains invalid or duplicate records");
+        }
+    }
+    Ok(result)
+}
+impl DurableStore {
+    pub(super) fn open(
+        path: PathBuf,
+        origin: String,
+        owner_hash: String,
+    ) -> anyhow::Result<(Self, HashMap<String, Token>, HashMap<String, Token>)> {
+        private_parent(&path)?;
+        let mut lock_name = path.as_os_str().to_os_string();
+        lock_name.push(".lock");
+        let lock_path = PathBuf::from(lock_name);
+        let lock = match open_private(&lock_path, true) {
+            Ok(file) => file,
+            Err(error)
+                if error
+                    .downcast_ref::<std::io::Error>()
+                    .is_some_and(|e| e.kind() == std::io::ErrorKind::AlreadyExists) =>
+            {
+                open_private(&lock_path, false).context("Unsafe OAuth token state lock")?
+            }
+            Err(_) => bail!("Cannot create private OAuth token state lock"),
+        };
+        #[cfg(unix)]
+        {
+            use std::os::fd::AsRawFd;
+            if unsafe { libc::flock(lock.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) } != 0 {
+                bail!("OAuth token state is already in use or cannot be locked");
+            }
+        }
+        let durable = Self {
+            path,
+            origin,
+            owner_hash,
+            _lock: lock,
+            committed_hash: Mutex::new(None),
+        };
+        let file = match open_private(&durable.path, false) {
+            Ok(file) => file,
+            Err(error)
+                if error
+                    .downcast_ref::<std::io::Error>()
+                    .is_some_and(|e| e.kind() == std::io::ErrorKind::NotFound) =>
+            {
+                let empty = HashMap::new();
+                durable.save(&empty, &empty)?;
+                return Ok((durable, HashMap::new(), HashMap::new()));
+            }
+            Err(_) => bail!("Unsafe or unreadable OAuth token state; existing file preserved"),
+        };
+        let mut bytes = Vec::new();
+        file.take(512 * 1024 + 1)
+            .read_to_end(&mut bytes)
+            .context("Cannot read OAuth token state")?;
+        if bytes.len() > 512 * 1024 {
+            bail!("OAuth token state is too large");
+        }
+        let snapshot: Snapshot = serde_json::from_slice(&bytes)
+            .map_err(|_| anyhow::anyhow!("Invalid OAuth token state; existing file preserved"))?;
+        if snapshot.version != 1
+            || snapshot.origin != durable.origin
+            || snapshot.owner_hash != durable.owner_hash
+        {
+            bail!(
+                "OAuth token state version, origin or owner binding mismatch; existing file preserved"
+            );
+        }
+        *durable.committed_hash.lock().unwrap() = Some(Sha256::digest(&bytes).into());
+        let access = entries_to_map(snapshot.access, 3600)?;
+        let refresh = entries_to_map(snapshot.refresh, 30 * 86400)?;
+        if access.keys().any(|hash| refresh.contains_key(hash)) {
+            bail!("OAuth token state reuses a hash across token types");
+        }
+        Ok((durable, access, refresh))
+    }
+    pub(super) fn save(
+        &self,
+        access: &HashMap<String, Token>,
+        refresh: &HashMap<String, Token>,
+    ) -> anyhow::Result<()> {
+        let parent = private_parent(&self.path)?;
+        let mut committed_hash = self.committed_hash.lock().unwrap();
+        match open_private(&self.path, false) {
+            Ok(file) => {
+                let mut bytes = Vec::new();
+                file.take(512 * 1024 + 1).read_to_end(&mut bytes)?;
+                let actual: [u8; 32] = Sha256::digest(&bytes).into();
+                if bytes.len() > 512 * 1024 || *committed_hash != Some(actual) {
+                    bail!("OAuth token state changed externally; existing file preserved");
+                }
+            }
+            Err(error)
+                if error
+                    .downcast_ref::<std::io::Error>()
+                    .is_some_and(|e| e.kind() == std::io::ErrorKind::NotFound)
+                    && committed_hash.is_none() => {}
+            Err(_) => bail!("Unsafe OAuth token state destination"),
+        }
+        let entries = |map: &HashMap<String, Token>| {
+            map.iter()
+                .map(|(hash, token)| Entry {
+                    hash: hash.clone(),
+                    expires: token.expires,
+                    client: token.client,
+                })
+                .collect()
+        };
+        let snapshot = Snapshot {
+            version: 1,
+            origin: self.origin.clone(),
+            owner_hash: self.owner_hash.clone(),
+            access: entries(access),
+            refresh: entries(refresh),
+        };
+        let mut temp =
+            tempfile::NamedTempFile::new_in(parent).context("Cannot stage OAuth token state")?;
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            temp.as_file()
+                .set_permissions(std::fs::Permissions::from_mode(0o600))?;
+        }
+        let encoded =
+            serde_json::to_vec(&snapshot).context("Cannot serialize OAuth token state")?;
+        temp.write_all(&encoded)?;
+        temp.flush()?;
+        temp.as_file()
+            .sync_all()
+            .context("Cannot sync OAuth token state")?;
+        temp.persist(&self.path)
+            .map_err(|_| anyhow::anyhow!("Cannot replace OAuth token state"))?;
+        File::open(parent)?
+            .sync_all()
+            .context("Cannot sync OAuth token state directory")?;
+        *committed_hash = Some(Sha256::digest(&encoded).into());
+        Ok(())
+    }
+}

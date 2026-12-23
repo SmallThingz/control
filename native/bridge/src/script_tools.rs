@@ -111,6 +111,10 @@ impl Query {
                 && args.get("tool").and_then(Value::as_str) == Some("delete")
                 && args.get("arguments").and_then(Value::as_object).is_some_and(Self::absolute_file)
                 => Ok(Self::Module),
+            "mcp" if only(args, &["source", "tool", "arguments"])
+                && args.get("source").and_then(Value::as_str) == Some("ui")
+                && args.get("tool").and_then(Value::as_str).is_some_and(control_core::is_browser_route)
+                && args.get("arguments").is_some_and(Value::is_object) => Ok(Self::Module),
             "mcp" => {
                 if !only(args, &["source", "tool", "arguments"])
                     || args.get("source").and_then(Value::as_str) != Some("apps")
@@ -500,7 +504,7 @@ impl Adapter {
             Query::File(name) => (name, true),
             Query::Mode => ("mode", false),
             Query::Catalog { submits } => ("mcp_get", submits),
-            Query::Module => ("mcp", true),
+            Query::Module => ("mcp", args.get("tool").and_then(Value::as_str) != Some("browsers")),
             Query::Receipt { wait } => {
                 let args = self.receipts.get_args(&input, wait)?;
                 loop {
@@ -604,6 +608,9 @@ pub(crate) async fn run(
     execute(phone, code, context, permit, None).await
 }
 
+#[derive(Clone)]
+pub(crate) struct BrowserOnly;
+
 async fn execute(
     phone: Phone,
     code: String,
@@ -621,6 +628,7 @@ async fn execute(
     let exhausted = Arc::new(AtomicBool::new(false));
     let ttl_capped = Arc::new(AtomicBool::new(false));
     let report = Arc::new(Mutex::new(ScriptReport::default()));
+    let browser_only = context.extensions.get::<BrowserOnly>().is_some();
     let mut adapter = Adapter {
         phone,
         context,
@@ -636,7 +644,8 @@ async fn execute(
     let mut worker = tokio::task::spawn_blocking(move || {
         let _permit = permit;
         let budget_stop = exhausted.clone();
-        let result = script_engine::run_script(
+        let result = script_engine::run_with_mode(
+            browser_only,
             &code,
             deadline,
             move || {

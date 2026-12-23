@@ -1,0 +1,80 @@
+{
+  "manifest_version": 3,
+  "name": "Control",
+  "description": "Original-profile browser control for integrated Codex run_browser. Background page interaction without browser startup flags.",
+  "version": "0.1.0",
+  "minimum_chrome_version": "118",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA1RKw12ic5tEWZtOivSNVqT7+pctTaJVXkGfIsEljEJFZkKNm8Vnj4TP97SDdKrcXtKaLxB4gqSYnIzDGTVgeMniiS+qJPNsd812rtDDqkXW95tAk/fpJprEYrLCcBBiWtwRQi1M7ca2GDK1LISVEhAeKVy3AZvMsA+R3t3Oeo+ZSfBXTb75JYYKxyyOGhUlkgAKjHrfzMLTxu+ZTjLPUvqtzdrK6FFCLDXRKIsbBgUG9M7gxnvaBzo4uD36SGl1rLg9x9v3IDKq4SAyEC8ez6pC2rRMUaP9S9MIM/xaauviWRO9E+WOJRPRLAHAruFkcKkaJDJhCJeYwj0YtYOjdKQIDAQAB",
+  "permissions": [
+    "debugger",
+    "tabs",
+    "webNavigation",
+    "alarms",
+    "offscreen",
+    "scripting",
+    "storage",
+    "unlimitedStorage",
+    "downloads",
+    "userScripts",
+    "favicon",
+    "contextMenus"
+  ],
+  "optional_permissions": [
+    "management"
+  ],
+  "background": {
+    "service_worker": "worker.js"
+  },
+  "action": {
+    "default_title": "Control",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icon16.png",
+      "32": "icon32.png"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://chatgpt.com/*"
+      ],
+      "js": [
+        "features/advanced-actions/index.js"
+      ],
+      "run_at": "document_idle",
+      "all_frames": false,
+      "world": "ISOLATED"
+    }
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "commands": {
+    "toggle-control": {
+      "suggested_key": {
+        "default": "Alt+Shift+P"
+      },
+      "description": "Pause or resume Codex browser control"
+    }
+  },
+  "icons": {
+    "16": "icon16.png",
+    "32": "icon32.png",
+    "48": "icon48.png",
+    "128": "icon128.png"
+  },
+  "options_ui": {
+    "page": "manager.html",
+    "open_in_tab": true
+  },
+  "sandbox": {
+    "pages": [
+      "control-sandbox.html",
+      "userscript-ui-sandbox.html"
+    ]
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self';",
+    "sandbox": "sandbox allow-scripts allow-forms; default-src 'none'; script-src 'self' 'unsafe-eval'; worker-src blob:; connect-src 'none'; style-src 'unsafe-inline'; img-src data:; object-src 'none'; base-uri 'none'; form-action 'none';"
+  }
+}

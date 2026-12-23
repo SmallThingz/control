@@ -392,6 +392,7 @@ pub(super) fn js_tool() -> Tool {
         concat!(
             "Filter JSON and query catalogs in QuickJS. Pass code, await calls, return JSON or console.log output. ",
             "Example: const r = await tools.wait(await tools.apps.providers()); return r.mcp_result.value.providers.map(p => p.label);\n",
+            "Browser: await control.status(), control.tabs(), control.open(url), control.snapshot(), control.click(args), control.fill(args), control.scroll(args) or control.reload(). Use await control.help() for Android routes. ",
             "Use tools for mode, mcp_get and app discovery. Invoke apps/call or apps/batch via top-level mcp. ",
             "Fresh runtime, 30 s, 64 KiB per body or value; no Node, timers, network or filesystem.\n",
             "Keep JSON for this conversation with state.save(key,value), state.load(key) and state.remove(key). ",

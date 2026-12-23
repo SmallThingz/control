@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>Control</title><link rel="stylesheet" href="popup.css"><link rel="stylesheet" href="userscript-ui.css">
+</head>
+<body class="popup">
+  <main>
+    <header class="popup-header">
+      <h1><button id="control-home" class="popup-brand" type="button" aria-label="Control settings home" title="Open Control settings"><img src="icon32.png" width="20" height="20" alt="">Control</button></h1>
+      <div class="popup-tabs" role="tablist" aria-label="Control">
+        <button id="tab-userscripts" type="button" role="tab" aria-selected="true" aria-controls="panel-userscripts">Userscripts</button>
+        <button id="tab-connection" type="button" role="tab" aria-selected="false" aria-controls="panel-connection" tabindex="-1">Connection</button>
+      </div>
+    </header>
+    <section id="panel-userscripts" role="tabpanel" aria-labelledby="tab-userscripts">
+      <ul id="site-scripts" aria-label="Userscripts on this site" hidden></ul>
+      <p id="site-empty" role="status">Loading userscripts…</p>
+      <p id="script-state" role="status" hidden></p>
+      <p id="popup-error" role="alert" hidden></p>
+    </section>
+    <section id="custom-popup" hidden><div id="custom-mount"></div></section>
+    <section id="panel-connection" role="tabpanel" aria-labelledby="tab-connection" hidden>
+      <div class="connection-row">
+        <div>
+          <p id="control-label">Browser control</p>
+          <p id="connection" role="status">Connecting…</p>
+        </div>
+        <button id="control" class="switch" type="button" role="switch" aria-labelledby="control-label" aria-checked="false" disabled><span aria-hidden="true"></span></button>
+      </div>
+      <form id="pair-control"><label>CLI port <input type="number" min="1" max="65535" value="3001" required id="cli-port"></label><label>Pairing key <input id="cli-key" type="password" minlength="32" maxlength="256" required autocomplete="off"></label><button>Pair</button><p>Use the key from ~/.config/remote-control/extension/pairing-key or your configured browser token.</p></form>
+      <p id="connection-error" role="alert" hidden></p>
+      <footer class="popup-footer connection-footer">
+        <span id="control-version"></span>
+        <button id="bridge-reload" type="button" aria-label="Reload Control">Reload</button>
+      </footer>
+    </section>
+  </main>
+  <script src="userscript-ui-host.js"></script><script src="popup.js"></script>
+</body>
+</html>

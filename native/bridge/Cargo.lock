@@ -230,6 +230,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "control-core"
+version = "0.1.0"
+dependencies = [
+ "rquickjs",
+ "serde_json",
+]
+
+[[package]]
 name = "convert_case"
 version = "0.12.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -915,13 +923,13 @@ dependencies = [
  "axum",
  "base64 0.23.1",
  "chrono",
+ "control-core",
  "getrandom 0.4.3",
  "httpdate",
  "jni-sys 0.3.1",
  "libc",
  "reqwest",
  "rmcp",
- "rquickjs",
  "serde",
  "serde_json",
  "serde_yaml",

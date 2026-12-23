@@ -875,6 +875,10 @@ impl ServerHandler for Phone {
             modules::discover_tool(),
             modules::call_tool(),
             modules::js_tool(),
+            Tool::new("browser",
+                "Run JavaScript with the Control browser API. Try help(), control.status(), control.tabs() or control.snapshot(). Android uses the connected browser and its existing permissions.",
+                control_core::Browser::WebView.schema().as_object().unwrap().clone()),
+
             Tool::new(
                 "job",
                 "Poll with id and receipt_proof. On completion check file_result.status, mcp_result.status or process_result for the operation's outcome. To cancel before claim, pass op:'cancel' and cancel_proof.",
@@ -910,8 +914,20 @@ impl ServerHandler for Phone {
         req: CallToolRequestParams,
         context: RequestContext<RoleServer>,
     ) -> Result<CallToolResponse, ErrorData> {
-        let name = req.name.as_ref();
+        let mut context = context;
+        let mut name = req.name.as_ref();
         let mut args = Some(req.arguments.unwrap_or_default());
+        if name == "browser" {
+            let input = Value::Object(args.take().unwrap());
+            let (code, _) = match control_core::Browser::WebView.request(input) {
+                Ok(request) => request,
+                Err(message) => return Ok(tool_error(&message).into()),
+            };
+            args = Some(JsonObject::from_iter([("code".into(), Value::String(code))]));
+            // Apply the same privacy and pairing rules as other script calls.
+            name = "js";
+            context.extensions.insert(crate::script_tools::BrowserOnly);
+        }
         let actor = messaging::actor(&context.meta);
         let credential = context.extensions.get::<axum::http::request::Parts>()
             .and_then(|parts| parts.extensions.get::<crate::http_auth::ScriptCredential>());

@@ -227,6 +227,7 @@ val buildPhoneBridge = tasks.register<BuildPhoneBridgeTask>("buildPhoneBridge") 
     val crate = rootProject.layout.projectDirectory.dir("native/bridge")
     val destination = layout.buildDirectory.dir("generated/phone-bridge/jniLibs")
     jniDirectory.set(destination)
+    inputs.files(rootProject.fileTree("native/core") { include("Cargo.toml", "src/**/*.rs") }, rootProject.file("extension/control-client.js"))
     inputs.files(crate.asFileTree.matching {
         include("Cargo.toml", "Cargo.lock", "build.rs", "src/**/*.rs", "src/**/*.md", "src/memory/LICENSE", "build-android.sh")
         include("src/oauth_attended_continue.js")

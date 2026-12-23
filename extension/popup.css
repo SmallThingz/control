@@ -1,0 +1,88 @@
+@import url("bridge-ui.css");
+
+/* Chromium sizes a toolbar popup from its document's layout box. */
+html, body.popup { width: 320px; max-inline-size: 100%; }
+body.popup { font-size: 12px; }
+:root {
+  --popup-accent: var(--accent);
+  --popup-accent-ink: var(--accent-ink);
+  --popup-alert: var(--danger);
+}
+.popup-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 7px 0 10px; border-bottom: 1px solid var(--line); }
+.popup-header h1 { font-size: 13px; font-weight: 710; }
+.popup-brand { display: flex; align-items: center; gap: 6px; padding: 4px 3px; margin-inline-start: -3px; border: 0; background: transparent; font-weight: inherit; }
+.popup-tabs { display: flex; align-items: stretch; align-self: stretch; gap: 1px; }
+.popup-tabs button { padding: 0 8px; min-height: 40px; color: var(--muted); border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: transparent; }
+.popup-tabs button[aria-selected="true"],.popup-tabs button[aria-selected="true"]:hover { color:var(--ink); background:transparent; border-bottom-color:var(--popup-accent); }
+.popup-script button:focus-visible { outline-offset: -2px; }
+.popup-tabs button:focus-visible { outline-offset: -3px; }
+[role="tabpanel"]:not([hidden]) { animation: control-reveal var(--motion-fast) var(--motion-ease) both; }
+
+#site-scripts { list-style: none; padding: 4px 6px; min-width:0; overflow-x:hidden; }
+.popup-script { padding: 2px 3px; border-radius: 6px; }
+.popup-script-line { display: flex; align-items: center; gap: 5px; min-height: 33px; }
+.popup-script + .popup-script { border-top: 1px solid var(--line); }
+.popup-script .script-name { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.popup-site-icon { position: relative; display: inline-grid; place-items: center; flex: none; width: 18px; height: 18px; border-radius: 4px; overflow: hidden; background: var(--panel); color: var(--muted); font-size: 10px; font-weight: 700; }
+.popup-site-icon img { position: absolute; inset: 1px; width: 16px; height: 16px; object-fit: contain; background: var(--paper); }
+.script-open { display: flex; flex: 1; align-items: center; gap: 7px; min-width: 0; min-height: 29px; padding: 3px 4px; border-color: transparent; text-align: start; }
+.script-disclosure { flex: none; inline-size: 6px; block-size: 6px; margin-inline: 2px 0; border: solid currentColor; border-width: 0 1px 1px 0; transform: rotate(-45deg); transition: transform var(--motion-fast) var(--motion-ease); }
+.script-open[aria-expanded="true"] .script-disclosure { transform: translateY(-2px) rotate(45deg); }
+.script-files { padding: 0 2px 4px 16px; }
+.script-files-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 1px 4px 3px 6px; color: var(--muted); font-size: 11px; }
+.script-files-actions { display: flex; align-items: center; gap: 4px; }
+.script-files-toolbar button { border-color: transparent; padding: 2px 4px; font-size: inherit; }
+.script-file-list { overflow: auto; overflow-anchor: none; overscroll-behavior: contain; scrollbar-width: thin; background: var(--panel); border-radius: 5px; }
+.script-file-list:focus-visible { outline: var(--outline); outline-offset: -2px; }
+.script-file-space { position: relative; }
+.script-file-window { position: absolute; inset: 0 0 auto; }
+.script-file { display: flex; align-items: center; gap: 6px; inline-size: 100%; block-size: var(--file-row-height); padding-inline: calc(5px + var(--tree-indent)) 7px; border: 0; border-radius: 4px; background: transparent; color: var(--popup-accent); text-align: start; font-weight: 500; }
+.script-file[aria-expanded] { color: var(--ink); font-weight: 650; }
+.script-file:hover { background: var(--hover); }
+.script-file[aria-selected="true"], .script-file[aria-selected="true"]:hover { background:var(--chosen); }
+.script-file:not([aria-expanded]):hover .script-tree-name { text-decoration: underline; }
+.script-tree-caret { flex: none; inline-size: 5px; block-size: 5px; }
+.script-file[aria-expanded] .script-tree-caret { border: solid currentColor; border-width: 0 1px 1px 0; transform: rotate(-45deg); transition: transform var(--motion-fast) var(--motion-ease); }
+.script-file[aria-expanded="true"] .script-tree-caret { transform: translateY(-1px) rotate(45deg); }
+.script-file svg { flex: none; inline-size: 14px; block-size: 14px; fill: none; stroke: currentColor; stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; }
+.script-tree-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.script-reload, .script-settings { display: grid; place-items: center; width: 24px; height: 28px; padding: 0; border-color: transparent; flex: none; }
+.script-files-toolbar .script-settings { padding: 0; }
+.script-reload svg, .script-settings svg { fill: none; stroke: currentColor; stroke-width: 1.4; width: 15px; height: 15px; stroke-linecap: round; stroke-linejoin: round; }
+/* One switch rule for every surface. State selectors own the colours. */
+.switch { position:relative; flex:0 0 38px; width:38px; min-width:38px; height:22px; min-height:22px; max-height:22px; padding:0; border:0; border-radius:20px; background:light-dark(#cecece,#515151); }
+.switch span { position:absolute; width:16px; height:16px; inset:3px auto auto 3px; border-radius:50%; background:#fff; box-shadow:0 1px 3px #0003; transition:transform .12s ease; }
+.switch[aria-checked="false"]:hover:not(:disabled) { background:light-dark(#bdbdbd,#606060); }
+.switch[aria-checked="true"], .switch[aria-checked="true"]:hover:not(:disabled) { background:var(--popup-accent); opacity:1; }
+.switch[aria-checked="true"] span { background:var(--popup-accent-ink); transform:translateX(16px); }
+.switch:disabled { cursor:default; }
+#site-empty { display: grid; place-items: center; min-height: 64px; padding: 12px; color: var(--muted); text-align: center; }
+#popup-error, #connection-error { margin: 4px 12px 8px; overflow-wrap: anywhere; color: var(--muted); }
+#popup-error, #connection-error { color: var(--popup-alert); }
+.popup-footer { display: flex; align-items: center; padding: 5px 8px; border-top: 1px solid var(--line); }
+
+
+.connection-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 42px; padding: 6px 10px; }
+#control-label { font-weight: 650; }
+#connection { margin-top: 2px; color: var(--muted); font-size: 11px; }
+#connection[data-problem="true"] { color: var(--popup-alert); }
+.connection-footer { justify-content: space-between; gap: 8px; padding-inline: 12px; }
+#bridge-reload { min-height: 28px; padding: 3px 8px; }
+
+/* Intrinsic size for small popups, one bounded scroll region for long lists. */
+html:has(body.popup), body.popup { overflow: hidden; }
+body.popup > main { display:flex; flex-direction:column; max-block-size:var(--popup-height,560px); min-inline-size:0; overflow:hidden; }
+.popup-header { flex:none; min-inline-size:0; }
+#panel-userscripts, #panel-connection { position:relative; min-block-size:0; min-inline-size:0; overflow-y:auto; overflow-x:hidden; scrollbar-gutter:stable; overscroll-behavior:contain; }
+#site-scripts { max-block-size:none; overflow:visible; }
+#custom-popup, #custom-mount { display:flex; flex-direction:column; min-height:0; min-width:0; overflow:hidden; }
+.popup-script-line { min-width:0; }
+#site-empty:empty { display:none; }
+#popup-error,#connection-error { color:light-dark(#8c211b,#ffb3aa); font-size:12px; }
+@media(max-width:290px) { .popup-header { gap:3px;padding-inline:5px; } .popup-tabs button { padding-inline:6px; } .popup-script-line { gap:3px; } }
+
+.connection-footer{justify-content:flex-end}
+#connection:empty{display:none}
+
+#script-state { margin: 4px 12px 8px; color: var(--muted); overflow-wrap: anywhere; }
+#control-version { margin-inline-end: auto; color: var(--muted); font-size: 11px; }

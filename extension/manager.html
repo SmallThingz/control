@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>Control</title><link rel="stylesheet" href="manager.css"><link rel="stylesheet" href="platform.css"><link rel="stylesheet" href="editor.css"><link rel="stylesheet" href="storage-inspector.css"><link rel="stylesheet" href="manager-rail-motion.css">
+</head>
+<body class="manager">
+  <p id="notification" role="status" aria-live="polite" hidden></p>
+<div id="platform-notice" hidden><span id="platform-notice-message" role="status" aria-live="polite"></span><button type="button" id="platform-notice-dismiss" aria-label="Dismiss notification">×</button></div>
+<main id="platform-views" tabindex="-1">
+  <section id="workspace-scripts" class="workspace section-workspace" data-workspace-view="scripts" data-sidebar-open="true" hidden>
+    <div class="workspace-top">
+      <a class="workspace-back" href="manager.html" data-view="home"><span aria-hidden="true">←</span> Back to Home</a>
+      <div class="workspace-mobile-back" data-mobile-back></div>
+      <button class="workspace-sidebar-toggle" type="button" aria-controls="script-library" aria-expanded="true" data-sidebar-toggle hidden>Browse</button>
+    </div>
+    <aside id="script-library" class="library workspace-sidebar" aria-labelledby="scripts-title">
+      <a class="workspace-back desktop-back" href="manager.html" data-view="home"><span aria-hidden="true">←</span> Back to Home</a>
+      <header class="library-tools">
+        <div class="brand"><h1 id="scripts-title" tabindex="-1">Userscripts</h1></div>
+        <button id="new" type="button" class="icon-button" aria-label="New script" title="New script">＋</button>
+      </header>
+      <button id="script-back" class="workspace-back" data-narrow-back hidden type="button"><span aria-hidden="true">←</span> Back to Userscripts</button>
+      <div class="library-head">
+        <label class="visually-hidden" for="search">Find a userscript</label>
+        <input id="search" type="search" placeholder="Search scripts" autocomplete="off">
+        <span id="count" class="script-count"></span>
+      </div>
+      <ul id="scripts"></ul>
+      <p id="library-empty" class="hint empty-list">No userscripts yet.</p>
+      <div id="script-branch-dock" hidden>
+        <div id="script-children" class="script-children">
+          <div id="files" class="script-files">
+            <div class="files-tools">
+              <span>Files</span>
+              <button id="add-file" class="icon-button" type="button" aria-label="Add file" title="Add file">＋</button>
+              <button id="delete-file" class="icon-button" type="button" aria-label="Delete selected file" title="Delete selected file">
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4h10M6 4V2.5h4V4M4.5 4l.5 9h6l.5-9M7 7v3.6m2-3.6v3.6"/></svg>
+              </button>
+              <button id="file-more" type="button" class="icon-button" aria-label="File actions" aria-controls="file-menu" aria-expanded="false" title="Actions for the selected file">⋯</button>
+              <div id="file-menu" class="menu" popover="auto" aria-label="File actions">
+                <button id="make-entry" type="button">Set as entry file</button>
+                <button id="copy-file-path" type="button">Copy file path</button>
+              </div>
+            </div>
+            <ul id="file-list" aria-label="Source files"></ul>
+          </div>
+        </div>
+      </div>
+    </aside>
+    <div id="script-placeholder" class="workspace-placeholder"><h2>Select a script</h2></div>
+    <section id="script-detail" class="editing workspace-detail" aria-label="Script editor" hidden>
+      <form id="editor" hidden>
+        <div class="code-pane" id="code-pane"><div id="source" aria-label="Userscript source"></div></div>
+        <ul id="diagnostics" class="diagnostics" aria-label="Source diagnostics" hidden></ul>
+        <div id="script-editor-save" class="script-save-actions">
+          <button id="save" class="primary" type="submit" form="editor" disabled>Save</button>
+        </div>
+      </form>
+      <section id="script-settings" class="script-settings" aria-label="Script settings and storage" hidden>
+        <section aria-labelledby="script-execution-heading">
+          <h2 id="script-execution-heading" tabindex="-1">Execution</h2>
+          <div class="script-settings-fields">
+
+ <fieldset class="script-sites">
+              <legend>Website scope</legend>
+              <label for="script-scope">Run on</label><select id="script-scope"><option value="sites">Selected websites</option><option value="all">All websites (HTTP/HTTPS)</option></select>
+              <ul id="script-site-list"></ul>
+              <button id="script-site-add" type="button">Add website</button>
+              <p id="site-help" class="hint" hidden></p>
+            </fieldset>
+            <div class="field"><label for="run-at">Run at</label><select id="run-at">
+              <option value="document_start">Document start</option>
+              <option value="document_end">Document end</option>
+              <option value="document_idle">Document idle</option>
+            </select></div>
+            <div class="field"><label for="world">Execution world</label><select id="world">
+              <option value="">Page (website APIs)</option><option value="isolated">Isolated (private storage)</option>
+            </select></div>
+            <div class="script-settings-checks">
+              <label class="checkbox"><input id="frames" type="checkbox">Run in frames</label>
+              <label id="enable-label" class="checkbox" hidden><input id="enable" type="checkbox">Auto-run</label>
+            </div>
+          </div>
+          <div id="script-settings-save" class="script-save-actions"></div>
+        </section>
+        <section id="lifecycle" class="script-live-settings" aria-labelledby="script-page-heading" hidden>
+          <h2 id="script-page-heading">Open page</h2>
+          <div class="script-page-actions">
+            <label for="target" class="visually-hidden">Choose matching page</label>
+            <select id="target"></select>
+            <button id="load" type="button" title="Run the saved script in this tab">Load</button>
+            <button id="unload" type="button" title="Ask the active script to clean up">Unload</button>
+            <button id="reload" type="button" title="Rerun the saved script without navigating the page">Reload</button>
+          </div>
+          <p id="unload-state" class="hint" aria-live="polite"></p>
+        </section>
+        <section class="version-history" aria-label="Retained versions">
+ <h2>Versions</h2>
+ <div class="version-actions"><input id="version-label" maxlength="120" placeholder="Checkpoint label (optional)" aria-label="Version label"><button type="button" id="version-retain">Keep current version</button></div>
+ <ul id="version-list" class="record-list"></ul>
+ </section>
+        <div id="script-settings-storage"></div>
+        <div class="script-delete-settings"><button id="remove" type="button" hidden>Delete script</button></div>
+      </section>
+    </section>
+    <p id="permission-note" class="hint notice" hidden>Allow User Scripts is off in Brave settings.</p>
+  </section>
+  <section class="app-page app-home" data-workspace-view="home" aria-labelledby="home-title">
+    <header class="page-heading">
+      <div><h1 id="home-title" tabindex="-1"><img src="icon32.png" width="25" height="25" alt="">Control</h1></div>
+      <a class="text-action" href="help.html">Help</a>
+    </header>
+    <ul class="record-list home-list">
+      <li><a class="record home-record" href="?view=scripts" data-view="scripts">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m6.5 5-4.5 5 4.5 5M13.5 5l4.5 5-4.5 5M11.5 4 8.5 16"/></svg>
+        <div class="record-copy"><strong>Userscripts</strong><span>Edit packages and control how they run.</span></div>
+        <span class="record-meta" id="home-scripts">—</span><span class="chevron" aria-hidden="true">›</span>
+      </a></li>
+      <li><a class="record home-record" href="?view=automations" data-view="automations">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 5.5h8m-8 4h5m-5 4h5m3-6v8l5-4z"/></svg>
+        <div class="record-copy"><strong>Automations</strong><span>Build and run repeatable steps in a background tab.</span></div>
+        <span class="record-meta" id="home-automations">—</span><span class="chevron" aria-hidden="true">›</span>
+      </a></li>
+      <li><a class="record home-record" href="?view=schedules" data-view="schedules">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M10 6v4l2.5 1.5"/></svg>
+        <div class="record-copy"><strong>Scheduled Events</strong><span>See and manage recurring automation runs.</span></div>
+        <span class="record-meta" id="home-schedules">—</span><span class="chevron" aria-hidden="true">›</span>
+      </a></li>
+    </ul>
+    <p id="home-status" role="status" class="view-note"></p>
+    <section class="home-settings" aria-labelledby="home-settings-title">
+      <header class="minor-header"><h2 id="home-settings-title" tabindex="-1">Settings</h2></header>
+      <ul class="record-list">
+        <li><label for="global" class="record" id="global-label">
+          <span class="record-copy"><strong>Auto-run userscripts</strong><span>Run enabled scripts on new matching pages.</span></span>
+          <input type="checkbox" id="global" aria-label="Auto-run userscripts" disabled>
+        </label></li>
+        <li class="record">
+          <div class="record-copy"><strong>Browser permissions</strong><span>Manage site access and Allow User Scripts.</span></div>
+          <button type="button" id="permissions">Brave settings</button>
+        </li>
+        <li class="record">
+          <div class="record-copy"><strong>Export &amp; Import</strong><span>Export or import your workspace.</span></div>
+          <button type="button" id="workspace-backup" aria-haspopup="dialog">Export / Import</button>
+        </li>
+      </ul>
+    </section>
+  </section>
+  <section id="workspace-automations" class="workspace automation-workspace section-workspace" data-workspace-view="automations" data-sidebar-open="true" hidden>
+    <div class="workspace-top">
+      <a class="workspace-back" href="manager.html" data-view="home"><span aria-hidden="true">←</span> Back to Home</a>
+      <div class="workspace-mobile-back" data-mobile-back></div>
+      <button class="workspace-sidebar-toggle" type="button" aria-controls="work-library" aria-expanded="true" data-sidebar-toggle hidden>List</button>
+      <div class="workspace-mobile-actions" data-mobile-actions></div>
+    </div>
+    <aside id="work-library" class="library workspace-sidebar" aria-labelledby="work-title-heading">
+      <a class="workspace-back desktop-back" href="manager.html" data-view="home"><span aria-hidden="true">←</span> Back to Home</a>
+      <header class="library-tools">
+        <div class="brand"><h1 id="work-title-heading" tabindex="-1">Automations</h1></div>
+        <button id="work-new" type="button" class="icon-button" aria-label="New automation" title="New automation">＋</button>
+      </header>
+      <button id="work-back" class="workspace-back" data-narrow-back hidden type="button"><span aria-hidden="true">←</span> Back to Automations</button>
+      <div class="library-head">
+        <label class="visually-hidden" for="work-search">Find an automation</label>
+        <input id="work-search" type="search" placeholder="Search automations" autocomplete="off">
+        <span class="script-count" id="work-count"></span>
+      </div>
+      <ul id="work-list" aria-label="Saved automations"></ul>
+      <p id="work-empty" class="hint empty-list" role="status">Loading automations…</p>
+      <section class="library-extra" aria-label="Automation history">
+        <button type="button" id="work-history-open" class="source-file">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6a5.6 5.6 0 1 1-.1 4m-1-3V3.5M1.9 7h3.5M8 5v3l2 1.2"/></svg>
+          <span>Run history</span><span id="work-run-count" class="entry-label" aria-hidden="true"></span>
+        </button>
+      </section>
+    </aside>
+    <div id="work-placeholder" class="workspace-placeholder"><h2>Select an automation</h2></div>
+    <section id="work-detail" class="editing automation-editing workspace-detail" aria-label="Automation editor" hidden>
+      <form id="work-form" hidden>
+        <section id="work-settings" class="automation-fields" aria-label="Automation settings" tabindex="-1" hidden>
+          <div class="field"><label for="work-title">Name</label><input id="work-title" required autocomplete="off" placeholder="Check the homepage"></div>
+          <div class="field"><label for="work-origin">Website origin</label><input id="work-origin" type="url" required placeholder="https://example.com" spellcheck="false"></div>
+        </section>
+        <section id="work-steps" class="automation-steps" aria-labelledby="work-steps-title" tabindex="-1">
+          <h2 id="work-steps-title" class="visually-hidden">Steps</h2>
+          <ol id="step-list" class="step-list"></ol>
+          <button id="step-add" type="button">Add step</button>
+
+        </section>
+        <div id="work-actions" class="automation-actions" aria-label="Automation actions">
+          <p id="work-error" class="dialog-error" role="alert" hidden></p>
+          <span id="work-state" class="hint" aria-live="polite"></span>
+          <button id="work-save" type="submit" class="primary">Save</button>
+          <button id="work-execute" type="button">Approve</button>
+          <details id="work-menu" class="dropdown">
+            <summary class="icon-button" title="More actions" aria-label="More automation actions">⋯</summary>
+            <div class="menu">
+              <button type="button" id="work-discard" hidden>Discard changes</button>
+              <button type="button" id="work-delete" hidden>Delete automation</button>
+            </div>
+          </details>
+        </div>
+      </form>
+      <div id="work-storage" class="automation-storage" hidden></div>
+      <section id="work-history" class="automation-runs" aria-label="Run history" tabindex="-1" hidden>
+        <div class="runs-tools"><button id="work-refresh" type="button">Refresh</button><button id="work-run-previous" type="button" hidden>Newer runs</button><button id="work-run-next" type="button" hidden>Older runs</button></div>
+        <ul class="record-list" id="work-runs" aria-label="Recent automation runs"></ul>
+        <p class="empty-view" id="runs-empty">No runs yet.</p>
+      </section>
+    </section>
+  </section>
+  <section id="workspace-schedules" class="workspace section-workspace" data-workspace-view="schedules" data-sidebar-open="false" hidden>
+    <div class="workspace-top">
+      <a class="workspace-back" href="manager.html" data-view="home" aria-label="Back to Home" title="Back to Home"><span aria-hidden="true">←</span><span class="workspace-back-label">Back to Home</span></a>
+      <div class="workspace-mobile-back" data-mobile-back></div>
+      <h1 class="workspace-section-name">Events</h1>
+      <button class="workspace-sidebar-toggle" type="button" aria-controls="schedule-library" aria-expanded="false" data-sidebar-toggle>Dates</button>
+      <div class="workspace-mobile-actions" data-mobile-actions></div>
+    </div>
+    <aside id="schedule-library" class="library workspace-sidebar schedule-week" aria-labelledby="schedule-week-title">
+      <a class="workspace-back desktop-back" href="manager.html" data-view="home"><span aria-hidden="true">←</span> Back to Home</a>
+      <header class="library-tools">
+        <div class="brand"><h1 id="schedules-title">Scheduled Events</h1></div>
+        <button type="button" class="primary" id="event-new" data-narrow-action>New event</button>
+      </header>
+      <header class="minor-header"><h2 id="schedule-week-title">Next seven days</h2><span class="record-meta" id="schedule-range"></span></header>
+      <ol id="schedule-days" aria-label="Next seven calendar days"></ol>
+    </aside>
+    <div class="app-page schedule-planner workspace-detail">
+      <p id="schedules-policy" class="view-note" role="status" hidden></p>
+      <section class="schedule-agenda" aria-labelledby="schedule-upcoming-title">
+        <header class="minor-header"><h2 id="schedule-upcoming-title">Upcoming</h2><button type="button" id="schedule-clear-date" hidden>Show all</button></header>
+        <ul class="record-list" id="event-upcoming" aria-label="Upcoming events"></ul>
+        <p class="empty-view" id="event-upcoming-empty" role="status">Loading events…</p>
+      </section>
+      <section class="schedule-agenda" aria-labelledby="schedule-paused-title">
+        <header class="minor-header"><h2 id="schedule-paused-title">Paused</h2><span class="record-meta" id="schedule-paused-count"></span></header>
+        <ul class="record-list" id="event-list" aria-label="Paused scheduled events"></ul>
+        <p class="empty-view" id="event-empty" role="status" hidden></p>
+      </section>
+    </div>
+  </section>
+  </main>
+  <section id="owner-storage" aria-labelledby="owner-storage-title" hidden>
+    <header class="storage-heading">
+      <h2 id="owner-storage-title" tabindex="-1">Storage</h2>
+      <button type="button" class="icon-button" id="storage-refresh" aria-label="Refresh storage" title="Refresh storage"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.1 7a5.2 5.2 0 1 0-.6 4M13 3.5V7H9.5"/></svg></button>
+    </header>
+    <div class="storage-tools">
+      <div class="storage-areas" role="group" aria-label="Storage area">
+        <button type="button" data-storage-area="kv" aria-pressed="true">Key–value</button>
+        <button type="button" data-storage-area="indexedDB" aria-pressed="false">IndexedDB</button>
+        <button type="button" data-storage-area="files" aria-pressed="false">Stored files</button>
+      </div>
+      <output id="storage-usage" aria-label="Storage usage"></output>
+    </div>
+    <div id="storage-filter" class="storage-filter" hidden>
+      <label class="visually-hidden" for="storage-collection">Collection</label><input id="storage-collection" placeholder="All collections" spellcheck="false" autocomplete="off">
+      <button type="button" id="storage-apply-filter">Filter</button>
+    </div>
+    <ul id="storage-items" aria-label="Stored entries"></ul>
+    <p id="storage-status" role="status" hidden></p>
+    <button type="button" id="storage-more" hidden>Show more</button>
+    <div class="storage-detail" id="storage-detail" hidden>
+      <p id="storage-metadata" role="status"></p><pre id="storage-value" tabindex="0" aria-label="Stored value"></pre>
+    </div>
+  </section>
+  <dialog id="confirm" aria-labelledby="confirm-title" aria-describedby="confirm-copy">
+    <form method="dialog">
+      <h2 id="confirm-title"></h2><p id="confirm-copy"></p>
+      <div class="dialog-actions"><button value="cancel" autofocus>Cancel</button><button class="primary" id="confirm-action" value="confirm">Continue</button></div>
+    </form>
+  </dialog>
+  <dialog id="input-dialog" aria-labelledby="input-title">
+    <form id="input-form">
+      <h2 id="input-title"></h2>
+      <label for="input-name" id="input-label"></label>
+      <input id="input-name" required autocomplete="off">
+      <div id="input-site-wrap">
+        <label for="input-scope">Run on</label>
+        <select id="input-scope"><option value="sites">Selected websites</option><option value="all">All websites (HTTP/HTTPS)</option></select>
+        <label for="input-site">Website</label>
+        <input id="input-site" placeholder="https://example.com" autocomplete="off" spellcheck="false">
+        <label for="input-world">Execution world</label>
+        <select id="input-world"><option value="">Page (website APIs)</option><option value="isolated">Isolated (private storage)</option></select>
+        <label for="input-mode">Source</label>
+        <select id="input-mode"><option value="hooks">Lifecycle hooks</option><option value="raw">Raw top-level JavaScript</option><option value="typescript">TypeScript hooks</option></select>
+      </div>
+      <p id="input-error" role="alert" hidden></p>
+      <div class="dialog-actions"><button type="button" id="input-cancel">Cancel</button><button id="input-submit" class="primary" type="submit">Add</button></div>
+    </form>
+  </dialog>
+  <dialog id="workspace-backup-dialog" aria-labelledby="workspace-backup-title">
+    <header class="dialog-heading"><h2 id="workspace-backup-title">Export &amp; Import</h2><button id="backup-close" type="button" aria-label="Close backup">×</button></header>
+    <p>One file for scripts, automations, scheduled events, and scoped storage. Keep it private.</p>
+    <div class="dialog-actions">
+      <button id="workspace-export" type="button">Export</button>
+      <button id="workspace-import" type="button" class="primary">Import</button>
+      <input id="workspace-backup-file" type="file" accept=".zip,application/zip" hidden>
+    </div>
+    <p id="backup-error" class="dialog-error" role="status" hidden></p>
+    <div id="backup-review" class="backup-review" hidden>
+      <p id="backup-review-description"></p>
+      <div class="dialog-actions"><button type="button" id="backup-discard">Cancel import</button><button type="button" class="primary" id="backup-confirm">Import</button></div>
+    </div>
+  </dialog>
+  <dialog id="event-dialog" class="platform-dialog" aria-labelledby="event-dialog-title">
+    <form id="event-form">
+      <h2 id="event-dialog-title">New event</h2>
+      <div class="field"><label for="event-title">Name</label><input id="event-title" required placeholder="Morning check"></div>
+      <div class="field"><label for="event-automation">Automation</label><select id="event-automation" required></select></div>
+      <div class="field"><label for="event-interval">Repeat every (minutes)</label><input id="event-interval" type="number" min="5" max="10080" step="1" required value="60"></div>
+      <p class="platform-hint">Save as a paused event. Enabling requires approval and permission for this browser.</p>
+      <p id="event-error" class="dialog-error" role="alert" hidden></p>
+      <div class="dialog-actions"><button type="button" id="event-delete" class="ghost dialog-secondary" hidden>Delete</button><button type="button" data-close="event-dialog">Cancel</button><button class="primary" type="submit">Save event</button></div>
+    </form>
+  </dialog>
+  <dialog id="platform-confirm" class="platform-dialog" aria-labelledby="platform-confirm-title" aria-describedby="platform-confirm-copy">
+    <form method="dialog">
+      <h2 id="platform-confirm-title"></h2><p id="platform-confirm-copy"></p>
+      <div class="dialog-actions"><button value="cancel" autofocus>Cancel</button><button class="primary" id="platform-confirm-verb" value="confirm">Continue</button></div>
+    </form>
+  </dialog>
+  <script src="storage-inspector.js"></script><script src="backup-zip.js"></script><script src="platform.js"></script><script src="userscript-format.js"></script><link rel="stylesheet" href="userscript-ui.css"><script src="userscript-ui-host.js"></script><script type="module" src="manager.js"></script>
+</body>
+</html>

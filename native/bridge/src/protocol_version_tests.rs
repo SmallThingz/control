@@ -299,3 +299,27 @@ async fn public_script_reads_its_catalog_without_importing_receipts_or_inbox() {
     assert_eq!(receipt["mcp_result"], report);
     assert!(device("poll", json!({"session":session}))["request"].is_null());
 }
+
+#[tokio::test]
+async fn browser_entry_uses_connected_catalog_and_rejects_non_browser_calls() {
+    let token = "a".repeat(64);
+    let hub = Arc::new(Mutex::new(Hub::default()));
+    {
+        let mut hub = hub.lock().unwrap();
+        hub.connect(vec!["android".into()], AppControlAdmission::Enabled, vec![], 0).unwrap();
+        hub.observe_browser_catalog(serde_json::from_value(json!({
+            "built_in":true, "selected_ready":true, "packages":[]
+        })).unwrap()).unwrap();
+    }
+    let router = mcp_router(move || Ok(Phone::new(hub.clone(), None)));
+    let app = authenticated_mcp(router, token.clone(), None);
+    let call = async |js: &str| {
+        let params = json!({"name":"browser","arguments":{"js":js},"_meta":{"openai/session":"browser-test"}});
+        reply(rpc(&app, &token, "tools/call", params).await).await["result"].clone()
+    };
+    let result = call("control.status()").await;
+    assert_eq!(result["structuredContent"]["result"]["state"], "completed", "{result}");
+    assert_eq!(result["structuredContent"]["calls"], 1);
+    assert_eq!(call("state.history()").await["isError"], true);
+    assert_eq!(call("control.call('exec',{})").await["isError"], true);
+}

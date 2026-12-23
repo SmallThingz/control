@@ -14,6 +14,7 @@ export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$tools/aarch64-linux-android28
 export CC_aarch64_linux_android="$CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER"
 export AR_aarch64_linux_android="$tools/llvm-ar"
 export CLANG_PATH="${CLANG_PATH:-$tools/clang}"
+if [ -f "$tools/../lib/libclang.so" ]; then export LIBCLANG_PATH="${LIBCLANG_PATH:-$tools/../lib}"; fi
 # Host libclang parses QuickJS headers for the same Android ABI and API as cc.
 export BINDGEN_EXTRA_CLANG_ARGS_aarch64_linux_android="--target=aarch64-linux-android28 --sysroot='$tools/../sysroot' -resource-dir='$("$tools/clang" -print-resource-dir)' ${BINDGEN_EXTRA_CLANG_ARGS_aarch64_linux_android:-}"
 export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$crate/../../app/build/native/phone-bridge}"

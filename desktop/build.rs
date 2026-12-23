@@ -1,0 +1,20 @@
+fn main() {
+    println!("cargo:rerun-if-changed=tunnel");
+    let out = std::env::var("OUT_DIR").unwrap();
+    let status = std::process::Command::new("go")
+        .current_dir("tunnel")
+        .args([
+            "build",
+            "-mod=readonly",
+            "-trimpath",
+            "-buildmode=c-archive",
+            "-o",
+            &format!("{out}/libcontrol_tunnel.a"),
+            ".",
+        ])
+        .status()
+        .expect("Go with cgo is required to build the embedded OpenAI transport");
+    assert!(status.success());
+    println!("cargo:rustc-link-search=native={out}");
+    println!("cargo:rustc-link-lib=static=control_tunnel");
+}

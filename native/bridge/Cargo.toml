@@ -16,7 +16,7 @@ path = "src/main.rs"
 required-features = ["cli"]
 
 [dependencies]
-rquickjs = { version = "=0.14.0", default-features = false, features = ["std"] }
+control-core = { path = "../core", features = ["scripts"] }
 reqwest = { version = "0.12", default-features = false, features = ["rustls-tls-webpki-roots"] }
 httpdate = "1"
 anyhow = "1"
@@ -39,10 +39,6 @@ tokio-util = "0.7"
 url = "=2.5.8"
 jni-sys = "=0.3.1"
 tower = { version = "0.5", features = ["util"] }
-
-# The sys crate bundles host bindings but needs bindgen for the Android ABI.
-[target.'cfg(target_os = "android")'.dependencies]
-rquickjs = { version = "=0.14.0", default-features = false, features = ["bindgen"] }
 
 [dev-dependencies]
 tokio = { version = "1", features = ["test-util"] }

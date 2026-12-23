@@ -14,3 +14,8 @@ local.properties
 *.apk
 /dist/*
 __pycache__/
+
+/node_modules/
+/extension/vendor/
+/extension/icon*.png
+/native/core/Cargo.lock

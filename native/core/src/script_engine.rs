@@ -20,19 +20,28 @@ use std::{
     time::{Duration, Instant},
 };
 
-pub(crate) const MAX_BYTES: usize = 65_536;
-pub(crate) const MAX_DURATION: Duration = Duration::from_secs(30);
-pub(crate) const SNAPSHOT_TTL_ADVISORY: &str =
+pub const MAX_BYTES: usize = 65_536;
+pub const MAX_DURATION: Duration = Duration::from_secs(30);
+pub const SNAPSHOT_TTL_ADVISORY: &str =
     "Snapshot TTL was capped at 86400 seconds (24 hours). Use memory for long-lived data.";
 const HEAP_BYTES: usize = 8 * 1024 * 1024;
 const STACK_BYTES: usize = 256 * 1024;
 
 // Compile the body as a function argument. It cannot escape into this bootstrap.
 // Capture the JSON builtins and remove JS-visible string compilers before calling it.
-const START: &str = r#"
-((source, host, ttlCapAdvisory, byteLimit) => {
+const START: &str = concat!(
+    r#"
+((source, host, ttlCapAdvisory, byteLimit,routeJSON,browserOnly) => {
+"#,
+    include_str!("../../../extension/control-client.js"),
+    r#"
     const AsyncFunction = Object.getPrototypeOf(async function() {}).constructor;
-    const run = new AsyncFunction("tools", '"use strict";\n' + source);
+    let run;
+    if(browserOnly){
+        try {run=new AsyncFunction("control","help",'"use strict";return (\n'+source+'\n);');}
+        catch(error){if(!(error instanceof SyntaxError))throw error;}
+    }
+    if(!run)run = new AsyncFunction(browserOnly?"control":"tools", '"use strict";\n' + source);
     for (const fn of [function(){}, async function(){}, function*(){}, async function*(){}]) {
         Object.defineProperty(Object.getPrototypeOf(fn), "constructor",
                               {value: undefined, writable: false, configurable: false});
@@ -253,6 +262,18 @@ const START: &str = r#"
             return chunk;
         }})},
     });
+    const routes=JSON.parse(routeJSON);
+    const help=async name=>name===undefined?Object.keys(routes):routes[name]??null;
+    const control=createControl(async(name,args={})=>{
+        if(!hasOwn(routes,name)||!isArgs(args))throw Error("Unsupported Android browser call");
+        let result=await tools.mcp("ui",routes[name],args);
+        if(result?.receipt_proof || result?.content) result=await tools.wait(result);
+        if(result?.error||result?.isError||result?.outcome&&result.outcome!=="completed")
+            return {state:"error",error:result?.error??result?.outcome??"Browser action failed",result};
+        return {state:"completed",result};
+    },help);
+    Object.defineProperty(globalThis,"control",{value:control});
+    if(browserOnly)Object.defineProperty(globalThis,"help",{value:help});
     const tools = Object.freeze({
         async call(name, args = {}) {
             if (arguments.length > 2 || typeof name !== "string" || name[0] === "$")
@@ -302,9 +323,10 @@ const START: &str = r#"
             },
         }),
     });
-    return run(tools);
+    return browserOnly ? run(control,help) : run(tools);
 })
-"#;
+"#
+);
 
 struct Budget<C> {
     deadline: Instant,
@@ -410,7 +432,21 @@ fn diagnostic(ctx: &Ctx<'_>, error: rquickjs::Error, code: &str, compiling: bool
     format!("{}{suffix}", &message[..end])
 }
 
-pub(crate) fn run_script<F, C>(
+pub fn run_script<F, C>(
+    code: &str,
+    deadline: Instant,
+    cancelled: C,
+    dispatch: F,
+) -> Result<Value, String>
+where
+    C: Fn() -> bool + 'static,
+    F: FnMut(&str, Value) -> Result<Value, String> + 'static,
+{
+    run_with_mode(false, code, deadline, cancelled, dispatch)
+}
+
+pub fn run_with_mode<F, C>(
+    browser_only: bool,
     code: &str,
     deadline: Instant,
     cancelled: C,
@@ -464,6 +500,14 @@ where
                 return Err(fail("tool arguments must be an object"));
             }
             calls.check().map_err(fail)?;
+            if browser_only
+                && name != "$wait"
+                && !(name == "mcp"
+                    && args["source"] == "ui"
+                    && args["tool"].as_str().is_some_and(crate::is_browser_route))
+            {
+                return Err(fail("Only browser actions are available here"));
+            }
             let reply = dispatch(&name, args);
             calls.check().map_err(fail)?;
             let reply = reply.map_err(|e| fail(&e.chars().take(512).collect::<String>()))?;
@@ -474,7 +518,20 @@ where
         let launched = (|| {
             let start: Function = ctx.eval(START)?;
             let host = Function::new(ctx.clone(), MutFn::new(invoke))?;
-            start.call::<_, Promise>((code, host, SNAPSHOT_TTL_ADVISORY, MAX_BYTES as u32))
+            start.call::<_, Promise>((
+                code,
+                host,
+                SNAPSHOT_TTL_ADVISORY,
+                MAX_BYTES as u32,
+                serde_json::to_string(
+                    &crate::WEBVIEW
+                        .iter()
+                        .copied()
+                        .collect::<std::collections::BTreeMap<_, _>>(),
+                )
+                .unwrap(),
+                browser_only,
+            ))
         })();
         let compiling = launched.is_err();
 
@@ -532,6 +589,43 @@ mod tests {
         )
     }
 
+    #[test]
+    fn browser_entry_accepts_expressions_and_bodies_and_restricts_dispatch() {
+        let eval = |code: &str| {
+            run_with_mode(
+                true,
+                code,
+                Instant::now() + MAX_DURATION,
+                || false,
+                |_, _| panic!("unexpected call"),
+            )
+        };
+        assert_eq!(eval("help('snapshot')").unwrap(), "browser_snapshot");
+        assert_eq!(
+            eval("return await help('reload')").unwrap(),
+            "browser_reload"
+        );
+        assert!(eval("state.history()").is_err());
+    }
+    #[test]
+    fn browser_helpers_use_ui_routes() {
+        let value = run_script(
+            "return control.checked(await control.snapshot())",
+            Instant::now() + MAX_DURATION,
+            || false,
+            |name, args| {
+                assert_eq!(name, "mcp");
+                assert_eq!(
+                    args,
+                    json!({"source":"ui","tool":"browser_snapshot","arguments":{}})
+                );
+                Ok(json!({"title":"Control"}))
+            },
+        )
+        .unwrap();
+        assert_eq!(value["title"], "Control");
+        assert!(run("return control.call('not_a_route')").is_err());
+    }
     #[test]
     fn real_async_control_flow_chains_tool_results_and_preserves_envelopes() {
         let envelope = json!({"content":[{"type":"text","text":"abc"},{"type":"image","data":"AA==","mimeType":"image/png"}]});

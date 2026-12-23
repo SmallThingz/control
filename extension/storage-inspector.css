@@ -1,0 +1,24 @@
+#owner-storage { min-width: 0; margin-block: 18px 0; border-block-start: 1px solid var(--line); }
+.storage-heading { display: flex; align-items: center; gap: 5px; padding: 8px 0 4px; }
+.storage-heading h2 { flex: 1; min-width: 0; margin: 0; font-size: 14px; }
+#owner-storage .storage-tools { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 5px 10px; padding: 3px 0 7px; }
+.storage-areas { display: flex; flex-wrap: wrap; gap: 3px; }
+.storage-areas button { border-color: transparent; background: transparent; white-space: nowrap; }
+.storage-areas button[aria-pressed="true"] { color: var(--ink); background: var(--panel); border-color: var(--line); }
+#storage-usage { color: var(--muted); min-width: 0; font-size: 11px; overflow-wrap: anywhere; }
+.storage-filter { display: flex; align-items: center; gap: 5px; padding: 0 0 7px; }
+.storage-filter input { flex: 1; min-width: 0; max-width: 245px; min-height: 28px; color: var(--ink); background: var(--editor); border: 1px solid var(--line); border-radius: 5px; padding: 3px 6px; }
+
+#storage-items { list-style: none; padding: 0; }
+#storage-items > li { border-block-start: 1px solid var(--line); }
+.storage-entry { display: flex; justify-content: space-between; align-items: center; gap: 6px; width: 100%; min-height: 33px; text-align: start; background: transparent; border: 0; padding: 5px 4px; }
+.storage-entry-key { overflow-wrap: anywhere; min-width: 0; font: 12px/1.4 var(--mono); }
+.storage-entry-size { flex: none; font-size: 11px; color: var(--muted); }
+.storage-entry[aria-expanded="true"] { background: var(--panel); }
+.storage-entry:focus-visible { outline-offset: -2px; }
+#storage-status,#storage-metadata { margin: 5px 0; font-size: 11px; }
+#storage-more { margin: 6px 0 0; }
+.storage-detail { min-width: 0; padding: 4px 5px 8px; }
+#storage-value { max-height: min(360px, 55dvh); overflow: auto; margin: 7px 0 0; padding: 7px; background: var(--editor); font: 12px/1.45 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+#storage-value:empty { display: none; }
+#storage-value:focus-visible { outline: var(--outline); outline-offset: -2px; }

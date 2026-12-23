@@ -28,7 +28,7 @@ mod oauth_tests;
 mod policy_jni;
 mod process;
 mod report;
-mod script_engine;
+use control_core::script_engine;
 mod script_history;
 mod script_runs;
 mod script_store;

@@ -1337,12 +1337,18 @@ mod tests {
     #[test]
     fn context_without_git_reads_only_cwd_and_rejects_unreadable_sources() {
         let sandbox = Sandbox::in_directory(&std::env::temp_dir());
+        // Bound discovery to the fixture even when TMPDIR is inside a checkout.
+        let route = HelperRoute {
+            root: sandbox.path(""), scope: "control".into(),
+            owner_uid: unsafe { libc::geteuid() }, owner_gid: unsafe { libc::getegid() },
+            scratch: None,
+        };
         let path = sandbox.path("cwd");
         fs::create_dir(&path).unwrap();
         fs::write(sandbox.path("AGENTS.md"), "parent").unwrap();
         fs::write(sandbox.path("cwd/AGENTS.md"), "local").unwrap();
         assert_eq!(
-            project_context(Path::new(&path), None, u64::MAX).unwrap(),
+            project_context(Path::new(&path), Some(&route), u64::MAX).unwrap(),
             format!("## {}\n\nlocal\n\n", sandbox.path("cwd/AGENTS.md"))
         );
 
@@ -1363,7 +1369,7 @@ mod tests {
         );
         fs::remove_file(override_path).unwrap();
         fs::remove_file(sandbox.path("cwd/AGENTS.md")).unwrap();
-        assert_eq!(context(path.clone(), None, None).text.as_deref(), Some(""));
+        assert_eq!(project_context(Path::new(&path), Some(&route), u64::MAX).unwrap(), "");
 
         fs::create_dir(sandbox.path("alternate")).unwrap();
         fs::rename(&path, sandbox.path("old")).unwrap();

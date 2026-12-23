@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>Userscripts Help — Control</title><link rel="stylesheet" href="help.css">
+</head>
+<body>
+  <header><img src="icon32.png" width="22" height="22" alt=""><strong>Control</strong><a href="manager.html?view=scripts">Userscripts</a></header>
+  <main>
+    <h1>Userscripts Help</h1>
+    <section>
+      <h2>Editor</h2>
+      <p>A package targets one HTTP or HTTPS site. Module packages use static relative imports such as <code>import { helper } from './helper.ts'</code>; only local JavaScript and TypeScript files are loaded. Plain scripts still share an ordered scope. Read text assets with <code>api.readFile(path)</code>.</p>
+      <p>Top-level statements run on activation. Define <code>unload(context)</code> for cleanup and optionally <code>load(context)</code> and <code>canUnload(context)</code>. Module entries export these functions. In TypeScript, the parameter can use <code>CodexBridge.Context</code>. Use <code>context.defer(fn)</code> to undo changes. Dynamic imports and top-level await are not supported; async work can run inside <code>load()</code>.</p>
+    </section>
+    <section>
+      <h2>Private storage</h2>
+      <p>An isolated userscript can save package-private data with <code>api.storage.request()</code>. For example, use <code>{op:'put', area:'kv', key:'theme', value:'dark'}</code> to save a setting. Only isolated scripts receive storage; page scripts can patch site JavaScript but have no private storage API.</p>
+      <p>Use <code>kv</code> for simple JSON values, <code>indexedDB</code> for named collections, or <code>files</code> for local UTF-8 or base64 files. Storage is local to this browser. Control imposes no entry, package, or shared storage quota; browser and available-disk limits still apply. <code>usage()</code> reports <code>maxBytes: null</code> and <code>maxEntries: null</code> to mean no Bridge quota.</p>
+      <p>Use the storage icon beside a saved userscript or automation to inspect its data. The inspector cannot edit or switch owners.</p>
+    </section>
+    <section>
+      <h2>Running a script</h2>
+      <dl>
+        <dt>Auto-run</dt><dd>Controls future matching page loads at the chosen timing and frame scope. For managed scripts, the popup switch also loads or unloads the script in the current tab. The Manager switch does the same for the selected tab. The global switch pauses new runs.</dd>
+        <dt>Load / Unload</dt><dd>Run the saved revision or ask the active revision to clean up in the selected tab.</dd>
+        <dt>Reload</dt><dd>Rerun the script without navigating the tab. If cleanup is declined or fails, earlier effects can remain. Reload the website itself for a clean page.</dd>
+        <dt>Save</dt><dd>With a matching tab selected, an edited running script updates only if it reports that it can unload. If it cannot or the answer is unknown, Save keeps the old revision running until you choose Reload. Without a selected tab, Save changes only the catalog.</dd>
+      </dl>
+    </section>
+    <section>
+      <h2>Agent changes</h2>
+      <p><code>manage_userscript</code> supports saved package changes and live <code>status</code>, <code>load</code>, <code>unload</code>, <code>replace</code>, and <code>reload</code>. Live actions target an exact open document.</p>
+      <p><code>install_userscript</code> handles legacy sources. <code>open_script_manager</code> opens this manager. An update checks the saved checksum. If the running revision cannot unload, the new revision waits for explicit Reload. Check status after a timeout or warning before retrying. Backups preserve settings and source, not live page state.</p>
+    </section>
+    <section>
+      <h2>Advanced Actions appearance</h2>
+      <p>Control includes a built-in layout integration for an existing Advanced Actions installation on ChatGPT. It places the existing launcher in the site navigation when a matching sidebar is available. It does not install another Advanced Actions userscript, run plugins, automate approvals, or give managed scripts access to ChatGPT.</p>
+    </section>
+    <section>
+      <h2>Brave permissions</h2>
+      <p>You choose the website for each userscript. Control has no website blacklist or trusted script names. Brave must allow User Scripts and access to that site. Browser settings and protected extension pages are outside userscript access. Optional extension management does not change those protections.</p>
+      <div id="management" class="permission" hidden>
+        <button type="button" id="grant" disabled>Allow extension management</button>
+        <span id="grant-status" role="status"></span>
+      </div>
+    </section>
+  </main>
+  <script src="help.js"></script>
+</body>
+</html>
