@@ -1,4 +1,0 @@
-<resources>
-    <string name="rc_shared_files_access">الوصول إلى مساحة التخزين المشتركة</string>
-    <string name="rc_shared_files_access_detail">اسمح لتطبيق Control بقراءة الملفات المشتركة وكتابتها على هذا الجهاز.</string>
-</resources>

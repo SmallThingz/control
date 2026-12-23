@@ -1,8 +1,0 @@
-<?xml version='1.0' encoding='utf-8'?>
-<resources>
-    <string name="rc_onboarding_connection_title">إعداد الاتصال</string>
-    <string name="rc_onboarding_connection_later">الإعداد لاحقًا</string>
-    <string name="rc_settings_agent_notifications">إشعارات الوكلاء</string>
-    <string name="rc_settings_agent_requests">إشعارات الطلبات</string>
-    <string name="rc_settings_agent_overlays">عرض الطلبات فوق التطبيقات الأخرى</string>
-</resources>

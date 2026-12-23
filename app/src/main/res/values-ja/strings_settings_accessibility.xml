@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="rc_tunnel_show_field">%1$sを表示</string>
-    <string name="rc_tunnel_hide_field">%1$sを非表示</string>
-    <string name="rc_settings_discard_warning">未保存の変更があります。変更を破棄して終了するには、もう一度「戻る」を押してください。</string>
-    <string name="rc_settings_discard_later_warning">未保存の変更があります。変更を破棄して終了するには、もう一度「%1$s」を押してください。</string>
-    <string name="rc_tunnel_read_failed_retained">保存済みのトンネル認証情報を読み取れませんでした。保留中の変更は保持されています。別のアプリに切り替えてから戻ると再試行できます。</string>
-</resources>

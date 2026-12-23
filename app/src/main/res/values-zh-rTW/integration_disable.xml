@@ -1,4 +1,0 @@
-<resources>
-    <string name="integration_disable_title">要關閉這項整合功能嗎？</string>
-    <string name="integration_disable_effect">Control 將停止使用這個應用程式的整合功能。如要再次使用，請重新開啟。</string>
-</resources>

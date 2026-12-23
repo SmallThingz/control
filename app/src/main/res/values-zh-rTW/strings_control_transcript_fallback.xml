@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="rc_transcript_input_too_large">命令已隱藏：輸入超出記錄限制</string>
-    <string name="rc_transcript_credentials_unavailable">命令已隱藏：憑證儲存空間無法使用</string>
-    <string name="rc_transcript_command_unavailable">命令無法使用</string>
-</resources>

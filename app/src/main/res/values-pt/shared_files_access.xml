@@ -1,4 +1,0 @@
-<resources>
-    <string name="rc_shared_files_access">Acesso ao armazenamento partilhado</string>
-    <string name="rc_shared_files_access_detail">Permitir que o Control leia e escreva ficheiros partilhados neste dispositivo.</string>
-</resources>

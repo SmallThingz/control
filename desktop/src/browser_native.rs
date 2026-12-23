@@ -978,7 +978,7 @@ mod unix {
             let mut client = tokio::process::Command::new("bun")
                 .arg(concat!(
                     env!("CARGO_MANIFEST_DIR"),
-                    "/../control-build/test-connection.mjs"
+                    "/../extension/build-tools/test-connection.mjs"
                 ))
                 .arg(port.to_string())
                 .kill_on_drop(true)

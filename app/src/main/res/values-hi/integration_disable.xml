@@ -1,4 +1,0 @@
-<resources>
-    <string name="integration_disable_title">यह इंटिग्रेशन बंद करें?</string>
-    <string name="integration_disable_effect">Control इस ऐप के इंटिग्रेशन का इस्तेमाल बंद कर देगा। दोबारा इस्तेमाल करने के लिए आपको इसे फिर चालू करना होगा।</string>
-</resources>

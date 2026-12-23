@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="rc_tunnel_show_field">Tampilkan %1$s</string>
-    <string name="rc_tunnel_hide_field">Sembunyikan %1$s</string>
-    <string name="rc_settings_discard_warning">Perubahan belum disimpan. Tekan Kembali lagi untuk membuang perubahan dan keluar.</string>
-    <string name="rc_settings_discard_later_warning">Perubahan belum disimpan. Tekan %1$s lagi untuk membuang perubahan dan keluar.</string>
-    <string name="rc_tunnel_read_failed_retained">Kredensial tunnel tersimpan tidak dapat dibaca. Perubahan tertunda tetap disimpan. Beralihlah ke aplikasi lain lalu kembali untuk mencoba lagi.</string>
-</resources>

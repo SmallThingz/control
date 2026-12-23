@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="rc_transcript_input_too_large">Polecenie ukryte: dane wejściowe przekraczają limit historii</string>
-    <string name="rc_transcript_credentials_unavailable">Polecenie ukryte: magazyn danych logowania jest niedostępny</string>
-    <string name="rc_transcript_command_unavailable">Polecenie niedostępne</string>
-</resources>

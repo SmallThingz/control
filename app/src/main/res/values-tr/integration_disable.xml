@@ -1,4 +1,0 @@
-<resources>
-    <string name="integration_disable_title">Bu entegrasyon kapatılsın mı?</string>
-    <string name="integration_disable_effect">Control bu uygulamanın entegrasyonunu kullanmayı bırakacak. Tekrar kullanmak için entegrasyonu yeniden açmanız gerekecek.</string>
-</resources>

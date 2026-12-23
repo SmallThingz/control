@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="rc_transcript_input_too_large">ਕਮਾਂਡ ਲੁਕਾਈ ਗਈ: ਇਨਪੁੱਟ ਇਤਿਹਾਸ ਦੀ ਹੱਦ ਤੋਂ ਵੱਧ ਹੈ</string>
-    <string name="rc_transcript_credentials_unavailable">ਕਮਾਂਡ ਲੁਕਾਈ ਗਈ: ਲੌਗਇਨ ਜਾਣਕਾਰੀ ਦੀ ਸਟੋਰੇਜ ਉਪਲਬਧ ਨਹੀਂ ਹੈ</string>
-    <string name="rc_transcript_command_unavailable">ਕਮਾਂਡ ਉਪਲਬਧ ਨਹੀਂ ਹੈ</string>
-</resources>

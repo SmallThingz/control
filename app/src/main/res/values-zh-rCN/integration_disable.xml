@@ -1,4 +1,0 @@
-<resources>
-    <string name="integration_disable_title">要关闭此集成吗？</string>
-    <string name="integration_disable_effect">Control 将停止使用此应用的集成功能。如需再次使用，请重新开启。</string>
-</resources>

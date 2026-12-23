@@ -18,4 +18,4 @@ __pycache__/
 /node_modules/
 /extension/vendor/
 /extension/icon*.png
-/native/core/Cargo.lock
+/core/Cargo.lock

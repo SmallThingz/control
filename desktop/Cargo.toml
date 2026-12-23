@@ -11,7 +11,7 @@ name = "remote-control"
 path = "src/main.rs"
 
 [dependencies]
-control-core = { path = "../native/core" }
+control-core = { path = "../core" }
 ring = "0.17"
 rmcp = { version = "3.8.0", features = ["client", "reqwest-tls-no-provider", "server", "transport-child-process", "transport-streamable-http-client-reqwest", "transport-streamable-http-server"] }
 tokio = { version = "1", features = ["full"] }

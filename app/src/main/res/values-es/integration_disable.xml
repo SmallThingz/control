@@ -1,4 +1,0 @@
-<resources>
-    <string name="integration_disable_title">¿Desactivar esta integración?</string>
-    <string name="integration_disable_effect">Control dejará de usar la integración de esta aplicación. Para volver a usarla, tendrás que activarla de nuevo.</string>
-</resources>

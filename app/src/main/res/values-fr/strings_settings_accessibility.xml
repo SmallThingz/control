@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="rc_tunnel_show_field">Afficher %1$s</string>
-    <string name="rc_tunnel_hide_field">Masquer %1$s</string>
-    <string name="rc_settings_discard_warning">Modifications non enregistrées. Appuyez à nouveau sur Retour pour les abandonner et quitter.</string>
-    <string name="rc_settings_discard_later_warning">Modifications non enregistrées. Appuyez à nouveau sur %1$s pour les abandonner et quitter.</string>
-    <string name="rc_tunnel_read_failed_retained">Impossible de lire les identifiants du tunnel enregistrés. Les modifications en attente sont conservées. Passez à une autre application puis revenez pour réessayer.</string>
-</resources>

@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="rc_transcript_input_too_large">فرمان پنهان شد: ورودی از محدودیت تاریخچه بیشتر است</string>
-    <string name="rc_transcript_credentials_unavailable">فرمان پنهان شد: محل ذخیرهٔ اطلاعات ورود در دسترس نیست</string>
-    <string name="rc_transcript_command_unavailable">فرمان در دسترس نیست</string>
-</resources>

@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="rc_cloudflare_remove">Xóa kết nối Cloudflare đã lưu</string>
-    <string name="rc_cloudflare_remove_title">Xóa kết nối Cloudflare đã lưu?</string>
-    <string name="rc_cloudflare_remove_detail">Chỉ xóa mã thông báo trình kết nối, địa chỉ gốc HTTPS công khai và khóa đăng nhập chủ sở hữu đã lưu của ứng dụng này. Khi bạn thiết lập kết nối mới, thông tin ủy quyền hiện có sẽ không được tải. Các kết nối khác và dữ liệu ứng dụng không thay đổi. Thao tác này không xóa đường hầm Cloudflare của bạn hay thu hồi mã thông báo của đường hầm trên Cloudflare.</string>
-    <string name="rc_cloudflare_remove_confirm">Xóa kết nối</string>
-    <string name="rc_cloudflare_removed">Đã xóa kết nối Cloudflare đã lưu</string>
-    <string name="rc_cloudflare_remove_failed">Không thể xác nhận việc xóa kết nối Cloudflare đã lưu</string>
-</resources>

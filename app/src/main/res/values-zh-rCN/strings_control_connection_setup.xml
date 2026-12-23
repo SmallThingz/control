@@ -1,8 +1,0 @@
-<?xml version='1.0' encoding='utf-8'?>
-<resources>
-    <string name="rc_onboarding_connection_title">连接设置</string>
-    <string name="rc_onboarding_connection_later">稍后设置</string>
-    <string name="rc_settings_agent_notifications">智能体通知</string>
-    <string name="rc_settings_agent_requests">请求通知</string>
-    <string name="rc_settings_agent_overlays">在其他应用上层显示请求</string>
-</resources>

@@ -1,4 +1,0 @@
-<resources>
-    <string name="rc_shared_files_access">دسترسی به فضای ذخیره‌سازی مشترک</string>
-    <string name="rc_shared_files_access_detail">به Control اجازه دهید فایل‌های مشترک این دستگاه را بخواند و بنویسد.</string>
-</resources>

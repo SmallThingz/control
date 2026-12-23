@@ -1,4 +1,0 @@
-<resources>
-    <string name="integration_disable_title">この連携をオフにしますか？</string>
-    <string name="integration_disable_effect">Control はこのアプリとの連携を停止します。再び使用するには、連携をオンにしてください。</string>
-</resources>

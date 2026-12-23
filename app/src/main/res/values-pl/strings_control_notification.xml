@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="rc_cross_app_notification_active">Sterowanie aplikacjami jest aktywne</string>
-    <string name="rc_selected_target_unavailable">Wybrany cel jest niedostępny</string>
-</resources>

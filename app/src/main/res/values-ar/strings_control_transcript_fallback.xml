@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="rc_transcript_input_too_large">الأمر مخفي: الإدخال يتجاوز حد سجل الأوامر</string>
-    <string name="rc_transcript_credentials_unavailable">الأمر مخفي: تخزين بيانات الاعتماد غير متاح</string>
-    <string name="rc_transcript_command_unavailable">الأمر غير متاح</string>
-</resources>

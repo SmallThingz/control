@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="rc_cloudflare_remove">Удалить сохранённое подключение Cloudflare</string>
-    <string name="rc_cloudflare_remove_title">Удалить сохранённое подключение Cloudflare?</string>
-    <string name="rc_cloudflare_remove_detail">Удалить только сохранённые в этом приложении токен коннектора, публичный HTTPS-источник и ключ входа владельца. При настройке нового подключения существующие разрешения доступа не будут загружены. Другие подключения и данные приложения останутся без изменений. Туннель Cloudflare не будет удалён, а его токен не будет отозван в Cloudflare.</string>
-    <string name="rc_cloudflare_remove_confirm">Удалить подключение</string>
-    <string name="rc_cloudflare_removed">Сохранённое подключение Cloudflare удалено</string>
-    <string name="rc_cloudflare_remove_failed">Не удалось подтвердить удаление сохранённого подключения Cloudflare</string>
-</resources>

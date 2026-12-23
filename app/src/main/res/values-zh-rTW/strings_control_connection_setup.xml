@@ -1,8 +1,0 @@
-<?xml version='1.0' encoding='utf-8'?>
-<resources>
-    <string name="rc_onboarding_connection_title">連線設定</string>
-    <string name="rc_onboarding_connection_later">稍後設定</string>
-    <string name="rc_settings_agent_notifications">AI 代理通知</string>
-    <string name="rc_settings_agent_requests">請求通知</string>
-    <string name="rc_settings_agent_overlays">在其他應用程式上層顯示請求</string>
-</resources>

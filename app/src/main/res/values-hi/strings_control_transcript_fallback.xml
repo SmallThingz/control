@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="rc_transcript_input_too_large">कमांड छिपाया गया: इनपुट इतिहास की सीमा से बड़ा है</string>
-    <string name="rc_transcript_credentials_unavailable">कमांड छिपाया गया: क्रेडेंशियल स्टोरेज उपलब्ध नहीं है</string>
-    <string name="rc_transcript_command_unavailable">कमांड उपलब्ध नहीं है</string>
-</resources>

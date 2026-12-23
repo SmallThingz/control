@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="rc_tunnel_show_field">%1$s दिखाएँ</string>
-    <string name="rc_tunnel_hide_field">%1$s छिपाएँ</string>
-    <string name="rc_settings_discard_warning">बदलाव सहेजे नहीं गए हैं। उन्हें छोड़कर बाहर जाने के लिए फिर से वापस दबाएँ।</string>
-    <string name="rc_settings_discard_later_warning">बदलाव सहेजे नहीं गए हैं। उन्हें छोड़कर बाहर जाने के लिए फिर से %1$s दबाएँ।</string>
-    <string name="rc_tunnel_read_failed_retained">सहेजे हुए टनल क्रेडेंशियल पढ़े नहीं जा सके। लंबित बदलाव सुरक्षित हैं। फिर कोशिश करने के लिए किसी दूसरे ऐप पर जाएँ और वापस आएँ।</string>
-</resources>

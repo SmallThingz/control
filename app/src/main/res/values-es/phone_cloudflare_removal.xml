@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="rc_cloudflare_remove">Eliminar la conexión de Cloudflare guardada</string>
-    <string name="rc_cloudflare_remove_title">¿Eliminar la conexión de Cloudflare guardada?</string>
-    <string name="rc_cloudflare_remove_detail">Eliminar el token del conector, el origen público y la clave de acceso del propietario guardados en esta aplicación. Las autorizaciones existentes no se cargarán cuando configures una nueva conexión. Las demás conexiones y los datos de la aplicación permanecerán sin cambios. Esto no elimina tu túnel de Cloudflare ni revoca su token en Cloudflare.</string>
-    <string name="rc_cloudflare_remove_confirm">Eliminar conexión</string>
-    <string name="rc_cloudflare_removed">Conexión de Cloudflare guardada eliminada</string>
-    <string name="rc_cloudflare_remove_failed">No se pudo confirmar la eliminación de la conexión de Cloudflare guardada</string>
-</resources>

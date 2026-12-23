@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="rc_cloudflare_remove">移除已保存的 Cloudflare 连接</string>
-    <string name="rc_cloudflare_remove_title">移除已保存的 Cloudflare 连接？</string>
-    <string name="rc_cloudflare_remove_detail">仅移除此应用保存的连接器令牌、公开 HTTPS 源站和所有者登录密钥。配置新连接时，将不再加载现有授权。其他连接和应用数据保持不变。此操作不会删除您的 Cloudflare 隧道，也不会在 Cloudflare 撤销其令牌。</string>
-    <string name="rc_cloudflare_remove_confirm">移除连接</string>
-    <string name="rc_cloudflare_removed">已移除保存的 Cloudflare 连接</string>
-    <string name="rc_cloudflare_remove_failed">无法确认是否已移除保存的 Cloudflare 连接</string>
-</resources>

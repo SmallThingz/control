@@ -1,8 +1,0 @@
-<?xml version='1.0' encoding='utf-8'?>
-<resources>
-    <string name="rc_onboarding_connection_title">接続設定</string>
-    <string name="rc_onboarding_connection_later">後で設定</string>
-    <string name="rc_settings_agent_notifications">エージェントの通知</string>
-    <string name="rc_settings_agent_requests">リクエストを通知</string>
-    <string name="rc_settings_agent_overlays">リクエストを他のアプリの上に表示</string>
-</resources>

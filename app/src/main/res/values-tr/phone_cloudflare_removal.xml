@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="rc_cloudflare_remove">Kayıtlı Cloudflare bağlantısını kaldır</string>
-    <string name="rc_cloudflare_remove_title">Kayıtlı Cloudflare bağlantısı kaldırılsın mı?</string>
-    <string name="rc_cloudflare_remove_detail">Yalnızca bu uygulamada kayıtlı bağlayıcı belirtecini, genel HTTPS kaynak adresini ve sahip oturum açma anahtarını kaldırın. Yeni bir bağlantı yapılandırdığınızda mevcut yetkilendirmeler yüklenmez. Diğer bağlantılar ve uygulama verileri değişmeden kalır. Bu işlem Cloudflare tünelinizi silmez veya Cloudflare’daki belirtecini iptal etmez.</string>
-    <string name="rc_cloudflare_remove_confirm">Bağlantıyı kaldır</string>
-    <string name="rc_cloudflare_removed">Kayıtlı Cloudflare bağlantısı kaldırıldı</string>
-    <string name="rc_cloudflare_remove_failed">Kayıtlı Cloudflare bağlantısının kaldırıldığı doğrulanamadı</string>
-</resources>

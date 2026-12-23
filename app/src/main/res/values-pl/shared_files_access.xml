@@ -1,4 +1,0 @@
-<resources>
-    <string name="rc_shared_files_access">Dostęp do pamięci współdzielonej</string>
-    <string name="rc_shared_files_access_detail">Zezwól aplikacji Control na odczyt i zapis plików współdzielonych na tym urządzeniu.</string>
-</resources>

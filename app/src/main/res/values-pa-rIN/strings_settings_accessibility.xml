@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="rc_tunnel_show_field">%1$s ਦਿਖਾਓ</string>
-    <string name="rc_tunnel_hide_field">%1$s ਲੁਕਾਓ</string>
-    <string name="rc_settings_discard_warning">ਤਬਦੀਲੀਆਂ ਸੰਭਾਲੀਆਂ ਨਹੀਂ ਗਈਆਂ। ਉਨ੍ਹਾਂ ਨੂੰ ਛੱਡ ਕੇ ਬਾਹਰ ਜਾਣ ਲਈ ਵਾਪਸ ਬਟਨ ਫਿਰ ਦਬਾਓ।</string>
-    <string name="rc_settings_discard_later_warning">ਤਬਦੀਲੀਆਂ ਸੰਭਾਲੀਆਂ ਨਹੀਂ ਗਈਆਂ। ਉਨ੍ਹਾਂ ਨੂੰ ਛੱਡ ਕੇ ਬਾਹਰ ਜਾਣ ਲਈ %1$s ਬਟਨ ਫਿਰ ਦਬਾਓ।</string>
-    <string name="rc_tunnel_read_failed_retained">ਸੰਭਾਲੇ ਟਨਲ ਕ੍ਰੈਡੈਂਸ਼ਲ ਪੜ੍ਹੇ ਨਹੀਂ ਜਾ ਸਕੇ। ਬਕਾਇਆ ਤਬਦੀਲੀਆਂ ਰੱਖੀਆਂ ਗਈਆਂ ਹਨ। ਮੁੜ ਕੋਸ਼ਿਸ਼ ਲਈ ਕਿਸੇ ਹੋਰ ਐਪ ਵਿੱਚ ਜਾਓ ਅਤੇ ਵਾਪਸ ਆਓ।</string>
-</resources>

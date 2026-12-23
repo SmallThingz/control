@@ -1,7 +1,0 @@
-<?xml version='1.0' encoding='utf-8'?>
-<resources>
-    <string name="rc_command_output_heading">出力</string>
-    <string name="rc_main_browser_request_expired">ブラウザリクエストの期限が切れました</string>
-    <string name="rc_main_browser_form_attempted">ブラウザのフォーム送信を試みました</string>
-    <string name="rc_main_termux_background_required">Termuxをリモートで開く前に、バックグラウンドモードを有効にしてください。</string>
-</resources>

@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="rc_cloudflare_remove">ਸੰਭਾਲਿਆ Cloudflare ਕਨੈਕਸ਼ਨ ਹਟਾਓ</string>
-    <string name="rc_cloudflare_remove_title">ਸੰਭਾਲਿਆ Cloudflare ਕਨੈਕਸ਼ਨ ਹਟਾਉਣਾ ਹੈ?</string>
-    <string name="rc_cloudflare_remove_detail">ਸਿਰਫ਼ ਇਸ ਐਪ ਵਿੱਚ ਸੰਭਾਲੇ ਕਨੈਕਟਰ ਟੋਕਨ, ਜਨਤਕ HTTPS ਓਰਿਜਿਨ ਅਤੇ ਮਾਲਕ ਦੀ ਲੌਗਇਨ ਕੁੰਜੀ ਹਟਾਓ। ਨਵਾਂ ਕਨੈਕਸ਼ਨ ਸੈੱਟ ਅੱਪ ਕਰਨ ਵੇਲੇ ਪਹੁੰਚ ਲਈ ਪਹਿਲਾਂ ਦਿੱਤੀਆਂ ਇਜਾਜ਼ਤਾਂ ਲੋਡ ਨਹੀਂ ਕੀਤੀਆਂ ਜਾਣਗੀਆਂ। ਹੋਰ ਕਨੈਕਸ਼ਨ ਅਤੇ ਐਪ ਦਾ ਡਾਟਾ ਬਿਨਾਂ ਤਬਦੀਲੀ ਦੇ ਰਹਿਣਗੇ। ਇਸ ਨਾਲ ਤੁਹਾਡੀ Cloudflare ਟਨਲ ਨਹੀਂ ਮਿਟੇਗੀ ਅਤੇ ਨਾ ਹੀ Cloudflare ਵਿੱਚ ਉਸ ਦਾ ਟੋਕਨ ਰੱਦ ਹੋਵੇਗਾ।</string>
-    <string name="rc_cloudflare_remove_confirm">ਕਨੈਕਸ਼ਨ ਹਟਾਓ</string>
-    <string name="rc_cloudflare_removed">ਸੰਭਾਲਿਆ Cloudflare ਕਨੈਕਸ਼ਨ ਹਟਾ ਦਿੱਤਾ ਗਿਆ</string>
-    <string name="rc_cloudflare_remove_failed">ਸੰਭਾਲਿਆ Cloudflare ਕਨੈਕਸ਼ਨ ਹਟਾਏ ਜਾਣ ਦੀ ਪੁਸ਼ਟੀ ਨਹੀਂ ਹੋ ਸਕੀ</string>
-</resources>

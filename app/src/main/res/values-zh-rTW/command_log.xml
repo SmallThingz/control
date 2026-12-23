@@ -1,8 +1,0 @@
-<?xml version='1.0' encoding='utf-8'?>
-<resources>
-    <string name="rc_log_reported_agent">AI 代理（自行回報）：%1$s</string>
-    <string name="rc_log_agent_unknown">未知的 AI 代理</string>
-    <string name="rc_log_execution_uid">%1$s（UID %2$d）</string>
-    <string name="rc_log_folder">資料夾 %1$s</string>
-    <string name="rc_log_folder_unknown">資料夾未知</string>
-</resources>

@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="rc_transcript_input_too_large">Đã ẩn lệnh: dữ liệu nhập vượt giới hạn lịch sử</string>
-    <string name="rc_transcript_credentials_unavailable">Đã ẩn lệnh: không thể truy cập kho thông tin xác thực</string>
-    <string name="rc_transcript_command_unavailable">Lệnh không khả dụng</string>
-</resources>
