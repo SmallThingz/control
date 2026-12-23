@@ -716,6 +716,8 @@ impl ServerHandler for CodexHandler {
 
                 let started = Instant::now();
                 let mut failure_category = if tool.is_none() { "unknown_tool" } else { "tool_failed" };
+                let command = (!self.private_worker && name == "exec")
+                    .then(|| args.get("cmd")?.as_str().map(|s| self.log_redactor.redact_text_preview(s, 512))).flatten();
                 let execution = async {
                     if let Some(error) = self
                         .conversation_auth_error(&name, conversation.as_ref())
@@ -756,6 +758,9 @@ impl ServerHandler for CodexHandler {
                 };
                 let mut result =
                     await_tool_result(&name, &tool_context.cancellation, execution).await;
+                if let Some(cmd) = command.filter(|_| failure_category != "unauthorized") {
+                    crate::live::record(cmd, result.is_error).await;
+                }
 
                 finalize_model_visible_result(
                     tool,
@@ -916,27 +921,8 @@ pub async fn start_http_server(mut config: AppConfig) -> anyhow::Result<()> {
 
     let config = Arc::new(config);
 
-    // Connect to any configured upstream MCP servers and merge their tools in.
-    // The returned services must stay alive for the whole server lifetime, so
-    // they are held in `_bridge_services` until `axum::serve` returns.
-    let bridge = crate::bridge::connect_upstreams(&config).await;
-    let bridge_report = bridge.report;
-    let _bridge_services = bridge.services;
-
+    let (catalog, bridge_report) = crate::live::desktop(config.clone()).await;
     let mut all_tools = load_tools_for_config(&config);
-    let native: std::collections::HashSet<&'static str> =
-        all_tools.iter().map(|t| t.name()).collect();
-    let mut seen = native.clone();
-    for tool in bridge.tools {
-        let name = tool.name();
-        if seen.contains(name) {
-            tracing::warn!("bridged tool '{name}' collides with an existing tool; skipping");
-            continue;
-        }
-        seen.insert(name);
-        all_tools.push(tool);
-    }
-
     let pcs = if config.pcs.enabled {
         Some(Arc::new(crate::pc::PcRouter::connect(&config).await?))
     } else {
@@ -953,7 +939,7 @@ pub async fn start_http_server(mut config: AppConfig) -> anyhow::Result<()> {
             }
         }
     }
-    crate::tools::mcp_hub::install(&mut all_tools, &config);
+    crate::tools::mcp_hub::install_live(&mut all_tools, &config, Some(catalog));
     let tools = Arc::new(all_tools);
     let tool_count = tools.len();
 

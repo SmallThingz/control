@@ -286,7 +286,7 @@ impl Tool for ContainerTool {
 pub fn route_to_container(name: &str, args: &Value, selected: &str) -> bool {
     if matches!(
         name,
-        "pc" | "setup" | "browser" | "cua" | "topics" | "message"
+        "mcp" | "mcp_get" | "pc" | "setup" | "browser" | "cua" | "topics" | "message"
     ) {
         return false;
     }
@@ -515,10 +515,10 @@ mod tests {
             &json!({"session_id":3}),
             "dc-box"
         ));
-        for tool in ["browser", "cua", "setup", "pc", "topics", "message"] {
+        for tool in ["mcp", "mcp_get", "browser", "cua", "setup", "pc", "topics", "message"] {
             assert!(!route_to_container(tool, &json!({}), "dc-box"));
         }
-        for tool in ["read", "write", "cd", "patch", "context", "exchange", "mcp"] {
+        for tool in ["read", "write", "cd", "patch", "context", "exchange"] {
             assert!(route_to_container(tool, &json!({}), "dc-box"));
         }
     }

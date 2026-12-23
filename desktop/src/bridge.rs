@@ -20,8 +20,7 @@ use rmcp::{
     },
     service::{Peer, PeerRequestOptions, RunningService, ServiceError},
     transport::{
-        StreamableHttpClientTransport,
-        streamable_http_client::StreamableHttpClientTransportConfig,
+        StreamableHttpClientTransport, streamable_http_client::StreamableHttpClientTransportConfig,
     },
 };
 use serde_json::{Value, json};
@@ -914,7 +913,7 @@ async fn connect_one_with_env(
     server_name: &str,
     spec: &crate::types::McpServerSpec,
     _config: &AppConfig,
-    env_lookup: &dyn Fn(&str) -> Option<String>,
+    env_lookup: &(dyn Fn(&str) -> Option<String> + Sync),
 ) -> Result<
     (
         RunningService<RoleClient, ()>,
@@ -1424,6 +1423,34 @@ mod tests {
         assert!(
             matches!(&result.content[0], ToolContent::ResourceLink(link) if link.name == "report.txt")
         );
+    }
+
+    #[tokio::test]
+    async fn live_install_and_remove() {
+        let (url, _, task) = spawn_catalog_upstream().await;
+        let dir = tempfile::tempdir().unwrap();
+        let config = crate::config::default_config(dir.path().into());
+        let (mut rx, _) =
+            crate::live::start(std::sync::Arc::new(config), Some(dir.path().into())).await;
+        let file = dir.path().join("integrations.json");
+        std::fs::write(&file, json!({"installed":{"demo":url}}).to_string()).unwrap();
+        tokio::time::timeout(std::time::Duration::from_secs(6), rx.changed())
+            .await
+            .unwrap()
+            .unwrap();
+        let snapshot = rx.borrow().clone();
+        let listed = call_bridge_tool(&snapshot, MCP_GET_TOOL, json!({})).await;
+        assert_eq!(
+            listed.structured_content.unwrap()["sources"][0]["id"],
+            "demo"
+        );
+        std::fs::write(file, "{}").unwrap();
+        tokio::time::timeout(std::time::Duration::from_secs(6), rx.changed())
+            .await
+            .unwrap()
+            .unwrap();
+        assert!(rx.borrow().tools.is_empty());
+        task.abort();
     }
 
     #[tokio::test]

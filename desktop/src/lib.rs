@@ -12,6 +12,7 @@ pub mod artifact_ingress;
 mod audit;
 pub mod auth;
 pub mod bridge;
+mod live;
 pub mod browser;
 pub mod browser_mcp;
 pub mod browser_native;

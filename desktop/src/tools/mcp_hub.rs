@@ -13,8 +13,16 @@ struct Hub {
     private: Arc<Vec<Box<dyn Tool>>>,
     upstream: Option<Box<dyn Tool>>,
     discovery: bool,
+    live: Option<crate::live::Catalog>,
 }
 pub fn install(tools: &mut Vec<Box<dyn Tool>>, config: &AppConfig) {
+    install_live(tools, config, None)
+}
+pub fn install_live(
+    tools: &mut Vec<Box<dyn Tool>>,
+    config: &AppConfig,
+    live: Option<crate::live::Catalog>,
+) {
     let mut private: Vec<Box<dyn Tool>> =
         vec![Box::new(super::topics::Topics), Box::new(crate::pc::Pc)];
     if config.artifact_ingress.enabled || config.artifact_egress.enabled {
@@ -34,6 +42,7 @@ pub fn install(tools: &mut Vec<Box<dyn Tool>>, config: &AppConfig) {
         tools.push(Box::new(Hub {
             private: private.clone(),
             upstream,
+            live: live.clone(),
             discovery: name == "mcp_get",
         }));
     }
@@ -46,6 +55,11 @@ impl Hub {
         session: &SessionState,
         context: Option<&ToolRequestContext>,
     ) -> ToolResult {
+        let snapshot = self.live.as_ref().map(|rx| rx.borrow().clone());
+        let upstream = snapshot
+            .as_ref()
+            .and_then(|b| b.tools.iter().find(|t| t.name() == self.name()))
+            .or(self.upstream.as_ref());
         if self.discovery {
             let name = match args.get("name") {
                 None => None,
@@ -90,7 +104,7 @@ impl Hub {
                 }
                 let mut sources = vec![source];
                 if name.is_none() {
-                    if let Some(upstream) = &self.upstream {
+                    if let Some(upstream) = upstream {
                         let other = upstream.call(args, config, session).await;
                         if other.is_error {
                             return other;
@@ -108,7 +122,7 @@ impl Hub {
                 return structured(json!({"total":sources.len(),"sources":sources}));
             }
         }
-        match &self.upstream {
+        match upstream {
             Some(upstream) => match context {
                 Some(c) => upstream.call_with_context(args, config, session, c).await,
                 None => upstream.call(args, config, session).await,
@@ -170,8 +184,11 @@ impl Tool for Hub {
         }
     }
     fn call_identity(&self, args: &Value) -> crate::tool::ToolCallIdentity {
-        self.upstream
+        let snapshot = self.live.as_ref().map(|rx| rx.borrow().clone());
+        snapshot
             .as_ref()
+            .and_then(|b| b.tools.iter().find(|t| t.name() == self.name()))
+            .or(self.upstream.as_ref())
             .map(|t| t.call_identity(args))
             .unwrap_or_else(|| crate::tool::ToolCallIdentity::native(self.name()))
     }
