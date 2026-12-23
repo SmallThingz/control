@@ -67,22 +67,26 @@ class PhoneTunnelSchedulerTest {
         val done = CountDownLatch(1)
         val interrupted = AtomicBoolean()
         val order = CopyOnWriteArrayList<Int>()
-        f.scheduler.execute {
-            entered.countDown()
-            try { await(release) } catch (e: InterruptedException) { interrupted.set(true) }
-            order.add(1)
-        }
-        await(entered)
         val submitter = Thread {
             f.scheduler.execute { order.add(2); f.stopped.set(true); done.countDown() }
             submitted.countDown()
         }
-        submitter.start()
         try {
+            f.scheduler.execute {
+                entered.countDown()
+                try { release.await() } catch (e: InterruptedException) { interrupted.set(true) }
+                order.add(1)
+            }
+            await(entered)
+            submitter.start()
             await(submitted)
             assertTrue(order.isEmpty())
             assertFalse(f.workers.single().isShutdown)
-        } finally { release.countDown(); submitter.join(2000) }
+        } finally {
+            release.countDown()
+            submitter.join(2000)
+            assertFalse("submitter must exit after release", submitter.isAlive)
+        }
         await(done)
         f.drained()
         assertFalse(interrupted.get())
