@@ -14,9 +14,7 @@ import org.junit.rules.TemporaryFolder
 class LocalMiuiStagedZipTest {
     @get:Rule val temp = TemporaryFolder()
 
-    private fun reviewedZip(): ByteArray = File(requireNotNull(System.getenv("MIUI_REVIEWED_ZIP")) {
-        "MIUI_REVIEWED_ZIP must name the actual reviewed ZIP for this test suite."
-    }).readBytes().also { assertEquals(30_650, it.size) }
+    private fun reviewedZip(): ByteArray = reviewedArtifact("MIUI_REVIEWED_ZIP").also { assertEquals(30_650, it.size) }
 
     private fun stage(cache: File, bytes: ByteArray): File = LocalMiuiStagedZip.file(cache).also {
         Files.createDirectory(it.parentFile.toPath())
@@ -67,7 +65,7 @@ class LocalMiuiStagedZipTest {
 
     @Test fun rejectsSameSizeHashMismatch() {
         val cache = temp.newFolder("cache")
-        val bytes = reviewedZip()
+        val bytes = ByteArray(30_650)
         bytes[0] = (bytes[0].toInt() xor 1).toByte()
         stage(cache, bytes)
         assertThrows(IllegalArgumentException::class.java) { readUnchanged(cache) }
@@ -76,7 +74,7 @@ class LocalMiuiStagedZipTest {
     @Test fun rejectsTruncatedAndOversizedFiles() {
         for (size in listOf(0, 30_649, 30_651, 1_048_576)) {
             val cache = temp.newFolder("cache-$size")
-            stage(cache, reviewedZip().copyOf(size))
+            stage(cache, ByteArray(size))
             assertThrows(IllegalArgumentException::class.java) { readUnchanged(cache) }
         }
     }

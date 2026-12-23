@@ -1366,6 +1366,12 @@ internal class PhoneBrowserView(
             if (tab === activeTab && tab.pageAddress == externalAddress && verifiedSiteOrigin() != null &&
                 !openInExternalBrowser(context, externalAddress)) showFeedback(context.getString(R.string.browser_external_browser_unavailable), tab)
         }
+        model.row("Userscripts") {
+            userscripts.show(verifiedSiteOrigin()) {
+                invalidateSharedPage()
+                tabs.filter { it.page != null }.forEach(::replacePage)
+            }
+        }
         model.row(context.getString(R.string.browser_settings), symbol = BrowserSymbol.SETTINGS, action = ::showBrowserSettings)
         downloads?.takeIf { it.isActive }?.let { manager ->
             model.row(context.getString(R.string.browser_download_cancel), action = manager::cancel)
@@ -1808,19 +1814,23 @@ internal class PhoneBrowserView(
         if (changed.isEmpty()) return true
         invalidateSharedPage()
         // A WebView can retain a grant after navigation. Replace every instance that received it.
-        for (tab in tabs.filter { tab -> changed.any { (origin to it) in tab.permissionGrants } }) {
-            val saved = tab.page?.let(::saveHistory)
-            val url = tab.pageAddress
-            if (tab === activeTab) invalidateCdpPage()
-            destroyPage(tab)
-            if (saved?.let { restoreHistory(tab, it.second) } != true && url != null) {
-                createPage(tab)?.let { web ->
-                    startLoading(tab, url)
-                    web.loadUrl(url)
-                }
+        for (tab in tabs.filter { tab -> changed.any { (origin to it) in tab.permissionGrants } }) replacePage(tab)
+        return true
+    }
+
+    private val userscripts by lazy { BrowserUserscripts(context) }
+
+    private fun replacePage(tab: Tab) {
+        val saved = tab.page?.let(::saveHistory)
+        val url = tab.pageAddress
+        if (tab === activeTab) invalidateCdpPage()
+        destroyPage(tab)
+        if (saved?.let { restoreHistory(tab, it.second) } != true && url != null) {
+            createPage(tab)?.let { web ->
+                startLoading(tab, url)
+                web.loadUrl(url)
             }
         }
-        return true
     }
 
     private fun showSitePermissionSaveFailure(messageId: Int = R.string.browser_site_permissions_full) {
@@ -2434,6 +2444,7 @@ internal class PhoneBrowserView(
             failLoading(tab, context.getString(R.string.rc_browser_webview_unavailable), retryUrl)
             return null
         }
+        userscripts.install(web)
         web.isSaveEnabled = false
         web.settings.apply {
             domStorageEnabled = true

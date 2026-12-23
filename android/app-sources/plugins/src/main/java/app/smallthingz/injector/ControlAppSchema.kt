@@ -26,7 +26,7 @@ internal fun controlFields(tool: PluginTool): Map<String, ControlField> = when(t
         "settings_revision" to ControlField("integer",false,minimum=0,maximum=Long.MAX_VALUE),
         "inventory_revision" to ControlField("string",false,maxLength=64))
     PluginTool.PERMISSIONS -> emptyMap()
-    PluginTool.CATALOGS, PluginTool.AUTOMATIONS, PluginTool.INTEGRATIONS, PluginTool.LIST -> controlPage
+    PluginTool.CATALOGS, PluginTool.INTEGRATIONS, PluginTool.LIST -> controlPage
     PluginTool.REQUEST_PERMISSION -> mapOf("permission" to ControlField("string",choices=Capability.entries.map { it.name.lowercase() }))
     PluginTool.ADD_CATALOG, PluginTool.REMOVE_CATALOG -> mapOf("url" to ControlField("string"))
     PluginTool.CATALOG_ENTRIES -> controlPage + ("url" to ControlField("string"))
@@ -47,10 +47,6 @@ internal fun controlFields(tool: PluginTool): Map<String, ControlField> = when(t
     PluginTool.CRASH_TRACE -> textPage + mapOf("pid" to ControlField("integer",minimum=1,maximum=Int.MAX_VALUE.toLong()),
         "timestamp" to ControlField("integer",minimum=0,maximum=Long.MAX_VALUE))
     PluginTool.REVOKE_INTEGRATION -> mapOf("client_id" to ControlField("string",maxLength=512))
-    PluginTool.ADD_AUTOMATION -> mapOf("action" to ControlField("string",choices=listOf("launch_app","screen_timeout","haptics")),
-        "value" to ControlField("string",maxLength=255),"interval_minutes" to ControlField("integer",minimum=15,maximum=10080))
-    PluginTool.CHANGE_AUTOMATION -> mapOf("automation_id" to ControlField("integer",minimum=1,maximum=65535),
-        "action" to ControlField("string",choices=listOf("enable","disable","remove","run","restore")))
     PluginTool.RESET_INPUTS -> mapOf(pluginField,"installation_id" to ControlField("string",maxLength=36))
     PluginTool.RESTORE_CHANGES -> mapOf(pluginField,"installation_id" to ControlField("string",maxLength=36),
         "receipt_revision" to ControlField("integer",minimum=1,maximum=Long.MAX_VALUE))
@@ -108,7 +104,7 @@ internal fun controlToolSchema(tool: PluginTool): JSONObject {
             .put("properties",properties).put("required",JSONArray(fields.filterValues { it.required }.keys.toList())))
         .put("annotations",JSONObject().put("readOnlyHint",!tool.mutates).put("idempotentHint",true)
             .put("destructiveHint",tool.mutates).put("openWorldHint",tool in setOf(PluginTool.CATALOG_ENTRIES,
-                PluginTool.CATALOG_MANIFEST,PluginTool.ADD_CATALOG,PluginTool.INSTALL_CATALOG,PluginTool.REQUEST_PERMISSION,PluginTool.CHANGE_AUTOMATION)))
+                PluginTool.CATALOG_MANIFEST,PluginTool.ADD_CATALOG,PluginTool.INSTALL_CATALOG,PluginTool.REQUEST_PERMISSION)))
 }
 
 private fun controlFieldDescription(tool: PluginTool, name: String): String? = when(name) {
@@ -127,7 +123,6 @@ private fun controlFieldDescription(tool: PluginTool, name: String): String? = w
     "refresh" -> "Explicitly refresh the cached inventory. Omit while paging or polling loading to avoid restarting scans."
     "inventory_revision" -> "Revision from the first page. Changed inventory or search/section returns conflict; restart at offset 0. Selection has a separate settings_revision."
     "settings_revision" -> "Optional saved selection revision from the first page. A change or pending write returns conflict."
-    "value" -> if(tool == PluginTool.ADD_AUTOMATION) "String value: launch_app package name, screen_timeout seconds 15–600, or haptics true/false." else null
     else -> null
 }
 

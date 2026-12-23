@@ -1,102 +1,4 @@
 'use strict';
-
-const platformStorageAreas=new Set(['kv','indexedDB','files']);
-const platformStorageEncoder=new TextEncoder();
-class PlatformStorageError extends Error {
- constructor(code,message){super(message);this.code=code;}
-}
-function platformStorageInvalid(message){throw new PlatformStorageError('invalid_request',message);}
-function platformStorageOwner(kind,id){
- if(typeof id!=='string'||!(kind==='userscript'?id.length===46&&/^codex-[0-9a-f]{40}$/.test(id):
-  kind==='automation'&&id.length===41&&/^auto-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(id)))
-  platformStorageInvalid('Choose an exact userscript or automation identity.');
- return [kind,id];
-}
-function platformStorageFields(value,allowed,required=[]){
- if(!value||typeof value!=='object'||Array.isArray(value)||Object.keys(value).some(key=>!allowed.includes(key))||
-    required.some(key=>!Object.hasOwn(value,key)))platformStorageInvalid('Invalid storage request fields.');
-}
-function platformStorageCollection(collection){
- if(typeof collection!=='string'||!collection||!/[a-z0-9]/i.test(collection[0])||/[^a-z0-9._-]/i.test(collection))
-  platformStorageInvalid('Choose a local collection name.');
- return collection;
-}
-function platformStorageKey(area,key){
- if(typeof key!=='string'||!key||/[\u0000-\u001f\u007f]/.test(key))
-  platformStorageInvalid('Choose a valid storage key.');
- if(area==='files'&&!key.split('/').every(part=>part&&/[a-z0-9]/i.test(part[0])&&!/[^a-z0-9._-]/i.test(part)))
-  platformStorageInvalid('Files use relative paths without traversal.');
- return key;
-}
-function platformStorableJSON(value){
- // Iterative validation rejects cycles/accessors without imposing depth or item quotas.
- const ancestors=new WeakSet(),stack=[{value,leave:false}];
- while(stack.length){
-  const item=stack.pop(),node=item.value;
-  if(item.leave){ancestors.delete(node);continue;}
-  if(node===null||typeof node==='boolean'||typeof node==='string'||typeof node==='number'&&Number.isFinite(node))continue;
-  if(!node||typeof node!=='object'||!Array.isArray(node)&&![Object.prototype,null].includes(Object.getPrototypeOf(node)))
-   platformStorageInvalid('Use finite JSON data.');
-  if(ancestors.has(node))platformStorageInvalid('JSON values must not contain cycles.');
-  if(Object.getOwnPropertySymbols(node).length)platformStorageInvalid('Use plain JSON fields.');
-  const names=Object.getOwnPropertyNames(node),array=Array.isArray(node);
-  if(array&&(Object.keys(node).length!==node.length||names.length!==node.length+1))platformStorageInvalid('Use dense JSON arrays.');
-  ancestors.add(node);stack.push({value:node,leave:true});
-  for(const name of names){
-   if(array&&name==='length')continue;
-   if(array&&(!/^(0|[1-9][0-9]*)$/.test(name)||Number(name)>=node.length))platformStorageInvalid('Use dense JSON arrays.');
-   const data=Object.getOwnPropertyDescriptor(node,name);
-   if(!data.enumerable||!Object.hasOwn(data,'value'))platformStorageInvalid('Use plain JSON object fields.');
-   stack.push({value:data.value,leave:false});
-  }
- }
- return JSON.stringify(value);
-}
-function platformStorageFile(value,encoding){
- if(typeof value!=='string'||!['utf8','base64'].includes(encoding))platformStorageInvalid('Use UTF-8 text or base64 file content.');
- if(encoding==='utf8'){
-  if(!value.isWellFormed())platformStorageInvalid('Use well-formed UTF-8 file text.');
-  return {value,bytes:platformStorageEncoder.encode(value).length,encoding};
- }
- if(value.length%4||!/^[A-Za-z0-9+/]*={0,2}$/.test(value))platformStorageInvalid('Use canonical base64 file content.');
- const padding=value.endsWith('==')?2:value.endsWith('=')?1:0;
- const bytes=new Uint8Array(value.length/4*3-padding);
- let offset=0;
- for(let i=0;i<value.length;i+=32768){
-  const fragment=value.slice(i,i+32768);
-  let binary;
-  try{binary=atob(fragment);}catch{platformStorageInvalid('Use canonical base64 file content.');}
-  if(btoa(binary)!==fragment)platformStorageInvalid('Use canonical base64 file content.');
-  for(let j=0;j<binary.length;j++)bytes[offset++]=binary.charCodeAt(j);
- }
- return {value:bytes,bytes:bytes.length,encoding};
-}
-function platformStorageMetadata(row){
- const [, ,area,collection,key]=row.pk;
- return {key,...(area==='indexedDB'?{collection}:{}),bytes:row.bytes,updatedAt:row.updatedAt,
-  ...(area==='files'?{encoding:row.encoding}:{})};
-}
-function platformStorageBase64(bytes){
- const parts=[];
- for(let i=0;i<bytes.length;i+=24576){
-  const end=Math.min(i+24576,bytes.length);
-  let binary='';
-  for(let j=i;j<end;j+=8192)binary+=String.fromCharCode(...bytes.subarray(j,Math.min(j+8192,end)));
-  parts.push(btoa(binary));
- }
- return parts.join('');
-}
-function platformStorageValue(row){
- if(row.encoding==='utf8')return row.value;
- if(row.encoding==='base64')return platformStorageBase64(row.value);
- return JSON.parse(row.value);
-}
-function platformStorageResultError(error){
- if(error instanceof PlatformStorageError)return {code:error.code,message:error.message};
- if(error?.name==='QuotaExceededError')return {code:'browser_quota',message:'The browser has no space for this storage change.'};
- return {code:'unavailable',message:'Local storage is unavailable. No change was confirmed.'};
-}
-
 function createPlatformStorage({authorizeOwner,indexedDB=globalThis.indexedDB,keyRange=globalThis.IDBKeyRange,
  database='codex-platform-storage-v1',now=Date.now,onChange=()=>{}}={}){
  if(typeof authorizeOwner!=='function')throw new Error('A trusted storage owner resolver is required.');
@@ -151,7 +53,7 @@ function createPlatformStorage({authorizeOwner,indexedDB=globalThis.indexedDB,ke
   });
  }
  async function ownerAllowed(owner){
-  if(await authorizeOwner(...owner)!==true)throw new PlatformStorageError('unknown_owner','No matching local userscript or automation.');
+  if(await authorizeOwner(...owner)!==true)throw new PlatformStorageError('unknown_owner','No matching local userscript.');
  }
  function usageValue(usage){
   return {bytes:usage?.bytes??0,entries:usage?.entries??0,maxBytes:null,maxEntries:null};
@@ -167,32 +69,17 @@ function createPlatformStorage({authorizeOwner,indexedDB=globalThis.indexedDB,ke
   return row;
  }
  async function perform(owner,args){
-  const {op,area,collection,key,value,encoding,cursor}=args;
-  if(op!=='usage'&&!platformStorageAreas.has(area))platformStorageInvalid('Choose KV, IndexedDB, or Files storage.');
+  const {op,area,key,value,encoding,cursor}=args;
+  const {bucket,pageSize,after}=platformStorageRequest(args);
   if(op==='usage'){
-   platformStorageFields(args,['op']);
    await ownerAllowed(owner);
    const usage=await transaction('usage','readonly',tx=>requestValue(tx.objectStore('usage').get(owner)));
    return usageValue(usage);
   }
-  if(collection!==undefined&&area!=='indexedDB')platformStorageInvalid('Only IndexedDB uses collections.');
-  const bucket=area==='indexedDB'&&(collection!==undefined||op!=='list')?platformStorageCollection(collection):'';
   const prefix=[...owner,area];
   if(op==='list'){
-   platformStorageFields(args,['op','area','collection','cursor','limit']);
-   const limit=args.limit??25;
-   if(!Number.isSafeInteger(limit)||limit<1)platformStorageInvalid('Choose a positive item count.');
-   // Bound one response; nextCursor still exposes every stored row.
-   const pageSize=Math.min(limit,256);
    const boundPrefix=bucket||area!=='indexedDB'?[...prefix,bucket]:prefix;
-   let lower=boundPrefix;
-   if(cursor!==undefined){
-    let marker;
-    try{if(typeof cursor==='string')marker=JSON.parse(cursor);}catch{}
-    if(!Array.isArray(marker)||marker.length!==2||(area==='indexedDB'?(bucket&&bucket!==marker[0]):marker[0]!==''))
-     platformStorageInvalid('Invalid storage page cursor.');
-    lower=[...prefix,area==='indexedDB'?platformStorageCollection(marker[0]):'',platformStorageKey(area,marker[1])];
-   }
+   const lower=after?[...prefix,...after]:boundPrefix;
    await ownerAllowed(owner);
    const rows=await transaction('rows','readonly',tx=>new Promise((resolve,reject)=>{
     const found=[];
@@ -210,16 +97,12 @@ function createPlatformStorage({authorizeOwner,indexedDB=globalThis.indexedDB,ke
    const last=rows.at(-1);
    return {items:rows,nextCursor:more?JSON.stringify([last.collection??'',last.key]):null};
   }
-  const pk=[...prefix,bucket,platformStorageKey(area,key)];
+  const pk=[...prefix,bucket,key];
   if(op==='get'){
-   platformStorageFields(args,['op','area','collection','key']);
    await ownerAllowed(owner);
    const row=await transaction('rows','readonly',tx=>requestValue(tx.objectStore('rows').get(pk)));
    return row?{found:true,item:{...platformStorageMetadata(row),value:platformStorageValue(row)}}:{found:false};
   }
-  if(!['put','delete'].includes(op))platformStorageInvalid('Unsupported storage operation.');
-  platformStorageFields(args,op==='put'?['op','area','collection','key','value','encoding']:['op','area','collection','key'],op==='put'?['value']:[]);
-  if(encoding!==undefined&&area!=='files')platformStorageInvalid('Only files accept an encoding.');
   const row=op==='put'?makeRow(pk,value,encoding):null;
   await ownerAllowed(owner);
   const result=await transaction(['rows','usage'],'readwrite',async tx=>{
@@ -393,7 +276,7 @@ function installPlatformStorageInspector(runtime,storage){
    }
    return page.protocol===manager.protocol&&page.host===manager.host&&page.pathname===manager.pathname&&
     !page.username&&!page.password&&!page.hash&&[...params.keys()].every(key=>['script_id','file','view','site'].includes(key)&&params.getAll(key).length===1)&&
-    (!params.has('view')||['home','scripts','automations','schedules','storage'].includes(params.get('view')));
+    (!params.has('view')||['home','scripts','storage'].includes(params.get('view')));
   }catch{return false;}
  }
  runtime.onMessage.addListener((message,sender,reply)=>{

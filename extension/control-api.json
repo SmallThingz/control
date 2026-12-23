@@ -7,7 +7,7 @@
     "excluded": [],
     "note": "Browser-protected pages remain inaccessible. All-websites scripts can use isolated execution with opt-in writable settings; global private storage is not exposed."
   },
-  "approval": "Automation approvals, enabling schedules, and backups containing private scoped storage remain local-user actions. Automation drafts and disabled scheduled events may be created using the API.",
+  "approval": "Scoped storage backups require local user approval.",
   "tools": [
     {
       "name": "bridge_status",
@@ -1393,50 +1393,6 @@
       }
     },
     {
-      "name": "automation_workflows",
-      "description": "Read or modify declarative workflow definitions. Approval and schedule activation remain local-user operations.",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "op": {
-            "type": "string",
-            "enum": [
-              "list_automations",
-              "get_automation",
-              "save_automation",
-              "delete_automation",
-              "run_automation",
-              "list_schedules",
-              "schedules_status",
-              "save_schedule",
-              "delete_schedule",
-              "list_runs",
-              "export_spec"
-            ]
-          },
-          "args": {
-            "type": "object"
-          },
-          "expected_generation": {
-            "type": "string",
-            "pattern": "^[0-9a-f-]{36}$"
-          },
-          "request_id": {
-            "type": "string",
-            "maxLength": 120,
-            "pattern": "^[A-Za-z0-9._-]{1,120}$"
-          }
-        },
-        "required": [
-          "op",
-          "args",
-          "expected_generation",
-          "request_id"
-        ],
-        "additionalProperties": false
-      }
-    },
-    {
       "name": "control_backup",
       "description": "Export/import a scoped compressed ZIP userscript backup. Export returns archive (base64). Private storage and approvals are excluded.",
       "inputSchema": {
@@ -1477,7 +1433,7 @@
     },
     {
       "name": "test_session",
-      "description": "Create and test temporary per-tab userscript packages and manual workflows without publishing. Use the current session revision for mutations and exact target_token for live actions. Explicit promote publishes; end restores saved startup routing. See help for operation arguments.",
+      "description": "Create and test temporary per-tab userscript packages without publishing. Use the current session revision for mutations and exact target_token for live actions. Explicit promote publishes; end restores saved startup routing. See help for operation arguments.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -1504,11 +1460,7 @@
               "end",
               "ui_read",
               "ui_message",
-              "stage_automation",
-              "run_automation",
-              "promote_automation",
-              "reload",
-              "discard_automation"
+              "reload"
             ]
           },
           "args": {
@@ -1541,8 +1493,7 @@
     "await help()",
     "await control.tabs()",
     "await control.userscripts.list()",
-    "await control.evaluate(() => document.title, token)",
-    "await control.automations(\"list_automations\")"
+    "await control.evaluate(() => document.title, token)"
   ],
   "functions": {
     "help(name?)": "Return the current extension API documentation or a single operation schema.",
@@ -1556,7 +1507,6 @@
     "control.userscripts.enable(row,enabled)": "Change auto-run for a catalog row.",
     "control.userscripts.get(row), read(row,path), write(row,path,text), remove(row)": "Read, edit or remove the exact saved revision. write returns autoUpdate counts when an eligible running revision was updated.",
     "control.userscripts.backup(scope), restore(scope,backup)": "Export a scoped ZIP archive as result.archive (base64); restore(scope, archive) accepts that string. Imported entries remain disabled until explicitly enabled.",
-    "control.automations(op,args?)": "Read or edit declarative workflows and disabled schedule drafts. Approval and enabling remain local-user actions.",
     "control.sha256(text)": "Hash text with SHA-256.",
     "control.userscripts.versions(row), retain(row,label), restoreVersion(row,sha), deleteVersion(row,sha)": "Manage explicit retained source/settings checkpoints. Restoring preserves the current revision and enabled state; refresh the page to use it.",
     "control.tests(op,args?,target_token?)": "Temporary tab tests: open {url,defaults:\"inherit\"|\"off\",defer?}; fork {id,revision,script_id,base_sha256}; patch_file {id,revision,script_id,sha256,path,before,after}; activate {id,revision,script_id,mode:\"draft\"|\"off\"|\"inherit\"|\"saved\"}; navigate {id,revision,url}; apply {id,revision,script_id}; inspect {id,script_id}; promote {id,revision,script_id,sha256}; end {id,revision}. Use exact current target token for existing documents. See EXTENSION.md for all operations."

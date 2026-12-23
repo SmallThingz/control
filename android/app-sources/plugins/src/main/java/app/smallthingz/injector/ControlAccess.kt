@@ -17,7 +17,7 @@ internal object ControlAccess {
     @Volatile private var clients: List<Client> = emptyList()
 
     enum class Scope(val label: String) {
-        MANAGE("Manage plugins, catalogs, permissions, incidents, integrations, and automations")
+        MANAGE("Manage plugins, catalogs, permissions, incidents, and integrations")
     }
 
     data class Caller(val uid: Int, val packageName: String, val signer: String,
@@ -101,6 +101,7 @@ internal object ControlAccess {
     }
 
     // Existing pure domain tests supply this gate; production always uses an explicit SDK token.
+    @Synchronized
     internal fun <T> dispatchManagement(resolveScope: () -> Scope?, dispatch: () -> T): T? =
         if (resolveScope() == Scope.MANAGE) dispatch() else null
 

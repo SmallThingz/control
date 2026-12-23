@@ -9,8 +9,7 @@ internal fun screenMotionRoute(className: String?, onboarding: Boolean): ScreenM
     "app.smallthingz.injector.PluginIncidentsActivity" -> ScreenMotionRoute.END_PANEL
     "app.smallthingz.injector.PluginCatalogActivity",
     "app.smallthingz.injector.PluginDetailActivity",
-    "app.smallthingz.injector.IntegrationsActivity",
-    "app.smallthingz.injector.AutomationsActivity" -> ScreenMotionRoute.BOTTOM_PANEL
+    "app.smallthingz.injector.IntegrationsActivity" -> ScreenMotionRoute.BOTTOM_PANEL
     else -> null
 }
 

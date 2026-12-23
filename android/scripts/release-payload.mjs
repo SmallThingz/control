@@ -31,8 +31,8 @@ export const SQLITE_EXTENSION = '_sqlite3.cpython-313-aarch64-linux-android.so';
 export const SQLITE_SHA256 = '962445ae677bb3ed18360dee871dbf23fcc094772acb1e7daeb4c0ad58704f65';
 export const TOPICS_SHA256 = 'bc52b8bca1a3dcfba3dfbabfcc60f1f97cd03303746dd3202c1002c740f2fb68';
 export const TUNNEL_BINARIES = Object.freeze({
-  [ABI_DIR + 'librc_openai_tunnel.so']: '5f1d01a0ee50afd17608bef2a844f4bd6ff3eecf727c38994523a7c21e1cc9d1',
-  [ABI_DIR + 'librc_cloudflared.so']: 'be226f356c308a3e66511650185cdc4008e92a81227d7c787a31cec062f29a02',
+  [ABI_DIR + 'librc_openai_tunnel.so']: '6c9a1863bc2319cdb352926215b6d64a412ac77587979e852ad3b337ea0daac6',
+  [ABI_DIR + 'librc_cloudflared.so']: '84aee55b8959cb55362f5f596f58b34bbd7591be1ec54ae0fee176da2b2ae64a',
 });
 export const TUNNEL_NOTICES = new Set([
   'assets/openai-tunnel-LICENSE.txt', 'assets/openai-tunnel-NOTICE.txt',

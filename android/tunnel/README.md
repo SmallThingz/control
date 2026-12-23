@@ -93,7 +93,7 @@ failures, immediate unlock, and restart. They make no network or device calls.
 
 ## ChatGPT
 
-The release client is OpenAI's runtime-only `tunnel-client-runtime` v0.0.21. Both pinned Android clients use Go 1.27.4 with explicit `GOEXPERIMENT=nodwarf5`, NDK 29.0.14206865, ARM64, cgo, and the native resolver. The experiment is part of binary identity even for stripped executables; relying on the build host's ambient setting changes the pinned hashes. `build-android-runtime.sh` downloads and verifies the pinned upstream source archive. Pass a bundle matching the packaging pin through `rcOpenAiRuntimeBundle`.
+The release client is OpenAI's runtime-only `tunnel-client-runtime` v0.0.21. Both pinned Android clients use Go 1.27.5 with explicit `GOEXPERIMENT=nodwarf5`, NDK 29.0.14206865, ARM64, cgo, and the native resolver. The experiment is part of binary identity even for stripped executables; relying on the build host's ambient setting changes the pinned hashes. `build-android-runtime.sh` downloads and verifies the pinned upstream source archive. Pass a bundle matching the packaging pin through `rcOpenAiRuntimeBundle`.
 
 Matching those toolchain versions alone does not guarantee the same complete ELF
 hash. Go build-ID inputs also depend on the compiler command/path. The cloud

@@ -1,5 +1,6 @@
 // Build in a fresh directory, never copy an installed browser profile or stale vendor assets.
-import {cp, mkdir, mkdtemp, rename, rm, stat, writeFile, readFile} from 'node:fs/promises';
+import {transform} from 'esbuild';
+import {readdir,cp, mkdir, mkdtemp, rename, rm, stat, writeFile, readFile} from 'node:fs/promises';
 import {join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 const root=fileURLToPath(new URL('../../',import.meta.url));
@@ -25,6 +26,20 @@ try{
  const proc=Bun.spawn(['bun',join(root,'extension/build-tools/build-vendor.mjs'),join(stage,'vendor')],{cwd:root,stdout:'inherit',stderr:'inherit'});
  if(await proc.exited!==0)throw Error('Dependency build failed');
  await writeFile(join(stage,'editor.js'),"export {createScriptEditor} from './vendor/editor/index.js';\n");
+ if(process.env.CONTROL_KOKORO!=='1'){
+  await rm(join(stage,'kokoro'),{recursive:true});
+  const html=join(stage,'typescript-offscreen.html');
+  await writeFile(html,(await readFile(html,'utf8')).replace('<script defer src="kokoro/offscreen.js"></script>',''));
+ }
+ // Keep global bindings and function names used by serialized injection code.
+ for(const name of await readdir(stage)){
+  if(!/\.(css|json|js)$/.test(name))continue;
+  const file=join(stage,name),source=await readFile(file,'utf8');
+  if(name.endsWith('.json'))await writeFile(file,JSON.stringify(JSON.parse(source)));
+  else if(name.endsWith('.css'))await writeFile(file,(await transform(source,{loader:'css',minify:true})).code);
+  else if(!/managed|userscript|typescript|control-sandbox|tab-tests/.test(name))
+   await writeFile(file,(await transform(source,{loader:'js',target:'chrome118',minifyWhitespace:true})).code);
+ }
  // Only replace the known generated package directory, never the live browser installation.
  if(await stat(target).catch(()=>null)){
   const current=JSON.parse(await readFile(join(target,'manifest.json'),'utf8'));

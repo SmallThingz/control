@@ -2004,50 +2004,6 @@
     }
   },
   {
-    "name": "automation_workflows",
-    "description": "Read or modify declarative workflow definitions. Approval and schedule activation remain local-user operations.",
-    "inputSchema": {
-      "type": "object",
-      "properties": {
-        "op": {
-          "type": "string",
-          "enum": [
-            "list_automations",
-            "get_automation",
-            "save_automation",
-            "delete_automation",
-            "run_automation",
-            "list_schedules",
-            "schedules_status",
-            "save_schedule",
-            "delete_schedule",
-            "list_runs",
-            "export_spec"
-          ]
-        },
-        "args": {
-          "type": "object"
-        },
-        "expected_generation": {
-          "type": "string",
-          "pattern": "^[0-9a-f-]{36}$"
-        },
-        "request_id": {
-          "type": "string",
-          "maxLength": 120,
-          "pattern": "^[A-Za-z0-9._-]{1,120}$"
-        }
-      },
-      "required": [
-        "op",
-        "args",
-        "expected_generation",
-        "request_id"
-      ],
-      "additionalProperties": false
-    }
-  },
-  {
     "name": "control_backup",
     "description": "Export/import a scoped compressed ZIP userscript backup. Export returns archive (base64). Private storage and approvals are excluded.",
     "inputSchema": {
@@ -2088,7 +2044,7 @@
   },
   {
     "name": "control_reload",
-    "description": "Reload Control after checking for active actions, recovery incidents, workflows and unresolved operations.",
+    "description": "Reload Control after checking for active actions, recovery incidents and unresolved operations.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -2141,7 +2097,7 @@
   },
   {
     "name": "test_session",
-    "description": "Create and test temporary per-tab userscript packages and manual workflows without publishing. Use the current session revision for mutations and exact target_token for live actions. Explicit promote publishes; end restores saved startup routing. See help for operation arguments.",
+    "description": "Create and test temporary per-tab userscript packages without publishing. Use the current session revision for mutations and exact target_token for live actions. Explicit promote publishes; end restores saved startup routing. See help for operation arguments.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -2168,11 +2124,7 @@
             "end",
             "ui_read",
             "ui_message",
-            "stage_automation",
-            "run_automation",
-            "promote_automation",
-            "reload",
-            "discard_automation"
+            "reload"
           ]
         },
         "args": {

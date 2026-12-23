@@ -15,7 +15,7 @@ function userscriptControlSender(sender){
     !userScriptID.test(actual.searchParams.get('script_id'))||!checkManagedOrigin(actual.searchParams.get('site'))))return null;
   if(actual.pathname===local.pathname&&!actual.hash&&
     [...actual.searchParams.keys()].every(key=>['script_id','file','view','site'].includes(key)&&actual.searchParams.getAll(key).length===1)&&
-    (!actual.searchParams.has('view')||['home','scripts','automations','schedules','storage'].includes(actual.searchParams.get('view'))))return 'manager';
+    (!actual.searchParams.has('view')||['home','scripts','storage'].includes(actual.searchParams.get('view'))))return 'manager';
  }catch{}
  return null;
 }

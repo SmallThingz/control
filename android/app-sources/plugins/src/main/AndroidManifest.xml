@@ -155,9 +155,6 @@
         </service>
         <service android:name="app.smallthingz.injector.PluginJobService" android:exported="true"
             android:permission="android.permission.BIND_JOB_SERVICE" />
-        <activity android:name="app.smallthingz.injector.AutomationsActivity" android:hardwareAccelerated="true" android:configChanges="uiMode" android:exported="false" />
-        <service android:name="app.smallthingz.injector.AutomationJobService" android:exported="true"
-            android:permission="android.permission.BIND_JOB_SERVICE" />
         <receiver android:name="app.smallthingz.injector.InjectorDeviceAdminReceiver" android:exported="true"
             android:label="@string/injector_admin_label" android:description="@string/injector_admin_description"
             android:permission="android.permission.BIND_DEVICE_ADMIN">

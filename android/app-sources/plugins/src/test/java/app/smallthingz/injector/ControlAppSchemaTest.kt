@@ -75,12 +75,6 @@ class ControlAppSchemaTest {
         assertEquals(0,beyond.getJSONArray("items").length())
         assertTrue(beyond.isNull("next_offset"))
     }
-    @Test fun workflowRefusalsAndUnconfirmedEffectsNeverClaimSuccess() {
-        assertEquals("succeeded",controlAutomationStatus("Setting already matches."))
-        assertEquals("failed",controlAutomationStatus("Bring injector to the foreground to open the app."))
-        assertEquals("unknown",controlAutomationStatus("The setting change could not be verified."))
-        assertEquals("unknown",controlAutomationStatus("Setting applied. The result could not be saved."))
-    }
 
     @Test fun applicationGridSchemaSeparatesSectionsAndBoundsQueries() {
         val a=args("plugin_id" to "sensor-blocker","section" to "system","query" to "maps")

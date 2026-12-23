@@ -441,6 +441,8 @@ class NativePredictiveBackTest {
         val info = app.applicationInfo
         assertEquals(36, android.os.Build.VERSION.SDK_INT)
         assertEquals(37, info.targetSdkVersion)
+        // The library test host has no launcher icon. Supply one like the installed app.
+        if (info.icon == 0) info.icon = R.drawable.ic_plugin_generic
         val config = java.util.Properties()
         checkNotNull(javaClass.getResourceAsStream("/com/android/tools/test_config.properties")).use(config::load)
         val factory = javax.xml.parsers.DocumentBuilderFactory.newInstance().apply { isNamespaceAware = true }

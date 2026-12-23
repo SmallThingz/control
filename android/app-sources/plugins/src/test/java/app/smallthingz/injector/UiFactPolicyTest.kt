@@ -27,20 +27,6 @@ class UiFactPolicyTest {
         }
     }
 
-    @Test fun recordedAutomationResultIsOnlyShownOnItsCard() {
-        val result = AutomationResult(100L, "Setting applied.")
-        assertNull(automationResultNotice(result, listOf(result.copy())))
-    }
-
-    @Test fun unsavedOrDifferentRunResultStillHasOneNotice() {
-        val prior = AutomationResult(100L, "Setting applied.")
-        val next = AutomationResult(101L, "Setting applied.")
-        val unsaved = next.copy(message = "Setting applied. The result could not be saved.")
-        assertEquals(next.message, automationResultNotice(next, listOf(prior)))
-        assertEquals(unsaved.message, automationResultNotice(unsaved, listOf(next)))
-        assertEquals(unsaved.message, automationResultNotice(unsaved, emptyList()))
-    }
-
     @Test fun integrationFallbackIdentityRetainsUidAndCertificateWithoutPackageRepeat() {
         val caller = ControlAccess.Caller(12345, "app.example.client", "1234567890abcdef")
         val identity = caller.reviewIdentity(includePackage = false)

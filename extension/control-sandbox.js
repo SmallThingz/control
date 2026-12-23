@@ -42,8 +42,7 @@ function sandboxWorker(){
    restore:(scope,archive)=>call('control_backup',{op:'import',expected_origin:scope,backup:archive})
   });
   const control=createControl(call,help,{sha256,userscripts,
-   tests:(op,args={},target_token)=>call('test_session',{op,args,...(target_token?{target_token}:{})}),
-   automations:(op,args={})=>call('automation_workflows',{op,args})});
+   tests:(op,args={},target_token)=>call('test_session',{op,args,...(target_token?{target_token}:{})})});
   try{
    const AsyncFunction=Object.getPrototypeOf(async function(){}).constructor;
    let execute;

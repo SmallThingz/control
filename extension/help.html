@@ -18,7 +18,7 @@
       <h2>Private storage</h2>
       <p>An isolated userscript can save package-private data with <code>api.storage.request()</code>. For example, use <code>{op:'put', area:'kv', key:'theme', value:'dark'}</code> to save a setting. Only isolated scripts receive storage; page scripts can patch site JavaScript but have no private storage API.</p>
       <p>Use <code>kv</code> for simple JSON values, <code>indexedDB</code> for named collections, or <code>files</code> for local UTF-8 or base64 files. Storage is local to this browser. Control imposes no entry, package, or shared storage quota; browser and available-disk limits still apply. <code>usage()</code> reports <code>maxBytes: null</code> and <code>maxEntries: null</code> to mean no Bridge quota.</p>
-      <p>Use the storage icon beside a saved userscript or automation to inspect its data. The inspector cannot edit or switch owners.</p>
+      <p>Use the storage icon beside a saved userscript to inspect its data. The inspector cannot edit or switch owners.</p>
     </section>
     <section>
       <h2>Running a script</h2>

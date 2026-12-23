@@ -192,6 +192,8 @@ function installManagedLocalSpeechMessages(browser,registry,fetchSpeech=fetch){
    };
    const token=await registry.runtimeLocalSpeech(msg.id,msg.sha256,origin,frameId,authorize);
    if(token==='browser-kokoro'){
+    if(!(await fetch(browser.runtime.getURL('kokoro/engine.js')).catch(()=>null))?.ok)
+     throw Error('Local Kokoro requires the speech build of Control.');
     if(models)return {data:[{id:'kokoro',name:'Kokoro 82M',voices:[],default:'af_heart'}]};
     if(input.model!=='kokoro')throw Error('Only Kokoro is supported.');
     const release=await acquireControlOffscreen();

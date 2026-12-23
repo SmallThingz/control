@@ -335,7 +335,7 @@ class BatteryRestorationInspectionTest {
         }
 
         fun restoreWithShippedHook() {
-            val pluginRoot = File(projectRoot, "plugins/battery-charge-limit")
+            val pluginRoot = File(pluginFixtures(), "battery-charge-limit")
             val source = File(pluginRoot, "hook.sh").readText()
             assertTrue(source.lineSequence().any { it == "supply_class=/sys/class/power_supply" })
             assertTrue(source.lineSequence().any { it == "devices_root=/sys/devices" })

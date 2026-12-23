@@ -3,28 +3,20 @@
 async function admitBackgroundRoutine({cleanup=false}={}){
  await recovery.ready;
  await activity.ready;
- if(recovery.state().restricted)throw Error('Background workflows are unavailable during Bridge recovery.');
+ if(recovery.state().restricted)throw Error('Workspace actions are unavailable during Bridge recovery.');
  if(!cleanup){
   if(bridgeReloadPending)throw Error('Bridge reload is pending.');
   activity.check();
  }
 }
-const automationEngine=createAutomationEngine({
- api:chrome,
- admit:admitBackgroundRoutine,
- // This profile deliberately has no local scheduler authority. Definitions
- // may be kept as inert drafts without creating an alarm.
- canSchedule:()=>false,
- storeRunSummary:(summary,id)=>platformStorage.scope('automation',id).kv.put('last-run',summary),
-});
 const platformStorage=createPlatformStorage({
  onChange:change=>chrome.runtime.sendMessage({type:'platform-storage-changed',...change}).catch(()=>{}),
  authorizeOwner:async(kind,id)=>kind==='userscript'
   ?(await managedUserScripts.scopedOwners()).some(row=>row.storageId===id)
-  :kind==='automation'&&await automationEngine.ownsAutomation(id),
+  :false,
 });
 const bridgePlatform=createBridgePlatform({
- automation:automationEngine,managed:managedUserScripts,storage:platformStorage,
+ managed:managedUserScripts,storage:platformStorage,
  admit:admitBackgroundRoutine,
  backupAdmit:async()=>{await admitBackgroundRoutine({cleanup:true});if(bridgeReloadPending||activity.state().current)throw Error('Finish the current browser operation before importing or exporting.');},
  preferences:{
@@ -32,7 +24,7 @@ const bridgePlatform=createBridgePlatform({
   async apply({paused,popupTab}){await chrome.storage.local.set({control_popup_tab:popupTab});await activity.setPaused(paused);}
  },
 });
-function bridgePlatformBusy(){return automationEngine.isBusy()||bridgePlatform.isBusy();}
+function bridgePlatformBusy(){return bridgePlatform.isBusy();}
 installManagedStorageMessages(chrome,platformStorage,managedUserScripts.scopedOwners);
 installManagedSettingsMessages(chrome,managedUserScripts);
 installManagedLocalSpeechMessages(chrome,managedUserScripts);
@@ -44,8 +36,6 @@ chrome.runtime.onMessage.addListener((msg,sender,reply)=>{
   .then(value=>reply({value}),error=>onManagerError(reply,error));
  return true;
 });
-void recovery.ready.then(()=>automationEngine.startup())
- .catch(error=>console.warn('Browser Bridge workflows:',String(error?.message||error).slice(0,180)));
 
 // Every worker boot reconciles future registrations. An extension reload is
 // not a page reload: do not touch existing MAIN-world instances. Transfer

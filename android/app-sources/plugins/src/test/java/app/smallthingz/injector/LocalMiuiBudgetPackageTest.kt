@@ -11,6 +11,12 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 
+internal fun reviewedArtifact(variable: String): ByteArray {
+    val path = System.getenv(variable)
+    org.junit.Assume.assumeTrue("External reviewed artifact required: $variable", path != null)
+    return File(requireNotNull(path)).readBytes()
+}
+
 class LocalMiuiBudgetPackageTest {
     @get:Rule val temp = TemporaryFolder()
     private val generation = "1aa5c79c-f824-4392-8b87-c99dd214a14c"
@@ -19,7 +25,7 @@ class LocalMiuiBudgetPackageTest {
     private val budget = requireNotNull(reviewedLocalMiuiPackage(BUDGET_MIUI_ZIP_SHA256))
 
     private fun bytes(reviewed: ReviewedLocalMiuiPackage): ByteArray =
-        File(requireNotNull(System.getenv(if (reviewed == budget) "MIUI_BUDGET_ZIP" else "MIUI_REVIEWED_ZIP"))).readBytes()
+        reviewedArtifact(if (reviewed == budget) "MIUI_BUDGET_ZIP" else "MIUI_REVIEWED_ZIP")
 
     private fun args(reviewed: ReviewedLocalMiuiPackage) = JSONObject()
         .put("plugin_id", MIUI_RETENTION_ID).put("installation_id", generation)
@@ -44,7 +50,7 @@ class LocalMiuiBudgetPackageTest {
     /** Uses the same explicit artifact-fixture convention as the two historical package tests. */
     @Test fun exactCodeOnlyPackageBindsManifestPayloadAndSeparateAdmission() {
         val pin = REVIEWED_LOCAL_MIUI_CODE_ONLY_PACKAGES.single()
-        val artifact = File(requireNotNull(System.getenv("MIUI_CODE_ONLY_ZIP"))).readBytes()
+        val artifact = reviewedArtifact("MIUI_CODE_ONLY_ZIP")
         assertEquals(pin.size, artifact.size)
         assertEquals(pin.sha256, hash(artifact))
         val members = mutableMapOf<String, ByteArray>()

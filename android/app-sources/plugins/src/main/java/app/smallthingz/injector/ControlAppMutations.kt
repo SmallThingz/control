@@ -102,22 +102,6 @@ internal class ControlAppMutations(private val context: Context) {
                 }
                 null // Receipt remains unknown until Android's result; reusing the key never repeats the prompt.
             }
-            PluginTool.CHANGE_AUTOMATION -> {
-                val automations=Automations(context);val id=args.getInt("automation_id")
-                val activity=PluginHost.visibleSessionActivity(context)
-                control.authorized {
-                    when(args.getString("action")) {
-                        "enable" -> accepted().put("automation",automationJson(automations.setEnabled(id,true)))
-                        "disable" -> accepted().put("automation",automationJson(automations.setEnabled(id,false)))
-                        "remove" -> { automations.remove(id);accepted() }
-                        else -> {
-                            val result=automations.executeFromControl(id,args.getString("action")=="restore",activity)
-                            JSONObject().put("status",controlAutomationStatus(result.message))
-                                .put("result",JSONObject().put("timestamp",result.timestampMillis).put("message",result.message))
-                        }
-                    }
-                }
-            }
             else -> control.authorized {
                 when(tool) {
                     PluginTool.RESET_INPUTS, PluginTool.RESTORE_CHANGES -> {
@@ -148,15 +132,6 @@ internal class ControlAppMutations(private val context: Context) {
                         if(client!=null) check(ControlAccess.revoke(context,client.caller))
                         accepted()
                     }
-                    PluginTool.ADD_AUTOMATION -> {
-                        val value=args.getString("value")
-                        val action=when(args.getString("action")) {
-                            "launch_app" -> AutomationAction.LaunchApp(value)
-                            "screen_timeout" -> AutomationAction.ScreenTimeout(value.toInt())
-                            else -> AutomationAction.Haptics(when(value) { "true" -> true; "false" -> false; else -> error("Expected true or false.") })
-                        }
-                        accepted().put("automation",automationJson(Automations(context).add(action,args.getInt("interval_minutes"))))
-                    }
                     PluginTool.REQUEST_PERMISSION -> {
                         val capability=Capability.valueOf(args.getString("permission").uppercase())
                         if (capability !in setOf(Capability.ROOT,Capability.SHIZUKU,Capability.DHIZUKU) &&
@@ -181,10 +156,4 @@ internal class ControlAppMutations(private val context: Context) {
             }
         }
     }
-}
-
-internal fun controlAutomationStatus(message: String): String = when {
-    message in setOf("Setting applied.","Original setting restored.","Setting already matches.","Launch requested.") -> "succeeded"
-    "could not be saved" in message || "could not be verified" in message || "could not complete" in message -> "unknown"
-    else -> "failed"
 }

@@ -11,8 +11,7 @@
  const bytes=n=>!Number.isFinite(n)?'—':n<1024?n+' B':n<1024*1024?(n/1024).toFixed(1)+' KiB':(n/(1024*1024)).toFixed(1)+' MiB';
  const keyFor=item=>JSON.stringify([item.collection??'',item.key]);
  const message=error=>String(error?.message||'Storage is not available.').slice(0,240);
- const code=(kind,id)=>typeof id==='string'&&(kind==='userscript'&&id.length===46&&/^codex-[0-9a-f]{40}$/.test(id)||
-  kind==='automation'&&id.length===41&&/^auto-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(id));
+ const code=(kind,id)=>typeof id==='string'&&(kind==='userscript'&&id.length===46&&/^codex-[0-9a-f]{40}$/.test(id));
  const create=(tag,text,className)=>{
   const node=document.createElement(tag);
   if(text!=null)node.textContent=text;

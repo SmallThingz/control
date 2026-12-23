@@ -51,6 +51,7 @@ for(const [bundle,dest] of [[bundles[0],editor],[bundles[1],transpiler]]){
 }
 await copyFile(join(modules,'bezier-easing/dist/bezier-easing.min.js'),join(bezier,'bezier-easing.min.js'));
 await copyFile(join(modules,'bezier-easing/LICENSE'),join(bezier,'LICENSE'));
+if(process.env.CONTROL_KOKORO==='1'){
 const kokoro=join(output,'kokoro');
 await mkdir(kokoro,{recursive:true});
 const kokoroBuild=Bun.spawn(['python3',join(root,'extension/build-tools/build-kokoro.py'),join(modules,'kokoro-js/dist/kokoro.web.js'),join(kokoro,'kokoro.js')],{cwd:root,stdout:'inherit',stderr:'inherit'});
@@ -67,4 +68,5 @@ for(const pkg of ['kokoro-js','@huggingface/transformers','onnxruntime-web','onn
  if(text)kokoroLicenses.push(pkg+'\n'+text);
 }
 await writeFile(join(kokoro,'LICENSES.txt'),kokoroLicenses.join('\n\n'));
+}
 console.log('Generated Control dependencies:',output);

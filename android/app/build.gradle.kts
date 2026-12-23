@@ -143,6 +143,7 @@ val rcUiQaRunnerClass = when (rcUiQaRunner.getOrElse("private")) {
 }
 
 android {
+    sourceSets.getByName("main").assets.srcDir("../../extension/shared")
     namespace = "dev.aicore.app"
     lint { baseline = file("lint-ui-ownership-baseline.xml") }
     compileSdk = 37
@@ -250,8 +251,9 @@ fun registerAndroidClientPackaging(taskName: String, outputName: String, require
         inputs.property("ndkVersion", android.ndkVersion.orEmpty())
         openAiBundle?.let { inputs.dir(it) }
         cloudflareBundle?.let { inputs.dir(it) }
+        val bundlesPresent = openAiBundle != null && cloudflareBundle != null
         if (requireBoth) doFirst {
-            check(openAiBundle != null && cloudflareBundle != null) {
+            check(bundlesPresent) {
                 "Release requires both Android tunnel bundles. Pass -PrcOpenAiRuntimeBundle=<directory> " +
                     "and -PrcCloudflareRuntimeBundle=<directory>. See tunnel/README.md."
             }

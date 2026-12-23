@@ -161,7 +161,6 @@ internal class ControlAppReads(
                     it.scope.name.lowercase() else "tools")
                 .put("scope_names",JSONArray(it.scopeNames))
         }
-        PluginTool.AUTOMATIONS -> controlNamedPage(Automations(context).list(),args,"automations",::automationJson)
         else -> error("Not a read tool")
     }
     private fun exits(): List<ApplicationExitInfo> = if(Build.VERSION.SDK_INT>=30)
@@ -179,17 +178,6 @@ internal fun incidentJson(row: PluginIncident) = JSONObject().put("incident_id",
     .put("revision",row.revision).put("installation_id",row.generation ?: JSONObject.NULL)
     .put("recorded_at",row.recordedAt ?: JSONObject.NULL).put("acknowledged",row.acknowledged)
     .put("recovery_verified",row.verified)
-internal fun automationJson(status: AutomationStatus): JSONObject {
-    val a=status.automation
-    val action=when(val action=a.action) {
-        is AutomationAction.LaunchApp -> JSONObject().put("type","launch_app").put("value",action.packageName)
-        is AutomationAction.ScreenTimeout -> JSONObject().put("type","screen_timeout").put("value",action.seconds)
-        is AutomationAction.Haptics -> JSONObject().put("type","haptics").put("value",action.enabled)
-    }
-    return JSONObject().put("automation_id",a.id).put("action",action).put("interval_minutes",a.intervalMinutes)
-        .put("enabled",a.enabled).put("schedule",status.schedule.name.lowercase())
-        .put("last_result",status.lastResult?.let { JSONObject().put("timestamp",it.timestampMillis).put("message",it.message) } ?: JSONObject.NULL)
-}
 internal fun <T> controlPage(values: List<T>,args: JSONObject,encode:(T)->JSONObject): JSONObject {
     val offset=args.optInt("offset",0);val limit=args.optInt("limit",20)
     val selected=mutableListOf<JSONObject>()

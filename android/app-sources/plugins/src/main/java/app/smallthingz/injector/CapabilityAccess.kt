@@ -27,14 +27,14 @@ import java.util.concurrent.TimeUnit
 
 internal enum class Capability(val title: String, val description: String) {
     WRITE_SETTINGS("Modify system settings", "Change screen timeout and touch haptics."),
-    USAGE_STATS("Usage access", "Allow injector to query app usage for local automation."),
+    USAGE_STATS("Usage access", "Allow injector to query app usage."),
     DEVICE_ADMIN("Legacy device admin", "Allow injector to lock the screen. Device ownership stays with its current owner."),
     ROOT("Root", "Check root access using the installed superuser manager. The result shows the last check."),
     SHIZUKU("Shizuku", "Authorize injector through the running Shizuku service."),
     DHIZUKU("Dhizuku", "Authorize delegated access through the Dhizuku device owner."),
-    OVERLAY("Display over other apps", "Allow Caffeine to keep the screen awake across apps and display floating automation controls."),
+    OVERLAY("Display over other apps", "Allow Caffeine to keep the screen awake across apps."),
     BATTERY_OPTIMIZATION("Battery optimization exemption", "Review whether Android can defer injector's background work."),
-    POST_NOTIFICATIONS("Notifications", "Show notifications for scheduled automations that need your attention.")
+    POST_NOTIFICATIONS("Notifications", "Show notifications from active plugins.")
 }
 
 internal enum class CapabilityState { GRANTED, NEEDS_CONSENT, UNAVAILABLE, DENIED, UNKNOWN }

@@ -10,7 +10,7 @@ class ScreenMotionRouteTest {
     }
 
     @Test fun everyOwnPageHasAnExplicitRouteIndependentOfModelStateOrSourceAvailability() {
-        for (page in listOf("PluginCatalogActivity", "PluginDetailActivity", "IntegrationsActivity", "AutomationsActivity")) {
+        for (page in listOf("PluginCatalogActivity", "PluginDetailActivity", "IntegrationsActivity")) {
             assertEquals(page, ScreenMotionRoute.BOTTOM_PANEL, screenMotionRoute(name(page), false))
         }
         assertEquals(ScreenMotionRoute.END_PANEL, screenMotionRoute(name("PluginIncidentsActivity"), false))

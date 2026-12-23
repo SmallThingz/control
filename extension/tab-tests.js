@@ -30,7 +30,7 @@ function createTabTests({browser,sessionStorage,registry,admit,allowed,credentia
  const expectRevision=(s,rev)=>{if(s.revision!==rev)throw Error('Test session changed; read its status before editing.');};
  const view=s=>({id:s.id,tabId:s.tabId,origin:s.origin,revision:s.revision,defaults:s.defaults,owned:s.owned,
   drafts:Object.values(s.drafts).map(d=>({id:d.id,name:d.package.name,baseSHA:d.baseSHA,sha256:d.sha256,active:d.active,runAt:d.package.runAt,allFrames:d.package.allFrames,world:d.package.world??'page',files:d.package.files.map(f=>f.path)})),
-  suppressed:s.suppressed,saved:s.saved??[],automations:Object.values(s.automations).map(d=>({id:d.id,baseRevision:d.baseRevision,revision:d.revision,automation:d.automation,lastRun:d.lastRun??null}))});
+  suppressed:s.suppressed,saved:s.saved??[]});
  const overridden=(s,id)=>s.suppressed.includes(id)||s.drafts[id]?.active===true||s.defaults==='off'&&!(s.saved??[]).includes(id);
  const testForTab=async tabId=>Object.values(await sessions()).find(s=>s.tabId===tabId);
  const isOverridden=async(tabId,id)=>{const s=await testForTab(tabId);return !!s&&overridden(s,id);};
@@ -328,8 +328,6 @@ function createTabTests({browser,sessionStorage,registry,admit,allowed,credentia
    write_file:['id','revision','script_id','sha256','path','text'],patch_file:['id','revision','script_id','sha256','path','before','after'],delete_file:['id','revision','script_id','sha256','path'],activate:['id','revision','script_id','mode'],
    apply:['id','revision','script_id'],inspect:['id','script_id'],promote:['id','revision','script_id','sha256'],
    discard:['id','revision','script_id'],end:['id','revision'],ui_read:['id','script_id','surface'],ui_message:['id','script_id','message','frameId'],
-   stage_automation:['id','revision','automation','base_revision'],run_automation:['id','revision','automation_id'],
-   promote_automation:['id','revision','automation_id'],discard_automation:['id','revision','automation_id'],
   };
   if(!own(fields,op))throw Error('Unknown test session operation.');
   exact(args,fields[op]);
@@ -363,7 +361,7 @@ function createTabTests({browser,sessionStorage,registry,admit,allowed,credentia
      tab=await browser.tabs.get(target.tabId);
     }
     if(!Number.isSafeInteger(tab?.id)||tab.incognito||Object.values(all).some(s=>s.tabId===tab.id))throw Error('Tab is unavailable or already has a test session.');
-    const s={id:crypto.randomUUID(),tabId:tab.id,origin:u.origin,revision:1,defaults,owned:op==='open',drafts:{},suppressed:[],saved:[],automations:{},createdAt:now()};
+    const s={id:crypto.randomUUID(),tabId:tab.id,origin:u.origin,revision:1,defaults,owned:op==='open',drafts:{},suppressed:[],saved:[],createdAt:now()};
     try{await setSession({...all,[s.id]:s},check);}
     catch(error){if(s.owned&&!tab.active&&tab.url==='about:blank')await browser.tabs.remove(tab.id).catch(()=>{});throw error;}
     if(op==='open'&&!args.defer){await check();const fresh=await browser.tabs.get(tab.id);if(fresh.active||fresh.url!=='about:blank')throw Error('Test tab was taken over.');await browser.tabs.update(tab.id,{url:u.href});}
@@ -468,36 +466,7 @@ function createTabTests({browser,sessionStorage,registry,admit,allowed,credentia
     await clearSession(s.id);
     return {id:s.id,tabId:s.tabId,ended:true,requiresReload:true,owned:s.owned};
    }
-   if(op==='stage_automation'){
-    const spec=await automationEngine.validateTest(args.automation);
-    if(spec.origin!==s.origin)throw Error('Automation is outside the test origin.');
-    const id=spec.id??'auto-'+crypto.randomUUID();
-    const existing=s.automations[id];
-    if(existing){
-     if(args.base_revision!==existing.revision)throw Error('Test workflow revision changed.');
-    }else if(spec.id){
-     const prior=await automationEngine.rpc('get_automation',{id,revision:args.base_revision});
-     if(prior.origin!==s.origin)throw Error('Automation origin changed.');
-    }else if(args.base_revision!==undefined)throw Error('New automation has no base revision.');
-    const a={id,baseRevision:existing?existing.baseRevision:args.base_revision??null,revision:crypto.randomUUID(),automation:{...spec,id}};
-    next.automations[id]=a;return {...await commit(),automation:a};
-   }
-   const a=s.automations[args.automation_id];if(!a)throw Error('Test automation not found.');
-   if(op==='discard_automation'){delete next.automations[a.id];return commit();}
-   if(op==='run_automation'){
-    await exactTab(s,target,check);
-    const run=await automationEngine.runTest(a.automation,a.revision,target,check);
-    next.automations[a.id].lastRun=run;
-    await save({...all,[s.id]:next});
-    return run;
-   }
-   if(op==='promote_automation'){
-    const {id,...spec}=a.automation;
-    const published=await automationEngine.rpc('save_automation',{automation:a.baseRevision?{...spec,id}:spec,...(a.baseRevision?{expectedRevision:a.baseRevision}:{})},{check});
-    delete next.automations[a.id];next.automations[published.id]={...a,id:published.id,baseRevision:published.revision,automation:{...a.automation,id:published.id}};
-    next.revision++;await save({...all,[s.id]:next});
-    return {automation:published,revision:next.revision};
-   }
+   throw Error("Unsupported test operation.");
   });
  }
  async function clearSession(id){

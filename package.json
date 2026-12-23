@@ -3,7 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "build": "bun extension/build-tools/build-package.mjs"
+    "build": "bun extension/build-tools/build-package.mjs",
+    "build:speech": "CONTROL_KOKORO=1 bun extension/build-tools/build-package.mjs",
+    "test": "bun extension/build-tools/test-userscripts.mjs"
   },
   "devDependencies": {
     "@codemirror/autocomplete": "6.20.4",
@@ -25,6 +27,7 @@
     "esbuild": "0.28.2",
     "kokoro-js": "1.2.1",
     "sucrase": "3.35.0",
-    "typescript": "5.9.3"
+    "typescript": "5.9.3",
+    "fake-indexeddb": "6.2.9"
   }
 }

@@ -23,7 +23,7 @@ SOFTWARE.
 */
 'use strict';
 importScripts('connection.js');
-importScripts('offscreen-lifetime.js','backup-zip.js','typescript-compile.js','managed-runtime.js','platform-capabilities.js','userscript-format.js','managed-live.js','tab-tests.js','userscript-registry.js','userscript-controls.js','recovery-bootstrap.js','recovery.js','activity.js','evaluation.js','lifetime.js','downloads.js','download-save.js','controls.js','frame-actions.js','extension-admin.js','control-js.js','vendor/bezier-easing/bezier-easing.min.js');
+importScripts('offscreen-lifetime.js','backup-zip.js','typescript-compile.js','shared/userscripts.js','managed-runtime.js','platform-capabilities.js','userscript-format.js','managed-live.js','tab-tests.js','userscript-registry.js','userscript-controls.js','recovery-bootstrap.js','recovery.js','activity.js','evaluation.js','lifetime.js','downloads.js','download-save.js','controls.js','frame-actions.js','extension-admin.js','control-js.js','vendor/bezier-easing/bezier-easing.min.js');
 const BUILD='browser-extension-'+chrome.runtime.getManifest().version;
 const POINTER_EASING=BezierEasing(.42,0,.58,1);
 const POINTER_MOTION_STEPS=12;
@@ -586,7 +586,7 @@ async function executeCommand(name,args,privateExport=false,run){
   if(name!=='bridge_status'){if(bridgeReloadPending)throw Error('Bridge reload accepted; reconnect before running another action.');recovery.admit(name,args);}
   assertCredentialAction(name,args);
  if(name==='list_tabs')return list();
- if(name==='bridge_status')return {recovery:recovery.state(),activity:activity.state(),action_lifecycle:actionLifecycleState(),build:BUILD,generation,extension_id:chrome.runtime.id,profile_id:profileId,transport:'extension-native-messaging',launches_browser:false,background_control:true,capabilities:['save_download','viewport','window_bounds','debugger_status','print_pdf','all_http_https_tabs','install_userscript','manage_userscript','userscript_catalog','userscript_catalog_text_files','manage_extensions','automation_workflows','test_session','control_help','control_backup','control_reload','control_js','download_status','open_tab','navigate','snapshot','click','click_at','move','move_at','fill','select_option','drag','press_key','scroll','screenshot','evaluate_script','focus_tab','close_tab','reload','release_tab','upload_files','private_fill','private_capture','private_import','private_export','autofill']};
+ if(name==='bridge_status')return {recovery:recovery.state(),activity:activity.state(),action_lifecycle:actionLifecycleState(),build:BUILD,generation,extension_id:chrome.runtime.id,profile_id:profileId,transport:'extension-native-messaging',launches_browser:false,background_control:true,capabilities:['save_download','viewport','window_bounds','debugger_status','print_pdf','all_http_https_tabs','install_userscript','manage_userscript','userscript_catalog','userscript_catalog_text_files','manage_extensions','test_session','control_help','control_backup','control_reload','control_js','download_status','open_tab','navigate','snapshot','click','click_at','move','move_at','fill','select_option','drag','press_key','scroll','screenshot','evaluate_script','focus_tab','close_tab','reload','release_tab','upload_files','private_fill','private_capture','private_import','private_export','autofill']};
  if(name==='control_help'){
   return readControlAPI();
  }
@@ -614,12 +614,6 @@ async function executeCommand(name,args,privateExport=false,run){
   check();
   const target=args.target_token?await guard(args.target_token,run):undefined;
   return tabTests.dispatch(args.op,args.args??{},target,check);
- }
- if(name==='automation_workflows'){
-  const epoch=activity.epoch;
-  const check=()=>{checkScreenshot(run);recovery.admit(name,args);activity.assertEpoch(epoch);activity.check();};
-  check();
-  return bridgePlatform.dispatch(args,{human:false,check});
  }
  if(name==='userscript_catalog'||name==='manage_extensions'){
   const epoch=activity.epoch;
@@ -840,5 +834,5 @@ chrome.webNavigation.onCommitted.addListener(details=>{if(details.frameId===0){p
 chrome.alarms.onAlarm.addListener(a=>{if(a.name==='reconnect'&&!port)connect();});
 chrome.runtime.onStartup.addListener(()=>{if(!port)connect();});
 chrome.action.onClicked.addListener(()=>{if(!port)connect();});
-importScripts('automation-engine.js','platform-storage.js','platform-controls.js','platform-start.js');
+importScripts('platform-storage.js','platform-controls.js','platform-start.js');
 connect();
