@@ -37,6 +37,7 @@ chrome.runtime.onMessage.addListener((msg,sender,reply)=>{
  return true;
 });
 
+const managedPolicy=BrowserPolicy.install(chrome,managedUserScripts);
 // Every worker boot reconciles future registrations. An extension reload is
 // not a page reload: do not touch existing MAIN-world instances. Transfer
 // only explicitly retired isolated instances from a controlled reload.
@@ -45,4 +46,4 @@ void recovery.ready.then(async()=>{
  await tabTests.startup().catch(error=>console.warn("Test session recovery:",String(error?.message||error).slice(0,180)));
  await managedUserScripts.restoreEnabled();
  await managedUserScripts.resumeExtensionReload();
-}).catch(error=>console.warn('Control reload continuity:',String(error?.message||error).slice(0,180)));
+}).catch(error=>console.warn('Control reload continuity:',String(error?.message||error).slice(0,180))).finally(managedPolicy.sync);

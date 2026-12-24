@@ -1,3 +1,4 @@
+import './test-browser-policy.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {indexedDB,IDBKeyRange} from 'fake-indexeddb';

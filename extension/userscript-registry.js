@@ -841,6 +841,12 @@ function createUserscriptRegistry({storage,browserAPI,granted,liveControl=null,t
    await mutateOne(map,id,wrap(payload,old?.enabled??false),{check,onRevisionApplied:r=>{autoUpdate=r;}});
    return {id,sha256:payload.sha256,enabled:old?.enabled??false,...(autoUpdate?{autoUpdate}:{})};
   }),
+  policySources:()=>serialize(async()=>{
+   if(!await globalEnabled())return [];
+   const map=await load(),live=await liveStatus(browserAPI());
+   return [...map.values()].filter(({enabled,payload})=>enabled&&payload.package&&
+    matchesUserScript(live.rows.get(payload.script.id),payload.script)).map(row=>row.payload.package);
+  }),
   list:()=>serialize(async()=>describe(await load())),
   prepareExtensionReload:()=>serialize(async()=>{
    const key='managed_userscript_reload_handoff_v1';

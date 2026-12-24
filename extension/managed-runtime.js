@@ -489,6 +489,7 @@ function managedLocalModuleGraph(entry,definitions){
 }
 async function prepareManagedPackage(input,expectedSHA,artifact,{author=false,storageCapability,storageCapabilities}={}){
  const pkg=normalizeManagedPackage(input);
+ if(author&&typeof BrowserPolicy!=='undefined')BrowserPolicy.compile(pkg);
  const isolated=pkg.world==='isolated',origins=pkg.origins;
  const validCapability=value=>typeof value==='string'&&MANAGED_STORAGE_CAPABILITY.test(value);
  if(isolated&&(origins!==undefined?

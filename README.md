@@ -10,3 +10,30 @@
 On Arch Linux, run `makepkg -si` in `desktop/` to install `smallthingz.control`. Launch the dashboard with `control ui`. Use `control quickstart` to configure an OpenAI connection, or supply a named Cloudflare configuration in `~/.config/control/control.config.json`. The service reads the existing tunnel credentials directly. Run `systemctl --user enable --now control` to start the service at login. The dashboard login switch controls the same user service.
 
 The dashboard keeps the latest 200 redacted command previews in a private `~/.config/control/commands.json`. Avoid putting credentials on command lines. Integrations accepts Streamable HTTP endpoints over HTTPS or loopback HTTP. The running host exposes MCPs through `mcp_get` and `mcp` on both PC selections. Uninstall removes dashboard entries. For servers defined in the service configuration, it disables the entry without rewriting that configuration. Already dispatched requests can finish.
+
+### Userscript browser policies
+
+Enabled Control packages can include a file named `browser-policy.json`. The extension worker applies its rules before requests reach a page, including the first navigation after the rules have been installed. Review this file before enabling a package. An all-websites package can affect the whole browser profile, including tabs that were already open.
+
+```json
+{
+  "version": 1,
+  "default": {
+    "requestHeaders": {
+      "User-Agent": "ExampleBrowser/1.0",
+      "Accept-Language": "en-AU,en;q=0.9",
+      "Referer": null
+    },
+    "deny": ["camera", "geolocation"],
+    "blockWorkers": true,
+    "blockResources": ["ping"]
+  }
+}
+```
+
+- Use an exact origin, a list of exact origins, or `all-websites`. Rules match the request destination. A site's third-party resources can have different policies. An HTTP(S) scope includes the corresponding WS(S) endpoint. Host globs are unsupported.
+- Set request headers to printable strings or use `null` to remove them. Supported names include User-Agent, Accept, Accept-Language, Referer, cache preferences, client hints and custom X- headers. Credentials, cookies and routing headers are excluded. A header rule alone does not modify JavaScript's `navigator` properties.
+- `deny` appends Permissions-Policy restrictions to documents. `blockWorkers` appends a worker-src restriction. `blockResources` accepts Chrome resource types such as image, media, font and ping. These settings can break sites.
+- All-websites packages can use `default.blockContent`, for example `["camera","microphone","location","notifications"]`, and top-level `privacy`, for example `{"networkPredictionEnabled":false,"webRTCIPHandlingPolicy":"disable_non_proxied_udp"}`. Privacy preferences are profile-wide. For native site exceptions, Control releases wildcard content blocks and retains document restrictions and explicit per-host blocks. Chrome can apply domain exclusions to subdomains.
+- With `settings: true`, Control reads `enabled`, `browserPrivacy`, `features` and hostname overrides in `sites` from `ui/settings.json`. Each top-level `features` entry in the policy is another rule group, enabled by the matching settings boolean. With `customUserAgent: true`, a nonempty `userAgent` setting supplies the request header. The package controls which settings it makes editable.
+- Save settings or enable, disable or remove the script to reconcile browser rules. Reload existing documents to apply document policies and page guards. Inspect `(await control.call("bridge_status", {})).result.browser_policy` for applied rule counts and browser support warnings. The page receives neither the Chrome API nor network traffic.

@@ -7,6 +7,9 @@
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA1RKw12ic5tEWZtOivSNVqT7+pctTaJVXkGfIsEljEJFZkKNm8Vnj4TP97SDdKrcXtKaLxB4gqSYnIzDGTVgeMniiS+qJPNsd812rtDDqkXW95tAk/fpJprEYrLCcBBiWtwRQi1M7ca2GDK1LISVEhAeKVy3AZvMsA+R3t3Oeo+ZSfBXTb75JYYKxyyOGhUlkgAKjHrfzMLTxu+ZTjLPUvqtzdrK6FFCLDXRKIsbBgUG9M7gxnvaBzo4uD36SGl1rLg9x9v3IDKq4SAyEC8ez6pC2rRMUaP9S9MIM/xaauviWRO9E+WOJRPRLAHAruFkcKkaJDJhCJeYwj0YtYOjdKQIDAQAB",
   "permissions": [
     "debugger",
+    "declarativeNetRequestWithHostAccess",
+    "privacy",
+    "contentSettings",
     "tabs",
     "webNavigation",
     "alarms",
