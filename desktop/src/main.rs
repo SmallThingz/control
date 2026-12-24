@@ -191,15 +191,34 @@ async fn async_main() {
     }
 }
 
+/// Resolve relative to the installed executable, never the working directory.
+fn launch_dashboard() -> anyhow::Result<()> {
+    let exe = std::env::current_exe()?;
+    let bin = exe.parent().ok_or_else(|| anyhow::anyhow!("missing executable directory"))?;
+    let name = libloading::library_filename("control-dashboard");
+    #[cfg(unix)]
+    let path = bin.join("../lib/smallthingz.control").join(name);
+    #[cfg(not(unix))]
+    let path = bin.join(name);
+
+    // SAFETY: the package ships this versioned entry point with the executable.
+    // Qt requires the application event loop on the main thread. Keep the
+    // module loaded through exit for Qt's process-wide plugin destructors.
+    let status = unsafe {
+        let library = libloading::Library::new(&path)
+            .map_err(|e| anyhow::anyhow!("load dashboard {}: {e}", path.display()))?;
+        let run = *library.get::<unsafe extern "C" fn() -> i32>(b"control_dashboard_v1")?;
+        std::mem::forget(library);
+        run()
+    };
+    anyhow::ensure!(status == 0, "Dashboard exited with {status}");
+    Ok(())
+}
+
 async fn run(mut cli: Cli) -> anyhow::Result<()> {
     if let Some(command) = cli.command.take() {
         match command {
-            CliCommand::Ui => {
-                let executable = std::env::current_exe()?.with_file_name("control-dashboard");
-                let status = std::process::Command::new(executable).status()?;
-                anyhow::ensure!(status.success(), "Dashboard exited with {status}");
-                return Ok(());
-            }
+            CliCommand::Ui => return launch_dashboard(),
             CliCommand::PcWorker => {
                 let mut config = load_config(cli).map_err(anyhow::Error::msg)?;
                 config.pcs.enabled = false;

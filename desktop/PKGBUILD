@@ -1,13 +1,13 @@
 # Run makepkg from desktop/ with BUILDDIR and PKGDEST outside the checkout.
 pkgname=smallthingz.control
 pkgver=0.1.0
-pkgrel=5
+pkgrel=6
 pkgdesc='Control MCP service, command line and Qt dashboard'
 arch=(x86_64)
 license=(MIT)
-depends=(glibc gcc-libs qt6-base)
-makedepends=(cargo go librsvg)
-optdepends=('podman: container worker' 'cloudflared: named Cloudflare tunnels')
+depends=(glibc gcc-libs sqlite qt6-base)
+makedepends=(cargo go capnproto librsvg)
+optdepends=('podman: container worker')
 options=(!debug !lto)
 
 build() {
@@ -18,7 +18,7 @@ build() {
 
 package() {
     install -Dm755 "$startdir/target/release/control" "$pkgdir/usr/bin/control"
-    install -Dm755 control-dashboard "$pkgdir/usr/bin/control-dashboard"
+    install -Dm755 libcontrol-dashboard.so "$pkgdir/usr/lib/$pkgname/libcontrol-dashboard.so"
     local icon="$startdir/ui/$pkgname.svg" icons="$pkgdir/usr/share/icons/hicolor" size
     install -Dm644 "$icon" "$icons/scalable/apps/$pkgname.svg"
     for size in 16 22 24 32 48 64 96 128 256; do

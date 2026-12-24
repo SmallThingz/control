@@ -236,7 +236,10 @@ public:
     }
 };
 
-int main(int argc,char **argv) {
+extern "C" Q_DECL_EXPORT int control_dashboard_v1() noexcept try {
+    int argc = 1;
+    char executable[] = "control";
+    char *argv[] = {executable, nullptr};
     QApplication app(argc,argv);
     app.setApplicationName("Control");
     app.setDesktopFileName("smallthingz.control");
@@ -245,4 +248,6 @@ int main(int argc,char **argv) {
     Control window;
     window.show();
     return app.exec();
+} catch (...) {
+    return 1;
 }

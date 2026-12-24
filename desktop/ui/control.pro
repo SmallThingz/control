@@ -1,3 +1,5 @@
+TEMPLATE = lib
+CONFIG += shared unversioned_libname
 QT += widgets
 CONFIG += c++17
 TARGET = control-dashboard

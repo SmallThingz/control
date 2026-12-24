@@ -59,3 +59,7 @@ pub mod worktrees;
 
 pub mod oauth;
 pub mod transport;
+#[allow(dead_code, unused_parens)]
+mod registration_capnp {
+    include!(concat!(env!("OUT_DIR"), "/registration_capnp.rs"));
+}

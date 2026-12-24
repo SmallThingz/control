@@ -82,8 +82,8 @@ impl Tool for Topics {
                 "Messaging requires a stable conversation identity from request metadata",
             );
         };
-        let Some(helper) = agent_topics::helper_path() else {
-            return ToolResult::error("Agent topics helper is not installed or is disabled");
+        let Some(database) = agent_topics::database_path() else {
+            return ToolResult::error("Agent topics storage is disabled or unavailable");
         };
         let mut args = args;
         if args.get("action").is_none() {
@@ -98,7 +98,7 @@ impl Tool for Topics {
             };
             args["action"] = json!(action);
         }
-        match agent_topics::invoke(&helper, identity.stable_key(), &args).await {
+        match agent_topics::invoke(&database, identity.stable_key(), &args).await {
             Ok(value) => ToolResult::text(value.to_string()).with_structured(value),
             Err(error) => ToolResult::error(error),
         }

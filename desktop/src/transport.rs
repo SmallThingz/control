@@ -6,8 +6,7 @@ use clap::ValueEnum;
 use serde::Deserialize;
 use std::io::Read;
 use std::path::{Path, PathBuf};
-use std::time::Duration;
-use tokio::time::Instant;
+mod edge;
 use tokio_util::sync::CancellationToken;
 use zeroize::Zeroizing;
 
@@ -27,11 +26,9 @@ pub struct CloudflareConfig {
     pub config_file: PathBuf,
     #[serde(default)]
     pub token_file: Option<PathBuf>,
-    #[serde(default = "default_client")]
-    pub client: PathBuf,
-}
-fn default_client() -> PathBuf {
-    PathBuf::from("cloudflared")
+    // Accepted for migration only. Never execute a configured path.
+    #[serde(default, rename = "client")]
+    pub _legacy_client: Option<PathBuf>,
 }
 
 fn named_tunnel_id(id: &str) -> bool {
@@ -61,7 +58,7 @@ fn validate_token_metadata(meta: &std::fs::Metadata, expected_uid: u32) -> anyho
     Ok(())
 }
 
-fn validate_token_file(path: &Path, tunnel_id: &str) -> anyhow::Result<()> {
+fn validate_token_file(path: &Path, tunnel_id: &str) -> anyhow::Result<Zeroizing<Vec<u8>>> {
     if !path.is_absolute() {
         bail!("Cloudflare tokenFile must be an absolute private file path");
     }
@@ -105,7 +102,7 @@ fn validate_token_file(path: &Path, tunnel_id: &str) -> anyhow::Result<()> {
         if !named_tunnel_id(token.tunnel_id) || !token.tunnel_id.eq_ignore_ascii_case(tunnel_id) {
             bail!("Cloudflare tokenFile tunnel UUID does not match cloudflare.tunnelId");
         }
-        Ok(())
+        Ok(decoded)
     }
 }
 
@@ -173,131 +170,6 @@ pub fn validate(config: &AppConfig) -> anyhow::Result<()> {
     Ok(())
 }
 
-fn cloudflared_command(
-    cf: &CloudflareConfig,
-    metrics: std::net::SocketAddr,
-) -> tokio::process::Command {
-    let mut command = tokio::process::Command::new(&cf.client);
-    // In token mode this is an expected-route manifest; Cloudflare controls live ingress.
-    command
-        .arg("tunnel")
-        .arg("--no-autoupdate")
-        .arg("--config")
-        .arg(&cf.config_file)
-        .arg("--metrics")
-        .arg(metrics.to_string());
-    command.arg("run");
-    if let Some(token_file) = &cf.token_file {
-        command.arg("--token-file").arg(token_file);
-    }
-    command.arg(&cf.tunnel_id);
-    // cloudflared's inline token overrides token-file, including inherited environment values.
-    for key in [
-        "TUNNEL_TOKEN",
-        "TUNNEL_TOKEN_FILE",
-        "TUNNEL_CRED_FILE",
-        "TUNNEL_CRED_CONTENTS",
-    ] {
-        command.env_remove(key);
-    }
-    command
-        .stdin(std::process::Stdio::null())
-        .kill_on_drop(true);
-    command
-}
-
-#[derive(Clone, Copy)]
-struct TunnelRecovery {
-    poll: Duration,
-    request_timeout: Duration,
-    startup_grace: Duration,
-    disconnected_grace: Duration,
-    retry_min: Duration,
-    retry_max: Duration,
-}
-
-impl Default for TunnelRecovery {
-    fn default() -> Self {
-        Self {
-            poll: Duration::from_secs(10),
-            request_timeout: Duration::from_secs(2),
-            startup_grace: Duration::from_secs(120),
-            disconnected_grace: Duration::from_secs(90),
-            retry_min: Duration::from_secs(1),
-            retry_max: Duration::from_secs(30),
-        }
-    }
-}
-
-async fn supervise_cloudflare(
-    cf: &CloudflareConfig,
-    recovery: TunnelRecovery,
-    shutdown: CancellationToken,
-) -> anyhow::Result<()> {
-    // A live cloudflared process can have no surviving edge connections. Its
-    // loopback /ready endpoint reports connection readiness, not merely liveness.
-    let client = crate::tls::client_builder()
-        .no_proxy()
-        .redirect(reqwest::redirect::Policy::none())
-        .timeout(recovery.request_timeout)
-        .build()?;
-    let mut retry = recovery.retry_min;
-    loop {
-        if shutdown.is_cancelled() {
-            return Ok(());
-        }
-        if let Some(token_file) = &cf.token_file {
-            validate_token_file(token_file, &cf.tunnel_id)?;
-        }
-        let reserved = std::net::TcpListener::bind((std::net::Ipv4Addr::LOCALHOST, 0))?;
-        let metrics = reserved.local_addr()?;
-        drop(reserved);
-        let mut child = cloudflared_command(cf, metrics)
-            .spawn()
-            .context("launch named Cloudflare tunnel")?;
-        tracing::info!(transport = "cloudflare", tunnel_id = %cf.tunnel_id, "Named tunnel started; MCP origin is loopback-only");
-        let ready_url = format!("http://{metrics}/ready");
-        let mut connected_once = false;
-        let mut unhealthy_since = Some(Instant::now());
-        let mut ticks = tokio::time::interval(recovery.poll);
-        ticks.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
-        loop {
-            tokio::select! {
-                _ = shutdown.cancelled() => {
-                    child.kill().await.context("stop owned Cloudflare tunnel")?;
-                    return Ok(());
-                }
-                result = child.wait() => {
-                    tracing::warn!(status = ?result?, "Owned Cloudflare tunnel exited; preserving MCP server and restarting tunnel");
-                    break;
-                }
-                _ = ticks.tick() => {
-                    let ready = client.get(&ready_url).send().await
-                        .is_ok_and(|response| response.status() == reqwest::StatusCode::OK);
-                    if ready {
-                        connected_once = true;
-                        unhealthy_since = None;
-                        retry = recovery.retry_min;
-                    } else {
-                        let since = unhealthy_since.get_or_insert_with(Instant::now);
-                        let grace = if connected_once { recovery.disconnected_grace } else { recovery.startup_grace };
-                        if since.elapsed() >= grace {
-                            tracing::warn!(unready_seconds = since.elapsed().as_secs(), "Owned Cloudflare tunnel remained unready; preserving MCP server and restarting tunnel");
-                            child.kill().await.context("stop unready owned Cloudflare tunnel")?;
-                            break;
-                        }
-                    }
-                }
-            }
-        }
-        tokio::select! {
-            _ = shutdown.cancelled() => return Ok(()),
-            _ = tokio::time::sleep(retry) => {}
-        }
-        retry = (retry * 2).min(recovery.retry_max);
-    }
-}
-
 pub async fn serve_cloudflare(
     listener: tokio::net::TcpListener,
     app: axum::Router,
@@ -308,40 +180,12 @@ pub async fn serve_cloudflare(
         .as_ref()
         .context("missing Cloudflare configuration")?;
     let shutdown = CancellationToken::new();
-    let server = serve_cloudflare_until(
-        listener,
-        app,
-        cf,
-        TunnelRecovery::default(),
-        shutdown.clone(),
-    );
-    tokio::pin!(server);
+    let edge = edge::serve(cf, app.clone(), shutdown.clone())?;
+    tokio::pin!(edge);
     tokio::select! {
-        result = &mut server => result,
-        _ = crate::server::shutdown_signal() => {
-            shutdown.cancel();
-            server.await
-        }
-    }
-}
-
-async fn serve_cloudflare_until(
-    listener: tokio::net::TcpListener,
-    app: axum::Router,
-    cf: &CloudflareConfig,
-    recovery: TunnelRecovery,
-    shutdown: CancellationToken,
-) -> anyhow::Result<()> {
-    let tunnel = supervise_cloudflare(cf, recovery, shutdown.clone());
-    tokio::pin!(tunnel);
-    tokio::select! {
-        result = axum::serve(listener, app).into_future() => {
-            shutdown.cancel();
-            tunnel.await?;
-            result.context("MCP server stopped")
-        },
-        result = &mut tunnel => result,
-        _ = shutdown.cancelled() => tunnel.await,
+        result = axum::serve(listener, app).into_future() => {shutdown.cancel(); edge.await?; result.context("MCP server stopped")},
+        result = &mut edge => result,
+        _ = crate::server::shutdown_signal() => { shutdown.cancel(); edge.await }
     }
 }
 
@@ -350,175 +194,12 @@ mod tests {
     use super::*;
     use clap::Parser;
 
-    #[cfg(unix)]
-    async fn recovery_fixture(mode: &str) {
-        use std::os::unix::fs::PermissionsExt;
-        let root = tempfile::tempdir().unwrap();
-        let script = root.path().join("fake-cloudflared.py");
-        std::fs::write(
-            &script,
-            r#"#!/usr/bin/python3
-import http.server, os, pathlib, sys
-root = pathlib.Path(__file__).parent
-pid = os.getpid()
-with (root / 'pids').open('a') as f:
-    f.write(str(pid) + '\n')
-    f.flush()
-first = len((root / 'pids').read_text().splitlines()) == 1
-host, port = sys.argv[sys.argv.index('--metrics') + 1].rsplit(':', 1)
-class Ready(http.server.BaseHTTPRequestHandler):
-    def do_GET(self):
-        state = (root / 'state').read_text()
-        if first and state == 'exit':
-            os._exit(7)
-        self.send_response(503 if first and state == 'unready' else 200)
-        self.end_headers()
-    def log_message(self, *args):
-        pass
-http.server.HTTPServer((host, int(port)), Ready).serve_forever()
-"#,
-        )
-        .unwrap();
-        std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o700)).unwrap();
-        std::fs::write(root.path().join("state"), "ready").unwrap();
-        let mut cf = remote_config(root.path()).cloudflare.unwrap();
-        cf.client = script;
-        let shutdown = CancellationToken::new();
-        let cancel = shutdown.clone();
-        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-        let origin_url = format!("http://{}/health", listener.local_addr().unwrap());
-        let origin_client = crate::tls::client_builder().no_proxy().build().unwrap();
-        let app = axum::Router::new().route(
-            "/health",
-            axum::routing::get(|| async { "origin survives" }),
-        );
-        let task = tokio::spawn(async move {
-            serve_cloudflare_until(
-                listener,
-                app,
-                &cf,
-                TunnelRecovery {
-                    poll: Duration::from_millis(20),
-                    request_timeout: Duration::from_millis(100),
-                    startup_grace: Duration::from_secs(2),
-                    disconnected_grace: Duration::from_millis(200),
-                    retry_min: Duration::from_millis(20),
-                    retry_max: Duration::from_millis(40),
-                },
-                cancel,
-            )
-            .await
-        });
-        let pids = || -> Vec<i32> {
-            std::fs::read_to_string(root.path().join("pids"))
-                .unwrap_or_default()
-                .lines()
-                .map(|line| line.parse().unwrap())
-                .collect()
-        };
-        tokio::time::timeout(Duration::from_secs(3), async {
-            while pids().is_empty() {
-                tokio::time::sleep(Duration::from_millis(10)).await;
-            }
-        })
-        .await
-        .unwrap();
-        // Let the genuine readiness probe observe a healthy child first.
-        tokio::time::sleep(Duration::from_millis(100)).await;
-        assert_eq!(
-            origin_client
-                .get(&origin_url)
-                .send()
-                .await
-                .unwrap()
-                .text()
-                .await
-                .unwrap(),
-            "origin survives"
-        );
-        std::fs::write(root.path().join("state"), mode).unwrap();
-        if mode == "transient" {
-            std::fs::write(root.path().join("state"), "unready").unwrap();
-            tokio::time::sleep(Duration::from_millis(60)).await;
-            std::fs::write(root.path().join("state"), "ready").unwrap();
-            tokio::time::sleep(Duration::from_millis(300)).await;
-            assert_eq!(
-                pids().len(),
-                1,
-                "a brief loss must not interrupt a surviving tunnel"
-            );
-        } else {
-            tokio::time::timeout(Duration::from_secs(3), async {
-                while pids().len() < 2 {
-                    tokio::time::sleep(Duration::from_millis(10)).await;
-                }
-            })
-            .await
-            .unwrap();
-            tokio::time::sleep(Duration::from_millis(300)).await;
-            assert_eq!(pids().len(), 2, "the recovered child should remain running");
-            assert_eq!(
-                unsafe { libc::kill(pids()[0], 0) },
-                -1,
-                "old child must be reaped before replacement"
-            );
-        }
-        assert!(
-            !task.is_finished(),
-            "tunnel loss must not terminate the DC server's supervisor future"
-        );
-        assert_eq!(
-            origin_client
-                .get(&origin_url)
-                .send()
-                .await
-                .unwrap()
-                .text()
-                .await
-                .unwrap(),
-            "origin survives"
-        );
-        shutdown.cancel();
-        tokio::time::timeout(Duration::from_secs(2), task)
-            .await
-            .unwrap()
-            .unwrap()
-            .unwrap();
-        for pid in pids() {
-            assert_eq!(
-                unsafe { libc::kill(pid, 0) },
-                -1,
-                "shutdown must reap every owned child"
-            );
-        }
-    }
-
-    #[cfg(unix)]
-    #[tokio::test]
-    async fn recovers_alive_but_disconnected_tunnel() {
-        recovery_fixture("unready").await;
-    }
-
-    #[cfg(unix)]
-    #[tokio::test]
-    async fn recovers_exited_tunnel_without_stopping_origin() {
-        recovery_fixture("exit").await;
-    }
-
-    #[cfg(unix)]
-    #[tokio::test]
-    async fn transient_connection_loss_does_not_restart_tunnel() {
-        recovery_fixture("transient").await;
-    }
     #[test]
     fn default_and_cli_override() {
         assert_eq!(Transport::default(), Transport::Codex);
-        let cli =
-            crate::config::Cli::try_parse_from(["control", "--transport", "codex"]).unwrap();
+        let cli = crate::config::Cli::try_parse_from(["control", "--transport", "codex"]).unwrap();
         assert_eq!(cli.transport, Some(Transport::Codex));
-        assert!(
-            crate::config::Cli::try_parse_from(["control", "--transport", "quick"]).is_err()
-        );
+        assert!(crate::config::Cli::try_parse_from(["control", "--transport", "quick"]).is_err());
     }
     #[test]
     fn only_named_tunnel_ids() {
@@ -571,7 +252,7 @@ http.server.HTTPServer((host, int(port)), Ready).serve_forever()
             tunnel_id: "01234567-89ab-cdef-0123-456789abcdef".into(),
             config_file: path.clone(),
             token_file: None,
-            client: default_client(),
+            _legacy_client: None,
         });
         let yaml = "tunnel: 01234567-89ab-cdef-0123-456789abcdef\ncredentials-file: /private/tunnel.json\ningress:\n  - hostname: rc.example.com\n    service: http://127.0.0.1:3000\n  - service: http_status:404\n";
         std::fs::write(&path, yaml).unwrap();
@@ -614,7 +295,7 @@ http.server.HTTPServer((host, int(port)), Ready).serve_forever()
             tunnel_id: tunnel_id.into(),
             config_file: path,
             token_file: Some(token_file),
-            client: default_client(),
+            _legacy_client: None,
         });
         config
     }
@@ -713,71 +394,5 @@ http.server.HTTPServer((host, int(port)), Ready).serve_forever()
         )
         .unwrap();
         assert!(validate(&config).is_err());
-    }
-
-    #[cfg(unix)]
-    #[test]
-    fn remote_launch_uses_only_token_path_and_strips_auth_environment_overrides() {
-        let root = tempfile::tempdir().unwrap();
-        let config = remote_config(root.path());
-        let cf = config.cloudflare.as_ref().unwrap();
-        let metrics = "127.0.0.1:12345".parse().unwrap();
-        let command = cloudflared_command(cf, metrics);
-        let args: Vec<_> = command
-            .as_std()
-            .get_args()
-            .map(|a| a.to_string_lossy().into_owned())
-            .collect();
-        assert_eq!(
-            args,
-            [
-                "tunnel",
-                "--no-autoupdate",
-                "--config",
-                cf.config_file.to_str().unwrap(),
-                "--metrics",
-                "127.0.0.1:12345",
-                "run",
-                "--token-file",
-                cf.token_file.as_ref().unwrap().to_str().unwrap(),
-                &cf.tunnel_id
-            ]
-        );
-        let encoded = std::fs::read_to_string(cf.token_file.as_ref().unwrap()).unwrap();
-        assert!(!format!("{command:?}").contains(&encoded));
-        for name in [
-            "TUNNEL_TOKEN",
-            "TUNNEL_TOKEN_FILE",
-            "TUNNEL_CRED_FILE",
-            "TUNNEL_CRED_CONTENTS",
-        ] {
-            assert!(
-                command
-                    .as_std()
-                    .get_envs()
-                    .any(|(key, value)| key == name && value.is_none())
-            );
-        }
-        let mut local = cf.clone();
-        local.token_file = None;
-        let local_command = cloudflared_command(&local, metrics);
-        let local_args: Vec<_> = local_command
-            .as_std()
-            .get_args()
-            .map(|arg| arg.to_string_lossy().into_owned())
-            .collect();
-        assert_eq!(
-            local_args,
-            [
-                "tunnel",
-                "--no-autoupdate",
-                "--config",
-                local.config_file.to_str().unwrap(),
-                "--metrics",
-                "127.0.0.1:12345",
-                "run",
-                &local.tunnel_id
-            ]
-        );
     }
 }

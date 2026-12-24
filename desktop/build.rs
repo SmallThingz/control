@@ -1,4 +1,10 @@
 fn main() {
+    println!("cargo:rerun-if-changed=src/transport/registration.capnp");
+    capnpc::CompilerCommand::new()
+        .src_prefix("src/transport")
+        .file("src/transport/registration.capnp")
+        .run()
+        .expect("compile Cloudflare registration schema");
     println!("cargo:rerun-if-changed=tunnel");
     let out = std::env::var("OUT_DIR").unwrap();
     let status = std::process::Command::new("go")
