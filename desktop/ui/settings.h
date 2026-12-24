@@ -3,7 +3,7 @@ class Settings : public QWidget {
     const QString config = root + "control.config.json";
     QSettings choices{root + "dashboard.ini", QSettings::IniFormat};
     QStackedWidget *pages = new QStackedWidget;
-    QListWidget *navigation = new QListWidget;
+    QListWidget *navigation;
     QCheckBox *enabled = new QCheckBox("Allow browser control");
     QSpinBox *port = new QSpinBox;
     QComboBox *browser = new QComboBox;
@@ -21,9 +21,7 @@ class Settings : public QWidget {
     QTimer timeout;
 
     QVBoxLayout *page(const QString &name, const QString &icon) {
-        auto item = new QListWidgetItem(QIcon::fromTheme(icon), name, navigation);
-        item->setSizeHint(QSize(navigation->fontMetrics().horizontalAdvance(name) + 44,
-                                navigation->fontMetrics().height() + 16));
+        new QListWidgetItem(QIcon::fromTheme(icon), name, navigation);
         auto widget = new QWidget;
         auto layout = new QVBoxLayout(widget);
         layout->setContentsMargins(0, 0, 0, 0);
@@ -54,10 +52,11 @@ class Settings : public QWidget {
             QMessageBox::warning(this, "Control", "Choose a browser with Control installed in Browser settings.");
     }
     void general() {
-        auto layout = page("General", "preferences-system");
+        auto layout = page("General", "configure");
         auto boot = new QCheckBox("Start at login");
         boot->setChecked(service("is-enabled"));
         auto form = new QFormLayout;
+        form->setSpacing(14);
         form->addRow("Service", boot);
         auto folders = new QHBoxLayout;
         action(folders, "Configuration", "folder-open", [this] { openFolder(root); });
@@ -116,8 +115,9 @@ class Settings : public QWidget {
         message->setText("Saved. Restart the service to apply.");
     }
     void browserPage() {
-        auto layout = page("Browser", "internet-web-browser");
+        auto layout = page("Browser", "globe");
         auto form = new QFormLayout;
+        form->setSpacing(14);
         form->setFieldGrowthPolicy(QFormLayout::FieldsStayAtSizeHint);
         for (auto app : {"brave","brave-browser","chromium","google-chrome","google-chrome-stable","microsoft-edge","vivaldi"}) {
             auto executable = QStandardPaths::findExecutable(app);
@@ -137,7 +137,7 @@ class Settings : public QWidget {
         port->setKeyboardTracking(false);
         form->addRow("Loopback port", port);
         layout->addLayout(form);
-        layout->addWidget(note("Use the same port in the extension’s Connection tab. Changes apply on the next service start."));
+        layout->addWidget(note("Match the port in the extension."));
         layout->addStretch();
         auto actions = new QHBoxLayout;
         message->setWordWrap(true);
@@ -191,8 +191,8 @@ class Settings : public QWidget {
     }
     void catalogPage(bool android) {
         auto table = android ? apps : scripts;
-        auto layout = android ? page("Apps", "phone") : page("Control extension", "application-x-addon");
-        table->setHeaderLabels(android ? QStringList{"Android app","Version","Manifest SHA-256"}
+        auto layout = android ? page("Apps", "phone") : page("Extension", "plugins");
+        table->setHeaderLabels(android ? QStringList{"Android app","Version","SHA-256"}
                                        : QStringList{"Synced userscript","Auto-run","Websites"});
         table->setColumnWidth(0, fontMetrics().horizontalAdvance("MIUI activity retention") + 30);
         table->setColumnWidth(1, fontMetrics().horizontalAdvance("Disabled") + 26);
@@ -200,11 +200,14 @@ class Settings : public QWidget {
         table->sortByColumn(0, Qt::AscendingOrder);
         layout->addWidget(table);
         auto actions = new QHBoxLayout;
-        action(actions, "Refresh", "view-refresh", [this,android] { inventory(android); });
+        auto refresh = action(actions, "Refresh", "view-refresh", [this,android] { inventory(android); });
+        if (!refresh->icon().isNull()) {
+            refresh->setAccessibleName("Refresh");
+            refresh->setToolTip("Refresh");
+            refresh->setText({});
+        }
         actions->addStretch();
-        if (android) {
-            actions->addWidget(note("Manage apps on Android."));
-        } else {
+        if (!android) {
             action(actions, "Extension settings", "preferences-other", [this] { openManager(false); });
             action(actions, "Userscripts", "accessories-text-editor", [this] { openManager(true); });
         }
@@ -222,6 +225,7 @@ class Settings : public QWidget {
     void syncPage() {
         auto layout = page("Sync", "view-refresh");
         auto form = new QFormLayout;
+        form->setSpacing(14);
         repository->addItems({"Scripts and Android apps", "Separate data repository"});
         form->addRow("Repository", repository);
         auto row = new QHBoxLayout;
@@ -236,7 +240,6 @@ class Settings : public QWidget {
         });
         form->addRow("Folder", row);
         layout->addLayout(form);
-        layout->addWidget(note("Pull updates the checkout only. Push userscripts and choose whether to share data in the extension’s GitHub dialog."));
         auto actions = new QHBoxLayout;
         action(actions, "Open folder", "folder-open", [this] { openFolder(checkout(repository->currentIndex())); });
         actions->addWidget(pull);
@@ -285,25 +288,24 @@ class Settings : public QWidget {
         showPath();
     }
 public:
-    Settings() {
+    explicit Settings(QListWidget *menu) : navigation(menu) {
+        const int offset = navigation->count();
         auto layout = new QHBoxLayout(this);
         layout->setContentsMargins(0, 0, 0, 0);
-        navigation->setFrameShape(QFrame::NoFrame);
-        navigation->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-        navigation->setUniformItemSizes(true);
-        layout->addWidget(navigation);
         layout->addWidget(pages, 1);
+        apply->setObjectName("primary");
+        pull->setObjectName("primary");
         general();
         browserPage();
         catalogPage(false);
         catalogPage(true);
         syncPage();
-        navigation->setFixedWidth(fontMetrics().horizontalAdvance("Control extension") + 52);
-        connect(navigation, &QListWidget::currentRowChanged, this, [this](int row) {
+        connect(navigation, &QListWidget::currentRowChanged, this, [this,offset](int row) {
+            row -= offset;
+            if (row < 0) return;
             pages->setCurrentIndex(row);
             if (row == 2 || row == 3) inventory(row == 3);
             if (row == 4 && git.state() == QProcess::NotRunning) showPath();
         });
-        navigation->setCurrentRow(0);
     }
 };

@@ -33,6 +33,12 @@ public:
     }
     void setEmptyText(const QString &text) { empty = text; viewport()->update(); }
 protected:
+    void resizeEvent(QResizeEvent *event) override {
+        QTreeWidget::resizeEvent(event);
+        if (columnCount() != 3) return;
+        const int remaining = viewport()->width() - columnWidth(1) - fontMetrics().horizontalAdvance("Websites") - 38;
+        if (columnWidth(0) > remaining) setColumnWidth(0, remaining);
+    }
     void paintEvent(QPaintEvent *event) override {
         QTreeWidget::paintEvent(event);
         if (!topLevelItemCount() || topLevelItem(0)->isHidden()) {
@@ -47,9 +53,12 @@ protected:
 };
 
 #include "settings.h"
+#include "theme.h"
+#include "service.h"
 
 class Control : public QWidget {
     QLabel *status = new QLabel;
+    ServiceButton *power = new ServiceButton(status);
     QLineEdit *search = new QLineEdit;
     QTreeWidget *history = new Table("No recent commands");
     QTreeWidget *servers = new Table("No MCP servers configured");
@@ -78,7 +87,7 @@ class Control : public QWidget {
         auto service = readJson(root + "service.json").object();
         auto age = QDateTime::currentSecsSinceEpoch() - service["time"].toInteger();
         bool active = age >= 0 && age < 5;
-        status->setText(active ? (service["invalid"].toBool() ? "Invalid MCP settings" : "Service running") : "Service offline");
+        power->refresh(active && service["invalid"].toBool());
         auto rows = readJson(root + "commands.json").array();
         if (rows != commands) {
             commands = rows;
@@ -154,26 +163,70 @@ class Control : public QWidget {
 public:
     Control() {
         setWindowTitle("Control");
-        resize(800, 490);
-        auto layout = new QVBoxLayout(this);
-        auto tabs = new QTabWidget;
-        tabs->setDocumentMode(true);
-        tabs->setCornerWidget(status);
-        layout->addWidget(tabs);
-        auto page = [tabs](QString label, QString icon) {
+        setMinimumSize(610, 390);
+        resize(910, 530);
+        setStyleSheet(dashboardStyle);
+        auto layout = new QHBoxLayout(this);
+        layout->setContentsMargins(0,0,0,0);
+        layout->setSpacing(0);
+        auto side = new QWidget;
+        side->setAutoFillBackground(true);
+        side->setBackgroundRole(QPalette::AlternateBase);
+        auto rail = new QVBoxLayout(side);
+        rail->setContentsMargins(0,16,0,14);
+        rail->setSpacing(8);
+        auto heading = [](const QString &name) {
+            auto label = new QLabel(name);
+            auto font = label->font();
+            font.setWeight(QFont::DemiBold);
+            font.setPointSizeF(font.pointSizeF() + 3);
+            label->setFont(font);
+            return label;
+        };
+        auto brand = new QHBoxLayout;
+        brand->setContentsMargins(16,0,16,4);
+        auto mark = new QLabel;
+        mark->setPixmap(windowIcon().pixmap(30));
+        brand->addWidget(mark);
+        brand->addWidget(heading("Control"), 1);
+        rail->addLayout(brand);
+        auto menu = new QListWidget;
+        menu->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+        menu->setUniformItemSizes(true);
+        menu->setIconSize({20,20});
+        rail->addWidget(menu, 1);
+        auto footer = new QVBoxLayout;
+        footer->setContentsMargins(14,0,14,0);
+        status->setWordWrap(true);
+        status->setAlignment(Qt::AlignCenter);
+        footer->addWidget(status);
+        footer->addWidget(power);
+        rail->addLayout(footer);
+        layout->addWidget(side);
+        auto body = new QVBoxLayout;
+        body->setContentsMargins(20,20,20,16);
+        body->setSpacing(18);
+        auto title = heading("");
+        body->addWidget(title);
+        auto views = new QStackedWidget;
+        body->addWidget(views,1);
+        layout->addLayout(body,1);
+        auto page = [menu,views](QString label, QString icon) {
+            new QListWidgetItem(QIcon::fromTheme(icon), label, menu);
             auto widget = new QWidget;
             auto box = new QVBoxLayout(widget);
-            box->setContentsMargins(0, box->contentsMargins().top(), 0, 0);
-            tabs->addTab(widget, QIcon::fromTheme(icon), label);
+            box->setContentsMargins(0,0,0,0);
+            box->setSpacing(12);
+            views->addWidget(widget);
             return box;
         };
-        auto log = page("Commands", "utilities-terminal");
+        auto log = page("Commands", "document-open-recent");
         search->setPlaceholderText("Search recent commands");
         search->setClearButtonEnabled(true);
         search->addAction(QIcon::fromTheme("edit-find"), QLineEdit::LeadingPosition);
         auto find = new QShortcut(QKeySequence::Find, this);
-        connect(find, &QShortcut::activated, this, [this, tabs] {
-            tabs->setCurrentIndex(0);
+        connect(find, &QShortcut::activated, this, [this, menu] {
+            menu->setCurrentRow(0);
             search->setFocus();
             search->selectAll();
         });
@@ -185,7 +238,7 @@ public:
             tree->setColumnWidth(0, fontMetrics().horizontalAdvance("00 MMM  00:00:00") + 32);
             tree->setColumnWidth(1, fontMetrics().horizontalAdvance("Connecting") + 32);
         }
-        auto integrations = page("Integrations", "network-server");
+        auto integrations = page("Integrations", "network-connect");
         auto form = new QHBoxLayout;
         name->setPlaceholderText("Name");
         endpoint->setPlaceholderText("https://server.example/mcp");
@@ -201,8 +254,19 @@ public:
         actions->addWidget(remove);
         integrations->addLayout(actions);
         connect(endpoint, &QLineEdit::returnPressed, install, &QPushButton::click);
-        auto settings = page("Settings", "preferences-system");
-        settings->addWidget(new Settings);
+        install->setObjectName("primary");
+        const int settingsIndex = views->count();
+        views->addWidget(new Settings(menu));
+        int width = 166;
+        for (int i = 0; i < menu->count(); ++i)
+            width = qMax(width, fontMetrics().horizontalAdvance(menu->item(i)->text()) + 76);
+        side->setFixedWidth(width);
+        connect(menu, &QListWidget::currentRowChanged, this, [=](int row) {
+            if (row < 0) return;
+            title->setText(menu->item(row)->text());
+            views->setCurrentIndex(qMin(row, settingsIndex));
+        });
+        menu->setCurrentRow(0);
         connect(search,&QLineEdit::textChanged,this,&Control::filter);
         connect(servers,&QTreeWidget::itemSelectionChanged,this,&Control::selection);
         connect(install,&QPushButton::clicked,this,[this]{change(true);});
@@ -219,6 +283,7 @@ extern "C" Q_DECL_EXPORT int control_dashboard_v1() noexcept try {
     char executable[] = "control";
     char *argv[] = {executable, nullptr};
     QApplication app(argc,argv);
+    followDesktop();
     app.setApplicationName("Control");
     app.setDesktopFileName("smallthingz.control");
     app.setWindowIcon(QIcon::fromTheme("smallthingz.control",

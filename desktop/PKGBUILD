@@ -1,11 +1,11 @@
 # Run makepkg from desktop/ with BUILDDIR and PKGDEST outside the checkout.
 pkgname=smallthingz.control
 pkgver=0.1.0
-pkgrel=8
+pkgrel=9
 pkgdesc='Control MCP service, command line and Qt dashboard'
 arch=(x86_64)
 license=(MIT)
-depends=(glibc gcc-libs sqlite qt6-base)
+depends=(glibc gcc-libs sqlite qt6-base qt6-svg)
 makedepends=(cargo go capnproto librsvg)
 optdepends=('podman: container worker')
 options=(!debug !lto)
