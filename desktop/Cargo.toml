@@ -12,8 +12,8 @@ path = "src/main.rs"
 
 [dependencies]
 libloading = "0.8.9"
-capnp = "0.21"
-capnp-rpc = "0.21"
+capnp = "0.24"
+capnp-rpc = "0.24"
 futures = "0.3"
 hyper = { version = "1", features = ["server","http2"] }
 hyper-util = { version = "0.1", features = ["tokio"] }
@@ -75,4 +75,4 @@ codegen-units = 1
 strip = true
 
 [build-dependencies]
-capnpc = "0.21"
+capnpc = "0.24"
