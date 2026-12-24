@@ -22,8 +22,13 @@ internal object BatteryRestorationInspection {
             manifest.hooks.inspect == null && manifest.session == PluginSessionSpec("stdin-lease-v1", hook)
     }
 
-    fun script(plugin: InstalledPlugin, nonce: String): String {
-        require(supports(plugin))
+    fun supportsNewBoot(plugin: InstalledPlugin): Boolean = with(plugin.manifest) {
+        supportsBatteryRestorationVerification(this) && runtime == "binary" &&
+            hooks.inspect == "native-charge" && hooks.disable == "native-charge"
+    }
+
+    fun script(plugin: InstalledPlugin, nonce: String, newBoot: Boolean = false): String {
+        require(if (newBoot) supportsNewBoot(plugin) else supports(plugin))
         val installation = plugin.installationId
         val stateId = plugin.stateDirectory.name
         require(uuid.matches(installation) && uuid.matches(stateId) && uuid.matches(nonce))
@@ -126,6 +131,17 @@ internal object BatteryRestorationInspection {
                 launch=${'$'}(tail -n 1 "${'$'}receipt") || exit 1
                 valid_uuid "${'$'}launch" || exit 1
                 IFS= read -r boot < /proc/sys/kernel/random/boot_id && valid_uuid "${'$'}boot" || exit 1
+                if $newBoot; then
+                    # A previous boot cannot transfer controller ownership. Check its
+                    # completed receipt and launch identity before reading today's baseline.
+                    prior=${'$'}(sed -n '3p' "${'$'}receipt") || exit 1
+                    valid_uuid "${'$'}prior" && [ "${'$'}prior" != "${'$'}boot" ] || exit 1
+                    owner="${'$'}state/input-suspend-owner"
+                    regular "${'$'}owner" && trusted "${'$'}owner" || exit 1
+                    [ "${'$'}(stat -c '%s' "${'$'}owner")" = 36 ] || exit 1
+                    printf '%s' "${'$'}launch" | cmp -s - "${'$'}owner" || exit 1
+                    boot="${'$'}prior"
+                fi
                 # Compare the exact writer format, including the final newline.
                 printf '%s\n' 1 "${'$'}firmware" "${'$'}boot" "${'$'}battery" "${'$'}controller" '$nonce' 0 - "${'$'}launch" |
                     cmp -s - "${'$'}receipt" || exit 1
@@ -192,7 +208,7 @@ internal object BatteryRestorationInspection {
 
             inspect 2>/dev/null
             case "${'$'}?" in
-                0) result=RESTORED ;;
+                0) result=${if (newBoot) "NEW_BOOT_BASELINE" else "RESTORED"} ;;
                 42) result=EXTERNALLY_CHANGED ;;
                 *) result=UNREADABLE ;;
             esac

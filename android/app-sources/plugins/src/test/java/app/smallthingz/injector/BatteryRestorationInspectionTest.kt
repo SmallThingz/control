@@ -78,6 +78,47 @@ class BatteryRestorationInspectionTest {
         )) assertFalse(supportsBatteryRestorationVerification(other))
     }
 
+    @Test fun newBootRequiresExactRetiredLaunchAndCurrentZeroWithoutClaimingRestoration() {
+        val binary = plugin("binary")
+        val native = binary.copy(manifest = binary.manifest.copy(hooks = binary.manifest.hooks.copy(inspect = "native-charge")))
+        assertFalse(BatteryRestorationInspection.supportsNewBoot(binary))
+        assertTrue(BatteryRestorationInspection.supportsNewBoot(native))
+        assertThrows(IllegalArgumentException::class.java) { BatteryRestorationInspection.script(binary, nonce, newBoot = true) }
+        val f = Fixture()
+        val owner = File(f.state, "input-suspend-owner")
+        val active = File(f.state, "input-suspend-state")
+        fun checkResult(status: String) {
+            val before = f.snapshot()
+            val output = f.inspect(native, newBoot = true)
+            assertEquals(0, output.code)
+            assertEquals("INSPECTED $nonce $status\n", output.text)
+            if (status == "NEW_BOOT_BASELINE") assertEquals(SessionInspection.UNREADABLE, SessionInspection.read(output, nonce))
+            assertEquals(before, f.snapshot())
+        }
+        owner.writeText(launch)
+        checkResult("UNREADABLE") // Still the same boot.
+        val previous = f.proof.replace(boot, UUID.randomUUID().toString())
+        f.receipt.writeText(previous)
+        checkResult("NEW_BOOT_BASELINE")
+        f.node.writeText("1\n")
+        checkResult("EXTERNALLY_CHANGED")
+        f.node.writeText("0\n")
+        active.writeText("pending")
+        checkResult("UNREADABLE")
+        active.delete()
+        for (bad in listOf(previous.replace(nonce, UUID.randomUUID().toString()),
+            previous.replace(launch, UUID.randomUUID().toString()), previous.replace("\n0\n-\n", "\n0\n1\n"),
+            previous.replace(firmware, "wrong firmware"), previous.dropLast(1))) {
+            f.receipt.writeText(bad)
+            checkResult("UNREADABLE")
+        }
+        f.receipt.writeText(previous)
+        owner.writeText(UUID.randomUUID().toString())
+        checkResult("UNREADABLE")
+        owner.delete()
+        checkResult("UNREADABLE")
+    }
+
     @Test fun acceptsStockClassNodeAndCanonicalDevicesTargetReadOnly() {
         for ((runtime, resolved) in listOf("shell" to false, "binary" to true)) {
             val f = Fixture(resolved)
@@ -430,9 +471,10 @@ class BatteryRestorationInspectionTest {
             assertEquals("INSPECTED $nonce $status\n", output.text)
         }
 
-        fun inspect(installed: InstalledPlugin = plugin(), liveFirmware: String = firmware, prelude: String = ""): PluginOutput {
+        fun inspect(installed: InstalledPlugin = plugin(), liveFirmware: String = firmware, prelude: String = "",
+                    newBoot: Boolean = false): PluginOutput {
             val uid = Files.getAttribute(root.toPath(), "unix:uid")
-            val script = BatteryRestorationInspection.script(installed, nonce)
+            val script = BatteryRestorationInspection.script(installed, nonce, newBoot)
                 .replace("/data/local/", "${root.path}/data/local/")
                 .replace("/sys/class/", "${root.path}/sys/class/")
                 .replace("/sys/devices/", "${root.path}/sys/devices/")

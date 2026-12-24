@@ -2617,6 +2617,26 @@ class PluginRuntime internal constructor(context: Context,
                 requireCommand(receipt.key)
                 check(store.get(p.manifest.id)?.installationId == p.installationId) { "Installation changed." }
                 check(rootChecked || CapabilityAccess.pluginRootReady(app)) { "Previously authorized root is unavailable." }
+                // Only an explicit stop may retire a previous boot's recorded
+                // owner. Never turn this observation into a restoration proof.
+                if (recovery == null && recoveryForeground == null && PluginProcess.newBootBaseline(p, nonce)) {
+                    synchronized(lock) {
+                        requireCommand(receipt.key)
+                        val id = p.manifest.id
+                        val current = checkNotNull(store.get(id))
+                        val owner = org.json.JSONObject(checkNotNull(sessionRecords.getString(id, null)))
+                        check(current.installationId == p.installationId && isApproved(current) &&
+                            owner.getString("generation") == p.installationId && owner.getString("nonce") == nonce &&
+                            sessions[id] == null && PluginRecovery.restorationRecord(app, p.installationId) == null &&
+                            pendingUpdate(id) == null && latest(id)?.revision == receipt.revision) {
+                            "Battery ownership changed during baseline verification."
+                        }
+                        store.setEnabled(id, false)
+                        finishSettingsOrRestore(p, nonce, receipt, "success",
+                            "New boot baseline verified. Previous session restoration remains unconfirmed.")
+                    }
+                    return
+                }
                 if (inspect) {
                     reconcileSession(p, nonce, null)
                     synchronized(lock) {

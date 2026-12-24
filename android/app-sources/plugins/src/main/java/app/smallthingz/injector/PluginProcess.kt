@@ -394,6 +394,14 @@ internal object PluginProcess {
         ProcessBuilder("su", "-c", sessionScript(installation, token, hook, session, inputs, runtime))
             .redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.PIPE).start()
 
+    // Separate from the plugin inspection protocol. A worker cannot claim this result.
+    fun newBootBaseline(plugin: InstalledPlugin, nonce: String): Boolean {
+        if (!BatteryRestorationInspection.supportsNewBoot(plugin)) return false
+        val script = BatteryRestorationInspection.script(plugin, nonce, newBoot = true)
+        val result = finish(ProcessBuilder("su", "-c", script).redirectInput(nullFile))
+        return result.code == 0 && result.text == "INSPECTED $nonce NEW_BOOT_BASELINE\n"
+    }
+
     fun inspectSession(plugin: InstalledPlugin, nonce: String): SessionInspection {
         val hook = plugin.manifest.hooks.inspect
         val script = if (hook != null) sessionScript(plugin.installationId, plugin.stateDirectory.name, hook, nonce,
