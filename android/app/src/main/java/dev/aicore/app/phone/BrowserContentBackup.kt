@@ -38,6 +38,6 @@ internal fun readBrowserContentBackup(value: JSONObject): BrowserContentSettings
         javaScript = optionalFlag("javaScript"),
         blockPopups = optionalFlag("blockPopups"),
         searchEngine = if (value.has("searchEngine")) BrowserSearchEngine.valueOf(value.get("searchEngine") as String)
-            else BrowserSearchEngine.DUCKDUCKGO,
+            else BrowserContentSettings().searchEngine,
     )
 }

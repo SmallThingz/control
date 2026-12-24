@@ -578,6 +578,7 @@
     <string name="apps_repository_github_cli">Gunakan akun GitHub CLI</string>
     <string name="apps_repository_select">Pilih repositori</string>
     <string name="apps_repository_create">Buat repositori privat di GitHub</string>
+    <string name="apps_repository_auto">Pembaruan aplikasi otomatis</string>
     <string name="apps_repository_update">Perbarui salinan kerja</string>
     <string name="apps_repository_preview">Pratinjau</string>
     <string name="apps_repository_native_source_invalid">Sumber aplikasi native tidak lengkap atau tidak valid. Periksa plugin.json dan pastikan semua hook serta asetnya lengkap dan dilacak oleh Git. Jalankan proses build untuk setiap payload yang dideklarasikan sebagai hasil build sebelum memilih Pratinjau.</string>
@@ -592,10 +593,9 @@
     <string name="browser_apps_native_sources">Sumber aplikasi native</string>
     <string name="browser_apps_native_import">Impor aplikasi native · %1$s</string>
     <string name="browser_apps_native_import_failed">Aplikasi native tidak dapat diimpor. Periksa sumbernya, jalankan Pratinjau lagi, lalu coba impor kembali. Aplikasi yang sudah terinstal tetap seperti semula.</string>
-    <string name="apps_repository_help">Gunakan satu repositori pribadi. Kosongkan URL untuk menggunakan control-scripts di GitHub. GitHub CLI menggunakan sesi login gh atau token dari variabel lingkungan. Penyedia Git lain menggunakan autentikasi SSH atau HTTPS yang telah Anda siapkan. Pratinjau menyalin sumber aplikasi yang sudah dilacak oleh Git atau ditambahkan ke indeks Git. Buka aplikasi tersebut dari Beranda → Aplikasi.</string>
     <string name="apps_repository_invalid_input">Masukkan akun tertaut dan URL repositori HTTPS atau SSH. Simpan token di pengelola kredensial Git Anda.</string>
     <string name="apps_repository_invalid_config">Pilihan repositori aplikasi tidak dapat dibaca. Periksa apps-repository.properties menggunakan alat pengelolaan file.</string>
-    <string name="apps_repository_selected">Repositori aplikasi telah dipilih. Lokasi salinan kerjanya ditampilkan di setelan Repositori aplikasi.</string>
+    <string name="apps_repository_selected">Repositori aplikasi telah dipilih</string>
     <string name="apps_repository_preview_ready">Pratinjau siap di Beranda → Aplikasi. Folder aplikasi lokal yang sudah ada diprioritaskan.</string>
     <string name="apps_repository_termux_setup">Instal Git dan coreutils di Termux, aktifkan akses untuk perintah eksternal, lalu izinkan Control menggunakan Termux. Jika menggunakan GitHub CLI, instal juga gh. Setelah itu, coba lagi.</string>
     <string name="apps_repository_github_login">Di Termux, masuk ke akun tertaut dengan gh auth login. Jika memakai token, gunakan opsi --with-token. Setelah itu, coba lagi. Untuk memakai metode autentikasi Git lain, nonaktifkan Gunakan akun GitHub CLI.</string>
@@ -614,7 +614,6 @@
     <string name="rc_settings_discard_warning">Perubahan belum disimpan. Tekan Kembali lagi untuk membuang perubahan dan keluar.</string>
     <string name="rc_settings_discard_later_warning">Perubahan belum disimpan. Tekan %1$s lagi untuk membuang perubahan dan keluar.</string>
     <string name="rc_tunnel_read_failed_retained">Kredensial tunnel tersimpan tidak dapat dibaca. Perubahan tertunda tetap disimpan. Beralihlah ke aplikasi lain lalu kembali untuk mencoba lagi.</string>
-    <string name="rc_settings_credentials_manual_inputs">Masukkan secara manual</string>
     <string name="rc_settings_credentials_generate">Buat di Control</string>
     <string name="rc_settings_credentials_read_only">Hanya baca</string>
     <string name="rc_settings_request_notification_access">Notifikasi permintaan</string>

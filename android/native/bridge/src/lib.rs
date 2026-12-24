@@ -1,6 +1,8 @@
 #[cfg(any(target_os = "android", test))]
 mod android_topics;
 mod app_tools;
+#[cfg(any(target_os = "android", test))]
+mod browser_filter;
 mod binary_transfer;
 pub mod bridge_auth;
 mod cat_image;

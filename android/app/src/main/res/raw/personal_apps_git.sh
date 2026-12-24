@@ -25,6 +25,10 @@ command -v git >/dev/null || fail missing_git
 command -v flock >/dev/null || fail missing_git
 export GIT_TERMINAL_PROMPT=0
 export GIT_LFS_SKIP_SMUDGE=1
+if [[ "$operation" == sync ]]; then
+    export GH_PROMPT_DISABLED=1 GIT_ASKPASS=false SSH_ASKPASS_REQUIRE=never
+    export GIT_SSH_COMMAND='ssh -o BatchMode=yes -o StrictHostKeyChecking=yes'
+fi
 # Git uses the user's selected credential helper or SSH setup. No credentials are persisted here.
 git_options=(-c core.hooksPath=/dev/null -c protocol.file.allow=never -c protocol.ext.allow=never)
 if [[ "$authentication" == github-cli && "$operation" != preview ]]; then
@@ -69,7 +73,7 @@ else
     mv -T -- "$stage" "$checkout"
     stage=
 fi
-if [[ "$operation" == update ]]; then
+if [[ "$operation" == update || "$operation" == sync ]]; then
     worktree_status=$(git_command -C "$checkout" status --porcelain --untracked-files=all --ignore-submodules=none) || fail invalid_checkout
     [[ -z "$worktree_status" ]] || fail dirty_checkout
     current=$(git_command -C "$checkout" rev-parse --verify HEAD) || current=
@@ -86,13 +90,17 @@ if [[ "$operation" == update ]]; then
     current_after=$(git_command -C "$checkout" rev-parse --verify HEAD) || current_after=
     [[ "$current_after" == "$current" ]] || fail dirty_checkout
     # Retain the old worktree, including ignored files and reflogs. The receiver selects the successor.
-    checkout_name=${checkout##*/}
-    checkout="$base/checkouts/${checkout_name:0:64}-$(date +%s)-$$"
-    mv -T -- "$stage" "$checkout"
+    if [[ "$operation" == sync && "$current" == "$remote_head" && "$synced" == "$current" ]]; then
+        rm -rf -- "$stage"
+    else
+        checkout_name=${checkout##*/}
+        checkout="$base/checkouts/${checkout_name:0:64}-$(date +%s)-$$"
+        mv -T -- "$stage" "$checkout"
+    fi
     stage=
 fi
 printf 'READY\n%s\n' "$checkout" >&3
-if [[ "$operation" == preview ]]; then
+if [[ "$operation" == preview || "$operation" == sync ]]; then
     cd -- "$checkout"
     # --recurse-submodules enumerates the index in each initialized submodule. New files need git add.
     stage=$(mktemp -d "$base/.preview-XXXXXXXX")

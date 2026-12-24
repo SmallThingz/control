@@ -112,6 +112,7 @@
     <string name="apps_repository_github_cli">Usar a conta do GitHub CLI</string>
     <string name="apps_repository_select">Selecionar repositório</string>
     <string name="apps_repository_create">Criar repositório privado no GitHub</string>
+    <string name="apps_repository_auto">Atualizar apps automaticamente</string>
     <string name="apps_repository_update">Atualizar cópia local do repositório</string>
     <string name="apps_repository_preview">Prévia</string>
     <string name="apps_repository_native_source_invalid">Os arquivos-fonte do app nativo estão incompletos ou são inválidos. Confira o plugin.json e verifique se todos os hooks e recursos estão completos e são rastreados pelo Git. Gere os artefatos declarados como gerados antes de selecionar Prévia.</string>
@@ -126,10 +127,9 @@
     <string name="browser_apps_native_sources">Arquivos-fonte de apps nativos</string>
     <string name="browser_apps_native_import">Importar app nativo · %1$s</string>
     <string name="browser_apps_native_import_failed">Não foi possível importar o app nativo. Confira os arquivos-fonte, selecione Prévia novamente e tente importar de novo. Os apps já instalados permanecem intactos.</string>
-    <string name="apps_repository_help">Use um único repositório pessoal. Deixe a URL em branco para usar control-scripts no GitHub. O GitHub CLI usa sua sessão do gh ou um token configurado no ambiente. Outros provedores Git usam a autenticação SSH ou HTTPS que você configurou. A prévia copia os arquivos-fonte dos apps quando esses arquivos são rastreados pelo Git ou foram adicionados com git add. Para abrir os apps, vá à tela inicial e toque em Apps.</string>
     <string name="apps_repository_invalid_input">Informe uma conta vinculada e uma URL de repositório HTTPS ou SSH. Guarde os tokens no auxiliar de credenciais do Git.</string>
     <string name="apps_repository_invalid_config">Não foi possível ler a seleção do repositório de apps. Confira apps-repository.properties com as ferramentas de arquivos.</string>
-    <string name="apps_repository_selected">Repositório de apps selecionado. O caminho da cópia local é exibido nas configurações do repositório de apps.</string>
+    <string name="apps_repository_selected">Repositório de apps selecionado</string>
     <string name="apps_repository_preview_ready">A prévia está pronta em Apps na tela inicial. As pastas de apps locais que já existem têm prioridade.</string>
     <string name="apps_repository_termux_setup">Instale Git e coreutils no Termux, habilite o acesso de apps externos aos comandos do Termux e permita que o Control use o Termux. Para usar o GitHub CLI, instale também gh. Depois, tente novamente.</string>
     <string name="apps_repository_github_login">No Termux, entre na conta vinculada com gh auth login. Para usar um token, passe a opção --with-token. Depois, tente novamente. Para usar outra forma de autenticação do Git, desative a opção “Usar a conta do GitHub CLI”.</string>
@@ -618,7 +618,6 @@
     <string name="rc_settings_discard_warning">Alterações não salvas. Pressione Voltar novamente para descartá-las e sair.</string>
     <string name="rc_settings_discard_later_warning">Alterações não salvas. Pressione %1$s novamente para descartá-las e sair.</string>
     <string name="rc_tunnel_read_failed_retained">Não foi possível ler as credenciais salvas do túnel. As alterações pendentes são mantidas. Mude para outro app e retorne para tentar novamente.</string>
-    <string name="rc_settings_credentials_manual_inputs">Inserir manualmente</string>
     <string name="rc_settings_credentials_generate">Gerar no Control</string>
     <string name="rc_settings_credentials_read_only">Somente leitura</string>
     <string name="rc_settings_request_notification_access">Notificações de solicitações</string>

@@ -32,6 +32,10 @@ import androidx.core.content.ContextCompat
 import app.smallthingz.injector.PermissionsActivity
 import dev.aicore.app.phone.browser.BrowserAppsActivity
 import dev.aicore.app.phone.browser.BrowserContentSettings
+import dev.aicore.app.phone.browser.BrowserDropdown
+import dev.aicore.app.phone.browser.BrowserFilters
+import dev.aicore.app.phone.browser.BrowserSearchEngine
+import dev.aicore.app.phone.browser.searchDropdown
 import dev.aicore.app.phone.browser.BrowserUserscripts
 import dev.aicore.app.phone.browser.ClosedBrowserTab
 import dev.aicore.app.phone.browser.PhoneBrowserView
@@ -158,6 +162,7 @@ class PhoneActivity : Activity() {
         BROWSER(R.string.rc_open_browser, R.drawable.rc_browser),
         APPS(R.string.browser_apps_title, R.drawable.rc_browser_apps),
         SYNC(R.string.control_sync, R.drawable.rc_material_refresh),
+        EXTENSION(R.string.control_userscripts, R.drawable.rc_material_language),
     }
     private var settingsPage: SettingsPage? = null
     private var settingsScrollY = 0
@@ -185,12 +190,17 @@ class PhoneActivity : Activity() {
     private lateinit var requestOverlayChoice: NativeToggleRow
     private lateinit var requestNotificationPermission: PhonePermissionCard
     private lateinit var requestOverlayPermission: PhonePermissionCard
-    private var returningFromApps = false
     private lateinit var localAppsChoice: NativeToggleRow
     private lateinit var appsRepositorySettings: PersonalAppsRepositorySettings
     private lateinit var appPermissions: ReverbBrowserPanelSettingRow
+    private val browserShortcut get() = intent.action == OPEN_BROWSER
+    private lateinit var searchChoice: BrowserDropdown<BrowserSearchEngine>
+    private lateinit var filterInterval: BrowserDropdown<Int>
+    private lateinit var pinBrowser: ReverbBrowserPanelSettingRow
     private lateinit var manageScripts: ReverbBrowserPanelSettingRow
-    private lateinit var pullScripts: ReverbBrowserPanelSettingRow
+    private var managerView: View? = null
+    private lateinit var syncBody: LinearLayout
+    private var browserScrollY = 0
     private val scriptManager by lazy { BrowserUserscripts(this, style, window.decorView) }
     private val browserChoices = linkedMapOf<NativeToggleRow, (BrowserContentSettings) -> Boolean>()
     private lateinit var requestSettingsSection: View
@@ -390,9 +400,11 @@ class PhoneActivity : Activity() {
             cloudflarePrepared = retainedSettings?.cloudflarePrepared
             publishAppearance()
         }
-        (retainedPresentation as? PhoneBrowserView.RecreationState)?.let {
-            if (!ControlExports.browserBusy) openBrowser()?.restoreAfterRecreation(it) ?: render() else render()
-        } ?: render()
+        if (retainedPresentation is PhoneBrowserView.RecreationState) {
+            if (!ControlExports.browserBusy) openBrowser()?.restoreAfterRecreation(retainedPresentation) ?: render() else render()
+        } else if (browserShortcut && screen == Screen.HOME) {
+            if (ControlExports.browserBusy || openBrowser() == null) finish()
+        } else render()
     }
 
     /** Rebuild only presentation. Settings values and live session owners stay on this Activity. */
@@ -407,8 +419,7 @@ class PhoneActivity : Activity() {
         val home = PhoneHomeHeader(this, style, ::showAbout,
             onApps = {
                 if (screen == Screen.HOME && hasWindowFocus() && phoneActionUnlocked() && LocalApps.isEnabled(this)) {
-                    returningFromApps = BrowserAppsActivity.open(this)
-                    if (!returningFromApps) showFeedback(R.string.browser_apps_unavailable)
+                    if (!BrowserAppsActivity.open(this)) showFeedback(R.string.browser_apps_unavailable)
                 }
             },
             onBrowser = { if (!ControlExports.browserBusy) openBrowser() },
@@ -641,12 +652,14 @@ class PhoneActivity : Activity() {
         }
         if (screen == Screen.SETTINGS) {
             if (settingsPage != null) {
-                openSettingsPage(null)
+                openSettingsPage(if (settingsPage == SettingsPage.EXTENSION) SettingsPage.BROWSER else null)
                 return true
             }
             return leaveSettings(if (firstConnectionSetup) Screen.ONBOARDING else Screen.HOME)
         }
-        else if (browser?.goBack() != true) showScreen(Screen.HOME)
+        else if (browser?.goBack() != true) {
+            if (browserShortcut) finish() else showScreen(Screen.HOME)
+        }
         return true
     }
 
@@ -1235,7 +1248,8 @@ class PhoneActivity : Activity() {
     private fun openSettingsPage(next: SettingsPage?) {
         if (screen != Screen.SETTINGS || firstConnectionSetup || next == settingsPage) return
         val previous = settingsPage
-        if (next != null) settingsScrollY = controlsScroll.scrollY
+        if (previous == null) settingsScrollY = controlsScroll.scrollY
+        if (next == SettingsPage.EXTENSION) browserScrollY = controlsScroll.scrollY
         retireRouteBack()
         dismissFeedback()
         dismissTunnelKeyboard()
@@ -1246,7 +1260,13 @@ class PhoneActivity : Activity() {
         render()
         controlsScroll.post {
             if (screen == Screen.SETTINGS && settingsPage == next) {
-                controlsScroll.scrollTo(0, if (next == null) settingsScrollY else 0)
+                val returningToBrowser = previous == SettingsPage.EXTENSION && next == SettingsPage.BROWSER
+                controlsScroll.scrollTo(0, when {
+                    next == null -> settingsScrollY
+                    returningToBrowser -> browserScrollY
+                    else -> 0
+                })
+                if (returningToBrowser && !controlsScroll.isInTouchMode) manageScripts.requestFocus()
                 if (next == null && previous != null && !controlsScroll.isInTouchMode) pageLinks[previous]?.view?.requestFocus()
             }
         }
@@ -1256,8 +1276,11 @@ class PhoneActivity : Activity() {
         appsRepositorySettings.close()
         pageLinks.values.forEach { it.close() }
         manageScripts.close()
+        pinBrowser.close()
+        searchChoice.close()
+        filterInterval.close()
         appPermissions.close()
-        pullScripts.close()
+        removeManagerView()
     }
 
     private fun buildAccessSettings(theme: View): View {
@@ -1267,11 +1290,13 @@ class PhoneActivity : Activity() {
         for (page in SettingsPage.entries) {
             val title = style.reverbTheme.paragraph(this, getString(page.title),
                 style.appearance.toolbars.centeredTitleRole).apply { isAccessibilityHeading = true }
-            val back = style.toolbarIcon(R.drawable.rc_back, getString(R.string.rc_settings_title)) { backWithinRc() }
+            val parentTitle = if (page == SettingsPage.EXTENSION) SettingsPage.BROWSER.title else R.string.rc_settings_title
+            val back = style.toolbarIcon(R.drawable.rc_back, getString(parentTitle)) { backWithinRc() }
             val header = ReverbTitledTopBarLayout(this, style.textDensity.density, style.reverbTheme.palette,
                 back, title, View(this).apply { visibility = View.INVISIBLE })
             pageHeaders[page] = header
             settingsHeaderHost.addView(header, -1, -2)
+            if (page == SettingsPage.EXTENSION) continue
             pageLinks[page] = settingsAction(style, page.title, page.icon) {
                 if (accessActionAvailable()) openSettingsPage(page)
             }
@@ -1297,18 +1322,38 @@ class PhoneActivity : Activity() {
             browserChoices[row] = read
             return row
         }
-        fun refreshScripts() {
-            if (!isDestroyed && !isFinishing) browser?.refreshUserscripts()
-        }
         manageScripts = settingsAction(style, R.string.control_userscripts, R.drawable.rc_material_language) {
-            if (accessActionAvailable() && !ControlExports.browserBusy) scriptManager.show(null, ::refreshScripts)
+            if (accessActionAvailable() && !ControlExports.browserBusy) openSettingsPage(SettingsPage.EXTENSION)
         }
+        pinBrowser = settingsAction(style, R.string.browser_pin_shortcut, R.drawable.rc_material_add) {
+            if (accessActionAvailable()) {
+                val launch = Intent(this, PhoneActivity::class.java).setAction(OPEN_BROWSER)
+                    .setData(android.net.Uri.parse("control://browser"))
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_DOCUMENT)
+                if (!app.smallthingz.injector.pinControlShortcut(this, "browser", getString(R.string.rc_open_browser),
+                        R.drawable.rc_browser, launch, style.colors.primary, style.colors.onPrimary)) {
+                    showFeedback(R.string.browser_pin_unavailable)
+                }
+            }
+        }
+        val preferences = browserContentPreferences(this)
+        fun currentBrowserSettings() = readCommittedBrowserContentPreferences(this, preferences)
+        searchChoice = searchDropdown(this, style, { currentBrowserSettings().searchEngine }) { engine ->
+            if (settingsInputsAvailable() && !ControlExports.browserBusy) {
+                preferences.edit().putBrowserContentSettings(currentBrowserSettings().copy(searchEngine = engine)).apply()
+                browser?.refreshContentPreferences()
+            }
+        }
+        filterInterval = BrowserDropdown(this, style, getString(R.string.browser_filter_interval),
+            listOf(6, 12, 24, 72, 168), { BrowserFilters.intervalHours(this) },
+            { if (it < 24) "${it}h" else "${it / 24}d" }) { BrowserFilters.setIntervalHours(this, it) }
         section(SettingsPage.BROWSER,
+            searchChoice.row,
             preference(R.string.browser_block_ads, { it.blockAds }) { copy(blockAds = it) },
             preference(R.string.browser_automatic_popups, { it.blockPopups }) { copy(blockPopups = it) },
             preference(R.string.browser_third_party_cookies, { it.disableThirdPartyCookies }) { copy(disableThirdPartyCookies = it) },
             preference(R.string.browser_javascript, { it.javaScript }) { copy(javaScript = it) },
-            manageScripts.view)
+            filterInterval.row, manageScripts.view, pinBrowser.view)
         appPermissions = settingsAction(style, R.string.browser_permissions, R.drawable.rc_material_lock) {
             if (accessActionAvailable() && LocalApps.isEnabled(this)) {
                 openPermissionSettings(Intent(this, PermissionsActivity::class.java)
@@ -1316,11 +1361,41 @@ class PhoneActivity : Activity() {
             }
         }
         section(SettingsPage.APPS, localAppsChoice, appPermissions.view)
-        pullScripts = settingsAction(style, R.string.control_pull_scripts, R.drawable.rc_material_file_download) {
-            if (accessActionAvailable() && !ControlExports.browserBusy) scriptManager.pull(::refreshScripts)
-        }
-        section(SettingsPage.SYNC, appsRepositorySettings.view, pullScripts.view)
+        syncBody = column().apply { accessibilityPaneTitle = getString(SettingsPage.SYNC.title) }
+        pageBodies[SettingsPage.SYNC] = syncBody
         return content
+    }
+
+    private fun refreshScripts() {
+        if (!isDestroyed && !isFinishing) browser?.refreshUserscripts()
+    }
+
+    private fun removeManagerView() {
+        managerView?.let { screenContent.removeView(it) }
+        managerView = null
+    }
+
+    private fun renderScriptSettings(page: SettingsPage?) {
+        if (page == SettingsPage.EXTENSION) {
+            if (managerView == null) {
+                managerView = scriptManager.managerView(null, ::refreshScripts).also {
+                    it.accessibilityPaneTitle = getString(SettingsPage.EXTENSION.title)
+                    screenContent.addView(it, FrameLayout.LayoutParams(-1, -1))
+                }
+            }
+        } else removeManagerView()
+        if (page == SettingsPage.SYNC) {
+            if (syncBody.childCount == 0) {
+                syncBody.addView(style.sectionLabel(R.string.control_userscripts, topInset = false))
+                syncBody.addView(scriptManager.syncView(::refreshScripts))
+                syncBody.addView(style.sectionLabel(R.string.apps_repository_title))
+                syncBody.addView(appsRepositorySettings.view)
+            }
+            appsRepositorySettings.bind()
+        } else if (syncBody.childCount > 0) {
+            appsRepositorySettings.close()
+            syncBody.removeAllViews()
+        }
     }
 
     private fun refreshImportedSettings() {
@@ -2530,15 +2605,17 @@ class PhoneActivity : Activity() {
             browserChoices.forEach { (row, read) -> style.bindToggle(row, read(preferences), canEditBrowser) }
             pageLinks.values.forEach { it.view.isEnabled = settingsInputsAvailable() }
             manageScripts.view.isEnabled = canEditBrowser
-            pullScripts.view.isEnabled = canEditBrowser
+            pinBrowser.view.isEnabled = canEditBrowser && builtInBrowserAvailable()
+            searchChoice.row.isEnabled = canEditBrowser
+            filterInterval.row.isEnabled = canEditBrowser && preferences.blockAds
             style.bindToggle(localAppsChoice, appsEnabled, settingsInputsAvailable())
             appPermissions.view.isEnabled = appsEnabled && settingsInputsAvailable()
-            appsRepositorySettings.bind()
         }
+        renderScriptSettings(if (inSettings) settingsPage else null)
         onboarding.visibility = visible(inOnboarding)
         browserHost.visibility = visible(inBrowser)
         val browserPrompt = inBrowser && debugConfirmation
-        controlsScroll.visibility = visible((!inBrowser && !inOnboarding && !showTranscript) || browserPrompt)
+        controlsScroll.visibility = visible((!inBrowser && !inOnboarding && !showTranscript && managerView == null) || browserPrompt)
         commandTranscript.setShown(showTranscript)
         controlsScroll.showBrowserDisclosure(browserPrompt)
         setup.visibility = visible(inHome && !showTranscript)
@@ -3083,16 +3160,13 @@ class PhoneActivity : Activity() {
         ControlExports.markBrowserStarted()
         val view = browser ?: PhoneBrowserView(
             this, style, closedBrowserTab,
-            onLastTabClosed = {
-                showScreen(Screen.HOME)
-                closeBrowser()
-            },
             onTabClosed = ::showTabUndo,
             onReopenClosedTab = ::reopenClosedTab,
             dismissTabUndo = ::hideTabUndo,
             onTabCountChanged = ::render,
         ).also {
             browser = it
+            if (browserShortcut) it.onLastBlankBack = { finish() }
             val owner = it
             it.onFeedback = { message ->
                 if (browser === owner && screen == Screen.BROWSER && !isFinishing && !isDestroyed) showFeedback(message)
@@ -3210,11 +3284,6 @@ class PhoneActivity : Activity() {
             retireRouteBack()
         }
         super.onWindowFocusChanged(hasFocus)
-        if (hasFocus && returningFromApps) {
-            returningFromApps = false
-            screenFrame.transitionTo("APPS")
-            screenFrame.transitionTo(screen.name)
-        }
         if (!hasFocus && ::execution.isInitialized) refreshIntegrationApproval()
         if (hasFocus && ::execution.isInitialized && foreground && !isDestroyed) {
             reconcileNotificationPermission()
@@ -3383,6 +3452,11 @@ class PhoneActivity : Activity() {
             pairing?.integrationNotificationChanged()
         }
         foreground = true
+        if (phoneActionUnlocked() && !firstConnectionSetup && ::appsRepositorySettings.isInitialized) {
+            appsRepositorySettings.onResume()
+            scriptManager.onResume(::refreshScripts)
+            BrowserFilters.start(applicationContext)
+        }
         protectWhilePaused = false
         reconcileNotificationPermission()
         bindFeedback()
@@ -3516,6 +3590,7 @@ class PhoneActivity : Activity() {
     }
 
     internal companion object {
+        const val OPEN_BROWSER = "app.smallthingz.control.OPEN_BROWSER"
         private const val REVIEW_ARRIVAL = "integration_review_arrival"
         private const val REVIEW_TICKET = "integration_review_arrival_ticket"
         const val TERMUX_PERMISSION_REQUEST = 11

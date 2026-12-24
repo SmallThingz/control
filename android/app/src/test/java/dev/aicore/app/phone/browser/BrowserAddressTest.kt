@@ -30,8 +30,9 @@ class BrowserAddressTest {
     }
 
     @Test fun localOmniboxSearchesTextAndKeepsValidAddresses() {
-        assertEquals("https://duckduckgo.com/?q=weather", BrowserAddress.fromOmnibox("weather"))
-        assertEquals("https://duckduckgo.com/?q=coffee+%26+tea", BrowserAddress.fromOmnibox(" coffee & tea "))
+        assertEquals("https://duckduckgo.com/?q=weather", BrowserAddress.fromOmnibox("weather", BrowserSearchEngine.DUCKDUCKGO))
+        assertEquals("https://search.brave.com/search?q=weather", BrowserAddress.fromOmnibox("weather"))
+        assertEquals("https://search.brave.com/search?q=coffee+%26+tea", BrowserAddress.fromOmnibox(" coffee & tea "))
         assertEquals("https://example.org/guide", BrowserAddress.fromOmnibox("example.org/guide"))
         assertEquals("https://localhost:8443", BrowserAddress.fromOmnibox("localhost:8443"))
         assertEquals("https://[::1]:8443/", BrowserAddress.fromOmnibox("[::1]:8443/"))
@@ -209,6 +210,39 @@ class BrowserAddressTest {
         assertNull(rules.matchingDomain("ads.example..", isMainFrame = false))
         assertNull(rules.matchingDomain("example", isMainFrame = false))
         assertNull(rules.matchingDomain(null, isMainFrame = false))
+    }
+
+    @Test fun blocksPageInitiatedAdDocumentsWhileAllowingDirectNavigation() {
+        val rules = BrowserAdRules()
+        for (host in listOf("ad.doubleclick.net", "POPADS.NET.", "cdn.onclickads.net", "syndication.realsrv.com")) {
+            assertNull(rules.matchingDomain(host, isMainFrame = true))
+            assertTrue(rules.matchingDomain(host, isMainFrame = true, pageInitiated = true) != null)
+            assertTrue(rules.matchingDomain(host, isMainFrame = false) != null)
+        }
+        for (host in listOf("ads.example.org", "popads.net.example.org", "notpopads.net", "www.google.com")) {
+            assertNull(rules.matchingDomain(host, isMainFrame = true, pageInitiated = true))
+            assertNull(rules.matchingDomain(host, isMainFrame = false))
+        }
+    }
+
+    @Test fun targetsPopunderSitesWithoutMatchingUnrelatedNames() {
+        val rules = BrowserAdRules()
+        for (host in listOf("moviesmod.com", "www.moviesmod.fit", "moviesmod1.co.in", "DriveSeed.org.")) {
+            assertTrue(host, rules.suppressPageWindows(host))
+        }
+        for (host in listOf("notmoviesmod.com", "moviesmod.com.example.org", "fakedriveseed.net", "example.com")) {
+            assertFalse(host, rules.suppressPageWindows(host))
+        }
+        assertFalse(rules.suppressPageWindows(null))
+    }
+
+    @Test fun classifiesRequestsUsingDestinationBeforePathAndAccept() {
+        val rules = BrowserAdRules()
+        assertEquals("subdocument", rules.resourceType("/widget.js", mapOf("sec-fetch-dest" to "iframe")))
+        assertEquals("xmlhttprequest", rules.resourceType("/images.jpg", mapOf("Sec-Fetch-Dest" to "empty")))
+        assertEquals("script", rules.resourceType("/test.MJS", emptyMap()))
+        assertEquals("image", rules.resourceType("/proxy", mapOf("accept" to "image/webp,*/*")))
+        assertEquals("other", rules.resourceType(null, emptyMap()))
     }
 
     @Test fun sharedOriginOmitsPageDataAndRetainsOriginBoundaries() {

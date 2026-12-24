@@ -6,7 +6,7 @@ internal data class BrowserContentSettings(
     val blockPopups: Boolean = true,
     val blockAds: Boolean = true,
     val allowCookies: Boolean = true,
-    val searchEngine: BrowserSearchEngine = BrowserSearchEngine.DUCKDUCKGO,
+    val searchEngine: BrowserSearchEngine = BrowserSearchEngine.BRAVE,
 ) {
     val acceptThirdPartyCookies: Boolean get() = !disableThirdPartyCookies
     val allowAutomaticWindows: Boolean get() = javaScript && !blockPopups
@@ -43,7 +43,7 @@ internal data class BrowserContentSettings(
                 blockAds = getBoolean(ADS, true),
                 allowCookies = getBoolean(COOKIES, true),
                 searchEngine = BrowserSearchEngine.entries.firstOrNull { it.name == storedSearchEngine }
-                    ?: BrowserSearchEngine.DUCKDUCKGO,
+                    ?: BrowserSearchEngine.BRAVE,
             )
         }
     }

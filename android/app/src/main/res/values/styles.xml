@@ -2,6 +2,9 @@
     <style name="Theme.RC" parent="ReverbHostTheme">
         <item name="android:windowActionModeOverlay">true</item>
     </style>
+    <style name="Theme.RC.Apps" parent="Theme.RC">
+        <item name="android:windowDisablePreview">true</item>
+    </style>
     <!-- Only the phone window exposes the Home dock's gutters and rounded top cutouts. -->
     <style name="Theme.RC.Phone" parent="ReverbCutoutHostTheme">
         <item name="android:windowActionModeOverlay">true</item>

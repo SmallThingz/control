@@ -45,11 +45,16 @@ abstract class VerifyReleaseTunnelApk : DefaultTask() {
             "assets/openai-tunnel-NOTICE.txt",
             "assets/cloudflared-LICENSE.txt",
             "assets/cloudflared-THIRD-PARTY-NOTICES.txt",
+            "assets/extension-manager/manager.html",
+            "assets/extension-manager/manager.js",
+            "assets/extension-manager/android-manager.js",
+            "assets/extension-manager/editor.js",
+            "assets/extension-manager/vendor/editor/bundle.js",
         )
         for (apk in apks) {
             ZipFile(apk).use { archive ->
                 val missing = required.filter { (archive.getEntry(it)?.size ?: 0) <= 0 }
-                check(missing.isEmpty()) { "${apk.name} is missing Android tunnel files: ${missing.joinToString()}." }
+                check(missing.isEmpty()) { "${apk.name} is missing required Android files: ${missing.joinToString()}." }
                 check(archive.getEntry("assets/control-mcp") == null &&
                     archive.getEntry("assets/control-chatgpt-tunnel") == null) {
                     "${apk.name} contains a private credential asset."
@@ -238,7 +243,52 @@ val buildPhoneBridge = tasks.register<BuildPhoneBridgeTask>("buildPhoneBridge") 
     commandLine("sh", crate.file("build-android.sh").asFile.absolutePath,
         destination.get().asFile.absolutePath, ndk.get().asFile.absolutePath)
 }
+// Reuse the extension's exact manager and pinned CodeMirror bundle. Keep browser-only
+// dependencies out of the APK and generated JavaScript out of the source tree.
+val managerVendor = layout.buildDirectory.dir("generated/manager-vendor")
+val buildManagerEditor = tasks.register<Exec>("buildManagerEditor") {
+    workingDir(rootProject.file(".."))
+    inputs.files(listOf("package.json", "bun.lock", "extension/editor.js",
+        "extension/build-tools/build-vendor.mjs", "extension/build-tools/transpiler-entry.js")
+        .map { rootProject.file("../" + it) })
+    outputs.dir(managerVendor)
+    environment("CONTROL_KOKORO", "0")
+    commandLine("bun", "extension/build-tools/build-vendor.mjs", managerVendor.get().asFile.absolutePath)
+}
+
+abstract class PackageManagerAssets : Sync() {
+    @get:OutputDirectory abstract val assetsDirectory: DirectoryProperty
+}
+val packageManagerAssets = tasks.register<PackageManagerAssets>("packageManagerAssets") {
+    dependsOn(buildManagerEditor)
+    assetsDirectory.set(layout.buildDirectory.dir("generated/manager-assets"))
+    into(assetsDirectory)
+    into("extension-manager") {
+        from(rootProject.file("../extension")) {
+            include("manager.html", "manager.js", "manager.css", "manager-rail-motion.css", "icon.svg",
+                "bridge-ui.css", "platform.js", "platform.css", "editor.css", "storage-inspector.js",
+                "storage-inspector.css", "backup-zip.js", "userscript-format.js", "userscript-ui.css",
+                "userscript-ui-host.js")
+            filteringCharset = "UTF-8"
+            filesMatching("manager.html") {
+                filter { line: String -> line.replace("icon32.png", "icon.svg")
+                    .replace("</head>", """<link rel="stylesheet" href="android-manager.css"><script src="android-manager.js"></script></head>""") }
+            }
+            // Both extension import layouts use the Android read-only editor facade.
+            filesMatching("manager.js") {
+                filter { line: String -> line.replace("from './vendor/editor/index.js'", "from './editor.js'")
+                    .replace("'helpers.ts'", "'helpers.js'") }
+            }
+        }
+        from(managerVendor.map { it.dir("editor") }) {
+            into("vendor/editor")
+            include("index.js", "LICENSES.txt")
+            rename("index.js", "bundle.js")
+        }
+    }
+}
 androidComponents.onVariants(androidComponents.selector().all()) { variant ->
+    variant.sources.assets?.addGeneratedSourceDirectory(packageManagerAssets) { it.assetsDirectory }
     variant.sources.jniLibs?.addGeneratedSourceDirectory(buildPhoneBridge) { it.jniDirectory }
 }
 

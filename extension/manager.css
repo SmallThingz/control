@@ -170,10 +170,11 @@ dialog p { margin: 7px 0 10px; color: var(--muted); overflow-wrap: anywhere; }
 #unload-state:empty{display:none}
 
 @media(max-width:360px){.script-settings{padding:12px;gap:14px}.script-settings-fields{grid-template-columns:minmax(0,1fr)}.script-settings-fields>*{min-width:0}.workspace-top{flex-wrap:wrap}.workspace-top button,.workspace-top summary{max-width:100%}}
-#sync-dialog { width:min(28rem,90vw); }
-#sync-form, #sync-data:not([hidden]) { display:grid; gap:1rem; }
-#sync-form label:not(.checkbox) { display:grid; gap:.4rem; }
-#sync-form .checkbox:not([hidden]) { display:flex; align-items:baseline; gap:.6rem; }
-#sync-warning[hidden], #sync-data[hidden] { display:none; }
-#sync-status:empty { display:none; }
-#sync-warning { font-weight:600; }
+#sync-form, #sync-data:not([hidden]) { display: grid; gap: 10px; }
+#sync-form { padding: 0 7px 14px; }
+#sync-form .record { padding-inline: 0; }
+#sync-form .checkbox:not([hidden]) { display: flex; align-items: center; gap: 8px; }
+#sync-form .sync-fields { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit,minmax(min(100%,14rem),1fr)); }
+#sync-form input:not([type=checkbox]) { margin: 0; width: 100%; min-width: 0; height: 34px; padding: 5px 8px; }
+#sync-warning { font-weight: 600; }
+#sync-status { margin: 0; overflow-wrap: anywhere; }

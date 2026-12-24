@@ -414,6 +414,7 @@
     <string name="apps_repository_github_cli">GitHub CLIのアカウントを使用</string>
     <string name="apps_repository_select">リポジトリを選択</string>
     <string name="apps_repository_create">GitHubにプライベートリポジトリを作成</string>
+    <string name="apps_repository_auto">アプリを自動更新</string>
     <string name="apps_repository_update">チェックアウトを更新</string>
     <string name="apps_repository_preview">プレビュー</string>
     <string name="apps_repository_native_source_invalid">ネイティブアプリのソースが不完全か無効です。plugin.jsonを確認し、必要なフックとアセットがすべてGitで追跡されていることを確認してください。生成対象として宣言したペイロードがあれば、プレビューの前にビルドしてください。</string>
@@ -428,10 +429,9 @@
     <string name="browser_apps_native_sources">ネイティブアプリのソース</string>
     <string name="browser_apps_native_import">ネイティブアプリをインポート · %1$s</string>
     <string name="browser_apps_native_import_failed">ネイティブアプリをインポートできませんでした。ソースを確認し、もう一度プレビューしてから再試行してください。インストール済みのアプリは変更されていません。</string>
-    <string name="apps_repository_help">個人用リポジトリを1つ使用します。GitHubのcontrol-scriptsを使用する場合は、URLを空欄にしてください。GitHub CLIは、ghでログインしたアカウントか、環境変数で指定したトークンを使用します。他のGitプロバイダーでは、設定済みのSSHまたはHTTPS認証を使用します。プレビューでは、Gitで追跡されているか、git addで追加済みのアプリのソースをコピーします。「ホーム」→「アプリ」から開けます。</string>
     <string name="apps_repository_invalid_input">連携アカウントと、HTTPSまたはSSHのリポジトリURLを入力してください。トークンはGitの認証情報ヘルパーに保存してください。</string>
     <string name="apps_repository_invalid_config">アプリのリポジトリの選択内容を読み取れませんでした。ファイルツールでapps-repository.propertiesを確認してください。</string>
-    <string name="apps_repository_selected">アプリのリポジトリを選択しました。チェックアウト先のパスは「アプリのリポジトリ」設定で確認できます。</string>
+    <string name="apps_repository_selected">アプリのリポジトリを選択しました</string>
     <string name="apps_repository_preview_ready">「ホーム」→「アプリ」でプレビューを開けます。既存のローカルアプリフォルダーが優先されます。</string>
     <string name="apps_repository_termux_setup">TermuxにGitとcoreutilsをインストールし、外部からのコマンド実行を有効にして、ControlにTermuxへのアクセスを許可してください。GitHub CLIを使用する場合は、ghもインストールしてください。その後、再試行してください。</string>
     <string name="apps_repository_github_login">Termuxでgh auth loginを実行し、連携アカウントにログインしてください。トークンを使用する場合は、--with-tokenオプションを指定してください。その後、再試行してください。「GitHub CLIのアカウントを使用」をオフにすると、別のGit認証方法を使えます。</string>
@@ -613,7 +613,6 @@
     <string name="rc_settings_discard_warning">未保存の変更があります。変更を破棄して終了するには、もう一度「戻る」を押してください。</string>
     <string name="rc_settings_discard_later_warning">未保存の変更があります。変更を破棄して終了するには、もう一度「%1$s」を押してください。</string>
     <string name="rc_tunnel_read_failed_retained">保存済みのトンネル認証情報を読み取れませんでした。保留中の変更は保持されています。別のアプリに切り替えてから戻ると再試行できます。</string>
-    <string name="rc_settings_credentials_manual_inputs">手動で入力</string>
     <string name="rc_settings_credentials_generate">Controlで生成</string>
     <string name="rc_settings_credentials_read_only">読み取り専用</string>
     <string name="rc_settings_request_notification_access">リクエスト通知</string>

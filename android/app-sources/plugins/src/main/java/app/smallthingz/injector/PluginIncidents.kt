@@ -161,6 +161,10 @@ internal fun pluginIncidentVisible(incident: PluginIncident): Boolean =
     !incident.expectedUpdateRestored && !(incident.pluginId == MIUI_RETENTION_ID && incident.status == "fail" &&
         incident.message == LEGACY_REFRESH_BLOCKED && incident.log.isEmpty())
 
+/** Read from the Apps process without creating a second runtime or mutating receipts. */
+fun hasStoredIncidentAlert(context: Context): Boolean =
+    hasUnacknowledgedPluginIncidents(readStoredPluginIncidents(context))
+
 internal fun hasUnacknowledgedPluginIncidents(rows: List<PluginIncident>): Boolean =
     rows.any { pluginIncidentVisible(it) && !it.acknowledged }
 

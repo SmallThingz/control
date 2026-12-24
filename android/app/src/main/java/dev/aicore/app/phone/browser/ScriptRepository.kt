@@ -2,6 +2,13 @@ package dev.aicore.app.phone.browser
 
 import android.content.Context
 import android.util.AtomicFile
+import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyProperties
+import java.security.KeyStore
+import javax.crypto.Cipher
+import javax.crypto.KeyGenerator
+import javax.crypto.SecretKey
+import javax.crypto.spec.GCMParameterSpec
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -12,7 +19,7 @@ import java.security.MessageDigest
 import java.util.Base64
 
 /** A synced package stays separate from local scripts and per-device overrides. */
-internal class ScriptRepository(context: Context) {
+internal class ScriptRepository(private val context: Context) {
     private val file = AtomicFile(File(context.filesDir, "script-sync.json"))
     val preferences = context.getSharedPreferences("script-repository", Context.MODE_PRIVATE)
     private val storage = context.getSharedPreferences("browser-userscript-data", Context.MODE_PRIVATE)
@@ -28,10 +35,19 @@ internal class ScriptRepository(context: Context) {
         entries()[id] === script
     }.getOrDefault(false)
 
-    fun sync(repo: String, dataRepo: String?, token: String): Int {
+    fun sync(repo: String, dataRepo: String?, token: String): Int =
+        checkNotNull(importRemote(repo, dataRepo, token, false))
+
+    fun refresh(repo: String, dataRepo: String?, token: String): Boolean =
+        importRemote(repo, dataRepo, token, true) != null
+
+    private fun importRemote(repo: String, dataRepo: String?, token: String, background: Boolean): Int? {
         val source = ScriptRemote.parse(repo)
         val destination = dataRepo?.let { ScriptRemote.parse(it) }
         val (catalog, data) = source.pull(destination, token)
+        val sameProfile = preferences.getString("repo", null) == repo &&
+            preferences.getString("lastDataRepo", null) == dataRepo
+        val incremental = background && sameProfile && file.baseFile.exists()
         val previous = synchronized(lock) {
             val previousRepo = preferences.getString("repo", null)
             if (data == null && file.baseFile.exists() && previousRepo != null &&
@@ -40,13 +56,18 @@ internal class ScriptRepository(context: Context) {
             } else null
         }
         mergeSettings(catalog, data, previous)
+        val catalogHash = fingerprint(catalog)
+        val dataHash = data?.getJSONObject("storage")?.let { fingerprint(it) }
+        // Local storage may have changed since the last pull. Never replay unchanged remote data.
+        val importData = data != null && (!incremental || preferences.getString("dataHash", null) != dataHash)
+        if (incremental && !importData && preferences.getString("catalogHash", null) == catalogHash) return null
         val scripts = decode(catalog)
         val owners = scripts.values.flatMap { script ->
             val ids = script.getJSONObject("storageIds")
             ids.keys().asSequence().map { ids.getString(it) }.toList()
         }.toSet()
         val updates = mutableMapOf<String, JSONObject>()
-        val rows = data?.getJSONObject("storage")?.getJSONArray("entries") ?: JSONArray()
+        val rows = if (importData) checkNotNull(data).getJSONObject("storage").getJSONArray("entries") else JSONArray()
         repeat(rows.length()) { index ->
             val row = rows.getJSONObject(index)
             val id = row.getString("id")
@@ -72,14 +93,24 @@ internal class ScriptRepository(context: Context) {
             if (updates.isNotEmpty()) check(storage.edit().apply {
                 updates.forEach { (id, rows) -> putString(id, rows.toString()) }
             }.commit())
-            preferences.edit().putString("repo",repo).apply {
-                if (dataRepo != null) putString("dataRepo", dataRepo)
-            }.apply()
+            if (!sameProfile && !background) {
+                val auto = ScriptAutoSync(context)
+                if (auto.active) auto.disable()
+            }
+            preferences.edit().putString("repo",repo)
+                .putString("lastDataRepo", dataRepo)
+                .putString("catalogHash", catalogHash)
+                .putString("dataHash", dataHash)
+                .apply { if (dataRepo != null) putString("dataRepo", dataRepo) }
+                .apply()
         }
         return scripts.size
     }
 
     companion object {
+        private fun fingerprint(value: JSONObject): String = Base64.getEncoder().encodeToString(
+            MessageDigest.getInstance("SHA-256").digest(value.toString().toByteArray()))
+
         private val lock = Any()
         private var cache: Pair<Long, Map<String, JSONObject>>? = null
 
@@ -252,6 +283,81 @@ internal data class ScriptRemote private constructor(private val host: String, p
             require(parts.none { it.isEmpty() || it == "." || it == ".." } &&
                 (host == "gitlab.com" || parts.size == 2)) { "Invalid repository path." }
             return ScriptRemote(host, if (host == "github.com") project.lowercase() else project)
+        }
+    }
+}
+
+/** Run on BrowserUserscripts' serial worker. Only an explicit configure creates the profile. */
+internal class ScriptAutoSync(private val context: Context) {
+    private val profile = AtomicFile(File(context.noBackupFilesDir, "userscript-pull"))
+    val active: Boolean get() = profile.baseFile.exists()
+
+    fun configure(repo: String, dataRepo: String?, token: String): Int {
+        val name = repo.trim()
+        val data = dataRepo?.trim()?.ifEmpty { name }
+        val credentials = JSONObject().put("repo", name).put("dataRepo", data).put("token", token)
+        val count = ScriptRepository(context).sync(name, data, token)
+        val bytes = seal(credentials, key(create = true))
+        val stream = profile.startWrite()
+        try {
+            stream.write(bytes)
+            profile.finishWrite(stream)
+        } catch (failure: Throwable) {
+            profile.failWrite(stream)
+            throw failure
+        }
+        return count
+    }
+
+    fun disable() {
+        profile.delete()
+        keyStore().deleteEntry(ALIAS)
+        check(!active) { "Could not remove automatic sync profile." }
+    }
+
+    fun refresh(): Boolean {
+        if (!active) return false
+        val now = System.currentTimeMillis()
+        if (!due(profile.baseFile.lastModified(), now)) return false
+        // Throttle failed network attempts as well as successful ones across app launches.
+        profile.baseFile.setLastModified(now)
+        val settings = open(profile.readFully(), key(create = false))
+        return ScriptRepository(context).refresh(settings.getString("repo"),
+            if (settings.isNull("dataRepo")) null else settings.getString("dataRepo"),
+            settings.getString("token"))
+    }
+
+    private fun keyStore() = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+
+    private fun key(create: Boolean): SecretKey {
+        (keyStore().getKey(ALIAS, null) as? SecretKey)?.let { return it }
+        check(create) { "Automatic sync key unavailable. Reconfigure sync." }
+        return KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore").apply {
+            init(KeyGenParameterSpec.Builder(ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
+                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                .setKeySize(256).build())
+        }.generateKey()
+    }
+
+    companion object {
+        private const val ALIAS = "control.userscripts.pull.v1"
+        private const val TRANSFORM = "AES/GCM/NoPadding"
+
+        fun due(last: Long, now: Long) = now < last || now - last >= 15 * 60_000L
+
+        fun seal(settings: JSONObject, key: SecretKey): ByteArray {
+            val cipher = Cipher.getInstance(TRANSFORM)
+            cipher.init(Cipher.ENCRYPT_MODE, key)
+            check(cipher.iv.size == 12)
+            return cipher.iv + cipher.doFinal(settings.toString().toByteArray())
+        }
+
+        fun open(bytes: ByteArray, key: SecretKey): JSONObject {
+            require(bytes.size >= 28) { "Invalid automatic sync profile." }
+            val cipher = Cipher.getInstance(TRANSFORM)
+            cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(128, bytes, 0, 12))
+            return JSONObject(String(cipher.doFinal(bytes, 12, bytes.size - 12), Charsets.UTF_8))
         }
     }
 }

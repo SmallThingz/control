@@ -58,7 +58,15 @@ function fixture({isPrivate=()=>true,unchanged=false,identity=repositoryId,branc
   assert.deepEqual(body,{sha:'commit',force:false});
   return respond({});
  });
+ const state={},scheduled=new Set();
+ const session={
+  async get(key){return {[key]:structuredClone(state[key])};},
+  async set(row){Object.assign(state,structuredClone(row));},
+  async remove(key){delete state[key];}
+ };
+ const alarms={async create(name){scheduled.add(name);},async clear(name){scheduled.delete(name);}};
  const manager=createBridgePlatform({
+  session,alarms,
   admit:async()=>{},managed:{
    syncRecords:async()=>[scriptRecords,false],scopedOwners:async()=>owners
   },
@@ -68,10 +76,10 @@ function fixture({isPrivate=()=>true,unchanged=false,identity=repositoryId,branc
    return stored;
   }}
  });
- const push=(args={},human=true)=>manager.dispatch({op:'git.push',args:{repo,token,...args}},{human});
+ const push=(args={},human=true)=>manager.dispatch({op:'git.enable',args:{repo,token,...args}},{human});
  const files=name=>Object.fromEntries(calls.filter(c=>c.name===name&&c.path==='/git/trees')
   .flatMap(c=>c.body.tree.map(row=>[row.path,JSON.parse(row.content)])));
- return {calls,push,files,githubRepository,scriptSnapshot,manager,reads:()=>storageReads};
+ return {calls,push,files,githubRepository,scriptSnapshot,manager,scheduled,state,reads:()=>storageReads};
 }
 
 {
@@ -134,6 +142,71 @@ for(const separate of [false,true]){
  assert.ok(!f.calls.some(c=>c.name===dataRepo&&c.body),'Private data was uploaded after the destination became public');
 }
 
+
+// Automatic sync keeps credentials in session storage and never exposes them
+// through manager status. IndexedDB changes alone require data consent.
+{
+ const f=fixture(),{git}=f.manager;
+ await assert.rejects(f.manager.dispatch({op:'git.status'}),/manager/);
+ await assert.rejects(f.manager.dispatch({op:'git.disable'}),/manager/);
+ await git.changed();
+ assert.equal(f.scheduled.size,0);
+ await f.push();
+ const status=await f.manager.dispatch({op:'git.status'},{human:true});
+ assert.equal(status.enabled,true);
+ assert.equal(status.repo,repo);
+ assert.doesNotMatch(JSON.stringify(status),forbidden);
+ await assert.rejects(f.push({dataRepo}),/Disable/);
+ await git.changed(true);
+ assert.equal(f.scheduled.size,0);
+ await git.changed();
+ await git.changed();
+ assert.equal(f.scheduled.size,1);
+ const before=f.calls.length;
+ await git.onAlarm({name:'unrelated'});
+ assert.equal(f.calls.length,before);
+ await git.onAlarm({name:'control.git.flush'});
+ assert.equal(f.scheduled.size,0);
+ assert.equal(f.calls.filter(c=>c.path==='/git/trees').length,2);
+ assert.equal(f.reads(),0);
+ await git.changed();
+ await f.manager.dispatch({op:'git.disable'},{human:true});
+ assert.equal(f.scheduled.size,0);
+ assert.deepEqual(f.state,{});
+ await git.onAlarm({name:'control.git.flush'});
+ assert.deepEqual(await git.status(),{enabled:false});
+}
+for(const change of ['public','identity','retry']){
+ let started=false;
+ const f=fixture({
+  identity:name=>started&&change==='identity'&&name===dataRepo?99:repositoryId(name),
+  isPrivate:name=>!(started&&change==='public'&&name===dataRepo),
+  fail:()=>started&&change==='retry'
+ });
+ await f.push({share:true,ack:true,dataRepo});
+ started=true;
+ await f.manager.git.changed(true);
+ assert.equal(f.scheduled.size,1);
+ await f.manager.git.onAlarm({name:'control.git.flush'});
+ assert.equal(f.reads(),1,'changed destination must not read storage');
+ assert.equal(f.calls.filter(c=>c.path==='/git/trees').length,2);
+ const status=await f.manager.git.status();
+ assert.match(status.error,/public|identity|409/);
+ assert.doesNotMatch(JSON.stringify(status),forbidden);
+ assert.equal(f.scheduled.size,change==='retry'?1:0);
+ await f.manager.git.disable();
+}
+{
+ const f=fixture({isPrivate:()=>false});
+ const args={share:true,ack:true,dataRepo};
+ const result=await f.push(args);
+ assert.deepEqual(f.state,{});
+ await f.push({...args,publicAck:result.warning});
+ await f.manager.git.changed(true);
+ await f.manager.git.onAlarm({name:'control.git.flush'});
+ assert.equal(f.reads(),2);
+ await f.manager.git.disable();
+}
 
 // The execution host owns platform identity, including inside isolated adapters.
 {

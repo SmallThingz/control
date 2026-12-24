@@ -37,8 +37,11 @@ internal object PersonalAppsGit {
         return AutoCloseable { observers.remove(changed) }
     }
 
+    @JvmOverloads
     fun run(context: Context, selection: PersonalAppsSelection, operation: PersonalAppsOperation,
+        sync: Boolean = false,
         finished: (Result<PersonalAppsSelection>) -> Unit): AutoCloseable {
+        require(!sync || operation == PersonalAppsOperation.UPDATE)
         val subscriber = AtomicReference<((Result<PersonalAppsSelection>) -> Unit)?>(finished)
         if (!running.compareAndSet(false, true)) {
             finished(Result.failure(PersonalAppsFailure("busy")))
@@ -47,7 +50,7 @@ internal object PersonalAppsGit {
         val app = context.applicationContext
         observers.toList().forEach { it() }
         worker.execute {
-            val result = runCatching { execute(app, selection, operation) }
+            val result = runCatching { execute(app, selection, operation, sync) }
             running.set(false)
             main.post {
                 subscriber.getAndSet(null)?.invoke(result)
@@ -58,7 +61,7 @@ internal object PersonalAppsGit {
     }
 
     private fun execute(context: Context, selection: PersonalAppsSelection,
-        operation: PersonalAppsOperation): PersonalAppsSelection {
+        operation: PersonalAppsOperation, sync: Boolean): PersonalAppsSelection {
         val repository = PersonalAppsRepository(context)
         val before = repository.read()
         if (operation in listOf(PersonalAppsOperation.UPDATE, PersonalAppsOperation.PREVIEW)) {
@@ -79,7 +82,7 @@ internal object PersonalAppsGit {
             val bin = home.removeSuffix("home") + "usr/bin"
             val script = context.resources.openRawResource(R.raw.personal_apps_git).bufferedReader().use { it.readText() }
             val command = ShellCommand("$bin/timeout", listOf("120", "$bin/bash", "-s", "--",
-                operation.argument, selection.remote, selection.account,
+                if (sync) "sync" else operation.argument, selection.remote, selection.account,
                 if (selection.githubCli) "github-cli" else "git", selection.checkout,
                 listener.localPort.toString(), proof, acknowledgement, before?.checkout.orEmpty()), home, stdin = script)
             main.post {
@@ -98,7 +101,7 @@ internal object PersonalAppsGit {
                 val checkout = input.line(4096)
                 require(checkout.startsWith(base) &&
                     Regex("[a-f0-9]{64}(?:-[0-9]+-[0-9]+)*").matches(checkout.removePrefix(base)))
-                val next = if (operation == PersonalAppsOperation.PREVIEW) {
+                val next = if (sync || operation == PersonalAppsOperation.PREVIEW) {
                     Files.createDirectories(repository.previews.toPath())
                     require(Files.isDirectory(repository.previews.toPath(), NOFOLLOW_LINKS))
                     val preview = Files.createTempDirectory(repository.previews.toPath(), ".receiving-").toFile()

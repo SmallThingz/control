@@ -8,19 +8,12 @@ import android.os.Looper
 import android.webkit.WebView
 import android.widget.LinearLayout
 import dev.aicore.app.phone.PhoneStyle
-import smallthingz.ui.components.NativeActionSheet
-import smallthingz.ui.components.NativeButtonRecipe
-import smallthingz.ui.components.NativeMaterialButtonView
-import smallthingz.ui.components.NativeMergedActionLayout
-import smallthingz.ui.components.NativeToggleRow
 import androidx.webkit.JavaScriptReplyProxy
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
-import dev.aicore.app.R
 import org.json.JSONArray
 import org.json.JSONObject
 import java.security.MessageDigest
-import java.util.UUID
 import java.util.WeakHashMap
 import java.util.concurrent.Executors
 
@@ -96,7 +89,7 @@ internal class BrowserUserscripts(private val context: Context, private val styl
             android.util.Log.e("ControlScripts", "Cannot read synced userscripts", it)
             emptyMap()
         }
-    private fun enabled(id: String, script: JSONObject) = prefs.getBoolean(id, script.getBoolean("enabled"))
+    private fun enabled(id: String, script: JSONObject) = prefs.getBoolean("autoRun", true) && prefs.getBoolean(id, script.getBoolean("enabled"))
 
     fun install(web: WebView) {
         if (!supported) return
@@ -174,66 +167,6 @@ internal class BrowserUserscripts(private val context: Context, private val styl
         }
     }
 
-    private var activeSheet: NativeActionSheet? = null
-    private var pulling = false
-    private var pullFinished: ((Result<Int>) -> Unit)? = null
-
-    private fun column() = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
-
-    // Give the shared ripple, paint and pointer layer the same measured surface.
-    // Merged actions wrap vertically when a pair cannot fit the available width.
-    private fun button(
-        label: String,
-        recipe: NativeButtonRecipe = style.appearance.buttons.neutralText,
-        action: () -> Unit,
-    ): NativeMaterialButtonView {
-        val height = maxOf(56, recipe.surface.minimumHeightDp, recipe.minimumTouchTargetDp)
-        val full = recipe.copy(surface = recipe.surface.copy(minimumHeightDp = height),
-            minimumTouchTargetDp = height)
-        return NativeMaterialButtonView(context, full, style.textDensity, style.fontResolver, onClick = action).apply {
-            filterTouchesWhenObscured = true
-            style.bindButton(this, enabled = true, primary = true, label = label)
-        }
-    }
-
-    private fun actions(vararg buttons: NativeMaterialButtonView) =
-        NativeMergedActionLayout(context, buttons.toList(), style.colors, 14f, true)
-
-    private fun sheet(
-        title: String,
-        content: (NativeActionSheet, LinearLayout) -> View,
-    ) {
-        if (!anchor.isAttachedToWindow) return
-        activeSheet?.dismiss()
-        pullFinished = null
-        lateinit var dialog: NativeActionSheet
-        dialog = style.informationalSheet(anchor, title) { dialog.dismiss() }
-        val body = column()
-        val choices = content(dialog, body)
-        val footer = if (choices is NativeMaterialButtonView) actions(choices) else choices
-        dialog.setContentWithPinnedActions(body, footer, emptyList(), emptyList())
-        dialog.setTitle(title)
-        androidx.core.view.ViewCompat.setAccessibilityPaneTitle(dialog.contentView, title)
-        val listener = object : View.OnAttachStateChangeListener {
-            override fun onViewAttachedToWindow(view: View) = Unit
-            override fun onViewDetachedFromWindow(view: View) = dialog.dismiss()
-        }
-        dialog.setOnDismissListener {
-            anchor.removeOnAttachStateChangeListener(listener)
-            if (activeSheet === dialog) {
-                activeSheet = null
-                pullFinished = null
-            }
-        }
-        activeSheet = dialog
-        anchor.addOnAttachStateChangeListener(listener)
-        try { dialog.show() } catch (_: android.view.WindowManager.BadTokenException) {
-            anchor.removeOnAttachStateChangeListener(listener)
-            activeSheet = null
-            dialog.dismiss()
-        }
-    }
-
     private fun field(value: String? = null) = style.input().apply {
         setSingleLine()
         isSaveEnabled = false
@@ -243,62 +176,100 @@ internal class BrowserUserscripts(private val context: Context, private val styl
         setText(value.orEmpty())
     }
 
-    private fun toggle(label: String, detail: String, checked: Boolean, change: (Boolean) -> Unit): NativeToggleRow {
-        lateinit var row: NativeToggleRow
-        row = style.toggle(style.text(label), style.text(detail, secondary = true)) { next ->
-            style.bindToggle(row, next)
-            change(next)
+    /** Only bundled files may execute in the manager. Never attach this bridge to a browsing tab. */
+    @android.annotation.SuppressLint("SetJavaScriptEnabled")
+    fun managerView(origin: String?, refresh: () -> Unit): WebView {
+        val web = WebView(context)
+        val backend = ExtensionManager(context)
+        val address = android.net.Uri.parse("https://control.invalid/manager.html").buildUpon()
+            .appendQueryParameter("view", "scripts")
+            .appendQueryParameter("theme", if (style.dark) "dark" else "light").apply {
+                if (origin != null) appendQueryParameter("origin", origin)
+            }.build()
+        web.background = style.background()
+        web.isVerticalScrollBarEnabled = false
+        web.isHorizontalScrollBarEnabled = false
+        web.settings.apply {
+            allowFileAccess = false
+            allowContentAccess = false
+            javaScriptEnabled = true
+            domStorageEnabled = true
+            blockNetworkLoads = true
+            cacheMode = android.webkit.WebSettings.LOAD_NO_CACHE
         }
-        style.bindToggle(row, checked)
-        return row
-    }
-
-    fun show(origin: String?, refresh: () -> Unit) {
-        sheet(context.getString(R.string.control_userscripts)) { dialog, body ->
-            if (!supported) {
-                body.addView(style.text("Update Android System WebView to run userscripts."))
-                return@sheet button(context.getString(android.R.string.ok)) { dialog.dismiss() }
+        web.webViewClient = object : android.webkit.WebViewClient() {
+            override fun shouldOverrideUrlLoading(view: WebView, request: android.webkit.WebResourceRequest) = true
+            override fun shouldInterceptRequest(view: WebView, request: android.webkit.WebResourceRequest): android.webkit.WebResourceResponse {
+                val uri = request.url
+                val path = uri.path.orEmpty().removePrefix("/")
+                fun blocked() = android.webkit.WebResourceResponse("text/plain", "UTF-8", 403, "Blocked",
+                    emptyMap(), java.io.ByteArrayInputStream(byteArrayOf()))
+                if (uri.scheme != "https" || uri.authority != "control.invalid" || request.method != "GET" ||
+                    path.split('/').any { it.isBlank() || it == ".." || it == "." } ||
+                    (request.isForMainFrame && uri != address)) return blocked()
+                val stream = try { context.assets.open("extension-manager/$path") }
+                    catch (_: java.io.IOException) { return blocked() }
+                val type = when (path.substringAfterLast('.')) {
+                    "js", "mjs" -> "text/javascript"
+                    "html" -> "text/html"
+                    "css" -> "text/css"
+                    "svg" -> "image/svg+xml"
+                    "woff2" -> "font/woff2"
+                    "png" -> "image/png"
+                    else -> "application/octet-stream"
+                }
+                return android.webkit.WebResourceResponse(type, "UTF-8", 200, "OK", mapOf(
+                    "Content-Security-Policy" to "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'",
+                    "Cache-Control" to "no-store"
+                ), stream)
             }
-            val items = entries().toList().sortedBy { it.second.getString("name").lowercase() }
-            if (items.isEmpty()) body.addView(style.text("No userscripts installed", secondary = true))
-            for ((id, script) in items) {
-                val name = script.getString("name")
-                val site = script.getString("origin")
-                val synced = script.has("factory")
-                val sites = script.optJSONArray("origins")
-                val summary = when {
-                    site == "all-websites" -> "All websites"
-                    sites != null && sites.length() > 1 -> "${sites.length()} sites"
-                    else -> site
-                }
-                val row = LinearLayout(context).apply { gravity = android.view.Gravity.CENTER_VERTICAL }
-                val control = toggle(name, summary, enabled(id, script)) { checked ->
-                    if (synced) prefs.edit().putBoolean(id, checked).apply()
-                    else scripts.edit().putString(id, script.put("enabled", checked).toString()).apply()
-                    refresh()
-                }
-                row.addView(control, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-                val options = button("", style.appearance.buttons.largeRaisedIcon) {
-                    if (synced) {
-                        sheet(name) { _, details ->
-                            val targets = sites ?: JSONArray().put(site)
-                            repeat(targets.length()) { i -> details.addView(style.text(targets.getString(i))) }
-                            button(context.getString(android.R.string.ok)) { show(origin, refresh) }
-                        }
-                    } else edit(id, site, script, refresh)
-                }.apply {
-                    contentDescription = "$name options"
-                    tooltipText = contentDescription
-                    setLeadingIcon(context.getDrawable(R.drawable.rc_material_more_vert)?.mutate())
-                }
-                row.addView(options, LinearLayout.LayoutParams(style.dp(56), LinearLayout.LayoutParams.MATCH_PARENT))
-                body.addView(row)
-            }
-            val pull = button("Git sync") { pull(refresh) }
-            if (origin?.startsWith("https://") == true) actions(pull, button("Add for site", style.appearance.buttons.filled) {
-                edit(UUID.randomUUID().toString(), origin, null, refresh)
-            }) else pull
         }
+        if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
+            val scheme = if (style.dark) "dark" else "light"
+            web.loadDataWithBaseURL(address.toString(),
+                """<meta name="viewport" content="width=device-width"><meta name="color-scheme" content="$scheme">
+                   <p style="font:1rem system-ui;padding:1rem">Update Android System WebView to manage userscripts.</p>""",
+                "text/html", "UTF-8", null)
+            return web
+        }
+        var retired = false
+        var dirty = false
+        WebViewCompat.addWebMessageListener(web, "controlAndroid", setOf("https://control.invalid")) { _, msg, _, top, reply ->
+            val raw = msg.data ?: return@addWebMessageListener
+            if (!top || retired || raw.length > 6000000) return@addWebMessageListener
+            worker.execute {
+                val response = JSONObject()
+                var changed = false
+                try {
+                    val request = JSONObject(raw)
+                    response.put("id", request.get("id"))
+                    val method = request.getString("method")
+                    response.put("result", backend.request(method, request.optJSONObject("params") ?: JSONObject()))
+                    changed = method in setOf("setEnabled", "setAutoRun", "save", "delete", "sync")
+                } catch (e: Exception) {
+                    response.put("error", e.message ?: "Manager request failed")
+                }
+                main.post {
+                    if (!retired) {
+                        dirty = dirty || changed
+                        reply.postMessage(response.toString())
+                    } else if (changed && anchor.isAttachedToWindow) refresh()
+                }
+            }
+        }
+        web.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(v: View) = Unit
+            override fun onViewDetachedFromWindow(v: View) {
+                retired = true
+                web.removeOnAttachStateChangeListener(this)
+                main.post {
+                    web.destroy()
+                    if (dirty && anchor.isAttachedToWindow) refresh()
+                }
+            }
+        })
+        web.loadUrl(address.toString())
+        return web
     }
 
     private fun repositoryField(key: String) = field().apply {
@@ -309,121 +280,97 @@ internal class BrowserUserscripts(private val context: Context, private val styl
         setSelection(0)
     }
 
-    fun pull(refresh: () -> Unit) {
-        sheet("Sync userscripts") { dialog, body ->
-            val repo = repositoryField("repo")
-            val token = field().apply {
-                inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+    private val automatic by lazy { ScriptAutoSync(context.applicationContext) }
+    private var syncing = false
+    private var updateSync: (() -> Unit)? = null
+
+    fun onResume(refresh: () -> Unit) {
+        if (syncing || !automatic.active) return
+        worker.execute {
+            val changed = runCatching { automatic.refresh() }.getOrElse {
+                android.util.Log.w("ControlScripts", "Automatic sync failed: ${it.javaClass.simpleName}")
+                false
             }
-            val dataRepo = repositoryField("dataRepo")
-            var include = false
-            val share = toggle("I know what I’m doing", "Import settings and overwrite matching data", false) {
-                include = it
-                dataRepo.isEnabled = it && !pulling
-            }
-            body.addView(style.text("Pull trusted scripts from GitHub, GitLab or Codeberg.", secondary = true))
-            body.addView(style.joinedInputs("Git repository URL" to repo, "Access token (optional)" to token))
-            body.addView(share)
-            body.addView(style.labeledInput("Data URL (blank for same repo)", dataRepo))
-            val status = style.text(secondary = true).apply {
-                accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
-                visibility = View.GONE
-            }
-            body.addView(status)
-            lateinit var submit: NativeMaterialButtonView
-            fun bind(busy: Boolean) {
-                repo.isEnabled = !busy
-                token.isEnabled = !busy
-                dataRepo.isEnabled = include && !busy
-                style.bindToggle(share, include, !busy)
-                style.bindButton(submit, !busy, primary = true, label = if (busy) "Pulling…" else "Pull")
-            }
-            submit = button("Pull", style.appearance.buttons.filled) {
-                if (pulling) return@button
-                val name = repo.text.toString().trim()
-                if (name.isEmpty()) {
-                    status.text = "Enter a Git repository URL."
-                    status.visibility = View.VISIBLE
-                    repo.requestFocus()
-                    return@button
-                }
-                val secret = token.text.toString().trim()
-                val source = if (include) dataRepo.text.toString().trim().ifEmpty { name } else null
-                token.setText("")
-                pulling = true
-                bind(true)
-                status.visibility = View.GONE
-                worker.execute {
-                    val result = runCatching { repository.sync(name, source, secret) }
-                    main.post {
-                        pulling = false
-                        if (anchor.isAttachedToWindow && result.isSuccess) refresh()
-                        pullFinished?.invoke(result)
-                    }
-                }
-            }
-            pullFinished = { result ->
-                if (activeSheet === dialog && dialog.isShowing) {
-                    result.onSuccess { dialog.dismiss() }.onFailure {
-                        bind(false)
-                        status.text = it.message ?: "Could not pull userscripts"
-                        status.visibility = View.VISIBLE
-                    }
-                }
-            }
-            bind(pulling)
-            actions(button(context.getString(android.R.string.cancel)) { dialog.dismiss() }, submit)
+            if (changed) main.post { if (anchor.isAttachedToWindow) refresh() }
         }
     }
 
-    private fun edit(id: String, origin: String, old: JSONObject?, refresh: () -> Unit) {
-        sheet(origin) { dialog, body ->
-            val name = field(old?.getString("name"))
-            val code = field(old?.getString("input")).apply {
-                inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
-                setSingleLine(false)
-                minLines = 4
-                maxLines = 10
-                isVerticalScrollBarEnabled = false
-                gravity = android.view.Gravity.TOP or android.view.Gravity.START
-            }
-            body.addView(style.text("Trusted scripts only. Saving reloads open tabs.", secondary = true))
-            body.addView(style.labeledInput("Name", name))
-            body.addView(style.labeledInput("JavaScript or Control package", code))
-            val error = style.text("Use JavaScript or a matching single-site package.", secondary = true).apply {
-                visibility = View.GONE
-                accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
-            }
-            body.addView(error)
-            val save = button("Save and enable", style.appearance.buttons.filled) {
-                val script = runCatching { parseScript(origin, name.text.toString(), code.text.toString()) }
-                    .getOrElse { error.visibility = View.VISIBLE; return@button }
-                scripts.edit().putString(id, script.toString()).apply()
-                dialog.dismiss()
-                refresh()
-            }
-            val cancel = button(context.getString(android.R.string.cancel)) { dialog.dismiss() }
-            if (old != null) {
-                val remove = button("Delete script and data", style.appearance.buttons.destructiveText) {
-                    val draft = JSONObject(old.toString()).put("name", name.text.toString()).put("input", code.text.toString())
-                    sheet("Delete userscript?") { confirmation, details ->
-                        details.addView(style.text("Remove ${old.getString("name")} and its stored data?"))
-                        actions(button(context.getString(android.R.string.cancel)) {
-                            edit(id, origin, draft, refresh)
-                        }, button("Delete", style.appearance.buttons.destructive) {
-                            scripts.edit().remove(id).apply()
-                            worker.execute { data.edit().remove(id).commit() }
-                            confirmation.dismiss()
-                            refresh()
-                        })
-                    }
-                }
-                body.addView(actions(remove))
-            }
-            actions(cancel, save)
+    fun syncView(refresh: () -> Unit): View {
+        val body = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+        val repo = repositoryField("repo")
+        val token = field().apply {
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
         }
+        val dataRepo = repositoryField("dataRepo")
+        val destination = style.labeledInput("Data URL (optional)", dataRepo)
+        val status = style.text(secondary = true).apply {
+            accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+            visibility = View.GONE
+        }
+        var include = automatic.active && prefs.getBoolean("syncData", false)
+        lateinit var bind: () -> Unit
+        val consent = style.toggle(style.text("I know what I’m doing"), style.text("Replace local data", secondary = true)) {
+            include = it
+            bind()
+        }
+        val auto = style.toggle("Auto-sync") { enable ->
+            if (syncing) return@toggle
+            val name = repo.text.toString().trim()
+            val secret = token.text.toString().trim()
+            val data = if (include) dataRepo.text.toString().trim().ifEmpty { name } else null
+            token.setText("")
+            syncing = true
+            status.visibility = View.GONE
+            bind()
+            worker.execute {
+                val result = runCatching {
+                    if (enable) automatic.configure(name, data, secret) else automatic.disable()
+                    prefs.edit().putBoolean("syncData", enable && data != null).apply()
+                }
+                main.post {
+                    syncing = false
+                    if (result.isSuccess && enable && anchor.isAttachedToWindow) refresh()
+                    result.onFailure {
+                        status.text = when {
+                            it.message?.contains("401") == true -> "Check your token"
+                            it is IllegalArgumentException -> "Check repository URLs"
+                            else -> "Check repository access"
+                        }
+                        status.visibility = View.VISIBLE
+                    }
+                    updateSync?.invoke()
+                }
+            }
+        }
+        val credentials = style.joinedInputs("Repository URL" to repo, "Access token (optional)" to token)
+        bind = {
+            val active = automatic.active
+            val editable = !active && !syncing
+            repo.isEnabled = editable
+            token.isEnabled = editable
+            dataRepo.isEnabled = editable
+            destination.visibility = if (include) View.VISIBLE else View.GONE
+            style.bindToggle(consent, include, editable)
+            style.bindToggle(auto, active, !syncing)
+        }
+        body.addView(credentials)
+        body.addView(consent)
+        body.addView(destination)
+        body.addView(auto)
+        body.addView(status)
+        updateSync = bind
+        bind()
+        body.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(v: View) = Unit
+            override fun onViewDetachedFromWindow(v: View) {
+                token.setText("")
+                if (updateSync === bind) updateSync = null
+            }
+        })
+        return body
     }
-    companion object { private val worker = Executors.newSingleThreadExecutor() }
+
+    companion object { internal val worker = Executors.newSingleThreadExecutor() }
 }
 
 internal fun parseScript(origin:String, title:String, input:String):JSONObject {

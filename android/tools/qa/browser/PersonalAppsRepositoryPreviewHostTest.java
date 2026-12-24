@@ -2,7 +2,6 @@ package dev.aicore.app.phone.browser;
 
 import android.app.Activity;
 import android.app.Application;
-import android.app.Dialog;
 import android.content.ComponentName;
 import android.content.Intent;
 import android.graphics.Bitmap;
@@ -20,6 +19,10 @@ import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.FrameLayout;
 import android.widget.TextView;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import smallthingz.ui.components.NativeSettingsRow;
+import smallthingz.ui.reverb.ReverbTitledTopBarLayout;
 import dev.aicore.app.R;
 import dev.aicore.app.phone.PersonalAppsGit;
 import dev.aicore.app.phone.PersonalAppsRepository;
@@ -50,10 +53,7 @@ import org.robolectric.annotation.GraphicsMode;
 import org.robolectric.annotation.Implementation;
 import org.robolectric.annotation.Implements;
 import org.robolectric.annotation.LooperMode;
-import org.robolectric.shadow.api.Shadow;
-import org.robolectric.shadows.ShadowDialog;
 import org.robolectric.shadows.ShadowLooper;
-import org.robolectric.shadows.ShadowViewRootImpl;
 import org.robolectric.util.ReflectionHelpers;
 import smallthingz.ui.components.NativeThemeMode;
 import smallthingz.ui.components.NativeMaterialButtonView;
@@ -147,20 +147,30 @@ public class PersonalAppsRepositoryPreviewHostTest {
                      return Unit.INSTANCE;
                  })) {
                 feedback.bind(style.getReverbTheme(), true, "SETTINGS", 20);
-                content.addView(settings.getView(), new FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+                LinearLayout page = new LinearLayout(activity);
+                page.setOrientation(LinearLayout.VERTICAL);
+                content.addView(page);
+                var navigation = style.toolbarIcon(R.drawable.rc_back, "Back", () -> {
+                    settings.close();
+                    page.removeViewAt(1);
+                    return Unit.INSTANCE;
+                });
+                ParagraphView title = style.getReverbTheme().paragraph(activity, activity.getString(R.string.control_sync),
+                    style.getAppearance().getToolbars().getCenteredTitleRole());
+                title.setAccessibilityHeading(true);
+                View trailing = new View(activity);
+                trailing.setVisibility(View.INVISIBLE);
+                page.addView(new ReverbTitledTopBarLayout(activity, style.getTextDensity().getDensity(),
+                    style.getColors(), navigation, title, trailing, view -> { view.invalidate(); return Unit.INSTANCE; }),
+                    new LinearLayout.LayoutParams(-1, -2));
+                ScrollView scroll = new ScrollView(activity);
+                page.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1f));
+                scroll.addView(settings.getView());
                 settings.bind();
-                settle(decor);
-                click(settings.getView());
-                Dialog sheet = ShadowDialog.getLatestDialog();
-                assertNotNull(sheet);
-                owner.windowFocusChanged(false);
-                View window = sheet.getWindow().getDecorView();
-                ShadowViewRootImpl root = Shadow.extract(window.getParent());
-                root.callDispatchResized();
-                root.callWindowFocusChanged(true);
+                View window = decor;
                 settle(window);
                 assertTrue(window.hasWindowFocus());
+                View back = navigation.getAccessibilityAction();
                 capture(window, "01-selected-repository");
                 assertNotNull(label(window, "fixture"));
                 assertNotNull(label(window, REMOTE));
@@ -168,6 +178,29 @@ public class PersonalAppsRepositoryPreviewHostTest {
                 AccessibilityNodeInfo authNode = auth.createAccessibilityNodeInfo();
                 assertFalse(authNode.isChecked());
                 authNode.recycle();
+                reachByKeyboard(window, auth);
+                key(window, KeyEvent.KEYCODE_TAB);
+                View automatic = requireAction(window, app.getString(R.string.apps_repository_auto));
+                AccessibilityNodeInfo optIn = automatic.createAccessibilityNodeInfo();
+                assertFalse(optIn.isChecked());
+                optIn.recycle();
+                settings.onResume();
+                assertTrue(Shadows.shadowOf(app).getAllStartedServices().isEmpty());
+                reachByKeyboard(window, automatic);
+                key(window, KeyEvent.KEYCODE_ENTER);
+                assertTrue("Opting in waits for resume", Shadows.shadowOf(app).getAllStartedServices().isEmpty());
+                settings.onResume();
+                Intent syncIntent = awaitIntent(app, window, 1);
+                String originalCheckout = repository.read().getCheckout();
+                assertEquals("", consumeGit(syncIntent, home, checkout, "sync", 1));
+                await(window, () -> PersonalAppsGit.INSTANCE.getBusy() ? null : Boolean.TRUE, "dirty checkout rejected");
+                assertEquals(originalCheckout, repository.read().getCheckout());
+                assertNull(repository.read().getPreview());
+                settings.onResume();
+                assertFalse("Repeated resumes are throttled", PersonalAppsGit.INSTANCE.getBusy());
+                assertTrue(callbacks.isEmpty());
+                reachByKeyboard(window, automatic);
+                key(window, KeyEvent.KEYCODE_ENTER);
                 assertTrue(requireAction(window, app.getString(R.string.apps_repository_select)).isEnabled());
                 assertFalse(requireAction(window, app.getString(R.string.apps_repository_create)).isEnabled());
                 assertTrue(requireAction(window, app.getString(R.string.apps_repository_update)).isEnabled());
@@ -178,11 +211,7 @@ public class PersonalAppsRepositoryPreviewHostTest {
                 assertTrue(PersonalAppsGit.INSTANCE.getBusy());
                 assertFalse(preview.isEnabled());
                 assertNull(repository.read().getPreview());
-                Intent intent = await(window, () -> {
-                    List<Intent> calls = Shadows.shadowOf(app).getAllStartedServices();
-                    return calls.isEmpty() ? null : calls.get(0);
-                }, "captured Preview Intent");
-                assertEquals(1, Shadows.shadowOf(app).getAllStartedServices().size());
+                Intent intent = awaitIntent(app, window, 2);
                 transport = new FutureTask<>(() -> consumePreview(intent, home, commands, checkout));
                 consumer = new Thread(transport, "Offline Preview Intent consumer");
                 consumer.start();
@@ -202,26 +231,24 @@ public class PersonalAppsRepositoryPreviewHostTest {
                 assertTrue(Files.exists(generation.resolve("notes/new.css")));
                 assertFalse(Files.exists(generation.resolve("notes/private.json")));
                 assertTrue(Files.exists(generation.resolve("collision/index.html")));
-                System.out.println("Preview callback=preview_ready; callbacks=1; errors=0; busy=false; controlsEnabled=true; sheetFocus="
+                System.out.println("Preview callback=preview_ready; callbacks=1; errors=0; busy=false; controlsEnabled=true; pageFocus="
                     + window.hasWindowFocus() + "; focusedView=" + preview.isFocused() + "; shellExit=0; shellOutputBytes=0");
                 // A later navigation DOWN cancels even when disabled controls leave native focus parked.
                 key(window, KeyEvent.KEYCODE_ENTER);
-                Intent movedIntent = awaitIntent(app, window, 2);
+                Intent movedIntent = awaitIntent(app, window, 3);
                 assertTrue(PersonalAppsGit.INSTANCE.getBusy());
                 key(window, KeyEvent.KEYCODE_TAB);
                 assertNotSame(preview, window.findFocus());
-                root.callWindowFocusChanged(false);
-                owner.windowFocusChanged(true);
-                reachByKeyboard(decor, settings.getView());
+                reachByKeyboard(decor, back);
                 transport = new FutureTask<>(() -> consumePreview(movedIntent, home, commands, checkout));
                 consumer = new Thread(transport, "Offline Preview after focus moved");
                 consumer.start();
                 await(decor, () -> callbacks.size() == 2 ? Boolean.TRUE : null, "completion after focus moved");
                 assertEquals("", transport.get(10, TimeUnit.SECONDS));
-                assertSame("Completion does not steal the later window's keyboard target", settings.getView(), decor.findFocus());
+                assertSame("Completion does not steal the later keyboard target", back, decor.findFocus());
                 assertFalse(preview.isFocused());
                 owner.windowFocusChanged(false);
-                root.callWindowFocusChanged(true);
+                owner.windowFocusChanged(true);
                 settings.bind();
                 settle(window);
                 assertFalse("Returning window focus cannot resurrect the cancelled request", preview.isFocused());
@@ -230,24 +257,23 @@ public class PersonalAppsRepositoryPreviewHostTest {
                 // The final in-flight operation completes through the real receiver after Back closes its subscriber.
                 reachByKeyboard(window, preview);
                 key(window, KeyEvent.KEYCODE_ENTER);
-                Intent closedIntent = awaitIntent(app, window, 3);
+                Intent closedIntent = awaitIntent(app, window, 4);
                 String beforeClosed = repository.read().getPreview();
-                key(window, KeyEvent.KEYCODE_BACK);
-                await(decor, () -> !sheet.isShowing() ? Boolean.TRUE : null, "keyboard dismissal");
-                owner.windowFocusChanged(true);
-                reachByKeyboard(decor, settings.getView());
+                reachByKeyboard(decor, back);
+                key(window, KeyEvent.KEYCODE_ENTER);
+                await(decor, () -> !scroll.isAttachedToWindow() ? Boolean.TRUE : null, "inline page dismissal");
                 transport = new FutureTask<>(() -> consumePreview(closedIntent, home, commands, checkout));
-                consumer = new Thread(transport, "Offline Preview after sheet closed");
+                consumer = new Thread(transport, "Offline Preview after page closed");
                 consumer.start();
                 await(decor, () -> !PersonalAppsGit.INSTANCE.getBusy() &&
-                    !beforeClosed.equals(repository.read().getPreview()) ? Boolean.TRUE : null, "closed-sheet publication");
+                    !beforeClosed.equals(repository.read().getPreview()) ? Boolean.TRUE : null, "closed-page publication");
                 assertEquals("", transport.get(10, TimeUnit.SECONDS));
                 settle(decor);
                 assertEquals("Dismissed subscriber receives no completion callback", 2, callbacks.size());
-                assertFalse(sheet.isShowing());
-                assertSame(settings.getView(), decor.findFocus());
+                assertFalse(scroll.isAttachedToWindow());
+                assertSame(back, decor.findFocus());
                 await(decor, () -> label(decor, app.getString(R.string.apps_repository_preview_ready)), "rendered completion feedback");
-                assertTrue(settings.getView().isFocused());
+                assertTrue(back.isFocused());
                 capture(decor, "04-completion-feedback");
                 System.out.println("keyboard=Tab/Enter; restoredTrigger=true; movedFocusPreserved=true; refocusResurrection=false; dismissedCallback=false; viewport=380x297; fontScale=2");
             }
@@ -269,7 +295,7 @@ public class PersonalAppsRepositoryPreviewHostTest {
                 click(await(window, () -> action(window, "Local collision"), "local collision row"));
                 await(window, () -> label(window, "Local note"), "local form wins collision");
                 capture(window, "07-local-collision");
-                assertEquals(3, Shadows.shadowOf(app).getAllStartedServices().size());
+                assertEquals(4, Shadows.shadowOf(app).getAllStartedServices().size());
                 assertTrue(app.getSharedPreferences("browser_app_backend_approvals", 0).getAll().isEmpty());
                 System.out.println("Apps published=2; opened=repository-form,local-form; localCollision=preserved; backendDispatches=0; approvals=0");
             }
@@ -288,6 +314,10 @@ public class PersonalAppsRepositoryPreviewHostTest {
     }
 
     static String consumePreview(Intent intent, Path home, Path commands, Path checkout) throws Exception {
+        return consumeGit(intent, home, checkout, "preview", 0);
+    }
+
+    private static String consumeGit(Intent intent, Path home, Path checkout, String operation, int exit) throws Exception {
         assertEquals("com.termux.RUN_COMMAND", intent.getAction());
         assertEquals(new ComponentName("com.termux", "com.termux.app.RunCommandService"), intent.getComponent());
         String bin = home.toString().replaceFirst("home$", "usr/bin");
@@ -296,7 +326,7 @@ public class PersonalAppsRepositoryPreviewHostTest {
         String[] arguments = intent.getStringArrayExtra("com.termux.RUN_COMMAND_ARGUMENTS");
         assertNotNull(arguments);
         assertEquals(13, arguments.length);
-        assertEquals(List.of("120", bin + "/bash", "-s", "--", "preview", REMOTE, "fixture", "git", checkout.toString()),
+        assertEquals(List.of("120", bin + "/bash", "-s", "--", operation, REMOTE, "fixture", "git", checkout.toString()),
             Arrays.asList(arguments).subList(0, 9));
         assertEquals(checkout.toString(), arguments[12]);
         var command = new ArrayList<>(List.of("/usr/bin/timeout"));
@@ -310,7 +340,7 @@ public class PersonalAppsRepositoryPreviewHostTest {
             }
             String output = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
             assertTrue(process.waitFor(15, TimeUnit.SECONDS));
-            assertEquals(output, 0, process.exitValue());
+            assertEquals(output, exit, process.exitValue());
             return output;
         } finally { if (process.isAlive()) process.destroyForcibly(); }
     }
@@ -362,7 +392,9 @@ public class PersonalAppsRepositoryPreviewHostTest {
 
     private static View action(View root, String label) {
         for (View view : descendants(root)) {
+            if (view.getTooltipText() != null && label.contentEquals(view.getTooltipText())) return view;
             // Offscreen native buttons withhold accessibility nodes until public scrolling reveals them.
+            if (view instanceof NativeSettingsRow row && label.contentEquals(row.getTitleView().getText())) return view;
             if (view instanceof NativeMaterialButtonView button && label.equals(button.getLabel().getText())) return view;
             AccessibilityNodeInfo info = view.createAccessibilityNodeInfo();
             if (info == null) continue;

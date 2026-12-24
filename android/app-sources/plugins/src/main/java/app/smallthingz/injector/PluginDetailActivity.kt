@@ -403,6 +403,18 @@ class PluginDetailActivity : InjectorActivity() {
         else if (state.manifest?.ui?.inputs.isNullOrEmpty()) model.execute("enable")
     }
 
+    private fun shortcutAction(plugin: InstalledPlugin): (() -> Unit)? {
+        val shortcuts = getSystemService(android.content.pm.ShortcutManager::class.java) ?: return null
+        if (!shortcuts.isRequestPinShortcutSupported) return null
+        return pin@{
+            if (model.state.installed?.installationId != plugin.installationId || isFinishing) return@pin
+            val manifest = plugin.manifest
+            val accepted = pinControlShortcut(this, "app.${manifest.id}", manifest.tileLabel(), pluginIcon(manifest),
+                installedIntent(this, plugin).setAction(Intent.ACTION_VIEW), ui.scheme.primary, ui.scheme.onPrimary)
+            if (!accepted) bindStatus("Launcher could not add the shortcut.", true)
+        }
+    }
+
     private fun showPluginMenu() {
         cancelPendingInputBack()
         deferredReplaceReview.cancel()
@@ -414,6 +426,7 @@ class PluginDetailActivity : InjectorActivity() {
             filesReason = { pluginFilesReason(model.state) },
             onFiles = { openPage("files") }, onLogs = { openPage("logs") },
             onDelete = { model.state.installed?.let(::confirmRemove) },
+            onPinShortcut = state.installed?.let(::shortcutAction),
             onAddTile = addTileAction.menuCallback(this, state.installed), placement = PanelPlacement.TOP)
     }
 

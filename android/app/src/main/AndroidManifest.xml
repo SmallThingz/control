@@ -93,7 +93,7 @@
         </activity>
         <activity android:name="dev.aicore.app.phone.browser.BrowserAppsActivity"
             android:exported="false" android:process=":browser_apps"
-            android:theme="@style/Theme.RC" android:windowSoftInputMode="adjustResize" />
+            android:theme="@style/Theme.RC.Apps" android:windowSoftInputMode="adjustResize" />
         <activity-alias android:name="${applicationId}.Assistant"
             android:targetActivity="dev.aicore.app.phone.PhoneActivity" android:exported="true">
             <intent-filter>

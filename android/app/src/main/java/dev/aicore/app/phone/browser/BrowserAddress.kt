@@ -6,6 +6,7 @@ import java.net.URLEncoder
 import java.util.Locale
 
 internal enum class BrowserSearchEngine(val queryPrefix: String) {
+    BRAVE("https://search.brave.com/search?q="),
     DUCKDUCKGO("https://duckduckgo.com/?q="),
     GOOGLE("https://www.google.com/search?q="),
 }
@@ -25,7 +26,7 @@ internal object BrowserAddress {
     }
 
     /** Only the local editor can turn arbitrary text into a search. */
-    fun fromOmnibox(input: String, searchEngine: BrowserSearchEngine = BrowserSearchEngine.DUCKDUCKGO): String? {
+    fun fromOmnibox(input: String, searchEngine: BrowserSearchEngine = BrowserSearchEngine.BRAVE): String? {
         val text = input.trim()
         if (text.isEmpty() || text.any { it.isISOControl() }) return null
         val first = text.substringBefore('/')
@@ -115,27 +116,139 @@ internal class BrowserAddressBinding {
 }
 
 internal class BrowserAdRules(private val domains: Set<String> = builtInDomains) {
-    fun matchingDomain(host: String?, isMainFrame: Boolean): String? {
-        if (isMainFrame || host.isNullOrEmpty()) return null
+    // Direct address-bar loads remain available. Page links, redirects and popup
+    // targets must not evade filtering just by becoming a top-level document.
+    fun matchingDomain(host: String?, isMainFrame: Boolean, pageInitiated: Boolean = false): String? {
+        if ((isMainFrame && !pageInitiated) || host.isNullOrEmpty()) return null
         val normalized = host.removeSuffix(".").lowercase(Locale.ROOT)
-        return domains.firstOrNull { rule ->
-            val start = normalized.length - rule.length
-            (start == 0 || start > 0 && normalized[start - 1] == '.') && normalized.startsWith(rule, start)
+        var candidate = normalized
+        while (true) {
+            if (candidate in domains) return candidate
+            val dot = candidate.indexOf('.')
+            if (dot < 0) return null
+            candidate = candidate.substring(dot + 1)
         }
     }
 
+    fun resourceType(path: String?, headers: Map<String, String>): String {
+        fun header(name: String) = headers.entries.firstOrNull { it.key.equals(name, true) }?.value
+        when (header("Sec-Fetch-Dest")?.lowercase(Locale.ROOT)) {
+            "script", "worker", "sharedworker", "serviceworker" -> return "script"
+            "style" -> return "stylesheet"
+            "image" -> return "image"
+            "iframe", "frame" -> return "subdocument"
+            "video", "audio", "track" -> return "media"
+            "font" -> return "font"
+            "object", "embed" -> return "object"
+            "empty" -> return "xmlhttprequest"
+        }
+        return when (path?.substringAfterLast('.', "")?.lowercase(Locale.ROOT)) {
+            "js", "mjs" -> "script"
+            "css" -> "stylesheet"
+            "gif", "jpg", "jpeg", "webp", "png", "svg", "ico", "avif" -> "image"
+            "woff", "woff2", "ttf", "otf" -> "font"
+            "mp3", "mp4", "webm", "m3u8", "ogg" -> "media"
+            "html", "htm" -> "subdocument"
+            else -> when (header("Accept")?.substringBefore('/')) {
+                "image" -> "image"
+                "video", "audio" -> "media"
+                else -> "other"
+            }
+        }
+    }
+
+    // Popunders can consume a real tap, so WebView's userGesture signal alone is insufficient.
+    private val popupHosts = Regex("""(?:^|[.])(?:moviesmod[0-9]*|driveseed)[.][a-z0-9-]+(?:[.][a-z]{2})?[.]?$""")
+
+    fun suppressPageWindows(host: String?): Boolean =
+        host != null && popupHosts.containsMatchIn(host.lowercase(Locale.ROOT))
+
+    val popupGuard = """
+        (() => {
+          if (!/${popupHosts.pattern}/i.test(location.hostname)) return;
+          function follow(event) {
+            if (!event.isTrusted) return;
+            const target = event.type === 'submit' ? event.target :
+              event.composedPath().find(el => el.matches?.('a[href],area[href]'));
+            if (!target) return;
+            const name = target.target || document.querySelector('base[target]')?.target;
+            if (name && !['_self','_top','_parent'].includes(name.toLowerCase())) target.target = '_self';
+          }
+          addEventListener('click', follow, true);
+          addEventListener('submit', follow, true);
+        })();
+    """.trimIndent()
+
     private companion object {
         val builtInDomains = setOf(
+            "ad-delivery.net",
+            "adcash.com",
+            "adform.net",
+            "adnxs-simple.com",
             "adnxs.com",
-            "adsrvr.org",
+            "adroll.com",
+            "ads-twitter.com",
+            "ads.linkedin.com",
+            "ads.yahoo.com",
+            "adsafeprotected.com",
+            "adservice.google.co.uk",
             "adservice.google.com",
+            "adskeeper.co.uk",
+            "adskeeper.com",
+            "adsrvr.org",
+            "adsterra.com",
+            "adsterra.net",
+            "advertising.com",
+            "adworldmedia.com",
+            "adxpansion.com",
+            "adzerk.net",
             "amazon-adsystem.com",
+            "bidvertiser.com",
+            "casalemedia.com",
+            "clickadu.com",
+            "clickaine.com",
+            "cobalten.com",
             "criteo.com",
             "criteo.net",
+            "directlinkk.com",
+            "doubleclick.com",
             "doubleclick.net",
+            "exoclick.com",
+            "exosrv.com",
+            "googleadservices.com",
             "googlesyndication.com",
+            "googletagservices.com",
+            "hilltopads.net",
+            "indexww.com",
+            "inmobi.com",
+            "juicyads.com",
+            "mgid.com",
+            "monetag.com",
+            "onclickads.net",
+            "onclickalgo.com",
+            "onclickperformance.com",
+            "onclickpulse.com",
+            "onclkds.com",
+            "openx.net",
+            "outbrain.com",
+            "popads.net",
+            "popcash.net",
+            "popunder.net",
+            "propellerads.com",
             "pubmatic.com",
+            "pushame.com",
+            "revcontent.com",
+            "revmob.com",
+            "richpush.co",
             "rubiconproject.com",
+            "smartadserver.com",
+            "syndication.realsrv.com",
+            "taboola.com",
+            "teads.tv",
+            "trafficfactory.biz",
+            "trafficjunky.net",
+            "unityads.unity3d.com",
+            "zedo.com",
         )
     }
 }

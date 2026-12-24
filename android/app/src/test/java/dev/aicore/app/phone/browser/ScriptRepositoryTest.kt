@@ -11,6 +11,31 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 class ScriptRepositoryTest {
+    @Test fun pullProfileProtectsTokenAndRepositoryTogether() {
+        val keys = javax.crypto.KeyGenerator.getInstance("AES").apply { init(256) }
+        val key = keys.generateKey()
+        val settings = JSONObject().put("repo", "owner/private").put("token", "example-secret-token")
+        val sealed = ScriptAutoSync.seal(settings, key)
+        assertFalse(String(sealed).contains("example-secret-token"))
+        assertFalse(sealed.contentEquals(ScriptAutoSync.seal(settings, key)))
+        val restored = ScriptAutoSync.open(sealed, key)
+        assertEquals("example-secret-token", restored.getString("token"))
+        assertEquals("owner/private", restored.getString("repo"))
+        assertTrue(restored.isNull("dataRepo"))
+        assertThrows(javax.crypto.AEADBadTagException::class.java) { ScriptAutoSync.open(sealed, keys.generateKey()) }
+        sealed[12] = (sealed[12].toInt() xor 1).toByte()
+        assertThrows(javax.crypto.AEADBadTagException::class.java) { ScriptAutoSync.open(sealed, key) }
+        assertThrows(IllegalArgumentException::class.java) { ScriptAutoSync.open(sealed.take(20).toByteArray(), key) }
+    }
+
+    @Test fun resumePullThrottlesAndRecoversFromClockRollback() {
+        val last = 1_700_000_000_000L
+        assertFalse(ScriptAutoSync.due(last, last))
+        assertFalse(ScriptAutoSync.due(last, last + 899_999))
+        assertTrue(ScriptAutoSync.due(last, last + 900_000))
+        assertTrue(ScriptAutoSync.due(last, last - 60_000))
+    }
+
     private val first = "codex-9d3201ff0cc42d4c2f6e0ed556be40cdfea5b578"
     private val second = "codex-059522a14676e86f366c3b250228e16511b03cf8"
     private val site = "https://example.org"
@@ -215,5 +240,38 @@ class ScriptRepositoryTest {
             assertFalse(error.message.orEmpty().contains("private"))
             assertEquals(1, count)
         }
+    }
+
+    @Test fun localManagerRoundTripsLegacySourceAndKeepsDisabledEditsOff() {
+        val old = parseScript(site, "Test", "function load(){}").put("enabled", false)
+        val pkg = ExtensionManager.localPackage(old)
+        assertEquals("isolated", pkg.getString("world"))
+        assertEquals("main.js", pkg.getString("entry"))
+        assertEquals("function load(){}", pkg.getJSONArray("files").getJSONObject(0).getString("source"))
+        val before = ExtensionManager.revision(old)
+        pkg.getJSONArray("files").put(JSONObject().put("path", "ui/settings.json").put("source", "{}"))
+        val saved = ExtensionManager.localScript(pkg, old)
+        assertFalse(saved.getBoolean("enabled"))
+        assertEquals("{}", saved.getJSONObject("assets").getString("ui/settings.json"))
+        assertEquals(pkg.toString(), ExtensionManager.localPackage(saved).toString())
+        val after = ExtensionManager.revision(saved)
+        assertFalse(before == after)
+        assertEquals(after, ExtensionManager.revision(saved.put("enabled", true)))
+    }
+
+    @Test fun localManagerCannotMovePrivateStorageToAnotherSiteOrAcceptUnsupportedPackages() {
+        val old = parseScript(site, "Example", "function load(){}")
+        for ((key, value) in listOf("origin" to "https://elsewhere.example", "world" to "page",
+            "allFrames" to true, "origins" to JSONArray().put(site), "entry" to "missing.js")) {
+            val pkg = ExtensionManager.localPackage(old).put(key, value)
+            assertThrows(IllegalArgumentException::class.java) { ExtensionManager.localScript(pkg, old) }
+        }
+        for (path in listOf("../test.js", "main.js", "other.ts", "extra.mjs")) {
+            val pkg = ExtensionManager.localPackage(old)
+            pkg.getJSONArray("files").put(JSONObject().put("path", path).put("source", ""))
+            assertThrows(IllegalArgumentException::class.java) { ExtensionManager.localScript(pkg, old) }
+        }
+        val pkg = ExtensionManager.localPackage(old).put("origin", "http://example.org")
+        assertThrows(IllegalArgumentException::class.java) { ExtensionManager.localScript(pkg, null) }
     }
 }

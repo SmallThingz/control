@@ -1,7 +1,7 @@
 'use strict';
 
-// Only the manager can initiate a sync. Never serialize capabilities, revision
-// history, bridge preferences or the credentials used for this request.
+// Only the manager can enable sync. Never include capabilities, revision
+// history, bridge preferences or credentials in the exported snapshot.
 async function scriptSnapshot(records, autoRun, storage) {
  const scripts=[],settings=Object.create(null);
  for(const [id,{payload,enabled}] of records){
@@ -26,7 +26,7 @@ function githubRepository(name){
   throw Error('Use owner/repository for GitHub.');
  return name;
 }
-async function githubSync({repo,dataRepo,token,share,ack,publicAck},snapshot){
+async function githubSync({repo,dataRepo,token,share,ack,publicAck},snapshot,identities={}){
  const include=share===true;
  if(include&&ack!==true)throw Error('Confirm sharing your data first.');
  if(typeof token!=='string'||!/^[!-~]+$/.test(token))throw Error('Enter a GitHub token with repository contents access.');
@@ -41,6 +41,9 @@ async function githubSync({repo,dataRepo,token,share,ack,publicAck},snapshot){
   }
   const info=await request();
   if(!Number.isSafeInteger(info.id)||info.id<=0||!info.default_branch)throw Error('Invalid GitHub repository metadata.');
+  if(identities[name]!==undefined&&identities[name]!==info.id)
+   throw Error('Repository identity changed. Disable sync and review the destination.');
+  identities[name]=info.id;
   const confirmed=publicAck?.name===name && publicAck.id===info.id;
   const ref='/heads/'+info.default_branch.split('/').map(encodeURIComponent).join('/');
   const head=(await request('/git/ref'+ref)).object.sha;
@@ -73,4 +76,69 @@ async function githubSync({repo,dataRepo,token,share,ack,publicAck},snapshot){
   catch(error){throw Error('Scripts pushed. Data sync incomplete. '+error.message);}
  }
  return {count:catalog.scripts.length};
+}
+
+// Tokens and acknowledgements expire with the browser session. The alarm
+// survives service-worker suspension during a debounce or an interrupted push.
+function createScriptAutoSync({session,alarms,serialize,sync}){
+ const key='control.git',alarm='control.git.flush';
+ let timer,scripts=0,data=0;
+ const revision=config=>config.share?scripts+data:scripts;
+ const read=async()=>(await session.get(key))[key];
+ const save=config=>session.set({[key]:config});
+ const status=async()=>{
+  const config=await read();
+  if(!config)return {enabled:false};
+  const {repo,dataRepo,share,error}=config;
+  return {enabled:true,repo,dataRepo,share,error};
+ };
+ async function flush(){
+  clearTimeout(timer);timer=undefined;
+  return serialize(async()=>{
+   const config=await read();
+   if(!config||config.paused)return;
+   const before=revision(config);
+   await alarms.create(alarm,{delayInMinutes:2});
+   try{
+    const result=await sync(config);
+    if(result.warning)throw Error(result.warning.name+' is public. Disable sync and review data sharing.');
+    if(config.error)await save({...config,error:''});
+    if(before===revision(config))await alarms.clear(alarm);
+   }catch(error){
+    // Permission and visibility changes need user intervention. Retry
+    // transient failures even if the worker goes to sleep in the meantime.
+    const paused=/\b(?:401|403|404)\b|public|identity changed|visibility changed/i.test(error.message);
+    await save({...config,paused,error:(paused?'Sync paused. ':'')+String(error.message).slice(0,240)});
+    if(paused)await alarms.clear(alarm);
+   }
+  });
+ }
+ async function changed(storageOnly=false){
+  if(storageOnly)++data;else ++scripts;
+  const config=await read();
+  if(!config||config.paused||storageOnly&&!config.share)return;
+  await alarms.create(alarm,{delayInMinutes:1});
+  if(!timer)timer=setTimeout(()=>void flush(),2000);
+ }
+ return {
+  status,changed,
+  onAlarm:event=>event.name===alarm?flush():undefined,
+  enable:args=>serialize(async()=>{
+   if(await read())throw Error('Disable sync before changing repositories.');
+   const {repo,token}=args,share=args.share===true;
+   const config={repo,token,share,identities:{},dataRepo:share?args.dataRepo||'':'',ack:share&&args.ack===true,
+    publicAck:share?args.publicAck:null};
+   const before=revision(config),result=await sync(config);
+   if(result.warning)return result;
+   await save(config);
+   if(before!==revision(config))await changed();
+   return result;
+  }),
+  disable:()=>serialize(async()=>{
+   clearTimeout(timer);timer=undefined;
+   await session.remove(key);
+   await alarms.clear(alarm);
+   return {enabled:false};
+  })
+ };
 }

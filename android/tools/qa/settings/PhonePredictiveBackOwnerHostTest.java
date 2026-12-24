@@ -134,7 +134,7 @@ public class PhonePredictiveBackOwnerHostTest {
         exports = new ControlExports(activity, null, () -> Unit.INSTANCE, () -> null, () -> Unit.INSTANCE,
             (message, tone) -> Unit.INSTANCE, message -> Unit.INSTANCE);
         assertFalse(ControlExports.Companion.getBrowserBusy());
-        browser = new PhoneBrowserView(activity, style, new ClosedBrowserTab<Bundle>(), () -> Unit.INSTANCE,
+        browser = new PhoneBrowserView(activity, style, new ClosedBrowserTab<Bundle>(),
             () -> Unit.INSTANCE, () -> Unit.INSTANCE, () -> Unit.INSTANCE, () -> Unit.INSTANCE);
         frame.getBrowserHost().addView(browser);
         browser.setBrowserForeground(true);

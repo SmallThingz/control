@@ -414,6 +414,7 @@
     <string name="apps_repository_github_cli">使用 GitHub CLI 账号</string>
     <string name="apps_repository_select">选择仓库</string>
     <string name="apps_repository_create">创建私有 GitHub 仓库</string>
+    <string name="apps_repository_auto">自动更新应用</string>
     <string name="apps_repository_update">更新本地副本</string>
     <string name="apps_repository_preview">预览</string>
     <string name="apps_repository_native_source_invalid">原生应用的源文件不完整或无效。请检查 plugin.json，并确认所有钩子和资源文件都已纳入 Git 跟踪且完整无缺。预览前，请先构建所有声明的生成产物。</string>
@@ -428,10 +429,9 @@
     <string name="browser_apps_native_sources">原生应用源文件</string>
     <string name="browser_apps_native_import">导入原生应用 · %1$s</string>
     <string name="browser_apps_native_import_failed">无法导入原生应用。请检查源文件，重新预览后再试。已安装的应用不受影响。</string>
-    <string name="apps_repository_help">请使用一个个人仓库。将 URL 留空即可使用 GitHub 上的 control-scripts。GitHub CLI 使用 gh 的登录凭据或通过环境变量提供的令牌。其他 Git 服务使用你配置的 SSH 或 HTTPS 身份验证方式。预览会复制已由 Git 跟踪或通过 git add 添加的应用源文件。可在首页 → 应用中打开这些应用。</string>
     <string name="apps_repository_invalid_input">请输入关联账号和 HTTPS 或 SSH 仓库 URL。请将令牌保存在 Git 凭据助手中。</string>
     <string name="apps_repository_invalid_config">无法读取所选应用仓库的配置。请使用文件工具检查 apps-repository.properties。</string>
-    <string name="apps_repository_selected">已选择应用仓库。可在应用仓库设置中查看本地副本的路径。</string>
+    <string name="apps_repository_selected">已选择应用仓库</string>
     <string name="apps_repository_preview_ready">预览已就绪，可在首页 → 应用中打开。现有的本地应用文件夹优先使用。</string>
     <string name="apps_repository_termux_setup">请在 Termux 中安装 Git 和 coreutils，启用外部命令访问，并允许 Control 使用 Termux。如果要使用 GitHub CLI，还需安装 gh。完成后请重试。</string>
     <string name="apps_repository_github_login">请在 Termux 中运行 gh auth login 登录关联账号。如需使用令牌，请加上 --with-token 选项。完成后请重试。关闭“使用 GitHub CLI 账号”即可使用其他 Git 身份验证方式。</string>
@@ -613,7 +613,6 @@
     <string name="rc_settings_discard_warning">有未保存的更改。再次按返回键将放弃这些更改并离开。</string>
     <string name="rc_settings_discard_later_warning">有未保存的更改。再次按“%1$s”将放弃这些更改并离开。</string>
     <string name="rc_tunnel_read_failed_retained">无法读取已保存的隧道凭据。待应用的更改仍保留。请切换到其他应用后返回重试。</string>
-    <string name="rc_settings_credentials_manual_inputs">手动输入</string>
     <string name="rc_settings_credentials_generate">在 Control 中生成</string>
     <string name="rc_settings_credentials_read_only">只读</string>
     <string name="rc_settings_request_notification_access">请求通知</string>

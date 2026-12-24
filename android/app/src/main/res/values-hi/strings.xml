@@ -112,6 +112,7 @@
     <string name="apps_repository_github_cli">GitHub CLI खाते का इस्तेमाल करें</string>
     <string name="apps_repository_select">रिपॉज़िटरी चुनें</string>
     <string name="apps_repository_create">निजी GitHub रिपॉज़िटरी बनाएँ</string>
+    <string name="apps_repository_auto">ऐप अपने आप अपडेट करें</string>
     <string name="apps_repository_update">चेकआउट अपडेट करें</string>
     <string name="apps_repository_preview">पूर्वावलोकन</string>
     <string name="apps_repository_native_source_invalid">नेटिव ऐप का सोर्स अधूरा या अमान्य है। plugin.json और Git में ट्रैक किए गए उसके सभी हुक और एसेट जाँचें। जनरेट होने वाले जो पेलोड कॉन्फ़िगरेशन में दर्ज हैं, उन्हें पूर्वावलोकन से पहले बिल्ड करें।</string>
@@ -126,10 +127,9 @@
     <string name="browser_apps_native_sources">नेटिव ऐप के सोर्स</string>
     <string name="browser_apps_native_import">नेटिव ऐप आयात करें · %1$s</string>
     <string name="browser_apps_native_import_failed">नेटिव ऐप आयात नहीं हो सका। उसका सोर्स जाँचें, फिर से पूर्वावलोकन करें और आयात की दोबारा कोशिश करें। पहले से इंस्टॉल किए गए ऐप्स में कोई बदलाव नहीं होगा।</string>
-    <string name="apps_repository_help">अपनी एक रिपॉज़िटरी का इस्तेमाल करें। GitHub पर control-scripts इस्तेमाल करने के लिए URL खाली छोड़ दें। GitHub CLI आपके gh लॉगिन या एनवायरनमेंट में सेट किए गए टोकन का इस्तेमाल करता है। दूसरे Git प्रदाता आपके सेट किए हुए SSH या HTTPS प्रमाणीकरण का इस्तेमाल करते हैं। पूर्वावलोकन के लिए Git में ट्रैक किए गए और git add से जोड़े गए ऐप सोर्स की कॉपी बनती है। उन्हें होम → ऐप्स से खोलें।</string>
     <string name="apps_repository_invalid_input">जुड़ा हुआ खाता और रिपॉज़िटरी का HTTPS या SSH URL दर्ज करें। टोकन अपने Git क्रेडेंशियल हेल्पर में रखें।</string>
     <string name="apps_repository_invalid_config">ऐप्स के लिए चुनी गई रिपॉज़िटरी की जानकारी पढ़ी नहीं जा सकी। फ़ाइल टूल की मदद से apps-repository.properties जाँचें।</string>
-    <string name="apps_repository_selected">ऐप्स की रिपॉज़िटरी चुन ली गई है। उसके चेकआउट का पाथ ऐप्स की रिपॉज़िटरी की सेटिंग में दिखता है।</string>
+    <string name="apps_repository_selected">ऐप्स की रिपॉज़िटरी चुन ली गई है।</string>
     <string name="apps_repository_preview_ready">पूर्वावलोकन होम → ऐप्स में तैयार है। पहले से मौजूद स्थानीय ऐप फ़ोल्डर को प्राथमिकता मिलती है।</string>
     <string name="apps_repository_termux_setup">Termux में Git और coreutils इंस्टॉल करें, बाहर से कमांड चलाने की सुविधा चालू करें और Control को Termux इस्तेमाल करने की अनुमति दें। GitHub CLI के लिए gh भी इंस्टॉल करें। फिर कोशिश करें।</string>
     <string name="apps_repository_github_login">Termux में gh auth login से जुड़े हुए खाते में साइन इन करें। टोकन से साइन इन करने के लिए --with-token विकल्प इस्तेमाल करें। फिर कोशिश करें। Git प्रमाणीकरण का दूसरा तरीका इस्तेमाल करने के लिए ‘GitHub CLI खाते का इस्तेमाल करें’ विकल्प बंद करें।</string>
@@ -152,7 +152,6 @@
     <string name="rc_settings_discard_warning">बदलाव सहेजे नहीं गए हैं। उन्हें छोड़कर बाहर जाने के लिए फिर से वापस दबाएँ।</string>
     <string name="rc_settings_discard_later_warning">बदलाव सहेजे नहीं गए हैं। उन्हें छोड़कर बाहर जाने के लिए फिर से %1$s दबाएँ।</string>
     <string name="rc_tunnel_read_failed_retained">सहेजे हुए टनल क्रेडेंशियल पढ़े नहीं जा सके। लंबित बदलाव सुरक्षित हैं। फिर कोशिश करने के लिए किसी दूसरे ऐप पर जाएँ और वापस आएँ।</string>
-    <string name="rc_settings_credentials_manual_inputs">मैन्युअल रूप से दर्ज करें</string>
     <string name="rc_settings_credentials_generate">Control में जनरेट करें</string>
     <string name="rc_settings_credentials_read_only">केवल पढ़ने के लिए</string>
     <string name="rc_settings_request_notification_access">अनुरोधों की सूचनाएँ</string>

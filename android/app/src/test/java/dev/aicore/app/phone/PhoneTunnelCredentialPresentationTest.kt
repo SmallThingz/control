@@ -1,4 +1,5 @@
 package dev.aicore.app.phone
+import dev.aicore.app.R
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -66,14 +67,14 @@ class PhoneTunnelCredentialPresentationTest {
         val label: (Int) -> String = { "localized-$it" }
         val cloudflare = phoneTunnelCredentialSpecs(TunnelProvider.CLOUDFLARE, label)
         assertEquals(listOf(true, false, true, false, true, false), cloudflare.map { it.startsGroup })
-        assertEquals(listOf(label(PhoneTunnelCredentialSection.MANUAL_INPUTS.label), null,
-            label(PhoneTunnelCredentialSection.GENERATE.label), null,
-            label(PhoneTunnelCredentialSection.READ_ONLY.label), null), cloudflare.map { it.groupLabel })
+        assertEquals(listOf(null, null,
+            label(R.string.rc_settings_credentials_generate), null,
+            label(R.string.rc_settings_credentials_read_only), null), cloudflare.map { it.groupLabel })
         assertEquals(listOf(true, true, true, false, false, false), cloudflare.map { it.editable })
         assertEquals(listOf(8193, 2049, 257, null, null, null), cloudflare.map { it.maxInputLength })
         val chatGpt = phoneTunnelCredentialSpecs(TunnelProvider.CHATGPT, label)
         assertEquals(listOf(true, false), chatGpt.map { it.startsGroup })
-        assertEquals(listOf(label(PhoneTunnelCredentialSection.MANUAL_INPUTS.label), null),
+        assertEquals(listOf(null, null),
             chatGpt.map { it.groupLabel })
         assertEquals(listOf(248, 4097), chatGpt.map { it.maxInputLength })
         for (spec in cloudflare + chatGpt) {

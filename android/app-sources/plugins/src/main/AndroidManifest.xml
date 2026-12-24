@@ -43,6 +43,8 @@
                 android:value="Bounded recovery of previously enabled plugin sessions after app update or OS process restart, with visible Stop and verified restoration." />
         </service>
         <activity android:name="app.smallthingz.injector.PermissionsActivity" android:hardwareAccelerated="true" android:configChanges="uiMode" android:exported="false" />
+        <activity android:name="app.smallthingz.injector.PluginToggleActivity" android:exported="false"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
         <activity android:name="app.smallthingz.injector.PluginDetailActivity" android:hardwareAccelerated="true" android:configChanges="uiMode" android:exported="false" />
         <activity android:name="app.smallthingz.injector.PluginCatalogActivity" android:hardwareAccelerated="true" android:configChanges="uiMode" android:exported="false" />
         <activity android:name="app.smallthingz.injector.PluginIncidentsActivity" android:hardwareAccelerated="true" android:configChanges="uiMode" android:exported="false" />

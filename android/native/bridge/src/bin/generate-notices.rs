@@ -54,8 +54,10 @@ fn add_text(path: &Path, texts: &mut BTreeMap<String, String>) -> Result<String>
     // Python's read_text uses universal newlines, and str.strip additionally
     // treats the four ASCII information separators as whitespace.
     let normalized = raw.replace("\r\n", "\n").replace('\r', "\n");
-    // The vendored C license uses a space-only separator after its title.
-    let normalized = if path.ends_with("quickjs/LICENSE") {
+    // QuickJS and the cssparser MPL copies include incidental trailing spaces.
+    let normalized = if path.ends_with("quickjs/LICENSE")
+        || normalized.starts_with("Mozilla Public License Version 2.0")
+    {
         normalized
             .lines()
             .map(str::trim_end)
@@ -160,6 +162,34 @@ fn generate(crate_dir: &Path, metadata: Metadata) -> Result<Notices> {
             files.insert(root.join("quickjs/LICENSE"));
             files.insert(root.join("quickjs/libunicode-table.h"));
         }
+        // These releases declare SPDX licenses but omit standalone license files.
+        // Reuse the matching unmodified license text from this same locked graph.
+        let omitted = match (
+            package.name.as_str(),
+            package.version.as_str(),
+            package.license.as_deref(),
+        ) {
+            ("flatbuffers", "25.12.19", Some("Apache-2.0")) => Some((
+                "anyhow",
+                "LICENSE-APACHE",
+                "Copyright 2018 Google Inc. All rights reserved.",
+            )),
+            ("seahash", "4.1.0", Some("MIT")) => {
+                Some(("anyhow", "LICENSE-MIT", "Authors: ticki and Tom Almeida"))
+            }
+            ("selectors", "0.32.0", Some("MPL-2.0")) => {
+                Some(("adblock", "LICENSE", "Servo project contributors"))
+            }
+            _ => None,
+        };
+        if let Some((source, name, _)) = omitted {
+            let root = packages
+                .iter()
+                .find(|other| other.name == source)
+                .and_then(|other| other.manifest_path.parent())
+                .with_context(|| format!("Missing {source} license text for {}", package.name))?;
+            files.insert(root.join(name));
+        }
         ensure!(
             !files.is_empty(),
             "Missing license documents for {}",
@@ -186,6 +216,15 @@ fn generate(crate_dir: &Path, metadata: Metadata) -> Result<Notices> {
             repository,
             references.join(", "),
         ]);
+        if let Some((_, _, attribution)) = omitted {
+            lines.push(attribution.to_owned());
+        }
+        if license.contains("MPL-2.0") {
+            lines.push(format!(
+                "Unmodified source: https://crates.io/api/v1/crates/{}/{}/download",
+                package.name, package.version
+            ));
+        }
     }
     for (digest, text) in &texts {
         lines.extend([String::new(), format!("--- [{digest}] ---"), text.clone()]);

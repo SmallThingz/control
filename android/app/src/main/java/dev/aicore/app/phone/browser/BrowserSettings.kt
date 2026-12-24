@@ -8,6 +8,53 @@ import dev.aicore.app.phone.PhoneStyle
 import smallthingz.ui.common.ToggleState
 import smallthingz.ui.reverb.*
 
+internal class BrowserDropdown<T>(
+    context: Context, style: PhoneStyle, title: String,
+    values: List<T>, private val current: () -> T,
+    private val label: (T) -> String, select: (T) -> Unit,
+) : AutoCloseable {
+    private val description = ReverbBrowserPanelSetting(title, icon = context.getDrawable(R.drawable.rc_material_expand_more), actionId = "choose")
+    val row: ReverbBrowserPanelSettingRow
+    private var popup: ReverbBrowserChromePopup? = null
+
+    init {
+        row = ReverbBrowserPanelSettingRow(context, style.reverbTheme, description) {
+            if (popup != null) return@ReverbBrowserPanelSettingRow
+            val anchor = anchor()
+            val items = values.mapIndexed { index, item ->
+                ReverbBrowserChromeRow(index.toString(), label(item), enabled = item != current())
+            }
+            val menu = ReverbBrowserChromePopup(anchor, style.reverbTheme, ReverbBrowserChromeMenuKind.NAVIGATION,
+                ReverbBrowserChromeMenuContent(title, rows = items),
+                canUse = { anchor.isShown && anchor.isEnabled },
+                onAction = { id -> select(values[id.toInt()]); bind() },
+                onRetired = { popup = null })
+            popup = menu
+            if (!menu.show()) popup = null
+        }
+        bind()
+    }
+    private fun anchor() = row.view
+    fun bind() = row.bindContent(description.copy(value = label(current())))
+    override fun close() {
+        popup?.close()
+        popup = null
+        row.close()
+    }
+}
+
+internal fun searchDropdown(context: Context, style: PhoneStyle, current: () -> BrowserSearchEngine,
+                            select: (BrowserSearchEngine) -> Unit) =
+    BrowserDropdown(context, style, context.getString(R.string.browser_search_engine),
+        BrowserSearchEngine.entries, current, { engine ->
+            when (engine) {
+                BrowserSearchEngine.BRAVE -> "Brave"
+                BrowserSearchEngine.DUCKDUCKGO -> context.getString(R.string.browser_search_duckduckgo)
+                BrowserSearchEngine.GOOGLE -> context.getString(R.string.browser_search_google)
+            }
+        }, select)
+
+
 internal data class BrowserSiteIdentity(val origin: String?, val verifiedOrigin: String?) {
     fun canEdit(currentOrigin: String?): Boolean =
         verifiedOrigin != null && verifiedOrigin == currentOrigin
@@ -23,7 +70,7 @@ internal fun browserSiteIdentityRow(context: Context, style: PhoneStyle, identit
 /** Browser state and resource adapter; all panel presentation belongs to the shared library. */
 internal class BrowserSettings(
     context: Context,
-    style: PhoneStyle,
+    private val style: PhoneStyle,
     @StringRes titleId: Int,
     onBack: () -> Unit,
 ) : ReverbBrowserPanelSettings(context, style.reverbTheme, context.getString(titleId),
@@ -88,18 +135,12 @@ internal class BrowserSettings(
         return row.view
     }
 
+    private var engineMenu: BrowserDropdown<BrowserSearchEngine>? = null
     fun searchEngine(current: () -> BrowserSearchEngine, select: (BrowserSearchEngine) -> Unit): View {
-        val choices = listOf(
-            ReverbBrowserPanelOption(BrowserSearchEngine.DUCKDUCKGO.name, context.getString(R.string.browser_search_duckduckgo)),
-            ReverbBrowserPanelOption(BrowserSearchEngine.GOOGLE.name, context.getString(R.string.browser_search_google)),
-        )
-        val selector = createChoice(rowId(), null, choices, current().name, onSelect = { _, id ->
-            select(BrowserSearchEngine.valueOf(id))
-            current().name == id
-        })
-        rows[selector.view] = selector
-        draftBindings.add { selector.bind(choices, current().name) }
-        return selector.view
+        val menu = searchDropdown(context, style, current, select)
+        engineMenu = menu
+        draftBindings.add(menu::bind)
+        return menu.row
     }
 
     fun permission(
@@ -161,6 +202,7 @@ internal class BrowserSettings(
 
     override fun close() {
         if (panelClosed) return
+        engineMenu?.close()
         super.close()
         undoDraft = {}; applyDraft = {}
         draftBindings.clear(); permissionBindings.clear(); rows.clear()

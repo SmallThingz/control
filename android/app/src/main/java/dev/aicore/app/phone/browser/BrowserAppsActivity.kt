@@ -33,7 +33,13 @@ import dev.aicore.app.phone.PersonalAppsNativeSource
 import app.smallthingz.injector.InstalledPlugin
 import app.smallthingz.injector.PluginDetailActivity
 import app.smallthingz.injector.PluginIncidentsActivity
+import app.smallthingz.injector.hasStoredIncidentAlert
+import smallthingz.ui.components.NativeToolbarActionTone
+import smallthingz.ui.reverb.ReverbIcon
+import smallthingz.ui.reverb.ReverbIconDrawable
+import smallthingz.ui.reverb.ReverbToolbarActionView
 import app.smallthingz.injector.PluginStore
+import app.smallthingz.injector.PluginToggleActivity
 import app.smallthingz.injector.pluginIcon
 import dev.aicore.app.phone.PhoneBackTarget
 import dev.aicore.app.phone.PhonePredictiveBack
@@ -43,6 +49,7 @@ import dev.aicore.app.phone.PhoneTheme
 import dev.aicore.app.phone.newIdleSerialWorker
 import dev.aicore.app.phone.phoneActionUnlocked
 import smallthingz.ui.components.NativeGroupLayout
+import smallthingz.ui.components.NativeProgressSwitch
 import smallthingz.ui.components.NativeDialogEdge
 import smallthingz.ui.components.NativePageTransition
 import smallthingz.ui.components.NativePermissionDialog
@@ -70,6 +77,7 @@ class BrowserAppsActivity : Activity() {
     private lateinit var style: PhoneStyle
     private lateinit var host: NativePageTransition.InputRoot
     private var list: AppsPanel? = null
+    private var incidentAlert = false
     private var selectedId: String? = null
     private var selectedRepositoryGeneration: String? = null
     private var repositoryViewerLease: String? = null
@@ -87,6 +95,7 @@ class BrowserAppsActivity : Activity() {
     }
     private var returningId: String? = null
     private var listNotice: Int? = null
+    private var toggling = false
     private var expectedInstallation: String? = null
     // A refresh invalidates a read, not the user's still-current launch. Once reviewed,
     // the launch is bound to that exact snapshot until dispatch or cancellation.
@@ -151,14 +160,6 @@ class BrowserAppsActivity : Activity() {
         return false
     }
 
-    private var entry: NativeScreenTransition? = null
-
-    @Suppress("DEPRECATION")
-    override fun finish() {
-        super.finish()
-        if (Build.VERSION.SDK_INT < 34) overridePendingTransition(0, 0)
-    }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (Application.getProcessName() != "$packageName:browser_apps") {
@@ -175,8 +176,6 @@ class BrowserAppsActivity : Activity() {
         host = NativePageTransition.InputRoot(this)
         window.setBackgroundDrawable(style.background())
         setContentView(host)
-        if (Build.VERSION.SDK_INT >= 34) overrideActivityTransition(Activity.OVERRIDE_TRANSITION_CLOSE, 0, 0)
-        if (savedInstanceState == null) entry = NativeScreenTransition(host).apply { transitionTo("HOME") }
         WindowCompat.getInsetsController(window, host).apply {
             isAppearanceLightStatusBars = !style.dark
             isAppearanceLightNavigationBars = !style.dark
@@ -218,8 +217,20 @@ class BrowserAppsActivity : Activity() {
         failedRevision = savedInstanceState?.getString(FAILED_REVISION)
         restoredDrawingRevision = savedInstanceState?.getString(DRAWING_REVISION)
         restoredDrawingDraft = savedInstanceState?.getBundle(DRAWING_DRAFT)
-        if (selectedId == null) showListStatus(R.string.browser_apps_loading)
-        else showViewerStatus(getString(R.string.browser_apps_title), R.string.browser_apps_loading_site)
+        if (selectedId == null) {
+            showListStatus(R.string.browser_apps_loading)
+            // Keep the previous window visible until the initial list replaces its placeholder.
+            // Slow storage must still be able to present the loading and recovery UI.
+            val placeholder = list
+            val deadline = android.os.SystemClock.uptimeMillis() + 350
+            host.viewTreeObserver.addOnPreDrawListener(object : android.view.ViewTreeObserver.OnPreDrawListener {
+                override fun onPreDraw(): Boolean {
+                    if (list === placeholder && android.os.SystemClock.uptimeMillis() < deadline) return false
+                    host.viewTreeObserver.removeOnPreDrawListener(this)
+                    return true
+                }
+            })
+        } else showViewerStatus(getString(R.string.browser_apps_title), R.string.browser_apps_loading_site)
     }
 
     override fun onResume() {
@@ -243,7 +254,6 @@ class BrowserAppsActivity : Activity() {
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        if (hasFocus) entry?.transitionTo("APPS") else entry?.cancel()
         if (!hasFocus) retireViewerBack()
         if (hasFocus) {
             armNativeFocusReturn()
@@ -397,9 +407,11 @@ class BrowserAppsActivity : Activity() {
             val sources = runCatching { PersonalAppsNative.list(this) }
             // Read the installed index off the UI thread. Only the main process runs sessions.
             val installed = runCatching { PluginStore(applicationContext).list() }
+            val alert = runCatching { hasStoredIncidentAlert(applicationContext) }
             val bootApprovals = runCatching { LocalAppBootStore(this).approvals() }.getOrDefault(emptyList())
             runOnUiThread {
                 if (generation != ticket || selectedId != null || !appsAvailable()) return@runOnUiThread
+                alert.onSuccess { incidentAlert = it }
                 showList(browser.getOrDefault(emptyList()), bootApprovals, sources.getOrDefault(emptyList()),
                     installed.getOrDefault(emptyList()), browser.isFailure || sources.isFailure || installed.isFailure)
             }
@@ -424,13 +436,22 @@ class BrowserAppsActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setPaddingRelative(style.dp(16), style.dp(12), style.dp(16), style.dp(16))
         }
-        private val owned = mutableListOf<ReverbBrowserPanelSettingRow>()
+        private val owned = mutableListOf<AutoCloseable>()
 
         init {
             val title = viewerTitle ?: getString(R.string.browser_apps_title)
             val action = if (viewerTitle == null) {
-                style.toolbarIcon(BrowserSymbol.HISTORY.drawable, getString(R.string.browser_apps_incidents)) {
-                    openNative(this, Intent(context, PluginIncidentsActivity::class.java))
+                val label = getString(R.string.browser_apps_incidents)
+                val theme = style.reverbTheme
+                val density = theme.density.density
+                ReverbToolbarActionView(context, density, theme.palette, { null }, label, rolePresent = true).apply {
+                    accessibilityAction.tooltipText = label
+                    accessibilityAction.filterTouchesWhenObscured = true
+                    setGlyph(ReverbIconDrawable(ReverbIcon.Incidents, density, theme.palette.muted), theme.palette.muted)
+                    val tone = if (incidentAlert) NativeToolbarActionTone.ALERT else NativeToolbarActionTone.MUTED
+                    bindToolbarAction(density, theme.palette, true, tone) {
+                        openNative(this@AppsPanel, Intent(context, PluginIncidentsActivity::class.java))
+                    }
                 }
             } else View(context).apply { visibility = View.GONE }
             val back = if (viewerTitle == null) R.string.rc_back_to_control else R.string.browser_apps_back_to_list
@@ -446,6 +467,37 @@ class BrowserAppsActivity : Activity() {
 
         fun createSetting(setting: ReverbBrowserPanelSetting, action: (String) -> Unit = {}) =
             ReverbBrowserPanelSettingRow(context, style.reverbTheme, setting, action).also { owned.add(it) }
+
+        fun installedRow(app: InstalledPlugin): ReverbBrowserPanelSettingRow {
+            val manifest = app.manifest
+            val id = "installed:${manifest.id}"
+            val checked = app.enabled && !app.refreshSuppressed
+            val row = createSetting(ReverbBrowserPanelSetting(manifest.name,
+                icon = getDrawable(pluginIcon(manifest)), actionId = id)) {
+                openNative(this, PluginDetailActivity.installedIntent(context, app), id)
+            }
+            lateinit var toggle: NativeProgressSwitch
+            toggle = NativeProgressSwitch(context, style.colors, manifest.name, { enabled ->
+                if (list === this && resumed && hasWindowFocus() && !toggling && enabled != checked &&
+                    appsAvailable() && phoneActionUnlocked()) {
+                    toggling = true
+                    returningId = id
+                    toggle.bindProgress(enabled, false, getString(R.string.browser_apps_loading))
+                    try {
+                        @Suppress("DEPRECATION")
+                        startActivityForResult(PluginToggleActivity.intent(context, app, enabled), TOGGLE_REQUEST)
+                    } catch (_: ActivityNotFoundException) {
+                        toggling = false
+                        listNotice = R.string.browser_apps_unavailable
+                        reloadList()
+                    }
+                }
+            })
+            owned.add(toggle)
+            toggle.bindProgress(checked, true, null)
+            row.setAccessory(toggle, FrameLayout.LayoutParams(style.dp(64), style.dp(48)))
+            return row
+        }
 
         fun addGroup(@StringRes label: Int?, rows: List<ReverbBrowserPanelSettingRow>) {
             if (rows.isEmpty()) return
@@ -479,15 +531,7 @@ class BrowserAppsActivity : Activity() {
                 if (list === panel && resumed && hasWindowFocus() && phoneActionUnlocked()) openApp(app)
             }
         }
-        val installedRows = installed.map { app ->
-            val manifest = app.manifest
-            val id = "installed:${manifest.id}"
-            val value = getString(if (app.enabled && !app.refreshSuppressed) R.string.browser_apps_on else R.string.browser_apps_off)
-            manifest.name to panel.createSetting(ReverbBrowserPanelSetting(manifest.name, value = value,
-                icon = getDrawable(pluginIcon(manifest)), actionId = id)) {
-                openNative(panel, PluginDetailActivity.installedIntent(this, app), id)
-            }
-        }
+        val installedRows = installed.map { it.manifest.name to panel.installedRow(it) }
         val rows = (browserRows + installedRows).sortedBy { it.first.lowercase() }.map { it.second }
         val notice = listNotice?.let { listOf(listNoticeRow(panel, it)) }.orEmpty()
         val retry = if (incomplete) listOf(reloadRow(panel, R.string.browser_apps_unavailable)) else emptyList()
@@ -615,6 +659,11 @@ class BrowserAppsActivity : Activity() {
     @Deprecated("Android Activity result callback")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == TOGGLE_REQUEST) {
+            toggling = false
+            listNotice = if (resultCode == RESULT_OK) null else R.string.browser_apps_unavailable
+            if (resumed && ::host.isInitialized) reloadList()
+        }
         if (requestCode == NATIVE_REVIEW_REQUEST) {
             releaseNativeReview()
             if (resumed && ::host.isInitialized) reloadList()
@@ -1133,7 +1182,6 @@ class BrowserAppsActivity : Activity() {
     }
 
     override fun onDestroy() {
-        entry?.close()
         retireViewerBack()
         clearNativeFocusReturn()
         if (isFinishing) releaseRepositoryViewer()
@@ -1164,6 +1212,7 @@ class BrowserAppsActivity : Activity() {
         private const val NATIVE_REVIEW_LEASE = "browser_apps_native_review_lease"
         private const val NATIVE_RETURN_SLUG = "browser_apps_native_return_slug"
         private const val NATIVE_REVIEW_REQUEST = 41
+        private const val TOGGLE_REQUEST = 42
         private const val SELECTED_INSTALLATION = "browser_apps_installation"
         private const val FAILED_REVISION = "browser_apps_failed_revision"
         private const val DRAWING_REVISION = "browser_apps_drawing_revision"
@@ -1174,8 +1223,7 @@ class BrowserAppsActivity : Activity() {
             if (!LocalApps.isEnabled(parent)) return false
             return try {
                 parent.startActivity(Intent(parent, BrowserAppsActivity::class.java)
-                    .putExtra(THEME, PhoneTheme.windowMode(parent).name),
-                    android.app.ActivityOptions.makeCustomAnimation(parent, 0, 0).toBundle())
+                    .putExtra(THEME, PhoneTheme.windowMode(parent).name))
                 true
             } catch (_: ActivityNotFoundException) {
                 false

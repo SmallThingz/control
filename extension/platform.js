@@ -66,60 +66,70 @@
  }
  $('platform-notice-dismiss').addEventListener('click',()=>notify(''));
  const rpc=(op,args)=>send('bridge-platform',op,args===undefined?{}:op==='backup.restore'?args:{args});
- const sync=key=>$('sync-'+key);
- let warned=null;
- function clearWarning(){
-  warned=null;sync('warning').hidden=true;sync('public').checked=false;
- }
- sync('open').onclick=()=>{
-  sync('repo').value=localStorage.getItem('control.repo')||'';
-  sync('destination').value=localStorage.getItem('control.dataRepo')||'';
-  sync('dialog').showModal();
- };
- // Keep the consent and destination visible until the worker has finished.
- function syncBusy(busy){
-  for(const field of sync('form').elements)field.disabled=busy;
-  sync('close').disabled=busy;
- }
- sync('close').onclick=()=>sync('dialog').close();
- sync('dialog').oncancel=event=>{if(sync('push').disabled)event.preventDefault();};
- sync('dialog').onclose=()=>{
-  sync('form').reset();clearWarning();sync('data').hidden=true;sync('status').textContent='';
- };
- for(const key of ['repo','destination','share','ack','token'])sync(key).oninput=()=>{
-  clearWarning();
-  sync('status').textContent='';
-  if(key!=='ack')sync('ack').checked=false;
- };
- sync('share').onchange=()=>{
-  sync('data').hidden=!sync('share').checked;
-  sync('ack').checked=false;
- };
- sync('form').onsubmit=async event=>{
-  event.preventDefault();
-  if(sync('push').disabled)return;
-  const repo=sync('repo').value.trim(),dataRepo=sync('destination').value.trim();
-  const share=sync('share').checked,ack=sync('ack').checked;
-  if(share&&!ack){sync('status').textContent='Confirm data sharing first.';return;}
-  syncBusy(true);
-  sync('status').textContent='Checking GitHub…';
-  try{
-   const result=await rpc('git.push',{repo,dataRepo,share,ack,token:sync('token').value.trim(),
-    publicAck:sync('public').checked?warned:null});
-   if(result.warning){
-    clearWarning();
-    warned=result.warning;
-    sync('warning').querySelector('span').textContent=warned.name+' is public. Anyone can read this data. Publish anyway.';
-    sync('warning').hidden=false;
-    sync('status').textContent='Nothing uploaded.';
-    return;
+ if(!window.controlAndroid)setupSync();
+ function setupSync(){
+  const field=key=>$('sync-'+key),toggle=field('enabled'),token=field('token'),share=field('share');
+  const repo=field('repo'),destination=field('destination'),ack=field('ack'),notice=field('status');
+  let warning,busy=false;
+  function clearWarning(){
+   warning=null;field('warning').hidden=true;field('public').checked=false;
+  }
+  function lock(active){
+   for(const input of field('form').elements)input.disabled=busy||active;
+   toggle.disabled=busy;
+   token.hidden=active;
+  }
+  function render({enabled,repo:name,dataRepo,share:include,error}){
+   clearWarning();
+   toggle.checked=enabled;
+   share.checked=ack.checked=enabled&&include;
+   field('data').hidden=!share.checked;
+   repo.value=enabled?name:localStorage.getItem('control.repo')||'';
+   destination.value=enabled?dataRepo:localStorage.getItem('control.dataRepo')||'';
+   token.value='';
+   notice.textContent=error||'';
+   lock(enabled);
+  }
+  async function refresh(){
+   try{const status=await rpc('git.status');if(!busy)render(status);}
+   catch(error){notice.textContent=error.message;}
+  }
+  for(const input of [repo,destination,share,ack,token])input.oninput=()=>{
+   clearWarning();
+   notice.textContent='';
+   if(input!==ack)ack.checked=false;
+  };
+  share.onchange=()=>{field('data').hidden=!share.checked;};
+  field('form').onsubmit=event=>event.preventDefault();
+  toggle.onchange=async()=>{
+   const enable=toggle.checked;
+   if(enable&&!field('form').reportValidity()){toggle.checked=false;return;}
+   if(enable&&share.checked&&!ack.checked){
+    toggle.checked=false;notice.textContent='Confirm data sharing first.';ack.focus();return;
    }
-   localStorage.setItem('control.repo',repo);
-   if(share)localStorage.setItem('control.dataRepo',dataRepo);
-   sync('dialog').close();notify('Pushed '+result.count+' userscripts.');
-  }catch(error){sync('status').textContent=error.message;}
-  finally{syncBusy(false);}
- };
+   busy=true;lock(!enable);notice.textContent=enable?'Connecting…':'Stopping…';
+   try{
+    if(!enable){render(await rpc('git.disable'));return;}
+    const args={repo:repo.value.trim(),token:token.value.trim(),share:share.checked,ack:ack.checked,
+     dataRepo:destination.value.trim(),publicAck:field('public').checked?warning:null};
+    const result=await rpc('git.enable',args);
+    if(result.warning){
+     clearWarning();warning=result.warning;
+     field('warning').querySelector('span').textContent=warning.name+' is public. Anyone can read this data. Publish anyway.';
+     field('warning').hidden=false;
+     toggle.checked=false;notice.textContent='Nothing uploaded.';return;
+    }
+    localStorage.setItem('control.repo',args.repo);
+    if(args.share)localStorage.setItem('control.dataRepo',args.dataRepo);
+    render({enabled:true,...args});
+   }catch(error){toggle.checked=!enable;notice.textContent=error.message;}
+   finally{busy=false;lock(toggle.checked);}
+  };
+  chrome.storage.onChanged.addListener((changes,area)=>{
+   if(area==='session'&&changes['control.git']&&!busy)void refresh();
+  });
+  void refresh();
+ }
  function activeFromURL(){
   const url=new URL(location.href),v=url.searchParams.get('view');
   if(v==='storage'&&!url.searchParams.has('script_id')){url.searchParams.delete('view');history.replaceState(null,'',url);}

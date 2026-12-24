@@ -10,13 +10,16 @@ async function admitBackgroundRoutine({cleanup=false}={}){
  }
 }
 const platformStorage=createPlatformStorage({
- onChange:change=>chrome.runtime.sendMessage({type:'platform-storage-changed',...change}).catch(()=>{}),
+ onChange:change=>{
+  void bridgePlatform.git.changed(true);
+  return chrome.runtime.sendMessage({type:'platform-storage-changed',...change}).catch(()=>{});
+ },
  authorizeOwner:async(kind,id)=>kind==='userscript'
   ?(await managedUserScripts.scopedOwners()).some(row=>row.storageId===id)
   :false,
 });
 const bridgePlatform=createBridgePlatform({
- managed:managedUserScripts,storage:platformStorage,
+ managed:managedUserScripts,storage:platformStorage,session:chrome.storage.session,alarms:chrome.alarms,
  admit:admitBackgroundRoutine,
  backupAdmit:async()=>{await admitBackgroundRoutine({cleanup:true});if(bridgeReloadPending||activity.state().current)throw Error('Finish the current browser operation before importing or exporting.');},
  preferences:{
@@ -24,6 +27,10 @@ const bridgePlatform=createBridgePlatform({
   async apply({paused,popupTab}){await chrome.storage.local.set({control_popup_tab:popupTab});await activity.setPaused(paused);}
  },
 });
+chrome.storage.onChanged.addListener((changes,area)=>{
+ if(area==='local'&&(SCRIPT_CATALOG_KEY in changes||SCRIPT_GLOBAL_KEY in changes))void bridgePlatform.git.changed();
+});
+chrome.alarms.onAlarm.addListener(bridgePlatform.git.onAlarm);
 function bridgePlatformBusy(){return bridgePlatform.isBusy();}
 installManagedStorageMessages(chrome,platformStorage,managedUserScripts.scopedOwners);
 installManagedSettingsMessages(chrome,managedUserScripts);

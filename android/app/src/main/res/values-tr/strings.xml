@@ -112,6 +112,7 @@
     <string name="apps_repository_github_cli">GitHub CLI hesabını kullan</string>
     <string name="apps_repository_select">Depo seç</string>
     <string name="apps_repository_create">Özel GitHub deposu oluştur</string>
+    <string name="apps_repository_auto">Uygulamaları otomatik güncelle</string>
     <string name="apps_repository_update">Çalışma kopyasını güncelle</string>
     <string name="apps_repository_preview">Önizle</string>
     <string name="apps_repository_native_source_invalid">Platforma özgü uygulamanın kaynağı eksik veya geçersiz. plugin.json dosyasını ve Git’in izlediği tüm kanca dosyalarıyla kaynak varlıklarını kontrol edin. Önizlemeden önce, üretileceği belirtilen yükleri derleyin.</string>
@@ -126,10 +127,9 @@
     <string name="browser_apps_native_sources">Platforma özgü uygulama kaynakları</string>
     <string name="browser_apps_native_import">Platforma özgü uygulamayı içe aktar · %1$s</string>
     <string name="browser_apps_native_import_failed">Platforma özgü uygulama içe aktarılamadı. Kaynağını kontrol edin, yeniden önizleyin ve tekrar deneyin. Yüklü uygulamalar olduğu gibi kalır.</string>
-    <string name="apps_repository_help">Tek bir kişisel depo kullanın. GitHub’daki control-scripts deposunu kullanmak için URL alanını boş bırakın. GitHub CLI, gh oturumunuzu veya ortam değişkenlerindeki belirtecinizi kullanır. Diğer Git sağlayıcıları, yapılandırdığınız SSH veya HTTPS kimlik doğrulamasını kullanır. Önizleme, Git’in izlediği ve git add ile eklediğiniz uygulama kaynaklarını kopyalar. Bu uygulamaları Ana ekran → Uygulamalar bölümünden açın.</string>
     <string name="apps_repository_invalid_input">Bağlı bir hesap ve HTTPS veya SSH kullanan bir depo URL’si girin. Belirteçleri Git kimlik bilgisi yardımcınızda saklayın.</string>
     <string name="apps_repository_invalid_config">Uygulama deposu seçimi okunamadı. Dosya araçlarını kullanarak apps-repository.properties dosyasını inceleyin.</string>
-    <string name="apps_repository_selected">Uygulama deposu seçildi. Çalışma kopyasının yolunu Uygulama deposu ayarlarında görebilirsiniz.</string>
+    <string name="apps_repository_selected">Uygulama deposu seçildi</string>
     <string name="apps_repository_preview_ready">Önizleme Ana ekran → Uygulamalar bölümünde hazır. Mevcut yerel uygulama klasörleri önceliklidir.</string>
     <string name="apps_repository_termux_setup">Termux’ta Git ve coreutils paketlerini yükleyin. Termux’un harici komutları kabul etmesini sağlayın ve Control’ün Termux’u kullanmasına izin verin. GitHub CLI için gh paketini de yükleyin. Ardından yeniden deneyin.</string>
     <string name="apps_repository_github_login">Termux’ta gh auth login komutuyla bağlı hesabınızda oturum açın. Belirteçle giriş yapmak için --with-token seçeneğini kullanın. Ardından yeniden deneyin. GitHub CLI hesabını kullan seçeneğini kapatarak diğer Git kimlik doğrulama yöntemlerini kullanabilirsiniz.</string>
@@ -148,7 +148,6 @@
     <string name="rc_settings_discard_warning">Kaydedilmemiş değişiklikler var. Değişiklikleri atıp çıkmak için Geri düğmesine yeniden basın.</string>
     <string name="rc_settings_discard_later_warning">Kaydedilmemiş değişiklikler var. Değişiklikleri atıp çıkmak için %1$s düğmesine yeniden basın.</string>
     <string name="rc_tunnel_read_failed_retained">Kayıtlı tünel kimlik bilgileri okunamadı. Bekleyen değişiklikler korunuyor. Yeniden denemek için başka bir uygulamaya geçip geri dönün.</string>
-    <string name="rc_settings_credentials_manual_inputs">Elle gir</string>
     <string name="rc_settings_credentials_generate">Control’de oluştur</string>
     <string name="rc_settings_credentials_read_only">Salt okunur</string>
     <string name="rc_settings_request_notification_access">İstek bildirimleri</string>

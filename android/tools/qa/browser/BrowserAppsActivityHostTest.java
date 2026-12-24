@@ -25,6 +25,8 @@ import android.webkit.WebView;
 import android.widget.TextView;
 import android.widget.EditText;
 import app.smallthingz.injector.PluginDetailActivity;
+import app.smallthingz.injector.PluginToggleActivity;
+import smallthingz.ui.components.NativeProgressSwitch;
 import app.smallthingz.injector.PluginIncidentsActivity;
 import app.smallthingz.injector.PluginStore;
 import dev.aicore.app.R;
@@ -175,7 +177,7 @@ public class BrowserAppsActivityHostTest {
             // The folder observer may replace the list between frames. Read both rows together.
             View installed = await(decor, 380, 640, () -> {
                 View browser = action(decor, TITLE);
-                View nativeRow = action(decor, "Native fixture, " + app.getString(R.string.browser_apps_off));
+                View nativeRow = action(decor, "Native fixture");
                 if (browser == null || nativeRow == null || !browser.isLaidOut() || !nativeRow.isLaidOut()) return null;
                 assertTrue("One alphabetized list", visible(nativeRow).bottom <= visible(browser).top);
                 return nativeRow;
@@ -193,6 +195,20 @@ public class BrowserAppsActivityHostTest {
             assertEquals(new ComponentName(app, PluginIncidentsActivity.class), incidents.getComponent());
             assertEquals(0, incidents.getFlags());
             assertFalse(activity.isFinishing());
+            View toggle = await(decor, 380, 640, () -> descendants(decor).stream()
+                .filter(view -> view instanceof NativeProgressSwitch && view.isShown() && view.isLaidOut())
+                .findFirst().orElse(null), "inline native switch");
+            AccessibilityNodeInfo info = toggle.createAccessibilityNodeInfo();
+            assertTrue(info.isCheckable());
+            assertFalse(info.isChecked());
+            info.recycle();
+            click(toggle);
+            Intent request = Shadows.shadowOf(activity).getNextStartedActivity();
+            assertNotNull(request);
+            assertEquals(new ComponentName(app, PluginToggleActivity.class), request.getComponent());
+            assertEquals(fixture.getInstallationId(), request.getStringExtra("installation"));
+            assertTrue(request.getBooleanExtra("enabled", false));
+            assertFalse("No duplicate submission", toggle.isEnabled());
         } finally {
             // Release only the two sealed directories belonging to this synthetic install.
             Path root = app.getFilesDir().toPath().toRealPath().resolve("plugins/objects")

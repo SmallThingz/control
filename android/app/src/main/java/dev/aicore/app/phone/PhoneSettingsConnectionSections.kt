@@ -46,8 +46,8 @@ internal fun phoneSettingsConnectionBody(
 }
 
 /** Presentation groups do not determine editability or the retained draft's field order. */
-internal enum class PhoneTunnelCredentialSection(val label: Int) {
-    MANUAL_INPUTS(R.string.rc_settings_credentials_manual_inputs),
+internal enum class PhoneTunnelCredentialSection(val label: Int?) {
+    MANUAL_INPUTS(null),
     GENERATE(R.string.rc_settings_credentials_generate),
     READ_ONLY(R.string.rc_settings_credentials_read_only),
 }
@@ -115,7 +115,7 @@ internal fun phoneTunnelCredentialSpecs(
         val startsGroup = index == 0 || fields[index - 1].section != field.section
         CredentialFieldSpec(field, label(field.label), editable = field.editable,
             maxInputLength = field.maxInputLength, keyboard = field.keyboard,
-            startsGroup = startsGroup, groupLabel = if (startsGroup) label(field.section.label) else null)
+            startsGroup = startsGroup, groupLabel = if (startsGroup) field.section.label?.let(label) else null)
     }
 }
 

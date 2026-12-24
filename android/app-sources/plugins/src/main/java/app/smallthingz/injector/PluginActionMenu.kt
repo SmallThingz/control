@@ -34,7 +34,7 @@ internal fun restoreMenuAction(generation: String?, current: () -> PluginDetailS
 internal fun showPluginActions(panels: InjectorPanels, ui: InjectorAppearance, manifest: PluginManifest,
     deleteReason: String?, onFiles: () -> Unit, onLogs: () -> Unit, onDelete: () -> Unit,
     onAddTile: (() -> Unit)? = null, onRestore: (() -> Unit)? = null, placement: PanelPlacement = PanelPlacement.BOTTOM,
-    filesReason: () -> String? = { null }) {
+    onPinShortcut: (() -> Unit)? = null, filesReason: () -> String? = { null }) {
     panels.show(manifest.name, showClose = false, manifest = manifest, buttonPluginMark = true, placement = placement) { column, close, _ ->
         column.addView(ui.group {
             val style = ui.defaults.modals.floating.link
@@ -52,6 +52,7 @@ internal fun showPluginActions(panels: InjectorPanels, ui: InjectorAppearance, m
             }
             action("Files", MaterialRoundedIcon.Folder, currentReason = filesReason, run = onFiles)
             action("Logs", MaterialRoundedIcon.FormatListBulleted, run = onLogs)
+            onPinShortcut?.let { action("Add to home screen", MaterialRoundedIcon.Add, run = it) }
             onAddTile?.let { action("Add Quick Settings tile", MaterialRoundedIcon.Add, run = it) }
             onRestore?.let {
                 val label = if (BatteryRestorationInspection.supports(manifest)) "Verify restoration" else "Restore changes"
@@ -108,3 +109,23 @@ internal fun pluginFilesReason(state: PluginDetailState): String? = when {
     state.busy -> "Wait for the current action before opening Files."
     else -> null
 }
+
+/** Use a launcher-masked icon and an explicit destination. The launcher owns confirmation. */
+fun pinControlShortcut(context: android.content.Context, id: String, label: String, glyph: Int,
+                       destination: android.content.Intent, fill: Int, ink: Int): Boolean = runCatching {
+    val manager = requireNotNull(context.getSystemService(android.content.pm.ShortcutManager::class.java))
+    require(manager.isRequestPinShortcutSupported && destination.component?.packageName == context.packageName)
+    val size = manager.iconMaxWidth.coerceIn(96, 512)
+    val image = android.graphics.Bitmap.createBitmap(size, size, android.graphics.Bitmap.Config.ARGB_8888)
+    image.eraseColor(fill)
+    val inset = size / 4
+    requireNotNull(context.getDrawable(glyph)).mutate().apply {
+        setTint(ink)
+        setBounds(inset, inset, size - inset, size - inset)
+        draw(android.graphics.Canvas(image))
+    }
+    val shortcut = android.content.pm.ShortcutInfo.Builder(context, id).setShortLabel(label)
+        .setIcon(android.graphics.drawable.Icon.createWithAdaptiveBitmap(image))
+        .setIntent(destination).build()
+    manager.requestPinShortcut(shortcut, null)
+}.getOrDefault(false)

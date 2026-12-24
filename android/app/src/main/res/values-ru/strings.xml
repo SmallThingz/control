@@ -124,6 +124,7 @@
     <string name="apps_repository_github_cli">Использовать аккаунт GitHub CLI</string>
     <string name="apps_repository_select">Выбрать репозиторий</string>
     <string name="apps_repository_create">Создать приватный репозиторий на GitHub</string>
+    <string name="apps_repository_auto">Автообновление приложений</string>
     <string name="apps_repository_update">Обновить рабочую копию</string>
     <string name="apps_repository_preview">Предпросмотр</string>
     <string name="apps_repository_native_source_invalid">Исходные файлы нативного приложения неполны или содержат ошибки. Проверьте plugin.json и убедитесь, что все нужные хуки и ресурсы отслеживаются в Git. Если в plugin.json указаны файлы, которые создаются при сборке, соберите их перед предпросмотром.</string>
@@ -138,10 +139,9 @@
     <string name="browser_apps_native_sources">Исходные файлы нативных приложений</string>
     <string name="browser_apps_native_import">Импортировать нативное приложение · %1$s</string>
     <string name="browser_apps_native_import_failed">Не удалось импортировать нативное приложение. Проверьте его исходные файлы, снова запустите предпросмотр и повторите импорт. Установленные приложения не изменились.</string>
-    <string name="apps_repository_help">Используйте один личный репозиторий. Чтобы использовать control-scripts на GitHub, оставьте поле URL пустым. GitHub CLI использует учётные данные, сохранённые при входе через gh, или токен из переменной окружения. Для других Git-сервисов используются настроенные вами параметры аутентификации по SSH или HTTPS. При предпросмотре копируются исходные файлы приложений, которые отслеживаются в Git или добавлены в индекс Git. Откройте приложения в разделе «Главная → Приложения».</string>
     <string name="apps_repository_invalid_input">Укажите связанный аккаунт и URL репозитория в формате HTTPS или SSH. Храните токены с помощью настроенного в Git помощника для работы с учётными данными.</string>
     <string name="apps_repository_invalid_config">Не удалось прочитать настройки выбора репозитория приложений. Проверьте файл apps-repository.properties с помощью файловых инструментов.</string>
-    <string name="apps_repository_selected">Репозиторий приложений выбран. Путь к рабочей копии указан в настройках репозитория приложений.</string>
+    <string name="apps_repository_selected">Репозиторий приложений выбран</string>
     <string name="apps_repository_preview_ready">Предпросмотр доступен в разделе «Главная → Приложения». Приоритет у существующих локальных папок приложений.</string>
     <string name="apps_repository_termux_setup">Установите Git и coreutils в Termux, разрешите в Termux выполнение команд из других приложений и предоставьте Control доступ к Termux. Для работы с GitHub CLI также установите gh. Затем повторите попытку.</string>
     <string name="apps_repository_github_login">В Termux войдите в связанный аккаунт с помощью команды gh auth login. Для входа по токену используйте параметр --with-token. Затем повторите попытку. Чтобы использовать другой способ аутентификации Git, отключите параметр «Использовать аккаунт GitHub CLI».</string>
@@ -620,7 +620,6 @@
     <string name="rc_settings_discard_warning">Есть несохранённые изменения. Нажмите «Назад» ещё раз, чтобы отменить их и выйти.</string>
     <string name="rc_settings_discard_later_warning">Есть несохранённые изменения. Нажмите «%1$s» ещё раз, чтобы отменить их и выйти.</string>
     <string name="rc_tunnel_read_failed_retained">Не удалось прочитать сохранённые данные доступа к туннелю. Ожидающие изменения сохранены. Переключитесь в другое приложение и вернитесь, чтобы повторить попытку.</string>
-    <string name="rc_settings_credentials_manual_inputs">Ввести вручную</string>
     <string name="rc_settings_credentials_generate">Создать в Control</string>
     <string name="rc_settings_credentials_read_only">Только для чтения</string>
     <string name="rc_settings_request_notification_access">Уведомления о запросах</string>

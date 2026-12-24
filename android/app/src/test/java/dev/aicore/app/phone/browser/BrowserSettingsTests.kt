@@ -119,7 +119,7 @@ class BrowserContentSettingsTest {
         val settings = BrowserContentSettings.read({ _, default -> default }) { null }
 
         assertTrue(settings.javaScript)
-        assertEquals(BrowserSearchEngine.DUCKDUCKGO, settings.searchEngine)
+        assertEquals(BrowserSearchEngine.BRAVE, settings.searchEngine)
         assertFalse(settings.acceptThirdPartyCookies)
         assertFalse(settings.allowsPageWindow(userGesture = false))
         assertTrue(settings.allowsPageWindow(userGesture = true))
@@ -149,14 +149,14 @@ class BrowserContentSettingsTest {
     fun searchEngineDraftDiscardsEditsAndRetainsAppliedSelection() {
         val strings = mutableMapOf("search_engine" to "UNKNOWN")
         val draft = BrowserContentDraft(BrowserContentSettings.read({ _, default -> default }, strings::get))
-        assertEquals(BrowserSearchEngine.DUCKDUCKGO, draft.saved.searchEngine)
+        assertEquals(BrowserSearchEngine.BRAVE, draft.saved.searchEngine)
 
         draft.pending = draft.saved.copy(searchEngine = BrowserSearchEngine.GOOGLE)
         assertTrue(draft.isDirty)
-        assertEquals(BrowserSearchEngine.DUCKDUCKGO, draft.saved.searchEngine)
+        assertEquals(BrowserSearchEngine.BRAVE, draft.saved.searchEngine)
         draft.discard()
         assertFalse(draft.isDirty)
-        assertEquals(BrowserSearchEngine.DUCKDUCKGO, draft.pending.searchEngine)
+        assertEquals(BrowserSearchEngine.BRAVE, draft.pending.searchEngine)
 
         draft.pending = draft.saved.copy(searchEngine = BrowserSearchEngine.GOOGLE)
         draft.pending.write(putBoolean = { _, _ -> }, putString = { key, value -> strings[key] = value })

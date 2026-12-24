@@ -72,6 +72,7 @@ public class BrowserRendererRecoveryHostTest {
     private Activity activity;
     private PhoneBrowserView browser;
     private ClosedBrowserTab<Bundle> closedTab;
+    private final AtomicInteger undoOffers = new AtomicInteger();
     private ControlExports exports;
 
     public static void main(String[] args) {
@@ -83,6 +84,7 @@ public class BrowserRendererRecoveryHostTest {
             "unfocusedAccessibilityReplacementUpdatesSiteStateWithoutNavigation",
             "predictiveHistoryRetiresForNewEntryAndUnreportedHistoryChange",
             "predictiveOverviewRetiresWhenCurrentTabCloses",
+            "backClosesLastPageWithUndoBeforeLeavingBlankTab",
             "predictiveImeAndFullscreenKeepExistingOwners",
             "mediaNavigationCancellationKeepsNewRequestThroughLateOldCancellation",
             "savedGeolocationAllowWaitsForAndroidLocation",
@@ -196,6 +198,29 @@ public class BrowserRendererRecoveryHostTest {
     }
 
     @Config(shadows=CertificateWebView.class)
+    @Test public void backClosesLastPageWithUndoBeforeLeavingBlankTab() throws Exception {
+        WebView page = openCommittedPage();
+        View frame = activity.findViewById(android.R.id.content);
+        assertFalse(page.canGoBack());
+        assertSame(browser, browser.predictiveBackTarget(frame).getPreview());
+        assertTrue(browser.goBack());
+        assertEquals(1, undoOffers.get());
+        assertTrue(closedTab.getAvailable());
+        assertNull(read(activeTab(), "page"));
+        assertSame(frame, browser.predictiveBackTarget(frame).getPreview());
+        assertFalse(browser.goBack());
+        AtomicInteger exits = new AtomicInteger();
+        browser.setOnLastBlankBack(() -> { exits.incrementAndGet(); return Unit.INSTANCE; });
+        assertTrue(browser.goBack());
+        assertEquals(1, exits.get());
+        assertEquals(1, undoOffers.get());
+        browser.reopenClosedTab();
+        assertFalse(closedTab.getAvailable());
+        assertEquals(1, ((java.util.List<?>) read(browser, "tabs")).size());
+        assertEquals(URL, read(activeTab(), "pageAddress"));
+    }
+
+    @Config(shadows=CertificateWebView.class)
     @Test public void predictiveOverviewRetiresWhenCurrentTabCloses() throws Exception {
         openCommittedPage();
         View frame = activity.findViewById(android.R.id.content);
@@ -228,7 +253,7 @@ public class BrowserRendererRecoveryHostTest {
         assertTrue(browser.getAddressEditor().requestFocus());
         browser.getAddressEditor().setText(DRAFT);
         browser.getAddressEditor().setSelection(3, 11);
-        assertSame("Focus alone leaves Browser to Home eligible", frame, browser.predictiveBackTarget(frame).getPreview());
+        assertSame("A page without history closes inside Browser", browser, browser.predictiveBackTarget(frame).getPreview());
         AtomicReference<PhoneBackTarget> observed = new AtomicReference<>();
         browser.setOnBackTargetChanged(() -> { observed.set(browser.predictiveBackTarget(frame)); return Unit.INSTANCE; });
 
@@ -238,7 +263,7 @@ public class BrowserRendererRecoveryHostTest {
         assertNull(imeOwned.getPreview());
         assertEquals(Boolean.FALSE, browser.captureBackCommitValidator(imeOwned).invoke());
         browser.dispatchApplyWindowInsets(new WindowInsets.Builder().setVisible(WindowInsets.Type.ime(), false).build());
-        assertSame(frame, observed.get().getPreview());
+        assertSame(browser, observed.get().getPreview());
         assertTrue(browser.getAddressEditor().hasFocus());
         assertEquals(DRAFT, browser.getAddressEditor().getText().toString());
         assertEquals(3, browser.getAddressEditor().getSelectionStart());
@@ -257,7 +282,7 @@ public class BrowserRendererRecoveryHostTest {
         assertTrue(browser.goBack());
         assertEquals(1, exits.get());
         assertNull(media.getParent());
-        assertSame(frame, observed.get().getPreview());
+        assertSame(browser, observed.get().getPreview());
         assertNotEquals(fullscreen, observed.get());
     }
 
@@ -860,8 +885,8 @@ public class BrowserRendererRecoveryHostTest {
     private void attachFreshBrowser() {
         closedTab = new ClosedBrowserTab<>();
         browser = new PhoneBrowserView(activity, new PhoneStyle(activity, NativeThemeMode.LIGHT),
-            closedTab, BrowserRendererRecoveryHostTest::done,
-            BrowserRendererRecoveryHostTest::done, BrowserRendererRecoveryHostTest::done,
+            closedTab, () -> { undoOffers.incrementAndGet(); return Unit.INSTANCE; },
+            BrowserRendererRecoveryHostTest::done,
             BrowserRendererRecoveryHostTest::done, BrowserRendererRecoveryHostTest::done);
         activity.setContentView(browser);
         browser.setBrowserForeground(true);

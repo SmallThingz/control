@@ -1,7 +1,7 @@
 'use strict';
 const PLATFORM_BACKUP='codex-bridge-platform';
 
-function createBridgePlatform({managed,storage,admit,backupAdmit=admit,preferences}) {
+function createBridgePlatform({managed,storage,admit,backupAdmit=admit,preferences,session,alarms}) {
  let backupTail=Promise.resolve(),backupBusy=false;
  const serialize=fn=>{const result=backupTail.then(async()=>{backupBusy=true;try{return await fn();}finally{backupBusy=false;}});backupTail=result.catch(()=>{});return result;};
  async function inventory(){
@@ -59,30 +59,35 @@ function createBridgePlatform({managed,storage,admit,backupAdmit=admit,preferenc
    return {...result,status:'partially_restored',message:String(error?.message||error).slice(0,250)};
   }
  }
+ async function snapshot(include){
+  const [records,enabled]=await managed.syncRecords();
+  if(!include)return scriptSnapshot(records,enabled,null);
+  // The registry can change between reading the packages and resolving
+  // storage owners. Never export a newly installed script's private data.
+  const owners=await managed.scopedOwners();
+  for(const {id,origin} of owners){
+   const pkg=records.get(id)?.payload.package;
+   if(!pkg||!(pkg.origins??[pkg.origin]).includes(origin))
+    throw Error('Userscripts changed. Retry sync.');
+  }
+  const data=await storage.exportBackup(owners.map(({storageId:id})=>({kind:'userscript',id})));
+  return scriptSnapshot(records,enabled,data);
+ }
+ const git=createScriptAutoSync({session,alarms,serialize,async sync(config){
+  await backupAdmit();
+  return githubSync(config,snapshot,config.identities);
+ }});
  return {
   isBusy:()=>backupBusy,
+  git,
   async dispatch(msg,{human=false,check}={}){
    if(!msg||typeof msg.op!=='string')throw Error('Choose a Browser Bridge operation.');
    const {op,args={}}=msg;
    if(!human)throw Error('This operation requires the Browser Bridge manager.');
    if(op==='summary')return summary();
-   if(op==='git.push')return serialize(async()=>{
-    await backupAdmit();
-    return githubSync(args,async include=>{
-     const [records,enabled]=await managed.syncRecords();
-     if(!include)return scriptSnapshot(records,enabled,null);
-     // The registry can change between reading the packages and resolving
-     // storage owners. Never export a newly installed script's private data.
-     const owners=await managed.scopedOwners();
-     for(const {id,origin} of owners){
-      const pkg=records.get(id)?.payload.package;
-      if(!pkg||!(pkg.origins??[pkg.origin]).includes(origin))
-       throw Error('Userscripts changed. Retry sync.');
-     }
-     const data=await storage.exportBackup(owners.map(({storageId:id})=>({kind:'userscript',id})));
-     return scriptSnapshot(records,enabled,data);
-    });
-   });
+   if(op==='git.status')return git.status();
+   if(op==='git.enable')return git.enable(args);
+   if(op==='git.disable')return git.disable();
    if(op==='backup.export')return serialize(async()=>({archive:ControlZip.toBase64(await ControlZip.encode(await exportData()))}));
    if(op==='backup.restore')return serialize(async()=>restore(await ControlZip.decode(ControlZip.fromBase64(msg.archive))));
    throw Error('Unsupported Browser Bridge operation.');

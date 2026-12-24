@@ -85,7 +85,6 @@ internal class PhoneBrowserView(
     context: Context,
     private val style: PhoneStyle,
     private val closedTab: ClosedBrowserTab<Bundle>,
-    private val onLastTabClosed: () -> Unit,
     private val onTabClosed: () -> Unit,
     private val onReopenClosedTab: () -> Unit,
     private val dismissTabUndo: () -> Unit,
@@ -114,6 +113,10 @@ internal class PhoneBrowserView(
         val restoredPopupLineage: Boolean = false,
     ) {
         var page: WebView? = null
+        // WebView does not provide the target URL in onCreateWindow. Carry the
+        // opener's exception until the new tab commits its first real document.
+        @Volatile var popupOpenerOrigin: String? = null
+        var popupGuard: androidx.webkit.ScriptHandler? = null
         var reloadWhenVisible = false
         var webAuthenticationConfiguration: BrowserWebAuthenticationResult? = null
         val captureOutputs = mutableListOf<BrowserCaptureOutput>()
@@ -125,7 +128,7 @@ internal class PhoneBrowserView(
         val permissionDenials = BrowserDocumentPermissionDenials()
         @Volatile var origin: String? = null
             private set
-        var pageAddress: String? = null
+        @Volatile var pageAddress: String? = null
             set(value) {
                 field = value
                 origin = value?.let(BrowserAddress::httpsOrigin)
@@ -156,7 +159,7 @@ internal class PhoneBrowserView(
         val retryUrl: String?,
     )
 
-    private val initialTab = Tab()
+    private var initialTab = Tab()
     private var activeTab = initialTab
     private val tabs = mutableListOf(activeTab)
     private data class PageRoute(val tab: Tab, val address: String?, val fullscreen: Boolean)
@@ -177,7 +180,14 @@ internal class PhoneBrowserView(
         val current: String,
         val previous: String,
     )
-    private enum class BackDestination { HISTORY, HOME }
+    private enum class BackDestination { HISTORY, CLOSE_TAB, EXIT }
+
+    private fun backDestination(): BackDestination = when {
+        page?.canGoBack() == true -> BackDestination.HISTORY
+        tabs.size > 1 || page != null || activeTab.pageAddress != null || activeTab.failure != null ->
+            BackDestination.CLOSE_TAB
+        else -> BackDestination.EXIT
+    }
     private var historyRevision = 0L
     private var fullscreenPresentation = Any()
     private var entryRoute: Any? = null
@@ -408,6 +418,7 @@ internal class PhoneBrowserView(
     var onBrowserDebugging: (() -> Unit)? = null
     var onFeedback: ((String) -> Unit)? = null
     var onFeedbackRetired: (() -> Unit)? = null
+    var onLastBlankBack: (() -> Unit)? = null
     var onBackTargetChanged: (() -> Unit)? = null
     private var feedbackRevision = 0L
     private val pageContainer = pageHost
@@ -676,16 +687,13 @@ internal class PhoneBrowserView(
         val selectedIndex = tabs.indexOf(activeTab)
         tabs.removeAt(index)
         val nextIndex = browserTabIndexAfterClose(selectedIndex, index, tabs.size)
-        if (nextIndex == null) {
-            invalidateSharedPage()
-            if (address.hasFocus()) requestFocus()
-            hideAddressKeyboard()
-            destroyPage(tab)
-            onLastTabClosed()
-            if (offerUndo) onTabClosed()
-            return
-        }
-        val nextTab = tabs[nextIndex]
+        // Keep the browser alive. Undo replaces this placeholder unless the user edits it.
+        val nextTab = if (nextIndex == null) {
+            removeTabOverview()
+            initialTab = Tab()
+            tabs.add(initialTab)
+            initialTab
+        } else tabs[nextIndex]
         if (nextTab !== activeTab) showTab(nextTab)
         destroyPage(tab)
         bindTabOverview()
@@ -833,14 +841,13 @@ internal class PhoneBrowserView(
             fullscreen.isShowing -> fullscreenPresentation
             settings != null -> settings.screen
             overview != null -> overview
-            web?.canGoBack() == true -> BackDestination.HISTORY
-            else -> BackDestination.HOME
+            else -> backDestination()
         }
         val imeOwnsBack = imeVisible ||
             ViewCompat.getRootWindowInsets(this)?.isVisible(WindowInsetsCompat.Type.ime()) == true
         val preview = when {
             panelClosed || !canPresentBrowserUi() || !hasWindowFocus() || blocker != null || imeOwnsBack -> null
-            destination == BackDestination.HOME -> routeContent
+            destination == BackDestination.EXIT -> routeContent
             else -> this
         }
         return PhoneBackTarget(this, BrowserBackKey(tab, web, tab.pageAddress, web?.url,
@@ -882,7 +889,19 @@ internal class PhoneBrowserView(
             returnFromTabOverview()
             return true
         }
-        val web = page?.takeIf { it.canGoBack() } ?: return false
+        when (backDestination()) {
+            BackDestination.CLOSE_TAB -> {
+                closeTab(activeTab)
+                return true
+            }
+            BackDestination.EXIT -> {
+                val exit = onLastBlankBack ?: return false
+                exit()
+                return true
+            }
+            BackDestination.HISTORY -> Unit
+        }
+        val web = page ?: return false
         activeTab.externalNavigation.clear()
         cancelSitePermissionRequests()
         cancelFileSelection()
@@ -933,6 +952,7 @@ internal class PhoneBrowserView(
     fun dispose() {
         val notifyBackTargetChanged = onBackTargetChanged
         onBackTargetChanged = null
+        onLastBlankBack = null
         invalidateRetainedPreview()
         retireFeedback()
         onFeedback = null
@@ -973,6 +993,8 @@ internal class PhoneBrowserView(
         val web = tab.page ?: return
         fullscreen.dismiss(web)
         tab.page = null
+        tab.popupGuard = null
+        tab.popupOpenerOrigin = null
         tab.webAuthenticationConfiguration = null
         tab.documentReadiness.clear()
         tab.navigationListener?.let { listener ->
@@ -1361,7 +1383,7 @@ internal class PhoneBrowserView(
         val tab = activeTab
         val externalAddress = tab.pageAddress?.takeIf { verifiedSiteOrigin() != null }
         val model = BrowserMenuModel(ReverbBrowserChromeMenuKind.NAVIGATION, context.getString(R.string.rc_browser_menu))
-        model.navigation(BrowserSymbol.BACK, context.getString(R.string.rc_browser_back), page?.canGoBack() == true) { goBack() }
+        model.navigation(BrowserSymbol.BACK, context.getString(R.string.rc_browser_back), backDestination() != BackDestination.EXIT) { goBack() }
         model.navigation(BrowserSymbol.FORWARD, context.getString(R.string.rc_browser_forward), page?.canGoForward() == true) { goForward() }
         model.navigation(BrowserSymbol.REFRESH, context.getString(R.string.rc_browser_reload), tab.pageAddress != null) { reload() }
         model.navigation(BrowserSymbol.CLOSE, context.getString(R.string.rc_browser_close_current_tab), true) { closeTab(tab) }
@@ -1374,7 +1396,16 @@ internal class PhoneBrowserView(
                 !openInExternalBrowser(context, externalAddress)) showFeedback(context.getString(R.string.browser_external_browser_unavailable), tab)
         }
         model.row(context.getString(R.string.control_userscripts)) {
-            userscripts.show(verifiedSiteOrigin(), ::refreshUserscripts)
+            val origin = verifiedSiteOrigin()
+            openBrowserSettings(R.string.control_userscripts, menu)?.screen?.let { screen ->
+                // The manager owns scrolling. Leave the Reverb toolbar and Back lifecycle intact.
+                for (i in 0 until screen.childCount) {
+                    val child = screen.getChildAt(i)
+                    if (child is android.widget.ScrollView) child.visibility = View.GONE
+                }
+                screen.addView(userscripts.managerView(origin, ::refreshUserscripts),
+                    android.widget.LinearLayout.LayoutParams(-1, 0, 1f))
+            }
         }
         model.row(context.getString(R.string.browser_settings), action = ::showBrowserSettings)
         downloads?.takeIf { it.isActive }?.let { manager ->
@@ -1601,15 +1632,23 @@ internal class PhoneBrowserView(
                 return
             }
             val adsWereBlocked = blocksAds(activeTab.origin)
+            if (next.blockAds != previous.blockAds) {
+                tabs.filter { it !== activeTab && it.origin !in unblockedOrigins && it.page != null }
+                    .forEach { it.reloadWhenVisible = true }
+            }
             preferences.edit().putBrowserContentSettings(next).apply()
             contentSettings = next
             draft.applied()
             if (next.javaScript != previous.javaScript || next.blockPopups != previous.blockPopups ||
                 next.disableThirdPartyCookies != previous.disableThirdPartyCookies) {
-                tabs.forEach { tab -> tab.page?.let(::applyContentSettings) }
+                tabs.forEach { tab ->
+                    tab.page?.let { applyContentSettings(tab, it) }
+                    if (tab !== activeTab && next.blockPopups != previous.blockPopups) tab.reloadWhenVisible = true
+                }
             }
             settings.reloadOnReturn = settings.reloadOnReturn || adsWereBlocked != blocksAds(activeTab.origin) ||
-                next.javaScript != previous.javaScript || next.allowCookies != previous.allowCookies ||
+                next.javaScript != previous.javaScript || next.blockPopups != previous.blockPopups ||
+                next.allowCookies != previous.allowCookies ||
                 next.disableThirdPartyCookies != previous.disableThirdPartyCookies
             screen.bindDraft(false, onUndo = {}, onApply = {})
         }
@@ -1664,7 +1703,7 @@ internal class PhoneBrowserView(
                 updateDraft(draft.pending.copy(blockPopups = it))
             },
         )
-        screen.group(R.string.browser_search_engine,
+        screen.group(null,
             screen.searchEngine(current = { draft.pending.searchEngine }) {
                 updateDraft(draft.pending.copy(searchEngine = it))
             },
@@ -1693,7 +1732,11 @@ internal class PhoneBrowserView(
                         } else if (updated != unblockedOrigins) {
                             unblockedOrigins = updated
                             preferences.edit().putStringSet("unblocked_origins", updated).apply()
-                            if (blocking) settings.reloadOnReturn = true
+                            if (blocking) {
+                                settings.reloadOnReturn = true
+                                tabs.filter { it !== activeTab && it.origin == origin && it.page != null }
+                                    .forEach { it.reloadWhenVisible = true }
+                            }
                         }
                     }
                 },
@@ -1838,10 +1881,10 @@ internal class PhoneBrowserView(
         // document only when it is shown, never start a background navigation.
         for (tab in tabs) {
             val web = tab.page ?: continue
-            applyContentSettings(web)
+            applyContentSettings(tab, web)
             val origin = tab.origin
             val adPolicyChanged = previous.blockAds != next.blockAds && (origin == null || origin !in unblockedOrigins)
-            if (adPolicyChanged || previous.javaScript != next.javaScript ||
+            if (adPolicyChanged || previous.javaScript != next.javaScript || previous.blockPopups != next.blockPopups ||
                 previous.disableThirdPartyCookies != next.disableThirdPartyCookies ||
                 previous.allowCookies != next.allowCookies) tab.reloadWhenVisible = true
         }
@@ -2334,6 +2377,13 @@ internal class PhoneBrowserView(
         val document = source.url ?: return false
         if (!canActOnDocument(tab, source, document) || !hasWindowFocus() ||
             sitePermissionRequest != null || fileSelection != null) return false
+        if (contentSettings.blockPopups && rules.suppressPageWindows(BrowserAddress.navigationUri(document)?.host)) {
+            // The document-start guard keeps real links in this tab. On legacy
+            // providers preserve actual link taps even without script injection.
+            if (tab.popupGuard != null || !userGesture ||
+                source.hitTestResult.type !in setOf(WebView.HitTestResult.SRC_ANCHOR_TYPE,
+                    WebView.HitTestResult.SRC_IMAGE_ANCHOR_TYPE)) return false
+        }
         if (!contentSettings.allowsPageWindow(
                 userGesture = userGesture,
                 openerIsAutomaticPopup = tab.popupProvenance.isAutomaticPopup,
@@ -2347,6 +2397,7 @@ internal class PhoneBrowserView(
         saveAddress()
         captureActiveTabPreview()
         val newTab = Tab(tab.popupProvenance.child(userGesture, tab.loadingOperation))
+        newTab.popupOpenerOrigin = tab.origin
         val newPage = createPage(newTab) ?: return false
         tabs.add(newTab)
         showTab(newTab)
@@ -2457,7 +2508,15 @@ internal class PhoneBrowserView(
     }
 
     @SuppressLint("SetJavaScriptEnabled")
-    private fun applyContentSettings(web: WebView) {
+    private fun applyContentSettings(tab: Tab, web: WebView) {
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
+            if (contentSettings.blockPopups && tab.popupGuard == null) {
+                tab.popupGuard = WebViewCompat.addDocumentStartJavaScript(web, rules.popupGuard, setOf("*"))
+            } else if (!contentSettings.blockPopups) {
+                tab.popupGuard?.remove()
+                tab.popupGuard = null
+            }
+        }
         web.settings.javaScriptEnabled = contentSettings.javaScript
         web.settings.javaScriptCanOpenWindowsAutomatically = contentSettings.allowAutomaticWindows
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, contentSettings.acceptThirdPartyCookies)
@@ -2489,7 +2548,7 @@ internal class PhoneBrowserView(
         }
         tab.webAuthenticationConfiguration = configureBrowserCredentials(web)
         CookieManager.getInstance().setAcceptCookie(contentSettings.allowCookies)
-        applyContentSettings(web)
+        applyContentSettings(tab, web)
         websiteDarkMode.applyTo(web)
         web.setOnScrollChangeListener { _, _, _, _, _ -> if (tab === activeTab) invalidateSharedPage() }
         web.webViewClient = BrowserClient(tab)
@@ -2576,6 +2635,7 @@ internal class PhoneBrowserView(
         tab.reloadWhenVisible = false
         val previous = tab.attachmentNavigation?.previousDocument ?: documentBeforeNavigation(tab)
         if (!fromWebView) {
+            tab.popupOpenerOrigin = null
             tab.externalNavigation.clear()
             tab.documentReadiness.expectNavigation()
         }
@@ -2947,7 +3007,15 @@ internal class PhoneBrowserView(
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
             val address = request.url.toString()
             val unsupported = BrowserAddress.navigationUri(address) == null
-            if (view !== tab.page || !request.isForMainFrame) return unsupported
+            if (view !== tab.page) return unsupported
+            if (!unsupported && blockAd(view, request, pageInitiated = true)) {
+                if (request.isForMainFrame) {
+                    tab.externalNavigation.clear()
+                    clearDownloadActivation(tab)
+                }
+                return true
+            }
+            if (!request.isForMainFrame) return unsupported
             val now = SystemClock.uptimeMillis()
             val source = view.url?.takeIf {
                 request.hasGesture() && !request.isRedirect && request.method == "GET" &&
@@ -2991,16 +3059,43 @@ internal class PhoneBrowserView(
             return false
         }
 
-        override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
-            if (request.isForMainFrame) {
-                tab.downloadProvenance.observe(view, request.url.toString(), request.method)
+        private fun blockAd(view: WebView, request: WebResourceRequest, pageInitiated: Boolean): Boolean {
+            val opener = tab.popupOpenerOrigin
+            if (!blocksAds(opener ?: tab.origin)) return false
+            val main = request.isForMainFrame
+            if (main && !pageInitiated && opener == null) return false
+            val source = opener ?: tab.pageAddress ?: tab.origin ?: return false
+            val type = when {
+                main && opener != null -> "popup"
+                main -> "document"
+                else -> rules.resourceType(request.url.path, request.requestHeaders)
             }
+            if (rules.matchingDomain(request.url.host, main, pageInitiated = true) == null &&
+                !BrowserFilterEngine.matches(request.url.toString(), source, type, request.method)) return false
+            if (opener != null && request.isForMainFrame) {
+                val target = request.url.toString()
+                // Never destroy a WebView inside its navigation callback or close
+                // a tab which has since navigated elsewhere.
+                view.post {
+                    if (tab.page === view && tab.popupOpenerOrigin == opener &&
+                        (tab.pageAddress == null || tab.pageAddress == target || tab.pageAddress == "about:blank")) {
+                        closeTab(tab, offerUndo = false)
+                    }
+                }
+            }
+            return true
+        }
+
+        override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
             when (request.url.scheme) {
                 "http", "file", "content" -> return emptyResponse()
             }
-            if (!blocksAds(tab.origin)) return null
-            rules.matchingDomain(request.url.host, request.isForMainFrame) ?: return null
-            return emptyResponse()
+            // WebView skips shouldOverrideUrlLoading for form POSTs.
+            if (blockAd(view, request, request.method != "GET" || request.isRedirect)) return emptyResponse()
+            if (request.isForMainFrame) {
+                tab.downloadProvenance.observe(view, request.url.toString(), request.method)
+            }
+            return null
         }
 
         override fun onReceivedSslError(view: WebView, handler: SslErrorHandler, error: SslError) {
@@ -3023,10 +3118,56 @@ internal class PhoneBrowserView(
             if (view === tab.page && view.url == url && tab.pageAddress == url && !tab.loadingFailed) {
                 if (tab.navigationListener == null) retireCaptureOutputs(tab)
                 tab.externalNavigation.clear()
+                if (tab.origin != null) tab.popupOpenerOrigin = null
                 tab.committedPermissionUrl = url
                 tab.attachmentNavigation = null
                 clearDownloadActivation(tab)
                 if (tab === activeTab) resolveSitePermissionWhenVisible()
+            }
+        }
+
+        private fun hideAds(view: WebView, url: String) {
+            if (!BrowserFilterEngine.ready || !contentSettings.javaScript || !blocksAds(tab.origin) || tab.origin == null) return
+            val operation = tab.loadingOperation
+            view.evaluateJavascript("""
+                (() => {
+                  const classes = new Set(), ids = new Set();
+                  const nodes = document.getElementsByTagName('*');
+                  for (let i = 0; i < Math.min(nodes.length, 2000); i++) {
+                    const el = nodes[i];
+                    if (el.id && el.id.length <= 96 && ids.size < 512) ids.add(el.id);
+                    if (classes.size < 512) for (const name of el.classList) {
+                      if (name.length <= 96) classes.add(name);
+                      if (classes.size >= 512) break;
+                    }
+                  }
+                  return {classes:[...classes],ids:[...ids]};
+                })()
+            """.trimIndent()) { value ->
+                if (view !== tab.page || tab.loadingOperation != operation || view.url != url ||
+                    !blocksAds(tab.origin)) return@evaluateJavascript
+                val keys = runCatching { JSONObject(value) }.getOrNull()
+                fun names(key: String): List<String> {
+                    val list = keys?.optJSONArray(key) ?: return emptyList()
+                    return List(minOf(list.length(), 512)) { list.optString(it).take(96) }
+                }
+                val selectors = BrowserFilterEngine.selectors(url, names("classes"), names("ids"))
+                    .asSequence().filter { it.length in 1..1024 && it.none { c -> c in "{}" } }
+                    .take(2048).toList()
+                if (selectors.isEmpty()) return@evaluateJavascript
+                // Only install selectors as inert CSS. Filter list contents are never executable script.
+                view.evaluateJavascript("""
+                    (() => {
+                      if (location.href !== ${JSONObject.quote(url)}) return;
+                      const style = document.createElement('style');
+                      document.documentElement.appendChild(style);
+                      const sheet = style.sheet;
+                      if (!sheet) return;
+                      for (const selector of ${org.json.JSONArray(selectors)}) {
+                        try { sheet.insertRule(selector + '{display:none!important}'); } catch {}
+                      }
+                    })()
+                """.trimIndent(), null)
             }
         }
 
@@ -3038,6 +3179,7 @@ internal class PhoneBrowserView(
                 return
             }
             finishDocument(tab, view, url)
+            hideAds(view, url)
             if (tab.loadingProgress.finish(url, view.url, tab.pageAddress)) {
                 if (tab === activeTab) renderLoadingProgress()
             } else {

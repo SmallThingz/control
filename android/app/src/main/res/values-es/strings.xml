@@ -112,6 +112,7 @@
     <string name="apps_repository_github_cli">Usar la cuenta de GitHub CLI</string>
     <string name="apps_repository_select">Seleccionar repositorio</string>
     <string name="apps_repository_create">Crear un repositorio privado en GitHub</string>
+    <string name="apps_repository_auto">Actualizar apps automáticamente</string>
     <string name="apps_repository_update">Actualizar la copia de trabajo</string>
     <string name="apps_repository_preview">Vista previa</string>
     <string name="apps_repository_native_source_invalid">Los archivos fuente de la app nativa están incompletos o no son válidos. Revisa plugin.json y comprueba que todos sus hooks y recursos estén presentes y bajo seguimiento de Git. Antes de generar la vista previa, genera todos los archivos declarados que se produzcan durante la compilación.</string>
@@ -126,10 +127,9 @@
     <string name="browser_apps_native_sources">Archivos fuente de apps nativas</string>
     <string name="browser_apps_native_import">Importar app nativa · %1$s</string>
     <string name="browser_apps_native_import_failed">No se pudo importar la app nativa. Revisa sus archivos fuente, vuelve a generar la vista previa e inténtalo de nuevo. Las apps ya instaladas se mantienen sin cambios.</string>
-    <string name="apps_repository_help">Usa un solo repositorio personal. Deja la URL en blanco para usar control-scripts en GitHub. GitHub CLI usa tu sesión de gh o el token de tu entorno. Los demás proveedores de Git usan la autenticación SSH o HTTPS que tengas configurada. La vista previa copia los archivos fuente de las apps que Git ya rastrea o que has añadido con git add. Abre las apps desde Inicio → Apps.</string>
     <string name="apps_repository_invalid_input">Introduce una cuenta vinculada y una URL de repositorio HTTPS o SSH. Guarda los tokens en el gestor de credenciales de Git.</string>
     <string name="apps_repository_invalid_config">No se pudo leer la selección del repositorio de apps. Revisa apps-repository.properties con las herramientas de archivos.</string>
-    <string name="apps_repository_selected">Se ha seleccionado el repositorio de apps. Puedes ver la ruta de la copia de trabajo en los ajustes del repositorio de apps.</string>
+    <string name="apps_repository_selected">Se ha seleccionado el repositorio de apps</string>
     <string name="apps_repository_preview_ready">La vista previa está lista en Inicio → Apps. Las carpetas de apps locales que ya existen tienen prioridad.</string>
     <string name="apps_repository_termux_setup">Instala Git y coreutils en Termux, habilita la ejecución de comandos desde apps externas y permite que Control use Termux. Si usas GitHub CLI, instala también gh. Después, inténtalo de nuevo.</string>
     <string name="apps_repository_github_login">En Termux, inicia sesión en la cuenta vinculada con gh auth login. Si vas a usar un token, utiliza la opción --with-token. Después, inténtalo de nuevo. Para usar otro método de autenticación de Git, desactiva «Usar la cuenta de GitHub CLI».</string>
@@ -618,7 +618,6 @@
     <string name="rc_settings_discard_warning">Hay cambios sin guardar. Pulsa Atrás otra vez para descartarlos y salir.</string>
     <string name="rc_settings_discard_later_warning">Hay cambios sin guardar. Pulsa %1$s otra vez para descartarlos y salir.</string>
     <string name="rc_tunnel_read_failed_retained">No se pudieron leer las credenciales del túnel guardadas. Los cambios pendientes se conservan. Cambia a otra aplicación y vuelve para reintentar.</string>
-    <string name="rc_settings_credentials_manual_inputs">Introducir manualmente</string>
     <string name="rc_settings_credentials_generate">Generar en Control</string>
     <string name="rc_settings_credentials_read_only">Solo lectura</string>
     <string name="rc_settings_request_notification_access">Notificaciones de solicitudes</string>

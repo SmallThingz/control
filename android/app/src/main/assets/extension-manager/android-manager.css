@@ -1,0 +1,66 @@
+/* Only offer actions supported by the WebView runtime. */
+a[href="help.html"], li:has(> #permissions), li:has(> #workspace-backup),
+.version-history, #lifecycle, #script-site-add, .script-site-remove,
+label:has(> #frames), #script-scope, label[for="script-scope"],
+#input-scope, label[for="input-scope"], #input-world, label[for="input-world"],
+.field:has(> #world), .site-icon img,
+[data-synced] :is(#add-file, #delete-file, #make-entry, .script-delete-settings, #script-settings-save) {
+ display: none !important;
+}
+[data-synced] .field[inert] { opacity: .72; }
+@media (pointer: coarse) {
+ .script-row, .script-settings-button, .file-row, .workspace-back,
+ .manager button, .manager select, .manager input:not([type=checkbox]) { min-height: 48px; }
+ .manager .icon-button { min-width: 48px; }
+ .manager input:not([type=checkbox]), .manager select { font-size: 16px; }
+}
+:root {
+ --panel: light-dark(#f0f1f3,#111);
+ --paper: light-dark(#fcfcfd,#050505);
+ --editor: var(--panel);
+ --ink: light-dark(#15171a,#f5f5f5);
+ --line: light-dark(#dcdfe2,#242424);
+ --hover: light-dark(#e3e9ee,#24282b);
+ --switch: light-dark(#164964,#ddf1ff);
+ --thumb: light-dark(white,#050505);
+}
+body.manager { background: var(--paper); font-size: 15px; }
+.manager :is(.workspace-sidebar,.script-settings,#editor) { background: var(--paper); border: 0; }
+.library-tools .brand, .workspace-back[data-view=home], #global-label .record-copy span,
+.workspace-top:not(:has(#script-back:not([hidden]), [data-sidebar-toggle]:not([hidden]))),
+#count, .site-icon, .app-home .home-settings:has(#home-sync-title) { display: none !important; }
+.manager .library { padding: 12px 16px 28px; }
+.manager .library-head { display: flex; gap: 10px; margin: 0; }
+.manager #search, .manager #new {
+ background: var(--panel); border: 1px solid var(--line); border-radius: 16px;
+ color: var(--ink); height: 50px;
+}
+.manager #search { flex: 1; min-width: 0; padding: 0 16px; }
+.manager #new { width: 50px; flex: none; font-size: 23px; }
+.manager .library-tools { padding: 0; }
+.manager #global-label { display: flex; align-items: center; justify-content: space-between; padding: 0 14px; min-height: 60px; width: 100%; }
+.manager #global-label strong { font-size: 16px; font-weight: 450; }
+.manager input[type=checkbox] {
+ appearance: none; width: 52px; height: 32px; flex: none; margin: 0; padding: 4px;
+ background: var(--panel); border-radius: 20px; border: 1px solid var(--line);
+ transition: background .16s;
+}
+.manager input[type=checkbox]::before {
+ content:''; display:block; width:22px; height:22px; border-radius:50%;
+ background:var(--ink); transition:transform .16s;
+}
+.manager input[type=checkbox]:checked { background:var(--switch); }
+.manager input[type=checkbox]:checked::before { background:var(--thumb); transform:translateX(20px); }
+.manager #scripts { margin: 16px 0 0; background: var(--panel); border-radius: 20px; overflow: clip; padding: 0; }
+.manager #scripts > li { padding: 0; margin: 0; border: 0; }
+.manager #scripts > li + li { border-top: 1px solid var(--line); }
+.manager .script-item { padding: 0 4px 0 0; }
+.manager .script-item > button { min-height: 56px; border: 0; border-radius: 0; }
+.manager .script-item > button:active, .manager #new:active { background: var(--hover); }
+.manager .script-row { gap: 12px; padding: 0 0 0 16px; }
+.manager .script-row .row-name { font-size: 15px; font-weight: 450; }
+.manager .script-settings-button { color:var(--muted); width: 52px; }
+.manager .script-row-caret { font-size: 22px; }
+.manager .script-settings .hint, .manager .workspace-placeholder p { display: none; }
+.manager .script-settings h2 { font-size: 17px; }
+.manager :is(button,summary,select) { min-height: 48px; }

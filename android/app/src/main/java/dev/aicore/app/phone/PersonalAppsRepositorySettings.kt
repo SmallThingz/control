@@ -1,8 +1,8 @@
 package dev.aicore.app.phone
 
 import android.content.Context
-import android.view.KeyEvent
 import android.view.View
+import android.view.Gravity
 import android.view.ViewTreeObserver
 import android.widget.LinearLayout
 import dev.aicore.app.R
@@ -10,8 +10,6 @@ import smallthingz.ui.common.CredentialFieldGroup
 import smallthingz.ui.common.CredentialFieldSpec
 import smallthingz.ui.common.CredentialFieldState
 import smallthingz.ui.common.CredentialKeyboard
-import smallthingz.ui.components.NativeActionSheet
-
 import smallthingz.ui.reverb.ReverbBrowserPanelSetting
 import smallthingz.ui.reverb.ReverbBrowserPanelSettingRow
 
@@ -21,7 +19,7 @@ internal fun Context.settingsAction(style: PhoneStyle, label: Int, icon: Int, ac
         action()
     }
 
-/** A small settings sheet around the user's existing Git installation and account. */
+/** Inline repository fields and Git operations for the Sync page. */
 internal class PersonalAppsRepositorySettings(
     private val context: Context,
     private val style: PhoneStyle,
@@ -30,30 +28,37 @@ internal class PersonalAppsRepositorySettings(
 ) : AutoCloseable {
     private enum class Field { ACCOUNT, REMOTE }
     private class FocusReturn(val operation: Any, val button: View, val fallback: View?)
-    private var sheet: NativeActionSheet? = null
-    private var refreshSheet: (() -> Unit)? = null
     private val repository = PersonalAppsRepository(context)
-    private val row = context.settingsAction(style, R.string.apps_repository_title, R.drawable.rc_material_language) { show() }
+    private val updates = context.getSharedPreferences("apps-repository-updates", Context.MODE_PRIVATE)
+    private val PersonalAppsSelection.identity get() = "$account\n$remote\n$githubCli"
 
-    val view get() = row.view
-
-    fun bind() {
-        view.isEnabled = available()
-        refreshSheet?.invoke()
+    fun onResume() {
+        val optedIn = updates.getString("source", null) ?: return
+        val now = System.currentTimeMillis()
+        if (now - updates.getLong("attempt", 0L) in 0L until 30 * 60_000L ||
+            PersonalAppsGit.busy || !LocalApps.isEnabled(context) || !context.phoneActionUnlocked()) return
+        val selected = runCatching { repository.read() }.getOrNull() ?: return
+        if (selected.identity != optedIn || TermuxWorkspace.accessState(context) != "probe_required") return
+        updates.edit().putLong("attempt", now).apply()
+        PersonalAppsGit.run(context.applicationContext, selected, PersonalAppsOperation.UPDATE, sync = true) {}
     }
 
-    private fun show() {
-        if (!available() || !view.hasWindowFocus() || sheet != null) return
-        val initial = runCatching { repository.read() }.getOrElse {
+    val view = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+    private var refreshFields: (() -> Unit)? = null
+    private var dispose: (() -> Unit)? = null
+
+    fun bind() {
+        if (refreshFields == null) build()
+        refreshFields?.invoke()
+    }
+
+    private fun build() {
+        val initial = runCatching { repository.read() }.onFailure {
             feedback(R.string.apps_repository_invalid_config)
-            return
-        }
+        }.getOrNull()
         var account = initial?.account.orEmpty()
         var remote = initial?.remote.orEmpty()
         var githubCli = initial?.githubCli ?: true
-        lateinit var dialog: NativeActionSheet
-        dialog = style.informationalSheet(view, context.getString(R.string.apps_repository_title)) { dialog.dismiss() }
-        sheet = dialog
         var operationOwner: Any? = null
         var focusReturn: FocusReturn? = null
         var focusObserver: ViewTreeObserver? = null
@@ -71,22 +76,16 @@ internal class PersonalAppsRepositorySettings(
                 removeOnWindowFocusChangeListener(windowFocusChanged)
             }
             focusObserver = null
-            dialog.setOnKeyListener(null)
         }
         fun armFocusReturn(button: View, operation: Any) {
             clearFocusReturn()
-            focusReturn = FocusReturn(operation, button, dialog.contentView.rootView.findFocus())
-            focusObserver = dialog.contentView.viewTreeObserver.also {
+            focusReturn = FocusReturn(operation, button, view.rootView.findFocus())
+            focusObserver = view.viewTreeObserver.also {
                 it.addOnGlobalFocusChangeListener(focusChanged)
                 it.addOnWindowFocusChangeListener(windowFocusChanged)
             }
-            dialog.setOnKeyListener { _, _, event ->
-                // The activation's trailing UP is not subsequent keyboard navigation.
-                if (event.action == KeyEvent.ACTION_DOWN) clearFocusReturn()
-                false
-            }
         }
-        val body = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+        val body = view
         var refresh: () -> Unit = {}
         val fields = CredentialFieldGroup(context, style.reverbTheme.controls,
             listOf(
@@ -101,20 +100,22 @@ internal class PersonalAppsRepositorySettings(
             githubCli = it
             refresh()
         }
-        val location = style.text(secondary = true)
+        val automatic = style.toggle(context.getString(R.string.apps_repository_auto)) { enabled ->
+            val current = runCatching { repository.read() }.getOrNull()
+            if (available() && view.hasWindowFocus() && !PersonalAppsGit.busy && current != null) {
+                updates.edit().putString("source", if (enabled) current.identity else null).remove("attempt").apply()
+            }
+            refresh()
+        }
         body.addView(fields.view)
         body.addView(authentication)
-        body.addView(style.text(context.getString(R.string.apps_repository_help), secondary = true))
-        body.addView(location)
+        body.addView(automatic)
+        val actions = LinearLayout(context).apply { gravity = Gravity.END }
+        body.addView(actions)
         var completion: AutoCloseable? = null
-        val buttons = PersonalAppsOperation.entries.associateWith { operation ->
-            style.button(context.getString(when (operation) {
-                PersonalAppsOperation.SELECT -> R.string.apps_repository_select
-                PersonalAppsOperation.CREATE -> R.string.apps_repository_create
-                PersonalAppsOperation.UPDATE -> R.string.apps_repository_update
-                PersonalAppsOperation.PREVIEW -> R.string.apps_repository_preview
-            })) action@{
-                if (!available() || !dialog.contentView.hasWindowFocus() || PersonalAppsGit.busy) return@action
+        val handlers = PersonalAppsOperation.entries.associateWith { operation ->
+            val action: () -> Unit = action@{
+                if (!available() || !view.isShown || !view.hasWindowFocus() || PersonalAppsGit.busy) return@action
                 val selection = runCatching {
                     val current = repository.read()
                     if (operation == PersonalAppsOperation.UPDATE || operation == PersonalAppsOperation.PREVIEW) {
@@ -131,24 +132,38 @@ internal class PersonalAppsRepositorySettings(
                 }
                 completion?.close()
                 operationOwner = Any()
-                completion = PersonalAppsGit.run(context, selection, operation) { result ->
+                completion = PersonalAppsGit.run(context, selection, operation,
+                    sync = operation == PersonalAppsOperation.UPDATE) { result ->
                     result.onSuccess {
                         account = it.account
                         remote = it.remote
                         githubCli = it.githubCli
-                        feedback(if (operation == PersonalAppsOperation.PREVIEW) R.string.apps_repository_preview_ready
+                        feedback(if (operation == PersonalAppsOperation.PREVIEW || operation == PersonalAppsOperation.UPDATE)
+                            R.string.apps_repository_preview_ready
                             else R.string.apps_repository_selected)
                     }.onFailure { feedback(repositoryFailureMessage(it)) }
                     refresh()
                     operationOwner = null
                 }
-            }.also(body::addView)
+            }
+            action
+        }
+        val buttons = handlers.mapValues { (operation, action) ->
+            val (icon, label) = when (operation) {
+                PersonalAppsOperation.SELECT -> R.drawable.rc_material_check to R.string.apps_repository_select
+                PersonalAppsOperation.CREATE -> R.drawable.rc_material_add to R.string.apps_repository_create
+                PersonalAppsOperation.UPDATE -> R.drawable.rc_material_refresh to R.string.apps_repository_update
+                PersonalAppsOperation.PREVIEW -> R.drawable.rc_material_visibility to R.string.apps_repository_preview
+            }
+            style.toolbarIcon(icon, context.getString(label), action).also {
+                actions.addView(it, LinearLayout.LayoutParams(style.dp(48), style.dp(48)))
+            }
         }
         refresh = {
             val editable = available() && !PersonalAppsGit.busy
-            // Remember only keyboard focus displaced by this sheet's busy binding.
-            val captured = buttons.values.firstOrNull { button ->
-                operationOwner != null && PersonalAppsGit.busy && dialog.contentView.hasWindowFocus() && button.isShown &&
+            // Remember only keyboard focus displaced by this page's busy binding.
+            val captured = buttons.values.map { it.accessibilityAction }.firstOrNull { button ->
+                operationOwner != null && PersonalAppsGit.busy && view.hasWindowFocus() && button.isShown &&
                     button.isEnabled && button.isFocused && !button.isInTouchMode
             }
             fields.bind(listOf(
@@ -158,46 +173,45 @@ internal class PersonalAppsRepositorySettings(
             ), emptyList())
             style.bindToggle(authentication, githubCli, editable)
             val current = runCatching { repository.read() }.getOrNull()
-            location.text = current?.checkout.orEmpty()
-            location.visibility = if (current == null) View.GONE else View.VISIBLE
+            style.bindToggle(automatic, current != null && current.identity == updates.getString("source", null),
+                editable && current != null)
             buttons.forEach { (operation, button) ->
                 val enabled = when (operation) {
                     PersonalAppsOperation.CREATE -> githubCli
                     PersonalAppsOperation.SELECT -> true
                     else -> current != null
                 }
-                style.bindButton(button, editable && enabled)
+                style.bindToolbarIcon(button, editable && enabled, handlers.getValue(operation))
             }
             if (captured != null) armFocusReturn(captured, checkNotNull(operationOwner))
             if (!PersonalAppsGit.busy) {
                 val restore = focusReturn
                 clearFocusReturn()
-                if (restore != null && restore.operation === operationOwner && editable && sheet === dialog && dialog.isShowing &&
-                    dialog.contentView.hasWindowFocus() && dialog.contentView.rootView.findFocus() === restore.fallback &&
+                if (restore != null && restore.operation === operationOwner && editable && view.isShown &&
+                    view.hasWindowFocus() && view.rootView.findFocus() === restore.fallback &&
                     restore.button.isAttachedToWindow && restore.button.isShown && restore.button.isEnabled &&
                     !restore.button.isInTouchMode) restore.button.requestFocus()
             }
         }
         val observation = PersonalAppsGit.observe { refresh() }
-        refreshSheet = refresh
-        dialog.setContent(body, View(context), emptyList(), scrollable = true)
-        dialog.setTitle(context.getString(R.string.apps_repository_title))
-        dialog.setOnDismissListener {
+        refreshFields = refresh
+        dispose = {
             clearFocusReturn()
             operationOwner = null
             completion?.close()
             observation.close()
             fields.close()
-            if (sheet === dialog) {
-                sheet = null
-                refreshSheet = null
-            }
+            authentication.close()
+            automatic.close()
         }
-        refresh()
-        try { dialog.show() } catch (_: android.view.WindowManager.BadTokenException) { dialog.dismiss() }
     }
 
-    override fun close() { sheet?.dismiss(); sheet = null; row.close() }
+    override fun close() {
+        dispose?.invoke()
+        dispose = null
+        refreshFields = null
+        view.removeAllViews()
+    }
 }
 
 private fun repositoryFailureMessage(error: Throwable): Int = when ((error as? PersonalAppsFailure)?.reason) {
