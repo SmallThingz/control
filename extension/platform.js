@@ -66,6 +66,48 @@
  }
  $('platform-notice-dismiss').addEventListener('click',()=>notify(''));
  const rpc=(op,args)=>send('bridge-platform',op,args===undefined?{}:op==='backup.restore'?args:{args});
+ const sync=key=>$('sync-'+key);
+ let warned='';
+ function clearWarning(){
+  warned='';sync('warning').hidden=true;sync('public').checked=false;
+ }
+ sync('open').onclick=()=>{
+  sync('repo').value=localStorage.getItem('control.repo')||'';
+  sync('destination').value=localStorage.getItem('control.dataRepo')||'';
+  sync('dialog').showModal();
+ };
+ sync('close').onclick=()=>sync('dialog').close();
+ sync('dialog').onclose=()=>{
+  sync('form').reset();clearWarning();sync('data').hidden=true;sync('status').textContent='';
+ };
+ for(const key of ['repo','destination','share','ack'])sync(key).oninput=clearWarning;
+ sync('share').onchange=()=>{
+  sync('data').hidden=!sync('share').checked;
+  sync('ack').checked=false;
+ };
+ sync('form').onsubmit=async event=>{
+  event.preventDefault();
+  const repo=sync('repo').value.trim(),dataRepo=sync('destination').value.trim();
+  const share=sync('share').checked,ack=sync('ack').checked;
+  if(share&&!ack){sync('status').textContent='Confirm data sharing first.';return;}
+  sync('push').disabled=true;
+  sync('status').textContent='Checking GitHub…';
+  try{
+   const result=await rpc('git.push',{repo,dataRepo,share,ack,token:sync('token').value.trim(),
+    publicAck:sync('public').checked?warned:''});
+   if(result.warning){
+    warned=result.warning;
+    sync('warning').querySelector('span').textContent=warned+' is public. Anyone can read this data. Publish anyway.';
+    sync('warning').hidden=false;
+    sync('status').textContent='Nothing uploaded.';
+    return;
+   }
+   localStorage.setItem('control.repo',repo);
+   if(share)localStorage.setItem('control.dataRepo',dataRepo);
+   sync('dialog').close();notify('Pushed '+result.count+' userscripts.');
+  }catch(error){sync('status').textContent=error.message;}
+  finally{sync('push').disabled=false;}
+ };
  function activeFromURL(){
   const url=new URL(location.href),v=url.searchParams.get('view');
   if(v==='storage'&&!url.searchParams.has('script_id')){url.searchParams.delete('view');history.replaceState(null,'',url);}

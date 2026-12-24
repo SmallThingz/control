@@ -587,7 +587,7 @@
     <string name="browser_apps_native_sources">ਨੇਟਿਵ ਐਪਾਂ ਦੇ ਸੋਰਸ</string>
     <string name="browser_apps_native_import">ਨੇਟਿਵ ਐਪ ਇੰਪੋਰਟ ਕਰੋ · %1$s</string>
     <string name="browser_apps_native_import_failed">ਨੇਟਿਵ ਐਪ ਇੰਪੋਰਟ ਨਹੀਂ ਹੋ ਸਕੀ। ਇਸ ਦਾ ਸੋਰਸ ਜਾਂਚੋ, ਝਲਕ ਮੁੜ ਵੇਖੋ ਅਤੇ ਫਿਰ ਇੰਪੋਰਟ ਕਰਨ ਦੀ ਕੋਸ਼ਿਸ਼ ਕਰੋ। ਪਹਿਲਾਂ ਤੋਂ ਇੰਸਟਾਲ ਐਪਾਂ ਵਿੱਚ ਕੋਈ ਤਬਦੀਲੀ ਨਹੀਂ ਹੋਈ।</string>
-    <string name="apps_repository_help">ਇੱਕ ਨਿੱਜੀ ਰਿਪੋਜ਼ਟਰੀ ਵਰਤੋ। GitHub ਉੱਤੇ control-apps ਵਰਤਣ ਲਈ URL ਖ਼ਾਲੀ ਛੱਡੋ। GitHub CLI ਤੁਹਾਡਾ gh ਲਾਗਇਨ ਜਾਂ ਇਨਵਾਇਰਨਮੈਂਟ ਵਿੱਚ ਦਿੱਤਾ ਟੋਕਨ ਵਰਤਦਾ ਹੈ। ਹੋਰ Git ਸੇਵਾਵਾਂ ਲਈ ਤੁਹਾਡੇ ਵੱਲੋਂ ਸੈੱਟ ਕੀਤਾ SSH ਜਾਂ HTTPS ਪ੍ਰਮਾਣੀਕਰਨ ਵਰਤਿਆ ਜਾਂਦਾ ਹੈ। ਝਲਕ ਲਈ Git ਵਿੱਚ ਟ੍ਰੈਕ ਕੀਤੇ ਅਤੇ git add ਨਾਲ ਜੋੜੇ ਐਪ ਸੋਰਸਾਂ ਦੀ ਨਕਲ ਬਣਦੀ ਹੈ। ਉਨ੍ਹਾਂ ਨੂੰ ਹੋਮ → ਐਪਾਂ ਵਿੱਚੋਂ ਖੋਲ੍ਹੋ।</string>
+    <string name="apps_repository_help">ਇੱਕ ਨਿੱਜੀ ਰਿਪੋਜ਼ਟਰੀ ਵਰਤੋ। GitHub ਉੱਤੇ control-scripts ਵਰਤਣ ਲਈ URL ਖ਼ਾਲੀ ਛੱਡੋ। GitHub CLI ਤੁਹਾਡਾ gh ਲਾਗਇਨ ਜਾਂ ਇਨਵਾਇਰਨਮੈਂਟ ਵਿੱਚ ਦਿੱਤਾ ਟੋਕਨ ਵਰਤਦਾ ਹੈ। ਹੋਰ Git ਸੇਵਾਵਾਂ ਲਈ ਤੁਹਾਡੇ ਵੱਲੋਂ ਸੈੱਟ ਕੀਤਾ SSH ਜਾਂ HTTPS ਪ੍ਰਮਾਣੀਕਰਨ ਵਰਤਿਆ ਜਾਂਦਾ ਹੈ। ਝਲਕ ਲਈ Git ਵਿੱਚ ਟ੍ਰੈਕ ਕੀਤੇ ਅਤੇ git add ਨਾਲ ਜੋੜੇ ਐਪ ਸੋਰਸਾਂ ਦੀ ਨਕਲ ਬਣਦੀ ਹੈ। ਉਨ੍ਹਾਂ ਨੂੰ ਹੋਮ → ਐਪਾਂ ਵਿੱਚੋਂ ਖੋਲ੍ਹੋ।</string>
     <string name="apps_repository_invalid_input">ਜੁੜਿਆ ਖਾਤਾ ਅਤੇ ਰਿਪੋਜ਼ਟਰੀ ਦਾ HTTPS ਜਾਂ SSH URL ਭਰੋ। ਟੋਕਨ ਆਪਣੇ Git ਕ੍ਰੈਡੈਂਸ਼ਲ ਹੈਲਪਰ ਵਿੱਚ ਰੱਖੋ।</string>
     <string name="apps_repository_invalid_config">ਐਪਾਂ ਲਈ ਚੁਣੀ ਰਿਪੋਜ਼ਟਰੀ ਦੀ ਜਾਣਕਾਰੀ ਪੜ੍ਹੀ ਨਹੀਂ ਜਾ ਸਕੀ। ਫ਼ਾਈਲ ਟੂਲਾਂ ਨਾਲ apps-repository.properties ਦੀ ਜਾਂਚ ਕਰੋ।</string>
     <string name="apps_repository_selected">ਐਪਾਂ ਦੀ ਰਿਪੋਜ਼ਟਰੀ ਚੁਣ ਲਈ ਗਈ ਹੈ। ਇਸ ਦੇ ਚੈੱਕਆਉਟ ਦਾ ਟਿਕਾਣਾ ਐਪਾਂ ਦੀ ਰਿਪੋਜ਼ਟਰੀ ਦੀਆਂ ਸੈਟਿੰਗਾਂ ਵਿੱਚ ਦਿਖਦਾ ਹੈ।</string>

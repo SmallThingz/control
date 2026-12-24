@@ -955,6 +955,7 @@ function createUserscriptRegistry({storage,browserAPI,granted,liveControl=null,t
    return origin===undefined?describe(next):catalog(next,origin);
   }),
   export:()=>serialize(async()=>exportBackup(await load())),
+  syncRecords:()=>serialize(async()=>[await load(),await globalEnabled()]),
   exportWorkspace:()=>serialize(async()=>({userscripts:await exportBackup(await load()),autoRun:await globalEnabled()})),
   prepareRestore:backup=>serialize(async()=>{
    const {rows,versions}=await parseBackup(backup);await planRestore(rows,versions);

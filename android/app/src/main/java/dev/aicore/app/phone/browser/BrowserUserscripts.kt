@@ -76,49 +76,73 @@ internal class BrowserUserscripts(private val context: Context) {
     private val scripts = context.getSharedPreferences("browser-userscripts", Context.MODE_PRIVATE)
     private val data = context.getSharedPreferences("browser-userscript-data", Context.MODE_PRIVATE)
     private val runtime by lazy { context.assets.open("userscripts.js").bufferedReader().use { it.readText() } }
-    private val listeners = WeakHashMap<JavaScriptReplyProxy, String>()
+    private data class Subscription(val owner: String, val revision: Any)
+    private val listeners = WeakHashMap<JavaScriptReplyProxy, Subscription>()
     private val main = Handler(Looper.getMainLooper())
     private val supported get() = WebViewFeature.isFeatureSupported(WebViewFeature.JS_INJECTION_IN_FRAME_AND_WORLD)
-    private fun entries() = scripts.all.mapValues { JSONObject(it.value as String) }
+    private val repository = ScriptRepository(context)
+    private val prefs = repository.preferences
+    private fun entries() = scripts.all.mapValues { JSONObject(it.value as String) } +
+        runCatching { repository.entries() }.getOrElse {
+            android.util.Log.e("ControlScripts", "Cannot read synced userscripts", it)
+            emptyMap()
+        }
+    private fun enabled(id: String, script: JSONObject) = prefs.getBoolean(id, script.getBoolean("enabled"))
 
     fun install(web: WebView) {
         if (!supported) return
         for ((id, script) in entries()) {
-            if (!script.getBoolean("enabled")) continue
+            if (!enabled(id, script)) continue
             val origin = script.getString("origin")
-            val source = script.getString("source")
+            val sites = script.optJSONArray("origins") ?: JSONArray().put(origin)
+            val scopes = List(sites.length()) { sites.getString(it) }
+            val frames = script.optBoolean("allFrames")
+            val source = if (script.has("factory")) script.getString("factory") else """
+                (api, preflight) => {
+                    if (preflight) return;
+                    ${script.getString("source")}
+                    return {load:typeof load==='function'?load:null, unload:typeof unload==='function'?unload:()=>{},
+                        canUnload:typeof canUnload==='function'?canUnload:undefined};
+                }
+            """.trimIndent()
             val digest = MessageDigest.getInstance("SHA-256").digest(source.toByteArray()).joinToString("") { "%02x".format(it) }
-            val def = JSONObject().put("id",id).put("origin",origin).put("sha256",digest)
+            val def = JSONObject().put("id",id).put("sha256",digest)
                 .put("assets",script.getJSONObject("assets")).put("runAt",script.getString("runAt"))
             val code = """
                 (() => {
-                if (window !== top || location.origin !== ${JSONObject.quote(origin)}) return;
+                if (!$frames && window !== top) return;
                 $runtime
-                webViewUserscript(JSON.parse(${JSONObject.quote(def.toString())}), (api, preflight) => {
-                if (preflight) return;
-                $source
-                return {load:typeof load==='function'?load:null, unload:typeof unload==='function'?unload:()=>{},
-                    canUnload:typeof canUnload==='function'?canUnload:undefined};
-                },globalThis.controlStorage);
+                if (!${sites}.some(site=>webViewSiteMatches(site,location.origin))) return;
+                const def=JSON.parse(${JSONObject.quote(def.toString())});
+                def.origin=location.origin;
+                webViewUserscript(def, $source,globalThis.controlStorage);
                 })();
             """.trimIndent()
             val world = WebViewCompat.getExecutionWorld(web, "control-$id")
-            val allowed = setOf(origin)
-            val expected = scripts.getString(id,null)
+            val allowed = if (scopes.any { it == "all-websites" || '*' in it }) setOf("*") else scopes.toSet()
+            val synced = script.has("factory")
+            val expected = if (synced) null else (scripts.getString(id,null) ?: continue)
+            fun current() = enabled(id,script) && if (synced) repository.isCurrent(id,script)
+                else scripts.getString(id,null) == expected
             WebViewCompat.addWebMessageListener(web,"controlStorage",allowed,world) { _, msg, site, top, reply ->
-                if (top && site.toString().trimEnd('/') == origin && scripts.getString(id,null) == expected) {
+                if ((frames || top) && current()) {
+                    val actual = site.toString().trimEnd('/')
+                    val scope = scopes.firstOrNull { ScriptRepository.matches(it,actual) } ?: return@addWebMessageListener
+                    val owner = script.optJSONObject("storageIds")?.getString(scope) ?: id
+                    val subscription = Subscription(owner, expected ?: script)
                     val text = msg.data ?: return@addWebMessageListener
                     if (text.length > 6_000_000) return@addWebMessageListener
-                    listeners[reply] = id
+                    listeners[reply] = subscription
                     worker.execute {
+                        if (!current()) return@execute
                         val response = JSONObject()
                         var changed = false
                         try {
                             val input = JSONObject(text)
                             response.put("id",input.getLong("id"))
                             val args = input.getJSONObject("args")
-                            val store = ScriptRows(JSONObject(data.getString(id,"{}")!!)) {
-                                scripts.getString(id,null) == expected && data.edit().putString(id,it).commit()
+                            val store = ScriptRows(JSONObject(data.getString(owner,"{}")!!)) {
+                                current() && data.edit().putString(owner,it).commit()
                             }
                             response.put("value",store.request(args))
                             changed = args.getString("op") == "put" || response.getJSONObject("value").optBoolean("deleted")
@@ -126,9 +150,9 @@ internal class BrowserUserscripts(private val context: Context) {
                             response.put("error",JSONObject().put("code","invalid_request").put("message","Invalid storage request or quota exceeded"))
                         }
                         main.post {
-                            if (scripts.getString(id,null) != expected) return@post
+                            if (!current()) return@post
                             runCatching { reply.postMessage(response.toString()) }
-                            if (changed) listeners.filterValues { it == id }.keys.forEach {
+                            if (changed) listeners.filterValues { it == subscription }.keys.forEach {
                                 runCatching { it.postMessage("""{"changed":true}""") }
                             }
                         }
@@ -144,13 +168,64 @@ internal class BrowserUserscripts(private val context: Context) {
     fun show(origin: String?, refresh: () -> Unit) {
         if (!supported) return message("Update Android System WebView to use isolated userscripts.")
         val items = entries().toList().sortedBy { it.second.optString("name") }
-        val labels = items.map { (_,s) -> (if (s.getBoolean("enabled")) "✓ " else "") + s.getString("name") + "  ·  " + s.getString("origin") }
-        AlertDialog.Builder(context).setTitle("Userscripts").setItems((labels+"Add for current site").toTypedArray()) { _, index ->
+        val labels = items.map { (id,s) -> (if (enabled(id,s)) "✓ " else "") + s.getString("name") + "  ·  " + s.getString("origin") }
+        AlertDialog.Builder(context).setTitle("Userscripts").setItems((labels+"Add for current site"+"Pull from GitHub…").toTypedArray()) { _, index ->
+            if (index == items.size+1) return@setItems pull(refresh)
             val row = items.getOrNull(index)
+            if (row != null && row.second.has("factory")) {
+                val active = enabled(row.first,row.second)
+                AlertDialog.Builder(context).setTitle(row.second.getString("name"))
+                    .setMessage(row.second.getJSONArray("origins").let { a -> List(a.length()) { a.getString(it) }.joinToString("\n") })
+                    .setPositiveButton(if (active) "Disable" else "Enable") { _,_ ->
+                        prefs.edit().putBoolean(row.first,!active).apply()
+                        refresh()
+                    }.setNegativeButton(android.R.string.cancel,null).show()
+                return@setItems
+            }
             val site = row?.second?.getString("origin") ?: origin
             if (site == null || !site.startsWith("https://")) message("Open a verified HTTPS page first.")
             else edit(row?.first ?: UUID.randomUUID().toString(),site,row?.second,refresh)
         }.setNegativeButton(android.R.string.cancel,null).show()
+    }
+
+    private fun pull(refresh: () -> Unit) {
+        val fields = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            val gap = (20*resources.displayMetrics.density).toInt()
+            setPadding(gap,0,gap,0)
+        }
+        fun field(label: String, key: String) = EditText(context).apply {
+            hint = label
+            setSingleLine()
+            setText(prefs.getString(key,null))
+            fields.addView(this)
+        }
+        val repo = field("owner/control-scripts","repo")
+        val token = field("Read token for private repos","token").apply {
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+            importantForAutofill = android.view.View.IMPORTANT_FOR_AUTOFILL_NO
+        }
+        val include = android.widget.CheckBox(context).apply {
+            text = "I know what I’m doing. Import settings and stored data."
+            fields.addView(this)
+        }
+        val dataRepo = field("Data repo (blank for same)","dataRepo").apply { visibility = android.view.View.GONE }
+        include.setOnCheckedChangeListener { _, checked -> dataRepo.visibility = if (checked) android.view.View.VISIBLE else android.view.View.GONE }
+        AlertDialog.Builder(context).setTitle("Pull userscripts")
+            .setMessage("Only trust repositories you control. Scripts can read and change matching pages. Pull replaces synced scripts and overwrites matching imported keys.")
+            .setView(fields).setNegativeButton(android.R.string.cancel,null)
+            .setPositiveButton("Pull") { _,_ ->
+                val name = repo.text.toString().trim()
+                val secret = token.text.toString().trim()
+                val destination = if (include.isChecked) dataRepo.text.toString().trim().ifEmpty { name } else null
+                worker.execute {
+                    val result = runCatching { repository.sync(name,destination,secret) }
+                    main.post {
+                        result.onSuccess { message("Pulled $it userscripts"); refresh() }
+                            .onFailure { message(it.message ?: "Could not pull scripts") }
+                    }
+                }
+            }.show()
     }
 
     private fun edit(id: String, origin: String, old: JSONObject?, refresh: () -> Unit) {

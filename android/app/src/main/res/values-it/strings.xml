@@ -119,7 +119,7 @@
     <string name="browser_apps_native_sources">Sorgenti delle app native</string>
     <string name="browser_apps_native_import">Importa app nativa · %1$s</string>
     <string name="browser_apps_native_import_failed">Impossibile importare l’app nativa. Controlla i suoi sorgenti, rigenera l’anteprima e riprova. Le app già installate rimangono invariate.</string>
-    <string name="apps_repository_help">Usa un solo repository personale. Se lasci vuoto l’URL, verrà usato control-apps su GitHub. GitHub CLI usa le credenziali salvate da gh o un token impostato nell’ambiente. Per gli altri provider Git si usa l’autenticazione SSH o HTTPS che hai configurato. L’anteprima copia i sorgenti delle app tracciati da Git o aggiunti all’indice. Apri le app da Home → App.</string>
+    <string name="apps_repository_help">Usa un solo repository personale. Se lasci vuoto l’URL, verrà usato control-scripts su GitHub. GitHub CLI usa le credenziali salvate da gh o un token impostato nell’ambiente. Per gli altri provider Git si usa l’autenticazione SSH o HTTPS che hai configurato. L’anteprima copia i sorgenti delle app tracciati da Git o aggiunti all’indice. Apri le app da Home → App.</string>
     <string name="apps_repository_invalid_input">Inserisci un account collegato e l’URL HTTPS o SSH di un repository. Conserva i token nel gestore delle credenziali di Git.</string>
     <string name="apps_repository_invalid_config">Impossibile leggere la configurazione del repository delle app selezionato. Controlla apps-repository.properties con gli strumenti per i file.</string>
     <string name="apps_repository_selected">Repository delle app selezionato. Il percorso della copia di lavoro è visibile nelle impostazioni del repository delle app.</string>

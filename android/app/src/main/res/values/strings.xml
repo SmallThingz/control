@@ -430,7 +430,7 @@
     <string name="browser_apps_native_sources">Native app sources</string>
     <string name="browser_apps_native_import">Import native app · %1$s</string>
     <string name="browser_apps_native_import_failed">The native app could not be imported. Check its source, Preview again, then retry. Existing installed apps remain unchanged.</string>
-    <string name="apps_repository_help">Use one personal repository. Leave the URL blank for control-apps on GitHub. GitHub CLI uses your gh login or token environment. Other Git providers use your configured SSH or HTTPS authentication. Preview copies tracked and git-added app sources. Open them from Home → Apps.</string>
+    <string name="apps_repository_help">Use one personal repository. Leave the URL blank for control-scripts on GitHub. GitHub CLI uses your gh login or token environment. Other Git providers use your configured SSH or HTTPS authentication. Preview copies tracked and git-added app sources. Open them from Home → Apps.</string>
     <string name="apps_repository_invalid_input">Enter a linked account and an HTTPS or SSH repository URL. Keep tokens in your Git credential helper.</string>
     <string name="apps_repository_invalid_config">The Apps repository selection could not be read. Review apps-repository.properties with the file tools.</string>
     <string name="apps_repository_selected">Apps repository selected. Its checkout path is shown in Apps repository settings.</string>

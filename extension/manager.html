@@ -133,6 +133,7 @@
         </li>
         <li class="record">
           <div class="record-copy"><strong>Export &amp; Import</strong><span>Export or import your workspace.</span></div>
+          <button type="button" id="sync-open" aria-haspopup="dialog">GitHub</button>
           <button type="button" id="workspace-backup" aria-haspopup="dialog">Export / Import</button>
         </li>
       </ul>
@@ -186,6 +187,21 @@
       </div>
       <p id="input-error" role="alert" hidden></p>
       <div class="dialog-actions"><button type="button" id="input-cancel">Cancel</button><button id="input-submit" class="primary" type="submit">Add</button></div>
+    </form>
+  </dialog>
+  <dialog id="sync-dialog" aria-labelledby="sync-heading">
+    <header class="dialog-heading"><h2 id="sync-heading">Push userscripts</h2><button id="sync-close" aria-label="Close">×</button></header>
+    <form id="sync-form" autocomplete="off">
+      <label>GitHub repository<input id="sync-repo" placeholder="owner/control-scripts" required></label>
+      <label>Contents write token<input id="sync-token" type="password" autocomplete="off" required></label>
+      <label class="checkbox"><input id="sync-share" type="checkbox">Include userscript settings and storage</label>
+      <div id="sync-data" hidden>
+        <label>Data repository<input id="sync-destination" placeholder="Leave blank for the same repo"></label>
+        <label class="checkbox"><input id="sync-ack" type="checkbox">I know what I’m doing. Private data may remain in Git history.</label>
+        <label class="checkbox" id="sync-warning" hidden><input id="sync-public" type="checkbox"><span></span></label>
+      </div>
+      <div id="sync-status" role="status"></div>
+      <div class="dialog-actions"><button class="primary" id="sync-push" type="submit">Push</button></div>
     </form>
   </dialog>
   <dialog id="workspace-backup-dialog" aria-labelledby="workspace-backup-title">

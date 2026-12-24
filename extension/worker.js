@@ -834,5 +834,5 @@ chrome.webNavigation.onCommitted.addListener(details=>{if(details.frameId===0){p
 chrome.alarms.onAlarm.addListener(a=>{if(a.name==='reconnect'&&!port)connect();});
 chrome.runtime.onStartup.addListener(()=>{if(!port)connect();});
 chrome.action.onClicked.addListener(()=>{if(!port)connect();});
-importScripts('platform-storage.js','platform-controls.js','platform-start.js');
+importScripts('script-sync.js','platform-storage.js','platform-controls.js','platform-start.js');
 connect();

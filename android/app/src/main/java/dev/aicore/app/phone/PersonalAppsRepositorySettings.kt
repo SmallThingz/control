@@ -143,7 +143,7 @@ internal class PersonalAppsRepositorySettings(
             fields.bind(listOf(
                 CredentialFieldState(Field.ACCOUNT, account, enabled = editable),
                 CredentialFieldState(Field.REMOTE, remote, enabled = editable,
-                    placeholder = "https://github.com/<account>/control-apps.git"),
+                    placeholder = "https://github.com/<account>/control-scripts.git"),
             ), emptyList())
             style.bindToggle(authentication, githubCli, editable)
             val current = runCatching { repository.read() }.getOrNull()

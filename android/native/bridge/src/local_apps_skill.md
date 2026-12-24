@@ -7,7 +7,7 @@ description: Author disposable web and native form apps in your personal Apps re
 
 ## Personal Apps repository
 
-Each user owns one linked account and one personal Apps repository. The default name is `control-apps`. Use the selected repository URL, which can have a custom name or use another Git provider. Create, edit, and remove apps directly in that repository.
+Each user owns one linked account and one personal Apps repository. The default name is `control-scripts`. Use the selected repository URL, which can have a custom name or use another Git provider. Create, edit, and remove apps directly in that repository.
 
 In **Settings → Apps repository**, use **Linked account** and **Repository URL**, then choose **Select repository**. To create a new private GitHub repository, use **Create private GitHub repository**.
 

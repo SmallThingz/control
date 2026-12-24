@@ -426,7 +426,7 @@
     <string name="browser_apps_native_sources">مصادر التطبيقات الأصلية</string>
     <string name="browser_apps_native_import">استيراد تطبيق أصلي · %1$s</string>
     <string name="browser_apps_native_import_failed">تعذّر استيراد التطبيق الأصلي. تحقّق من مصدره، ثم أعد المعاينة وحاول الاستيراد مجددًا. تبقى التطبيقات المثبّتة كما هي.</string>
-    <string name="apps_repository_help">استخدم مستودعًا شخصيًا واحدًا. اترك عنوان URL فارغًا لاستخدام control-apps على GitHub. يستخدم GitHub CLI بيانات تسجيل الدخول عبر gh أو رمز المصادقة المضبوط في متغيرات البيئة. تستخدم خدمات استضافة Git الأخرى إعدادات المصادقة التي ضبطتها لبروتوكول SSH أو HTTPS. تنسخ المعاينة ملفات مصادر التطبيقات التي يتتبّعها Git أو التي أُضيفت بالأمر git add. افتح التطبيقات من الرئيسية ← التطبيقات.</string>
+    <string name="apps_repository_help">استخدم مستودعًا شخصيًا واحدًا. اترك عنوان URL فارغًا لاستخدام control-scripts على GitHub. يستخدم GitHub CLI بيانات تسجيل الدخول عبر gh أو رمز المصادقة المضبوط في متغيرات البيئة. تستخدم خدمات استضافة Git الأخرى إعدادات المصادقة التي ضبطتها لبروتوكول SSH أو HTTPS. تنسخ المعاينة ملفات مصادر التطبيقات التي يتتبّعها Git أو التي أُضيفت بالأمر git add. افتح التطبيقات من الرئيسية ← التطبيقات.</string>
     <string name="apps_repository_invalid_input">أدخل حسابًا مرتبطًا وعنوان URL للمستودع يستخدم HTTPS أو SSH. احتفظ بالرموز في أداة إدارة بيانات الاعتماد في Git.</string>
     <string name="apps_repository_invalid_config">تعذّرت قراءة إعدادات اختيار مستودع التطبيقات. راجع ملف apps-repository.properties باستخدام أدوات الملفات.</string>
     <string name="apps_repository_selected">تم اختيار مستودع التطبيقات. يظهر مسار نسخته المحلية في إعدادات مستودع التطبيقات.</string>

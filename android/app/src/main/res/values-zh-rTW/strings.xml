@@ -421,7 +421,7 @@
     <string name="browser_apps_native_sources">原生應用程式來源</string>
     <string name="browser_apps_native_import">匯入原生應用程式 · %1$s</string>
     <string name="browser_apps_native_import_failed">無法匯入原生應用程式。請檢查應用程式來源，再次預覽後重試。已安裝的應用程式不受影響。</string>
-    <string name="apps_repository_help">請使用一個個人儲存庫。若要使用 GitHub 上的 control-apps，請將網址留白。GitHub CLI 會使用 gh 登入資訊或環境變數中的權杖。其他 Git 服務提供者會使用你設定的 SSH 或 HTTPS 驗證方式。預覽時會複製 Git 已追蹤或已透過 git add 加入的應用程式來源檔案。請從「首頁 → 應用程式」開啟。</string>
+    <string name="apps_repository_help">請使用一個個人儲存庫。若要使用 GitHub 上的 control-scripts，請將網址留白。GitHub CLI 會使用 gh 登入資訊或環境變數中的權杖。其他 Git 服務提供者會使用你設定的 SSH 或 HTTPS 驗證方式。預覽時會複製 Git 已追蹤或已透過 git add 加入的應用程式來源檔案。請從「首頁 → 應用程式」開啟。</string>
     <string name="apps_repository_invalid_input">請輸入已連結的帳戶，以及採用 HTTPS 或 SSH 的儲存庫網址。請將權杖儲存在 Git 認證輔助程式中。</string>
     <string name="apps_repository_invalid_config">無法讀取選取的應用程式儲存庫設定。請使用檔案工具檢查 apps-repository.properties。</string>
     <string name="apps_repository_selected">已選取應用程式儲存庫。可在應用程式儲存庫設定中查看本機工作副本的路徑。</string>

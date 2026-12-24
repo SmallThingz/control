@@ -65,7 +65,7 @@ internal data class PersonalAppsSelection(
 
     companion object {
         fun create(account: String, address: String, githubCli: Boolean, termuxHome: String): PersonalAppsSelection {
-            val remote = address.trim().ifEmpty { "https://github.com/${account.trim()}/control-apps.git" }
+            val remote = address.trim().ifEmpty { "https://github.com/${account.trim()}/control-scripts.git" }
             val key = MessageDigest.getInstance("SHA-256").digest(remote.toByteArray())
                 .joinToString("") { "%02x".format(it) }
             return PersonalAppsSelection(account.trim(), remote, githubCli,

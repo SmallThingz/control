@@ -421,7 +421,7 @@
     <string name="browser_apps_native_sources">原生应用源文件</string>
     <string name="browser_apps_native_import">导入原生应用 · %1$s</string>
     <string name="browser_apps_native_import_failed">无法导入原生应用。请检查源文件，重新预览后再试。已安装的应用不受影响。</string>
-    <string name="apps_repository_help">请使用一个个人仓库。将 URL 留空即可使用 GitHub 上的 control-apps。GitHub CLI 使用 gh 的登录凭据或通过环境变量提供的令牌。其他 Git 服务使用你配置的 SSH 或 HTTPS 身份验证方式。预览会复制已由 Git 跟踪或通过 git add 添加的应用源文件。可在首页 → 应用中打开这些应用。</string>
+    <string name="apps_repository_help">请使用一个个人仓库。将 URL 留空即可使用 GitHub 上的 control-scripts。GitHub CLI 使用 gh 的登录凭据或通过环境变量提供的令牌。其他 Git 服务使用你配置的 SSH 或 HTTPS 身份验证方式。预览会复制已由 Git 跟踪或通过 git add 添加的应用源文件。可在首页 → 应用中打开这些应用。</string>
     <string name="apps_repository_invalid_input">请输入关联账号和 HTTPS 或 SSH 仓库 URL。请将令牌保存在 Git 凭据助手中。</string>
     <string name="apps_repository_invalid_config">无法读取所选应用仓库的配置。请使用文件工具检查 apps-repository.properties。</string>
     <string name="apps_repository_selected">已选择应用仓库。可在应用仓库设置中查看本地副本的路径。</string>

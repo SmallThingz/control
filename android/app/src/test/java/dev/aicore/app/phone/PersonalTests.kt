@@ -490,7 +490,7 @@ class PersonalAppsRepositoryTest {
 
     @Test fun selectionUsesOneNonsecretDiscoverableCheckoutAndRejectsStaleSave() {
         val selected = selection()
-        assertEquals("https://github.com/owner/control-apps.git", selected.remote)
+        assertEquals("https://github.com/owner/control-scripts.git", selected.remote)
         repository.save(selected, null)
         val metadata = Properties().apply { File(files, "apps-repository.properties").inputStream().use(::load) }
         assertEquals(selected.checkout, metadata.getProperty("checkout"))

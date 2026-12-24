@@ -585,7 +585,7 @@
     <string name="browser_apps_native_sources">Mã nguồn ứng dụng gốc</string>
     <string name="browser_apps_native_import">Nhập ứng dụng gốc · %1$s</string>
     <string name="browser_apps_native_import_failed">Không thể nhập ứng dụng gốc. Kiểm tra mã nguồn, chạy lại tính năng Xem trước rồi thử nhập lại. Các ứng dụng đã cài đặt vẫn giữ nguyên.</string>
-    <string name="apps_repository_help">Dùng một kho cá nhân. Để trống URL nếu muốn dùng control-apps trên GitHub. GitHub CLI dùng thông tin đăng nhập gh hoặc mã thông báo trong biến môi trường. Các nhà cung cấp Git khác dùng phương thức xác thực SSH hoặc HTTPS mà bạn đã cấu hình. Tính năng Xem trước sao chép mã nguồn ứng dụng đã được Git theo dõi hoặc đã được thêm bằng git add. Bạn có thể mở các ứng dụng đó từ Trang chủ → Ứng dụng.</string>
+    <string name="apps_repository_help">Dùng một kho cá nhân. Để trống URL nếu muốn dùng control-scripts trên GitHub. GitHub CLI dùng thông tin đăng nhập gh hoặc mã thông báo trong biến môi trường. Các nhà cung cấp Git khác dùng phương thức xác thực SSH hoặc HTTPS mà bạn đã cấu hình. Tính năng Xem trước sao chép mã nguồn ứng dụng đã được Git theo dõi hoặc đã được thêm bằng git add. Bạn có thể mở các ứng dụng đó từ Trang chủ → Ứng dụng.</string>
     <string name="apps_repository_invalid_input">Nhập tài khoản liên kết và URL HTTPS hoặc SSH của kho. Lưu mã thông báo trong trình trợ giúp quản lý thông tin xác thực của Git.</string>
     <string name="apps_repository_invalid_config">Không thể đọc thông tin về kho ứng dụng đã chọn. Dùng công cụ quản lý tệp để kiểm tra apps-repository.properties.</string>
     <string name="apps_repository_selected">Đã chọn kho ứng dụng. Đường dẫn đến bản làm việc được hiển thị trong phần cài đặt Kho ứng dụng.</string>

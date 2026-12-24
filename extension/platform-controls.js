@@ -66,6 +66,14 @@ function createBridgePlatform({managed,storage,admit,backupAdmit=admit,preferenc
    const {op,args={}}=msg;
    if(!human)throw Error('This operation requires the Browser Bridge manager.');
    if(op==='summary')return summary();
+   if(op==='git.push')return serialize(async()=>{
+    await backupAdmit();
+    return githubSync(args,async include=>{
+     const [records,enabled]=await managed.syncRecords();
+     const data=include?await storage.exportBackup((await inventory()).owners):null;
+     return scriptSnapshot(records,enabled,data);
+    });
+   });
    if(op==='backup.export')return serialize(async()=>({archive:ControlZip.toBase64(await ControlZip.encode(await exportData()))}));
    if(op==='backup.restore')return serialize(async()=>restore(await ControlZip.decode(ControlZip.fromBase64(msg.archive))));
    throw Error('Unsupported Browser Bridge operation.');

@@ -585,7 +585,7 @@
     <string name="browser_apps_native_sources">Sumber aplikasi native</string>
     <string name="browser_apps_native_import">Impor aplikasi native · %1$s</string>
     <string name="browser_apps_native_import_failed">Aplikasi native tidak dapat diimpor. Periksa sumbernya, jalankan Pratinjau lagi, lalu coba impor kembali. Aplikasi yang sudah terinstal tetap seperti semula.</string>
-    <string name="apps_repository_help">Gunakan satu repositori pribadi. Kosongkan URL untuk menggunakan control-apps di GitHub. GitHub CLI menggunakan sesi login gh atau token dari variabel lingkungan. Penyedia Git lain menggunakan autentikasi SSH atau HTTPS yang telah Anda siapkan. Pratinjau menyalin sumber aplikasi yang sudah dilacak oleh Git atau ditambahkan ke indeks Git. Buka aplikasi tersebut dari Beranda → Aplikasi.</string>
+    <string name="apps_repository_help">Gunakan satu repositori pribadi. Kosongkan URL untuk menggunakan control-scripts di GitHub. GitHub CLI menggunakan sesi login gh atau token dari variabel lingkungan. Penyedia Git lain menggunakan autentikasi SSH atau HTTPS yang telah Anda siapkan. Pratinjau menyalin sumber aplikasi yang sudah dilacak oleh Git atau ditambahkan ke indeks Git. Buka aplikasi tersebut dari Beranda → Aplikasi.</string>
     <string name="apps_repository_invalid_input">Masukkan akun tertaut dan URL repositori HTTPS atau SSH. Simpan token di pengelola kredensial Git Anda.</string>
     <string name="apps_repository_invalid_config">Pilihan repositori aplikasi tidak dapat dibaca. Periksa apps-repository.properties menggunakan alat pengelolaan file.</string>
     <string name="apps_repository_selected">Repositori aplikasi telah dipilih. Lokasi salinan kerjanya ditampilkan di setelan Repositori aplikasi.</string>

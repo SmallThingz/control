@@ -503,3 +503,20 @@ function webViewUserscript(definition, factory, channel) {
   if(!event.persisted)void managedPageRuntime({...definition,op:'unload'});
  });
 }
+function webViewSiteMatches(site,origin){
+ try{
+  const actual=new URL(origin);
+  if(actual.origin!==origin||!['http:','https:'].includes(actual.protocol)||actual.hostname.includes('*'))return false;
+  if(site==="all-websites"||site===origin)return true;
+  if(!site.includes('*')||actual.port||!site.startsWith(actual.protocol+'//'))return false;
+  const pattern=site.slice(actual.protocol.length+2),host=actual.hostname;
+  const leading=pattern.startsWith('*'),trailing=pattern.endsWith('*');
+  let body=pattern.slice(leading?1:0,trailing?-1:undefined);
+  const boundary=leading&&body.startsWith('.');
+  if(boundary)body=body.slice(1);
+  if(trailing&&body.endsWith('.')&&host.endsWith('.'))return false;
+  if(boundary)return trailing?(host.startsWith(body)||host.includes('.'+body)):(host===body||host.endsWith('.'+body));
+  if(leading&&trailing)return host.includes(body);
+  return leading?host.endsWith(body):trailing&&host.startsWith(body);
+ }catch{return false;}
+}
