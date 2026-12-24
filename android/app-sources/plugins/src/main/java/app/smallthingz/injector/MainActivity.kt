@@ -360,7 +360,7 @@ open class MainActivity : InjectorActivity() {
         content.addView(entries, item())
         retryHost = column()
         content.addView(retryHost, item())
-        scroll = ScrollView(this).apply { ui.bindScrollAppearance(this); isFillViewport = true; addView(content) }
+        scroll = ui.scrollViewport(content, fill = true)
         page.addView(scroll, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
         if (browsing) {
             showCatalogLoading()

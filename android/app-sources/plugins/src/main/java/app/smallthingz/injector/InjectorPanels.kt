@@ -6,7 +6,6 @@ import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.LinearLayout
-import android.widget.ScrollView
 import android.widget.Space
 import smallthingz.ui.icons.MaterialRoundedIcon
 import smallthingz.ui.injector.InjectDesign
@@ -125,7 +124,7 @@ internal class InjectorPanels(private val anchor: View, private val ui: Injector
                         setPadding((recipe.horizontalPaddingDp * density).roundToInt(), (recipe.topPaddingDp * density).roundToInt(),
                             (recipe.horizontalPaddingDp * density).roundToInt(), (recipe.bottomPaddingDp * density).roundToInt())
                     }
-                    val viewport = if (scrollWholeColumn) ScrollView(context).apply { ui.bindScrollAppearance(this); addView(column) } else column
+                    val viewport = if (scrollWholeColumn) ui.scrollViewport(column) else column
                     val surface = InjectPanelSurface(context, theme, viewport)
                     surface.accessibilityPaneTitle = title
                     ViewCompat.setOnApplyWindowInsetsListener(surface) { _, insets ->

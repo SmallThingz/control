@@ -17,6 +17,7 @@ import androidx.recyclerview.widget.RecyclerView
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.collect
 import smallthingz.ui.icons.MaterialRoundedIcon
+import smallthingz.ui.reverb.ReverbLibraryLayout
 import smallthingz.ui.components.NativeChoice
 import smallthingz.ui.components.NativeChoiceSemantics
 import smallthingz.ui.components.applicationGrid
@@ -100,6 +101,14 @@ internal class PluginApplicationPage(
         }
     }.apply {
         headerItemCount = 1
+        isVerticalScrollBarEnabled = false
+        isHorizontalScrollBarEnabled = false
+        edgeEffectFactory = object : RecyclerView.EdgeEffectFactory() {
+            override fun createEdgeEffect(view: RecyclerView, direction: Int) =
+                super.createEdgeEffect(view, direction).apply {
+                    color = ReverbLibraryLayout.overscrollGlowColor(ui.scheme)
+                }
+        }
         layoutManager = manager
         adapter = ConcatAdapter(headerAdapter, this@PluginApplicationPage.adapter)
         itemAnimator = null // State payloads never cross-fade/recreate the whole grid.

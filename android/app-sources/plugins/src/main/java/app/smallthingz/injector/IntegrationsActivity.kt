@@ -10,7 +10,6 @@ import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.FrameLayout
 import android.widget.LinearLayout
-import android.widget.ScrollView
 import androidx.activity.ComponentActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
@@ -58,7 +57,7 @@ class IntegrationsActivity : InjectorActivity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(ui.spacing.HORIZONTAL_DP), dp(ui.spacing.SECTION_VERTICAL_DP), dp(ui.spacing.HORIZONTAL_DP), dp(ui.spacing.BOTTOM_DP))
         }
-        root.addView(ScrollView(this).apply { ui.bindScrollAppearance(this); addView(rows) }, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
+        root.addView(ui.scrollViewport(rows), LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
     }
 
     override fun onStart() {

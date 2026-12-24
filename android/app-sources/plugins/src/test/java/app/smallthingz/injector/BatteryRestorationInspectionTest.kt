@@ -87,9 +87,9 @@ class BatteryRestorationInspectionTest {
         val f = Fixture()
         val owner = File(f.state, "input-suspend-owner")
         val active = File(f.state, "input-suspend-state")
-        fun checkResult(status: String) {
+        fun checkResult(status: String, liveFirmware: String = firmware, prelude: String = "") {
             val before = f.snapshot()
-            val output = f.inspect(native, newBoot = true)
+            val output = f.inspect(native, liveFirmware, prelude, newBoot = true)
             assertEquals(0, output.code)
             assertEquals("INSPECTED $nonce $status\n", output.text)
             if (status == "NEW_BOOT_BASELINE") assertEquals(SessionInspection.UNREADABLE, SessionInspection.read(output, nonce))
@@ -97,9 +97,40 @@ class BatteryRestorationInspectionTest {
         }
         owner.writeText(launch)
         checkResult("UNREADABLE") // Still the same boot.
-        val previous = f.proof.replace(boot, UUID.randomUUID().toString())
+        val oldBoot = UUID.randomUUID().toString()
+        val previous = f.proof.replace(boot, oldBoot)
         f.receipt.writeText(previous)
         checkResult("NEW_BOOT_BASELINE")
+        checkResult("UNREADABLE", liveFirmware = "different firmware")
+        checkResult("UNREADABLE", prelude = "exec 8< '${f.lock.path}'; flock -x -n 8 || exit 90")
+        val liveBoot = File(f.root, "boot_id")
+        liveBoot.writeText("$boot\ninvalid\n")
+        checkResult("UNREADABLE")
+        liveBoot.writeText("$boot\n")
+        f.receipt.writeText(previous.replace(oldBoot, "x".repeat(36)))
+        checkResult("UNREADABLE")
+        val malformedLaunch = "y".repeat(36)
+        f.receipt.writeText(previous.replace(launch, malformedLaunch))
+        owner.writeText(malformedLaunch)
+        checkResult("UNREADABLE")
+        owner.writeText(launch)
+        f.receipt.writeText(previous)
+        for (file in listOf(owner, f.receipt, f.state)) {
+            val mode = Files.getPosixFilePermissions(file.toPath())
+            Files.setPosixFilePermissions(file.toPath(), PosixFilePermissions.fromString("rwxrwx---"))
+            checkResult("UNREADABLE")
+            Files.setPosixFilePermissions(file.toPath(), mode)
+        }
+        val linked = File(f.root, "other-owner")
+        Files.move(owner.toPath(), linked.toPath())
+        Files.createSymbolicLink(owner.toPath(), linked.toPath())
+        // Even a stat implementation reporting the trusted target metadata must
+        // not convert an indirect owner reference into a valid launch record.
+        checkResult("UNREADABLE", prelude = "stat() { command stat -L \"\$@\"; }")
+        Files.delete(owner.toPath())
+        Files.move(linked.toPath(), owner.toPath())
+        f.node.writeText("0\n\u0000")
+        checkResult("UNREADABLE")
         f.node.writeText("1\n")
         checkResult("EXTERNALLY_CHANGED")
         f.node.writeText("0\n")

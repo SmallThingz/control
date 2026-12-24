@@ -76,14 +76,7 @@ internal class SettingsContent(
         buildStep(3)
         sections = SettingsSections(activity, ui, content, catalogAdd)
         buildStep(4)
-        scroll = ScrollView(activity).apply {
-            ui.bindScrollAppearance(this)
-            isVerticalScrollBarEnabled = false
-            isHorizontalScrollBarEnabled = false
-            id = android.R.id.list
-            isFillViewport = true
-            addView(content)
-        }
+        scroll = ui.scrollViewport(content, fill = true).apply { id = android.R.id.list }
         view.addView(scroll, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
         buildStep(5)
     }

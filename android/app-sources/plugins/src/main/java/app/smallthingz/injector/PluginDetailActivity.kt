@@ -711,11 +711,8 @@ class PluginDetailActivity : InjectorActivity() {
         }
     }
 
-    private fun viewport(content: View) = ScrollView(this).apply {
-        ui.bindScrollAppearance(this)
-        isFillViewport = true
+    private fun viewport(content: View) = ui.scrollViewport(content, fill = true).apply {
         background = ui.defaults.backdrops.pageBackground(ui.scheme)
-        addView(content)
     }
 
     private fun createSecondaryViewport() {

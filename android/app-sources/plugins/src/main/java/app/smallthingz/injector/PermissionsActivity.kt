@@ -9,7 +9,6 @@ import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.LinearLayout
 import android.widget.FrameLayout
-import android.widget.ScrollView
 import androidx.activity.viewModels
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
@@ -203,11 +202,7 @@ class PermissionsActivity : InjectorActivity() {
         content.addView(notice, item())
         if (BuildConfig.DEBUG) settingsDiagnostic?.markBuild(3)
         if (BuildConfig.DEBUG) settingsDiagnostic?.markBuild(4)
-        pageRoot.addView(ScrollView(this).apply {
-            ui.bindScrollAppearance(this)
-            isFillViewport = true
-            addView(content)
-        },
+        pageRoot.addView(ui.scrollViewport(content, fill = true),
             LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
         if (onboarding) {
             val footer = OnboardingFooterView(this, ui.controlTheme, pageCount = 2)

@@ -131,6 +131,7 @@ internal object BatteryRestorationInspection {
                 launch=${'$'}(tail -n 1 "${'$'}receipt") || exit 1
                 valid_uuid "${'$'}launch" || exit 1
                 IFS= read -r boot < /proc/sys/kernel/random/boot_id && valid_uuid "${'$'}boot" || exit 1
+                matches_line /proc/sys/kernel/random/boot_id "${'$'}boot" || exit 1
                 if $newBoot; then
                     # A previous boot cannot transfer controller ownership. Check its
                     # completed receipt and launch identity before reading today's baseline.
