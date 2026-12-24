@@ -115,7 +115,14 @@
     <string name="apps_repository_update">Aggiorna la copia di lavoro</string>
     <string name="apps_repository_preview">Anteprima</string>
     <string name="apps_repository_native_source_invalid">I sorgenti dell’app nativa sono incompleti o non validi. Controlla plugin.json e verifica che tutti gli hook e le risorse dichiarati siano presenti e tracciati da Git. Prima di generare l’anteprima, esegui la build per produrre gli eventuali artefatti dichiarati come generati.</string>
-    <string name="browser_apps_plugins">Plugin</string>
+    <string name="control_show_apps">Mostra app</string>
+    <string name="control_extension">Estensione Control</string>
+    <string name="control_userscripts">Script utente</string>
+    <string name="control_sync">Sincronizzazione</string>
+    <string name="control_pull_scripts">Scarica script da GitHub</string>
+    <string name="browser_apps_incidents">Incidenti</string>
+    <string name="browser_apps_on">Attivo</string>
+    <string name="browser_apps_off">Disattivo</string>
     <string name="browser_apps_native_sources">Sorgenti delle app native</string>
     <string name="browser_apps_native_import">Importa app nativa · %1$s</string>
     <string name="browser_apps_native_import_failed">Impossibile importare l’app nativa. Controlla i suoi sorgenti, rigenera l’anteprima e riprova. Le app già installate rimangono invariate.</string>

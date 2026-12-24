@@ -115,7 +115,14 @@
     <string name="apps_repository_update">Actualizar la copia de trabajo</string>
     <string name="apps_repository_preview">Vista previa</string>
     <string name="apps_repository_native_source_invalid">Los archivos fuente de la app nativa están incompletos o no son válidos. Revisa plugin.json y comprueba que todos sus hooks y recursos estén presentes y bajo seguimiento de Git. Antes de generar la vista previa, genera todos los archivos declarados que se produzcan durante la compilación.</string>
-    <string name="browser_apps_plugins">Plugins</string>
+    <string name="control_show_apps">Mostrar aplicaciones</string>
+    <string name="control_extension">Extensión de Control</string>
+    <string name="control_userscripts">Scripts de usuario</string>
+    <string name="control_sync">Sincronización</string>
+    <string name="control_pull_scripts">Obtener scripts de GitHub</string>
+    <string name="browser_apps_incidents">Incidentes</string>
+    <string name="browser_apps_on">Sí</string>
+    <string name="browser_apps_off">No</string>
     <string name="browser_apps_native_sources">Archivos fuente de apps nativas</string>
     <string name="browser_apps_native_import">Importar app nativa · %1$s</string>
     <string name="browser_apps_native_import_failed">No se pudo importar la app nativa. Revisa sus archivos fuente, vuelve a generar la vista previa e inténtalo de nuevo. Las apps ya instaladas se mantienen sin cambios.</string>

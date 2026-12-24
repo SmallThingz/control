@@ -583,7 +583,14 @@
     <string name="apps_repository_update">Arbeitskopie aktualisieren</string>
     <string name="apps_repository_preview">Vorschau</string>
     <string name="apps_repository_native_source_invalid">Die Quelle der nativen App ist unvollständig oder ungültig. Prüfen Sie plugin.json und stellen Sie sicher, dass alle zugehörigen Hooks und Assets vollständig vorliegen und von Git erfasst sind. Erstellen Sie alle deklarierten Build-Artefakte vor der Vorschau.</string>
-    <string name="browser_apps_plugins">Plugins</string>
+    <string name="control_show_apps">Apps anzeigen</string>
+    <string name="control_extension">Control-Erweiterung</string>
+    <string name="control_userscripts">Benutzerskripte</string>
+    <string name="control_sync">Synchronisierung</string>
+    <string name="control_pull_scripts">Benutzerskripte von GitHub laden</string>
+    <string name="browser_apps_incidents">Vorfälle</string>
+    <string name="browser_apps_on">Ein</string>
+    <string name="browser_apps_off">Aus</string>
     <string name="browser_apps_native_sources">Quellen nativer Apps</string>
     <string name="browser_apps_native_import">Native App importieren · %1$s</string>
     <string name="browser_apps_native_import_failed">Die native App konnte nicht importiert werden. Prüfen Sie ihre Quelle, erstellen Sie die Vorschau erneut und versuchen Sie den Import noch einmal. Bereits installierte Apps bleiben unverändert.</string>

@@ -115,7 +115,14 @@
     <string name="apps_repository_update">Çalışma kopyasını güncelle</string>
     <string name="apps_repository_preview">Önizle</string>
     <string name="apps_repository_native_source_invalid">Platforma özgü uygulamanın kaynağı eksik veya geçersiz. plugin.json dosyasını ve Git’in izlediği tüm kanca dosyalarıyla kaynak varlıklarını kontrol edin. Önizlemeden önce, üretileceği belirtilen yükleri derleyin.</string>
-    <string name="browser_apps_plugins">Eklentiler</string>
+    <string name="control_show_apps">Uygulamaları göster</string>
+    <string name="control_extension">Control uzantısı</string>
+    <string name="control_userscripts">Kullanıcı betikleri</string>
+    <string name="control_sync">Eşitleme</string>
+    <string name="control_pull_scripts">GitHub’dan betikleri al</string>
+    <string name="browser_apps_incidents">Olaylar</string>
+    <string name="browser_apps_on">Açık</string>
+    <string name="browser_apps_off">Kapalı</string>
     <string name="browser_apps_native_sources">Platforma özgü uygulama kaynakları</string>
     <string name="browser_apps_native_import">Platforma özgü uygulamayı içe aktar · %1$s</string>
     <string name="browser_apps_native_import_failed">Platforma özgü uygulama içe aktarılamadı. Kaynağını kontrol edin, yeniden önizleyin ve tekrar deneyin. Yüklü uygulamalar olduğu gibi kalır.</string>

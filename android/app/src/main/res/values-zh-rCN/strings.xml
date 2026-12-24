@@ -417,7 +417,14 @@
     <string name="apps_repository_update">更新本地副本</string>
     <string name="apps_repository_preview">预览</string>
     <string name="apps_repository_native_source_invalid">原生应用的源文件不完整或无效。请检查 plugin.json，并确认所有钩子和资源文件都已纳入 Git 跟踪且完整无缺。预览前，请先构建所有声明的生成产物。</string>
-    <string name="browser_apps_plugins">插件</string>
+    <string name="control_show_apps">显示应用</string>
+    <string name="control_extension">Control 扩展</string>
+    <string name="control_userscripts">用户脚本</string>
+    <string name="control_sync">同步</string>
+    <string name="control_pull_scripts">从 GitHub 拉取用户脚本</string>
+    <string name="browser_apps_incidents">事件记录</string>
+    <string name="browser_apps_on">开启</string>
+    <string name="browser_apps_off">关闭</string>
     <string name="browser_apps_native_sources">原生应用源文件</string>
     <string name="browser_apps_native_import">导入原生应用 · %1$s</string>
     <string name="browser_apps_native_import_failed">无法导入原生应用。请检查源文件，重新预览后再试。已安装的应用不受影响。</string>

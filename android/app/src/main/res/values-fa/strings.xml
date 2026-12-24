@@ -115,7 +115,14 @@
     <string name="apps_repository_update">به‌روزرسانی نسخهٔ کاری</string>
     <string name="apps_repository_preview">پیش‌نمایش</string>
     <string name="apps_repository_native_source_invalid">منبع برنامهٔ بومی ناقص یا نامعتبر است. فایل plugin.json و همهٔ هوک‌ها و فایل‌های جانبی آن را که Git دنبال می‌کند بررسی کنید. اگر خروجی‌هایی برای تولید تعریف شده‌اند، پیش از پیش‌نمایش آن‌ها را بسازید.</string>
-    <string name="browser_apps_plugins">افزونه‌ها</string>
+    <string name="control_show_apps">نمایش برنامه‌ها</string>
+    <string name="control_extension">افزونهٔ Control</string>
+    <string name="control_userscripts">اسکریپت‌های کاربر</string>
+    <string name="control_sync">همگام‌سازی</string>
+    <string name="control_pull_scripts">دریافت اسکریپت‌ها از GitHub</string>
+    <string name="browser_apps_incidents">رخدادها</string>
+    <string name="browser_apps_on">روشن</string>
+    <string name="browser_apps_off">خاموش</string>
     <string name="browser_apps_native_sources">منابع برنامه‌های بومی</string>
     <string name="browser_apps_native_import">درون‌ریزی برنامهٔ بومی · %1$s</string>
     <string name="browser_apps_native_import_failed">درون‌ریزی برنامهٔ بومی انجام نشد. منبع آن را بررسی کنید، دوباره پیش‌نمایش بگیرید و سپس درون‌ریزی را تکرار کنید. برنامه‌های نصب‌شده بدون تغییر می‌مانند.</string>

@@ -115,7 +115,14 @@
     <string name="apps_repository_update">Atualizar cópia local do repositório</string>
     <string name="apps_repository_preview">Prévia</string>
     <string name="apps_repository_native_source_invalid">Os arquivos-fonte do app nativo estão incompletos ou são inválidos. Confira o plugin.json e verifique se todos os hooks e recursos estão completos e são rastreados pelo Git. Gere os artefatos declarados como gerados antes de selecionar Prévia.</string>
-    <string name="browser_apps_plugins">Plugins</string>
+    <string name="control_show_apps">Mostrar apps</string>
+    <string name="control_extension">Extensão do Control</string>
+    <string name="control_userscripts">Scripts de usuário</string>
+    <string name="control_sync">Sincronização</string>
+    <string name="control_pull_scripts">Baixar scripts do GitHub</string>
+    <string name="browser_apps_incidents">Incidentes</string>
+    <string name="browser_apps_on">Ativado</string>
+    <string name="browser_apps_off">Desativado</string>
     <string name="browser_apps_native_sources">Arquivos-fonte de apps nativos</string>
     <string name="browser_apps_native_import">Importar app nativo · %1$s</string>
     <string name="browser_apps_native_import_failed">Não foi possível importar o app nativo. Confira os arquivos-fonte, selecione Prévia novamente e tente importar de novo. Os apps já instalados permanecem intactos.</string>

@@ -422,7 +422,14 @@
     <string name="apps_repository_update">تحديث النسخة المحلية</string>
     <string name="apps_repository_preview">معاينة</string>
     <string name="apps_repository_native_source_invalid">مصدر التطبيق الأصلي ناقص أو غير صالح. تحقّق من ملف plugin.json ومن اكتمال الخطّافات وملفات الموارد المتتبَّعة الخاصة به. نفّذ خطوة البناء لأي حمولة مولَّدة مُعلَن عنها قبل المعاينة.</string>
-    <string name="browser_apps_plugins">الإضافات</string>
+    <string name="control_show_apps">إظهار التطبيقات</string>
+    <string name="control_extension">إضافة Control</string>
+    <string name="control_userscripts">نصوص المستخدم</string>
+    <string name="control_sync">المزامنة</string>
+    <string name="control_pull_scripts">جلب نصوص المستخدم من GitHub</string>
+    <string name="browser_apps_incidents">الحوادث</string>
+    <string name="browser_apps_on">مفعّل</string>
+    <string name="browser_apps_off">متوقف</string>
     <string name="browser_apps_native_sources">مصادر التطبيقات الأصلية</string>
     <string name="browser_apps_native_import">استيراد تطبيق أصلي · %1$s</string>
     <string name="browser_apps_native_import_failed">تعذّر استيراد التطبيق الأصلي. تحقّق من مصدره، ثم أعد المعاينة وحاول الاستيراد مجددًا. تبقى التطبيقات المثبّتة كما هي.</string>

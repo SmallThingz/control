@@ -29,7 +29,10 @@ import android.widget.*
 import android.window.OnBackInvokedCallback
 import android.window.OnBackInvokedDispatcher
 import androidx.core.content.ContextCompat
+import app.smallthingz.injector.PermissionsActivity
 import dev.aicore.app.phone.browser.BrowserAppsActivity
+import dev.aicore.app.phone.browser.BrowserContentSettings
+import dev.aicore.app.phone.browser.BrowserUserscripts
 import dev.aicore.app.phone.browser.ClosedBrowserTab
 import dev.aicore.app.phone.browser.PhoneBrowserView
 import dev.aicore.app.phone.browser.browserActionAdmission
@@ -172,6 +175,11 @@ class PhoneActivity : Activity() {
     private var returningFromApps = false
     private lateinit var localAppsChoice: NativeToggleRow
     private lateinit var appsRepositorySettings: PersonalAppsRepositorySettings
+    private lateinit var appPermissions: NativeMaterialButtonView
+    private lateinit var manageScripts: NativeMaterialButtonView
+    private lateinit var pullScripts: NativeMaterialButtonView
+    private val scriptManager by lazy { BrowserUserscripts(this) }
+    private val browserChoices = linkedMapOf<NativeToggleRow, (BrowserContentSettings) -> Boolean>()
     private lateinit var requestSettingsSection: View
     private lateinit var providerGuide: PhoneTunnelProviderGuide
     private lateinit var normalSettingsSections: View
@@ -492,7 +500,7 @@ class PhoneActivity : Activity() {
             R.string.rc_shared_files_access_detail, ::openSharedFilesPermission)
         settings.addView(sharedFilesCard.view)
         val provider = column().also(::buildTunnelSettings)
-        localAppsChoice = style.toggle(getString(R.string.browser_apps_title)) { enabled ->
+        localAppsChoice = style.toggle(getString(R.string.control_show_apps)) { enabled ->
             if (foreground && hasWindowFocus() && settingsInputsAvailable() && !firstConnectionSetup) {
                 try {
                     LocalApps.setEnabled(this, enabled)
@@ -506,10 +514,7 @@ class PhoneActivity : Activity() {
             available = { foreground && settingsInputsAvailable() && !firstConnectionSetup &&
                 phoneActionUnlocked() && LocalApps.isEnabled(this) },
             feedback = { showFeedback(it) })
-        accessSettingsSection = column().apply {
-            addView(theme)
-            addView(screenSections.targets(listOf(localAppsChoice, appsRepositorySettings.view)))
-        }
+        accessSettingsSection = buildAccessSettings(theme)
         settings.addView(accessSettingsSection)
         settings.addView(provider)
         buildRequestSettings(settings)
@@ -1197,6 +1202,60 @@ class PhoneActivity : Activity() {
         val section = screenSections.exports(getString(R.string.rc_settings_exports))
         parent.addView(section.view)
         exports.buildSettings(section.rows, style, ::canExport, ::refreshImportedSettings)
+    }
+
+    private fun accessActionAvailable() = foreground && hasWindowFocus() && settingsInputsAvailable() &&
+        !firstConnectionSetup && phoneActionUnlocked()
+
+    private fun buildAccessSettings(theme: View): View {
+        val content = column()
+        content.addView(theme)
+        fun section(label: Int, vararg rows: View) {
+            val group = style.settingsGroup()
+            rows.forEachIndexed { index, view ->
+                group.addRow(view, NativeGroupLayout.LayoutParams(-1, -2).apply { dividerTop = index > 0 })
+            }
+            content.addView(screenSections.integrations(getString(label), group))
+        }
+        browserChoices.clear()
+        fun preference(label: Int, read: (BrowserContentSettings) -> Boolean,
+            change: BrowserContentSettings.(Boolean) -> BrowserContentSettings): View {
+            val row = style.toggle(getString(label)) { checked ->
+                if (accessActionAvailable() && !ControlExports.browserBusy) {
+                    val preferences = browserContentPreferences(this)
+                    val current = readCommittedBrowserContentPreferences(this, preferences)
+                    preferences.edit().putBrowserContentSettings(current.change(checked)).apply()
+                    browser?.refreshContentPreferences()
+                }
+                render()
+            }
+            browserChoices[row] = read
+            return row
+        }
+        section(R.string.rc_open_browser,
+            preference(R.string.browser_block_ads, { it.blockAds }) { copy(blockAds = it) },
+            preference(R.string.browser_automatic_popups, { it.blockPopups }) { copy(blockPopups = it) },
+            preference(R.string.browser_third_party_cookies, { it.disableThirdPartyCookies }) { copy(disableThirdPartyCookies = it) },
+            preference(R.string.browser_javascript, { it.javaScript }) { copy(javaScript = it) })
+        fun refreshScripts() {
+            if (!isDestroyed && !isFinishing) browser?.refreshUserscripts()
+        }
+        manageScripts = style.button(getString(R.string.control_userscripts)) {
+            if (accessActionAvailable() && !ControlExports.browserBusy) scriptManager.show(null, ::refreshScripts)
+        }
+        section(R.string.control_extension, manageScripts)
+        appPermissions = style.button(getString(R.string.browser_permissions)) {
+            if (accessActionAvailable() && LocalApps.isEnabled(this)) {
+                openPermissionSettings(Intent(this, PermissionsActivity::class.java)
+                    .putExtra(Intent.EXTRA_TITLE, getString(R.string.browser_permissions)))
+            }
+        }
+        section(R.string.browser_apps_title, localAppsChoice, appPermissions)
+        pullScripts = style.button(getString(R.string.control_pull_scripts)) {
+            if (accessActionAvailable() && !ControlExports.browserBusy) scriptManager.pull(::refreshScripts)
+        }
+        section(R.string.control_sync, appsRepositorySettings.view, pullScripts)
+        return content
     }
 
     private fun refreshImportedSettings() {
@@ -2397,7 +2456,14 @@ class PhoneActivity : Activity() {
             productHeader.showBrowser(browserAvailable && !ControlExports.browserBusy)
         }
         if (inSettings) {
-            style.bindToggle(localAppsChoice, LocalApps.isEnabled(this), settingsInputsAvailable())
+            val appsEnabled = LocalApps.isEnabled(this)
+            val canEditBrowser = settingsInputsAvailable() && !ControlExports.browserBusy
+            val preferences = readCommittedBrowserContentPreferences(this, browserContentPreferences(this))
+            browserChoices.forEach { (row, read) -> style.bindToggle(row, read(preferences), canEditBrowser) }
+            style.bindButton(manageScripts, canEditBrowser)
+            style.bindButton(pullScripts, canEditBrowser)
+            style.bindToggle(localAppsChoice, appsEnabled, settingsInputsAvailable())
+            style.bindButton(appPermissions, appsEnabled && settingsInputsAvailable())
             appsRepositorySettings.bind()
         }
         onboarding.visibility = visible(inOnboarding)

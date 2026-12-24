@@ -581,7 +581,14 @@
     <string name="apps_repository_update">Cập nhật bản làm việc</string>
     <string name="apps_repository_preview">Xem trước</string>
     <string name="apps_repository_native_source_invalid">Mã nguồn ứng dụng gốc chưa đầy đủ hoặc không hợp lệ. Kiểm tra plugin.json và bảo đảm mọi hook và tài nguyên của ứng dụng đều được Git theo dõi. Hãy tạo các gói dữ liệu được khai báo là cần tạo trước khi xem trước.</string>
-    <string name="browser_apps_plugins">Plugin</string>
+    <string name="control_show_apps">Hiện ứng dụng</string>
+    <string name="control_extension">Tiện ích Control</string>
+    <string name="control_userscripts">Tập lệnh người dùng</string>
+    <string name="control_sync">Đồng bộ</string>
+    <string name="control_pull_scripts">Tải tập lệnh từ GitHub</string>
+    <string name="browser_apps_incidents">Sự cố</string>
+    <string name="browser_apps_on">Bật</string>
+    <string name="browser_apps_off">Tắt</string>
     <string name="browser_apps_native_sources">Mã nguồn ứng dụng gốc</string>
     <string name="browser_apps_native_import">Nhập ứng dụng gốc · %1$s</string>
     <string name="browser_apps_native_import_failed">Không thể nhập ứng dụng gốc. Kiểm tra mã nguồn, chạy lại tính năng Xem trước rồi thử nhập lại. Các ứng dụng đã cài đặt vẫn giữ nguyên.</string>

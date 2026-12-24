@@ -581,7 +581,14 @@
     <string name="apps_repository_update">Perbarui salinan kerja</string>
     <string name="apps_repository_preview">Pratinjau</string>
     <string name="apps_repository_native_source_invalid">Sumber aplikasi native tidak lengkap atau tidak valid. Periksa plugin.json dan pastikan semua hook serta asetnya lengkap dan dilacak oleh Git. Jalankan proses build untuk setiap payload yang dideklarasikan sebagai hasil build sebelum memilih Pratinjau.</string>
-    <string name="browser_apps_plugins">Plugin</string>
+    <string name="control_show_apps">Tampilkan aplikasi</string>
+    <string name="control_extension">Ekstensi Control</string>
+    <string name="control_userscripts">Skrip pengguna</string>
+    <string name="control_sync">Sinkronisasi</string>
+    <string name="control_pull_scripts">Ambil skrip dari GitHub</string>
+    <string name="browser_apps_incidents">Insiden</string>
+    <string name="browser_apps_on">Aktif</string>
+    <string name="browser_apps_off">Nonaktif</string>
     <string name="browser_apps_native_sources">Sumber aplikasi native</string>
     <string name="browser_apps_native_import">Impor aplikasi native · %1$s</string>
     <string name="browser_apps_native_import_failed">Aplikasi native tidak dapat diimpor. Periksa sumbernya, jalankan Pratinjau lagi, lalu coba impor kembali. Aplikasi yang sudah terinstal tetap seperti semula.</string>

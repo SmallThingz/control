@@ -127,7 +127,14 @@
     <string name="apps_repository_update">Обновить рабочую копию</string>
     <string name="apps_repository_preview">Предпросмотр</string>
     <string name="apps_repository_native_source_invalid">Исходные файлы нативного приложения неполны или содержат ошибки. Проверьте plugin.json и убедитесь, что все нужные хуки и ресурсы отслеживаются в Git. Если в plugin.json указаны файлы, которые создаются при сборке, соберите их перед предпросмотром.</string>
-    <string name="browser_apps_plugins">Плагины</string>
+    <string name="control_show_apps">Показывать приложения</string>
+    <string name="control_extension">Расширение Control</string>
+    <string name="control_userscripts">Пользовательские скрипты</string>
+    <string name="control_sync">Синхронизация</string>
+    <string name="control_pull_scripts">Загрузить скрипты с GitHub</string>
+    <string name="browser_apps_incidents">Инциденты</string>
+    <string name="browser_apps_on">Вкл.</string>
+    <string name="browser_apps_off">Выкл.</string>
     <string name="browser_apps_native_sources">Исходные файлы нативных приложений</string>
     <string name="browser_apps_native_import">Импортировать нативное приложение · %1$s</string>
     <string name="browser_apps_native_import_failed">Не удалось импортировать нативное приложение. Проверьте его исходные файлы, снова запустите предпросмотр и повторите импорт. Установленные приложения не изменились.</string>

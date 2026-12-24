@@ -585,7 +585,14 @@
     <string name="apps_repository_update">Mettre à jour la copie de travail</string>
     <string name="apps_repository_preview">Aperçu</string>
     <string name="apps_repository_native_source_invalid">Les sources de l’appli native sont incomplètes ou non valides. Vérifiez plugin.json et assurez-vous que tous les scripts de hook et fichiers de ressources déclarés sont présents et suivis par Git. Produisez tous les fichiers générés déclarés avant de lancer l’aperçu.</string>
-    <string name="browser_apps_plugins">Plugins</string>
+    <string name="control_show_apps">Afficher les applications</string>
+    <string name="control_extension">Extension Control</string>
+    <string name="control_userscripts">Scripts utilisateur</string>
+    <string name="control_sync">Synchronisation</string>
+    <string name="control_pull_scripts">Récupérer les scripts depuis GitHub</string>
+    <string name="browser_apps_incidents">Incidents</string>
+    <string name="browser_apps_on">Activé</string>
+    <string name="browser_apps_off">Désactivé</string>
     <string name="browser_apps_native_sources">Sources des applis natives</string>
     <string name="browser_apps_native_import">Importer l’appli native · %1$s</string>
     <string name="browser_apps_native_import_failed">Impossible d’importer l’appli native. Vérifiez ses fichiers source, relancez l’aperçu, puis réessayez. Les applis déjà installées restent inchangées.</string>

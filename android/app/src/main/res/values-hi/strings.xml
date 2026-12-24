@@ -115,7 +115,14 @@
     <string name="apps_repository_update">चेकआउट अपडेट करें</string>
     <string name="apps_repository_preview">पूर्वावलोकन</string>
     <string name="apps_repository_native_source_invalid">नेटिव ऐप का सोर्स अधूरा या अमान्य है। plugin.json और Git में ट्रैक किए गए उसके सभी हुक और एसेट जाँचें। जनरेट होने वाले जो पेलोड कॉन्फ़िगरेशन में दर्ज हैं, उन्हें पूर्वावलोकन से पहले बिल्ड करें।</string>
-    <string name="browser_apps_plugins">प्लगइन</string>
+    <string name="control_show_apps">ऐप दिखाएँ</string>
+    <string name="control_extension">Control एक्सटेंशन</string>
+    <string name="control_userscripts">यूज़रस्क्रिप्ट</string>
+    <string name="control_sync">सिंक</string>
+    <string name="control_pull_scripts">GitHub से यूज़रस्क्रिप्ट लाएँ</string>
+    <string name="browser_apps_incidents">घटनाएँ</string>
+    <string name="browser_apps_on">चालू</string>
+    <string name="browser_apps_off">बंद</string>
     <string name="browser_apps_native_sources">नेटिव ऐप के सोर्स</string>
     <string name="browser_apps_native_import">नेटिव ऐप आयात करें · %1$s</string>
     <string name="browser_apps_native_import_failed">नेटिव ऐप आयात नहीं हो सका। उसका सोर्स जाँचें, फिर से पूर्वावलोकन करें और आयात की दोबारा कोशिश करें। पहले से इंस्टॉल किए गए ऐप्स में कोई बदलाव नहीं होगा।</string>

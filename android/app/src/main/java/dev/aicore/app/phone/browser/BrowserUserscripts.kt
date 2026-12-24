@@ -11,6 +11,7 @@ import android.widget.Toast
 import androidx.webkit.JavaScriptReplyProxy
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
+import dev.aicore.app.R
 import org.json.JSONArray
 import org.json.JSONObject
 import java.security.MessageDigest
@@ -169,8 +170,10 @@ internal class BrowserUserscripts(private val context: Context) {
         if (!supported) return message("Update Android System WebView to use isolated userscripts.")
         val items = entries().toList().sortedBy { it.second.optString("name") }
         val labels = items.map { (id,s) -> (if (enabled(id,s)) "✓ " else "") + s.getString("name") + "  ·  " + s.getString("origin") }
-        AlertDialog.Builder(context).setTitle("Userscripts").setItems((labels+"Add for current site"+"Pull from GitHub…").toTypedArray()) { _, index ->
-            if (index == items.size+1) return@setItems pull(refresh)
+        val actions = if (origin == null) emptyList() else listOf("Add for current site")
+        AlertDialog.Builder(context).setTitle(R.string.control_userscripts)
+            .setItems((labels + actions + context.getString(R.string.control_pull_scripts)).toTypedArray()) { _, index ->
+            if (index == items.size + actions.size) return@setItems pull(refresh)
             val row = items.getOrNull(index)
             if (row != null && row.second.has("factory")) {
                 val active = enabled(row.first,row.second)
@@ -188,7 +191,7 @@ internal class BrowserUserscripts(private val context: Context) {
         }.setNegativeButton(android.R.string.cancel,null).show()
     }
 
-    private fun pull(refresh: () -> Unit) {
+    fun pull(refresh: () -> Unit) {
         val fields = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             val gap = (20*resources.displayMetrics.density).toInt()

@@ -23,12 +23,17 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.children
 import dev.aicore.app.R
 import dev.aicore.app.phone.LocalApps
 import dev.aicore.app.phone.PersonalAppsRepository
 import dev.aicore.app.phone.PersonalAppsNative
 import dev.aicore.app.phone.PersonalAppsNativeSource
-import app.smallthingz.injector.PluginHost
+import app.smallthingz.injector.InstalledPlugin
+import app.smallthingz.injector.PluginDetailActivity
+import app.smallthingz.injector.PluginIncidentsActivity
+import app.smallthingz.injector.PluginStore
+import app.smallthingz.injector.pluginIcon
 import dev.aicore.app.phone.PhoneBackTarget
 import dev.aicore.app.phone.PhonePredictiveBack
 import dev.aicore.app.phone.PhoneStyle
@@ -386,14 +391,15 @@ class BrowserAppsActivity : Activity() {
         val ticket = ++generation
         if (list == null) showListStatus(R.string.browser_apps_loading)
         worker.execute {
-            val result = runCatching { store.list() to PersonalAppsNative.list(this) }
+            val browser = runCatching { store.list() }
+            val sources = runCatching { PersonalAppsNative.list(this) }
+            // Read the installed index off the UI thread. Only the main process runs sessions.
+            val installed = runCatching { PluginStore(applicationContext).list() }
             val bootApprovals = runCatching { LocalAppBootStore(this).approvals() }.getOrDefault(emptyList())
             runOnUiThread {
                 if (generation != ticket || selectedId != null || !appsAvailable()) return@runOnUiThread
-                result.fold({ (apps, native) -> showList(apps, bootApprovals, native) }) {
-                    if (bootApprovals.isEmpty()) showListStatus(R.string.browser_apps_unavailable, reload = true)
-                    else showList(emptyList(), bootApprovals)
-                }
+                showList(browser.getOrDefault(emptyList()), bootApprovals, sources.getOrDefault(emptyList()),
+                    installed.getOrDefault(emptyList()), browser.isFailure || sources.isFailure || installed.isFailure)
             }
         }
     }
@@ -402,25 +408,45 @@ class BrowserAppsActivity : Activity() {
         @StringRes backLabel: Int = R.string.rc_back_to_control) =
         ReverbBrowserPanelSettings(this, style.reverbTheme, title, getString(backLabel),
             getString(R.string.rc_settings_undo), getString(R.string.rc_settings_apply))
-        .apply { onPanelAction = { if (it == ReverbBrowserPanelSettingsAction.BACK) toolbarBack() } }
+        .apply {
+            onPanelAction = { if (it == ReverbBrowserPanelSettingsAction.BACK) toolbarBack() }
+            if (backLabel == R.string.rc_back_to_control) {
+                val bar = children.filterIsInstance<ReverbTitledTopBarLayout>().single()
+                val actions = bar.contentClipView.actionView as ViewGroup
+                actions.addView(style.toolbarIcon(BrowserSymbol.HISTORY.drawable, getString(R.string.browser_apps_incidents)) {
+                    openNative(this, Intent(this@BrowserAppsActivity, PluginIncidentsActivity::class.java))
+                })
+            }
+        }
 
     private fun showList(apps: List<BrowserAppSummary>, bootApprovals: List<LocalAppBootApproval>,
-        native: List<PersonalAppsNativeSource> = emptyList()) {
-        if (apps.isEmpty() && bootApprovals.isEmpty() && native.isEmpty()) {
+        native: List<PersonalAppsNativeSource>, installed: List<InstalledPlugin>, incomplete: Boolean) {
+        if (apps.isEmpty() && bootApprovals.isEmpty() && native.isEmpty() && installed.isEmpty()) {
             clearNativeFocusReturn()
-            showListStatus(R.string.browser_apps_empty, R.string.browser_apps_empty_detail, reload = true,
+            if (incomplete) showListStatus(R.string.browser_apps_unavailable, reload = true)
+            else showListStatus(R.string.browser_apps_empty, R.string.browser_apps_empty_detail, reload = true,
                 notice = listNotice)
             return
         }
         val panel = newList()
-        val rows = apps.map { app ->
-            panel.createSetting(ReverbBrowserPanelSetting(app.title, icon = getDrawable(R.drawable.rc_browser_apps), actionId = app.id)) {
+        val browserRows = apps.map { app ->
+            app.title to panel.createSetting(ReverbBrowserPanelSetting(app.title, icon = getDrawable(R.drawable.rc_browser_apps), actionId = app.id)) {
                 if (list === panel && resumed && hasWindowFocus() && phoneActionUnlocked()) openApp(app)
             }
         }
+        val installedRows = installed.map { app ->
+            val manifest = app.manifest
+            val id = "installed:${manifest.id}"
+            val value = getString(if (app.enabled && !app.refreshSuppressed) R.string.browser_apps_on else R.string.browser_apps_off)
+            manifest.name to panel.createSetting(ReverbBrowserPanelSetting(manifest.name, value = value,
+                icon = getDrawable(pluginIcon(manifest)), actionId = id)) {
+                openNative(panel, PluginDetailActivity.installedIntent(this, app), id)
+            }
+        }
+        val rows = (browserRows + installedRows).sortedBy { it.first.lowercase() }.map { it.second }
         val notice = listNotice?.let { listOf(listNoticeRow(panel, it)) }.orEmpty()
-        panel.addGroup(null, notice + rows)
-        panel.addGroup(null, listOf(pluginLibraryRow(panel)))
+        val retry = if (incomplete) listOf(reloadRow(panel, R.string.browser_apps_unavailable)) else emptyList()
+        if (notice.isNotEmpty() || rows.isNotEmpty() || incomplete) panel.addGroup(null, notice + rows + retry)
         val nativeRows = native.map { source ->
             lateinit var trigger: View
             panel.createSetting(ReverbBrowserPanelSetting(source.metadata.name,
@@ -464,9 +490,12 @@ class BrowserAppsActivity : Activity() {
                 restoreNativeFocusReturn()
             }
         }
-        val index = apps.indexOfFirst { it.id == returningId }
+        val returning = browserRows.getOrNull(apps.indexOfFirst { it.id == returningId })
+            ?: installedRows.getOrNull(installed.indexOfFirst { "installed:${it.manifest.id}" == returningId })
         returningId = null
-        if (index >= 0 && !panel.isInTouchMode) rows[index].view.post { if (list === panel) rows[index].view.requestFocus() }
+        if (returning != null && !panel.isInTouchMode) returning.second.view.post {
+            if (list === panel) returning.second.view.requestFocus()
+        }
     }
 
     private fun listNoticeRow(panel: ReverbBrowserPanelSettings, @StringRes notice: Int) =
@@ -474,17 +503,17 @@ class BrowserAppsActivity : Activity() {
             view.accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
         }
 
-    private fun pluginLibraryRow(panel: ReverbBrowserPanelSettings) =
-        panel.createSetting(ReverbBrowserPanelSetting(getString(R.string.browser_apps_plugins),
-            icon = getDrawable(R.drawable.rc_browser_apps), actionId = "native-plugins")) {
-            if (list === panel && resumed && hasWindowFocus() && phoneActionUnlocked()) {
-                try { startActivity(PluginHost.entryIntent(this)) }
-                catch (_: ActivityNotFoundException) {
-                    listNotice = R.string.browser_apps_unavailable
-                    reloadList()
-                }
-            }
+    private fun openNative(panel: ReverbBrowserPanelSettings, destination: Intent, id: String? = null) {
+        if (list !== panel || !resumed || !hasWindowFocus() || !appsAvailable() || !phoneActionUnlocked()) return
+        // Leave the list in the launching task. Back from a detail screen returns here directly.
+        try {
+            startActivity(destination)
+            returningId = id
+        } catch (_: ActivityNotFoundException) {
+            listNotice = R.string.browser_apps_unavailable
+            reloadList()
         }
+    }
 
     @Suppress("DEPRECATION")
     private fun importNative(source: PersonalAppsNativeSource, trigger: View) {
@@ -600,18 +629,19 @@ class BrowserAppsActivity : Activity() {
         val panel = newList()
         val rows = mutableListOf(panel.createSetting(ReverbBrowserPanelSetting(getString(text), detail?.let(::getString))))
         if (notice != null) rows.add(0, listNoticeRow(panel, notice))
-        if (reload) {
-            rows += panel.createSetting(ReverbBrowserPanelSetting(getString(R.string.browser_apps_reload_list),
-                icon = getDrawable(BrowserSymbol.REFRESH.drawable), actionId = "reload")) {
-                if (list === panel && resumed && hasWindowFocus() && phoneActionUnlocked()) {
-                    listNotice = null
-                    reloadList()
-                }
-            }
-        }
-        panel.addGroup(null, rows + pluginLibraryRow(panel))
+        if (reload) rows += reloadRow(panel)
+        panel.addGroup(null, rows)
         replaceList(panel)
     }
+
+    private fun reloadRow(panel: ReverbBrowserPanelSettings, @StringRes reason: Int? = null) =
+        panel.createSetting(ReverbBrowserPanelSetting(getString(R.string.browser_apps_reload_list), reason?.let(::getString),
+            icon = getDrawable(BrowserSymbol.REFRESH.drawable), actionId = "reload")) {
+            if (list === panel && resumed && hasWindowFocus() && phoneActionUnlocked()) {
+                listNotice = null
+                reloadList()
+            }
+        }
 
     private fun replaceList(panel: ReverbBrowserPanelSettings) {
         clearContent()

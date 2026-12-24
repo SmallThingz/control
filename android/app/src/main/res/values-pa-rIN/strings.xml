@@ -583,7 +583,14 @@
     <string name="apps_repository_update">ਚੈੱਕਆਉਟ ਅੱਪਡੇਟ ਕਰੋ</string>
     <string name="apps_repository_preview">ਝਲਕ ਵੇਖੋ</string>
     <string name="apps_repository_native_source_invalid">ਨੇਟਿਵ ਐਪ ਦਾ ਸੋਰਸ ਅਧੂਰਾ ਜਾਂ ਅਵੈਧ ਹੈ। plugin.json ਦੀ ਜਾਂਚ ਕਰੋ ਅਤੇ ਵੇਖੋ ਕਿ ਇਸ ਦੇ ਸਾਰੇ ਹੁੱਕ ਤੇ ਐਸੈੱਟ ਪੂਰੇ ਹਨ ਅਤੇ Git ਵਿੱਚ ਟ੍ਰੈਕ ਕੀਤੇ ਹੋਏ ਹਨ। ਬਿਲਡ ਰਾਹੀਂ ਤਿਆਰ ਹੋਣ ਵਾਲੇ ਜਿਹੜੇ ਵੀ ਪੇਲੋਡ ਦਰਜ ਹਨ, ਝਲਕ ਵੇਖਣ ਤੋਂ ਪਹਿਲਾਂ ਉਨ੍ਹਾਂ ਨੂੰ ਬਿਲਡ ਕਰੋ।</string>
-    <string name="browser_apps_plugins">ਪਲੱਗਇਨ</string>
+    <string name="control_show_apps">ਐਪਾਂ ਦਿਖਾਓ</string>
+    <string name="control_extension">Control ਐਕਸਟੈਂਸ਼ਨ</string>
+    <string name="control_userscripts">ਵਰਤੋਂਕਾਰ ਸਕ੍ਰਿਪਟਾਂ</string>
+    <string name="control_sync">ਸਿੰਕ</string>
+    <string name="control_pull_scripts">GitHub ਤੋਂ ਸਕ੍ਰਿਪਟਾਂ ਲਿਆਓ</string>
+    <string name="browser_apps_incidents">ਘਟਨਾਵਾਂ</string>
+    <string name="browser_apps_on">ਚਾਲੂ</string>
+    <string name="browser_apps_off">ਬੰਦ</string>
     <string name="browser_apps_native_sources">ਨੇਟਿਵ ਐਪਾਂ ਦੇ ਸੋਰਸ</string>
     <string name="browser_apps_native_import">ਨੇਟਿਵ ਐਪ ਇੰਪੋਰਟ ਕਰੋ · %1$s</string>
     <string name="browser_apps_native_import_failed">ਨੇਟਿਵ ਐਪ ਇੰਪੋਰਟ ਨਹੀਂ ਹੋ ਸਕੀ। ਇਸ ਦਾ ਸੋਰਸ ਜਾਂਚੋ, ਝਲਕ ਮੁੜ ਵੇਖੋ ਅਤੇ ਫਿਰ ਇੰਪੋਰਟ ਕਰਨ ਦੀ ਕੋਸ਼ਿਸ਼ ਕਰੋ। ਪਹਿਲਾਂ ਤੋਂ ਇੰਸਟਾਲ ਐਪਾਂ ਵਿੱਚ ਕੋਈ ਤਬਦੀਲੀ ਨਹੀਂ ਹੋਈ।</string>

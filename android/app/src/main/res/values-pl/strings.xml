@@ -115,7 +115,14 @@
     <string name="apps_repository_update">Zaktualizuj lokalną kopię repozytorium</string>
     <string name="apps_repository_preview">Podgląd</string>
     <string name="apps_repository_native_source_invalid">Źródła aplikacji natywnej są niekompletne lub nieprawidłowe. Sprawdź plik plugin.json i upewnij się, że wszystkie wymagane hooki i zasoby są obecne i śledzone przez Git. Wygeneruj wszystkie zadeklarowane artefakty przed wybraniem opcji „Podgląd”.</string>
-    <string name="browser_apps_plugins">Wtyczki</string>
+    <string name="control_show_apps">Pokaż aplikacje</string>
+    <string name="control_extension">Rozszerzenie Control</string>
+    <string name="control_userscripts">Skrypty użytkownika</string>
+    <string name="control_sync">Synchronizacja</string>
+    <string name="control_pull_scripts">Pobierz skrypty z GitHub</string>
+    <string name="browser_apps_incidents">Incydenty</string>
+    <string name="browser_apps_on">Wł.</string>
+    <string name="browser_apps_off">Wył.</string>
     <string name="browser_apps_native_sources">Źródła aplikacji natywnych</string>
     <string name="browser_apps_native_import">Importuj aplikację natywną · %1$s</string>
     <string name="browser_apps_native_import_failed">Nie udało się zaimportować aplikacji natywnej. Sprawdź jej źródła, ponownie uruchom podgląd, a następnie ponów import. Zainstalowane aplikacje zachowają dotychczasowy stan.</string>

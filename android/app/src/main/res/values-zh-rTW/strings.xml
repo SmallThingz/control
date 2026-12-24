@@ -417,7 +417,14 @@
     <string name="apps_repository_update">更新本機工作副本</string>
     <string name="apps_repository_preview">預覽</string>
     <string name="apps_repository_native_source_invalid">原生應用程式來源不完整或無效。請檢查 plugin.json，確認所有相關的掛鉤和資源檔案均齊全且已由 Git 追蹤。如有宣告需在建置時產生的檔案，請先完成建置，再預覽。</string>
-    <string name="browser_apps_plugins">外掛程式</string>
+    <string name="control_show_apps">顯示應用程式</string>
+    <string name="control_extension">Control 擴充功能</string>
+    <string name="control_userscripts">使用者指令碼</string>
+    <string name="control_sync">同步</string>
+    <string name="control_pull_scripts">從 GitHub 取得使用者指令碼</string>
+    <string name="browser_apps_incidents">事件記錄</string>
+    <string name="browser_apps_on">開啟</string>
+    <string name="browser_apps_off">關閉</string>
     <string name="browser_apps_native_sources">原生應用程式來源</string>
     <string name="browser_apps_native_import">匯入原生應用程式 · %1$s</string>
     <string name="browser_apps_native_import_failed">無法匯入原生應用程式。請檢查應用程式來源，再次預覽後重試。已安裝的應用程式不受影響。</string>

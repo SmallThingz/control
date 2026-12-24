@@ -417,7 +417,14 @@
     <string name="apps_repository_update">チェックアウトを更新</string>
     <string name="apps_repository_preview">プレビュー</string>
     <string name="apps_repository_native_source_invalid">ネイティブアプリのソースが不完全か無効です。plugin.jsonを確認し、必要なフックとアセットがすべてGitで追跡されていることを確認してください。生成対象として宣言したペイロードがあれば、プレビューの前にビルドしてください。</string>
-    <string name="browser_apps_plugins">プラグイン</string>
+    <string name="control_show_apps">アプリを表示</string>
+    <string name="control_extension">Control 拡張機能</string>
+    <string name="control_userscripts">ユーザースクリプト</string>
+    <string name="control_sync">同期</string>
+    <string name="control_pull_scripts">GitHub からスクリプトを取得</string>
+    <string name="browser_apps_incidents">インシデント</string>
+    <string name="browser_apps_on">オン</string>
+    <string name="browser_apps_off">オフ</string>
     <string name="browser_apps_native_sources">ネイティブアプリのソース</string>
     <string name="browser_apps_native_import">ネイティブアプリをインポート · %1$s</string>
     <string name="browser_apps_native_import_failed">ネイティブアプリをインポートできませんでした。ソースを確認し、もう一度プレビューしてから再試行してください。インストール済みのアプリは変更されていません。</string>

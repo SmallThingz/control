@@ -1,7 +1,7 @@
 package app.smallthingz.injector
 
 /** One glyph vocabulary for installed identities, catalog rows and Quick Settings. */
-internal fun pluginIcon(manifest: PluginManifest): Int =
+fun pluginIcon(manifest: PluginManifest): Int =
     pluginIcon(resolvedPluginIcon(manifest.id, manifest.presentation?.icon))
 
 internal fun PluginManifest.resolvedTileIcon(): PluginIconSpec = when (val declared = quickSettings?.icon) {

@@ -47,7 +47,8 @@ internal class SettingsContent(
         val back = ui.semanticIconAction({ view }, "Back", MaterialRoundedIcon.ArrowBack) {
             if (inputAllowed()) onBack()
         }
-        view.addView(ui.centeredToolbar(back, "Settings"), item())
+        val title = if (PluginHost.isHosted(activity)) activity.intent.getStringExtra(android.content.Intent.EXTRA_TITLE) else null
+        view.addView(ui.centeredToolbar(back, title ?: "Settings"), item())
         val content = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(style.dp(ui.spacing.HORIZONTAL_DP), 0,

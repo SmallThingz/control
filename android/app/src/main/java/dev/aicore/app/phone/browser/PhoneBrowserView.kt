@@ -1366,13 +1366,10 @@ internal class PhoneBrowserView(
             if (tab === activeTab && tab.pageAddress == externalAddress && verifiedSiteOrigin() != null &&
                 !openInExternalBrowser(context, externalAddress)) showFeedback(context.getString(R.string.browser_external_browser_unavailable), tab)
         }
-        model.row("Userscripts") {
-            userscripts.show(verifiedSiteOrigin()) {
-                invalidateSharedPage()
-                tabs.filter { it.page != null }.forEach(::replacePage)
-            }
+        model.row(context.getString(R.string.control_userscripts)) {
+            userscripts.show(verifiedSiteOrigin(), ::refreshUserscripts)
         }
-        model.row(context.getString(R.string.browser_settings), symbol = BrowserSymbol.SETTINGS, action = ::showBrowserSettings)
+        model.row(context.getString(R.string.browser_settings), action = ::showBrowserSettings)
         downloads?.takeIf { it.isActive }?.let { manager ->
             model.row(context.getString(R.string.browser_download_cancel), action = manager::cancel)
         }
@@ -1819,6 +1816,18 @@ internal class PhoneBrowserView(
     }
 
     private val userscripts by lazy { BrowserUserscripts(context) }
+
+    internal fun refreshUserscripts() {
+        invalidateSharedPage()
+        tabs.filter { it.page != null }.forEach(::replacePage)
+    }
+
+    internal fun refreshContentPreferences() {
+        val next = readCommittedBrowserContentPreferences(context, preferences)
+        if (next == contentSettings) return
+        contentSettings = next
+        tabs.forEach { tab -> tab.page?.let(::applyContentSettings) }
+    }
 
     private fun replacePage(tab: Tab) {
         val saved = tab.page?.let(::saveHistory)

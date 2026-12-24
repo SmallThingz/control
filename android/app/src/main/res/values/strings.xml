@@ -426,7 +426,14 @@
     <string name="apps_repository_update">Update checkout</string>
     <string name="apps_repository_preview">Preview</string>
     <string name="apps_repository_native_source_invalid">Native app source is incomplete or invalid. Check plugin.json and its complete tracked hooks and assets. Build any declared generated payloads before Preview.</string>
-    <string name="browser_apps_plugins">Plugins</string>
+    <string name="control_show_apps">Show apps</string>
+    <string name="control_extension">Control extension</string>
+    <string name="control_userscripts">Userscripts</string>
+    <string name="control_sync">Sync</string>
+    <string name="control_pull_scripts">Pull userscripts from GitHub</string>
+    <string name="browser_apps_incidents">Incidents</string>
+    <string name="browser_apps_on">On</string>
+    <string name="browser_apps_off">Off</string>
     <string name="browser_apps_native_sources">Native app sources</string>
     <string name="browser_apps_native_import">Import native app · %1$s</string>
     <string name="browser_apps_native_import_failed">The native app could not be imported. Check its source, Preview again, then retry. Existing installed apps remain unchanged.</string>

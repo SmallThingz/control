@@ -417,7 +417,14 @@
     <string name="apps_repository_update">체크아웃 업데이트</string>
     <string name="apps_repository_preview">미리보기</string>
     <string name="apps_repository_native_source_invalid">네이티브 앱 소스가 불완전하거나 유효하지 않습니다. plugin.json을 점검하고 Git에서 추적하는 훅과 에셋이 빠짐없이 포함되어 있는지 확인하세요. 생성하도록 명시된 페이로드가 있으면 미리보기 전에 빌드하세요.</string>
-    <string name="browser_apps_plugins">플러그인</string>
+    <string name="control_show_apps">앱 표시</string>
+    <string name="control_extension">Control 확장 프로그램</string>
+    <string name="control_userscripts">사용자 스크립트</string>
+    <string name="control_sync">동기화</string>
+    <string name="control_pull_scripts">GitHub에서 스크립트 가져오기</string>
+    <string name="browser_apps_incidents">문제 기록</string>
+    <string name="browser_apps_on">켜짐</string>
+    <string name="browser_apps_off">꺼짐</string>
     <string name="browser_apps_native_sources">네이티브 앱 소스</string>
     <string name="browser_apps_native_import">네이티브 앱 가져오기 · %1$s</string>
     <string name="browser_apps_native_import_failed">네이티브 앱을 가져오지 못했습니다. 소스를 확인하고 미리보기를 다시 실행한 다음 가져오기를 다시 시도하세요. 기존에 설치된 앱은 그대로 유지됩니다.</string>
