@@ -5,10 +5,21 @@ edition = "2024"
 
 [dependencies]
 serde_json = "1"
+serde = { version = "1", optional = true }
 rquickjs = { version = "=0.14.0", default-features = false, features = ["std"], optional = true }
 
+base64 = { version = "0.22", optional = true }
+sha2 = { version = "0.10", optional = true }
+getrandom = { version = "0.4", optional = true }
+tokio = { version = "1", features = ["sync","time","macros","rt"], optional = true }
+tokio-util = { version = "0.7", optional = true }
+rmcp = { version = "=3.8.0", default-features = false, features = ["server"], optional = true }
+
 [features]
-scripts = ["dep:rquickjs"]
+scripts = ["dep:serde","dep:rquickjs","dep:base64","dep:sha2","dep:getrandom","dep:tokio","dep:tokio-util","dep:rmcp"]
 
 [target.'cfg(target_os = "android")'.dependencies]
 rquickjs = { version = "=0.14.0", default-features = false, features = ["bindgen"], optional = true }
+
+[dev-dependencies]
+tokio = { version = "1", features = ["test-util"] }

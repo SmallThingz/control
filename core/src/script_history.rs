@@ -108,7 +108,7 @@ impl Body {
 }
 
 // The dispatcher can consume its arguments immediately after capture.
-pub(crate) struct HistoryCapture {
+pub struct HistoryCapture {
     name: Box<str>,
     truncated: bool,
     arguments: Body,
@@ -154,7 +154,7 @@ impl Entry {
     }
 }
 
-pub(crate) struct ScriptHistory {
+pub struct ScriptHistory {
     entries: VecDeque<Entry>,
     invites: HashMap<[u8; 32], Invite>,
     links: HashMap<Scope, Share>,
@@ -178,7 +178,7 @@ impl Default for ScriptHistory {
 }
 
 impl ScriptHistory {
-    pub(crate) fn invite(
+    pub fn invite(
         &mut self,
         parent_scope: &str,
         family: &[u8; 32],
@@ -219,7 +219,7 @@ impl ScriptHistory {
         Ok(token)
     }
 
-    pub(crate) fn join(
+    pub fn join(
         &mut self,
         child_scope: &str,
         family: &[u8; 32],
@@ -275,12 +275,12 @@ impl ScriptHistory {
         Ok(())
     }
 
-    pub(crate) fn leave(&mut self, child_scope: &str) -> bool {
+    pub fn leave(&mut self, child_scope: &str) -> bool {
         !child_scope.is_empty() && self.links.remove(&owner(child_scope)).is_some()
     }
 
     /// Bind at call admission under the pairing's Hub lock, before dispatch.
-    pub(crate) fn bind_share(&self, scope: &str, capture: &mut HistoryCapture) {
+    pub fn bind_share(&self, scope: &str, capture: &mut HistoryCapture) {
         capture.share = if self.links.is_empty() {
             None
         } else {
@@ -290,7 +290,7 @@ impl ScriptHistory {
         };
     }
 
-    pub(crate) fn set_limit(&mut self, limit: usize) {
+    pub fn set_limit(&mut self, limit: usize) {
         self.limit = limit.clamp(MIN_LIMIT, MAX_LIMIT);
         while self.entries.len() > self.limit {
             self.pop_oldest();
@@ -300,7 +300,7 @@ impl ScriptHistory {
         }
     }
 
-    pub(crate) fn capture(name: &str, args: &JsonObject) -> HistoryCapture {
+    pub fn capture(name: &str, args: &JsonObject) -> HistoryCapture {
         let mut end = name.len().min(NAME_BYTES);
         while !name.is_char_boundary(end) {
             end -= 1;
@@ -334,7 +334,7 @@ impl ScriptHistory {
     }
 
     /// Record the tool's own result before attaching the service topic inbox.
-    pub(crate) fn record(
+    pub fn record(
         &mut self,
         scope: &str,
         mut capture: HistoryCapture,
@@ -403,7 +403,7 @@ impl ScriptHistory {
         self.first_payload = self.first_payload.saturating_sub(1);
     }
 
-    pub(crate) fn page(
+    pub fn page(
         &self,
         scope: &str,
         limit: usize,
@@ -412,7 +412,7 @@ impl ScriptHistory {
         self.read_page(scope, limit, before, false)
     }
 
-    pub(crate) fn page_with_subagents(
+    pub fn page_with_subagents(
         &self,
         owner: &str,
         limit: usize,
@@ -421,7 +421,7 @@ impl ScriptHistory {
         self.read_page(owner, limit, before, true)
     }
 
-    pub(crate) fn get(&self, scope: &str, id: &str, include_subagents: bool) -> Option<Value> {
+    pub fn get(&self, scope: &str, id: &str, include_subagents: bool) -> Option<Value> {
         if scope.is_empty() {
             return None;
         }

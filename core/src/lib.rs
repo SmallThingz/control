@@ -1,6 +1,12 @@
 use serde_json::Value;
 #[cfg(feature = "scripts")]
 pub mod script_engine;
+#[cfg(feature = "scripts")]
+pub mod script_store;
+#[cfg(feature = "scripts")]
+pub mod script_runs;
+#[cfg(feature = "scripts")]
+pub mod script_history;
 
 pub const WEBVIEW: &[(&str, &str)] = &[
     ("bridge_status", "browsers"),

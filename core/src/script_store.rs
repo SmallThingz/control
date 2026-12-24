@@ -17,7 +17,7 @@ const MAX_SCOPES: usize = 128;
 const MAX_STORE_BYTES: usize = 1024 * 1024;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(crate) enum StoreError {
+pub enum StoreError {
     InvalidScope,
     InvalidKey,
     InvalidTtl,
@@ -56,27 +56,27 @@ struct Scope {
 }
 
 #[derive(Default)]
-pub(crate) struct ScriptStore {
+pub struct ScriptStore {
     // Hash caller-supplied scope names to keep the namespace overhead bounded.
     scopes: HashMap<[u8; 32], Scope>,
     next_expiry: Option<Instant>,
 }
 
 impl ScriptStore {
-    pub(crate) fn new() -> Self {
+    pub fn new() -> Self {
         Self::default()
     }
 
-    pub(crate) fn get(&mut self, scope: &str, key: &str) -> Result<Option<Value>, StoreError> {
+    pub fn get(&mut self, scope: &str, key: &str) -> Result<Option<Value>, StoreError> {
         self.get_at(scope, key, Instant::now())
     }
 
     /// Returns true only when this call removes a live entry in the caller's scope.
-    pub(crate) fn remove(&mut self, scope: &str, key: &str) -> Result<bool, StoreError> {
+    pub fn remove(&mut self, scope: &str, key: &str) -> Result<bool, StoreError> {
         self.remove_at(scope, key, Instant::now())
     }
 
-    pub(crate) fn set(
+    pub fn set(
         &mut self,
         scope: &str,
         key: &str,
@@ -159,7 +159,7 @@ impl ScriptStore {
         Ok(true)
     }
 
-    pub(crate) fn prune(&mut self, now: Instant) {
+    pub fn prune(&mut self, now: Instant) {
         if self.next_expiry.is_none_or(|first| first > now) {
             return;
         }

@@ -28,12 +28,12 @@ const MAX_SAFE_INTEGER: u64 = (1 << 53) - 1;
 const UNKNOWN: &str = "Unknown js run for this pairing and owner";
 
 #[derive(Default)]
-pub(crate) struct ScriptRuns {
+pub struct ScriptRuns {
     entries: HashMap<String, ([u8; 32], Arc<ScriptRun>)>,
 }
 
 impl ScriptRuns {
-    pub(crate) fn create(&mut self, scope: &str) -> Result<(String, Arc<ScriptRun>), String> {
+    pub fn create(&mut self, scope: &str) -> Result<(String, Arc<ScriptRun>), String> {
         if scope.is_empty() {
             return Err("js run requires an owning scope".into());
         }
@@ -58,7 +58,7 @@ impl ScriptRuns {
         }
     }
 
-    pub(crate) fn prune(&mut self) {
+    pub fn prune(&mut self) {
         self.prune_at(Instant::now());
     }
 
@@ -78,7 +78,7 @@ impl ScriptRuns {
         });
     }
 
-    pub(crate) fn interact(&mut self, scope: &str, args: &JsonObject) -> Result<Value, String> {
+    pub fn interact(&mut self, scope: &str, args: &JsonObject) -> Result<Value, String> {
         self.prune();
         let key = args.get("run").and_then(Value::as_str).ok_or(UNKNOWN)?;
         let owner: [u8; 32] = Sha256::digest(scope.as_bytes()).into();
@@ -192,7 +192,7 @@ impl State {
 }
 
 #[derive(Default)]
-pub(crate) struct ScriptRun {
+pub struct ScriptRun {
     state: Mutex<State>,
     cancel: CancellationToken,
     input_changed: Notify,
@@ -200,19 +200,19 @@ pub(crate) struct ScriptRun {
 }
 
 impl ScriptRun {
-    pub(crate) fn cancel_token(&self) -> CancellationToken {
+    pub fn cancel_token(&self) -> CancellationToken {
         self.cancel.clone()
     }
 
-    pub(crate) fn cancelled(&self) -> bool {
+    pub fn cancelled(&self) -> bool {
         self.cancel.is_cancelled()
     }
 
-    pub(crate) async fn wait_cancelled(&self) {
+    pub async fn wait_cancelled(&self) {
         self.cancel.cancelled().await
     }
 
-    pub(crate) fn status(&self) -> &'static str {
+    pub fn status(&self) -> &'static str {
         self.status_locked(&self.state.lock().unwrap())
     }
 
@@ -228,7 +228,7 @@ impl ScriptRun {
         }
     }
 
-    pub(crate) fn log(&self, text: &str) -> Result<(), String> {
+    pub fn log(&self, text: &str) -> Result<(), String> {
         let mut state = self.state.lock().unwrap();
         if self.cancelled() || state.terminal.is_some() {
             return Err("js run output is closed".into());
@@ -311,7 +311,7 @@ impl ScriptRun {
         )
     }
 
-    pub(crate) async fn read_input(&self, deadline: Instant) -> Result<Option<String>, String> {
+    pub async fn read_input(&self, deadline: Instant) -> Result<Option<String>, String> {
         struct Reading<'a>(&'a AtomicBool);
         impl Drop for Reading<'_> {
             fn drop(&mut self) {
@@ -349,7 +349,7 @@ impl ScriptRun {
         }
     }
 
-    pub(crate) fn finish(&self, answer: CallToolResult) {
+    pub fn finish(&self, answer: CallToolResult) {
         let mut is_error = answer.is_error == Some(true);
         let answer = match answer.structured_content {
             Some(value) if serde_json::to_writer(AnswerBudget(MAX_ANSWER), &value).is_ok() => value,

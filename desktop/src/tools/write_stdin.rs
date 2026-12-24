@@ -20,26 +20,32 @@ impl Tool for WriteStdin {
     }
 
     fn description(&self) -> String {
-        "Send input to an exec session started with keep_stdin_open, send EOF with close_stdin, or wait with empty chars (up to 300000 ms). Use session_id and check output and exit_code.".into()
+        "Send input to an exec session started with keep_stdin_open, send EOF with close_stdin, or wait with empty chars (up to 300000 ms). Use session_id and check output and exit_code. For async js pass run and op (read, write, eof, stop, reap). Read from next_cursor, write text or EOF with seq starting at 0, and reap after reading the terminal answer.".into()
     }
 
     fn input_schema(&self) -> Value {
         json!({
             "type": "object",
             "properties": {
+                "run":{"type":"string","pattern":"^js-[a-f0-9]{64}$"},
+                "op":{"type":"string","enum":["read","write","eof","stop","reap"]},
+                "seq":{"type":"integer","minimum":0},
+                "text":{"type":"string"},
+                "cursor":{"type":"integer","minimum":0},
+                "limit":{"type":"integer","minimum":4,"maximum":16384},
                 "session_id": { "type": "number", "description": "Identifier of the running exec session, as returned by exec." },
                 "chars": { "type": "string", "description": "Bytes to write to stdin. A lone Ctrl-C interrupts the process. Omit to poll or close stdin." },
                 "close_stdin": { "type": "boolean", "description": "Close stdin to send EOF. Omit chars or leave it empty." },
                 "yield_time_ms": { "type": "number", "description": format!("Wait before yielding output. Input, interrupt and close_stdin default to {STDIN_WRITE_DEFAULT_YIELD_MS} ms and cap at {EXEC_MAX_YIELD_MS} ms. Polls use {STDIN_POLL_DEFAULT_YIELD_MS}-{STDIN_POLL_MAX_YIELD_MS} ms.") },
                 "max_output_tokens": { "type": "number", "description": format!("Output token budget. Defaults to {DEFAULT_MAX_OUTPUT_TOKENS} tokens; larger requests override the default; the middle of output beyond the requested budget is elided.") }
             },
-            "required": ["session_id"],
+            "oneOf":[{"required":["session_id"]},{"required":["run","op"]}],
             "additionalProperties": false
         })
     }
 
     fn output_schema(&self) -> Option<Value> {
-        Some(unified_exec_output_schema())
+        Some(json!({"type":"object","anyOf":[unified_exec_output_schema(),{"type":"object","required":["run"]}]}))
     }
 
     // Existing processes remain usable even when the default cwd disappears.

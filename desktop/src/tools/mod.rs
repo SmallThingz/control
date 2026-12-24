@@ -26,4 +26,5 @@ pub mod write_file;
 pub mod write_stdin;
 
 pub mod combined;
+pub mod js;
 pub mod mcp_hub;

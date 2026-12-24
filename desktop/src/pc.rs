@@ -286,11 +286,12 @@ impl Tool for ContainerTool {
 pub fn route_to_container(name: &str, args: &Value, selected: &str) -> bool {
     if matches!(
         name,
-        "mcp" | "mcp_get" | "pc" | "setup" | "browser" | "cua" | "topics" | "message"
+        "mcp" | "mcp_get" | "pc" | "setup" | "browser" | "cua" | "topics" | "message" | "messaging" | "js"
     ) {
         return false;
     }
     if name == "interact" {
+        if args.get("run").is_some() { return false; }
         if let Some(id) = args.get("session_id").and_then(Value::as_u64) {
             return id >= REMOTE_SESSION_BASE;
         }

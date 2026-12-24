@@ -103,6 +103,7 @@ type HttpServerTask = JoinHandle<Result<(), std::io::Error>>;
 
 /// One MCP session: shared config and tool registry, plus this session's own
 /// mutable state.
+#[derive(Clone)]
 pub struct CodexHandler {
     private_worker: bool,
     pcs: Option<Arc<crate::pc::PcRouter>>,
@@ -614,6 +615,11 @@ impl ServerHandler for CodexHandler {
                 args["file"] = file;
             }
         }
+        use crate::tools::js;
+        let scope = conversation.as_ref().map(|c| format!("conversation:{}",c.stable_key()))
+            .unwrap_or_else(||format!("session:{}", self.session.audit_id()));
+        let script_io = name == "interact" && args.get("run").is_some();
+        let capture = js::capture(&name, &args);
         let tool_context = ToolRequestContext {
             conversation: conversation.clone(),
             conversation_authorizations: self.conversation_authorizations.clone(),
@@ -725,6 +731,19 @@ impl ServerHandler for CodexHandler {
                     {
                         failure_category = "unauthorized";
                         error
+                    } else if !rd_dispatch && name == "js" {
+                        let mut nested_context = context.clone();
+                        if let Some(meta) = request.meta.clone() {
+                            nested_context.meta = meta;
+                            nested_context.meta.extend(context.meta.clone());
+                        }
+                        js::run(args, scope.clone(), Some((self.clone(), nested_context)),
+                                tool_context.cancellation.clone()).await
+                    } else if !rd_dispatch && name == "interact" && !script_io
+                        && ["op", "seq", "text", "cursor", "limit"].iter().any(|k| args.get(k).is_some()) {
+                        ToolResult::error("JS interaction requires run and op. Use session_id and chars for exec.")
+                    } else if !rd_dispatch && script_io {
+                        js::interact(&scope, &args)
                     } else if name == "pc" && args.get("name").is_some_and(|v| !v.is_string()) {
                         failure_category = "invalid_pc_args";
                         ToolResult::error("name must be main or dc-box")
@@ -825,7 +844,11 @@ impl ServerHandler for CodexHandler {
                 if self.private_worker {
                     crate::pc::attach_directory_metadata(&mut result);
                 }
-                Ok(to_call_tool_result(result).into())
+                let answer = to_call_tool_result(result);
+                if !self.private_worker && failure_category != "unauthorized" {
+                    js::record(&scope, capture, &answer, name == "js" || script_io);
+                }
+                Ok(answer.into())
             })
             .await
     }
@@ -1611,7 +1634,7 @@ mod tests {
             names,
             [
                 "cd", "read", "write", "patch", "exec", "interact", "image", "context", "memory",
-                "skills", "browser", "cua", "message"
+                "skills", "mode", "js", "browser", "cua", "messaging", "message"
             ]
         );
         let message = client
@@ -1649,6 +1672,49 @@ mod tests {
                 .unwrap()
                 .contains("selected directory")
         );
+        let request = |name: &'static str, args: Value| {
+            CallToolRequestParams::new(name).with_arguments(args.as_object().unwrap().clone())
+        };
+        let js = client.call_tool(request("js", json!({"code":r#"
+            const r = await tools.files.read({path:'example.txt'});
+            state.save('row', r.content);
+            console.log((await tools.mode()).platform);
+            return r.content;
+        "#}))).await.unwrap();
+        assert_eq!(js.is_error, Some(false), "{js:?}");
+        let answer = js.structured_content.unwrap();
+        assert_eq!(answer["output"], "desktop\n");
+        assert!(answer["result"].as_str().unwrap().contains("selected directory"));
+        let start = client.call_tool(request("js", json!({"async":true,
+            "code":"console.log('ready'); return [state.load('row'), await stdin.read(), await stdin.read()];"
+        }))).await.unwrap().structured_content.unwrap();
+        let key = start["run"].as_str().unwrap();
+        for args in [json!({"run":key,"op":"write","seq":0,"text":"hello"}),
+                     json!({"run":key,"op":"eof","seq":1})] {
+            let sent = client.call_tool(request("interact",args)).await.unwrap();
+            assert_eq!(sent.is_error,Some(false),"{sent:?}");
+        }
+        let mut cursor=0;
+        let mut output=String::new();
+        let terminal = tokio::time::timeout(std::time::Duration::from_secs(4),async {
+            loop {
+                let page = client.call_tool(request("interact",json!({"run":key,"op":"read","cursor":cursor})))
+                    .await.unwrap().structured_content.unwrap();
+                output.push_str(page["text"].as_str().unwrap());
+                cursor=page["next_cursor"].as_u64().unwrap();
+                if page.get("answer").is_some(){break page}
+                tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+            }
+        }).await.unwrap();
+        assert_eq!(terminal["status"],"completed","{terminal}");
+        assert_eq!(output,"ready\n");
+        assert_eq!(terminal["answer"]["result"], json!([answer["result"],"hello",null]));
+        let reap=client.call_tool(request("interact",json!({"run":key,"op":"reap"}))).await.unwrap();
+        assert_eq!(reap.is_error,Some(false));
+        for source in ["return tools.call('js',{})","return tools.call('exec',{cmd:'pwd'})"] {
+            let failure=client.call_tool(request("js",json!({"code":source}))).await.unwrap();
+            assert_eq!(failure.is_error,Some(true));
+        }
         let context = client
             .call_tool(CallToolRequestParams::new("context"))
             .await

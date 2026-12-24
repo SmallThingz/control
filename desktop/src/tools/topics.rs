@@ -7,12 +7,12 @@ use crate::tool::{Tool, ToolRequestContext};
 use crate::types::{AppConfig, ToolResult};
 
 pub struct Topics;
-pub struct Message;
+pub struct Message(pub &'static str);
 
 #[async_trait]
 impl Tool for Message {
     fn name(&self) -> &'static str {
-        "message"
+        self.0
     }
     fn description(&self) -> String {
         Topics.description()

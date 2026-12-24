@@ -67,9 +67,14 @@ fn load_tools_with_options(
         // Codex's skills.list / skills.read.
         Box::new(tools::combined::Skills),
     ] as [Box<dyn Tool>; 7]);
+    all.push(Box::new(tools::js::Mode));
+    all.push(Box::new(tools::js::Js));
     all.push(Box::new(tools::run_browser::RunBrowser));
     all.push(Box::new(tools::cua::RunCua));
-    all.push(Box::new(tools::topics::Message));
+    // Preserve the existing desktop connector's message endpoint.
+    for name in ["messaging", "message"] {
+        all.push(Box::new(tools::topics::Message(name)));
+    }
 
     let mut seen = std::collections::HashSet::new();
     for tool in &all {
