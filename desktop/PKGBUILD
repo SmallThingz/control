@@ -1,12 +1,12 @@
 # Run makepkg from desktop/ with BUILDDIR and PKGDEST outside the checkout.
 pkgname=smallthingz.control
 pkgver=0.1.0
-pkgrel=2
+pkgrel=3
 pkgdesc='Control MCP service, command line and Qt dashboard'
 arch=(x86_64)
 license=(MIT)
 depends=(glibc gcc-libs qt6-base)
-makedepends=(cargo go)
+makedepends=(cargo go librsvg)
 optdepends=('podman: container worker' 'cloudflared: named Cloudflare tunnels')
 options=(!debug !lto)
 
@@ -19,6 +19,12 @@ build() {
 package() {
     install -Dm755 "$startdir/target/release/control" "$pkgdir/usr/bin/control"
     install -Dm755 control-dashboard "$pkgdir/usr/bin/control-dashboard"
+    local icon="$startdir/ui/$pkgname.svg" icons="$pkgdir/usr/share/icons/hicolor" size
+    install -Dm644 "$icon" "$icons/scalable/apps/$pkgname.svg"
+    for size in 16 22 24 32 48 64 96 128 256; do
+        install -dm755 "$icons/${size}x${size}/apps"
+        rsvg-convert -w "$size" -h "$size" "$icon" -o "$icons/${size}x${size}/apps/$pkgname.png"
+    done
     install -Dm644 "$startdir/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
     install -Dm644 /dev/stdin "$pkgdir/usr/lib/systemd/user/control.service" <<'UNIT'
 [Unit]
@@ -41,9 +47,11 @@ UNIT
     install -Dm644 /dev/stdin "$pkgdir/usr/share/applications/smallthingz.control.desktop" <<'ENTRY'
 [Desktop Entry]
 Name=Control
+Icon=smallthingz.control
+StartupWMClass=Control
 Exec=/usr/bin/control ui
 Type=Application
 Terminal=false
-Categories=Development;Utility;
+Categories=Utility;
 ENTRY
 }

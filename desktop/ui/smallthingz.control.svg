@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="plate" x2=".75" y2="1">
+      <stop stop-color="#574874"/>
+      <stop offset="1" stop-color="#242129"/>
+    </linearGradient>
+    <linearGradient id="shell" x2="0" y2="1">
+      <stop stop-color="#fffaff"/>
+      <stop offset="1" stop-color="#e2d6f3"/>
+    </linearGradient>
+  </defs>
+  <rect x="5" y="7" width="118" height="118" rx="30" fill="#17131e"/>
+  <rect x="5" y="4" width="118" height="118" rx="30" fill="url(#plate)"/>
+  <path fill="url(#shell)" fill-rule="evenodd" d="M53 20h22q19 0 19 19v48q0 20-20 20H54q-20 0-20-20V39q0-19 19-19z
+    M64 32a21 21 0 1 0 0 42 21 21 0 1 0 0-42
+    M76 81a6 6 0 1 0 0 12 6 6 0 1 0 0-12
+    M49 83h10a4 4 0 0 1 0 8H49a4 4 0 0 1 0-8"/>
+  <path d="M53 53h22M64 42v22" stroke="#d0bcff" stroke-width="5" stroke-linecap="round"/>
+</svg>

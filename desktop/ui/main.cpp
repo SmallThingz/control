@@ -18,11 +18,38 @@ static bool save(const QString &path, const QByteArray &bytes) {
         && file.write(bytes) == bytes.size() && file.commit();
 }
 
+class Table : public QTreeWidget {
+    QString empty;
+public:
+    explicit Table(QString message) : empty(std::move(message)) {
+        setRootIsDecorated(false);
+        setAlternatingRowColors(true);
+        setUniformRowHeights(true);
+        setSelectionMode(SingleSelection);
+        setTextElideMode(Qt::ElideMiddle);
+        setHorizontalScrollMode(ScrollPerPixel);
+        header()->setHighlightSections(false);
+        header()->setMinimumSectionSize(fontMetrics().horizontalAdvance("Status") + 24);
+    }
+protected:
+    void paintEvent(QPaintEvent *event) override {
+        QTreeWidget::paintEvent(event);
+        if (!topLevelItemCount() || topLevelItem(0)->isHidden()) {
+            for (int i = 0; i < topLevelItemCount(); ++i)
+                if (!topLevelItem(i)->isHidden()) return;
+            QPainter painter(viewport());
+            painter.setPen(palette().color(QPalette::PlaceholderText));
+            painter.drawText(viewport()->rect(), Qt::AlignCenter,
+                             topLevelItemCount() ? "No matching commands" : empty);
+        }
+    }
+};
+
 class Control : public QWidget {
     QLabel *status = new QLabel;
     QLineEdit *search = new QLineEdit;
-    QTreeWidget *history = new QTreeWidget;
-    QTreeWidget *servers = new QTreeWidget;
+    QTreeWidget *history = new Table("No recent commands");
+    QTreeWidget *servers = new Table("No MCP servers configured");
     QPushButton *remove = new QPushButton("Uninstall");
     QLineEdit *name = new QLineEdit;
     QLineEdit *endpoint = new QLineEdit;
@@ -41,14 +68,14 @@ class Control : public QWidget {
     void selection() {
         auto row = servers->currentItem();
         remove->setEnabled(row && !row->data(0, Qt::UserRole).toBool());
-        remove->setText(row && row->text(1) == "Disabled" ? "Enable" : "Uninstall");
+        const bool configured = row && lastServers[row->text(0)].toObject()["configured"].toBool();
+        remove->setText(configured ? (row->text(1) == "Disabled" ? "Enable" : "Disable") : "Uninstall");
     }
     void refresh() {
         auto service = readJson(root + "service.json").object();
         auto age = QDateTime::currentSecsSinceEpoch() - service["time"].toInteger();
         bool active = age >= 0 && age < 5;
-        status->setText(active ? (service["invalid"].toBool() ? "Invalid MCP settings" : "Running") : "Offline");
-        status->setStyleSheet(active ? "color:#7ae1c4" : "color:#acb6be");
+        status->setText(active ? (service["invalid"].toBool() ? "Invalid MCP settings" : "Service running") : "Service offline");
         auto rows = readJson(root + "commands.json").array();
         if (rows != commands) {
             commands = rows;
@@ -118,66 +145,44 @@ class Control : public QWidget {
         data["disabled"] = disabled;
         if (!save(prefs, QJsonDocument(data).toJson())) return notice->setText("Could not save MCP settings.");
         if (adding) { name->clear(); endpoint->clear(); }
-        notice->setText("Saved. The service applies changes automatically.");
+        notice->clear();
         refresh();
     }
 public:
     Control() {
         setWindowTitle("Control");
-        resize(820, 550);
-        setStyleSheet(R"(
-            QWidget {background:#11171c;color:#e3e9ed;font-size:14px}
-            QLabel#title {font-size:28px;font-weight:600}
-            QTabWidget::pane {border:0}
-            QTabBar::tab {border:none;border-bottom:2px solid transparent;padding:12px 18px;color:#a6b2ba}
-            QTabBar::tab:hover {color:#dcffef}
-            QTabBar::tab:selected {color:#80e3c7;border-bottom:2px solid #80e3c7}
-            QLineEdit,QTreeWidget {background:#1c252b;border:1px solid #303d46;border-radius:10px;padding:10px}
-            QTreeWidget::item {padding:8px}
-            QTreeWidget::item:selected {background:#31504e}
-            QHeaderView::section {background:#1c252b;color:#afc0ca;padding:8px;border:none}
-            QPushButton {background:#88e5ca;color:#092e26;border-radius:16px;padding:9px 16px}
-            QPushButton:disabled {background:#364046;color:#a9b3bb}
-            QPushButton:hover:enabled {background:#abf5dd}
-            QScrollBar:vertical {background:transparent;width:8px}
-            QScrollBar:horizontal {background:transparent;height:8px}
-            QScrollBar::handle {background:#465864;border-radius:4px;min-height:22px;min-width:22px}
-            QScrollBar::add-line,QScrollBar::sub-line {height:0;width:0}
-            QCheckBox::indicator {width:15px;height:15px;border-radius:7px;background:#445561;border-left:14px solid #afc0ca}
-            QCheckBox::indicator:checked {background:#31504e;border-left:none;border-right:14px solid #80e3c7}
-            QCheckBox {spacing:10px;padding:8px}
-        )");
+        resize(800, 490);
         auto layout = new QVBoxLayout(this);
-        layout->setContentsMargins(24,20,24,20);
-        auto header = new QHBoxLayout;
-        auto title = new QLabel("Control");
-        title->setObjectName("title");
-        header->addWidget(title,1);
-        header->addWidget(status);
-        layout->addLayout(header);
         auto tabs = new QTabWidget;
+        tabs->setDocumentMode(true);
+        tabs->setCornerWidget(status);
         layout->addWidget(tabs);
-        auto page = [tabs](QString label) {
+        auto page = [tabs](QString label, QString icon) {
             auto widget = new QWidget;
             auto box = new QVBoxLayout(widget);
-            box->setContentsMargins(0,16,0,0);
-            box->setSpacing(12);
-            tabs->addTab(widget,label);
+            box->setContentsMargins(0, box->contentsMargins().top(), 0, 0);
+            tabs->addTab(widget, QIcon::fromTheme(icon), label);
             return box;
         };
-        auto log = page("Commands");
+        auto log = page("Commands", "utilities-terminal");
         search->setPlaceholderText("Search recent commands");
+        search->setClearButtonEnabled(true);
+        search->addAction(QIcon::fromTheme("edit-find"), QLineEdit::LeadingPosition);
+        auto find = new QShortcut(QKeySequence::Find, this);
+        connect(find, &QShortcut::activated, this, [this, tabs] {
+            tabs->setCurrentIndex(0);
+            search->setFocus();
+            search->selectAll();
+        });
         log->addWidget(search);
         log->addWidget(history);
         history->setHeaderLabels({"Time","Request","Command"});
         servers->setHeaderLabels({"MCP server","Status","Host"});
         for (auto tree : {history,servers}) {
-            tree->setRootIsDecorated(false);
-            tree->setColumnWidth(0,165);
-            tree->setColumnWidth(1,125);
-            tree->setSelectionMode(QAbstractItemView::SingleSelection);
+            tree->setColumnWidth(0, fontMetrics().horizontalAdvance("00 MMM  00:00:00") + 32);
+            tree->setColumnWidth(1, fontMetrics().horizontalAdvance("Connecting") + 32);
         }
-        auto integrations = page("Integrations");
+        auto integrations = page("Integrations", "network-server");
         auto form = new QHBoxLayout;
         name->setPlaceholderText("Name");
         endpoint->setPlaceholderText("https://server.example/mcp");
@@ -187,12 +192,32 @@ public:
         form->addWidget(install);
         integrations->addLayout(form);
         integrations->addWidget(servers);
-        integrations->addWidget(notice);
-        integrations->addWidget(remove,0,Qt::AlignRight);
-        auto settings = page("Settings");
-        auto boot = new QCheckBox("Start the Control service at login");
+        auto actions = new QHBoxLayout;
+        notice->setWordWrap(true);
+        actions->addWidget(notice, 1);
+        actions->addWidget(remove);
+        integrations->addLayout(actions);
+        connect(endpoint, &QLineEdit::returnPressed, install, &QPushButton::click);
+        auto settings = page("Settings", "preferences-system");
+        auto boot = new QCheckBox("Start at login");
         boot->setChecked(service("is-enabled"));
-        settings->addWidget(boot);
+        auto options = new QFormLayout;
+        options->setFormAlignment(Qt::AlignTop | Qt::AlignHCenter);
+        options->setFieldGrowthPolicy(QFormLayout::FieldsStayAtSizeHint);
+        options->addRow("Service", boot);
+        auto folders = new QHBoxLayout;
+        auto folder = [this, folders](QString label, QString path) {
+            auto button = new QPushButton(QIcon::fromTheme("folder-open"), label);
+            folders->addWidget(button);
+            connect(button, &QPushButton::clicked, this, [this, path] {
+                if (!QDesktopServices::openUrl(QUrl::fromLocalFile(path)))
+                    QMessageBox::warning(this, "Control", "Could not open " + path);
+            });
+        };
+        folder("Configuration", root);
+        folder("Logs", root + "logs");
+        options->addRow("Folders", folders);
+        settings->addLayout(options);
         settings->addStretch();
         connect(boot,&QCheckBox::clicked,this,[this,boot](bool enabled){
             if (!service(enabled ? "enable" : "disable")) {
@@ -213,6 +238,10 @@ public:
 
 int main(int argc,char **argv) {
     QApplication app(argc,argv);
+    app.setApplicationName("Control");
+    app.setDesktopFileName("smallthingz.control");
+    app.setWindowIcon(QIcon::fromTheme("smallthingz.control",
+        QIcon("/usr/share/icons/hicolor/scalable/apps/smallthingz.control.svg")));
     Control window;
     window.show();
     return app.exec();
