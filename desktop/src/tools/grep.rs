@@ -30,6 +30,10 @@ const BINARY_EXTENSIONS: &[&str] = &[
 
 #[async_trait]
 impl Tool for Grep {
+    fn annotations(&self) -> Option<rmcp::model::ToolAnnotations> {
+        Some(crate::tool::read_only_annotations())
+    }
+
     fn name(&self) -> &'static str {
         "grep"
     }

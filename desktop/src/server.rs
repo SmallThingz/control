@@ -744,6 +744,10 @@ impl ServerHandler for CodexHandler {
                         ToolResult::error("JS interaction requires run and op. Use session_id and chars for exec.")
                     } else if !rd_dispatch && script_io {
                         js::interact(&scope, &args)
+                    } else if name == "pc" && !rd_dispatch && !args.is_null()
+                        && !args.as_object().is_some_and(|v| v.is_empty()) {
+                        failure_category = "invalid_pc_args";
+                        ToolResult::error("pc is read-only. Switch with mcp(source=rd, tool=pc, arguments={name}).")
                     } else if name == "pc" && args.get("name").is_some_and(|v| !v.is_string()) {
                         failure_category = "invalid_pc_args";
                         ToolResult::error("name must be main or dc-box")
@@ -751,7 +755,7 @@ impl ServerHandler for CodexHandler {
                         let key = conversation.as_ref().map(|c| c.stable_key().to_string())
                             .unwrap_or_else(|| pcs.transport_key(self.session.audit_id()));
                         let router = pcs.clone();
-                        let change = if name == "pc" { args.get("name").and_then(Value::as_str).map(str::to_owned) } else { None };
+                        let change = if rd_dispatch && name == "pc" { args.get("name").and_then(Value::as_str).map(str::to_owned) } else { None };
                         let selected = tokio::task::spawn_blocking(move || router.selection(&key, change.as_deref())).await;
                         match selected {
                             Ok(Ok(selected)) if name == "pc" => {
@@ -1634,9 +1638,15 @@ mod tests {
             names,
             [
                 "cd", "read", "write", "patch", "exec", "interact", "image", "context", "memory",
-                "skills", "mode", "js", "browser", "cua", "messaging", "message"
+                "skills", "mode", "js", "recall", "browser", "cua", "messaging", "message"
             ]
         );
+        let invalid_switch = client
+            .call_tool(CallToolRequestParams::new("pc")
+                .with_arguments(json!({"name":"main"}).as_object().unwrap().clone()))
+            .await.unwrap();
+        assert_eq!(invalid_switch.is_error, Some(true));
+        assert!(invalid_switch.content[0].as_text().unwrap().text.contains("pc is read-only"));
         let message = client
             .call_tool(
                 CallToolRequestParams::new("message")
@@ -2124,6 +2134,43 @@ mod tests {
                 .await
                 .is_some()
         );
+    }
+
+    #[test]
+    fn read_only_hints_cover_native_tools_without_granting_dispatchers() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut config = crate::config::default_config(dir.path().to_owned());
+        config.pcs.enabled = true;
+        let mut tools = crate::registry::load_tools_for_config(&config);
+        crate::tools::mcp_hub::install(&mut tools, &config);
+        let expected = ["pc", "context", "skills", "read", "image", "mode", "recall", "mcp_get"];
+        for legacy in [true, false] {
+            let mut found = Vec::new();
+            for tool in &tools {
+                let descriptor = advertised_tool(tool.as_ref(), &config, legacy);
+                let wire = serde_json::to_value(descriptor).unwrap();
+                let hints = &wire["annotations"];
+                if hints["readOnlyHint"] == true {
+                    assert_eq!(hints["destructiveHint"], false);
+                    found.push(tool.name());
+                }
+                if tool.name() == "pc" {
+                    assert_eq!(wire["inputSchema"]["properties"], json!({}));
+                    if !legacy {
+                        assert_eq!(wire["inputSchema"]["additionalProperties"], false);
+                    }
+                }
+                if tool.name() == "mcp" {
+                    let switch = tool.nested_tool("pc").unwrap();
+                    assert_eq!(switch.annotations().unwrap().read_only_hint, Some(false));
+                    assert!(switch.input_schema()["properties"]["name"].is_object());
+                }
+            }
+            found.sort_unstable();
+            let mut wanted = expected;
+            wanted.sort_unstable();
+            assert_eq!(found, wanted);
+        }
     }
 
     #[test]

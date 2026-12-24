@@ -40,6 +40,10 @@ fn reply(value: Value) -> ToolResult {
 
 #[async_trait]
 impl Tool for Mode {
+    fn annotations(&self) -> Option<rmcp::model::ToolAnnotations> {
+        Some(crate::tool::read_only_annotations())
+    }
+
     fn name(&self) -> &'static str {
         "mode"
     }

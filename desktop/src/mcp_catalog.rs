@@ -275,14 +275,6 @@ fn structured_json(value: Value) -> ToolResult {
     ToolResult::text(rendered).with_structured(value)
 }
 
-fn read_only_annotations() -> ToolAnnotations {
-    ToolAnnotations::new()
-        .read_only(true)
-        .destructive(false)
-        .idempotent(true)
-        .open_world(false)
-}
-
 fn dispatcher_annotations() -> ToolAnnotations {
     ToolAnnotations::new()
         .read_only(false)
@@ -309,7 +301,7 @@ impl Tool for McpGetToolTool {
         )
     }
     fn annotations(&self) -> Option<ToolAnnotations> {
-        Some(read_only_annotations())
+        Some(crate::tool::read_only_annotations())
     }
     fn input_schema(&self) -> Value {
         json!({"type":"object","properties":{

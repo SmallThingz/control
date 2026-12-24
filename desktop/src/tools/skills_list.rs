@@ -61,6 +61,10 @@ pub struct SkillsList;
 
 #[async_trait]
 impl Tool for SkillsList {
+    fn annotations(&self) -> Option<rmcp::model::ToolAnnotations> {
+        Some(crate::tool::read_only_annotations())
+    }
+
     fn name(&self) -> &'static str {
         "skills_list"
     }

@@ -169,6 +169,14 @@ pub trait Tool: Send + Sync {
     }
 }
 
+pub(crate) fn read_only_annotations() -> ToolAnnotations {
+    ToolAnnotations::new()
+        .read_only(true)
+        .destructive(false)
+        .idempotent(true)
+        .open_world(false)
+}
+
 /// Read a string argument by key, or `None` when absent or not a string.
 pub fn arg_str<'a>(args: &'a Value, key: &str) -> Option<&'a str> {
     args.get(key).and_then(|v| v.as_str())

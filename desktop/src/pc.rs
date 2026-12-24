@@ -254,6 +254,10 @@ struct ContainerTool {
 }
 #[async_trait]
 impl Tool for ContainerTool {
+    fn annotations(&self) -> Option<rmcp::model::ToolAnnotations> {
+        self.descriptor.annotations.clone()
+    }
+
     fn name(&self) -> &'static str {
         self.name
     }
@@ -299,16 +303,33 @@ pub fn route_to_container(name: &str, args: &Value, selected: &str) -> bool {
     selected == "dc-box"
 }
 
-pub struct Pc;
+pub enum Pc {
+    Status,
+    Select,
+}
 #[async_trait]
 impl Tool for Pc {
+    fn annotations(&self) -> Option<rmcp::model::ToolAnnotations> {
+        Some(match self {
+            Self::Status => crate::tool::read_only_annotations(),
+            Self::Select => rmcp::model::ToolAnnotations::new()
+                .read_only(false).destructive(false).idempotent(true).open_world(false),
+        })
+    }
+
     fn name(&self) -> &'static str {
         "pc"
     }
     fn description(&self) -> String {
+        if matches!(self, Self::Status) {
+            return "Show the selected PC and available PCs. Switch with mcp(source=rd, tool=pc, arguments={name}).".into();
+        }
         "List or select a PC: dc-box (default), main (user PC; use cautiously). Commands stay on their original PC; browser/cua use main. Refresh context after switching.".into()
     }
     fn input_schema(&self) -> Value {
+        if matches!(self, Self::Status) {
+            return json!({"type":"object","properties":{},"additionalProperties":false});
+        }
         json!({"type":"object","properties":{"name":{"type":"string","enum":["main","dc-box"]}},"additionalProperties":false})
     }
     fn requires_project_root(&self) -> bool {

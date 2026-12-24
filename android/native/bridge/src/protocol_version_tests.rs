@@ -164,6 +164,21 @@ async fn inline_requests_require_current_version_and_protocol_metadata() {
 }
 
 #[tokio::test]
+async fn advertised_read_only_hints_exclude_mixed_and_mutating_tools() {
+    let response = post(&app(), "tools/list", json!({"_meta":meta(CURRENT)}), Some(CURRENT), None).await;
+    let result = reply(response).await;
+    let mut readers = Vec::new();
+    for tool in result["result"]["tools"].as_array().unwrap() {
+        if tool["annotations"]["readOnlyHint"] == true {
+            assert_eq!(tool["annotations"]["destructiveHint"], false);
+            readers.push(tool["name"].as_str().unwrap());
+        }
+    }
+    readers.sort_unstable();
+    assert_eq!(readers, ["context", "mcp_get", "mode", "read", "skills"]);
+}
+
+#[tokio::test]
 async fn public_script_reads_its_catalog_without_importing_receipts_or_inbox() {
     use std::sync::atomic::{AtomicUsize, Ordering};
 

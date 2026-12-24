@@ -30,13 +30,16 @@ pub fn load_tools_for_mode(multi_project: bool) -> Vec<Box<dyn Tool>> {
 }
 
 pub fn load_tools_for_config(config: &AppConfig) -> Vec<Box<dyn Tool>> {
-    let tools = load_tools_with_options(
+    let mut tools = load_tools_with_options(
         config.multi_project,
         config.conversation_auth_token.is_some(),
         config.artifact_ingress.enabled,
         config.artifact_egress.enabled,
         config.artifact_ingress.max_concurrent_downloads,
     );
+    if config.pcs.enabled {
+        tools.push(Box::new(crate::pc::Pc::Status));
+    }
     tools
 }
 
@@ -69,6 +72,7 @@ fn load_tools_with_options(
     ] as [Box<dyn Tool>; 7]);
     all.push(Box::new(tools::js::Mode));
     all.push(Box::new(tools::js::Js));
+    all.push(Box::new(tools::recall::Recall));
     all.push(Box::new(tools::run_browser::RunBrowser));
     all.push(Box::new(tools::cua::RunCua));
     // Preserve the existing desktop connector's message endpoint.

@@ -44,6 +44,10 @@ pub struct ViewImage;
 
 #[async_trait]
 impl Tool for ViewImage {
+    fn annotations(&self) -> Option<rmcp::model::ToolAnnotations> {
+        Some(crate::tool::read_only_annotations())
+    }
+
     fn name(&self) -> &'static str {
         "image"
     }

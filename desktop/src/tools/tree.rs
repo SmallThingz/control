@@ -14,6 +14,10 @@ pub struct Tree;
 
 #[async_trait]
 impl Tool for Tree {
+    fn annotations(&self) -> Option<rmcp::model::ToolAnnotations> {
+        Some(crate::tool::read_only_annotations())
+    }
+
     fn name(&self) -> &'static str {
         "tree"
     }

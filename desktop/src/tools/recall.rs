@@ -13,6 +13,10 @@ pub struct Recall;
 
 #[async_trait]
 impl Tool for Recall {
+    fn annotations(&self) -> Option<rmcp::model::ToolAnnotations> {
+        Some(crate::tool::read_only_annotations())
+    }
+
     fn name(&self) -> &'static str {
         "recall"
     }

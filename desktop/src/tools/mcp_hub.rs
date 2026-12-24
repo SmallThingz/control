@@ -24,7 +24,7 @@ pub fn install_live(
     live: Option<crate::live::Catalog>,
 ) {
     let mut private: Vec<Box<dyn Tool>> =
-        vec![Box::new(super::topics::Topics), Box::new(crate::pc::Pc)];
+        vec![Box::new(super::topics::Topics), Box::new(crate::pc::Pc::Select)];
     if config.artifact_ingress.enabled || config.artifact_egress.enabled {
         private.insert(
             0,

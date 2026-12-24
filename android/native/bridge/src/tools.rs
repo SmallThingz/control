@@ -761,7 +761,7 @@ impl ServerHandler for Phone {
         let mode = json!({"type":"string", "enum":MODES, "description":"Use allowed_modes, or process_modes for exec. Omit with ctx."});
         let ctx = proof_schema("From successful cd. Omit mode and cwd.");
         let path = json!({"type":"string", "description":"Absolute paths automatically select an authorized file target. Supply mode to select a backend or ctx for a verified directory."});
-        Ok(ListToolsResult::with_all_items(vec![
+        let mut tools = vec![
             Tool::new(
                 "mode",
                 "Check connection and backends. Shizuku uses its broker UID. Android/Termux su needs its own grant.",
@@ -906,7 +906,14 @@ impl ServerHandler for Phone {
             Tool::new("memory", memory::DESCRIPTION,
                 memory::schema().as_object().expect("memory schema").clone()),
             Tool::new("messaging", messaging::DESCRIPTION, messaging::schema()),
-        ]))
+        ];
+        for tool in &mut tools {
+            if matches!(tool.name.as_ref(), "mode" | "context" | "read" | "skills" | "mcp_get") {
+                tool.annotations = Some(rmcp::model::ToolAnnotations::new()
+                    .read_only(true).destructive(false).idempotent(true).open_world(false));
+            }
+        }
+        Ok(ListToolsResult::with_all_items(tools))
     }
 
     async fn call_tool(
