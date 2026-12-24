@@ -268,7 +268,7 @@ val packageManagerAssets = tasks.register<PackageManagerAssets>("packageManagerA
             include("manager.html", "manager.js", "manager.css", "manager-rail-motion.css", "icon.svg",
                 "bridge-ui.css", "platform.js", "platform.css", "editor.css", "storage-inspector.js",
                 "storage-inspector.css", "backup-zip.js", "userscript-format.js", "userscript-ui.css",
-                "userscript-ui-host.js")
+                "userscript-ui-host.js", "userscript-ui-sandbox.html", "userscript-ui-sandbox.js", "popup.css")
             filteringCharset = "UTF-8"
             filesMatching("manager.html") {
                 filter { line: String -> line.replace("icon32.png", "icon.svg")

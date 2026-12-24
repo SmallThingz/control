@@ -89,12 +89,82 @@ internal class BrowserUserscripts(private val context: Context, private val styl
             android.util.Log.e("ControlScripts", "Cannot read synced userscripts", it)
             emptyMap()
         }
-    private fun enabled(id: String, script: JSONObject) = prefs.getBoolean("autoRun", true) && prefs.getBoolean(id, script.getBoolean("enabled"))
+    // Each proxy addresses one isolated world in one frame. Never fall back to
+    // evaluateJavascript or look for a matching script on another tab.
+    private class LiveScript(
+        val origin: String,
+        val reply: JavaScriptReplyProxy,
+        val current: () -> Boolean,
+    ) {
+        val documentId = java.util.UUID.randomUUID().toString()
+        val pending = mutableMapOf<String, (JSONObject?) -> Unit>()
+    }
+    private val running = WeakHashMap<WebView, MutableMap<String, LiveScript>>()
+
+    fun navigationStarted(web: WebView) {
+        running.remove(web)
+    }
+
+    fun runningScripts(web: WebView, origin: String): Set<String> = buildSet {
+        running[web]?.forEach { (id, script) ->
+            if (script.origin == origin && script.current()) add(id)
+        }
+    }
+
+    private fun liveEvent(web: WebView, id: String, origin: String, reply: JavaScriptReplyProxy,
+                          text: String, current: () -> Boolean) {
+        if (text.length > 65536) return
+        val event = runCatching { JSONObject(text) }.getOrNull() ?: return
+        val active = running[web]?.get(id)
+        if (event.opt("running") == true) {
+            if (active?.reply !== reply) running.getOrPut(web) { mutableMapOf() }[id] = LiveScript(origin, reply, current)
+        } else if (active != null && active.reply === reply && active.origin == origin) {
+            if (event.opt("running") == false) running[web]?.remove(id)
+            else active.pending.remove(event.optString("token"))?.invoke(event)
+        }
+    }
+
+    fun sendLive(web: WebView, origin: String, request: JSONObject, stillCurrent: () -> Boolean,
+                 done: (JSONArray?, String?) -> Unit) {
+        val id = request.optString("id")
+        val active = running[web]?.get(id)
+        if (active == null || active.origin != origin || !stillCurrent() || !active.current())
+            return done(null, "Refresh the website to load this script.")
+        val frame = request.opt("frameId")
+        if ((frame != null && frame !== JSONObject.NULL && frame != 0) ||
+            (request.has("documentId") && (frame === JSONObject.NULL || request.opt("documentId") != active.documentId)))
+            return done(null, "The requested frame is unavailable.")
+        val message = request.opt("message") ?: JSONObject.NULL
+        if (JSONArray().put(message).toString().length > 16386) return done(null, "Message too large.")
+        if (active.pending.size >= 16) return done(null, "Too many pending messages.")
+        val token = java.util.UUID.randomUUID().toString()
+        val timeout = Runnable { active.pending.remove(token)?.invoke(null) }
+        active.pending[token] = { response ->
+            main.removeCallbacks(timeout)
+            if (!stillCurrent() || running[web]?.get(id) !== active || !active.current()) {
+                done(null, "The current website changed.")
+            } else {
+                val result = JSONObject().put("frameId", 0).put("documentId", active.documentId)
+                if (response != null && response.has("value") &&
+                    JSONArray().put(response.get("value")).toString().length <= 16386) {
+                    result.put("ok", true).put("value", response.get("value"))
+                } else result.put("ok", false).put("error", "Live handler unavailable. Refresh the page if needed.")
+                done(JSONArray().put(result), null)
+            }
+        }
+        main.postDelayed(timeout, 5000L)
+        runCatching {
+            active.reply.postMessage(JSONObject().put("token", token).put("message", message).toString())
+        }.onFailure { timeout.run() }
+    }
 
     fun install(web: WebView) {
-        if (!supported) return
+        if (!supported || !prefs.getBoolean("autoRun", true)) return
+        val manager = ExtensionManager(context)
         for ((id, script) in entries()) {
-            if (!enabled(id, script)) continue
+            val overrides = manager.overrides(id)
+            val enabled = prefs.getBoolean(id, script.getBoolean("enabled"))
+            if (!enabled && overrides.keys().asSequence().none { overrides.optJSONObject(it)?.optBoolean("enabled") == true }) continue
             val origin = script.getString("origin")
             val sites = script.optJSONArray("origins") ?: JSONArray().put(origin)
             val scopes = List(sites.length()) { sites.getString(it) }
@@ -111,28 +181,44 @@ internal class BrowserUserscripts(private val context: Context, private val styl
             val def = JSONObject().put("id",id).put("sha256",digest)
                 .put("assets",script.getJSONObject("assets")).put("runAt",script.getString("runAt"))
             val code = """
-                (() => {
+                (makeFactory => {
                 if (!$frames && window !== top) return;
                 $runtime
                 if (!${sites}.some(site=>webViewSiteMatches(site,location.origin))) return;
+                const overrides=JSON.parse(${JSONObject.quote(overrides.toString())});
+                const site=overrides[location.origin];
+                if (!(site?.enabled ?? $enabled)) return;
                 const def=JSON.parse(${JSONObject.quote(def.toString())});
                 def.origin=location.origin;
-                webViewUserscript(def, $source,globalThis.controlStorage);
-                })();
+                const settings=site?.settings ?? overrides.sharedSettings;
+                if (typeof settings==='string') def.assets['ui/settings.json']=settings;
+                webViewUserscript(def,makeFactory(),globalThis.controlStorage,window===top);
+                })(() => ($source));
             """.trimIndent()
             val world = WebViewCompat.getExecutionWorld(web, "control-$id")
             val allowed = if (scopes.any { it == "all-websites" || '*' in it }) setOf("*") else scopes.toSet()
             val synced = script.has("factory")
             val expected = if (synced) null else (scripts.getString(id,null) ?: continue)
-            fun current() = enabled(id,script) && if (synced) repository.isCurrent(id,script)
-                else scripts.getString(id,null) == expected
-            WebViewCompat.addWebMessageListener(web,"controlStorage",allowed,world) { _, msg, site, top, reply ->
+            WebViewCompat.addWebMessageListener(web,"controlStorage",allowed,world) { view, msg, site, top, reply ->
+                val actual = site.toString().trimEnd('/')
+                fun current(): Boolean {
+                    val default = prefs.getBoolean(id, script.getBoolean("enabled"))
+                    val saved = manager.overrides(id)
+                    val override = saved.optJSONObject(actual)
+                    return prefs.getBoolean("autoRun", true) && (override?.optBoolean("enabled", default) ?: default) &&
+                        override?.opt("settings") == overrides.optJSONObject(actual)?.opt("settings") &&
+                        saved.opt("sharedSettings") == overrides.opt("sharedSettings") &&
+                        if (synced) repository.isCurrent(id,script) else scripts.getString(id,null) == expected
+                }
                 if ((frames || top) && current()) {
-                    val actual = site.toString().trimEnd('/')
                     val scope = scopes.firstOrNull { ScriptRepository.matches(it,actual) } ?: return@addWebMessageListener
                     val owner = script.optJSONObject("storageIds")?.getString(scope) ?: id
                     val subscription = Subscription(owner, expected ?: script)
                     val text = msg.data ?: return@addWebMessageListener
+                    if (text.startsWith("live:")) {
+                        if (top) liveEvent(view, id, actual, reply, text.substring(5), ::current)
+                        return@addWebMessageListener
+                    }
                     if (text.length > 6_000_000) return@addWebMessageListener
                     listeners[reply] = subscription
                     worker.execute {
@@ -176,15 +262,25 @@ internal class BrowserUserscripts(private val context: Context, private val styl
         setText(value.orEmpty())
     }
 
+    class SiteSession(val page: WebView, val origin: String, val current: () -> Boolean,
+        val openManager: (JSONObject) -> Unit, val reload: () -> Unit)
+
+    fun managerView(origin: String?, refresh: () -> Unit): WebView = extensionView(origin, null, null, refresh)
+
     /** Only bundled files may execute in the manager. Never attach this bridge to a browsing tab. */
     @android.annotation.SuppressLint("SetJavaScriptEnabled")
-    fun managerView(origin: String?, refresh: () -> Unit): WebView {
+    fun extensionView(origin: String?, site: SiteSession?, selection: JSONObject?, refresh: () -> Unit): WebView {
         val web = WebView(context)
         val backend = ExtensionManager(context)
-        val address = android.net.Uri.parse("https://control.invalid/manager.html").buildUpon()
+        val entry = if (site == null) "manager.html" else "site.html"
+        val address = android.net.Uri.parse("https://control.invalid/$entry").buildUpon()
             .appendQueryParameter("view", "scripts")
             .appendQueryParameter("theme", if (style.dark) "dark" else "light").apply {
                 if (origin != null) appendQueryParameter("origin", origin)
+                if (selection != null) {
+                    if (!selection.isNull("id")) appendQueryParameter("script_id", selection.getString("id"))
+                    if (!selection.isNull("file")) appendQueryParameter("file", selection.getString("file"))
+                }
             }.build()
         web.background = style.background()
         web.isVerticalScrollBarEnabled = false
@@ -198,7 +294,9 @@ internal class BrowserUserscripts(private val context: Context, private val styl
             cacheMode = android.webkit.WebSettings.LOAD_NO_CACHE
         }
         web.webViewClient = object : android.webkit.WebViewClient() {
-            override fun shouldOverrideUrlLoading(view: WebView, request: android.webkit.WebResourceRequest) = true
+            override fun shouldOverrideUrlLoading(view: WebView, request: android.webkit.WebResourceRequest) =
+                request.isForMainFrame || site == null ||
+                    request.url.toString() != "https://control.invalid/userscript-ui-sandbox.html"
             override fun shouldInterceptRequest(view: WebView, request: android.webkit.WebResourceRequest): android.webkit.WebResourceResponse {
                 val uri = request.url
                 val path = uri.path.orEmpty().removePrefix("/")
@@ -218,8 +316,13 @@ internal class BrowserUserscripts(private val context: Context, private val styl
                     "png" -> "image/png"
                     else -> "application/octet-stream"
                 }
+                // Only the opaque package frame can execute package code.
+                val sandbox = path == "userscript-ui-sandbox.html"
+                val frames = if (site != null) "https://control.invalid/userscript-ui-sandbox.html" else "'none'"
                 return android.webkit.WebResourceResponse(type, "UTF-8", 200, "OK", mapOf(
-                    "Content-Security-Policy" to "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'",
+                    "Content-Security-Policy" to if (sandbox)
+                        "sandbox allow-scripts allow-forms; default-src 'none'; script-src https://control.invalid/userscript-ui-sandbox.js 'unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; base-uri 'none'; form-action 'none'"
+                    else "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'none'; object-src 'none'; frame-src $frames; base-uri 'none'; form-action 'none'",
                     "Cache-Control" to "no-store"
                 ), stream)
             }
@@ -237,23 +340,58 @@ internal class BrowserUserscripts(private val context: Context, private val styl
         WebViewCompat.addWebMessageListener(web, "controlAndroid", setOf("https://control.invalid")) { _, msg, _, top, reply ->
             val raw = msg.data ?: return@addWebMessageListener
             if (!top || retired || raw.length > 6000000) return@addWebMessageListener
+            val request = runCatching { JSONObject(raw) }.getOrNull() ?: return@addWebMessageListener
+            val method = request.optString("method")
+            val params = request.optJSONObject("params") ?: JSONObject()
+            val response = JSONObject().put("id", request.opt("id"))
+            fun active() = !retired && (site == null || site.current())
+            fun respond() {
+                if (!retired) runCatching { reply.postMessage(response.toString()) }
+            }
+            if (!active()) {
+                response.put("error", "Page changed")
+                respond()
+                return@addWebMessageListener
+            }
+            if (site != null && method == "openManager") {
+                response.put("result", JSONObject())
+                respond()
+                site.openManager(params)
+                return@addWebMessageListener
+            }
+            val running = if (site == null) emptySet() else runningScripts(site.page, site.origin)
+            val ui = if (method == "siteUI") params.optString("op") else ""
             worker.execute {
-                val response = JSONObject()
                 var changed = false
                 try {
-                    val request = JSONObject(raw)
-                    response.put("id", request.get("id"))
-                    val method = request.getString("method")
-                    response.put("result", backend.request(method, request.optJSONObject("params") ?: JSONObject()))
-                    changed = method in setOf("setEnabled", "setAutoRun", "save", "delete", "sync")
+                    val result = if (site == null) backend.request(method, params)
+                        else backend.siteRequest(method, params, site.origin, running)
+                    response.put("result", result)
+                    changed = method in setOf("setEnabled", "setAutoRun", "save", "delete", "sync", "siteEnable") ||
+                        ui == "save"
                 } catch (e: Exception) {
                     response.put("error", e.message ?: "Manager request failed")
                 }
                 main.post {
-                    if (!retired) {
-                        dirty = dirty || changed
-                        reply.postMessage(response.toString())
-                    } else if (changed && anchor.isAttachedToWindow) refresh()
+                    if (changed) {
+                        if (retired && anchor.isAttachedToWindow) refresh() else dirty = true
+                    }
+                    if (!active()) {
+                        response.put("error", "Page changed")
+                        respond()
+                    } else if (site != null && ui == "message" && !response.has("error")) {
+                        sendLive(site.page, site.origin, params, ::active) { value, error ->
+                            if (error != null) response.put("error", error)
+                            else response.put("result", JSONObject().put("value", value))
+                            respond()
+                        }
+                    } else {
+                        respond()
+                        if (site != null && !response.has("error") && (method == "siteReload" || ui == "reload")) {
+                            dirty = false
+                            site.reload()
+                        }
+                    }
                 }
             }
         }
@@ -384,7 +522,7 @@ internal fun parseScript(origin:String, title:String, input:String):JSONObject {
         repeat(files.length()) { i ->
             val f = files.getJSONObject(i)
             val path = f.getString("path")
-            require(!path.endsWith(".ts") && !path.endsWith(".mjs"))
+            require(ExtensionManager.supportedLocalFile(path))
             if (path.endsWith(".js")) js.add(f.getString("source")) else assets.put(path,f.getString("source"))
         }
         require(js.isNotEmpty())

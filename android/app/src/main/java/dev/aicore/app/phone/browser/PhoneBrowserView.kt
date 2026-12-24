@@ -194,6 +194,7 @@ internal class PhoneBrowserView(
     private val screenTransition = ReverbScreenTransition(this)
     private val page get() = activeTab.page
     private class SettingsPresentation(val screen: BrowserSettings, val opener: View?) {
+        var handleBack: (() -> Unit)? = null
         var reloadOnReturn = false
         var contentDraft: BrowserContentDraft? = null
     }
@@ -418,6 +419,7 @@ internal class PhoneBrowserView(
     var onBrowserDebugging: (() -> Unit)? = null
     var onFeedback: ((String) -> Unit)? = null
     var onFeedbackRetired: (() -> Unit)? = null
+    var onControlHome: (() -> Unit)? = null
     var onLastBlankBack: (() -> Unit)? = null
     var onBackTargetChanged: (() -> Unit)? = null
     private var feedbackRevision = 0L
@@ -432,6 +434,9 @@ internal class PhoneBrowserView(
     private val siteButton = siteAction
     private val browserToolbar = chromeToolbar
     private var addressTextBindingDepth = 0
+    private var suggestions: ReverbBrowserChromeControlsScroll? = null
+    private val suggestionRows = mutableListOf<ReverbBrowserPanelSettingRow>()
+    private val suggestAfterEdit = Runnable { showSuggestions() }
     private val address = addressEditor.apply {
         hint = context.getString(R.string.rc_browser_address_hint)
         // The shared editor adds URI variation to EditorInfo only, preserving native word selection.
@@ -444,7 +449,12 @@ internal class PhoneBrowserView(
         imeOptions = EditorInfo.IME_ACTION_GO or EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING
         setOnFocusChangeListener { _, focused ->
             invalidateSharedPage()
-            if (!focused) syncCommittedAddress()
+            if (!focused) {
+                dismissSuggestions()
+                syncCommittedAddress()
+            } else if (activeTab.addressBinding.isDraft(text, activeTab.restoredDraft)) {
+                post(suggestAfterEdit)
+            }
             updateAddressGlyph()
         }
         doAfterTextChanged {
@@ -452,6 +462,10 @@ internal class PhoneBrowserView(
             // in both directions; host-owned binds retain their existing refresh ordering.
             if (addressTextBindingDepth == 0 && !hasFocus()) updateAddressGlyph()
             else updateAddressDirection()
+            if (hasFocus() && addressTextBindingDepth == 0) {
+                removeCallbacks(suggestAfterEdit)
+                if (text.isNullOrBlank()) dismissSuggestions() else postDelayed(suggestAfterEdit, 75)
+            }
         }
         setOnScrollChangeListener { _, x, _, _, _ -> if (x != 0) alignCommittedAddress() }
         setOnEditorActionListener { _, action, event ->
@@ -803,9 +817,78 @@ internal class PhoneBrowserView(
         }
     }
 
+    private fun canSubmitOmnibox() = canPresentPage() && hasWindowFocus() && !chromeModalShowing &&
+        !fullscreen.isShowing && browserActionOwnerPresent(address) && sitePermissionRequest == null && fileSelection == null
+
+    private fun dismissSuggestions() {
+        address.removeCallbacks(suggestAfterEdit)
+        val panel = suggestions ?: return
+        suggestions = null
+        pageContainer.removeView(panel)
+        suggestionRows.forEach { it.close() }
+        suggestionRows.clear()
+        (panel.getChildAt(0) as ReverbBrowserPanelLayout).close()
+    }
+
+    private fun showSuggestions() {
+        val wasShowing = suggestions != null
+        dismissSuggestions()
+        if (!address.hasFocus() || !canSubmitOmnibox()) return
+        val input = address.text.toString()
+        val engine = contentSettings.searchEngine
+        val results = browserSuggestions(input, localHistory.recent(), engine)
+        if (results.isEmpty()) return
+        val tab = activeTab
+        val theme = style.reverbTheme
+        val environment = ReverbEnvironment(theme.density, theme.fontResolver, theme.palette)
+        val engineName = context.searchOptions(engine).optionLabel(engine)
+        val panel = ReverbBrowserChromeControlsScroll(context, theme).apply {
+            showBrowserDisclosure(true)
+            isVerticalScrollBarEnabled = false
+        }
+        val rows = ReverbBrowserPanelLayout(context)
+        panel.addView(rows)
+        suggestions = panel
+        fun current() = suggestions === panel && activeTab === tab && address.hasFocus() &&
+            TextUtils.equals(address.text, input) && engine == contentSettings.searchEngine && canSubmitOmnibox()
+        results.forEachIndexed { index, result ->
+            val visit = result.visit
+            val title = visit?.title?.takeIf { it.isNotBlank() } ?: result.text
+            val detail = if (visit == null) engineName else visit.url.takeUnless { it == title }
+            val icon = if (visit == null) R.drawable.rc_material_search else R.drawable.rc_material_history
+            val row = ReverbBrowserPanelSettingRow(context, theme,
+                ReverbBrowserPanelSetting(title, detail, icon = context.getDrawable(icon), actionId = index.toString())) {
+                if (current()) submitOmnibox(result.text)
+            }
+            row.titleView.maxLines = 1
+            row.titleView.ellipsize = TextUtils.TruncateAt.END
+            row.detailView.maxLines = 1
+            row.detailView.ellipsize = TextUtils.TruncateAt.END
+            if (visit != null) row.detailView.textDirection = View.TEXT_DIRECTION_LTR
+            if (result.text != input.trim()) {
+                val edit = ReverbStandardIconButtonView(context, environment, { panel })
+                edit.bind(environment, ReverbIcon.Edit, context.getString(R.string.browser_edit_suggestion, result.text),
+                    true, theme.palette.ink, theme.palette.ink) {
+                    if (current()) {
+                        dismissSuggestions()
+                        setBoundAddressText(result.text)
+                        address.setSelection(address.length())
+                    }
+                }
+                row.setAccessory(edit)
+            }
+            suggestionRows.add(row)
+            rows.addView(row)
+        }
+        pageContainer.addView(panel)
+        if (!wasShowing) {
+            panel.alpha = 0f
+            panel.animate().alpha(1f).setDuration(100).start()
+        }
+    }
+
     private fun submitOmnibox(input: String) {
-        if (!canPresentPage() || !hasWindowFocus() || chromeModalShowing || fullscreen.isShowing ||
-            !browserActionOwnerPresent(address) || sitePermissionRequest != null || fileSelection != null) return
+        if (!canSubmitOmnibox()) return
         val url = BrowserAddress.fromOmnibox(input, contentSettings.searchEngine)
         if (url == null) showFeedback(invalidAddressNotice) else openUrl(url)
     }
@@ -956,11 +1039,13 @@ internal class PhoneBrowserView(
     fun dispose() {
         val notifyBackTargetChanged = onBackTargetChanged
         onBackTargetChanged = null
+        onControlHome = null
         onLastBlankBack = null
         invalidateRetainedPreview()
         retireFeedback()
         onFeedback = null
         onFeedbackRetired = null
+        dismissSuggestions()
         screenTransition.close()
         fullscreen.dismiss()
         dismissBrowserModal()
@@ -1015,6 +1100,7 @@ internal class PhoneBrowserView(
         tab.committedPermissionUrl = null
         if (resumedPage === web) resumedPage = null
         if (web.parent === pageContainer) pageContainer.removeView(web)
+        userscripts.navigationStarted(web)
         web.destroy()
         if (tab === activeTab) onBackTargetChanged?.invoke()
     }
@@ -1083,6 +1169,7 @@ internal class PhoneBrowserView(
     override fun onApplyWindowInsets(insets: WindowInsets): WindowInsets {
         val visible = WindowInsetsCompat.toWindowInsetsCompat(insets, this).isVisible(WindowInsetsCompat.Type.ime())
         if (imeVisible != visible) {
+            if (!visible) dismissSuggestions()
             imeVisible = visible
             onBackTargetChanged?.invoke()
         }
@@ -1099,7 +1186,10 @@ internal class PhoneBrowserView(
 
     override fun onWindowFocusChanged(hasWindowFocus: Boolean) {
         super.onWindowFocusChanged(hasWindowFocus)
-        if (!hasWindowFocus) screenTransition.cancel()
+        if (!hasWindowFocus) {
+            dismissSuggestions()
+            screenTransition.cancel()
+        }
         onBackTargetChanged?.invoke()
         if (hasWindowFocus) {
             refreshStartPageHistory()
@@ -1142,6 +1232,7 @@ internal class PhoneBrowserView(
         dismissBrowserModal()
         val theme = style.reverbTheme
         bindTheme(theme)
+        if (suggestions != null) showSuggestions()
         startPage?.bindTheme(theme)
         failurePage?.bindTheme(theme)
         tabOverview?.bindTheme(theme)
@@ -1366,6 +1457,7 @@ internal class PhoneBrowserView(
     }
 
     private fun suspendBrowser() {
+        dismissSuggestions()
         screenTransition.cancel()
         activeTab.externalNavigation.clear()
         fullscreen.dismiss()
@@ -1399,19 +1491,11 @@ internal class PhoneBrowserView(
             if (tab === activeTab && tab.pageAddress == externalAddress && verifiedSiteOrigin() != null &&
                 !openInExternalBrowser(context, externalAddress)) showFeedback(context.getString(R.string.browser_external_browser_unavailable), tab)
         }
-        model.row(context.getString(R.string.control_userscripts)) {
-            val origin = verifiedSiteOrigin()
-            openBrowserSettings(R.string.control_userscripts, menu)?.screen?.let { screen ->
-                // The manager owns scrolling. Leave the Reverb toolbar and Back lifecycle intact.
-                for (i in 0 until screen.childCount) {
-                    val child = screen.getChildAt(i)
-                    if (child is android.widget.ScrollView) child.visibility = View.GONE
-                }
-                screen.addView(userscripts.managerView(origin, ::refreshUserscripts),
-                    android.widget.LinearLayout.LayoutParams(-1, 0, 1f))
-            }
+        model.row(context.getString(R.string.control_userscripts), symbol = BrowserSymbol.SCRIPTS, action = ::showUserscripts)
+        model.row(context.getString(R.string.browser_settings), symbol = BrowserSymbol.SETTINGS, action = ::showBrowserSettings)
+        onControlHome?.let { home ->
+            model.row(context.getString(R.string.browser_control_home), symbol = BrowserSymbol.HOME, action = home)
         }
-        model.row(context.getString(R.string.browser_settings), action = ::showBrowserSettings)
         downloads?.takeIf { it.isActive }?.let { manager ->
             model.row(context.getString(R.string.browser_download_cancel), action = manager::cancel)
         }
@@ -1784,6 +1868,63 @@ internal class PhoneBrowserView(
         }
     }
 
+    private fun showUserscripts() {
+        val tab = activeTab
+        val web = page
+        val origin = verifiedSiteOrigin()
+        val operation = tab.loadingOperation
+        val settings = openBrowserSettings(R.string.control_userscripts, menu) ?: return
+        val screen = settings.screen
+        // Both extension pages own scrolling, with the shared browser toolbar above them.
+        for (i in 0 until screen.childCount) {
+            val child = screen.getChildAt(i)
+            if (child is android.widget.ScrollView) child.visibility = View.GONE
+        }
+        fun attach(view: WebView) {
+            screen.addView(view, android.widget.LinearLayout.LayoutParams(-1, 0, 1f))
+        }
+        if (origin == null || web == null) {
+            attach(userscripts.managerView(null, ::refreshUserscripts))
+            return
+        }
+        fun current() = browserSettings === settings && !panelClosed && tab === activeTab && page === web &&
+            tab.loadingOperation == operation && verifiedSiteOrigin() == origin
+        fun refreshSite() {
+            if (!panelClosed) tabs.filter { it.page != null && it.origin == origin }.forEach(::replacePage)
+        }
+        lateinit var popup: WebView
+        var manager: WebView? = null
+        val session = BrowserUserscripts.SiteSession(web, origin, ::current, { selection ->
+            if (current() && manager == null) {
+                popup.visibility = View.GONE
+                manager = userscripts.extensionView(origin, null, selection, ::refreshUserscripts).also(::attach)
+            }
+        }, {
+            if (current()) {
+                finishBrowserSettings()
+                refreshSite()
+            }
+        })
+        popup = userscripts.extensionView(origin, session, null, ::refreshSite)
+        attach(popup)
+        var pending = false
+        settings.handleBack = {
+            val editor = manager
+            if (editor != null) {
+                manager = null
+                screen.removeView(editor)
+                popup.visibility = View.VISIBLE
+                popup.reload()
+            } else if (!pending) {
+                pending = true
+                popup.evaluateJavascript("window.controlSiteBack?.()") { handled ->
+                    pending = false
+                    if (browserSettings === settings && handled != "true") finishBrowserSettings()
+                }
+            }
+        }
+    }
+
     private fun openBrowserSettings(title: Int, opener: View): SettingsPresentation? {
         if (!canPresentPage()) return null
         retireFeedback()
@@ -1810,6 +1951,10 @@ internal class PhoneBrowserView(
     }
 
     private fun returnFromBrowserSettings() {
+        browserSettings?.handleBack?.invoke() ?: finishBrowserSettings()
+    }
+
+    private fun finishBrowserSettings() {
         val settings = removeBrowserSettings() ?: return
         refreshStartPageHistory()
         syncPageLifecycle()
@@ -3109,6 +3254,7 @@ internal class PhoneBrowserView(
 
         override fun onPageStarted(view: WebView, url: String, favicon: android.graphics.Bitmap?) {
             if (view !== tab.page) return
+            userscripts.navigationStarted(view)
             if (tab.navigationListener == null) {
                 // On older providers this can bind an already observed user link, but cannot create one.
                 tab.externalNavigation.start(Any(), url, pageInitiated = true, SystemClock.uptimeMillis())

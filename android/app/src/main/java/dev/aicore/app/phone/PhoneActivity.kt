@@ -164,7 +164,7 @@ class PhoneActivity : Activity() {
         BROWSER(R.string.rc_open_browser, R.drawable.rc_browser),
         APPS(R.string.browser_apps_title, R.drawable.rc_browser_apps),
         SYNC(R.string.control_sync, R.drawable.rc_material_refresh),
-        EXTENSION(R.string.control_userscripts, R.drawable.rc_material_language),
+        EXTENSION(R.string.control_userscripts, R.drawable.rc_scripts),
     }
     private var settingsPage: SettingsPage? = null
     private var settingsScrollY = 0
@@ -1335,7 +1335,7 @@ class PhoneActivity : Activity() {
             browserChoices[row] = read
             return row
         }
-        manageScripts = settingsAction(style, R.string.control_userscripts, R.drawable.rc_material_language) {
+        manageScripts = settingsAction(style, R.string.control_userscripts, R.drawable.rc_scripts) {
             if (accessActionAvailable() && !ControlExports.browserBusy) openSettingsPage(SettingsPage.EXTENSION)
         }
         pinBrowser = settingsAction(style, R.string.browser_pin_shortcut, R.drawable.rc_material_add) {
@@ -1362,10 +1362,12 @@ class PhoneActivity : Activity() {
             }
             searchChoice.bind(searchOptions(currentBrowserSettings().searchEngine))
         }
+        searchChoice.setLeadingIcon(R.drawable.rc_material_search)
         filterInterval = browserDropdowns.field(this, filterOptions(), { screenFrame }) {
             BrowserFilters.setIntervalHours(this, it)
             filterInterval.bind(filterOptions())
         }
+        filterInterval.setLeadingIcon(R.drawable.rc_material_refresh)
         section(SettingsPage.BROWSER,
             searchChoice.view,
             preference(R.string.browser_block_ads, { it.blockAds }) { copy(blockAds = it) },
@@ -3188,8 +3190,15 @@ class PhoneActivity : Activity() {
             onTabCountChanged = ::render,
         ).also {
             browser = it
-            if (browserShortcut) it.onLastBlankBack = { finish() }
             val owner = it
+            if (browserShortcut) owner.onLastBlankBack = { finish() }
+            owner.onControlHome = {
+                if (browser === owner && screen == Screen.BROWSER && !isFinishing && !isDestroyed) {
+                    owner.onLastBlankBack = null
+                    if (browserShortcut) setIntent(Intent(intent).setAction(Intent.ACTION_MAIN).setData(null))
+                    showScreen(Screen.HOME)
+                }
+            }
             it.onFeedback = { message ->
                 if (browser === owner && screen == Screen.BROWSER && !isFinishing && !isDestroyed) showFeedback(message)
             }

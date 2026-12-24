@@ -223,6 +223,7 @@
     <string name="app_description" translatable="false">control</string>
     <string name="rc_back_to_control">Back to control</string>
     <string name="browser_filter_interval">Filter updates</string>
+    <string name="browser_control_home">Control home</string>
     <string name="browser_pin_shortcut">Add to home screen</string>
     <string name="browser_pin_unavailable">Launcher shortcut unavailable</string>
     <string name="rc_open_browser">Browser</string>
@@ -455,6 +456,7 @@
     <string name="apps_repository_failed">Sync failed. Check Git access in Termux.</string>
     <string name="rc_browser_tabs">Tabs</string>
     <string name="rc_browser_menu">Browser menu</string>
+    <string name="browser_edit_suggestion">Edit %1$s</string>
     <string name="rc_browser_address_hint">Search or enter address</string>
     <string name="rc_browser_restore_page_address_failed">Could not restore the page or address.</string>
     <string name="rc_browser_restore_page_failed">Could not restore the page.</string>

@@ -74,6 +74,7 @@ public class UserscriptSettingsHostTest {
                     View field = dropdown(screen);
                     assertNotNull(field);
                     assertTrue(field.getHeight() >= 48);
+                    checkDropdownIcons((ViewGroup)field);
                     ViewGroup host = activity.findViewById(android.R.id.content);
                     int baseline = host.getChildCount();
                     for (int x : new int[]{4, field.getWidth() - 4}) {
@@ -100,6 +101,19 @@ public class UserscriptSettingsHostTest {
                 } finally { screen.close(); }
             }
         }
+    }
+
+    private void checkDropdownIcons(ViewGroup field) {
+        int icons = 0;
+        for (int i = 0; i < field.getChildCount(); i++) {
+            View child = field.getChildAt(i);
+            if (child instanceof smallthingz.ui.components.NativeDecorativeIconView) {
+                assertTrue(child.getWidth() > 0);
+                assertFalse(child.isClickable());
+                icons++;
+            }
+        }
+        assertEquals("Leading icon and dropdown arrow", 2, icons);
     }
 
     private View dropdown(View view) {

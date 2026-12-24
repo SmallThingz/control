@@ -56,6 +56,36 @@ import smallthingz.ui.reverb.ReverbIconDrawable;
 public class PhoneHomeIntegrationsHostTest {
     @Test
     @Config(shadows = {NoPrivateBootstrap.class, NoRoot.class, IdleBridge.class})
+    public void suggestionsFollowDraftAndReleaseOnClear() {
+        var app = RuntimeEnvironment.getApplication();
+        app.getSharedPreferences("rc.onboarding", 0).edit().putBoolean("complete", true).commit();
+        var owner = Robolectric.buildActivity(PhoneActivity.class).setup().visible().windowFocusChanged(true);
+        try {
+            settle();
+            PhoneActivity activity = owner.get();
+            click(action(activity.getWindow().getDecorView(), R.string.rc_open_browser));
+            View browser = ReflectionHelpers.getField(activity, "browser");
+            dev.aicore.app.phone.browser.BrowserHistory history = ReflectionHelpers.getField(browser, "localHistory");
+            history.record("https://example.org/kotlin", "Kotlin examples");
+            android.widget.EditText address = ReflectionHelpers.getField(browser, "address");
+            assertTrue(address.requestFocus());
+            address.setText("kot");
+            settle();
+            View suggestions = ReflectionHelpers.getField(browser, "suggestions");
+            assertNotNull(suggestions);
+            assertTrue(suggestions.isShown());
+            List<?> rows = ReflectionHelpers.getField(browser, "suggestionRows");
+            assertEquals(3, rows.size());
+            address.setText("");
+            settle();
+            assertFalse(suggestions.isAttachedToWindow());
+            assertTrue(rows.isEmpty());
+            assertEquals(1, history.recent(80).size());
+        } finally { owner.pause().stop().destroy(); }
+    }
+
+    @Test
+    @Config(shadows = {NoPrivateBootstrap.class, NoRoot.class, IdleBridge.class})
     public void browserDropdownsConsumeBackBeforeLeavingSettings() {
         var app = RuntimeEnvironment.getApplication();
         app.getSharedPreferences("rc.onboarding", 0).edit().putBoolean("complete", true).commit();
@@ -328,6 +358,17 @@ public class PhoneHomeIntegrationsHostTest {
                     !namedActions(root, R.string.rc_browser_close_current_tab).isEmpty())
                 .findFirst().orElseThrow(() -> new AssertionError("Browser navigation menu did not open"));
             assertTrue(namedActions(popup, R.string.browser_apps_title).isEmpty());
+            owner.windowFocusChanged(false);
+            org.robolectric.shadows.ShadowViewRootImpl menuRoot =
+                org.robolectric.shadow.api.Shadow.extract(popup.getParent());
+            menuRoot.callWindowFocusChanged(true);
+            settle();
+            click(action(popup, R.string.browser_control_home));
+            owner.windowFocusChanged(true);
+            settle();
+            assertTrue(action(window, R.string.rc_open_browser).isShown());
+            click(action(window, R.string.rc_open_browser));
+            assertTrue(action(window, R.string.rc_browser_menu).isShown());
         } finally { owner.pause().stop().destroy(); }
     }
 

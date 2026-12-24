@@ -111,6 +111,7 @@ internal class BrowserSettings(
     fun searchEngine(current: () -> BrowserSearchEngine, select: (BrowserSearchEngine) -> Unit) {
         fun content() = context.searchOptions(current())
         val field = dropdowns.field(context, content(), { this }, select)
+        field.setLeadingIcon(R.drawable.rc_material_search)
         engine = field
         draftBindings.add { field.bind(content()) }
         val surface = style.settingsGroup(style.appearance.groupSurfaces.settingsChoices)

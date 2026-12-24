@@ -456,11 +456,27 @@ function managedStorageFactory(factory,capability,runtime=globalThis.chrome?.run
 
 // WebView supplies a private message object in each script's isolated world.
 // The native listener chooses the owner. A message can never select a script.
-function webViewUserscript(definition, factory, channel) {
+function webViewUserscript(definition, factory, channel, track=false) {
  const pending=new Map(), watchers=new Set();
- let seq=0;
+ let seq=0,visible=true,loaded=false;
+ const report=()=>channel.postMessage('live:'+JSON.stringify({running:visible&&loaded}));
+ async function invoke({token,message}){
+  if(!track||!visible||!loaded||globalThis.location.origin!==definition.origin)return;
+  const active=globalThis[Symbol.for('codex.bridge.package-lifecycle.1')]?.get(definition.id)?.active;
+  const handler=globalThis[Symbol.for('control.userscript.ui.'+definition.id)];
+  let response;
+  try{
+   if(!active||active.context.signal.aborted||active.definition.sha256!==definition.sha256||
+      typeof handler!=='function')throw Error();
+   const value=JSON.stringify((await handler(message))??null);
+   if(value.length>16384)throw Error();
+   response={token,value:JSON.parse(value)};
+  }catch{response={token};}
+  if(visible&&loaded)channel.postMessage('live:'+JSON.stringify(response));
+ }
  channel.onmessage=({data})=>{
   const reply=JSON.parse(data);
+  if(reply.token){void invoke(reply);return;}
   if(reply.changed){for(const notify of watchers)notify({type:'changed'});return;}
   const accept=pending.get(reply.id);
   if(accept){pending.delete(reply.id);accept(reply);}
@@ -496,10 +512,20 @@ function webViewUserscript(definition, factory, channel) {
   }
  };
  const run=()=>managedPageRuntime({...definition,platform:'android',op:'load'},managedStorageFactory(factory,null,runtime))
-  .then(result=>{if(!result.ok)console.error('Control userscript',result);});
+  .then(result=>{
+   loaded=result.ok;
+   if(!loaded)console.error('Control userscript',result);
+   if(track&&visible&&loaded)report();
+  });
  if(definition.runAt==='document_idle'&&document.readyState!=='complete')addEventListener('load',run,{once:true});
  else void run();
+ if(track)addEventListener('pageshow',()=>{
+  visible=true;
+  if(loaded)report();
+ });
  addEventListener('pagehide',event=>{
+  visible=false;
+  if(track&&loaded)report();
   if(!event.persisted)void managedPageRuntime({...definition,op:'unload'});
  });
 }

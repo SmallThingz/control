@@ -1,0 +1,44 @@
+/* Android provides the toolbar and bounds the sheet. Scroll the content once. */
+html { width:100%; scrollbar-width:thin; scrollbar-color:var(--line) transparent; }
+body { -webkit-tap-highlight-color:transparent; }
+main { max-width:800px; margin:auto; }
+section:not([hidden]) { animation:control-reveal var(--motion-medium) var(--motion-ease); }
+#site-scripts { padding-block:0; }
+#site-empty { overflow-wrap:anywhere; }
+.popup-script-line { min-height:48px; gap:0; }
+.script-open { min-height:44px; gap:10px; padding-inline:6px; }
+.popup-site-icon { width:22px; height:22px; font-size:12px; }
+.script-reload, .script-settings, .script-custom-gear, .script-ui-header button {
+ width:44px; height:44px;
+}
+.script-reload svg, .script-settings svg, .script-custom-gear svg { width:18px; height:18px; }
+.switch { margin-inline:6px; }
+.switch::after { content:""; position:absolute; inset:-11px -3px; }
+.details { display:grid; grid-template-rows:0fr; transition:grid-template-rows var(--motion-medium) var(--motion-ease); }
+.details:not([inert]) { grid-template-rows:1fr; }
+.script-files { overflow:hidden; min-height:0; padding:0 0 0 18px; }
+.script-files-toolbar { font-size:13px; padding:0 3px; }
+.edit { min-height:44px; }
+.script-file-list { max-height:40dvh; scrollbar-color:var(--line) transparent; }
+.script-file { min-height:42px; padding:6px 10px; font:12px var(--mono); overflow-wrap:anywhere; }
+#manager { display:flex; align-items:center; width:100%; gap:10px; padding:0 14px; min-height:50px;
+ border:0; border-radius:0; }
+#site-scripts:not([hidden]) ~ #manager { border-top:1px solid var(--line); }
+#manager svg { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.6;
+ stroke-linecap:round; stroke-linejoin:round; }
+#manager svg:last-child { margin-inline-start:auto; color:var(--muted); }
+#settings .script-ui-header { position:static; grid-template-columns:minmax(0,1fr) auto; padding:0 6px 0 14px; }
+.script-ui-header strong { text-align:start; font-size:14px; }
+.script-ui-header > button { display:none; }
+#settings .popup-surface, #settings .script-ui-body { overflow:visible; max-height:none; }
+#settings .script-ui-body { padding:8px; }
+@media (max-width:340px) {
+ .popup-site-icon { display:none; }
+ .script-files { padding:0; }
+}
+.popup-script { border-radius:0; }
+.popup-site-icon img { inset:1px; width:20px; height:20px; }
+.script-file-list:not(:empty) { margin-bottom:8px; }
+.script-open .script-name { white-space:normal; overflow-wrap:anywhere; }
+#settings > div:not(:has(.script-ui-shell)) { padding:12px; color:var(--muted); }
+#site-scripts .site-group { padding:14px 10px 5px; color:var(--muted); font-weight:600; font-size:13px; border:0; }

@@ -6,7 +6,9 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.net.URI
+import java.nio.ByteBuffer
 import java.security.MessageDigest
+import java.util.Base64
 import java.util.UUID
 
 /** Called only from the bundled manager's main frame on BrowserUserscripts.worker. */
@@ -15,6 +17,7 @@ internal class ExtensionManager(context: Context) {
     private val prefs = repository.preferences
     private val local = context.getSharedPreferences("browser-userscripts", Context.MODE_PRIVATE)
     private val storage = context.getSharedPreferences("browser-userscript-data", Context.MODE_PRIVATE)
+    private val sitePrefs = context.getSharedPreferences("browser-userscript-sites", Context.MODE_PRIVATE)
     private val catalog = AtomicFile(File(context.filesDir, "script-sync.json"))
 
     fun request(method: String, params: JSONObject): Any = when (method) {
@@ -43,6 +46,7 @@ internal class ExtensionManager(context: Context) {
             current(params, localOnly = true)
             check(local.edit().remove(id).commit())
             check(storage.edit().remove(id).commit())
+            check(sitePrefs.edit().remove(id).commit())
             JSONObject()
         }
         "storage" -> inspect(params)
@@ -72,7 +76,13 @@ internal class ExtensionManager(context: Context) {
                 .put("sha256", revision(script)).put("storageSites", sites)
                 .put("enabled", prefs.getBoolean(id, script.getBoolean("enabled"))))
         }
-        // Read source files only when opening the editor. The WebView runtime
+        forEachPackage(::add)
+        return JSONObject().put("items", items).put("globalEnabled", prefs.getBoolean("autoRun", true))
+            .put("repo", prefs.getString("repo", "")).put("dataRepo", prefs.getString("dataRepo", ""))
+    }
+
+    private fun forEachPackage(add: (String, JSONObject, JSONObject, Boolean) -> Unit) {
+        // Read source files only for the editor and custom UI. The WebView runtime
         // retains the compiled factory and assets without a second copy of source.
         val synced = repository.entries()
         if (synced.isNotEmpty()) {
@@ -95,8 +105,26 @@ internal class ExtensionManager(context: Context) {
             val script = JSONObject(raw as String)
             add(id, script, localPackage(script), false)
         }
-        return JSONObject().put("items", items).put("globalEnabled", prefs.getBoolean("autoRun", true))
-            .put("repo", prefs.getString("repo", "")).put("dataRepo", prefs.getString("dataRepo", ""))
+    }
+
+    fun overrides(id: String) = JSONObject(sitePrefs.getString(id, "{}")!!)
+
+    fun siteRequest(method: String, params: JSONObject, origin: String, running: Set<String>): Any {
+        require(ScriptRepository.matches("all-websites", origin)) { "Choose a website." }
+        val items = JSONArray()
+        val target = if (method == "siteList") null else params.getString("id")
+        var selected: SiteScript? = null
+        forEachPackage { id, script, pkg, _ ->
+            if ((target == null || id == target) && SiteScript.matches(script, origin)) {
+                val site = SiteScript(id, origin, script, pkg, overrides(id), prefs.getBoolean(id, script.getBoolean("enabled")))
+                if (target == null) items.put(site.summary(id in running)) else selected = site
+            }
+        }
+        if (target == null) return JSONObject().put("origin", origin).put("items", items)
+            .put("globalEnabled", prefs.getBoolean("autoRun", true))
+        return checkNotNull(selected) { "Script unavailable for this site." }.request(method, params) { changes ->
+            check(sitePrefs.edit().putString(target, changes.toString()).commit()) { "Could not save site settings." }
+        }
     }
 
     private fun current(params: JSONObject, localOnly: Boolean = false): JSONObject {
@@ -138,9 +166,12 @@ internal class ExtensionManager(context: Context) {
     companion object {
         internal fun revision(script: JSONObject): String {
             val source = if (script.has("factory")) script.toString() else script.getString("input")
-            return MessageDigest.getInstance("SHA-256").digest(source.toByteArray())
-                .joinToString("") { "%02x".format(it) }
+            return digest(source)
         }
+
+        internal fun digest(source: String): String =
+            MessageDigest.getInstance("SHA-256").digest(source.toByteArray())
+                .joinToString("") { "%02x".format(it) }
 
         internal fun localPackage(script: JSONObject): JSONObject {
             val input = script.getString("input")
@@ -153,6 +184,10 @@ internal class ExtensionManager(context: Context) {
             return pkg.put("name", script.getString("name")).put("origin", script.getString("origin"))
                 .put("world", "isolated").put("allFrames", false).put("runAt", script.getString("runAt"))
         }
+
+        internal fun supportedLocalFile(path: String) =
+            !path.endsWith(".ts") && (!path.endsWith(".mjs") ||
+                path in setOf("ui/settings.mjs", "ui/popup.mjs", "ui/page.mjs"))
 
         internal fun localScript(pkg: JSONObject, previous: JSONObject?): JSONObject {
             val origin = pkg.getString("origin")
@@ -172,11 +207,130 @@ internal class ExtensionManager(context: Context) {
                 val path = file.getString("path")
                 require(path.split('/').none { it.isBlank() || it == "." || it == ".." } &&
                     paths.add(path) && file.get("source") is String) { "Invalid or duplicate script file." }
-                require(!path.endsWith(".ts") && !path.endsWith(".mjs")) { "Pull TypeScript packages from Git." }
+                require(supportedLocalFile(path)) { "Pull TypeScript packages from Git." }
             }
             val entry = pkg.getString("entry")
             require(entry.endsWith(".js") && entry in paths) { "Choose a JavaScript entry file." }
             return parseScript(origin, name, pkg.toString()).put("enabled", previous?.getBoolean("enabled") ?: true)
+        }
+    }
+}
+
+/** A wildcard determines eligibility only. Overrides and edit revisions belong to the exact origin. */
+internal class SiteScript(
+    private val id: String,
+    private val origin: String,
+    private val script: JSONObject,
+    pkg: JSONObject,
+    private val overrides: JSONObject,
+    private val defaultEnabled: Boolean
+) {
+    private val files = pkg.getJSONArray("files").let { rows ->
+        (0 until rows.length()).map { rows.getJSONObject(it) }.associate { it.getString("path") to it.getString("source") }
+    }
+    private val ui = JSONObject().put("popup", "ui/popup.html" in files)
+        .put("page", "ui/page.html" in files).put("settings", SETTINGS in files)
+    private val site = overrides.optJSONObject(origin) ?: JSONObject()
+    private val defaults = script.getJSONObject("assets").optString(SETTINGS, files[SETTINGS] ?: "{}")
+    // Packages with a sites map own the Global / This site choice themselves.
+    // Other custom panels edit an exact-origin override.
+    private val settings get() = site.optString("settings", overrides.optString("sharedSettings", defaults))
+    private val packageRevision = ExtensionManager.digest(JSONArray().put(ExtensionManager.revision(script)).put(pkg).toString())
+    private val sha get() = ExtensionManager.digest(JSONArray().put(id).put(origin).put(packageRevision).put(settings).toString())
+
+    fun summary(running: Boolean) = JSONObject().put("id", id).put("name", script.getString("name"))
+        .put("sha256", sha).put("ui", ui).put("enabled", site.optBoolean("enabled", defaultEnabled))
+        .put("running", running).put("icon", icon()).put("files", JSONArray(files.keys.map { JSONObject().put("path", it) }))
+
+    // Match managedUIIcon. A package may supply a small embedded PNG, never a remote URL.
+    private fun icon(): String? {
+        val value = files["ui/icon.txt"]?.trim() ?: return null
+        if (value.length > 32768 || !value.startsWith("data:image/png;base64,iVBORw0KGgo")) return null
+        val bytes = runCatching { Base64.getDecoder().decode(value.substringAfter(',')) }.getOrNull() ?: return null
+        if (bytes.size < 45) return null
+        val header = ByteBuffer.wrap(bytes)
+        return value.takeIf {
+            header.getInt(8) == 13 && header.getInt(12) == 0x49484452 &&
+                header.getInt(16) in 1..256 && header.getInt(20) in 1..256
+        }
+    }
+
+    fun request(method: String, params: JSONObject, persist: (JSONObject) -> Unit): JSONObject {
+        if (method == "siteUI" && params.optString("op") == "read") {
+            require(params.isNull("site") || params.getString("site") == origin) { "The current site changed." }
+            return JSONObject().put("value", read(params.optString("surface", "popup")))
+        }
+        check(params.getString("sha256") == sha) { "Script or settings changed. Refresh before editing." }
+        when (method) {
+            "siteEnable" -> {
+                val enabled = params.get("enabled")
+                require(enabled is Boolean)
+                if (enabled == defaultEnabled) site.remove("enabled") else site.put("enabled", enabled)
+                save(persist)
+            }
+            "siteReload" -> Unit
+            "siteUI" -> {
+                require(params.getJSONObject("binding").getString("origin") == origin) { "The current site changed." }
+                require(ui.getBoolean("popup") || ui.getBoolean("page")) { "No custom settings UI." }
+                when (params.getString("op")) {
+                    "message", "reload" -> Unit
+                    "save" -> {
+                        require(ui.getBoolean("settings")) { "Settings are read-only." }
+                        val source = params.getJSONObject("settings").toString(2) + "\n"
+                        checkSize(source)
+                        val changed = source != settings
+                        if (changed) {
+                            if (params.getJSONObject("settings").optJSONObject("sites") != null ||
+                                overrides.has("sharedSettings")) {
+                                site.remove("settings")
+                                overrides.put("sharedSettings", source)
+                            } else if (source == defaults) site.remove("settings") else site.put("settings", source)
+                            save(persist)
+                        }
+                        return JSONObject().put("value", JSONObject().put("sha256", sha).put("changed", changed)
+                            .put("applied", false).put("reloadRequired", changed))
+                    }
+                    else -> error("Unsupported custom UI operation.")
+                }
+            }
+            else -> error("Unsupported site operation.")
+        }
+        return JSONObject()
+    }
+
+    private fun save(persist: (JSONObject) -> Unit) {
+        if (site.length() == 0) overrides.remove(origin) else overrides.put(origin, site)
+        persist(overrides)
+    }
+
+    private fun read(surface: String): JSONObject {
+        require(surface == "popup" || surface == "page")
+        val view = when {
+            ui.getBoolean(surface) -> surface
+            ui.getBoolean("page") -> "page"
+            ui.getBoolean("popup") -> "popup"
+            else -> error("No custom settings UI.")
+        }
+        val layout = JSONObject(files["ui/layout.json"] ?: "{}").optJSONObject(surface) ?: JSONObject()
+        checkSize(settings)
+        return JSONObject().put("id", id).put("name", script.getString("name")).put("sha256", sha)
+            .put("site", origin).put("binding", JSONObject().put("origin", origin)).put("ui", ui).put("layout", layout)
+            .put("html", files.getValue("ui/$view.html"))
+            .put("css", files["ui/style.css"].orEmpty() + "\n" + files["ui/$view.css"].orEmpty())
+            .put("js", files["ui/settings.mjs"].orEmpty() + "\n" + files["ui/$view.mjs"].orEmpty())
+            .put("settings", JSONObject(settings))
+    }
+
+    companion object {
+        private const val SETTINGS = "ui/settings.json"
+
+        private fun checkSize(source: String) {
+            require(source.toByteArray().size <= 131072) { "Settings exceed 128 KiB." }
+        }
+
+        fun matches(script: JSONObject, origin: String): Boolean {
+            val scopes = script.optJSONArray("origins") ?: JSONArray().put(script.getString("origin"))
+            return (0 until scopes.length()).any { ScriptRepository.matches(scopes.getString(it), origin) }
         }
     }
 }
