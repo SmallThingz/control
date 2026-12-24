@@ -5,55 +5,22 @@ import android.view.View
 import androidx.annotation.StringRes
 import dev.aicore.app.R
 import dev.aicore.app.phone.PhoneStyle
+import android.widget.FrameLayout
+import smallthingz.ui.common.DropdownContent
+import smallthingz.ui.common.DropdownField
+import smallthingz.ui.common.DropdownGroup
 import smallthingz.ui.common.ToggleState
+import smallthingz.ui.components.NativeGroupLayout
 import smallthingz.ui.reverb.*
 
-internal class BrowserDropdown<T>(
-    context: Context, style: PhoneStyle, title: String,
-    values: List<T>, private val current: () -> T,
-    private val label: (T) -> String, select: (T) -> Unit,
-) : AutoCloseable {
-    private val description = ReverbBrowserPanelSetting(title, icon = context.getDrawable(R.drawable.rc_material_expand_more), actionId = "choose")
-    val row: ReverbBrowserPanelSettingRow
-    private var popup: ReverbBrowserChromePopup? = null
-
-    init {
-        row = ReverbBrowserPanelSettingRow(context, style.reverbTheme, description) {
-            if (popup != null) return@ReverbBrowserPanelSettingRow
-            val anchor = anchor()
-            val items = values.mapIndexed { index, item ->
-                ReverbBrowserChromeRow(index.toString(), label(item), enabled = item != current())
-            }
-            val menu = ReverbBrowserChromePopup(anchor, style.reverbTheme, ReverbBrowserChromeMenuKind.NAVIGATION,
-                ReverbBrowserChromeMenuContent(title, rows = items),
-                canUse = { anchor.isShown && anchor.isEnabled },
-                onAction = { id -> select(values[id.toInt()]); bind() },
-                onRetired = { popup = null })
-            popup = menu
-            if (!menu.show()) popup = null
-        }
-        bind()
+internal fun Context.searchOptions(selected: BrowserSearchEngine) =
+    DropdownContent(getString(R.string.browser_search_engine), selected, BrowserSearchEngine.entries) {
+        getString(when (it) {
+            BrowserSearchEngine.BRAVE -> R.string.browser_search_brave
+            BrowserSearchEngine.DUCKDUCKGO -> R.string.browser_search_duckduckgo
+            BrowserSearchEngine.GOOGLE -> R.string.browser_search_google
+        })
     }
-    private fun anchor() = row.view
-    fun bind() = row.bindContent(description.copy(value = label(current())))
-    override fun close() {
-        popup?.close()
-        popup = null
-        row.close()
-    }
-}
-
-internal fun searchDropdown(context: Context, style: PhoneStyle, current: () -> BrowserSearchEngine,
-                            select: (BrowserSearchEngine) -> Unit) =
-    BrowserDropdown(context, style, context.getString(R.string.browser_search_engine),
-        BrowserSearchEngine.entries, current, { engine ->
-            when (engine) {
-                BrowserSearchEngine.BRAVE -> "Brave"
-                BrowserSearchEngine.DUCKDUCKGO -> context.getString(R.string.browser_search_duckduckgo)
-                BrowserSearchEngine.GOOGLE -> context.getString(R.string.browser_search_google)
-            }
-        }, select)
-
 
 internal data class BrowserSiteIdentity(val origin: String?, val verifiedOrigin: String?) {
     fun canEdit(currentOrigin: String?): Boolean =
@@ -135,13 +102,34 @@ internal class BrowserSettings(
         return row.view
     }
 
-    private var engineMenu: BrowserDropdown<BrowserSearchEngine>? = null
-    fun searchEngine(current: () -> BrowserSearchEngine, select: (BrowserSearchEngine) -> Unit): View {
-        val menu = searchDropdown(context, style, current, select)
-        engineMenu = menu
-        draftBindings.add(menu::bind)
-        return menu.row
+    private val dropdowns = DropdownGroup(style.reverbTheme.controls,
+        { rootView.findViewById<FrameLayout>(android.R.id.content) },
+        { !panelClosed && isShown && hasWindowFocus() })
+    private var engine: DropdownField<BrowserSearchEngine>? = null
+    private var choices: NativeGroupLayout? = null
+
+    fun searchEngine(current: () -> BrowserSearchEngine, select: (BrowserSearchEngine) -> Unit) {
+        fun content() = context.searchOptions(current())
+        val field = dropdowns.field(context, content(), { this }, select)
+        engine = field
+        draftBindings.add { field.bind(content()) }
+        val surface = style.settingsGroup(style.appearance.groupSurfaces.settingsChoices)
+        choices = surface
+        surface.addRow(field.view, NativeGroupLayout.LayoutParams(-1, -2))
+        addView(surface, 1, LayoutParams(-1, -2).apply {
+            setMargins(style.dp(16), style.dp(12), style.dp(16), 0)
+        })
     }
+
+    fun refreshTheme(theme: ReverbTheme) {
+        bindTheme(theme)
+        dropdowns.bindTheme(theme.controls)
+        choices?.let { style.appearance.groupSurfaces.settingsChoices.bind(it, theme.palette) }
+        draftBindings.forEach { it() }
+    }
+
+    val dropdownExpanded get() = dropdowns.isExpanded
+    fun dismissDropdown() = dropdowns.dismiss()
 
     fun permission(
         permission: BrowserSitePermission,
@@ -202,7 +190,8 @@ internal class BrowserSettings(
 
     override fun close() {
         if (panelClosed) return
-        engineMenu?.close()
+        dropdowns.close()
+        engine?.close()
         super.close()
         undoDraft = {}; applyDraft = {}
         draftBindings.clear(); permissionBindings.clear(); rows.clear()

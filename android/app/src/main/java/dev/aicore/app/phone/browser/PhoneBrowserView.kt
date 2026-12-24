@@ -882,6 +882,10 @@ internal class PhoneBrowserView(
     fun goBack(): Boolean {
         if (fullscreen.dismiss()) return true
         if (browserSettings != null) {
+            browserSettings?.screen?.takeIf { it.dropdownExpanded }?.let {
+                it.dismissDropdown()
+                return true
+            }
             returnFromBrowserSettings()
             return true
         }
@@ -1141,7 +1145,7 @@ internal class PhoneBrowserView(
         startPage?.bindTheme(theme)
         failurePage?.bindTheme(theme)
         tabOverview?.bindTheme(theme)
-        browserSettings?.screen?.bindTheme(theme)
+        browserSettings?.screen?.refreshTheme(theme)
     }
 
     fun setBrowserForeground(foreground: Boolean) {
@@ -1703,11 +1707,9 @@ internal class PhoneBrowserView(
                 updateDraft(draft.pending.copy(blockPopups = it))
             },
         )
-        screen.group(null,
-            screen.searchEngine(current = { draft.pending.searchEngine }) {
-                updateDraft(draft.pending.copy(searchEngine = it))
-            },
-        )
+        screen.searchEngine(current = { draft.pending.searchEngine }) {
+            updateDraft(draft.pending.copy(searchEngine = it))
+        }
         transitionToBrowserRoute(screen)
     }
 

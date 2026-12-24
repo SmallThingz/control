@@ -21,7 +21,7 @@ import javax.net.ssl.HttpsURLConnection
 internal object BrowserFilters {
     private const val MAX_BYTES = 8 * 1024 * 1024
     private const val RETRY_MS = 15 * 60_000L
-    private val intervals = setOf(6, 12, 24, 72, 168)
+    val intervals = listOf(6, 12, 24, 72, 168)
     private val worker = newIdleSerialWorker()
     private val handler by lazy { Handler(Looper.getMainLooper()) }
     private val busy = AtomicBoolean()

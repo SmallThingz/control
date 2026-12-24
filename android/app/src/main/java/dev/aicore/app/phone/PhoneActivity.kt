@@ -32,10 +32,12 @@ import androidx.core.content.ContextCompat
 import app.smallthingz.injector.PermissionsActivity
 import dev.aicore.app.phone.browser.BrowserAppsActivity
 import dev.aicore.app.phone.browser.BrowserContentSettings
-import dev.aicore.app.phone.browser.BrowserDropdown
+import smallthingz.ui.common.DropdownContent
+import smallthingz.ui.common.DropdownGroup
+import smallthingz.ui.common.DropdownField
 import dev.aicore.app.phone.browser.BrowserFilters
 import dev.aicore.app.phone.browser.BrowserSearchEngine
-import dev.aicore.app.phone.browser.searchDropdown
+import dev.aicore.app.phone.browser.searchOptions
 import dev.aicore.app.phone.browser.BrowserUserscripts
 import dev.aicore.app.phone.browser.ClosedBrowserTab
 import dev.aicore.app.phone.browser.PhoneBrowserView
@@ -194,8 +196,9 @@ class PhoneActivity : Activity() {
     private lateinit var appsRepositorySettings: PersonalAppsRepositorySettings
     private lateinit var appPermissions: ReverbBrowserPanelSettingRow
     private val browserShortcut get() = intent.action == OPEN_BROWSER
-    private lateinit var searchChoice: BrowserDropdown<BrowserSearchEngine>
-    private lateinit var filterInterval: BrowserDropdown<Int>
+    private lateinit var browserDropdowns: DropdownGroup
+    private lateinit var searchChoice: DropdownField<BrowserSearchEngine>
+    private lateinit var filterInterval: DropdownField<Int>
     private lateinit var pinBrowser: ReverbBrowserPanelSettingRow
     private lateinit var manageScripts: ReverbBrowserPanelSettingRow
     private var managerView: View? = null
@@ -638,6 +641,10 @@ class PhoneActivity : Activity() {
     }
 
     private fun backWithinRc(): Boolean {
+        if (screen == Screen.SETTINGS && browserDropdowns.isExpanded) {
+            browserDropdowns.dismiss()
+            return true
+        }
         if (screen == Screen.ONBOARDING) return false
         if (screen == Screen.HOME) return pairing?.backgroundProfile != null && moveTaskToBack(true)
         if (screen == Screen.INTEGRATIONS) {
@@ -1272,11 +1279,17 @@ class PhoneActivity : Activity() {
         }
     }
 
+    private fun filterOptions() = DropdownContent(getString(R.string.browser_filter_interval),
+        BrowserFilters.intervalHours(this), BrowserFilters.intervals) {
+        if (it < 24) "${it}h" else "${it / 24}d"
+    }
+
     private fun closeAccessSettings() {
         appsRepositorySettings.close()
         pageLinks.values.forEach { it.close() }
         manageScripts.close()
         pinBrowser.close()
+        browserDropdowns.close()
         searchChoice.close()
         filterInterval.close()
         appPermissions.close()
@@ -1338,22 +1351,28 @@ class PhoneActivity : Activity() {
         }
         val preferences = browserContentPreferences(this)
         fun currentBrowserSettings() = readCommittedBrowserContentPreferences(this, preferences)
-        searchChoice = searchDropdown(this, style, { currentBrowserSettings().searchEngine }) { engine ->
+        browserDropdowns = DropdownGroup(style.reverbTheme.controls,
+            { findViewById<android.widget.FrameLayout>(android.R.id.content) },
+            { foreground && hasWindowFocus() && settingsInputsAvailable() &&
+                settingsPage == SettingsPage.BROWSER && !ControlExports.browserBusy })
+        searchChoice = browserDropdowns.field(this, searchOptions(currentBrowserSettings().searchEngine), { screenFrame }) { engine ->
             if (settingsInputsAvailable() && !ControlExports.browserBusy) {
                 preferences.edit().putBrowserContentSettings(currentBrowserSettings().copy(searchEngine = engine)).apply()
                 browser?.refreshContentPreferences()
             }
+            searchChoice.bind(searchOptions(currentBrowserSettings().searchEngine))
         }
-        filterInterval = BrowserDropdown(this, style, getString(R.string.browser_filter_interval),
-            listOf(6, 12, 24, 72, 168), { BrowserFilters.intervalHours(this) },
-            { if (it < 24) "${it}h" else "${it / 24}d" }) { BrowserFilters.setIntervalHours(this, it) }
+        filterInterval = browserDropdowns.field(this, filterOptions(), { screenFrame }) {
+            BrowserFilters.setIntervalHours(this, it)
+            filterInterval.bind(filterOptions())
+        }
         section(SettingsPage.BROWSER,
-            searchChoice.row,
+            searchChoice.view,
             preference(R.string.browser_block_ads, { it.blockAds }) { copy(blockAds = it) },
             preference(R.string.browser_automatic_popups, { it.blockPopups }) { copy(blockPopups = it) },
             preference(R.string.browser_third_party_cookies, { it.disableThirdPartyCookies }) { copy(disableThirdPartyCookies = it) },
             preference(R.string.browser_javascript, { it.javaScript }) { copy(javaScript = it) },
-            filterInterval.row, manageScripts.view, pinBrowser.view)
+            filterInterval.view, manageScripts.view, pinBrowser.view)
         appPermissions = settingsAction(style, R.string.browser_permissions, R.drawable.rc_material_lock) {
             if (accessActionAvailable() && LocalApps.isEnabled(this)) {
                 openPermissionSettings(Intent(this, PermissionsActivity::class.java)
@@ -2606,8 +2625,11 @@ class PhoneActivity : Activity() {
             pageLinks.values.forEach { it.view.isEnabled = settingsInputsAvailable() }
             manageScripts.view.isEnabled = canEditBrowser
             pinBrowser.view.isEnabled = canEditBrowser && builtInBrowserAvailable()
-            searchChoice.row.isEnabled = canEditBrowser
-            filterInterval.row.isEnabled = canEditBrowser && preferences.blockAds
+            browserDropdowns.bindTheme(style.reverbTheme.controls)
+            searchChoice.bind(searchOptions(preferences.searchEngine))
+            filterInterval.bind(filterOptions())
+            searchChoice.view.isEnabled = canEditBrowser
+            filterInterval.view.isEnabled = canEditBrowser && preferences.blockAds
             style.bindToggle(localAppsChoice, appsEnabled, settingsInputsAvailable())
             appPermissions.view.isEnabled = appsEnabled && settingsInputsAvailable()
         }

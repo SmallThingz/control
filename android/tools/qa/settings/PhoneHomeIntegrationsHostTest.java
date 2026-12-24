@@ -54,6 +54,35 @@ import smallthingz.ui.reverb.ReverbIconDrawable;
     instrumentedPackages = {"smallthingz.ui.animation.view"})
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 public class PhoneHomeIntegrationsHostTest {
+    @Test
+    @Config(shadows = {NoPrivateBootstrap.class, NoRoot.class, IdleBridge.class})
+    public void browserDropdownsConsumeBackBeforeLeavingSettings() {
+        var app = RuntimeEnvironment.getApplication();
+        app.getSharedPreferences("rc.onboarding", 0).edit().putBoolean("complete", true).commit();
+        var owner = Robolectric.buildActivity(PhoneActivity.class).setup().visible().windowFocusChanged(true);
+        try {
+            settle();
+            PhoneActivity activity = owner.get();
+            View window = activity.getWindow().getDecorView();
+            click(action(window, R.string.rc_settings_title));
+            click(action(window, R.string.rc_open_browser));
+            smallthingz.ui.common.DropdownGroup group = ReflectionHelpers.getField(activity, "browserDropdowns");
+            for (String name : new String[]{"searchChoice", "filterInterval"}) {
+                smallthingz.ui.common.DropdownField<?> field = ReflectionHelpers.getField(activity, name);
+                View row = field.getView();
+                assertTrue(name, row.isShown() && row.isEnabled() && row.getHeight() >= 48);
+                row.requestRectangleOnScreen(new Rect(0, 0, row.getWidth(), row.getHeight()), true);
+                settle();
+                click(row);
+                assertTrue(name, group.isExpanded());
+                activity.onBackPressed();
+                settle();
+                assertFalse(group.isExpanded());
+                assertTrue(row.isShown());
+            }
+        } finally { owner.pause().stop().destroy(); }
+    }
+
     @Test public void mergedActionsBadgeBackAndFocusRemainIndependent() throws Exception {
         androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().setInTouchMode(false);
         var owner = Robolectric.buildActivity(Activity.class).setup().visible();
@@ -228,6 +257,8 @@ public class PhoneHomeIntegrationsHostTest {
             assertFalse(toggle.createAccessibilityNodeInfo().isChecked());
             owner.get().onBackPressed();
             settle();
+            owner.get().onBackPressed();
+            settle();
             owner.recreate().windowFocusChanged(true);
             settle();
             window = owner.get().getWindow().getDecorView();
@@ -241,6 +272,8 @@ public class PhoneHomeIntegrationsHostTest {
             assertTrue(LocalApps.INSTANCE.isEnabled(app));
             owner.get().onBackPressed();
             settle();
+            owner.get().onBackPressed();
+            settle();
             assertTrue(action(window, R.string.browser_apps_title).isShown());
         } finally {
             owner.pause().stop().destroy();
@@ -249,7 +282,8 @@ public class PhoneHomeIntegrationsHostTest {
     }
 
     private static View revealAppsSwitch(View window) {
-        View toggle = findAppsSwitch(window, window.getContext().getString(R.string.browser_apps_title));
+        click(action(window, R.string.browser_apps_title));
+        View toggle = findAppsSwitch(window, window.getContext().getString(R.string.control_show_apps));
         assertNotNull(toggle);
         toggle.requestRectangleOnScreen(new Rect(0, 0, toggle.getWidth(), toggle.getHeight()), true);
         settle();

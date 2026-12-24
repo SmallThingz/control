@@ -55,6 +55,64 @@ public class UserscriptSettingsHostTest {
             } finally { row.close(); }
         }
     }
+    @Test public void searchUsesWindowDropdownAndReleasesOverlay() {
+        for (var mode : new NativeThemeMode[]{NativeThemeMode.LIGHT, NativeThemeMode.DARK}) {
+            try (var owner = Robolectric.buildActivity(Activity.class).setup().visible().windowFocusChanged(true)) {
+                Activity activity = owner.get();
+                var screen = new BrowserSettings(activity, new PhoneStyle(activity, mode),
+                    R.string.browser_search_engine, () -> Unit.INSTANCE);
+                try {
+                    BrowserSearchEngine[] current = {BrowserSearchEngine.BRAVE};
+                    screen.searchEngine(() -> current[0], engine -> {
+                        current[0] = engine;
+                        screen.bindDraft(true, () -> Unit.INSTANCE, () -> Unit.INSTANCE);
+                        return Unit.INSTANCE;
+                    });
+                    activity.setContentView(screen);
+                    View root = activity.getWindow().getDecorView();
+                    settle(root);
+                    View field = dropdown(screen);
+                    assertNotNull(field);
+                    assertTrue(field.getHeight() >= 48);
+                    ViewGroup host = activity.findViewById(android.R.id.content);
+                    int baseline = host.getChildCount();
+                    for (int x : new int[]{4, field.getWidth() - 4}) {
+                        long down = android.os.SystemClock.uptimeMillis();
+                        for (int action : new int[]{MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP}) {
+                            MotionEvent event = MotionEvent.obtain(down, down + action * 25, action,
+                                x, field.getHeight() / 2f, 0);
+                            try { assertTrue(field.dispatchTouchEvent(event)); } finally { event.recycle(); }
+                        }
+                        settle(root);
+                        assertTrue(screen.getDropdownExpanded());
+                        assertTrue(host.getChildCount() > baseline);
+                        if (x == 4) {
+                            assertTrue(host.dispatchKeyEvent(new android.view.KeyEvent(
+                                android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_DPAD_DOWN)));
+                            settle(root);
+                        }
+                        assertEquals(BrowserSearchEngine.DUCKDUCKGO, current[0]);
+                        screen.dismissDropdown();
+                        settle(root);
+                        assertFalse(screen.getDropdownExpanded());
+                        assertEquals(baseline, host.getChildCount());
+                    }
+                } finally { screen.close(); }
+            }
+        }
+    }
+
+    private View dropdown(View view) {
+        if (view instanceof smallthingz.ui.components.NativeDropdown<?>) return view;
+        if (view instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View match = dropdown(group.getChildAt(i));
+                if (match != null) return match;
+            }
+        }
+        return null;
+    }
+
     @Test public void lightSyncPage() { checkPage(NativeThemeMode.LIGHT); }
     @Test public void darkSyncPage() { checkPage(NativeThemeMode.DARK); }
 
