@@ -31,6 +31,7 @@ public:
         header()->setHighlightSections(false);
         header()->setMinimumSectionSize(fontMetrics().horizontalAdvance("Status") + 24);
     }
+    void setEmptyText(const QString &text) { empty = text; viewport()->update(); }
 protected:
     void paintEvent(QPaintEvent *event) override {
         QTreeWidget::paintEvent(event);
@@ -44,6 +45,8 @@ protected:
         }
     }
 };
+
+#include "settings.h"
 
 class Control : public QWidget {
     QLabel *status = new QLabel;
@@ -199,32 +202,7 @@ public:
         integrations->addLayout(actions);
         connect(endpoint, &QLineEdit::returnPressed, install, &QPushButton::click);
         auto settings = page("Settings", "preferences-system");
-        auto boot = new QCheckBox("Start at login");
-        boot->setChecked(service("is-enabled"));
-        auto options = new QFormLayout;
-        options->setFormAlignment(Qt::AlignTop | Qt::AlignHCenter);
-        options->setFieldGrowthPolicy(QFormLayout::FieldsStayAtSizeHint);
-        options->addRow("Service", boot);
-        auto folders = new QHBoxLayout;
-        auto folder = [this, folders](QString label, QString path) {
-            auto button = new QPushButton(QIcon::fromTheme("folder-open"), label);
-            folders->addWidget(button);
-            connect(button, &QPushButton::clicked, this, [this, path] {
-                if (!QDesktopServices::openUrl(QUrl::fromLocalFile(path)))
-                    QMessageBox::warning(this, "Control", "Could not open " + path);
-            });
-        };
-        folder("Configuration", root);
-        folder("Logs", root + "logs");
-        options->addRow("Folders", folders);
-        settings->addLayout(options);
-        settings->addStretch();
-        connect(boot,&QCheckBox::clicked,this,[this,boot](bool enabled){
-            if (!service(enabled ? "enable" : "disable")) {
-                boot->setChecked(!enabled);
-                QMessageBox::warning(this,"Control","Could not update login settings.");
-            }
-        });
+        settings->addWidget(new Settings);
         connect(search,&QLineEdit::textChanged,this,&Control::filter);
         connect(servers,&QTreeWidget::itemSelectionChanged,this,&Control::selection);
         connect(install,&QPushButton::clicked,this,[this]{change(true);});
