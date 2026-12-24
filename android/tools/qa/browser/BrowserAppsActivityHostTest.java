@@ -24,7 +24,12 @@ import android.webkit.WebResourceResponse;
 import android.webkit.WebView;
 import android.widget.TextView;
 import android.widget.EditText;
+import app.smallthingz.injector.PluginDetailActivity;
+import app.smallthingz.injector.PluginIncidentsActivity;
+import app.smallthingz.injector.PluginStore;
 import dev.aicore.app.R;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -35,6 +40,8 @@ import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
@@ -141,6 +148,61 @@ public class BrowserAppsActivityHostTest {
     @Test @Config(shadows = AppProcess.class, qualifiers = "ar-rEG-ldrtl-w320dp-h420dp-port-mdpi")
     public void compactRtlAtTwoTimesTextKeepsTheActionsVisible() throws Exception {
         exercise(320, 420, 2f, true);
+    }
+
+    @Test @Config(shadows = AppProcess.class)
+    public void installedAndBrowserAppsShareOneListAndLaunchDirectly() throws Exception {
+        Application app = sandbox();
+        Shadows.shadowOf(app.getSystemService(UserManager.class)).setUserUnlocked(true);
+        new BrowserAppStore(app).put(ID, TITLE, HTML);
+        var bytes = new ByteArrayOutputStream();
+        try (var archive = new ZipOutputStream(bytes)) {
+            archive.putNextEntry(new ZipEntry("plugin.json"));
+            archive.write("""
+                {"id":"apps.navigation.fixture","name":"Native fixture","version":"1",
+                 "description":"Navigation only","backend":"app","runtime":"binary",
+                 "hooks":{"run":"bin/inert"},"ui":{"layout":"detail"}}
+                """.getBytes(StandardCharsets.UTF_8));
+            archive.closeEntry();
+            archive.putNextEntry(new ZipEntry("bin/inert"));
+            archive.write("Never executed".getBytes(StandardCharsets.UTF_8));
+            archive.closeEntry();
+        }
+        var fixture = new PluginStore(app).install(new ByteArrayInputStream(bytes.toByteArray()), false);
+        try (var owner = launch(app)) {
+            var activity = owner.get();
+            View decor = activity.getWindow().getDecorView();
+            // The folder observer may replace the list between frames. Read both rows together.
+            View installed = await(decor, 380, 640, () -> {
+                View browser = action(decor, TITLE);
+                View nativeRow = action(decor, "Native fixture, " + app.getString(R.string.browser_apps_off));
+                if (browser == null || nativeRow == null || !browser.isLaidOut() || !nativeRow.isLaidOut()) return null;
+                assertTrue("One alphabetized list", visible(nativeRow).bottom <= visible(browser).top);
+                return nativeRow;
+            }, "installed and browser apps");
+            click(installed);
+            Intent detail = Shadows.shadowOf(activity).getNextStartedActivity();
+            assertNotNull(detail);
+            assertEquals(new ComponentName(app, PluginDetailActivity.class), detail.getComponent());
+            assertEquals("apps.navigation.fixture", detail.getStringExtra("pluginId"));
+            assertEquals(0, detail.getFlags());
+            owner.windowFocusChanged(false).pause().resume().windowFocusChanged(true);
+            click(awaitAction(decor, 380, 640, app.getString(R.string.browser_apps_incidents)));
+            Intent incidents = Shadows.shadowOf(activity).getNextStartedActivity();
+            assertNotNull(incidents);
+            assertEquals(new ComponentName(app, PluginIncidentsActivity.class), incidents.getComponent());
+            assertEquals(0, incidents.getFlags());
+            assertFalse(activity.isFinishing());
+        } finally {
+            // Release only the two sealed directories belonging to this synthetic install.
+            Path root = app.getFilesDir().toPath().toRealPath().resolve("plugins/objects")
+                .resolve(fixture.getInstallationId());
+            assertEquals(root, fixture.getDirectory().toPath().toRealPath());
+            for (Path directory : List.of(root, root.resolve("bin"))) {
+                assertEquals(directory, directory.toRealPath());
+                assertTrue(directory.toFile().setWritable(true, true));
+            }
+        }
     }
 
     @Test @Config(shadows = AppProcess.class)
@@ -451,6 +513,11 @@ public class BrowserAppsActivityHostTest {
             assertEquals(fontScale, activity.getResources().getConfiguration().fontScale, 0.01f);
             assertEquals(rtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR, reload.getLayoutDirection());
             visible(reload);
+            Rect navigation = visible(awaitAction(decor, width, height, app.getString(R.string.rc_back_to_control)));
+            Rect incidents = visible(awaitAction(decor, width, height, app.getString(R.string.browser_apps_incidents)));
+            assertTrue("Incidents shares the Back toolbar", incidents.top < navigation.bottom && incidents.bottom > navigation.top);
+            assertTrue("Incidents is at logical end", rtl ? incidents.right <= navigation.left : incidents.left >= navigation.right);
+            assertNull("Settings belongs to Control", action(decor, app.getString(R.string.rc_settings_title)));
             click(reload);
             View refreshedReload = await(decor, width, height, () -> {
                 View current = action(decor, app.getString(R.string.browser_apps_reload_list));
@@ -466,6 +533,7 @@ public class BrowserAppsActivityHostTest {
             WebView page = await(decor, width, height, () -> page(activity), "selected local WebView");
             assertEquals("https://" + store.read(ID).getOriginId() + "-control-app.invalid/", page.getUrl());
             assertNotNull(text(decor, TITLE));
+            assertNull("Incidents is a list action", action(decor, app.getString(R.string.browser_apps_incidents)));
             View back = awaitAction(decor, width, height, app.getString(R.string.browser_apps_back_to_list));
             Rect bounds = visible(back);
             Rect screen = visible(decor);
@@ -476,6 +544,7 @@ public class BrowserAppsActivityHostTest {
             assertNull("Viewer is detached on Back", page.getParent());
             assertNull(activity.findViewById(R.id.browser_app_viewer_page));
             assertFalse(activity.isFinishing());
+            visible(awaitAction(decor, width, height, app.getString(R.string.browser_apps_incidents)));
             View returnToControl = awaitAction(decor, width, height, app.getString(R.string.rc_back_to_control));
             visible(returnToControl);
             click(returnToControl);

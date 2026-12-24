@@ -16,6 +16,8 @@ import android.view.ViewGroup
 import android.view.ViewTreeObserver
 import android.webkit.WebView
 import android.widget.FrameLayout
+import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.window.OnBackInvokedCallback
 import android.window.OnBackInvokedDispatcher
 import androidx.annotation.StringRes
@@ -23,7 +25,6 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.children
 import dev.aicore.app.R
 import dev.aicore.app.phone.LocalApps
 import dev.aicore.app.phone.PersonalAppsRepository
@@ -41,14 +42,15 @@ import dev.aicore.app.phone.TermuxWorkspace
 import dev.aicore.app.phone.PhoneTheme
 import dev.aicore.app.phone.newIdleSerialWorker
 import dev.aicore.app.phone.phoneActionUnlocked
+import smallthingz.ui.components.NativeGroupLayout
 import smallthingz.ui.components.NativeDialogEdge
 import smallthingz.ui.components.NativePageTransition
 import smallthingz.ui.components.NativePermissionDialog
 import smallthingz.ui.components.NativeScreenTransition
 import smallthingz.ui.components.NativeThemeMode
 import smallthingz.ui.reverb.ReverbBrowserPanelSetting
-import smallthingz.ui.reverb.ReverbBrowserPanelSettings
-import smallthingz.ui.reverb.ReverbBrowserPanelSettingsAction
+import smallthingz.ui.reverb.ReverbBrowserPanelLayout
+import smallthingz.ui.reverb.ReverbBrowserPanelSettingRow
 import smallthingz.ui.reverb.ReverbTitledTopBarLayout
 import smallthingz.ui.text.view.ParagraphView
 import java.net.URI
@@ -67,7 +69,7 @@ class BrowserAppsActivity : Activity() {
     private var bootApprovalFailedRevision: String? = null
     private lateinit var style: PhoneStyle
     private lateinit var host: NativePageTransition.InputRoot
-    private var list: ReverbBrowserPanelSettings? = null
+    private var list: AppsPanel? = null
     private var selectedId: String? = null
     private var selectedRepositoryGeneration: String? = null
     private var repositoryViewerLease: String? = null
@@ -404,20 +406,63 @@ class BrowserAppsActivity : Activity() {
         }
     }
 
-    private fun newList(title: String = getString(R.string.browser_apps_title),
-        @StringRes backLabel: Int = R.string.rc_back_to_control) =
-        ReverbBrowserPanelSettings(this, style.reverbTheme, title, getString(backLabel),
-            getString(R.string.rc_settings_undo), getString(R.string.rc_settings_apply))
-        .apply {
-            onPanelAction = { if (it == ReverbBrowserPanelSettingsAction.BACK) toolbarBack() }
-            if (backLabel == R.string.rc_back_to_control) {
-                val bar = children.filterIsInstance<ReverbTitledTopBarLayout>().single()
-                val actions = bar.contentClipView.actionView as ViewGroup
-                actions.addView(style.toolbarIcon(BrowserSymbol.HISTORY.drawable, getString(R.string.browser_apps_incidents)) {
-                    openNative(this, Intent(this@BrowserAppsActivity, PluginIncidentsActivity::class.java))
-                })
-            }
+    private fun appsHeading(title: String) =
+        style.reverbTheme.paragraph(this, title, style.appearance.toolbars.centeredTitleRole).apply {
+            ViewCompat.setAccessibilityHeading(this, true)
         }
+
+    private fun appsToolbar(heading: ParagraphView, @StringRes backLabel: Int, action: View): ReverbTitledTopBarLayout {
+        val theme = style.reverbTheme
+        val back = style.toolbarIcon(BrowserSymbol.BACK.drawable, getString(backLabel), ::toolbarBack)
+        return ReverbTitledTopBarLayout(this, theme.density.density, theme.palette, back, heading, action,
+            style = style.appearance.toolbars).apply { contentClipView.measureCompactActionsNaturally = true }
+    }
+
+    /** Apps owns both toolbar slots. No draft actions or dependency on a settings panel's view hierarchy. */
+    private inner class AppsPanel(viewerTitle: String? = null) : ReverbBrowserPanelLayout(this@BrowserAppsActivity) {
+        private val content = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPaddingRelative(style.dp(16), style.dp(12), style.dp(16), style.dp(16))
+        }
+        private val owned = mutableListOf<ReverbBrowserPanelSettingRow>()
+
+        init {
+            val title = viewerTitle ?: getString(R.string.browser_apps_title)
+            val action = if (viewerTitle == null) {
+                style.toolbarIcon(BrowserSymbol.HISTORY.drawable, getString(R.string.browser_apps_incidents)) {
+                    openNative(this, Intent(context, PluginIncidentsActivity::class.java))
+                }
+            } else View(context).apply { visibility = View.GONE }
+            val back = if (viewerTitle == null) R.string.rc_back_to_control else R.string.browser_apps_back_to_list
+            ViewCompat.setAccessibilityPaneTitle(this, title)
+            background = style.background()
+            addView(appsToolbar(appsHeading(title), back, action), LinearLayout.LayoutParams(-1, -2))
+            addView(ScrollView(context).apply {
+                isFillViewport = true
+                isVerticalScrollBarEnabled = false
+                addView(content, FrameLayout.LayoutParams(-1, -2))
+            }, LinearLayout.LayoutParams(-1, 0, 1f))
+        }
+
+        fun createSetting(setting: ReverbBrowserPanelSetting, action: (String) -> Unit = {}) =
+            ReverbBrowserPanelSettingRow(context, style.reverbTheme, setting, action).also { owned.add(it) }
+
+        fun addGroup(@StringRes label: Int?, rows: List<ReverbBrowserPanelSettingRow>) {
+            if (rows.isEmpty()) return
+            if (label != null) content.addView(style.sectionLabel(label))
+            val group = style.settingsGroup()
+            rows.forEachIndexed { index, row ->
+                group.addRow(row.view, NativeGroupLayout.LayoutParams(-1, -2).apply { dividerTop = index > 0 })
+            }
+            content.addView(group, LinearLayout.LayoutParams(-1, -2))
+        }
+
+        override fun close() {
+            super.close()
+            owned.forEach { it.close() }
+            owned.clear()
+        }
+    }
 
     private fun showList(apps: List<BrowserAppSummary>, bootApprovals: List<LocalAppBootApproval>,
         native: List<PersonalAppsNativeSource>, installed: List<InstalledPlugin>, incomplete: Boolean) {
@@ -428,7 +473,7 @@ class BrowserAppsActivity : Activity() {
                 notice = listNotice)
             return
         }
-        val panel = newList()
+        val panel = AppsPanel()
         val browserRows = apps.map { app ->
             app.title to panel.createSetting(ReverbBrowserPanelSetting(app.title, icon = getDrawable(R.drawable.rc_browser_apps), actionId = app.id)) {
                 if (list === panel && resumed && hasWindowFocus() && phoneActionUnlocked()) openApp(app)
@@ -446,7 +491,7 @@ class BrowserAppsActivity : Activity() {
         val rows = (browserRows + installedRows).sortedBy { it.first.lowercase() }.map { it.second }
         val notice = listNotice?.let { listOf(listNoticeRow(panel, it)) }.orEmpty()
         val retry = if (incomplete) listOf(reloadRow(panel, R.string.browser_apps_unavailable)) else emptyList()
-        if (notice.isNotEmpty() || rows.isNotEmpty() || incomplete) panel.addGroup(null, notice + rows + retry)
+        panel.addGroup(null, notice + rows + retry)
         val nativeRows = native.map { source ->
             lateinit var trigger: View
             panel.createSetting(ReverbBrowserPanelSetting(source.metadata.name,
@@ -456,10 +501,10 @@ class BrowserAppsActivity : Activity() {
             }.also { trigger = it.view }
         }
         if (nativeRows.isNotEmpty()) {
-            panel.addGroup(getString(R.string.browser_apps_native_sources), nativeRows)
+            panel.addGroup(R.string.browser_apps_native_sources, nativeRows)
         }
         if (bootApprovals.isNotEmpty()) {
-            panel.addGroup(getString(R.string.browser_app_backend_boot_approvals), bootApprovals.map { approval ->
+            panel.addGroup(R.string.browser_app_backend_boot_approvals, bootApprovals.map { approval ->
                 val name = apps.firstOrNull { it.originId == approval.origin }?.title ?: approval.id
                 panel.createSetting(ReverbBrowserPanelSetting(
                     getString(R.string.browser_app_backend_boot_revoke, name), actionId = "revoke-boot-" + approval.origin,
@@ -498,12 +543,12 @@ class BrowserAppsActivity : Activity() {
         }
     }
 
-    private fun listNoticeRow(panel: ReverbBrowserPanelSettings, @StringRes notice: Int) =
+    private fun listNoticeRow(panel: AppsPanel, @StringRes notice: Int) =
         panel.createSetting(ReverbBrowserPanelSetting(getString(notice))).apply {
             view.accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
         }
 
-    private fun openNative(panel: ReverbBrowserPanelSettings, destination: Intent, id: String? = null) {
+    private fun openNative(panel: AppsPanel, destination: Intent, id: String? = null) {
         if (list !== panel || !resumed || !hasWindowFocus() || !appsAvailable() || !phoneActionUnlocked()) return
         // Leave the list in the launching task. Back from a detail screen returns here directly.
         try {
@@ -626,7 +671,7 @@ class BrowserAppsActivity : Activity() {
 
     private fun showListStatus(@StringRes text: Int, @StringRes detail: Int? = null,
         reload: Boolean = false, @StringRes notice: Int? = null) {
-        val panel = newList()
+        val panel = AppsPanel()
         val rows = mutableListOf(panel.createSetting(ReverbBrowserPanelSetting(getString(text), detail?.let(::getString))))
         if (notice != null) rows.add(0, listNoticeRow(panel, notice))
         if (reload) rows += reloadRow(panel)
@@ -634,7 +679,7 @@ class BrowserAppsActivity : Activity() {
         replaceList(panel)
     }
 
-    private fun reloadRow(panel: ReverbBrowserPanelSettings, @StringRes reason: Int? = null) =
+    private fun reloadRow(panel: AppsPanel, @StringRes reason: Int? = null) =
         panel.createSetting(ReverbBrowserPanelSetting(getString(R.string.browser_apps_reload_list), reason?.let(::getString),
             icon = getDrawable(BrowserSymbol.REFRESH.drawable), actionId = "reload")) {
             if (list === panel && resumed && hasWindowFocus() && phoneActionUnlocked()) {
@@ -643,7 +688,7 @@ class BrowserAppsActivity : Activity() {
             }
         }
 
-    private fun replaceList(panel: ReverbBrowserPanelSettings) {
+    private fun replaceList(panel: AppsPanel) {
         clearContent()
         list = panel
         host.addView(panel)
@@ -1004,7 +1049,7 @@ class BrowserAppsActivity : Activity() {
     }
 
     private fun showViewerStatus(title: String, @StringRes text: Int, retry: (() -> Unit)? = null) {
-        val panel = newList(title, R.string.browser_apps_back_to_list)
+        val panel = AppsPanel(title)
         val rows = mutableListOf(listNoticeRow(panel, text))
         if (retry != null) {
             rows += panel.createSetting(ReverbBrowserPanelSetting(getString(R.string.rc_browser_reload),
@@ -1017,17 +1062,11 @@ class BrowserAppsActivity : Activity() {
     }
 
     private fun viewer(title: String): Viewer {
-        val theme = style.reverbTheme
-        val backButton = style.toolbarIcon(BrowserSymbol.BACK.drawable, getString(R.string.browser_apps_back_to_list),
-            ::toolbarBack)
-        val heading = theme.paragraph(this, title, style.appearance.toolbars.centeredTitleRole).apply {
-            ViewCompat.setAccessibilityHeading(this, true)
-        }
         val pane = layoutInflater.inflate(R.layout.browser_app_viewer, host, false)
+        val heading = appsHeading(title)
         ViewCompat.setAccessibilityPaneTitle(pane, title)
         pane.findViewById<FrameLayout>(R.id.browser_app_viewer_header).addView(
-            ReverbTitledTopBarLayout(this, theme.density.density, theme.palette, backButton, heading,
-                View(this).apply { visibility = View.GONE }),
+            appsToolbar(heading, R.string.browser_apps_back_to_list, View(this).apply { visibility = View.GONE }),
         )
         host.addView(pane)
         updateViewerBack()

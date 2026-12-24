@@ -178,7 +178,7 @@ class PhoneActivity : Activity() {
     private lateinit var appPermissions: NativeMaterialButtonView
     private lateinit var manageScripts: NativeMaterialButtonView
     private lateinit var pullScripts: NativeMaterialButtonView
-    private val scriptManager by lazy { BrowserUserscripts(this) }
+    private val scriptManager by lazy { BrowserUserscripts(this, style, window.decorView) }
     private val browserChoices = linkedMapOf<NativeToggleRow, (BrowserContentSettings) -> Boolean>()
     private lateinit var requestSettingsSection: View
     private lateinit var providerGuide: PhoneTunnelProviderGuide

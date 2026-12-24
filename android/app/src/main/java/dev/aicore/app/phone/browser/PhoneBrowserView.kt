@@ -114,6 +114,7 @@ internal class PhoneBrowserView(
         val restoredPopupLineage: Boolean = false,
     ) {
         var page: WebView? = null
+        var reloadWhenVisible = false
         var webAuthenticationConfiguration: BrowserWebAuthenticationResult? = null
         val captureOutputs = mutableListOf<BrowserCaptureOutput>()
         val downloadProvenance = BrowserDownloadProvenance()
@@ -954,6 +955,7 @@ internal class PhoneBrowserView(
     }
 
     private fun destroyPage(tab: Tab) {
+        tab.reloadWhenVisible = false
         tab.pendingHistoryVisit = false
         retireCaptureOutputs(tab)
         retireFailure(tab, restoreRenderer = false)
@@ -1321,10 +1323,15 @@ internal class PhoneBrowserView(
 
     private fun syncPageLifecycle() {
         val visiblePage = page.takeIf { canPresentPage() }
-        if (visiblePage === resumedPage) return
-        pauseVisiblePage()
-        resumedPage = visiblePage
-        visiblePage?.onResume()
+        if (visiblePage !== resumedPage) {
+            pauseVisiblePage()
+            resumedPage = visiblePage
+            visiblePage?.onResume()
+        }
+        if (visiblePage != null && activeTab.reloadWhenVisible && activeTab.failure == null) {
+            activeTab.reloadWhenVisible = false
+            reload(explicitNavigation = false)
+        }
     }
 
     private fun pauseVisiblePage() {
@@ -1815,7 +1822,7 @@ internal class PhoneBrowserView(
         return true
     }
 
-    private val userscripts by lazy { BrowserUserscripts(context) }
+    private val userscripts by lazy { BrowserUserscripts(context, style, this) }
 
     internal fun refreshUserscripts() {
         invalidateSharedPage()
@@ -1824,9 +1831,21 @@ internal class PhoneBrowserView(
 
     internal fun refreshContentPreferences() {
         val next = readCommittedBrowserContentPreferences(context, preferences)
-        if (next == contentSettings) return
+        val previous = contentSettings
+        if (next == previous) return
         contentSettings = next
-        tabs.forEach { tab -> tab.page?.let(::applyContentSettings) }
+        // Main Settings can change policy with the browser hidden. Reload each affected
+        // document only when it is shown, never start a background navigation.
+        for (tab in tabs) {
+            val web = tab.page ?: continue
+            applyContentSettings(web)
+            val origin = tab.origin
+            val adPolicyChanged = previous.blockAds != next.blockAds && (origin == null || origin !in unblockedOrigins)
+            if (adPolicyChanged || previous.javaScript != next.javaScript ||
+                previous.disableThirdPartyCookies != next.disableThirdPartyCookies ||
+                previous.allowCookies != next.allowCookies) tab.reloadWhenVisible = true
+        }
+        syncPageLifecycle()
     }
 
     private fun replacePage(tab: Tab) {
@@ -2554,6 +2573,7 @@ internal class PhoneBrowserView(
     private fun startLoading(
         tab: Tab, url: String, explicitNavigation: Boolean = false, fromWebView: Boolean = false,
     ) {
+        tab.reloadWhenVisible = false
         val previous = tab.attachmentNavigation?.previousDocument ?: documentBeforeNavigation(tab)
         if (!fromWebView) {
             tab.externalNavigation.clear()

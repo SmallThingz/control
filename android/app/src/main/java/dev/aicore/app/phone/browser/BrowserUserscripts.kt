@@ -1,13 +1,16 @@
 package dev.aicore.app.phone.browser
 
-import android.app.AlertDialog
+import android.text.InputType
+import android.view.View
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import android.webkit.WebView
-import android.widget.EditText
 import android.widget.LinearLayout
-import android.widget.Toast
+import dev.aicore.app.phone.PhoneStyle
+import smallthingz.ui.components.NativeActionSheet
+import smallthingz.ui.components.NativeMaterialButtonView
+import smallthingz.ui.components.NativeToggleRow
 import androidx.webkit.JavaScriptReplyProxy
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
@@ -24,10 +27,9 @@ internal class ScriptRows(private val rows: JSONObject, private val save: (Strin
     fun request(a: JSONObject): JSONObject {
         val op = a.getString("op")
         val out = JSONObject()
-        val keys = rows.keys().asSequence().toList()
         val limit = 4 * 1024 * 1024
-        if (op == "usage") return out.put("entries", keys.size).put("maxEntries", JSONObject.NULL)
-            .put("bytes", keys.sumOf { rows.getJSONObject(it).getInt("bytes") }).put("maxBytes", limit)
+        if (op == "usage") return out.put("entries", rows.length()).put("maxEntries", JSONObject.NULL)
+            .put("bytes", rows.keys().asSequence().sumOf { rows.getJSONObject(it).getInt("bytes") }).put("maxBytes", limit)
         val area = a.getString("area")
         require(area in setOf("kv","files","indexedDB"))
         val bucket = a.optString("collection", "")
@@ -36,14 +38,18 @@ internal class ScriptRows(private val rows: JSONObject, private val save: (Strin
             val n = a.optInt("limit", 25).coerceAtMost(256)
             require(n > 0)
             val cursor = if (a.has("cursor")) JSONArray(a.getString("cursor")) else null
-            val list = keys.filter { k ->
+            val list = rows.keys().asSequence().filter { k ->
                 val parts = JSONArray(k)
                 parts.getString(0) == area && (bucket.isEmpty() || parts.getString(1) == bucket)
-            }.map { JSONObject(rows.getJSONObject(it).toString()).apply { remove("value") } }
+            }.map { rows.getJSONObject(it) }
             val order = compareBy<JSONObject>({ it.optString("collection", "") }, { it.getString("key") })
             val after = cursor?.let { JSONObject().put("collection", it.getString(0)).put("key", it.getString(1)) }
-            val found = list.filter { after == null || order.compare(it, after) > 0 }.sortedWith(order)
-            val items = found.take(n)
+            val found = list.filter { after == null || order.compare(it, after) > 0 }.sortedWith(order).take(n + 1).toList()
+            val items = found.take(n).map { row ->
+                JSONObject().apply {
+                    row.keys().forEach { key -> if (key != "value") put(key, row.get(key)) }
+                }
+            }
             val next = if (found.size > n) items.last().let {
                 JSONArray().put(it.optString("collection", "")).put(it.getString("key")).toString()
             } else JSONObject.NULL
@@ -73,7 +79,7 @@ internal class ScriptRows(private val rows: JSONObject, private val save: (Strin
     }
 }
 
-internal class BrowserUserscripts(private val context: Context) {
+internal class BrowserUserscripts(private val context: Context, private val style: PhoneStyle, private val anchor: View) {
     private val scripts = context.getSharedPreferences("browser-userscripts", Context.MODE_PRIVATE)
     private val data = context.getSharedPreferences("browser-userscript-data", Context.MODE_PRIVATE)
     private val runtime by lazy { context.assets.open("userscripts.js").bufferedReader().use { it.readText() } }
@@ -166,103 +172,217 @@ internal class BrowserUserscripts(private val context: Context) {
         }
     }
 
-    fun show(origin: String?, refresh: () -> Unit) {
-        if (!supported) return message("Update Android System WebView to use isolated userscripts.")
-        val items = entries().toList().sortedBy { it.second.optString("name") }
-        val labels = items.map { (id,s) -> (if (enabled(id,s)) "✓ " else "") + s.getString("name") + "  ·  " + s.getString("origin") }
-        val actions = if (origin == null) emptyList() else listOf("Add for current site")
-        AlertDialog.Builder(context).setTitle(R.string.control_userscripts)
-            .setItems((labels + actions + context.getString(R.string.control_pull_scripts)).toTypedArray()) { _, index ->
-            if (index == items.size + actions.size) return@setItems pull(refresh)
-            val row = items.getOrNull(index)
-            if (row != null && row.second.has("factory")) {
-                val active = enabled(row.first,row.second)
-                AlertDialog.Builder(context).setTitle(row.second.getString("name"))
-                    .setMessage(row.second.getJSONArray("origins").let { a -> List(a.length()) { a.getString(it) }.joinToString("\n") })
-                    .setPositiveButton(if (active) "Disable" else "Enable") { _,_ ->
-                        prefs.edit().putBoolean(row.first,!active).apply()
-                        refresh()
-                    }.setNegativeButton(android.R.string.cancel,null).show()
-                return@setItems
+    private var activeSheet: NativeActionSheet? = null
+    private var pulling = false
+    private var pullFinished: ((Result<Int>) -> Unit)? = null
+
+    private fun column() = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+
+    private fun sheet(
+        title: String,
+        content: (NativeActionSheet, LinearLayout) -> View,
+    ) {
+        if (!anchor.isAttachedToWindow) return
+        activeSheet?.dismiss()
+        pullFinished = null
+        lateinit var dialog: NativeActionSheet
+        dialog = style.informationalSheet(anchor, title) { dialog.dismiss() }
+        val body = column()
+        val footer = content(dialog, body)
+        dialog.setContentWithPinnedActions(body, footer, emptyList(), emptyList())
+        dialog.setTitle(title)
+        androidx.core.view.ViewCompat.setAccessibilityPaneTitle(dialog.contentView, title)
+        val listener = object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(view: View) = Unit
+            override fun onViewDetachedFromWindow(view: View) = dialog.dismiss()
+        }
+        dialog.setOnDismissListener {
+            anchor.removeOnAttachStateChangeListener(listener)
+            if (activeSheet === dialog) {
+                activeSheet = null
+                pullFinished = null
             }
-            val site = row?.second?.getString("origin") ?: origin
-            if (site == null || !site.startsWith("https://")) message("Open a verified HTTPS page first.")
-            else edit(row?.first ?: UUID.randomUUID().toString(),site,row?.second,refresh)
-        }.setNegativeButton(android.R.string.cancel,null).show()
+        }
+        activeSheet = dialog
+        anchor.addOnAttachStateChangeListener(listener)
+        try { dialog.show() } catch (_: android.view.WindowManager.BadTokenException) {
+            anchor.removeOnAttachStateChangeListener(listener)
+            activeSheet = null
+            dialog.dismiss()
+        }
+    }
+
+    private fun field(value: String? = null) = style.input().apply {
+        setSingleLine()
+        isSaveEnabled = false
+        importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO
+        imeOptions = android.view.inputmethod.EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING
+        filterTouchesWhenObscured = true
+        setText(value.orEmpty())
+    }
+
+    private fun toggle(label: String, detail: String, checked: Boolean, change: (Boolean) -> Unit): NativeToggleRow {
+        lateinit var row: NativeToggleRow
+        row = style.toggle(style.text(label), style.text(detail, secondary = true)) { next ->
+            style.bindToggle(row, next)
+            change(next)
+        }
+        style.bindToggle(row, checked)
+        return row
+    }
+
+    fun show(origin: String?, refresh: () -> Unit) {
+        sheet(context.getString(R.string.control_userscripts)) { dialog, body ->
+            if (!supported) {
+                body.addView(style.text("Update Android System WebView to run userscripts."))
+                return@sheet style.button(context.getString(android.R.string.ok)) { dialog.dismiss() }
+            }
+            val items = entries().toList().sortedBy { it.second.getString("name").lowercase() }
+            if (items.isEmpty()) body.addView(style.text("No userscripts installed", secondary = true))
+            for ((id, script) in items) {
+                val name = script.getString("name")
+                val site = script.getString("origin")
+                val synced = script.has("factory")
+                val sites = script.optJSONArray("origins")
+                val summary = when {
+                    site == "all-websites" -> "All websites"
+                    sites != null && sites.length() > 1 -> "${sites.length()} sites"
+                    else -> site
+                }
+                val row = LinearLayout(context).apply { gravity = android.view.Gravity.CENTER_VERTICAL }
+                val control = toggle(name, summary, enabled(id, script)) { checked ->
+                    if (synced) prefs.edit().putBoolean(id, checked).apply()
+                    else scripts.edit().putString(id, script.put("enabled", checked).toString()).apply()
+                    refresh()
+                }
+                row.addView(control, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+                row.addView(style.icon(R.drawable.rc_material_more_vert, "$name options") {
+                    if (synced) {
+                        sheet(name) { _, details ->
+                            val targets = sites ?: JSONArray().put(site)
+                            repeat(targets.length()) { i -> details.addView(style.text(targets.getString(i))) }
+                            style.button(context.getString(android.R.string.ok)) { show(origin, refresh) }
+                        }
+                    } else edit(id, site, script, refresh)
+                })
+                body.addView(row)
+            }
+            val pull = style.button("Pull from GitHub") { pull(refresh) }
+            if (origin?.startsWith("https://") == true) style.actionPair(pull, style.button("Add for this site", true) {
+                edit(UUID.randomUUID().toString(), origin, null, refresh)
+            }) else pull
+        }
     }
 
     fun pull(refresh: () -> Unit) {
-        val fields = LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-            val gap = (20*resources.displayMetrics.density).toInt()
-            setPadding(gap,0,gap,0)
-        }
-        fun field(label: String, key: String) = EditText(context).apply {
-            hint = label
-            setSingleLine()
-            setText(prefs.getString(key,null))
-            fields.addView(this)
-        }
-        val repo = field("owner/control-scripts","repo")
-        val token = field("Read token for private repos","token").apply {
-            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
-            importantForAutofill = android.view.View.IMPORTANT_FOR_AUTOFILL_NO
-        }
-        val include = android.widget.CheckBox(context).apply {
-            text = "I know what I’m doing. Import settings and stored data."
-            fields.addView(this)
-        }
-        val dataRepo = field("Data repo (blank for same)","dataRepo").apply { visibility = android.view.View.GONE }
-        include.setOnCheckedChangeListener { _, checked -> dataRepo.visibility = if (checked) android.view.View.VISIBLE else android.view.View.GONE }
-        AlertDialog.Builder(context).setTitle("Pull userscripts")
-            .setMessage("Only trust repositories you control. Scripts can read and change matching pages. Pull replaces synced scripts and overwrites matching imported keys.")
-            .setView(fields).setNegativeButton(android.R.string.cancel,null)
-            .setPositiveButton("Pull") { _,_ ->
+        sheet(context.getString(R.string.control_pull_scripts)) { dialog, body ->
+            val repo = field(prefs.getString("repo", null))
+            val token = field().apply {
+                inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+            }
+            val dataRepo = field(prefs.getString("dataRepo", null))
+            val destination = style.labeledInput("Data repo · blank for same", dataRepo).apply { visibility = View.GONE }
+            var include = false
+            val share = toggle("I know what I’m doing", "Import settings and overwrite matching stored data", false) {
+                include = it
+                destination.visibility = if (it) View.VISIBLE else View.GONE
+            }
+            body.addView(style.text("Only pull trusted code. It can read and change matching pages.", secondary = true))
+            body.addView(style.joinedInputs("owner/control-scripts" to repo, "Read token for private repos" to token))
+            body.addView(share)
+            body.addView(destination)
+            val status = style.text(secondary = true).apply {
+                accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+                visibility = View.GONE
+            }
+            body.addView(status)
+            lateinit var submit: NativeMaterialButtonView
+            fun bind(busy: Boolean) {
+                repo.isEnabled = !busy
+                token.isEnabled = !busy
+                dataRepo.isEnabled = !busy
+                style.bindToggle(share, include, !busy)
+                style.bindButton(submit, !busy, primary = true, label = if (busy) "Pulling…" else "Pull")
+            }
+            submit = style.button("Pull", true) {
+                if (pulling) return@button
                 val name = repo.text.toString().trim()
                 val secret = token.text.toString().trim()
-                val destination = if (include.isChecked) dataRepo.text.toString().trim().ifEmpty { name } else null
+                val source = if (include) dataRepo.text.toString().trim().ifEmpty { name } else null
+                token.setText("")
+                pulling = true
+                bind(true)
+                status.visibility = View.GONE
                 worker.execute {
-                    val result = runCatching { repository.sync(name,destination,secret) }
+                    val result = runCatching { repository.sync(name, source, secret) }
                     main.post {
-                        result.onSuccess { message("Pulled $it userscripts"); refresh() }
-                            .onFailure { message(it.message ?: "Could not pull scripts") }
+                        pulling = false
+                        if (anchor.isAttachedToWindow && result.isSuccess) refresh()
+                        pullFinished?.invoke(result)
                     }
                 }
-            }.show()
+            }
+            pullFinished = { result ->
+                if (activeSheet === dialog && dialog.isShowing) {
+                    result.onSuccess { dialog.dismiss() }.onFailure {
+                        bind(false)
+                        status.text = it.message ?: "Could not pull userscripts"
+                        status.visibility = View.VISIBLE
+                    }
+                }
+            }
+            bind(pulling)
+            style.actionPair(style.button(context.getString(android.R.string.cancel)) { dialog.dismiss() }, submit)
+        }
     }
 
     private fun edit(id: String, origin: String, old: JSONObject?, refresh: () -> Unit) {
-        val fields = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
-        val name = EditText(context).apply { hint="Name"; setSingleLine(); setText(old?.getString("name")); fields.addView(this) }
-        val code = EditText(context).apply {
-            hint="Paste JavaScript or a Control package (JSON)"
-            minLines=4; maxLines=10; setText(old?.getString("input")); fields.addView(this)
-        }
-        fun apply(value: JSONObject?) {
-            scripts.edit().apply { if (value == null) remove(id) else putString(id,value.toString()) }.apply()
-            if (value == null) worker.execute { data.edit().remove(id).commit() }
-            refresh()
-        }
-        val dialog = AlertDialog.Builder(context).setTitle(origin).setMessage("Only run trusted scripts. They can read and change this site. Saving reloads open browser tabs.")
-            .setView(fields).setPositiveButton("Save and enable",null).setNegativeButton(android.R.string.cancel,null)
-        if (old != null) dialog.setNeutralButton("Manage") { _,_ ->
-            val enabled = old.getBoolean("enabled")
-            AlertDialog.Builder(context).setTitle(old.getString("name"))
-                .setItems(arrayOf(if (enabled) "Disable" else "Enable","Delete script and data")) { _,index ->
-                    if (index==0) apply(old.put("enabled",!enabled))
-                    else AlertDialog.Builder(context).setMessage("Delete this script and its stored data?")
-                        .setPositiveButton("Delete") { _,_ -> apply(null) }.setNegativeButton(android.R.string.cancel,null).show()
-                }.show()
-        }
-        val editor = dialog.show()
-        editor.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-            val script = runCatching { parseScript(origin,name.text.toString(),code.text.toString()) }
-                .getOrElse { code.error="Use JavaScript or a matching single-site JS package."; return@setOnClickListener }
-            editor.dismiss()
-            apply(script)
+        sheet(origin) { dialog, body ->
+            val name = field(old?.getString("name"))
+            val code = field(old?.getString("input")).apply {
+                inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+                setSingleLine(false)
+                minLines = 4
+                maxLines = 10
+                isVerticalScrollBarEnabled = false
+                gravity = android.view.Gravity.TOP or android.view.Gravity.START
+            }
+            body.addView(style.text("Trusted scripts only. Saving reloads open tabs.", secondary = true))
+            body.addView(style.labeledInput("Name", name))
+            body.addView(style.labeledInput("JavaScript or Control package", code))
+            val error = style.text("Use JavaScript or a matching single-site package.", secondary = true).apply {
+                visibility = View.GONE
+                accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+            }
+            body.addView(error)
+            val save = style.button("Save and enable", true) {
+                val script = runCatching { parseScript(origin, name.text.toString(), code.text.toString()) }
+                    .getOrElse { error.visibility = View.VISIBLE; return@button }
+                scripts.edit().putString(id, script.toString()).apply()
+                dialog.dismiss()
+                refresh()
+            }
+            val cancel = style.button(context.getString(android.R.string.cancel)) { dialog.dismiss() }
+            if (old != null) {
+                val remove = style.button("Delete script and data", style.appearance.buttons.destructiveText) {
+                    val draft = JSONObject(old.toString()).put("name", name.text.toString()).put("input", code.text.toString())
+                    sheet("Delete userscript?") { confirmation, details ->
+                        details.addView(style.text("Remove ${old.getString("name")} and its stored data?"))
+                        style.actionPair(style.button(context.getString(android.R.string.cancel)) {
+                            edit(id, origin, draft, refresh)
+                        }, style.button("Delete", style.appearance.buttons.destructive) {
+                            scripts.edit().remove(id).apply()
+                            worker.execute { data.edit().remove(id).commit() }
+                            confirmation.dismiss()
+                            refresh()
+                        })
+                    }
+                }
+                body.addView(remove)
+            }
+            style.actionPair(cancel, save)
         }
     }
-    private fun message(value:String) = Toast.makeText(context,value,Toast.LENGTH_LONG).show()
     companion object { private val worker = Executors.newSingleThreadExecutor() }
 }
 
