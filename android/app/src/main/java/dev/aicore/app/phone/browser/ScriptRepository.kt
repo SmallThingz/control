@@ -29,33 +29,13 @@ internal class ScriptRepository(context: Context) {
     }.getOrDefault(false)
 
     fun sync(repo: String, dataRepo: String?, token: String): Int {
-        fun download(name: String, path: String): JSONObject {
-            require(name.matches(Regex("[-a-zA-Z0-9]+/[a-zA-Z0-9_.-]+")) && name.substringAfter('/') !in setOf(".", ".."))
-            val conn = URL("https://api.github.com/repos/$name/contents/$path").openConnection() as HttpURLConnection
-            try {
-                conn.instanceFollowRedirects = false
-                conn.connectTimeout = 15000
-                conn.readTimeout = 30000
-                conn.setRequestProperty("Accept", "application/vnd.github.raw+json")
-                if (token.isNotEmpty()) conn.setRequestProperty("Authorization", "Bearer $token")
-                check(conn.responseCode == 200) { "GitHub returned ${conn.responseCode} for $path" }
-                val stream = java.io.ByteArrayOutputStream()
-                conn.inputStream.use { input ->
-                    val buffer = ByteArray(8192)
-                    while (true) {
-                        val n = input.read(buffer)
-                        if (n < 0) break
-                        require(stream.size() + n <= 24 * 1024 * 1024)
-                        stream.write(buffer, 0, n)
-                    }
-                }
-                return JSONObject(stream.toString("UTF-8"))
-            } finally { conn.disconnect() }
-        }
-        val catalog = download(repo, "userscripts.json")
-        val data = dataRepo?.let { download(it, "data.json") }
+        val source = ScriptRemote.parse(repo)
+        val destination = dataRepo?.let { ScriptRemote.parse(it) }
+        val (catalog, data) = source.pull(destination, token)
         val previous = synchronized(lock) {
-            if (data == null && preferences.getString("repo", repo) == repo && file.baseFile.exists()) {
+            val previousRepo = preferences.getString("repo", null)
+            if (data == null && file.baseFile.exists() && previousRepo != null &&
+                runCatching { ScriptRemote.parse(previousRepo) == source }.getOrDefault(false)) {
                 JSONObject(String(file.readFully(), Charsets.UTF_8)).optJSONObject("data")?.optJSONObject("settings")
             } else null
         }
@@ -186,6 +166,92 @@ internal class ScriptRepository(context: Context) {
                     .put("factory",record.getString("factory"))
             }
             return result
+        }
+    }
+}
+
+/** Resolve one immutable revision per repository. No credentials in URLs, preferences or errors. */
+@ConsistentCopyVisibility
+internal data class ScriptRemote private constructor(private val host: String, private val project: String) {
+    private val base = when (host) {
+        "github.com" -> "https://api.github.com/repos/$project"
+        "gitlab.com" -> "https://gitlab.com/api/v4/projects/${project.replace("/", "%2F")}/repository"
+        else -> "https://codeberg.org/api/v1/repos/$project"
+    }
+
+    fun pull(data: ScriptRemote?, token: String,
+        open: (URL) -> HttpURLConnection = { it.openConnection() as HttpURLConnection }): Pair<JSONObject, JSONObject?> {
+        require(token.all { it in '!'..'~' }) { "Invalid access token." }
+        require(token.isEmpty() || data == null || host == data.host) {
+            "Use the same Git host for both repositories when supplying a token."
+        }
+        fun ScriptRemote.read(path: String, raw: Boolean): String {
+            val conn = open(URL(base + path))
+            try {
+                conn.instanceFollowRedirects = false
+                conn.useCaches = false
+                conn.connectTimeout = 15000
+                conn.readTimeout = 30000
+                if (raw && host == "github.com") conn.setRequestProperty("Accept", "application/vnd.github.raw+json")
+                if (token.isNotEmpty()) when (host) {
+                    "gitlab.com" -> conn.setRequestProperty("PRIVATE-TOKEN", token)
+                    "codeberg.org" -> conn.setRequestProperty("Authorization", "token $token")
+                    else -> conn.setRequestProperty("Authorization", "Bearer $token")
+                }
+                val status = conn.responseCode
+                check(status == 200) { "$host returned $status. Check the repository and read access." }
+                val limit = if (raw) 24 * 1024 * 1024 else 1024 * 1024
+                val bytes = java.io.ByteArrayOutputStream()
+                conn.inputStream.use { input ->
+                    val buffer = ByteArray(8192)
+                    while (true) {
+                        val n = input.read(buffer)
+                        if (n < 0) break
+                        require(bytes.size() + n <= limit) { "Repository response is too large." }
+                        bytes.write(buffer, 0, n)
+                    }
+                }
+                return bytes.toString("UTF-8")
+            } finally { conn.disconnect() }
+        }
+        fun ScriptRemote.head(): String {
+            val query = if (host == "codeberg.org") "limit=1&stat=false&verification=false&files=false" else "per_page=1"
+            val response = read("/commits?$query", raw = false)
+            val key = if (host == "gitlab.com") "id" else "sha"
+            val id = runCatching { JSONArray(response).getJSONObject(0).getString(key) }.getOrNull()
+            return requireNotNull(id?.takeIf { revision.matches(it) }) { "Cannot resolve the default branch on $host." }
+        }
+        fun ScriptRemote.file(name: String, commit: String): JSONObject {
+            val route = when (host) {
+                "github.com" -> "/contents/$name"
+                "gitlab.com" -> "/files/$name/raw"
+                else -> "/raw/$name"
+            }
+            val text = read("$route?ref=$commit", raw = true)
+            return runCatching { JSONObject(text) }.getOrElse { error("Invalid $name on $host.") }
+        }
+        val commit = head()
+        val scripts = file("userscripts.json", commit)
+        val settings = data?.file("data.json", if (data == this) commit else data.head())
+        return scripts to settings
+    }
+
+    companion object {
+        private val remote = Regex("""https://(github\.com|gitlab\.com|codeberg\.org)(?::443)?/([a-z0-9_.-]+(?:/[a-z0-9_.-]+)+)/?""",
+            RegexOption.IGNORE_CASE)
+        private val revision = Regex("[a-fA-F0-9]{40}(?:[a-fA-F0-9]{24})?")
+
+        fun parse(value: String): ScriptRemote {
+            val address = if ("://" in value) value else "https://github.com/$value"
+            val match = requireNotNull(remote.matchEntire(address)) {
+                "Use an HTTPS repository URL on GitHub, GitLab or Codeberg."
+            }
+            val host = match.groupValues[1].lowercase()
+            val project = match.groupValues[2].removeSuffix(".git")
+            val parts = project.split('/')
+            require(parts.none { it.isEmpty() || it == "." || it == ".." } &&
+                (host == "gitlab.com" || parts.size == 2)) { "Invalid repository path." }
+            return ScriptRemote(host, if (host == "github.com") project.lowercase() else project)
         }
     }
 }

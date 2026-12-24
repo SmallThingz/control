@@ -421,7 +421,7 @@
     <string name="control_extension">Control 擴充功能</string>
     <string name="control_userscripts">使用者指令碼</string>
     <string name="control_sync">同步</string>
-    <string name="control_pull_scripts">從 GitHub 取得使用者指令碼</string>
+    <string name="control_pull_scripts">取得使用者指令碼</string>
     <string name="browser_apps_incidents">事件記錄</string>
     <string name="browser_apps_on">開啟</string>
     <string name="browser_apps_off">關閉</string>

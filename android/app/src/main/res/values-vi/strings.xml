@@ -585,7 +585,7 @@
     <string name="control_extension">Tiện ích Control</string>
     <string name="control_userscripts">Tập lệnh người dùng</string>
     <string name="control_sync">Đồng bộ</string>
-    <string name="control_pull_scripts">Tải tập lệnh từ GitHub</string>
+    <string name="control_pull_scripts">Tải tập lệnh người dùng</string>
     <string name="browser_apps_incidents">Sự cố</string>
     <string name="browser_apps_on">Bật</string>
     <string name="browser_apps_off">Tắt</string>

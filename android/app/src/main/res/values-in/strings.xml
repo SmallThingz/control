@@ -585,7 +585,7 @@
     <string name="control_extension">Ekstensi Control</string>
     <string name="control_userscripts">Skrip pengguna</string>
     <string name="control_sync">Sinkronisasi</string>
-    <string name="control_pull_scripts">Ambil skrip dari GitHub</string>
+    <string name="control_pull_scripts">Ambil skrip pengguna</string>
     <string name="browser_apps_incidents">Insiden</string>
     <string name="browser_apps_on">Aktif</string>
     <string name="browser_apps_off">Nonaktif</string>

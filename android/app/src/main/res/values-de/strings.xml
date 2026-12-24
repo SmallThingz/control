@@ -587,7 +587,7 @@
     <string name="control_extension">Control-Erweiterung</string>
     <string name="control_userscripts">Benutzerskripte</string>
     <string name="control_sync">Synchronisierung</string>
-    <string name="control_pull_scripts">Benutzerskripte von GitHub laden</string>
+    <string name="control_pull_scripts">Benutzerskripte laden</string>
     <string name="browser_apps_incidents">Vorfälle</string>
     <string name="browser_apps_on">Ein</string>
     <string name="browser_apps_off">Aus</string>

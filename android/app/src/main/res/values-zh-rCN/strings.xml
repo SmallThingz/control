@@ -421,7 +421,7 @@
     <string name="control_extension">Control 扩展</string>
     <string name="control_userscripts">用户脚本</string>
     <string name="control_sync">同步</string>
-    <string name="control_pull_scripts">从 GitHub 拉取用户脚本</string>
+    <string name="control_pull_scripts">拉取用户脚本</string>
     <string name="browser_apps_incidents">事件记录</string>
     <string name="browser_apps_on">开启</string>
     <string name="browser_apps_off">关闭</string>

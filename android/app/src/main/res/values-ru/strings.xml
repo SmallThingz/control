@@ -131,7 +131,7 @@
     <string name="control_extension">Расширение Control</string>
     <string name="control_userscripts">Пользовательские скрипты</string>
     <string name="control_sync">Синхронизация</string>
-    <string name="control_pull_scripts">Загрузить скрипты с GitHub</string>
+    <string name="control_pull_scripts">Загрузить пользовательские скрипты</string>
     <string name="browser_apps_incidents">Инциденты</string>
     <string name="browser_apps_on">Вкл.</string>
     <string name="browser_apps_off">Выкл.</string>

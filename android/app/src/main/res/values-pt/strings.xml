@@ -119,7 +119,7 @@
     <string name="control_extension">Extensão do Control</string>
     <string name="control_userscripts">Scripts de utilizador</string>
     <string name="control_sync">Sincronização</string>
-    <string name="control_pull_scripts">Obter scripts do GitHub</string>
+    <string name="control_pull_scripts">Obter scripts de utilizador</string>
     <string name="browser_apps_incidents">Incidentes</string>
     <string name="browser_apps_on">Ativado</string>
     <string name="browser_apps_off">Desativado</string>

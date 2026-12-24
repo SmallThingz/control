@@ -119,7 +119,7 @@
     <string name="control_extension">Control uzantısı</string>
     <string name="control_userscripts">Kullanıcı betikleri</string>
     <string name="control_sync">Eşitleme</string>
-    <string name="control_pull_scripts">GitHub’dan betikleri al</string>
+    <string name="control_pull_scripts">Kullanıcı betiklerini al</string>
     <string name="browser_apps_incidents">Olaylar</string>
     <string name="browser_apps_on">Açık</string>
     <string name="browser_apps_off">Kapalı</string>

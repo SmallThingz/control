@@ -9,7 +9,9 @@ import android.webkit.WebView
 import android.widget.LinearLayout
 import dev.aicore.app.phone.PhoneStyle
 import smallthingz.ui.components.NativeActionSheet
+import smallthingz.ui.components.NativeButtonRecipe
 import smallthingz.ui.components.NativeMaterialButtonView
+import smallthingz.ui.components.NativeMergedActionLayout
 import smallthingz.ui.components.NativeToggleRow
 import androidx.webkit.JavaScriptReplyProxy
 import androidx.webkit.WebViewCompat
@@ -178,6 +180,25 @@ internal class BrowserUserscripts(private val context: Context, private val styl
 
     private fun column() = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
 
+    // Give the shared ripple, paint and pointer layer the same measured surface.
+    // Merged actions wrap vertically when a pair cannot fit the available width.
+    private fun button(
+        label: String,
+        recipe: NativeButtonRecipe = style.appearance.buttons.neutralText,
+        action: () -> Unit,
+    ): NativeMaterialButtonView {
+        val height = maxOf(56, recipe.surface.minimumHeightDp, recipe.minimumTouchTargetDp)
+        val full = recipe.copy(surface = recipe.surface.copy(minimumHeightDp = height),
+            minimumTouchTargetDp = height)
+        return NativeMaterialButtonView(context, full, style.textDensity, style.fontResolver, onClick = action).apply {
+            filterTouchesWhenObscured = true
+            style.bindButton(this, enabled = true, primary = true, label = label)
+        }
+    }
+
+    private fun actions(vararg buttons: NativeMaterialButtonView) =
+        NativeMergedActionLayout(context, buttons.toList(), style.colors, 14f, true)
+
     private fun sheet(
         title: String,
         content: (NativeActionSheet, LinearLayout) -> View,
@@ -188,7 +209,8 @@ internal class BrowserUserscripts(private val context: Context, private val styl
         lateinit var dialog: NativeActionSheet
         dialog = style.informationalSheet(anchor, title) { dialog.dismiss() }
         val body = column()
-        val footer = content(dialog, body)
+        val choices = content(dialog, body)
+        val footer = if (choices is NativeMaterialButtonView) actions(choices) else choices
         dialog.setContentWithPinnedActions(body, footer, emptyList(), emptyList())
         dialog.setTitle(title)
         androidx.core.view.ViewCompat.setAccessibilityPaneTitle(dialog.contentView, title)
@@ -235,7 +257,7 @@ internal class BrowserUserscripts(private val context: Context, private val styl
         sheet(context.getString(R.string.control_userscripts)) { dialog, body ->
             if (!supported) {
                 body.addView(style.text("Update Android System WebView to run userscripts."))
-                return@sheet style.button(context.getString(android.R.string.ok)) { dialog.dismiss() }
+                return@sheet button(context.getString(android.R.string.ok)) { dialog.dismiss() }
             }
             val items = entries().toList().sortedBy { it.second.getString("name").lowercase() }
             if (items.isEmpty()) body.addView(style.text("No userscripts installed", secondary = true))
@@ -256,41 +278,53 @@ internal class BrowserUserscripts(private val context: Context, private val styl
                     refresh()
                 }
                 row.addView(control, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-                row.addView(style.icon(R.drawable.rc_material_more_vert, "$name options") {
+                val options = button("", style.appearance.buttons.largeRaisedIcon) {
                     if (synced) {
                         sheet(name) { _, details ->
                             val targets = sites ?: JSONArray().put(site)
                             repeat(targets.length()) { i -> details.addView(style.text(targets.getString(i))) }
-                            style.button(context.getString(android.R.string.ok)) { show(origin, refresh) }
+                            button(context.getString(android.R.string.ok)) { show(origin, refresh) }
                         }
                     } else edit(id, site, script, refresh)
-                })
+                }.apply {
+                    contentDescription = "$name options"
+                    tooltipText = contentDescription
+                    setLeadingIcon(context.getDrawable(R.drawable.rc_material_more_vert)?.mutate())
+                }
+                row.addView(options, LinearLayout.LayoutParams(style.dp(56), LinearLayout.LayoutParams.MATCH_PARENT))
                 body.addView(row)
             }
-            val pull = style.button("Pull from GitHub") { pull(refresh) }
-            if (origin?.startsWith("https://") == true) style.actionPair(pull, style.button("Add for this site", true) {
+            val pull = button("Git sync") { pull(refresh) }
+            if (origin?.startsWith("https://") == true) actions(pull, button("Add for site", style.appearance.buttons.filled) {
                 edit(UUID.randomUUID().toString(), origin, null, refresh)
             }) else pull
         }
     }
 
+    private fun repositoryField(key: String) = field().apply {
+        inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+        textDirection = View.TEXT_DIRECTION_LTR
+        val saved = prefs.getString(key, null).orEmpty()
+        setText(if (saved.matches(Regex("[-a-zA-Z0-9]+/[a-zA-Z0-9_.-]+"))) "https://github.com/$saved" else saved)
+        setSelection(0)
+    }
+
     fun pull(refresh: () -> Unit) {
-        sheet(context.getString(R.string.control_pull_scripts)) { dialog, body ->
-            val repo = field(prefs.getString("repo", null))
+        sheet("Sync userscripts") { dialog, body ->
+            val repo = repositoryField("repo")
             val token = field().apply {
                 inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
             }
-            val dataRepo = field(prefs.getString("dataRepo", null))
-            val destination = style.labeledInput("Data repo · blank for same", dataRepo).apply { visibility = View.GONE }
+            val dataRepo = repositoryField("dataRepo")
             var include = false
-            val share = toggle("I know what I’m doing", "Import settings and overwrite matching stored data", false) {
+            val share = toggle("I know what I’m doing", "Import settings and overwrite matching data", false) {
                 include = it
-                destination.visibility = if (it) View.VISIBLE else View.GONE
+                dataRepo.isEnabled = it && !pulling
             }
-            body.addView(style.text("Only pull trusted code. It can read and change matching pages.", secondary = true))
-            body.addView(style.joinedInputs("owner/control-scripts" to repo, "Read token for private repos" to token))
+            body.addView(style.text("Pull trusted scripts from GitHub, GitLab or Codeberg.", secondary = true))
+            body.addView(style.joinedInputs("Git repository URL" to repo, "Access token (optional)" to token))
             body.addView(share)
-            body.addView(destination)
+            body.addView(style.labeledInput("Data URL (blank for same repo)", dataRepo))
             val status = style.text(secondary = true).apply {
                 accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
                 visibility = View.GONE
@@ -300,13 +334,19 @@ internal class BrowserUserscripts(private val context: Context, private val styl
             fun bind(busy: Boolean) {
                 repo.isEnabled = !busy
                 token.isEnabled = !busy
-                dataRepo.isEnabled = !busy
+                dataRepo.isEnabled = include && !busy
                 style.bindToggle(share, include, !busy)
                 style.bindButton(submit, !busy, primary = true, label = if (busy) "Pulling…" else "Pull")
             }
-            submit = style.button("Pull", true) {
+            submit = button("Pull", style.appearance.buttons.filled) {
                 if (pulling) return@button
                 val name = repo.text.toString().trim()
+                if (name.isEmpty()) {
+                    status.text = "Enter a Git repository URL."
+                    status.visibility = View.VISIBLE
+                    repo.requestFocus()
+                    return@button
+                }
                 val secret = token.text.toString().trim()
                 val source = if (include) dataRepo.text.toString().trim().ifEmpty { name } else null
                 token.setText("")
@@ -332,7 +372,7 @@ internal class BrowserUserscripts(private val context: Context, private val styl
                 }
             }
             bind(pulling)
-            style.actionPair(style.button(context.getString(android.R.string.cancel)) { dialog.dismiss() }, submit)
+            actions(button(context.getString(android.R.string.cancel)) { dialog.dismiss() }, submit)
         }
     }
 
@@ -355,22 +395,22 @@ internal class BrowserUserscripts(private val context: Context, private val styl
                 accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
             }
             body.addView(error)
-            val save = style.button("Save and enable", true) {
+            val save = button("Save and enable", style.appearance.buttons.filled) {
                 val script = runCatching { parseScript(origin, name.text.toString(), code.text.toString()) }
                     .getOrElse { error.visibility = View.VISIBLE; return@button }
                 scripts.edit().putString(id, script.toString()).apply()
                 dialog.dismiss()
                 refresh()
             }
-            val cancel = style.button(context.getString(android.R.string.cancel)) { dialog.dismiss() }
+            val cancel = button(context.getString(android.R.string.cancel)) { dialog.dismiss() }
             if (old != null) {
-                val remove = style.button("Delete script and data", style.appearance.buttons.destructiveText) {
+                val remove = button("Delete script and data", style.appearance.buttons.destructiveText) {
                     val draft = JSONObject(old.toString()).put("name", name.text.toString()).put("input", code.text.toString())
                     sheet("Delete userscript?") { confirmation, details ->
                         details.addView(style.text("Remove ${old.getString("name")} and its stored data?"))
-                        style.actionPair(style.button(context.getString(android.R.string.cancel)) {
+                        actions(button(context.getString(android.R.string.cancel)) {
                             edit(id, origin, draft, refresh)
-                        }, style.button("Delete", style.appearance.buttons.destructive) {
+                        }, button("Delete", style.appearance.buttons.destructive) {
                             scripts.edit().remove(id).apply()
                             worker.execute { data.edit().remove(id).commit() }
                             confirmation.dismiss()
@@ -378,9 +418,9 @@ internal class BrowserUserscripts(private val context: Context, private val styl
                         })
                     }
                 }
-                body.addView(remove)
+                body.addView(actions(remove))
             }
-            style.actionPair(cancel, save)
+            actions(cancel, save)
         }
     }
     companion object { private val worker = Executors.newSingleThreadExecutor() }

@@ -119,7 +119,7 @@
     <string name="control_extension">افزونهٔ Control</string>
     <string name="control_userscripts">اسکریپت‌های کاربر</string>
     <string name="control_sync">همگام‌سازی</string>
-    <string name="control_pull_scripts">دریافت اسکریپت‌ها از GitHub</string>
+    <string name="control_pull_scripts">دریافت اسکریپت‌های کاربر</string>
     <string name="browser_apps_incidents">رخدادها</string>
     <string name="browser_apps_on">روشن</string>
     <string name="browser_apps_off">خاموش</string>

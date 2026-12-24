@@ -430,7 +430,7 @@
     <string name="control_extension">Control extension</string>
     <string name="control_userscripts">Userscripts</string>
     <string name="control_sync">Sync</string>
-    <string name="control_pull_scripts">Pull userscripts from GitHub</string>
+    <string name="control_pull_scripts">Pull userscripts</string>
     <string name="browser_apps_incidents">Incidents</string>
     <string name="browser_apps_on">On</string>
     <string name="browser_apps_off">Off</string>

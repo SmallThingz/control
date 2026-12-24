@@ -119,7 +119,7 @@
     <string name="control_extension">Control एक्सटेंशन</string>
     <string name="control_userscripts">यूज़रस्क्रिप्ट</string>
     <string name="control_sync">सिंक</string>
-    <string name="control_pull_scripts">GitHub से यूज़रस्क्रिप्ट लाएँ</string>
+    <string name="control_pull_scripts">यूज़रस्क्रिप्ट लाएँ</string>
     <string name="browser_apps_incidents">घटनाएँ</string>
     <string name="browser_apps_on">चालू</string>
     <string name="browser_apps_off">बंद</string>

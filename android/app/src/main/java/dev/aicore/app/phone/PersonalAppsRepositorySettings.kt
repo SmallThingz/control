@@ -12,6 +12,15 @@ import smallthingz.ui.common.CredentialFieldState
 import smallthingz.ui.common.CredentialKeyboard
 import smallthingz.ui.components.NativeActionSheet
 
+import smallthingz.ui.reverb.ReverbBrowserPanelSetting
+import smallthingz.ui.reverb.ReverbBrowserPanelSettingRow
+
+internal fun Context.settingsAction(style: PhoneStyle, label: Int, icon: Int, action: () -> Unit) =
+    ReverbBrowserPanelSettingRow(this, style.reverbTheme,
+        ReverbBrowserPanelSetting(getString(label), icon = getDrawable(icon), actionId = resources.getResourceEntryName(label))) {
+        action()
+    }
+
 /** A small settings sheet around the user's existing Git installation and account. */
 internal class PersonalAppsRepositorySettings(
     private val context: Context,
@@ -24,10 +33,12 @@ internal class PersonalAppsRepositorySettings(
     private var sheet: NativeActionSheet? = null
     private var refreshSheet: (() -> Unit)? = null
     private val repository = PersonalAppsRepository(context)
-    val view = style.button(context.getString(R.string.apps_repository_title)) { show() }
+    private val row = context.settingsAction(style, R.string.apps_repository_title, R.drawable.rc_material_language) { show() }
+
+    val view get() = row.view
 
     fun bind() {
-        style.bindButton(view, available())
+        view.isEnabled = available()
         refreshSheet?.invoke()
     }
 
@@ -186,7 +197,7 @@ internal class PersonalAppsRepositorySettings(
         try { dialog.show() } catch (_: android.view.WindowManager.BadTokenException) { dialog.dismiss() }
     }
 
-    override fun close() { sheet?.dismiss(); sheet = null }
+    override fun close() { sheet?.dismiss(); sheet = null; row.close() }
 }
 
 private fun repositoryFailureMessage(error: Throwable): Int = when ((error as? PersonalAppsFailure)?.reason) {

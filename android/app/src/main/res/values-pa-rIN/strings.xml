@@ -587,7 +587,7 @@
     <string name="control_extension">Control ਐਕਸਟੈਂਸ਼ਨ</string>
     <string name="control_userscripts">ਵਰਤੋਂਕਾਰ ਸਕ੍ਰਿਪਟਾਂ</string>
     <string name="control_sync">ਸਿੰਕ</string>
-    <string name="control_pull_scripts">GitHub ਤੋਂ ਸਕ੍ਰਿਪਟਾਂ ਲਿਆਓ</string>
+    <string name="control_pull_scripts">ਵਰਤੋਂਕਾਰ ਸਕ੍ਰਿਪਟਾਂ ਲਿਆਓ</string>
     <string name="browser_apps_incidents">ਘਟਨਾਵਾਂ</string>
     <string name="browser_apps_on">ਚਾਲੂ</string>
     <string name="browser_apps_off">ਬੰਦ</string>

@@ -421,7 +421,7 @@
     <string name="control_extension">Control 拡張機能</string>
     <string name="control_userscripts">ユーザースクリプト</string>
     <string name="control_sync">同期</string>
-    <string name="control_pull_scripts">GitHub からスクリプトを取得</string>
+    <string name="control_pull_scripts">ユーザースクリプトを取得</string>
     <string name="browser_apps_incidents">インシデント</string>
     <string name="browser_apps_on">オン</string>
     <string name="browser_apps_off">オフ</string>

@@ -421,7 +421,7 @@
     <string name="control_extension">Control 확장 프로그램</string>
     <string name="control_userscripts">사용자 스크립트</string>
     <string name="control_sync">동기화</string>
-    <string name="control_pull_scripts">GitHub에서 스크립트 가져오기</string>
+    <string name="control_pull_scripts">사용자 스크립트 가져오기</string>
     <string name="browser_apps_incidents">문제 기록</string>
     <string name="browser_apps_on">켜짐</string>
     <string name="browser_apps_off">꺼짐</string>

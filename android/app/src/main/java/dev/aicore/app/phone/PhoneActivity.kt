@@ -57,6 +57,8 @@ import smallthingz.ui.reverb.ReverbDesign
 import smallthingz.ui.reverb.ReverbEnvironment
 import smallthingz.ui.reverb.ReverbHeaderAction
 import smallthingz.ui.reverb.ReverbConfirmationSheet
+import smallthingz.ui.reverb.ReverbBrowserPanelSettingRow
+import smallthingz.ui.reverb.ReverbTitledTopBarLayout
 import smallthingz.ui.reverb.ReverbSettingsTopBar
 import smallthingz.ui.reverb.ReverbTheme
 import smallthingz.ui.reverb.onboarding.OnboardingFooterPresentation
@@ -152,6 +154,17 @@ class PhoneActivity : Activity() {
     private lateinit var productHeader: PhoneHomeHeader
     private lateinit var providerHeader: View
     private var integrationsOpenedWithAccessibilityFocus = false
+    private enum class SettingsPage(val title: Int, val icon: Int) {
+        BROWSER(R.string.rc_open_browser, R.drawable.rc_browser),
+        APPS(R.string.browser_apps_title, R.drawable.rc_browser_apps),
+        SYNC(R.string.control_sync, R.drawable.rc_material_refresh),
+    }
+    private var settingsPage: SettingsPage? = null
+    private var settingsScrollY = 0
+    private lateinit var settingsHeaderHost: FrameLayout
+    private val pageHeaders = linkedMapOf<SettingsPage, View>()
+    private val pageBodies = linkedMapOf<SettingsPage, View>()
+    private val pageLinks = linkedMapOf<SettingsPage, ReverbBrowserPanelSettingRow>()
     private lateinit var settingsHeader: ReverbSettingsTopBar
     private lateinit var headerTheme: ReverbTheme
     private lateinit var settingsPanel: View
@@ -175,9 +188,9 @@ class PhoneActivity : Activity() {
     private var returningFromApps = false
     private lateinit var localAppsChoice: NativeToggleRow
     private lateinit var appsRepositorySettings: PersonalAppsRepositorySettings
-    private lateinit var appPermissions: NativeMaterialButtonView
-    private lateinit var manageScripts: NativeMaterialButtonView
-    private lateinit var pullScripts: NativeMaterialButtonView
+    private lateinit var appPermissions: ReverbBrowserPanelSettingRow
+    private lateinit var manageScripts: ReverbBrowserPanelSettingRow
+    private lateinit var pullScripts: ReverbBrowserPanelSettingRow
     private val scriptManager by lazy { BrowserUserscripts(this, style, window.decorView) }
     private val browserChoices = linkedMapOf<NativeToggleRow, (BrowserContentSettings) -> Boolean>()
     private lateinit var requestSettingsSection: View
@@ -314,6 +327,9 @@ class PhoneActivity : Activity() {
             !onboardingPreferences.getBoolean(ONBOARDING_COMPLETE, false) -> Screen.ONBOARDING
             else -> Screen.HOME
         }
+        if (screen == Screen.SETTINGS && !firstConnectionSetup) {
+            settingsPage = SettingsPage.entries.firstOrNull { it.name == savedInstanceState?.getString(SETTINGS_PAGE) }
+        }
         integrationsOpenedWithAccessibilityFocus = screen == Screen.INTEGRATIONS &&
             savedInstanceState?.getBoolean(INTEGRATIONS_ACCESSIBILITY_RETURN) == true
         val savedTermuxPermissionNotice = savedInstanceState?.getString(TERMUX_PERMISSION_NOTICE)
@@ -410,6 +426,7 @@ class PhoneActivity : Activity() {
         providerHeader = integrations
         if (!rebinding) {
             settingsHeader = ReverbSettingsTopBar(this, headerTheme)
+            settingsHeaderHost = FrameLayout(this).apply { addView(settingsHeader, -1, -2) }
             controlsScroll = ReverbBrowserChromeControlsScroll(this, headerTheme)
             commandTranscript = PhoneCommandTranscriptView(this, style)
             commandTranscript.view.visibility = View.GONE
@@ -417,7 +434,7 @@ class PhoneActivity : Activity() {
                 ::openBatteryOptimizationPermission, ::finishOnboarding, ::openSharedFilesPermission)
             startButton = button(getString(R.string.rc_home_start), true, ::toggleSession)
             val headers = column().apply { addView(productHeader); addView(providerHeader) }
-            screenFrame = ReverbControlScreenFrame(this, headerTheme, headers, settingsHeader,
+            screenFrame = ReverbControlScreenFrame(this, headerTheme, headers, settingsHeaderHost,
                 controlsScroll, commandTranscript.view, onboarding, startButton)
             screenFrame.primaryActionDock.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
                 if (screen == Screen.HOME) tabUndoNotice?.updateBottomObstruction(tabUndoObstruction())
@@ -516,6 +533,7 @@ class PhoneActivity : Activity() {
             feedback = { showFeedback(it) })
         accessSettingsSection = buildAccessSettings(theme)
         settings.addView(accessSettingsSection)
+        pageBodies.values.forEach { panel.addView(it) }
         settings.addView(provider)
         buildRequestSettings(settings)
         val advanced = column().also { normalSettingsSections = it; settings.addView(it) }
@@ -558,6 +576,7 @@ class PhoneActivity : Activity() {
         outState.putBundle("command_transcript", commandTranscript.save())
         outState.putStringArrayList(SELECTED_TARGETS, ArrayList(allowed))
         outState.putInt(SELECTED_SHIZUKU_UID, selectedShizukuUid ?: -1)
+        outState.putString(SETTINGS_PAGE, settingsPage?.name)
         outState.putBoolean(SETTINGS_OPEN, screen == Screen.SETTINGS)
         outState.putBoolean(INTEGRATIONS_OPEN, screen == Screen.INTEGRATIONS)
         if (screen == Screen.INTEGRATIONS) {
@@ -621,6 +640,10 @@ class PhoneActivity : Activity() {
             return true
         }
         if (screen == Screen.SETTINGS) {
+            if (settingsPage != null) {
+                openSettingsPage(null)
+                return true
+            }
             return leaveSettings(if (firstConnectionSetup) Screen.ONBOARDING else Screen.HOME)
         }
         else if (browser?.goBack() != true) showScreen(Screen.HOME)
@@ -690,6 +713,7 @@ class PhoneActivity : Activity() {
         return when (screen) {
             Screen.INTEGRATIONS -> PhoneBackTarget(content, screen)
             Screen.SETTINGS -> {
+                settingsPage?.let { return PhoneBackTarget(content, it, pageBodies[it]) }
                 val destination = if (firstConnectionSetup) Screen.ONBOARDING else Screen.HOME
                 val key = SettingsBackKey(destination, savingTunnelConfig, hasSettingsDraft(), settingsBackRevision)
                 val preview = when {
@@ -788,6 +812,7 @@ class PhoneActivity : Activity() {
             cancelControllerStart()
             if (screen == Screen.INTEGRATIONS) providerSettings.leaveSettings()
             if (screen == Screen.SETTINGS) {
+                settingsPage = null
                 if (firstConnectionSetup && next == Screen.HOME) {
                     onboardingPreferences.edit().putBoolean(ONBOARDING_COMPLETE, true).apply()
                 }
@@ -1207,15 +1232,55 @@ class PhoneActivity : Activity() {
     private fun accessActionAvailable() = foreground && hasWindowFocus() && settingsInputsAvailable() &&
         !firstConnectionSetup && phoneActionUnlocked()
 
+    private fun openSettingsPage(next: SettingsPage?) {
+        if (screen != Screen.SETTINGS || firstConnectionSetup || next == settingsPage) return
+        val previous = settingsPage
+        if (next != null) settingsScrollY = controlsScroll.scrollY
+        retireRouteBack()
+        dismissFeedback()
+        dismissTunnelKeyboard()
+        hideTunnelCredentials()
+        hideClientToken()
+        settingsHeader.clearPendingCue()
+        settingsPage = next
+        render()
+        controlsScroll.post {
+            if (screen == Screen.SETTINGS && settingsPage == next) {
+                controlsScroll.scrollTo(0, if (next == null) settingsScrollY else 0)
+                if (next == null && previous != null && !controlsScroll.isInTouchMode) pageLinks[previous]?.view?.requestFocus()
+            }
+        }
+    }
+
+    private fun closeAccessSettings() {
+        appsRepositorySettings.close()
+        pageLinks.values.forEach { it.close() }
+        manageScripts.close()
+        appPermissions.close()
+        pullScripts.close()
+    }
+
     private fun buildAccessSettings(theme: View): View {
         val content = column()
         content.addView(theme)
-        fun section(label: Int, vararg rows: View) {
-            val group = style.settingsGroup()
-            rows.forEachIndexed { index, view ->
-                group.addRow(view, NativeGroupLayout.LayoutParams(-1, -2).apply { dividerTop = index > 0 })
+        pageHeaders.values.forEach { settingsHeaderHost.removeView(it) }
+        for (page in SettingsPage.entries) {
+            val title = style.reverbTheme.paragraph(this, getString(page.title),
+                style.appearance.toolbars.centeredTitleRole).apply { isAccessibilityHeading = true }
+            val back = style.toolbarIcon(R.drawable.rc_back, getString(R.string.rc_settings_title)) { backWithinRc() }
+            val header = ReverbTitledTopBarLayout(this, style.textDensity.density, style.reverbTheme.palette,
+                back, title, View(this).apply { visibility = View.INVISIBLE })
+            pageHeaders[page] = header
+            settingsHeaderHost.addView(header, -1, -2)
+            pageLinks[page] = settingsAction(style, page.title, page.icon) {
+                if (accessActionAvailable()) openSettingsPage(page)
             }
-            content.addView(screenSections.integrations(getString(label), group))
+        }
+        content.addView(screenSections.targets(pageLinks.values.map { it.view }))
+        fun section(page: SettingsPage, vararg rows: View) {
+            pageBodies[page] = screenSections.targets(rows.toList()).apply {
+                accessibilityPaneTitle = getString(page.title)
+            }
         }
         browserChoices.clear()
         fun preference(label: Int, read: (BrowserContentSettings) -> Boolean,
@@ -1232,29 +1297,29 @@ class PhoneActivity : Activity() {
             browserChoices[row] = read
             return row
         }
-        section(R.string.rc_open_browser,
-            preference(R.string.browser_block_ads, { it.blockAds }) { copy(blockAds = it) },
-            preference(R.string.browser_automatic_popups, { it.blockPopups }) { copy(blockPopups = it) },
-            preference(R.string.browser_third_party_cookies, { it.disableThirdPartyCookies }) { copy(disableThirdPartyCookies = it) },
-            preference(R.string.browser_javascript, { it.javaScript }) { copy(javaScript = it) })
         fun refreshScripts() {
             if (!isDestroyed && !isFinishing) browser?.refreshUserscripts()
         }
-        manageScripts = style.button(getString(R.string.control_userscripts)) {
+        manageScripts = settingsAction(style, R.string.control_userscripts, R.drawable.rc_material_language) {
             if (accessActionAvailable() && !ControlExports.browserBusy) scriptManager.show(null, ::refreshScripts)
         }
-        section(R.string.control_extension, manageScripts)
-        appPermissions = style.button(getString(R.string.browser_permissions)) {
+        section(SettingsPage.BROWSER,
+            preference(R.string.browser_block_ads, { it.blockAds }) { copy(blockAds = it) },
+            preference(R.string.browser_automatic_popups, { it.blockPopups }) { copy(blockPopups = it) },
+            preference(R.string.browser_third_party_cookies, { it.disableThirdPartyCookies }) { copy(disableThirdPartyCookies = it) },
+            preference(R.string.browser_javascript, { it.javaScript }) { copy(javaScript = it) },
+            manageScripts.view)
+        appPermissions = settingsAction(style, R.string.browser_permissions, R.drawable.rc_material_lock) {
             if (accessActionAvailable() && LocalApps.isEnabled(this)) {
                 openPermissionSettings(Intent(this, PermissionsActivity::class.java)
                     .putExtra(Intent.EXTRA_TITLE, getString(R.string.browser_permissions)))
             }
         }
-        section(R.string.browser_apps_title, localAppsChoice, appPermissions)
-        pullScripts = style.button(getString(R.string.control_pull_scripts)) {
+        section(SettingsPage.APPS, localAppsChoice, appPermissions.view)
+        pullScripts = settingsAction(style, R.string.control_pull_scripts, R.drawable.rc_material_file_download) {
             if (accessActionAvailable() && !ControlExports.browserBusy) scriptManager.pull(::refreshScripts)
         }
-        section(R.string.control_sync, appsRepositorySettings.view, pullScripts)
+        section(SettingsPage.SYNC, appsRepositorySettings.view, pullScripts.view)
         return content
     }
 
@@ -2144,7 +2209,7 @@ class PhoneActivity : Activity() {
             tunnelProviderChoice.close()
             cloudflareModeChoice.close()
             quickConnection.close()
-            appsRepositorySettings.close()
+            closeAccessSettings()
             chatGptFields.close()
             namedDetails.fields.close()
             localFields.close()
@@ -2450,7 +2515,10 @@ class PhoneActivity : Activity() {
         productHeader.visibility = visible(inHome)
         providerHeader.visibility = visible(inIntegrations)
         providerSettings.view.visibility = visible(inIntegrations)
-        settingsHeader.visibility = visible(inSettings)
+        settingsHeaderHost.visibility = visible(inSettings)
+        settingsHeader.visibility = visible(inSettings && settingsPage == null)
+        pageHeaders.forEach { (page, view) -> view.visibility = visible(inSettings && settingsPage == page) }
+        pageBodies.forEach { (page, view) -> view.visibility = visible(inSettings && settingsPage == page) }
         if (inHome) {
             productHeader.showApps(LocalApps.isEnabled(this))
             productHeader.showBrowser(browserAvailable && !ControlExports.browserBusy)
@@ -2460,10 +2528,11 @@ class PhoneActivity : Activity() {
             val canEditBrowser = settingsInputsAvailable() && !ControlExports.browserBusy
             val preferences = readCommittedBrowserContentPreferences(this, browserContentPreferences(this))
             browserChoices.forEach { (row, read) -> style.bindToggle(row, read(preferences), canEditBrowser) }
-            style.bindButton(manageScripts, canEditBrowser)
-            style.bindButton(pullScripts, canEditBrowser)
+            pageLinks.values.forEach { it.view.isEnabled = settingsInputsAvailable() }
+            manageScripts.view.isEnabled = canEditBrowser
+            pullScripts.view.isEnabled = canEditBrowser
             style.bindToggle(localAppsChoice, appsEnabled, settingsInputsAvailable())
-            style.bindButton(appPermissions, appsEnabled && settingsInputsAvailable())
+            appPermissions.view.isEnabled = appsEnabled && settingsInputsAvailable()
             appsRepositorySettings.bind()
         }
         onboarding.visibility = visible(inOnboarding)
@@ -2475,7 +2544,7 @@ class PhoneActivity : Activity() {
         setup.visibility = visible(inHome && !showTranscript)
         screenFrame.showPrimaryAction(inHome)
         browser?.applySafeInsets(screenFrame.browserSafeInsets)
-        settingsPanel.visibility = visible(inSettings)
+        settingsPanel.visibility = visible(inSettings && settingsPage == null)
         accessSettingsSection.visibility = visible(!firstConnectionSetup)
         normalSettingsSections.visibility = visible(!firstConnectionSetup)
         requestSettingsSection.visibility = visible(!firstConnectionSetup)
@@ -2542,6 +2611,7 @@ class PhoneActivity : Activity() {
         screenFrame.transitionTo(when {
             // Both onboarding steps retain one stationary footer; only the page body changes.
             inOnboarding || firstConnectionSetup -> "ONBOARDING"
+            inSettings && settingsPage != null -> "SETTINGS_${settingsPage}"
             showTranscript -> "HOME_TRANSCRIPT"
             browserPrompt -> "BROWSER_DISCLOSURE"
             else -> screen.name
@@ -3424,7 +3494,7 @@ class PhoneActivity : Activity() {
         tunnelProviderChoice.close()
         cloudflareModeChoice.close()
         quickConnection.close()
-        appsRepositorySettings.close()
+        closeAccessSettings()
         chatGptFields.close()
         namedDetails.fields.close()
         localFields.close()
@@ -3459,6 +3529,7 @@ class PhoneActivity : Activity() {
         const val TERMUX_PERMISSION_NOTICE = "rc.setup.termuxPermissionNotice"
         const val SELECTED_TARGETS = "rc.setup.selectedTargets"
         private const val SELECTED_SHIZUKU_UID = "rc.setup.selectedShizukuUid"
+        const val SETTINGS_PAGE = "rc.settingsPage"
         const val SETTINGS_OPEN = "rc.settingsOpen"
         const val INTEGRATIONS_OPEN = "rc.integrationsOpen"
         private const val INTEGRATIONS_ACCESSIBILITY_RETURN = "rc.integrationsAccessibilityReturn"

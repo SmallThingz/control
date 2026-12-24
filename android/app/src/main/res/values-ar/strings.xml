@@ -426,7 +426,7 @@
     <string name="control_extension">إضافة Control</string>
     <string name="control_userscripts">نصوص المستخدم</string>
     <string name="control_sync">المزامنة</string>
-    <string name="control_pull_scripts">جلب نصوص المستخدم من GitHub</string>
+    <string name="control_pull_scripts">جلب نصوص المستخدم</string>
     <string name="browser_apps_incidents">الحوادث</string>
     <string name="browser_apps_on">مفعّل</string>
     <string name="browser_apps_off">متوقف</string>

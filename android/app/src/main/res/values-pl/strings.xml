@@ -119,7 +119,7 @@
     <string name="control_extension">Rozszerzenie Control</string>
     <string name="control_userscripts">Skrypty użytkownika</string>
     <string name="control_sync">Synchronizacja</string>
-    <string name="control_pull_scripts">Pobierz skrypty z GitHub</string>
+    <string name="control_pull_scripts">Pobierz skrypty użytkownika</string>
     <string name="browser_apps_incidents">Incydenty</string>
     <string name="browser_apps_on">Wł.</string>
     <string name="browser_apps_off">Wył.</string>
