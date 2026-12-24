@@ -249,7 +249,7 @@ async function managedPageRuntime(requested, factory){
    return fn;
   };
   const context=Object.freeze({
-   id,origin,signal:abort.signal,defer,
+   id,origin,platform:definition.platform==='android'?'android':'desktop',signal:abort.signal,defer,
    readFile(path){
     if(typeof path!=='string'||!Object.hasOwn(definition.assets,path))throw Error('Unknown userscript file.');
     return definition.assets[path];
@@ -495,7 +495,7 @@ function webViewUserscript(definition, factory, channel) {
    return reply;
   }
  };
- const run=()=>managedPageRuntime({...definition,op:'load'},managedStorageFactory(factory,null,runtime))
+ const run=()=>managedPageRuntime({...definition,platform:'android',op:'load'},managedStorageFactory(factory,null,runtime))
   .then(result=>{if(!result.ok)console.error('Control userscript',result);});
  if(definition.runAt==='document_idle'&&document.readyState!=='complete')addEventListener('load',run,{once:true});
  else void run();

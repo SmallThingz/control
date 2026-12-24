@@ -125,3 +125,17 @@ for(const separate of [false,true]){
  assert.ok(!f.calls.some(c=>c.name===dataRepo&&c.body),'Private data was uploaded after the destination became public');
 }
 console.log('Control script sync privacy and Git writes passed');
+
+// The execution host owns platform identity, including inside isolated adapters.
+{
+ const origin='https://example.org';
+ const runtime=Function('globalThis','document','addEventListener',source('shared/userscripts')+
+  ';return {managedPageRuntime,webViewUserscript}')({location:{origin}},{readyState:'complete'},()=>{});
+ const observed=[];
+ const hooks=()=>({load(api){observed.push([api.platform,Object.isFrozen(api)]);},unload(){}});
+ const base={origin,assets:{},sha256:'0'.repeat(64),op:'load',runAt:'document_start'};
+ await runtime.managedPageRuntime({...base,id:'test-desktop'},hooks);
+ runtime.webViewUserscript({...base,id:'test-android'},hooks,{});
+ await new Promise(resolve=>setTimeout(resolve,10));
+ assert.deepEqual(observed,[['desktop',true],['android',true]]);
+}

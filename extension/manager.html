@@ -121,7 +121,7 @@
     </ul>
     <p id="home-status" role="status" class="view-note"></p>
     <section class="home-settings" aria-labelledby="home-settings-title">
-      <header class="minor-header"><h2 id="home-settings-title" tabindex="-1">Settings</h2></header>
+      <header class="minor-header"><h2 id="home-settings-title" tabindex="-1">Browser</h2></header>
       <ul class="record-list">
         <li><label for="global" class="record" id="global-label">
           <span class="record-copy"><strong>Auto-run userscripts</strong><span>Run enabled scripts on new matching pages.</span></span>
@@ -131,9 +131,17 @@
           <div class="record-copy"><strong>Browser permissions</strong><span>Manage site access and Allow User Scripts.</span></div>
           <button type="button" id="permissions">Brave settings</button>
         </li>
+      </ul>
+    </section>
+    <section class="home-settings" aria-labelledby="home-sync-title">
+      <header class="minor-header"><h2 id="home-sync-title">Sync</h2></header>
+      <ul class="record-list">
         <li class="record">
-          <div class="record-copy"><strong>Export &amp; Import</strong><span>Export or import your workspace.</span></div>
-          <button type="button" id="sync-open" aria-haspopup="dialog">GitHub</button>
+          <div class="record-copy"><strong>GitHub</strong><span>Publish scripts for Control on Android.</span></div>
+          <button type="button" id="sync-open" aria-haspopup="dialog">Push scripts</button>
+        </li>
+        <li class="record">
+          <div class="record-copy"><strong>Local backup</strong><span>Scripts, settings and storage.</span></div>
           <button type="button" id="workspace-backup" aria-haspopup="dialog">Export / Import</button>
         </li>
       </ul>

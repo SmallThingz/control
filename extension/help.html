@@ -11,6 +11,7 @@
     <h1>Userscripts Help</h1>
     <section>
       <h2>Editor</h2>
+      <p>Use <code>api.platform</code> in <code>load(api)</code> to distinguish <code>"android"</code> in Control WebView from <code>"desktop"</code> in the browser extension. Changing the user agent leaves this value intact.</p>
       <p>A package targets one HTTP or HTTPS site. Module packages use static relative imports such as <code>import { helper } from './helper.ts'</code>; only local JavaScript and TypeScript files are loaded. Plain scripts still share an ordered scope. Read text assets with <code>api.readFile(path)</code>.</p>
       <p>Top-level statements run on activation. Define <code>unload(context)</code> for cleanup and optionally <code>load(context)</code> and <code>canUnload(context)</code>. Module entries export these functions. In TypeScript, the parameter can use <code>CodexBridge.Context</code>. Use <code>context.defer(fn)</code> to undo changes. Dynamic imports and top-level await are not supported; async work can run inside <code>load()</code>.</p>
     </section>
