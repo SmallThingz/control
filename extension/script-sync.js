@@ -29,25 +29,27 @@ function githubRepository(name){
 async function githubSync({repo,dataRepo,token,share,ack,publicAck},snapshot){
  const include=share===true;
  if(include&&ack!==true)throw Error('Confirm sharing your data first.');
- if(!token)throw Error('Enter a GitHub token with repository contents access.');
+ if(typeof token!=='string'||!/^[!-~]+$/.test(token))throw Error('Enter a GitHub token with repository contents access.');
  async function target(name){
   const base='https://api.github.com/repos/'+githubRepository(name);
   async function request(path='',body,method='POST'){
-   const response=await fetch(base+path,{redirect:'error',credentials:'omit',
+   const response=await fetch(base+path,{redirect:'error',credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(30000),
     headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
     ...(body?{method,body:JSON.stringify(body)}:{})});
    if(!response.ok)throw Error('GitHub '+name+' returned '+response.status+'. Check access and initialize the default branch.');
    return response.json();
   }
   const info=await request();
+  if(!Number.isSafeInteger(info.id)||info.id<=0||!info.default_branch)throw Error('Invalid GitHub repository metadata.');
+  const confirmed=publicAck?.name===name && publicAck.id===info.id;
   const ref='/heads/'+info.default_branch.split('/').map(encodeURIComponent).join('/');
   const head=(await request('/git/ref'+ref)).object.sha;
-  return {isPrivate:info.private===true,id:info.id,async write(files,sensitive){
+  return {name,id:info.id,needsWarning:info.private!==true&&!confirmed,async write(files,sensitive){
    const parent=await request('/git/commits/'+head);
    async function checkDestination(){
     const latest=await request();
-    if(latest.id!==info.id||sensitive&&latest.private!==true&&publicAck!==name)
-     throw Error('Repository visibility changed. Review the destination.');
+    if(latest.id!==info.id||latest.default_branch!==info.default_branch||sensitive&&latest.private!==true&&!confirmed)
+     throw Error('Repository, branch or visibility changed. Review the destination.');
    }
    await checkDestination();
    const tree=await request('/git/trees',{base_tree:parent.tree.sha,tree:Object.entries(files).map(([path,value])=>
@@ -58,12 +60,17 @@ async function githubSync({repo,dataRepo,token,share,ack,publicAck},snapshot){
    await request('/git/refs'+ref,{sha:commit.sha,force:false},'PATCH');
   }};
  }
- const source=await target(repo),destination=include&&dataRepo&&dataRepo!==repo?await target(dataRepo):source;
- if(include&&!destination.isPrivate&&publicAck!==(dataRepo||repo))return {warning:dataRepo||repo};
+ const source=await target(repo);
+ const separate=include && dataRepo && githubRepository(dataRepo).toLowerCase()!==repo.toLowerCase();
+ const destination=separate?await target(dataRepo):source;
+ if(include&&destination.needsWarning)return {warning:{name:destination.name,id:destination.id}};
  const {catalog,data}=await snapshot(include);
  const files={'userscripts.json':catalog};
- if(include&&destination===source)files['data.json']=data;
- await source.write(files,include&&destination===source);
- if(include&&destination!==source)await destination.write({'data.json':data},true);
+ if(include&&!separate)files['data.json']=data;
+ await source.write(files,include&&!separate);
+ if(separate){
+  try{await destination.write({'data.json':data},true);}
+  catch(error){throw Error('Scripts pushed. Data sync incomplete. '+error.message);}
+ }
  return {count:catalog.scripts.length};
 }

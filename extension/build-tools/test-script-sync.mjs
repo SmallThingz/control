@@ -1,16 +1,19 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {indexedDB,IDBKeyRange} from 'fake-indexeddb';
 
 const source = name => readFileSync(new URL('../'+name+'.js',import.meta.url),'utf8');
 const build = Function('fetch',[
- source('managed-runtime'),source('script-sync'),source('platform-controls'),
- 'return {createBridgePlatform,githubRepository,scriptSnapshot}'
+ source('shared/userscripts'),source('typescript-compile'),source('userscript-format'),source('managed-runtime'),
+ source('platform-storage'),source('script-sync'),source('platform-controls'),
+ 'return {createBridgePlatform,githubRepository,scriptSnapshot,createPlatformStorage,prepareManagedPackage}'
 ].join('\n'));
 
 const id='codex-'+'b'.repeat(40),repo='alice/control-scripts',dataRepo='alice/control-data';
+const origin='https://example.org';
 const settings='{"name":"private setting"}',token='test-credential';
 const records=new Map([[id,{enabled:true,payload:{
- package:{name:'Test',files:[{path:'entry.ts',source:'function load(){}'},{path:'ui/settings.json',source:settings}]},
+ package:{name:'Test',origin,files:[{path:'entry.ts',source:'function load(){}'},{path:'ui/settings.json',source:settings}]},
  lifecycle:{factory:'()=>({})',assets:{'ui/settings.json':settings,'style.css':'body {}'},
   reactiveSettings:true,storageCapability:'secret-capability'},
  history:'private revision'
@@ -18,23 +21,27 @@ const records=new Map([[id,{enabled:true,payload:{
 const stored={version:1,entries:[{kind:'userscript',id,area:'kv',key:'key',value:'private value'}]};
 const forbidden=/private setting|private value|secret-capability|private revision|test-credential/;
 
-function fixture({isPrivate=()=>true,unchanged=false}={}){
+const repositoryId=name=>name===repo?1:2;
+function fixture({isPrivate=()=>true,unchanged=false,identity=repositoryId,branch=()=>'stable/channel',fail=()=>false,
+ scriptRecords=records,owners=[{id,origin,storageId:id}],db}={}){
  const calls=[],counts=new Map();
  let storageReads=0;
  const {createBridgePlatform,githubRepository,scriptSnapshot}=build(async(url,options)=>{
   const {pathname,origin}=new URL(url);
   assert.equal(origin,'https://api.github.com');
   assert.equal(options.redirect,'error');
+  assert.equal(options.cache,'no-store');
   assert.equal(options.credentials,'omit');
   assert.equal(options.headers.Authorization,'Bearer '+token);
   const [,name,path]=pathname.match(/^\/repos\/(alice\/control-(?:scripts|data))(.*)$/);
   const body=options.body&&JSON.parse(options.body);
   calls.push({name,path,body});
+  if(fail(name,path))return {ok:false,status:409};
   const respond=value=>({ok:true,json:async()=>value});
   if(!path){
    const n=(counts.get(name)??0)+1;
    counts.set(name,n);
-   return respond({id:name,private:isPrivate(name,n),default_branch:'stable/channel'});
+   return respond({id:identity(name,n),private:isPrivate(name,n),default_branch:branch(name,n)});
   }
   if(path==='/git/ref/heads/stable/channel')return respond({object:{sha:'head'}});
   if(path==='/git/commits/head')return respond({tree:{sha:'existing'}});
@@ -53,9 +60,9 @@ function fixture({isPrivate=()=>true,unchanged=false}={}){
  });
  const manager=createBridgePlatform({
   admit:async()=>{},managed:{
-   syncRecords:async()=>[records,false],summary:async()=>({items:[]}),scopedOwners:async()=>[{storageId:id}]
+   syncRecords:async()=>[scriptRecords,false],scopedOwners:async()=>owners
   },
-  storage:{async exportBackup(owners){
+  storage:db??{async exportBackup(owners){
    storageReads++;
    assert.deepEqual(owners,[{kind:'userscript',id}]);
    return stored;
@@ -64,12 +71,12 @@ function fixture({isPrivate=()=>true,unchanged=false}={}){
  const push=(args={},human=true)=>manager.dispatch({op:'git.push',args:{repo,token,...args}},{human});
  const files=name=>Object.fromEntries(calls.filter(c=>c.name===name&&c.path==='/git/trees')
   .flatMap(c=>c.body.tree.map(row=>[row.path,JSON.parse(row.content)])));
- return {calls,push,files,githubRepository,scriptSnapshot,reads:()=>storageReads};
+ return {calls,push,files,githubRepository,scriptSnapshot,manager,reads:()=>storageReads};
 }
 
 {
  const {githubRepository,scriptSnapshot}=fixture();
- for(const bad of ['alice/..','alice/.','https://evil.test/x','alice/x?token','alice/x/y','alice/x#fragment','alice/%2e'])
+ for(const bad of [[repo],'alice/..','alice/.','https://evil.test/x','alice/x?token','alice/x/y','alice/x#fragment','alice/%2e'])
   assert.throws(()=>githubRepository(bad));
  await assert.rejects(scriptSnapshot(new Map([[id,{payload:{}}]]),false,null),/legacy/);
 }
@@ -77,7 +84,7 @@ function fixture({isPrivate=()=>true,unchanged=false}={}){
  const f=fixture();
  await assert.rejects(f.push({},false),/manager/);
  await assert.rejects(f.push({share:true,ack:'true'}),/Confirm/);
- await assert.rejects(f.push({token:''}),/token/);
+ for(const invalid of ['',42,'fixture\ncredential','a b'])await assert.rejects(f.push({token:invalid}),/token/);
  assert.equal(f.calls.length,0);
  assert.equal(f.reads(),0);
 }
@@ -98,10 +105,12 @@ for(const separate of [false,true]){
  const f=fixture({isPrivate:()=>false});
  const destination=separate?dataRepo:repo;
  const args={share:true,ack:true,dataRepo:separate?dataRepo:''};
- assert.deepEqual(await f.push({...args,publicAck:'alice/stale'}),{warning:destination});
+ const warning={name:destination,id:repositoryId(destination)};
+ for(const stale of [null,'alice/stale',{...warning,id:999},{...warning,name:'alice/stale'}])
+  assert.deepEqual(await f.push({...args,publicAck:stale}),{warning});
  assert.equal(f.reads(),0);
  assert.ok(f.calls.every(c=>!c.body));
- await f.push({...args,publicAck:destination});
+ await f.push({...args,publicAck:warning});
  assert.equal(f.reads(),1);
  const data=f.files(destination)['data.json'];
  assert.deepEqual(data.storage,stored);
@@ -124,11 +133,10 @@ for(const separate of [false,true]){
  await assert.rejects(f.push({share:true,ack:true,dataRepo}),/visibility/);
  assert.ok(!f.calls.some(c=>c.name===dataRepo&&c.body),'Private data was uploaded after the destination became public');
 }
-console.log('Control script sync privacy and Git writes passed');
+
 
 // The execution host owns platform identity, including inside isolated adapters.
 {
- const origin='https://example.org';
  const runtime=Function('globalThis','document','addEventListener',source('shared/userscripts')+
   ';return {managedPageRuntime,webViewUserscript}')({location:{origin}},{readyState:'complete'},()=>{});
  const observed=[];
@@ -139,3 +147,86 @@ console.log('Control script sync privacy and Git writes passed');
  await new Promise(resolve=>setTimeout(resolve,10));
  assert.deepEqual(observed,[['desktop',true],['android',true]]);
 }
+
+// A rename, transfer or visibility change between the initial check and
+// the final update must not publish the new tree to the default branch.
+for(const change of [
+ {identity:(_,n)=>n<3?1:999},
+ {isPrivate:(_,n)=>n<3},
+ {branch:(_,n)=>n<3?'stable/channel':'new-branch'}
+]){
+ const f=fixture(change);
+ await assert.rejects(f.push({share:true,ack:true}),/visibility/);
+ assert.ok(f.calls.some(c=>c.path==='/git/commits'));
+ assert.ok(!f.calls.some(c=>c.path.startsWith('/git/refs/')));
+}
+{
+ const f=fixture({identity:()=>undefined});
+ await assert.rejects(f.push({share:true,ack:true}),/metadata/);
+ assert.equal(f.reads(),0);
+}
+{
+ // Two spellings of one GitHub repo must update one ref, not compete for it.
+ const f=fixture();
+ await f.push({share:true,ack:true,dataRepo:repo.toUpperCase()});
+ assert.deepEqual(Object.keys(f.files(repo)),['userscripts.json','data.json']);
+ assert.equal(f.calls.filter(c=>c.path.startsWith('/git/refs/')).length,1);
+}
+{
+ const f=fixture({owners:[{id,storageId:id,origin:'https://new.example.org'}]});
+ await assert.rejects(f.push({share:true,ack:true}),/changed/);
+ assert.equal(f.reads(),0);
+ assert.ok(!f.calls.some(c=>c.body));
+}
+{
+ let fail=true;
+ const f=fixture({fail:(name,path)=>fail&&name===dataRepo&&path.startsWith('/git/refs/')});
+ await assert.rejects(f.push({share:true,ack:true,dataRepo}),/Scripts pushed.*Data sync incomplete.*409/);
+ assert.equal(f.manager.isBusy(),false);
+ fail=false;
+ await f.push({share:true,ack:true,dataRepo});
+ assert.equal(f.manager.isBusy(),false);
+}
+{
+ const f=fixture({fail:(name,path)=>name===repo&&path.startsWith('/git/refs/')});
+ await assert.rejects(f.push({share:true,ack:true,dataRepo}),/409/);
+ assert.ok(!f.calls.some(c=>c.name===dataRepo&&c.body));
+}
+
+// Exercise the real package builder, isolated storage and serialized platform
+// dispatch. Only the network and Chrome's IndexedDB backend are substituted.
+{
+ const {createPlatformStorage,prepareManagedPackage}=build(()=>assert.fail('Unexpected network access'));
+ const capability='s'.repeat(43);
+ const pkg={name:'Fixture',namespace:'test',origin,world:'isolated',runAt:'document_end',allFrames:false,
+  entry:'entry.js',files:[{path:'entry.js',source:'function load(){} function unload(){}'},
+   {path:'ui/settings.json',source:settings}]};
+ const payload=await prepareManagedPackage(pkg,undefined,undefined,{storageCapability:capability});
+ const owner=payload.script.id;
+ const db=createPlatformStorage({indexedDB,keyRange:IDBKeyRange,database:'test-script-sync',
+  authorizeOwner:(_,key)=>key===owner});
+ try{
+  const scoped=db.scope('userscript',owner);
+  await scoped.files.put('note.txt','Private 🍀','utf8');
+  await scoped.files.put('file.bin','AAEC','base64');
+  await scoped.kv.put('number',0);
+  await scoped.indexedDB.put('collection','flag',false);
+  const f=fixture({scriptRecords:new Map([[owner,{payload,enabled:true}]]),owners:[{id:owner,storageId:owner,origin}],db});
+  await f.push({share:true,ack:true,dataRepo});
+  const catalog=f.files(repo)['userscripts.json'],data=f.files(dataRepo)['data.json'];
+  assert.equal(catalog.scripts[0].id,owner);
+  assert.doesNotMatch(JSON.stringify(catalog),/private setting|note\.txt|file\.bin|number|flag/);
+  assert.ok(!JSON.stringify(f.calls).includes(capability));
+  assert.equal(data.settings[owner],settings);
+  const entries=Object.fromEntries(data.storage.entries.map(row=>[row.key,row]));
+  assert.equal(entries['note.txt'].value,Buffer.from('Private 🍀').toString('base64'));
+  assert.equal(entries['file.bin'].value,'AAEC');
+  assert.equal(entries.number.value,0);
+  assert.equal(entries.flag.value,false);
+  assert.equal(entries.flag.collection,'collection');
+  assert.equal(payload.lifecycle.assets['ui/settings.json'],settings);
+  assert.equal(payload.package.files[1].source,settings);
+  assert.equal(typeof Function('return '+catalog.scripts[0].factory)()().load,'function');
+ }finally{await db.close();}
+}
+console.log('Control script sync privacy and Git writes passed');

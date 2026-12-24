@@ -5,7 +5,7 @@
   "scripts": {
     "build": "bun extension/build-tools/build-package.mjs",
     "build:speech": "CONTROL_KOKORO=1 bun extension/build-tools/build-package.mjs",
-    "test": "bun extension/build-tools/test-userscripts.mjs"
+    "test": "bun extension/build-tools/test-userscripts.mjs && bun extension/build-tools/test-script-sync.mjs"
   },
   "devDependencies": {
     "@codemirror/autocomplete": "6.20.4",

@@ -70,7 +70,16 @@ function createBridgePlatform({managed,storage,admit,backupAdmit=admit,preferenc
     await backupAdmit();
     return githubSync(args,async include=>{
      const [records,enabled]=await managed.syncRecords();
-     const data=include?await storage.exportBackup((await inventory()).owners):null;
+     if(!include)return scriptSnapshot(records,enabled,null);
+     // The registry can change between reading the packages and resolving
+     // storage owners. Never export a newly installed script's private data.
+     const owners=await managed.scopedOwners();
+     for(const {id,origin} of owners){
+      const pkg=records.get(id)?.payload.package;
+      if(!pkg||!(pkg.origins??[pkg.origin]).includes(origin))
+       throw Error('Userscripts changed. Retry sync.');
+     }
+     const data=await storage.exportBackup(owners.map(({storageId:id})=>({kind:'userscript',id})));
      return scriptSnapshot(records,enabled,data);
     });
    });
