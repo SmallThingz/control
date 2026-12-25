@@ -1342,6 +1342,7 @@ internal class PhoneBrowserView(
             resolveSitePermissionWhenVisible()
             resolveFileSelectionWhenVisible()
             restoreRetainedPreview()
+            drainDownloadPickerFeedback()
         }
     }
 
@@ -1354,6 +1355,7 @@ internal class PhoneBrowserView(
             resolveSitePermissionWhenVisible()
             resolveFileSelectionWhenVisible()
             restoreRetainedPreview()
+            drainDownloadPickerFeedback()
         } else {
             if (browserForeground) cancelFileSelection()
             suspendBrowser()
@@ -1397,6 +1399,7 @@ internal class PhoneBrowserView(
             resolveSitePermissionWhenVisible()
             resolveFileSelectionWhenVisible()
             restoreRetainedPreview()
+            drainDownloadPickerFeedback()
         } else {
             previewWorkEpoch++
             suspendBrowser()
@@ -2891,8 +2894,11 @@ internal class PhoneBrowserView(
         return true
     }
 
-    fun handleDownloadPickerResult(request: Int, result: Int, data: Intent?): Boolean =
-        downloads?.onActivityResult(request, result, data) == true
+    fun handleDownloadPickerResult(request: Int, result: Int, data: Intent?): Boolean {
+        val handled = downloads?.onActivityResult(request, result, data) == true
+        if (handled) drainDownloadPickerFeedback()
+        return handled
+    }
 
     private fun clearDownloadActivation(tab: Tab) {
         tab.downloadProvenance.clear()
@@ -2936,7 +2942,9 @@ internal class PhoneBrowserView(
                         val failure = BrowserDownloadFailureDelivery(
                             this, tab, PhoneBrowserView::downloadFailureTabs,
                             canDeliver = { browser, _ -> browser.admitDownloadFeedback(owner) },
-                        ) { browser, _, message -> browser.onFeedback?.invoke(message) }
+                            pickerOwnerCurrent = { browser, _ -> browser.matchesDownloadPickerOwner(owner) },
+                            showFailure = { browser, _, message -> browser.onFeedback?.invoke(message) },
+                        )
                         manager.start(request, failure)
                     }
                 }
@@ -3351,11 +3359,22 @@ internal class PhoneBrowserView(
         onFeedback?.invoke(message)
     }
 
+    private fun canPresentDownloadFeedback() =
+        !panelClosed && activeTab in tabs && canPresentPage() && hasWindowFocus() &&
+            !fullscreen.isShowing && !chromeModalShowing && sitePermissionRequest == null && fileSelection == null
+
+    private fun matchesDownloadPickerOwner(owner: BrowserFeedbackLease): Boolean =
+        !panelClosed && activeTab in tabs && owner.matchesPickerOwner(activeTab, activeTab.page, activeTab.pageAddress,
+            activeTab.loadingOperation, browserSettings ?: downloadsPanel, feedbackRevision)
+
     private fun admitDownloadFeedback(owner: BrowserFeedbackLease): Boolean = owner.takeForDownload(
         activeTab, activeTab.page, activeTab.pageAddress, activeTab.loadingOperation, browserSettings ?: downloadsPanel,
-        canPresent = !panelClosed && activeTab in tabs && canPresentPage() && hasWindowFocus() &&
-            !fullscreen.isShowing && !chromeModalShowing && sitePermissionRequest == null && fileSelection == null,
+        canPresent = canPresentDownloadFeedback(),
     )
+
+    private fun drainDownloadPickerFeedback() {
+        downloads?.drainPickerFeedback(canPresentDownloadFeedback())
+    }
 
     private fun showFeedback(message: String, tab: Tab = activeTab) =
         deliverFeedback(feedbackOwner(tab), message)
@@ -3365,6 +3384,7 @@ internal class PhoneBrowserView(
     }
 
     private fun retireFeedback() {
+        downloads?.retirePickerFeedback()
         feedbackRevision++
         onFeedbackRetired?.invoke()
     }

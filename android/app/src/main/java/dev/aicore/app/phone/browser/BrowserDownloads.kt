@@ -10,6 +10,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.os.Process
+import android.os.SystemClock
 import android.provider.DocumentsContract
 import android.provider.MediaStore
 import android.provider.OpenableColumns
@@ -43,6 +44,31 @@ internal class BrowserLegacyDownloadPicker<T : Any> {
     fun clear() { pending = null }
 }
 
+/** One transient picker feedback receipt, not the download request.
+ * Never wakes the UI; expiry is checked on the next real lifecycle event. */
+internal class BrowserDeferredPickerFeedback<T : Any>(private val now: () -> Long) {
+    private data class Receipt<T>(val owner: T, val message: String, val admittedAt: Long)
+    private var pending: Receipt<T>? = null
+
+    fun offer(owner: T, message: String, current: (T) -> Boolean) {
+        if (!current(owner)) return
+        pending = Receipt(owner, message, now())
+    }
+
+    fun drain(visible: Boolean, current: (T) -> Boolean, report: (T, String) -> Unit) {
+        val receipt = pending ?: return
+        if (now() - receipt.admittedAt !in 0L..5000L || !current(receipt.owner)) {
+            pending = null
+            return
+        }
+        if (!visible) return
+        pending = null // one shot, including a synchronous callback/reentry
+        report(receipt.owner, receipt.message)
+    }
+
+    fun clear() { pending = null }
+}
+
 internal class BrowserDownloads(private val activity: Activity) {
     private class PendingDownload(
         val request: BrowserDownloadRequest,
@@ -50,6 +76,16 @@ internal class BrowserDownloads(private val activity: Activity) {
     )
 
     private val choosing = BrowserLegacyDownloadPicker<PendingDownload>()
+    private val pickerFeedback = BrowserDeferredPickerFeedback<BrowserDownloadFailureDelivery<*, *>>(SystemClock::elapsedRealtime)
+
+    private fun deferPickerFeedback(download: PendingDownload, message: String) =
+        pickerFeedback.offer(download.failure, message) { it.currentPickerOwner() }
+
+    fun drainPickerFeedback(visible: Boolean) =
+        pickerFeedback.drain(visible && !disposed && !activity.isFinishing && !activity.isDestroyed,
+            { it.currentPickerOwner() }) { owner, message -> owner.report(message) }
+
+    fun retirePickerFeedback() = pickerFeedback.clear()
     var disposed = false
         private set
     val isActive get() = BrowserDownloadService.hasDownloads
@@ -78,6 +114,7 @@ internal class BrowserDownloads(private val activity: Activity) {
     fun dispose() {
         disposed = true
         choosing.clear()
+        retirePickerFeedback()
     }
 
     fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?): Boolean {
@@ -85,12 +122,12 @@ internal class BrowserDownloads(private val activity: Activity) {
         choosing.complete(resultCode == Activity.RESULT_OK,
             !disposed && !activity.isFinishing && !activity.isDestroyed,
             onCancelled = { download ->
-                download.failure.report(activity.getString(R.string.browser_download_cancelled))
+                deferPickerFeedback(download, activity.getString(R.string.browser_download_cancelled))
             },
             onAccepted = { download ->
                 val uri = selectedDirectory(activity, data)
                 if (uri == null) {
-                    download.failure.report(activity.getString(R.string.browser_download_storage_error))
+                    deferPickerFeedback(download, activity.getString(R.string.browser_download_storage_error))
                 } else {
                     BrowserDownloadService.enqueue(activity, download.request, download.failure, uri)
                 }
