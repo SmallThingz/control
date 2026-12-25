@@ -111,10 +111,16 @@ private fun fitDownloadName(name: String): String {
 }
 
 internal class BrowserDownloadCancellation {
-    private enum class State { TRANSFERRING, CANCELLED, COMMITTING }
+    private enum class State { TRANSFERRING, CANCELLED, PAUSED, COMMITTING }
     private val state = AtomicReference(State.TRANSFERRING)
     private val activeCall = AtomicReference<Call?>(null)
     val cancelled get() = state.get() == State.CANCELLED
+    val paused get() = state.get() == State.PAUSED
+    fun pause(): Boolean {
+        if (!state.compareAndSet(State.TRANSFERRING, State.PAUSED)) return false
+        activeCall.get()?.cancel()
+        return true
+    }
 
     fun cancel(): Boolean {
         if (!state.compareAndSet(State.TRANSFERRING, State.CANCELLED)) return false
@@ -125,7 +131,7 @@ internal class BrowserDownloadCancellation {
     fun attach(call: Call) {
         activeCall.set(call)
         // Cover cancellation racing with the creation of the next call in a redirect chain.
-        if (cancelled) call.cancel()
+        if (cancelled || paused) call.cancel()
     }
 
     fun detach(call: Call) {
@@ -134,10 +140,14 @@ internal class BrowserDownloadCancellation {
 
     fun check() {
         if (cancelled) throw BrowserDownloadCancelled()
+        if (paused) throw BrowserDownloadPaused()
     }
 
     fun beginCommit() {
-        if (!state.compareAndSet(State.TRANSFERRING, State.COMMITTING)) throw BrowserDownloadCancelled()
+        if (!state.compareAndSet(State.TRANSFERRING, State.COMMITTING)) {
+            check()
+            throw BrowserDownloadCancelled()
+        }
     }
 }
 
@@ -177,6 +187,138 @@ internal class BrowserDownloadTransfer(
         target: (String) -> BrowserDownloadDestination,
         progress: (Long, Long) -> Unit,
     ) {
+        receive(request, cancellation, null) { response, _ ->
+            if (!response.isSuccessful || response.code == 206) {
+                throw BrowserDownloadFailure(BrowserDownloadFailure.Reason.HTTP, response.code)
+            }
+            save(response, request, cancellation, target, progress)
+        }
+    }
+
+    // Opt-in resumable route. Unsupported validators/length are reported as
+    // restart-only before creating a destination (ordinary copy remains
+    // available). The service manager decides whether to offer ordinary save.
+    fun startPartial(
+        request: BrowserDownloadRequest, cancellation: BrowserDownloadCancellation,
+        target: (job: String, name: String, mime: String, total: Long) -> BrowserOwnedPartial,
+        journal: BrowserPartialJournal,
+        ordinaryTarget: ((String) -> BrowserDownloadDestination)? = null,
+        onPartialAdmitted: () -> Unit = {},
+        progress: (Long, Long) -> Unit,
+    ): BrowserPartialResult {
+        val lease = BrowserPartialTransferGate.enter()
+            ?: return BrowserPartialResult(BrowserPartialState.BUSY, null)
+        var result = BrowserPartialResult(BrowserPartialState.INTERRUPTED, null)
+        var ordinary = false
+        try {
+            receive(request, cancellation, null) { response, uri ->
+                if (!response.isSuccessful || response.code == 206)
+                    throw BrowserDownloadFailure(BrowserDownloadFailure.Reason.HTTP, response.code)
+                val admission = browserPartialAdmission(response)
+                if (admission == null || !journal.admits(admission.total)) {
+                    if (ordinaryTarget == null) result = BrowserPartialResult(BrowserPartialState.RESTART_ONLY, null)
+                    else {
+                        // The ordinary path consumes the already admitted response.
+                        // A nonresumable or one-shot URL is never fetched twice.
+                        ordinary = true
+                        save(response, request, cancellation, ordinaryTarget, progress)
+                        result = BrowserPartialResult(BrowserPartialState.COMPLETE, null)
+                    }
+                } else {
+                    val mime = admittedDownloadMime(response, request)
+                    if (mime.length > 128) throw BrowserPartialStorageUncertain()
+                    val job = java.util.UUID.randomUUID().toString()
+                    val owned = target(job, request.name, mime, admission.total)
+                    val receipt = BrowserPartialReceipt(job, owned.mediaId, browserDownloadFingerprint(request.url),
+                        browserDownloadFingerprint(uri), admission.validator, admission.total, 0, request.name, mime)
+                    if (owned.job != job) throw BrowserPartialStorageUncertain()
+                    try {
+                        journal.checkpoint(receipt)
+                    } catch (_: Exception) {
+                        val discarded = runCatching { owned.discard(receipt) }.getOrDefault(false)
+                        // Journal commit failed or is uncertain. Even after
+                        // removing the new item, never claim a clean receipt.
+                        result = BrowserPartialResult(BrowserPartialState.STORAGE_UNCERTAIN,
+                            receipt.takeUnless { discarded })
+                        return@receive
+                    }
+                    onPartialAdmitted()
+                    result = copyBrowserPartial(response, receipt, owned, journal, cancellation, progress)
+                }
+            }
+        } catch (_: BrowserDownloadCancelled) {
+            result = BrowserPartialResult(BrowserPartialState.CANCELLED, null)
+        } catch (_: BrowserDownloadPaused) {
+            result = BrowserPartialResult(BrowserPartialState.PAUSED, null)
+        } catch (_: BrowserPartialStorageUncertain) {
+            result = BrowserPartialResult(BrowserPartialState.STORAGE_UNCERTAIN, null)
+        } catch (failure: BrowserDownloadFailure) {
+            if (ordinary) throw failure
+            if (failure.reason == BrowserDownloadFailure.Reason.CLEANUP)
+                result = BrowserPartialResult(BrowserPartialState.STORAGE_UNCERTAIN, null)
+        } catch (failure: IOException) {
+            if (ordinary) throw failure
+        }
+        catch (failure: Exception) {
+            if (ordinary) throw failure
+            result = BrowserPartialResult(BrowserPartialState.STORAGE_UNCERTAIN, null)
+        }
+        finally { lease.close() }
+        return result
+    }
+
+    // Resume never forwards validators to unadmitted redirect targets. A
+    // freshly confirmed original link must match the persistent fingerprint;
+    // full raw URLs and WebView cookies are not part of the receipt.
+    fun resume(
+        request: BrowserDownloadRequest, receipt: BrowserPartialReceipt,
+        cancellation: BrowserDownloadCancellation, target: BrowserOwnedPartial,
+        journal: BrowserPartialJournal, progress: (Long, Long) -> Unit,
+    ): BrowserPartialResult {
+        if (!receipt.admits(request) || target.job != receipt.job || target.mediaId != receipt.mediaId)
+            return BrowserPartialResult(BrowserPartialState.RESTART_REQUIRED, receipt)
+        val lease = BrowserPartialTransferGate.enter()
+            ?: return BrowserPartialResult(BrowserPartialState.BUSY, receipt)
+        var result = BrowserPartialResult(BrowserPartialState.INTERRUPTED, receipt)
+        try {
+            if (!journal.contains(receipt)) return BrowserPartialResult(BrowserPartialState.STORAGE_UNCERTAIN, receipt)
+            receive(request, cancellation, receipt) { response, uri ->
+                receipt.validateResume(uri, response)
+                if (runCatching { admittedDownloadMime(response, request) }.getOrNull() != receipt.mime)
+                    throw BrowserDownloadRestartRequired()
+                result = copyBrowserPartial(response, receipt, target, journal, cancellation, progress)
+            }
+        } catch (_: BrowserDownloadRestartRequired) {
+            result = BrowserPartialResult(BrowserPartialState.RESTART_REQUIRED, receipt)
+        } catch (_: BrowserDownloadPaused) {
+            result = BrowserPartialResult(BrowserPartialState.PAUSED, receipt)
+        } catch (_: BrowserDownloadCancelled) {
+            result = discardBrowserPartial(receipt, target, journal)
+        } catch (_: BrowserPartialStorageUncertain) {
+            result = BrowserPartialResult(BrowserPartialState.STORAGE_UNCERTAIN, receipt)
+        } catch (_: IOException) {
+            // An admitted, durable partial remains available for explicit retry.
+        } catch (_: Exception) {
+            result = BrowserPartialResult(BrowserPartialState.STORAGE_UNCERTAIN, receipt)
+        } finally { lease.close() }
+        return result
+    }
+
+    // The manager invokes this only for an explicit cancel/discard or
+    // restart confirmation. It never truncates/reuses a visible file or a
+    // stale receipt. A subsequent fresh start gets a new job/MediaStore row.
+    fun discardPartial(receipt: BrowserPartialReceipt, target: BrowserOwnedPartial,
+        journal: BrowserPartialJournal): BrowserPartialResult {
+        val lease = BrowserPartialTransferGate.enter()
+            ?: return BrowserPartialResult(BrowserPartialState.BUSY, receipt)
+        return try { discardBrowserPartial(receipt, target, journal) }
+        finally { lease.close() }
+    }
+
+    private fun receive(
+        request: BrowserDownloadRequest, cancellation: BrowserDownloadCancellation,
+        resume: BrowserPartialReceipt?, accepted: (Response, URI) -> Unit,
+    ) {
         var url = request.url
         var cookiesAllowed = request.maySendCookies
         var redirects = 0
@@ -187,6 +329,10 @@ internal class BrowserDownloadTransfer(
             }
             val address = url.toASCIIString()
             val headers = Request.Builder().url(address).get().header("Accept-Encoding", "identity")
+            if (resume != null && resume.matchesEffective(url)) {
+                headers.header("Range", "bytes=${resume.committed}-")
+                headers.header("If-Range", resume.validator)
+            }
             request.userAgent?.takeIf(::validDownloadHeader)?.let { headers.header("User-Agent", it) }
             if (cookiesAllowed && cookiesEnabled()) {
                 cookieFor(address)?.takeIf(::validDownloadHeader)?.let { headers.header("Cookie", it) }
@@ -204,10 +350,7 @@ internal class BrowserDownloadTransfer(
                         }
                         return@use destination
                     }
-                    if (!response.isSuccessful || response.code == 206) {
-                        throw BrowserDownloadFailure(BrowserDownloadFailure.Reason.HTTP, response.code)
-                    }
-                    save(response, request, cancellation, target, progress)
+                    accepted(response, url)
                     null
                 }
             } catch (failure: IOException) {
@@ -224,13 +367,7 @@ internal class BrowserDownloadTransfer(
         }
     }
 
-    private fun save(
-        response: Response,
-        request: BrowserDownloadRequest,
-        cancellation: BrowserDownloadCancellation,
-        target: (String) -> BrowserDownloadDestination,
-        progress: (Long, Long) -> Unit,
-    ) {
+    private fun admittedDownloadMime(response: Response, request: BrowserDownloadRequest): String {
         val contentEncoding = response.header("Content-Encoding")
         val receivedMime = browserDownloadMime(response.header("Content-Type"))
         val isAttachment = response.header("Content-Disposition").orEmpty()
@@ -240,7 +377,17 @@ internal class BrowserDownloadTransfer(
         ) {
             throw BrowserDownloadFailure(BrowserDownloadFailure.Reason.CONTENT)
         }
-        val mime = receivedMime.takeUnless { it == defaultDownloadMime } ?: request.mimeType
+        return receivedMime.takeUnless { it == defaultDownloadMime } ?: request.mimeType
+    }
+
+    private fun save(
+        response: Response,
+        request: BrowserDownloadRequest,
+        cancellation: BrowserDownloadCancellation,
+        target: (String) -> BrowserDownloadDestination,
+        progress: (Long, Long) -> Unit,
+    ) {
+        val mime = admittedDownloadMime(response, request)
         val expected = response.body.contentLength()
         val destination = target(mime)
         var published = false

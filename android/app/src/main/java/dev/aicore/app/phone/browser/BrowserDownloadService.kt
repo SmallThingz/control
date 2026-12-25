@@ -20,6 +20,9 @@ import android.webkit.CookieManager
 import dev.aicore.app.R
 import dev.aicore.app.phone.newIdleSerialWorker
 import java.util.concurrent.ExecutorService
+import smallthingz.ui.reverb.ReverbDownloadAction
+import smallthingz.ui.reverb.ReverbDownloadRow
+import smallthingz.ui.reverb.ReverbDownloadState
 import java.net.SocketTimeoutException
 import java.net.UnknownHostException
 import javax.net.ssl.SSLException
@@ -30,8 +33,10 @@ internal class BrowserDownloadService : Service() {
         val request: BrowserDownloadRequest,
         val failure: BrowserDownloadFailureDelivery<*, *>,
         val directory: Uri?,
+        val receipt: BrowserPartialReceipt? = null,
     ) {
         val cancellation = BrowserDownloadCancellation()
+        val notificationNonce = java.util.UUID.randomUUID().toString()
         private var detached = false // Main thread, like the service queue.
 
         fun detach(): Boolean {
@@ -66,10 +71,13 @@ internal class BrowserDownloadService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         latestStartId = startId
-        if (intent?.action == CANCEL_DOWNLOAD) {
-            running?.takeIf { it.id == intent.getIntExtra(DOWNLOAD_ID, -1) }?.let {
-                if (it.cancellation.cancel()) notifications.notify(PROGRESS_NOTIFICATION, progressNotification(it, 0, -1))
-            }
+        val action = intent?.action.orEmpty()
+        if (action.startsWith("$CANCEL_DOWNLOAD:")) {
+            val id = intent?.getIntExtra(DOWNLOAD_ID, -1) ?: -1
+            val revision = intent?.getLongExtra(DOWNLOAD_REVISION, -1) ?: -1
+            val attempt = running
+            if (attempt?.id == id && action == "$CANCEL_DOWNLOAD:$id:$revision:${attempt.notificationNonce}")
+                dispatch(applicationContext, id.toString(), revision, ReverbDownloadAction.CANCEL)
         }
         startNext()
         return START_NOT_STICKY
@@ -86,6 +94,9 @@ internal class BrowserDownloadService : Service() {
         }
         running = next
         active = next
+        jobs[next.id]?.let { change(this, it, ReverbDownloadState.ACTIVE,
+            bytes = next.receipt?.committed ?: 0, total = next.receipt?.total,
+            pause = next.receipt != null) }
         try {
             val notification = progressNotification(next, 0, -1)
             if (foreground) {
@@ -100,7 +111,12 @@ internal class BrowserDownloadService : Service() {
             running = null
             active = null
             val message = getString(R.string.browser_download_start_error)
-            failed.forEach { it.failure.report(message) }
+            failed.forEach {
+                jobs[it.id]?.let { job -> settle(this, job, BrowserPartialResult(
+                    if (it.receipt != null) BrowserPartialState.INTERRUPTED else BrowserPartialState.RESTART_ONLY,
+                    it.receipt)) }
+                it.failure.report(message)
+            }
             stopSelfResult(latestStartId)
             return
         }
@@ -111,45 +127,79 @@ internal class BrowserDownloadService : Service() {
         val context = applicationContext
         var destination: BrowserAndroidDownloadDestination? = null
         var updatedAt = Long.MIN_VALUE
+        var lastCopied = download.receipt?.committed ?: 0L
+        var lastTotal = download.receipt?.total ?: -1L
+        var partial: BrowserPartialResult? = null
         val failure = runCatching {
-            val transfer = BrowserDownloadTransfer(
-                cleartextAllowed = NetworkSecurityPolicy.getInstance()::isCleartextTrafficPermitted,
-                cookiesEnabled = { CookieManager.getInstance().acceptCookie() },
-                cookieFor = { CookieManager.getInstance().getCookie(it) },
-            )
-            transfer.copy(
-                download.request, download.cancellation,
-                { mime ->
-                    val name = download.request.name
-                    val directory = download.directory
-                    val target = if (directory == null) {
-                        BrowserAndroidDownloadDestination.downloads(context, name, mime)
-                    } else {
-                        BrowserAndroidDownloadDestination.inDirectory(context, directory, name, mime)
-                    }
-                    target.also { destination = it }
-                },
-            ) { copied, total ->
+            val transfer = engine()
+            val target: (String) -> BrowserDownloadDestination = { mime ->
+                val name = download.request.name
+                val directory = download.directory
+                val selected = if (directory == null) BrowserAndroidDownloadDestination.downloads(context, name, mime)
+                    else BrowserAndroidDownloadDestination.inDirectory(context, directory, name, mime)
+                selected.also { destination = it }
+            }
+            val progress: (Long, Long) -> Unit = progress@{ copied, total ->
+                lastCopied = copied
+                lastTotal = total
                 val now = SystemClock.elapsedRealtime()
-                if (updatedAt != Long.MIN_VALUE && now - updatedAt < PROGRESS_INTERVAL_MS) return@copy
+                if (updatedAt != Long.MIN_VALUE && now - updatedAt < PROGRESS_INTERVAL_MS) return@progress
                 updatedAt = now
                 main.post {
-                    if (running === download && !download.cancellation.cancelled) {
+                    if (running === download && !download.cancellation.cancelled && !download.cancellation.paused) {
+                        jobs[download.id]?.let { job ->
+                            progressRow(context, job, copied, total)
+                        }
                         notifications.notify(PROGRESS_NOTIFICATION, progressNotification(download, copied, total))
                     }
                 }
             }
+            val receipt = download.receipt
+            if (receipt != null) {
+                val journal = BrowserPartialReceiptStore(context)
+                partial = transfer.resume(download.request, receipt, download.cancellation,
+                    BrowserMediaStorePartial.reopen(context, receipt), journal, progress)
+            } else if (download.directory == null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                partial = transfer.startPartial(download.request, download.cancellation,
+                    { job, name, mime, total -> BrowserMediaStorePartial.create(context, job, name, mime, total) },
+                    BrowserPartialReceiptStore(context), ordinaryTarget = target,
+                    onPartialAdmitted = {
+                        main.post {
+                            if (running === download && !download.cancellation.cancelled && !download.cancellation.paused)
+                                jobs[download.id]?.let { job ->
+                                    val row = snapshots.current(job.id.toString())
+                                    if (row?.state == ReverbDownloadState.ACTIVE)
+                                        change(context, job, ReverbDownloadState.ACTIVE, row.bytes, row.total, pause = true)
+                                }
+                        }
+                    }, progress = progress)
+            } else transfer.copy(download.request, download.cancellation, target, progress)
         }.exceptionOrNull()
-        val result = when {
-            failure == null -> R.string.browser_download_saved
-            failure is BrowserDownloadFailure && failure.reason == BrowserDownloadFailure.Reason.CLEANUP ->
-                R.string.browser_download_cleanup_error
-            download.cancellation.cancelled -> R.string.browser_download_cancelled
-            else -> downloadErrorMessage(failure)
+        val outcome = partial ?: BrowserPartialResult(
+            when {
+                failure == null -> BrowserPartialState.COMPLETE
+                failure is BrowserPartialStorageUncertain ||
+                    failure is BrowserDownloadFailure && failure.reason == BrowserDownloadFailure.Reason.CLEANUP ->
+                    BrowserPartialState.STORAGE_UNCERTAIN
+                download.cancellation.cancelled -> BrowserPartialState.CANCELLED
+                else -> BrowserPartialState.RESTART_ONLY
+            }, download.receipt)
+        val result = when (outcome.state) {
+            BrowserPartialState.COMPLETE -> R.string.browser_download_saved
+            BrowserPartialState.CANCELLED -> R.string.browser_download_cancelled
+            BrowserPartialState.STORAGE_UNCERTAIN -> R.string.browser_download_cleanup_error
+            BrowserPartialState.PAUSED -> R.string.browser_download_paused
+            BrowserPartialState.INTERRUPTED -> R.string.browser_download_interrupted
+            BrowserPartialState.RESTART_REQUIRED, BrowserPartialState.RESTART_ONLY ->
+                failure?.let(::downloadErrorMessage) ?: R.string.browser_download_restart_required
+            BrowserPartialState.BUSY -> R.string.browser_download_interrupted
         }
         val saved = result == R.string.browser_download_saved
         val name = if (saved) destination?.displayName() ?: download.request.name else download.request.name
         main.post {
+            jobs[download.id]?.takeIf { it.attempt === download }?.let { job ->
+                settle(context, job, outcome, lastCopied, lastTotal)
+            }
             download.finish(result, report = {
                 val message = when (result) {
                     R.string.browser_download_http_error -> context.getString(result, (failure as? BrowserDownloadFailure)?.code ?: 0)
@@ -166,7 +216,7 @@ internal class BrowserDownloadService : Service() {
     }
 
     private fun progressNotification(download: Download, copied: Long, total: Long): Notification {
-        val cancelled = download.cancellation.cancelled
+        val cancelled = download.cancellation.cancelled || download.cancellation.paused
         val percent = if (total > 0) (100 * copied.toDouble() / total).toInt().coerceIn(0, 100) else 0
         return Notification.Builder(this, CHANNEL)
             .setSmallIcon(android.R.drawable.stat_sys_download)
@@ -180,11 +230,13 @@ internal class BrowserDownloadService : Service() {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                     setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
                 }
-                if (!cancelled) {
+                val row = snapshots.current(download.id.toString())
+                if (!cancelled && row != null && ReverbDownloadAction.CANCEL in row.actions()) {
                     val cancel = PendingIntent.getService(this@BrowserDownloadService, download.id,
                         Intent(this@BrowserDownloadService, BrowserDownloadService::class.java).apply {
-                            action = CANCEL_DOWNLOAD
+                            action = "$CANCEL_DOWNLOAD:${download.id}:${row.revision}:${download.notificationNonce}"
                             putExtra(DOWNLOAD_ID, download.id)
+                            putExtra(DOWNLOAD_REVISION, row.revision)
                         }, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
                     addAction(Notification.Action.Builder(null, getString(R.string.browser_download_cancel), cancel).build())
                 }
@@ -208,10 +260,22 @@ internal class BrowserDownloadService : Service() {
     }
 
     private fun detachDownloads(): List<Download> {
-        val interrupted = listOfNotNull(running) + waiting
-        if (active === running) active = null
+        val current = running
+        val queued = waiting.toList()
+        val interrupted = listOfNotNull(current) + queued
+        // Retain a proven partial on service retirement rather than destroying it.
+        if (current != null && snapshots.current(current.id.toString())?.pauseEligible == true)
+            current.cancellation.pause()
+        if (active === current) active = null
         running = null
         waiting.clear()
+        queued.forEach { download ->
+            jobs[download.id]?.takeIf { it.attempt === download }?.let { job ->
+                settle(applicationContext, job, BrowserPartialResult(
+                    if (job.receipt == null) BrowserPartialState.CANCELLED else BrowserPartialState.INTERRUPTED,
+                    job.receipt))
+            }
+        }
         return interrupted
     }
 
@@ -221,6 +285,8 @@ internal class BrowserDownloadService : Service() {
         private const val PROGRESS_INTERVAL_MS = 500L
         private const val CANCEL_DOWNLOAD = "dev.aicore.app.phone.browser.CANCEL_DOWNLOAD"
         private const val DOWNLOAD_ID = "download_id"
+        private const val DOWNLOAD_REVISION = "download_revision"
+        private const val MAX_WAITING_DOWNLOADS = 16
 
         // These are accessed on the main thread. URL and cookie data never enter a work database or an Intent.
         private val main = Handler(Looper.getMainLooper())
@@ -229,6 +295,135 @@ internal class BrowserDownloadService : Service() {
         private var active: Download? = null
         private var nextId = 100_000
         val hasDownloads get() = active != null || waiting.isNotEmpty()
+        val snapshots by lazy { BrowserDownloadSnapshotStore.onMainThread() }
+        private class Job(val id: Int, val name: String, var request: BrowserDownloadRequest?,
+            var failure: BrowserDownloadFailureDelivery<*, *>?, val directory: Uri?,
+            var receipt: BrowserPartialReceipt? = null, var attempt: Download? = null)
+        private val jobs = linkedMapOf<Int, Job>()
+        private var recoveryStarted = false
+        private var recoveryCompleted = false
+        private var readmitId: Int? = null
+
+        private fun engine() = BrowserDownloadTransfer(
+            cleartextAllowed = NetworkSecurityPolicy.getInstance()::isCleartextTrafficPermitted,
+            cookiesEnabled = { CookieManager.getInstance().acceptCookie() },
+            cookieFor = { CookieManager.getInstance().getCookie(it) },
+        )
+
+        private fun status(context: Context, state: ReverbDownloadState): String = context.getString(when (state) {
+            ReverbDownloadState.QUEUED -> R.string.browser_download_queued
+            ReverbDownloadState.ACTIVE -> R.string.browser_download_in_progress
+            ReverbDownloadState.WORKING -> R.string.browser_download_working
+            ReverbDownloadState.PAUSED -> R.string.browser_download_paused
+            ReverbDownloadState.INTERRUPTED -> R.string.browser_download_interrupted
+            ReverbDownloadState.RESTART_REQUIRED -> R.string.browser_download_restart_required
+            ReverbDownloadState.WAITING_LINK -> R.string.browser_download_waiting_link
+            ReverbDownloadState.COMPLETE -> R.string.browser_download_complete
+            ReverbDownloadState.CANCELLED -> R.string.browser_download_cancelled
+            ReverbDownloadState.FAILED -> R.string.browser_download_io_error
+            ReverbDownloadState.STORAGE_UNCERTAIN -> R.string.browser_download_cleanup_error
+        })
+
+        private fun progressText(context: Context, bytes: Long, total: Long?): String {
+            val done = android.text.format.Formatter.formatShortFileSize(context, bytes)
+            return if (total == null) done else context.getString(R.string.browser_download_bytes,
+                done, android.text.format.Formatter.formatShortFileSize(context, total))
+        }
+
+        private fun change(context: Context, job: Job, state: ReverbDownloadState,
+            bytes: Long = 0, total: Long? = null, pause: Boolean = false,
+            resume: Boolean = false, open: Boolean = false): Boolean {
+            val previous = snapshots.current(job.id.toString())
+            val next = ReverbDownloadRow(job.id.toString(), (previous?.revision ?: -1) + 1,
+                job.name, bytes, total, state, status(context, state), progressText(context, bytes, total),
+                pauseEligible = pause, resumeEligible = resume, openEligible = open)
+            return snapshots.update(next)
+        }
+
+        private fun progressRow(context: Context, job: Job, bytes: Long, size: Long) {
+            val row = snapshots.current(job.id.toString()) ?: return
+            if (row.state != ReverbDownloadState.ACTIVE) return
+            val total = size.takeIf { it >= bytes && it >= 0 } ?: row.total
+            if (total != null && total < bytes) return
+            snapshots.update(row.copy(bytes = bytes, total = total, progressText = progressText(context, bytes, total)))
+        }
+
+        private fun settle(context: Context, job: Job, result: BrowserPartialResult,
+            completedBytes: Long = 0, completedTotal: Long = -1) {
+            job.attempt = null
+            job.receipt = result.receipt
+            val prior = snapshots.current(job.id.toString())
+            val state = when (result.state) {
+                BrowserPartialState.COMPLETE -> ReverbDownloadState.COMPLETE
+                BrowserPartialState.CANCELLED -> ReverbDownloadState.CANCELLED
+                BrowserPartialState.PAUSED -> ReverbDownloadState.PAUSED
+                BrowserPartialState.INTERRUPTED, BrowserPartialState.BUSY -> ReverbDownloadState.INTERRUPTED
+                BrowserPartialState.RESTART_REQUIRED, BrowserPartialState.RESTART_ONLY ->
+                    if (job.request != null) ReverbDownloadState.RESTART_REQUIRED else ReverbDownloadState.WAITING_LINK
+                BrowserPartialState.STORAGE_UNCERTAIN -> ReverbDownloadState.STORAGE_UNCERTAIN
+            }
+            val visibleState = if (job.directory != null && state in setOf(ReverbDownloadState.INTERRUPTED,
+                    ReverbDownloadState.RESTART_REQUIRED)) ReverbDownloadState.FAILED else state
+            if (visibleState in setOf(ReverbDownloadState.COMPLETE, ReverbDownloadState.CANCELLED,
+                    ReverbDownloadState.STORAGE_UNCERTAIN, ReverbDownloadState.FAILED)) {
+                job.request = null
+                job.failure = null
+            }
+            val count = result.receipt?.committed ?: if (state == ReverbDownloadState.COMPLETE)
+                maxOf(completedBytes, prior?.bytes ?: 0) else 0
+            val total = result.receipt?.total ?: if (state == ReverbDownloadState.COMPLETE)
+                completedTotal.takeIf { it >= count } ?: count else prior?.total
+            change(context, job, visibleState, count, total,
+                resume = result.receipt != null && job.request != null &&
+                    state in setOf(ReverbDownloadState.PAUSED, ReverbDownloadState.INTERRUPTED),
+                open = state == ReverbDownloadState.COMPLETE && job.directory == null)
+        }
+
+        private fun nextJobId(recovered: Boolean = false): Int? {
+            val limit = if (recovered || recoveryCompleted) MAX_DASHBOARD_JOBS
+                else MAX_DASHBOARD_JOBS - BROWSER_PARTIAL_COUNT_LIMIT
+            if (jobs.size >= limit || nextId == Int.MAX_VALUE) return null
+            return nextId++
+        }
+
+        // Enumerate owned receipts only on explicit opening of the dashboard.
+        // No background polling or automatic transfer after process death.
+        fun recover(context: Context) {
+            if (recoveryStarted) return
+            recoveryStarted = true
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+                recoveryCompleted = true
+                return
+            }
+            val app = context.applicationContext
+            worker.execute {
+                val receipts = runCatching { BrowserPartialReceiptStore(app).all() }
+                val verified = receipts.getOrNull()?.map { receipt ->
+                    receipt to runCatching { BrowserMediaStorePartial.reopen(app, receipt) }.isSuccess
+                }
+                main.post {
+                    recoveryCompleted = true
+                    if (verified == null) {
+                        val id = nextJobId(recovered = true) ?: return@post
+                        val job = Job(id, app.getString(R.string.browser_download_recovery_label), null, null, null)
+                        jobs[id] = job
+                        change(app, job, ReverbDownloadState.STORAGE_UNCERTAIN)
+                    } else verified.forEach { (receipt, owned) ->
+                        if (jobs.values.any { it.receipt?.job == receipt.job || it.attempt?.receipt?.job == receipt.job })
+                            return@forEach
+                        // An active new transfer has not yet returned its receipt;
+                        // serialization means its completion callback precedes this one.
+                        val id = nextJobId(recovered = true) ?: return@forEach
+                        val job = Job(id, receipt.name, null, null, null, receipt)
+                        jobs[id] = job
+                        change(app, job, if (owned) ReverbDownloadState.WAITING_LINK
+                            else ReverbDownloadState.STORAGE_UNCERTAIN, receipt.committed, receipt.total)
+                    }
+                }
+            }
+        }
+
+        private const val MAX_DASHBOARD_JOBS = 64
 
         fun enqueue(
             context: Context,
@@ -236,13 +431,48 @@ internal class BrowserDownloadService : Service() {
             failure: BrowserDownloadFailureDelivery<*, *>,
             directory: Uri? = null,
         ) {
+            recover(context)
+            if (waiting.size >= MAX_WAITING_DOWNLOADS) {
+                failure.report(context.getString(R.string.browser_download_start_error))
+                return
+            }
+            val selected = readmitId?.let(jobs::get)
+            if (selected != null && selected.receipt != null) {
+                if (directory != null || selected.receipt?.admits(request) != true) {
+                    readmitId = null
+                    failure.report(context.getString(R.string.browser_download_link_mismatch))
+                    return
+                }
+                val row = snapshots.current(selected.id.toString()) ?: return
+                if (row.state != ReverbDownloadState.WAITING_LINK) return
+                readmitId = null
+                selected.request = request
+                selected.failure = failure
+                queue(context, selected)
+                return
+            }
+            val id = nextJobId() ?: run {
+                failure.report(context.getString(R.string.browser_download_dashboard_full))
+                return
+            }
+            val job = Job(id, request.name, request, failure, directory)
+            jobs[id] = job
+            queue(context, job)
+        }
+
+        private fun queue(context: Context, job: Job) {
+            val request = job.request ?: return
+            val failure = job.failure ?: return
             val alreadyStarted = hasDownloads
-            val download = Download(nextId++, request, failure, directory)
+            val download = Download(job.id, request, failure, job.directory, job.receipt)
+            job.attempt = download
+            val receipt = job.receipt
             waiting.addLast(download)
-            if (!alreadyStarted || directory != null) {
+            change(context, job, ReverbDownloadState.QUEUED, receipt?.committed ?: 0, receipt?.total)
+            if (!alreadyStarted || job.directory != null) {
                 try {
                     context.startForegroundService(Intent(context, BrowserDownloadService::class.java).apply {
-                        // Pass the transient folder grant to the running service for this save.
+                        val directory = job.directory
                         if (directory != null) {
                             clipData = ClipData.newRawUri("download destination", directory)
                             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or
@@ -251,7 +481,90 @@ internal class BrowserDownloadService : Service() {
                     })
                 } catch (_: Exception) {
                     waiting.remove(download)
+                    settle(context, job, BrowserPartialResult(BrowserPartialState.RESTART_ONLY, receipt))
                     download.failure.report(context.getString(R.string.browser_download_start_error))
+                }
+            }
+        }
+
+        fun dispatch(context: Context, key: String, revision: Long, action: ReverbDownloadAction): Boolean {
+            val job = key.toIntOrNull()?.let(jobs::get) ?: return false
+            val old = snapshots.admitAction(key, revision, action) ?: return false
+            if (action == ReverbDownloadAction.OPEN) {
+                // This opens the system Downloads collection, not an arbitrary URI.
+                snapshots.consumeAction(key, revision, action, status(context, ReverbDownloadState.WORKING)) ?: return false
+                val opened = runCatching { context.startActivity(Intent(DownloadManager.ACTION_VIEW_DOWNLOADS)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); true }.getOrDefault(false)
+                change(context, job, ReverbDownloadState.COMPLETE, old.bytes, old.total, open = true)
+                return opened
+            }
+            if (action == ReverbDownloadAction.REVIEW) {
+                snapshots.consumeAction(key, revision, action, status(context, ReverbDownloadState.WORKING)) ?: return false
+                change(context, job, ReverbDownloadState.STORAGE_UNCERTAIN, old.bytes, old.total)
+                return true // Host shows truthful storage uncertainty.
+            }
+            if (action == ReverbDownloadAction.READMIT_LINK) {
+                snapshots.consumeAction(key, revision, action, status(context, ReverbDownloadState.WORKING)) ?: return false
+                readmitId = job.id
+                change(context, job, ReverbDownloadState.WAITING_LINK, old.bytes, old.total)
+                return true
+            }
+            if (action in setOf(ReverbDownloadAction.RESUME, ReverbDownloadAction.RETRY,
+                    ReverbDownloadAction.RESTART) && (job.request == null || job.failure == null || waiting.size >= MAX_WAITING_DOWNLOADS))
+                return false
+            val claim = snapshots.consumeAction(key, revision, action, status(context, ReverbDownloadState.WORKING)) ?: return false
+            when (action) {
+                ReverbDownloadAction.REMOVE -> {
+                    if (job.receipt != null || job.attempt != null) {
+                        change(context, job, ReverbDownloadState.STORAGE_UNCERTAIN, old.bytes, old.total)
+                        return false
+                    }
+                    jobs.remove(job.id)
+                    if (readmitId == job.id) readmitId = null
+                    return snapshots.finishRemoval(claim)
+                }
+                ReverbDownloadAction.CANCEL, ReverbDownloadAction.PAUSE -> {
+                    val attempt = job.attempt
+                    if (attempt == null) {
+                        change(context, job, ReverbDownloadState.STORAGE_UNCERTAIN, old.bytes, old.total)
+                        return false
+                    }
+                    if (waiting.remove(attempt)) {
+                        attempt.cancellation.cancel()
+                        if (job.receipt != null) discard(context, job, restart = false)
+                        else settle(context, job, BrowserPartialResult(BrowserPartialState.CANCELLED, null))
+                    } else if (action == ReverbDownloadAction.PAUSE) attempt.cancellation.pause()
+                    else attempt.cancellation.cancel()
+                    // A publication already committing owns the eventual outcome.
+                }
+                ReverbDownloadAction.RESUME, ReverbDownloadAction.RETRY -> queue(context, job)
+                ReverbDownloadAction.RESTART, ReverbDownloadAction.DISCARD -> {
+                    if (readmitId == job.id) readmitId = null
+                    if (job.receipt != null) discard(context, job, action == ReverbDownloadAction.RESTART)
+                    else if (action == ReverbDownloadAction.RESTART) queue(context, job)
+                    else settle(context, job, BrowserPartialResult(BrowserPartialState.CANCELLED, null))
+                }
+                else -> return false
+            }
+            return true
+        }
+
+        private fun discard(context: Context, job: Job, restart: Boolean) {
+            val app = context.applicationContext
+            val receipt = job.receipt ?: return
+            job.attempt = null
+            val epoch = snapshots.current(job.id.toString())?.revision ?: return
+            worker.execute {
+                val outcome = runCatching { engine().discardPartial(receipt,
+                    BrowserMediaStorePartial.reopen(app, receipt), BrowserPartialReceiptStore(app)) }
+                    .getOrElse { BrowserPartialResult(BrowserPartialState.STORAGE_UNCERTAIN, receipt) }
+                main.post {
+                    if (jobs[job.id] !== job || snapshots.current(job.id.toString())?.revision != epoch) return@post
+                    if (outcome.state == BrowserPartialState.CANCELLED && restart &&
+                        job.request != null && job.failure != null && waiting.size < MAX_WAITING_DOWNLOADS) {
+                        job.receipt = null
+                        queue(app, job)
+                    } else settle(app, job, outcome)
                 }
             }
         }
@@ -280,13 +593,11 @@ internal class BrowserDownloadService : Service() {
         }
 
         fun cancelLatest(context: Context) {
-            cancelLatestBrowserDownload(waiting, active) { removed ->
-                // Multiple downloads can be enqueued before the service's onCreate.
-                createDownloadChannel(context)
-                val result = R.string.browser_download_cancelled
-                reportResult(context, removed, result, context.getString(result))
-            }
+            val attempt = waiting.lastOrNull { !it.cancellation.cancelled } ?: active ?: return
+            val row = snapshots.current(attempt.id.toString()) ?: return
+            dispatch(context, row.id, row.revision, ReverbDownloadAction.CANCEL)
         }
+
     }
 }
 
@@ -323,4 +634,5 @@ private fun downloadErrorMessage(failure: Throwable): Int = when (failure) {
 }
 
 internal fun browserDownloadResultNeedsPageFeedback(result: Int): Boolean =
-    result != R.string.browser_download_saved && result != R.string.browser_download_cancelled
+    result != R.string.browser_download_saved && result != R.string.browser_download_cancelled &&
+        result != R.string.browser_download_paused

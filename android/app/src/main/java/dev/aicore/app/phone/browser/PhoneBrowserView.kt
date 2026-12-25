@@ -249,6 +249,8 @@ internal class PhoneBrowserView(
     }
 
     private var browserSettings: SettingsPresentation? = null
+    private var downloadsPanel: ReverbBrowserPanelDownloads? = null
+    private var downloadsBinding: BrowserDownloadPanelBinding? = null
     private val sitePermissionRequests = ArrayDeque<SitePermissionRequest>()
     private val sitePermissionRequest get() = sitePermissionRequests.firstOrNull()
     private var permissionDialog: NativePermissionDialog? = null
@@ -748,7 +750,7 @@ internal class PhoneBrowserView(
     }
 
     private fun transitionToPage() {
-        if (tabOverview == null && browserSettings == null) {
+        if (tabOverview == null && browserSettings == null && downloadsPanel == null) {
             transitionToBrowserRoute(PageRoute(activeTab, activeTab.pageAddress, fullscreen.isShowing))
         }
     }
@@ -774,7 +776,7 @@ internal class PhoneBrowserView(
     }
 
     private fun newTab() {
-        if (!canPresentBrowserUi() || browserSettings != null) return
+        if (!canPresentBrowserUi() || browserSettings != null || downloadsPanel != null) return
         if (tabOverview == null) {
             saveAddress()
             // The menu retires its modal before dispatch; capture before detaching the outgoing page.
@@ -827,7 +829,7 @@ internal class PhoneBrowserView(
     }
 
     fun reopenClosedTab() {
-        if (!canPresentBrowserUi() || browserSettings != null || fullscreen.isShowing ||
+        if (!canPresentBrowserUi() || browserSettings != null || downloadsPanel != null || fullscreen.isShowing ||
             chromeModalShowing || sitePermissionRequest != null || fileSelection != null) return
         val saved = closedTab.take() ?: return
         if (sensitiveOAuthAddress(saved.pageUrl) || sensitiveOAuthAddress(saved.address?.text)) return
@@ -1005,6 +1007,7 @@ internal class PhoneBrowserView(
     fun openIncomingLink(url: String) {
         if (BrowserAddress.restorableUrl(url) == null || !canPresentBrowserUi()) return
         removeBrowserSettings()
+        removeDownloadsPanel()
         dismissBrowserModal()
         fullscreen.dismiss()
         if (activeTab.pageAddress != null || address.text.isNotBlank() || activeTab.failure != null) newTab()
@@ -1023,6 +1026,7 @@ internal class PhoneBrowserView(
 
     private fun openUrl(url: String): Boolean {
         if (removeBrowserSettings() != null) syncPageLifecycle()
+        if (removeDownloadsPanel()) syncPageLifecycle()
         if (tabOverview != null) openTabFromOverview(activeTab)
         val web = page ?: createPage(retryUrl = url) ?: return false
         clearDownloadActivation(activeTab)
@@ -1043,6 +1047,7 @@ internal class PhoneBrowserView(
         val destination = when {
             fullscreen.isShowing -> fullscreenPresentation
             settings != null -> settings.screen
+            downloadsPanel != null -> downloadsPanel
             overview != null -> overview
             else -> backDestination()
         }
@@ -1084,6 +1089,10 @@ internal class PhoneBrowserView(
 
     fun goBack(): Boolean {
         if (fullscreen.dismiss()) return true
+        if (downloadsPanel != null) {
+            closeDownloadsPanel()
+            return true
+        }
         if (browserSettings != null) {
             browserSettings?.screen?.takeIf { it.dropdownExpanded }?.let {
                 it.dismissDropdown()
@@ -1122,7 +1131,7 @@ internal class PhoneBrowserView(
     }
 
     fun goForward(): Boolean {
-        if (tabOverview != null || browserSettings != null) return false
+        if (tabOverview != null || browserSettings != null || downloadsPanel != null) return false
         val web = page?.takeIf { it.canGoForward() } ?: return false
         activeTab.externalNavigation.clear()
         activeTab.retireOAuth()
@@ -1138,7 +1147,7 @@ internal class PhoneBrowserView(
     }
 
     fun reload(explicitNavigation: Boolean = true): Boolean {
-        if (tabOverview != null || browserSettings != null) return false
+        if (tabOverview != null || browserSettings != null || downloadsPanel != null) return false
         val url = activeTab.pageAddress ?: return false
         val web = page ?: return explicitNavigation && navigate(url)
         clearDownloadActivation(activeTab)
@@ -1150,7 +1159,7 @@ internal class PhoneBrowserView(
     }
 
     fun scrollPage(direction: Int): Boolean {
-        if (fullscreen.isShowing || tabOverview != null || browserSettings != null || activeTab.failure != null ||
+        if (fullscreen.isShowing || tabOverview != null || browserSettings != null || downloadsPanel != null || activeTab.failure != null ||
             sitePermissionRequest != null || fileSelection != null) return false
         val web = page ?: return false
         return when (direction) {
@@ -1174,6 +1183,7 @@ internal class PhoneBrowserView(
         fullscreen.dismiss()
         dismissBrowserModal()
         removeBrowserSettings()
+        removeDownloadsPanel()
         removeTabOverview()
         cancelSitePermissionRequests()
         cancelFileSelection()
@@ -1332,6 +1342,7 @@ internal class PhoneBrowserView(
     override fun onVisibilityAggregated(isVisible: Boolean) {
         super.onVisibilityAggregated(isVisible)
         if (isVisible) {
+            downloadsBinding?.setObserved(canPresentBrowserUi())
             refreshStartPageHistory()
             syncPageLifecycle()
             resolveSitePermissionWhenVisible()
@@ -1365,6 +1376,7 @@ internal class PhoneBrowserView(
         failurePage?.bindTheme(theme)
         tabOverview?.bindTheme(theme)
         browserSettings?.screen?.refreshTheme(theme)
+        downloadsPanel?.bindTheme(theme)
     }
 
     fun setBrowserForeground(foreground: Boolean) {
@@ -1372,6 +1384,7 @@ internal class PhoneBrowserView(
         if (!foreground && tabStore != null) captureActiveTabPreview()
         browserForeground = foreground
         if (foreground) {
+            downloadsBinding?.setObserved(canPresentBrowserUi())
             loadSavedPreviews()
             refreshStartPageHistory()
             syncPageLifecycle()
@@ -1431,7 +1444,7 @@ internal class PhoneBrowserView(
             activeTab.loadingOperation == identity.operation && activeTab.pageReady && !activeTab.loadingFailed
     }
 
-    private fun previewPresentationUnblocked() = browserSettings == null && !ControlExports.browserBusy &&
+    private fun previewPresentationUnblocked() = browserSettings == null && downloadsPanel == null && !ControlExports.browserBusy &&
         !fullscreen.isShowing && !chromeModalShowing && sitePermissionRequest == null && fileSelection == null
 
     @MainThread
@@ -1567,7 +1580,7 @@ internal class PhoneBrowserView(
     private fun canPresentBrowserUi() = browserForeground && isAttachedToWindow && isShown &&
         windowVisibility == View.VISIBLE && !ControlExports.browserBusy
 
-    private fun canPresentPage() = tabOverview == null && browserSettings == null && canPresentBrowserUi()
+    private fun canPresentPage() = tabOverview == null && browserSettings == null && downloadsPanel == null && canPresentBrowserUi()
 
     private fun syncPageLifecycle() {
         if (activeTab.pendingRestore && canPresentPage()) {
@@ -1597,6 +1610,7 @@ internal class PhoneBrowserView(
     }
 
     private fun suspendBrowser() {
+        downloadsBinding?.setObserved(false)
         dismissSuggestions()
         screenTransition.cancel()
         activeTab.externalNavigation.clear()
@@ -1650,9 +1664,7 @@ internal class PhoneBrowserView(
         onControlHome?.let { home ->
             model.row(context.getString(R.string.browser_control_home), symbol = BrowserSymbol.HOME, action = home)
         }
-        downloads?.takeIf { it.isActive }?.let { manager ->
-            model.row(context.getString(R.string.browser_download_cancel), action = manager::cancel)
-        }
+        if (downloads != null) model.row(context.getString(R.string.browser_downloads_title), action = ::showDownloadsPanel)
         if (onBrowserDebugging != null) {
             val web = tab.page
             val document = tab.pageAddress
@@ -1708,7 +1720,7 @@ internal class PhoneBrowserView(
 
     private fun moveTabFromOverview(key: Any, targetKey: Any) {
         if (panelClosed || tabOverview == null || !canPresentBrowserUi() || !hasWindowFocus() ||
-            browserSettings != null || fullscreen.isShowing || chromeModalShowing ||
+            browserSettings != null || downloadsPanel != null || fullscreen.isShowing || chromeModalShowing ||
             sitePermissionRequest != null || fileSelection != null) return
         val tab = key as? Tab ?: return
         val target = targetKey as? Tab ?: return
@@ -1865,6 +1877,91 @@ internal class PhoneBrowserView(
             if (activeTab === tab && tab.origin == identity.origin) showSiteSettings()
         }
         showPanel(siteButton, model)
+    }
+
+    private fun showDownloadsPanel() {
+        val activity = context as? Activity ?: return
+        if (!canPresentPage() || !hasWindowFocus() || !context.phoneActionUnlocked()) return
+        retireFeedback()
+        dismissTabUndo()
+        activeTab.externalNavigation.clear()
+        activeTab.retireOAuth()
+        clearDownloadActivation(activeTab)
+        fullscreen.dismiss()
+        dismissBrowserModal()
+        cancelSitePermissionRequests()
+        cancelFileSelection()
+        invalidateSharedPage()
+        invalidateCdpPage()
+        hideAddressKeyboard()
+        val labels = ReverbDownloadLabels(context.getString(R.string.browser_downloads_title),
+            context.getString(R.string.browser_back_to_browser), context.getString(R.string.browser_downloads_empty),
+            ReverbDownloadAction.entries.associateWith { context.getString(when (it) {
+                ReverbDownloadAction.CANCEL -> R.string.browser_download_cancel
+                ReverbDownloadAction.PAUSE -> R.string.browser_download_pause_action
+                ReverbDownloadAction.RESUME -> R.string.browser_download_resume_action
+                ReverbDownloadAction.RETRY -> R.string.browser_download_retry_action
+                ReverbDownloadAction.RESTART -> R.string.browser_download_restart_action
+                ReverbDownloadAction.READMIT_LINK -> R.string.browser_download_readmit_action
+                ReverbDownloadAction.DISCARD -> R.string.browser_download_discard_action
+                ReverbDownloadAction.OPEN -> R.string.browser_download_open_collection
+                ReverbDownloadAction.REMOVE -> R.string.browser_download_remove_action
+                ReverbDownloadAction.REVIEW -> R.string.browser_download_review_action
+            }) })
+        val panel = ReverbBrowserPanelDownloads(context, style.reverbTheme, labels)
+        downloadsPanel = panel
+        browserToolbar.visibility = View.GONE
+        pageContainer.visibility = View.GONE
+        renderLoadingProgress()
+        syncPageLifecycle()
+        attachBrowserPanel(panel)
+        fun current() = downloadsPanel === panel && !panelClosed && canPresentBrowserUi() &&
+            hasWindowFocus() && context.phoneActionUnlocked() && !chromeModalShowing &&
+            sitePermissionRequest == null && fileSelection == null
+        downloadsBinding = BrowserDownloadPanelBinding(panel, BrowserDownloadService.snapshots,
+            ::current, ::closeDownloadsPanel) dispatch@{ row, action ->
+            if (!current()) return@dispatch
+            fun execute() {
+                if (downloadsPanel !== panel || !canPresentBrowserUi() || !hasWindowFocus() ||
+                    !context.phoneActionUnlocked()) return
+                val accepted = BrowserDownloadService.dispatch(activity, row.id, row.revision, action)
+                if (accepted && action == ReverbDownloadAction.REVIEW) showFeedback(context.getString(R.string.browser_download_cleanup_error))
+                else if (accepted && action == ReverbDownloadAction.READMIT_LINK) {
+                    closeDownloadsPanel()
+                    showFeedback(context.getString(R.string.browser_download_waiting_link))
+                } else if (!accepted) showFeedback(context.getString(R.string.browser_download_action_unavailable))
+            }
+            if (action == ReverbDownloadAction.DISCARD || action == ReverbDownloadAction.RESTART) {
+                confirmBrowserAction(panel, labels.actions.getValue(action), row.name,
+                    labels.actions.getValue(action), destructive = true, inDownloads = true, action = ::execute)
+            } else execute()
+        }
+        BrowserDownloadService.recover(activity)
+        panel.focusBackAction()
+        transitionToBrowserRoute(panel)
+    }
+
+    private fun removeDownloadsPanel(): Boolean {
+        val panel = downloadsPanel ?: return false
+        downloadsPanel = null
+        retireFeedback()
+        dismissBrowserModal()
+        downloadsBinding?.close()
+        downloadsBinding = null
+        removeView(panel)
+        browserToolbar.visibility = View.VISIBLE
+        pageContainer.visibility = View.VISIBLE
+        renderLoadingProgress()
+        transitionToPage()
+        onBackTargetChanged?.invoke()
+        return true
+    }
+
+    private fun closeDownloadsPanel() {
+        if (!removeDownloadsPanel()) return
+        refreshStartPageHistory()
+        syncPageLifecycle()
+        menu.requestFocus()
     }
 
     private fun showBrowserSettings() {
@@ -2247,9 +2344,10 @@ internal class PhoneBrowserView(
 
     private fun confirmBrowserAction(
         anchor: View, title: String, detail: String, label: String, inSettings: Boolean = false,
-        destructive: Boolean = false, action: () -> Unit,
+        destructive: Boolean = false, inDownloads: Boolean = false, action: () -> Unit,
     ) {
         val settings = browserSettings
+        val downloadOwner = downloadsPanel
         val tab = activeTab
         val web = tab.page
         val document = tab.pageAddress
@@ -2258,7 +2356,8 @@ internal class PhoneBrowserView(
             tab.pageAddress == document && tab.loadingOperation == operation &&
             context.phoneActionUnlocked() && browserActionOwnerPresent(anchor) &&
             sitePermissionRequest == null && fileSelection == null &&
-            (if (inSettings) settings != null && settings === browserSettings else canPresentPage())
+            (if (inDownloads) downloadOwner != null && downloadOwner === downloadsPanel
+             else if (inSettings) settings != null && settings === browserSettings else canPresentPage())
         dismissBrowserModal()
         if (!ownerVisible() || !hasWindowFocus() || !anchor.isAttachedToWindow || !anchor.isShown) return
         invalidateSharedPage()
@@ -2778,17 +2877,38 @@ internal class PhoneBrowserView(
         browserToolbar.doOnLayout {
             if (!canConfirm() || !hasWindowFocus() || chromeModalShowing || sitePermissionRequest != null ||
                 fileSelection != null || !menu.isAttachedToWindow || !menu.isShown) return@doOnLayout
-            confirmBrowserAction(menu, context.getString(R.string.browser_confirm_download),
-                context.getString(R.string.browser_download_description, request.name, request.sourceOrigin),
-                context.getString(R.string.browser_confirm_download_action)) {
-                if (canConfirm()) {
-                    val owner = feedbackOwner(tab)
-                    val failure = BrowserDownloadFailureDelivery(
-                        this, tab, PhoneBrowserView::downloadFailureTabs,
-                        canDeliver = { browser, _ -> browser.admitDownloadFeedback(owner) },
-                    ) { browser, _, message -> browser.onFeedback?.invoke(message) }
-                    manager.start(request, failure)
+            fun internalDownload() {
+                confirmBrowserAction(menu, context.getString(R.string.browser_confirm_download),
+                    context.getString(R.string.browser_download_description, request.name, request.sourceOrigin),
+                    context.getString(R.string.browser_confirm_download_action)) {
+                    if (canConfirm()) {
+                        val owner = feedbackOwner(tab)
+                        val failure = BrowserDownloadFailureDelivery(
+                            this, tab, PhoneBrowserView::downloadFailureTabs,
+                            canDeliver = { browser, _ -> browser.admitDownloadFeedback(owner) },
+                        ) { browser, _, message -> browser.onFeedback?.invoke(message) }
+                        manager.start(request, failure)
+                    }
                 }
+            }
+            val external = BrowserExternalDownloadLink.from(request)
+            val activity = context as? Activity
+            if (external == null || activity == null) internalDownload()
+            else {
+                val options = BrowserMenuModel(ReverbBrowserChromeMenuKind.NAVIGATION,
+                    context.getString(R.string.browser_confirm_download))
+                options.heading = request.name
+                options.row(context.getString(R.string.browser_confirm_download_action), action = ::internalDownload)
+                options.row(context.getString(R.string.browser_download_share_link)) {
+                    confirmBrowserAction(menu, context.getString(R.string.browser_download_share_link),
+                        external.reviewDetail(context.getString(R.string.browser_download_share_warning)),
+                        context.getString(R.string.browser_download_share_link)) {
+                        if (canConfirm() && !external.launchReviewed(activity, external.reviewedAddress,
+                                context.getString(R.string.browser_download_share_link), ::canConfirm))
+                            showFeedback(context.getString(R.string.browser_download_action_unavailable))
+                    }
+                }
+                showPanel(menu, options, ::canConfirm)
             }
         }
     }
@@ -3038,7 +3158,7 @@ internal class PhoneBrowserView(
     private fun renderFullscreenChrome() {
         revealToolbar()
         fullscreenPresentation = Any()
-        browserToolbar.visibility = if (fullscreen.isShowing || tabOverview != null || browserSettings != null)
+        browserToolbar.visibility = if (fullscreen.isShowing || tabOverview != null || browserSettings != null || downloadsPanel != null)
             View.GONE else View.VISIBLE
         if (fullscreen.isShowing) hideAddressKeyboard()
         invalidateSharedPage()
@@ -3050,7 +3170,7 @@ internal class PhoneBrowserView(
     private fun renderLoadingProgress() {
         val loadingProgress = activeTab.loadingProgress
         val inApp = standalone?.contains(activeTab.pageAddress) == true && tabs.size == 1 && activeTab.failure == null
-        val visible = !fullscreen.isShowing && tabOverview == null && browserSettings == null
+        val visible = !fullscreen.isShowing && tabOverview == null && browserSettings == null && downloadsPanel == null
         browserToolbar.visibility = if (visible && !inApp) View.VISIBLE else View.GONE
         bindLoading(loadingProgress.value / 100f, activeTab.loadingOperation, loadingProgress.isLoading, visible && !inApp)
     }
@@ -3170,19 +3290,19 @@ internal class PhoneBrowserView(
     }
 
     private fun feedbackOwner(tab: Tab) = BrowserFeedbackLease(
-        tab, tab.page, tab.pageAddress, tab.loadingOperation, browserSettings, feedbackRevision,
+        tab, tab.page, tab.pageAddress, tab.loadingOperation, browserSettings ?: downloadsPanel, feedbackRevision,
     )
 
     private fun deliverFeedback(owner: BrowserFeedbackLease, message: String) {
         if (panelClosed || activeTab !in tabs || tabOverview != null ||
             !owner.takeIfCurrent(activeTab, activeTab.page, activeTab.pageAddress, activeTab.loadingOperation,
-                browserSettings, feedbackRevision)) return
+                browserSettings ?: downloadsPanel, feedbackRevision)) return
         // The Activity validates its current route; its controller queues while paused/unfocused.
         onFeedback?.invoke(message)
     }
 
     private fun admitDownloadFeedback(owner: BrowserFeedbackLease): Boolean = owner.takeForDownload(
-        activeTab, activeTab.page, activeTab.pageAddress, activeTab.loadingOperation, browserSettings,
+        activeTab, activeTab.page, activeTab.pageAddress, activeTab.loadingOperation, browserSettings ?: downloadsPanel,
         canPresent = !panelClosed && activeTab in tabs && canPresentPage() && hasWindowFocus() &&
             !fullscreen.isShowing && !chromeModalShowing && sitePermissionRequest == null && fileSelection == null,
     )
