@@ -20,6 +20,7 @@ import android.webkit.CookieManager
 import dev.aicore.app.R
 import dev.aicore.app.phone.newIdleSerialWorker
 import java.util.concurrent.ExecutorService
+import java.util.concurrent.atomic.AtomicBoolean
 import smallthingz.ui.reverb.ReverbDownloadAction
 import smallthingz.ui.reverb.ReverbDownloadRow
 import smallthingz.ui.reverb.ReverbDownloadState
@@ -36,16 +37,23 @@ internal class BrowserDownloadService : Service() {
         val receipt: BrowserPartialReceipt? = null,
     ) {
         val cancellation = BrowserDownloadCancellation()
+        // Worker-owned durable receipt admission, independent of when the
+        // main-thread dashboard receives its pause capability update.
+        private val partialAdmitted = AtomicBoolean(receipt != null)
+        fun markPartialAdmitted() { partialAdmitted.set(true) }
         val notificationNonce = java.util.UUID.randomUUID().toString()
         private var detached = false // Main thread, like the service queue.
 
-        fun detach(): Boolean {
+        fun detach(retainPartial: Boolean = false): Boolean {
             detached = true
+            // The admission read is the retirement decision point. Explicit
+            // cancel/commit already won cannot be changed into a pause.
+            if (retainPartial && partialAdmitted.get()) cancellation.pause()
             return cancellation.cancel()
         }
 
-        fun interruptForTimeout(): Int? = when {
-            detach() -> R.string.browser_download_background_timeout
+        fun interruptForTimeout(retainPartial: Boolean = false): Int? = when {
+            detach(retainPartial) -> R.string.browser_download_background_timeout
             cancellation.cancelled -> R.string.browser_download_cancelled
             else -> null // Publication owns the outcome.
         }
@@ -177,6 +185,9 @@ internal class BrowserDownloadService : Service() {
                     { job, name, mime, total -> BrowserMediaStorePartial.create(context, job, name, mime, total) },
                     BrowserPartialReceiptStore(context), ordinaryTarget = target,
                     onPartialAdmitted = {
+                        // The exact receipt is durably journaled by startPartial
+                        // before this callback; publish admission before UI work.
+                        download.markPartialAdmitted()
                         main.post {
                             if (running === download && !download.cancellation.cancelled && !download.cancellation.paused)
                                 jobs[download.id]?.let { job ->
@@ -260,25 +271,24 @@ internal class BrowserDownloadService : Service() {
         stopSelf()
         if (foreground) stopForeground(STOP_FOREGROUND_REMOVE)
         foreground = false
-        detachDownloads().forEach { download ->
-            download.interruptForTimeout()?.let { result ->
+        detachDownloads().forEach { (download, retainPartial) ->
+            download.interruptForTimeout(retainPartial)?.let { result ->
                 reportResult(applicationContext, download, result, getString(result))
             }
         }
     }
 
     override fun onDestroy() {
-        if (running != null) detachDownloads().forEach { it.detach() }
+        if (running != null) detachDownloads().forEach { (download, retainPartial) -> download.detach(retainPartial) }
         super.onDestroy()
     }
 
-    private fun detachDownloads(): List<Download> {
+    private fun detachDownloads(): List<Pair<Download, Boolean>> {
         val current = running
         val queued = waiting.toList()
-        val interrupted = listOfNotNull(current) + queued
-        // Retain a proven partial on service retirement rather than destroying it.
-        if (current != null && snapshots.current(current.id.toString())?.pauseEligible == true)
-            current.cancellation.pause()
+        // Only the actual current worker has a durable admission to retain.
+        // Queued jobs are separately settled with their existing receipts.
+        val interrupted = listOfNotNull(current?.let { it to true }) + queued.map { it to false }
         if (active === current) active = null
         running = null
         waiting.clear()

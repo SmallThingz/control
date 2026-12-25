@@ -224,6 +224,58 @@ class BrowserDownloadFeedbackTest {
     }
 
     @Test
+    fun retirementRetainsDurablePartialBeforeDashboardAdmissionArrives() {
+        val download = Browser().download(1)
+        // The worker has published durable receipt admission; deliberately
+        // no main-thread snapshot/pause capability has been posted.
+        download.markPartialAdmitted()
+        assertNull(download.interruptForTimeout(retainPartial = true))
+        assertTrue(download.cancellation.paused)
+        assertFalse(download.cancellation.cancelled)
+        var reports = 0
+        download.finish(R.string.browser_download_paused, report = { reports++ },
+            advance = { error("Retired service advanced queue") })
+        assertEquals(1, reports)
+    }
+
+    @Test
+    fun retirementDoesNotPreserveUnadmittedOrExplicitlyCancelledAttempt() {
+        val ordinary = Browser().download(1)
+        assertEquals(R.string.browser_download_background_timeout,
+            ordinary.interruptForTimeout(retainPartial = true))
+        assertTrue(ordinary.cancellation.cancelled)
+        ordinary.markPartialAdmitted() // a late worker callback cannot undo cancellation
+        assertFalse(ordinary.cancellation.paused)
+        val cancelled = Browser().download(2)
+        cancelled.markPartialAdmitted()
+        assertTrue(cancelled.cancellation.cancel())
+        assertEquals(R.string.browser_download_cancelled,
+            cancelled.interruptForTimeout(retainPartial = true))
+        assertFalse(cancelled.cancellation.paused)
+        val committing = Browser().download(3)
+        committing.markPartialAdmitted()
+        committing.cancellation.beginCommit()
+        assertNull(committing.interruptForTimeout(retainPartial = true))
+        assertFalse(committing.cancellation.paused)
+        assertFalse(committing.cancellation.cancelled)
+    }
+
+    @Test
+    fun retirementRetainsResumedReceiptWithoutNewAdmissionCallback() {
+        val browser = Browser()
+        val request = requireNotNull(BrowserDownloadRequest.from(
+            "https://example.org/file-3", null, null, null, null))
+        val receipt = BrowserPartialReceipt(
+            "01234567-1234-4234-8234-123456789abc", 3,
+            browserDownloadFingerprint(request.url), browserDownloadFingerprint(request.url),
+            "\"entity\"", 100, 20, request.name, "application/octet-stream")
+        val resumed = BrowserDownloadService.Download(3, request, browser.startDownload(), null, receipt)
+        assertFalse(resumed.detach(retainPartial = true))
+        assertTrue(resumed.cancellation.paused)
+        assertFalse(resumed.cancellation.cancelled)
+    }
+
+    @Test
     fun destroyedServiceCanReportCommittedFileWhileOnlyLiveServiceAdvances() {
         val old = Browser().download(1)
         old.cancellation.beginCommit()
