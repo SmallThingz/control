@@ -18,13 +18,11 @@ import android.os.Looper
 import android.os.PersistableBundle
 import android.provider.Settings
 import android.graphics.Rect
-import android.text.InputType
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityManager
-import android.view.inputmethod.EditorInfo
 import android.widget.*
 import android.window.OnBackInvokedCallback
 import android.window.OnBackInvokedDispatcher
@@ -59,6 +57,8 @@ import smallthingz.ui.common.CredentialFieldAction
 import smallthingz.ui.common.CredentialFieldGroup
 import smallthingz.ui.common.CredentialFieldState
 import smallthingz.ui.common.SegmentOption
+import smallthingz.ui.reverb.ReverbControlAccessPage
+import smallthingz.ui.reverb.ReverbControlAccessSettings
 import smallthingz.ui.reverb.ReverbControlScreenFrame
 import smallthingz.ui.reverb.ReverbBrowserChromeControlsScroll
 import smallthingz.ui.reverb.ReverbBrowserChromeUndoNotice
@@ -68,7 +68,6 @@ import smallthingz.ui.reverb.ReverbEnvironment
 import smallthingz.ui.reverb.ReverbHeaderAction
 import smallthingz.ui.reverb.ReverbConfirmationSheet
 import smallthingz.ui.reverb.ReverbBrowserPanelSettingRow
-import smallthingz.ui.reverb.ReverbTitledTopBarLayout
 import smallthingz.ui.reverb.ReverbSettingsTopBar
 import smallthingz.ui.reverb.ReverbTheme
 import smallthingz.ui.reverb.onboarding.OnboardingFooterPresentation
@@ -588,27 +587,27 @@ open class PhoneActivity : Activity() {
         )
         providerSettings.view.accessibilityPaneTitle = getString(R.string.rc_settings_integrations)
         panel.addView(providerSettings.view)
-        val controller = screenSections.controller()
+        val controller = screenSections.bridgeController(style.reverbTheme,
+            getString(R.string.rc_main_bridge_origin), getString(R.string.rc_main_pairing_token),
+            getString(R.string.rc_controller_remember), getString(R.string.rc_main_connect_bridge),
+            getString(R.string.rc_controller_forget),
+            onRemember = { checked ->
+                rememberController = checked
+                style.bindToggle(rememberControllerChoice, checked)
+            }, onConnect = { start(local = false) }, onForget = ::forgetController)
         controllerSection = controller.view.also(advanced::addView)
-        val state = controller.content
-        controllerContent = state
+        controllerContent = controller.content
+        fields = controller.fields
+        origin = controller.origin
+        secret = controller.secret
+        secret.doAfterTextChanged { renderThemeSettings() }
+        rememberControllerChoice = controller.remember
+        controllerNote = controller.note
+        forgetControllerButton = controller.forget
         val cancelDebug = button(getString(R.string.rc_main_cancel)) { debugConfirmation = false; render() }
         val cdpButton = button(getString(R.string.rc_main_enable_debugging), true, ::toggleDebugging)
         debuggingPanel = screenSections.debuggingDisclosure(getString(R.string.rc_debug_disclosure),
             style.actionPair(cdpButton, cancelDebug)).also { panel.addView(it, 1) }
-        fields = column(); state.addView(fields)
-        origin = field(getString(R.string.rc_main_bridge_origin), false)
-        secret = field(getString(R.string.rc_main_pairing_token), true)
-        secret.doAfterTextChanged { renderThemeSettings() }
-        origin.nextFocusForwardId = secret.id
-        rememberControllerChoice = style.toggle(getString(R.string.rc_controller_remember)) { checked ->
-            rememberController = checked
-            style.bindToggle(rememberControllerChoice, checked)
-        }.also(state::addView)
-        fields.addView(button(getString(R.string.rc_main_connect_bridge), true) { start(local = false) })
-        controllerNote = style.text(secondary = true).apply { accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE }
-        state.addView(controllerNote)
-        forgetControllerButton = button(getString(R.string.rc_controller_forget)) { forgetController() }; state.addView(forgetControllerButton)
         buildExportSettings(advanced)
     }
 
@@ -1183,17 +1182,6 @@ open class PhoneActivity : Activity() {
     private fun dp(value: Int) = style.dp(value)
     private fun button(value: String, primary: Boolean = false, action: () -> Unit) =
         screenSections.action(value, primary, action).apply { filterTouchesWhenObscured = true }
-    private fun setupEditor(password: Boolean) = style.input().apply {
-        setSingleLine(); isSaveEnabled = false; importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO
-        inputType = InputType.TYPE_CLASS_TEXT or (if (password) InputType.TYPE_TEXT_VARIATION_PASSWORD else InputType.TYPE_TEXT_VARIATION_URI)
-        if (id == View.NO_ID) id = View.generateViewId()
-        val imeAction = if (password) EditorInfo.IME_ACTION_DONE else EditorInfo.IME_ACTION_NEXT
-        imeOptions = imeAction or EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING
-    }
-
-    private fun field(value: String, password: Boolean) = setupEditor(password).also {
-        fields.addView(style.labeledInput(value, it))
-    }
     private fun availability(shizuku: PhoneExecution.ShizukuAccess = execution.shizukuAccess()) =
         TargetAvailability(TermuxWorkspace.installation(this), shizuku.state, shizuku.uid,
             termuxVerified && TermuxWorkspace.accessState(this) == "probe_required", execution.rootState() == "verified")
@@ -1331,29 +1319,20 @@ open class PhoneActivity : Activity() {
     }
 
     private fun buildAccessSettings(theme: View): View {
-        val content = column()
-        content.addView(theme)
-        pageHeaders.values.forEach { settingsHeaderHost.removeView(it) }
-        for (page in SettingsPage.entries) {
-            val title = style.reverbTheme.paragraph(this, getString(page.title),
-                style.appearance.toolbars.centeredTitleRole).apply { isAccessibilityHeading = true }
-            val parentTitle = if (page == SettingsPage.EXTENSION) SettingsPage.BROWSER.title else R.string.rc_settings_title
-            val back = style.toolbarIcon(R.drawable.rc_back, getString(parentTitle)) { backWithinRc() }
-            val header = ReverbTitledTopBarLayout(this, style.textDensity.density, style.reverbTheme.palette,
-                back, title, View(this).apply { visibility = View.INVISIBLE })
-            pageHeaders[page] = header
-            settingsHeaderHost.addHeader(header)
-            if (page == SettingsPage.EXTENSION) continue
-            pageLinks[page] = settingsAction(style, page.title, page.icon) {
+        val presentation = ReverbControlAccessSettings(this, style.reverbTheme, screenSections, theme,
+            SettingsPage.entries.map { page ->
+                val parentTitle = if (page == SettingsPage.EXTENSION) SettingsPage.BROWSER.title else R.string.rc_settings_title
+                ReverbControlAccessPage(page, getString(page.title), getString(parentTitle), page.icon,
+                    resources.getResourceEntryName(page.title), showInOverview = page != SettingsPage.EXTENSION)
+            }, R.drawable.rc_back, onBack = { backWithinRc() }, onOpen = { page ->
                 if (accessActionAvailable()) openSettingsPage(page)
-            }
-        }
-        content.addView(screenSections.targets(pageLinks.values.map { it.view }))
-        fun section(page: SettingsPage, vararg rows: View) {
-            pageBodies[page] = screenSections.targets(rows.toList()).apply {
-                accessibilityPaneTitle = getString(page.title)
-            }
-        }
+            })
+        pageHeaders.values.forEach { settingsHeaderHost.removeView(it) }
+        pageHeaders.clear()
+        pageHeaders.putAll(presentation.headers)
+        pageHeaders.values.forEach(settingsHeaderHost::addHeader)
+        pageLinks.clear()
+        pageLinks.putAll(presentation.links)
         browserChoices.clear()
         fun preference(label: Int, read: (BrowserContentSettings) -> Boolean,
             change: BrowserContentSettings.(Boolean) -> BrowserContentSettings): View {
@@ -1410,7 +1389,7 @@ open class PhoneActivity : Activity() {
             filterInterval.bind(filterOptions())
         }
         filterInterval.setLeadingIcon(R.drawable.rc_material_refresh)
-        section(SettingsPage.BROWSER,
+        pageBodies[SettingsPage.BROWSER] = presentation.browser(SettingsPage.BROWSER,
             searchChoice.view,
             preference(R.string.browser_block_ads, { it.blockAds }) { copy(blockAds = it) },
             preference(R.string.browser_automatic_popups, { it.blockPopups }) { copy(blockPopups = it) },
@@ -1423,10 +1402,10 @@ open class PhoneActivity : Activity() {
                     .putExtra(Intent.EXTRA_TITLE, getString(R.string.browser_permissions)))
             }
         }
-        section(SettingsPage.APPS, localAppsChoice, appPermissions.view)
-        syncBody = column().apply { accessibilityPaneTitle = getString(SettingsPage.SYNC.title) }
+        pageBodies[SettingsPage.APPS] = presentation.apps(SettingsPage.APPS, localAppsChoice, appPermissions.view)
+        syncBody = presentation.sync(SettingsPage.SYNC)
         pageBodies[SettingsPage.SYNC] = syncBody
-        return content
+        return presentation.overview
     }
 
     private fun refreshScripts() {
