@@ -5,7 +5,6 @@ import android.text.InputType
 import android.text.method.DigitsKeyListener
 import android.view.KeyEvent
 import android.view.View
-import android.view.ViewGroup
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.view.inputmethod.EditorInfo
@@ -17,11 +16,10 @@ import java.math.BigDecimal
 import java.text.DecimalFormatSymbols
 import java.text.NumberFormat
 import kotlin.math.roundToInt
+import smallthingz.ui.inject.InjectPluginInputLayout
 import smallthingz.ui.common.ToggleRow
 import smallthingz.ui.common.ToggleState
 import smallthingz.ui.components.NativeChoice
-import smallthingz.ui.components.NativeDividerLayout
-import smallthingz.ui.components.NativeGroupLayout
 import smallthingz.ui.components.NativeSlider
 import smallthingz.ui.components.NativeSliderStyle
 import smallthingz.ui.injector.InjectLabeledSliderLayout
@@ -50,23 +48,19 @@ internal class InlinePluginEditor(
     private val sampleCollapsed = embedded && plugin.manifest.ui?.monitor == "cpu"
     private var monitorVisible = false
     private var monitorRunning = false
-    val view: LinearLayout = object : LinearLayout(context) {
-        override fun onVisibilityAggregated(isVisible: Boolean) {
-            super.onVisibilityAggregated(isVisible)
+    private val inputLayout = InjectPluginInputLayout(context, ui, embedded,
+        onVisibility = { isVisible ->
             monitorVisible = isVisible
             updateMonitor()
             if (isVisible && monitorRunning) {
                 cpuPanel?.retryIfFailed()
                 cpuPanel?.showLatest()
             }
-        }
-
-        override fun onDetachedFromWindow() {
+        }, onDetached = {
             monitorVisible = false
             updateMonitor()
-            super.onDetachedFromWindow()
-        }
-    }.apply { orientation = LinearLayout.VERTICAL }
+        })
+    val view: LinearLayout get() = inputLayout.view
     private val owned = mutableListOf<AutoCloseable>()
     private val drafts = mutableListOf<InputDraft>()
     private var deviceRows: CpuDevicePolicyRows? = null
@@ -80,15 +74,10 @@ internal class InlinePluginEditor(
     private val pending = mutableMapOf<String, Runnable>()
     val hasPendingValidatedEdits: Boolean get() = pending.isNotEmpty()
     private val fallbackErrors = linkedMapOf<String, String>()
-    private val error = ui.paragraph("", BODY_SMALL, ui.scheme.error).apply {
-        visibility = View.GONE
-        accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
-    }
     private var available = true
     private var closed = false
 
     init {
-        val density = view.resources.displayMetrics.density
         val schema = requireNotNull(plugin.manifest.ui)
         val presentation = plugin.manifest.presentation
         val cpuChoiceIds = if (schema.monitor == "cpu") schema.groups
@@ -106,8 +95,8 @@ internal class InlinePluginEditor(
             }
             cpuPanel = panel
             owned += panel
-            view.addView(panel.view, panelItem(density, 12))
-            device?.let { owned += it; view.addView(it.view, panelItem(density, 8)) }
+            inputLayout.appendMonitor(panel.view)
+            device?.let { owned += it; inputLayout.appendDevicePolicies(it.view) }
         }
         val initial = saved.mapValues { (id, value) -> values[id] ?: value }
         val rangesByInput = schema.ranges.flatMap { range -> listOf(range.lower to range, range.upper to range) }.toMap()
@@ -121,38 +110,17 @@ internal class InlinePluginEditor(
             }
         }?.let { PluginPresentation(view.context, ui,
             it.copy(icon = resolvedPluginIcon(plugin.manifest.id, it.icon)), schema.inputs, initial) }
-        hero?.let { view.addView(it.view, panelItem(density, 12)) }
+        hero?.let { inputLayout.appendHero(it.view) }
         val standaloneChoice = schema.inputs.singleOrNull()?.let { input ->
             input.type == PluginInputType.CHOICE && !usesChoiceDropdown(input, input.id in cpuChoiceIds)
         } == true
         val grouped = schema.inputs.groupBy { it.group }
-        var group: ViewGroup? = null
-        var rowCount = 0
         for ((id, label) in listOf(null to null) + schema.groups.map { it.id to it.label }) {
             val inputs = grouped[id] ?: continue
             val visibleLabels = inputs.map { rangesByInput[it.id]?.label ?: it.label }.distinct()
             val heading = label != null && showPluginInputGroup(label, inputs) &&
                 visibleLabels.any { !it.trim().equals(label.trim(), ignoreCase = true) }
-            val headingView = if (heading) ui.sectionTitle(requireNotNull(label)).apply {
-                if (embedded) setPaddingRelative((14 * density).roundToInt(), 0, (14 * density).roundToInt(), 0)
-            }.also { view.addView(it, panelItem(density, 8)) } else null
-            if (!standaloneChoice && (group == null || heading)) {
-                group = (if (embedded) NativeDividerLayout(context).apply {
-                    orientation = LinearLayout.VERTICAL
-                    setDividerColor(ui.scheme.border)
-                } else ui.group()).also { view.addView(it, panelItem(density, if (embedded) 0 else 12)) }
-                rowCount = 0
-            }
-            fun addInputRow(row: View) {
-                if (standaloneChoice) {
-                    view.addView(row, panelItem(density))
-                    return
-                }
-                val inputGroup = requireNotNull(group)
-                val params = NativeGroupLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { dividerTop = rowCount > 0 }
-                if (inputGroup is NativeGroupLayout) inputGroup.addRow(row, params) else inputGroup.addView(row, params)
-                rowCount++
-            }
+            val headingView = inputLayout.beginSection(label.takeIf { heading }, standaloneChoice)
             val policyInputs = inputs.filter { it.type == PluginInputType.CHOICE && it.id in cpuChoiceIds }
             val policyRow = if (policyInputs.isNotEmpty()) {
                 CpuPolicyControls(context, ui, headingView.takeIf { policyInputs.size == inputs.size }).also {
@@ -198,7 +166,7 @@ internal class InlinePluginEditor(
                     }
                     drafts += InputDraft(lowerInput, rangeInput.view, { lowerValue }, setEnabled = rangeInput::setEnabled)
                     drafts += InputDraft(upperInput, rangeInput.view, { upperValue }, setEnabled = {})
-                    addInputRow(rangeInput.view)
+                    inputLayout.appendInput(rangeInput.view)
                     validate(lowerInput, lowerValue)
                     validate(upperInput, upperValue)
                     checkRange()
@@ -217,14 +185,13 @@ internal class InlinePluginEditor(
                 drafts += draft
                 hero?.update(input, draft.read())
                 if (policy != null) {
-                    if (policy.parent == null) addInputRow(policy)
-                } else addInputRow(draft.view)
+                    if (policy.parent == null) inputLayout.appendInput(policy)
+                } else inputLayout.appendInput(draft.view)
                 // Restored invalid drafts retain their error, without submitting anything on render.
                 if (values.containsKey(input.id) || rawDrafts.containsKey(input.id)) validate(input, draft.read())
             }
         }
-        if (embedded) error.setPaddingRelative((14 * density).roundToInt(), 0, (14 * density).roundToInt(), 0)
-        view.addView(error, panelItem(density, 8))
+        inputLayout.finish()
     }
 
     private fun validate(input: PluginInput, value: Any?): Any? = try {
@@ -258,8 +225,7 @@ internal class InlinePluginEditor(
     }
 
     private fun renderFallbackErrors() {
-        error.setText(fallbackErrors.values.distinct().joinToString("\n"))
-        error.visibility = if (fallbackErrors.isEmpty()) View.GONE else View.VISIBLE
+        inputLayout.bindError(fallbackErrors.values.distinct().joinToString("\n"), fallbackErrors.isNotEmpty())
     }
 
     private fun recordDraft(id: String, value: Any?) {
@@ -294,7 +260,7 @@ internal class InlinePluginEditor(
 
     fun submit(onValid: (Map<String, Any>) -> Unit) {
         if (!available) return
-        error.visibility = View.GONE
+        inputLayout.hideError()
         val edits = linkedMapOf<String, Any>()
         val validated = linkedMapOf<String, Any>()
         var invalid = false
