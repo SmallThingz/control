@@ -34,9 +34,10 @@ abstract class NativeUiCheckout implements ValueSource<String, NativeUiCheckout.
         def pinFile = parameters.pinFile.get().asFile
         def metadata = [:]
         def hashes = new TreeMap<String, String>()
-        def fixedInputs = ['build.gradle', 'gradle.properties',
-                           'scripts/foreground-resource-exporter/ExportNativeForegroundResources.kt',
-                           'scripts/generate_reverb_brand_plate.py']
+        def commonInputs = ['build.gradle', 'gradle.properties',
+                            'scripts/foreground-resource-exporter/ExportNativeForegroundResources.kt']
+        def legacyExporter = 'scripts/generate_reverb_brand_plate.py'
+        def applicationExporter = 'applications/reverb/scripts/generate_reverb_brand_plate.py'
         String previousPath = null
         pinFile.eachLine('UTF-8') { line ->
             if (line.isEmpty() || line.startsWith('#')) return
@@ -48,7 +49,6 @@ abstract class NativeUiCheckout implements ValueSource<String, NativeUiCheckout.
                 def name = key.substring(5)
                 if (!(name ==~ /[A-Za-z0-9_.\/+\-]+/) ||
                         name.split('/', -1).any { it in ['', '.', '..'] } ||
-                        !(name in fixedInputs || name.startsWith('src/')) ||
                         !(value ==~ /[0-9a-f]{64}/) ||
                         (previousPath != null && previousPath.compareTo(name) >= 0)) {
                     throw new GradleException('Invalid or unsorted native-ui source pin path/hash.')
@@ -62,9 +62,18 @@ abstract class NativeUiCheckout implements ValueSource<String, NativeUiCheckout.
                 metadata[key] = value
             }
         }
-        if (metadata.schema != '1' || !(metadata.base_commit ==~ /[0-9a-f]{40}/) ||
+        // Schema 2 pins the entire application tree, not merely the current
+        // Gradle source directories: build.gradle discovers application roots
+        // dynamically and the Reverb resource exporter moved under that tree.
+        // The old schema remains valid only for the pre-relocation layout.
+        def relocated = metadata.schema == '2'
+        def fixedInputs = commonInputs + [relocated ? applicationExporter : legacyExporter]
+        def sourceRoots = relocated ? ['src', 'applications'] : ['src']
+        def admits = { name -> name in fixedInputs || sourceRoots.any { root -> name.startsWith(root + '/') } }
+        if (!(metadata.schema in ['1', '2']) || !(metadata.base_commit ==~ /[0-9a-f]{40}/) ||
                 metadata['files.count'] != hashes.size().toString() || !hashes.keySet().containsAll(fixedInputs) ||
-                !hashes.keySet().any { it.startsWith('src/') } ||
+                !hashes.keySet().every(admits) ||
+                !sourceRoots.every { root -> hashes.keySet().any { it.startsWith(root + '/') } } ||
                 !(metadata.repository ==~ /https:\/\/[A-Za-z0-9.-]+\/[A-Za-z0-9_.\/-]+\.git/)) {
             throw new GradleException('Invalid native-ui source pin metadata or file count.')
         }
@@ -113,19 +122,26 @@ abstract class NativeUiCheckout implements ValueSource<String, NativeUiCheckout.
                 }
                 inputs[name] = entry.toFile()
             }
-            def sources = new File(directory, 'src').toPath()
-            if (!Files.isDirectory(sources, noFollow)) {
-                throw new GradleException('The Kotlin UI dependency cache is incomplete. See README.md.')
+            // A schema-1 pin must never silently omit a newly discovered
+            // application root, even if it consists of ignored files.
+            if (!relocated && Files.exists(new File(directory, 'applications').toPath(), noFollow)) {
+                throw new GradleException('The native-ui application tree requires a schema-2 source pin.')
             }
             // Walk without following links, including ignored files in the exact input set.
-            Files.walk(sources).withCloseable { entries ->
-                entries.forEach { entry ->
-                    if (!Files.isDirectory(entry, noFollow)) {
-                        def name = directory.toPath().relativize(entry).toString().replace('\\', '/')
-                        if (!Files.isRegularFile(entry, noFollow)) {
-                            throw new GradleException("Non-regular native-ui input: ${name}")
+            sourceRoots.each { root ->
+                def sources = new File(directory, root).toPath()
+                if (!Files.isDirectory(sources, noFollow)) {
+                    throw new GradleException('The Kotlin UI dependency cache is incomplete. See README.md.')
+                }
+                Files.walk(sources).withCloseable { entries ->
+                    entries.forEach { entry ->
+                        if (!Files.isDirectory(entry, noFollow)) {
+                            def name = directory.toPath().relativize(entry).toString().replace('\\', '/')
+                            if (!Files.isRegularFile(entry, noFollow)) {
+                                throw new GradleException("Non-regular native-ui input: ${name}")
+                            }
+                            inputs[name] = entry.toFile()
                         }
-                        inputs[name] = entry.toFile()
                     }
                 }
             }
