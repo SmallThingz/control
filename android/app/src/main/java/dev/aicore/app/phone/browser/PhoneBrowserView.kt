@@ -1043,11 +1043,12 @@ internal class PhoneBrowserView(
         val web = tab.page
         val blocker = popup ?: confirmation ?: pendingModalAction ?: sitePermissionRequest ?: fileSelection
         val settings = browserSettings
+        val downloadPanel = downloadsPanel
         val overview = tabOverview
         val destination = when {
             fullscreen.isShowing -> fullscreenPresentation
             settings != null -> settings.screen
-            downloadsPanel != null -> downloadsPanel
+            downloadPanel != null -> downloadPanel
             overview != null -> overview
             else -> backDestination()
         }
