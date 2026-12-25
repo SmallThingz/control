@@ -464,7 +464,7 @@ export function inspectNativeTopicsControlPayload(input, { mapping, sourceRoot }
   if (mapping === undefined || mapping === null) throw new Error('Native topics qualification requires the matching R8 mapping');
   const mappingArtifact = Buffer.isBuffer(mapping) ? mapping : readBoundedFile(mapping, 32 * 1024 * 1024);
   if (!mappingArtifact.length || mappingArtifact.length > 32 * 1024 * 1024) throw new Error('Unexpected R8 mapping size');
-  const mappingBytes = mappingArtifact[0] === 0x1f && mappingArtifact[1] === 0x8b ? gunzipSync(mappingArtifact, { maxOutputLength: 32 * 1024 * 1024 }) : mappingArtifact;
+  const mappingBytes = mappingArtifact[0] === 0x1f && mappingArtifact[1] === 0x8b ? gunzipSync(mappingArtifact, { maxOutputLength: 64 * 1024 * 1024 }) : mappingArtifact;
   const mapped = inspectTopicsMapping(new TextDecoder('utf-8', { fatal: true }).decode(mappingBytes));
   const root = sourceRoot ?? resolve(dirname(fileURLToPath(import.meta.url)), '..');
   for (const [name, digest] of Object.entries(NATIVE_TOPICS_SOURCE_SHA256)) {
