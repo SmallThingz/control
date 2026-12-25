@@ -371,4 +371,6 @@ dependencies {
     androidTestImplementation("androidx.test.ext:junit:1.3.0")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20250517")
+    // Android Intent and AtomicFile fixtures only; not packaged or used by production.
+    testImplementation("org.robolectric:robolectric:4.16.1")
 }

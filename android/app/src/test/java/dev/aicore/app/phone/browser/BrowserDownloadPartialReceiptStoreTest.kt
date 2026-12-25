@@ -1,7 +1,7 @@
 package dev.aicore.app.phone.browser
 
 import android.content.Context
-import androidx.test.core.app.ApplicationProvider
+import org.robolectric.RuntimeEnvironment
 import java.io.File
 import java.net.URI
 import java.util.UUID
@@ -15,7 +15,7 @@ import org.robolectric.annotation.Config
 @Config(sdk = [35])
 class BrowserDownloadPartialReceiptStoreTest {
     @Test fun privateReceiptRoundTripHasNoRawLinkAndRejectsStaleMutation() {
-        val context = ApplicationProvider.getApplicationContext<Context>()
+        val context = RuntimeEnvironment.getApplication()
         val store = BrowserPartialReceiptStore(context)
         val url = URI("https://fixture.invalid/download?synthetic-token=never-persist")
         val hash = browserDownloadFingerprint(url)
