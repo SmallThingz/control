@@ -36,7 +36,7 @@ internal data class BrowserTabSession(val tabs: List<Entry>, val selected: Int) 
     fun encode(): String {
         val rows = JSONArray()
         tabs.forEach { tab ->
-            val url = BrowserAddress.restorableUrl(tab.url)
+            val url = retainedBrowserAddress(tab.url)
             val row = JSONObject()
             if (url != null) {
                 row.put("url", url).put("title", tab.title?.browserTitle()).put("preview", tab.preview)
@@ -58,7 +58,7 @@ internal data class BrowserTabSession(val tabs: List<Entry>, val selected: Int) 
             require(selected in 0 until rows.length())
             val tabs = List(rows.length()) { index ->
                 val row = rows.getJSONObject(index)
-                val url = BrowserAddress.restorableUrl(row.optString("url"))
+                val url = retainedBrowserAddress(row.optString("url"))
                 if (url == null) Entry(null, null, null) else Entry(url,
                     row.optString("title").browserTitle().ifEmpty { null },
                     row.optString("preview").takeIf { it.matches(PREVIEW_ID) },

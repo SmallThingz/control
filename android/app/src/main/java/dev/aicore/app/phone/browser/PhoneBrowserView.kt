@@ -121,6 +121,18 @@ internal class PhoneBrowserView(
         val captureOutputs = mutableListOf<BrowserCaptureOutput>()
         val downloadProvenance = BrowserDownloadProvenance()
         val externalNavigation = BrowserExternalNavigation()
+        val oauthLoopback = BrowserOAuthLoopback()
+        val oauthPrivacy = BrowserOAuthPrivacy()
+        var oauthDelivery: BrowserOAuthCancellation? = null
+        fun cancelOAuthDelivery() {
+            val previous = oauthDelivery
+            oauthDelivery = null
+            previous?.cancel()
+        }
+        fun retireOAuth() {
+            oauthLoopback.clear()
+            cancelOAuthDelivery()
+        }
         var attachmentNavigation: PendingAttachmentNavigation? = null
         var downloadGeneration = 0L
         val permissionGrants = mutableSetOf<Pair<String, BrowserSitePermission>>()
@@ -559,7 +571,9 @@ internal class PhoneBrowserView(
             val opener = if (popup.isAutomaticPopup) tabs.indexOfFirst {
                 popup.isAutomaticChildOf(it.popupProvenance, it.loadingOperation, restoredOpener = true)
             } else null
-            BrowserTabSession.Entry(tab.pageAddress, tab.title, tab.previewId, popup.openedByPage, opener)
+            val sensitive = tab.oauthPrivacy.historySensitive || tab.oauthPrivacy.currentSensitive(tab.pageAddress)
+            BrowserTabSession.Entry(tab.oauthPrivacy.stableAddress(tab.pageAddress), tab.title.takeUnless { sensitive },
+                tab.previewId.takeUnless { sensitive }, popup.openedByPage, opener)
         }
         store.save(BrowserTabSession(entries, selected))
     }
@@ -577,10 +591,10 @@ internal class PhoneBrowserView(
         val epoch = previewWorkEpoch
         for (tab in tabs) {
             val id = tab.previewId ?: continue
-            if (tabPreviews.get(tab) != null) continue
+            if (tab.oauthPrivacy.historySensitive || tabPreviews.get(tab) != null) continue
             store.load(id) { bitmap ->
                 if (bitmap != null && epoch == previewWorkEpoch && tabOverview === overview &&
-                    tab in tabs && tab.previewId == id && previewRetentionAllowed && canUseTabPreviews() &&
+                    tab in tabs && !tab.oauthPrivacy.historySensitive && tab.previewId == id && previewRetentionAllowed && canUseTabPreviews() &&
                     canPresentBrowserUi() && tabPreviews.get(tab) == null) {
                     tabPreviews.put(tab, bitmap)
                     updateTabOverview(tab)
@@ -625,10 +639,16 @@ internal class PhoneBrowserView(
     fun captureForRecreation(): RecreationState {
         if (tabOverview == null) saveAddress()
         return RecreationState(tabs.map { tab ->
-            val saved = tab.page?.let(::saveHistory)
-            val currentUrl = saved?.first ?: BrowserAddress.restorableUrl(tab.pageAddress)
-            TabState(tab.savedAddress, currentUrl, tab.title, tab.pageAddress != null || saved != null,
-                saved?.second, tab.popupProvenance, tab.previewId, tab.pendingRestore)
+            val saved = saveHistory(tab)
+            if (tab.oauthPrivacy.historySensitive || tab.oauthPrivacy.currentSensitive(tab.pageAddress)) {
+                val stable = tab.oauthPrivacy.stableAddress(tab.pageAddress)
+                TabState(null, stable, null, stable != null, null, tab.popupProvenance, null, stable != null)
+            } else {
+                val currentUrl = saved?.first ?: retainedBrowserAddress(tab.pageAddress)
+                TabState(tab.savedAddress?.takeUnless { sensitiveOAuthAddress(it.text) }, currentUrl,
+                    tab.title, tab.pageAddress != null || saved != null, saved?.second,
+                    tab.popupProvenance, tab.previewId, tab.pendingRestore)
+            }
         }, tabs.indexOf(activeTab))
     }
 
@@ -636,14 +656,15 @@ internal class PhoneBrowserView(
         invalidateRetainedPreview()
         val restored = state.tabs.map { saved ->
             Tab(saved.popupProvenance, restoredPopupLineage = true).apply {
-                pageAddress = saved.pageUrl
-                title = saved.title
-                previewId = saved.previewId.takeIf { previewRetentionAllowed }
-                pendingRestore = saved.pendingRestore
-                savedAddress = saved.address
-                val pageRestored = saved.history?.let { restoreHistory(this, it) } == true
-                val pageMissing = saved.hadPage && !pageRestored && !pendingRestore
-                val addressTooLong = saved.address?.tooLong == true
+                val sensitive = sensitiveOAuthAddress(saved.pageUrl) || sensitiveOAuthAddress(saved.address?.text)
+                pageAddress = retainedBrowserAddress(saved.pageUrl)
+                title = saved.title.takeUnless { sensitive }
+                previewId = saved.previewId.takeIf { previewRetentionAllowed && !sensitive }
+                pendingRestore = saved.pendingRestore && !sensitive
+                savedAddress = saved.address.takeUnless { sensitive }
+                val pageRestored = !sensitive && saved.history?.let { restoreHistory(this, it) } == true
+                val pageMissing = !sensitive && saved.hadPage && !pageRestored && !pendingRestore
+                val addressTooLong = !sensitive && saved.address?.tooLong == true
                 // A retained URL without a restored renderer still needs a visible Reload action.
                 if (pageMissing && saved.pageUrl != null && failure == null) {
                     failLoading(this, context.getString(R.string.rc_browser_restore_page_failed))
@@ -664,6 +685,11 @@ internal class PhoneBrowserView(
     }
 
     private fun saveAddress() {
+        if (activeTab.oauthPrivacy.historySensitive || activeTab.oauthPrivacy.currentSensitive(activeTab.pageAddress) ||
+            sensitiveOAuthAddress(address.text.toString())) {
+            activeTab.savedAddress = null
+            return
+        }
         activeTab.savedAddress = activeTab.addressBinding.capture(
             address.text, address.hasFocus(), activeTab.restoredDraft, address.selectionStart, address.selectionEnd,
         )
@@ -678,6 +704,7 @@ internal class PhoneBrowserView(
         if (tab !== activeTab) {
             dismissBrowserModal()
             activeTab.externalNavigation.clear()
+            activeTab.retireOAuth()
             cancelSitePermissionRequests()
             cancelFileSelection()
             clearDownloadActivation(activeTab)
@@ -765,12 +792,20 @@ internal class PhoneBrowserView(
         val index = tabs.indexOf(tab)
         if (index < 0) return
         invalidateCdpPage()
+        var undoAdmitted = offerUndo
         if (offerUndo) {
             if (tab === activeTab && tabOverview == null) saveAddress()
-            val history = tab.page?.let(::saveHistory)
-            closedTab.remember(index, tabs.size == 1, tab.pageAddress != null || history != null,
-                history?.second, tab.popupProvenance, tab.savedAddress,
-                pageUrl = history?.first ?: tab.pageAddress, title = tab.title)
+            val history = saveHistory(tab)
+            if (tab.oauthPrivacy.historySensitive || tab.oauthPrivacy.currentSensitive(tab.pageAddress) ||
+                sensitiveOAuthAddress(tab.savedAddress?.text)) {
+                undoAdmitted = false
+                closedTab.clear()
+                dismissTabUndo()
+            } else {
+                closedTab.remember(index, tabs.size == 1, tab.pageAddress != null || history != null,
+                    history?.second, tab.popupProvenance, tab.savedAddress,
+                    pageUrl = history?.first ?: retainedBrowserAddress(tab.pageAddress), title = tab.title)
+            }
         }
         val selectedIndex = tabs.indexOf(activeTab)
         tabs.removeAt(index)
@@ -788,13 +823,14 @@ internal class PhoneBrowserView(
         bindTabOverview()
         updateTabSelector()
         onTabCountChanged()
-        if (offerUndo) onTabClosed()
+        if (undoAdmitted) onTabClosed()
     }
 
     fun reopenClosedTab() {
         if (!canPresentBrowserUi() || browserSettings != null || fullscreen.isShowing ||
             chromeModalShowing || sitePermissionRequest != null || fileSelection != null) return
         val saved = closedTab.take() ?: return
+        if (sensitiveOAuthAddress(saved.pageUrl) || sensitiveOAuthAddress(saved.address?.text)) return
         if (tabOverview == null) {
             saveAddress()
             captureActiveTabPreview()
@@ -818,10 +854,35 @@ internal class PhoneBrowserView(
         onTabCountChanged()
     }
 
-    private fun saveHistory(web: WebView): Pair<String, Bundle>? {
-        val state = Bundle()
+    private fun historyContainsOAuth(history: WebBackForwardList): Boolean =
+        sensitiveOAuthHistory((0 until history.size).asSequence().map { index ->
+            val item = history.getItemAtIndex(index)
+            item?.url to item?.originalUrl
+        })
+
+    private fun saveHistory(tab: Tab): Pair<String, Bundle>? {
+        val web = tab.page ?: return null
+        if (tab.oauthPrivacy.historySensitive || tab.oauthPrivacy.currentSensitive(tab.pageAddress)) return null
         return try {
+            if (historyContainsOAuth(web.copyBackForwardList())) {
+                tab.oauthPrivacy.markHistorySensitive()
+                tab.savedAddress = null
+                invalidateRetainedPreview(tab)
+                tabPreviews.remove(tab)
+                tab.previewId = null
+                return null
+            }
+            val state = Bundle()
             val history = web.saveState(state) ?: return null
+            // The serializer's own returned list must also be safe.
+            if (historyContainsOAuth(history)) {
+                tab.oauthPrivacy.markHistorySensitive()
+                tab.savedAddress = null
+                invalidateRetainedPreview(tab)
+                tabPreviews.remove(tab)
+                tab.previewId = null
+                return null
+            }
             val url = restorableHistoryUrl(history) ?: return null
             val parcel = Parcel.obtain()
             try {
@@ -851,10 +912,10 @@ internal class PhoneBrowserView(
     }
 
     private fun restorableHistoryUrl(history: WebBackForwardList): String? {
-        val url = BrowserAddress.restorableUrl(history.currentItem?.url) ?: return null
+        val url = retainedBrowserAddress(history.currentItem?.url) ?: return null
         for (index in 0 until history.size) {
             val item = history.getItemAtIndex(index) ?: return null
-            if (BrowserAddress.restorableUrl(item.url) == null || BrowserAddress.restorableUrl(item.originalUrl) == null) return null
+            if (retainedBrowserAddress(item.url) == null || retainedBrowserAddress(item.originalUrl) == null) return null
         }
         return url
     }
@@ -966,6 +1027,7 @@ internal class PhoneBrowserView(
         val web = page ?: createPage(retryUrl = url) ?: return false
         clearDownloadActivation(activeTab)
         startLoading(activeTab, url, explicitNavigation = true)
+        activeTab.oauthLoopback.arm(url, SystemClock.uptimeMillis())
         activeTab.downloadProvenance.authorize(web, url, BrowserAddress.httpsOrigin(url))
         web.loadUrl(url)
         return true
@@ -1048,6 +1110,7 @@ internal class PhoneBrowserView(
         }
         val web = page ?: return false
         activeTab.externalNavigation.clear()
+        activeTab.retireOAuth()
         cancelSitePermissionRequests()
         cancelFileSelection()
         clearDownloadActivation(activeTab)
@@ -1062,6 +1125,7 @@ internal class PhoneBrowserView(
         if (tabOverview != null || browserSettings != null) return false
         val web = page?.takeIf { it.canGoForward() } ?: return false
         activeTab.externalNavigation.clear()
+        activeTab.retireOAuth()
         fullscreen.dismiss(web)
         cancelSitePermissionRequests()
         cancelFileSelection()
@@ -1078,7 +1142,9 @@ internal class PhoneBrowserView(
         val url = activeTab.pageAddress ?: return false
         val web = page ?: return explicitNavigation && navigate(url)
         clearDownloadActivation(activeTab)
-        startLoading(activeTab, url, explicitNavigation)
+        val retainOAuth = explicitNavigation && activeTab.oauthLoopback.canContinue(url, SystemClock.uptimeMillis())
+        startLoading(activeTab, url, explicitNavigation, retainOAuth = retainOAuth)
+        if (explicitNavigation && !retainOAuth) activeTab.oauthLoopback.arm(url, SystemClock.uptimeMillis())
         web.reload()
         return true
     }
@@ -1128,6 +1194,7 @@ internal class PhoneBrowserView(
         retireFailure(tab, restoreRenderer = false)
         if (tab === activeTab) retireFeedback()
         tab.externalNavigation.clear()
+        tab.retireOAuth()
         tab.httpDiagnostic = null
         if (sitePermissionRequest?.tab === tab) cancelSitePermissionRequests()
         if (fileSelection?.web === tab.page) cancelFileSelection()
@@ -1358,7 +1425,7 @@ internal class PhoneBrowserView(
 
     private fun currentPreviewIdentity(identity: PreviewIdentity): Boolean {
         val web = identity.web.get() ?: return false
-        return !panelClosed && previewRetentionAllowed && canUseTabPreviews() &&
+        return !panelClosed && !activeTab.oauthPrivacy.historySensitive && previewRetentionAllowed && canUseTabPreviews() &&
             identity.privacyEpoch == previewPrivacyEpoch && identity.tab.get() === activeTab &&
             activeTab.page === web && activeTab.pageAddress == identity.document && web.url == identity.document &&
             activeTab.loadingOperation == identity.operation && activeTab.pageReady && !activeTab.loadingFailed
@@ -1533,6 +1600,7 @@ internal class PhoneBrowserView(
         dismissSuggestions()
         screenTransition.cancel()
         activeTab.externalNavigation.clear()
+        activeTab.oauthLoopback.cancelPrompt()
         fullscreen.dismiss()
         clearDownloadActivation(activeTab)
         if (sitePermissionRequest?.confirmed != true) cancelSitePermissionRequests()
@@ -1609,6 +1677,7 @@ internal class PhoneBrowserView(
         retireFeedback()
         dismissTabUndo()
         activeTab.externalNavigation.clear()
+        activeTab.retireOAuth()
         fullscreen.dismiss()
         cancelSitePermissionRequests()
         cancelFileSelection()
@@ -1710,12 +1779,13 @@ internal class PhoneBrowserView(
     private fun captureActiveTabPreview() {
         // isShown alone does not cover a stopped window. Admit captures at the owning browser too.
         val tab = activeTab
+        if (tab.oauthPrivacy.historySensitive || tab.oauthPrivacy.currentSensitive(tab.pageAddress)) return
         val web = tab.page ?: return
         val document = tab.pageAddress ?: return
         val operation = tab.loadingOperation
         val workEpoch = previewWorkEpoch
         val privacyEpoch = previewPrivacyEpoch
-        fun captureReady() = previewRetentionAllowed && canPresentPage() && !chromeModalShowing &&
+        fun captureReady() = !tab.oauthPrivacy.historySensitive && previewRetentionAllowed && canPresentPage() && !chromeModalShowing &&
             sitePermissionRequest == null && fileSelection == null &&
             workEpoch == previewWorkEpoch && privacyEpoch == previewPrivacyEpoch &&
             activeTab === tab && tab.page === web && tab.pageAddress == document &&
@@ -2039,6 +2109,7 @@ internal class PhoneBrowserView(
         retireFeedback()
         dismissTabUndo()
         activeTab.externalNavigation.clear()
+        activeTab.retireOAuth()
         fullscreen.dismiss()
         dismissBrowserModal()
         cancelSitePermissionRequests()
@@ -2301,7 +2372,8 @@ internal class PhoneBrowserView(
         oldConfirmation?.close()
     }
 
-    private fun showPanel(anchor: View, model: BrowserMenuModel, ownerAdmission: () -> Boolean = { true }) {
+    private fun showPanel(anchor: View, model: BrowserMenuModel, ownerAdmission: () -> Boolean = { true },
+        onRetired: () -> Unit = {}) {
         val tab = activeTab
         val web = tab.page
         val document = tab.pageAddress
@@ -2309,7 +2381,10 @@ internal class PhoneBrowserView(
         fun ownerVisible() = canPresentPage() && sitePermissionRequest == null && fileSelection == null &&
             activeTab === tab && tab.page === web && tab.pageAddress == document && tab.loadingOperation == operation && ownerAdmission()
         dismissBrowserModal()
-        if (!ownerVisible() || !hasWindowFocus() || !anchor.isAttachedToWindow || !anchor.isShown) return
+        if (!ownerVisible() || !hasWindowFocus() || !anchor.isAttachedToWindow || !anchor.isShown) {
+            onRetired()
+            return
+        }
         invalidateSharedPage()
         lateinit var owner: ReverbBrowserChromePopup
         owner = ReverbBrowserChromePopup(anchor, style.reverbTheme, model.kind, model.content(toolbarAtBottom),
@@ -2319,7 +2394,7 @@ internal class PhoneBrowserView(
                     popup = null
                     if (ownerVisible()) model.dispatch(id)
                 }
-            }, onRetired = { if (popup === owner) popup = null })
+            }, onRetired = { if (popup === owner) popup = null; onRetired() })
         popup = owner
         owner.show()
     }
@@ -2899,14 +2974,29 @@ internal class PhoneBrowserView(
         attachRenderer(web)
     }
 
+    private fun observeOAuthPrivacy(tab: Tab, url: String) {
+        val wasSensitive = tab.oauthPrivacy.historySensitive
+        tab.oauthPrivacy.observe(url)
+        if (!wasSensitive && tab.oauthPrivacy.historySensitive) {
+            tab.savedAddress = null
+            invalidateRetainedPreview(tab)
+            tabPreviews.remove(tab)
+            tab.previewId = null
+        }
+    }
+
     private fun startLoading(
         tab: Tab, url: String, explicitNavigation: Boolean = false, fromWebView: Boolean = false,
+        retainOAuth: Boolean = false,
     ) {
+        observeOAuthPrivacy(tab, url)
         tab.reloadWhenVisible = false
         val previous = tab.attachmentNavigation?.previousDocument ?: documentBeforeNavigation(tab)
         if (!fromWebView) {
             tab.popupOpenerOrigin = null
             tab.externalNavigation.clear()
+            tab.cancelOAuthDelivery()
+            if (!retainOAuth) tab.oauthLoopback.clear()
             tab.documentReadiness.expectNavigation()
         }
         if (sitePermissionRequest?.tab === tab) cancelSitePermissionRequests()
@@ -2976,6 +3066,11 @@ internal class PhoneBrowserView(
                             onBackTargetChanged?.invoke()
                         }
                         val sameDocument = navigation.isSameDocument
+                        observeOAuthPrivacy(tab, navigation.url)
+                        if (BrowserAddress.navigationUri(navigation.url) != null) {
+                            if (!sameDocument) tab.cancelOAuthDelivery()
+                            tab.oauthLoopback.observeHttps(navigation.url, SystemClock.uptimeMillis())
+                        }
                         tab.externalNavigation.start(navigation, navigation.url,
                             !sameDocument && navigation.wasInitiatedByPage(), SystemClock.uptimeMillis())
                         tab.documentReadiness.start(navigation, sameDocument)
@@ -3049,7 +3144,8 @@ internal class PhoneBrowserView(
             updateAddressGlyph()
             val finishingInBackground = pendingHistoryVisit && !browserForeground && !panelClosed &&
                 !ControlExports.browserBusy
-            if (tab.pageReady && (canPresentPage() || finishingInBackground)) localHistory.record(url, tab.title)
+            if (!tab.oauthPrivacy.currentSensitive(url) && tab.pageReady && (canPresentPage() || finishingInBackground))
+                localHistory.record(url, tab.title)
             // Seed a preview even if the process exits before the user switches tabs.
             if (tabStore != null && tab.pageReady && canPresentPage() && previewRetentionAllowed) {
                 val operation = tab.loadingOperation
@@ -3160,6 +3256,7 @@ internal class PhoneBrowserView(
         val document = tab.pageAddress
         val operation = tab.loadingOperation
         tab.externalNavigation.clear()
+        tab.retireOAuth()
         tab.page?.let { fullscreen.dismiss(it) }
         if (sitePermissionRequest?.tab === tab) cancelSitePermissionRequests()
         if (fileSelection?.web === tab.page) cancelFileSelection()
@@ -3291,6 +3388,49 @@ internal class PhoneBrowserView(
         }
     }
 
+    private fun offerOAuthReturn(tab: Tab, view: WebView, ticket: BrowserOAuthLoopback.Ticket) {
+        fun current() = tab.oauthLoopback.owns(ticket, SystemClock.uptimeMillis()) &&
+            canOfferExternalLink(tab, view) &&
+            BrowserAddress.httpsOrigin(tab.pageAddress.orEmpty()) == ticket.provider &&
+            BrowserAddress.httpsOrigin(view.url.orEmpty()) == ticket.provider
+        post {
+            if (!current() || !hasWindowFocus() || chromeModalShowing) {
+                tab.oauthLoopback.discard(ticket)
+                return@post
+            }
+            val title = context.getString(R.string.browser_oauth_return_title)
+            val model = BrowserMenuModel(ReverbBrowserChromeMenuKind.EXTERNAL_LINK, title).apply {
+                heading = title
+                detail = ticket.provider + "\nlocalhost:" + ticket.port
+            }
+            model.row(context.getString(R.string.browser_oauth_return_action)) {
+                if (current() && hasWindowFocus()) {
+                    val callback = tab.oauthLoopback.confirm(ticket, SystemClock.uptimeMillis())
+                    if (callback != null) {
+                        val operation = tab.loadingOperation
+                        tab.cancelOAuthDelivery()
+                        val delivery = BrowserOAuthLoopbackWorker.submit(callback) { owner, sent ->
+                            post {
+                                if (tab.oauthDelivery === owner) {
+                                    tab.oauthDelivery = null
+                                    if (tab === activeTab && tab.page === view && tab.loadingOperation == operation &&
+                                        canPresentPage()) showFeedback(context.getString(if (sent)
+                                        R.string.browser_oauth_return_sent else R.string.browser_oauth_return_failed), tab)
+                                }
+                            }
+                        }
+                        tab.oauthDelivery = delivery
+                        if (delivery == null) showFeedback(context.getString(R.string.browser_oauth_return_failed), tab)
+                    }
+                }
+            }
+            model.row(context.getString(android.R.string.cancel)) { tab.oauthLoopback.discard(ticket) }
+            showPanel(menu, model, ::current, onRetired = { tab.oauthLoopback.discard(ticket) })
+        }
+        // Only the ticket (not the tab) is captured; expiry also releases its query.
+        postDelayed({ ticket.retire() }, ticket.remaining(SystemClock.uptimeMillis()))
+    }
+
     private inner class BrowserClient(private val tab: Tab) : WebViewClient() {
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
             val address = request.url.toString()
@@ -3310,6 +3450,22 @@ internal class PhoneBrowserView(
                     canActOnDocument(tab, view, it) && hasWindowFocus()
             }
             if (unsupported) {
+                val provider = BrowserAddress.httpsOrigin(view.url.orEmpty())?.takeIf {
+                    it == BrowserAddress.httpsOrigin(tab.pageAddress.orEmpty())
+                }
+                val ticket = if (canOfferExternalLink(tab, view) && hasWindowFocus() && !chromeModalShowing)
+                    tab.oauthLoopback.intercept(address, provider, request.isRedirect, request.isForMainFrame,
+                        request.method, now) else null
+                if (ticket != null) {
+                    observeOAuthPrivacy(tab, address)
+                    tab.externalNavigation.clear()
+                    val pending = tab.attachmentNavigation
+                    if (pending != null && pending.previousDocument?.url?.let(BrowserAddress::httpsOrigin) == ticket.provider)
+                        settleAttachmentNavigation(tab, view, pending.redirectedUrl ?: pending.url)
+                    offerOAuthReturn(tab, view, ticket)
+                    return true
+                }
+                tab.oauthLoopback.clear()
                 val document = tab.externalNavigation.intercept(address, source, request.isRedirect, now)
                 val link = document?.takeIf { canOfferExternalLink(tab, view) && hasWindowFocus() && !chromeModalShowing }
                     ?.let { browserExternalLink(address) }
@@ -3324,6 +3480,9 @@ internal class PhoneBrowserView(
                 }
                 return true
             }
+            observeOAuthPrivacy(tab, address)
+            if (source == null || !tab.oauthLoopback.arm(address, now))
+                tab.oauthLoopback.observeHttps(address, now)
             if (!request.isRedirect) {
                 if (source == null) tab.externalNavigation.clear()
                 else tab.externalNavigation.userLink(source, address, now)
@@ -3395,6 +3554,12 @@ internal class PhoneBrowserView(
 
         override fun onPageStarted(view: WebView, url: String, favicon: android.graphics.Bitmap?) {
             if (view !== tab.page) return
+            // No callback URL enters address, history or tab restoration.
+            if (localOAuthCallbackAddress(url)) return
+            if (BrowserAddress.navigationUri(url) != null) {
+                if (tab.navigationListener == null) tab.cancelOAuthDelivery()
+                tab.oauthLoopback.observeHttps(url, SystemClock.uptimeMillis())
+            }
             userscripts.navigationStarted(view)
             if (tab.navigationListener == null) {
                 // On older providers this can bind an already observed user link, but cannot create one.
@@ -3477,13 +3642,16 @@ internal class PhoneBrowserView(
         }
 
         override fun doUpdateVisitedHistory(view: WebView, url: String, isReload: Boolean) {
-            if (view !== tab.page) return
+            if (view !== tab.page || localOAuthCallbackAddress(url)) return
+            observeOAuthPrivacy(tab, url)
             if (tab === activeTab) historyRevision++
             val history = fileSelection?.takeIf {
                 it.tab === tab && it.web === view && it.loadingOperation == tab.loadingOperation
             }?.historyNavigation?.takeIf { !isReload && it.document == url }
             history?.historyObserved = true
             if (tab === activeTab && url != tab.pageAddress) {
+                tab.cancelOAuthDelivery()
+                tab.oauthLoopback.observeHttps(url, SystemClock.uptimeMillis())
                 tab.externalNavigation.clear()
                 cancelSitePermissionRequests()
                 // Without an explicit same-document navigation, retain conservative cancellation.

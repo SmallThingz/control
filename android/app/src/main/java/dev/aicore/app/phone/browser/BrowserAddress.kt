@@ -41,7 +41,7 @@ internal object BrowserAddress {
     }
 
     fun historyUrl(address: String): String? {
-        if (address.length > MAX_HISTORY_URL_CHARS) return null
+        if (address.length > MAX_HISTORY_URL_CHARS || sensitiveOAuthAddress(address)) return null
         val uri = navigationUri(address) ?: return null
         // Query strings and fragments can contain search terms or page-session values.
         if (uri.rawQuery != null || uri.rawFragment != null) return null
