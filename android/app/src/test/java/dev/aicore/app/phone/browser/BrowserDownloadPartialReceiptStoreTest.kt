@@ -1,6 +1,5 @@
 package dev.aicore.app.phone.browser
 
-import android.content.Context
 import org.robolectric.RuntimeEnvironment
 import java.io.File
 import java.net.URI
@@ -12,7 +11,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35])
+@Config(application = android.app.Application::class, manifest = Config.NONE, sdk = [35])
 class BrowserDownloadPartialReceiptStoreTest {
     @Test fun privateReceiptRoundTripHasNoRawLinkAndRejectsStaleMutation() {
         val context = RuntimeEnvironment.getApplication()

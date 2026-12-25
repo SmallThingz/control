@@ -8,7 +8,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35])
+@Config(application = android.app.Application::class, manifest = Config.NONE, sdk = [35])
 class BrowserExternalDownloadLinkTest {
     private fun request(address: String) = BrowserDownloadRequest.from(
         address, "synthetic-user-agent", null, "application/octet-stream", "https://fixture.invalid/page")!!
