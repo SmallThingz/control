@@ -222,4 +222,39 @@ class BrowserDownloadResumeTest {
         assertNull(journal.receipt)
     }
 
+
+    @Test fun preAdmissionFailuresKeepSpecificReasonWithoutStorageOrRetryReceipt() {
+        val journal = Journal()
+        fun transferFailure(engine: BrowserDownloadTransfer, candidate: BrowserDownloadRequest = request) =
+            assertThrows(BrowserDownloadFailure::class.java) {
+                engine.startPartial(candidate, BrowserDownloadCancellation(),
+                    { _, _, _, _ -> error("pre-admission failure must not insert a row") }, journal) { _, _ -> }
+            }
+        val denied = transferFailure(transfer { req -> response(req, 403, "denied") })
+        assertEquals(BrowserDownloadFailure.Reason.HTTP, denied.reason)
+        assertEquals(403, denied.code)
+        val content = transferFailure(transfer { req -> response(req, 200, "login",
+            headers = listOf("ETag" to validator, "Content-Type" to "text/html")) })
+        assertEquals(BrowserDownloadFailure.Reason.CONTENT, content.reason)
+        val clear = BrowserDownloadRequest.from("http://fixture.invalid/file", null, null, null, null)!!
+        assertEquals(BrowserDownloadFailure.Reason.CLEAR_TEXT,
+            transferFailure(transfer { error("cleartext must not open a connection") }, clear).reason)
+        val offline = java.net.UnknownHostException("synthetic")
+        assertSame(offline, assertThrows(java.net.UnknownHostException::class.java) {
+            transfer { throw offline }.startPartial(request, BrowserDownloadCancellation(),
+                { _, _, _, _ -> error("no storage on unreachable host") }, journal) { _, _ -> }
+        })
+        assertNull(journal.receipt)
+    }
+
+    @Test fun ambiguousProviderInsertionDoesNotClaimCleanRestart() {
+        val journal = Journal()
+        val engine = transfer { req -> response(req, 200, "abc", headers = listOf("ETag" to validator)) }
+        val result = engine.startPartial(request, BrowserDownloadCancellation(),
+            { _, _, _, _ -> throw BrowserPartialStorageUncertain() }, journal) { _, _ -> }
+        assertEquals(BrowserPartialState.STORAGE_UNCERTAIN, result.state)
+        assertNull(result.receipt)
+        assertNull(journal.receipt)
+    }
+
 }

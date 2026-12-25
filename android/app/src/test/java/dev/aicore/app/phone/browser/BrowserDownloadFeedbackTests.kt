@@ -240,6 +240,32 @@ class BrowserDownloadFeedbackTest {
     }
 
     @Test
+    fun soleQueuedCancelBeforeForegroundDeliveryRetainsCancelledPromotionOwner() {
+        val browser = Browser()
+        val first = browser.download(1)
+        val waiting = ArrayDeque(listOf(first))
+        assertEquals(BrowserQueuedCancel.RETAINED_FOR_FOREGROUND,
+            cancelQueuedBrowserAttempt(waiting, null, first))
+        assertSame(first, waiting.single())
+        assertTrue(first.cancellation.cancelled)
+        // Android delivers the admitted start, and only this cancelled
+        // attempt can be promoted. It has no live transfer capability.
+        assertSame(first, waiting.removeFirst())
+        assertThrows(BrowserDownloadCancelled::class.java) { first.cancellation.check() }
+        assertEquals(BrowserQueuedCancel.NOT_QUEUED, cancelQueuedBrowserAttempt(waiting, first, first))
+
+        val next = browser.download(2)
+        val last = browser.download(3)
+        waiting.addLast(next)
+        waiting.addLast(last)
+        assertEquals(BrowserQueuedCancel.REMOVED, cancelQueuedBrowserAttempt(waiting, null, next))
+        assertTrue(next.cancellation.cancelled)
+        assertEquals(BrowserQueuedCancel.RETAINED_FOR_FOREGROUND, cancelQueuedBrowserAttempt(waiting, null, last))
+        assertSame(last, waiting.single())
+        assertTrue(last.cancellation.cancelled)
+    }
+
+    @Test
     fun menuCancellationReportsOnlyRemovedDownloadAndLeavesActiveTransferRunning() {
         val browser = Browser()
         val active = browser.download(1)

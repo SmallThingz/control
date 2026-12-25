@@ -94,7 +94,10 @@ internal class BrowserDownloadService : Service() {
         }
         running = next
         active = next
-        jobs[next.id]?.let { change(this, it, ReverbDownloadState.ACTIVE,
+        // A sole queued cancellation may precede the admitted Android
+        // foreground-service delivery. Promote that exact cancelled attempt,
+        // retaining its non-actionable WORKING epoch until terminal cleanup.
+        if (!next.cancellation.cancelled) jobs[next.id]?.let { change(this, it, ReverbDownloadState.ACTIVE,
             bytes = next.receipt?.committed ?: 0, total = next.receipt?.total,
             pause = next.receipt != null) }
         try {
@@ -155,6 +158,16 @@ internal class BrowserDownloadService : Service() {
                 }
             }
             val receipt = download.receipt
+            if (download.cancellation.cancelled) {
+                // Foreground promotion is mandatory, not network transfer.
+                // An already-cancelled new job never opens a connection or
+                // creates a destination. A resumed job discards only its exact
+                // already-owned pending receipt.
+                partial = if (receipt == null) BrowserPartialResult(BrowserPartialState.CANCELLED, null)
+                else transfer.discardPartial(receipt, BrowserMediaStorePartial.reopen(context, receipt),
+                    BrowserPartialReceiptStore(context))
+                return@runCatching
+            }
             if (receipt != null) {
                 val journal = BrowserPartialReceiptStore(context)
                 partial = transfer.resume(download.request, receipt, download.cancellation,
@@ -529,12 +542,17 @@ internal class BrowserDownloadService : Service() {
                         change(context, job, ReverbDownloadState.STORAGE_UNCERTAIN, old.bytes, old.total)
                         return false
                     }
-                    if (waiting.remove(attempt)) {
-                        attempt.cancellation.cancel()
-                        if (job.receipt != null) discard(context, job, restart = false)
-                        else settle(context, job, BrowserPartialResult(BrowserPartialState.CANCELLED, null))
-                    } else if (action == ReverbDownloadAction.PAUSE) attempt.cancellation.pause()
-                    else attempt.cancellation.cancel()
+                    when (cancelQueuedBrowserAttempt(waiting, active, attempt)) {
+                        BrowserQueuedCancel.REMOVED -> {
+                            if (job.receipt != null) discard(context, job, restart = false)
+                            else settle(context, job, BrowserPartialResult(BrowserPartialState.CANCELLED, null))
+                        }
+                        BrowserQueuedCancel.RETAINED_FOR_FOREGROUND -> Unit
+                        BrowserQueuedCancel.NOT_QUEUED -> {
+                            if (action == ReverbDownloadAction.PAUSE) attempt.cancellation.pause()
+                            else attempt.cancellation.cancel()
+                        }
+                    }
                     // A publication already committing owns the eventual outcome.
                 }
                 ReverbDownloadAction.RESUME, ReverbDownloadAction.RETRY -> queue(context, job)
@@ -599,6 +617,24 @@ internal class BrowserDownloadService : Service() {
         }
 
     }
+}
+
+internal enum class BrowserQueuedCancel { NOT_QUEUED, RETAINED_FOR_FOREGROUND, REMOVED }
+
+/** A sole waiting attempt may own an already-admitted startForegroundService
+ * delivery. Keep its cancelled identity until onStartCommand promotes it.
+ * No stale queue action can use that cancelled attempt for transfer.
+ */
+internal fun cancelQueuedBrowserAttempt(
+    waiting: ArrayDeque<BrowserDownloadService.Download>,
+    active: BrowserDownloadService.Download?,
+    attempt: BrowserDownloadService.Download,
+): BrowserQueuedCancel {
+    if (waiting.none { it === attempt }) return BrowserQueuedCancel.NOT_QUEUED
+    attempt.cancellation.cancel()
+    if (active == null && waiting.size == 1) return BrowserQueuedCancel.RETAINED_FOR_FOREGROUND
+    check(waiting.remove(attempt))
+    return BrowserQueuedCancel.REMOVED
 }
 
 internal fun cancelLatestBrowserDownload(

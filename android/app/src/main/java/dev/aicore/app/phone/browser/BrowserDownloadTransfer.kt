@@ -210,6 +210,8 @@ internal class BrowserDownloadTransfer(
             ?: return BrowserPartialResult(BrowserPartialState.BUSY, null)
         var result = BrowserPartialResult(BrowserPartialState.INTERRUPTED, null)
         var ordinary = false
+        var ownerAttempted = false
+        var knownReceipt: BrowserPartialReceipt? = null
         try {
             receive(request, cancellation, null) { response, uri ->
                 if (!response.isSuccessful || response.code == 206)
@@ -228,10 +230,14 @@ internal class BrowserDownloadTransfer(
                     val mime = admittedDownloadMime(response, request)
                     if (mime.length > 128) throw BrowserPartialStorageUncertain()
                     val job = java.util.UUID.randomUUID().toString()
+                    // Once insertion may have happened we cannot infer clean
+                    // storage even if provider verification or journal creation fails.
+                    ownerAttempted = true
                     val owned = target(job, request.name, mime, admission.total)
                     val receipt = BrowserPartialReceipt(job, owned.mediaId, browserDownloadFingerprint(request.url),
                         browserDownloadFingerprint(uri), admission.validator, admission.total, 0, request.name, mime)
                     if (owned.job != job) throw BrowserPartialStorageUncertain()
+                    knownReceipt = receipt
                     try {
                         journal.checkpoint(receipt)
                     } catch (_: Exception) {
@@ -247,21 +253,30 @@ internal class BrowserDownloadTransfer(
                 }
             }
         } catch (_: BrowserDownloadCancelled) {
-            result = BrowserPartialResult(BrowserPartialState.CANCELLED, null)
+            if (!ownerAttempted) result = BrowserPartialResult(BrowserPartialState.CANCELLED, null)
+            else if (result.state == BrowserPartialState.INTERRUPTED && result.receipt == null)
+                result = BrowserPartialResult(BrowserPartialState.STORAGE_UNCERTAIN, knownReceipt)
         } catch (_: BrowserDownloadPaused) {
-            result = BrowserPartialResult(BrowserPartialState.PAUSED, null)
+            if (!ownerAttempted) result = BrowserPartialResult(BrowserPartialState.PAUSED, null)
+            else if (result.state == BrowserPartialState.INTERRUPTED && result.receipt == null)
+                result = BrowserPartialResult(BrowserPartialState.STORAGE_UNCERTAIN, knownReceipt)
         } catch (_: BrowserPartialStorageUncertain) {
-            result = BrowserPartialResult(BrowserPartialState.STORAGE_UNCERTAIN, null)
+            result = BrowserPartialResult(BrowserPartialState.STORAGE_UNCERTAIN, knownReceipt)
         } catch (failure: BrowserDownloadFailure) {
-            if (ordinary) throw failure
-            if (failure.reason == BrowserDownloadFailure.Reason.CLEANUP)
-                result = BrowserPartialResult(BrowserPartialState.STORAGE_UNCERTAIN, null)
+            if (ordinary || !ownerAttempted && failure.reason != BrowserDownloadFailure.Reason.CLEANUP)
+                throw failure
+            if (result.state == BrowserPartialState.INTERRUPTED && result.receipt == null)
+                result = BrowserPartialResult(BrowserPartialState.STORAGE_UNCERTAIN, knownReceipt)
         } catch (failure: IOException) {
-            if (ordinary) throw failure
+            if (ordinary || !ownerAttempted) throw failure
+            if (result.state == BrowserPartialState.INTERRUPTED && result.receipt == null)
+                result = BrowserPartialResult(BrowserPartialState.STORAGE_UNCERTAIN, knownReceipt)
         }
         catch (failure: Exception) {
             if (ordinary) throw failure
-            result = BrowserPartialResult(BrowserPartialState.STORAGE_UNCERTAIN, null)
+            if (ownerAttempted || failure is SecurityException)
+                result = BrowserPartialResult(BrowserPartialState.STORAGE_UNCERTAIN, knownReceipt)
+            else throw failure
         }
         finally { lease.close() }
         return result
