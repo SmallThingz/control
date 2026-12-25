@@ -2,6 +2,8 @@ package dev.aicore.app.phone.browser
 
 import android.text.InputType
 import android.view.View
+import android.view.ViewGroup
+import android.webkit.RenderProcessGoneDetail
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
@@ -71,6 +73,27 @@ internal class ScriptRows(private val rows: JSONObject, private val save: (Strin
         val data = rows.toString()
         require(data.toByteArray().size <= limit && save(data))
         return out
+    }
+}
+
+/** Main-thread-only ownership for a non-reusable WebView renderer. */
+internal class UserscriptRendererRetirement {
+    var retired = false
+        private set
+    private var destroyed = false
+
+    fun retire(): Boolean {
+        if (retired) return false
+        retired = true
+        return true
+    }
+
+    // A crash can precede a queued detach disposal. Whichever reaches
+    // destruction first owns it; the other must never touch the WebView.
+    fun claimDestroy(): Boolean {
+        if (!retired || destroyed) return false
+        destroyed = true
+        return true
     }
 }
 
@@ -265,12 +288,44 @@ internal class BrowserUserscripts(private val context: Context, private val styl
     class SiteSession(val page: WebView, val origin: String, val current: () -> Boolean,
         val openManager: (JSONObject) -> Unit, val reload: () -> Unit)
 
-    fun managerView(origin: String?, refresh: () -> Unit): WebView = extensionView(origin, null, null, refresh)
+    fun managerView(origin: String?, refresh: () -> Unit, onRendererLost: () -> Unit): WebView =
+        extensionView(origin, null, null, refresh, onRendererLost)
 
     /** Only bundled files may execute in the manager. Never attach this bridge to a browsing tab. */
     @android.annotation.SuppressLint("SetJavaScriptEnabled")
-    fun extensionView(origin: String?, site: SiteSession?, selection: JSONObject?, refresh: () -> Unit): WebView {
+    fun extensionView(origin: String?, site: SiteSession?, selection: JSONObject?, refresh: () -> Unit,
+        onRendererLost: () -> Unit): WebView {
         val web = WebView(context)
+        val lifetime = UserscriptRendererRetirement()
+        var dirty = false
+        lateinit var detachListener: View.OnAttachStateChangeListener
+        fun retire(): Boolean {
+            if (!lifetime.retire()) return false
+            web.removeOnAttachStateChangeListener(detachListener)
+            return true
+        }
+        fun dispose() {
+            if (!lifetime.claimDestroy()) return
+            (web.parent as? ViewGroup)?.removeView(web)
+            web.destroy()
+        }
+        fun refreshDirty() {
+            if (dirty) {
+                dirty = false
+                if (anchor.isAttachedToWindow) refresh()
+            }
+        }
+        detachListener = object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(v: View) = Unit
+            override fun onViewDetachedFromWindow(v: View) {
+                if (!retire()) return
+                main.post {
+                    dispose()
+                    refreshDirty()
+                }
+            }
+        }
+        web.addOnAttachStateChangeListener(detachListener)
         val backend = ExtensionManager(context)
         val entry = if (site == null) "manager.html" else "site.html"
         val address = android.net.Uri.parse("https://control.invalid/$entry").buildUpon()
@@ -292,6 +347,17 @@ internal class BrowserUserscripts(private val context: Context, private val styl
             cacheMode = android.webkit.WebSettings.LOAD_NO_CACHE
         }
         web.webViewClient = object : android.webkit.WebViewClient() {
+            override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+                if (view !== web) return false
+                // Android requires the dead view to be removed and destroyed.
+                // Retire message admission synchronously, including when no
+                // bridge feature or a detached view has pending disposal.
+                val wasActive = retire()
+                dispose()
+                if (wasActive) onRendererLost()
+                refreshDirty()
+                return true
+            }
             override fun shouldOverrideUrlLoading(view: WebView, request: android.webkit.WebResourceRequest) =
                 request.isForMainFrame || site == null ||
                     request.url.toString() != "https://control.invalid/userscript-ui-sandbox.html"
@@ -331,18 +397,16 @@ internal class BrowserUserscripts(private val context: Context, private val styl
                 "text/html", "UTF-8", null)
             return web
         }
-        var retired = false
-        var dirty = false
         WebViewCompat.addWebMessageListener(web, "controlAndroid", setOf("https://control.invalid")) { _, msg, _, top, reply ->
             val raw = msg.data ?: return@addWebMessageListener
-            if (!top || retired || raw.length > 6000000) return@addWebMessageListener
+            if (!top || lifetime.retired || raw.length > 6000000) return@addWebMessageListener
             val request = runCatching { JSONObject(raw) }.getOrNull() ?: return@addWebMessageListener
             val method = request.optString("method")
             val params = request.optJSONObject("params") ?: JSONObject()
             val response = JSONObject().put("id", request.opt("id"))
-            fun active() = !retired && (site == null || site.current())
+            fun active() = !lifetime.retired && (site == null || site.current())
             fun respond() {
-                if (!retired) runCatching { reply.postMessage(response.toString()) }
+                if (!lifetime.retired) runCatching { reply.postMessage(response.toString()) }
             }
             if (!active()) {
                 response.put("error", "Page changed")
@@ -370,7 +434,7 @@ internal class BrowserUserscripts(private val context: Context, private val styl
                 }
                 main.post {
                     if (changed) {
-                        if (retired && anchor.isAttachedToWindow) refresh() else dirty = true
+                        if (lifetime.retired && anchor.isAttachedToWindow) refresh() else dirty = true
                     }
                     if (!active()) {
                         response.put("error", "Page changed")
@@ -391,17 +455,6 @@ internal class BrowserUserscripts(private val context: Context, private val styl
                 }
             }
         }
-        web.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
-            override fun onViewAttachedToWindow(v: View) = Unit
-            override fun onViewDetachedFromWindow(v: View) {
-                retired = true
-                web.removeOnAttachStateChangeListener(this)
-                main.post {
-                    web.destroy()
-                    if (dirty && anchor.isAttachedToWindow) refresh()
-                }
-            }
-        })
         web.loadUrl(address.toString())
         return web
     }
