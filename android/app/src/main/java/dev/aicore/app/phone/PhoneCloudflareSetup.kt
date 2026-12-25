@@ -545,7 +545,7 @@ internal class PhoneCloudflareSetup internal constructor(
             val version = presentation
             val shownPhase = phase
             val style = PhoneStyle(owner)
-            val body = LinearLayout(owner).apply { orientation = LinearLayout.VERTICAL }
+            val body = smallthingz.ui.reverb.ReverbColumn(owner)
             fun text(id: Int) { body.addView(style.text(owner.getString(id))) }
             var summary = R.string.rc_cloudflare_sign_in
             var allow = R.string.rc_cloudflare_sign_in

@@ -41,8 +41,7 @@ internal class PhoneQuickConnection(
             }
         }, onEdit = { _, _ -> })
     private val help = style.text(context.getString(R.string.rc_cloudflare_quick_help), secondary = true)
-    val view = LinearLayout(context).apply {
-        orientation = LinearLayout.VERTICAL
+    val view = smallthingz.ui.reverb.ReverbColumn(context).apply {
         addView(help)
         addView(address.view)
     }

@@ -14,12 +14,10 @@ class BrowserSuggestionsTest {
 
     private fun suggest(text: String) = browserSuggestions(text, visits, BrowserSearchEngine.GOOGLE)
 
-    @Test fun bestMatchStaysNextToTheEditor() {
+    @Test fun typedQueryRanksBeforeHistory() {
         val ranked = suggest("kotlin")
-        assertEquals("kotlin", ranked.inDisplayOrder(true).last().text)
-        assertEquals(ranked.reversed(), ranked.inDisplayOrder(true))
-        assertEquals(ranked, ranked.inDisplayOrder(false))
-        assertTrue(suggest(" ").inDisplayOrder(true).isEmpty())
+        assertEquals("kotlin", ranked.first().text)
+        assertEquals(visits[2], ranked.first { it.visit != null }.visit)
     }
 
     @Test fun hostPrefixesWinAndTiesStayRecent() {

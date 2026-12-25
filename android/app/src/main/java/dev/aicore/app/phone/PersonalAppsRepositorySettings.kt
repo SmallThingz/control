@@ -2,9 +2,8 @@ package dev.aicore.app.phone
 
 import android.content.Context
 import android.view.View
-import android.view.Gravity
 import android.view.ViewTreeObserver
-import android.widget.LinearLayout
+import smallthingz.ui.reverb.ReverbRepositoryFields
 import dev.aicore.app.R
 import smallthingz.ui.common.CredentialFieldGroup
 import smallthingz.ui.common.CredentialFieldSpec
@@ -43,7 +42,7 @@ internal class PersonalAppsRepositorySettings(
         PersonalAppsGit.run(context.applicationContext, selected, PersonalAppsOperation.UPDATE, sync = true) {}
     }
 
-    val view = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+    val view = ReverbRepositoryFields(context, style.reverbTheme)
     private var refreshFields: (() -> Unit)? = null
     private var dispose: (() -> Unit)? = null
 
@@ -107,11 +106,7 @@ internal class PersonalAppsRepositorySettings(
             }
             refresh()
         }
-        body.addView(fields.view)
-        body.addView(authentication)
-        body.addView(automatic)
-        val actions = LinearLayout(context).apply { gravity = Gravity.END }
-        body.addView(actions)
+        body.bindFields(fields.view, authentication, automatic)
         var completion: AutoCloseable? = null
         val handlers = PersonalAppsOperation.entries.associateWith { operation ->
             val action: () -> Unit = action@{
@@ -156,7 +151,7 @@ internal class PersonalAppsRepositorySettings(
                 PersonalAppsOperation.PREVIEW -> R.drawable.rc_material_visibility to R.string.apps_repository_preview
             }
             style.toolbarIcon(icon, context.getString(label), action).also {
-                actions.addView(it, LinearLayout.LayoutParams(style.dp(48), style.dp(48)))
+                body.addOperation(it)
             }
         }
         refresh = {

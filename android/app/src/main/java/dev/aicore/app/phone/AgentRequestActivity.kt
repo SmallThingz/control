@@ -72,7 +72,7 @@ private class AgentQuestionContent(
         visibility = View.GONE
         accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
     }
-    val view: LinearLayout = object : LinearLayout(context) {
+    val view: LinearLayout = object : smallthingz.ui.reverb.ReverbColumn(context) {
         override fun dispatchWindowFocusChanged(hasFocus: Boolean) {
             focusChanged(hasFocus)
             super.dispatchWindowFocusChanged(hasFocus)
@@ -88,7 +88,6 @@ private class AgentQuestionContent(
             super.onDetachedFromWindow()
         }
     }.apply {
-        orientation = LinearLayout.VERTICAL
         addView(style.text(item.spec.message))
         choices?.let { addView(it) }
         addView(style.labeledInput(context.getString(R.string.agent_requests_reply_hint), editor))
@@ -204,8 +203,7 @@ private class AgentQuestionPanel(
             content.validatedAnswer()?.let { respond("answered", it) }
         }
     }
-    private val body = LinearLayout(context).apply {
-        orientation = LinearLayout.VERTICAL
+    private val body = smallthingz.ui.reverb.ReverbColumn(context).apply {
         addView(style.text(context.getString(R.string.agent_requests_title), secondary = true))
         addView(style.text(item.spec.title, heading = true))
         addView(content.view)
@@ -249,7 +247,7 @@ class AgentRequestActivity : Activity() {
         val requests = AgentRequests.get(this)
         val item = requests.forUi(id, token)
         if (item == null) { finish(); return }
-        val anchor = FrameLayout(this)
+        val anchor = smallthingz.ui.reverb.ReverbContentHost(this)
         setContentView(anchor)
         observation = requests.observe(id) { if (requests.forUi(id, token) == null) finish() }
         anchor.post {
@@ -347,7 +345,7 @@ internal class AgentRequestOverlay(
         app.resources.displayMetrics.widthPixels, app.resources.displayMetrics.density)
     private val lifetime = AgentRequestOverlayLifetime(appearance())
     // This unstyled holder has no constructor-bound text, palette or density. Never replace its window.
-    private val holder = object : FrameLayout(app) {
+    private val holder = object : smallthingz.ui.reverb.ReverbContentHost(app) {
         private var blockedGesture = true
         override fun onWindowFocusChanged(hasWindowFocus: Boolean) {
             if (request.spec.kind == "question") {

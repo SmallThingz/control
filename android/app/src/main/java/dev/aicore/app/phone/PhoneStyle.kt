@@ -6,7 +6,6 @@ import android.content.res.Configuration
 import android.graphics.drawable.Drawable
 import android.view.View
 import android.widget.TextView
-import androidx.core.graphics.PathParser
 import dev.aicore.app.R
 import smallthingz.ui.components.*
 import smallthingz.ui.reverb.ReverbApplicationAction
@@ -94,16 +93,7 @@ internal class PhoneStyle(
     fun actionPair(first: NativeMaterialButtonView, second: NativeMaterialButtonView): View = widgets.actionPair(first, second)
     fun icon(resource: Int, label: String, action: () -> Unit) = icon(context.getDrawable(resource), label, action)
     fun icon(glyph: Drawable?, label: String, action: () -> Unit) = widgets.icon(glyph, label, action)
-    /** Render the shared bell geometry directly, without an intermediate VectorDrawable cache. */
-    fun requestIcon(): Drawable {
-        val path = requireNotNull(PathParser.createPathFromPathData(context.getString(R.string.rc_notifications_path)))
-        val mask = NativePathIconMask(path)
-        return object : CachedPathIconDrawable({ mask }, textDensity.density, colors.ink) {
-            // Cache at the dialog ImageView's measured size instead of upscaling a 24dp cache.
-            override fun getIntrinsicWidth(): Int = -1
-            override fun getIntrinsicHeight(): Int = -1
-        }
-    }
+    fun requestIcon() = widgets.dialogIcon(context.getString(R.string.rc_notifications_path))
     fun toolbarIcon(resource: Int, label: String, action: () -> Unit) =
         widgets.toolbarIcon(requireNotNull(context.getDrawable(resource)), label, action)
     fun bindToolbarIcon(button: NativeTopBarAction, enabled: Boolean, action: () -> Unit) =

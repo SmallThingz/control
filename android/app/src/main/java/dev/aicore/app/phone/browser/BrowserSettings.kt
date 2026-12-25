@@ -10,7 +10,6 @@ import smallthingz.ui.common.DropdownContent
 import smallthingz.ui.common.DropdownField
 import smallthingz.ui.common.DropdownGroup
 import smallthingz.ui.common.ToggleState
-import smallthingz.ui.components.NativeGroupLayout
 import smallthingz.ui.reverb.*
 
 internal fun Context.searchOptions(selected: BrowserSearchEngine) =
@@ -106,7 +105,6 @@ internal class BrowserSettings(
         { rootView.findViewById<FrameLayout>(android.R.id.content) },
         { !panelClosed && isShown && hasWindowFocus() })
     private var engine: DropdownField<BrowserSearchEngine>? = null
-    private var choices: NativeGroupLayout? = null
 
     fun searchEngine(current: () -> BrowserSearchEngine, select: (BrowserSearchEngine) -> Unit) {
         fun content() = context.searchOptions(current())
@@ -114,18 +112,12 @@ internal class BrowserSettings(
         field.setLeadingIcon(R.drawable.rc_material_search)
         engine = field
         draftBindings.add { field.bind(content()) }
-        val surface = style.settingsGroup(style.appearance.groupSurfaces.settingsChoices)
-        choices = surface
-        surface.addRow(field.view, NativeGroupLayout.LayoutParams(-1, -2))
-        addView(surface, 1, LayoutParams(-1, -2).apply {
-            setMargins(style.dp(16), style.dp(12), style.dp(16), 0)
-        })
+        setSelector(field.view)
     }
 
     fun refreshTheme(theme: ReverbTheme) {
         bindTheme(theme)
         dropdowns.bindTheme(theme.controls)
-        choices?.let { style.appearance.groupSurfaces.settingsChoices.bind(it, theme.palette) }
         draftBindings.forEach { it() }
     }
 

@@ -35,7 +35,3 @@ internal fun browserSuggestions(
         }
     }
 }
-
-/** Keep the highest-ranked result adjacent to the editor on either edge. */
-internal fun List<BrowserSuggestion>.inDisplayOrder(atBottom: Boolean): List<BrowserSuggestion> =
-    if (atBottom) asReversed() else this

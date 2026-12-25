@@ -282,9 +282,7 @@ internal class BrowserUserscripts(private val context: Context, private val styl
                     if (!selection.isNull("file")) appendQueryParameter("file", selection.getString("file"))
                 }
             }.build()
-        web.background = style.background()
-        web.isVerticalScrollBarEnabled = false
-        web.isHorizontalScrollBarEnabled = false
+        smallthingz.ui.reverb.ReverbEmbeddedPage.prepare(web, style.reverbTheme)
         web.settings.apply {
             allowFileAccess = false
             allowContentAccess = false
@@ -328,10 +326,8 @@ internal class BrowserUserscripts(private val context: Context, private val styl
             }
         }
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
-            val scheme = if (style.dark) "dark" else "light"
             web.loadDataWithBaseURL(address.toString(),
-                """<meta name="viewport" content="width=device-width"><meta name="color-scheme" content="$scheme">
-                   <p style="font:1rem system-ui;padding:1rem">Update Android System WebView to manage userscripts.</p>""",
+                smallthingz.ui.reverb.ReverbEmbeddedPage.notice(style.dark, "Update Android System WebView to manage userscripts."),
                 "text/html", "UTF-8", null)
             return web
         }
@@ -434,7 +430,7 @@ internal class BrowserUserscripts(private val context: Context, private val styl
     }
 
     fun syncView(refresh: () -> Unit): View {
-        val body = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+        val body = smallthingz.ui.reverb.ReverbColumn(context)
         val repo = repositoryField("repo")
         val token = field().apply {
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD

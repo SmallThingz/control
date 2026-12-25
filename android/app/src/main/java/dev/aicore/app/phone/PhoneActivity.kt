@@ -172,7 +172,7 @@ open class PhoneActivity : Activity() {
     }
     private var settingsPage: SettingsPage? = null
     private var settingsScrollY = 0
-    private lateinit var settingsHeaderHost: FrameLayout
+    private lateinit var settingsHeaderHost: smallthingz.ui.reverb.ReverbContentHost
     private val pageHeaders = linkedMapOf<SettingsPage, View>()
     private val pageBodies = linkedMapOf<SettingsPage, View>()
     private val pageLinks = linkedMapOf<SettingsPage, ReverbBrowserPanelSettingRow>()
@@ -455,7 +455,7 @@ open class PhoneActivity : Activity() {
         providerHeader = integrations
         if (!rebinding) {
             settingsHeader = ReverbSettingsTopBar(this, headerTheme)
-            settingsHeaderHost = FrameLayout(this).apply { addView(settingsHeader, -1, -2) }
+            settingsHeaderHost = smallthingz.ui.reverb.ReverbContentHost(this).apply { addHeader(settingsHeader) }
             controlsScroll = ReverbBrowserChromeControlsScroll(this, headerTheme)
             commandTranscript = PhoneCommandTranscriptView(this, style)
             commandTranscript.view.visibility = View.GONE
@@ -1164,7 +1164,7 @@ open class PhoneActivity : Activity() {
         }
     }
 
-    private fun column() = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+    private fun column() = smallthingz.ui.reverb.ReverbColumn(this)
     private fun dp(value: Int) = style.dp(value)
     private fun button(value: String, primary: Boolean = false, action: () -> Unit) =
         screenSections.action(value, primary, action).apply { filterTouchesWhenObscured = true }
@@ -1327,7 +1327,7 @@ open class PhoneActivity : Activity() {
             val header = ReverbTitledTopBarLayout(this, style.textDensity.density, style.reverbTheme.palette,
                 back, title, View(this).apply { visibility = View.INVISIBLE })
             pageHeaders[page] = header
-            settingsHeaderHost.addView(header, -1, -2)
+            settingsHeaderHost.addHeader(header)
             if (page == SettingsPage.EXTENSION) continue
             pageLinks[page] = settingsAction(style, page.title, page.icon) {
                 if (accessActionAvailable()) openSettingsPage(page)
@@ -1425,8 +1425,7 @@ open class PhoneActivity : Activity() {
         if (page == SettingsPage.EXTENSION) {
             if (managerView == null) {
                 managerView = scriptManager.managerView(null, ::refreshScripts).also {
-                    it.accessibilityPaneTitle = getString(SettingsPage.EXTENSION.title)
-                    screenContent.addView(it, FrameLayout.LayoutParams(-1, -1))
+                    smallthingz.ui.reverb.ReverbEmbeddedPage.attach(screenContent, it, getString(SettingsPage.EXTENSION.title))
                 }
             }
         } else removeManagerView()
@@ -1645,8 +1644,7 @@ open class PhoneActivity : Activity() {
                 true
             }
         }.apply { filterTouchesWhenObscured = true }
-        cloudflareForm = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
+        cloudflareForm = smallthingz.ui.reverb.ReverbColumn(this).apply {
             addView(cloudflareModeChoice)
             cloudflareSignIn = button(getString(R.string.rc_cloudflare_sign_in), action = ::beginCloudflareSetup)
             addView(cloudflareSignIn)

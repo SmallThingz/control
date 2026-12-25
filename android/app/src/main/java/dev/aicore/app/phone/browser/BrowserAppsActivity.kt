@@ -16,8 +16,6 @@ import android.view.ViewGroup
 import android.view.ViewTreeObserver
 import android.webkit.WebView
 import android.widget.FrameLayout
-import android.widget.LinearLayout
-import android.widget.ScrollView
 import android.window.OnBackInvokedCallback
 import android.window.OnBackInvokedDispatcher
 import androidx.annotation.StringRes
@@ -34,10 +32,6 @@ import app.smallthingz.injector.InstalledPlugin
 import app.smallthingz.injector.PluginDetailActivity
 import app.smallthingz.injector.PluginIncidentsActivity
 import app.smallthingz.injector.hasStoredIncidentAlert
-import smallthingz.ui.components.NativeToolbarActionTone
-import smallthingz.ui.reverb.ReverbIcon
-import smallthingz.ui.reverb.ReverbIconDrawable
-import smallthingz.ui.reverb.ReverbToolbarActionView
 import app.smallthingz.injector.PluginStore
 import app.smallthingz.injector.PluginToggleActivity
 import app.smallthingz.injector.pluginIcon
@@ -48,7 +42,6 @@ import dev.aicore.app.phone.TermuxWorkspace
 import dev.aicore.app.phone.PhoneTheme
 import dev.aicore.app.phone.newIdleSerialWorker
 import dev.aicore.app.phone.phoneActionUnlocked
-import smallthingz.ui.components.NativeGroupLayout
 import smallthingz.ui.components.NativeProgressSwitch
 import smallthingz.ui.components.NativeDialogEdge
 import smallthingz.ui.components.NativePageTransition
@@ -56,9 +49,9 @@ import smallthingz.ui.components.NativePermissionDialog
 import smallthingz.ui.components.NativeScreenTransition
 import smallthingz.ui.components.NativeThemeMode
 import smallthingz.ui.reverb.ReverbBrowserPanelSetting
-import smallthingz.ui.reverb.ReverbBrowserPanelLayout
+import smallthingz.ui.reverb.ReverbBrowserAppsPane
+import smallthingz.ui.reverb.ReverbEmbeddedPage
 import smallthingz.ui.reverb.ReverbBrowserPanelSettingRow
-import smallthingz.ui.reverb.ReverbTitledTopBarLayout
 import smallthingz.ui.text.view.ParagraphView
 import java.net.URI
 import java.util.concurrent.atomic.AtomicBoolean
@@ -183,7 +176,7 @@ class BrowserAppsActivity : Activity() {
         ViewCompat.setOnApplyWindowInsetsListener(host) { layout, insets ->
             val safe = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout() or
                 WindowInsetsCompat.Type.ime())
-            layout.setPadding(safe.left, safe.top, safe.right, safe.bottom)
+            ReverbEmbeddedPage.applyInsets(layout, safe)
             val visible = insets.isVisible(WindowInsetsCompat.Type.ime())
             if (imeVisible != visible) {
                 imeVisible = visible
@@ -418,51 +411,20 @@ class BrowserAppsActivity : Activity() {
         }
     }
 
-    private fun appsHeading(title: String) =
-        style.reverbTheme.paragraph(this, title, style.appearance.toolbars.centeredTitleRole).apply {
-            ViewCompat.setAccessibilityHeading(this, true)
-        }
-
-    private fun appsToolbar(heading: ParagraphView, @StringRes backLabel: Int, action: View): ReverbTitledTopBarLayout {
-        val theme = style.reverbTheme
-        val back = style.toolbarIcon(BrowserSymbol.BACK.drawable, getString(backLabel), ::toolbarBack)
-        return ReverbTitledTopBarLayout(this, theme.density.density, theme.palette, back, heading, action,
-            style = style.appearance.toolbars).apply { contentClipView.measureCompactActionsNaturally = true }
-    }
-
-    /** Apps owns both toolbar slots. No draft actions or dependency on a settings panel's view hierarchy. */
-    private inner class AppsPanel(viewerTitle: String? = null) : ReverbBrowserPanelLayout(this@BrowserAppsActivity) {
-        private val content = LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-            setPaddingRelative(style.dp(16), style.dp(12), style.dp(16), style.dp(16))
-        }
+    private inner class AppsPanel(viewerTitle: String? = null) : ReverbBrowserAppsPane(
+        this@BrowserAppsActivity, style.reverbTheme, viewerTitle ?: getString(R.string.browser_apps_title),
+        getString(if (viewerTitle == null) R.string.rc_back_to_control else R.string.browser_apps_back_to_list),
+        ::toolbarBack,
+    ) {
         private val owned = mutableListOf<AutoCloseable>()
 
         init {
-            val title = viewerTitle ?: getString(R.string.browser_apps_title)
-            val action = if (viewerTitle == null) {
-                val label = getString(R.string.browser_apps_incidents)
-                val theme = style.reverbTheme
-                val density = theme.density.density
-                ReverbToolbarActionView(context, density, theme.palette, { null }, label, rolePresent = true).apply {
-                    accessibilityAction.tooltipText = label
-                    accessibilityAction.filterTouchesWhenObscured = true
-                    setGlyph(ReverbIconDrawable(ReverbIcon.Incidents, density, theme.palette.muted), theme.palette.muted)
-                    val tone = if (incidentAlert) NativeToolbarActionTone.ALERT else NativeToolbarActionTone.MUTED
-                    bindToolbarAction(density, theme.palette, true, tone) {
-                        openNative(this@AppsPanel, Intent(context, PluginIncidentsActivity::class.java))
-                    }
+            showList()
+            if (viewerTitle == null) {
+                showIncidents(getString(R.string.browser_apps_incidents), incidentAlert) {
+                    openNative(this, Intent(context, PluginIncidentsActivity::class.java))
                 }
-            } else View(context).apply { visibility = View.GONE }
-            val back = if (viewerTitle == null) R.string.rc_back_to_control else R.string.browser_apps_back_to_list
-            ViewCompat.setAccessibilityPaneTitle(this, title)
-            background = style.background()
-            addView(appsToolbar(appsHeading(title), back, action), LinearLayout.LayoutParams(-1, -2))
-            addView(ScrollView(context).apply {
-                isFillViewport = true
-                isVerticalScrollBarEnabled = false
-                addView(content, FrameLayout.LayoutParams(-1, -2))
-            }, LinearLayout.LayoutParams(-1, 0, 1f))
+            }
         }
 
         fun createSetting(setting: ReverbBrowserPanelSetting, action: (String) -> Unit = {}) =
@@ -495,19 +457,12 @@ class BrowserAppsActivity : Activity() {
             })
             owned.add(toggle)
             toggle.bindProgress(checked, true, null)
-            row.setAccessory(toggle, FrameLayout.LayoutParams(style.dp(64), style.dp(48)))
+            bindProgressSwitch(row, toggle)
             return row
         }
 
-        fun addGroup(@StringRes label: Int?, rows: List<ReverbBrowserPanelSettingRow>) {
-            if (rows.isEmpty()) return
-            if (label != null) content.addView(style.sectionLabel(label))
-            val group = style.settingsGroup()
-            rows.forEachIndexed { index, row ->
-                group.addRow(row.view, NativeGroupLayout.LayoutParams(-1, -2).apply { dividerTop = index > 0 })
-            }
-            content.addView(group, LinearLayout.LayoutParams(-1, -2))
-        }
+        fun addGroup(@StringRes label: Int?, rows: List<ReverbBrowserPanelSettingRow>) =
+            addAppGroup(label?.let { getString(it) }, rows)
 
         override fun close() {
             super.close()
@@ -903,10 +858,10 @@ class BrowserAppsActivity : Activity() {
         dialog = NativePermissionDialog(this, style.reverbTheme.controlTheme, null,
             app.title, getString(R.string.browser_app_backend_title),
             getString(R.string.rc_main_cancel), getString(R.string.browser_app_backend_run),
-            scopeBody = android.widget.ScrollView(this).apply {
+            scopeBody = run {
                 val port = app.backendPort?.toString() ?: getString(R.string.browser_app_backend_no_port)
                 val scope = if (app.bootAutostart) R.string.browser_app_backend_boot_scope else R.string.browser_app_backend_scope
-                addView(style.text(getString(scope, port, app.startScript)))
+                ReverbEmbeddedPage.scrollable(style.text(getString(scope, port, app.startScript)))
             }, onDeny = { choose(false) }, onCancel = { choose(false) }, onAllow = { choose(true) })
         externalDialog = dialog
         launch.dialog = dialog
@@ -1111,15 +1066,11 @@ class BrowserAppsActivity : Activity() {
     }
 
     private fun viewer(title: String): Viewer {
-        val pane = layoutInflater.inflate(R.layout.browser_app_viewer, host, false)
-        val heading = appsHeading(title)
-        ViewCompat.setAccessibilityPaneTitle(pane, title)
-        pane.findViewById<FrameLayout>(R.id.browser_app_viewer_header).addView(
-            appsToolbar(heading, R.string.browser_apps_back_to_list, View(this).apply { visibility = View.GONE }),
-        )
+        val pane = ReverbBrowserAppsPane(this, style.reverbTheme, title,
+            getString(R.string.browser_apps_back_to_list), ::toolbarBack)
         host.addView(pane)
         updateViewerBack()
-        return Viewer(pane, heading, pane.findViewById(R.id.browser_app_viewer_page))
+        return Viewer(pane, pane.heading, pane.showViewer(R.id.browser_app_viewer_header, R.id.browser_app_viewer_page))
     }
 
     private fun confirmExternalLink(source: WebView, address: URI) {

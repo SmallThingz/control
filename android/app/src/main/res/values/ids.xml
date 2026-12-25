@@ -1,0 +1,4 @@
+<resources>
+    <item type="id" name="browser_app_viewer_header" />
+    <item type="id" name="browser_app_viewer_page" />
+</resources>

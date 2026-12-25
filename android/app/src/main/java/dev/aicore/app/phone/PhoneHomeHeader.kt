@@ -2,146 +2,22 @@ package dev.aicore.app.phone
 
 import android.content.Context
 import android.view.View
-import android.view.accessibility.AccessibilityNodeInfo
-import android.widget.FrameLayout
-import androidx.core.view.descendants
-import androidx.core.view.doOnAttach
-import androidx.core.view.doOnDetach
-import androidx.core.view.doOnPreDraw
 import dev.aicore.app.R
-import smallthingz.ui.components.NativeMergedActionLayout
-import smallthingz.ui.reverb.ReverbAboutDialog
-import smallthingz.ui.reverb.ReverbIcon
-import smallthingz.ui.reverb.ReverbIconDrawable
-import smallthingz.ui.reverb.ReverbProductIdentity
-import smallthingz.ui.reverb.ReverbTopBar
-import smallthingz.ui.reverb.ReverbTitledTopBarLayout
-import smallthingz.ui.reverb.ReverbTopBarCenterContent
-import smallthingz.ui.reverb.ReverbToolbarContentActionView
-import smallthingz.ui.reverb.compactProductHeader
+import smallthingz.ui.reverb.ReverbHomeHeader
+import smallthingz.ui.reverb.sectionHeader
 
 internal class PhoneHomeHeader(
-    context: Context,
-    private val style: PhoneStyle,
-    onAbout: () -> Unit,
-    onApps: () -> Unit,
-    onBrowser: () -> Unit,
-    private val onIntegrations: (accessibilityFocused: Boolean) -> Unit,
-    onSettings: () -> Unit,
-) : FrameLayout(context) {
-    private val theme = style.reverbTheme
-    private val bar = ReverbTopBar(context, theme)
-    private val identity = ReverbProductIdentity.Launcher(R.mipmap.ic_launcher, circularOutline = true)
-    private val badge = ReverbTopBarCenterContent.Product(identity, context.getString(R.string.rc_about_control), onAbout)
-    private val apps = style.icon(R.drawable.rc_browser_apps, context.getString(R.string.browser_apps_title), onApps)
-    private val browser = style.icon(
-        ReverbIconDrawable(ReverbIcon.Browser, theme.density.density, theme.palette.muted),
-        context.getString(R.string.rc_open_browser), onBrowser)
-    private val navigation = NativeMergedActionLayout(context, listOf(browser, apps), theme.palette)
-    private val integrations = style.icon(R.drawable.rc_material_power, context.getString(R.string.rc_settings_integrations), ::openIntegrations)
-    private val settings = style.icon(ReverbIconDrawable(ReverbIcon.Settings, theme.density.density, theme.palette.muted),
-        context.getString(R.string.rc_settings_title), onSettings)
-    private val actions = NativeMergedActionLayout(context, listOf(integrations, settings), theme.palette)
-    private var about: ReverbAboutDialog? = null
-    private var returnAboutFocus: (() -> Unit)? = null
+    context: Context, style: PhoneStyle, onAbout: () -> Unit, onApps: () -> Unit, onBrowser: () -> Unit,
+    onIntegrations: (accessibilityFocused: Boolean) -> Unit, onSettings: () -> Unit,
+) : ReverbHomeHeader(
+    context, style.reverbTheme, R.mipmap.ic_launcher, R.drawable.rc_browser_apps, R.drawable.rc_material_power,
+    context.getString(R.string.rc_about_control), context.getString(R.string.browser_apps_title),
+    context.getString(R.string.rc_open_browser), context.getString(R.string.rc_settings_integrations),
+    context.getString(R.string.rc_settings_title),
+    { anchor, identity, dismiss -> anchor.phoneAboutDialog(style.reverbTheme, identity, dismiss) },
+    onAbout, onApps, onBrowser, onIntegrations, onSettings,
+)
 
-    init {
-        tag = "control-product-header"
-        importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
-        bar.bind(theme, center = badge)
-        addView(theme.compactProductHeader(bar, navigation, actions))
-    }
-
-    fun showApps(enabled: Boolean) {
-        apps.visibility = if (enabled) VISIBLE else GONE
-    }
-
-    fun showBrowser(available: Boolean) {
-        browser.visibility = if (available) VISIBLE else GONE
-    }
-
-    fun openAbout(): Boolean {
-        if (about != null) return true
-        val anchor = bar.descendants.filterIsInstance<ReverbToolbarContentActionView>().singleOrNull() ?: return false
-        if (!anchor.isShown || !anchor.hasWindowFocus()) return false
-        returnAboutFocus = null
-        val accessibilityFocused = anchor.isAccessibilityFocused
-        lateinit var dialog: ReverbAboutDialog
-        dialog = anchor.phoneAboutDialog(theme, identity) {
-            if (about === dialog) {
-                about = null
-                returnAboutFocus = {
-                    if (anchor.isAttachedToWindow && anchor.isShown && anchor.isEnabled) {
-                        if (accessibilityFocused) anchor.performAccessibilityAction(
-                            AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null)
-                        else anchor.requestFocus()
-                    }
-                }
-                dialog.dismiss()
-                restoreAboutFocus()
-            }
-        }
-        about = dialog
-        return try {
-            dialog.window?.decorView?.apply {
-                filterTouchesWhenObscured = true
-                doOnAttach { decor -> decor.doOnDetach { if (about === dialog) about = null } }
-            }
-            dialog.show()
-            true
-        } catch (_: android.view.WindowManager.BadTokenException) {
-            closeAbout()
-            false
-        }
-    }
-
-    fun closeAbout() {
-        returnAboutFocus = null
-        val dialog = about
-        about = null
-        dialog?.dismiss()
-    }
-
-    private fun restoreAboutFocus() {
-        if (!hasWindowFocus()) return
-        val restore = returnAboutFocus
-        returnAboutFocus = null
-        restore?.invoke()
-    }
-
-    override fun onWindowFocusChanged(hasWindowFocus: Boolean) {
-        super.onWindowFocusChanged(hasWindowFocus)
-        if (hasWindowFocus) restoreAboutFocus()
-    }
-
-    override fun onDetachedFromWindow() {
-        closeAbout()
-        super.onDetachedFromWindow()
-    }
-
-    fun requestSettingsFocus() = settings.requestFocus()
-    private fun openIntegrations() {
-        onIntegrations(integrations.isAccessibilityFocused)
-    }
-
-    fun restoreIntegrationsFocus(accessibilityFocused: Boolean) {
-        if (accessibilityFocused) {
-            integrations.doOnPreDraw { target ->
-                if (target.isShown && target.isEnabled && target.hasWindowFocus()) {
-                    target.performAccessibilityAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null)
-                }
-            }
-        } else if (!isInTouchMode) {
-            integrations.requestFocus()
-        }
-    }
-}
-
-internal fun integrationsHeader(context: Context, style: PhoneStyle, back: () -> Unit): View {
-    val theme = style.reverbTheme
-    val title = theme.paragraph(context, context.getString(R.string.rc_settings_integrations),
-        style.appearance.toolbars.centeredTitleRole).apply { isAccessibilityHeading = true }
-    return ReverbTitledTopBarLayout(context, style.textDensity.density, theme.palette,
-        style.toolbarIcon(R.drawable.rc_back, context.getString(R.string.rc_back_to_control), back),
-        title, View(context).apply { visibility = View.INVISIBLE })
-}
+internal fun integrationsHeader(context: Context, style: PhoneStyle, back: () -> Unit): View =
+    style.reverbTheme.sectionHeader(context, context.getString(R.string.rc_settings_integrations),
+        style.toolbarIcon(R.drawable.rc_back, context.getString(R.string.rc_back_to_control), back))

@@ -21,7 +21,6 @@ import android.os.Message
 import android.os.Parcel
 import android.os.SystemClock
 import android.provider.Settings
-import android.text.InputType
 import android.text.TextUtils
 import android.util.LruCache
 import android.view.KeyEvent
@@ -450,19 +449,9 @@ internal class PhoneBrowserView(
     }
 
     private var addressTextBindingDepth = 0
-    private var suggestions: ReverbBrowserChromeControlsScroll? = null
-    private val suggestionRows = mutableListOf<ReverbBrowserPanelSettingRow>()
+    private var suggestions: ReverbAddressSuggestions? = null
     private val suggestAfterEdit = Runnable { showSuggestions() }
     private val address = addressEditor.apply {
-        hint = context.getString(R.string.rc_browser_address_hint)
-        // The shared editor adds URI variation to EditorInfo only, preserving native word selection.
-        inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
-        setSingleLine(true)
-        setSelectAllOnFocus(true)
-        textDirection = View.TEXT_DIRECTION_LOCALE
-        importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO
-        isSaveEnabled = false
-        imeOptions = EditorInfo.IME_ACTION_GO or EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING
         setOnFocusChangeListener { _, focused ->
             invalidateSharedPage()
             if (focused) revealToolbar()
@@ -910,10 +899,7 @@ internal class PhoneBrowserView(
         address.removeCallbacks(suggestAfterEdit)
         val panel = suggestions ?: return
         suggestions = null
-        pageContainer.removeView(panel)
-        suggestionRows.forEach { it.close() }
-        suggestionRows.clear()
-        (panel.getChildAt(0) as ReverbBrowserPanelLayout).close()
+        panel.close()
     }
 
     private fun showSuggestions() {
@@ -925,53 +911,28 @@ internal class PhoneBrowserView(
         val results = browserSuggestions(input, localHistory.recent(), engine)
         if (results.isEmpty()) return
         val tab = activeTab
-        val theme = style.reverbTheme
-        val environment = ReverbEnvironment(theme.density, theme.fontResolver, theme.palette)
         val engineName = context.searchOptions(engine).optionLabel(engine)
-        val panel = ReverbBrowserChromeControlsScroll(context, theme).apply {
-            showBrowserDisclosure(true, atBottom = toolbarAtBottom)
-            isVerticalScrollBarEnabled = false
-        }
-        val rows = ReverbBrowserPanelLayout(context)
-        panel.addView(rows)
-        suggestions = panel
-        fun current() = suggestions === panel && activeTab === tab && address.hasFocus() &&
-            TextUtils.equals(address.text, input) && engine == contentSettings.searchEngine && canSubmitOmnibox()
-        val ordered = results.inDisplayOrder(toolbarAtBottom)
-        ordered.forEachIndexed { index, result ->
+        val matches = results.map { result ->
             val visit = result.visit
             val title = visit?.title?.takeIf { it.isNotBlank() } ?: result.text
             val detail = if (visit == null) engineName else visit.url.takeUnless { it == title }
-            val icon = if (visit == null) R.drawable.rc_material_search else R.drawable.rc_material_history
-            val row = ReverbBrowserPanelSettingRow(context, theme,
-                ReverbBrowserPanelSetting(title, detail, icon = context.getDrawable(icon), actionId = index.toString())) {
-                if (current()) submitOmnibox(result.text)
-            }
-            row.titleView.maxLines = 1
-            row.titleView.ellipsize = TextUtils.TruncateAt.END
-            row.detailView.maxLines = 1
-            row.detailView.ellipsize = TextUtils.TruncateAt.END
-            if (visit != null) row.detailView.textDirection = View.TEXT_DIRECTION_LTR
-            if (result.text != input.trim()) {
-                val edit = ReverbStandardIconButtonView(context, environment, { panel })
-                edit.bind(environment, ReverbIcon.Edit, context.getString(R.string.browser_edit_suggestion, result.text),
-                    true, theme.palette.ink, theme.palette.ink) {
-                    if (current()) {
-                        dismissSuggestions()
-                        setBoundAddressText(result.text)
-                        address.setSelection(address.length())
-                    }
+            val edit = if (result.text != input.trim()) context.getString(R.string.browser_edit_suggestion, result.text) else null
+            ReverbAddressMatch(title, detail, visit != null, edit)
+        }
+        lateinit var panel: ReverbAddressSuggestions
+        fun current() = suggestions === panel && activeTab === tab && address.hasFocus() &&
+            TextUtils.equals(address.text, input) && engine == contentSettings.searchEngine && canSubmitOmnibox()
+        panel = ReverbAddressSuggestions(this, style.reverbTheme, matches,
+            R.drawable.rc_material_search, R.drawable.rc_material_history, !wasShowing,
+            select = { if (current()) submitOmnibox(results[it].text) },
+            edit = {
+                if (current()) {
+                    dismissSuggestions()
+                    setBoundAddressText(results[it].text)
+                    address.setSelection(address.length())
                 }
-                row.setAccessory(edit)
-            }
-            suggestionRows.add(row)
-            rows.addView(row)
-        }
-        pageContainer.addView(panel)
-        if (!wasShowing) {
-            panel.alpha = 0f
-            panel.animate().alpha(1f).setDuration(100).start()
-        }
+            })
+        suggestions = panel
     }
 
     private fun submitOmnibox(input: String) {
@@ -2022,14 +1983,7 @@ internal class PhoneBrowserView(
         val operation = tab.loadingOperation
         val settings = openBrowserSettings(R.string.control_userscripts, menu) ?: return
         val screen = settings.screen
-        // Both extension pages own scrolling, with the shared browser toolbar above them.
-        for (i in 0 until screen.childCount) {
-            val child = screen.getChildAt(i)
-            if (child is android.widget.ScrollView) child.visibility = View.GONE
-        }
-        fun attach(view: WebView) {
-            screen.addView(view, android.widget.LinearLayout.LayoutParams(-1, 0, 1f))
-        }
+        fun attach(view: WebView) = screen.attachPage(view)
         if (origin == null || web == null) {
             attach(userscripts.managerView(null, ::refreshUserscripts))
             return
@@ -3279,21 +3233,11 @@ internal class PhoneBrowserView(
     }
 
     private fun updateAddressDirection() {
-        address.textDirection = when {
-            address.text.isNullOrEmpty() -> View.TEXT_DIRECTION_LOCALE
-            address.hasFocus() || activeTab.addressBinding.isDraft(address.text, activeTab.restoredDraft) ->
-                View.TEXT_DIRECTION_FIRST_STRONG
-            else -> View.TEXT_DIRECTION_LTR
-        }
+        bindAddressDirection(activeTab.addressBinding.isDraft(address.text, activeTab.restoredDraft))
     }
 
     private fun alignCommittedAddress() {
-        val committed = activeTab.pageAddress ?: return
-        // TextView can scroll to the old selection during layout, even after navigation removed focus.
-        // Keep the origin visible in the passive LTR field without changing its text or selection.
-        if (address.scrollX != 0 && !address.hasFocus() && !activeTab.restoredDraft && TextUtils.equals(address.text, committed)) {
-            address.scrollTo(0, address.scrollY)
-        }
+        if (!activeTab.restoredDraft) alignAddressOrigin(activeTab.pageAddress)
     }
 
     private fun canOfferExternalLink(tab: Tab, view: WebView) =

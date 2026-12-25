@@ -51,14 +51,10 @@ internal class DrawingAppPage(
         visibility = View.GONE
     }
     private val action: NativeMaterialButtonView = style.button(spec.submit, primary = true, action = ::submit)
-    val view = ScrollView(context).apply {
-        filterTouchesWhenObscured = true
-        isSaveFromParentEnabled = false
-    }
+    val view = smallthingz.ui.reverb.ReverbFormScroll(context)
 
     init {
-        val body = column()
-        view.addView(body)
+        val body = view.body
         val byGroup = spec.inputs.groupBy { it.group }
         for (group in listOf<String?>(null) + spec.groups.keys) {
             val inputs = byGroup[group] ?: continue
@@ -76,7 +72,6 @@ internal class DrawingAppPage(
         bindAction()
     }
 
-    private fun column() = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
 
     private fun rangeControl(range: DrawingAppSpec.Range): View {
         val grid = range.grid
@@ -103,7 +98,7 @@ internal class DrawingAppPage(
             slider.onRangeCommitted = null
             slider.isEnabled = false
         })
-        return column().apply { addView(label); addView(slider) }
+        return view.withReadout(label, slider)
     }
 
     private fun control(input: DrawingAppSpec.Input): View = when (val field = input.field) {
@@ -165,15 +160,11 @@ internal class DrawingAppPage(
                 { value -> field.draftValue(value) != null })
             slider.id = View.generateViewId()
             label.labelFor = slider.id
-            column().apply { addView(label); addView(slider) }
+            view.withReadout(label, slider)
         }
     }
 
-    private fun labeled(label: String, field: View): View = column().apply {
-        field.id = View.generateViewId()
-        addView(style.text(label).also { it.labelFor = field.id })
-        addView(field)
-    }
+    private fun labeled(label: String, field: View) = view.labeled(style.text(label), field)
 
     private fun editor(input: DrawingAppSpec.Input, initial: String, number: DrawingAppSpec.Field.Numeric?): View {
         val editor = style.input().apply {

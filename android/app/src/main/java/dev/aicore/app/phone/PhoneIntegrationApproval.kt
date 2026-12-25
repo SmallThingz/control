@@ -139,13 +139,12 @@ internal class PhoneIntegrationApproval(
         request: PhoneMcpProviderRequest.RequestDisable, holdForReceipt: () -> Unit) {
         val packageName = requireNotNull(ComponentName.unflattenFromString(provider.id)).packageName
         val style = PhoneStyle(activity)
-        val body = object : LinearLayout(activity) {
+        val body = object : smallthingz.ui.reverb.ReverbColumn(activity) {
             override fun onWindowFocusChanged(hasWindowFocus: Boolean) {
                 super.onWindowFocusChanged(hasWindowFocus)
                 if (!hasWindowFocus && attempt === current) withdraw(current)
             }
         }.apply {
-            orientation = LinearLayout.VERTICAL
             addView(style.text(phoneIntegrationLabel(provider.label, packageName)))
             addView(style.text(packageName, secondary = true))
             addView(style.text(activity.getString(R.string.integration_disable_effect)))

@@ -36,14 +36,7 @@ internal fun phoneSettingsConnectionBody(
     cloudflareForm: View,
     localForm: View,
     inputAllowed: () -> Boolean,
-): View = object : LinearLayout(context), NativeInputGate, ReverbTextSurfaceScope {
-    override val acceptsNativeInput get() = inputAllowed()
-}.apply {
-    orientation = LinearLayout.VERTICAL
-    child(chatGptForm)
-    child(cloudflareForm)
-    child(localForm)
-}
+): View = smallthingz.ui.reverb.ReverbConnectionBody(context, inputAllowed, chatGptForm, cloudflareForm, localForm)
 
 /** Presentation groups do not determine editability or the retained draft's field order. */
 internal enum class PhoneTunnelCredentialSection(val label: Int?) {
@@ -169,8 +162,7 @@ internal class PhoneManagedCloudflareDetails(
     val fields = phoneManagedCloudflareCredentialGroup(context, theme, onAction)
     val rotate = sections.action(context.getString(R.string.rc_cloudflare_rotate_fallback_credentials),
         false, onRotate).apply { filterTouchesWhenObscured = true }
-    val view = LinearLayout(context).apply {
-        orientation = LinearLayout.VERTICAL
+    val view = smallthingz.ui.reverb.ReverbColumn(context).apply {
         addView(fields.view)
         addView(rotate)
     }

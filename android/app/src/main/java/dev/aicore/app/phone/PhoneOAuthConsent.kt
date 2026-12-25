@@ -31,8 +31,7 @@ internal class PhoneOAuthConsent(
         pause()
         if (dismissedOwner === owner && dismissedTransaction == consent.transaction) return
         val style = PhoneStyle(activity)
-        val body = LinearLayout(activity).apply {
-            orientation = LinearLayout.VERTICAL
+        val body = smallthingz.ui.reverb.ReverbColumn(activity).apply {
             fun detail(label: Int, value: String) {
                 addView(style.text(activity.getString(label), secondary = true))
                 addView(style.text(value).apply {
