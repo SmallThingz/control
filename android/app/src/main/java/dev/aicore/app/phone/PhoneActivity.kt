@@ -31,6 +31,10 @@ import android.window.OnBackInvokedDispatcher
 import androidx.core.content.ContextCompat
 import app.smallthingz.injector.PermissionsActivity
 import dev.aicore.app.phone.browser.BrowserAppsActivity
+import dev.aicore.app.phone.browser.InstalledWebAppActivity
+import dev.aicore.app.phone.browser.browserLink
+import dev.aicore.app.phone.browser.chooseDefaultBrowser
+import dev.aicore.app.phone.browser.chooseBrowserCredentials
 import dev.aicore.app.phone.browser.BrowserContentSettings
 import smallthingz.ui.common.DropdownContent
 import smallthingz.ui.common.DropdownGroup
@@ -86,7 +90,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 
 /** All action execution and all changes to the visible pairing are confined to the main thread. */
-class PhoneActivity : Activity() {
+open class PhoneActivity : Activity() {
     private enum class Screen { ONBOARDING, HOME, SETTINGS, INTEGRATIONS, BROWSER }
     private enum class TermuxPermissionNotice { DENIED, CANCELLED }
     private data class SettingsBackKey(val destination: Screen, val saving: Boolean, val hasDraft: Boolean,
@@ -195,7 +199,11 @@ class PhoneActivity : Activity() {
     private lateinit var localAppsChoice: NativeToggleRow
     private lateinit var appsRepositorySettings: PersonalAppsRepositorySettings
     private lateinit var appPermissions: ReverbBrowserPanelSettingRow
-    private val browserShortcut get() = intent.action == OPEN_BROWSER
+    private val installedApp by lazy { (this as? InstalledWebAppActivity)?.pinnedApp() }
+    private var pendingBrowserLink: String? = null
+    private val browserShortcut get() = intent.action == OPEN_BROWSER || intent.action == Intent.ACTION_VIEW
+    private lateinit var defaultBrowser: ReverbBrowserPanelSettingRow
+    private lateinit var browserCredentials: ReverbBrowserPanelSettingRow
     private lateinit var browserDropdowns: DropdownGroup
     private lateinit var searchChoice: DropdownField<BrowserSearchEngine>
     private lateinit var filterInterval: DropdownField<Int>
@@ -319,6 +327,10 @@ class PhoneActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (intent.action == Intent.ACTION_VIEW && this !is InstalledWebAppActivity) {
+            pendingBrowserLink = if (savedInstanceState == null) browserLink(intent.dataString)
+                else savedInstanceState.getString("pendingBrowserLink")
+        }
         // Android clears lastNonConfigurationInstance before onResume.
         val retained = lastNonConfigurationInstance
         val retainedReview = retained as? RetainedReviewArrival
@@ -405,6 +417,9 @@ class PhoneActivity : Activity() {
         }
         if (retainedPresentation is PhoneBrowserView.RecreationState) {
             if (!ControlExports.browserBusy) openBrowser(restoreTabs = false)?.restoreAfterRecreation(retainedPresentation) ?: render() else render()
+        } else if (this is InstalledWebAppActivity) {
+            val app = installedApp
+            if (app == null || ControlExports.browserBusy || openBrowser()?.navigate(app.start) != true) finish()
         } else if (browserShortcut && screen == Screen.HOME) {
             if (ControlExports.browserBusy || openBrowser() == null) finish()
         } else render()
@@ -584,6 +599,7 @@ class PhoneActivity : Activity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
+        pendingBrowserLink?.let { outState.putString("pendingBrowserLink", it) }
         outState.putBoolean(REVIEW_ARRIVAL, integrationArrival.marked)
         if (integrationArrival.marked) outState.putString(REVIEW_TICKET, integrationArrival.ticket)
         exports.saveState(outState)
@@ -860,6 +876,7 @@ class PhoneActivity : Activity() {
             controlsScroll.scrollTo(0, 0)
         }
         render()
+        if (next == Screen.HOME && pendingBrowserLink != null) handler.post { deliverBrowserLink() }
     }
 
     private fun toggleSession() {
@@ -1289,6 +1306,8 @@ class PhoneActivity : Activity() {
         pageLinks.values.forEach { it.close() }
         manageScripts.close()
         pinBrowser.close()
+        defaultBrowser.close()
+        browserCredentials.close()
         browserDropdowns.close()
         searchChoice.close()
         filterInterval.close()
@@ -1338,6 +1357,12 @@ class PhoneActivity : Activity() {
         manageScripts = settingsAction(style, R.string.control_userscripts, R.drawable.rc_scripts) {
             if (accessActionAvailable() && !ControlExports.browserBusy) openSettingsPage(SettingsPage.EXTENSION)
         }
+        defaultBrowser = settingsAction(style, R.string.browser_default_app, R.drawable.rc_browser) {
+            if (accessActionAvailable() && !chooseDefaultBrowser()) showFeedback(R.string.browser_android_settings_unavailable)
+        }
+        browserCredentials = settingsAction(style, R.string.browser_credentials, R.drawable.rc_material_lock) {
+            if (accessActionAvailable() && !chooseBrowserCredentials()) showFeedback(R.string.browser_android_settings_unavailable)
+        }
         pinBrowser = settingsAction(style, R.string.browser_pin_shortcut, R.drawable.rc_material_add) {
             if (accessActionAvailable()) {
                 val launch = Intent(this, PhoneActivity::class.java).setAction(OPEN_BROWSER)
@@ -1374,7 +1399,7 @@ class PhoneActivity : Activity() {
             preference(R.string.browser_automatic_popups, { it.blockPopups }) { copy(blockPopups = it) },
             preference(R.string.browser_third_party_cookies, { it.disableThirdPartyCookies }) { copy(disableThirdPartyCookies = it) },
             preference(R.string.browser_javascript, { it.javaScript }) { copy(javaScript = it) },
-            filterInterval.view, manageScripts.view, pinBrowser.view)
+            filterInterval.view, defaultBrowser.view, browserCredentials.view, manageScripts.view, pinBrowser.view)
         appPermissions = settingsAction(style, R.string.browser_permissions, R.drawable.rc_material_lock) {
             if (accessActionAvailable() && LocalApps.isEnabled(this)) {
                 openPermissionSettings(Intent(this, PermissionsActivity::class.java)
@@ -2627,6 +2652,8 @@ class PhoneActivity : Activity() {
             pageLinks.values.forEach { it.view.isEnabled = settingsInputsAvailable() }
             manageScripts.view.isEnabled = canEditBrowser
             pinBrowser.view.isEnabled = canEditBrowser && builtInBrowserAvailable()
+            defaultBrowser.view.isEnabled = pinBrowser.view.isEnabled
+            browserCredentials.view.isEnabled = pinBrowser.view.isEnabled
             browserDropdowns.bindTheme(style.reverbTheme.controls)
             searchChoice.bind(searchOptions(preferences.searchEngine))
             filterInterval.bind(filterOptions())
@@ -2920,11 +2947,14 @@ class PhoneActivity : Activity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        if (this is InstalledWebAppActivity) return
+        if (intent.action == Intent.ACTION_VIEW) pendingBrowserLink = browserLink(intent.dataString)
         setIntent(intent)
         integrationArrival.receive(intent.action == BridgeAvailabilityService.INTEGRATION_REVIEW_ACTION,
             reviewTicket(intent), BridgeAvailabilityService.Companion::takeIntegrationReview)
         if (!uiStopped) pairing?.integrationNotificationChanged()
         if (foreground) {
+            handler.post { deliverBrowserLink() }
             attachIntegrationArrivalSession()
             refreshIntegrationApproval()
         }
@@ -3179,6 +3209,16 @@ class PhoneActivity : Activity() {
 
     private fun visibleBrowser() = browser?.takeIf { screen == Screen.BROWSER && it.isShown && builtInBrowserAvailable() }
 
+    private fun deliverBrowserLink() {
+        val url = pendingBrowserLink ?: return
+        if (!foreground || !hasWindowFocus() || screen !in setOf(Screen.HOME, Screen.BROWSER) ||
+            ControlExports.browserBusy || isFinishing || isDestroyed) return
+        pendingBrowserLink = null
+        val target = openBrowser()
+        if (target == null) showFeedback(R.string.browser_unavailable)
+        else target.openIncomingLink(url)
+    }
+
     private fun openBrowser(restoreTabs: Boolean = true): PhoneBrowserView? {
         if (!builtInBrowserAvailable()) return null
         ControlExports.markBrowserStarted()
@@ -3211,7 +3251,8 @@ class PhoneActivity : Activity() {
             it.applySafeInsets(screenFrame.browserSafeInsets)
             it.setPreviewRetentionAllowed(window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE == 0)
             it.setBrowserForeground(foreground)
-            it.connectTabStore(restoreTabs)
+            if (this is InstalledWebAppActivity) it.standalone = installedApp
+            else it.connectTabStore(restoreTabs)
             it.attachToBrowserHost(browserHost)
         }
         showScreen(Screen.BROWSER)
@@ -3328,6 +3369,7 @@ class PhoneActivity : Activity() {
             providerSettings.refresh(force = true)
             render()
             requestFirstRunNotifications()
+            deliverBrowserLink()
         }
         if (!hasFocus) {
             pairing?.markAppControlSettingsVisitAway(sessionPresentation)
@@ -3511,6 +3553,7 @@ class PhoneActivity : Activity() {
         pairing?.refreshOAuthConsent(sessionPresentation)
         pairing?.appControlReadinessChanged()
         browser?.setBrowserForeground(true)
+        if (pendingBrowserLink != null) handler.post { deliverBrowserLink() }
         if (!integrationArrival.marked) BridgeAvailabilityService.resume(this, worker) {
             foreground && !isFinishing && !isDestroyed && !integrationArrival.marked
         }

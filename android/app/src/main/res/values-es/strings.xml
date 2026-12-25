@@ -209,6 +209,9 @@
     <string name="browser_android_permission_required">Se requiere permiso de Android</string>
     <string name="browser_android_settings_unavailable">No se pudieron abrir los ajustes de Android.</string>
     <string name="browser_ask">Preguntar</string>
+    <string name="browser_default_app">Navegador predeterminado</string>
+    <string name="browser_credentials">Contraseñas y llaves de acceso</string>
+    <string name="browser_install_web_app">Instalar aplicación web</string>
     <string name="browser_bottom_address_bar">Barra de direcciones abajo</string>
     <string name="browser_automatic_popups">Bloquear ventanas emergentes</string>
     <string name="browser_back_to_browser">Volver al navegador</string>

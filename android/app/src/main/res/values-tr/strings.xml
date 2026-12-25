@@ -218,6 +218,9 @@
     <string name="browser_clear_cookies">Çerezleri temizle</string>
     <string name="browser_cookies_unavailable">Android WebView çerezleri kullanılamıyor.</string>
     <string name="browser_javascript">JavaScript</string>
+    <string name="browser_default_app">Varsayılan tarayıcı</string>
+    <string name="browser_credentials">Şifreler ve geçiş anahtarları</string>
+    <string name="browser_install_web_app">Web uygulamasını yükle</string>
     <string name="browser_bottom_address_bar">Adres çubuğu altta</string>
     <string name="browser_automatic_popups">Açılır pencereleri engelle</string>
     <string name="browser_protected_media">Korumalı medya</string>

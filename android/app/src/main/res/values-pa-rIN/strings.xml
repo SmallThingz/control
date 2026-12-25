@@ -124,6 +124,9 @@
     <string name="browser_android_permission_required">Android ਦੀ ਇਜਾਜ਼ਤ ਚਾਹੀਦੀ ਹੈ</string>
     <string name="browser_android_settings_unavailable">Android ਸੈਟਿੰਗਾਂ ਨਹੀਂ ਖੁੱਲ੍ਹ ਸਕੀਆਂ।</string>
     <string name="browser_ask">ਪੁੱਛੋ</string>
+    <string name="browser_default_app">ਪੂਰਵ-ਨਿਰਧਾਰਤ ਬ੍ਰਾਊਜ਼ਰ</string>
+    <string name="browser_credentials">ਪਾਸਵਰਡ ਅਤੇ ਪਾਸਕੀ</string>
+    <string name="browser_install_web_app">ਵੈੱਬ ਐਪ ਸਥਾਪਤ ਕਰੋ</string>
     <string name="browser_bottom_address_bar">ਪਤਾ ਪੱਟੀ ਹੇਠਾਂ ਰੱਖੋ</string>
     <string name="browser_automatic_popups">ਪੌਪ-ਅੱਪ ਰੋਕੋ</string>
     <string name="browser_back_to_browser">ਬ੍ਰਾਊਜ਼ਰ ਵੱਲ ਮੁੜੋ</string>

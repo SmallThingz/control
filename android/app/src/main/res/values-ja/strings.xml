@@ -83,6 +83,9 @@
     <string name="browser_clear_cookies">Cookieを削除</string>
     <string name="browser_cookies_unavailable">Android WebViewのCookieを利用できません。</string>
     <string name="browser_javascript">JavaScript</string>
+    <string name="browser_default_app">デフォルトのブラウザ</string>
+    <string name="browser_credentials">パスワードとパスキー</string>
+    <string name="browser_install_web_app">ウェブアプリをインストール</string>
     <string name="browser_bottom_address_bar">アドレスバーを下に表示</string>
     <string name="browser_automatic_popups">ポップアップをブロック</string>
     <string name="browser_protected_media">保護されたメディア</string>

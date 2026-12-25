@@ -206,6 +206,9 @@
     <string name="browser_clear_cookies">پاک کردن کوکی‌ها</string>
     <string name="browser_cookies_unavailable">کوکی‌های Android WebView در دسترس نیستند.</string>
     <string name="browser_javascript">JavaScript</string>
+    <string name="browser_default_app">مرورگر پیش‌فرض</string>
+    <string name="browser_credentials">گذرواژه‌ها و کلیدهای عبور</string>
+    <string name="browser_install_web_app">نصب برنامه وب</string>
     <string name="browser_bottom_address_bar">نوار آدرس در پایین</string>
     <string name="browser_automatic_popups">مسدود کردن پنجره‌های بازشو</string>
     <string name="browser_protected_media">رسانهٔ محافظت‌شده</string>

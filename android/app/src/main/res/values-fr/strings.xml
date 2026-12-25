@@ -169,6 +169,9 @@
     <string name="browser_clear_cookies">Effacer les cookies</string>
     <string name="browser_cookies_unavailable">Les cookies d’Android WebView sont indisponibles.</string>
     <string name="browser_javascript">JavaScript</string>
+    <string name="browser_default_app">Navigateur par défaut</string>
+    <string name="browser_credentials">Mots de passe et clés d’accès</string>
+    <string name="browser_install_web_app">Installer l’appli Web</string>
     <string name="browser_bottom_address_bar">Barre d’adresse en bas</string>
     <string name="browser_automatic_popups">Bloquer les pop-ups</string>
     <string name="browser_protected_media">Contenu protégé</string>

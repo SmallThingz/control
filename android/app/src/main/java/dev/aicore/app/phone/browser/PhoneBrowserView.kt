@@ -187,6 +187,7 @@ internal class PhoneBrowserView(
 
     private fun backDestination(): BackDestination = when {
         page?.canGoBack() == true -> BackDestination.HISTORY
+        standalone != null && tabs.size == 1 -> BackDestination.EXIT
         tabs.size > 1 || page != null || activeTab.pageAddress != null || activeTab.failure != null ->
             BackDestination.CLOSE_TAB
         else -> BackDestination.EXIT
@@ -538,6 +539,7 @@ internal class PhoneBrowserView(
         }
     }
 
+    internal var standalone: WebAppTarget? = null
     private var tabStore: BrowserTabStore? = null
 
     fun connectTabStore(restore: Boolean) {
@@ -975,6 +977,16 @@ internal class PhoneBrowserView(
         if (!canSubmitOmnibox()) return
         val url = BrowserAddress.fromOmnibox(input, contentSettings.searchEngine)
         if (url == null) showFeedback(invalidAddressNotice) else openUrl(url)
+    }
+
+    fun openIncomingLink(url: String) {
+        if (BrowserAddress.restorableUrl(url) == null || !canPresentBrowserUi()) return
+        removeBrowserSettings()
+        dismissBrowserModal()
+        fullscreen.dismiss()
+        if (activeTab.pageAddress != null || address.text.isNotBlank() || activeTab.failure != null) newTab()
+        else removeTabOverview()
+        openUrl(url)
     }
 
     fun navigate(input: String): Boolean {
@@ -1586,6 +1598,19 @@ internal class PhoneBrowserView(
         if (closedTab.available) model.row(context.getString(R.string.browser_reopen_closed_tab), symbol = BrowserSymbol.UNDO,
             action = onReopenClosedTab)
         model.row(context.getString(R.string.rc_browser_history), symbol = BrowserSymbol.HISTORY, action = ::showHistory)
+        if (externalAddress != null && standalone == null) {
+            val operation = tab.loadingOperation
+            model.row(context.getString(R.string.browser_install_web_app), symbol = BrowserSymbol.INSTALL) {
+                val web = tab.page
+                fun current() = canPresentPage() && tab === activeTab && tab.page === web &&
+                    tab.loadingOperation == operation && tab.pageAddress == externalAddress &&
+                    verifiedSiteOrigin() != null && !fullscreen.isShowing && !chromeModalShowing &&
+                    fileSelection == null && sitePermissionRequest == null
+                if (web != null && current()) requestWebApp(web, externalAddress, ::current) {
+                    showFeedback(context.getString(R.string.browser_pin_unavailable), tab)
+                }
+            }
+        }
         if (externalAddress != null) model.row(context.getString(R.string.browser_open_in_another_browser), symbol = BrowserSymbol.WEB) {
             if (tab === activeTab && tab.pageAddress == externalAddress && verifiedSiteOrigin() != null &&
                 !openInExternalBrowser(context, externalAddress)) showFeedback(context.getString(R.string.browser_external_browser_unavailable), tab)
@@ -1868,6 +1893,16 @@ internal class PhoneBrowserView(
                 clearSessionCookies(screen)
             }
         }
+        screen.group(null,
+            screen.setting(R.string.browser_default_app) {
+                if ((context as? Activity)?.chooseDefaultBrowser() != true)
+                    showSettingsFeedback(screen, context.getString(R.string.browser_android_settings_unavailable))
+            },
+            screen.setting(R.string.browser_credentials) {
+                if ((context as? Activity)?.chooseBrowserCredentials() != true)
+                    showSettingsFeedback(screen, context.getString(R.string.browser_android_settings_unavailable))
+            },
+        )
         screen.group(R.string.browser_privacy,
             screen.toggle(R.string.browser_block_ads, checked = { draft.pending.blockAds }) {
                 updateDraft(draft.pending.copy(blockAds = it))
@@ -2959,8 +2994,10 @@ internal class PhoneBrowserView(
 
     private fun renderLoadingProgress() {
         val loadingProgress = activeTab.loadingProgress
-        bindLoading(loadingProgress.value / 100f, activeTab.loadingOperation, loadingProgress.isLoading,
-            !fullscreen.isShowing && tabOverview == null && browserSettings == null)
+        val inApp = standalone?.contains(activeTab.pageAddress) == true && tabs.size == 1 && activeTab.failure == null
+        val visible = !fullscreen.isShowing && tabOverview == null && browserSettings == null
+        browserToolbar.visibility = if (visible && !inApp) View.VISIBLE else View.GONE
+        bindLoading(loadingProgress.value / 100f, activeTab.loadingOperation, loadingProgress.isLoading, visible && !inApp)
     }
 
     private fun observeDocumentReadiness(tab: Tab, web: WebView) {
@@ -3206,6 +3243,7 @@ internal class PhoneBrowserView(
         }
         if (tab === activeTab) {
             syncCommittedAddress()
+            if (standalone != null) renderLoadingProgress()
             updateAddressGlyph()
         }
     }

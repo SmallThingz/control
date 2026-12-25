@@ -91,6 +91,20 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <activity android:name="dev.aicore.app.phone.browser.BrowserLinkActivity"
+            android:exported="true" android:noHistory="true" android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="http" />
+                <data android:scheme="https" />
+            </intent-filter>
+        </activity>
+        <activity android:name="dev.aicore.app.phone.browser.InstalledWebAppActivity"
+            android:exported="true" android:documentLaunchMode="intoExisting"
+            android:theme="@style/Theme.RC.Phone" android:configChanges="orientation|screenSize"
+            android:windowSoftInputMode="adjustResize" />
         <activity android:name="dev.aicore.app.phone.browser.BrowserAppsActivity"
             android:exported="false" android:process=":browser_apps"
             android:theme="@style/Theme.RC.Apps" android:windowSoftInputMode="adjustResize" />

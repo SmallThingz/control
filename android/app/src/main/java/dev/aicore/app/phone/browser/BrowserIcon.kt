@@ -11,6 +11,7 @@ internal enum class BrowserSymbol(@DrawableRes val drawable: Int) {
     UNDO(R.drawable.rc_material_undo),
     MENU(R.drawable.rc_material_more_vert),
     CLOSE(R.drawable.rc_material_close),
+    INSTALL(R.drawable.rc_material_file_download),
     ADD(R.drawable.rc_material_add),
     LOCK(R.drawable.rc_material_lock),
     HISTORY(R.drawable.rc_material_history),
