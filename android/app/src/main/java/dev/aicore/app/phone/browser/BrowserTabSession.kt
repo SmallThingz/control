@@ -9,7 +9,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.util.UUID
-import java.util.concurrent.Executors
+import dev.aicore.app.phone.newIdleSerialWorker
 
 /** Retain navigation targets, never WebView state, form contents or editor drafts. */
 internal data class BrowserTabSession(val tabs: List<Entry>, val selected: Int) {
@@ -116,6 +116,6 @@ internal class BrowserTabStore(context: Context) {
     }
 
     private companion object {
-        val io = Executors.newSingleThreadExecutor()
+        val io = newIdleSerialWorker()
     }
 }

@@ -15,7 +15,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.security.MessageDigest
 import java.util.WeakHashMap
-import java.util.concurrent.Executors
+import dev.aicore.app.phone.newIdleSerialWorker
 
 /** All access is serialized. Keys and virtual file paths never become filesystem paths. */
 internal class ScriptRows(private val rows: JSONObject, private val save: (String) -> Boolean) {
@@ -504,7 +504,7 @@ internal class BrowserUserscripts(private val context: Context, private val styl
         return body
     }
 
-    companion object { internal val worker = Executors.newSingleThreadExecutor() }
+    companion object { internal val worker = newIdleSerialWorker() }
 }
 
 internal fun parseScript(origin:String, title:String, input:String):JSONObject {
