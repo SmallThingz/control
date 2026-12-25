@@ -83,6 +83,7 @@
     <string name="browser_clear_cookies">清除 Cookie</string>
     <string name="browser_cookies_unavailable">Android WebView Cookie 不可用。</string>
     <string name="browser_javascript">JavaScript</string>
+    <string name="browser_bottom_address_bar">網址列置底</string>
     <string name="browser_automatic_popups">攔截彈出視窗</string>
     <string name="browser_protected_media">受保護媒體</string>
     <string name="browser_camera">相機</string>

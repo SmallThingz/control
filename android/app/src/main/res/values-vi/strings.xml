@@ -169,6 +169,7 @@
     <string name="browser_clear_cookies">Xóa cookie</string>
     <string name="browser_cookies_unavailable">Không thể sử dụng cookie của Android WebView.</string>
     <string name="browser_javascript">JavaScript</string>
+    <string name="browser_bottom_address_bar">Thanh địa chỉ ở dưới cùng</string>
     <string name="browser_automatic_popups">Chặn cửa sổ bật lên</string>
     <string name="browser_protected_media">Nội dung đa phương tiện được bảo vệ</string>
     <string name="browser_camera">Máy ảnh</string>

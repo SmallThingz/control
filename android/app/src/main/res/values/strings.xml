@@ -86,6 +86,7 @@
     <string name="browser_clear_cookies">Clear cookies</string>
     <string name="browser_cookies_unavailable">Android WebView cookies are unavailable.</string>
     <string name="browser_javascript">JavaScript</string>
+    <string name="browser_bottom_address_bar">Address bar at bottom</string>
     <string name="browser_automatic_popups">Block pop-ups</string>
     <string name="browser_protected_media">Protected media</string>
     <string name="browser_camera">Camera</string>

@@ -209,6 +209,7 @@
     <string name="browser_android_permission_required">Permissão do Android necessária</string>
     <string name="browser_android_settings_unavailable">Não foi possível abrir as configurações do Android.</string>
     <string name="browser_ask">Perguntar</string>
+    <string name="browser_bottom_address_bar">Barra de endereço na parte inferior</string>
     <string name="browser_automatic_popups">Bloquear pop-ups</string>
     <string name="browser_back_to_browser">Voltar ao navegador</string>
     <string name="browser_block">Bloquear</string>

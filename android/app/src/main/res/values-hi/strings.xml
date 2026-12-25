@@ -342,6 +342,7 @@
     <string name="browser_clear_cookies">कुकी मिटाएँ</string>
     <string name="browser_cookies_unavailable">Android WebView की कुकी उपलब्ध नहीं हैं।</string>
     <string name="browser_javascript">JavaScript</string>
+    <string name="browser_bottom_address_bar">पता बार नीचे रखें</string>
     <string name="browser_automatic_popups">पॉप-अप रोकें</string>
     <string name="browser_protected_media">सुरक्षित मीडिया</string>
     <string name="browser_camera">कैमरा</string>

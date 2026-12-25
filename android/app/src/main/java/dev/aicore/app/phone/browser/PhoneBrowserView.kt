@@ -94,7 +94,7 @@ internal class PhoneBrowserView(
     ReverbBrowserChromeAction("tabs", context.getString(R.string.rc_browser_tabs), BrowserSymbol.TABS.chromeIcon()),
     ReverbBrowserChromeAction("menu", context.getString(R.string.rc_browser_menu), BrowserSymbol.MENU.chromeIcon())) {
     private val preferences = browserContentPreferences(context)
-    private val websiteDarkMode = BrowserWebsiteDarkMode(preferences)
+    private val websiteDarkMode = BrowserWebsiteDarkMode(preferences) { style.dark }
     private val rules = BrowserAdRules()
     private val localHistory = BrowserHistory(preferences)
     @Volatile private var contentSettings = readCommittedBrowserContentPreferences(context, preferences)
@@ -130,9 +130,12 @@ internal class PhoneBrowserView(
             private set
         @Volatile var pageAddress: String? = null
             set(value) {
+                if (field != value) previewId = null
                 field = value
                 origin = value?.let(BrowserAddress::httpsOrigin)
             }
+        var previewId: String? = null
+        var pendingRestore = false
         var title: String? = null
         var restorationNotice: String? = null
         var httpDiagnostic: String? = null
@@ -433,6 +436,18 @@ internal class PhoneBrowserView(
     private val menu = menuAction
     private val siteButton = siteAction
     private val browserToolbar = chromeToolbar
+    private val scrollDirection = BrowserScrollDirection(android.view.ViewConfiguration.get(context).scaledTouchSlop)
+
+    private fun revealToolbar() {
+        scrollDirection.reset()
+        showToolbar()
+    }
+
+    private fun applyWebsiteTheme(web: WebView) {
+        websiteDarkMode.applyTo(web)
+        bindRendererScheme(web, websiteDarkMode.enabled)
+    }
+
     private var addressTextBindingDepth = 0
     private var suggestions: ReverbBrowserChromeControlsScroll? = null
     private val suggestionRows = mutableListOf<ReverbBrowserPanelSettingRow>()
@@ -449,6 +464,7 @@ internal class PhoneBrowserView(
         imeOptions = EditorInfo.IME_ACTION_GO or EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING
         setOnFocusChangeListener { _, focused ->
             invalidateSharedPage()
+            if (focused) revealToolbar()
             if (!focused) {
                 dismissSuggestions()
                 syncCommittedAddress()
@@ -522,6 +538,66 @@ internal class PhoneBrowserView(
         }
     }
 
+    private var tabStore: BrowserTabStore? = null
+
+    fun connectTabStore(restore: Boolean) {
+        val store = BrowserTabStore(context)
+        tabStore = store
+        if (!restore) return
+        val session = store.read() ?: return
+        tabs.clear()
+        val lineage = session.popupLineage()
+        session.tabs.mapIndexedTo(tabs) { index, entry ->
+            Tab(lineage[index], restoredPopupLineage = true).apply {
+                pageAddress = entry.url
+                title = entry.title
+                previewId = entry.preview.takeIf { previewRetentionAllowed }
+                pendingRestore = entry.url != null
+            }
+        }
+        initialTab = tabs.first()
+        showTab(tabs[session.selected])
+    }
+
+    private fun saveTabs() {
+        val store = tabStore ?: return
+        val selected = tabs.indexOf(activeTab)
+        if (selected < 0 || panelClosed) return
+        val entries = tabs.map { tab ->
+            val popup = tab.popupProvenance
+            val opener = if (popup.isAutomaticPopup) tabs.indexOfFirst {
+                popup.isAutomaticChildOf(it.popupProvenance, it.loadingOperation, restoredOpener = true)
+            } else null
+            BrowserTabSession.Entry(tab.pageAddress, tab.title, tab.previewId, popup.openedByPage, opener)
+        }
+        store.save(BrowserTabSession(entries, selected))
+    }
+
+    private fun clearSavedPreviews() {
+        if (tabs.none { it.previewId != null }) return
+        tabs.forEach { it.previewId = null }
+        saveTabs()
+    }
+
+    private fun loadSavedPreviews() {
+        val store = tabStore ?: return
+        val overview = tabOverview ?: return
+        if (!previewRetentionAllowed || !canUseTabPreviews() || !canPresentBrowserUi()) return
+        val epoch = previewWorkEpoch
+        for (tab in tabs) {
+            val id = tab.previewId ?: continue
+            if (tabPreviews.get(tab) != null) continue
+            store.load(id) { bitmap ->
+                if (bitmap != null && epoch == previewWorkEpoch && tabOverview === overview &&
+                    tab in tabs && tab.previewId == id && previewRetentionAllowed && canUseTabPreviews() &&
+                    canPresentBrowserUi() && tabPreviews.get(tab) == null) {
+                    tabPreviews.put(tab, bitmap)
+                    updateTabOverview(tab)
+                }
+            }
+        }
+    }
+
     data class RecreationState(val tabs: List<TabState>, val activeIndex: Int)
 
     data class TabState(
@@ -531,9 +607,12 @@ internal class PhoneBrowserView(
         val hadPage: Boolean,
         val history: Bundle?,
         val popupProvenance: BrowserPopupProvenance,
+        val previewId: String?,
+        val pendingRestore: Boolean,
     )
 
     init {
+        positionToolbar(preferences.getBoolean("bottom_address_bar", false))
         chromeInputAllowed = { canPresentPage() && !fullscreen.isShowing && !chromeModalShowing &&
             sitePermissionRequest == null && fileSelection == null }
         onChromeAction = { id ->
@@ -558,7 +637,7 @@ internal class PhoneBrowserView(
             val saved = tab.page?.let(::saveHistory)
             val currentUrl = saved?.first ?: BrowserAddress.restorableUrl(tab.pageAddress)
             TabState(tab.savedAddress, currentUrl, tab.title, tab.pageAddress != null || saved != null,
-                saved?.second, tab.popupProvenance)
+                saved?.second, tab.popupProvenance, tab.previewId, tab.pendingRestore)
         }, tabs.indexOf(activeTab))
     }
 
@@ -568,9 +647,11 @@ internal class PhoneBrowserView(
             Tab(saved.popupProvenance, restoredPopupLineage = true).apply {
                 pageAddress = saved.pageUrl
                 title = saved.title
+                previewId = saved.previewId.takeIf { previewRetentionAllowed }
+                pendingRestore = saved.pendingRestore
                 savedAddress = saved.address
                 val pageRestored = saved.history?.let { restoreHistory(this, it) } == true
-                val pageMissing = saved.hadPage && !pageRestored
+                val pageMissing = saved.hadPage && !pageRestored && !pendingRestore
                 val addressTooLong = saved.address?.tooLong == true
                 // A retained URL without a restored renderer still needs a visible Reload action.
                 if (pageMissing && saved.pageUrl != null && failure == null) {
@@ -598,6 +679,7 @@ internal class PhoneBrowserView(
     }
 
     private fun showTab(tab: Tab) {
+        revealToolbar()
         if (tab !== activeTab) invalidateRetainedPreview()
         retireFeedback()
         removeFailurePage()
@@ -643,6 +725,7 @@ internal class PhoneBrowserView(
         renderLoadingProgress()
         updateTabSelector()
         transitionToPage()
+        saveTabs()
         onBackTargetChanged?.invoke()
     }
 
@@ -710,6 +793,7 @@ internal class PhoneBrowserView(
         } else tabs[nextIndex]
         if (nextTab !== activeTab) showTab(nextTab)
         destroyPage(tab)
+        saveTabs()
         bindTabOverview()
         updateTabSelector()
         onTabCountChanged()
@@ -1177,6 +1261,7 @@ internal class PhoneBrowserView(
     }
 
     override fun onDetachedFromWindow() {
+        revealToolbar()
         imeVisible = false
         cancelSitePermissionRequests()
         cancelFileSelection()
@@ -1219,6 +1304,7 @@ internal class PhoneBrowserView(
     }
 
     internal fun leaveBrowserScreen() {
+        captureActiveTabPreview()
         invalidateRetainedPreview()
         retireFeedback()
         cancelSitePermissionRequests()
@@ -1232,6 +1318,7 @@ internal class PhoneBrowserView(
         dismissBrowserModal()
         val theme = style.reverbTheme
         bindTheme(theme)
+        tabs.forEach { it.page?.let(::applyWebsiteTheme) }
         if (suggestions != null) showSuggestions()
         startPage?.bindTheme(theme)
         failurePage?.bindTheme(theme)
@@ -1241,8 +1328,10 @@ internal class PhoneBrowserView(
 
     fun setBrowserForeground(foreground: Boolean) {
         if (browserForeground == foreground) return
+        if (!foreground && tabStore != null) captureActiveTabPreview()
         browserForeground = foreground
         if (foreground) {
+            loadSavedPreviews()
             refreshStartPageHistory()
             syncPageLifecycle()
             resolveSitePermissionWhenVisible()
@@ -1273,6 +1362,7 @@ internal class PhoneBrowserView(
     fun setPreviewRetentionAllowed(allowed: Boolean) {
         if (!allowed) {
             previewRetentionAllowed = false
+            clearSavedPreviews()
             previewPrivacyEpoch++
             invalidateRetainedPreview()
             tabPreviews.evictAll()
@@ -1439,6 +1529,15 @@ internal class PhoneBrowserView(
     private fun canPresentPage() = tabOverview == null && browserSettings == null && canPresentBrowserUi()
 
     private fun syncPageLifecycle() {
+        if (activeTab.pendingRestore && canPresentPage()) {
+            activeTab.pendingRestore = false
+            activeTab.pageAddress?.let { url ->
+                createPage()?.let { web ->
+                    startLoading(activeTab, url)
+                    web.loadUrl(url)
+                }
+            }
+        }
         val visiblePage = page.takeIf { canPresentPage() }
         if (visiblePage !== resumedPage) {
             pauseVisiblePage()
@@ -1538,12 +1637,14 @@ internal class PhoneBrowserView(
             onNewTab = ::newTab, onMove = ::moveTabFromOverview)
         tabOverview = overview
         bindSafeInsets()
+        revealToolbar()
         browserToolbar.visibility = View.GONE
         pageContainer.visibility = View.GONE
         renderLoadingProgress()
         syncPageLifecycle()
         attachBrowserPanel(overview)
         bindTabOverview()
+        loadSavedPreviews()
         overview.restoreScrollPosition(tabOverviewScrollY)
         overview.focusBackAction()
         transitionToBrowserRoute(overview)
@@ -1556,6 +1657,7 @@ internal class PhoneBrowserView(
         val tab = key as? Tab ?: return
         val target = targetKey as? Tab ?: return
         if (!moveBrowserTab(tabs, tab, target)) return
+        saveTabs()
         // Only order changes: activeTab, WebViews, drafts, previews and close-undo keep their identity.
         // Recreation and toolbar navigation already read this same authoritative list.
         bindTabOverview()
@@ -1660,6 +1762,10 @@ internal class PhoneBrowserView(
         }
         // Publication transfers this private capture into shared ownership. Never recycle after it.
         tabPreviews.put(tab, bitmap)
+        tabStore?.let {
+            tab.previewId = it.capture(bitmap)
+            saveTabs()
+        }
         invalidateRetainedPreview()
         if (previewRetentionAllowed) {
             capturedPreviewIdentity = PreviewIdentity(tab, web, document, operation, privacyEpoch)
@@ -1775,11 +1881,16 @@ internal class PhoneBrowserView(
             clearCookies,
         )
         screen.group(R.string.browser_content,
+            screen.toggle(R.string.browser_bottom_address_bar, checked = { toolbarAtBottom }) { bottom ->
+                preferences.edit().putBoolean("bottom_address_bar", bottom).apply()
+                positionToolbar(bottom)
+            },
             screen.toggle(R.string.browser_website_dark_mode, checked = { websiteDarkMode.enabled },
                 enabled = websiteDarkMode.supported) { enabled ->
                 if (browserSettings === settings && canPresentBrowserUi() && hasWindowFocus()) {
+                    clearSavedPreviews()
                     websiteDarkMode.setEnabled(enabled)
-                    tabs.forEach { tab -> tab.page?.let(websiteDarkMode::applyTo) }
+                    tabs.forEach { tab -> tab.page?.let(::applyWebsiteTheme) }
                     invalidateRetainedPreview()
                     tabPreviews.evictAll()
                 }
@@ -1941,6 +2052,7 @@ internal class PhoneBrowserView(
         val screen = BrowserSettings(context, style, title, ::returnFromBrowserSettings)
         val settings = SettingsPresentation(screen, opener.takeIf { it.hasFocus() })
         browserSettings = settings
+        revealToolbar()
         browserToolbar.visibility = View.GONE
         pageContainer.visibility = View.GONE
         renderLoadingProgress()
@@ -2148,6 +2260,7 @@ internal class PhoneBrowserView(
 
     private fun updateAddressGlyph() {
         updateAddressDirection()
+        if (!address.hasFocus()) address.setSelectAllOnFocus(!activeTab.addressBinding.isDraft(address.text, activeTab.restoredDraft))
         val secure = !address.hasFocus() &&
             !activeTab.addressBinding.isDraft(address.text, activeTab.restoredDraft) && verifiedSiteOrigin() != null
         val icon = if (secure) BrowserSymbol.LOCK else BrowserSymbol.WEB
@@ -2696,8 +2809,18 @@ internal class PhoneBrowserView(
         tab.webAuthenticationConfiguration = configureBrowserCredentials(web)
         CookieManager.getInstance().setAcceptCookie(contentSettings.allowCookies)
         applyContentSettings(tab, web)
-        websiteDarkMode.applyTo(web)
-        web.setOnScrollChangeListener { _, _, _, _, _ -> if (tab === activeTab) invalidateSharedPage() }
+        applyWebsiteTheme(web)
+        web.setOnScrollChangeListener { _, _, y, _, previous ->
+            if (tab === activeTab && web === tab.page) {
+                invalidateSharedPage()
+                if (canPresentPage() && !fullscreen.isShowing && !address.hasFocus() &&
+                    !chromeModalShowing && sitePermissionRequest == null && fileSelection == null &&
+                    !imeVisible && (y <= 0 || y > previous || web.canScrollVertically(1))) {
+                    // Growing the viewport at the document end can clamp scrollY without a reverse gesture.
+                    animateToolbarHidden(scrollDirection.hidden(y, previous, browserToolbar.height, toolbarHidden))
+                }
+            }
+        }
         web.webViewClient = BrowserClient(tab)
         web.webChromeClient = object : WebChromeClient() {
             override fun onShowFileChooser(
@@ -2789,7 +2912,11 @@ internal class PhoneBrowserView(
         if (sitePermissionRequest?.tab === tab) cancelSitePermissionRequests()
         if (fileSelection?.web === tab.page) cancelFileSelection()
         tab.page?.let { fullscreen.dismiss(it) }
-        if (tab === activeTab) { dismissBrowserModal(); invalidateSharedPage() }
+        if (tab === activeTab) {
+            revealToolbar()
+            dismissBrowserModal()
+            invalidateSharedPage()
+        }
         tab.permissionDenials.clear()
         // A WebView start callback can continue the load (including a redirect) after pause.
         tab.pendingHistoryVisit = tab === activeTab && (canPresentPage() ||
@@ -2803,7 +2930,11 @@ internal class PhoneBrowserView(
         if (tab.pageAddress != url) tab.title = null
         tabPreviews.remove(tab)
         invalidateRetainedPreview(tab)
-        if (explicitNavigation) acceptNavigationAddress(url) else updateAddress(tab, url)
+        tab.pendingRestore = false
+        if (explicitNavigation) {
+            acceptNavigationAddress(url)
+            saveTabs()
+        } else updateAddress(tab, url)
         updateTabOverview(tab)
         tab.loadingOperation = ++nextLoadingOperation
         tab.attachmentNavigation = PendingAttachmentNavigation(url, tab.loadingOperation, previous)
@@ -2815,6 +2946,7 @@ internal class PhoneBrowserView(
     }
 
     private fun renderFullscreenChrome() {
+        revealToolbar()
         fullscreenPresentation = Any()
         browserToolbar.visibility = if (fullscreen.isShowing || tabOverview != null || browserSettings != null)
             View.GONE else View.VISIBLE
@@ -2916,6 +3048,19 @@ internal class PhoneBrowserView(
             val finishingInBackground = pendingHistoryVisit && !browserForeground && !panelClosed &&
                 !ControlExports.browserBusy
             if (tab.pageReady && (canPresentPage() || finishingInBackground)) localHistory.record(url, tab.title)
+            // Seed a preview even if the process exits before the user switches tabs.
+            if (tabStore != null && tab.pageReady && canPresentPage() && previewRetentionAllowed) {
+                val operation = tab.loadingOperation
+                val privacy = previewPrivacyEpoch
+                web.postVisualStateCallback(operation, object : WebView.VisualStateCallback() {
+                    override fun onComplete(requestId: Long) {
+                        if (privacy == previewPrivacyEpoch && tab === activeTab && tab.page === web &&
+                            requestId == tab.loadingOperation && tab.pageAddress == url && !panelClosed) {
+                            captureActiveTabPreview()
+                        }
+                    }
+                })
+            }
             // Animate the settled document, not each redirect or loading-progress update.
             if (canPresentPage() && hasWindowFocus() && !chromeModalShowing &&
                 sitePermissionRequest == null && fileSelection == null) transitionToPage()
@@ -2980,6 +3125,7 @@ internal class PhoneBrowserView(
     private fun renderFailurePage() {
         val tab = activeTab
         val failure = tab.failure ?: return
+        revealToolbar()
         if (!ownsFailure(tab, failure) || presentedFailure === failure) return
         removeFailurePage()
         removeStartPage()
@@ -3055,6 +3201,7 @@ internal class PhoneBrowserView(
             invalidateRetainedPreview(tab)
             tab.pageAddress = url
             if (originChanged) tab.title = null
+            saveTabs()
             updateTabOverview(tab)
         }
         if (tab === activeTab) {
@@ -3067,6 +3214,7 @@ internal class PhoneBrowserView(
         val updated = title.browserTitle()
         if (tab.title != updated) {
             tab.title = updated
+            saveTabs()
             updateTabOverview(tab)
         }
     }

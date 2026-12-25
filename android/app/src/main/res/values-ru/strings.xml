@@ -218,6 +218,7 @@
     <string name="browser_clear_cookies">Удалить cookie</string>
     <string name="browser_cookies_unavailable">Cookie Android WebView недоступны.</string>
     <string name="browser_javascript">JavaScript</string>
+    <string name="browser_bottom_address_bar">Адресная строка внизу</string>
     <string name="browser_automatic_popups">Блокировать всплывающие окна</string>
     <string name="browser_protected_media">Защищённый медиаконтент</string>
     <string name="browser_camera">Камера</string>

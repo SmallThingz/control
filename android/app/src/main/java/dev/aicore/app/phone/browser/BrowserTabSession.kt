@@ -1,0 +1,121 @@
+package dev.aicore.app.phone.browser
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.os.Handler
+import android.os.Looper
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+import java.util.UUID
+import java.util.concurrent.Executors
+
+/** Retain navigation targets, never WebView state, form contents or editor drafts. */
+internal data class BrowserTabSession(val tabs: List<Entry>, val selected: Int) {
+    data class Entry(
+        val url: String?,
+        val title: String?,
+        val preview: String?,
+        val openedByPage: Boolean = false,
+        val automaticOpener: Int? = null,
+    )
+
+    fun popupLineage(): List<BrowserPopupProvenance> {
+        val roots = tabs.map {
+            val root = BrowserPopupProvenance()
+            if (it.openedByPage) root.child(userGesture = true, operation = 0) else root
+        }
+        return tabs.mapIndexed { index, tab ->
+            val opener = tab.automaticOpener ?: return@mapIndexed roots[index]
+            // Orphaned automatic popups still cannot create automatic children.
+            (roots.getOrNull(opener) ?: BrowserPopupProvenance()).child(userGesture = false, operation = 0)
+        }
+    }
+
+    fun encode(): String {
+        val rows = JSONArray()
+        tabs.forEach { tab ->
+            val url = BrowserAddress.restorableUrl(tab.url)
+            val row = JSONObject()
+            if (url != null) {
+                row.put("url", url).put("title", tab.title?.browserTitle()).put("preview", tab.preview)
+            }
+            if (tab.openedByPage) row.put("popup", true)
+            tab.automaticOpener?.let { row.put("opener", it) }
+            rows.put(row)
+        }
+        return JSONObject().put("selected", selected).put("tabs", rows).toString()
+    }
+
+    companion object {
+        private val PREVIEW_ID = Regex("[a-f0-9]{32}")
+
+        fun decode(raw: String): BrowserTabSession? = runCatching {
+            val data = JSONObject(raw)
+            val rows = data.getJSONArray("tabs")
+            val selected = data.getInt("selected")
+            require(selected in 0 until rows.length())
+            val tabs = List(rows.length()) { index ->
+                val row = rows.getJSONObject(index)
+                val url = BrowserAddress.restorableUrl(row.optString("url"))
+                if (url == null) Entry(null, null, null) else Entry(url,
+                    row.optString("title").browserTitle().ifEmpty { null },
+                    row.optString("preview").takeIf { it.matches(PREVIEW_ID) },
+                    row.optBoolean("popup"),
+                    if (row.has("opener")) row.optInt("opener", -1) else null)
+            }
+            BrowserTabSession(tabs, selected)
+        }.getOrNull()
+    }
+}
+
+/** Serialized file work keeps captures, deletions and reads ordered across Activity recreation. */
+internal class BrowserTabStore(context: Context) {
+    private val prefs = context.getSharedPreferences("browser_open_tabs", Context.MODE_PRIVATE)
+    private val directory = File(context.noBackupFilesDir, "browser_previews")
+    private val main = Handler(Looper.getMainLooper())
+
+    private var retained: Set<String>? = null
+
+    fun read() = prefs.getString("session", null)?.let(BrowserTabSession::decode)
+
+    fun save(session: BrowserTabSession) {
+        prefs.edit().putString("session", session.encode()).apply()
+        val keep = session.tabs.mapNotNull { it.preview }.toSet()
+        if (keep == retained) return
+        retained = keep
+        val folder = directory
+        io.execute { folder.listFiles()?.forEach { if (it.name !in keep) it.delete() } }
+    }
+
+    fun capture(bitmap: Bitmap): String {
+        val id = UUID.randomUUID().toString().replace("-", "")
+        val file = File(directory, id)
+        io.execute {
+            runCatching {
+                file.parentFile?.mkdirs()
+                file.outputStream().use { check(bitmap.compress(Bitmap.CompressFormat.JPEG, 85, it)) }
+            }.onFailure { file.delete() }
+        }
+        return id
+    }
+
+    fun load(id: String, deliver: (Bitmap?) -> Unit) {
+        val file = File(directory, id)
+        io.execute {
+            val bitmap = runCatching {
+                if (file.length() !in 1..262144L) return@runCatching null
+                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                BitmapFactory.decodeFile(file.path, bounds)
+                if (bounds.outWidth == 256 && bounds.outHeight in 1..256)
+                    BitmapFactory.decodeFile(file.path) else null
+            }.getOrNull()
+            main.post { deliver(bitmap) }
+        }
+    }
+
+    private companion object {
+        val io = Executors.newSingleThreadExecutor()
+    }
+}

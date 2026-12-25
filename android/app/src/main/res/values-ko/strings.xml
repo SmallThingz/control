@@ -169,6 +169,7 @@
     <string name="browser_clear_cookies">쿠키 삭제</string>
     <string name="browser_cookies_unavailable">Android WebView 쿠키를 사용할 수 없습니다.</string>
     <string name="browser_javascript">JavaScript</string>
+    <string name="browser_bottom_address_bar">주소 표시줄을 하단에 표시</string>
     <string name="browser_automatic_popups">팝업 차단</string>
     <string name="browser_protected_media">보호된 미디어</string>
     <string name="browser_camera">카메라</string>

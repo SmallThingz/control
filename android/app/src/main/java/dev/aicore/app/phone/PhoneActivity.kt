@@ -404,7 +404,7 @@ class PhoneActivity : Activity() {
             publishAppearance()
         }
         if (retainedPresentation is PhoneBrowserView.RecreationState) {
-            if (!ControlExports.browserBusy) openBrowser()?.restoreAfterRecreation(retainedPresentation) ?: render() else render()
+            if (!ControlExports.browserBusy) openBrowser(restoreTabs = false)?.restoreAfterRecreation(retainedPresentation) ?: render() else render()
         } else if (browserShortcut && screen == Screen.HOME) {
             if (ControlExports.browserBusy || openBrowser() == null) finish()
         } else render()
@@ -3179,7 +3179,7 @@ class PhoneActivity : Activity() {
 
     private fun visibleBrowser() = browser?.takeIf { screen == Screen.BROWSER && it.isShown && builtInBrowserAvailable() }
 
-    private fun openBrowser(): PhoneBrowserView? {
+    private fun openBrowser(restoreTabs: Boolean = true): PhoneBrowserView? {
         if (!builtInBrowserAvailable()) return null
         ControlExports.markBrowserStarted()
         val view = browser ?: PhoneBrowserView(
@@ -3211,6 +3211,7 @@ class PhoneActivity : Activity() {
             it.applySafeInsets(screenFrame.browserSafeInsets)
             it.setPreviewRetentionAllowed(window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE == 0)
             it.setBrowserForeground(foreground)
+            it.connectTabStore(restoreTabs)
             it.attachToBrowserHost(browserHost)
         }
         showScreen(Screen.BROWSER)

@@ -21,6 +21,25 @@ import org.junit.Test
 class BrowserWebsiteDarkModeTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
 
+    @Test fun followsBrowserAtFirstScriptUntilTheUserOverridesIt() {
+        val context = instrumentation.targetContext
+        val name = "website_initial_scheme_${UUID.randomUUID()}"
+        val prefs = context.getSharedPreferences(name, Context.MODE_PRIVATE)
+        val mode = BrowserWebsiteDarkMode(prefs) { true }
+        val tabs = mutableListOf<WebView>()
+        try {
+            onMain { assumeTrue(mode.supported) }
+            val first = open(context, mode, tabs)
+            assertEquals("true", evaluate(first, "window.initialDark"))
+            mode.setEnabled(false)
+            val second = open(context, mode, tabs)
+            assertEquals("false", evaluate(second, "window.initialDark"))
+        } finally {
+            onMain { tabs.forEach(WebView::destroy) }
+            context.deleteSharedPreferences(name)
+        }
+    }
+
     @Test fun switchesLiveDocumentsAndKeepsSiteStyleAndFormDrafts() {
         val context = instrumentation.targetContext
         val name = "website_dark_fixture_${UUID.randomUUID()}"
@@ -122,6 +141,7 @@ class BrowserWebsiteDarkModeTest {
     private companion object {
         val HTML = """
             <!doctype html><meta name="color-scheme" content="light dark">
+            <script>window.initialDark = matchMedia('(prefers-color-scheme: dark)').matches;</script>
             <style>
             :root { background: rgb(250,250,250); }
             @media (prefers-color-scheme: dark) { :root { background: rgb(17,34,51); } }

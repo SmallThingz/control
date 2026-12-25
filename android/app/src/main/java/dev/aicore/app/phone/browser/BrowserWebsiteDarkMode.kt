@@ -9,13 +9,13 @@ import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewFeature
 import dev.aicore.app.R
 
-/** The website color scheme is independent of the browser chrome and Android theme. */
-internal class BrowserWebsiteDarkMode(private val preferences: SharedPreferences) {
+/** Follow browser chrome until the user explicitly chooses a website preference. */
+internal class BrowserWebsiteDarkMode(private val preferences: SharedPreferences, private val browserDark: () -> Boolean = { false }) {
     val supported: Boolean by lazy {
         Build.VERSION.SDK_INT >= 33 ||
             runCatching { WebViewFeature.isFeatureSupported(WebViewFeature.ALGORITHMIC_DARKENING) }.getOrDefault(false)
     }
-    val enabled: Boolean get() = preferences.getBoolean(KEY, false)
+    val enabled: Boolean get() = preferences.getBoolean(KEY, browserDark())
 
     fun pageContext(context: Context): Context =
         if (supported) PageTheme(context, enabled) else context
