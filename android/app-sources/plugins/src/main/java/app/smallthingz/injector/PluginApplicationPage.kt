@@ -10,21 +10,16 @@ import android.view.ViewTreeObserver
 import android.widget.LinearLayout
 import androidx.core.view.doOnNextLayout
 import androidx.core.widget.doAfterTextChanged
-import androidx.recyclerview.widget.ConcatAdapter
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.collect
+import smallthingz.ui.inject.InjectApplicationPageHeader
+import smallthingz.ui.inject.InjectApplicationPageLayout
 import smallthingz.ui.icons.MaterialRoundedIcon
-import smallthingz.ui.reverb.ReverbLibraryLayout
-import smallthingz.ui.components.NativeChoice
-import smallthingz.ui.components.NativeChoiceSemantics
-import smallthingz.ui.components.applicationGrid
-import smallthingz.ui.components.NativeJoinedApplicationRecyclerView
 import smallthingz.ui.text.NativeTypographyRole
 import java.io.Closeable
-import kotlin.math.roundToInt
 
 /** A destination, not a staged picker. Tiles stay interactive while their accepted edits settle. */
 internal class PluginApplicationPage(
@@ -32,8 +27,6 @@ internal class PluginApplicationPage(
     inputRoot: View, saved: Bundle? = null,
     private val iconDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : AutoCloseable {
-    private val density = context.resources.displayMetrics.density
-    private val gridRecipe = ui.defaults.applicationGrid
     private val app = context.applicationContext
     private val sensors = plugin.manifest.ui!!.inputs.single().applicationFilter == "sensors"
     private val session = ApplicationAccessSession.get(app as Application, plugin)
@@ -66,65 +59,27 @@ internal class PluginApplicationPage(
     private val iconCache = android.util.LruCache<String, Drawable>(80)
     private var iconCacheStarted = false
     private var iconCacheGeneration = 0L
-    val view = LinearLayout(context).apply {
-        orientation = LinearLayout.VERTICAL
-        setPadding(dp(ui.spacing.HORIZONTAL_DP), dp(ui.spacing.SECTION_VERTICAL_DP), dp(ui.spacing.HORIZONTAL_DP), 0)
-    }
-    private val manager = GridLayoutManager(context, 4).apply {
-        spanSizeLookup = object : GridLayoutManager.SpanSizeLookup() {
-            override fun getSpanSize(position: Int) = if (position == 0) spanCount else 1
-        }
-    }
     private val adapter = AppAdapter()
     private val headerAdapter = object : RecyclerView.Adapter<HeaderHolder>() {
         override fun getItemCount() = 1
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
-            HeaderHolder(parent.context).also { headerHolders += it }
+            HeaderHolder(parent.context, InjectApplicationPageHeader(parent.context, ui,
+                plugin.manifest.name, "Search apps", "Retry apps", ::loadCatalog)).also { headerHolders += it }
         override fun onBindViewHolder(holder: HeaderHolder, position: Int) = holder.bind()
         override fun onViewAttachedToWindow(holder: HeaderHolder) = holder.restoreFocusWhenAttached()
         override fun onViewDetachedFromWindow(holder: HeaderHolder) = holder.detach()
         override fun onViewRecycled(holder: HeaderHolder) = holder.recycle()
     }
-    private val grid: RecyclerView = object : NativeJoinedApplicationRecyclerView(context, ui.scheme, gridRecipe) {
-        override fun onAttachedToWindow() {
-            super.onAttachedToWindow()
-            focusTree = rootView.viewTreeObserver.also { it.addOnGlobalFocusChangeListener(focusObserver) }
-        }
-        override fun onDetachedFromWindow() {
-            stopObservingFocus()
-            super.onDetachedFromWindow()
-        }
-        override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
-            super.onSizeChanged(w, h, oldw, oldh)
-            val count = gridRecipe.columns(context, w)
-            if (manager.spanCount != count) manager.spanCount = count
-        }
-    }.apply {
-        headerItemCount = 1
-        isVerticalScrollBarEnabled = false
-        isHorizontalScrollBarEnabled = false
-        edgeEffectFactory = object : RecyclerView.EdgeEffectFactory() {
-            override fun createEdgeEffect(view: RecyclerView, direction: Int) =
-                super.createEdgeEffect(view, direction).apply {
-                    color = ReverbLibraryLayout.overscrollGlowColor(ui.scheme)
-                }
-        }
-        layoutManager = manager
-        adapter = ConcatAdapter(headerAdapter, this@PluginApplicationPage.adapter)
-        itemAnimator = null // State payloads never cross-fade/recreate the whole grid.
-        clipToPadding = false
-        setPadding(0, dp(ui.spacing.CONTROL_GAP_DP / 2), 0, dp(ui.spacing.BOTTOM_DP))
-        addOnScrollListener(object : RecyclerView.OnScrollListener() {
-            override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
-                if (newState == RecyclerView.SCROLL_STATE_DRAGGING) abandonScrollRestoration()
-            }
-        })
-        addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> restoreScrollWhenReady() }
-    }
+    private val presentation: InjectApplicationPageLayout = InjectApplicationPageLayout(context, ui, headerAdapter, adapter,
+        onAttached = { tree ->
+            focusTree = tree.also { it.addOnGlobalFocusChangeListener(focusObserver) }
+        }, onDetached = ::stopObservingFocus, onDrag = ::abandonScrollRestoration,
+        onLayout = ::restoreScrollWhenReady)
+    val view: LinearLayout get() = presentation.view
+    private val manager: GridLayoutManager get() = presentation.manager
+    private val grid: RecyclerView get() = presentation.grid
 
     init {
-        // Search and recovery share the grid's viewport instead of consuming its remaining height.
-        view.addView(grid, LinearLayout.LayoutParams(-1, 0, 1f))
         renderCatalog()
         observation = session.observe(::bindState)
         loadCatalog()
@@ -252,20 +207,10 @@ internal class PluginApplicationPage(
     private fun unavailableSelections() = applicationPageUnavailableSelections(
         session.selected, catalog, catalogLoading, loadFailure != null)
 
-    private inner class HeaderHolder(context: Context) : RecyclerView.ViewHolder(
-        LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-            layoutParams = RecyclerView.LayoutParams(-1, -2)
-        },
-    ) {
-        private val search = ui.defaults.joinedFields.createField(context, ui.scheme, "Search apps")
-        private val tabs = ui.defaults.settingsSelectors.createSegmentedControl(context, ui.scheme.settingsControls)
-        private val status = ui.paragraph("", NativeTypographyRole.BODY_SMALL, ui.scheme.muted).apply {
-            accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
-        }
-        private val notice = ui.paragraph("", NativeTypographyRole.LABEL_SMALL, ui.scheme.muted)
-        private val retry = ui.textButton("Retry apps", MaterialRoundedIcon.RestartAlt, ::loadCatalog)
-        private val clearUnavailable = ui.settingsRow()
+    private inner class HeaderHolder(context: Context, private val presentation: InjectApplicationPageHeader) :
+        RecyclerView.ViewHolder(presentation.view) {
+        private val search = presentation.search
+        private val tabs = presentation.tabs
         private var bound = false
         private var binding = false
         // Application pages own a retained session model; recover that model, not the Activity's editor.
@@ -284,18 +229,7 @@ internal class PluginApplicationPage(
         }
 
         init {
-            val header = itemView as LinearLayout
-            header.addView(ui.paragraph(plugin.manifest.name, NativeTypographyRole.TITLE_LARGE).apply {
-                isAccessibilityHeading = true
-            }, row(ui.spacing.SECTION_VERTICAL_DP))
-            header.addView(search, row(ui.spacing.CONTROL_GAP_DP))
-            header.addView(tabs, row(ui.spacing.CONTROL_GAP_DP))
-            header.addView(status, row(ui.spacing.CONTROL_GAP_DP))
-            header.addView(settingsRecovery.view, row(ui.spacing.CONTROL_GAP_DP))
-            header.addView(retry.view, row(ui.spacing.CONTROL_GAP_DP))
-            header.addView(notice, row(ui.spacing.CONTROL_GAP_DP))
-            header.addView(clearUnavailable, row(ui.spacing.CONTROL_GAP_DP))
-            search.editor.setSingleLine(true)
+            presentation.attachRecovery(settingsRecovery.view)
             search.editor.onFocusChangeListener = View.OnFocusChangeListener { _, focused ->
                 if (bound && headerOwner === this && !binding) {
                     captureEditor()
@@ -348,22 +282,13 @@ internal class PluginApplicationPage(
 
         fun bindPresentation() {
             if (!bound || closed) return
-            tabs.bind(listOf(
-                NativeChoice("installed", "Installed", semantics = NativeChoiceSemantics.TAB),
-                NativeChoice("system", "System", semantics = NativeChoiceSemantics.TAB)),
-                section, ui.scheme.settingsControls)
+            presentation.bindSections(section, "Installed", "System")
             val feedback = headerStatus()
-            status.setText(feedback.message.orEmpty())
-            status.setTextColor(if (feedback.failure) ui.scheme.error else ui.scheme.muted)
-            status.visibility = if (feedback.message == null) View.GONE else View.VISIBLE
             settingsRecovery.bind(session.state, visible = true, showMessage = false)
-            retry.view.visibility = if (feedback.retryCatalog) View.VISIBLE else View.GONE
-            notice.setText(catalog?.notice.orEmpty())
-            notice.visibility = if (catalog?.notice.isNullOrBlank()) View.GONE else View.VISIBLE
             val missing = unavailableSelections()
-            clearUnavailable.visibility = if (missing.isEmpty()) View.GONE else View.VISIBLE
-            clearUnavailable.bind("Clear unavailable selections", missing.sorted().joinToString("\n"),
-                onClick = if (session.available && missing.isNotEmpty()) ({
+            presentation.bindFeedback(feedback.message, feedback.failure, feedback.retryCatalog,
+                catalog?.notice, "Clear unavailable selections", missing.sorted(),
+                onClear = if (session.available && missing.isNotEmpty()) ({
                     if (bound && !closed && session.available) {
                         // Only remove selections offered by this row that are still unavailable.
                         // A refreshed catalog or newer selection must not broaden the action.
@@ -378,7 +303,7 @@ internal class PluginApplicationPage(
         fun cancelFocusRestore() { itemView.removeCallbacks(restoreFocus) }
         fun detach() { captureEditor(); itemView.removeCallbacks(restoreFocus) }
         fun recycle() { detach(); bound = false }
-        fun close() { recycle(); tabs.close(); retry.close() }
+        fun close() { recycle(); presentation.close() }
     }
 
     private fun bindState() {
@@ -464,10 +389,7 @@ internal class PluginApplicationPage(
                 sessionUnavailable = { applicationSessionUnavailableReason(session.state, session.installationId) },
                 sensorDetails = sensors,
                 onSelect = ::select).apply {
-                layoutParams = RecyclerView.LayoutParams(-1, gridRecipe.heightPx(parent.context)).apply {
-                    val gap = (gridRecipe.cellMarginDp * density).roundToInt()
-                    setMargins(gap, gap, gap, gap)
-                }
+                layoutParams = presentation.tileParams(parent.context)
             }).also { holderSet += it }
         override fun onBindViewHolder(holder: Holder, position: Int) {
             val entry = items[position]
@@ -494,8 +416,6 @@ internal class PluginApplicationPage(
         holderSet.forEach { it.cancelIcon(); it.tile.close() }; holderSet.clear()
         iconCache.evictAll()
     }
-    private fun dp(value: Int) = (value * density).roundToInt()
-    private fun row(bottom: Int) = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(bottom) }
 }
 
 internal data class ApplicationPageStatus(val message: String?, val failure: Boolean, val retryCatalog: Boolean)
