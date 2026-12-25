@@ -1,14 +1,15 @@
 package app.smallthingz.injector
 
 import android.content.Context
-import android.graphics.Canvas
-import android.graphics.Path
 import android.os.Handler
 import android.os.SystemClock
 import android.os.Looper
 import android.view.View
 import android.widget.LinearLayout
-import smallthingz.ui.injector.InjectPathChartPainter
+import smallthingz.ui.inject.InjectCpuChartFrame
+import smallthingz.ui.inject.InjectCpuChartSeries
+import smallthingz.ui.inject.InjectCpuChartSpan
+import smallthingz.ui.inject.InjectCpuGraph
 import smallthingz.ui.text.NativeTypographyRole.BODY_SMALL
 import java.util.concurrent.Executors
 import java.util.concurrent.Future
@@ -30,7 +31,26 @@ internal class CpuPanel(
     val view = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
     private val status = ui.paragraph("", BODY_SMALL)
     private val policies = ui.paragraph("", BODY_SMALL).apply { visibility = View.GONE }
-    private val graph = CpuGraph(context, ui.scheme.primary, CpuHistory.forInstallation(plugin.installationId))
+    private val history = CpuHistory.forInstallation(plugin.installationId)
+    private val graph = InjectCpuGraph(context, ui.scheme.primary, CpuHistory.WINDOW_MS,
+        history.points.isNotEmpty(), ::chartFrame)
+
+    /** Immutable display-only snapshot, built lazily by the graph on a dirty draw. */
+    private fun chartFrame(): InjectCpuChartFrame? {
+        val origin = history.points.lastOrNull()?.time ?: return null
+        val cpus = history.points.flatMapTo(linkedSetOf()) { it.values.keys }
+        return InjectCpuChartFrame(origin, cpus.map { cpu ->
+            InjectCpuChartSeries(cpu, history.spans(cpu).map { span ->
+                InjectCpuChartSpan(span.start, span.curveEnd, span.end, span.from,
+                    span.secondControl(), span.valueAt(span.curveEnd))
+            })
+        })
+    }
+
+    private fun appendHistory(time: Long, values: Map<String, Float>) {
+        history.append(time, values)
+        graph.publish(values, history.points.isNotEmpty())
+    }
     private val main = Handler(Looper.getMainLooper())
     private val worker = Executors.newSingleThreadExecutor()
     private var job: Future<*>? = null
@@ -85,7 +105,7 @@ internal class CpuPanel(
             status.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
             status.setText("Measuring CPU usage…")
             policies.visibility = View.GONE
-            graph.begin()
+            graph.begin(history.points.isNotEmpty())
             retryPending = false
             readerProven = false
             mayReadRoot = plugin.manifest.backend == "root"
@@ -96,6 +116,7 @@ internal class CpuPanel(
     private fun stop(clearChoices: Boolean = true) {
         running = false
         latestFrame = null
+        history.interrupt(SystemClock.elapsedRealtime())
         graph.interrupt()
         generation++
         main.removeCallbacks(sample)
@@ -142,7 +163,7 @@ internal class CpuPanel(
                         retryPending = true
                         latestFrame = null
                         latestTotal = null
-                        graph.append(measuredAt, emptyMap())
+                        appendHistory(measuredAt, emptyMap())
                         if (policies.visibility == View.VISIBLE) policies.visibility = View.INVISIBLE
                         status.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
                         status.setText("CPU monitor retrying…")
@@ -175,7 +196,7 @@ internal class CpuPanel(
                 latestFrame = frame
                 latestTotal = total
                 if (view.isShown) showLatest()
-                graph.append(measuredAt, usage)
+                appendHistory(measuredAt, usage)
                 main.postDelayed(sample, 500)
             }
         }
@@ -201,96 +222,6 @@ internal class CpuPanel(
     }
 }
 
-private class CpuGraph(context: Context, ink: Int, private val history: CpuHistory) : View(context) {
-    private val painter = InjectPathChartPainter(ink, resources.displayMetrics.density)
-
-    init { visibility = if (history.points.isEmpty()) GONE else VISIBLE }
-
-    private val paths = linkedMapOf<String, Path>()
-    private var origin = 0L
-    private var dirty = true
-    private var sampling = false
-    private var measured = emptyMap<String, Float>()
-
-    fun begin() {
-        sampling = true
-        dirty = true
-        visibility = if (history.points.isEmpty()) GONE else VISIBLE
-        invalidate()
-    }
-
-    fun interrupt() {
-        sampling = false
-        history.interrupt(SystemClock.elapsedRealtime())
-        measured = emptyMap()
-        describe(measured)
-        dirty = true
-        invalidate()
-    }
-
-    fun append(time: Long, values: Map<String, Float>) {
-        sampling = true
-        history.append(time, values)
-        measured = values
-        dirty = true
-        visibility = if (history.points.isEmpty()) GONE else VISIBLE
-        if (!isShown) return
-        describe(values)
-        invalidate()
-    }
-
-    override fun onVisibilityAggregated(isVisible: Boolean) {
-        super.onVisibilityAggregated(isVisible)
-        if (isVisible) {
-            describe(measured)
-            invalidate()
-        }
-    }
-
-    private fun describe(values: Map<String, Float>) {
-        importantForAccessibility = if (values.isEmpty()) IMPORTANT_FOR_ACCESSIBILITY_NO else IMPORTANT_FOR_ACCESSIBILITY_YES
-        contentDescription = values.entries.joinToString(", ") { (cpu, fraction) ->
-            val label = if (cpu == "cpu") "Total CPU usage" else "CPU " + cpu.removePrefix("cpu")
-            "$label ${(fraction * 100).roundToInt()}%"
-        }.ifEmpty { null }
-    }
-
-    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) { dirty = true }
-
-    private fun rebuildPaths() {
-        dirty = false
-        paths.clear()
-        origin = history.points.lastOrNull()?.time ?: return
-        fun x(time: Long) = width * ((time - origin).toFloat() / CpuHistory.WINDOW_MS)
-        fun y(value: Float) = height * (1f - value)
-        val cpus = history.points.flatMapTo(linkedSetOf()) { it.values.keys }
-        // Paint the aggregate last so it stays legible over the individual cores.
-        for (cpu in cpus.sortedBy { it == "cpu" }) {
-            val path = Path()
-            for (span in history.spans(cpu)) {
-                val left = x(span.start)
-                val right = x(span.curveEnd)
-                val third = (right - left) / 3f
-                val endY = y(span.valueAt(span.curveEnd))
-                path.moveTo(left, y(span.from))
-                path.cubicTo(left + third, y(span.from), right - third, y(span.secondControl()), right, endY)
-                if (span.end > span.curveEnd) path.lineTo(x(span.end), endY)
-            }
-            paths[cpu] = path
-        }
-    }
-
-    override fun onDraw(canvas: Canvas) {
-        if (!sampling || windowVisibility != VISIBLE || !isShown) return
-        super.onDraw(canvas)
-        painter.drawGrid(canvas, width, height)
-        val now = SystemClock.elapsedRealtime()
-        if (dirty) rebuildPaths()
-        // The right edge is "now". Future portions of each curve enter as elapsed time advances.
-        painter.drawPaths(canvas, width, height, paths, width * CpuHistory.position(origin, now)) { it == "cpu" }
-        if (history.needsAnimation(now, isShown)) postInvalidateOnAnimation()
-    }
-}
 
 internal fun allowCpuMonitorRoot(state: CapabilityState, hasPriorProof: () -> Boolean): Boolean = when (state) {
     CapabilityState.GRANTED -> true
