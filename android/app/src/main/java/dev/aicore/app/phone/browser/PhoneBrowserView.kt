@@ -1984,8 +1984,16 @@ internal class PhoneBrowserView(
         val settings = openBrowserSettings(R.string.control_userscripts, menu) ?: return
         val screen = settings.screen
         fun attach(view: WebView) = screen.attachPage(view)
+        // A popup or its editor can share the renderer with other WebViews.
+        // Close only this admitted settings presentation; a late callback
+        // must never close a replacement route or evaluate JS on the dead view.
+        fun rendererLost() {
+            if (browserSettings !== settings || panelClosed) return
+            finishBrowserSettings()
+            showFeedback(context.getString(R.string.rc_browser_page_closed))
+        }
         if (origin == null || web == null) {
-            attach(userscripts.managerView(null, ::refreshUserscripts))
+            attach(userscripts.managerView(null, ::refreshUserscripts, ::rendererLost))
             return
         }
         fun current() = browserSettings === settings && !panelClosed && tab === activeTab && page === web &&
@@ -1998,7 +2006,7 @@ internal class PhoneBrowserView(
         val session = BrowserUserscripts.SiteSession(web, origin, ::current, { selection ->
             if (current() && manager == null) {
                 popup.visibility = View.GONE
-                manager = userscripts.extensionView(origin, null, selection, ::refreshUserscripts).also(::attach)
+                manager = userscripts.extensionView(origin, null, selection, ::refreshUserscripts, ::rendererLost).also(::attach)
             }
         }, {
             if (current()) {
@@ -2006,7 +2014,7 @@ internal class PhoneBrowserView(
                 refreshSite()
             }
         })
-        popup = userscripts.extensionView(origin, session, null, ::refreshSite)
+        popup = userscripts.extensionView(origin, session, null, ::refreshSite, ::rendererLost)
         attach(popup)
         var pending = false
         settings.handleBack = {
