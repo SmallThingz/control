@@ -1730,7 +1730,7 @@ internal class PhoneBrowserView(
                 if (hasWindowFocus()) requestDebugging() else pendingModalAction = ::requestDebugging
             }
         }
-        showPanel(menu, model, ownerAdmission = { navigation.matches(navigationMenuSnapshot()) })
+        showPanel(menu, model, ownerAdmission = { navigation.matches(navigationMenuSnapshot()) }, trackNavigationHistory = true)
     }
 
     private fun showTabs() {
@@ -2521,7 +2521,7 @@ internal class PhoneBrowserView(
     }
 
     private fun showPanel(anchor: View, model: BrowserMenuModel, ownerAdmission: () -> Boolean = { true },
-        onRetired: () -> Unit = {}) {
+        onRetired: () -> Unit = {}, trackNavigationHistory: Boolean = false) {
         val tab = activeTab
         val web = tab.page
         val document = tab.pageAddress
@@ -2543,7 +2543,7 @@ internal class PhoneBrowserView(
                     if (ownerVisible()) model.dispatch(id)
                 }
             }, onRetired = { if (popup === owner) popup = null; onRetired() })
-        if (model.kind == ReverbBrowserChromeMenuKind.NAVIGATION) navigationPopup = owner
+        if (trackNavigationHistory) navigationPopup = owner
         popup = owner
         owner.show()
     }
