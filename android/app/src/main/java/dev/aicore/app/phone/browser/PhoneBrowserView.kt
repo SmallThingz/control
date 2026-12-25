@@ -929,7 +929,7 @@ internal class PhoneBrowserView(
         val environment = ReverbEnvironment(theme.density, theme.fontResolver, theme.palette)
         val engineName = context.searchOptions(engine).optionLabel(engine)
         val panel = ReverbBrowserChromeControlsScroll(context, theme).apply {
-            showBrowserDisclosure(true)
+            showBrowserDisclosure(true, atBottom = toolbarAtBottom)
             isVerticalScrollBarEnabled = false
         }
         val rows = ReverbBrowserPanelLayout(context)
@@ -937,7 +937,8 @@ internal class PhoneBrowserView(
         suggestions = panel
         fun current() = suggestions === panel && activeTab === tab && address.hasFocus() &&
             TextUtils.equals(address.text, input) && engine == contentSettings.searchEngine && canSubmitOmnibox()
-        results.forEachIndexed { index, result ->
+        val ordered = results.inDisplayOrder(toolbarAtBottom)
+        ordered.forEachIndexed { index, result ->
             val visit = result.visit
             val title = visit?.title?.takeIf { it.isNotBlank() } ?: result.text
             val detail = if (visit == null) engineName else visit.url.takeUnless { it == title }
