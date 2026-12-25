@@ -1,14 +1,10 @@
 package dev.aicore.app.phone
 
 import android.content.Context
-import android.os.Build
 import android.os.Bundle
-import android.view.KeyEvent
-import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.accessibility.AccessibilityEvent
-import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.AbsListView
 import android.widget.BaseAdapter
 import androidx.core.text.BidiFormatter
@@ -23,7 +19,7 @@ import smallthingz.ui.reverb.ReverbCommandRecord
 import smallthingz.ui.reverb.ReverbCommandRecordLabels
 import smallthingz.ui.reverb.ReverbCommandRecordView
 import smallthingz.ui.reverb.ReverbCommandTranscriptFrame
-import smallthingz.ui.reverb.ReverbCommandTranscriptList
+import smallthingz.ui.reverb.ReverbCommandInteractiveTranscriptList
 
 /** Owns command presentation data and reader position; shared Reverb components own the visuals. */
 internal class PhoneCommandTranscriptView(
@@ -89,66 +85,18 @@ internal class PhoneCommandTranscriptView(
             return row
         }
     }
-    private val list: ReverbCommandTranscriptList = object : ReverbCommandTranscriptList(context,
-        beforeViewportLayout = ::beforeTranscriptLayout, afterViewportLayout = ::afterTranscriptLayout,
-    ) {
-        override fun dispatchTouchEvent(event: MotionEvent): Boolean {
-            when (event.actionMasked) {
-                MotionEvent.ACTION_DOWN -> {
-                    touching = true
-                    openingRow = null
-                }
-            }
-            return super.dispatchTouchEvent(event).also {
-                if (event.actionMasked == MotionEvent.ACTION_UP || event.actionMasked == MotionEvent.ACTION_CANCEL) {
-                    touching = false
-                    scheduleTailAlignment()
-                }
-            }
-        }
-
-        override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
-            if (event.actionMasked != MotionEvent.ACTION_SCROLL) return super.dispatchGenericMotionEvent(event)
-            return withScrollInput { super.dispatchGenericMotionEvent(event) }
-        }
-
-        override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-            if (event.action != KeyEvent.ACTION_DOWN || event.keyCode !in transcriptScrollKeys) {
-                return super.dispatchKeyEvent(event)
-            }
-            return withScrollInput {
-                super.dispatchKeyEvent(event).also {
-                    if (event.keyCode == KeyEvent.KEYCODE_MOVE_END && childCount > 0 && !isLayoutRequested && transcriptAtTail()) {
-                        tail.userScrolled(atTail = true, towardHistory = false)
-                    }
-                }
-            }
-        }
-
-        override fun performAccessibilityAction(action: Int, arguments: Bundle?): Boolean {
-            val scrolling = when (action) {
-                AccessibilityNodeInfo.ACTION_SCROLL_FORWARD, AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD,
-                AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_UP.id,
-                AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_DOWN.id,
-                AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_TO_POSITION.id -> true
-                else -> Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
-                    (action == AccessibilityNodeInfo.AccessibilityAction.ACTION_PAGE_UP.id ||
-                        action == AccessibilityNodeInfo.AccessibilityAction.ACTION_PAGE_DOWN.id)
-            }
-            return if (scrolling) withScrollInput { super.performAccessibilityAction(action, arguments) }
-            else super.performAccessibilityAction(action, arguments)
-        }
-
-        override fun layoutChildren() {
-            layingOutList = true
-            try {
-                super.layoutChildren()
-            } finally {
-                layingOutList = false
-            }
-        }
-    }.apply {
-        isSaveEnabled = false
+    private val list: ReverbCommandInteractiveTranscriptList = ReverbCommandInteractiveTranscriptList(
+        context,
+        beforeViewportLayout = ::beforeTranscriptLayout,
+        afterViewportLayout = ::afterTranscriptLayout,
+        onTouchDown = { touching = true; openingRow = null },
+        onTouchFinished = { touching = false; scheduleTailAlignment() },
+        onScrollStart = { openingRow = null; navigating = true },
+        onScrollResult = ::onTranscriptScrollResult,
+        onScrollFinished = { navigating = false; scheduleTailAlignment() },
+        onMoveEnd = ::onTranscriptMoveEnd,
+        onChildLayoutActive = { layingOutList = it },
+    ).apply {
         setRecyclerListener { (it as? TranscriptRow)?.recycleEntry() }
         adapter = this@PhoneCommandTranscriptView.adapter
     }
@@ -360,20 +308,15 @@ internal class PhoneCommandTranscriptView(
             else -> null
         }
 
-    private inline fun withScrollInput(action: () -> Boolean): Boolean {
-        openingRow = null
-        val before = scrollPosition()
-        val layoutWasPending = list.isLayoutRequested
-        navigating = true
-        return try {
-            action().also { handled ->
-                if (handled && !recordUserScroll(before) && !layoutWasPending && list.isLayoutRequested) {
-                    userNavigationAnchor = before
-                }
-            }
-        } finally {
-            navigating = false
-            scheduleTailAlignment()
+    private fun onTranscriptScrollResult(handled: Boolean, before: Pair<Int, Int>, layoutWasPending: Boolean) {
+        if (handled && !recordUserScroll(before) && !layoutWasPending && list.isLayoutRequested) {
+            userNavigationAnchor = before
+        }
+    }
+
+    private fun onTranscriptMoveEnd() {
+        if (list.childCount > 0 && !list.isLayoutRequested && transcriptAtTail()) {
+            tail.userScrolled(atTail = true, towardHistory = false)
         }
     }
 
@@ -594,11 +537,6 @@ internal class PhoneCommandTranscriptView(
     }
 
 }
-
-private val transcriptScrollKeys = setOf(
-    KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_PAGE_UP,
-    KeyEvent.KEYCODE_PAGE_DOWN, KeyEvent.KEYCODE_MOVE_HOME, KeyEvent.KEYCODE_MOVE_END, KeyEvent.KEYCODE_TAB,
-)
 
 internal const val TRANSCRIPT_OMISSION_ID = -2L
 
