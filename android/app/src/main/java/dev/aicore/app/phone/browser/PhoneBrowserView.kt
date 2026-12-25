@@ -2220,7 +2220,7 @@ internal class PhoneBrowserView(
     }
 
     private fun replacePage(tab: Tab) {
-        val saved = tab.page?.let(::saveHistory)
+        val saved = saveHistory(tab)
         val url = tab.pageAddress
         if (tab === activeTab) invalidateCdpPage()
         destroyPage(tab)
