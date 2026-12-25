@@ -76,7 +76,7 @@ internal class PluginHomeCard(
         orientation = LinearLayout.VERTICAL
         setDividerColor(ui.scheme.border)
     }
-    private val versionPill = PluginVersionPill(activity, ui)
+    private val versionPill = smallthingz.ui.inject.InjectPluginVersionPill(activity, ui)
     private val header = pluginListRow(activity, ui, 80f).apply { setDetailContent(versionPill) }
     private val toggle = PluginEnableControl(activity, ui, "${manifest.name} enabled", ::setEnabled)
     private val indicator = if (accordion)
