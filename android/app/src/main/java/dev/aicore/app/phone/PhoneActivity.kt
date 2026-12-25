@@ -1413,16 +1413,35 @@ open class PhoneActivity : Activity() {
     }
 
     private fun removeManagerView() {
-        managerView?.let { screenContent.removeView(it) }
+        val owner = managerView
         managerView = null
+        owner?.let { screenContent.removeView(it) }
     }
 
     private fun renderScriptSettings(page: SettingsPage?) {
         if (page == SettingsPage.EXTENSION) {
             if (managerView == null) {
-                managerView = scriptManager.managerView(null, ::refreshScripts).also {
-                    smallthingz.ui.reverb.ReverbEmbeddedPage.attach(screenContent, it, getString(SettingsPage.EXTENSION.title))
+                var admitted: View? = null
+                val opened = scriptManager.managerView(null, ::refreshScripts) {
+                    // BrowserUserscripts has already removed and destroyed the dead
+                    // WebView. A late callback must not close a replacement page.
+                    val lost = admitted
+                    if (lost != null && managerView === lost) {
+                        managerView = null
+                        if (!isFinishing && !isDestroyed && screen == Screen.SETTINGS &&
+                            settingsPage == SettingsPage.EXTENSION) {
+                            if (firstConnectionSetup) {
+                                settingsPage = null
+                                render()
+                            } else openSettingsPage(SettingsPage.BROWSER)
+                            showFeedback(R.string.rc_browser_page_closed)
+                        }
+                    }
                 }
+                admitted = opened
+                managerView = opened
+                smallthingz.ui.reverb.ReverbEmbeddedPage.attach(screenContent, opened,
+                    getString(SettingsPage.EXTENSION.title))
             }
         } else removeManagerView()
         if (page == SettingsPage.SYNC) {

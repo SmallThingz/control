@@ -143,7 +143,9 @@ public class UserscriptSettingsHostTest {
             assertTrue(body.isAttachedToWindow());
             assertEquals("Auto-sync and data consent", 2, checkActions(body));
             assertNull(org.robolectric.shadows.ShadowDialog.getLatestDialog());
-            var manager = scripts.managerView(null, () -> Unit.INSTANCE);
+            int[] rendererLosses = {0};
+            var manager = scripts.managerView(null, () -> Unit.INSTANCE,
+                () -> { rendererLosses[0]++; return Unit.INSTANCE; });
             assertFalse(manager.getSettings().getAllowFileAccess());
             assertFalse(manager.getSettings().getAllowContentAccess());
             assertTrue(manager.getSettings().getBlockNetworkLoads());
@@ -151,7 +153,20 @@ public class UserscriptSettingsHostTest {
             var fallback = org.robolectric.Shadows.shadowOf(manager).getLastLoadDataWithBaseURL();
             assertTrue(fallback.baseUrl.startsWith("https://control.invalid/manager.html?"));
             assertTrue(fallback.data.contains("Update Android System WebView"));
-            manager.destroy();
+            anchor.addView(manager);
+            settle(activity.getWindow().getDecorView());
+            assertTrue(manager.isAttachedToWindow());
+            var client = manager.getWebViewClient();
+            var loss = new android.webkit.RenderProcessGoneDetail() {
+                @Override public boolean didCrash() { return true; }
+                @Override public int rendererPriorityAtExit() { return 0; }
+            };
+            assertTrue(client.onRenderProcessGone(manager, loss));
+            assertNull(manager.getParent());
+            assertEquals(1, rendererLosses[0]);
+            // A duplicate callback cannot retire the owner twice.
+            assertTrue(client.onRenderProcessGone(manager, loss));
+            assertEquals(1, rendererLosses[0]);
         }
     }
 
