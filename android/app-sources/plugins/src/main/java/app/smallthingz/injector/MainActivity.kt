@@ -20,6 +20,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.doOnLayout
 import androidx.lifecycle.ViewModelProvider
+import smallthingz.ui.inject.injectCatalogToolbar
 import smallthingz.ui.components.NativeFloatingActionRecipe
 import smallthingz.ui.components.NativeGroupLayout
 import smallthingz.ui.components.NativeSettingsRow
@@ -28,12 +29,7 @@ import smallthingz.ui.injector.InjectProductTopBar
 import smallthingz.ui.injector.InjectIcon
 import smallthingz.ui.injector.InjectDesign
 import smallthingz.ui.text.NativeTypographyRole
-import smallthingz.ui.text.style.TextOverflow
-import smallthingz.ui.text.view.NativePlainTextViewGeometry
-import smallthingz.ui.text.view.NativeSourceAccessibilityNode
-import smallthingz.ui.text.view.NativeTextSemanticsClip
 import smallthingz.ui.text.view.ParagraphView
-import smallthingz.ui.text.view.PlainTextAccessibilityWindowScope
 import java.text.DateFormat
 import java.util.Date
 import java.util.concurrent.FutureTask
@@ -326,11 +322,9 @@ open class MainActivity : InjectorActivity() {
         homeRoot.removeAllViews()
         val page = column()
         homeRoot.addView(page, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
-        val cursor = PlainTextAccessibilityWindowScope(root)
-        val geometry = NativePlainTextViewGeometry(root, clips = { NativeTextSemanticsClip.Unclipped })
-        val source: (View) -> NativeSourceAccessibilityNode = { view -> NativeSourceAccessibilityNode.fromView(view) }
         if (browsing) {
-            val toolbar = availableCatalogToolbar(this, ui, root, cursor, geometry, source, owned,
+            val toolbar = injectCatalogToolbar(this, ui, root, "Available plugins", "Back",
+                "Install plugin from ZIP", "Manage catalogs",
                 onBack = ::leaveCatalog,
                 onInstallZip = { if (legacyCatalogEnabled) root.withScreenTransitionInput {
                     importPackage.launch(arrayOf("application/zip", "application/octet-stream"))
@@ -338,7 +332,7 @@ open class MainActivity : InjectorActivity() {
                 onManageCatalogs = { if (legacyCatalogEnabled) root.withScreenTransitionInput {
                     startActivity(Intent(this, PermissionsActivity::class.java).putExtra("section", "catalogs"))
                 } })
-            page.addView(responsiveCatalogToolbar(toolbar), item())
+            page.addView(toolbar, item())
         } else {
             val toolbar = ui.homeToolbar(root).also(::bindHomeToolbar)
             homeTopBar = toolbar
@@ -388,35 +382,6 @@ open class MainActivity : InjectorActivity() {
             }
         }
         homeRendered = true
-    }
-
-    private fun responsiveCatalogToolbar(toolbar: AvailableCatalogToolbar): View {
-        val style = ui.defaults.toolbars
-        val density = resources.displayMetrics.density
-        val inlineTitle = toolbar.titleView
-        inlineTitle.setTextLayout(softWrap = false, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        val compactTitle = ui.paragraph(inlineTitle.getText(), style.selectionTitleRole, style.contentColor(ui.scheme)).apply {
-            isAccessibilityHeading = true
-            setTextLayout(softWrap = false, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-        val inset = (style.selectionEdgeInsetDp * density).roundToInt()
-        return object : LinearLayout(this) {
-            init {
-                orientation = VERTICAL
-                addView(toolbar, item())
-                addView(compactTitle, item().apply { marginStart = inset; marginEnd = inset })
-            }
-
-            override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-                // Ask the shared multi-action layout for its actual title allocation, including RTL
-                // and any future slot/gutter changes, before choosing the secondary title row.
-                measureChildWithMargins(toolbar, widthMeasureSpec, 0, heightMeasureSpec, 0)
-                val compact = inlineTitle.measuredWidth < inlineTitle.maxIntrinsicTextWidth()
-                inlineTitle.visibility = if (compact) View.INVISIBLE else View.VISIBLE
-                compactTitle.visibility = if (compact) View.VISIBLE else View.GONE
-                super.onMeasure(widthMeasureSpec, heightMeasureSpec)
-            }
-        }
     }
 
     private fun showHomeLoading() {
