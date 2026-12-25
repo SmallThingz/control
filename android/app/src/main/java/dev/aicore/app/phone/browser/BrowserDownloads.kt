@@ -16,13 +16,40 @@ import android.provider.OpenableColumns
 import dev.aicore.app.R
 import java.io.OutputStream
 
+/** Main-thread lease for the single legacy directory picker. Competing
+ * requests are explicitly not sent, never queued or substituted for the
+ * picker already shown. Retired owners cannot replay a late result. */
+internal class BrowserLegacyDownloadPicker<T : Any> {
+    private var pending: T? = null
+
+    fun offer(request: T, onBusy: (T) -> Unit): Boolean {
+        if (pending != null) {
+            onBusy(request)
+            return false
+        }
+        pending = request
+        return true
+    }
+
+    fun take(): T? = pending.also { pending = null }
+
+    fun complete(accepted: Boolean, ownerAdmits: Boolean,
+        onCancelled: (T) -> Unit, onAccepted: (T) -> Unit) {
+        val request = take() ?: return
+        if (!ownerAdmits) return
+        if (accepted) onAccepted(request) else onCancelled(request)
+    }
+
+    fun clear() { pending = null }
+}
+
 internal class BrowserDownloads(private val activity: Activity) {
     private class PendingDownload(
         val request: BrowserDownloadRequest,
         val failure: BrowserDownloadFailureDelivery<*, *>,
     )
 
-    private var choosing: PendingDownload? = null
+    private val choosing = BrowserLegacyDownloadPicker<PendingDownload>()
     var disposed = false
         private set
     val isActive get() = BrowserDownloadService.hasDownloads
@@ -34,13 +61,14 @@ internal class BrowserDownloads(private val activity: Activity) {
             BrowserDownloadService.enqueue(activity, request, failure)
             return
         }
-        if (choosing != null) return
-        choosing = PendingDownload(request, failure)
+        if (!choosing.offer(PendingDownload(request, failure)) { rejected ->
+                rejected.failure.report(activity.getString(R.string.browser_download_start_error))
+            }) return
         try {
             // Choose a directory so only a document created by the download can be removed on failure.
             activity.startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), DOWNLOAD_PICKER)
         } catch (_: Exception) {
-            choosing = null
+            choosing.take()
             failure.report(activity.getString(R.string.browser_download_picker_unavailable))
         }
     }
@@ -49,21 +77,24 @@ internal class BrowserDownloads(private val activity: Activity) {
 
     fun dispose() {
         disposed = true
-        choosing = null
+        choosing.clear()
     }
 
     fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?): Boolean {
         if (requestCode != DOWNLOAD_PICKER) return false
-        val download = choosing
-        choosing = null
-        if (download == null || disposed || activity.isFinishing || activity.isDestroyed) return true
-        if (resultCode != Activity.RESULT_OK) return true
-        val uri = selectedDirectory(activity, data)
-        if (uri == null) {
-            download.failure.report(activity.getString(R.string.browser_download_storage_error))
-        } else {
-            BrowserDownloadService.enqueue(activity, download.request, download.failure, uri)
-        }
+        choosing.complete(resultCode == Activity.RESULT_OK,
+            !disposed && !activity.isFinishing && !activity.isDestroyed,
+            onCancelled = { download ->
+                download.failure.report(activity.getString(R.string.browser_download_cancelled))
+            },
+            onAccepted = { download ->
+                val uri = selectedDirectory(activity, data)
+                if (uri == null) {
+                    download.failure.report(activity.getString(R.string.browser_download_storage_error))
+                } else {
+                    BrowserDownloadService.enqueue(activity, download.request, download.failure, uri)
+                }
+            })
         return true
     }
 
