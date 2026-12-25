@@ -194,7 +194,6 @@ internal class PhoneBrowserView(
         val current: String,
         val previous: String,
     )
-    private enum class BackDestination { HISTORY, CLOSE_TAB, EXIT }
 
     private fun backDestination(): BackDestination = when {
         page?.canGoBack() == true -> BackDestination.HISTORY
@@ -214,9 +213,11 @@ internal class PhoneBrowserView(
         var contentDraft: BrowserContentDraft? = null
     }
 
+    private var navigationPopup: ReverbBrowserChromePopup? = null
     private var popup: ReverbBrowserChromePopup? = null
         set(value) {
             if (field === value) return
+            if (field === navigationPopup) navigationPopup = null
             field = value
             onBackTargetChanged?.invoke()
         }
@@ -1118,7 +1119,11 @@ internal class PhoneBrowserView(
             }
             BackDestination.HISTORY -> Unit
         }
-        val web = page ?: return false
+        return goBackInHistory(page ?: return false)
+    }
+
+    /** Menu history actions never fall through to the generic tab-close/exit policy. */
+    private fun goBackInHistory(web: WebView): Boolean {
         activeTab.externalNavigation.clear()
         activeTab.retireOAuth()
         cancelSitePermissionRequests()
@@ -1631,12 +1636,55 @@ internal class PhoneBrowserView(
         bindTabCount(count, resources.getQuantityString(R.plurals.rc_browser_tab_count, count, count))
     }
 
+    private fun navigationMenuSnapshot(): BrowserNavigationMenuSnapshot {
+        val tab = activeTab
+        val web = tab.page
+        val destination = backDestination()
+        val forward = web?.canGoForward() == true
+        val history = if (destination == BackDestination.HISTORY || forward) {
+            web?.let {
+                runCatching {
+                    val list = it.copyBackForwardList()
+                    val index = list.currentIndex
+                    if (index !in 0 until list.size) null else {
+                        val current = list.currentItem?.url
+                        val previous = if (index > 0) list.getItemAtIndex(index - 1)?.url else null
+                        val next = if (index + 1 < list.size) list.getItemAtIndex(index + 1)?.url else null
+                        if (current == null || (destination == BackDestination.HISTORY && previous == null) ||
+                            (forward && next == null)) null
+                        else BrowserNavigationHistoryPosition(index, list.size, current, previous, next)
+                    }
+                }.getOrNull()
+            }
+        } else null
+        return BrowserNavigationMenuSnapshot(tab, web, historyRevision, destination, forward, history)
+    }
+
+    /** Only the navigation popup has history-dependent command admission. */
+    private fun noteHistoryRevision(tab: Tab, web: WebView) {
+        if (tab !== activeTab || web !== tab.page) return
+        historyRevision++
+        val owner = navigationPopup ?: return
+        if (popup === owner) {
+            popup = null
+            owner.close()
+        }
+    }
+
     private fun showNavigationMenu() {
         val tab = activeTab
+        val web = tab.page
+        val navigation = navigationMenuSnapshot()
         val externalAddress = tab.pageAddress?.takeIf { verifiedSiteOrigin() != null }
         val model = BrowserMenuModel(ReverbBrowserChromeMenuKind.NAVIGATION, context.getString(R.string.rc_browser_menu))
-        model.navigation(BrowserSymbol.BACK, context.getString(R.string.rc_browser_back), backDestination() != BackDestination.EXIT) { goBack() }
-        model.navigation(BrowserSymbol.FORWARD, context.getString(R.string.rc_browser_forward), page?.canGoForward() == true) { goForward() }
+        model.navigation(BrowserSymbol.BACK, context.getString(R.string.rc_browser_back), navigation.backEnabled) {
+            navigation.dispatchBack(navigationMenuSnapshot(),
+                history = { if (web != null) goBackInHistory(web) },
+                closeTab = { closeTab(tab) })
+        }
+        model.navigation(BrowserSymbol.FORWARD, context.getString(R.string.rc_browser_forward), navigation.forwardEnabled) {
+            navigation.dispatchForward(navigationMenuSnapshot()) { goForward() }
+        }
         model.navigation(BrowserSymbol.REFRESH, context.getString(R.string.rc_browser_reload), tab.pageAddress != null) { reload() }
         model.navigation(BrowserSymbol.CLOSE, context.getString(R.string.rc_browser_close_current_tab), true) { closeTab(tab) }
         model.row(context.getString(R.string.rc_browser_new_tab), symbol = BrowserSymbol.ADD, action = ::newTab)
@@ -1682,7 +1730,7 @@ internal class PhoneBrowserView(
                 if (hasWindowFocus()) requestDebugging() else pendingModalAction = ::requestDebugging
             }
         }
-        showPanel(menu, model)
+        showPanel(menu, model, ownerAdmission = { navigation.matches(navigationMenuSnapshot()) })
     }
 
     private fun showTabs() {
@@ -2495,6 +2543,7 @@ internal class PhoneBrowserView(
                     if (ownerVisible()) model.dispatch(id)
                 }
             }, onRetired = { if (popup === owner) popup = null; onRetired() })
+        if (model.kind == ReverbBrowserChromeMenuKind.NAVIGATION) navigationPopup = owner
         popup = owner
         owner.show()
     }
@@ -3183,7 +3232,7 @@ internal class PhoneBrowserView(
                 override fun onNavigationStarted(navigation: Navigation) {
                     if (web === tab.page) {
                         if (tab === activeTab) {
-                            historyRevision++
+                            noteHistoryRevision(tab, web)
                             onBackTargetChanged?.invoke()
                         }
                         val sameDocument = navigation.isSameDocument
@@ -3765,7 +3814,7 @@ internal class PhoneBrowserView(
         override fun doUpdateVisitedHistory(view: WebView, url: String, isReload: Boolean) {
             if (view !== tab.page || localOAuthCallbackAddress(url)) return
             observeOAuthPrivacy(tab, url)
-            if (tab === activeTab) historyRevision++
+            noteHistoryRevision(tab, view)
             val history = fileSelection?.takeIf {
                 it.tab === tab && it.web === view && it.loadingOperation == tab.loadingOperation
             }?.historyNavigation?.takeIf { !isReload && it.document == url }
