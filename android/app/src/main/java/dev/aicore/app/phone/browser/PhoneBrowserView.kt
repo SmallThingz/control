@@ -2285,7 +2285,9 @@ internal class PhoneBrowserView(
         fun row(label: String, detail: String? = null, symbol: BrowserSymbol? = null, enabled: Boolean = true, action: () -> Unit) {
             rows.add(ReverbBrowserChromeRow(register(action), label, detail, symbol?.chromeIcon(), enabled))
         }
-        fun content() = ReverbBrowserChromeMenuContent(title, heading, detail, navigation.toList(), site, rows.toList())
+        fun content(toolbarAtBottom: Boolean) = ReverbBrowserChromeMenuContent(title, heading, detail,
+            navigation.toList(), site, rows.toList(),
+            navigationAtBottom = kind == ReverbBrowserChromeMenuKind.NAVIGATION && toolbarAtBottom)
         fun dispatch(id: String) { callbacks[id]?.invoke() }
     }
 
@@ -2310,7 +2312,7 @@ internal class PhoneBrowserView(
         if (!ownerVisible() || !hasWindowFocus() || !anchor.isAttachedToWindow || !anchor.isShown) return
         invalidateSharedPage()
         lateinit var owner: ReverbBrowserChromePopup
-        owner = ReverbBrowserChromePopup(anchor, style.reverbTheme, model.kind, model.content(),
+        owner = ReverbBrowserChromePopup(anchor, style.reverbTheme, model.kind, model.content(toolbarAtBottom),
             canUse = { popup === owner && ownerVisible() },
             onAction = { id ->
                 if (popup === owner) {
