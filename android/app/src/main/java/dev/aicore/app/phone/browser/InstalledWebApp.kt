@@ -14,12 +14,16 @@ import dev.aicore.app.R
 import dev.aicore.app.phone.PhoneActivity
 import java.net.URI
 import java.util.UUID
+import app.smallthingz.injector.ShortcutPinDispatch
+import app.smallthingz.injector.shortcutPinDispatch
+import androidx.annotation.MainThread
+import androidx.annotation.WorkerThread
 import org.json.JSONObject
 
 /** A launcher document uses the normal browser profile, separate from the user's open tabs. */
 class InstalledWebAppActivity : PhoneActivity() {
-    internal fun pinnedApp(): WebAppTarget? {
-        val id = intent.data?.lastPathSegment ?: return null
+    @WorkerThread
+    internal fun pinnedApp(id: String): WebAppTarget? {
         if (!id.startsWith("webapp-")) return null
         val shortcut = getSystemService(ShortcutManager::class.java)?.pinnedShortcuts
             ?.firstOrNull { it.id == id && it.isEnabled } ?: return null
@@ -62,6 +66,7 @@ private fun manifestIcon(encoded: String): Bitmap? = runCatching {
     BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
 }.getOrNull()
 
+@MainThread
 internal fun requestWebApp(web: WebView, page: String, current: () -> Boolean, failed: () -> Unit) {
     val context = web.context
     val manager = context.getSystemService(ShortcutManager::class.java)
@@ -69,28 +74,39 @@ internal fun requestWebApp(web: WebView, page: String, current: () -> Boolean, f
         failed()
         return
     }
+    val dispatch = shortcutPinDispatch()
     fun pin(metadata: JSONObject) {
         if (!current()) return
-        val requested = runCatching {
-            val app = WebAppTarget.resolve(page, metadata.optString("start"), metadata.optString("scope"))
+        // WebView values are captured on its owner thread; no worker retains or accesses WebView.
+        val start = metadata.optString("start")
+        val scope = metadata.optString("scope")
+        val (label, fallbackIcon) = runCatching {
             val label = metadata.optString("name").browserTitle().ifBlank {
                 web.title.orEmpty().browserTitle().ifBlank { URI(page).host }
             }
+            val icon = web.favicon?.let(Icon::createWithBitmap)
+                ?: Icon.createWithResource(context, R.mipmap.ic_launcher)
+            label to icon
+        }.getOrElse {
+            failed()
+            return
+        }
+        val encodedIcon = metadata.optString("icon").takeIf { it.length <= 262144 }.orEmpty()
+        val appContext = context.applicationContext
+        dispatch.enqueue(current, failed, prepare = ShortcutPinDispatch.Prepare {
+            val app = WebAppTarget.resolve(page, start, scope)
             val id = "webapp-" + UUID.nameUUIDFromBytes(app.start.toByteArray())
-            val target = Intent(context, InstalledWebAppActivity::class.java)
+            val target = Intent(appContext, InstalledWebAppActivity::class.java)
                 .setAction(Intent.ACTION_VIEW).setData(Uri.parse("control-webapp://launch/$id"))
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_DOCUMENT)
             val extras = PersistableBundle().apply {
                 putString("start", app.start)
                 putString("scope", app.scope)
             }
-            val icon = (manifestIcon(metadata.optString("icon")) ?: web.favicon)?.let(Icon::createWithBitmap)
-                ?: Icon.createWithResource(context, R.mipmap.ic_launcher)
-            val shortcut = ShortcutInfo.Builder(context, id).setShortLabel(label)
+            val icon = manifestIcon(encodedIcon)?.let(Icon::createWithBitmap) ?: fallbackIcon
+            ShortcutInfo.Builder(appContext, id).setShortLabel(label)
                 .setLongLabel(URI(app.start).host).setIcon(icon).setIntent(target).setExtras(extras).build()
-            manager.requestPinShortcut(shortcut, null)
-        }.getOrDefault(false)
-        if (!requested) failed()
+        }, request = ShortcutPinDispatch.Request { shortcut -> manager.requestPinShortcut(shortcut, null) })
     }
     if (!web.settings.javaScriptEnabled) return pin(JSONObject())
     val script = context.assets.open("web-app.js").bufferedReader().use { it.readText() }

@@ -636,4 +636,9 @@
     <string name="rc_unified_import_title">Sicherung importieren?</string>
     <string name="rc_unified_import_warning">Die Browser-Tabs werden geschlossen. Der Inhalt dieser ZIP-Datei ersetzt die übertragbaren Einstellungen, Zugangsdaten, Skills, Erinnerungen, Themen, gespeicherten Integrationsdateien, lokalen App-Dateien, den Browserverlauf, die Website-Einstellungen und das Browserprofil. Sitzungen und DOM-Speicher lokaler Apps sind an die Installation gebunden. Falls der Browser bereits ausgeführt wurde, beende Control vollständig und öffne es erneut, um den Import abzuschließen. Importiere nur eine vertrauenswürdige Sicherung.</string>
     <string name="rc_unified_import_ready">Sicherung bereit. Beende Control vollständig und öffne es erneut, um die App- und Browserdaten wiederherzustellen.</string>
+    <string name="browser_filter_interval">Filteraktualisierungen</string>
+    <string name="browser_control_home">Control-Startseite</string>
+    <string name="browser_pin_shortcut">Zum Startbildschirm hinzufügen</string>
+    <string name="browser_pin_unavailable">Startbildschirm-Verknüpfung nicht verfügbar</string>
+    <string name="browser_edit_suggestion">%1$s bearbeiten</string>
 </resources>

@@ -643,4 +643,9 @@
     <string name="rc_unified_import_title">هل تريد استيراد النسخة الاحتياطية؟</string>
     <string name="rc_unified_import_warning">سيتم إغلاق علامات تبويب المتصفح واستبدال الإعدادات القابلة للنقل وبيانات الاعتماد والمهارات والذكريات والمواضيع وملفات التكامل المحفوظة وملفات التطبيقات المحلية وسجل المتصفح وإعدادات المواقع والملف الشخصي بمحتويات ملف ZIP. جلسات التطبيقات المحلية ومساحة تخزين DOM خاصة بكل تثبيت. إذا سبق تشغيل المتصفح، فأوقف Control تمامًا ثم أعد فتحه للإكمال. استورد نسخة احتياطية تثق بها فقط.</string>
     <string name="rc_unified_import_ready">النسخة الاحتياطية جاهزة. أوقف Control تمامًا ثم أعد فتحه لاستعادة بيانات التطبيق والمتصفح.</string>
+    <string name="browser_filter_interval">تحديثات الفلاتر</string>
+    <string name="browser_control_home">صفحة Control الرئيسية</string>
+    <string name="browser_pin_shortcut">إضافة إلى الشاشة الرئيسية</string>
+    <string name="browser_pin_unavailable">اختصار مشغّل التطبيقات غير متاح</string>
+    <string name="browser_edit_suggestion">تعديل %1$s</string>
 </resources>

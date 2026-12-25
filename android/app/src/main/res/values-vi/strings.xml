@@ -634,4 +634,9 @@
     <string name="rc_unified_import_title">Nhập bản sao lưu?</string>
     <string name="rc_unified_import_warning">Các thẻ trình duyệt sẽ đóng. Nội dung tệp ZIP này sẽ thay thế các chế độ cài đặt có thể chuyển, thông tin xác thực, kỹ năng, bộ nhớ, chủ đề, tệp tích hợp đã lưu, tệp ứng dụng cục bộ, nhật ký trình duyệt, chế độ cài đặt trang web và hồ sơ trình duyệt. Phiên và bộ nhớ DOM của ứng dụng cục bộ gắn với từng bản cài đặt. Nếu trình duyệt đã chạy, hãy dừng hẳn Control rồi mở lại để hoàn tất. Chỉ nhập bản sao lưu mà bạn tin cậy.</string>
     <string name="rc_unified_import_ready">Bản sao lưu đã sẵn sàng. Hãy dừng hẳn Control rồi mở lại để khôi phục dữ liệu ứng dụng và trình duyệt.</string>
+    <string name="browser_filter_interval">Cập nhật bộ lọc</string>
+    <string name="browser_control_home">Trang chủ Control</string>
+    <string name="browser_pin_shortcut">Thêm vào màn hình chính</string>
+    <string name="browser_pin_unavailable">Lối tắt trình khởi chạy không khả dụng</string>
+    <string name="browser_edit_suggestion">Chỉnh sửa %1$s</string>
 </resources>

@@ -638,4 +638,9 @@
     <string name="rc_unified_import_title">Importar a cópia de segurança?</string>
     <string name="rc_unified_import_warning">Os separadores do navegador serão fechados. O conteúdo do ZIP substituirá as definições transferíveis, as credenciais, as competências, a memória, os tópicos, os ficheiros de integração guardados, os ficheiros das aplicações locais, o histórico do navegador, as definições dos sites e o perfil do navegador. As sessões e o armazenamento DOM das aplicações locais são específicos de cada instalação. Se o navegador já tiver sido executado, pare completamente o Control e volte a abri-lo para concluir. Importe apenas cópias de segurança de confiança.</string>
     <string name="rc_unified_import_ready">Cópia de segurança pronta. Pare completamente o Control e volte a abri-lo para restaurar os dados da aplicação e do navegador.</string>
+    <string name="browser_filter_interval">Atualizações de filtros</string>
+    <string name="browser_control_home">Início do Control</string>
+    <string name="browser_pin_shortcut">Adicionar ao ecrã inicial</string>
+    <string name="browser_pin_unavailable">Atalho do iniciador indisponível</string>
+    <string name="browser_edit_suggestion">Editar %1$s</string>
 </resources>

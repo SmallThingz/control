@@ -199,7 +199,7 @@ open class PhoneActivity : Activity() {
     private lateinit var localAppsChoice: NativeToggleRow
     private lateinit var appsRepositorySettings: PersonalAppsRepositorySettings
     private lateinit var appPermissions: ReverbBrowserPanelSettingRow
-    private val installedApp by lazy { (this as? InstalledWebAppActivity)?.pinnedApp() }
+    private var installedApp: dev.aicore.app.phone.browser.WebAppTarget? = null
     private var pendingBrowserLink: String? = null
     private val browserShortcut get() = intent.action == OPEN_BROWSER || intent.action == Intent.ACTION_VIEW
     private lateinit var defaultBrowser: ReverbBrowserPanelSettingRow
@@ -415,11 +415,26 @@ open class PhoneActivity : Activity() {
             cloudflarePrepared = retainedSettings?.cloudflarePrepared
             publishAppearance()
         }
-        if (retainedPresentation is PhoneBrowserView.RecreationState) {
+        if (this is InstalledWebAppActivity) {
+            val owner = this
+            val launch = intent.data
+            val id = launch?.lastPathSegment
+            if (id == null || !id.startsWith("webapp-")) {
+                finish()
+            } else worker.execute {
+                val target = runCatching { owner.pinnedApp(id) }.getOrNull()
+                handler.post {
+                    if (isDestroyed || isFinishing || intent.data != launch) return@post
+                    installedApp = target
+                    if (target == null) finish()
+                    else if (retainedPresentation is PhoneBrowserView.RecreationState) {
+                        if (!ControlExports.browserBusy) openBrowser(restoreTabs = false)
+                            ?.restoreAfterRecreation(retainedPresentation) ?: render() else render()
+                    } else if (ControlExports.browserBusy || openBrowser()?.navigate(target.start) != true) finish()
+                }
+            }
+        } else if (retainedPresentation is PhoneBrowserView.RecreationState) {
             if (!ControlExports.browserBusy) openBrowser(restoreTabs = false)?.restoreAfterRecreation(retainedPresentation) ?: render() else render()
-        } else if (this is InstalledWebAppActivity) {
-            val app = installedApp
-            if (app == null || ControlExports.browserBusy || openBrowser()?.navigate(app.start) != true) finish()
         } else if (browserShortcut && screen == Screen.HOME) {
             if (ControlExports.browserBusy || openBrowser() == null) finish()
         } else render()
@@ -1368,8 +1383,10 @@ open class PhoneActivity : Activity() {
                 val launch = Intent(this, PhoneActivity::class.java).setAction(OPEN_BROWSER)
                     .setData(android.net.Uri.parse("control://browser"))
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_DOCUMENT)
-                if (!app.smallthingz.injector.pinControlShortcut(this, "browser", getString(R.string.rc_open_browser),
-                        R.drawable.rc_browser, launch, style.colors.primary, style.colors.onPrimary)) {
+                val expectedPage = settingsPage
+                app.smallthingz.injector.pinControlShortcut(this, "browser", getString(R.string.rc_open_browser),
+                    R.drawable.rc_browser, launch, style.colors.primary, style.colors.onPrimary,
+                    current = { accessActionAvailable() && settingsPage == expectedPage && !isFinishing && !isDestroyed }) {
                     showFeedback(R.string.browser_pin_unavailable)
                 }
             }
@@ -3218,6 +3235,7 @@ open class PhoneActivity : Activity() {
     }
 
     private fun openBrowser(restoreTabs: Boolean = true): PhoneBrowserView? {
+        if (this is InstalledWebAppActivity && installedApp == null) return null
         if (!builtInBrowserAvailable()) return null
         ControlExports.markBrowserStarted()
         val view = browser ?: PhoneBrowserView(

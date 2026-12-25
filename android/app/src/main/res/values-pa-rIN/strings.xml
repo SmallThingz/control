@@ -636,4 +636,9 @@
     <string name="rc_unified_import_title">ਬੈਕਅੱਪ ਆਯਾਤ ਕਰਨਾ ਹੈ?</string>
     <string name="rc_unified_import_warning">ਬ੍ਰਾਊਜ਼ਰ ਦੀਆਂ ਟੈਬਾਂ ਬੰਦ ਹੋ ਜਾਣਗੀਆਂ। ਇਸ ZIP ਦੀ ਸਮੱਗਰੀ ਤਬਦੀਲ ਕੀਤੀਆਂ ਜਾ ਸਕਣ ਵਾਲੀਆਂ ਸੈਟਿੰਗਾਂ, ਕ੍ਰੈਡੈਂਸ਼ਲ, ਹੁਨਰਾਂ, ਯਾਦਾਂ, ਵਿਸ਼ਿਆਂ, ਸੰਭਾਲੀਆਂ ਏਕੀਕਰਨ ਫ਼ਾਈਲਾਂ, ਸਥਾਨਕ ਐਪ ਫ਼ਾਈਲਾਂ, ਬ੍ਰਾਊਜ਼ਰ ਦੇ ਇਤਿਹਾਸ, ਸਾਈਟ ਸੈਟਿੰਗਾਂ ਅਤੇ ਪ੍ਰੋਫ਼ਾਈਲ ਦੀ ਥਾਂ ਲਵੇਗੀ। ਸਥਾਨਕ ਐਪਾਂ ਦੇ ਸੈਸ਼ਨ ਅਤੇ DOM ਸਟੋਰੇਜ ਹਰ ਇੰਸਟਾਲੇਸ਼ਨ ਲਈ ਵੱਖਰੇ ਹਨ। ਜੇ ਬ੍ਰਾਊਜ਼ਰ ਚੱਲ ਚੁੱਕਾ ਹੈ ਤਾਂ ਪ੍ਰਕਿਰਿਆ ਪੂਰੀ ਕਰਨ ਲਈ Control ਨੂੰ ਪੂਰੀ ਤਰ੍ਹਾਂ ਬੰਦ ਕਰਕੇ ਦੁਬਾਰਾ ਖੋਲ੍ਹੋ। ਸਿਰਫ਼ ਭਰੋਸੇਯੋਗ ਬੈਕਅੱਪ ਹੀ ਆਯਾਤ ਕਰੋ।</string>
     <string name="rc_unified_import_ready">ਬੈਕਅੱਪ ਤਿਆਰ ਹੈ। ਐਪ ਅਤੇ ਬ੍ਰਾਊਜ਼ਰ ਦਾ ਡਾਟਾ ਬਹਾਲ ਕਰਨ ਲਈ Control ਨੂੰ ਪੂਰੀ ਤਰ੍ਹਾਂ ਬੰਦ ਕਰਕੇ ਦੁਬਾਰਾ ਖੋਲ੍ਹੋ।</string>
+    <string name="browser_filter_interval">ਫਿਲਟਰ ਅੱਪਡੇਟ</string>
+    <string name="browser_control_home">Control ਦਾ ਹੋਮ ਪੰਨਾ</string>
+    <string name="browser_pin_shortcut">ਹੋਮ ਸਕ੍ਰੀਨ ਵਿੱਚ ਸ਼ਾਮਲ ਕਰੋ</string>
+    <string name="browser_pin_unavailable">ਲਾਂਚਰ ਸ਼ਾਰਟਕੱਟ ਉਪਲਬਧ ਨਹੀਂ ਹੈ</string>
+    <string name="browser_edit_suggestion">%1$s ਸੋਧੋ</string>
 </resources>

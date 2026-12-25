@@ -640,4 +640,9 @@
     <string name="rc_unified_import_title">Zaimportować kopię zapasową?</string>
     <string name="rc_unified_import_warning">Karty przeglądarki zostaną zamknięte. Zawartość pliku ZIP zastąpi przenośne ustawienia, dane uwierzytelniające, umiejętności, pamięć, tematy, zapisane pliki integracji, pliki lokalnych aplikacji, historię przeglądarki, ustawienia witryn i profil. Sesje i magazyn DOM lokalnych aplikacji są przypisane do danej instalacji. Jeśli przeglądarka została już uruchomiona, całkowicie zatrzymaj Control i otwórz ponownie, aby zakończyć import. Importuj tylko zaufane kopie zapasowe.</string>
     <string name="rc_unified_import_ready">Kopia zapasowa jest gotowa. Całkowicie zatrzymaj Control i otwórz ponownie, aby przywrócić dane aplikacji i przeglądarki.</string>
+    <string name="browser_filter_interval">Aktualizacje filtrów</string>
+    <string name="browser_control_home">Strona główna Control</string>
+    <string name="browser_pin_shortcut">Dodaj do ekranu głównego</string>
+    <string name="browser_pin_unavailable">Skrót programu uruchamiającego jest niedostępny</string>
+    <string name="browser_edit_suggestion">Edytuj %1$s</string>
 </resources>

@@ -638,4 +638,9 @@
     <string name="rc_unified_import_title">Importar o backup?</string>
     <string name="rc_unified_import_warning">As guias do navegador serão fechadas. O conteúdo do ZIP substituirá as configurações transferíveis, as credenciais, as habilidades, a memória, os tópicos, os arquivos de integração salvos, os arquivos dos apps locais, o histórico do navegador, as configurações dos sites e o perfil do navegador. As sessões e o armazenamento DOM dos apps locais são específicos de cada instalação. Se o navegador já tiver sido executado, interrompa completamente o Control e abra-o novamente para concluir. Importe apenas backups confiáveis.</string>
     <string name="rc_unified_import_ready">Backup pronto. Interrompa completamente o Control e abra-o novamente para restaurar os dados do app e do navegador.</string>
+    <string name="browser_filter_interval">Atualizações de filtros</string>
+    <string name="browser_control_home">Início do Control</string>
+    <string name="browser_pin_shortcut">Adicionar à tela inicial</string>
+    <string name="browser_pin_unavailable">Atalho do inicializador indisponível</string>
+    <string name="browser_edit_suggestion">Editar %1$s</string>
 </resources>

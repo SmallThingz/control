@@ -640,4 +640,9 @@
     <string name="rc_unified_import_title">Импортировать резервную копию?</string>
     <string name="rc_unified_import_warning">Вкладки браузера будут закрыты. Содержимое ZIP-архива заменит переносимые настройки, учётные данные, навыки, память, темы, сохранённые файлы интеграций, файлы локальных приложений, историю браузера, настройки сайтов и профиль. Сеансы и хранилище DOM локальных приложений привязаны к конкретной установке. Если браузер уже запускался, полностью остановите Control и откройте снова, чтобы завершить импорт. Импортируйте только резервные копии, которым доверяете.</string>
     <string name="rc_unified_import_ready">Резервная копия готова. Полностью остановите Control и откройте снова, чтобы восстановить данные приложения и браузера.</string>
+    <string name="browser_filter_interval">Обновления фильтров</string>
+    <string name="browser_control_home">Главная страница Control</string>
+    <string name="browser_pin_shortcut">Добавить на главный экран</string>
+    <string name="browser_pin_unavailable">Ярлык лаунчера недоступен</string>
+    <string name="browser_edit_suggestion">Изменить %1$s</string>
 </resources>

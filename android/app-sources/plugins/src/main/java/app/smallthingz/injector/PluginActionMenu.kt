@@ -110,22 +110,39 @@ internal fun pluginFilesReason(state: PluginDetailState): String? = when {
     else -> null
 }
 
-/** Use a launcher-masked icon and an explicit destination. The launcher owns confirmation. */
+/** Use a launcher-masked icon and explicit destination. The launcher owns confirmation. */
+@androidx.annotation.MainThread
 fun pinControlShortcut(context: android.content.Context, id: String, label: String, glyph: Int,
-                       destination: android.content.Intent, fill: Int, ink: Int): Boolean = runCatching {
-    val manager = requireNotNull(context.getSystemService(android.content.pm.ShortcutManager::class.java))
-    require(manager.isRequestPinShortcutSupported && destination.component?.packageName == context.packageName)
-    val size = manager.iconMaxWidth.coerceIn(96, 512)
-    val image = android.graphics.Bitmap.createBitmap(size, size, android.graphics.Bitmap.Config.ARGB_8888)
-    image.eraseColor(fill)
-    val inset = size / 4
-    requireNotNull(context.getDrawable(glyph)).mutate().apply {
-        setTint(ink)
-        setBounds(inset, inset, size - inset, size - inset)
-        draw(android.graphics.Canvas(image))
+                       destination: android.content.Intent, fill: Int, ink: Int,
+                       current: () -> Boolean, failed: () -> Unit) {
+    if (!current()) return
+    val manager = context.getSystemService(android.content.pm.ShortcutManager::class.java)
+    if (manager == null || !manager.isRequestPinShortcutSupported ||
+        destination.component?.packageName != context.packageName) {
+        failed()
+        return
     }
-    val shortcut = android.content.pm.ShortcutInfo.Builder(context, id).setShortLabel(label)
-        .setIcon(android.graphics.drawable.Icon.createWithAdaptiveBitmap(image))
-        .setIntent(destination).build()
-    manager.requestPinShortcut(shortcut, null)
-}.getOrDefault(false)
+    // Snapshot the explicit destination before worker preparation; no UI view is retained.
+    val app = context.applicationContext
+    val launch = android.content.Intent(destination)
+    // Resolve any context-themed drawable on its owner thread. The mutated instance is
+    // privately owned by this request; worker rasterization does not touch the View tree.
+    val drawable = runCatching { requireNotNull(context.getDrawable(glyph)).mutate() }.getOrElse {
+        failed()
+        return
+    }
+    shortcutPinDispatch().enqueue(current, failed, prepare = ShortcutPinDispatch.Prepare {
+        val size = manager.iconMaxWidth.coerceIn(96, 512)
+        val image = android.graphics.Bitmap.createBitmap(size, size, android.graphics.Bitmap.Config.ARGB_8888)
+        image.eraseColor(fill)
+        val inset = size / 4
+        drawable.apply {
+            setTint(ink)
+            setBounds(inset, inset, size - inset, size - inset)
+            draw(android.graphics.Canvas(image))
+        }
+        android.content.pm.ShortcutInfo.Builder(app, id).setShortLabel(label)
+            .setIcon(android.graphics.drawable.Icon.createWithAdaptiveBitmap(image))
+            .setIntent(launch).build()
+    }, request = ShortcutPinDispatch.Request { shortcut -> manager.requestPinShortcut(shortcut, null) })
+}

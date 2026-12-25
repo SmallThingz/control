@@ -634,4 +634,9 @@
     <string name="rc_unified_import_title">Impor cadangan?</string>
     <string name="rc_unified_import_warning">Tab browser akan ditutup. Isi ZIP ini akan menggantikan setelan yang dapat ditransfer, kredensial, keterampilan, memori, topik, file integrasi tersimpan, file aplikasi lokal, histori browser, setelan situs, dan profil browser. Sesi dan penyimpanan DOM aplikasi lokal khusus untuk setiap instalasi. Jika browser sudah dijalankan, hentikan Control sepenuhnya lalu buka kembali untuk menyelesaikan impor. Impor hanya cadangan yang Anda percayai.</string>
     <string name="rc_unified_import_ready">Cadangan siap. Hentikan Control sepenuhnya lalu buka kembali untuk memulihkan data aplikasi dan browser.</string>
+    <string name="browser_filter_interval">Pembaruan filter</string>
+    <string name="browser_control_home">Beranda Control</string>
+    <string name="browser_pin_shortcut">Tambahkan ke layar utama</string>
+    <string name="browser_pin_unavailable">Pintasan peluncur tidak tersedia</string>
+    <string name="browser_edit_suggestion">Edit %1$s</string>
 </resources>

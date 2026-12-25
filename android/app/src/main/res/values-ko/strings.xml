@@ -634,4 +634,9 @@
     <string name="rc_unified_import_title">백업을 가져올까요?</string>
     <string name="rc_unified_import_warning">브라우저 탭을 닫고 이전 가능한 설정, 인증 정보, 스킬, 메모리, 주제, 저장된 연동 파일, 로컬 앱 파일, 브라우저 기록, 사이트 설정 및 프로필을 이 ZIP 파일의 내용으로 교체합니다. 로컬 앱의 세션과 DOM 저장소는 설치 환경별로 유지됩니다. 브라우저를 실행한 적이 있다면 Control을 완전히 종료한 뒤 다시 열어 가져오기를 완료하세요. 신뢰할 수 있는 백업만 가져오세요.</string>
     <string name="rc_unified_import_ready">백업이 준비되었습니다. Control을 완전히 종료한 뒤 다시 열어 앱과 브라우저 데이터를 복원하세요.</string>
+    <string name="browser_filter_interval">필터 업데이트</string>
+    <string name="browser_control_home">Control 홈</string>
+    <string name="browser_pin_shortcut">홈 화면에 추가</string>
+    <string name="browser_pin_unavailable">런처 바로가기를 사용할 수 없음</string>
+    <string name="browser_edit_suggestion">%1$s 편집</string>
 </resources>

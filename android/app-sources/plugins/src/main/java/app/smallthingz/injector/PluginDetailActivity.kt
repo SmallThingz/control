@@ -409,9 +409,12 @@ class PluginDetailActivity : InjectorActivity() {
         return pin@{
             if (model.state.installed?.installationId != plugin.installationId || isFinishing) return@pin
             val manifest = plugin.manifest
-            val accepted = pinControlShortcut(this, "app.${manifest.id}", manifest.tileLabel(), pluginIcon(manifest),
-                installedIntent(this, plugin).setAction(Intent.ACTION_VIEW), ui.scheme.primary, ui.scheme.onPrimary)
-            if (!accepted) bindStatus("Launcher could not add the shortcut.", true)
+            val expectedPage = page
+            fun current() = model.state.installed?.installationId == plugin.installationId &&
+                page == expectedPage && monitorStarted && !isFinishing && !isDestroyed
+            pinControlShortcut(this, "app.${manifest.id}", manifest.tileLabel(), pluginIcon(manifest),
+                installedIntent(this, plugin).setAction(Intent.ACTION_VIEW), ui.scheme.primary, ui.scheme.onPrimary,
+                ::current) { bindStatus("Launcher could not add the shortcut.", true) }
         }
     }
 

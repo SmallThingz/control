@@ -636,4 +636,9 @@
     <string name="rc_diag_shizuku_identity">चल रहे Shizuku की पहचान बदल गई है या सत्यापित नहीं हो सकी।</string>
     <string name="rc_diag_shizuku_permission_unavailable">Shizuku की अनुमति उपलब्ध नहीं है।</string>
     <string name="rc_diag_shizuku_allow">Shizuku के अधिकृत ऐप्स में control को अनुमति दें।</string>
+    <string name="browser_filter_interval">फ़िल्टर अपडेट</string>
+    <string name="browser_control_home">Control का होम पेज</string>
+    <string name="browser_pin_shortcut">होम स्क्रीन पर जोड़ें</string>
+    <string name="browser_pin_unavailable">लॉन्चर शॉर्टकट उपलब्ध नहीं है</string>
+    <string name="browser_edit_suggestion">%1$s संपादित करें</string>
 </resources>

@@ -638,4 +638,9 @@
     <string name="rc_unified_import_title">Importer la sauvegarde ?</string>
     <string name="rc_unified_import_warning">Les onglets du navigateur seront fermés. Le contenu du ZIP remplacera les paramètres transférables, les identifiants, les compétences, la mémoire, les sujets, les fichiers d’intégration enregistrés, les fichiers des applications locales, l’historique du navigateur, les paramètres des sites et le profil du navigateur. Les sessions et le stockage DOM des applications locales sont propres à chaque installation. Si le navigateur a déjà été lancé, arrêtez complètement Control et rouvrez-le pour terminer. Importez uniquement une sauvegarde de confiance.</string>
     <string name="rc_unified_import_ready">Sauvegarde prête. Arrêtez complètement Control et rouvrez-le pour restaurer les données de l’application et du navigateur.</string>
+    <string name="browser_filter_interval">Mises à jour des filtres</string>
+    <string name="browser_control_home">Accueil de Control</string>
+    <string name="browser_pin_shortcut">Ajouter à l’écran d’accueil</string>
+    <string name="browser_pin_unavailable">Raccourci du lanceur indisponible</string>
+    <string name="browser_edit_suggestion">Modifier %1$s</string>
 </resources>

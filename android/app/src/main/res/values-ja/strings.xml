@@ -633,4 +633,9 @@
     <string name="rc_unified_import_title">バックアップをインポートしますか？</string>
     <string name="rc_unified_import_warning">ブラウザのタブを閉じ、移行可能な設定、認証情報、スキル、メモリ、トピック、保存済みの連携ファイル、ローカルアプリのファイル、ブラウザの履歴、サイトの設定、プロファイルをこの ZIP の内容で置き換えます。ローカルアプリのセッションと DOM ストレージはインストール環境ごとに独立しています。すでにブラウザを起動した場合は、Control を完全に停止してから開き直すと完了します。信頼できるバックアップだけをインポートしてください。</string>
     <string name="rc_unified_import_ready">バックアップの準備ができました。Control を完全に停止してから開き直すと、アプリとブラウザのデータが復元されます。</string>
+    <string name="browser_filter_interval">フィルターの更新</string>
+    <string name="browser_control_home">Control のホーム</string>
+    <string name="browser_pin_shortcut">ホーム画面に追加</string>
+    <string name="browser_pin_unavailable">ランチャーのショートカットを利用できません</string>
+    <string name="browser_edit_suggestion">%1$s を編集</string>
 </resources>
