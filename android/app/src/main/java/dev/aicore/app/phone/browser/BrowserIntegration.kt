@@ -2,6 +2,7 @@ package dev.aicore.app.phone.browser
 
 import android.app.Activity
 import android.app.role.RoleManager
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -42,11 +43,26 @@ internal fun Activity.chooseDefaultBrowser(): Boolean {
     return runCatching { startActivity(Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS)) }.isSuccess
 }
 
-internal fun Activity.chooseBrowserCredentials(): Boolean {
-    val target = Uri.fromParts("package", packageName, null)
-    return listOf(
-        Intent("android.settings.CREDENTIAL_PROVIDER", target),
-        Intent("android.settings.CREDENTIAL_PROVIDER"),
-        Intent(Settings.ACTION_SYNC_SETTINGS),
-    ).any { runCatching { startActivity(it) }.isSuccess }
-}
+private const val CREDENTIAL_PROVIDER_SETTINGS = "android.settings.CREDENTIAL_PROVIDER"
+
+// Some Android versions accept only the unscoped credential-provider settings
+// action. Account sync settings is unrelated and must not report false success.
+internal fun openCredentialProviderSettings(
+    packageName: String,
+    launch: (action: String, targetPackage: String?) -> Boolean,
+): Boolean = launch(CREDENTIAL_PROVIDER_SETTINGS, packageName) ||
+    launch(CREDENTIAL_PROVIDER_SETTINGS, null)
+
+internal fun Activity.chooseBrowserCredentials(): Boolean =
+    openCredentialProviderSettings(packageName) { action, targetPackage ->
+        val intent = Intent(action)
+        if (targetPackage != null) intent.data = Uri.fromParts("package", targetPackage, null)
+        try {
+            startActivity(intent)
+            true
+        } catch (_: ActivityNotFoundException) {
+            false
+        } catch (_: SecurityException) {
+            false
+        }
+    }

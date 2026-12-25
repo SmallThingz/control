@@ -11,6 +11,20 @@ class BrowserIntegrationTest {
             "https://user@example.org/", "http://example.org/\n").forEach { assertNull(browserLink(it)) }
     }
 
+    @Test fun credentialSettingsFallbackNeverOpensUnrelatedAccountSync() {
+        for (workingRoute in listOf(0, 1, -1)) {
+            val calls = mutableListOf<Pair<String, String?>>()
+            val opened = openCredentialProviderSettings("synthetic.browser") { action, target ->
+                calls += action to target
+                calls.lastIndex == workingRoute
+            }
+            val scoped = "android.settings.CREDENTIAL_PROVIDER" to "synthetic.browser"
+            assertEquals(if (workingRoute == 0) listOf(scoped)
+                else listOf(scoped, "android.settings.CREDENTIAL_PROVIDER" to null), calls)
+            assertEquals(workingRoute >= 0, opened)
+        }
+    }
+
     @Test fun standaloneScopeIsRestrictedToTheInstallingOrigin() {
         val target = WebAppTarget.resolve("https://example.org/app/", "https://example.org/app/start", "https://example.org/app/")
         assertTrue(target.contains("https://example.org/app/inbox?q=1"))

@@ -23,4 +23,35 @@ Use the installed Control build and its configured Android provider. The current
 2. Without reloading, choose **Verify a test passkey**. The page issues a fresh challenge, limits the request to the just-created credential, and verifies the challenge, origin, RP hash, user presence and verification flags, and ES256 assertion signature. The synthetic registration key and credential ID stay in page memory.
 3. Record cancellations, provider refusals, and WebView errors as observed. Exception names alone cannot establish provider trust failure. Remove only the synthetic passkey and any test-only provider trust entry created for this run through the admitted normal UI.
 
+## Browser signing identity after an update
+
+Browser-mode configuration and the Android origin permission do not establish
+credential-provider trust. A normal update signed by the same current
+certificate should not require new provider approval solely because the app
+version changed. A legitimate signing-key rotation can preserve app data under
+Android's signing lineage while a credential provider still requires fresh
+approval of the current signer.
+
+The known production rotation and verified public certificate fingerprints
+are recorded in [signing continuity](../../docs/qa/20261127-signing-continuity/README.md).
+The provider evaluates the actual installed package and current signer, not
+merely the app name or an installed-data continuity receipt. Confirm the
+provider, Android version and exact current production signing identity against
+the authorized release receipt before changing trust. Diagnostic or UI-QA
+packages are not the production browser identity.
+
+For a provider-reported browser signature mismatch, do not change WebAuthn
+origin/RP verification or use app-mode fallback. If using Bitwarden with a
+confirmed stale Control trust entry, open its Settings → Autofill → Privileged
+apps, remove only the stale Control browser approval, and make a new explicit
+trust decision for the verified current identity on a fresh request. Do not
+delete stored passkeys or reset the vault. Other providers can require their
+own allowlist approval; do not assume that they offer the same trust controls.
+See [Android privileged callers](https://developer.android.com/identity/sign-in/privileged-apps)
+and [Bitwarden settings](https://bitwarden.com/help/app-settings/).
+
+Control's Passwords and passkeys action opens Android credential-provider
+settings only. It cannot inspect or override the provider's private trust
+state or reliably intercept a provider's refusal from WebView.
+
 The fixture locally verifies a synthetic assertion for QA. Production registration, persistence, and sessions require their own relying-party implementation.
