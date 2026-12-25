@@ -16,6 +16,9 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.doOnLayout
+import smallthingz.ui.inject.InjectPluginDetailRow
+import smallthingz.ui.inject.appendPluginCatalogPreview
+import smallthingz.ui.inject.appendPluginInfo
 import smallthingz.ui.icons.MaterialRoundedIcon
 import smallthingz.ui.components.NativePageTransition
 import smallthingz.ui.components.NativeFeedbackTone
@@ -330,22 +333,21 @@ class PluginDetailActivity : InjectorActivity() {
         val manifest = requireNotNull(state.manifest)
         val plugin = state.installed
         if (plugin == null) {
-            detail.addView(pluginIdentity(this, ui, manifest), item(16))
-            pluginDescription(manifest.name, manifest.description)?.let {
-                detail.addView(ui.paragraph(it, NativeTypographyRole.BODY_MEDIUM), item(16))
-            }
-            detail.addView(ui.group {
-                add("Version", value = manifest.version)
-                manifest.author?.let { add("Author", value = it) }
-                add("Access", value = when (manifest.backend) {
+            val metadata = buildList {
+                add(InjectPluginDetailRow("Version", value = manifest.version))
+                manifest.author?.let { add(InjectPluginDetailRow("Author", value = it)) }
+                add(InjectPluginDetailRow("Access", value = when (manifest.backend) {
                     "root" -> "Root"; "shizuku" -> "Shizuku"; else -> "App"
-                })
-                intent.getStringExtra("repository")?.let { source ->
-                    add("Source", detail = source.removePrefix("https://github.com/")) { openLink(source) }
+                }))
+                intent.getStringExtra("repository")?.takeIf { Uri.parse(it).scheme == "https" }?.let { source ->
+                    add(InjectPluginDetailRow("Source", detail = source.removePrefix("https://github.com/")) {
+                        openLink(source)
+                    })
                 }
-            }, item(16))
-            installButton = ui.filledButton("Install", MaterialRoundedIcon.Add, model::install).also {
-                owned += it; detail.addView(it.view, item())
+            }
+            installButton = ui.appendPluginCatalogPreview(detail, pluginIcon(manifest), manifest.name,
+                pluginDescription(manifest.name, manifest.description), metadata, "Install", model::install).also {
+                owned += it
             }
             restoreScroll()
             return
@@ -473,26 +475,25 @@ class PluginDetailActivity : InjectorActivity() {
         secondary.removeAllViews()
         when (page) {
             "info" -> if (manifest != null) {
-                linkError?.let { secondary.addView(ui.paragraph(it, NativeTypographyRole.BODY_MEDIUM, ui.scheme.error), item(12)) }
-                pluginInfoDescriptions(manifest).forEach {
-                    secondary.addView(ui.paragraph(it, NativeTypographyRole.BODY_MEDIUM), item(16))
-                }
-                secondary.addView(ui.group {
-                    manifest.author?.let { add("Author", value = it) }
-                    add("Version", value = manifest.version)
+                val metadata = buildList {
+                    manifest.author?.let { add(InjectPluginDetailRow("Author", value = it)) }
+                    add(InjectPluginDetailRow("Version", value = manifest.version))
                     val currentStatus = pluginLiveStatus(state.loading, state.error, state.receipt, state.message)
                     if (manifest.backend != "root" || currentStatus?.contains("root", ignoreCase = true) != true)
-                        add("Access", value = when (manifest.backend) { "root" -> "Root required"; "shizuku" -> "Shizuku required"; else -> "App" })
-                    add("Current status", value = pluginLiveStatus(state.loading, state.error, state.receipt, state.message)
-                        ?: if (state.installed == null) "Not installed" else if (state.installed.enabled) "On" else "Off")
-                    if (state.installed != null) add("Files") { openPage("files") }
+                        add(InjectPluginDetailRow("Access", value = when (manifest.backend) {
+                            "root" -> "Root required"; "shizuku" -> "Shizuku required"; else -> "App"
+                        }))
+                    add(InjectPluginDetailRow("Current status", value = currentStatus
+                        ?: if (state.installed == null) "Not installed" else if (state.installed.enabled) "On" else "Off"))
+                    if (state.installed != null) add(InjectPluginDetailRow("Files") { openPage("files") })
                     manifest.homepage?.takeIf { Uri.parse(it).scheme == "https" }?.let { url ->
-                        add("Homepage", detail = url) { openLink(url) }
+                        add(InjectPluginDetailRow("Homepage", detail = url) { openLink(url) })
                     }
                     intent.getStringExtra("repository")?.takeIf { it != manifest.homepage && Uri.parse(it).scheme == "https" }?.let { url ->
-                        add("Repository", detail = url) { openLink(url) }
+                        add(InjectPluginDetailRow("Repository", detail = url) { openLink(url) })
                     }
-                }, item())
+                }
+                ui.appendPluginInfo(secondary, linkError, pluginInfoDescriptions(manifest), metadata)
             }
             "logs" -> {
                 val failure = state.message?.takeIf { state.error && it.isNotBlank() }
