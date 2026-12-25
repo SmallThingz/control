@@ -16,15 +16,14 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.doOnLayout
+import smallthingz.ui.inject.InjectPluginDetailFrame
 import smallthingz.ui.inject.InjectPluginDetailRow
 import smallthingz.ui.inject.appendPluginCatalogPreview
 import smallthingz.ui.inject.appendPluginInfo
 import smallthingz.ui.icons.MaterialRoundedIcon
 import smallthingz.ui.components.NativePageTransition
-import smallthingz.ui.components.NativeFeedbackTone
 import smallthingz.ui.components.NativeGroupLayout
 import smallthingz.ui.text.NativeTypographyRole
-import smallthingz.ui.text.view.ParagraphView
 import kotlin.math.roundToInt
 
 /** Retained controls in a navigation destination. Only destructive actions require confirmation. */
@@ -35,8 +34,7 @@ class PluginDetailActivity : InjectorActivity() {
     private val ui by lazy { InjectorAppearance(this) }
     private lateinit var panels: InjectorPanels
     private lateinit var toolbar: PluginDetailToolbar
-    private lateinit var status: ParagraphView
-    private lateinit var statusSurface: NativeGroupLayout
+    private lateinit var frame: InjectPluginDetailFrame
     private lateinit var detail: LinearLayout
     private lateinit var secondary: LinearLayout
     private lateinit var scroll: ScrollView
@@ -109,30 +107,17 @@ class PluginDetailActivity : InjectorActivity() {
             insets
         }
         panels = InjectorPanels(root, ui)
-        val layout = column()
-        root.addView(layout, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         toolbar = PluginDetailToolbar(this, ui, root, ::navigateBack, ::showPluginMenu, ::setPluginEnabled)
-        layout.addView(toolbar.view, item())
-        val body = column().apply { setPadding(dp(ui.spacing.HORIZONTAL_DP), dp(ui.spacing.SECTION_VERTICAL_DP), dp(ui.spacing.HORIZONTAL_DP), dp(ui.spacing.BOTTOM_DP)) }
-        status = ui.paragraph("", NativeTypographyRole.BODY_MEDIUM).apply {
-            accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
-        }
-        statusSurface = feedbackSurface(status).apply { visibility = View.GONE }
-        detail = column()
-        body.addView(statusSurface, item(ui.spacing.SECTION_VERTICAL_DP)); body.addView(detail, item())
-        pageHost = FrameLayout(this)
-        layout.addView(pageHost, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
+        frame = InjectPluginDetailFrame(this, ui, toolbar.view)
+        root.addView(frame.view, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+        detail = frame.detail
+        pageHost = frame.pageHost
         pageMotion = pageHost.screenPanels()
         pageBackPreview = PageBackPreview(pageHost, pageMotion, root)
-        detailViewport = viewport(body)
+        detailViewport = frame.detailViewport
         scroll = detailViewport
-        pageHost.addView(detailViewport, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         secondary = column()
-        applicationsHost = FrameLayout(this).apply {
-            visibility = View.GONE
-            background = ui.defaults.backdrops.pageBackground(ui.scheme)
-        }
-        pageHost.addView(applicationsHost, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+        applicationsHost = frame.applicationsHost
         if (page != "detail") createSecondaryViewport()
         onBackPressedDispatcher.addCallback(this, screenBackCallback(
             onBack = { if (!pageBackPreview.commit()) navigateBack() },
@@ -728,18 +713,11 @@ class PluginDetailActivity : InjectorActivity() {
         }
     }
 
-    private fun viewport(content: View) = ui.scrollViewport(content, fill = true).apply {
-        background = ui.defaults.backdrops.pageBackground(ui.scheme)
-    }
-
     private fun createSecondaryViewport() {
-        secondary = column().apply {
-            setPadding(dp(ui.spacing.HORIZONTAL_DP), dp(ui.spacing.SECTION_VERTICAL_DP),
-                dp(ui.spacing.HORIZONTAL_DP), dp(ui.spacing.BOTTOM_DP))
-        }
-        scroll = viewport(secondary)
+        val route = frame.createSecondary()
+        secondary = route.content
+        scroll = route.viewport
         secondaryRoutes[scroll] = page to filePath
-        pageHost.addView(scroll, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
     }
 
     private fun currentPanel(): View =
@@ -782,40 +760,10 @@ class PluginDetailActivity : InjectorActivity() {
         } else pageMotion.show(incoming, outgoing, direction, cleanup)
     }
 
-    private fun bindStatus(message: String?, error: Boolean) {
-        status.setText(message.orEmpty())
-        val tone = if (error) NativeFeedbackTone.ERROR else NativeFeedbackTone.INFO
-        status.setTextColor(ui.defaults.groupSurfaces.feedback.bind(statusSurface, ui.scheme, tone))
-        statusSurface.visibility = if (message == null) View.GONE else View.VISIBLE
-    }
+    private fun bindStatus(message: String?, error: Boolean) = frame.bindStatus(message, error)
 
-    private fun feedbackSurface(message: ParagraphView): NativeGroupLayout {
-        val recipe = ui.defaults.groupSurfaces.feedback
-        return recipe.create(this).apply {
-            message.setPaddingRelative(dp(recipe.contentStartDp), dp(recipe.contentVerticalInsetDp),
-                dp(recipe.contentStartDp), dp(recipe.contentVerticalInsetDp))
-            addRow(message, NativeGroupLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
-        }
-    }
-
-    private fun messageSurface(message: String, error: Boolean = false, empty: Boolean = false): NativeGroupLayout {
-        val paragraph = ui.paragraph(message, NativeTypographyRole.BODY_MEDIUM).apply {
-            accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
-        }
-        if (empty) {
-            val recipe = ui.defaults.groupSurfaces.emptyLibrary
-            return recipe.create(this).apply {
-                recipe.bindImmediately(this, ui.scheme)
-                val inset = dp(ui.defaults.detailCards.paddingDp)
-                paragraph.setPadding(inset, inset, inset, inset)
-                addRow(paragraph, NativeGroupLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
-            }
-        }
-        return feedbackSurface(paragraph).apply {
-            val tone = if (error) NativeFeedbackTone.ERROR else NativeFeedbackTone.INFO
-            paragraph.setTextColor(ui.defaults.groupSurfaces.feedback.bind(this, ui.scheme, tone))
-        }
-    }
+    private fun messageSurface(message: String, error: Boolean = false, empty: Boolean = false) =
+        frame.messageSurface(message, error, empty)
 
     private fun NativeGroupLayout.add(label: String, enabled: Boolean = true, value: String? = null,
         detail: String? = null, click: (() -> Unit)? = null) {

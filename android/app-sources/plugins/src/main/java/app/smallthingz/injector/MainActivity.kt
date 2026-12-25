@@ -21,7 +21,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.doOnLayout
 import androidx.lifecycle.ViewModelProvider
 import smallthingz.ui.inject.injectCatalogToolbar
-import smallthingz.ui.components.NativeFloatingActionRecipe
+import smallthingz.ui.inject.InjectPluginHomeFrame
 import smallthingz.ui.components.NativeGroupLayout
 import smallthingz.ui.components.NativeSettingsRow
 import smallthingz.ui.injector.InjectHeaderAction
@@ -320,10 +320,8 @@ open class MainActivity : InjectorActivity() {
         // Only the Home/catalog render slot is rebuilt. Settings and its live motion host
         // remain siblings outside this teardown and outside the Home owned-resource list.
         homeRoot.removeAllViews()
-        val page = column()
-        homeRoot.addView(page, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
-        if (browsing) {
-            val toolbar = injectCatalogToolbar(this, ui, root, "Available plugins", "Back",
+        val bar = if (browsing) {
+            injectCatalogToolbar(this, ui, root, "Available plugins", "Back",
                 "Install plugin from ZIP", "Manage catalogs",
                 onBack = ::leaveCatalog,
                 onInstallZip = { if (legacyCatalogEnabled) root.withScreenTransitionInput {
@@ -332,30 +330,19 @@ open class MainActivity : InjectorActivity() {
                 onManageCatalogs = { if (legacyCatalogEnabled) root.withScreenTransitionInput {
                     startActivity(Intent(this, PermissionsActivity::class.java).putExtra("section", "catalogs"))
                 } })
-            page.addView(toolbar, item())
         } else {
-            val toolbar = ui.homeToolbar(root).also(::bindHomeToolbar)
-            homeTopBar = toolbar
-            page.addView(toolbar, item())
-        }
-        val content = column().apply { setPadding(dp(ui.spacing.HORIZONTAL_DP), dp(ui.spacing.SECTION_VERTICAL_DP), dp(ui.spacing.HORIZONTAL_DP), dp(ui.spacing.BOTTOM_DP)) }
-        notice = body("").apply { visibility = View.GONE; accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE }
-        content.addView(notice, item(12))
-        if (browsing) {
-            catalogStatus = body("").apply {
-                visibility = View.GONE
-                accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+            ui.homeToolbar(root).also {
+                bindHomeToolbar(it)
+                homeTopBar = it
             }
-            catalogStatus.setPadding(0, dp(8), 0, dp(8))
-            // Full catalog failures must scroll so they cannot displace results and recovery.
-            content.addView(catalogStatus, item())
         }
-        entries = column()
-        content.addView(entries, item())
-        retryHost = column()
-        content.addView(retryHost, item())
-        scroll = ui.scrollViewport(content, fill = true)
-        page.addView(scroll, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
+        val frame = InjectPluginHomeFrame(this, ui, bar, browsing)
+        homeRoot.addView(frame.view, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+        notice = frame.notice
+        if (browsing) catalogStatus = checkNotNull(frame.catalogStatus)
+        entries = frame.entries
+        retryHost = frame.retryHost
+        scroll = frame.scroll
         if (browsing) {
             showCatalogLoading()
             if (mainPresentationActive) {
@@ -372,9 +359,7 @@ open class MainActivity : InjectorActivity() {
                         startActivity(Intent(this, PluginCatalogActivity::class.java))
                 }
                 owned += add
-                val floating = NativeFloatingActionRecipe.Default
-                homeRoot.addView(add.view, floating.layoutParams(this))
-                owned += floating.bindScrollClearance(add.view, content)
+                owned += frame.attachFloatingAction(homeRoot, add.view)
             }
             if (mainPresentationActive) {
                 reloadInstalledModels = true
