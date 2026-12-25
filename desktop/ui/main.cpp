@@ -1,4 +1,5 @@
 #include <QtWidgets>
+#include <QSvgRenderer>
 
 static const QString root = QDir::homePath() + "/.config/control/";
 static const QString prefs = root + "integrations.json";
@@ -57,6 +58,19 @@ protected:
 #include "service.h"
 
 class Control : public QWidget {
+    QLabel *mark = new QLabel;
+
+    void updateIcon() {
+        auto icon = desktopIcon(qApp->palette());
+        QApplication::setWindowIcon(icon);
+        mark->setPixmap(icon.pixmap(QSize(30, 30), devicePixelRatioF()));
+    }
+
+    void changeEvent(QEvent *event) override {
+        QWidget::changeEvent(event);
+        if (event->type() == QEvent::ApplicationPaletteChange) updateIcon();
+    }
+
     QLabel *status = new QLabel;
     ServiceButton *power = new ServiceButton(status);
     QLineEdit *search = new QLineEdit;
@@ -185,8 +199,7 @@ public:
         };
         auto brand = new QHBoxLayout;
         brand->setContentsMargins(16,0,16,4);
-        auto mark = new QLabel;
-        mark->setPixmap(windowIcon().pixmap(30));
+        updateIcon();
         brand->addWidget(mark);
         brand->addWidget(heading("Control"), 1);
         rail->addLayout(brand);
@@ -286,8 +299,6 @@ extern "C" Q_DECL_EXPORT int control_dashboard_v1() noexcept try {
     followDesktop();
     app.setApplicationName("Control");
     app.setDesktopFileName("smallthingz.control");
-    app.setWindowIcon(QIcon::fromTheme("smallthingz.control",
-        QIcon("/usr/share/icons/hicolor/scalable/apps/smallthingz.control.svg")));
     Control window;
     window.show();
     return app.exec();

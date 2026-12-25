@@ -1,6 +1,6 @@
 TEMPLATE = lib
 CONFIG += shared unversioned_libname
-QT += widgets
+QT += widgets svg
 CONFIG += c++17
 TARGET = control-dashboard
 SOURCES += main.cpp

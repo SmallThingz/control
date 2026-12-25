@@ -1,3 +1,25 @@
+// Launcher files use white. Render the same artwork with the live desktop accent in Qt.
+static QIcon desktopIcon(const QPalette &palette) {
+    QFile file("/usr/share/icons/hicolor/scalable/apps/smallthingz.control.svg");
+    if (!file.open(QIODevice::ReadOnly)) return QIcon::fromTheme("smallthingz.control");
+    auto svg = file.readAll();
+    const QColor accent = palette.color(QPalette::Accent);
+    if (accent.isValid() && accent.lightnessF() >= 0.32)
+        svg.replace("stroke=\"#FFFFFF\"", "stroke=\"" + accent.name().toLatin1() + "\"");
+    QSvgRenderer renderer(svg);
+    if (!renderer.isValid()) return QIcon::fromTheme("smallthingz.control");
+    QIcon icon;
+    for (int size : {16, 24, 30, 32, 48, 60, 64, 96, 128, 256}) {
+        QPixmap image(size, size);
+        image.fill(Qt::transparent);
+        QPainter painter(&image);
+        renderer.render(&painter);
+        painter.end();
+        icon.addPixmap(image);
+    }
+    return icon;
+}
+
 // MyWM can run Qt without a platform theme. In that case use the desktop's
 // KDE scheme instead of displaying Fusion's default light colors.
 static void followDesktop() {
@@ -27,6 +49,7 @@ static void followDesktop() {
             && read(QPalette::Base,"View/BackgroundNormal") && read(QPalette::Text,"View/ForegroundNormal")
             && read(QPalette::Button,"Button/BackgroundNormal") && read(QPalette::ButtonText,"Button/ForegroundNormal")
             && read(QPalette::Highlight,"Selection/BackgroundNormal") && read(QPalette::HighlightedText,"Selection/ForegroundNormal")) {
+            palette.setColor(QPalette::Accent, palette.highlight().color());
             palette.setColor(QPalette::AlternateBase, palette.window().color());
             read(QPalette::AlternateBase,"View/BackgroundAlternate");
             palette.setColor(QPalette::ToolTipBase, palette.button().color());
