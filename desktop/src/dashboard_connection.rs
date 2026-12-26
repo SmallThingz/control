@@ -47,6 +47,8 @@ struct Status {
     multi_project: bool,
     keep_key: bool,
     legacy_api_key: bool,
+    origin: String,
+    port: u16,
 }
 
 fn uid() -> u32 {
@@ -244,6 +246,34 @@ fn status(home: &Path, snapshot: &Snapshot) -> anyhow::Result<Status> {
                 && t.get("oauth").is_some_and(Value::is_object)
         })
     };
+    let port = match config.get("port") {
+        None | Some(Value::Null) => 3000,
+        Some(value) => value
+            .as_u64()
+            .filter(|v| (1..=65535).contains(v))
+            .context("invalid service port")? as u16,
+    };
+    let origin = if provider == "cloudflare" {
+        tunnel
+            .and_then(|t| t.get("oauth"))
+            .and_then(|o| o.get("publicOrigin"))
+            .and_then(Value::as_str)
+            .filter(|raw| {
+                url::Url::parse(raw).is_ok_and(|u| {
+                    u.scheme() == "https"
+                        && u.username().is_empty()
+                        && u.password().is_none()
+                        && u.path() == "/"
+                        && u.query().is_none()
+                        && u.fragment().is_none()
+                        && u.as_str().strip_suffix('/') == Some(*raw)
+                })
+            })
+            .unwrap_or("")
+            .to_owned()
+    } else {
+        String::new()
+    };
     Ok(Status {
         revision: snapshot.revision.clone(),
         provider,
@@ -260,6 +290,8 @@ fn status(home: &Path, snapshot: &Snapshot) -> anyhow::Result<Status> {
             .unwrap_or(false),
         keep_key,
         legacy_api_key,
+        origin,
+        port,
     })
 }
 

@@ -58,6 +58,7 @@ protected:
 #include "theme.h"
 #include "service.h"
 #include "cloudflare_manager.h"
+#include "owner_approval.h"
 #include "connection.h"
 
 class Control : public QWidget {

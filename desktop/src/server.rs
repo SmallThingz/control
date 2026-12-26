@@ -1024,6 +1024,8 @@ pub async fn start_http_server(mut config: AppConfig) -> anyhow::Result<()> {
             config.clone(),
             require_auth,
         ));
+    #[cfg(target_os = "linux")]
+    let mut dashboard_oauth = None;
     let app = if native_tunnel {
         app
     } else {
@@ -1036,6 +1038,8 @@ pub async fn start_http_server(mut config: AppConfig) -> anyhow::Result<()> {
                 .clone(),
             config.api_key.clone().expect("generated origin key"),
         )?;
+        #[cfg(target_os = "linux")]
+        { dashboard_oauth = Some(oauth.clone()); }
         app.layer(axum::middleware::from_fn_with_state(
             oauth.clone(),
             crate::oauth::authenticate,
@@ -1046,6 +1050,19 @@ pub async fn start_http_server(mut config: AppConfig) -> anyhow::Result<()> {
     let app = app.layer(axum::middleware::from_fn(mcp_http_diagnostics));
     let bind_host = "127.0.0.1";
     let listener = tokio::net::TcpListener::bind((bind_host, config.port)).await?;
+    #[cfg(target_os = "linux")]
+    let _dashboard_approval = if let Some(oauth) = dashboard_oauth {
+        // The manual owner proof remains supported for existing deployments.
+        // Never expose a remote approval endpoint if the private local channel
+        // cannot be established.
+        match crate::owner_approval::start(oauth, config.port).await {
+            Ok(channel) => Some(channel),
+            Err(_) => {
+                tracing::warn!("Desktop owner approval is unavailable; check the private user runtime directory");
+                None
+            }
+        }
+    } else { None };
 
     tracing::info!(
         "Ready http://{}:{} {} {} tools auth {}",

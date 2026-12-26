@@ -5,6 +5,9 @@ class Connection : public QWidget {
     QLabel *message = new QLabel;
     QWidget *codex = new QWidget;
     QWidget *cloudflare = new QWidget;
+#ifdef Q_OS_LINUX
+    OwnerApprovalPanel *ownerApproval = new OwnerApprovalPanel;
+#endif
     QLineEdit *tunnel = new QLineEdit;
     QLineEdit *directory = new QLineEdit;
     QLineEdit *key = new QLineEdit;
@@ -63,6 +66,9 @@ class Connection : public QWidget {
         key->clear();
         valid = false;
         revision.clear();
+#ifdef Q_OS_LINUX
+        ownerApproval->configure({},0);
+#endif
         state->setText("Configuration unavailable");
         message->setText(saving
             ? "Save could not be confirmed. Reload before making another change."
@@ -101,6 +107,10 @@ class Connection : public QWidget {
         replaceLegacy->setVisible(legacy);
         replaceLegacy->setChecked(false);
         key->clear();
+#ifdef Q_OS_LINUX
+        ownerApproval->configure(isCodex ? QString() : row["origin"].toString(),
+            quint16(qBound(0,row["port"].toInt(),65535)));
+#endif
         key->setPlaceholderText(keeping ? "Leave empty to keep the current reference" : "Runtime API key");
         if (!isCodex) {
             cloudflare->setToolTip(oldId.isEmpty() ? "Named tunnel identifier unavailable" : oldId);
@@ -203,6 +213,8 @@ public:
         cf->addWidget(plain("Cloudflare managed account"));
 #ifdef Q_OS_LINUX
         cf->addWidget(new CloudflareManager);
+        cf->addWidget(ownerApproval);
+        ownerApproval->hide();
 #else
         cf->addWidget(plain("Managed account setup is not available on this platform."));
 #endif

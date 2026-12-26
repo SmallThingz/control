@@ -64,6 +64,8 @@ pub mod util;
 pub mod worktrees;
 
 pub mod oauth;
+#[cfg(target_os = "linux")]
+mod owner_approval;
 pub mod transport;
 #[allow(dead_code, unused_parens)]
 mod registration_capnp {

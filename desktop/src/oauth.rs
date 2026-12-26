@@ -99,6 +99,9 @@ struct Grant {
     state: String,
     resource: String,
     expires: Instant,
+    review_id: String,
+    compare_code: String,
+    local_approved: bool,
 }
 // Google account linking can leave the owner authorization page open while
 // consent is reviewed. Five minutes is too short for that interactive step.
@@ -118,6 +121,45 @@ impl Store {
         self.codes.retain(|_, v| v.expires > now);
         self.access.retain(|_, v| v.expires > persistence::now());
         self.refresh.retain(|_, v| v.expires > persistence::now());
+    }
+}
+
+#[cfg(target_os = "linux")]
+#[derive(serde::Serialize)]
+pub(crate) struct OwnerReview {
+    id: String,
+    code: String,
+    client: &'static str,
+    origin: String,
+    remaining_seconds: u64,
+    approved: bool,
+}
+#[cfg(target_os = "linux")]
+impl Store {
+    fn owner_reviews(&mut self, origin: &str) -> Vec<OwnerReview> {
+        self.prune();
+        let now=Instant::now();
+        let mut rows=self.pending.values().map(|grant|OwnerReview{
+            id:grant.review_id.clone(), code:grant.compare_code.clone(),
+            client:if grant.client==Client::Gemini{"Gemini"}else{"ChatGPT"},
+            origin:origin.into(),remaining_seconds:grant.expires.saturating_duration_since(now).as_secs(),
+            approved:grant.local_approved,
+        }).collect::<Vec<_>>();
+        rows.sort_by(|a,b|a.id.cmp(&b.id));
+        rows
+    }
+    fn owner_decide(&mut self,id:&str,code:&str,approve:bool)->bool {
+        self.prune();
+        let selected=self.pending.iter().filter(|(_,g)|equal(g.review_id.as_bytes(),id.as_bytes())
+            && equal(g.compare_code.as_bytes(),code.as_bytes())).map(|(key,_)|key.clone()).collect::<Vec<_>>();
+        if selected.len()!=1{return false}
+        let key=&selected[0];
+        if approve {
+            let grant=self.pending.get_mut(key).expect("selected under store lock");
+            if grant.local_approved{return false}
+            grant.local_approved=true;
+        } else {self.pending.remove(key);}
+        true
     }
 }
 pub struct OAuthState {
@@ -230,6 +272,16 @@ impl OAuthState {
             .insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
         r
     }
+    #[cfg(target_os = "linux")]
+    pub(crate) fn owner_origin(&self)->&str { &self.config.public_origin }
+    #[cfg(target_os = "linux")]
+    pub(crate) fn owner_reviews(&self) -> Vec<OwnerReview> {
+        self.store.lock().unwrap().owner_reviews(&self.config.public_origin)
+    }
+    #[cfg(target_os = "linux")]
+    pub(crate) fn owner_decide(&self,id:&str,code:&str,approve:bool)->bool {
+        self.store.lock().unwrap().owner_decide(id,code,approve)
+    }
     pub fn routes(self: &Arc<Self>) -> Router {
         Router::new()
             .route(
@@ -337,6 +389,10 @@ async fn authorize(State(s): State<Arc<OAuthState>>, Query(q): Query<AuthQuery>)
     // A separate one-time CSRF proof avoids relying on browser cookie policy
     // during cross-site OAuth redirects. Only this same-origin form receives it.
     let form_proof = random();
+    let review_id = random();
+    // A separately generated short comparison value is display-only. It is
+    // never accepted as a browser CSRF proof or bearer credential.
+    let compare_code = random()[..8].to_owned();
     let mut store = s.store.lock().unwrap();
     store.prune();
     if store.pending.len() >= 1024 {
@@ -352,10 +408,24 @@ async fn authorize(State(s): State<Arc<OAuthState>>, Query(q): Query<AuthQuery>)
             state: q.state,
             resource: s.resource(),
             expires: Instant::now() + PENDING_AUTHORIZATION_TTL,
+            review_id,
+            compare_code: compare_code.clone(),
+            local_approved: false,
         },
     );
+    drop(store);
+    approval_page(&s, client, &id, &form_proof, &compare_code, false)
+}
+fn approval_page(s:&OAuthState, client:Client, id:&str, form_proof:&str, compare_code:&str, waiting:bool)->Response {
+    let callback=s.callback(client);
     let client_name = if client == Client::Gemini { "Gemini" } else { "ChatGPT" };
-    let mut r=Html(format!("<!doctype html><html lang=\"en\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Connect Remote Control</title><main><h1>Connect Remote Control</h1><p>Authorize {client_name} to use this computer's Remote Control tools, including files, commands, browser and connected services.</p><form method=\"post\" action=\"/oauth/approve\"><input type=\"hidden\" name=\"transaction\" value=\"{id}\"><input type=\"hidden\" name=\"form_proof\" value=\"{form_proof}\"><label for=\"key\">Owner key</label><input id=\"key\" name=\"owner_key\" type=\"password\" autocomplete=\"current-password\" required><button type=\"submit\">Authorize Remote Control</button></form><p>Close this page to cancel.</p></main></html>")).into_response();
+    let notice=if waiting{"<p>Still waiting for your approval in Control.</p>"}else{""};
+    let native_prompt=if cfg!(target_os="linux"){
+        format!("<p>Open Control, compare the review code <strong>{compare_code}</strong> and approve this request, then return here.</p>")
+    }else{String::new()};
+    // Every interpolated field below is either a fixed value or a generated
+    // base64url identifier. The browser still owns the original form proof.
+    let mut r=Html(format!("<!doctype html><html lang=\"en\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Connect Remote Control</title><main><h1>Connect Remote Control</h1><p>Authorize {client_name} to use this computer's Remote Control tools, including files, commands, browser and connected services.</p>{native_prompt}{notice}<form method=\"post\" action=\"/oauth/approve\"><input type=\"hidden\" name=\"transaction\" value=\"{id}\"><input type=\"hidden\" name=\"form_proof\" value=\"{form_proof}\"><label for=\"key\">Owner key (manual alternative)</label><input id=\"key\" name=\"owner_key\" type=\"password\" autocomplete=\"current-password\"><button type=\"submit\">Continue</button></form><p>Close this page to cancel.</p></main></html>")).into_response();
     r.headers_mut().insert(
         header::SET_COOKIE,
         HeaderValue::from_str(&format!(
@@ -385,6 +455,7 @@ async fn authorize(State(s): State<Arc<OAuthState>>, Query(q): Query<AuthQuery>)
 struct Approval {
     transaction: String,
     form_proof: String,
+    #[serde(default)]
     owner_key: String,
 }
 async fn approve(
@@ -420,9 +491,15 @@ async fn approve(
         tracing::warn!(target: "remote_control::oauth", reason = "form_proof_mismatch", "OAuth approval rejected");
         return error("invalid_request");
     }
+    // Local approval never bypasses exact origin, transaction lifetime or
+    // the browser's independently generated form proof. A premature Continue
+    // leaves the same exact pending request alive for the user to review.
+    if cfg!(target_os="linux") && !grant.local_approved && p.owner_key.is_empty() {
+        return approval_page(&s,grant.client,&p.transaction,&grant.form_proof,&grant.compare_code,true);
+    }
     let mut grant = store.pending.remove(&p.transaction).expect("pending grant validated while store locked");
     store.prune();
-    if !equal(&digest(&p.owner_key), &s.owner_hash) {
+    if !grant.local_approved && !equal(&digest(&p.owner_key), &s.owner_hash) {
         tracing::warn!(target: "remote_control::oauth", reason = "owner_key_rejected", "OAuth approval rejected");
         return (
             StatusCode::UNAUTHORIZED,
@@ -575,4 +652,75 @@ pub async fn authenticate(
         HeaderValue::from_str(&format!("Bearer {}", s.origin_key)).unwrap(),
     );
     next.run(req).await
+}
+
+#[cfg(all(test,target_os="linux"))]
+mod owner_review_tests {
+    use super::*;
+    fn grant(id:&str,code:&str,expires:Instant)->Grant {
+        Grant{client:Client::Chatgpt,redirect:CALLBACK.into(),form_proof:"synthetic-form".into(),
+            challenge:"synthetic-pkce".into(),state:"synthetic-state".into(),resource:"synthetic-resource".into(),
+            expires,review_id:id.into(),compare_code:code.into(),local_approved:false}
+    }
+    #[test]
+    fn local_review_never_mints_a_code_and_is_exact_single_use() {
+        let mut store=Store::default();
+        let expires=Instant::now()+Duration::from_secs(60);
+        store.pending.insert("actual-browser-a".into(),grant("local-a","compare-a",expires));
+        store.pending.insert("actual-browser-b".into(),grant("local-b","compare-b",expires));
+        store.pending.insert("expired".into(),grant("expired","compare-c",Instant::now()));
+        let rows=store.owner_reviews("https://control.example.com");
+        assert_eq!(rows.len(),2);
+        let text=serde_json::to_string(&rows).unwrap();
+        for raw in ["actual-browser","synthetic-form","synthetic-pkce","synthetic-state"] {assert!(!text.contains(raw));}
+        assert!(!store.owner_decide("local-a","compare-b",true));
+        assert!(store.owner_decide("local-a","compare-a",true));
+        assert!(!store.owner_decide("local-a","compare-a",true));
+        assert!(!store.pending["actual-browser-b"].local_approved);
+        assert!(store.codes.is_empty());
+        assert!(store.owner_decide("local-a","compare-a",false));
+        assert!(!store.owner_decide("local-a","compare-a",true));
+        assert!(!store.owner_decide("expired","compare-c",true));
+        assert!(store.codes.is_empty());
+    }
+    #[tokio::test]
+    async fn desktop_review_still_requires_original_origin_and_form_proof() {
+        use std::os::unix::fs::PermissionsExt;
+        let tmp=tempfile::tempdir().unwrap();
+        let owner=tmp.path().join("owner.key");
+        std::fs::write(&owner,"1".repeat(64)).unwrap();
+        std::fs::set_permissions(&owner,std::fs::Permissions::from_mode(0o600)).unwrap();
+        let origin="https://control.example.com";
+        let state=OAuthState::new(OAuthConfig{public_origin:origin.into(),owner_key_file:owner,
+            token_state_file:Some(tmp.path().join("tokens.json")),gemini_client:None},"synthetic-origin-key".into()).unwrap();
+        let response=authorize(State(state.clone()),Query(AuthQuery{client_id:CLIENT.into(),redirect_uri:CALLBACK.into(),
+            response_type:"code".into(),code_challenge:"a".repeat(43),code_challenge_method:"S256".into(),
+            state:"synthetic-state".into(),resource:Some(format!("{origin}/mcp")),scope:Some(SCOPE.into())})).await;
+        assert_eq!(response.status(),StatusCode::OK);
+        let (transaction, proof, review, code)={
+            let store=state.store.lock().unwrap();
+            let (transaction,grant)=store.pending.iter().next().unwrap();
+            (transaction.clone(),grant.form_proof.clone(),grant.review_id.clone(),grant.compare_code.clone())
+        };
+        let header=|value:&str|{let mut h=HeaderMap::new();h.insert(header::ORIGIN,HeaderValue::from_str(value).unwrap());h};
+        let form=|value:&str|Form(Approval{transaction:transaction.clone(),form_proof:value.into(),owner_key:String::new()});
+        let waiting=approve(State(state.clone()),header(origin),form(&proof)).await;
+        assert_eq!(waiting.status(),StatusCode::OK);
+        assert!(state.store.lock().unwrap().codes.is_empty());
+        assert!(state.owner_decide(&review,&code,true));
+        assert!(state.store.lock().unwrap().codes.is_empty());
+        let wrong_origin=approve(State(state.clone()),header("https://wrong.example"),form(&proof)).await;
+        assert_eq!(wrong_origin.status(),StatusCode::BAD_REQUEST);
+        let wrong_proof=approve(State(state.clone()),header(origin),form("wrong")).await;
+        assert_eq!(wrong_proof.status(),StatusCode::BAD_REQUEST);
+        assert!(state.store.lock().unwrap().pending.contains_key(&transaction));
+        let accepted=approve(State(state.clone()),header(origin),form(&proof)).await;
+        assert_eq!(accepted.status(),StatusCode::SEE_OTHER);
+        assert!(!state.store.lock().unwrap().pending.contains_key(&transaction));
+        assert_eq!(state.store.lock().unwrap().codes.len(),1);
+        let replay=approve(State(state.clone()),header(origin),form(&proof)).await;
+        assert_eq!(replay.status(),StatusCode::BAD_REQUEST);
+        assert_eq!(state.store.lock().unwrap().codes.len(),1);
+    }
+
 }
