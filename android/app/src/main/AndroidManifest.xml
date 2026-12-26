@@ -83,8 +83,9 @@
         android:allowBackup="false" android:dataExtractionRules="@xml/data_extraction_rules"
         android:supportsRtl="true" android:usesCleartextTraffic="false"
         android:networkSecurityConfig="@xml/rc_network_security">
+        <!-- Request the user's rotation policy explicitly; never force a sensor or portrait orientation. -->
         <activity android:name="dev.aicore.app.phone.PhoneActivity" android:exported="true"
-            android:theme="@style/Theme.RC.Phone"
+            android:theme="@style/Theme.RC.Phone" android:screenOrientation="user"
             android:configChanges="orientation|screenSize" android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -103,8 +104,8 @@
         </activity>
         <activity android:name="dev.aicore.app.phone.browser.InstalledWebAppActivity"
             android:exported="true" android:documentLaunchMode="intoExisting"
-            android:theme="@style/Theme.RC.Phone" android:configChanges="orientation|screenSize"
-            android:windowSoftInputMode="adjustResize" />
+            android:theme="@style/Theme.RC.Phone" android:screenOrientation="user"
+            android:configChanges="orientation|screenSize" android:windowSoftInputMode="adjustResize" />
         <activity android:name="dev.aicore.app.phone.browser.BrowserAppsActivity"
             android:exported="false" android:process=":browser_apps"
             android:theme="@style/Theme.RC.Apps" android:windowSoftInputMode="adjustResize" />
