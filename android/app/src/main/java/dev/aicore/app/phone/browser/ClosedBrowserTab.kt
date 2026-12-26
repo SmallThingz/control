@@ -1,6 +1,6 @@
 package dev.aicore.app.phone.browser
 
-/** Retains one user-closed tab in the current activity only. */
+/** Retains one user-closed tab in memory, transferable only with an active notice on recreation. */
 internal class ClosedBrowserTab<History> {
     data class Entry<History>(
         val index: Int,
@@ -25,6 +25,14 @@ internal class ClosedBrowserTab<History> {
     ) {
         entry = Entry(index, wasLast, hadPage, history, popupProvenance, address,
             BrowserAddress.restorableUrl(pageUrl), title?.browserTitle())
+    }
+
+    /** Install an exact already-retained entry without copying its history or
+     * replacing a newer user-closed tab. The source owner must have taken it. */
+    fun restoreTransferred(transferred: Entry<History>): Boolean {
+        if (entry != null) return false
+        entry = transferred
+        return true
     }
 
     fun take(): Entry<History>? = entry.also { clear() }

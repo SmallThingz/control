@@ -9,6 +9,21 @@ import org.junit.Test
 
 class ClosedBrowserTabTest {
     @Test
+    fun recreationTransfersOneExactEntryAndCannotReplaceNewerClosedTab() {
+        val old = ClosedBrowserTab<String>()
+        old.remember(0, false, true, "history", BrowserPopupProvenance(), pageUrl = "https://example.org/")
+        val transferred = requireNotNull(old.take())
+        assertFalse(old.available)
+        val successor = ClosedBrowserTab<String>()
+        assertTrue(successor.restoreTransferred(transferred))
+        assertSame(transferred, successor.take())
+        assertNull(successor.take())
+        successor.remember(1, false, false, "newer", BrowserPopupProvenance())
+        assertFalse(successor.restoreTransferred(transferred))
+        assertEquals("newer", successor.take()?.history)
+    }
+
+    @Test
     fun undoRetainsExactDraftTextAndSelectionInsteadOfTheRestoredPageUrl() {
         val committed = "https://example.org/previous"
         val restoredPage = "https://example.org/redirected"

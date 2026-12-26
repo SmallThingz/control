@@ -1,9 +1,23 @@
 package dev.aicore.app.phone.browser
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class BrowserTabUndoPlacementTest {
+    @Test
+    fun recreationRetainsOriginalDeadlineNeverAFullNewTimeout() {
+        val deadline = browserTabUndoDeadline(1000, 5000)
+        assertEquals(6000L, deadline)
+        assertEquals(4800L, browserTabUndoRemaining(deadline, 1200))
+        assertEquals(1L, browserTabUndoRemaining(deadline, 5999))
+        assertNull(browserTabUndoRemaining(deadline, 6000))
+        assertNull(browserTabUndoRemaining(deadline, 8000))
+        assertNull(browserTabUndoRemaining(null, 1200))
+        assertNull(browserTabUndoDeadline(1, 0))
+        assertNull(browserTabUndoDeadline(Long.MAX_VALUE - 1, 2))
+    }
+
     @Test
     fun menuCloseWithBottomAddressBarPlacesNoticeAboveChromeAndSafeInset() {
         assertEquals(80, browserTabUndoBottomObstruction(24, null, true, true, 56, 0))

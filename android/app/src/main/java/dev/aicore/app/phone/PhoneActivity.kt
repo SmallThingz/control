@@ -43,6 +43,8 @@ import dev.aicore.app.phone.browser.BrowserSearchEngine
 import dev.aicore.app.phone.browser.searchOptions
 import dev.aicore.app.phone.browser.BrowserUserscripts
 import dev.aicore.app.phone.browser.ClosedBrowserTab
+import dev.aicore.app.phone.browser.browserTabUndoDeadline
+import dev.aicore.app.phone.browser.browserTabUndoRemaining
 import dev.aicore.app.phone.browser.PhoneBrowserView
 import dev.aicore.app.phone.browser.browserActionAdmission
 import dev.aicore.app.R
@@ -124,6 +126,13 @@ open class PhoneActivity : Activity() {
     private var browser: PhoneBrowserView? = null
     private val closedBrowserTab = ClosedBrowserTab<Bundle>()
     private var tabUndoNotice: ReverbBrowserChromeUndoNotice? = null
+    private var tabUndoDeadlineElapsed: Long? = null
+    // onPause always retires physical presentation; only the framework's
+    // actual non-configuration transfer may consume this prior deadline.
+    private var pausedTabUndoDeadline: Long? = null
+    private data class RetainedTabUndo(val entry: ClosedBrowserTab.Entry<Bundle>, val deadline: Long)
+    private data class RetainedPresentationWithUndo(val presentation: Any?, val undo: RetainedTabUndo)
+    private var incomingTabUndo: RetainedTabUndo? = null
     private var tabUndoLayoutObserver: ViewTreeObserver? = null
     private val tabUndoLayoutListener = ViewTreeObserver.OnGlobalLayoutListener { updateTabUndoPlacement() }
     private val dismissTabUndo = Runnable { hideTabUndo() }
@@ -336,7 +345,10 @@ open class PhoneActivity : Activity() {
         // Android clears lastNonConfigurationInstance before onResume.
         val retained = lastNonConfigurationInstance
         val retainedReview = retained as? RetainedReviewArrival
-        val retainedPresentation = if (retainedReview == null) retained else retainedReview.presentation
+        val presentation = if (retainedReview == null) retained else retainedReview.presentation
+        val withUndo = presentation as? RetainedPresentationWithUndo
+        val retainedPresentation = if (withUndo == null) presentation else withUndo.presentation
+        incomingTabUndo = withUndo?.undo
         integrationArrival.restore(
             intent.action == BridgeAvailabilityService.INTEGRATION_REVIEW_ACTION, reviewTicket(intent),
             savedInstanceState?.getBoolean(REVIEW_ARRIVAL) == true, savedInstanceState?.getString(REVIEW_TICKET),
@@ -633,7 +645,16 @@ open class PhoneActivity : Activity() {
 
     override fun onRetainNonConfigurationInstance(): Any? {
         val presentation = retainPhonePresentation()
-        return if (integrationArrival.marked) RetainedReviewArrival(integrationArrival, presentation) else presentation
+        val deadline = pausedTabUndoDeadline ?: tabUndoDeadlineElapsed
+        pausedTabUndoDeadline = null
+        val undo = if (isChangingConfigurations && !protectWhilePaused && pairing == null &&
+            !integrationArrival.marked && (screen == Screen.HOME || screen == Screen.BROWSER) &&
+            builtInBrowserAvailable() && !ControlExports.browserBusy &&
+            browserTabUndoRemaining(deadline, SystemClock.elapsedRealtime()) != null) {
+            closedBrowserTab.take()?.let { RetainedTabUndo(it, checkNotNull(deadline)) }
+        } else null
+        val retained = if (undo == null) presentation else RetainedPresentationWithUndo(presentation, undo)
+        return if (integrationArrival.marked) RetainedReviewArrival(integrationArrival, retained) else retained
     }
 
     private fun retainPhonePresentation(): Any? {
@@ -2355,8 +2376,12 @@ open class PhoneActivity : Activity() {
             buildAppearanceContent(rebinding = true)
             // Keep an existing tab Undo expiry/callback; only its native surface changes.
             tabUndoNotice?.let { notice ->
-                notice.close()
-                tabUndoNotice = createTabUndoNotice()
+                if (browserTabUndoRemaining(tabUndoDeadlineElapsed, SystemClock.elapsedRealtime()) == null)
+                    hideTabUndo()
+                else {
+                    notice.close()
+                    tabUndoNotice = createTabUndoNotice()
+                }
             }
             providerSettings.restoreDraft(integrations)
             origin.setText(originalOrigin)
@@ -3277,6 +3302,18 @@ open class PhoneActivity : Activity() {
     private fun showTabUndo() {
         hideTabUndo()
         if (!foreground || !closedBrowserTab.available) return
+        val accessibility = getSystemService(AccessibilityManager::class.java)
+        val timeout = if (Build.VERSION.SDK_INT >= 29 && accessibility != null) {
+            accessibility.getRecommendedTimeoutMillis(5000,
+                AccessibilityManager.FLAG_CONTENT_TEXT or AccessibilityManager.FLAG_CONTENT_CONTROLS)
+        } else 5000
+        browserTabUndoDeadline(SystemClock.elapsedRealtime(), timeout.toLong())?.let(::attachTabUndo)
+    }
+
+    private fun attachTabUndo(deadline: Long) {
+        val remaining = browserTabUndoRemaining(deadline, SystemClock.elapsedRealtime()) ?: return
+        if (!foreground || !closedBrowserTab.available || tabUndoNotice != null) return
+        tabUndoDeadlineElapsed = deadline
         tabUndoNotice = createTabUndoNotice()
         // Only track layout while the transient notice exists: the browser toolbar can
         // slide, the overview dock can wrap, and the navigation/IME inset can change.
@@ -3284,12 +3321,17 @@ open class PhoneActivity : Activity() {
             tabUndoLayoutObserver = observer
             observer.addOnGlobalLayoutListener(tabUndoLayoutListener)
         }
-        val accessibility = getSystemService(AccessibilityManager::class.java)
-        val timeout = if (Build.VERSION.SDK_INT >= 29 && accessibility != null) {
-            accessibility.getRecommendedTimeoutMillis(5000,
-                AccessibilityManager.FLAG_CONTENT_TEXT or AccessibilityManager.FLAG_CONTENT_CONTROLS)
-        } else 5000
-        handler.postDelayed(dismissTabUndo, timeout.toLong())
+        handler.postDelayed(dismissTabUndo, remaining)
+    }
+
+    private fun restoreRetainedTabUndo() {
+        pausedTabUndoDeadline = null
+        val retained = incomingTabUndo.also { incomingTabUndo = null } ?: return
+        if (!foreground || !builtInBrowserAvailable() || ControlExports.browserBusy || pairing != null ||
+            integrationArrival.marked || pendingBrowserLink != null || (screen != Screen.HOME && screen != Screen.BROWSER) ||
+            browserTabUndoRemaining(retained.deadline, SystemClock.elapsedRealtime()) == null ||
+            !closedBrowserTab.restoreTransferred(retained.entry)) return
+        attachTabUndo(retained.deadline)
     }
 
     private fun createTabUndoNotice(): ReverbBrowserChromeUndoNotice {
@@ -3297,7 +3339,13 @@ open class PhoneActivity : Activity() {
         notice = ReverbBrowserChromeUndoNotice(
             this, headerTheme, getString(R.string.browser_tab_closed),
             getString(R.string.browser_undo_close_tab),
-            onUndo = { if (tabUndoNotice === notice) reopenClosedTab() },
+            onUndo = {
+                if (tabUndoNotice === notice) {
+                    if (browserTabUndoRemaining(tabUndoDeadlineElapsed, SystemClock.elapsedRealtime()) == null)
+                        hideTabUndo()
+                    else reopenClosedTab()
+                }
+            },
             onDismiss = { if (tabUndoNotice === notice) hideTabUndo() },
         )
         notice.attachToContentHost(screenContent, tabUndoObstruction())
@@ -3314,6 +3362,8 @@ open class PhoneActivity : Activity() {
 
     private fun hideTabUndo() {
         handler.removeCallbacks(dismissTabUndo)
+        tabUndoDeadlineElapsed = null
+        pausedTabUndoDeadline = null
         val notice = tabUndoNotice
         tabUndoNotice = null
         tabUndoLayoutObserver?.let { if (it.isAlive) it.removeOnGlobalLayoutListener(tabUndoLayoutListener) }
@@ -3599,6 +3649,7 @@ open class PhoneActivity : Activity() {
             verifyRoot {}
         }
         render()
+        restoreRetainedTabUndo()
         requestFirstRunNotifications()
         settingsApplyOperation?.let(::observeSettingsApply)
         attachCloudflareSetup()
@@ -3614,7 +3665,13 @@ open class PhoneActivity : Activity() {
         foreground = false
         oauthConsent.pause()
         pairing?.refreshOAuthConsent(sessionPresentation)
+        // Framework relaunch marks isChangingConfigurations before pausing.
+        // A normal background pause must not become eligible merely because
+        // an unrelated configuration change follows while already hidden.
+        val retainedDeadline = tabUndoDeadlineElapsed.takeIf { isChangingConfigurations &&
+            tabUndoNotice != null && browserTabUndoRemaining(it, SystemClock.elapsedRealtime()) != null }
         hideTabUndo()
+        pausedTabUndoDeadline = retainedDeadline
         integrationApproval.pause()
         settingsApplyOperation?.detach(this)
         settingsBackConfirmation.reset()
@@ -3644,6 +3701,8 @@ open class PhoneActivity : Activity() {
         if (::feedback.isInitialized) feedback.close()
         dismissCloudflareRemoval()
         incomingAppearanceSession = null
+        incomingTabUndo = null
+        pausedTabUndoDeadline = null
         screenFrame.cancelTransition()
         screenFrame.closeOnboardingFooter()
         browserPermissionResult = null

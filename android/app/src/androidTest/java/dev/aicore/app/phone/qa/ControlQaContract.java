@@ -37,6 +37,7 @@ final class ControlQaContract {
                 ("normal-resume".equals(mode) && (PREFIX + "ControlNormalAppResumeTest").equals(selection)) ||
                 ("network".equals(mode) && (PREFIX + "ControlBrowserNetworkFlowTest").equals(selection)) ||
                 ("offline".equals(mode) && (PREFIX + "ControlOfflineAppFlowTest").equals(selection)) ||
+                ("offline-tab-undo".equals(mode) && (PREFIX + "ControlBrowserUndoLifecycleTest").equals(selection)) ||
                 ("offline-existing-history".equals(mode) && (PREFIX + "ControlOfflineExistingHistoryFlowTest").equals(selection)) ||
                 ("network-existing-history".equals(mode) && (PREFIX + "ControlBrowserNetworkExistingHistoryFlowTest").equals(selection)),
                 "Only one exact reviewed whole test class is admitted");

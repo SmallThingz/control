@@ -21,3 +21,12 @@ internal fun browserTabUndoBottomObstruction(
     val visibleHeight = height + toolbarBottomMargin.coerceIn(-height, 0)
     return (inset.toLong() + visibleHeight).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
 }
+
+
+// Use elapsed realtime, not a new delay after recreation. This is a
+// process-memory-only notice deadline; a dismissed/expired notice has none.
+internal fun browserTabUndoDeadline(now: Long, timeoutMillis: Long): Long? =
+    if (now < 0 || timeoutMillis <= 0 || timeoutMillis > Long.MAX_VALUE - now) null else now + timeoutMillis
+
+internal fun browserTabUndoRemaining(deadline: Long?, now: Long): Long? =
+    deadline?.takeIf { now >= 0 && it > now }?.let { it - now }

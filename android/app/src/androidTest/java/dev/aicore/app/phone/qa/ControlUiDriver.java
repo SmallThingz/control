@@ -109,6 +109,45 @@ final class ControlUiDriver implements AutoCloseable {
 
     void expectText(String resource) { find(resource, Kind.TEXT); }
 
+    boolean hasAction(String resource) {
+        ready();
+        return main(() -> match(resource, Kind.ACTION) != null);
+    }
+
+    /** Exercise the actual notice's native accessibility dismiss, never invoke its owner directly. */
+    void dismissBrowserTabUndo() {
+        ready();
+        main(() -> {
+            View notice = null;
+            for (View view : views(requiredActivity().getWindow().getDecorView())) {
+                if (view instanceof smallthingz.ui.reverb.ReverbBrowserChromeUndoNotice && view.isShown()) {
+                    require(notice == null, "Ambiguous visible browser Undo notice");
+                    notice = view;
+                }
+            }
+            require(notice != null && notice.hasWindowFocus(), "Owned Undo notice missing");
+            View dismiss = null;
+            for (View view : views(notice)) {
+                if (!view.isShown()) continue;
+                AccessibilityNodeInfo node = view.createAccessibilityNodeInfo();
+                if (node == null) continue;
+                try {
+                    if (node.isVisibleToUser() && node.getActionList().contains(
+                            AccessibilityNodeInfo.AccessibilityAction.ACTION_DISMISS)) {
+                        require(dismiss == null, "Ambiguous notice dismiss action");
+                        dismiss = view;
+                    }
+                } finally { node.recycle(); }
+            }
+            require(dismiss != null && dismiss.performAccessibilityAction(AccessibilityNodeInfo.ACTION_DISMISS, null),
+                    "Native notice dismiss was rejected");
+            return null;
+        });
+        nextFrame();
+        require(!hasAction("browser_undo_close_tab"), "Dismissed notice still exposes Undo");
+    }
+
+
     void expectSelected(String resource, boolean selected) {
         View choice = find(resource, Kind.ACTION);
         await("selected choice " + resource, () -> {
