@@ -25,6 +25,25 @@ class BrowserDownloadRestartQueueTest {
         assertFalse(failed.absentOnly)
     }
 
+    @Test fun serviceRetirementBeforeWorkerDoesNotEraseFreshQueuedRequest() {
+        val interrupted = browserQueuedRetirementSettlement(null, explicitlyCancelled = false)
+        assertEquals(BrowserPartialState.RESTART_ONLY, interrupted.state)
+        assertNull(interrupted.receipt)
+        val cancelled = browserQueuedRetirementSettlement(null, explicitlyCancelled = true)
+        assertEquals(BrowserPartialState.CANCELLED, cancelled.state)
+        assertNull(cancelled.receipt)
+    }
+
+    @Test fun queuedRetirementNeverClaimsAnOwnedReceiptWasDiscarded() {
+        for (explicitCancel in listOf(false, true)) {
+            val interrupted = browserQueuedRetirementSettlement(receipt, explicitlyCancelled = explicitCancel)
+            assertEquals(BrowserPartialState.INTERRUPTED, interrupted.state)
+            assertSame(receipt, interrupted.receipt)
+            assertEquals(3L, interrupted.receipt!!.committed)
+            assertFalse(interrupted.absentOnly)
+        }
+    }
+
     @Test fun successfulDiscardWhenQueueFilledKeepsFreshRestartAvailable() {
         // The queue initially had room when Restart was claimed; intervening
         // downloads can fill it before the worker's discard completion.

@@ -135,6 +135,15 @@ internal fun browserDownloadStartFailureSettlement(receipt: BrowserPartialReceip
     BrowserPartialResult(if (receipt == null) BrowserPartialState.RESTART_ONLY else BrowserPartialState.INTERRUPTED,
         receipt)
 
+/** Service retirement before this queued attempt ever obtained a worker
+ * is not an explicit Cancel. Preserve a fresh request for Restart and an
+ * existing receipt for Resume. Even an explicit cancel cannot erase an
+ * owned receipt until the separate discard actually succeeds. */
+internal fun browserQueuedRetirementSettlement(receipt: BrowserPartialReceipt?,
+    explicitlyCancelled: Boolean): BrowserPartialResult =
+    if (receipt == null && explicitlyCancelled) BrowserPartialResult(BrowserPartialState.CANCELLED, null)
+    else browserDownloadStartFailureSettlement(receipt)
+
 /** A null settlement admits a fresh queue attempt. The partial discard and
  * dashboard action are asynchronous, so capacity may disappear after the user
  * explicitly chose Restart. Once the old receipt is retired, keep the request

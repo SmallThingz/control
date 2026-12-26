@@ -292,9 +292,12 @@ internal class BrowserDownloadService : Service() {
         waiting.clear()
         queued.forEach { download ->
             jobs[download.id]?.takeIf { it.attempt === download }?.let { job ->
-                settle(applicationContext, job, BrowserPartialResult(
-                    if (job.receipt == null) BrowserPartialState.CANCELLED else BrowserPartialState.INTERRUPTED,
-                    job.receipt))
+                // This unstarted attempt never wrote a new destination.
+                // Read cancellation before detach() below requests service
+                // retirement, so only a prior user cancellation settles as
+                // Cancelled. Existing partial ownership remains exact.
+                settle(applicationContext, job, browserQueuedRetirementSettlement(
+                    job.receipt, download.cancellation.cancelled))
             }
         }
         return interrupted
