@@ -376,6 +376,10 @@ internal class BrowserDownloadService : Service() {
             completedBytes: Long = 0, completedTotal: Long = -1) {
             job.attempt = null
             job.receipt = result.receipt
+            // A previously invisible receipt can be retired only by another
+            // confirmed absent observation. A reappearing row is review-only,
+            // even if it currently matches the old pending name and owner.
+            job.restartOnly = result.receipt != null && (job.restartOnly || result.absentOnly)
             val prior = snapshots.current(job.id.toString())
             val state = when (result.state) {
                 BrowserPartialState.COMPLETE -> ReverbDownloadState.COMPLETE
@@ -587,9 +591,10 @@ internal class BrowserDownloadService : Service() {
             val receipt = job.receipt ?: return
             job.attempt = null
             val epoch = snapshots.current(job.id.toString())?.revision ?: return
+            val absentOnly = job.restartOnly
             worker.execute {
                 val outcome = runCatching { engine().discardPartial(receipt,
-                    BrowserMediaStorePartial.reopen(app, receipt), BrowserPartialReceiptStore(app)) }
+                    BrowserMediaStorePartial.reopen(app, receipt), BrowserPartialReceiptStore(app), absentOnly) }
                     .getOrElse { BrowserPartialResult(BrowserPartialState.STORAGE_UNCERTAIN, receipt) }
                 main.post {
                     if (jobs[job.id] !== job || snapshots.current(job.id.toString())?.revision != epoch) return@post

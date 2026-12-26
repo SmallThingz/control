@@ -125,7 +125,8 @@ internal interface BrowserPartialJournal {
 internal enum class BrowserPartialState { COMPLETE, PAUSED, INTERRUPTED, RESTART_REQUIRED, RESTART_ONLY, CANCELLED, STORAGE_UNCERTAIN, BUSY }
 internal class BrowserPartialStorageUncertain : IOException()
 
-internal data class BrowserPartialResult(val state: BrowserPartialState, val receipt: BrowserPartialReceipt?)
+internal data class BrowserPartialResult(val state: BrowserPartialState, val receipt: BrowserPartialReceipt?,
+    val absentOnly: Boolean = false)
 
 internal object BrowserPartialTransferGate {
     private val active = java.util.concurrent.atomic.AtomicBoolean(false)
@@ -137,12 +138,12 @@ internal object BrowserPartialTransferGate {
 }
 
 internal fun discardBrowserPartial(receipt: BrowserPartialReceipt, target: BrowserOwnedPartial,
-    journal: BrowserPartialJournal): BrowserPartialResult = try {
+    journal: BrowserPartialJournal, absentOnly: Boolean = false): BrowserPartialResult = try {
     if (target.job != receipt.job || target.mediaId != receipt.mediaId || !journal.contains(receipt))
         BrowserPartialResult(BrowserPartialState.STORAGE_UNCERTAIN, receipt)
     else {
         val cleared = when (target.presence(receipt)) {
-            BrowserPartialPresence.OWNED -> target.discard(receipt)
+            BrowserPartialPresence.OWNED -> !absentOnly && target.discard(receipt)
             // A successful empty provider query proves no accessible exact
             // partial, not physical deletion. Retire only the private receipt,
             // never delete/reuse a hidden or replacement URI.

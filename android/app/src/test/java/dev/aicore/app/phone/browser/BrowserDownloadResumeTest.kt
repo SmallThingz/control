@@ -199,13 +199,23 @@ class BrowserDownloadResumeTest {
         val journal = Journal().apply { this.receipt = receipt }
         val forbidden = transfer { error("no network before exact accessible pending ownership") }
         target.visibility = BrowserPartialPresence.NOT_VISIBLE
-        assertEquals(BrowserPartialState.RESTART_REQUIRED,
-            forbidden.resume(request, receipt, BrowserDownloadCancellation(), target, journal) { _, _ -> }.state)
+        val absent = forbidden.resume(request, receipt, BrowserDownloadCancellation(), target, journal) { _, _ -> }
+        assertEquals(BrowserPartialState.RESTART_REQUIRED, absent.state)
+        assertTrue(absent.absentOnly)
         assertEquals(receipt, journal.receipt)
         assertEquals(0, target.opened)
         assertFalse(target.discarded)
+        // A first probe already seeing the previously invisible row may
+        // not delete it. Preserve the exact absent-only receipt reason.
+        target.visibility = BrowserPartialPresence.OWNED
+        assertEquals(BrowserPartialState.STORAGE_UNCERTAIN,
+            forbidden.discardPartial(receipt, target, journal, absentOnly = absent.absentOnly).state)
+        assertEquals(receipt, journal.receipt)
+        assertFalse(target.discarded)
+        target.visibility = BrowserPartialPresence.NOT_VISIBLE
         // Only an explicit discard/restart retires this private receipt.
-        assertEquals(BrowserPartialState.CANCELLED, forbidden.discardPartial(receipt, target, journal).state)
+        assertEquals(BrowserPartialState.CANCELLED,
+            forbidden.discardPartial(receipt, target, journal, absentOnly = absent.absentOnly).state)
         assertNull(journal.receipt)
         assertFalse(target.discarded)
         assertEquals("abc", target.text())
@@ -220,7 +230,8 @@ class BrowserDownloadResumeTest {
         // and must remain review-only.
         target.visibility = BrowserPartialPresence.NOT_VISIBLE
         target.nextVisibility = BrowserPartialPresence.OWNED
-        assertEquals(BrowserPartialState.STORAGE_UNCERTAIN, forbidden.discardPartial(receipt, target, journal).state)
+        assertEquals(BrowserPartialState.STORAGE_UNCERTAIN,
+            forbidden.discardPartial(receipt, target, journal, absentOnly = absent.absentOnly).state)
         assertEquals(receipt, journal.receipt)
         assertFalse(target.discarded)
     }

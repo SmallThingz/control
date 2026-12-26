@@ -300,7 +300,7 @@ internal class BrowserDownloadTransfer(
             when (target.presence(receipt)) {
                 BrowserPartialPresence.OWNED -> Unit
                 BrowserPartialPresence.NOT_VISIBLE ->
-                    return BrowserPartialResult(BrowserPartialState.RESTART_REQUIRED, receipt)
+                    return BrowserPartialResult(BrowserPartialState.RESTART_REQUIRED, receipt, absentOnly = true)
                 BrowserPartialPresence.UNCERTAIN ->
                     return BrowserPartialResult(BrowserPartialState.STORAGE_UNCERTAIN, receipt)
             }
@@ -330,10 +330,10 @@ internal class BrowserDownloadTransfer(
     // restart confirmation. It never truncates/reuses a visible file or a
     // stale receipt. A subsequent fresh start gets a new job/MediaStore row.
     fun discardPartial(receipt: BrowserPartialReceipt, target: BrowserOwnedPartial,
-        journal: BrowserPartialJournal): BrowserPartialResult {
+        journal: BrowserPartialJournal, absentOnly: Boolean = false): BrowserPartialResult {
         val lease = BrowserPartialTransferGate.enter()
             ?: return BrowserPartialResult(BrowserPartialState.BUSY, receipt)
-        return try { discardBrowserPartial(receipt, target, journal) }
+        return try { discardBrowserPartial(receipt, target, journal, absentOnly) }
         finally { lease.close() }
     }
 
