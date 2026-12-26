@@ -123,9 +123,7 @@ internal class BrowserDownloadService : Service() {
             active = null
             val message = getString(R.string.browser_download_start_error)
             failed.forEach {
-                jobs[it.id]?.let { job -> settle(this, job, BrowserPartialResult(
-                    if (it.receipt != null) BrowserPartialState.INTERRUPTED else BrowserPartialState.RESTART_ONLY,
-                    it.receipt)) }
+                jobs[it.id]?.let { job -> settle(this, job, browserDownloadStartFailureSettlement(it.receipt)) }
                 it.failure.report(message)
             }
             stopSelfResult(latestStartId)
@@ -513,7 +511,7 @@ internal class BrowserDownloadService : Service() {
                     })
                 } catch (_: Exception) {
                     waiting.remove(download)
-                    settle(context, job, BrowserPartialResult(BrowserPartialState.RESTART_ONLY, receipt))
+                    settle(context, job, browserDownloadStartFailureSettlement(receipt))
                     download.failure.report(context.getString(R.string.browser_download_start_error))
                 }
             }

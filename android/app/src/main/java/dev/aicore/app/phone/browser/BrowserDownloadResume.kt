@@ -128,6 +128,13 @@ internal class BrowserPartialStorageUncertain : IOException()
 internal data class BrowserPartialResult(val state: BrowserPartialState, val receipt: BrowserPartialReceipt?,
     val absentOnly: Boolean = false)
 
+/** Failure to admit a foreground service occurs before any transfer worker
+ * touches storage or the network. A previously admitted partial remains
+ * exactly resumable; only a fresh job needs a fresh restart. */
+internal fun browserDownloadStartFailureSettlement(receipt: BrowserPartialReceipt?): BrowserPartialResult =
+    BrowserPartialResult(if (receipt == null) BrowserPartialState.RESTART_ONLY else BrowserPartialState.INTERRUPTED,
+        receipt)
+
 /** A null settlement admits a fresh queue attempt. The partial discard and
  * dashboard action are asynchronous, so capacity may disappear after the user
  * explicitly chose Restart. Once the old receipt is retired, keep the request

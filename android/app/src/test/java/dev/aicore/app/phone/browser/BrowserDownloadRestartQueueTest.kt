@@ -8,6 +8,23 @@ class BrowserDownloadRestartQueueTest {
     private val receipt = BrowserPartialReceipt("00000000-0000-4000-8000-000000000001", 7,
         "a".repeat(64), "b".repeat(64), "\"fixture\"", 6, 3, "fixture.bin", "application/octet-stream")
 
+    @Test fun rejectedForegroundStartKeepsExactDurablePartialAvailableForResume() {
+        // Android can deny startForegroundService before a resumed worker
+        // exists. The already-durable prefix must not become restart/discard-only.
+        val failed = browserDownloadStartFailureSettlement(receipt)
+        assertEquals(BrowserPartialState.INTERRUPTED, failed.state)
+        assertSame(receipt, failed.receipt)
+        assertEquals(3L, failed.receipt!!.committed)
+        assertFalse(failed.absentOnly)
+    }
+
+    @Test fun rejectedForegroundStartWithoutPartialStillRequiresFreshRestart() {
+        val failed = browserDownloadStartFailureSettlement(null)
+        assertEquals(BrowserPartialState.RESTART_ONLY, failed.state)
+        assertNull(failed.receipt)
+        assertFalse(failed.absentOnly)
+    }
+
     @Test fun successfulDiscardWhenQueueFilledKeepsFreshRestartAvailable() {
         // The queue initially had room when Restart was claimed; intervening
         // downloads can fill it before the worker's discard completion.
