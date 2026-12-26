@@ -182,6 +182,10 @@ pub struct Cli {
 pub enum CliCommand {
     /// Launch the Qt dashboard.
     Ui,
+    /// Private typed pipe endpoint for the native desktop dashboard.
+    #[cfg(unix)]
+    #[command(hide = true)]
+    DashboardConnection,
     /// Private stdio worker launched by the host PC router; never opens a tunnel.
     PcWorker,
     /// Inspect the read-only project catalogue used by multi-project mode.

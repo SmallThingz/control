@@ -137,6 +137,15 @@ async fn async_main() {
             error.exit();
         }
     };
+    #[cfg(unix)]
+    if matches!(cli.command, Some(CliCommand::DashboardConnection)) {
+        if remote_control::dashboard_connection::run().is_err() {
+            // Never send request contents or nested parser/credential errors to a log.
+            eprintln!("Connection configuration unavailable or changed; reload before saving.");
+            std::process::exit(1);
+        }
+        return;
+    }
     if matches!(cli.command, Some(CliCommand::PcWorker)) {
         let log_guard = logging::init_worker();
         cli.command = None;
@@ -219,6 +228,8 @@ async fn run(mut cli: Cli) -> anyhow::Result<()> {
     if let Some(command) = cli.command.take() {
         match command {
             CliCommand::Ui => return launch_dashboard(),
+            #[cfg(unix)]
+            CliCommand::DashboardConnection => return remote_control::dashboard_connection::run(),
             CliCommand::PcWorker => {
                 let mut config = load_config(cli).map_err(anyhow::Error::msg)?;
                 config.pcs.enabled = false;

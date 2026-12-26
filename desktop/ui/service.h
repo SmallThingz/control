@@ -35,7 +35,7 @@ public:
             if (!running && !fields.contains("ActiveState=inactive") && !fields.contains("ActiveState=failed"))
                 return display("Checking…", false);
             if (!running && !QFileInfo::exists(root + "control.config.json"))
-                return display("Start", false, "Run control quickstart");
+                return display("Start", false, "Set up the connection first");
             QString warning = failure;
             if (fields.contains("SubState=auto-restart")) warning = "Restarting…";
             else if (fields.contains("ActiveState=failed")) warning = "Service failed";

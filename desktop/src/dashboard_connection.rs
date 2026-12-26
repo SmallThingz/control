@@ -1,0 +1,592 @@
+//! Native dashboard configuration. No provider request or credential is logged or returned.
+use crate::openai_tunnel::{validate_runtime_api_key, validate_tunnel_id};
+use anyhow::{Context, bail, ensure};
+use serde::{Deserialize, Serialize};
+use serde_json::{Map, Value};
+use sha2::{Digest, Sha256};
+use std::os::unix::fs::{DirBuilderExt, MetadataExt, OpenOptionsExt};
+use std::{
+    fs,
+    io::{self, Read, Write},
+    path::{Path, PathBuf},
+};
+use tempfile::NamedTempFile;
+use zeroize::Zeroizing;
+
+const CONFIG_LIMIT: u64 = 1024 * 1024;
+const REQUEST_LIMIT: u64 = 96 * 1024;
+type Config = Map<String, Value>;
+
+struct Snapshot {
+    revision: String,
+    config: Config,
+    exists: bool,
+}
+
+#[derive(Deserialize)]
+#[serde(tag = "action", rename_all = "snake_case", deny_unknown_fields)]
+enum Request {
+    Status,
+    SaveCodex {
+        revision: String,
+        tunnel_id: String,
+        work_dir: String,
+        multi_project: bool,
+        key: Option<String>,
+        replace_legacy_api_key: bool,
+    },
+}
+
+#[derive(Serialize)]
+struct Status {
+    revision: String,
+    provider: &'static str,
+    configured: bool,
+    tunnel_id: String,
+    work_dir: String,
+    multi_project: bool,
+    keep_key: bool,
+    legacy_api_key: bool,
+}
+
+fn uid() -> u32 {
+    unsafe { libc::geteuid() }
+}
+
+fn check_directory(path: &Path, create: bool, private: bool) -> anyhow::Result<bool> {
+    let meta = match fs::symlink_metadata(path) {
+        Ok(meta) => meta,
+        Err(e) if e.kind() == io::ErrorKind::NotFound && !create => return Ok(false),
+        Err(e) if e.kind() == io::ErrorKind::NotFound => {
+            // Single-component creation; never follow an unverified parent.
+            let mut builder = fs::DirBuilder::new();
+            builder.mode(0o700);
+            match builder.create(path) {
+                Ok(()) => {}
+                Err(e) if e.kind() == io::ErrorKind::AlreadyExists => {}
+                Err(e) => return Err(e.into()),
+            }
+            fs::symlink_metadata(path)?
+        }
+        Err(e) => return Err(e.into()),
+    };
+    ensure!(
+        meta.is_dir() && meta.uid() == uid() && meta.mode() & 0o022 == 0,
+        "configuration directory is not an owned directory"
+    );
+    if private {
+        ensure!(
+            meta.mode() & 0o077 == 0,
+            "credential directory is not private"
+        );
+    }
+    Ok(true)
+}
+
+fn config_parent(home: &Path, create: bool) -> anyhow::Result<Option<PathBuf>> {
+    ensure!(home.is_absolute(), "invalid home directory");
+    ensure!(
+        check_directory(home, false, false)?,
+        "missing home directory"
+    );
+    let parent = home.join(".config");
+    if !check_directory(&parent, create, false)? {
+        return Ok(None);
+    }
+    let parent = parent.join("control");
+    if !check_directory(&parent, create, false)? {
+        return Ok(None);
+    }
+    Ok(Some(parent))
+}
+
+fn snapshot(home: &Path) -> anyhow::Result<Snapshot> {
+    let missing = || Snapshot {
+        revision: "missing".into(),
+        config: Config::new(),
+        exists: false,
+    };
+    let Some(parent) = config_parent(home, false)? else {
+        return Ok(missing());
+    };
+    let path = parent.join("control.config.json");
+    let file = match fs::OpenOptions::new()
+        .read(true)
+        .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
+        .open(&path)
+    {
+        Ok(file) => file,
+        Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(missing()),
+        Err(e) => return Err(e.into()),
+    };
+    let meta = file.metadata()?;
+    ensure!(
+        meta.is_file()
+            && meta.uid() == uid()
+            && meta.mode() & 0o022 == 0
+            && meta.len() <= CONFIG_LIMIT,
+        "configuration is not an owned bounded regular file"
+    );
+    let mut bytes = Zeroizing::new(Vec::new());
+    (&file).take(CONFIG_LIMIT + 1).read_to_end(&mut bytes)?;
+    let after = file.metadata()?;
+    let current = fs::symlink_metadata(&path)?;
+    let identical = |a: &fs::Metadata, b: &fs::Metadata| {
+        (
+            a.dev(),
+            a.ino(),
+            a.mode(),
+            a.uid(),
+            a.len(),
+            a.ctime(),
+            a.ctime_nsec(),
+        ) == (
+            b.dev(),
+            b.ino(),
+            b.mode(),
+            b.uid(),
+            b.len(),
+            b.ctime(),
+            b.ctime_nsec(),
+        )
+    };
+    ensure!(
+        bytes.len() as u64 == meta.len() && identical(&meta, &after) && identical(&meta, &current),
+        "configuration changed while reading"
+    );
+    let mut digest = Sha256::new();
+    digest.update(meta.dev().to_le_bytes());
+    digest.update(meta.ino().to_le_bytes());
+    digest.update(meta.ctime().to_le_bytes());
+    digest.update(meta.ctime_nsec().to_le_bytes());
+    digest.update(bytes.as_slice());
+    let config: Config = serde_json::from_slice(&bytes).context("invalid configuration")?;
+    Ok(Snapshot {
+        revision: format!("{:x}", digest.finalize()),
+        config,
+        exists: true,
+    })
+}
+
+fn provider(config: &Config) -> anyhow::Result<&'static str> {
+    match config.get("transport") {
+        None | Some(Value::Null) => Ok("codex"),
+        Some(value) if value.as_str() == Some("codex") => Ok("codex"),
+        Some(value) if value.as_str() == Some("cloudflare") => Ok("cloudflare"),
+        _ => bail!("unsupported transport"),
+    }
+}
+
+fn object<'a>(config: &'a Config, key: &str) -> anyhow::Result<Option<&'a Map<String, Value>>> {
+    match config.get(key) {
+        None | Some(Value::Null) => Ok(None),
+        Some(value) => value
+            .as_object()
+            .map(Some)
+            .context("invalid provider configuration"),
+    }
+}
+
+fn key_reference(tunnel: &Map<String, Value>) -> Option<&str> {
+    match tunnel.get("apiKeyRef") {
+        None | Some(Value::Null) => Some("env:CONTROL_PLANE_API_KEY"),
+        Some(value) => value.as_str().filter(|value| {
+            value.strip_prefix("file:").is_some_and(|p| Path::new(p).is_absolute())
+                || value.strip_prefix("env:").is_some_and(|p| {
+                    let mut chars = p.chars();
+                    matches!(chars.next(), Some(first) if first == '_' || first.is_ascii_alphabetic())
+                        && chars.all(|ch| ch == '_' || ch.is_ascii_alphanumeric())
+                })
+        }),
+    }
+}
+
+fn status(home: &Path, snapshot: &Snapshot) -> anyhow::Result<Status> {
+    let config = &snapshot.config;
+    let provider = provider(config)?;
+    let tunnel = object(
+        config,
+        if provider == "codex" {
+            "openaiTunnel"
+        } else {
+            "cloudflare"
+        },
+    )?;
+    let id = tunnel
+        .and_then(|t| t.get("tunnelId"))
+        .and_then(Value::as_str)
+        .filter(|id| {
+            if provider == "codex" {
+                validate_tunnel_id(id).is_ok()
+            } else {
+                id.len() == 36
+                    && id.bytes().enumerate().all(|(i, b)| {
+                        if [8, 13, 18, 23].contains(&i) {
+                            b == b'-'
+                        } else {
+                            b.is_ascii_hexdigit()
+                        }
+                    })
+            }
+        })
+        .unwrap_or("");
+    let legacy_api_key = config.get("apiKey").is_some_and(|v| !v.is_null());
+    let keep_key = provider == "codex"
+        && validate_tunnel_id(id).is_ok()
+        && tunnel.and_then(key_reference).is_some();
+    // No secret file is read to produce this structural status. Runtime health is separate.
+    let configured = if provider == "codex" {
+        keep_key && !legacy_api_key
+    } else {
+        tunnel.is_some_and(|t| {
+            !id.is_empty()
+                && t.get("configFile").is_some_and(Value::is_string)
+                && t.get("oauth").is_some_and(Value::is_object)
+        })
+    };
+    Ok(Status {
+        revision: snapshot.revision.clone(),
+        provider,
+        configured,
+        tunnel_id: id.to_owned(),
+        work_dir: config
+            .get("workDir")
+            .and_then(Value::as_str)
+            .unwrap_or_else(|| home.to_str().unwrap_or(""))
+            .to_owned(),
+        multi_project: config
+            .get("multiProject")
+            .and_then(Value::as_bool)
+            .unwrap_or(false),
+        keep_key,
+        legacy_api_key,
+    })
+}
+
+fn new_key(home: &Path, key: &str) -> anyhow::Result<NamedTempFile> {
+    let parent = config_parent(home, true)?
+        .context("missing configuration directory")?
+        .join("openai-tunnel");
+    check_directory(&parent, true, false)?;
+    let parent = parent.join("credentials");
+    check_directory(&parent, true, true)?;
+    let mut file = tempfile::Builder::new()
+        .prefix("dashboard-runtime-")
+        .tempfile_in(&parent)?;
+    file.write_all(key.as_bytes())?;
+    file.write_all(b"\n")?;
+    file.as_file().sync_all()?;
+    Ok(file)
+}
+
+fn save_codex(
+    home: &Path,
+    original: Snapshot,
+    revision: &str,
+    tunnel_id: &str,
+    work_dir: &str,
+    multi: bool,
+    key: Option<String>,
+    replace_legacy: bool,
+) -> anyhow::Result<()> {
+    let key = key.map(Zeroizing::new);
+    ensure!(
+        original.revision == revision,
+        "configuration changed; reload"
+    );
+    ensure!(
+        provider(&original.config)? == "codex",
+        "named Cloudflare requires separate management"
+    );
+    ensure!(
+        validate_tunnel_id(tunnel_id).is_ok(),
+        "invalid tunnel identifier"
+    );
+    ensure!(
+        Path::new(work_dir).is_absolute(),
+        "choose an absolute project directory"
+    );
+    let directory = fs::canonicalize(work_dir).context("invalid project directory")?;
+    ensure!(directory.is_dir(), "invalid project directory");
+    let directory = directory.to_str().context("non-UTF-8 project directory")?;
+    let old_tunnel = object(&original.config, "openaiTunnel")?;
+    let old_id = old_tunnel
+        .and_then(|t| t.get("tunnelId"))
+        .and_then(Value::as_str);
+    let existing_ref = old_tunnel.and_then(key_reference);
+    if old_id != Some(tunnel_id) {
+        ensure!(key.is_some(), "a new tunnel requires a new runtime key");
+    }
+    if let Some(key) = &key {
+        ensure!(
+            validate_runtime_api_key(key.trim()).is_ok(),
+            "invalid runtime key"
+        );
+    } else {
+        ensure!(existing_ref.is_some(), "no existing runtime key reference");
+    }
+    let had_legacy = original.config.get("apiKey").is_some_and(|v| !v.is_null());
+    ensure!(
+        !had_legacy || replace_legacy,
+        "explicit confirmation required to remove legacy API key"
+    );
+    if let Some(value) = original
+        .config
+        .get("conversationAuthToken")
+        .filter(|v| !v.is_null())
+    {
+        let token = value
+            .as_str()
+            .context("invalid conversation authorization")?;
+        ensure!(
+            crate::conversation_auth::validate_conversation_auth_token(token).is_ok(),
+            "invalid conversation authorization"
+        );
+    }
+    let mut next = original.config.clone();
+    let mut tunnel = old_tunnel.cloned().unwrap_or_default();
+    let staged_key = if let Some(key) = &key {
+        Some(new_key(home, key.trim())?)
+    } else {
+        None
+    };
+    let reference = match &staged_key {
+        Some(file) => format!("file:{}", file.path().to_str().context("invalid key path")?),
+        None => existing_ref.context("missing key reference")?.to_owned(),
+    };
+    if old_id != Some(tunnel_id) {
+        tunnel.remove("organizationId");
+    }
+    tunnel.insert("tunnelId".into(), Value::String(tunnel_id.into()));
+    if staged_key.is_some() || old_tunnel.is_none() {
+        tunnel.insert("apiKeyRef".into(), Value::String(reference));
+    }
+    next.insert("openaiTunnel".into(), Value::Object(tunnel));
+    next.insert("transport".into(), Value::String("codex".into()));
+    next.insert("workDir".into(), Value::String(directory.into()));
+    next.insert("multiProject".into(), Value::Bool(multi));
+    if had_legacy {
+        next.remove("apiKey");
+    }
+    if next == original.config {
+        return Ok(());
+    }
+    let parent = config_parent(home, true)?.context("missing configuration directory")?;
+    let path = parent.join("control.config.json");
+    let mut config = NamedTempFile::new_in(&parent)?;
+    let mut bytes = Zeroizing::new(serde_json::to_vec_pretty(&next)?);
+    bytes.push(b'\n');
+    ensure!(
+        bytes.len() as u64 <= CONFIG_LIMIT,
+        "configuration too large"
+    );
+    config.write_all(&bytes)?;
+    config.as_file().sync_all()?;
+    // Qt holds its established configuration lock during the request. Recheck
+    // the file identity and bytes as well, so a stale GUI never overwrites them.
+    ensure!(
+        snapshot(home)?.revision == original.revision,
+        "configuration changed; reload"
+    );
+    if let Some(key) = staged_key {
+        // Keep the new independent key before publishing its reference. Never
+        // overwrite or delete an existing key, including on uncertain commit.
+        let key_parent = key
+            .path()
+            .parent()
+            .context("missing key parent")?
+            .to_owned();
+        let (_file, _path) = key
+            .keep()
+            .map_err(|_| anyhow::anyhow!("could not retain runtime key"))?;
+        fs::File::open(key_parent)?.sync_all()?;
+    }
+    ensure!(
+        snapshot(home)?.revision == original.revision,
+        "configuration changed; reload"
+    );
+    if original.exists {
+        config
+            .persist(&path)
+            .map_err(|_| anyhow::anyhow!("could not replace configuration"))?;
+    } else {
+        config
+            .persist_noclobber(&path)
+            .map_err(|_| anyhow::anyhow!("configuration appeared; reload"))?;
+    }
+    fs::File::open(parent)?.sync_all()?;
+    Ok(())
+}
+
+fn handle(home: &Path, request: Request) -> anyhow::Result<Status> {
+    let original = snapshot(home)?;
+    match request {
+        Request::Status => status(home, &original),
+        Request::SaveCodex {
+            revision,
+            tunnel_id,
+            work_dir,
+            multi_project,
+            key,
+            replace_legacy_api_key,
+        } => {
+            save_codex(
+                home,
+                original,
+                &revision,
+                &tunnel_id,
+                &work_dir,
+                multi_project,
+                key,
+                replace_legacy_api_key,
+            )?;
+            status(home, &snapshot(home)?)
+        }
+    }
+}
+
+/// Fixed service configuration only; input is an inherited private pipe,
+/// output is a redacted status or a generic failure. Never launch a service.
+pub fn run() -> anyhow::Result<()> {
+    let mut bytes = Zeroizing::new(Vec::new());
+    io::stdin()
+        .lock()
+        .take(REQUEST_LIMIT + 1)
+        .read_to_end(&mut bytes)?;
+    ensure!(bytes.len() as u64 <= REQUEST_LIMIT, "request too large");
+    let request = serde_json::from_slice::<Request>(&bytes)
+        .map_err(|_| anyhow::anyhow!("invalid request"))?;
+    let home = crate::util::home_dir().context("missing home directory")?;
+    let status = handle(&home, request)?;
+    serde_json::to_writer(io::stdout().lock(), &status)?;
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+    use std::os::unix::fs::{PermissionsExt, symlink};
+
+    const TUNNEL: &str = "tunnel_0123456789abcdef0123456789abcdef";
+    const OTHER: &str = "tunnel_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+    const KEY: &str = "sk-synthetic-runtime_123";
+
+    fn apply(
+        home: &Path,
+        revision: String,
+        id: &str,
+        key: Option<&str>,
+        replace: bool,
+    ) -> anyhow::Result<Status> {
+        handle(
+            home,
+            Request::SaveCodex {
+                revision,
+                tunnel_id: id.into(),
+                work_dir: home.to_str().unwrap().into(),
+                multi_project: true,
+                key: key.map(str::to_owned),
+                replace_legacy_api_key: replace,
+            },
+        )
+    }
+
+    #[test]
+    fn status_is_read_only_and_save_retains_private_independent_key() {
+        let tmp = tempfile::tempdir().unwrap();
+        let home = tmp.path();
+        let start = handle(home, Request::Status).unwrap();
+        assert_eq!(start.revision, "missing");
+        assert!(!home.join(".config").exists());
+        let saved = apply(home, start.revision, TUNNEL, Some(KEY), false).unwrap();
+        let bytes = serde_json::to_vec(&saved).unwrap();
+        assert!(saved.configured && saved.keep_key);
+        assert!(!String::from_utf8(bytes).unwrap().contains(KEY));
+        let cfg = snapshot(home).unwrap();
+        let reference = cfg.config["openaiTunnel"]["apiKeyRef"].as_str().unwrap();
+        let file = Path::new(reference.strip_prefix("file:").unwrap());
+        assert_eq!(fs::read_to_string(file).unwrap().trim(), KEY);
+        assert_eq!(file.metadata().unwrap().permissions().mode() & 0o777, 0o600);
+        assert_eq!(
+            file.parent()
+                .unwrap()
+                .metadata()
+                .unwrap()
+                .permissions()
+                .mode()
+                & 0o777,
+            0o700
+        );
+        let rerun = apply(home, cfg.revision.clone(), TUNNEL, None, false).unwrap();
+        assert_eq!(rerun.revision, cfg.revision);
+        assert!(apply(home, "missing".into(), OTHER, Some(KEY), false).is_err());
+        assert!(apply(home, cfg.revision, OTHER, None, false).is_err());
+        assert_eq!(fs::read_dir(file.parent().unwrap()).unwrap().count(), 1);
+    }
+
+    #[test]
+    fn explicit_replacement_preserves_other_settings_and_never_overwrites_old_key() {
+        let tmp = tempfile::tempdir().unwrap();
+        let home = tmp.path();
+        let parent = config_parent(home, true).unwrap().unwrap();
+        let path = parent.join("control.config.json");
+        let token = "1".repeat(64);
+        let data = json!({"apiKey":"synthetic-legacy", "conversationAuthToken":token,
+            "browser":{"enabled":false},"future":{"value":7}});
+        fs::write(&path, data.to_string()).unwrap();
+        let start = snapshot(home).unwrap();
+        assert!(apply(home, start.revision.clone(), TUNNEL, Some(KEY), false).is_err());
+        let saved = apply(home, start.revision, TUNNEL, Some(KEY), true).unwrap();
+        let old = snapshot(home).unwrap();
+        let old_ref = old.config["openaiTunnel"]["apiKeyRef"]
+            .as_str()
+            .unwrap()
+            .to_owned();
+        let changed = apply(home, saved.revision, OTHER, Some("sk-synthetic-new"), false).unwrap();
+        assert!(changed.configured);
+        let new = snapshot(home).unwrap();
+        assert_eq!(new.config["future"], json!({"value":7}));
+        assert_eq!(new.config["browser"], data["browser"]);
+        assert_eq!(
+            new.config["conversationAuthToken"],
+            data["conversationAuthToken"]
+        );
+        assert!(!new.config.contains_key("apiKey"));
+        assert_ne!(
+            new.config["openaiTunnel"]["apiKeyRef"].as_str().unwrap(),
+            old_ref
+        );
+        assert_eq!(
+            fs::read_to_string(old_ref.strip_prefix("file:").unwrap())
+                .unwrap()
+                .trim(),
+            KEY
+        );
+        assert!(!serde_json::to_string(&changed).unwrap().contains(&token));
+    }
+
+    #[test]
+    fn stale_symlink_or_other_provider_is_never_modified() {
+        let tmp = tempfile::tempdir().unwrap();
+        let home = tmp.path();
+        let parent = config_parent(home, true).unwrap().unwrap();
+        let path = parent.join("control.config.json");
+        let target = home.join("sentinel");
+        fs::write(&target, "{}").unwrap();
+        symlink(&target, &path).unwrap();
+        assert!(handle(home, Request::Status).is_err());
+        assert!(apply(home, "missing".into(), TUNNEL, Some(KEY), false).is_err());
+        assert_eq!(fs::read_to_string(&target).unwrap(), "{}");
+        fs::remove_file(&path).unwrap();
+        fs::write(&path, r#"{"transport":"cloudflare","cloudflare":{"tunnelId":"12345678-1234-1234-1234-123456789abc","configFile":"/sentinel","oauth":{}}}"#).unwrap();
+        let first = snapshot(home).unwrap();
+        assert_eq!(status(home, &first).unwrap().provider, "cloudflare");
+        assert!(apply(home, first.revision.clone(), TUNNEL, Some(KEY), false).is_err());
+        assert_eq!(snapshot(home).unwrap().revision, first.revision);
+        assert!(!parent.join("openai-tunnel").exists());
+        assert!(
+            serde_json::from_str::<Request>(r#"{"action":"status","extra":"secret"}"#).is_err()
+        );
+    }
+}

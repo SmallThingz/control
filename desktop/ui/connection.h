@@ -1,0 +1,251 @@
+// Included after dashboard helpers. The child inherits a private pipe, never
+// a secret-bearing argument or an output/log file.
+class Connection : public QWidget {
+    QLabel *state = new QLabel("Checking configuration…");
+    QLabel *message = new QLabel;
+    QWidget *codex = new QWidget;
+    QWidget *cloudflare = new QWidget;
+    QLineEdit *tunnel = new QLineEdit;
+    QLineEdit *directory = new QLineEdit;
+    QLineEdit *key = new QLineEdit;
+    QCheckBox *multi = new QCheckBox("Allow several projects within this access root");
+    QCheckBox *replaceLegacy = new QCheckBox("Remove the incompatible legacy API key");
+    QPushButton *save = new QPushButton("Save connection");
+    QPushButton *reload = new QPushButton("Reload");
+    QProcess child;
+    QTimer deadline;
+    QByteArray pending;
+    std::unique_ptr<QLockFile> lock;
+    QString revision, oldId;
+    bool keeping = false, legacy = false, saving = false, timedOut = false, valid = false;
+
+    static QLabel *plain(const QString &text = {}) {
+        auto label = new QLabel(text);
+        label->setTextFormat(Qt::PlainText);
+        label->setWordWrap(true);
+        return label;
+    }
+    QPushButton *portal(const QString &title, const QUrl &url) {
+        auto button = new QPushButton(QIcon::fromTheme("internet-web-browser"), title);
+        connect(button, &QPushButton::clicked, this, [this, url] {
+            if (!QDesktopServices::openUrl(url))
+                message->setText("Could not open the browser.");
+        });
+        return button;
+    }
+    void controls() {
+        const bool busy = child.state() != QProcess::NotRunning || !pending.isEmpty();
+        reload->setEnabled(!busy);
+        codex->setEnabled(valid && !busy);
+        save->setEnabled(valid && !busy && !tunnel->text().trimmed().isEmpty()
+            && !directory->text().trimmed().isEmpty()
+            && (!key->text().isEmpty() || (keeping && tunnel->text().trimmed() == oldId))
+            && (!legacy || replaceLegacy->isChecked()));
+    }
+    void clearPending() {
+        pending.fill('\0');
+        pending.clear();
+    }
+    void request(QJsonObject data, bool mutation) {
+        if (child.state() != QProcess::NotRunning || !pending.isEmpty()) return;
+        saving = mutation;
+        timedOut = false;
+        pending = QJsonDocument(data).toJson(QJsonDocument::Compact);
+        child.setStandardErrorFile(QProcess::nullDevice());
+        child.start(QCoreApplication::applicationFilePath(), {"dashboard-connection"});
+        deadline.start(15000);
+        controls();
+    }
+    void failure() {
+        deadline.stop();
+        clearPending();
+        lock.reset();
+        key->clear();
+        valid = false;
+        revision.clear();
+        state->setText("Configuration unavailable");
+        message->setText(saving
+            ? "Save could not be confirmed. Reload before making another change."
+            : "Could not read the local connection configuration. Reload after checking permissions.");
+        controls();
+    }
+    void result(int code, QProcess::ExitStatus exit) {
+        deadline.stop();
+        clearPending();
+        lock.reset();
+        if (timedOut || code || exit != QProcess::NormalExit) { failure(); return; }
+        const auto bytes = child.readAllStandardOutput();
+        if (bytes.size() > 65536) { failure(); return; }
+        QJsonParseError parse;
+        const auto doc = QJsonDocument::fromJson(bytes, &parse);
+        if (parse.error != QJsonParseError::NoError || !doc.isObject()) { failure(); return; }
+        const auto row = doc.object();
+        revision = row["revision"].toString();
+        const auto provider = row["provider"].toString();
+        if (revision.isEmpty() || (provider != "codex" && provider != "cloudflare")
+            || !row["configured"].isBool() || !row["keep_key"].isBool()
+            || !row["legacy_api_key"].isBool() || !row["multi_project"].isBool()
+            || !row["tunnel_id"].isString() || !row["work_dir"].isString()) { failure(); return; }
+        valid = true;
+        keeping = row["keep_key"].toBool();
+        oldId = row["tunnel_id"].toString();
+        const bool isCodex = provider == "codex";
+        codex->setVisible(isCodex);
+        cloudflare->setVisible(!isCodex);
+        state->setText((isCodex ? QString("ChatGPT secure tunnel") : QString("Cloudflare named tunnel"))
+            + (row["configured"].toBool() ? " — local configuration present" : " — setup required"));
+        tunnel->setText(oldId);
+        directory->setText(row["work_dir"].toString());
+        multi->setChecked(row["multi_project"].toBool());
+        legacy = row["legacy_api_key"].toBool();
+        replaceLegacy->setVisible(legacy);
+        replaceLegacy->setChecked(false);
+        key->clear();
+        key->setPlaceholderText(keeping ? "Leave empty to keep the current reference" : "Runtime API key");
+        if (!isCodex) {
+            cloudflare->setToolTip(oldId.isEmpty() ? "Named tunnel identifier unavailable" : oldId);
+        }
+        message->setText(saving
+            ? "Saved locally. Start or restart the service explicitly to connect. Credentials are not verified by this page."
+            : "Local configuration only. The service status is shown separately.");
+        controls();
+    }
+    void refresh() {
+        valid = false;
+        revision.clear();
+        key->clear();
+        message->setText("Reading local configuration…");
+        request({{"action", "status"}}, false);
+    }
+    void apply() {
+        if (!valid || !save->isEnabled()) return;
+        const auto id = tunnel->text().trimmed();
+        const auto path = directory->text();
+        if (QMessageBox::question(this, "Save Control connection",
+            "Use the selected directory as Control's access root and save these connection settings? "
+            "No service will be started or restarted.", QMessageBox::Yes | QMessageBox::Cancel,
+            QMessageBox::Cancel) != QMessageBox::Yes) return;
+        for (const auto &path : {QDir::homePath(), QDir::homePath() + "/.config", QDir(root).absolutePath()}) {
+            const QFileInfo info(path);
+            if (info.isSymLink() || (info.exists() && !info.isDir())) {
+                message->setText("Configuration directory is not a regular directory."); return;
+            }
+        }
+        if (!QDir().mkpath(root)) { message->setText("Could not create the configuration directory."); return; }
+        auto held = std::make_unique<QLockFile>(root + "control.config.json.lock");
+        if (!held->tryLock(100)) { message->setText("Settings are busy. Reload and try again."); return; }
+        lock = std::move(held);
+        QJsonObject data{
+            {"action", "save_codex"}, {"revision", revision}, {"tunnel_id", id},
+            {"work_dir", path}, {"multi_project", multi->isChecked()},
+            {"key", key->text().isEmpty() ? QJsonValue(QJsonValue::Null) : QJsonValue(key->text())},
+            {"replace_legacy_api_key", legacy && replaceLegacy->isChecked()}
+        };
+        key->clear();
+        request(data, true);
+    }
+
+protected:
+    void hideEvent(QHideEvent *event) override {
+        QWidget::hideEvent(event);
+        if (!saving || child.state() == QProcess::NotRunning) key->clear();
+    }
+public:
+    explicit Connection(QWidget *parent = nullptr) : QWidget(parent) {
+        auto outer = new QVBoxLayout(this);
+        outer->setContentsMargins(0, 0, 0, 0);
+        auto statusRow = new QHBoxLayout;
+        state->setTextFormat(Qt::PlainText);
+        state->setWordWrap(true);
+        statusRow->addWidget(state, 1);
+        statusRow->addWidget(reload);
+        outer->addLayout(statusRow);
+        outer->addWidget(plain("Manage the service connection from the desktop. Sign in to the provider in your normal browser; Control does not capture the account password."));
+        auto scroll = new QScrollArea;
+        scroll->setWidgetResizable(true);
+        scroll->setFrameShape(QFrame::NoFrame);
+        auto content = new QWidget;
+        auto body = new QVBoxLayout(content);
+        body->setContentsMargins(0, 0, 0, 0);
+        auto form = new QFormLayout(codex);
+        form->setContentsMargins(0, 8, 0, 0);
+        form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
+        form->addRow(plain("1. Create or select a secure tunnel in your OpenAI organization and use a separate runtime key with Tunnels Read + Use."));
+        auto links = new QHBoxLayout;
+        links->addWidget(portal("Tunnels", QUrl("https://platform.openai.com/settings/organization/tunnels")));
+        links->addWidget(portal("API keys", QUrl("https://platform.openai.com/settings/organization/api-keys")));
+        links->addStretch();
+        form->addRow(links);
+        tunnel->setMaxLength(128);
+        form->addRow("Tunnel identifier", tunnel);
+        key->setEchoMode(QLineEdit::Password);
+        key->setMaxLength(65536);
+        key->setInputMethodHints(Qt::ImhHiddenText | Qt::ImhNoPredictiveText | Qt::ImhSensitiveData);
+        form->addRow("Runtime key", key);
+        auto folder = new QHBoxLayout;
+        directory->setReadOnly(true);
+        folder->addWidget(directory, 1);
+        auto choose = new QPushButton(QIcon::fromTheme("folder-open"), "Choose…");
+        folder->addWidget(choose);
+        form->addRow("Access root", folder);
+        form->addRow(multi);
+        form->addRow(replaceLegacy);
+        auto actions = new QHBoxLayout;
+        save->setObjectName("primary");
+        actions->addWidget(save);
+        actions->addStretch();
+        actions->addWidget(portal("ChatGPT connectors", QUrl("https://chatgpt.com/plugins")));
+        form->addRow(actions);
+        form->addRow(plain("2. After saving, start the service. Complete connector selection in ChatGPT. This page does not claim your tunnel or account is connected."));
+        body->addWidget(codex);
+        auto cf = new QVBoxLayout(cloudflare);
+        cf->setContentsMargins(0, 8, 0, 0);
+        cf->addWidget(plain("The native service supports an existing named Cloudflare tunnel. Account setup and Quick tunnels are not yet available from this desktop page. Existing configuration is not changed here."));
+        auto cfActions = new QHBoxLayout;
+        cfActions->addWidget(portal("Cloudflare dashboard", QUrl("https://dash.cloudflare.com/")));
+        cfActions->addStretch();
+        cf->addLayout(cfActions);
+        body->addWidget(cloudflare);
+        body->addStretch();
+        scroll->setWidget(content);
+        outer->addWidget(scroll, 1);
+        message->setTextFormat(Qt::PlainText);
+        message->setWordWrap(true);
+        outer->addWidget(message);
+        cloudflare->hide();
+        replaceLegacy->hide();
+        connect(choose, &QPushButton::clicked, this, [this] {
+            const auto chosen = QFileDialog::getExistingDirectory(this, "Choose the Control access root", directory->text());
+            if (!chosen.isEmpty()) { directory->setText(chosen); controls(); }
+        });
+        connect(tunnel, &QLineEdit::textChanged, this, [this] { controls(); });
+        connect(key, &QLineEdit::textChanged, this, [this] { controls(); });
+        connect(replaceLegacy, &QCheckBox::toggled, this, [this] { controls(); });
+        connect(save, &QPushButton::clicked, this, &Connection::apply);
+        connect(reload, &QPushButton::clicked, this, &Connection::refresh);
+        connect(&child, &QProcess::started, this, [this] {
+            const auto n = child.write(pending);
+            const auto size = pending.size();
+            clearPending();
+            child.closeWriteChannel();
+            if (n != size) { timedOut = true; child.kill(); }
+            controls();
+        });
+        connect(&child, &QProcess::finished, this, &Connection::result);
+        connect(&child, &QProcess::errorOccurred, this, [this](QProcess::ProcessError e) {
+            if (e == QProcess::FailedToStart) failure();
+        });
+        deadline.setSingleShot(true);
+        connect(&deadline, &QTimer::timeout, this, [this] { timedOut = true; child.kill(); });
+        refresh();
+    }
+    ~Connection() override {
+        // Release the lock only after the child has stopped. A terminated save
+        // may have committed; the next page always reloads from disk.
+        if (child.state() != QProcess::NotRunning) {
+            child.kill();
+            child.waitForFinished();
+        }
+        clearPending();
+    }
+};

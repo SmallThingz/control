@@ -1,5 +1,6 @@
 #include <QtWidgets>
 #include <QSvgRenderer>
+#include <memory>
 
 static const QString root = QDir::homePath() + "/.config/control/";
 static const QString prefs = root + "integrations.json";
@@ -56,6 +57,7 @@ protected:
 #include "settings.h"
 #include "theme.h"
 #include "service.h"
+#include "connection.h"
 
 class Control : public QWidget {
     QLabel *mark = new QLabel;
@@ -233,13 +235,16 @@ public:
             views->addWidget(widget);
             return box;
         };
+        auto connection = page("Connection", "network-connect");
+        connection->addWidget(new Connection, 1);
+        const int commandsIndex = menu->count();
         auto log = page("Commands", "document-open-recent");
         search->setPlaceholderText("Search recent commands");
         search->setClearButtonEnabled(true);
         search->addAction(QIcon::fromTheme("edit-find"), QLineEdit::LeadingPosition);
         auto find = new QShortcut(QKeySequence::Find, this);
-        connect(find, &QShortcut::activated, this, [this, menu] {
-            menu->setCurrentRow(0);
+        connect(find, &QShortcut::activated, this, [this, menu, commandsIndex] {
+            menu->setCurrentRow(commandsIndex);
             search->setFocus();
             search->selectAll();
         });

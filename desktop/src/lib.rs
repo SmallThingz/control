@@ -25,6 +25,8 @@ pub mod cua;
 #[cfg(not(target_os = "linux"))]
 #[path = "cua_unsupported.rs"]
 pub mod cua;
+#[cfg(unix)]
+pub mod dashboard_connection;
 pub mod environment;
 pub mod exec_sessions;
 pub mod ignore_rules;
