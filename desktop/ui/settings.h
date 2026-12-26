@@ -1,4 +1,30 @@
 // Included after the shared dashboard widgets and private-file helpers.
+#include <fcntl.h>
+#include <sys/file.h>
+#include <sys/stat.h>
+#include <unistd.h>
+
+// Same file and lock order as the Rust dashboard/CLI. Old/nonparticipating
+// writers are not forced to honor this advisory lock.
+class SettingsMutation {
+    int fd = -1;
+public:
+    explicit SettingsMutation(const QString &path) {
+        const auto name = QFile::encodeName(path + ".mutation-lock");
+        fd = ::open(name.constData(), O_RDWR | O_CREAT | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC, 0600);
+        if (fd < 0) return;
+        struct stat st{};
+        if (::fstat(fd, &st) || !S_ISREG(st.st_mode) || st.st_uid != ::geteuid()
+            || (st.st_mode & 0077) || ::flock(fd, LOCK_EX | LOCK_NB)) {
+            ::close(fd);
+            fd = -1;
+        }
+    }
+    SettingsMutation(const SettingsMutation &) = delete;
+    SettingsMutation &operator=(const SettingsMutation &) = delete;
+    ~SettingsMutation() { if (fd >= 0) ::close(fd); }
+    bool acquired() const { return fd >= 0; }
+};
 class Settings : public QWidget {
     const QString config = root + "control.config.json";
     QSettings choices{root + "dashboard.ini", QSettings::IniFormat};
@@ -91,6 +117,8 @@ class Settings : public QWidget {
     void saveBrowser() {
         QLockFile lock(config + ".lock");
         if (!lock.tryLock(100)) return message->setText("Settings are busy. Try again.");
+        SettingsMutation mutation(config);
+        if (!mutation.acquired()) return message->setText("Settings are busy. Try again.");
         QFile file(config);
         if (!file.open(QFile::ReadOnly) || QFileInfo(file).isSymLink())
             return message->setText("Cannot open the configuration.");

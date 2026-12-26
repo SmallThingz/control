@@ -184,6 +184,8 @@ where
     let config_path = absolute_path(&environment.current_dir, &args.config);
     refuse_symlinked_config(&config_path)?;
     let mut file_config = read_config(&config_path)?;
+    let read_config_original = file_config.clone();
+    let originally_present = config_path.exists();
     if file_config
         .get("openaiTunnel")
         .is_some_and(|value| !value.is_object())
@@ -244,9 +246,43 @@ where
     wizard.pause("Press Enter after the tunnel has been created")?;
     let tunnel_id = prompt_tunnel_id(&mut wizard, existing_tunnel_id.as_deref())?;
 
-    let key_path = credential_path(&environment.home_dir, &tunnel_id);
+    let default_key_path = credential_path(&environment.home_dir, &tunnel_id);
+    let mut key_path = if existing_tunnel_id.as_deref() == Some(tunnel_id.as_str()) {
+        file_config.get("openaiTunnel").and_then(Value::as_object)
+            .and_then(|tunnel| tunnel.get("apiKeyRef")).and_then(Value::as_str)
+            .and_then(|reference| reference.strip_prefix("file:")).map(PathBuf::from)
+            .filter(|path| path.is_absolute() && path.parent() == default_key_path.parent()
+                && existing_runtime_key_is_valid(path))
+            .unwrap_or(default_key_path)
+    } else { default_key_path };
     print_api_key_step(&mut wizard, &key_path)?;
-    configure_runtime_key(&mut wizard, &key_path)?;
+    let selected_key = configure_runtime_key(&mut wizard, &key_path)?;
+
+    // Only an explicit completed configuration choice reaches this point.
+    // Hold the same lock as the dashboard through the credential/config write.
+    #[cfg(unix)]
+    let _mutation = {
+        let parent = config_path.parent().context("config has no parent")?;
+        fs::create_dir_all(parent)?;
+        crate::config_mutation::ConfigMutation::acquire(&config_path)
+            .context("configuration is busy; run quickstart again")?
+    };
+    refuse_symlinked_config(&config_path)?;
+    if config_path.exists() != originally_present || read_config(&config_path)? != read_config_original {
+        bail!("configuration changed during quickstart; run quickstart again");
+    }
+    if let Some(key) = selected_key {
+        // Keep any old referenced credential until the new config commits.
+        // A failed/uncertain config write may retain the distinct new file;
+        // it can never replace the key referenced by the prior configuration.
+        if fs::symlink_metadata(&key_path).is_ok() {
+            key_path = write_unique_private_key(&key_path, key.as_bytes())?;
+        } else {
+            write_private_key(&key_path, key.as_bytes())?;
+        }
+    } else if !existing_runtime_key_is_valid(&key_path) {
+        bail!("stored runtime key changed during quickstart");
+    }
 
     merge_tunnel_config(
         &mut file_config,
@@ -442,7 +478,7 @@ where
 fn configure_runtime_key<R, W, F>(
     wizard: &mut Wizard<'_, R, W, F>,
     key_path: &Path,
-) -> anyhow::Result<()>
+) -> anyhow::Result<Option<Zeroizing<String>>>
 where
     R: BufRead,
     W: Write,
@@ -466,14 +502,13 @@ where
         let raw = wizard.secret(label)?;
         let key = Zeroizing::new(raw.trim().to_string());
         if key.is_empty() && can_keep {
-            return Ok(());
+            return Ok(None);
         }
         if let Err(error) = validate_runtime_api_key(&key) {
             writeln!(wizard.output, "{error}")?;
             continue;
         }
-        write_private_key(key_path, key.as_bytes())?;
-        return Ok(());
+        return Ok(Some(key));
     }
 }
 
@@ -521,8 +556,8 @@ where
     )?;
     writeln!(
         wizard.output,
-        "   The key will be stored outside the project at {}; the JSON config stores only a file reference. On Unix, the wizard restricts the credential file to the current user.",
-        key_path.display()
+        "   The key will be stored outside the project under {}; the JSON config stores only a file reference. On Unix, the wizard restricts the credential file to the current user.",
+        key_path.parent().unwrap_or(key_path).display()
     )?;
     Ok(())
 }
@@ -726,10 +761,34 @@ fn write_private_key(path: &Path, key: &[u8]) -> anyhow::Result<()> {
     temp.write_all(key)?;
     temp.write_all(b"\n")?;
     temp.as_file().sync_all()?;
-    persist_replacing(temp, path)
-        .with_context(|| format!("replace runtime-key file {}", path.display()))?;
+    temp.persist_noclobber(path)
+        .map_err(|error| error.error)
+        .with_context(|| format!("create runtime-key file {}", path.display()))?;
     make_private(path)?;
+    #[cfg(unix)]
+    fs::File::open(parent)?.sync_all()?;
     Ok(())
+}
+
+fn write_unique_private_key(path: &Path, key: &[u8]) -> anyhow::Result<PathBuf> {
+    let parent = path.parent().context("runtime key path has no parent")?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        let metadata = fs::symlink_metadata(parent)?;
+        if !metadata.is_dir() || metadata.uid() != unsafe { libc::geteuid() } || metadata.mode() & 0o077 != 0 {
+            bail!("runtime-key directory must be private");
+        }
+    }
+    let mut temp = tempfile::Builder::new().prefix("runtime-").tempfile_in(parent)?;
+    make_private(temp.path())?;
+    temp.write_all(key)?;
+    temp.write_all(b"\n")?;
+    temp.as_file().sync_all()?;
+    let (_file, path) = temp.keep().map_err(|error| error.error)?;
+    #[cfg(unix)]
+    fs::File::open(parent)?.sync_all()?;
+    Ok(path)
 }
 
 fn existing_runtime_key_is_valid(path: &Path) -> bool {
@@ -740,9 +799,33 @@ fn existing_runtime_key_is_valid(path: &Path) -> bool {
     if metadata.len() == 0 || metadata.len() > 64 * 1024 {
         return false;
     }
-    if make_private(path).is_err() {
-        return false;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        if metadata.uid() != unsafe { libc::geteuid() } || metadata.mode() & 0o077 != 0 {
+            return false;
+        }
     }
+    #[cfg(unix)]
+    let contents = {
+        use std::io::Read;
+        use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
+        let file = match fs::OpenOptions::new().read(true)
+            .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK).open(path) {
+            Ok(file) => file, Err(_) => return false,
+        };
+        let opened = match file.metadata() { Ok(value) => value, Err(_) => return false };
+        if !opened.is_file() || (opened.dev(), opened.ino(), opened.uid(), opened.mode(), opened.len())
+            != (metadata.dev(), metadata.ino(), metadata.uid(), metadata.mode(), metadata.len()) {
+            return false;
+        }
+        let mut contents = Zeroizing::new(String::new());
+        if file.take(64 * 1024 + 1).read_to_string(&mut contents).is_err() || contents.len() > 64 * 1024 {
+            return false;
+        }
+        contents
+    };
+    #[cfg(not(unix))]
     let contents = match fs::read_to_string(path) {
         Ok(contents) => Zeroizing::new(contents),
         Err(_) => return false,
@@ -1133,6 +1216,29 @@ mod tests {
                 0o600
             );
         }
+    }
+
+    #[test]
+    fn replacement_runtime_key_does_not_overwrite_existing_reference() {
+        let root = TempDir::new().unwrap();
+        let project = root.path().join("project");
+        fs::create_dir_all(&project).unwrap();
+        let cfg = project.join("control.config.json");
+        let environment = environment(&root, &project);
+        let old = credential_path(&environment.home_dir, TUNNEL_ID);
+        write_private_key(&old, RUNTIME_KEY.as_bytes()).unwrap();
+        fs::write(&cfg, serde_json::to_vec(&json!({"openaiTunnel":{
+            "tunnelId": TUNNEL_ID,"apiKeyRef":format!("file:{}",old.display())
+        }})).unwrap()).unwrap();
+        let (result, _) = run_test_wizard(args(cfg.clone(), &project), environment,
+            "\n\n\n\n\nn\n", &["sk-synthetic-replacement"]);
+        result.unwrap();
+        let current = read_config(&cfg).unwrap();
+        let reference = current["openaiTunnel"]["apiKeyRef"].as_str().unwrap();
+        assert_ne!(reference, format!("file:{}",old.display()));
+        assert_eq!(fs::read_to_string(&old).unwrap().trim(), RUNTIME_KEY);
+        assert_eq!(fs::read_to_string(reference.strip_prefix("file:").unwrap()).unwrap().trim(),
+            "sk-synthetic-replacement");
     }
 
     #[test]

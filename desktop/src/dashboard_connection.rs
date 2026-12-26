@@ -419,9 +419,8 @@ fn save_codex(
 }
 
 fn handle(home: &Path, request: Request) -> anyhow::Result<Status> {
-    let original = snapshot(home)?;
     match request {
-        Request::Status => status(home, &original),
+        Request::Status => status(home, &snapshot(home)?),
         Request::SaveCodex {
             revision,
             tunnel_id,
@@ -430,6 +429,16 @@ fn handle(home: &Path, request: Request) -> anyhow::Result<Status> {
             key,
             replace_legacy_api_key,
         } => {
+            // Reject a stale selection before even creating the shared lock.
+            ensure!(
+                snapshot(home)?.revision == revision,
+                "configuration changed; reload"
+            );
+            let parent = config_parent(home, true)?.context("missing configuration directory")?;
+            let path = parent.join("control.config.json");
+            let _mutation = crate::config_mutation::ConfigMutation::acquire(&path)
+                .context("configuration is busy")?;
+            let original = snapshot(home)?;
             save_codex(
                 home,
                 original,

@@ -19,6 +19,8 @@ pub mod browser_native;
 pub mod codex_config;
 pub mod codex_mcp;
 pub mod config;
+#[cfg(unix)]
+mod config_mutation;
 pub mod conversation_auth;
 #[cfg(target_os = "linux")]
 pub mod cua;
