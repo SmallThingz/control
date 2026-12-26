@@ -217,7 +217,13 @@ internal class BrowserDownloadTransfer(
                 if (!response.isSuccessful || response.code == 206)
                     throw BrowserDownloadFailure(BrowserDownloadFailure.Reason.HTTP, response.code)
                 val admission = browserPartialAdmission(response)
-                val journalAdmits = admission?.let {
+                // A valid MIME can exceed the bounded partial receipt format.
+                // Decide before even querying the journal or attempting a row;
+                // the exact already-admitted response is still an ordinary save.
+                val resumableMime = admission?.let {
+                    admittedDownloadMime(response, request).takeIf { mime -> mime.length <= 128 }
+                }
+                val journalAdmits = admission?.takeIf { resumableMime != null }?.let {
                     try {
                         journal.admits(it.total)
                     } catch (failure: BrowserPartialStorageUncertain) {
@@ -228,7 +234,7 @@ internal class BrowserDownloadTransfer(
                         false
                     }
                 } ?: false
-                if (admission == null || !journalAdmits) {
+                if (admission == null || resumableMime == null || !journalAdmits) {
                     if (ordinaryTarget == null) result = BrowserPartialResult(BrowserPartialState.RESTART_ONLY, null)
                     else {
                         // The ordinary path consumes the already admitted response.
@@ -238,8 +244,7 @@ internal class BrowserDownloadTransfer(
                         result = BrowserPartialResult(BrowserPartialState.COMPLETE, null)
                     }
                 } else {
-                    val mime = admittedDownloadMime(response, request)
-                    if (mime.length > 128) throw BrowserPartialStorageUncertain()
+                    val mime = resumableMime
                     val job = java.util.UUID.randomUUID().toString()
                     // Once insertion may have happened we cannot infer clean
                     // storage even if provider verification or journal creation fails.

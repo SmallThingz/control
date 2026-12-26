@@ -14,6 +14,10 @@ import android.system.OsConstants
 import android.util.AtomicFile
 import java.io.File
 import java.io.IOException
+import java.nio.file.Files
+import java.nio.file.LinkOption
+import java.nio.file.NoSuchFileException
+import java.nio.file.attribute.BasicFileAttributes
 import java.util.UUID
 import org.json.JSONObject
 
@@ -23,11 +27,30 @@ import org.json.JSONObject
 internal class BrowserPartialReceiptStore(context: Context) : BrowserPartialJournal {
     private val directory = File(context.noBackupFilesDir.canonicalFile, "browser-download-receipts-v1")
 
-    private fun file(job: String): File {
+    // Empty dashboard/receipt lookups must not create persistent storage.
+    // A missing directory is not an uncertain journal; an occupied or
+    // symlinked path is. Only the first validated checkpoint may create it.
+    private fun directoryReady(create: Boolean): Boolean {
+        val attributes = try {
+            Files.readAttributes(directory.toPath(), BasicFileAttributes::class.java, LinkOption.NOFOLLOW_LINKS)
+        } catch (_: NoSuchFileException) {
+            null
+        } catch (_: Exception) {
+            throw BrowserPartialStorageUncertain()
+        }
+        if (attributes == null) {
+            if (!create) return false
+            if (!directory.mkdir()) throw BrowserPartialStorageUncertain()
+        } else if (!attributes.isDirectory) throw BrowserPartialStorageUncertain()
+        if (!directory.isDirectory || directory.canonicalFile != directory.absoluteFile)
+            throw BrowserPartialStorageUncertain()
+        return true
+    }
+
+    private fun file(job: String, createDirectory: Boolean = false): File? {
         if (!runCatching { UUID.fromString(job).toString() == job }.getOrDefault(false))
             throw BrowserPartialStorageUncertain()
-        if ((!directory.isDirectory && !directory.mkdir()) || directory.canonicalFile != directory.absoluteFile)
-            throw BrowserPartialStorageUncertain()
+        if (!directoryReady(createDirectory)) return null
         return File(directory, "$job.json").also {
             if (it.canonicalFile != it.absoluteFile) throw BrowserPartialStorageUncertain()
         }
@@ -47,7 +70,7 @@ internal class BrowserPartialReceiptStore(context: Context) : BrowserPartialJour
     }
 
     private fun read(job: String): BrowserPartialReceipt? {
-        val f = file(job)
+        val f = file(job) ?: return null
         if (!f.exists() && !File(f.path + ".bak").exists()) return null
         return try {
             AtomicFile(f).openRead().use { stream ->
@@ -70,7 +93,7 @@ internal class BrowserPartialReceiptStore(context: Context) : BrowserPartialJour
     // One app-wide owner serializes all mutations, including service
     // recreation. Unknown files/invalid receipts fail closed, not evicted.
     private fun receipts(): List<BrowserPartialReceipt> {
-        file("00000000-0000-0000-0000-000000000000")
+        if (!directoryReady(create = false)) return emptyList()
         val entries = directory.listFiles() ?: throw BrowserPartialStorageUncertain()
         if (entries.size > BROWSER_PARTIAL_COUNT_LIMIT * 3) throw BrowserPartialStorageUncertain()
         val jobs = entries.map { f ->
@@ -105,12 +128,12 @@ internal class BrowserPartialReceiptStore(context: Context) : BrowserPartialJour
                 entries.sumOf { it.total } > BROWSER_PARTIAL_TOTAL_LIMIT - receipt.total)
                 throw BrowserPartialStorageUncertain()
         }
-        val f = AtomicFile(file(receipt.job))
         val text = JSONObject().put("version", 1).put("job", receipt.job).put("mediaId", receipt.mediaId)
             .put("originalHash", receipt.originalHash).put("effectiveHash", receipt.effectiveHash)
             .put("validator", receipt.validator).put("total", receipt.total).put("committed", receipt.committed)
             .put("name", receipt.name).put("mime", receipt.mime).toString().toByteArray(Charsets.UTF_8)
         if (text.size > 4096) throw BrowserPartialStorageUncertain()
+        val f = AtomicFile(file(receipt.job, createDirectory = true) ?: throw BrowserPartialStorageUncertain())
         val output = f.startWrite()
         try {
             output.write(text)
@@ -125,7 +148,7 @@ internal class BrowserPartialReceiptStore(context: Context) : BrowserPartialJour
 
     override fun remove(receipt: BrowserPartialReceipt): Unit = synchronized(lock) {
         if (read(receipt.job) != receipt) throw BrowserPartialStorageUncertain()
-        AtomicFile(file(receipt.job)).delete()
+        AtomicFile(file(receipt.job) ?: throw BrowserPartialStorageUncertain()).delete()
         if (read(receipt.job) != null) throw BrowserPartialStorageUncertain()
     }
 

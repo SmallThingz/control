@@ -270,6 +270,81 @@ class BrowserDownloadResumeTest {
     }
 
 
+    @Test fun validLongMimeConsumesOnlyOrdinaryResponseWithoutAccessingPartialJournal() {
+        // RFC media subtype length remains below 127; the total exceeds the
+        // intentionally smaller 128-character persistent receipt format.
+        val mime = "application/vnd." + "a".repeat(115)
+        assertTrue(mime.length > 128)
+        assertTrue(mime.substringAfter('/').length <= 127)
+        var calls = 0
+        var publication = 0
+        val saved = ByteArrayOutputStream()
+        val engine = transfer { req ->
+            calls++
+            response(req, 200, "fixture", headers = listOf("ETag" to validator, "Content-Type" to mime))
+        }
+        val journal = object : BrowserPartialJournal {
+            override fun admits(total: Long): Boolean = error("nonresumable MIME must not query the journal")
+            override fun contains(receipt: BrowserPartialReceipt): Boolean = error("no receipt")
+            override fun checkpoint(receipt: BrowserPartialReceipt): Unit = error("no receipt")
+            override fun remove(receipt: BrowserPartialReceipt): Unit = error("no receipt")
+        }
+        val noPartial: (String, String, String, Long) -> BrowserOwnedPartial = { _, _, _, _ ->
+            error("nonresumable MIME must not allocate a partial")
+        }
+        val result = engine.startPartial(request, BrowserDownloadCancellation(), noPartial, journal,
+            ordinaryTarget = { exactMime ->
+                assertEquals(mime, exactMime)
+                object : BrowserDownloadDestination {
+                    override fun open(): OutputStream = saved
+                    override fun publish() { publication++ }
+                    override fun discard(): Boolean = error("published bytes must not be discarded")
+                }
+            }, onPartialAdmitted = { error("ordinary transfer must not expose Pause") }) { _, _ -> }
+        assertEquals(BrowserPartialState.COMPLETE, result.state)
+        assertNull(result.receipt)
+        assertEquals(1, calls)
+        assertEquals(1, publication)
+        assertEquals("fixture", saved.toString("UTF-8"))
+        // A separate explicit resumable-only request needs restart, not
+        // storage recovery, and still does not create or touch a receipt.
+        val noOrdinary = engine.startPartial(request, BrowserDownloadCancellation(), noPartial, journal) { _, _ -> }
+        assertEquals(BrowserPartialState.RESTART_ONLY, noOrdinary.state)
+        assertNull(noOrdinary.receipt)
+        assertEquals(2, calls)
+        assertEquals(1, publication)
+    }
+
+    @Test fun boundedMimeAndInvalidHeaderKeepExistingPartialAdmission() {
+        val boundary = "application/vnd." + "a".repeat(112)
+        assertEquals(128, boundary.length)
+        val invalidLong = "application/vnd." + "a".repeat(60) + " " + "a".repeat(60)
+        assertTrue(invalidLong.length > 128)
+        for ((header, expected) in listOf(boundary to boundary, invalidLong to request.mimeType)) {
+            var calls = 0
+            var admitted = 0
+            var chosen: Target? = null
+            val journal = Journal()
+            val engine = transfer { req ->
+                calls++
+                response(req, 200, "fixture", headers = listOf("ETag" to validator, "Content-Type" to header))
+            }
+            val result = engine.startPartial(request, BrowserDownloadCancellation(),
+                { job, _, mime, _ ->
+                    assertEquals(expected, mime)
+                    Target(job).also { chosen = it }
+                }, journal, ordinaryTarget = { error("admitted MIME must retain the partial route") },
+                onPartialAdmitted = { admitted++ }) { _, _ -> }
+            assertEquals(BrowserPartialState.COMPLETE, result.state)
+            assertEquals(1, calls)
+            assertEquals(1, admitted)
+            assertNull(result.receipt)
+            assertNull(journal.receipt)
+            assertTrue(requireNotNull(chosen).published)
+            assertEquals("fixture", requireNotNull(chosen).text())
+        }
+    }
+
     @Test fun uncertainUnrelatedJournalAllowsOnlyIndependentOrdinarySave() {
         var calls = 0
         var publication = 0

@@ -3,6 +3,8 @@ package dev.aicore.app.phone.browser
 import org.robolectric.RuntimeEnvironment
 import java.io.File
 import java.net.URI
+import java.nio.file.Files
+import java.nio.file.LinkOption
 import java.util.UUID
 import org.junit.Assert.*
 import org.junit.Test
@@ -37,5 +39,59 @@ class BrowserDownloadPartialReceiptStoreTest {
         assertTrue(store.contains(advanced))
         reopened.remove(advanced)
         assertTrue(store.all().none { it.job == job })
+    }
+
+    @Test fun emptyReceiptReadsDoNotCreateJournalUntilFirstValidCheckpoint() {
+        val context = RuntimeEnvironment.getApplication()
+        val directory = File(context.noBackupFilesDir, "browser-download-receipts-v1")
+        val store = BrowserPartialReceiptStore(context)
+        val hash = browserDownloadFingerprint(URI("https://fixture.invalid/download"))
+        val receipt = BrowserPartialReceipt(UUID.randomUUID().toString(), 42L, hash, hash, "\"opaque-validator\"", 6, 0,
+            "fixture.bin", "application/octet-stream")
+        fun absent() = assertFalse(Files.exists(directory.toPath(), LinkOption.NOFOLLOW_LINKS))
+        absent()
+        assertTrue(store.all().isEmpty())
+        assertTrue(store.admits(6))
+        assertFalse(store.admits(0))
+        assertFalse(store.contains(receipt))
+        assertThrows(BrowserPartialStorageUncertain::class.java) { store.remove(receipt) }
+        assertThrows(BrowserPartialStorageUncertain::class.java) { store.checkpoint(receipt.advanced(3)) }
+        absent()
+        store.checkpoint(receipt)
+        assertTrue(directory.isDirectory)
+        assertTrue(BrowserPartialReceiptStore(context).contains(receipt))
+        assertEquals(listOf(receipt), store.all())
+        store.remove(receipt)
+        assertTrue(store.all().isEmpty())
+    }
+
+    @Test fun nonDirectoryOrDanglingSymlinkAtJournalPathIsUncertainNotEmpty() {
+        val context = RuntimeEnvironment.getApplication()
+        val directory = File(context.noBackupFilesDir, "browser-download-receipts-v1")
+        val store = BrowserPartialReceiptStore(context)
+        val hash = browserDownloadFingerprint(URI("https://fixture.invalid/download"))
+        val receipt = BrowserPartialReceipt(UUID.randomUUID().toString(), 42L, hash, hash, "\"opaque-validator\"", 6, 0,
+            "fixture.bin", "application/octet-stream")
+        assertFalse(Files.exists(directory.toPath(), LinkOption.NOFOLLOW_LINKS))
+        fun refused() {
+            assertThrows(BrowserPartialStorageUncertain::class.java) { store.all() }
+            assertThrows(BrowserPartialStorageUncertain::class.java) { store.admits(6) }
+            assertThrows(BrowserPartialStorageUncertain::class.java) { store.contains(receipt) }
+            assertThrows(BrowserPartialStorageUncertain::class.java) { store.checkpoint(receipt) }
+        }
+        directory.writeText("synthetic non-directory")
+        refused()
+        assertEquals("synthetic non-directory", directory.readText())
+        assertTrue(directory.delete())
+        val absentTarget = File(context.noBackupFilesDir, "fixture-missing-journal-target")
+        assertFalse(Files.exists(absentTarget.toPath(), LinkOption.NOFOLLOW_LINKS))
+        Files.createSymbolicLink(directory.toPath(), absentTarget.toPath())
+        try {
+            refused()
+            assertTrue(Files.isSymbolicLink(directory.toPath()))
+            assertFalse(Files.exists(absentTarget.toPath(), LinkOption.NOFOLLOW_LINKS))
+        } finally {
+            Files.delete(directory.toPath())
+        }
     }
 }
