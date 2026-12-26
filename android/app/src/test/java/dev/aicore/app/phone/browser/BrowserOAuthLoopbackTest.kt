@@ -30,6 +30,7 @@ class BrowserOAuthLoopbackTest {
         val ticket = grant.intercept(callback(), provider, true, true, "GET", 30)!!
         assertTrue(grant.owns(ticket, 31))
         assertNull(grant.intercept(callback(), provider, true, true, "GET", 31))
+        assertSame(ticket, grant.nextPrompt(ticket, { provider }, true, true, true, 31))
         val request = grant.confirm(ticket, 32)!!
         assertNull(grant.confirm(ticket, 33))
         val bytes = request.takeRequestBytes()!!
@@ -77,15 +78,76 @@ class BrowserOAuthLoopbackTest {
         assertNull(grant.intercept(callback(), provider, true, true, "GET", 180_041))
         assertTrue(grant.arm(authorize(), 50))
         var ticket = grant.intercept(callback(), provider, true, true, "GET", 60)!!
+        assertSame(ticket, grant.nextPrompt(ticket, { provider }, true, true, true, 60))
         grant.discard(ticket)
         assertNull(grant.confirm(ticket, 61))
         assertTrue(grant.arm(authorize(), 70))
         ticket = grant.intercept(callback(), provider, true, true, "GET", 75)!!
+        assertSame(ticket, grant.nextPrompt(ticket, { provider }, true, true, true, 75))
         assertNull(grant.confirm(ticket, 180_071))
         assertTrue(grant.arm(authorize(), 80))
         ticket = grant.intercept(callback(), provider, true, true, "GET", 81)!!
+        assertSame(ticket, grant.nextPrompt(ticket, { provider }, true, true, true, 81))
         grant.observeHttps("$provider/new", 82)
         assertNull(grant.confirm(ticket, 83))
+    }
+
+    @Test fun temporaryWindowFocusLossDefersOnlyOneExplicitPrompt() {
+        val grant = BrowserOAuthLoopback().also { assertTrue(it.arm(authorize(), 10)) }
+        val ticket = grant.intercept(callback(), provider, true, true, "GET", 20)!!
+        assertNull(grant.nextPrompt(ticket, { provider }, true, false, true, 21))
+        assertNull(grant.confirm(ticket, 22))
+        assertTrue(grant.owns(ticket, 23))
+        assertNull(grant.nextPrompt(null, { provider }, true, false, true, 24))
+        assertSame(ticket, grant.nextPrompt(null, { provider }, true, true, true, 25))
+        // Both the queued offer and repeated window focus callbacks may run.
+        // Opening our own popup may briefly make chrome/focus unavailable.
+        assertNull(grant.nextPrompt(ticket, { provider }, true, true, true, 26))
+        assertNull(grant.nextPrompt(null, { provider }, true, false, false, 27))
+        assertTrue(grant.owns(ticket, 28))
+        val delivered = grant.confirm(ticket, 29)!!
+        assertNotNull(delivered.takeRequestBytes())
+        assertNull(grant.confirm(ticket, 30))
+        assertNull(grant.nextPrompt(null, { provider }, true, true, true, 31))
+    }
+
+    @Test fun deferredConsentRetiresOnVisibilityProviderChromeExpiryOrCancellation() {
+        val grant = BrowserOAuthLoopback()
+        fun deferred(start: Long): BrowserOAuthLoopback.Ticket {
+            assertTrue(grant.arm(authorize(), start))
+            val ticket = grant.intercept(callback(), provider, true, true, "GET", start + 1)!!
+            assertNull(grant.nextPrompt(ticket, { provider }, true, false, true, start + 2))
+            return ticket
+        }
+        for ((index, reason) in listOf("hidden", "provider", "modal", "expired", "cancelled", "navigation").withIndex()) {
+            val now = index * 200_000L + 100
+            val ticket = deferred(now)
+            when (reason) {
+                "hidden" -> assertNull(grant.nextPrompt(ticket, { provider }, false, false, true, now + 3))
+                "provider" -> assertNull(grant.nextPrompt(ticket, { "https://else.example.test" }, true, true, true, now + 3))
+                "modal" -> assertNull(grant.nextPrompt(ticket, { provider }, true, true, false, now + 3))
+                "expired" -> assertNull(grant.nextPrompt(ticket, { provider }, true, true, true, now + 180_001))
+                "cancelled" -> grant.cancelPrompt()
+                "navigation" -> grant.observeHttps("$provider/other", now + 3)
+            }
+            assertFalse(reason, grant.owns(ticket, now + 4))
+            assertNull(reason, grant.confirm(ticket, now + 4))
+            assertNull(grant.nextPrompt(null, { provider }, true, true, true, now + 5))
+        }
+    }
+
+    @Test fun staleQueuedOfferCannotClaimOrRetireReplacementTicket() {
+        val grant = BrowserOAuthLoopback().also { assertTrue(it.arm(authorize(), 10)) }
+        val previous = grant.intercept(callback(), provider, true, true, "GET", 20)!!
+        assertNull(grant.nextPrompt(previous, { provider }, true, false, true, 21))
+        assertTrue(grant.arm(authorize(), 30))
+        val replacement = grant.intercept(callback(), provider, true, true, "GET", 31)!!
+        assertNull(grant.nextPrompt(previous, { error("Stale owner must not read its document") }, false, true, false, 32))
+        assertFalse(grant.owns(previous, 33))
+        assertTrue(grant.owns(replacement, 33))
+        assertSame(replacement, grant.nextPrompt(null, { provider }, true, true, true, 34))
+        assertNull(grant.confirm(previous, 35))
+        assertNotNull(grant.confirm(replacement, 36))
     }
 
     @Test fun deliversOnlyToExactLiteralLoopbackWithExpectedHostAndNoExtraHeaders() {
@@ -94,6 +156,7 @@ class BrowserOAuthLoopbackTest {
             val localPort = server.localPort
             val grant = BrowserOAuthLoopback().also { assertTrue(it.arm(authorize(port = localPort), 10)) }
             val ticket = grant.intercept(callback(port = localPort), provider, true, true, "GET", 11)!!
+            assertSame(ticket, grant.nextPrompt(ticket, { provider }, true, true, true, 11))
             val request = grant.confirm(ticket, 12)!!
             val received = FutureTask {
                 server.accept().use { client ->
@@ -127,6 +190,7 @@ class BrowserOAuthLoopbackTest {
                 server.soTimeout = 3000
                 val grant = BrowserOAuthLoopback().also { assertTrue(it.arm(authorize(port = server.localPort), 10)) }
                 val ticket = grant.intercept(callback(port = server.localPort), provider, true, true, "GET", 11)!!
+                assertSame(ticket, grant.nextPrompt(ticket, { provider }, true, true, true, 11))
                 val request = grant.confirm(ticket, 12)!!
                 val connected = CountDownLatch(1)
                 val release = CountDownLatch(1)

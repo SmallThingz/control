@@ -118,6 +118,13 @@ internal class BrowserOAuthLoopback {
     // Not data classes: never stringify authorization query values.
     internal class Ticket internal constructor(val provider: String, val port: Int, val started: Long,
         private var rawTarget: String?) {
+        internal var promptOffered = false
+            private set
+        internal fun claimPrompt(): Boolean {
+            if (promptOffered) return false
+            promptOffered = true
+            return true
+        }
         internal fun retire() { rawTarget = null }
         internal fun take(): BrowserOAuthCallback? {
             val target = rawTarget ?: return null
@@ -186,8 +193,25 @@ internal class BrowserOAuthLoopback {
         return true
     }
 
-    fun confirm(ticket: Ticket, now: Long): BrowserOAuthCallback? {
+    /** Yield one prompt only while its exact validated provider document still owns the
+     * foreground browser. Native window focus can return after an Android provider UI
+     * closes; retain the bounded in-memory ticket, but never dispatch without consent. */
+    fun nextPrompt(expected: Ticket?, providerOrigin: () -> String?, ownerVisible: Boolean,
+        focused: Boolean, chromeAvailable: Boolean, now: Long): Ticket? {
+        val ticket = pending ?: return null
+        if (expected != null && expected !== ticket) return null
         if (!owns(ticket, now)) return null
+        if (!ownerVisible || providerOrigin() != ticket.provider) { discard(ticket); return null }
+        // Our own displayed popup changes focus/chrome availability. It may
+        // complete its action or retire, but cannot be offered a second time.
+        if (ticket.promptOffered) return null
+        if (!chromeAvailable) { discard(ticket); return null }
+        if (!focused || !ticket.claimPrompt()) return null
+        return ticket
+    }
+
+    fun confirm(ticket: Ticket, now: Long): BrowserOAuthCallback? {
+        if (!owns(ticket, now) || !ticket.promptOffered) return null
         pending = null
         return ticket.take()
     }

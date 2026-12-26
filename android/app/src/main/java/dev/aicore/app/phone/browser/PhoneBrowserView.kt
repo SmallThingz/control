@@ -1357,6 +1357,7 @@ internal class PhoneBrowserView(
             resolveFileSelectionWhenVisible()
             restoreRetainedPreview()
             drainDownloadPickerFeedback()
+            page?.let { resolveOAuthReturn(activeTab, it) }
         }
     }
 
@@ -3601,46 +3602,47 @@ internal class PhoneBrowserView(
     }
 
     private fun offerOAuthReturn(tab: Tab, view: WebView, ticket: BrowserOAuthLoopback.Ticket) {
-        fun current() = tab.oauthLoopback.owns(ticket, SystemClock.uptimeMillis()) &&
-            canOfferExternalLink(tab, view) &&
-            BrowserAddress.httpsOrigin(tab.pageAddress.orEmpty()) == ticket.provider &&
-            BrowserAddress.httpsOrigin(view.url.orEmpty()) == ticket.provider
-        post {
-            if (!current() || !hasWindowFocus() || chromeModalShowing) {
-                tab.oauthLoopback.discard(ticket)
-                return@post
-            }
-            val title = context.getString(R.string.browser_oauth_return_title)
-            val model = BrowserMenuModel(ReverbBrowserChromeMenuKind.EXTERNAL_LINK, title).apply {
-                heading = title
-                detail = ticket.provider + "\nlocalhost:" + ticket.port
-            }
-            model.row(context.getString(R.string.browser_oauth_return_action)) {
-                if (current() && hasWindowFocus()) {
-                    val callback = tab.oauthLoopback.confirm(ticket, SystemClock.uptimeMillis())
-                    if (callback != null) {
-                        val operation = tab.loadingOperation
-                        tab.cancelOAuthDelivery()
-                        val delivery = BrowserOAuthLoopbackWorker.submit(callback) { owner, sent ->
-                            post {
-                                if (tab.oauthDelivery === owner) {
-                                    tab.oauthDelivery = null
-                                    if (tab === activeTab && tab.page === view && tab.loadingOperation == operation &&
-                                        canPresentPage()) showFeedback(context.getString(if (sent)
-                                        R.string.browser_oauth_return_sent else R.string.browser_oauth_return_failed), tab)
-                                }
-                            }
-                        }
-                        tab.oauthDelivery = delivery
-                        if (delivery == null) showFeedback(context.getString(R.string.browser_oauth_return_failed), tab)
-                    }
-                }
-            }
-            model.row(context.getString(android.R.string.cancel)) { tab.oauthLoopback.discard(ticket) }
-            showPanel(menu, model, ::current, onRetired = { tab.oauthLoopback.discard(ticket) })
-        }
+        post { resolveOAuthReturn(tab, view, ticket) }
         // Only the ticket (not the tab) is captured; expiry also releases its query.
         postDelayed({ ticket.retire() }, ticket.remaining(SystemClock.uptimeMillis()))
+    }
+
+    private fun resolveOAuthReturn(tab: Tab, view: WebView, expected: BrowserOAuthLoopback.Ticket? = null) {
+        fun providerOrigin() = BrowserAddress.httpsOrigin(view.url.orEmpty())?.takeIf {
+            it == BrowserAddress.httpsOrigin(tab.pageAddress.orEmpty())
+        }
+        val ticket = tab.oauthLoopback.nextPrompt(expected, ::providerOrigin, canOfferExternalLink(tab, view),
+            hasWindowFocus(), !chromeModalShowing, SystemClock.uptimeMillis()) ?: return
+        fun current() = tab.oauthLoopback.owns(ticket, SystemClock.uptimeMillis()) &&
+            canOfferExternalLink(tab, view) && providerOrigin() == ticket.provider
+        val title = context.getString(R.string.browser_oauth_return_title)
+        val model = BrowserMenuModel(ReverbBrowserChromeMenuKind.EXTERNAL_LINK, title).apply {
+            heading = title
+            detail = ticket.provider + "\nlocalhost:" + ticket.port
+        }
+        model.row(context.getString(R.string.browser_oauth_return_action)) {
+            if (current() && hasWindowFocus()) {
+                val callback = tab.oauthLoopback.confirm(ticket, SystemClock.uptimeMillis())
+                if (callback != null) {
+                    val operation = tab.loadingOperation
+                    tab.cancelOAuthDelivery()
+                    val delivery = BrowserOAuthLoopbackWorker.submit(callback) { owner, sent ->
+                        post {
+                            if (tab.oauthDelivery === owner) {
+                                tab.oauthDelivery = null
+                                if (tab === activeTab && tab.page === view && tab.loadingOperation == operation &&
+                                    canPresentPage()) showFeedback(context.getString(if (sent)
+                                    R.string.browser_oauth_return_sent else R.string.browser_oauth_return_failed), tab)
+                            }
+                        }
+                    }
+                    tab.oauthDelivery = delivery
+                    if (delivery == null) showFeedback(context.getString(R.string.browser_oauth_return_failed), tab)
+                }
+            }
+        }
+        model.row(context.getString(android.R.string.cancel)) { tab.oauthLoopback.discard(ticket) }
+        showPanel(menu, model, ::current, onRetired = { tab.oauthLoopback.discard(ticket) })
     }
 
     private inner class BrowserClient(private val tab: Tab) : WebViewClient() {
@@ -3665,7 +3667,10 @@ internal class PhoneBrowserView(
                 val provider = BrowserAddress.httpsOrigin(view.url.orEmpty())?.takeIf {
                     it == BrowserAddress.httpsOrigin(tab.pageAddress.orEmpty())
                 }
-                val ticket = if (canOfferExternalLink(tab, view) && hasWindowFocus() && !chromeModalShowing)
+                // A verified OAuth redirect may arrive as Android's credential-provider
+                // window releases focus. Only this existing narrow validator may retain
+                // a ticket; resolveOAuthReturn still requires explicit focused consent.
+                val ticket = if (canOfferExternalLink(tab, view) && !chromeModalShowing)
                     tab.oauthLoopback.intercept(address, provider, request.isRedirect, request.isForMainFrame,
                         request.method, now) else null
                 if (ticket != null) {
