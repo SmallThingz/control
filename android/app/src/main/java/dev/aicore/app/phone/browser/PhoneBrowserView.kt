@@ -719,6 +719,7 @@ internal class PhoneBrowserView(
         removeFailurePage()
         fullscreen.dismiss()
         if (tab !== activeTab) {
+            incomingGoogleAuthorization?.let(::retireIncomingGoogleAuthorization)
             dismissBrowserModal()
             activeTab.externalNavigation.clear()
             activeTab.retireOAuth()
@@ -1017,6 +1018,110 @@ internal class PhoneBrowserView(
         if (!canSubmitOmnibox()) return
         val url = BrowserAddress.fromOmnibox(input, contentSettings.searchEngine)
         if (url == null) showFeedback(invalidAddressNotice) else openUrl(url)
+    }
+
+    private var incomingGoogleAuthorization: BrowserIncomingLink? = null
+    private var incomingGooglePopup: ReverbBrowserChromePopup? = null
+    private var incomingGoogleRetired: (() -> Unit)? = null
+
+    private fun finishIncomingGoogleAuthorization(receipt: BrowserIncomingLink) {
+        if (incomingGoogleAuthorization !== receipt) return
+        incomingGoogleAuthorization = null
+        incomingGooglePopup = null
+        receipt.retire()
+        val retired = incomingGoogleRetired
+        incomingGoogleRetired = null
+        retired?.invoke()
+    }
+
+    internal fun retireIncomingGoogleAuthorization(receipt: BrowserIncomingLink) {
+        if (incomingGoogleAuthorization !== receipt) return
+        val owner = incomingGooglePopup
+        finishIncomingGoogleAuthorization(receipt)
+        if (owner != null && popup === owner) {
+            popup = null
+            owner.close()
+        }
+    }
+
+    private fun hasCurrentPageAuthorizationPrompt(tab: Tab, web: WebView?): Boolean {
+        if (web == null) return false
+        val now = SystemClock.uptimeMillis()
+        val visible = canOfferExternalLink(tab, web)
+        fun providerOrigin() = BrowserAddress.httpsOrigin(web.url.orEmpty())?.takeIf {
+            it == BrowserAddress.httpsOrigin(tab.pageAddress.orEmpty())
+        }
+        return tab.oauthLoopback.hasCurrentPrompt(::providerOrigin, visible, now) ||
+            tab.externalNavigation.hasCurrentPrompt(
+                { runCatching { web.copyBackForwardList().currentItem?.url }.getOrNull() }, visible, now)
+    }
+
+    /** A current page redirect/callback is already admitted and may be
+     * single-use. An incoming, not-yet-started Google review yields to it;
+     * retire exactly that review and say why rather than keeping two prompts. */
+    private fun yieldIncomingGoogleReviewToPageAction(tab: Tab) {
+        if (tab !== activeTab) return
+        val receipt = incomingGoogleAuthorization ?: return
+        retireIncomingGoogleAuthorization(receipt)
+        if (canPresentPage()) showFeedback(context.getString(R.string.browser_google_auth_busy), tab)
+    }
+
+    /** Initial external authorization choice, never an embedded load or local
+     * callback. The exact visible tab/document/operation owns this review. */
+    internal fun offerIncomingGoogleAuthorization(receipt: BrowserIncomingLink,
+        admitted: () -> Boolean, retired: () -> Unit) {
+        val tab = activeTab
+        val web = tab.page
+        val document = tab.pageAddress
+        val operation = tab.loadingOperation
+        fun current() = incomingGoogleAuthorization === receipt && admitted() &&
+            receipt.live(SystemClock.elapsedRealtime()) && canPresentPage() && !fullscreen.isShowing &&
+            sitePermissionRequest == null && fileSelection == null && cdpInvalidation == null &&
+            activeTab === tab && tab.page === web && tab.pageAddress == document && tab.loadingOperation == operation
+        fun finish() = finishIncomingGoogleAuthorization(receipt)
+        if (receipt.kind != BrowserIncomingLink.Kind.GOOGLE || !admitted()) {
+            retired()
+            return
+        }
+        if (BrowserIncomingLink.reviewBlocked(incomingGoogleAuthorization != null, chromeModalShowing) {
+                hasCurrentPageAuthorizationPrompt(tab, web)
+            }) {
+            retired()
+            showFeedback(context.getString(R.string.browser_google_auth_busy), tab)
+            return
+        }
+        incomingGoogleAuthorization = receipt
+        incomingGoogleRetired = retired
+        browserToolbar.doOnLayout {
+            if (!current() || !hasWindowFocus() || chromeModalShowing) {
+                val notify = incomingGoogleAuthorization === receipt && admitted() && canPresentPage()
+                val message = if (chromeModalShowing) R.string.browser_google_auth_busy else R.string.browser_google_auth_expired
+                finish()
+                if (notify) showFeedback(context.getString(message), tab)
+                return@doOnLayout
+            }
+            if (hasCurrentPageAuthorizationPrompt(tab, web)) {
+                finish()
+                showFeedback(context.getString(R.string.browser_google_auth_busy), tab)
+                return@doOnLayout
+            }
+            val title = context.getString(R.string.browser_google_auth_external_title)
+            val model = BrowserMenuModel(ReverbBrowserChromeMenuKind.EXTERNAL_LINK, title).apply {
+                heading = title
+                detail = context.getString(R.string.browser_google_auth_external_reason)
+            }
+            model.row(context.getString(R.string.browser_google_auth_external_action)) {
+                if (current() && hasWindowFocus()) {
+                    val url = receipt.takeGoogle(SystemClock.elapsedRealtime())
+                    finish()
+                    if (url != null && !openGoogleAuthorizationInExternalBrowser(context, url))
+                        showFeedback(context.getString(R.string.browser_external_browser_unavailable), tab)
+                } else finish()
+            }
+            model.row(context.getString(android.R.string.cancel)) { finish() }
+            showPanel(menu, model, ::current, onRetired = ::finish)
+            if (incomingGoogleAuthorization === receipt) incomingGooglePopup = popup
+        }
     }
 
     fun openIncomingLink(url: String) {
@@ -1357,7 +1462,10 @@ internal class PhoneBrowserView(
             resolveFileSelectionWhenVisible()
             restoreRetainedPreview()
             drainDownloadPickerFeedback()
-            page?.let { resolveOAuthReturn(activeTab, it) }
+            page?.let {
+                resolveOAuthReturn(activeTab, it)
+                resolveExternalLink(activeTab, it)
+            }
         }
     }
 
@@ -1634,6 +1742,7 @@ internal class PhoneBrowserView(
     }
 
     private fun suspendBrowser() {
+        incomingGoogleAuthorization?.let(::retireIncomingGoogleAuthorization)
         downloadsBinding?.setObserved(false)
         dismissSuggestions()
         screenTransition.cancel()
@@ -3204,6 +3313,7 @@ internal class PhoneBrowserView(
         if (fileSelection?.web === tab.page) cancelFileSelection()
         tab.page?.let { fullscreen.dismiss(it) }
         if (tab === activeTab) {
+            incomingGoogleAuthorization?.let(::retireIncomingGoogleAuthorization)
             revealToolbar()
             dismissBrowserModal()
             invalidateSharedPage()
@@ -3565,43 +3675,59 @@ internal class PhoneBrowserView(
             sitePermissionRequest == null && fileSelection == null && cdpInvalidation == null && !tab.loadingFailed
 
     private fun offerExternalLink(tab: Tab, view: WebView, source: String, link: BrowserExternalLink) {
-        val origin = BrowserAddress.httpsOrigin(source) ?: return
-        val generation = tab.externalNavigation.generation
-        fun current() = generation == tab.externalNavigation.generation && canOfferExternalLink(tab, view) &&
-            runCatching { view.copyBackForwardList().currentItem?.url }.getOrNull() == source
-        post {
-            if (!current() || !hasWindowFocus() || chromeModalShowing) return@post
-            val title = context.getString(R.string.browser_external_link_title)
-            val model = BrowserMenuModel(ReverbBrowserChromeMenuKind.EXTERNAL_LINK, title).apply {
-                heading = title
-                detail = origin
-            }
-            link.target?.let { target ->
-                model.row(context.getString(R.string.browser_external_link_open_app, target.label)) {
-                    post {
-                        if (current() && hasWindowFocus()) {
-                            tab.externalNavigation.clear()
-                            if (!openExternalLink(context, target)) {
-                                showFeedback(context.getString(R.string.browser_external_link_no_app), tab)
-                                link.fallback?.let { offerExternalLink(tab, view, source, BrowserExternalLink(null, it)) }
-                            }
+        if (BrowserAddress.httpsOrigin(source) == null) return
+        yieldIncomingGoogleReviewToPageAction(tab)
+        val ticket = tab.externalNavigation.stagePrompt(source, link, SystemClock.uptimeMillis())
+        post { resolveExternalLink(tab, view, ticket) }
+        // The timer retains only the small exact ticket and releases its URL on expiry.
+        postDelayed({ ticket.retire() }, ticket.remaining(SystemClock.uptimeMillis()))
+    }
+
+    private fun resolveExternalLink(tab: Tab, view: WebView,
+        expected: BrowserExternalNavigation.Prompt? = null) {
+        fun currentSource() = runCatching { view.copyBackForwardList().currentItem?.url }.getOrNull()
+        val navigation = tab.externalNavigation
+        val ticket = navigation.nextPrompt(expected, ::currentSource, canOfferExternalLink(tab, view),
+            hasWindowFocus(), !chromeModalShowing, SystemClock.uptimeMillis()) ?: return
+        fun current() = navigation.ownsPrompt(ticket, ::currentSource, canOfferExternalLink(tab, view),
+            SystemClock.uptimeMillis())
+        val origin = BrowserAddress.httpsOrigin(ticket.source) ?: run { navigation.discardPrompt(ticket); return }
+        val link = ticket.contents() ?: return
+        val title = context.getString(R.string.browser_external_link_title)
+        val model = BrowserMenuModel(ReverbBrowserChromeMenuKind.EXTERNAL_LINK, title).apply {
+            heading = title
+            detail = origin
+        }
+        fun confirmed(): BrowserExternalLink? = navigation.confirmPrompt(ticket, ::currentSource,
+            canOfferExternalLink(tab, view), hasWindowFocus(), SystemClock.uptimeMillis())
+        link.target?.let { target ->
+            model.row(context.getString(R.string.browser_external_link_open_app, target.label)) {
+                // Shared popup delivers only after input retirement and anchor focus return.
+                val accepted = confirmed()
+                if (accepted?.target != null) {
+                    navigation.clear()
+                    if (!openExternalLink(context, accepted.target)) {
+                        showFeedback(context.getString(R.string.browser_external_link_no_app), tab)
+                        accepted.fallback?.let {
+                            if (canOfferExternalLink(tab, view) && currentSource() == ticket.source && !chromeModalShowing)
+                                offerExternalLink(tab, view, ticket.source, BrowserExternalLink(null, it))
                         }
                     }
                 }
             }
-            link.fallback?.let { fallback ->
-                model.row(context.getString(R.string.browser_external_link_open_site, BrowserAddress.httpsOrigin(fallback))) {
-                    post {
-                        if (current() && hasWindowFocus()) { tab.externalNavigation.clear(); openUrl(fallback) }
-                    }
-                }
-            }
-            model.row(context.getString(android.R.string.cancel)) {}
-            showPanel(menu, model, ::current)
         }
+        link.fallback?.let { fallback ->
+            model.row(context.getString(R.string.browser_external_link_open_site, BrowserAddress.httpsOrigin(fallback))) {
+                val accepted = confirmed()
+                accepted?.fallback?.let { address -> navigation.clear(); openUrl(address) }
+            }
+        }
+        model.row(context.getString(android.R.string.cancel)) { navigation.discardPrompt(ticket) }
+        showPanel(menu, model, ::current, onRetired = { navigation.discardPrompt(ticket) })
     }
 
     private fun offerOAuthReturn(tab: Tab, view: WebView, ticket: BrowserOAuthLoopback.Ticket) {
+        yieldIncomingGoogleReviewToPageAction(tab)
         post { resolveOAuthReturn(tab, view, ticket) }
         // Only the ticket (not the tab) is captured; expiry also releases its query.
         postDelayed({ ticket.retire() }, ticket.remaining(SystemClock.uptimeMillis()))
@@ -3684,7 +3810,10 @@ internal class PhoneBrowserView(
                 }
                 tab.oauthLoopback.clear()
                 val document = tab.externalNavigation.intercept(address, source, request.isRedirect, now)
-                val link = document?.takeIf { canOfferExternalLink(tab, view) && hasWindowFocus() && !chromeModalShowing }
+                // A previously admitted user redirect may reach this callback
+                // during a transient native focus gap. Only the already
+                // authorized document can retain a ticket; never auto-launch.
+                val link = document?.takeIf { canOfferExternalLink(tab, view) && !chromeModalShowing }
                     ?.let { browserExternalLink(address) }
                 if (link == null || document == null) {
                     showFeedback(context.getString(R.string.browser_external_link_blocked), tab)

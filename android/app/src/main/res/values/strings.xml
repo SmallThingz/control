@@ -93,6 +93,12 @@
     <string name="browser_search_duckduckgo">DuckDuckGo</string>
     <string name="browser_search_google">Google</string>
     <string name="browser_open_in_another_browser">Open in another browser</string>
+    <string name="browser_google_auth_external_title">Continue Google sign-in?</string>
+    <string name="browser_google_auth_external_reason">accounts.google.com requires a full browser for sign-in. Choose another browser to continue.</string>
+    <string name="browser_google_auth_external_action">Continue in another browser</string>
+    <string name="browser_google_auth_busy">Another browser action is active. Start Google sign-in again from the app.</string>
+    <string name="browser_google_auth_expired">This sign-in request is invalid or expired. Start again from the app.</string>
+    <string name="browser_incoming_auth_link_unavailable">This sign-in request cannot be opened as a browser link. Return to the app and try again.</string>
     <string name="browser_external_link_title">Open link outside this page?</string>
     <string name="browser_external_link_open_app">Open app · %1$s</string>
     <string name="browser_external_link_open_site">Open website · %1$s</string>

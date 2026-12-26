@@ -71,6 +71,56 @@ internal fun knownOAuthAuthorizationEntry(address: String): Boolean {
     return oauthEndpoints[origin] == uri.rawPath && uri.rawFragment == null
 }
 
+/** Entry classification intentionally precedes stricter request validation: an
+ * invalid Google authorization request must not fall through to the WebView. */
+internal fun googleOAuthAuthorizationEndpoint(address: String?): Boolean {
+    val raw = address ?: return false
+    val uri = BrowserAddress.navigationUri(raw) ?: return false
+    return BrowserAddress.httpsOrigin(raw) == "https://accounts.google.com" &&
+        uri.rawPath == "/o/oauth2/v2/auth"
+}
+
+/** Classify an insecure predecessor only to refuse it, never to upgrade
+ * the authorization request itself. Ordinary cleartext links are separate. */
+internal fun incomingGoogleAuthorizationEndpoint(address: String?): Boolean =
+    googleOAuthAuthorizationEndpoint(address) ||
+        address?.takeIf { it.startsWith("http://", ignoreCase = true) }
+            ?.let { googleOAuthAuthorizationEndpoint("https://" + it.substring(7)) } == true
+
+/** A browser launch is not the OAuth receiver. Refuse callback-shaped
+ * localhost entries, including the HTTPS form earlier generic link
+ * normalization could have produced. Ordinary localhost pages stay ordinary. */
+internal fun incomingLocalOAuthCallback(address: String?): Boolean {
+    val raw = address ?: return false
+    if (raw.length > BrowserAddress.MAX_RETAINED_ADDRESS_CHARS || raw.any { it.isISOControl() }) return false
+    val uri = try { URI(raw) } catch (_: java.net.URISyntaxException) { return false }
+    if (!uri.scheme.equals("http", true) && !uri.scheme.equals("https", true)) return false
+    val port = uri.port
+    if (port !in 1024..65535 || uri.rawUserInfo != null ||
+        !uri.rawAuthority.equals("localhost:$port", ignoreCase = true) ||
+        uri.rawPath !in listOf("", "/")) return false
+    val responseNames = setOf("code", "error", "access_token", "id_token", "refresh_token")
+    fun hasResponseParameter(value: String?): Boolean = value?.removePrefix("?")
+        ?.splitToSequence('&')?.any { part ->
+            val equal = part.indexOf('=')
+            equal > 0 && decode(part.substring(0, equal))?.let(responseNames::contains) == true
+        } == true
+    // A fragment is not a supported callback here, but can still contain
+    // authorization payload. Refuse it rather than upgrading or storing it.
+    return hasResponseParameter(uri.rawQuery) || hasResponseParameter(uri.rawFragment)
+}
+
+/** External-browser handoff, not callback admission or receiver authority. */
+internal fun validGoogleOAuthAuthorizationEntry(address: String): Boolean {
+    if (!googleOAuthAuthorizationEndpoint(address) || address.any { it.code !in 33..126 }) return false
+    val uri = safeUri(address) ?: return false
+    if (uri.rawFragment != null || uri.toASCIIString() != address) return false
+    val rejected = setOf("code", "error", "access_token", "id_token", "refresh_token", "client_secret", "code_verifier")
+    val info = fields(uri, rejected + setOf("response_type", "client_id", "redirect_uri")) ?: return false
+    return rejected.none(info::containsKey) && info["response_type"] == "code" &&
+        !info["client_id"].isNullOrBlank() && !info["redirect_uri"].isNullOrBlank()
+}
+
 internal fun localOAuthCallbackAddress(address: String): Boolean = safeUri(address)?.let(::localPort) != null
 
 internal fun sensitiveOAuthAddress(address: String?): Boolean =
@@ -190,6 +240,15 @@ internal class BrowserOAuthLoopback {
     fun owns(ticket: Ticket, now: Long): Boolean {
         if (pending !== ticket) return false
         if (!ticket.live(now)) { discard(ticket); return false }
+        return true
+    }
+
+    /** Arbitration with a new incoming browser-entry review. This neither
+     * offers nor confirms a callback; a stale owner is retired as before. */
+    fun hasCurrentPrompt(providerOrigin: () -> String?, ownerVisible: Boolean, now: Long): Boolean {
+        val ticket = pending ?: return false
+        if (!owns(ticket, now)) return false
+        if (!ownerVisible || providerOrigin() != ticket.provider) { discard(ticket); return false }
         return true
     }
 

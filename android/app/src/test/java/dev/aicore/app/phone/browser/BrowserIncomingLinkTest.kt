@@ -1,0 +1,124 @@
+package dev.aicore.app.phone.browser
+
+import org.junit.Assert.*
+import org.junit.Test
+
+class BrowserIncomingLinkTest {
+    // Synthetic request: no real provider app, receiver, account or token.
+    private val google = "https://accounts.google.com/o/oauth2/v2/auth?" +
+        "response_type=code&client_id=synthetic&redirect_uri=http%3A%2F%2Flocalhost%3A32123%2F" +
+        "&state=synthetic1234567890&code_challenge_method=S256"
+    private val ordinary = "https://example.invalid/article"
+
+    @Test fun onlyExactGoogleEntryCanBecomeOneShotExternalChoice() {
+        val pending = BrowserIncomingLink.receive(google, google, 40L)!!
+        assertEquals(BrowserIncomingLink.Kind.GOOGLE, pending.kind)
+        assertTrue(pending.live(40L))
+        assertNull(pending.persistable())
+        assertNull(pending.takeNavigation(41L))
+        assertEquals(google, pending.takeGoogle(42L))
+        assertFalse(pending.live(43L))
+        assertNull(pending.takeGoogle(43L))
+    }
+
+    @Test fun malformedGoogleEntryNeverFallsThroughToWebView() {
+        listOf(
+            google + "&code=synthetic",
+            google + "&access_token=synthetic",
+            google + "&response_type=code",
+            google + "#fragment",
+            google.replace("response_type=code", "response_type=token"),
+        ).forEach { malformed ->
+            assertTrue(BrowserIncomingLink.redactIntent(malformed))
+            val pending = BrowserIncomingLink.receive(malformed, malformed, 0L)!!
+            assertEquals(BrowserIncomingLink.Kind.INVALID_GOOGLE, pending.kind)
+            assertNull(pending.persistable())
+            assertNull(pending.takeNavigation(1L))
+            assertNull(pending.takeGoogle(1L))
+        }
+        val normalized = BrowserIncomingLink.receive(google, google + "&extra=changed", 0L)!!
+        assertEquals(BrowserIncomingLink.Kind.INVALID_GOOGLE, normalized.kind)
+        assertNull(normalized.takeGoogle(1L))
+    }
+
+    @Test fun rotationProcessRestoreExpiryCancelAndReplacementNeverReplay() {
+        assertNull(BrowserIncomingLink.restore(google, 100L))
+        val expired = BrowserIncomingLink.receive(google, google, 20L)!!
+        assertEquals(1L, expired.remaining(30_019L))
+        assertNull(expired.takeGoogle(30_020L))
+        val previous = BrowserIncomingLink.receive(google, google, 0L)!!
+        val replacement = BrowserIncomingLink.receive(google, google, 4L)!!
+        previous.retire()
+        assertNull(previous.takeGoogle(5L))
+        assertNull(previous.persistable())
+        assertEquals(google, replacement.takeGoogle(5L))
+        val canceled = BrowserIncomingLink.receive(google, google, 10L)!!
+        canceled.retire()
+        assertNull(canceled.takeGoogle(11L))
+        assertNull(BrowserIncomingLink.restore(canceled.persistable(), 12L))
+    }
+
+    @Test fun existingExactCallbackPromptBlocksNewUnstartedGoogleReviewWithoutConsumingCallback() {
+        val loopback = BrowserOAuthLoopback()
+        val request = google + "&code_challenge=" + "A".repeat(43)
+        assertTrue(loopback.arm(request, 100L))
+        val provider = "https://accounts.google.com"
+        val callback = "http://localhost:32123/?code=synthetic&state=synthetic1234567890"
+        val ticket = loopback.intercept(callback, provider, redirect = true, mainFrame = true, method = "GET", now = 101L)!!
+        assertTrue(BrowserIncomingLink.reviewBlocked(false, false) {
+            loopback.hasCurrentPrompt({ provider }, true, 102L)
+        })
+        assertNull(loopback.confirm(ticket, 103L))
+        val pending = BrowserIncomingLink.receive(google, google, 104L)!!
+        pending.retire() // production denies the new unstarted review, retains old callback
+        assertNull(pending.takeGoogle(105L))
+        assertSame(ticket, loopback.nextPrompt(ticket, { provider }, true, true, true, 106L))
+        assertNotNull(loopback.confirm(ticket, 107L))
+        assertFalse(loopback.hasCurrentPrompt({ error("retired route cannot inspect origin") }, true, 108L))
+    }
+
+    @Test fun intentRetentionRequiresAdmittedOrdinaryLink() {
+        assertTrue(BrowserIncomingLink.mayRetainOrdinaryIntent(ordinary, ordinary))
+        assertFalse(BrowserIncomingLink.mayRetainOrdinaryIntent(google, google))
+        assertFalse(BrowserIncomingLink.mayRetainOrdinaryIntent(google + "%GG", null))
+        assertFalse(BrowserIncomingLink.mayRetainOrdinaryIntent("app.invalid://callback?code=fake", null))
+        assertFalse(BrowserIncomingLink.mayRetainOrdinaryIntent(null, null))
+    }
+
+    @Test fun ordinaryGooglePagesOtherProvidersAndCallbackDoNotGainExternalAuthority() {
+        val normalGoogle = "https://accounts.google.com/help"
+        val otherHost = google.replace("accounts.google.com", "example.invalid")
+        listOf(ordinary, normalGoogle, otherHost).forEach { normal ->
+            val pending = BrowserIncomingLink.receive(normal, normal, 0L)!!
+            assertEquals(BrowserIncomingLink.Kind.ORDINARY, pending.kind)
+            assertEquals(normal, pending.persistable())
+            assertNull(pending.takeGoogle(30_001L))
+            assertEquals(normal, BrowserIncomingLink.restore(normal, 30_002L)!!.takeNavigation(90_000L))
+        }
+        val ms = "https://login.microsoftonline.com/common/oauth2/v2.0/authorize?response_type=code"
+        val otherProvider = BrowserIncomingLink.receive(ms, ms, 0L)!!
+        assertEquals(BrowserIncomingLink.Kind.SENSITIVE, otherProvider.kind)
+        assertNull(otherProvider.persistable())
+        assertNull(otherProvider.takeGoogle(1L))
+        assertEquals(ms, otherProvider.takeNavigation(1L))
+        val callback = "http://localhost:32123/?code=synthetic&state=synthetic1234567890"
+        assertTrue(BrowserIncomingLink.redactIntent(callback))
+        assertNull(BrowserIncomingLink.receive(callback, null, 0L))
+        assertNull(BrowserIncomingLink.restore(callback, 0L))
+        val previouslyUpgraded = callback.replace("http://", "https://")
+        assertTrue(BrowserIncomingLink.redactIntent(previouslyUpgraded))
+        assertNull(BrowserIncomingLink.receive(callback, previouslyUpgraded, 0L))
+        assertNull(BrowserIncomingLink.receive(previouslyUpgraded, previouslyUpgraded, 0L))
+        assertNull(BrowserIncomingLink.restore(previouslyUpgraded, 0L))
+        val fragment = "https://localhost:32123/#access_token=synthetic"
+        assertTrue(BrowserIncomingLink.redactIntent(fragment))
+        assertNull(BrowserIncomingLink.receive(fragment, fragment, 0L))
+        assertNull(BrowserIncomingLink.restore(fragment, 0L))
+        val insecure = google.replace("https://", "http://")
+        assertTrue(BrowserIncomingLink.redactIntent(insecure))
+        val rejected = BrowserIncomingLink.receive(insecure, google, 0L)!!
+        assertEquals(BrowserIncomingLink.Kind.INVALID_GOOGLE, rejected.kind)
+        assertNull(rejected.takeGoogle(1L))
+        assertNull(rejected.takeNavigation(1L))
+    }
+}

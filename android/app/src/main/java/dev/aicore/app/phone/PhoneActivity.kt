@@ -32,6 +32,8 @@ import app.smallthingz.injector.PermissionsActivity
 import dev.aicore.app.phone.browser.BrowserAppsActivity
 import dev.aicore.app.phone.browser.InstalledWebAppActivity
 import dev.aicore.app.phone.browser.browserLink
+import dev.aicore.app.phone.browser.BrowserIncomingLink
+import dev.aicore.app.phone.browser.retainedBrowserIntent
 import dev.aicore.app.phone.browser.chooseDefaultBrowser
 import dev.aicore.app.phone.browser.chooseBrowserCredentials
 import dev.aicore.app.phone.browser.BrowserContentSettings
@@ -211,7 +213,8 @@ open class PhoneActivity : Activity() {
     private lateinit var appsRepositorySettings: PersonalAppsRepositorySettings
     private lateinit var appPermissions: ReverbBrowserPanelSettingRow
     private var installedApp: dev.aicore.app.phone.browser.WebAppTarget? = null
-    private var pendingBrowserLink: String? = null
+    private var pendingBrowserLink: BrowserIncomingLink? = null
+    private var reviewingGoogleBrowserLink: BrowserIncomingLink? = null
     private val browserShortcut get() = intent.action == OPEN_BROWSER || intent.action == Intent.ACTION_VIEW
     private lateinit var defaultBrowser: ReverbBrowserPanelSettingRow
     private lateinit var browserCredentials: ReverbBrowserPanelSettingRow
@@ -339,8 +342,12 @@ open class PhoneActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (intent.action == Intent.ACTION_VIEW && this !is InstalledWebAppActivity) {
-            pendingBrowserLink = if (savedInstanceState == null) browserLink(intent.dataString)
-                else savedInstanceState.getString("pendingBrowserLink")
+            if (savedInstanceState == null) receiveBrowserLink(intent)
+            else {
+                pendingBrowserLink = BrowserIncomingLink.restore(
+                    savedInstanceState.getString("pendingBrowserLink"), SystemClock.elapsedRealtime())
+                setIntent(retainedBrowserIntent(intent, browserLink(intent.dataString)))
+            }
         }
         // Android clears lastNonConfigurationInstance before onResume.
         val retained = lastNonConfigurationInstance
@@ -626,7 +633,7 @@ open class PhoneActivity : Activity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        pendingBrowserLink?.let { outState.putString("pendingBrowserLink", it) }
+        pendingBrowserLink?.persistable()?.let { outState.putString("pendingBrowserLink", it) }
         outState.putBoolean(REVIEW_ARRIVAL, integrationArrival.marked)
         if (integrationArrival.marked) outState.putString(REVIEW_TICKET, integrationArrival.ticket)
         exports.saveState(outState)
@@ -2987,8 +2994,9 @@ open class PhoneActivity : Activity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         if (this is InstalledWebAppActivity) return
-        if (intent.action == Intent.ACTION_VIEW) pendingBrowserLink = browserLink(intent.dataString)
-        setIntent(intent)
+        retireSensitiveBrowserLinks()
+        if (intent.action == Intent.ACTION_VIEW) receiveBrowserLink(intent)
+        else setIntent(intent)
         integrationArrival.receive(intent.action == BridgeAvailabilityService.INTEGRATION_REVIEW_ACTION,
             reviewTicket(intent), BridgeAvailabilityService.Companion::takeIntegrationReview)
         if (!uiStopped) pairing?.integrationNotificationChanged()
@@ -3248,11 +3256,76 @@ open class PhoneActivity : Activity() {
 
     private fun visibleBrowser() = browser?.takeIf { screen == Screen.BROWSER && it.isShown && builtInBrowserAvailable() }
 
+    private fun receiveBrowserLink(incoming: Intent) {
+        pendingBrowserLink?.retire()
+        val raw = incoming.dataString
+        val normalized = browserLink(raw)
+        val receipt = BrowserIncomingLink.receive(raw, normalized, SystemClock.elapsedRealtime())
+        pendingBrowserLink = receipt
+        // Do not retain raw sensitive or unsupported Intent data/extras in
+        // our Activity or Bundle. The OS owns the original delivered Intent.
+        setIntent(retainedBrowserIntent(incoming, normalized))
+        if (receipt?.sensitive == true) handler.postDelayed({
+            if (pendingBrowserLink === receipt) {
+                pendingBrowserLink = null
+                receipt.retire()
+                if (foreground && !isFinishing && !isDestroyed)
+                    showFeedback(R.string.browser_google_auth_expired)
+            }
+            if (reviewingGoogleBrowserLink === receipt) {
+                retireIncomingGoogleReview(receipt)
+                if (foreground && !isFinishing && !isDestroyed)
+                    showFeedback(R.string.browser_google_auth_expired)
+            }
+        }, receipt.remaining(SystemClock.elapsedRealtime()))
+    }
+
+    private fun retireSensitiveBrowserLinks() {
+        pendingBrowserLink?.takeIf { it.sensitive }?.let {
+            pendingBrowserLink = null
+            it.retire()
+        }
+        reviewingGoogleBrowserLink?.let(::retireIncomingGoogleReview)
+    }
+
+    private fun retireIncomingGoogleReview(receipt: BrowserIncomingLink) {
+        if (reviewingGoogleBrowserLink !== receipt) return
+        reviewingGoogleBrowserLink = null
+        receipt.retire()
+        browser?.retireIncomingGoogleAuthorization(receipt)
+    }
+
     private fun deliverBrowserLink() {
-        val url = pendingBrowserLink ?: return
+        val receipt = pendingBrowserLink ?: return
         if (!foreground || !hasWindowFocus() || screen !in setOf(Screen.HOME, Screen.BROWSER) ||
             ControlExports.browserBusy || isFinishing || isDestroyed) return
         pendingBrowserLink = null
+        val now = SystemClock.elapsedRealtime()
+        if (receipt.kind == BrowserIncomingLink.Kind.INVALID_GOOGLE || !receipt.live(now)) {
+            receipt.retire()
+            showFeedback(R.string.browser_google_auth_expired)
+            return
+        }
+        if (receipt.kind == BrowserIncomingLink.Kind.GOOGLE) {
+            val target = openBrowser()
+            if (target == null) {
+                receipt.retire()
+                showFeedback(R.string.browser_unavailable)
+                return
+            }
+            reviewingGoogleBrowserLink = receipt
+            target.offerIncomingGoogleAuthorization(receipt,
+                admitted = {
+                    reviewingGoogleBrowserLink === receipt && browser === target && screen == Screen.BROWSER &&
+                        foreground && !ControlExports.browserBusy && !isFinishing && !isDestroyed
+                },
+                retired = {
+                    if (reviewingGoogleBrowserLink === receipt) reviewingGoogleBrowserLink = null
+                    receipt.retire()
+                })
+            return
+        }
+        val url = receipt.takeNavigation(now) ?: return
         val target = openBrowser()
         if (target == null) showFeedback(R.string.browser_unavailable)
         else target.openIncomingLink(url)
@@ -3655,6 +3728,7 @@ open class PhoneActivity : Activity() {
         attachCloudflareSetup()
     }
     override fun onPause() {
+        retireSensitiveBrowserLinks()
         startFocusReturn = null
         retireRouteBack()
         detachCloudflareSetup()
@@ -3694,6 +3768,7 @@ open class PhoneActivity : Activity() {
     }
 
     override fun onDestroy() {
+        retireSensitiveBrowserLinks()
         startFocusReturn = null
         retireRouteBack()
         detachCloudflareSetup()

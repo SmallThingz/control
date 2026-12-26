@@ -8,8 +8,24 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import dev.aicore.app.R
 
+/** Preserve the ACTION_VIEW shortcut semantics without copying any raw
+ * unsupported/sensitive Intent data, extras, ClipData, or selector. */
+internal fun retainedBrowserIntent(incoming: Intent, normalized: String?): Intent =
+    if (BrowserIncomingLink.mayRetainOrdinaryIntent(incoming.dataString, normalized)) incoming
+    else Intent(Intent.ACTION_VIEW)
+
 internal fun openInExternalBrowser(context: Context, address: String): Boolean {
     val url = BrowserAddress.navigationUri(address)?.toASCIIString() ?: return false
+    return launchInExternalBrowser(context, url)
+}
+
+/** Exact one-shot authorization entry from the explicit user review. */
+internal fun openGoogleAuthorizationInExternalBrowser(context: Context, address: String): Boolean {
+    if (!validGoogleOAuthAuthorizationEntry(address)) return false
+    return launchInExternalBrowser(context, address)
+}
+
+private fun launchInExternalBrowser(context: Context, url: String): Boolean {
     // A hostless web intent finds general browsers without selecting a site-specific app link.
     val probe = Intent(Intent.ACTION_VIEW, Uri.fromParts("https", "", null)).addCategory(Intent.CATEGORY_BROWSABLE)
     val browsers = context.packageManager.queryIntentActivities(probe,
@@ -34,8 +50,6 @@ internal fun openInExternalBrowser(context: Context, address: String): Boolean {
         false
     }
 }
-
-internal data class BrowserExternalLink(val target: BrowserExternalTarget?, val fallback: String?)
 
 internal fun browserExternalLink(address: String): BrowserExternalLink? {
     if (address.length > 16384 || address.any(Char::isISOControl)) return null

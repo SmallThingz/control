@@ -1,0 +1,74 @@
+package dev.aicore.app.phone.browser
+
+/** Activity-owned pending browser entry. No authentication/receiver authority is
+ * derived from ACTION_VIEW. Only explicit foreground user choice may consume
+ * the Google entry in another browser. Ordinary link behavior is unchanged. */
+internal class BrowserIncomingLink private constructor(
+    private var address: String?, val kind: Kind, private val started: Long,
+) {
+    enum class Kind { ORDINARY, SENSITIVE, GOOGLE, INVALID_GOOGLE }
+
+    val sensitive get() = kind != Kind.ORDINARY
+    private var active = true
+
+    fun live(now: Long): Boolean = active && (kind == Kind.ORDINARY ||
+        now >= started && now - started < SENSITIVE_LIFETIME_MS)
+
+    fun remaining(now: Long): Long =
+        if (!live(now) || !sensitive) 0L else SENSITIVE_LIFETIME_MS - (now - started)
+
+    fun persistable(): String? = address?.takeIf { active && !sensitive }
+
+    fun takeNavigation(now: Long): String? =
+        if (kind == Kind.ORDINARY || kind == Kind.SENSITIVE) take(now) else null
+
+    fun takeGoogle(now: Long): String? = if (kind == Kind.GOOGLE) take(now) else null
+
+    private fun take(now: Long): String? {
+        val result = address?.takeIf { live(now) }
+        retire()
+        return result
+    }
+
+    fun retire() {
+        active = false
+        address = null
+    }
+
+    companion object {
+        private const val SENSITIVE_LIFETIME_MS = 30_000L
+
+        /** Keep the already-admitted page action/modal; a new unstarted
+         * authorization must not silently replace it. */
+        fun reviewBlocked(existingReview: Boolean, chromeOccupied: Boolean, pagePrompt: () -> Boolean) =
+            existingReview || chromeOccupied || pagePrompt()
+
+        fun redactIntent(raw: String?): Boolean = incomingGoogleAuthorizationEndpoint(raw) ||
+            incomingLocalOAuthCallback(raw) || sensitiveOAuthAddress(raw)
+
+        /** Only an admitted ordinary URL can retain the original Activity
+         * Intent, including its extras. Malformed/unsupported input is not
+         * assumed harmless just because it failed URI parsing. */
+        fun mayRetainOrdinaryIntent(raw: String?, normalized: String?): Boolean =
+            raw != null && normalized != null && !redactIntent(raw) && !redactIntent(normalized)
+
+        fun receive(raw: String?, normalized: String?, now: Long): BrowserIncomingLink? {
+            if (incomingLocalOAuthCallback(raw) || incomingLocalOAuthCallback(normalized)) return null
+            if (incomingGoogleAuthorizationEndpoint(raw) || incomingGoogleAuthorizationEndpoint(normalized)) {
+                // Only the original, unmodified ASCII authorization entry may leave
+                // Control. A malformed request is reported, never loaded/replayed.
+                val valid = raw != null && raw == normalized && validGoogleOAuthAuthorizationEntry(raw)
+                return BrowserIncomingLink(if (valid) raw else null,
+                    if (valid) Kind.GOOGLE else Kind.INVALID_GOOGLE, now)
+            }
+            val url = normalized ?: return null
+            return BrowserIncomingLink(url,
+                if (redactIntent(raw) || redactIntent(url)) Kind.SENSITIVE else Kind.ORDINARY, now)
+        }
+
+        fun restore(saved: String?, now: Long): BrowserIncomingLink? {
+            if (redactIntent(saved)) return null
+            return BrowserAddress.restorableUrl(saved)?.let { receive(it, it, now) }
+        }
+    }
+}

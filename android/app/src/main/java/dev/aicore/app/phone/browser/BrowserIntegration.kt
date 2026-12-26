@@ -8,6 +8,8 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.widget.Toast
+import dev.aicore.app.R
 import dev.aicore.app.phone.PhoneActivity
 
 /** Accept web links only. Do not pass through caller grants, extras, selectors or components. */
@@ -15,10 +17,16 @@ class BrowserLinkActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (intent.action == Intent.ACTION_VIEW) {
-            browserLink(intent.dataString)?.let { address ->
+            val incoming = intent
+            val raw = incoming.dataString
+            val address = browserLink(raw)
+            setIntent(retainedBrowserIntent(incoming, address))
+            if (address != null) {
                 startActivity(Intent(this, PhoneActivity::class.java)
                     .setAction(Intent.ACTION_VIEW).setData(Uri.parse(address))
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP))
+            } else if (incomingGoogleAuthorizationEndpoint(raw) || incomingLocalOAuthCallback(raw)) {
+                Toast.makeText(this, R.string.browser_incoming_auth_link_unavailable, Toast.LENGTH_SHORT).show()
             }
         }
         finish()
@@ -27,8 +35,13 @@ class BrowserLinkActivity : Activity() {
 
 internal fun browserLink(raw: String?): String? {
     if (raw == null || raw.length > BrowserAddress.MAX_RETAINED_ADDRESS_CHARS || raw.any(Char::isISOControl)) return null
-    // Control's renderer never sends cleartext requests.
+    // An incoming browser action must never deliver a local authorization
+    // callback. In particular don't transform it into an ordinary HTTPS URL.
+    if (incomingLocalOAuthCallback(raw)) return null
+    // Preserve existing ordinary HTTPS upgrade, but do not silently rewrite
+    // the provider's authorization request.
     val url = if (raw.startsWith("http://", true)) "https://" + raw.substring(7) else raw
+    if (incomingGoogleAuthorizationEndpoint(raw) && raw != url) return null
     return BrowserAddress.restorableUrl(url)
 }
 
