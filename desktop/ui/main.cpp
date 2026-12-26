@@ -61,7 +61,7 @@ class Control : public QWidget {
     QLabel *mark = new QLabel;
 
     void updateIcon() {
-        auto icon = desktopIcon(qApp->palette());
+        auto icon = desktopIcon();
         QApplication::setWindowIcon(icon);
         mark->setPixmap(icon.pixmap(QSize(30, 30), devicePixelRatioF()));
     }

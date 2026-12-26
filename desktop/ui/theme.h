@@ -1,12 +1,8 @@
-// Launcher files use white. Render the same artwork with the live desktop accent in Qt.
-static QIcon desktopIcon(const QPalette &palette) {
+// The launcher and dashboard use the same portable Android artwork.
+static QIcon desktopIcon() {
     QFile file("/usr/share/icons/hicolor/scalable/apps/smallthingz.control.svg");
     if (!file.open(QIODevice::ReadOnly)) return QIcon::fromTheme("smallthingz.control");
-    auto svg = file.readAll();
-    const QColor accent = palette.color(QPalette::Accent);
-    if (accent.isValid() && accent.lightnessF() >= 0.32)
-        svg.replace("stroke=\"#FFFFFF\"", "stroke=\"" + accent.name().toLatin1() + "\"");
-    QSvgRenderer renderer(svg);
+    QSvgRenderer renderer(file.readAll());
     if (!renderer.isValid()) return QIcon::fromTheme("smallthingz.control");
     QIcon icon;
     for (int size : {16, 24, 30, 32, 48, 60, 64, 96, 128, 256}) {
