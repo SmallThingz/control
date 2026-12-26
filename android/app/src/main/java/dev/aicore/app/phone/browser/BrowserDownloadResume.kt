@@ -96,12 +96,15 @@ internal fun browserPartialAdmission(response: Response): BrowserPartialAdmissio
 // Provider admission is a separate boundary: a MediaStore pending item must
 // prove the exact generated job name/row owner and use a seekable descriptor.
 // No SAF provider is assumed to support this interface.
+internal enum class BrowserPartialPresence { OWNED, NOT_VISIBLE, UNCERTAIN }
+
 internal interface BrowserOwnedPartial {
     val job: String
     val mediaId: Long
     // Verify the receipt against the current pending destination and exact
     // seekable descriptor. A crash tail beyond committed may be truncated
     // only after ownership proof; missing bytes must fail closed.
+    fun presence(receipt: BrowserPartialReceipt): BrowserPartialPresence
     fun openAt(receipt: BrowserPartialReceipt): BrowserPartialWriter
     fun publish(receipt: BrowserPartialReceipt)
     fun discard(receipt: BrowserPartialReceipt): Boolean
@@ -135,11 +138,22 @@ internal object BrowserPartialTransferGate {
 
 internal fun discardBrowserPartial(receipt: BrowserPartialReceipt, target: BrowserOwnedPartial,
     journal: BrowserPartialJournal): BrowserPartialResult = try {
-    if (target.job != receipt.job || target.mediaId != receipt.mediaId || !journal.contains(receipt) || !target.discard(receipt))
+    if (target.job != receipt.job || target.mediaId != receipt.mediaId || !journal.contains(receipt))
         BrowserPartialResult(BrowserPartialState.STORAGE_UNCERTAIN, receipt)
     else {
-        journal.remove(receipt)
-        BrowserPartialResult(BrowserPartialState.CANCELLED, null)
+        val cleared = when (target.presence(receipt)) {
+            BrowserPartialPresence.OWNED -> target.discard(receipt)
+            // A successful empty provider query proves no accessible exact
+            // partial, not physical deletion. Retire only the private receipt,
+            // never delete/reuse a hidden or replacement URI.
+            BrowserPartialPresence.NOT_VISIBLE -> target.presence(receipt) == BrowserPartialPresence.NOT_VISIBLE
+            BrowserPartialPresence.UNCERTAIN -> false
+        }
+        if (!cleared) BrowserPartialResult(BrowserPartialState.STORAGE_UNCERTAIN, receipt)
+        else {
+            journal.remove(receipt)
+            BrowserPartialResult(BrowserPartialState.CANCELLED, null)
+        }
     }
 } catch (_: Exception) { BrowserPartialResult(BrowserPartialState.STORAGE_UNCERTAIN, receipt) }
 

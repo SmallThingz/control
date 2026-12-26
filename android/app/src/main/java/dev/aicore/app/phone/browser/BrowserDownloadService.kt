@@ -321,7 +321,8 @@ internal class BrowserDownloadService : Service() {
         val snapshots by lazy { BrowserDownloadSnapshotStore.onMainThread() }
         private class Job(val id: Int, val name: String, var request: BrowserDownloadRequest?,
             var failure: BrowserDownloadFailureDelivery<*, *>?, val directory: Uri?,
-            var receipt: BrowserPartialReceipt? = null, var attempt: Download? = null)
+            var receipt: BrowserPartialReceipt? = null, var attempt: Download? = null,
+            var restartOnly: Boolean = false)
         private val jobs = linkedMapOf<Int, Job>()
         private var recoveryStarted = false
         private var recoveryCompleted = false
@@ -422,7 +423,8 @@ internal class BrowserDownloadService : Service() {
             worker.execute {
                 val receipts = runCatching { BrowserPartialReceiptStore(app).all() }
                 val verified = receipts.getOrNull()?.map { receipt ->
-                    receipt to runCatching { BrowserMediaStorePartial.reopen(app, receipt) }.isSuccess
+                    receipt to runCatching { BrowserMediaStorePartial.reopen(app, receipt).presence(receipt) }
+                        .getOrDefault(BrowserPartialPresence.UNCERTAIN)
                 }
                 main.post {
                     recoveryCompleted = true
@@ -431,15 +433,16 @@ internal class BrowserDownloadService : Service() {
                         val job = Job(id, app.getString(R.string.browser_download_recovery_label), null, null, null)
                         jobs[id] = job
                         change(app, job, ReverbDownloadState.STORAGE_UNCERTAIN)
-                    } else verified.forEach { (receipt, owned) ->
+                    } else verified.forEach { (receipt, presence) ->
                         if (jobs.values.any { it.receipt?.job == receipt.job || it.attempt?.receipt?.job == receipt.job })
                             return@forEach
                         // An active new transfer has not yet returned its receipt;
                         // serialization means its completion callback precedes this one.
                         val id = nextJobId(recovered = true) ?: return@forEach
-                        val job = Job(id, receipt.name, null, null, null, receipt)
+                        val job = Job(id, receipt.name, null, null, null, receipt,
+                            restartOnly = presence == BrowserPartialPresence.NOT_VISIBLE)
                         jobs[id] = job
-                        change(app, job, if (owned) ReverbDownloadState.WAITING_LINK
+                        change(app, job, if (presence != BrowserPartialPresence.UNCERTAIN) ReverbDownloadState.WAITING_LINK
                             else ReverbDownloadState.STORAGE_UNCERTAIN, receipt.committed, receipt.total)
                     }
                 }
@@ -471,7 +474,9 @@ internal class BrowserDownloadService : Service() {
                 readmitId = null
                 selected.request = request
                 selected.failure = failure
-                queue(context, selected)
+                if (selected.restartOnly)
+                    change(context, selected, ReverbDownloadState.RESTART_REQUIRED, row.bytes, row.total)
+                else queue(context, selected)
                 return
             }
             val id = nextJobId() ?: run {
@@ -591,6 +596,7 @@ internal class BrowserDownloadService : Service() {
                     if (outcome.state == BrowserPartialState.CANCELLED && restart &&
                         job.request != null && job.failure != null && waiting.size < MAX_WAITING_DOWNLOADS) {
                         job.receipt = null
+                        job.restartOnly = false
                         queue(app, job)
                     } else settle(app, job, outcome)
                 }

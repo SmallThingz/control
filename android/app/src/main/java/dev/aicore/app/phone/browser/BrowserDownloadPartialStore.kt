@@ -4,6 +4,7 @@ import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Context
 import android.net.Uri
+import android.os.Bundle
 import android.os.Build
 import android.os.Environment
 import android.os.ParcelFileDescriptor
@@ -140,11 +141,13 @@ internal class BrowserMediaStorePartial private constructor(
     private val resolver get() = context.contentResolver
     private val uri: Uri get() = ContentUris.withAppendedId(collection(), mediaId)
     private val pendingName = "control-download-$job.part"
+    private val hasTrash = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
     private val columns = arrayOf(MediaStore.MediaColumns.DISPLAY_NAME, MediaStore.MediaColumns.IS_PENDING,
-        MediaStore.MediaColumns.OWNER_PACKAGE_NAME, MediaStore.MediaColumns.RELATIVE_PATH)
+        MediaStore.MediaColumns.OWNER_PACKAGE_NAME, MediaStore.MediaColumns.RELATIVE_PATH) +
+        if (hasTrash) arrayOf(MediaStore.MediaColumns.IS_TRASHED) else emptyArray()
     private val selection = columns.joinToString(" AND ") { "$it=?" }
     private val selectionArgs: Array<String> get() = arrayOf(pendingName, "1", context.packageName,
-        Environment.DIRECTORY_DOWNLOADS + "/")
+        Environment.DIRECTORY_DOWNLOADS + "/") + if (hasTrash) arrayOf("0") else emptyArray()
 
     private fun collection(): Uri {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) throw BrowserPartialStorageUncertain()
@@ -156,14 +159,40 @@ internal class BrowserMediaStorePartial private constructor(
         verifyRow()
     }
 
+    private fun rowPresence(): BrowserPartialPresence = runCatching {
+        // Query the exact item URI, never filter by expected name: a
+        // published/replaced/trashed visible row is uncertainty, not absent.
+        // Include pending and trashed rows so default provider visibility
+        // cannot by itself make them look missing.
+        val cursor = if (hasTrash) {
+            val args = Bundle().apply {
+                putInt(MediaStore.QUERY_ARG_MATCH_PENDING, MediaStore.MATCH_INCLUDE)
+                putInt(MediaStore.QUERY_ARG_MATCH_TRASHED, MediaStore.MATCH_INCLUDE)
+            }
+            resolver.query(uri, columns, args, null)
+        } else {
+            // API 29 has the older pending-inclusion URI API, and no
+            // IS_TRASHED column. Do not query an unsupported column.
+            @Suppress("DEPRECATION")
+            resolver.query(MediaStore.setIncludePending(uri), columns, null, null, null)
+        }
+        cursor?.use { cursor ->
+            when {
+                cursor.count == 0 -> BrowserPartialPresence.NOT_VISIBLE
+                cursor.count != 1 || !cursor.moveToFirst() -> BrowserPartialPresence.UNCERTAIN
+                columns.indices.all { cursor.getString(it) == selectionArgs[it] } &&
+                    !cursor.moveToNext() -> BrowserPartialPresence.OWNED
+                else -> BrowserPartialPresence.UNCERTAIN
+            }
+        } ?: BrowserPartialPresence.UNCERTAIN
+    }.getOrDefault(BrowserPartialPresence.UNCERTAIN)
+
+    override fun presence(receipt: BrowserPartialReceipt): BrowserPartialPresence =
+        if (receipt.job == job && receipt.mediaId == mediaId) rowPresence()
+        else BrowserPartialPresence.UNCERTAIN
+
     private fun verifyRow() {
-        val admitted = runCatching {
-            resolver.query(uri, columns, null, null, null)?.use { cursor ->
-                cursor.moveToFirst() && columns.indices.all { cursor.getString(it) == selectionArgs[it] } &&
-                    !cursor.moveToNext()
-            } == true
-        }.getOrDefault(false)
-        if (!admitted) throw BrowserPartialStorageUncertain()
+        if (rowPresence() != BrowserPartialPresence.OWNED) throw BrowserPartialStorageUncertain()
     }
 
     private fun checkedDescriptor(receipt: BrowserPartialReceipt): ParcelFileDescriptor {
@@ -222,7 +251,7 @@ internal class BrowserMediaStorePartial private constructor(
 
     companion object {
         fun reopen(context: Context, receipt: BrowserPartialReceipt): BrowserMediaStorePartial =
-            BrowserMediaStorePartial(context.applicationContext, receipt.job, receipt.mediaId).also { it.verify(receipt) }
+            BrowserMediaStorePartial(context.applicationContext, receipt.job, receipt.mediaId)
 
         fun create(context: Context, job: String, name: String, mime: String, total: Long): BrowserMediaStorePartial {
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || total !in 1..BROWSER_PARTIAL_LIMIT ||

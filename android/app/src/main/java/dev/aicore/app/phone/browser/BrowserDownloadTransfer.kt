@@ -297,6 +297,13 @@ internal class BrowserDownloadTransfer(
         var result = BrowserPartialResult(BrowserPartialState.INTERRUPTED, receipt)
         try {
             if (!journal.contains(receipt)) return BrowserPartialResult(BrowserPartialState.STORAGE_UNCERTAIN, receipt)
+            when (target.presence(receipt)) {
+                BrowserPartialPresence.OWNED -> Unit
+                BrowserPartialPresence.NOT_VISIBLE ->
+                    return BrowserPartialResult(BrowserPartialState.RESTART_REQUIRED, receipt)
+                BrowserPartialPresence.UNCERTAIN ->
+                    return BrowserPartialResult(BrowserPartialState.STORAGE_UNCERTAIN, receipt)
+            }
             receive(request, cancellation, receipt) { response, uri ->
                 receipt.validateResume(uri, response)
                 if (runCatching { admittedDownloadMime(response, request) }.getOrNull() != receipt.mime)

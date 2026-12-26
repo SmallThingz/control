@@ -52,6 +52,10 @@ class BrowserDownloadResumeTest {
     private class Target(override val job: String, initial: String = "") : BrowserOwnedPartial {
         override val mediaId = 42L
         private var bytes = ByteArrayOutputStream().apply { write(initial.toByteArray()) }
+        var visibility = BrowserPartialPresence.OWNED
+        var nextVisibility: BrowserPartialPresence? = null
+        override fun presence(receipt: BrowserPartialReceipt): BrowserPartialPresence =
+            visibility.also { nextVisibility?.let { next -> visibility = next; nextVisibility = null } }
         var opened = 0
         var discarded = false
         var published = false
@@ -187,6 +191,38 @@ class BrowserDownloadResumeTest {
         val forbidden = transfer { error("stale receipt must not make network request") }
         assertEquals(BrowserPartialState.STORAGE_UNCERTAIN,
             forbidden.resume(request, receipt, BrowserDownloadCancellation(), target, journal) { _, _ -> }.state)
+    }
+
+    @Test fun inaccessiblePartialNeverRequestsRangeAndExplicitDiscardRetiresOnlyReceipt() {
+        val target = Target(UUID.randomUUID().toString(), "abc")
+        val receipt = receipt(target)
+        val journal = Journal().apply { this.receipt = receipt }
+        val forbidden = transfer { error("no network before exact accessible pending ownership") }
+        target.visibility = BrowserPartialPresence.NOT_VISIBLE
+        assertEquals(BrowserPartialState.RESTART_REQUIRED,
+            forbidden.resume(request, receipt, BrowserDownloadCancellation(), target, journal) { _, _ -> }.state)
+        assertEquals(receipt, journal.receipt)
+        assertEquals(0, target.opened)
+        assertFalse(target.discarded)
+        // Only an explicit discard/restart retires this private receipt.
+        assertEquals(BrowserPartialState.CANCELLED, forbidden.discardPartial(receipt, target, journal).state)
+        assertNull(journal.receipt)
+        assertFalse(target.discarded)
+        assertEquals("abc", target.text())
+        journal.receipt = receipt
+        target.visibility = BrowserPartialPresence.UNCERTAIN
+        assertEquals(BrowserPartialState.STORAGE_UNCERTAIN,
+            forbidden.resume(request, receipt, BrowserDownloadCancellation(), target, journal) { _, _ -> }.state)
+        assertEquals(BrowserPartialState.STORAGE_UNCERTAIN, forbidden.discardPartial(receipt, target, journal).state)
+        assertEquals(receipt, journal.receipt)
+        assertFalse(target.discarded)
+        // A row that reappears between confirmation probes is not deleted
+        // and must remain review-only.
+        target.visibility = BrowserPartialPresence.NOT_VISIBLE
+        target.nextVisibility = BrowserPartialPresence.OWNED
+        assertEquals(BrowserPartialState.STORAGE_UNCERTAIN, forbidden.discardPartial(receipt, target, journal).state)
+        assertEquals(receipt, journal.receipt)
+        assertFalse(target.discarded)
     }
 
     @Test fun weakOrUnknownInitialEntityNeverCreatesPartial() {
