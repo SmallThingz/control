@@ -454,6 +454,227 @@ fn handle(home: &Path, request: Request) -> anyhow::Result<Status> {
     }
 }
 
+// The managed worker holds the account certificate only in memory. It passes
+// an exact rereviewed named connection here, never the account credential.
+#[cfg(target_os = "linux")]
+pub(crate) struct ManagedContext {
+    pub revision: String,
+    pub port: u16,
+    pub work_dir: String,
+    pub multi_project: bool,
+    pub legacy_api_key: bool,
+}
+#[cfg(target_os = "linux")]
+fn managed_context_at(home: &Path, snapshot: &Snapshot) -> anyhow::Result<ManagedContext> {
+    let config = &snapshot.config;
+    provider(config)?;
+    let port = match config.get("port") {
+        None | Some(Value::Null) => 3000,
+        Some(value) => value
+            .as_u64()
+            .filter(|n| (1..=65535).contains(n))
+            .context("invalid service port")? as u16,
+    };
+    Ok(ManagedContext {
+        revision: snapshot.revision.clone(),
+        port,
+        work_dir: config
+            .get("workDir")
+            .and_then(Value::as_str)
+            .unwrap_or_else(|| home.to_str().unwrap_or(""))
+            .into(),
+        multi_project: config
+            .get("multiProject")
+            .and_then(Value::as_bool)
+            .unwrap_or(false),
+        legacy_api_key: config.get("apiKey").is_some_and(|v| !v.is_null()),
+    })
+}
+#[cfg(target_os = "linux")]
+pub(crate) fn managed_context() -> anyhow::Result<ManagedContext> {
+    let home = crate::util::home_dir().context("missing home directory")?;
+    managed_context_at(&home, &snapshot(&home)?)
+}
+#[cfg(target_os = "linux")]
+pub(crate) struct ManagedConnection<'a> {
+    pub revision: &'a str,
+    pub port: u16,
+    pub tunnel_id: &'a str,
+    pub origin: &'a str,
+    pub token: &'a str,
+    pub work_dir: &'a str,
+    pub multi_project: bool,
+    pub replace_legacy: bool,
+}
+#[cfg(target_os = "linux")]
+fn write_new_private(path: &Path, bytes: &[u8]) -> anyhow::Result<()> {
+    let mut file = fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .mode(0o600)
+        .custom_flags(libc::O_NOFOLLOW | libc::O_CLOEXEC)
+        .open(path)?;
+    file.write_all(bytes)?;
+    file.sync_all()?;
+    Ok(())
+}
+#[cfg(target_os = "linux")]
+fn save_managed_at(home: &Path, choice: ManagedConnection<'_>) -> anyhow::Result<()> {
+    let initial = snapshot(home)?;
+    ensure!(
+        initial.revision == choice.revision,
+        "configuration changed; reload"
+    );
+    let config_parent = config_parent(home, true)?.context("missing configuration directory")?;
+    let path = config_parent.join("control.config.json");
+    let _mutation = crate::config_mutation::ConfigMutation::acquire(&path)?;
+    let current = snapshot(home)?;
+    let context = managed_context_at(home, &current)?;
+    ensure!(
+        context.revision == choice.revision && context.port == choice.port,
+        "configuration changed; review the connection again"
+    );
+    ensure!(
+        !context.legacy_api_key || choice.replace_legacy,
+        "explicit confirmation required to remove legacy API key"
+    );
+    ensure!(
+        Path::new(choice.work_dir).is_absolute(),
+        "choose a project directory"
+    );
+    let directory = fs::canonicalize(choice.work_dir)?;
+    ensure!(directory.is_dir(), "invalid project directory");
+    let directory_text = directory.to_str().context("non-UTF-8 project directory")?;
+    let origin = url::Url::parse(choice.origin)?;
+    ensure!(
+        origin.scheme() == "https"
+            && origin.as_str().strip_suffix('/') == Some(choice.origin)
+            && origin.username().is_empty()
+            && origin.password().is_none()
+            && origin.port().is_none()
+            && origin.query().is_none()
+            && origin.fragment().is_none()
+            && origin.path() == "/",
+        "invalid reviewed origin"
+    );
+    let hostname = origin.host_str().context("missing reviewed host")?;
+    let cloudflare_parent = config_parent.join("cloudflare");
+    check_directory(&cloudflare_parent, true, false)?;
+    let private = tempfile::Builder::new()
+        .prefix("managed-")
+        .tempdir_in(&cloudflare_parent)?;
+    let manifest = private.path().join("tunnel.yml");
+    let token_file = private.path().join("token");
+    let mut token = Zeroizing::new(choice.token.as_bytes().to_vec());
+    token.push(b'\n');
+    write_new_private(&token_file, &token)?;
+    let yaml = serde_yaml::to_string(&serde_json::json!({
+        "tunnel":choice.tunnel_id,
+        "ingress":[{"hostname":hostname,"service":format!("http://127.0.0.1:{}",choice.port)},
+                   {"service":"http_status:404"}]
+    }))?;
+    write_new_private(&manifest, yaml.as_bytes())?;
+    let existing_oauth = object(&current.config, "cloudflare")?
+        .and_then(|value| value.get("oauth"))
+        .and_then(Value::as_object);
+    let mut oauth = if existing_oauth
+        .and_then(|v| v.get("publicOrigin"))
+        .and_then(Value::as_str)
+        == Some(choice.origin)
+    {
+        // Preserve the owner identity, token store and optional client config
+        // only when the exact previously configured public origin is retained.
+        existing_oauth
+            .cloned()
+            .context("missing existing owner configuration")?
+    } else {
+        let mut random = Zeroizing::new([0u8; 32]);
+        getrandom::getrandom(&mut *random)
+            .map_err(|_| anyhow::anyhow!("owner key generation failed"))?;
+        let mut owner_key = Zeroizing::new(String::with_capacity(65));
+        for byte in random.iter() {
+            use std::fmt::Write as _;
+            write!(&mut *owner_key, "{byte:02x}")?;
+        }
+        owner_key.push('\n');
+        let owner = private.path().join("owner.key");
+        write_new_private(&owner, owner_key.as_bytes())?;
+        let mut oauth = Map::new();
+        oauth.insert(
+            "ownerKeyFile".into(),
+            Value::String(owner.to_str().context("invalid owner path")?.into()),
+        );
+        oauth
+    };
+    oauth.insert("publicOrigin".into(), Value::String(choice.origin.into()));
+    let provider = serde_json::json!({
+        "tunnelId":choice.tunnel_id, "configFile":manifest, "tokenFile":token_file,
+        "oauth":oauth,
+    });
+    let typed: crate::transport::CloudflareConfig = serde_json::from_value(provider.clone())?;
+    ensure!(
+        typed.oauth.owner_key_file.is_absolute(),
+        "invalid owner key reference"
+    );
+    let owner = crate::oauth::private_key_hash(&typed.oauth.owner_key_file)?;
+    if let Some(client) = &typed.oauth.gemini_client {
+        ensure!(
+            crate::oauth::private_key_hash(&client.secret_file)? != owner,
+            "Gemini client secret must differ from owner key"
+        );
+    }
+    let mut runtime = crate::config::default_config(directory.clone());
+    runtime.transport = crate::transport::Transport::Cloudflare;
+    runtime.port = choice.port;
+    runtime.cloudflare = Some(typed);
+    // Actual native transport validator: exact named UUID, token identity,
+    // loopback ingress, stable HTTPS origin, and deny-by-default fallback.
+    crate::transport::validate(&runtime)?;
+    let mut next = current.config.clone();
+    next.insert("transport".into(), Value::String("cloudflare".into()));
+    next.insert("cloudflare".into(), provider);
+    next.insert("workDir".into(), Value::String(directory_text.into()));
+    next.insert("multiProject".into(), Value::Bool(choice.multi_project));
+    if context.legacy_api_key {
+        next.remove("apiKey");
+    }
+    let mut data = Zeroizing::new(serde_json::to_vec_pretty(&next)?);
+    data.push(b'\n');
+    ensure!(data.len() as u64 <= CONFIG_LIMIT, "configuration too large");
+    let mut output = NamedTempFile::new_in(&config_parent)?;
+    output.write_all(&data)?;
+    output.as_file().sync_all()?;
+    ensure!(
+        snapshot(home)?.revision == current.revision,
+        "configuration changed; review again"
+    );
+    fs::File::open(private.path())?.sync_all()?;
+    let _retained = private.keep();
+    fs::File::open(cloudflare_parent)?.sync_all()?;
+    // The new private files are deliberately kept if configuration publication
+    // becomes uncertain. No prior key, token, or manifest is ever overwritten.
+    ensure!(
+        snapshot(home)?.revision == current.revision,
+        "configuration changed; review again"
+    );
+    if current.exists {
+        output
+            .persist(&path)
+            .map_err(|_| anyhow::anyhow!("configuration save uncertain"))?;
+    } else {
+        output
+            .persist_noclobber(&path)
+            .map_err(|_| anyhow::anyhow!("configuration appeared; reload"))?;
+    }
+    fs::File::open(config_parent)?.sync_all()?;
+    Ok(())
+}
+#[cfg(target_os = "linux")]
+pub(crate) fn save_managed(choice: ManagedConnection<'_>) -> anyhow::Result<()> {
+    let home = crate::util::home_dir().context("missing home directory")?;
+    save_managed_at(&home, choice)
+}
+
 /// Fixed service configuration only; input is an inherited private pipe,
 /// output is a redacted status or a generic failure. Never launch a service.
 pub fn run() -> anyhow::Result<()> {
@@ -597,5 +818,76 @@ mod tests {
         assert!(
             serde_json::from_str::<Request>(r#"{"action":"status","extra":"secret"}"#).is_err()
         );
+    }
+    #[test]
+    fn busy_mutation_refuses_without_new_key_or_config_change() {
+        let temp = tempfile::tempdir().unwrap();
+        let home = temp.path();
+        let parent = config_parent(home, true).unwrap().unwrap();
+        let lock =
+            crate::config_mutation::ConfigMutation::acquire(&parent.join("control.config.json"))
+                .unwrap();
+        let initial = snapshot(home).unwrap();
+        assert!(apply(home, initial.revision.clone(), TUNNEL, Some(KEY), false).is_err());
+        assert_eq!(snapshot(home).unwrap().revision, initial.revision);
+        assert!(!parent.join("openai-tunnel").exists());
+        drop(lock);
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn reviewed_named_connection_uses_actual_transport_validator_and_keeps_owner() {
+        use base64::{Engine, engine::general_purpose::STANDARD};
+        let temp = tempfile::tempdir().unwrap();
+        let home = temp.path();
+        let id = "12345678-1234-1234-1234-123456789abc";
+        let token = STANDARD.encode(
+            serde_json::to_vec(&json!({"a":"a".repeat(32),"t":id,"s":STANDARD.encode([3u8;32])}))
+                .unwrap(),
+        );
+        let save = |revision: &str| {
+            save_managed_at(
+                home,
+                ManagedConnection {
+                    revision,
+                    port: 3000,
+                    tunnel_id: id,
+                    origin: "https://control.example.com",
+                    token: &token,
+                    work_dir: home.to_str().unwrap(),
+                    multi_project: false,
+                    replace_legacy: false,
+                },
+            )
+        };
+        save("missing").unwrap();
+        let first = snapshot(home).unwrap();
+        let provider = &first.config["cloudflare"];
+        let owner = provider["oauth"]["ownerKeyFile"]
+            .as_str()
+            .unwrap()
+            .to_owned();
+        assert_eq!(
+            fs::metadata(&owner).unwrap().permissions().mode() & 0o777,
+            0o600
+        );
+        assert_eq!(fs::read_to_string(&owner).unwrap().trim().len(), 64);
+        let serialized = serde_json::to_string(&first.config).unwrap();
+        assert!(!serialized.contains(&token));
+        assert!(save("missing").is_err());
+        let first_token = provider["tokenFile"].as_str().unwrap().to_owned();
+        save(&first.revision).unwrap();
+        let second = snapshot(home).unwrap();
+        assert_eq!(
+            second.config["cloudflare"]["oauth"]["ownerKeyFile"]
+                .as_str()
+                .unwrap(),
+            owner
+        );
+        assert_ne!(
+            second.config["cloudflare"]["tokenFile"].as_str().unwrap(),
+            first_token
+        );
+        assert_eq!(fs::read_to_string(first_token).unwrap().trim(), token);
     }
 }

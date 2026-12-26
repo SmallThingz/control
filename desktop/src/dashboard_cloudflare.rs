@@ -37,7 +37,18 @@ const RESPONSE_LIMIT: usize = 2 * 1024 * 1024;
 #[serde(tag = "action", rename_all = "snake_case", deny_unknown_fields)]
 enum Request {
     Cancel,
-    Page { page: u32 },
+    Page {
+        page: u32,
+    },
+    Inspect {
+        id: String,
+    },
+    Adopt {
+        receipt: String,
+        work_dir: String,
+        multi_project: bool,
+        replace_legacy: bool,
+    },
 }
 
 fn emit(value: Value) -> anyhow::Result<()> {
@@ -65,7 +76,7 @@ fn input() -> mpsc::Receiver<Request> {
                 }
                 let end = available.iter().position(|b| *b == b'\n');
                 let count = end.map(|i| i + 1).unwrap_or(available.len());
-                if count > 1024usize.saturating_sub(line.len()) {
+                if count > 16384usize.saturating_sub(line.len()) {
                     return;
                 }
                 line.extend_from_slice(&available[..count]);
@@ -445,6 +456,98 @@ struct Catalog {
     next: bool,
 }
 
+#[derive(PartialEq, Eq)]
+struct Inspected {
+    id: String,
+    hostname: String,
+    configuration: Value,
+    dns_id: String,
+}
+struct Review {
+    receipt: String,
+    inspected: Inspected,
+    context: crate::dashboard_connection::ManagedContext,
+}
+fn receipt() -> anyhow::Result<String> {
+    let mut value = [0u8; 24];
+    getrandom::getrandom(&mut value).map_err(|_| anyhow::anyhow!("review receipt unavailable"))?;
+    Ok(base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(value))
+}
+fn exact_fields(value: &Value, names: &[&str]) -> bool {
+    value.as_object().is_some_and(|map| {
+        map.len() == names.len() && names.iter().all(|key| map.contains_key(*key))
+    })
+}
+fn compatible_hostname(config: &Value, zone: &str, port: u16) -> Option<String> {
+    let map = config.as_object()?;
+    if map
+        .keys()
+        .any(|k| !["ingress", "originRequest", "warp-routing"].contains(&k.as_str()))
+        || map
+            .get("originRequest")
+            .is_some_and(|v| !exact_fields(v, &[]))
+        || map
+            .get("warp-routing")
+            .is_some_and(|v| !exact_fields(v, &["enabled"]) || v["enabled"] != false)
+    {
+        return None;
+    }
+    let rules = map.get("ingress")?.as_array()?;
+    if rules.len() != 2 {
+        return None;
+    }
+    let route = &rules[0];
+    let fallback = &rules[1];
+    let host = route["hostname"].as_str()?;
+    let service = format!("http://127.0.0.1:{port}");
+    if !host_name(host)
+        || (host != zone && !host.ends_with(&format!(".{zone}")))
+        || !exact_fields(route, &["hostname", "service", "originRequest"])
+        || route["service"].as_str() != Some(service.as_str())
+        || !exact_fields(&route["originRequest"], &["httpHostHeader"])
+        || route["originRequest"]["httpHostHeader"].as_str() != service.strip_prefix("http://")
+        || fallback.as_object().is_none_or(|m| {
+            m.keys()
+                .any(|k| !["service", "originRequest"].contains(&k.as_str()))
+        })
+        || fallback["service"].as_str() != Some("http_status:404")
+        || fallback
+            .get("originRequest")
+            .is_some_and(|v| !exact_fields(v, &[]))
+    {
+        return None;
+    }
+    Some(host.to_owned())
+}
+fn connector_token(value: &Value, account: &str, id: &str) -> anyhow::Result<Zeroizing<String>> {
+    let token = Zeroizing::new(
+        value
+            .as_str()
+            .context("missing connector token")?
+            .to_owned(),
+    );
+    ensure!(
+        !token.is_empty() && token.len() <= 64 * 1024,
+        "invalid connector token"
+    );
+    let decoded = Zeroizing::new(STANDARD.decode(token.as_bytes())?);
+    #[derive(Deserialize)]
+    struct Identity<'a> {
+        #[serde(rename = "t", borrow)]
+        id: &'a str,
+        #[serde(rename = "a", borrow)]
+        account: &'a str,
+        #[serde(rename = "s", borrow)]
+        secret: &'a str,
+    }
+    let identity: Identity<'_> = serde_json::from_slice(&decoded)?;
+    let secret = Zeroizing::new(STANDARD.decode(identity.secret.as_bytes())?);
+    ensure!(
+        identity.id == id && identity.account == account && !secret.is_empty(),
+        "connector token binding mismatch"
+    );
+    Ok(token)
+}
 struct Management {
     client: reqwest::Client,
     session: Session,
@@ -496,8 +599,7 @@ impl Management {
         );
         Ok(value)
     }
-    async fn page(&self, page: u32) -> anyhow::Result<Catalog> {
-        ensure!((1..=100).contains(&page), "invalid catalogue page");
+    async fn selection(&self) -> anyhow::Result<(String, String)> {
         let zone = self.get(&["zones", &self.session.zone], &[]).await?;
         let zone = &zone["result"];
         ensure!(
@@ -509,6 +611,11 @@ impl Management {
         let account = display_name(&zone["account"]["name"])?;
         let zone = display_name(&zone["name"])?;
         ensure!(host_name(&zone), "invalid zone hostname");
+        Ok((account, zone))
+    }
+    async fn page(&self, page: u32) -> anyhow::Result<Catalog> {
+        ensure!((1..=100).contains(&page), "invalid catalogue page");
+        let (account, zone) = self.selection().await?;
         let page_text = page.to_string();
         let response = self
             .get(
@@ -563,8 +670,112 @@ impl Management {
             tunnels,
         })
     }
+    async fn inspect(&self, id: &str, port: u16) -> anyhow::Result<Inspected> {
+        ensure!(tunnel_id(id), "invalid tunnel identity");
+        let (_, zone) = self.selection().await?;
+        let envelope = self
+            .get(
+                &[
+                    "accounts",
+                    &self.session.account,
+                    "cfd_tunnel",
+                    id,
+                    "configurations",
+                ],
+                &[],
+            )
+            .await?;
+        let row = &envelope["result"];
+        ensure!(
+            row.get("account_id")
+                .is_none_or(|v| v.as_str() == Some(self.session.account.as_str()))
+                && row.get("tunnel_id").is_none_or(|v| v.as_str() == Some(id)),
+            "configuration binding changed"
+        );
+        let configuration = row["config"].clone();
+        let hostname = compatible_hostname(&configuration, &zone, port)
+            .context("tunnel configuration is not compatible")?;
+        let records = self
+            .get(
+                &["zones", &self.session.zone, "dns_records"],
+                &[("name", &hostname), ("page", "1"), ("per_page", "50")],
+            )
+            .await?;
+        let rows = records["result"]
+            .as_array()
+            .context("invalid DNS response")?;
+        ensure!(rows.len() == 1, "missing or ambiguous DNS");
+        if let Some(info) = records.get("result_info") {
+            ensure!(
+                info.is_object()
+                    && info
+                        .get("total_count")
+                        .is_none_or(|n| n.as_u64() == Some(1))
+                    && info
+                        .get("total_pages")
+                        .is_none_or(|n| n.as_u64() == Some(1))
+                    && info.get("page").is_none_or(|n| n.as_u64() == Some(1)),
+                "ambiguous DNS response"
+            );
+        }
+        let tail = self
+            .get(
+                &["zones", &self.session.zone, "dns_records"],
+                &[("name", &hostname), ("page", "2"), ("per_page", "50")],
+            )
+            .await?;
+        ensure!(
+            tail["result"].as_array().is_some_and(Vec::is_empty)
+                && tail.get("result_info").is_none_or(|info| info.is_object()
+                    && info.get("page").is_none_or(|v| v.as_u64() == Some(2))),
+            "ambiguous DNS continuation"
+        );
+        let dns = &rows[0];
+        let dns_id = dns["id"].as_str().context("invalid DNS identity")?;
+        ensure!(
+            hex_id(dns_id)
+                && dns["name"].as_str() == Some(hostname.as_str())
+                && dns["type"].as_str() == Some("CNAME")
+                && dns["proxied"].as_bool() == Some(true)
+                && dns["content"].as_str() == Some(format!("{id}.cfargotunnel.com").as_str())
+                && dns
+                    .get("zone_id")
+                    .is_none_or(|v| v.as_str() == Some(self.session.zone.as_str())),
+            "DNS binding mismatch"
+        );
+        Ok(Inspected {
+            id: id.into(),
+            hostname,
+            configuration,
+            dns_id: dns_id.into(),
+        })
+    }
+    async fn token(&self, id: &str) -> anyhow::Result<Zeroizing<String>> {
+        let response = self
+            .get(
+                &["accounts", &self.session.account, "cfd_tunnel", id, "token"],
+                &[],
+            )
+            .await?;
+        connector_token(&response["result"], &self.session.account, id)
+    }
 }
 
+async fn operation<T>(
+    rx: &mut mpsc::Receiver<Request>,
+    deadline: Instant,
+    work: impl std::future::Future<Output = anyhow::Result<T>>,
+) -> anyhow::Result<Option<anyhow::Result<T>>> {
+    tokio::select! {
+        biased;
+        request=rx.recv()=> {
+            ensure!(matches!(request,None|Some(Request::Cancel)),"unexpected concurrent request");
+            Ok(None)
+        },
+        _=tokio::time::sleep_until(deadline)=>bail!("managed session expired"),
+        result=work=>Ok(Some(result)),
+    }
+}
 pub async fn run() -> anyhow::Result<()> {
     let mut rx = input();
     let session = match login(&mut rx).await {
@@ -581,43 +792,160 @@ pub async fn run() -> anyhow::Result<()> {
     let management = Management::new(session)?;
     let deadline = Instant::now() + Duration::from_secs(600);
     let mut page = 1;
-    loop {
-        let operation = management.page(page);
-        let result = tokio::select! {
-            biased;
-            request = rx.recv() => {
-                ensure!(matches!(request, None | Some(Request::Cancel)), "unexpected request");
-                emit(json!({"event":"cancelled"}))?;
+    'pages: loop {
+        let catalogue = match operation(&mut rx, deadline, management.page(page)).await? {
+            None => break,
+            Some(Ok(result)) => result,
+            Some(Err(_)) => {
+                emit(json!({"event":"error","reason":"catalogue_failed"}))?;
                 return Ok(());
-            },
-            _ = tokio::time::sleep_until(deadline) => bail!("managed session expired"),
-            result = operation => match result {
-                Ok(result) => result,
-                Err(_) => { emit(json!({"event":"error","reason":"catalogue_failed"}))?; return Ok(()); }
-            },
+            }
         };
         emit(
-            json!({"event":"catalogue","account":result.account,"zone":result.zone,
-            "tunnels":result.tunnels,"next":result.next,"page":page}),
+            json!({"event":"catalogue","account":catalogue.account,"zone":catalogue.zone,
+            "tunnels":catalogue.tunnels,"next":catalogue.next,"page":page}),
         )?;
-        match tokio::select! {
-            _ = tokio::time::sleep_until(deadline) => bail!("managed session expired"),
-            request = rx.recv() => request,
-        } {
-            None | Some(Request::Cancel) => {
-                emit(json!({"event":"cancelled"}))?;
-                return Ok(());
+        let mut review: Option<Review> = None;
+        loop {
+            let request = tokio::select! {
+                _=tokio::time::sleep_until(deadline)=>bail!("managed session expired"),
+                request=rx.recv()=>request,
+            };
+            match request {
+                None | Some(Request::Cancel) => break 'pages,
+                Some(Request::Page { page: requested })
+                    if requested == page
+                        || (page > 1 && requested == page - 1)
+                        || (catalogue.next && requested == page + 1) =>
+                {
+                    page = requested;
+                    continue 'pages;
+                }
+                Some(Request::Inspect { id }) => {
+                    review = None;
+                    if !catalogue
+                        .tunnels
+                        .iter()
+                        .any(|row| row.id == id && row.remote)
+                    {
+                        emit(json!({"event":"rejected","reason":"not_managed"}))?;
+                        continue;
+                    }
+                    let context = match crate::dashboard_connection::managed_context() {
+                        Ok(value) => value,
+                        Err(_) => {
+                            emit(json!({"event":"rejected","reason":"local_config"}))?;
+                            continue;
+                        }
+                    };
+                    let inspected =
+                        match operation(&mut rx, deadline, management.inspect(&id, context.port))
+                            .await?
+                        {
+                            None => break 'pages,
+                            Some(Ok(value)) => value,
+                            Some(Err(_)) => {
+                                emit(json!({"event":"rejected","reason":"incompatible"}))?;
+                                continue;
+                            }
+                        };
+                    let receipt = receipt()?;
+                    emit(json!({"event":"review","receipt":receipt,"id":inspected.id,
+                        "origin":format!("https://{}",inspected.hostname),"port":context.port,
+                        "work_dir":context.work_dir,"multi_project":context.multi_project,
+                        "legacy_api_key":context.legacy_api_key}))?;
+                    review = Some(Review {
+                        receipt,
+                        inspected,
+                        context,
+                    });
+                }
+                Some(Request::Adopt {
+                    receipt,
+                    work_dir,
+                    multi_project,
+                    replace_legacy,
+                }) => {
+                    let Some(prior) = review.take().filter(|v| v.receipt == receipt) else {
+                        emit(json!({"event":"rejected","reason":"stale_review"}))?;
+                        continue;
+                    };
+                    let context = match crate::dashboard_connection::managed_context() {
+                        Ok(value)
+                            if value.revision == prior.context.revision
+                                && value.port == prior.context.port =>
+                        {
+                            value
+                        }
+                        _ => {
+                            emit(json!({"event":"rejected","reason":"local_config"}))?;
+                            continue;
+                        }
+                    };
+                    if context.legacy_api_key && !replace_legacy {
+                        emit(json!({"event":"rejected","reason":"legacy_key"}))?;
+                        continue;
+                    }
+                    let rereview = match operation(
+                        &mut rx,
+                        deadline,
+                        management.inspect(&prior.inspected.id, context.port),
+                    )
+                    .await?
+                    {
+                        None => break 'pages,
+                        Some(Ok(value)) if value == prior.inspected => value,
+                        _ => {
+                            emit(json!({"event":"rejected","reason":"stale_review"}))?;
+                            continue;
+                        }
+                    };
+                    let token =
+                        match operation(&mut rx, deadline, management.token(&rereview.id)).await? {
+                            None => break 'pages,
+                            Some(Ok(token)) => token,
+                            Some(Err(_)) => {
+                                emit(json!({"event":"error","reason":"token_failed"}))?;
+                                return Ok(());
+                            }
+                        };
+                    // No auto-create, configuration rewrite, DNS mutation or
+                    // service restart. Only this explicit reviewed local save.
+                    match rx.try_recv() {
+                        Ok(Request::Cancel) | Err(mpsc::error::TryRecvError::Disconnected) => {
+                            break 'pages;
+                        }
+                        Ok(_) => bail!("unexpected concurrent request"),
+                        Err(mpsc::error::TryRecvError::Empty) => {}
+                    }
+                    let origin = format!("https://{}", rereview.hostname);
+                    let saved = crate::dashboard_connection::save_managed(
+                        crate::dashboard_connection::ManagedConnection {
+                            revision: &context.revision,
+                            port: context.port,
+                            tunnel_id: &rereview.id,
+                            origin: &origin,
+                            token: &token,
+                            work_dir: &work_dir,
+                            multi_project,
+                            replace_legacy,
+                        },
+                    );
+                    if saved.is_err() {
+                        emit(json!({"event":"error","reason":"save_uncertain"}))?;
+                        return Ok(());
+                    }
+                    emit(json!({"event":"adopted","origin":origin}))?;
+                    return Ok(());
+                }
+                _ => {
+                    emit(json!({"event":"rejected","reason":"invalid_request"}))?;
+                }
             }
-            Some(Request::Page { page: requested })
-                if requested == page
-                    || (page > 1 && requested == page - 1)
-                    || (result.next && requested == page + 1) =>
-            {
-                page = requested
-            }
-            _ => bail!("invalid catalogue transition"),
         }
     }
+    emit(json!({"event":"cancelled"}))?;
+    Ok(())
 }
 
 #[cfg(test)]
@@ -677,5 +1005,25 @@ mod tests {
         bad = valid.clone();
         bad["apiToken"] = json!("bad\nvalue");
         assert!(parse_certificate(pem(&bad).as_bytes()).is_err());
+    }
+    #[test]
+    fn adoption_only_exact_route_and_bound_connector_token() {
+        let mut config = json!({"ingress":[{"hostname":"control.example.com","service":"http://127.0.0.1:3000",
+            "originRequest":{"httpHostHeader":"127.0.0.1:3000"}},{"service":"http_status:404"}]});
+        assert_eq!(
+            compatible_hostname(&config, "example.com", 3000).as_deref(),
+            Some("control.example.com")
+        );
+        assert!(compatible_hostname(&config, "other.example", 3000).is_none());
+        assert!(compatible_hostname(&config, "example.com", 3001).is_none());
+        config["ingress"][1]["hostname"] = json!("unexpected.example.com");
+        assert!(compatible_hostname(&config, "example.com", 3000).is_none());
+        let account = "a".repeat(32);
+        let id = "12345678-1234-1234-1234-123456789abc";
+        let token = STANDARD.encode(
+            serde_json::to_vec(&json!({"a":account,"t":id,"s":STANDARD.encode([4u8;32])})).unwrap(),
+        );
+        assert!(connector_token(&json!(token), &account, id).is_ok());
+        assert!(connector_token(&json!(token), &"b".repeat(32), id).is_err());
     }
 }

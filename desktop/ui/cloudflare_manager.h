@@ -11,6 +11,16 @@ class CloudflareManager : public QWidget {
     QPushButton *next = new QPushButton("Next");
     QPushButton *reload = new QPushButton("Reload page");
     QListWidget *tunnels = new QListWidget;
+    QPushButton *inspect = new QPushButton("Review selected connection");
+    QWidget *reviewPanel = new QWidget;
+    QLabel *reviewOrigin = new QLabel;
+    QLineEdit *accessRoot = new QLineEdit;
+    QCheckBox *multi = new QCheckBox("Allow several projects within this access root");
+    QCheckBox *replaceLegacy = new QCheckBox("Remove the incompatible legacy API key");
+    QPushButton *adopt = new QPushButton("Use this connection");
+    std::unique_ptr<QLockFile> adoptionLock;
+    QString reviewReceipt, origin;
+    bool legacy = false, adopting = false;
     QProcess session;
     QTimer stopTimer;
     QByteArray buffer;
@@ -45,6 +55,15 @@ class CloudflareManager : public QWidget {
         previous->setEnabled(running && catalogue && !stopping && !outstanding && page > 1);
         next->setEnabled(running && catalogue && !stopping && !outstanding && more);
         reload->setEnabled(running && catalogue && !stopping && !outstanding);
+        tunnels->setEnabled(running && catalogue && !stopping && !outstanding);
+        auto selected = tunnels->currentItem();
+        inspect->setEnabled(running && catalogue && !stopping && !outstanding && selected
+            && selected->data(Qt::UserRole+1).toBool());
+        adopt->setEnabled(running && catalogue && !stopping && !outstanding && !reviewReceipt.isEmpty()
+            && !accessRoot->text().isEmpty() && (!legacy || replaceLegacy->isChecked()));
+        // Once the final local save has been explicitly requested, it may be
+        // committing. Do not offer a falsely guaranteed cancellation.
+        cancel->setEnabled(running && !stopping && !adopting);
     }
     void send(const QJsonObject &message) {
         const QByteArray bytes = QJsonDocument(message).toJson(QJsonDocument::Compact) + "\n";
@@ -56,7 +75,15 @@ class CloudflareManager : public QWidget {
         address.fill(QChar(0));
         address.clear();
     }
+    void clearReview() {
+        reviewReceipt.clear();
+        origin.clear();
+        reviewPanel->hide();
+        legacy = false;
+        replaceLegacy->setChecked(false);
+    }
     void clearCatalogue() {
+        clearReview();
         catalogue = false;
         more = false;
         outstanding = false;
@@ -67,7 +94,8 @@ class CloudflareManager : public QWidget {
     }
     void begin() {
         if (!available() || session.state() != QProcess::NotRunning) return;
-        terminal = stopping = false;
+        terminal = stopping = adopting = false;
+        adoptionLock.reset();
         wipeAddress();
         clearCatalogue();
         buffer.fill('\0');
@@ -99,10 +127,41 @@ class CloudflareManager : public QWidget {
     }
     void requestPage(int requested) {
         if (!catalogue || outstanding || stopping || session.state() == QProcess::NotRunning) return;
+        clearReview();
         outstanding = true;
         tunnels->clear();
         send({{"action","page"},{"page",requested}});
         showState("Loading account tunnel page…");
+    }
+    void inspectSelected() {
+        auto item = tunnels->currentItem();
+        if (!inspect->isEnabled() || !item) return;
+        clearReview();
+        outstanding = true;
+        send({{"action","inspect"},{"id",item->data(Qt::UserRole).toString()}});
+        showState("Checking the selected tunnel route and DNS. No remote changes…");
+    }
+    void useConnection() {
+        if (!adopt->isEnabled()) return;
+        if (QMessageBox::question(this,"Use Cloudflare connection",
+            "Use " + origin + " with access to the chosen project directory? "
+            "Control will retain its own local tunnel credentials and will not change Cloudflare resources or start the service.",
+            QMessageBox::Yes | QMessageBox::Cancel,QMessageBox::Cancel) != QMessageBox::Yes) return;
+        for (const auto &path : {QDir::homePath(), QDir::homePath() + "/.config", QDir(root).absolutePath()}) {
+            const QFileInfo info(path);
+            if (info.isSymLink() || (info.exists() && !info.isDir())) {
+                showState("Configuration directory is not a regular directory."); return;
+            }
+        }
+        if (!QDir().mkpath(root)) { showState("Could not create the local configuration directory."); return; }
+        auto lock = std::make_unique<QLockFile>(root + "control.config.json.lock");
+        if (!lock->tryLock(100)) { showState("Settings are busy. Review again."); return; }
+        adoptionLock = std::move(lock);
+        outstanding = adopting = true;
+        send({{"action","adopt"},{"receipt",reviewReceipt},{"work_dir",accessRoot->text()},
+            {"multi_project",multi->isChecked()},{"replace_legacy",legacy && replaceLegacy->isChecked()}});
+        clearReview();
+        showState("Rechecking the selected connection and saving local configuration…");
     }
     void event(const QJsonObject &row) {
         const auto kind = row["event"].toString();
@@ -121,6 +180,7 @@ class CloudflareManager : public QWidget {
                 || !row["next"].isBool() || received < 1 || received > 100 || entries.size() > 50)
                 return fail("The provider returned an invalid account catalogue.");
             wipeAddress();
+            clearReview();
             tunnels->clear();
             for (const auto &item : entries) {
                 const auto entry = item.toObject();
@@ -129,6 +189,7 @@ class CloudflareManager : public QWidget {
                 auto list = new QListWidgetItem(entry["name"].toString()
                     + (entry["remote"].toBool() ? " — managed" : " — locally configured"), tunnels);
                 list->setData(Qt::UserRole, entry["id"].toString());
+                list->setData(Qt::UserRole+1, entry["remote"].toBool());
                 list->setToolTip(entry["id"].toString());
             }
             account->setText("Account: " + row["account"].toString());
@@ -138,14 +199,54 @@ class CloudflareManager : public QWidget {
             catalogue = true;
             outstanding = false;
             showState(QString("Signed in — tunnel page %1. No connection has been changed.").arg(page));
+        } else if (kind == "review" && catalogue && outstanding && !adopting) {
+            const auto selected = tunnels->currentItem();
+            const auto id = row["id"].toString();
+            const auto url = QUrl(row["origin"].toString(), QUrl::StrictMode);
+            if (!selected || selected->data(Qt::UserRole).toString() != id
+                || !selected->data(Qt::UserRole+1).toBool()
+                || url.scheme() != "https" || url.host().isEmpty() || url.port(-1) != -1 || !url.path().isEmpty()
+                || !url.userInfo().isEmpty() || url.hasQuery() || url.hasFragment()
+                || row["receipt"].toString().size() != 32 || !row["work_dir"].isString()
+                || !row["multi_project"].isBool() || !row["legacy_api_key"].isBool()
+                || row["port"].toInt() < 1 || row["port"].toInt() > 65535)
+                return fail("Received an invalid connection review.");
+            reviewReceipt = row["receipt"].toString();
+            origin = row["origin"].toString();
+            reviewOrigin->setText(origin + QString(" — loopback port %1").arg(row["port"].toInt()));
+            accessRoot->setText(row["work_dir"].toString());
+            multi->setChecked(row["multi_project"].toBool());
+            legacy = row["legacy_api_key"].toBool();
+            replaceLegacy->setVisible(legacy);
+            replaceLegacy->setChecked(false);
+            reviewPanel->show();
+            outstanding = false;
+            showState("The selected route and DNS match. Review the access root before saving.");
+        } else if (kind == "rejected") {
+            adopting = false;
+            adoptionLock.reset();
+            outstanding = false;
+            clearReview();
+            showState("Connection not changed. The review was rejected, stale, or incompatible; select and review again.");
+        } else if (kind == "adopted" && adopting) {
+            adoptionLock.reset();
+            adopting = false;
+            terminal = true;
+            wipeAddress();
+            clearCatalogue();
+            showState("Named connection saved locally. Reload Connection and start the service explicitly.");
         } else if (kind == "cancelled") {
             terminal = true;
             wipeAddress();
             clearCatalogue();
             showState("Signed out of the managed account session.");
         } else if (kind == "error") {
-            fail(row["reason"].toString() == "catalogue_failed"
-                ? "Cloudflare did not authorize or return the requested account catalogue."
+            const auto reason = row["reason"].toString();
+            adoptionLock.reset();
+            adopting = false;
+            fail(reason == "catalogue_failed" ? "Cloudflare did not authorize or return the account catalogue."
+                : reason == "token_failed" ? "Cloudflare did not return credentials for the reviewed tunnel."
+                : reason == "save_uncertain" ? "Local connection save could not be confirmed. Reload before making another change."
                 : "Managed sign-in failed. Check the qualified cloudflared version and provider access.");
         } else {
             fail("Unexpected managed account response.");
@@ -187,6 +288,33 @@ public:
         for (auto button : {previous,next,reload}) pages->addWidget(button);
         pages->addStretch();
         box->addLayout(pages);
+        box->addWidget(inspect);
+        auto form = new QFormLayout(reviewPanel);
+        reviewOrigin->setWordWrap(true);
+        reviewOrigin->setTextFormat(Qt::PlainText);
+        form->addRow("Reviewed address",reviewOrigin);
+        auto folder = new QHBoxLayout;
+        accessRoot->setReadOnly(true);
+        folder->addWidget(accessRoot,1);
+        auto choose = new QPushButton("Choose…");
+        folder->addWidget(choose);
+        form->addRow("Access root",folder);
+        form->addRow(multi);
+        form->addRow(replaceLegacy);
+        form->addRow(adopt);
+        box->addWidget(reviewPanel);
+        reviewPanel->hide();
+        connect(choose,&QPushButton::clicked,this,[this] {
+            const auto directory=QFileDialog::getExistingDirectory(this,"Choose the Control access root",accessRoot->text());
+            if (!directory.isEmpty()) {accessRoot->setText(directory);showState(state->text());}
+        });
+        connect(replaceLegacy,&QCheckBox::toggled,this,[this]{showState(state->text());});
+        connect(tunnels,&QListWidget::currentItemChanged,this,[this]{
+            if (!outstanding) clearReview();
+            showState(state->text());
+        });
+        connect(inspect,&QPushButton::clicked,this,&CloudflareManager::inspectSelected);
+        connect(adopt,&QPushButton::clicked,this,&CloudflareManager::useConnection);
         connect(signIn,&QPushButton::clicked,this,&CloudflareManager::begin);
         connect(browser,&QPushButton::clicked,this,[this] {
             if (browser->isEnabled() && validAddress(address)
@@ -201,6 +329,8 @@ public:
         connect(&session,&QProcess::finished,this,[this](int code,QProcess::ExitStatus exit) {
             readEvents();
             stopTimer.stop();
+            adoptionLock.reset();
+            adopting = false;
             wipeAddress();
             clearCatalogue();
             buffer.fill('\0');
@@ -221,7 +351,8 @@ public:
     }
     ~CloudflareManager() override {
         if (session.state() != QProcess::NotRunning) {
-            closeSession();
+            if (!adopting) closeSession();
+            else session.closeWriteChannel();
             if (!session.waitForFinished(6000)) { session.kill(); session.waitForFinished(); }
         }
         wipeAddress();

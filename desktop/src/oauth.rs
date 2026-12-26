@@ -250,24 +250,47 @@ impl OAuthState {
             .with_state(self.clone())
     }
 }
-fn private_key_hash(path: &std::path::Path) -> anyhow::Result<[u8; 32]> {
-        let meta = std::fs::symlink_metadata(path).context("read OAuth key metadata")?;
-        if !meta.is_file() { bail!("OAuth key must be a regular file"); }
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::MetadataExt;
-            if meta.mode() & 0o077 != 0 || meta.uid() != unsafe { libc::geteuid() } {
-                bail!("OAuth owner key must be owned by the running user and private (mode 0600)");
-            }
+pub(crate) fn private_key_hash(path: &std::path::Path) -> anyhow::Result<[u8; 32]> {
+    use std::io::Read;
+    let mut options = std::fs::OpenOptions::new();
+    options.read(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK);
+    }
+    #[cfg(not(unix))]
+    {
+        if std::fs::symlink_metadata(path)?.file_type().is_symlink() {
+            bail!("OAuth key must be a regular file");
         }
-        if meta.len() > 1024 {
-            bail!("OAuth owner key is too large");
+    }
+    let file = options.open(path).context("open private OAuth key")?;
+    let meta = file.metadata()?;
+    if !meta.is_file() { bail!("OAuth key must be a regular file"); }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        if meta.mode() & 0o077 != 0 || meta.uid() != unsafe { libc::geteuid() } {
+            bail!("OAuth owner key must be owned by the running user and private (mode 0600)");
         }
-        let key = zeroize::Zeroizing::new(std::fs::read_to_string(path)?);
-        if key.trim().len() < 32 {
-            bail!("OAuth key requires at least 32 random characters");
+    }
+    if meta.len() > 1024 { bail!("OAuth key is too large"); }
+    let mut key = zeroize::Zeroizing::new(String::new());
+    (&file).take(1025).read_to_string(&mut key)?;
+    if key.len() as u64 != meta.len() || key.len() > 1024 || key.trim().len() < 32 {
+        bail!("OAuth key requires at least 32 random characters and at most 1024 bytes");
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        let after = file.metadata()?;
+        if (meta.dev(),meta.ino(),meta.ctime(),meta.ctime_nsec())
+            != (after.dev(),after.ino(),after.ctime(),after.ctime_nsec()) {
+            bail!("OAuth key changed while reading");
         }
-        Ok(digest(key.trim()))
+    }
+    Ok(digest(key.trim()))
 }
 async fn resource_metadata(State(s): State<Arc<OAuthState>>) -> Json<serde_json::Value> {
     Json(
