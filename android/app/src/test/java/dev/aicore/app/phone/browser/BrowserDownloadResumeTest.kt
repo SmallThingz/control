@@ -270,6 +270,69 @@ class BrowserDownloadResumeTest {
     }
 
 
+    @Test fun uncertainUnrelatedJournalAllowsOnlyIndependentOrdinarySave() {
+        var calls = 0
+        var publication = 0
+        val saved = ByteArrayOutputStream()
+        val engine = transfer { req ->
+            calls++
+            response(req, 200, "fixture", headers = listOf("ETag" to validator))
+        }
+        val journal = object : BrowserPartialJournal {
+            override fun admits(total: Long): Boolean = throw BrowserPartialStorageUncertain()
+            override fun contains(receipt: BrowserPartialReceipt): Boolean = error("unknown receipts must not be touched")
+            override fun checkpoint(receipt: BrowserPartialReceipt): Unit = error("must not checkpoint")
+            override fun remove(receipt: BrowserPartialReceipt): Unit = error("must not remove")
+        }
+        val noPartial: (String, String, String, Long) -> BrowserOwnedPartial = { _, _, _, _ ->
+            error("uncertain journal must not create a partial")
+        }
+        val result = engine.startPartial(request, BrowserDownloadCancellation(), noPartial, journal,
+            ordinaryTarget = {
+                object : BrowserDownloadDestination {
+                    override fun open(): OutputStream = saved
+                    override fun publish() { publication++ }
+                    override fun discard(): Boolean = error("published bytes must not be discarded")
+                }
+            }, onPartialAdmitted = { error("ordinary transfer must not expose Pause") }) { _, _ -> }
+        assertEquals(BrowserPartialState.COMPLETE, result.state)
+        assertNull(result.receipt)
+        assertEquals(1, calls)
+        assertEquals(1, publication)
+        assertEquals("fixture", saved.toString("UTF-8"))
+        // A caller requiring a resumable partial still sees uncertainty.
+        val noOrdinary = engine.startPartial(request, BrowserDownloadCancellation(), noPartial, journal) { _, _ -> }
+        assertEquals(BrowserPartialState.STORAGE_UNCERTAIN, noOrdinary.state)
+        assertNull(noOrdinary.receipt)
+        assertEquals(2, calls)
+        assertEquals(1, publication)
+    }
+
+    @Test fun uncertaintyAfterPartialOwnershipNeverFallsBackToOrdinarySave() {
+        var calls = 0
+        var owned: Target? = null
+        val engine = transfer { req ->
+            calls++
+            response(req, 200, "fixture", headers = listOf("ETag" to validator))
+        }
+        val journal = object : BrowserPartialJournal {
+            override fun admits(total: Long) = true
+            override fun contains(receipt: BrowserPartialReceipt): Boolean = error("unadmitted receipt must not be resumed")
+            override fun checkpoint(receipt: BrowserPartialReceipt): Unit = throw BrowserPartialStorageUncertain()
+            override fun remove(receipt: BrowserPartialReceipt): Unit = error("unknown receipt must not be removed")
+        }
+        val result = engine.startPartial(request, BrowserDownloadCancellation(),
+            { job, _, _, _ -> Target(job).also { owned = it } }, journal,
+            ordinaryTarget = { error("after creating a partial owner we must not fallback") },
+            onPartialAdmitted = { error("failed journal must not expose Pause") }) { _, _ -> }
+        assertEquals(BrowserPartialState.STORAGE_UNCERTAIN, result.state)
+        val target = requireNotNull(owned)
+        assertEquals(0, target.opened)
+        assertTrue(target.discarded)
+        assertFalse(target.published)
+        assertEquals(1, calls)
+    }
+
     @Test fun preAdmissionFailuresKeepSpecificReasonWithoutStorageOrRetryReceipt() {
         val journal = Journal()
         fun transferFailure(engine: BrowserDownloadTransfer, candidate: BrowserDownloadRequest = request) =

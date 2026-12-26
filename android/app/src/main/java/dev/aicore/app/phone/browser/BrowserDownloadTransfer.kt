@@ -217,7 +217,18 @@ internal class BrowserDownloadTransfer(
                 if (!response.isSuccessful || response.code == 206)
                     throw BrowserDownloadFailure(BrowserDownloadFailure.Reason.HTTP, response.code)
                 val admission = browserPartialAdmission(response)
-                if (admission == null || !journal.admits(admission.total)) {
+                val journalAdmits = admission?.let {
+                    try {
+                        journal.admits(it.total)
+                    } catch (failure: BrowserPartialStorageUncertain) {
+                        // No new partial or owned row exists yet. An unrelated
+                        // uncertain journal must stay untouched, but need not
+                        // block an independent, ordinary one-shot destination.
+                        if (ordinaryTarget == null) throw failure
+                        false
+                    }
+                } ?: false
+                if (admission == null || !journalAdmits) {
                     if (ordinaryTarget == null) result = BrowserPartialResult(BrowserPartialState.RESTART_ONLY, null)
                     else {
                         // The ordinary path consumes the already admitted response.
