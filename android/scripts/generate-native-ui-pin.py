@@ -10,7 +10,7 @@ import re
 import subprocess
 import sys
 
-REPOSITORY = "https://github.com/SmallThingz/kotlin-ui.git"
+REPOSITORY = "https://github.com/SmallThingz/ui.git"
 FIXED = {
     "build.gradle",
     "gradle.properties",

@@ -1,5 +1,5 @@
 Kotlin UI
-https://github.com/SmallThingz/kotlin-ui
+https://github.com/SmallThingz/ui
 Pinned Reverb native-ui commit: 4c71d3e6a249f286595e54622c1f0b31f0bbbaf5
 
 
