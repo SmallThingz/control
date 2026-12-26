@@ -21,6 +21,7 @@ import android.graphics.Rect
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewTreeObserver
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityManager
 import android.widget.*
@@ -123,6 +124,8 @@ open class PhoneActivity : Activity() {
     private var browser: PhoneBrowserView? = null
     private val closedBrowserTab = ClosedBrowserTab<Bundle>()
     private var tabUndoNotice: ReverbBrowserChromeUndoNotice? = null
+    private var tabUndoLayoutObserver: ViewTreeObserver? = null
+    private val tabUndoLayoutListener = ViewTreeObserver.OnGlobalLayoutListener { updateTabUndoPlacement() }
     private val dismissTabUndo = Runnable { hideTabUndo() }
     private var browserPermissionResult: ((Set<String>) -> Unit)? = null
     private class BrowserFilePickerTransport(
@@ -479,15 +482,13 @@ open class PhoneActivity : Activity() {
             val headers = column().apply { addView(productHeader); addView(providerHeader) }
             screenFrame = ReverbControlScreenFrame(this, headerTheme, headers, settingsHeaderHost,
                 controlsScroll, commandTranscript.view, onboarding, startButton)
-            screenFrame.primaryActionDock.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
-                if (screen == Screen.HOME) tabUndoNotice?.updateBottomObstruction(tabUndoObstruction())
-            }
             screenFrame.bindWindow(window, style.dark)
             ViewCompat.setOnApplyWindowInsetsListener(screenFrame) { _, insets ->
                 screenFrame.updateSystemBarInsets(insets)
                 val edges = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout() or WindowInsetsCompat.Type.ime())
                 screenFrame.applySafeInsets(edges)
                 browser?.applySafeInsets(screenFrame.browserSafeInsets)
+                updateTabUndoPlacement()
                 insets
             }
             browserHost = screenFrame.browserHost
@@ -3277,6 +3278,12 @@ open class PhoneActivity : Activity() {
         hideTabUndo()
         if (!foreground || !closedBrowserTab.available) return
         tabUndoNotice = createTabUndoNotice()
+        // Only track layout while the transient notice exists: the browser toolbar can
+        // slide, the overview dock can wrap, and the navigation/IME inset can change.
+        screenContent.viewTreeObserver.let { observer ->
+            tabUndoLayoutObserver = observer
+            observer.addOnGlobalLayoutListener(tabUndoLayoutListener)
+        }
         val accessibility = getSystemService(AccessibilityManager::class.java)
         val timeout = if (Build.VERSION.SDK_INT >= 29 && accessibility != null) {
             accessibility.getRecommendedTimeoutMillis(5000,
@@ -3285,19 +3292,32 @@ open class PhoneActivity : Activity() {
         handler.postDelayed(dismissTabUndo, timeout.toLong())
     }
 
-    private fun createTabUndoNotice() = ReverbBrowserChromeUndoNotice(
-        this, headerTheme, getString(R.string.browser_tab_closed),
-        getString(R.string.browser_undo_close_tab), ::reopenClosedTab,
-    ).also { it.attachToContentHost(screenContent, tabUndoObstruction()) }
+    private fun createTabUndoNotice(): ReverbBrowserChromeUndoNotice {
+        lateinit var notice: ReverbBrowserChromeUndoNotice
+        notice = ReverbBrowserChromeUndoNotice(
+            this, headerTheme, getString(R.string.browser_tab_closed),
+            getString(R.string.browser_undo_close_tab),
+            onUndo = { if (tabUndoNotice === notice) reopenClosedTab() },
+            onDismiss = { if (tabUndoNotice === notice) hideTabUndo() },
+        )
+        notice.attachToContentHost(screenContent, tabUndoObstruction())
+        return notice
+    }
 
     private fun tabUndoObstruction(): Int = if (screen == Screen.HOME) {
         screenFrame.primaryActionDock.height + screenFrame.browserSafeInsets.bottom
-    } else browser?.tabUndoBottomInset ?: 0
+    } else browser?.tabUndoBottomInset ?: screenFrame.browserSafeInsets.bottom
+
+    private fun updateTabUndoPlacement() {
+        tabUndoNotice?.updateBottomObstruction(tabUndoObstruction())
+    }
 
     private fun hideTabUndo() {
         handler.removeCallbacks(dismissTabUndo)
         val notice = tabUndoNotice
         tabUndoNotice = null
+        tabUndoLayoutObserver?.let { if (it.isAlive) it.removeOnGlobalLayoutListener(tabUndoLayoutListener) }
+        tabUndoLayoutObserver = null
         notice?.close()
     }
 

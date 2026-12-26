@@ -25,6 +25,7 @@ import android.text.TextUtils
 import android.util.LruCache
 import android.view.KeyEvent
 import android.view.View
+import android.view.ViewGroup
 import android.view.WindowInsets
 import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
@@ -529,7 +530,15 @@ internal class PhoneBrowserView(
     }
 
     val canEnableCdp: Boolean get() = tabs.size == 1
-    val tabUndoBottomInset: Int get() = tabOverview?.footerHeight ?: 0
+    val tabUndoBottomInset: Int
+        get() = browserTabUndoBottomObstruction(
+            safeBottom = safeInsets.bottom,
+            overviewClearance = tabOverview?.footerHeight,
+            toolbarAtBottom = toolbarAtBottom,
+            toolbarVisible = browserToolbar.visibility == View.VISIBLE,
+            toolbarHeight = browserToolbar.height.takeIf { it > 0 } ?: browserToolbar.measuredHeight,
+            toolbarBottomMargin = (browserToolbar.layoutParams as? ViewGroup.MarginLayoutParams)?.bottomMargin ?: 0,
+        )
 
     /** The outer frame retains its own edges and forwards only the insets this browser owns. */
     fun applySafeInsets(insets: Insets) {
