@@ -598,12 +598,14 @@ internal class BrowserDownloadService : Service() {
                     .getOrElse { BrowserPartialResult(BrowserPartialState.STORAGE_UNCERTAIN, receipt) }
                 main.post {
                     if (jobs[job.id] !== job || snapshots.current(job.id.toString())?.revision != epoch) return@post
-                    if (outcome.state == BrowserPartialState.CANCELLED && restart &&
-                        job.request != null && job.failure != null && waiting.size < MAX_WAITING_DOWNLOADS) {
+                    val settlement = browserDiscardRestartSettlement(outcome, restart,
+                        requestAvailable = job.request != null && job.failure != null,
+                        queueHasCapacity = waiting.size < MAX_WAITING_DOWNLOADS)
+                    if (settlement == null) {
                         job.receipt = null
                         job.restartOnly = false
                         queue(app, job)
-                    } else settle(app, job, outcome)
+                    } else settle(app, job, settlement)
                 }
             }
         }

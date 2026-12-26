@@ -128,6 +128,18 @@ internal class BrowserPartialStorageUncertain : IOException()
 internal data class BrowserPartialResult(val state: BrowserPartialState, val receipt: BrowserPartialReceipt?,
     val absentOnly: Boolean = false)
 
+/** A null settlement admits a fresh queue attempt. The partial discard and
+ * dashboard action are asynchronous, so capacity may disappear after the user
+ * explicitly chose Restart. Once the old receipt is retired, keep the request
+ * restartable rather than settling it as cancelled and losing the source. */
+internal fun browserDiscardRestartSettlement(outcome: BrowserPartialResult, restart: Boolean,
+    requestAvailable: Boolean, queueHasCapacity: Boolean): BrowserPartialResult? {
+    if (!restart || !requestAvailable || outcome.state != BrowserPartialState.CANCELLED || outcome.receipt != null)
+        return outcome
+    if (queueHasCapacity) return null
+    return BrowserPartialResult(BrowserPartialState.RESTART_ONLY, null)
+}
+
 internal object BrowserPartialTransferGate {
     private val active = java.util.concurrent.atomic.AtomicBoolean(false)
     fun enter(): AutoCloseable? {
