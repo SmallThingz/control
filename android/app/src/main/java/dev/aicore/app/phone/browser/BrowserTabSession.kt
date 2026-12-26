@@ -78,13 +78,18 @@ internal class BrowserTabStore(context: Context, private val worker: Executor = 
     private val directory = File(context.noBackupFilesDir, "browser_previews")
     private val main = Handler(Looper.getMainLooper())
 
-    private var retained: Set<String>? = null
+    // The map replaces the retained-ID set. Its values remember the epoch
+    // immediately before each ID was first admitted by save(). Dropping an
+    // ID drops that proof permanently, even if a later save re-adds its name.
+    private var retained: Map<String, Any>? = null
+    private var admissionEpoch = Any()
     private val captureOwner = Any()
 
     // A cached raster alone is not proof that its exact optional JPEG was
     // actually written. Keep only a weak reference to the original bitmap;
     // the existing LRU remains the sole host cache and its eviction is unchanged.
-    internal class Capture internal constructor(val id: String, private val owner: Any, bitmap: Bitmap) {
+    internal class Capture internal constructor(val id: String, private val owner: Any,
+        private val admission: Any, bitmap: Bitmap) {
         private val original = WeakReference(bitmap)
         private val generation = bitmap.generationId
         @Volatile private var written = false
@@ -95,8 +100,8 @@ internal class BrowserTabStore(context: Context, private val worker: Executor = 
             written = original.get() === bitmap && bitmap.generationId == generation
         }
 
-        internal fun canReuse(owner: Any, id: String?, previous: Bitmap?, next: Bitmap): Boolean =
-            written && this.owner === owner && this.id == id && previous != null &&
+        internal fun canReuse(owner: Any, retainedAdmission: Any?, id: String?, previous: Bitmap?, next: Bitmap): Boolean =
+            written && this.owner === owner && admission === retainedAdmission && this.id == id && previous != null &&
                 original.get() === previous && !previous.isRecycled && !next.isRecycled &&
                 previous.generationId == generation && previous.width == next.width &&
                 previous.height == next.height && previous.config == next.config && previous.sameAs(next)
@@ -107,8 +112,13 @@ internal class BrowserTabStore(context: Context, private val worker: Executor = 
     fun save(session: BrowserTabSession) {
         prefs.edit().putString("session", session.encode()).apply()
         val keep = session.tabs.mapNotNull { it.preview }.toSet()
-        if (keep == retained) return
-        retained = keep
+        val previous = retained
+        if (keep == previous?.keys) return
+        retained = keep.associateWith { previous?.get(it) ?: admissionEpoch }
+        // New captures must be admitted by the next retention change. This
+        // conservatively declines ambiguous out-of-order admission, while
+        // an unrelated tab's pruning leaves all surviving IDs' proofs intact.
+        admissionEpoch = Any()
         val folder = directory
         // Other retained browser instances share the same directory. Their
         // scheduled pruning invalidates older capture leases conservatively.
@@ -123,10 +133,11 @@ internal class BrowserTabStore(context: Context, private val worker: Executor = 
         // A pending/failed write or missing/replaced original always takes
         // the existing path instead: never infer successful storage from pixels.
         val lease = captureLease(captureOwner)
-        if (prior?.canReuse(lease, priorId, previous, bitmap) == true) return prior
+        val retainedAdmission = priorId?.let { retained?.get(it) }
+        if (prior?.canReuse(lease, retainedAdmission, priorId, previous, bitmap) == true) return prior
         val id = UUID.randomUUID().toString().replace("-", "")
         val file = File(directory, id)
-        val capture = Capture(id, lease, bitmap)
+        val capture = Capture(id, lease, admissionEpoch, bitmap)
         worker.execute {
             runCatching {
                 file.parentFile?.mkdirs()

@@ -60,11 +60,12 @@ class BrowserTabPreviewWriteTest {
         val store = store()
         val first = image()
         val pending = store.capture(first)
+        save(store, pending.id)
         val identical = image()
         // No successful write yet: use ordinary capture, even with exact raster.
         val second = store.capture(identical, pending.id, first, pending)
         assertNotEquals(pending.id, second.id)
-        assertEquals(2, work.size)
+        assertEquals(3, work.size) // capture, retention prune, distinct capture
         // A fixture file blocks this store's private image directory; no successful image.
         assertFalse(folder.exists())
         check(folder.parentFile!!.isDirectory || folder.parentFile!!.mkdirs())
@@ -79,7 +80,10 @@ class BrowserTabPreviewWriteTest {
         // Never treat a different pointer, changed generation or ID as the written source.
         val prior = image()
         val good = store.capture(prior)
+        save(store, good.id)
         drain()
+        assertSame(good, store.capture(image(), good.id, prior, good))
+        assertTrue(work.isEmpty())
         val mismatch = store.capture(image(), "wrong", prior, good)
         val missing = store.capture(image(), good.id, null, good)
         val foreign = store.capture(image(), good.id, image(), good)
@@ -108,5 +112,42 @@ class BrowserTabPreviewWriteTest {
         assertNotEquals(original.id, next.id)
         drain()
         assertTrue(File(folder, next.id).length() > 0)
+    }
+
+    @Test fun sameStoreRemovalCannotRenewADeletedReceiptAndKeptIdsRemainReusable() {
+        val store = store()
+        val first = image()
+        val removed = store.capture(first)
+        save(store, removed.id)
+        drain()
+        val survivor = image(Color.BLUE)
+        val kept = store.capture(survivor)
+        fun saveBoth(firstId: String?, secondId: String?) = store.save(BrowserTabSession(
+            listOf(BrowserTabSession.Entry("https://fixture.invalid/first", "First", firstId),
+                BrowserTabSession.Entry("https://fixture.invalid/second", "Second", secondId)), 0))
+        saveBoth(removed.id, kept.id)
+        drain()
+        assertSame(removed, store.capture(image(), removed.id, first, removed))
+        assertSame(kept, store.capture(image(Color.BLUE), kept.id, survivor, kept))
+        assertTrue(work.isEmpty())
+
+        // The same owner's queued pruning retires the removed ID already,
+        // even if an older session re-adds its name before the worker runs.
+        saveBoth(null, kept.id)
+        saveBoth(removed.id, kept.id)
+        assertTrue(File(folder, removed.id).isFile)
+        assertSame(kept, store.capture(image(Color.BLUE), kept.id, survivor, kept))
+        val replacementPixels = image()
+        val replacement = store.capture(replacementPixels, removed.id, first, removed)
+        assertNotEquals(removed.id, replacement.id)
+        saveBoth(replacement.id, kept.id)
+        drain()
+        assertFalse(File(folder, removed.id).exists())
+        assertTrue(File(folder, replacement.id).length() > 0)
+        assertTrue(File(folder, kept.id).length() > 0)
+        assertSame(replacement, store.capture(image(), replacement.id, replacementPixels, replacement))
+        assertSame(kept, store.capture(image(Color.BLUE), kept.id, survivor, kept))
+        assertEquals(listOf(replacement.id, kept.id), store.read()!!.tabs.map { it.preview })
+        assertTrue(work.isEmpty())
     }
 }
