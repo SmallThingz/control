@@ -1,5 +1,6 @@
 #ifdef Q_OS_LINUX
 #include <QLocalSocket>
+#include <QSet>
 #include <sys/socket.h>
 #include <sys/stat.h>
 #include <unistd.h>
@@ -9,6 +10,8 @@
 class OwnerApprovalPanel : public QWidget {
     QLabel *message = new QLabel;
     QListWidget *rows = new QListWidget;
+    QListWidget *clients = new QListWidget;
+    QPushButton *disconnectClient = new QPushButton("Disconnect selected client");
     QPushButton *refresh = new QPushButton("Refresh requests");
     QPushButton *approve = new QPushButton("Approve");
     QPushButton *reject = new QPushButton("Reject / withdraw");
@@ -25,6 +28,7 @@ class OwnerApprovalPanel : public QWidget {
         refresh->setEnabled(!busy && !origin.isEmpty() && port);
         approve->setEnabled(!busy && row && !row->data(Qt::UserRole+3).toBool());
         reject->setEnabled(!busy && row);
+        disconnectClient->setEnabled(!busy && clients->currentItem());
     }
     void finish(const QString &text) {
         deadline.stop();
@@ -37,6 +41,7 @@ class OwnerApprovalPanel : public QWidget {
     }
     void failure(const QString &text) {
         rows->clear();
+        clients->clear();
         finish(text);
     }
     bool privatePath(QString &path) const {
@@ -55,6 +60,7 @@ class OwnerApprovalPanel : public QWidget {
         QString path;
         if (!privatePath(path)) {
             rows->clear();
+            clients->clear();
             message->setText("Owner approval is unavailable. Start the named Cloudflare service and reload.");
             controls();
             return;
@@ -82,6 +88,18 @@ class OwnerApprovalPanel : public QWidget {
             QMessageBox::Cancel)!=QMessageBox::Yes) return;
         start({{"action","decide"},{"id",id},{"code",code},{"approve",allow}},true);
     }
+    void revokeClient() {
+        auto selected=clients->currentItem();
+        if (busy || !selected) return;
+        const auto client=selected->data(Qt::UserRole).toString();
+        const auto receipt=selected->data(Qt::UserRole+1).toString();
+        if(QMessageBox::question(this,"Disconnect Control client",
+            "Revoke the reviewed active and pending authorizations for "+client+"? "
+            "Future tool requests and refreshes will be denied; already admitted operations may finish. "
+            "The provider account and tunnel are not deleted.",QMessageBox::Yes|QMessageBox::Cancel,
+            QMessageBox::Cancel)!=QMessageBox::Yes)return;
+        start({{"action","revoke_client"},{"client",client},{"receipt",receipt}},true);
+    }
     static bool identifier(const QString &text,int size) {
         if (text.size()!=size) return false;
         for (const auto c:text) {
@@ -96,7 +114,7 @@ class OwnerApprovalPanel : public QWidget {
         if (!doc.isObject()||error.error!=QJsonParseError::NoError)
             return failure("Invalid owner approval response.");
         const auto value=doc.object();
-        if (value["origin"].toString()!=origin||!value["ok"].isBool()||!value["reviews"].isArray())
+        if (value["origin"].toString()!=origin||!value["ok"].isBool()||!value["reviews"].isArray()||!value["clients"].isArray())
             return failure("The running service does not match this connection.");
         const auto reviews=value["reviews"].toArray();
         if (reviews.size()>1024) return failure("Owner review response exceeded the supported size.");
@@ -116,8 +134,24 @@ class OwnerApprovalPanel : public QWidget {
             item->setData(Qt::UserRole+2,client);
             item->setData(Qt::UserRole+3,approved);
         }
-        finish(!value["ok"].toBool()?"Request is no longer active; review the refreshed list."
-            : decision?"Owner decision recorded. Continue in the original browser page if approved."
+        const auto connected=value["clients"].toArray();
+        if(connected.size()>2)return failure("Invalid connected-client inventory.");
+        clients->clear();
+        QSet<QString> seen;
+        for(const auto &entry:connected){
+            const auto row=entry.toObject();
+            const auto client=row["client"].toString(),receipt=row["receipt"].toString();
+            const auto access=row["access_count"].toInt(-1),renew=row["refresh_count"].toInt(-1);
+            const auto pending=row["pending_count"].toInt(-1),codes=row["code_count"].toInt(-1);
+            if((client!="ChatGPT"&&client!="Gemini")||seen.contains(client)||!identifier(receipt,43)
+                ||access<0||renew<0||pending<0||codes<0||access>1024||renew>1024||pending>1024||codes>1024)
+                return failure("Invalid connected-client inventory.");
+            seen.insert(client);
+            auto item=new QListWidgetItem(client+QString(" — %1 active, %2 renewable, %3 pending").arg(access).arg(renew).arg(pending+codes),clients);
+            item->setData(Qt::UserRole,client);item->setData(Qt::UserRole+1,receipt);
+        }
+        finish(!value["ok"].toBool()?"Decision could not be confirmed; review the refreshed list."
+            : decision?"Owner decision recorded. Continue in the original browser if you approved a pending request."
             : reviews.isEmpty()?"No pending owner requests. Refresh after starting the connector sign-in."
             :"Compare the browser's code before approving a request.");
     }
@@ -137,6 +171,13 @@ public:
         for(auto button:{refresh,approve,reject})actions->addWidget(button);
         actions->addStretch();
         box->addLayout(actions);
+        auto connectedTitle=new QLabel("Connected clients");
+        box->addWidget(connectedTitle);
+        clients->setMinimumHeight(65);
+        box->addWidget(clients);
+        box->addWidget(disconnectClient);
+        connect(disconnectClient,&QPushButton::clicked,this,&OwnerApprovalPanel::revokeClient);
+        connect(clients,&QListWidget::itemSelectionChanged,this,[this]{controls();});
         deadline.setSingleShot(true);
         connect(&deadline,&QTimer::timeout,this,[this]{failure("Owner approval response timed out; refresh before repeating a decision.");});
         connect(refresh,&QPushButton::clicked,this,[this]{start({{"action","list"}},false);});
@@ -173,6 +214,7 @@ public:
         origin=expected; port=servicePort;
         finish("Refresh to see requests from the running named connection.");
         rows->clear();
+        clients->clear();
         setVisible(!origin.isEmpty()&&port);
         controls();
     }

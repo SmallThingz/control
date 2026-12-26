@@ -30,6 +30,11 @@ enum Request {
         code: String,
         approve: bool,
     },
+    RevokeClient {
+        origin: String,
+        client: String,
+        receipt: String,
+    },
 }
 
 fn uid() -> u32 {
@@ -121,7 +126,7 @@ async fn request(state: &OAuthState, mut stream: UnixStream) -> anyhow::Result<(
     let request: Request = serde_json::from_slice(&bytes).context("invalid local request")?;
     let response = match request {
         Request::List { origin } if state.owner_origin() == origin => {
-            json!({"ok":true,"origin":origin,"reviews":state.owner_reviews()})
+            json!({"ok":true,"origin":origin,"reviews":state.owner_reviews(),"clients":state.owner_clients()})
         }
         Request::Decide {
             origin,
@@ -137,7 +142,20 @@ async fn request(state: &OAuthState, mut stream: UnixStream) -> anyhow::Result<(
                 .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-') =>
         {
             let accepted = state.owner_decide(&id, &code, approve);
-            json!({"ok":accepted,"origin":origin,"reviews":state.owner_reviews()})
+            json!({"ok":accepted,"origin":origin,"reviews":state.owner_reviews(),"clients":state.owner_clients()})
+        }
+        Request::RevokeClient {
+            origin,
+            client,
+            receipt,
+        } if state.owner_origin() == origin
+            && receipt.len() == 43
+            && receipt
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-') =>
+        {
+            let accepted = state.owner_revoke(&client, &receipt);
+            json!({"ok":accepted,"origin":origin,"reviews":state.owner_reviews(),"clients":state.owner_clients()})
         }
         _ => json!({"ok":false}),
     };
@@ -150,4 +168,50 @@ async fn request(state: &OAuthState, mut stream: UnixStream) -> anyhow::Result<(
     stream.write_all(&response).await?;
     stream.shutdown().await?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::os::unix::fs::PermissionsExt;
+    #[tokio::test]
+    async fn same_uid_socket_lists_only_reviews_and_rejects_wrong_origin() {
+        let tmp = tempfile::tempdir().unwrap();
+        let key = tmp.path().join("owner.key");
+        fs::write(&key, "1".repeat(64)).unwrap();
+        fs::set_permissions(&key, fs::Permissions::from_mode(0o600)).unwrap();
+        let state = OAuthState::new(
+            crate::oauth::OAuthConfig {
+                public_origin: "https://control.example.com".into(),
+                owner_key_file: key,
+                token_state_file: Some(tmp.path().join("tokens.json")),
+                gemini_client: None,
+            },
+            "synthetic-key".into(),
+        )
+        .unwrap();
+        for (origin, expected) in [
+            ("https://control.example.com", true),
+            ("https://wrong.example", false),
+        ] {
+            let (server, mut client) = UnixStream::pair().unwrap();
+            let request_bytes =
+                serde_json::to_vec(&json!({"action":"list","origin":origin})).unwrap();
+            let actor = async {
+                client.write_all(&request_bytes).await.unwrap();
+                client.write_all(b"\n").await.unwrap();
+                let mut response = Vec::new();
+                client.read_to_end(&mut response).await.unwrap();
+                let result: serde_json::Value = serde_json::from_slice(&response).unwrap();
+                assert_eq!(result["ok"].as_bool(), Some(expected));
+                assert!(
+                    !String::from_utf8(response)
+                        .unwrap()
+                        .contains("synthetic-key")
+                );
+            };
+            let (result, ()) = tokio::join!(request(&state, server), actor);
+            result.unwrap();
+        }
+    }
 }

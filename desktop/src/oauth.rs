@@ -115,6 +115,10 @@ struct Store {
     failed: bool,
 }
 impl Store {
+    fn valid_access(&self,bearer:&str,gemini_enabled:bool)->bool{
+        !self.failed && self.access.get(&URL_SAFE_NO_PAD.encode(digest(bearer)))
+            .is_some_and(|token|token.expires>persistence::now()&&(token.client==Client::Chatgpt||gemini_enabled))
+    }
     fn prune(&mut self) {
         let now = Instant::now();
         self.pending.retain(|_, v| v.expires > now);
@@ -162,6 +166,49 @@ impl Store {
         true
     }
 }
+
+#[cfg(target_os="linux")]
+#[derive(serde::Serialize)]
+pub(crate) struct ClientReview {
+    client: &'static str,
+    receipt: String,
+    access_count: usize,
+    refresh_count: usize,
+    pending_count: usize,
+    code_count: usize,
+}
+#[cfg(target_os="linux")]
+impl Store {
+    fn client_review(&self, client:Client, epoch:&str)->Option<ClientReview> {
+        let name=if client==Client::Gemini{"Gemini"}else{"ChatGPT"};
+        let mut digest=Sha256::new();
+        digest.update(epoch.as_bytes());
+        digest.update(name.as_bytes());
+        let mut access=self.access.iter().filter(|(_,v)|v.client==client).collect::<Vec<_>>();
+        let mut refresh=self.refresh.iter().filter(|(_,v)|v.client==client).collect::<Vec<_>>();
+        let mut pending=self.pending.iter().filter(|(_,v)|v.client==client).collect::<Vec<_>>();
+        let mut codes=self.codes.iter().filter(|(_,v)|v.client==client).collect::<Vec<_>>();
+        if access.is_empty()&&refresh.is_empty()&&pending.is_empty()&&codes.is_empty(){return None}
+        access.sort_by(|a,b|a.0.cmp(b.0));refresh.sort_by(|a,b|a.0.cmp(b.0));
+        pending.sort_by(|a,b|a.0.cmp(b.0));codes.sort_by(|a,b|a.0.cmp(b.0));
+        // Never return any token hash or browser transaction. The opaque
+        // receipt is bound to the service generation and exact client sets.
+        for (name,entries) in [(b'a',&access),(b'r',&refresh)]{
+            for (id,v) in entries{
+                digest.update([name]);digest.update((id.len() as u64).to_le_bytes());
+                digest.update(id.as_bytes());digest.update(v.expires.to_le_bytes());
+            }
+        }
+        for (name,entries) in [(b'p',&pending),(b'c',&codes)]{
+            for (id,v) in entries{
+                digest.update([name]);digest.update((id.len() as u64).to_le_bytes());
+                digest.update(id.as_bytes());digest.update([u8::from(v.local_approved)]);
+            }
+        }
+        Some(ClientReview{client:name,receipt:URL_SAFE_NO_PAD.encode(digest.finalize()),
+            access_count:access.len(),refresh_count:refresh.len(),pending_count:pending.len(),code_count:codes.len()})
+    }
+}
 pub struct OAuthState {
     config: OAuthConfig,
     owner_hash: [u8; 32],
@@ -169,6 +216,8 @@ pub struct OAuthState {
     origin_key: String,
     store: Mutex<Store>,
     durable: DurableStore,
+    #[cfg(target_os="linux")]
+    review_epoch: String,
 }
 fn digest(s: &str) -> [u8; 32] {
     Sha256::digest(s.as_bytes()).into()
@@ -213,6 +262,8 @@ impl OAuthState {
                 ..Store::default()
             }),
             durable,
+            #[cfg(target_os="linux")]
+            review_epoch:random(),
         }))
     }
     fn resource(&self) -> String {
@@ -280,7 +331,41 @@ impl OAuthState {
     }
     #[cfg(target_os = "linux")]
     pub(crate) fn owner_decide(&self,id:&str,code:&str,approve:bool)->bool {
-        self.store.lock().unwrap().owner_decide(id,code,approve)
+        let mut store=self.store.lock().unwrap();
+        !store.failed && store.owner_decide(id,code,approve)
+    }
+    #[cfg(target_os="linux")]
+    pub(crate) fn owner_clients(&self)->Vec<ClientReview>{
+        let mut store=self.store.lock().unwrap();
+        store.prune();
+        [Client::Chatgpt,Client::Gemini].into_iter().filter_map(|client|store.client_review(client,&self.review_epoch)).collect()
+    }
+    #[cfg(target_os="linux")]
+    pub(crate) fn owner_revoke(&self,name:&str,receipt:&str)->bool{
+        let client=match name{"ChatGPT"=>Client::Chatgpt,"Gemini"=>Client::Gemini,_=>return false};
+        let mut store=self.store.lock().unwrap();
+        if store.failed{return false}
+        store.prune();
+        let Some(review)=store.client_review(client,&self.review_epoch)else{return false};
+        if !equal(review.receipt.as_bytes(),receipt.as_bytes()){return false}
+        let mut access=store.access.clone();let mut refresh=store.refresh.clone();
+        access.retain(|_,token|token.client!=client);
+        refresh.retain(|_,token|token.client!=client);
+        if access.len()!=store.access.len()||refresh.len()!=store.refresh.len(){
+            // Same actual persistence transaction as token issuance. Keep
+            // prior maps until the exact durable replacement succeeds.
+            if self.durable.save(&access,&refresh).is_err(){
+                store.failed=true;
+                tracing::error!("OAuth client revocation persistence failed; OAuth disabled until restart");
+                return false;
+            }
+        }
+        store.access=access;store.refresh=refresh;
+        store.pending.retain(|_,grant|grant.client!=client);
+        store.codes.retain(|_,grant|grant.client!=client);
+        // authenticate() rechecks this in-memory access table on every later
+        // request. Already admitted in-flight tool operations are not cancelled.
+        true
     }
     pub fn routes(self: &Arc<Self>) -> Router {
         Router::new()
@@ -629,18 +714,9 @@ pub async fn authenticate(
     }
     let valid = {
         let store = s.store.lock().unwrap();
-        !store.failed
-            && req
-                .headers()
-                .get(header::AUTHORIZATION)
-                .and_then(|v| v.to_str().ok())
-                .and_then(|v| v.strip_prefix("Bearer "))
-                .is_some_and(|v| {
-                    store
-                        .access
-                        .get(&URL_SAFE_NO_PAD.encode(digest(v)))
-                        .is_some_and(|token| token.expires > persistence::now() && (token.client == Client::Chatgpt || s.gemini_secret_hash.is_some()))
-                })
+        req.headers().get(header::AUTHORIZATION).and_then(|v|v.to_str().ok())
+            .and_then(|v|v.strip_prefix("Bearer "))
+            .is_some_and(|v|store.valid_access(v,s.gemini_secret_hash.is_some()))
     };
     if !valid {
         let mut r = (StatusCode::UNAUTHORIZED, "OAuth authorization required").into_response();
@@ -720,6 +796,86 @@ mod owner_review_tests {
         assert_eq!(state.store.lock().unwrap().codes.len(),1);
         let replay=approve(State(state.clone()),header(origin),form(&proof)).await;
         assert_eq!(replay.status(),StatusCode::BAD_REQUEST);
+        assert_eq!(state.store.lock().unwrap().codes.len(),1);
+    }
+
+    #[tokio::test]
+    async fn durable_client_revoke_rejects_old_receipt_and_leaves_other_client_valid() {
+        use std::os::unix::fs::PermissionsExt;
+        let tmp=tempfile::tempdir().unwrap();
+        let owner=tmp.path().join("owner.key");
+        let gemini=tmp.path().join("gemini.key");
+        for (file,text) in [(&owner,"1".repeat(64)),(&gemini,"2".repeat(64))] {
+            std::fs::write(file,text).unwrap();
+            std::fs::set_permissions(file,std::fs::Permissions::from_mode(0o600)).unwrap();
+        }
+        let config=OAuthConfig{public_origin:"https://control.example.com".into(),owner_key_file:owner,
+            token_state_file:Some(tmp.path().join("tokens.json")),
+            gemini_client:Some(GeminiClientConfig{redirect_uri:"https://oauth-redirect.googleusercontent.com/r/synthetic".into(),secret_file:gemini})};
+        let state=OAuthState::new(config.clone(),"synthetic-origin-key".into()).unwrap();
+        async fn issued(state:&OAuthState,client:Client)->serde_json::Value{
+            let response={let mut store=state.store.lock().unwrap();state.issue(&mut store,client,None,None)};
+            assert_eq!(response.status(),StatusCode::OK);
+            serde_json::from_slice(&axum::body::to_bytes(response.into_body(),65536).await.unwrap()).unwrap()
+        }
+        let first=issued(&state,Client::Chatgpt).await;
+        let gemini=issued(&state,Client::Gemini).await;
+        let receipt=state.owner_clients().into_iter().find(|row|row.client=="ChatGPT").unwrap().receipt;
+        let another=issued(&state,Client::Chatgpt).await;
+        assert!(!state.owner_revoke("ChatGPT",&receipt));
+        let fresh=state.owner_clients().into_iter().find(|row|row.client=="ChatGPT").unwrap().receipt;
+        assert!(state.owner_revoke("ChatGPT",&fresh));
+        assert!(!state.owner_revoke("ChatGPT",&fresh));
+        let verify=|state:&OAuthState|{
+            let store=state.store.lock().unwrap();
+            assert!(!store.valid_access(first["access_token"].as_str().unwrap(),true));
+            assert!(!store.valid_access(another["access_token"].as_str().unwrap(),true));
+            assert!(store.valid_access(gemini["access_token"].as_str().unwrap(),true));
+            assert!(store.refresh.values().all(|token|token.client==Client::Gemini));
+        };
+        verify(&state);
+        drop(state);
+        let reopened=OAuthState::new(config,"other-synthetic-origin".into()).unwrap();
+        verify(&reopened);
+    }
+
+    #[tokio::test]
+    async fn gemini_desktop_review_preserves_registered_callback_and_form_proof() {
+        use std::os::unix::fs::PermissionsExt;
+        let tmp=tempfile::tempdir().unwrap();
+        let owner=tmp.path().join("owner.key");
+        let gemini=tmp.path().join("gemini.key");
+        for (file,text) in [(&owner,"1".repeat(64)),(&gemini,"2".repeat(64))] {
+            std::fs::write(file,text).unwrap();
+            std::fs::set_permissions(file,std::fs::Permissions::from_mode(0o600)).unwrap();
+        }
+        let origin="https://control.example.com";
+        let callback="https://oauth-redirect.googleusercontent.com/r/synthetic";
+        let state=OAuthState::new(OAuthConfig{public_origin:origin.into(),owner_key_file:owner,
+            token_state_file:Some(tmp.path().join("tokens.json")),gemini_client:Some(GeminiClientConfig{
+                redirect_uri:callback.into(),secret_file:gemini
+            })},"synthetic-origin-key".into()).unwrap();
+        let request=|redirect:&str|Query(AuthQuery{client_id:GEMINI_CLIENT.into(),redirect_uri:redirect.into(),
+            response_type:"code".into(),code_challenge:"a".repeat(43),code_challenge_method:"S256".into(),
+            state:"synthetic-state".into(),resource:None,scope:None});
+        assert_eq!(authorize(State(state.clone()),request("https://wrong.example")).await.status(),StatusCode::BAD_REQUEST);
+        assert_eq!(authorize(State(state.clone()),request(callback)).await.status(),StatusCode::OK);
+        let (tx,proof,review,code)={
+            let store=state.store.lock().unwrap();
+            let (tx,grant)=store.pending.iter().next().unwrap();
+            (tx.clone(),grant.form_proof.clone(),grant.review_id.clone(),grant.compare_code.clone())
+        };
+        assert!(state.owner_decide(&review,&code,true));
+        let mut headers=HeaderMap::new();headers.insert(header::ORIGIN,HeaderValue::from_static(origin));
+        let response=approve(State(state.clone()),headers.clone(),Form(Approval{
+            transaction:tx.clone(),form_proof:"wrong".into(),owner_key:String::new()})).await;
+        assert_eq!(response.status(),StatusCode::BAD_REQUEST);
+        let response=approve(State(state.clone()),headers,Form(Approval{
+            transaction:tx,form_proof:proof,owner_key:String::new()})).await;
+        // Existing Gemini callback meta-refresh remains the exact allowed destination.
+        assert_eq!(response.status(),StatusCode::OK);
+        let body=axum::body::to_bytes(response.into_body(),65536).await.unwrap();
+        assert!(std::str::from_utf8(&body).unwrap().contains(callback));
         assert_eq!(state.store.lock().unwrap().codes.len(),1);
     }
 
