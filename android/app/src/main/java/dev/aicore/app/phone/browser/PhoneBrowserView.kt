@@ -1044,6 +1044,9 @@ internal class PhoneBrowserView(
         }
     }
 
+    private fun pageActionChromeAvailable() = BrowserIncomingLink.pageActionChromeAvailable(
+        popup, incomingGooglePopup, incomingGoogleAuthorization != null, confirmation != null, pendingModalAction != null)
+
     private fun hasCurrentPageAuthorizationPrompt(tab: Tab, web: WebView?): Boolean {
         if (web == null) return false
         val now = SystemClock.uptimeMillis()
@@ -3796,10 +3799,14 @@ internal class PhoneBrowserView(
                 // A verified OAuth redirect may arrive as Android's credential-provider
                 // window releases focus. Only this existing narrow validator may retain
                 // a ticket; resolveOAuthReturn still requires explicit focused consent.
-                val ticket = if (canOfferExternalLink(tab, view) && !chromeModalShowing)
+                // A displayed, exact unstarted Google review may yield only
+                // to a validated current-page callback. All other modal
+                // gates and the existing PKCE/route validation remain exact.
+                val ticket = if (canOfferExternalLink(tab, view) && pageActionChromeAvailable())
                     tab.oauthLoopback.intercept(address, provider, request.isRedirect, request.isForMainFrame,
                         request.method, now) else null
                 if (ticket != null) {
+                    yieldIncomingGoogleReviewToPageAction(tab)
                     observeOAuthPrivacy(tab, address)
                     tab.externalNavigation.clear()
                     val pending = tab.attachmentNavigation
@@ -3813,11 +3820,14 @@ internal class PhoneBrowserView(
                 // A previously admitted user redirect may reach this callback
                 // during a transient native focus gap. Only the already
                 // authorized document can retain a ticket; never auto-launch.
-                val link = document?.takeIf { canOfferExternalLink(tab, view) && !chromeModalShowing }
+                val link = document?.takeIf { canOfferExternalLink(tab, view) && pageActionChromeAvailable() }
                     ?.let { browserExternalLink(address) }
                 if (link == null || document == null) {
                     showFeedback(context.getString(R.string.browser_external_link_blocked), tab)
                 } else {
+                    // The exact gesture/redirect and target are admitted;
+                    // retire the unstarted incoming review before staging.
+                    yieldIncomingGoogleReviewToPageAction(tab)
                     val pending = tab.attachmentNavigation?.takeIf {
                         it.previousDocument?.url == document
                     }

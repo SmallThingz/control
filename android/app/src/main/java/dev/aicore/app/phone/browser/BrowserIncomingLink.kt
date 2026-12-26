@@ -43,6 +43,13 @@ internal class BrowserIncomingLink private constructor(
         fun reviewBlocked(existingReview: Boolean, chromeOccupied: Boolean, pagePrompt: () -> Boolean) =
             existingReview || chromeOccupied || pagePrompt()
 
+        /** Only this exact unstarted incoming review may yield to an
+         * already-admitted page action. No other modal is preemptable. */
+        fun pageActionChromeAvailable(popup: Any?, incomingPopup: Any?, incomingReview: Boolean,
+            confirmationShowing: Boolean, pendingModalAction: Boolean): Boolean =
+            !confirmationShowing && !pendingModalAction &&
+                (popup == null || incomingReview && incomingPopup != null && popup === incomingPopup)
+
         fun redactIntent(raw: String?): Boolean = incomingGoogleAuthorizationEndpoint(raw) ||
             incomingLocalOAuthCallback(raw) || sensitiveOAuthAddress(raw)
 

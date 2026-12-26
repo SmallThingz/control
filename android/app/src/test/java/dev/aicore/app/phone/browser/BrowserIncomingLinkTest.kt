@@ -58,6 +58,23 @@ class BrowserIncomingLinkTest {
         assertNull(BrowserIncomingLink.restore(canceled.persistable(), 12L))
     }
 
+    @Test fun pageActionMayPreemptOnlyExactOwnedIncomingPopupNotOtherModal() {
+        val reviewPopup = Any()
+        val unrelatedPopup = Any()
+        fun available(popup: Any?, owned: Any? = reviewPopup, review: Boolean = true,
+            confirmation: Boolean = false, pending: Boolean = false) =
+            BrowserIncomingLink.pageActionChromeAvailable(popup, owned, review, confirmation, pending)
+        assertTrue(available(null))
+        assertTrue(available(reviewPopup))
+        assertFalse(available(unrelatedPopup))
+        assertFalse(available(reviewPopup, owned = null))
+        assertFalse(available(reviewPopup, review = false))
+        assertFalse(available(reviewPopup, confirmation = true))
+        assertFalse(available(reviewPopup, pending = true))
+        assertFalse(available(null, confirmation = true))
+        assertFalse(available(null, pending = true))
+    }
+
     @Test fun existingExactCallbackPromptBlocksNewUnstartedGoogleReviewWithoutConsumingCallback() {
         val loopback = BrowserOAuthLoopback()
         val request = google + "&code_challenge=" + "A".repeat(43)
