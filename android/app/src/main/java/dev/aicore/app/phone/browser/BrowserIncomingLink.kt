@@ -7,6 +7,7 @@ internal class BrowserIncomingLink private constructor(
     private var address: String?, val kind: Kind, private val started: Long,
 ) {
     enum class Kind { ORDINARY, SENSITIVE, GOOGLE, INVALID_GOOGLE }
+    enum class GooglePageEntry { ORDINARY, REFUSE, REVIEW }
 
     val sensitive get() = kind != Kind.ORDINARY
     private var active = true
@@ -58,6 +59,26 @@ internal class BrowserIncomingLink private constructor(
          * assumed harmless just because it failed URI parsing. */
         fun mayRetainOrdinaryIntent(raw: String?, normalized: String?): Boolean =
             raw != null && normalized != null && !redactIntent(raw) && !redactIntent(normalized)
+
+        /** Any exact initial provider endpoint is blocked in WebView. Only
+         * a current top-level GET can even be considered for a review; the
+         * existing browser gesture/owner checks still supply actual admission. */
+        fun googlePageEntry(address: String, rendererCurrent: Boolean, mainFrame: Boolean,
+            method: String): GooglePageEntry = when {
+            !incomingGoogleAuthorizationEndpoint(address) -> GooglePageEntry.ORDINARY
+            rendererCurrent && mainFrame && method == "GET" -> GooglePageEntry.REVIEW
+            else -> GooglePageEntry.REFUSE
+        }
+
+        /** Same strict entry receipt for an initial navigation originating in
+         * Control, not a new authority to launch or deliver a callback. A valid
+         * exact endpoint without current user/owner admission is refused. */
+        fun browserGoogleNavigation(raw: String?, normalized: String?, admitted: Boolean,
+            now: Long): BrowserIncomingLink? {
+            if (!incomingGoogleAuthorizationEndpoint(raw) && !incomingGoogleAuthorizationEndpoint(normalized)) return null
+            if (!admitted) return BrowserIncomingLink(null, Kind.INVALID_GOOGLE, now)
+            return receive(raw, normalized, now)
+        }
 
         fun receive(raw: String?, normalized: String?, now: Long): BrowserIncomingLink? {
             if (incomingLocalOAuthCallback(raw) || incomingLocalOAuthCallback(normalized)) return null

@@ -94,6 +94,52 @@ class BrowserIncomingLinkTest {
         assertFalse(loopback.hasCurrentPrompt({ error("retired route cannot inspect origin") }, true, 108L))
     }
 
+    @Test fun staleNonMainAndPostGoogleEntriesCannotReachReview() {
+        fun classify(address: String, current: Boolean, main: Boolean, method: String) =
+            BrowserIncomingLink.googlePageEntry(address, current, main, method)
+        assertEquals(BrowserIncomingLink.GooglePageEntry.REVIEW, classify(google, true, true, "GET"))
+        assertEquals(BrowserIncomingLink.GooglePageEntry.REFUSE, classify(google, false, true, "GET"))
+        assertEquals(BrowserIncomingLink.GooglePageEntry.REFUSE, classify(google, true, false, "GET"))
+        assertEquals(BrowserIncomingLink.GooglePageEntry.REFUSE, classify(google, true, true, "POST"))
+        assertEquals(BrowserIncomingLink.GooglePageEntry.REFUSE, classify(google + "%GG", false, true, "GET"))
+        assertEquals(BrowserIncomingLink.GooglePageEntry.ORDINARY, classify(ordinary, false, false, "POST"))
+    }
+
+    @Test fun inBrowserGoogleEntryRequiresExactPriorOwnerAndConsumesOnce() {
+        val accepted = BrowserIncomingLink.browserGoogleNavigation(google, google, true, 100L)!!
+        assertEquals(BrowserIncomingLink.Kind.GOOGLE, accepted.kind)
+        assertNull(accepted.persistable())
+        assertNull(accepted.takeNavigation(101L))
+        assertEquals(google, accepted.takeGoogle(102L))
+        assertNull(accepted.takeGoogle(103L))
+        val denied = BrowserIncomingLink.browserGoogleNavigation(google, google, false, 100L)!!
+        assertEquals(BrowserIncomingLink.Kind.INVALID_GOOGLE, denied.kind)
+        assertNull(denied.persistable())
+        assertNull(denied.takeGoogle(101L))
+        val different = google + "&extra=changed"
+        assertEquals(BrowserIncomingLink.Kind.INVALID_GOOGLE,
+            BrowserIncomingLink.browserGoogleNavigation(google, different, true, 100L)!!.kind)
+        assertNull(BrowserIncomingLink.browserGoogleNavigation(ordinary, ordinary, true, 100L))
+        val callback = "http://localhost:32123/?code=synthetic&state=synthetic1234567890"
+        assertNull(BrowserIncomingLink.browserGoogleNavigation(callback, callback, true, 100L))
+    }
+
+    @Test fun malformedExactGoogleEntryRemainsSensitiveWithoutLaunchAuthority() {
+        listOf(google + "%GG", google.replace("https://", "http://"), google + "#fragment").forEach { malformed ->
+            assertTrue(incomingGoogleAuthorizationEndpoint(malformed))
+            assertTrue(BrowserIncomingLink.redactIntent(malformed))
+            assertTrue(sensitiveOAuthAddress(malformed))
+            assertNull(retainedBrowserAddress(malformed))
+            val denied = BrowserIncomingLink.browserGoogleNavigation(malformed, null, true, 10L)!!
+            assertEquals(BrowserIncomingLink.Kind.INVALID_GOOGLE, denied.kind)
+            assertNull(denied.persistable())
+            assertNull(denied.takeGoogle(11L))
+        }
+        val ordinaryMalformed = ordinary + "%GG"
+        assertFalse(incomingGoogleAuthorizationEndpoint(ordinaryMalformed))
+        assertNull(BrowserIncomingLink.browserGoogleNavigation(ordinaryMalformed, null, true, 10L))
+    }
+
     @Test fun intentRetentionRequiresAdmittedOrdinaryLink() {
         assertTrue(BrowserIncomingLink.mayRetainOrdinaryIntent(ordinary, ordinary))
         assertFalse(BrowserIncomingLink.mayRetainOrdinaryIntent(google, google))

@@ -82,10 +82,14 @@ internal fun googleOAuthAuthorizationEndpoint(address: String?): Boolean {
 
 /** Classify an insecure predecessor only to refuse it, never to upgrade
  * the authorization request itself. Ordinary cleartext links are separate. */
-internal fun incomingGoogleAuthorizationEndpoint(address: String?): Boolean =
-    googleOAuthAuthorizationEndpoint(address) ||
-        address?.takeIf { it.startsWith("http://", ignoreCase = true) }
+internal fun incomingGoogleAuthorizationEndpoint(address: String?): Boolean {
+    // Classify only the exact endpoint prefix for refusal/redaction; a broken
+    // query must not turn an authorization into an ordinary retained URL.
+    val endpoint = address?.substringBefore('?')?.substringBefore('#') ?: return false
+    return googleOAuthAuthorizationEndpoint(endpoint) ||
+        endpoint.takeIf { it.startsWith("http://", ignoreCase = true) }
             ?.let { googleOAuthAuthorizationEndpoint("https://" + it.substring(7)) } == true
+}
 
 /** A browser launch is not the OAuth receiver. Refuse callback-shaped
  * localhost entries, including the HTTPS form earlier generic link
@@ -124,7 +128,8 @@ internal fun validGoogleOAuthAuthorizationEntry(address: String): Boolean {
 internal fun localOAuthCallbackAddress(address: String): Boolean = safeUri(address)?.let(::localPort) != null
 
 internal fun sensitiveOAuthAddress(address: String?): Boolean =
-    address != null && (knownOAuthAuthorizationEntry(address) || localOAuthCallbackAddress(address))
+    address != null && (incomingGoogleAuthorizationEndpoint(address) || knownOAuthAuthorizationEntry(address) ||
+        localOAuthCallbackAddress(address))
 
 internal fun retainedBrowserAddress(address: String?): String? =
     address?.takeUnless(::sensitiveOAuthAddress)?.let(BrowserAddress::restorableUrl)

@@ -1017,6 +1017,7 @@ internal class PhoneBrowserView(
     private fun submitOmnibox(input: String) {
         if (!canSubmitOmnibox()) return
         val url = BrowserAddress.fromOmnibox(input, contentSettings.searchEngine)
+        if (reviewBrowserGoogleNavigation(input.trim(), url, clearDraft = true) != null) return
         if (url == null) showFeedback(invalidAddressNotice) else openUrl(url)
     }
 
@@ -1072,7 +1073,11 @@ internal class PhoneBrowserView(
     /** Initial external authorization choice, never an embedded load or local
      * callback. The exact visible tab/document/operation owns this review. */
     internal fun offerIncomingGoogleAuthorization(receipt: BrowserIncomingLink,
-        admitted: () -> Boolean, retired: () -> Unit) {
+        admitted: () -> Boolean, retired: () -> Unit) =
+        offerGoogleAuthorization(receipt, admitted, retired, deferPresentation = false)
+
+    private fun offerGoogleAuthorization(receipt: BrowserIncomingLink,
+        admitted: () -> Boolean, retired: () -> Unit, deferPresentation: Boolean) {
         val tab = activeTab
         val web = tab.page
         val document = tab.pageAddress
@@ -1095,7 +1100,7 @@ internal class PhoneBrowserView(
         }
         incomingGoogleAuthorization = receipt
         incomingGoogleRetired = retired
-        browserToolbar.doOnLayout {
+        fun present() = browserToolbar.doOnLayout {
             if (!current() || !hasWindowFocus() || chromeModalShowing) {
                 val notify = incomingGoogleAuthorization === receipt && admitted() && canPresentPage()
                 val message = if (chromeModalShowing) R.string.browser_google_auth_busy else R.string.browser_google_auth_expired
@@ -1125,6 +1130,44 @@ internal class PhoneBrowserView(
             showPanel(menu, model, ::current, onRetired = ::finish)
             if (incomingGoogleAuthorization === receipt) incomingGooglePopup = popup
         }
+        if (deferPresentation) post { present() } else present()
+    }
+
+    /** Direct browser entry uses the same exact provider review as ACTION_VIEW.
+     * No raw request survives in the omnibox, history, pending owner, or a
+     * destroyed document. The caller may further restrict the page owner. */
+    private fun reviewBrowserGoogleNavigation(raw: String?, normalized: String?, clearDraft: Boolean = false,
+        owner: () -> Boolean = { true }): Boolean? {
+        if (!incomingGoogleAuthorizationEndpoint(raw) && !incomingGoogleAuthorizationEndpoint(normalized)) return null
+        val tab = activeTab
+        val web = tab.page
+        val operation = tab.loadingOperation
+        val document = tab.pageAddress
+        fun current() = owner() && activeTab === tab && tab.page === web &&
+            tab.loadingOperation == operation && tab.pageAddress == document && canPresentPage()
+        val now = SystemClock.elapsedRealtime()
+        val receipt = BrowserIncomingLink.browserGoogleNavigation(raw, normalized,
+            current() && hasWindowFocus() && !chromeModalShowing && !fullscreen.isShowing &&
+                sitePermissionRequest == null && fileSelection == null && cdpInvalidation == null, now) ?: return null
+        if (clearDraft) {
+            tab.savedAddress = null
+            tab.restoredDraft = false
+            bindAddress(tab.oauthPrivacy.stableAddress(document).orEmpty())
+            if (address.hasFocus()) requestFocus()
+            hideAddressKeyboard()
+        }
+        if (receipt.kind != BrowserIncomingLink.Kind.GOOGLE) {
+            receipt.retire()
+            if (canPresentPage()) showFeedback(context.getString(R.string.browser_google_auth_expired), tab)
+            return false
+        }
+        // Register the same slot synchronously so suspend/navigation clears
+        // it even before the deferred popup is laid out. Only presentation
+        // (not ownership) waits for the WebView callback to return.
+        offerGoogleAuthorization(receipt, ::current, receipt::retire, deferPresentation = true)
+        postDelayed({ retireIncomingGoogleAuthorization(receipt); receipt.retire() },
+            receipt.remaining(SystemClock.elapsedRealtime()))
+        return true
     }
 
     fun openIncomingLink(url: String) {
@@ -1140,6 +1183,7 @@ internal class PhoneBrowserView(
 
     fun navigate(input: String): Boolean {
         val url = BrowserAddress.fromInput(input)
+        reviewBrowserGoogleNavigation(input.trim(), url)?.let { return it }
         if (url == null) {
             showFeedback(invalidAddressNotice)
             return false
@@ -1148,6 +1192,7 @@ internal class PhoneBrowserView(
     }
 
     private fun openUrl(url: String): Boolean {
+        reviewBrowserGoogleNavigation(url, url)?.let { return it }
         if (removeBrowserSettings() != null) syncPageLifecycle()
         if (removeDownloadsPanel()) syncPageLifecycle()
         if (tabOverview != null) openTabFromOverview(activeTab)
@@ -1277,6 +1322,8 @@ internal class PhoneBrowserView(
     fun reload(explicitNavigation: Boolean = true): Boolean {
         if (tabOverview != null || browserSettings != null || downloadsPanel != null) return false
         val url = activeTab.pageAddress ?: return false
+        if (incomingGoogleAuthorizationEndpoint(url))
+            return explicitNavigation && reviewBrowserGoogleNavigation(url, url) == true
         val web = page ?: return explicitNavigation && navigate(url)
         clearDownloadActivation(activeTab)
         val retainOAuth = explicitNavigation && activeTab.oauthLoopback.canContinue(url, SystemClock.uptimeMillis())
@@ -3374,6 +3421,10 @@ internal class PhoneBrowserView(
             if (!WebViewFeature.isFeatureSupported(WebViewFeature.NAVIGATION_LISTENER)) return
             val listener = object : NavigationListener {
                 override fun onNavigationStarted(navigation: Navigation) {
+                    // A missed provider entry must not reach document/file
+                    // navigation state. A start listener can run before the
+                    // override callback, so do not consume the prior gesture.
+                    if (incomingGoogleAuthorizationEndpoint(navigation.url)) return
                     if (web === tab.page) {
                         if (tab === activeTab) {
                             noteHistoryRevision(tab, web)
@@ -3405,6 +3456,10 @@ internal class PhoneBrowserView(
 
                 override fun onNavigationCompleted(navigation: Navigation) {
                     if (web !== tab.page) return
+                    if (incomingGoogleAuthorizationEndpoint(navigation.url)) {
+                        if (navigation.didCommit() && web.url == navigation.url) refuseEmbeddedGoogleNavigation(tab, web)
+                        return
+                    }
                     tab.externalNavigation.complete(navigation, navigation.didCommit())
                     val newDocument = navigation.didCommit() && !navigation.isSameDocument
                     val page = if (newDocument && !navigation.didCommitErrorPage()) navigation.page else null
@@ -3614,8 +3669,25 @@ internal class PhoneBrowserView(
         }
     }
 
+    /** Defence in depth when the WebView omitted an override/intercept.
+     * A request may already have begun; stop current rendering, discard its
+     * transient state and never put that URL in the browser-owned document. */
+    private fun refuseEmbeddedGoogleNavigation(tab: Tab, view: WebView) {
+        if (view !== tab.page) return
+        val document = tab.pageAddress
+        val operation = tab.loadingOperation
+        tab.oauthPrivacy.markHistorySensitive()
+        tab.savedAddress = null
+        tab.previewId = null
+        if (tab === activeTab) incomingGoogleAuthorization?.let(::retireIncomingGoogleAuthorization)
+        view.stopLoading()
+        if (view === tab.page && tab.pageAddress == document && tab.loadingOperation == operation)
+            failLoading(tab, context.getString(R.string.browser_google_auth_expired),
+                retryUrl = tab.oauthPrivacy.stableAddress(document))
+    }
+
     private fun updateAddress(tab: Tab, url: String) {
-        if (BrowserAddress.navigationUri(url) == null) return
+        if (incomingGoogleAuthorizationEndpoint(url) || BrowserAddress.navigationUri(url) == null) return
         if (tab.pageAddress != url) {
             retireFailure(tab)
             tab.httpDiagnostic = null
@@ -3778,7 +3850,33 @@ internal class PhoneBrowserView(
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
             val address = request.url.toString()
             val unsupported = BrowserAddress.navigationUri(address) == null
+            val google = BrowserIncomingLink.googlePageEntry(address, view === tab.page,
+                request.isForMainFrame, request.method)
+            // Refuse stale/non-main/POST exact authorization before generic
+            // renderer/ad handling, which must never retain that raw target.
+            if (google == BrowserIncomingLink.GooglePageEntry.REFUSE) return true
             if (view !== tab.page) return unsupported
+            val now = SystemClock.uptimeMillis()
+            fun directSource() = view.url?.takeIf {
+                request.hasGesture() && !request.isRedirect && request.method == "GET" &&
+                    canActOnDocument(tab, view, it) && hasWindowFocus()
+            }
+            if (google == BrowserIncomingLink.GooglePageEntry.REVIEW) {
+                // The prior admitted current-page user action may request
+                // the existing explicit external-browser review only.
+                // Never preempt an already owned callback or other modal.
+                if (canOfferExternalLink(tab, view) && hasWindowFocus() &&
+                    !chromeModalShowing && !hasCurrentPageAuthorizationPrompt(tab, view)) {
+                    val document = tab.externalNavigation.intercept(address, directSource(), request.isRedirect, now)
+                    fun currentSource() = runCatching { view.copyBackForwardList().currentItem?.url }.getOrNull()
+                    reviewBrowserGoogleNavigation(address, address, owner = {
+                        document != null && BrowserAddress.httpsOrigin(document) != null &&
+                            currentSource() == document && canOfferExternalLink(tab, view)
+                    })
+                } else if (canOfferExternalLink(tab, view))
+                    showFeedback(context.getString(R.string.browser_google_auth_expired), tab)
+                return true
+            }
             if (!unsupported && blockAd(view, request, pageInitiated = true)) {
                 if (request.isForMainFrame) {
                     tab.externalNavigation.clear()
@@ -3787,11 +3885,7 @@ internal class PhoneBrowserView(
                 return true
             }
             if (!request.isForMainFrame) return unsupported
-            val now = SystemClock.uptimeMillis()
-            val source = view.url?.takeIf {
-                request.hasGesture() && !request.isRedirect && request.method == "GET" &&
-                    canActOnDocument(tab, view, it) && hasWindowFocus()
-            }
+            val source = directSource()
             if (unsupported) {
                 val provider = BrowserAddress.httpsOrigin(view.url.orEmpty())?.takeIf {
                     it == BrowserAddress.httpsOrigin(tab.pageAddress.orEmpty())
@@ -3890,6 +3984,10 @@ internal class PhoneBrowserView(
         }
 
         override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
+            // Android may omit shouldOverrideUrlLoading for POST or certain
+            // subframe navigations. Refuse the exact provider endpoint, never
+            // recreate a request or launch a browser from this worker callback.
+            if (incomingGoogleAuthorizationEndpoint(request.url.toString())) return emptyResponse()
             when (request.url.scheme) {
                 "http", "file", "content" -> return emptyResponse()
             }
@@ -3910,7 +4008,11 @@ internal class PhoneBrowserView(
 
         override fun onPageStarted(view: WebView, url: String, favicon: android.graphics.Bitmap?) {
             if (view !== tab.page) return
-            // No callback URL enters address, history or tab restoration.
+            // No callback or missed Google entry enters address/history.
+            if (incomingGoogleAuthorizationEndpoint(url)) {
+                refuseEmbeddedGoogleNavigation(tab, view)
+                return
+            }
             if (localOAuthCallbackAddress(url)) return
             if (BrowserAddress.navigationUri(url) != null) {
                 if (tab.navigationListener == null) tab.cancelOAuthDelivery()
@@ -3925,6 +4027,10 @@ internal class PhoneBrowserView(
         }
 
         override fun onPageCommitVisible(view: WebView, url: String) {
+            if (view === tab.page && incomingGoogleAuthorizationEndpoint(url)) {
+                if (view.url == url) refuseEmbeddedGoogleNavigation(tab, view)
+                return
+            }
             if (view === tab.page && view.url == url && tab.pageAddress == url && !tab.loadingFailed) {
                 if (tab.navigationListener == null) retireCaptureOutputs(tab)
                 tab.externalNavigation.clear()
@@ -3982,7 +4088,7 @@ internal class PhoneBrowserView(
         }
 
         override fun onPageFinished(view: WebView, url: String) {
-            if (view !== tab.page) return
+            if (view !== tab.page || incomingGoogleAuthorizationEndpoint(url)) return
             if (view.url != url || tab.pageAddress != url) {
                 restoreDocumentReadiness(tab, view)
                 reconcileLoadingProgress(tab, view)
@@ -3999,6 +4105,10 @@ internal class PhoneBrowserView(
 
         override fun doUpdateVisitedHistory(view: WebView, url: String, isReload: Boolean) {
             if (view !== tab.page || localOAuthCallbackAddress(url)) return
+            if (incomingGoogleAuthorizationEndpoint(url)) {
+                if (view.url == url) refuseEmbeddedGoogleNavigation(tab, view)
+                return
+            }
             observeOAuthPrivacy(tab, url)
             noteHistoryRevision(tab, view)
             val history = fileSelection?.takeIf {
