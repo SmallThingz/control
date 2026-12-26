@@ -8,7 +8,9 @@ import android.os.Looper
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import java.lang.ref.WeakReference
 import java.util.UUID
+import java.util.concurrent.Executor
 import dev.aicore.app.phone.newIdleSerialWorker
 
 /** Retain navigation targets, never WebView state, form contents or editor drafts. */
@@ -71,12 +73,34 @@ internal data class BrowserTabSession(val tabs: List<Entry>, val selected: Int) 
 }
 
 /** Serialized file work keeps captures, deletions and reads ordered across Activity recreation. */
-internal class BrowserTabStore(context: Context) {
+internal class BrowserTabStore(context: Context, private val worker: Executor = io) {
     private val prefs = context.getSharedPreferences("browser_open_tabs", Context.MODE_PRIVATE)
     private val directory = File(context.noBackupFilesDir, "browser_previews")
     private val main = Handler(Looper.getMainLooper())
 
     private var retained: Set<String>? = null
+    private val captureOwner = Any()
+
+    // A cached raster alone is not proof that its exact optional JPEG was
+    // actually written. Keep only a weak reference to the original bitmap;
+    // the existing LRU remains the sole host cache and its eviction is unchanged.
+    internal class Capture internal constructor(val id: String, private val owner: Any, bitmap: Bitmap) {
+        private val original = WeakReference(bitmap)
+        private val generation = bitmap.generationId
+        @Volatile private var written = false
+
+        internal fun completed(bitmap: Bitmap) {
+            // Mark only after compression and stream close succeed. This is
+            // ordinary optional preview I/O, not a crash-durable receipt.
+            written = original.get() === bitmap && bitmap.generationId == generation
+        }
+
+        internal fun canReuse(owner: Any, id: String?, previous: Bitmap?, next: Bitmap): Boolean =
+            written && this.owner === owner && this.id == id && previous != null &&
+                original.get() === previous && !previous.isRecycled && !next.isRecycled &&
+                previous.generationId == generation && previous.width == next.width &&
+                previous.height == next.height && previous.config == next.config && previous.sameAs(next)
+    }
 
     fun read() = prefs.getString("session", null)?.let(BrowserTabSession::decode)
 
@@ -86,24 +110,36 @@ internal class BrowserTabStore(context: Context) {
         if (keep == retained) return
         retained = keep
         val folder = directory
-        io.execute { folder.listFiles()?.forEach { if (it.name !in keep) it.delete() } }
+        // Other retained browser instances share the same directory. Their
+        // scheduled pruning invalidates older capture leases conservatively.
+        captureLease(captureOwner)
+        worker.execute { folder.listFiles()?.forEach { if (it.name !in keep) it.delete() } }
     }
 
-    fun capture(bitmap: Bitmap): String {
+    fun capture(bitmap: Bitmap, priorId: String? = null, previous: Bitmap? = null,
+        prior: Capture? = null): Capture {
+        // Every overview open/switch may capture again. An exact, already
+        // written image needs no new UUID, JPEG, session ID update or prune.
+        // A pending/failed write or missing/replaced original always takes
+        // the existing path instead: never infer successful storage from pixels.
+        val lease = captureLease(captureOwner)
+        if (prior?.canReuse(lease, priorId, previous, bitmap) == true) return prior
         val id = UUID.randomUUID().toString().replace("-", "")
         val file = File(directory, id)
-        io.execute {
+        val capture = Capture(id, lease, bitmap)
+        worker.execute {
             runCatching {
                 file.parentFile?.mkdirs()
                 file.outputStream().use { check(bitmap.compress(Bitmap.CompressFormat.JPEG, 85, it)) }
+                capture.completed(bitmap)
             }.onFailure { file.delete() }
         }
-        return id
+        return capture
     }
 
     fun load(id: String, deliver: (Bitmap?) -> Unit) {
         val file = File(directory, id)
-        io.execute {
+        worker.execute {
             val bitmap = runCatching {
                 if (file.length() !in 1..262144L) return@runCatching null
                 val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
@@ -117,5 +153,17 @@ internal class BrowserTabStore(context: Context) {
 
     private companion object {
         val io = newIdleSerialWorker()
+        // Only markers: never retain a store, Activity or Bitmap. A new
+        // instance taking over capture/pruning irrevocably invalidates the
+        // previous lease, even if the old instance later becomes active again.
+        var currentOwner: Any? = null
+        var currentLease = Any()
+        @Synchronized fun captureLease(owner: Any): Any {
+            if (currentOwner !== owner) {
+                currentOwner = owner
+                currentLease = Any()
+            }
+            return currentLease
+        }
     }
 }

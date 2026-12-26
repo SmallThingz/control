@@ -145,7 +145,12 @@ internal class PhoneBrowserView(
                 field = value
                 origin = value?.let(BrowserAddress::httpsOrigin)
             }
+        var previewCapture: BrowserTabStore.Capture? = null
         var previewId: String? = null
+            set(value) {
+                if (field != value) previewCapture = null
+                field = value
+            }
         var pendingRestore = false
         var title: String? = null
         var restorationNotice: String? = null
@@ -1881,10 +1886,18 @@ internal class PhoneBrowserView(
             bitmap.recycle()
             return
         }
-        // Publication transfers this private capture into shared ownership. Never recycle after it.
-        tabPreviews.put(tab, bitmap)
-        tabStore?.let {
-            tab.previewId = it.capture(bitmap)
+        val prior = tab.previewCapture
+        val receipt = tabStore?.capture(bitmap, tab.previewId, tabPreviews.get(tab), prior)
+        // Keep the exact already-published bitmap on an exact successful
+        // repeat; the new raster has not been published and is safe to release.
+        if (receipt != null && receipt === prior) bitmap.recycle()
+        else {
+            // Publication transfers this private capture into shared ownership. Never recycle after it.
+            tabPreviews.put(tab, bitmap)
+        }
+        if (receipt != null) {
+            tab.previewId = receipt.id
+            tab.previewCapture = receipt
             saveTabs()
         }
         invalidateRetainedPreview()
