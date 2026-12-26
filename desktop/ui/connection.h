@@ -91,7 +91,7 @@ class Connection : public QWidget {
         oldId = row["tunnel_id"].toString();
         const bool isCodex = provider == "codex";
         codex->setVisible(isCodex);
-        cloudflare->setVisible(!isCodex);
+        cloudflare->setVisible(true);
         state->setText((isCodex ? QString("ChatGPT secure tunnel") : QString("Cloudflare named tunnel"))
             + (row["configured"].toBool() ? " — local configuration present" : " — setup required"));
         tunnel->setText(oldId);
@@ -200,7 +200,13 @@ public:
         body->addWidget(codex);
         auto cf = new QVBoxLayout(cloudflare);
         cf->setContentsMargins(0, 8, 0, 0);
-        cf->addWidget(plain("The native service supports an existing named Cloudflare tunnel. Account setup and Quick tunnels are not yet available from this desktop page. Existing configuration is not changed here."));
+        cf->addWidget(plain("Cloudflare managed account"));
+#ifdef Q_OS_LINUX
+        cf->addWidget(new CloudflareManager);
+#else
+        cf->addWidget(plain("Managed account setup is not available on this platform."));
+#endif
+        cf->addWidget(plain("The native service supports a named tunnel. Quick tunnels are not supported by the desktop runtime."));
         auto cfActions = new QHBoxLayout;
         cfActions->addWidget(portal("Cloudflare dashboard", QUrl("https://dash.cloudflare.com/")));
         cfActions->addStretch();
@@ -212,7 +218,7 @@ public:
         message->setTextFormat(Qt::PlainText);
         message->setWordWrap(true);
         outer->addWidget(message);
-        cloudflare->hide();
+        cloudflare->show();
         replaceLegacy->hide();
         connect(choose, &QPushButton::clicked, this, [this] {
             const auto chosen = QFileDialog::getExistingDirectory(this, "Choose the Control access root", directory->text());

@@ -186,6 +186,10 @@ pub enum CliCommand {
     #[cfg(unix)]
     #[command(hide = true)]
     DashboardConnection,
+    /// Private managed account session for the native dashboard.
+    #[cfg(target_os = "linux")]
+    #[command(hide = true)]
+    DashboardCloudflare,
     /// Private stdio worker launched by the host PC router; never opens a tunnel.
     PcWorker,
     /// Inspect the read-only project catalogue used by multi-project mode.

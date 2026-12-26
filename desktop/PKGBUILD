@@ -7,7 +7,7 @@ arch=(x86_64)
 license=(MIT)
 depends=(glibc gcc-libs sqlite qt6-base qt6-svg)
 makedepends=(cargo go capnproto librsvg)
-optdepends=('podman: container worker')
+optdepends=('podman: container worker' 'cloudflared: managed Cloudflare account sign-in (qualified version 2026.10.7)')
 options=(!debug !lto)
 
 build() {

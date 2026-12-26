@@ -29,6 +29,8 @@ pub mod cua;
 pub mod cua;
 #[cfg(unix)]
 pub mod dashboard_connection;
+#[cfg(target_os = "linux")]
+pub mod dashboard_cloudflare;
 pub mod environment;
 pub mod exec_sessions;
 pub mod ignore_rules;

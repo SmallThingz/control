@@ -146,6 +146,15 @@ async fn async_main() {
         }
         return;
     }
+    #[cfg(target_os = "linux")]
+    if matches!(cli.command, Some(CliCommand::DashboardCloudflare)) {
+        if remote_control::dashboard_cloudflare::run().await.is_err() {
+            // Never print provider responses, login URLs, or credentials.
+            eprintln!("Managed Cloudflare session failed.");
+            std::process::exit(1);
+        }
+        return;
+    }
     if matches!(cli.command, Some(CliCommand::PcWorker)) {
         let log_guard = logging::init_worker();
         cli.command = None;
@@ -230,6 +239,8 @@ async fn run(mut cli: Cli) -> anyhow::Result<()> {
             CliCommand::Ui => return launch_dashboard(),
             #[cfg(unix)]
             CliCommand::DashboardConnection => return remote_control::dashboard_connection::run(),
+            #[cfg(target_os = "linux")]
+            CliCommand::DashboardCloudflare => return remote_control::dashboard_cloudflare::run().await,
             CliCommand::PcWorker => {
                 let mut config = load_config(cli).map_err(anyhow::Error::msg)?;
                 config.pcs.enabled = false;
