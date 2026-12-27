@@ -1628,6 +1628,102 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn exchange_download_pages_round_trip_through_mcp() {
+        use base64::{Engine, engine::general_purpose::STANDARD};
+        use sha2::{Digest, Sha256};
+        let root = tempfile::tempdir().unwrap();
+        let source = root.path().join("sample.bin");
+        let bytes: Vec<u8> = (0..50_003).map(|i| i as u8).collect();
+        std::fs::write(&source, &bytes).unwrap();
+        let mut tools = crate::registry::load_tools();
+        crate::tools::mcp_hub::install(
+            &mut tools,
+            &crate::config::default_config(root.path().into()),
+        );
+        let handler = handler_with_tools(root.path(), tools, crate::types::ToolLogLevel::Info);
+        let (server, transport) = tokio::io::duplex(64 * 1024);
+        let task = tokio::spawn(async move {
+            handler
+                .serve(server)
+                .await
+                .unwrap()
+                .waiting()
+                .await
+                .unwrap();
+        });
+        let client = ().serve(transport).await.unwrap();
+        let exchange = |args: Value| {
+            CallToolRequestParams::new("mcp").with_arguments(
+                json!({"source":"rd","tool":"exchange","arguments":args})
+                    .as_object()
+                    .unwrap()
+                    .clone(),
+            )
+        };
+        let receipt = client
+            .call_tool(exchange(json!({
+                "direction":"rd_to_workspace","path":"sample.bin"
+            })))
+            .await
+            .unwrap();
+        assert_eq!(receipt.is_error, Some(false), "{:?}", receipt.content);
+        let ContentBlock::ResourceLink(link) = &receipt.content[1] else {
+            panic!("missing resource")
+        };
+        std::fs::write(&source, b"replacement").unwrap();
+        let mut result = Vec::new();
+        loop {
+            let args = json!({"direction":"rd_to_workspace", "download_token":link.uri, "offset":result.len()});
+            let reply = client.call_tool(exchange(args)).await.unwrap();
+            assert_eq!(reply.is_error, Some(false), "{:?}", reply.content);
+            let page = reply.structured_content.unwrap();
+            assert_eq!(page["offset"], result.len());
+            assert_eq!(
+                page["sha256"],
+                receipt.structured_content.as_ref().unwrap()["sha256"]
+            );
+            assert_eq!(page["bytes"], bytes.len());
+            let chunk = STANDARD.decode(page["base64"].as_str().unwrap()).unwrap();
+            assert!(!chunk.is_empty() && chunk.len() <= 24 * 1024);
+            result.extend(chunk);
+            assert_eq!(page["next_offset"], result.len());
+            if page["eof"] == true {
+                break;
+            }
+        }
+        assert_eq!(
+            receipt.structured_content.unwrap()["sha256"],
+            format!("{:x}", Sha256::digest(&result))
+        );
+        assert_eq!(result, bytes);
+        for (offset, limit) in [(7, 5), (bytes.len(), 1)] {
+            let args = json!({"direction":"rd_to_workspace", "download_token":link.uri, "offset":offset, "limit":limit});
+            let reply = client.call_tool(exchange(args)).await.unwrap();
+            let page = reply.structured_content.unwrap();
+            let end = bytes.len().min(offset + limit);
+            assert_eq!(page["base64"], STANDARD.encode(&bytes[offset..end]));
+            assert_eq!(page["next_offset"], end);
+            assert_eq!(page["eof"], end == bytes.len());
+        }
+        for invalid in [
+            json!({"download_token":"wrong", "offset":0}),
+            json!({"download_token":link.uri, "offset":bytes.len()+1}),
+            json!({"download_token":link.uri, "offset":0,"limit":0}),
+            json!({"download_token":link.uri, "offset":0, "path":"sample.bin"}),
+            json!({"download_token":link.uri, "offset":-1}),
+        ] {
+            let mut args = invalid;
+            args["direction"] = json!("rd_to_workspace");
+            assert_eq!(
+                client.call_tool(exchange(args)).await.unwrap().is_error,
+                Some(true)
+            );
+        }
+        client.cancel().await.unwrap();
+        task.await.unwrap();
+    }
+
+    #[tokio::test]
     async fn native_tool_names_and_cd_dispatch_work_over_mcp() {
         let root = tempfile::tempdir().unwrap();
         let child = root.path().join("child");

@@ -26,7 +26,7 @@ struct Snapshot {
 #[derive(Deserialize)]
 #[serde(tag = "action", rename_all = "snake_case", deny_unknown_fields)]
 enum Request {
-    Status,
+    Status {},
     SaveCodex {
         revision: String,
         tunnel_id: String,
@@ -542,7 +542,7 @@ fn save_codex(
 
 fn handle(home: &Path, request: Request) -> anyhow::Result<Status> {
     match request {
-        Request::Status => status(home, &snapshot(home)?),
+        Request::Status {} => status(home, &snapshot(home)?),
         Request::SaveCodex {
             revision,
             tunnel_id,
@@ -959,7 +959,7 @@ mod tests {
     fn status_is_read_only_and_save_retains_private_independent_key() {
         let tmp = tempfile::tempdir().unwrap();
         let home = tmp.path();
-        let start = handle(home, Request::Status).unwrap();
+        let start = handle(home, Request::Status {}).unwrap();
         assert_eq!(start.revision, "missing");
         assert!(!home.join(".config").exists());
         let saved = apply(home, start.revision, TUNNEL, Some(KEY), false).unwrap();
@@ -1038,7 +1038,7 @@ mod tests {
         let target = home.join("sentinel");
         fs::write(&target, "{}").unwrap();
         symlink(&target, &path).unwrap();
-        assert!(handle(home, Request::Status).is_err());
+        assert!(handle(home, Request::Status {}).is_err());
         assert!(apply(home, "missing".into(), TUNNEL, Some(KEY), false).is_err());
         assert_eq!(fs::read_to_string(&target).unwrap(), "{}");
         fs::remove_file(&path).unwrap();
@@ -1048,6 +1048,10 @@ mod tests {
         assert!(apply(home, first.revision.clone(), TUNNEL, Some(KEY), false).is_err());
         assert_eq!(snapshot(home).unwrap().revision, first.revision);
         assert!(!parent.join("openai-tunnel").exists());
+        assert!(matches!(
+            serde_json::from_str::<Request>(r#"{"action":"status"}"#),
+            Ok(Request::Status {})
+        ));
         assert!(
             serde_json::from_str::<Request>(r#"{"action":"status","extra":"secret"}"#).is_err()
         );

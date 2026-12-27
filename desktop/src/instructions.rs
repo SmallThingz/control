@@ -76,7 +76,7 @@ fn configured_agent_brief(config: &AppConfig) -> String {
         host_file_guidance.push("- Use mcp(source=rd, tool=exchange, arguments={direction:workspace_to_rd, ...}) when the user attaches a file or asks you to place a ChatGPT-generated file into the project. Do not reconstruct binary files through write or substitute an arbitrary URL.");
     }
     if config.artifact_egress.enabled {
-        host_file_guidance.push("- Use mcp(source=rd, tool=exchange, arguments={direction:rd_to_workspace, ...}) when the user asks to receive, download, or open a file that exists in the active project. Return the resource from that tool instead of pasting base64 data or merely reporting a local path.");
+        host_file_guidance.push("- Use mcp(source=rd, tool=exchange, arguments={direction:rd_to_workspace, ...}) when the user asks to receive, download, or open a file that exists in the active project. If the resource link cannot be opened, use the same tool on the same PC with download_token set to the private resource URI and offset 0. Decode each structured base64 page and advance to next_offset until eof. Verify total bytes and sha256 before sharing the file. Keep tokens and encoded bytes private.");
     }
     if host_file_guidance.is_empty() {
         return brief;

@@ -67,6 +67,10 @@ impl ArtifactSnapshot {
         self.bytes.len() as u64
     }
 
+    pub(crate) fn bytes(&self) -> &[u8] {
+        &self.bytes
+    }
+
     pub fn sha256(&self) -> &str {
         &self.sha256
     }
@@ -244,22 +248,20 @@ impl ArtifactEgressStore {
         })
     }
 
+    pub(crate) fn snapshot(&self, uri: &str) -> Option<Arc<ArtifactSnapshot>> {
+        let token = parse_token(uri)?;
+        let mut state = self.state.lock().unwrap_or_else(|error| error.into_inner());
+        state.prune_expired(Instant::now());
+        Some(Arc::clone(&state.entries.get(token)?.snapshot))
+    }
+
     pub async fn read_resource(
         &self,
         uri: &str,
         cancellation: &CancellationToken,
     ) -> Result<Option<ResourceContents>, ArtifactEgressError> {
-        let Some(token) = parse_token(uri) else {
+        let Some(snapshot) = self.snapshot(uri) else {
             return Ok(None);
-        };
-        let snapshot = {
-            let now = Instant::now();
-            let mut state = self.state.lock().unwrap_or_else(|error| error.into_inner());
-            state.prune_expired(now);
-            let Some(entry) = state.entries.get(token) else {
-                return Ok(None);
-            };
-            Arc::clone(&entry.snapshot)
         };
         let uri = uri.to_string();
         let mut task = tokio::task::spawn_blocking(move || {
