@@ -72,8 +72,14 @@ internal data class BrowserTabSession(val tabs: List<Entry>, val selected: Int) 
     }
 }
 
+internal fun writeBrowserPreview(file: File, bitmap: Bitmap) {
+    file.parentFile?.mkdirs()
+    file.outputStream().use { check(bitmap.compress(Bitmap.CompressFormat.JPEG, 85, it)) }
+}
+
 /** Serialized file work keeps captures, deletions and reads ordered across Activity recreation. */
-internal class BrowserTabStore(context: Context, private val worker: Executor = io) {
+internal class BrowserTabStore(context: Context, private val worker: Executor = io,
+    private val writePreview: (File, Bitmap) -> Unit = ::writeBrowserPreview) {
     private val prefs = context.getSharedPreferences("browser_open_tabs", Context.MODE_PRIVATE)
     private val directory = File(context.noBackupFilesDir, "browser_previews")
     private val main = Handler(Looper.getMainLooper())
@@ -81,7 +87,12 @@ internal class BrowserTabStore(context: Context, private val worker: Executor = 
     // The map replaces the retained-ID set. Its values remember the epoch
     // immediately before each ID was first admitted by save(). Dropping an
     // ID drops that proof permanently, even if a later save re-adds its name.
-    private var retained: Map<String, Any>? = null
+    private class Retention {
+        // Immutable maps published by the UI thread; retry checks run on the worker.
+        @Volatile var entries: Map<String, Any>? = null
+        @Volatile var retriesRetired = false
+    }
+    private val retention = Retention()
     private var admissionEpoch = Any()
     private val captureOwner = Any()
 
@@ -92,29 +103,53 @@ internal class BrowserTabStore(context: Context, private val worker: Executor = 
         private val admission: Any, bitmap: Bitmap) {
         private val original = WeakReference(bitmap)
         private val generation = bitmap.generationId
-        @Volatile private var written = false
+        private enum class State { PENDING, WRITTEN, FAILED }
+        private var state = State.PENDING
+        private var retryRequested = false
+        private var retryUsed = false
 
-        internal fun completed(bitmap: Bitmap) {
-            // Mark only after compression and stream close succeed. This is
-            // ordinary optional preview I/O, not a crash-durable receipt.
-            written = original.get() === bitmap && bitmap.generationId == generation
+        private fun exactOriginal(bitmap: Bitmap): Boolean =
+            original.get() === bitmap && !bitmap.isRecycled && bitmap.generationId == generation
+
+        @Synchronized internal fun completed(bitmap: Bitmap) {
+            // Only a successful compression and stream close prove a written
+            // preview. A pending repeat never supplies that proof.
+            state = if (exactOriginal(bitmap)) State.WRITTEN else State.FAILED
         }
 
-        internal fun canReuse(owner: Any, retainedAdmission: Any?, id: String?, previous: Bitmap?, next: Bitmap): Boolean =
-            written && this.owner === owner && admission === retainedAdmission && this.id == id && previous != null &&
-                original.get() === previous && !previous.isRecycled && !next.isRecycled &&
-                previous.generationId == generation && previous.width == next.width &&
-                previous.height == next.height && previous.config == next.config && previous.sameAs(next)
+        @Synchronized internal fun acceptRepeat(owner: Any, retainedAdmission: Any?, id: String?,
+            previous: Bitmap?, next: Bitmap): Boolean {
+            if (state == State.FAILED || this.owner !== owner || admission !== retainedAdmission || this.id != id ||
+                previous == null || !exactOriginal(previous) || next.isRecycled || previous.width != next.width ||
+                previous.height != next.height || previous.config != next.config || !previous.sameAs(next)) return false
+            // A duplicate of an in-flight optional capture needs no second ID
+            // or queued JPEG. Preserve one retry opportunity if it fails.
+            if (state == State.PENDING && !retryUsed) retryRequested = true
+            return true
+        }
+
+        @Synchronized internal fun failed(bitmap: Bitmap, mayRetry: () -> Boolean): Boolean {
+            if (state == State.PENDING && retryRequested && !retryUsed && exactOriginal(bitmap) && mayRetry()) {
+                retryUsed = true
+                return true
+            }
+            state = State.FAILED
+            return false
+        }
     }
 
     fun read() = prefs.getString("session", null)?.let(BrowserTabSession::decode)
 
+    // Existing admitted initial captures may finish for recreation. A closed
+    // browser cannot admit another retry of its optional preview.
+    fun retirePendingRetries() { retention.retriesRetired = true }
+
     fun save(session: BrowserTabSession) {
         prefs.edit().putString("session", session.encode()).apply()
         val keep = session.tabs.mapNotNull { it.preview }.toSet()
-        val previous = retained
+        val previous = retention.entries
         if (keep == previous?.keys) return
-        retained = keep.associateWith { previous?.get(it) ?: admissionEpoch }
+        retention.entries = keep.associateWith { previous?.get(it) ?: admissionEpoch }
         // New captures must be admitted by the next retention change. This
         // conservatively declines ambiguous out-of-order admission, while
         // an unrelated tab's pruning leaves all surviving IDs' proofs intact.
@@ -128,22 +163,34 @@ internal class BrowserTabStore(context: Context, private val worker: Executor = 
 
     fun capture(bitmap: Bitmap, priorId: String? = null, previous: Bitmap? = null,
         prior: Capture? = null): Capture {
-        // Every overview open/switch may capture again. An exact, already
-        // written image needs no new UUID, JPEG, session ID update or prune.
-        // A pending/failed write or missing/replaced original always takes
-        // the existing path instead: never infer successful storage from pixels.
-        val lease = captureLease(captureOwner)
-        val retainedAdmission = priorId?.let { retained?.get(it) }
-        if (prior?.canReuse(lease, retainedAdmission, priorId, previous, bitmap) == true) return prior
+        // Every overview open/switch may capture again. A written exact
+        // preview can be reused, or an exact pending preview coalesced without
+        // pretending storage succeeded. Failed/stale/missing captures stay new.
+        val owner = captureOwner
+        val retainedState = retention
+        val lease = captureLease(owner)
+        val retainedAdmission = priorId?.let { retainedState.entries?.get(it) }
+        if (!retainedState.retriesRetired && prior?.acceptRepeat(lease, retainedAdmission, priorId, previous, bitmap) == true)
+            return prior
         val id = UUID.randomUUID().toString().replace("-", "")
         val file = File(directory, id)
-        val capture = Capture(id, lease, admissionEpoch, bitmap)
+        val admission = admissionEpoch
+        val capture = Capture(id, lease, admission, bitmap)
+        val write = writePreview
         worker.execute {
-            runCatching {
-                file.parentFile?.mkdirs()
-                file.outputStream().use { check(bitmap.compress(Bitmap.CompressFormat.JPEG, 85, it)) }
+            fun attempt(): Throwable? = runCatching {
+                write(file, bitmap)
                 capture.completed(bitmap)
-            }.onFailure { file.delete() }
+            }.exceptionOrNull()?.also { runCatching { file.delete() } }
+            val firstFailure = attempt()
+            if (firstFailure != null && capture.failed(bitmap) {
+                    firstFailure is Exception && !retainedState.retriesRetired &&
+                        retainedState.entries?.get(id) === admission && ownsCaptureLease(owner, lease)
+                }) {
+                // The retry is admitted only at the exact still-retained
+                // epoch, and runs in this serial turn before later prunes.
+                if (attempt() != null) capture.failed(bitmap) { false }
+            }
         }
         return capture
     }
@@ -175,5 +222,7 @@ internal class BrowserTabStore(context: Context, private val worker: Executor = 
             }
             return currentLease
         }
+        @Synchronized fun ownsCaptureLease(owner: Any, lease: Any): Boolean =
+            currentOwner === owner && currentLease === lease
     }
 }

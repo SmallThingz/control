@@ -562,6 +562,7 @@ internal class PhoneBrowserView(
     private var tabStore: BrowserTabStore? = null
 
     fun connectTabStore(restore: Boolean) {
+        tabStore?.retirePendingRetries()
         val store = BrowserTabStore(context)
         tabStore = store
         if (!restore) return
@@ -1356,6 +1357,7 @@ internal class PhoneBrowserView(
     }
 
     fun dispose() {
+        tabStore?.retirePendingRetries()
         val notifyBackTargetChanged = onBackTargetChanged
         onBackTargetChanged = null
         onControlHome = null
@@ -2072,8 +2074,8 @@ internal class PhoneBrowserView(
         }
         val prior = tab.previewCapture
         val receipt = tabStore?.capture(bitmap, tab.previewId, tabPreviews.get(tab), prior)
-        // Keep the exact already-published bitmap on an exact successful
-        // repeat; the new raster has not been published and is safe to release.
+        // Keep the exact already-published raster on a written repeat or
+        // pending coalescence; the new raster has never been published.
         if (receipt != null && receipt === prior) bitmap.recycle()
         else {
             // Publication transfers this private capture into shared ownership. Never recycle after it.

@@ -3,6 +3,7 @@ package dev.aicore.app.phone.browser
 import android.graphics.Bitmap
 import android.graphics.Color
 import java.io.File
+import java.io.IOException
 import java.util.ArrayDeque
 import java.util.concurrent.Executor
 import org.junit.Assert.*
@@ -56,22 +57,68 @@ class BrowserTabPreviewWriteTest {
         assertEquals(changed.id, store.read()!!.tabs.single().preview)
     }
 
-    @Test fun pendingFailedOrUnownedRasterCannotProveARepeat() {
-        val store = store()
+    @Test fun pendingExactRepeatCoalescesOneRealJpegAndNoRedundantPrune() {
+        var attempts = 0
+        val store = BrowserTabStore(context, worker) { file, bitmap ->
+            attempts++
+            writeBrowserPreview(file, bitmap)
+        }
+        val raster = image()
+        val pending = store.capture(raster)
+        save(store, pending.id)
+        assertEquals(2, work.size) // original capture + first retention prune
+        repeat(3) {
+            assertSame(pending, store.capture(image(), pending.id, raster, pending))
+            save(store, pending.id)
+        }
+        assertEquals(2, work.size)
+        assertEquals(0, attempts)
+        drain()
+        assertEquals(1, attempts)
+        val path = File(folder, pending.id)
+        assertTrue(path.length() > 0)
+        assertEquals(listOf(pending.id), folder.list()!!.toList())
+        assertEquals(pending.id, store.read()!!.tabs.single().preview)
+        assertSame(pending, store.capture(image(), pending.id, raster, pending))
+        assertTrue(work.isEmpty()) // actual written proof still required
+    }
+
+    @Test fun coalescedFailureRetriesExactOnceWithoutSecondId() {
+        var attempts = 0
+        val store = BrowserTabStore(context, worker) { file, bitmap ->
+            attempts++
+            if (attempts == 1) throw IOException("synthetic initial encoding failure")
+            writeBrowserPreview(file, bitmap)
+        }
+        val raster = image()
+        val pending = store.capture(raster)
+        save(store, pending.id)
+        repeat(3) { assertSame(pending, store.capture(image(), pending.id, raster, pending)) }
+        assertEquals(2, work.size)
+        drain()
+        assertEquals(2, attempts) // exactly one failed attempt and one real JPEG
+        assertTrue(File(folder, pending.id).length() > 0)
+        assertEquals(listOf(pending.id), folder.list()!!.toList())
+        assertSame(pending, store.capture(image(), pending.id, raster, pending))
+        assertTrue(work.isEmpty())
+    }
+
+    @Test fun failedRetryCannotProveARepeatAndUnownedRasterStaysNew() {
+        var attempts = 0
+        val store = BrowserTabStore(context, worker) { file, bitmap ->
+            attempts++
+            if (attempts <= 2) throw IOException("synthetic encoding failure")
+            writeBrowserPreview(file, bitmap)
+        }
         val first = image()
         val pending = store.capture(first)
         save(store, pending.id)
-        val identical = image()
-        // No successful write yet: use ordinary capture, even with exact raster.
-        val second = store.capture(identical, pending.id, first, pending)
-        assertNotEquals(pending.id, second.id)
-        assertEquals(3, work.size) // capture, retention prune, distinct capture
-        // A fixture file blocks this store's private image directory; no successful image.
-        assertFalse(folder.exists())
-        check(folder.parentFile!!.isDirectory || folder.parentFile!!.mkdirs())
-        folder.writeText("synthetic blocker")
+        assertSame(pending, store.capture(image(), pending.id, first, pending))
+        assertSame(pending, store.capture(image(), pending.id, first, pending))
+        assertEquals(2, work.size)
         drain()
-        assertTrue(folder.delete())
+        assertEquals(2, attempts) // no unbounded retry or false proof
+        assertFalse(File(folder, pending.id).exists())
         val retry = store.capture(image(), pending.id, first, pending)
         assertNotEquals(pending.id, retry.id)
         drain()
@@ -92,6 +139,69 @@ class BrowserTabPreviewWriteTest {
         val mutated = store.capture(image().apply { setPixel(4, 4, Color.BLUE) }, good.id, prior, good)
         listOf(mismatch, missing, foreign, geometry, mutated).forEach { assertNotEquals(good.id, it.id) }
         assertEquals(5, work.size)
+        drain()
+    }
+
+    @Test fun pendingFailureWithoutAnExactRepeatDoesNotRetry() {
+        var attempts = 0
+        val store = BrowserTabStore(context, worker) { file, bitmap ->
+            attempts++
+            if (attempts == 1) throw IOException("synthetic initial encoding failure")
+            writeBrowserPreview(file, bitmap)
+        }
+        val raster = image()
+        val pending = store.capture(raster)
+        save(store, pending.id)
+        drain()
+        assertEquals(1, attempts)
+        assertFalse(File(folder, pending.id).exists())
+        val fresh = store.capture(image(), pending.id, raster, pending)
+        assertNotEquals(pending.id, fresh.id)
+        drain()
+        assertEquals(2, attempts)
+        assertTrue(File(folder, fresh.id).length() > 0)
+    }
+
+    @Test fun disposedRemovedReaddedMutatedOrForeignPendingCannotRetry() {
+        for (retirement in listOf("dispose", "remove", "readd", "mutation", "foreign")) {
+            var attempts = 0
+            val store = BrowserTabStore(context, worker) { _, _ ->
+                attempts++
+                throw IOException("synthetic initial encoding failure")
+            }
+            val raster = image()
+            val pending = store.capture(raster)
+            save(store, pending.id)
+            assertSame(pending, store.capture(image(), pending.id, raster, pending))
+            when (retirement) {
+                "dispose" -> store.retirePendingRetries()
+                "remove" -> save(store, null)
+                "readd" -> { save(store, null); save(store, pending.id) }
+                "mutation" -> raster.setPixel(7, 7, Color.BLUE)
+                "foreign" -> save(this.store(), null)
+            }
+            drain()
+            assertEquals(retirement, 1, attempts)
+            assertFalse(retirement, File(folder, pending.id).exists())
+        }
+    }
+
+    @Test fun pendingUnownedOrChangedRasterNeverCoalesces() {
+        val store = store()
+        val raster = image()
+        val pending = store.capture(raster)
+        save(store, pending.id)
+        val invalid = listOf(
+            store.capture(image(), "wrong", raster, pending),
+            store.capture(image(), pending.id, null, pending),
+            store.capture(image(), pending.id, image(), pending),
+            store.capture(image(Color.BLUE), pending.id, raster, pending),
+        )
+        invalid.forEach { assertNotEquals(pending.id, it.id) }
+        raster.setPixel(4, 4, Color.BLUE)
+        val mutated = store.capture(image().apply { setPixel(4, 4, Color.BLUE) }, pending.id, raster, pending)
+        assertNotEquals(pending.id, mutated.id)
+        assertEquals(7, work.size) // original + retention + five genuinely new captures
         drain()
     }
 
