@@ -541,7 +541,7 @@ class BrowserDownloadTransferTest {
     }
 
     @Test
-    fun shortAndFailedPublicationRemovePartialFile() {
+    fun shortAndProvenPrePublicationFailureRemovePartialFile() {
         val url = "https://files.example.com/file"
         val short = Fixture(url to Response(length = 900))
         val incomplete = assertThrows(BrowserDownloadFailure::class.java) { short.copy(request(url, null)) }
@@ -550,9 +550,27 @@ class BrowserDownloadTransferTest {
         assertFalse(short.destination.published)
         val failing = Fixture(url to Response())
         failing.destination.publicationFailed = true
-        assertThrows(IOException::class.java) { failing.copy(request(url, null)) }
+        val rejected = assertThrows(BrowserDownloadFailure::class.java) { failing.copy(request(url, null)) }
+        assertEquals(BrowserDownloadFailure.Reason.STORAGE, rejected.reason)
         assertTrue(failing.destination.discarded)
         assertFalse(failing.destination.published)
+    }
+
+    @Test
+    fun publicationCommittedThenFailedPreservesPossiblyVisibleFile() {
+        val url = "https://files.example.com/file"
+        val payload = byteArrayOf(1, 2, 3, 4)
+        val fixture = Fixture(url to Response(body = payload))
+        fixture.destination.publicationCommittedThenFailed = true
+        val uncertain = assertThrows(BrowserDownloadFailure::class.java) {
+            fixture.copy(request(url, null))
+        }
+        assertEquals(BrowserDownloadFailure.Reason.CLEANUP, uncertain.reason)
+        assertTrue(fixture.destination.published)
+        assertFalse(fixture.destination.discarded)
+        assertArrayEquals(payload, fixture.destination.bytes.toByteArray())
+        assertEquals(1, fixture.requests.size)
+        assertFalse(fixture.cancellation.cancel())
     }
 
     @Test
@@ -631,6 +649,7 @@ class BrowserDownloadTransferTest {
         var discarded = false
         var diskFull = false
         var publicationFailed = false
+        var publicationCommittedThenFailed = false
 
         override fun open() = object : OutputStream() {
             override fun write(b: Int) {
@@ -643,8 +662,9 @@ class BrowserDownloadTransferTest {
 
         override fun publish() {
             assertTrue(closed)
-            if (publicationFailed) throw IOException("fixture")
+            if (publicationFailed) throw BrowserDownloadPublicationNotStarted()
             published = true
+            if (publicationCommittedThenFailed) throw IOException("fixture acknowledgement lost")
         }
 
         override fun discard(): Boolean {

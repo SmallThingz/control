@@ -152,12 +152,17 @@ internal class BrowserDownloadCancellation {
 }
 
 internal class BrowserDownloadCancelled : IOException()
+// A destination may signal this only when it proves publication did not begin
+// and its exact unpublished destination is still safe to discard.
+internal class BrowserDownloadPublicationNotStarted : IOException()
 internal class BrowserDownloadFailure(val reason: Reason, val code: Int = 0) : IOException() {
     enum class Reason { CLEAR_TEXT, REDIRECT, HTTP, INCOMPLETE, CONTENT, STORAGE, CLEANUP }
 }
 
 internal interface BrowserDownloadDestination {
     fun open(): OutputStream
+    // Exceptions after a publication attempt are ambiguous unless the
+    // implementation proves publication never began.
     fun publish()
     fun discard(): Boolean
 }
@@ -428,7 +433,7 @@ internal class BrowserDownloadTransfer(
         val mime = admittedDownloadMime(response, request)
         val expected = response.body.contentLength()
         val destination = target(mime)
-        var published = false
+        var discardAllowed = true
         try {
             response.body.byteStream().use { input ->
                 destination.open().use { output ->
@@ -450,10 +455,20 @@ internal class BrowserDownloadTransfer(
                 }
             }
             cancellation.beginCommit()
-            destination.publish()
-            published = true
+            // Publication can make a MediaStore row visible before IPC
+            // returns. Never delete that possibly published file just because
+            // the caller did not receive successful acknowledgement.
+            discardAllowed = false
+            try {
+                destination.publish()
+            } catch (_: BrowserDownloadPublicationNotStarted) {
+                discardAllowed = true
+                throw BrowserDownloadFailure(BrowserDownloadFailure.Reason.STORAGE)
+            } catch (_: Exception) {
+                throw BrowserDownloadFailure(BrowserDownloadFailure.Reason.CLEANUP)
+            }
         } finally {
-            if (!published && !destination.discard()) throw BrowserDownloadFailure(BrowserDownloadFailure.Reason.CLEANUP)
+            if (discardAllowed && !destination.discard()) throw BrowserDownloadFailure(BrowserDownloadFailure.Reason.CLEANUP)
         }
     }
 }

@@ -270,6 +270,38 @@ class BrowserDownloadResumeTest {
     }
 
 
+    @Test fun ordinaryFallbackPublicationUncertaintyNeverDeletesOrRetries() {
+        val journal = Journal()
+        var calls = 0
+        var publication = 0
+        val saved = ByteArrayOutputStream()
+        val cancellation = BrowserDownloadCancellation()
+        val engine = transfer { req ->
+            calls++
+            response(req, 200, "fixture", headers = listOf("ETag" to "W/$validator"))
+        }
+        val uncertain = assertThrows(BrowserDownloadFailure::class.java) {
+            engine.startPartial(request, cancellation,
+                { _, _, _, _ -> error("unsupported entity must not allocate a partial") }, journal,
+                ordinaryTarget = {
+                    object : BrowserDownloadDestination {
+                        override fun open(): OutputStream = saved
+                        override fun publish() {
+                            publication++
+                            throw java.io.IOException("fixture acknowledgement lost")
+                        }
+                        override fun discard(): Boolean = error("possibly published bytes must not be discarded")
+                    }
+                }, onPartialAdmitted = { error("ordinary transfer must not expose Pause") }) { _, _ -> }
+        }
+        assertEquals(BrowserDownloadFailure.Reason.CLEANUP, uncertain.reason)
+        assertEquals(1, calls)
+        assertEquals(1, publication)
+        assertEquals("fixture", saved.toString("UTF-8"))
+        assertNull(journal.receipt)
+        assertFalse(cancellation.cancel())
+    }
+
     @Test fun validLongMimeConsumesOnlyOrdinaryResponseWithoutAccessingPartialJournal() {
         // RFC media subtype length remains below 127; the total exceeds the
         // intentionally smaller 128-character persistent receipt format.
