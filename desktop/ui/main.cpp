@@ -6,9 +6,6 @@
 
 static const QString root = QDir::homePath() + "/.config/control/";
 static const QString prefs = root + "integrations.json";
-static bool service(const QString &action) {
-    return QProcess::execute("systemctl", {"--user", action, "control.service", "--quiet"}) == 0;
-}
 
 static QJsonDocument readJson(const QString &path) {
     QFile file(path);
@@ -59,6 +56,7 @@ protected:
     }
 };
 
+#include "systemctl_ui.h"
 #include "settings.h"
 #include "theme.h"
 #include "service.h"
@@ -68,6 +66,7 @@ protected:
 
 class Control : public QWidget {
     QLabel *mark = new QLabel;
+    Settings *settingsPage = nullptr;
 
     void updateIcon() {
         auto icon = desktopIcon();
@@ -78,6 +77,13 @@ class Control : public QWidget {
     void changeEvent(QEvent *event) override {
         QWidget::changeEvent(event);
         if (event->type() == QEvent::ApplicationPaletteChange) updateIcon();
+    }
+
+    void closeEvent(QCloseEvent *event) override {
+        timer.stop();
+        power->retire();
+        if (settingsPage) settingsPage->retireSystemctl();
+        QWidget::closeEvent(event);
     }
 
     QLabel *status = new QLabel;
@@ -282,7 +288,8 @@ public:
         connect(endpoint, &QLineEdit::returnPressed, install, &QPushButton::click);
         install->setObjectName("primary");
         const int settingsIndex = views->count();
-        views->addWidget(new Settings(menu));
+        settingsPage = new Settings(menu);
+        views->addWidget(settingsPage);
         int width = 166;
         for (int i = 0; i < menu->count(); ++i)
             width = qMax(width, fontMetrics().horizontalAdvance(menu->item(i)->text()) + 76);

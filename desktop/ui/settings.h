@@ -35,6 +35,7 @@ class Settings : public QWidget {
     QComboBox *browser = new QComboBox;
     QPushButton *apply = new QPushButton("Save");
     QLabel *message = new QLabel;
+    LoginServiceToggle *login = nullptr;
     QByteArray revision;
 
     Table *scripts = new Table("No synced userscripts");
@@ -79,11 +80,10 @@ class Settings : public QWidget {
     }
     void general() {
         auto layout = page("General", "configure");
-        auto boot = new QCheckBox("Start at login");
-        boot->setChecked(service("is-enabled"));
+        login = new LoginServiceToggle;
         auto form = new QFormLayout;
         form->setSpacing(14);
-        form->addRow("Service", boot);
+        form->addRow("Service", login);
         auto folders = new QHBoxLayout;
         action(folders, "Configuration", "folder-open", [this] { openFolder(root); });
         action(folders, "Logs", "folder-open", [this] { openFolder(root + "logs"); });
@@ -91,12 +91,6 @@ class Settings : public QWidget {
         form->addRow("Folders", folders);
         layout->addLayout(form);
         layout->addStretch();
-        connect(boot, &QCheckBox::clicked, this, [this,boot](bool checked) {
-            if (!service(checked ? "enable" : "disable")) {
-                boot->setChecked(!checked);
-                QMessageBox::warning(this, "Control", "Could not update login settings.");
-            }
-        });
     }
     void readBrowser() {
         QFile file(config);
@@ -316,6 +310,7 @@ class Settings : public QWidget {
         showPath();
     }
 public:
+    void retireSystemctl() { if (login) login->retire(); }
     explicit Settings(QListWidget *menu) : navigation(menu) {
         const int offset = navigation->count();
         auto layout = new QHBoxLayout(this);
