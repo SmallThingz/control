@@ -56,6 +56,7 @@ private val mimeTypePattern = Regex("[a-z0-9!#$%&'+.^_\u0060|~-]+/[a-z0-9!#$%&'+
 private const val defaultDownloadMime = "application/octet-stream"
 private val htmlDownloadTypes = setOf("text/html", "application/xhtml+xml")
 private val downloadRedirectStatuses = setOf(301, 302, 303, 307, 308)
+private val retryableResumeStatuses = setOf(408, 429, 500, 502, 503, 504)
 private const val MAX_DOWNLOAD_REDIRECTS = 20 // Fetch standard redirect limit.
 
 private fun browserDownloadMime(value: String?): String =
@@ -332,6 +333,12 @@ internal class BrowserDownloadTransfer(
                 }
                 val start = current.committed
                 receive(request, cancellation, current) { response, uri ->
+                    // A temporary error at the exact range destination proves
+                    // neither a changed entity nor an admitted representation.
+                    // Keep the last durable checkpoint for an explicit retry.
+                    if (current.committed < current.total && current.matchesEffective(uri) &&
+                        response.code in retryableResumeStatuses)
+                        throw BrowserDownloadFailure(BrowserDownloadFailure.Reason.HTTP, response.code)
                     val endExclusive = current.validateResume(uri, response)
                     if (runCatching { admittedDownloadMime(response, request) }.getOrNull() != current.mime)
                         throw BrowserDownloadRestartRequired()

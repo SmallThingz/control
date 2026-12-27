@@ -35,6 +35,7 @@ class BrowserDownloadResumeTest {
 
     private class Journal : BrowserPartialJournal {
         var receipt: BrowserPartialReceipt? = null
+        var checkpoints = 0
         override fun admits(total: Long) = total <= BROWSER_PARTIAL_LIMIT
         override fun contains(receipt: BrowserPartialReceipt) = this.receipt == receipt
         override fun checkpoint(receipt: BrowserPartialReceipt) {
@@ -42,6 +43,7 @@ class BrowserDownloadResumeTest {
             check(old == null && receipt.committed == 0L ||
                 old != null && old.copy(committed = receipt.committed) == receipt && receipt.committed >= old.committed)
             this.receipt = receipt
+            checkpoints++
         }
         override fun remove(receipt: BrowserPartialReceipt) {
             check(this.receipt == receipt)
@@ -173,6 +175,111 @@ class BrowserDownloadResumeTest {
         assertEquals(BrowserPartialState.CANCELLED, engine.discardPartial(receipt, target, journal).state)
         assertTrue(target.discarded); assertNull(journal.receipt)
         assertEquals(BrowserPartialState.STORAGE_UNCERTAIN, engine.discardPartial(receipt, target, journal).state)
+    }
+
+    @Test fun transientResumeErrorsKeepExactReceiptWithoutReadingOrWritingBodyAndRequireExplicitRetry() {
+        for (status in listOf(408, 429, 500, 502, 503, 504)) {
+            val target = Target(UUID.randomUUID().toString(), "abc")
+            val saved = receipt(target)
+            val journal = Journal().apply { receipt = saved }
+            var rangeRequests = 0
+            val ignored = Buffer().writeUtf8("not the representation")
+            val ignoredSize = ignored.size
+            val engine = transfer { req ->
+                if (req.url.host == "origin.invalid") {
+                    assertNull(req.header("Range")); assertNull(req.header("If-Range"))
+                    response(req, 302, "", headers = listOf("Location" to effective))
+                } else {
+                    assertEquals("bytes=3-", req.header("Range"))
+                    assertEquals(validator, req.header("If-Range"))
+                    assertNull(req.header("Cookie"))
+                    if (rangeRequests++ == 0)
+                        Response.Builder().request(req).protocol(Protocol.HTTP_1_1).code(status).message("fixture")
+                            .header("Retry-After", "60")
+                            .body(object : ResponseBody() {
+                                override fun source() = ignored
+                                override fun contentType(): MediaType = "text/html".toMediaType()
+                                override fun contentLength() = ignoredSize
+                            }).build()
+                    else response(req, 206, "def", headers = validRange())
+                }
+            }
+            val interrupted = engine.resume(request, saved, BrowserDownloadCancellation(), target, journal) { _, _ ->
+                error("error response must not report transfer progress")
+            }
+            assertEquals(status.toString(), BrowserPartialState.INTERRUPTED, interrupted.state)
+            assertEquals(saved, interrupted.receipt); assertEquals(saved, journal.receipt)
+            assertFalse(interrupted.segmentComplete); assertFalse(interrupted.absentOnly)
+            assertEquals(1, rangeRequests); assertEquals(ignoredSize, ignored.size)
+            assertEquals(0, journal.checkpoints); assertEquals(0, target.opened)
+            assertEquals("abc", target.text()); assertFalse(target.published); assertFalse(target.discarded)
+            val completed = engine.resume(request, interrupted.receipt!!, BrowserDownloadCancellation(), target, journal) { _, _ -> }
+            assertEquals(BrowserPartialState.COMPLETE, completed.state)
+            assertEquals(2, rangeRequests); assertEquals(1, target.opened)
+            assertEquals("abcdef", target.text()); assertTrue(target.published); assertNull(journal.receipt)
+        }
+    }
+
+    @Test fun transientErrorAfterCappedRangeRetainsNewSyncedCheckpointForExplicitRetry() {
+        val target = Target(UUID.randomUUID().toString(), "abc")
+        val saved = receipt(target, total = 9)
+        val journal = Journal().apply { receipt = saved }
+        var ranges = 0
+        val engine = transfer { req ->
+            if (req.url.host == "origin.invalid") response(req, 302, "", headers = listOf("Location" to effective))
+            else {
+                assertEquals(validator, req.header("If-Range"))
+                when (ranges++) {
+                    0 -> {
+                        assertEquals("bytes=3-", req.header("Range"))
+                        response(req, 206, "de", headers = validRange(3, 4, 9))
+                    }
+                    1 -> {
+                        assertEquals("bytes=5-", req.header("Range"))
+                        response(req, 503, "temporary error", headers = listOf("Retry-After" to "60"))
+                    }
+                    else -> {
+                        assertEquals("bytes=5-", req.header("Range"))
+                        response(req, 206, "fghi", headers = validRange(5, 8, 9))
+                    }
+                }
+            }
+        }
+        val interrupted = engine.resume(request, saved, BrowserDownloadCancellation(), target, journal) { _, _ -> }
+        assertEquals(BrowserPartialState.INTERRUPTED, interrupted.state)
+        assertFalse(interrupted.segmentComplete)
+        assertEquals(saved.advanced(5), interrupted.receipt)
+        assertEquals(interrupted.receipt, journal.receipt)
+        assertEquals(2, ranges); assertEquals(1, journal.checkpoints); assertEquals(1, target.opened)
+        assertEquals("abcde", target.text()); assertFalse(target.published); assertFalse(target.discarded)
+        val completed = engine.resume(request, interrupted.receipt!!, BrowserDownloadCancellation(), target, journal) { _, _ -> }
+        assertEquals(BrowserPartialState.COMPLETE, completed.state)
+        assertEquals(3, ranges); assertEquals(2, target.opened)
+        assertEquals("abcdefghi", target.text()); assertTrue(target.published); assertNull(journal.receipt)
+    }
+
+    @Test fun transientStatusAtChangedDestinationStillRequiresRestartAndDoesNotLeakValidator() {
+        for (status in listOf(408, 429, 500, 502, 503, 504)) {
+            val target = Target(UUID.randomUUID().toString(), "abc")
+            val saved = receipt(target)
+            val journal = Journal().apply { receipt = saved }
+            var requests = 0
+            val engine = transfer { req ->
+                requests++
+                assertNull(req.header("Range")); assertNull(req.header("If-Range"))
+                if (req.url.host == "origin.invalid")
+                    response(req, 302, "", headers = listOf("Location" to "https://changed.invalid/file"))
+                else {
+                    assertNull(req.header("Cookie"))
+                    response(req, status, "temporary error")
+                }
+            }
+            val result = engine.resume(request, saved, BrowserDownloadCancellation(), target, journal) { _, _ -> }
+            assertEquals(BrowserPartialState.RESTART_REQUIRED, result.state)
+            assertEquals(saved, result.receipt); assertEquals(saved, journal.receipt)
+            assertEquals(2, requests); assertEquals(0, journal.checkpoints); assertEquals(0, target.opened)
+            assertEquals("abc", target.text()); assertFalse(target.published); assertFalse(target.discarded)
+        }
     }
 
     @Test fun cappedRangesCheckpointBeforeNextRequestAndPublishOnlyOnceAtExactEnd() {
