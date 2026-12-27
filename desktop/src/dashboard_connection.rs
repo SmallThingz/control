@@ -37,6 +37,13 @@ enum Request {
         // Exact active provider the user explicitly agreed to replace.
         switch_from: Option<String>,
     },
+    #[cfg(target_os = "linux")]
+    ActivateNamed {
+        revision: String,
+        switch_from: String,
+        tunnel_id: String,
+        origin: String,
+    },
 }
 
 #[derive(Serialize)]
@@ -51,6 +58,8 @@ struct Status {
     codex_tunnel_id: String,
     codex_keep_key: bool,
     codex_editable: bool,
+    saved_named_id: String,
+    saved_named_origin: String,
     legacy_api_key: bool,
     origin: String,
     port: u16,
@@ -219,6 +228,44 @@ fn available_reference(reference: &str) -> bool {
     reference.starts_with("env:")
 }
 
+fn saved_named_metadata(config: &Config) -> Option<(&str, &str)> {
+    let named = config.get("cloudflare")?.as_object()?;
+    let id = named.get("tunnelId")?.as_str()?;
+    let valid_id = id.len() == 36
+        && id.bytes().enumerate().all(|(i, b)| {
+            if [8, 13, 18, 23].contains(&i) {
+                b == b'-'
+            } else {
+                b.is_ascii_hexdigit()
+            }
+        });
+    let oauth = named.get("oauth")?.as_object()?;
+    let origin = oauth.get("publicOrigin")?.as_str()?;
+    let url = url::Url::parse(origin).ok()?;
+    let valid_origin = url.scheme() == "https"
+        && url.username().is_empty()
+        && url.password().is_none()
+        && url.port().is_none()
+        && url.path() == "/"
+        && url.query().is_none()
+        && url.fragment().is_none()
+        && url.as_str().strip_suffix('/') == Some(origin);
+    // Only saved token-file configurations have the same exact native
+    // token validation as managed adoption. Legacy manual credentials-file
+    // profiles remain untouched; selecting them requires explicit setup.
+    let private_refs = [
+        named.get("configFile"),
+        named.get("tokenFile"),
+        oauth.get("ownerKeyFile"),
+    ]
+    .into_iter()
+    .all(|v| {
+        v.and_then(Value::as_str)
+            .is_some_and(|s| Path::new(s).is_absolute())
+    });
+    (valid_id && valid_origin && private_refs).then_some((id, origin))
+}
+
 fn status(home: &Path, snapshot: &Snapshot) -> anyhow::Result<Status> {
     let config = &snapshot.config;
     let provider = provider(config)?;
@@ -303,6 +350,7 @@ fn status(home: &Path, snapshot: &Snapshot) -> anyhow::Result<Status> {
     } else {
         String::new()
     };
+    let (saved_named_id, saved_named_origin) = saved_named_metadata(config).unwrap_or(("", ""));
     Ok(Status {
         revision: snapshot.revision.clone(),
         provider,
@@ -321,6 +369,8 @@ fn status(home: &Path, snapshot: &Snapshot) -> anyhow::Result<Status> {
         codex_tunnel_id: codex_id.to_owned(),
         codex_keep_key,
         codex_editable,
+        saved_named_id: saved_named_id.into(),
+        saved_named_origin: saved_named_origin.into(),
         legacy_api_key,
         origin,
         port,
@@ -523,6 +573,16 @@ fn handle(home: &Path, request: Request) -> anyhow::Result<Status> {
                 replace_legacy_api_key,
                 switch_from.as_deref(),
             )?;
+            status(home, &snapshot(home)?)
+        }
+        #[cfg(target_os = "linux")]
+        Request::ActivateNamed {
+            revision,
+            switch_from,
+            tunnel_id,
+            origin,
+        } => {
+            activate_named_at(home, &revision, &switch_from, &tunnel_id, &origin)?;
             status(home, &snapshot(home)?)
         }
     }
@@ -741,6 +801,104 @@ fn save_managed_at(home: &Path, choice: ManagedConnection<'_>) -> anyhow::Result
             .map_err(|_| anyhow::anyhow!("configuration appeared; reload"))?;
     }
     fs::File::open(config_parent)?.sync_all()?;
+    Ok(())
+}
+
+#[cfg(target_os = "linux")]
+fn private_saved_reference(path: &Path, limit: u64) -> anyhow::Result<()> {
+    ensure!(path.is_absolute(), "saved reference must be absolute");
+    let meta = fs::symlink_metadata(path)?;
+    ensure!(
+        meta.is_file()
+            && meta.uid() == uid()
+            && meta.mode() & 0o077 == 0
+            && (1..=limit).contains(&meta.len()),
+        "saved reference is unavailable or unsafe"
+    );
+    Ok(())
+}
+#[cfg(target_os = "linux")]
+fn activate_named_at(
+    home: &Path,
+    revision: &str,
+    switch_from: &str,
+    id: &str,
+    origin: &str,
+) -> anyhow::Result<()> {
+    let initial = snapshot(home)?;
+    ensure!(
+        initial.revision == revision
+            && switch_from == "codex"
+            && provider(&initial.config)? == "codex",
+        "explicit current provider switch confirmation required"
+    );
+    let parent = config_parent(home, false)?.context("missing configuration directory")?;
+    let path = parent.join("control.config.json");
+    let _mutation = crate::config_mutation::ConfigMutation::acquire(&path)?;
+    let current = snapshot(home)?;
+    let context = managed_context_at(home, &current)?;
+    ensure!(
+        context.revision == revision
+            && provider(&current.config)? == "codex"
+            && saved_named_metadata(&current.config) == Some((id, origin)),
+        "saved connection changed; reload"
+    );
+    ensure!(
+        !context.legacy_api_key,
+        "legacy API key requires separate explicit review"
+    );
+    let named = current
+        .config
+        .get("cloudflare")
+        .context("missing saved named connection")?;
+    let typed: crate::transport::CloudflareConfig = serde_json::from_value(named.clone())?;
+    let token = typed
+        .token_file
+        .as_ref()
+        .context("missing saved connector token reference")?;
+    private_saved_reference(&typed.config_file, 1024 * 1024)?;
+    private_saved_reference(token, 64 * 1024)?;
+    private_saved_reference(&typed.oauth.owner_key_file, 1024)?;
+    if let Some(client) = &typed.oauth.gemini_client {
+        private_saved_reference(&client.secret_file, 1024)?;
+    }
+    ensure!(
+        Path::new(&context.work_dir).is_absolute(),
+        "invalid project directory"
+    );
+    let directory = fs::canonicalize(&context.work_dir)?;
+    ensure!(directory.is_dir(), "invalid project directory");
+    // Use the existing actual native validators on the selected *local*
+    // references. They inspect private key/token bytes inside the app without
+    // exposing them to the UI, log, pipe or any remote request.
+    let owner = crate::oauth::private_key_hash(&typed.oauth.owner_key_file)?;
+    if let Some(client) = &typed.oauth.gemini_client {
+        ensure!(
+            crate::oauth::private_key_hash(&client.secret_file)? != owner,
+            "Gemini client secret must differ from owner key"
+        );
+    }
+    let mut runtime = crate::config::default_config(directory);
+    runtime.transport = crate::transport::Transport::Cloudflare;
+    runtime.port = context.port;
+    runtime.cloudflare = Some(typed);
+    crate::transport::validate(&runtime)?;
+    let mut next = current.config.clone();
+    next.insert("transport".into(), Value::String("cloudflare".into()));
+    let mut data = Zeroizing::new(serde_json::to_vec_pretty(&next)?);
+    data.push(b'\n');
+    ensure!(data.len() as u64 <= CONFIG_LIMIT, "configuration too large");
+    let mut output = NamedTempFile::new_in(&parent)?;
+    output.write_all(&data)?;
+    output.as_file().sync_all()?;
+    ensure!(
+        snapshot(home)?.revision == current.revision,
+        "configuration changed; reload"
+    );
+    output
+        .persist(&path)
+        .map_err(|_| anyhow::anyhow!("configuration save uncertain"))?;
+    fs::File::open(parent)?.sync_all()?;
     Ok(())
 }
 #[cfg(target_os = "linux")]
@@ -1075,5 +1233,107 @@ mod tests {
             .is_err()
         );
         assert_eq!(snapshot(home).unwrap().revision, active.revision);
+    }
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn activate_saved_named_is_exact_local_and_preserves_both_profiles() {
+        use base64::{Engine, engine::general_purpose::STANDARD};
+        let tmp = tempfile::tempdir().unwrap();
+        let home = tmp.path();
+        let codex = apply(home, "missing".into(), TUNNEL, Some(KEY), false).unwrap();
+        let named = "12345678-1234-1234-1234-123456789abc";
+        let origin = "https://control.example.com";
+        let token = STANDARD.encode(
+            serde_json::to_vec(&json!({
+                "a":"a".repeat(32),"t":named,"s":STANDARD.encode([3u8;32])
+            }))
+            .unwrap(),
+        );
+        save_managed_at(
+            home,
+            ManagedConnection {
+                revision: &codex.revision,
+                port: 3000,
+                tunnel_id: named,
+                origin,
+                token: &token,
+                work_dir: home.to_str().unwrap(),
+                multi_project: true,
+                replace_legacy: false,
+            },
+        )
+        .unwrap();
+        let first = snapshot(home).unwrap();
+        let current = handle(
+            home,
+            Request::SaveCodex {
+                revision: first.revision,
+                tunnel_id: TUNNEL.into(),
+                work_dir: home.to_str().unwrap().into(),
+                multi_project: true,
+                key: None,
+                replace_legacy_api_key: false,
+                switch_from: Some("cloudflare".into()),
+            },
+        )
+        .unwrap();
+        assert_eq!(current.saved_named_id, named);
+        assert_eq!(current.saved_named_origin, origin);
+        let prior = snapshot(home).unwrap();
+        let token_file = PathBuf::from(prior.config["cloudflare"]["tokenFile"].as_str().unwrap());
+        let managed_dir = token_file.parent().unwrap().parent().unwrap();
+        let entries = fs::read_dir(managed_dir).unwrap().count();
+        let request =
+            |revision: String, from: &str, id: &str, origin: &str| Request::ActivateNamed {
+                revision,
+                switch_from: from.into(),
+                tunnel_id: id.into(),
+                origin: origin.into(),
+            };
+        assert!(
+            handle(
+                home,
+                request(prior.revision.clone(), "cloudflare", named, origin)
+            )
+            .is_err()
+        );
+        assert!(
+            handle(
+                home,
+                request(
+                    prior.revision.clone(),
+                    "codex",
+                    named,
+                    "https://wrong.example"
+                )
+            )
+            .is_err()
+        );
+        assert!(handle(home, request("stale".into(), "codex", named, origin)).is_err());
+        assert_eq!(snapshot(home).unwrap().revision, prior.revision);
+        // The file is user-private synthetic fixture material. An unavailable
+        // connector reference must block instead of silently reconfiguring.
+        fs::rename(&token_file, token_file.with_extension("held")).unwrap();
+        assert!(
+            handle(
+                home,
+                request(prior.revision.clone(), "codex", named, origin)
+            )
+            .is_err()
+        );
+        assert_eq!(snapshot(home).unwrap().revision, prior.revision);
+        fs::rename(token_file.with_extension("held"), &token_file).unwrap();
+        let next = handle(
+            home,
+            request(prior.revision.clone(), "codex", named, origin),
+        )
+        .unwrap();
+        assert_eq!(next.provider, "cloudflare");
+        let actual = snapshot(home).unwrap();
+        let mut expected = prior.config;
+        expected.insert("transport".into(), Value::String("cloudflare".into()));
+        assert_eq!(actual.config, expected);
+        assert_eq!(fs::read_dir(managed_dir).unwrap().count(), entries);
+        assert!(handle(home, request(actual.revision, "codex", named, origin)).is_err());
     }
 }

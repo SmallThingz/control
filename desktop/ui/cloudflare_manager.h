@@ -1,3 +1,4 @@
+#include <functional>
 // Managed account credentials are confined to the Rust child. Only the
 // canonical ephemeral browser address and redacted catalogue cross the pipe.
 class CloudflareManager : public QWidget {
@@ -22,6 +23,7 @@ class CloudflareManager : public QWidget {
     QString reviewReceipt, origin;
     bool legacy = false, adopting = false;
     QProcess session;
+    std::function<void()> configuredChanged;
     QTimer stopTimer;
     QByteArray buffer;
     QString address;
@@ -234,7 +236,8 @@ class CloudflareManager : public QWidget {
             terminal = true;
             wipeAddress();
             clearCatalogue();
-            showState("Named connection saved locally. Reload Connection and start the service explicitly.");
+            showState("Named connection saved locally. Start or restart the service explicitly.");
+            if (configuredChanged) configuredChanged();
         } else if (kind == "cancelled") {
             terminal = true;
             wipeAddress();
@@ -269,7 +272,8 @@ class CloudflareManager : public QWidget {
         }
     }
 public:
-    explicit CloudflareManager(QWidget *parent = nullptr) : QWidget(parent) {
+    explicit CloudflareManager(std::function<void()> changed, QWidget *parent = nullptr)
+        : QWidget(parent), configuredChanged(std::move(changed)) {
         auto box = new QVBoxLayout(this);
         box->setContentsMargins(0,0,0,0);
         for (auto label : {state,account,zone}) {
@@ -349,7 +353,9 @@ public:
         showState(available() ? "Not signed in to Cloudflare."
             : "Managed sign-in requires the qualified cloudflared 2026.10.7 package. It is not installed.");
     }
+    void clearConfiguredChanged() { configuredChanged = {}; }
     ~CloudflareManager() override {
+        clearConfiguredChanged();
         if (session.state() != QProcess::NotRunning) {
             if (!adopting) closeSession();
             else session.closeWriteChannel();

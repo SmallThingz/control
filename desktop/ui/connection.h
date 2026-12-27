@@ -7,6 +7,7 @@ class Connection : public QWidget {
     QWidget *cloudflare = new QWidget;
 #ifdef Q_OS_LINUX
     OwnerApprovalPanel *ownerApproval = new OwnerApprovalPanel;
+    CloudflareManager *managedCloudflare = nullptr;
 #endif
     QLineEdit *tunnel = new QLineEdit;
     QLineEdit *directory = new QLineEdit;
@@ -15,11 +16,15 @@ class Connection : public QWidget {
     QCheckBox *replaceLegacy = new QCheckBox("Remove the incompatible legacy API key");
     QPushButton *save = new QPushButton("Save connection");
     QPushButton *reload = new QPushButton("Reload");
+#ifdef Q_OS_LINUX
+    QPushButton *savedNamed = new QPushButton("Use saved Cloudflare connection");
+    QLabel *savedNamedAddress = new QLabel;
+#endif
     QProcess child;
     QTimer deadline;
     QByteArray pending;
     std::unique_ptr<QLockFile> lock;
-    QString revision, oldId, activeProvider;
+    QString revision, oldId, activeProvider, savedNamedId, savedNamedOrigin;
     bool keeping = false, legacy = false, saving = false, timedOut = false, valid = false, codexEditable = false;
 
     static QLabel *plain(const QString &text = {}) {
@@ -39,6 +44,12 @@ class Connection : public QWidget {
     void controls() {
         const bool busy = child.state() != QProcess::NotRunning || !pending.isEmpty();
         reload->setEnabled(!busy);
+#ifdef Q_OS_LINUX
+        const bool namedAvailable = valid && activeProvider == "codex" && !savedNamedId.isEmpty() && !savedNamedOrigin.isEmpty();
+        savedNamed->setVisible(namedAvailable);
+        savedNamedAddress->setVisible(namedAvailable);
+        savedNamed->setEnabled(namedAvailable && !busy && !legacy);
+#endif
         codex->setEnabled(valid && !busy && codexEditable);
         save->setEnabled(valid && !busy && codexEditable && !tunnel->text().trimmed().isEmpty()
             && !directory->text().trimmed().isEmpty()
@@ -91,11 +102,17 @@ class Connection : public QWidget {
         if (revision.isEmpty() || (provider != "codex" && provider != "cloudflare")
             || !row["configured"].isBool() || !row["keep_key"].isBool()
             || !row["codex_tunnel_id"].isString() || !row["codex_keep_key"].isBool()
-            || !row["codex_editable"].isBool()
+            || !row["codex_editable"].isBool() || !row["saved_named_id"].isString()
+            || !row["saved_named_origin"].isString()
             || !row["legacy_api_key"].isBool() || !row["multi_project"].isBool()
             || !row["tunnel_id"].isString() || !row["work_dir"].isString()) { failure(); return; }
         valid = true;
         activeProvider = provider;
+        savedNamedId = row["saved_named_id"].toString();
+        savedNamedOrigin = row["saved_named_origin"].toString();
+#ifdef Q_OS_LINUX
+        savedNamedAddress->setText(savedNamedOrigin);
+#endif
         keeping = row["codex_keep_key"].toBool();
         codexEditable = row["codex_editable"].toBool();
         oldId = row["codex_tunnel_id"].toString();
@@ -135,6 +152,34 @@ class Connection : public QWidget {
         message->setText("Reading local configuration…");
         request({{"action", "status"}}, false);
     }
+    bool lockConfig() {
+        for (const auto &path : {QDir::homePath(), QDir::homePath() + "/.config", QDir(root).absolutePath()}) {
+            const QFileInfo info(path);
+            if (info.isSymLink() || (info.exists() && !info.isDir())) {
+                message->setText("Configuration directory is not a regular directory."); return false;
+            }
+        }
+        if (!QDir().mkpath(root)) { message->setText("Could not create the configuration directory."); return false; }
+        auto held = std::make_unique<QLockFile>(root + "control.config.json.lock");
+        if (!held->tryLock(100)) { message->setText("Settings are busy. Reload and try again."); return false; }
+        lock = std::move(held);
+        return true;
+    }
+#ifdef Q_OS_LINUX
+    void activateSavedNamed() {
+        if (!valid || !savedNamed->isEnabled()) return;
+        const auto id=savedNamedId, origin=savedNamedOrigin, reviewed=revision;
+        const QString confirmation = "Switch to the saved named Cloudflare connection " + origin
+            + "? The current access root and both saved provider profiles will be retained. "
+              "No remote resources will be changed and no service will be started or restarted.";
+        if (QMessageBox::question(this,"Use saved connection",confirmation,
+            QMessageBox::Yes|QMessageBox::Cancel,QMessageBox::Cancel)!=QMessageBox::Yes) return;
+        if (!lockConfig()) return;
+        key->clear();
+        request({{"action","activate_named"},{"revision",reviewed},{"switch_from","codex"},
+            {"tunnel_id",id},{"origin",origin}},true);
+    }
+#endif
     void apply() {
         if (!valid || !save->isEnabled()) return;
         const auto id = tunnel->text().trimmed();
@@ -148,16 +193,7 @@ class Connection : public QWidget {
               "No service will be started or restarted.";
         if (QMessageBox::question(this, "Save Control connection", confirmation,
             QMessageBox::Yes | QMessageBox::Cancel, QMessageBox::Cancel) != QMessageBox::Yes) return;
-        for (const auto &path : {QDir::homePath(), QDir::homePath() + "/.config", QDir(root).absolutePath()}) {
-            const QFileInfo info(path);
-            if (info.isSymLink() || (info.exists() && !info.isDir())) {
-                message->setText("Configuration directory is not a regular directory."); return;
-            }
-        }
-        if (!QDir().mkpath(root)) { message->setText("Could not create the configuration directory."); return; }
-        auto held = std::make_unique<QLockFile>(root + "control.config.json.lock");
-        if (!held->tryLock(100)) { message->setText("Settings are busy. Reload and try again."); return; }
-        lock = std::move(held);
+        if (!lockConfig()) return;
         QJsonObject data{
             {"action", "save_codex"}, {"revision", revision}, {"tunnel_id", id},
             {"work_dir", path}, {"multi_project", multi->isChecked()},
@@ -226,7 +262,17 @@ public:
         cf->setContentsMargins(0, 8, 0, 0);
         cf->addWidget(plain("Cloudflare managed account"));
 #ifdef Q_OS_LINUX
-        cf->addWidget(new CloudflareManager);
+        savedNamedAddress->setTextFormat(Qt::PlainText);
+        savedNamedAddress->setWordWrap(true);
+        savedNamedAddress->hide();
+        savedNamed->hide();
+        cf->addWidget(savedNamedAddress);
+        cf->addWidget(savedNamed);
+        connect(savedNamed,&QPushButton::clicked,this,&Connection::activateSavedNamed);
+        managedCloudflare = new CloudflareManager([this] {
+            if (child.state() == QProcess::NotRunning && pending.isEmpty()) refresh();
+        });
+        cf->addWidget(managedCloudflare);
         cf->addWidget(ownerApproval);
         ownerApproval->hide();
 #else
@@ -272,6 +318,9 @@ public:
         refresh();
     }
     ~Connection() override {
+#ifdef Q_OS_LINUX
+        if (managedCloudflare) managedCloudflare->clearConfiguredChanged();
+#endif
         // Release the lock only after the child has stopped. A terminated save
         // may have committed; the next page always reloads from disk.
         if (child.state() != QProcess::NotRunning) {
