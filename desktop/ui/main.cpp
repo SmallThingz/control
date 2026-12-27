@@ -1,5 +1,5 @@
 #include <QtWidgets>
-#include <QSvgRenderer>
+#include <smallthingz/control/dashboard_theme.hpp>
 #include <smallthingz/desktop_ui.hpp>
 #include <smallthingz/widgets.hpp>
 #include <memory>
@@ -58,7 +58,6 @@ protected:
 
 #include "systemctl_ui.h"
 #include "settings.h"
-#include "theme.h"
 #include "service.h"
 #include "cloudflare_manager.h"
 #include "owner_approval.h"
@@ -69,7 +68,9 @@ class Control : public QWidget {
     Settings *settingsPage = nullptr;
 
     void updateIcon() {
-        auto icon = desktopIcon();
+        auto icon = smallthingz::control::desktopIcon(
+            QStringLiteral("/usr/share/icons/hicolor/scalable/apps/smallthingz.control.svg"),
+            QStringLiteral("smallthingz.control"));
         QApplication::setWindowIcon(icon);
         mark->setPixmap(icon.pixmap(QSize(30, 30), devicePixelRatioF()));
     }
@@ -319,7 +320,7 @@ extern "C" Q_DECL_EXPORT int control_dashboard_v1() noexcept try {
     app.setApplicationName("Control");
     app.setDesktopFileName("smallthingz.control");
     smallthingz::DesktopUi ui(app);
-    app.setStyleSheet(dashboardStyle);
+    app.setStyleSheet(smallthingz::control::dashboardStyle);
     Control window;
     window.show();
     return app.exec();

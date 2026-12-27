@@ -11,9 +11,9 @@ optdepends=('podman: container worker' 'cloudflared: managed Cloudflare account 
 options=(!debug !lto)
 # Both desktop and Android consume the same SmallThingz UI project; the
 # native Qt archive is mandatory and pinned independently of the Android set.
-_ui_revision=0be9246371e841ccd31e7c30f21aa2ca97405adf
+_ui_revision=27db471df867d0e5d0a318ce8fc5feda6e06ca89
 source=("smallthingz-ui-${_ui_revision}.tar.gz::https://codeload.github.com/SmallThingz/ui/tar.gz/${_ui_revision}")
-sha256sums=('cfef84c15a850d4251cd475268eeb9815576e07ae41a127ed4a772e900ce4dbd')
+sha256sums=('6e2f20db963a436bb7fde268e5446b39e4cb297de2ada829beb29fa73321a30e')
 
 build() {
     cargo build --locked --release --manifest-path "$startdir/Cargo.toml"
