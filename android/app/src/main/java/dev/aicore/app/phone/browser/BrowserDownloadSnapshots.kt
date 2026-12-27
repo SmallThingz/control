@@ -98,12 +98,16 @@ internal class BrowserDownloadSnapshotStore(
         if (revision == Long.MAX_VALUE) return null
         val next = old.copy(revision = revision + 1, state = ReverbDownloadState.WORKING,
             statusText = status, pauseEligible = false, resumeEligible = false, openEligible = false)
-        return next.takeIf { update(it) }
+        if (!update(next)) return null
+        // update() synchronously delivers to observers. A newer or replaced
+        // row observed during that delivery has retired this exact claim;
+        // the caller must not perform the old external effect afterward.
+        return next.takeIf { rows[id] === it }
     }
 
     fun finishRemoval(claim: ReverbDownloadRow): Boolean {
         checkThread()
-        if (claim.state != ReverbDownloadState.WORKING || rows[claim.id] != claim) return false
+        if (claim.state != ReverbDownloadState.WORKING || rows[claim.id] !== claim) return false
         rows.remove(claim.id)
         publish(true)
         return true
@@ -138,6 +142,48 @@ internal class BrowserDownloadSnapshotStore(
             )
         }
     }
+}
+
+/** Main-thread recovery admission. Only the exact visible recovery-failure
+ * job can start another read-only scan. Ordinary dashboard opens or enqueues
+ * cannot retry it or release the capacity reserved for still-unknown receipts. */
+internal class BrowserDownloadRecoveryGate {
+    class Attempt internal constructor(val retryId: Int?)
+    private var attempted = false
+    private var active: Attempt? = null
+    private var failedId: Int? = null
+    var completed = false
+        private set
+
+    fun beginInitial(): Attempt? {
+        if (attempted) return null
+        attempted = true
+        return Attempt(null).also { active = it }
+    }
+
+    fun canRetry(id: Int): Boolean = !completed && active == null && failedId == id
+
+    fun beginRetry(id: Int): Attempt? = if (!canRetry(id)) null
+        else Attempt(id).also { active = it }
+
+    fun isCurrent(attempt: Attempt): Boolean = active === attempt
+
+    fun fail(attempt: Attempt, id: Int?): Boolean {
+        if (!isCurrent(attempt) || (attempt.retryId != null && attempt.retryId != id)) return false
+        active = null
+        failedId = id
+        return true
+    }
+
+    fun complete(attempt: Attempt): Boolean {
+        if (!isCurrent(attempt)) return false
+        active = null
+        failedId = null
+        completed = true
+        return true
+    }
+
+    fun normalJobLimit(max: Int, reserve: Int): Int = if (completed) max else max - reserve
 }
 
 /** Retire subscription before the shared panel; service and storage remain

@@ -325,8 +325,7 @@ internal class BrowserDownloadService : Service() {
             var receipt: BrowserPartialReceipt? = null, var attempt: Download? = null,
             var restartOnly: Boolean = false)
         private val jobs = linkedMapOf<Int, Job>()
-        private var recoveryStarted = false
-        private var recoveryCompleted = false
+        private val recovery = BrowserDownloadRecoveryGate()
         private var readmitId: Int? = null
 
         private fun engine() = BrowserDownloadTransfer(
@@ -409,21 +408,26 @@ internal class BrowserDownloadService : Service() {
         }
 
         private fun nextJobId(recovered: Boolean = false): Int? {
-            val limit = if (recovered || recoveryCompleted) MAX_DASHBOARD_JOBS
-                else MAX_DASHBOARD_JOBS - BROWSER_PARTIAL_COUNT_LIMIT
+            val limit = if (recovered) MAX_DASHBOARD_JOBS
+                else recovery.normalJobLimit(MAX_DASHBOARD_JOBS, BROWSER_PARTIAL_COUNT_LIMIT)
             if (jobs.size >= limit || nextId == Int.MAX_VALUE) return null
             return nextId++
         }
 
-        // Enumerate owned receipts only on explicit opening of the dashboard.
-        // No background polling or automatic transfer after process death.
+        // Initial enumeration and an explicit review of its own failure are
+        // read-only. No polling, transfer, or auto-retry after an error.
         fun recover(context: Context) {
-            if (recoveryStarted) return
-            recoveryStarted = true
+            val attempt = recovery.beginInitial() ?: return
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
-                recoveryCompleted = true
+                recovery.complete(attempt)
                 return
             }
+            scanRecovery(context, attempt)
+        }
+
+        private fun scanRecovery(context: Context, attempt: BrowserDownloadRecoveryGate.Attempt,
+            retry: Job? = null, claim: ReverbDownloadRow? = null) {
+            check(attempt.retryId == retry?.id && ((retry == null) == (claim == null)))
             val app = context.applicationContext
             worker.execute {
                 val receipts = runCatching { BrowserPartialReceiptStore(app).all() }
@@ -432,13 +436,32 @@ internal class BrowserDownloadService : Service() {
                         .getOrDefault(BrowserPartialPresence.UNCERTAIN)
                 }
                 main.post {
-                    recoveryCompleted = true
+                    if (!recovery.isCurrent(attempt)) return@post
+                    // The retry is bound to the exact one-shot Working row
+                    // and original recovery job, not a later same-ID display.
+                    if (retry != null && (jobs[retry.id] !== retry ||
+                            snapshots.current(retry.id.toString()) !== claim)) {
+                        recovery.fail(attempt, retry.id)
+                        return@post
+                    }
                     if (verified == null) {
-                        val id = nextJobId(recovered = true) ?: return@post
-                        val job = Job(id, app.getString(R.string.browser_download_recovery_label), null, null, null)
-                        jobs[id] = job
-                        change(app, job, ReverbDownloadState.STORAGE_UNCERTAIN)
-                    } else verified.forEach { (receipt, presence) ->
+                        val failed = retry ?: nextJobId(recovered = true)?.let { id ->
+                            Job(id, app.getString(R.string.browser_download_recovery_label), null, null, null)
+                                .also { jobs[id] = it }
+                        }
+                        // Retain the recovery capacity reserve and reuse the
+                        // same sentinel on failure. Only REVIEW can retry it.
+                        recovery.fail(attempt, failed?.id)
+                        if (failed != null) change(app, failed, ReverbDownloadState.STORAGE_UNCERTAIN)
+                        return@post
+                    }
+                    if (retry != null && claim != null) {
+                        // Exact current row was checked above on this thread;
+                        // retire the sentinel before publishing real receipts.
+                        jobs.remove(retry.id)
+                        snapshots.finishRemoval(claim)
+                    }
+                    verified.forEach { (receipt, presence) ->
                         if (jobs.values.any { it.receipt?.job == receipt.job || it.attempt?.receipt?.job == receipt.job })
                             return@forEach
                         // An active new transfer has not yet returned its receipt;
@@ -450,6 +473,9 @@ internal class BrowserDownloadService : Service() {
                         change(app, job, if (presence != BrowserPartialPresence.UNCERTAIN) ReverbDownloadState.WAITING_LINK
                             else ReverbDownloadState.STORAGE_UNCERTAIN, receipt.committed, receipt.total)
                     }
+                    // Keep reserve through synchronous row publication and
+                    // release it only after the verified receipts are present.
+                    recovery.complete(attempt)
                 }
             }
         }
@@ -523,21 +549,25 @@ internal class BrowserDownloadService : Service() {
         fun dispatch(context: Context, key: String, revision: Long, action: ReverbDownloadAction): Boolean {
             val job = key.toIntOrNull()?.let(jobs::get) ?: return false
             val old = snapshots.admitAction(key, revision, action) ?: return false
+            fun claimAction(): ReverbDownloadRow? = snapshots.consumeAction(key, revision, action,
+                status(context, ReverbDownloadState.WORKING))?.takeIf { jobs[job.id] === job }
             if (action == ReverbDownloadAction.OPEN) {
                 // This opens the system Downloads collection, not an arbitrary URI.
-                snapshots.consumeAction(key, revision, action, status(context, ReverbDownloadState.WORKING)) ?: return false
+                claimAction() ?: return false
                 val opened = runCatching { context.startActivity(Intent(DownloadManager.ACTION_VIEW_DOWNLOADS)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); true }.getOrDefault(false)
                 change(context, job, ReverbDownloadState.COMPLETE, old.bytes, old.total, open = true)
                 return opened
             }
             if (action == ReverbDownloadAction.REVIEW) {
-                snapshots.consumeAction(key, revision, action, status(context, ReverbDownloadState.WORKING)) ?: return false
-                change(context, job, ReverbDownloadState.STORAGE_UNCERTAIN, old.bytes, old.total)
-                return true // Host shows truthful storage uncertainty.
+                val claim = claimAction() ?: return false
+                val retry = recovery.beginRetry(job.id)
+                if (retry != null) scanRecovery(context, retry, job, claim)
+                else change(context, job, ReverbDownloadState.STORAGE_UNCERTAIN, old.bytes, old.total)
+                return true // Ordinary uncertain records remain review-only.
             }
             if (action == ReverbDownloadAction.READMIT_LINK) {
-                snapshots.consumeAction(key, revision, action, status(context, ReverbDownloadState.WORKING)) ?: return false
+                claimAction() ?: return false
                 readmitId = job.id
                 change(context, job, ReverbDownloadState.WAITING_LINK, old.bytes, old.total)
                 return true
@@ -545,7 +575,7 @@ internal class BrowserDownloadService : Service() {
             if (action in setOf(ReverbDownloadAction.RESUME, ReverbDownloadAction.RETRY,
                     ReverbDownloadAction.RESTART) && (job.request == null || job.failure == null || waiting.size >= MAX_WAITING_DOWNLOADS))
                 return false
-            val claim = snapshots.consumeAction(key, revision, action, status(context, ReverbDownloadState.WORKING)) ?: return false
+            val claim = claimAction() ?: return false
             when (action) {
                 ReverbDownloadAction.REMOVE -> {
                     if (job.receipt != null || job.attempt != null) {

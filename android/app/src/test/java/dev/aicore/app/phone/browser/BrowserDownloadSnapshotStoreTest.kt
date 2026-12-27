@@ -83,4 +83,77 @@ class BrowserDownloadSnapshotStoreTest {
         subscription.close()
     }
 
+    @Test fun synchronousObserverReplacingWorkingRowRetiresExactActionClaim() {
+        val store = Clock().store()
+        assertTrue(store.update(row(1, 0, ReverbDownloadState.ACTIVE, true)))
+        val observer = store.observe { rows ->
+            if (rows.singleOrNull()?.state == ReverbDownloadState.WORKING) {
+                assertTrue(store.update(row(3, 0, ReverbDownloadState.PAUSED)))
+            }
+        }
+        assertNull(store.consumeAction("fixture", 1, ReverbDownloadAction.PAUSE, "Working"))
+        assertEquals(3L, store.current("fixture")!!.revision)
+        assertEquals(ReverbDownloadState.PAUSED, store.current("fixture")!!.state)
+        observer.close()
+    }
+
+    @Test fun recoveryFailureCanOnlyExplicitlyRetryItsExactSentinelAndRetainsCapacity() {
+        val gate = BrowserDownloadRecoveryGate()
+        val initial = gate.beginInitial()!!
+        assertNull(gate.beginInitial())
+        assertEquals(48, gate.normalJobLimit(64, 16))
+        assertTrue(gate.fail(initial, 12))
+        assertFalse(gate.completed)
+        assertNull(gate.beginInitial()) // ordinary reopen/enqueue never retries
+        assertNull(gate.beginRetry(13)) // unrelated uncertain row cannot retry
+        assertEquals(48, gate.normalJobLimit(64, 16))
+        val retry = gate.beginRetry(12)!!
+        assertNull(gate.beginRetry(12))
+        assertFalse(gate.complete(initial)) // stale completion cannot publish duplicate jobs
+        assertFalse(gate.fail(initial, 12))
+        assertFalse(gate.fail(retry, 13))
+        assertTrue(gate.fail(retry, 12)) // retain the exact same sentinel on failure
+        assertEquals(48, gate.normalJobLimit(64, 16))
+        val success = gate.beginRetry(12)!!
+        assertFalse(gate.isCurrent(retry))
+        assertEquals(48, gate.normalJobLimit(64, 16)) // reserve through publication
+        assertTrue(gate.complete(success))
+        assertTrue(gate.completed)
+        assertEquals(64, gate.normalJobLimit(64, 16))
+        assertNull(gate.beginRetry(12))
+        assertNull(gate.beginInitial())
+        assertFalse(gate.complete(success))
+    }
+
+    @Test fun workingClaimCannotBeRemovedByAnEqualButDifferentRow() {
+        val store = Clock().store()
+        assertTrue(store.update(row(1, 0, ReverbDownloadState.CANCELLED)))
+        val claim = store.consumeAction("fixture", 1, ReverbDownloadAction.REMOVE, "Working")!!
+        assertFalse(store.finishRemoval(claim.copy()))
+        assertTrue(store.finishRemoval(claim))
+    }
+
+    @Test fun recoveryRetryRetiresOnlyItsSentinelAndPublishesOneResult() {
+        val store = Clock().store()
+        val gate = BrowserDownloadRecoveryGate()
+        val initial = gate.beginInitial()!!
+        assertTrue(gate.fail(initial, 12))
+        assertTrue(store.update(row(0, 0, ReverbDownloadState.STORAGE_UNCERTAIN).copy(id = "12")))
+        val claim = store.consumeAction("12", 0, ReverbDownloadAction.REVIEW, "Working")!!
+        val retry = gate.beginRetry(12)!!
+        assertNull(store.consumeAction("12", 0, ReverbDownloadAction.REVIEW, "stale"))
+        assertNull(gate.beginRetry(12))
+        assertFalse(gate.isCurrent(initial))
+        assertTrue(gate.isCurrent(retry))
+        assertTrue(store.finishRemoval(claim))
+        assertTrue(store.update(row(0, 10, ReverbDownloadState.WAITING_LINK).copy(id = "13")))
+        assertEquals(48, gate.normalJobLimit(64, 16))
+        assertTrue(gate.complete(retry))
+        assertNull(store.current("12"))
+        assertEquals(ReverbDownloadState.WAITING_LINK, store.current("13")!!.state)
+        assertFalse(gate.isCurrent(retry))
+        assertNull(gate.beginRetry(12))
+        assertEquals(64, gate.normalJobLimit(64, 16))
+    }
+
 }
