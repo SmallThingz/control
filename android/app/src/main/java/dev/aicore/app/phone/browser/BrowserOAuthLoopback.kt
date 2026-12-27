@@ -71,6 +71,16 @@ internal fun knownOAuthAuthorizationEntry(address: String): Boolean {
     return oauthEndpoints[origin] == uri.rawPath && uri.rawFragment == null
 }
 
+/** Exact endpoint identity for retiring a superseded explicit attempt only.
+ * An oversized or malformed query/fragment cannot preserve old authority;
+ * actual admission below must still validate the whole original request. */
+internal fun explicitOAuthAuthorizationEndpoint(address: String): Boolean {
+    val endpoint = address.substringBefore('?').substringBefore('#')
+    val uri = safeUri(endpoint) ?: return false
+    val origin = BrowserAddress.httpsOrigin(endpoint) ?: return false
+    return oauthEndpoints[origin] == uri.rawPath
+}
+
 /** Entry classification intentionally precedes stricter request validation: an
  * invalid Google authorization request must not fall through to the WebView. */
 internal fun googleOAuthAuthorizationEndpoint(address: String?): Boolean {
@@ -96,23 +106,89 @@ internal fun incomingGoogleAuthorizationEndpoint(address: String?): Boolean {
  * normalization could have produced. Ordinary localhost pages stay ordinary. */
 internal fun incomingLocalOAuthCallback(address: String?): Boolean {
     val raw = address ?: return false
-    if (raw.length > BrowserAddress.MAX_RETAINED_ADDRESS_CHARS || raw.any { it.isISOControl() }) return false
-    val uri = try { URI(raw) } catch (_: java.net.URISyntaxException) { return false }
+    if (!raw.startsWith("http://localhost", ignoreCase = true) &&
+        !raw.startsWith("https://localhost", ignoreCase = true)) return false
+    // Parse the endpoint independently of the payload. A malformed unrelated
+    // value, or an oversized query/fragment, is not permission to retain a
+    // callback draft. Only the names are decoded, never response values.
+    val fragment = raw.indexOf('#').takeIf { it >= 0 } ?: raw.length
+    val query = raw.indexOf('?').takeIf { it >= 0 && it < fragment } ?: fragment
+    if (query == raw.length) return false
+    val endpoint = try { URI(raw.substring(0, query)) }
+        catch (_: java.net.URISyntaxException) { return false }
+    if (!localOAuthCallbackEndpoint(endpoint)) return false
+    return (query < fragment && hasOAuthResponseParameter(raw.substring(query + 1, fragment))) ||
+        (fragment < raw.length && hasOAuthResponseParameter(raw.substring(fragment + 1)))
+}
+
+/** Also protect an address draft that would be normalized to HTTPS. */
+internal fun incomingLocalOAuthCallbackInput(input: String?): Boolean {
+    val raw = input?.trim() ?: return false
+    return incomingLocalOAuthCallback(raw) ||
+        (raw.startsWith("localhost:", ignoreCase = true) || raw.startsWith("localhost.:", ignoreCase = true)) &&
+        incomingLocalOAuthCallback("https://$raw")
+}
+
+/** Use the same exact shape when the ordinary navigator has already parsed its URI. */
+internal fun localOAuthCallbackShape(uri: URI): Boolean =
+    localOAuthCallbackEndpoint(uri) &&
+        (hasOAuthResponseParameter(uri.rawQuery) || hasOAuthResponseParameter(uri.rawFragment))
+
+private fun localOAuthCallbackEndpoint(uri: URI): Boolean {
     if (!uri.scheme.equals("http", true) && !uri.scheme.equals("https", true)) return false
     val port = uri.port
+    // Refusal/redaction recognizes equivalent host/port spellings. This
+    // does not relax localPort(), which alone admits the exact HTTP receiver.
     if (port !in 1024..65535 || uri.rawUserInfo != null ||
-        !uri.rawAuthority.equals("localhost:$port", ignoreCase = true) ||
-        uri.rawPath !in listOf("", "/")) return false
-    val responseNames = setOf("code", "error", "access_token", "id_token", "refresh_token")
-    fun hasResponseParameter(value: String?): Boolean = value?.removePrefix("?")
+        !(uri.host.equals("localhost", ignoreCase = true) || uri.host.equals("localhost.", ignoreCase = true)) ||
+        !localOAuthCallbackRootPath(uri.rawPath)) return false
+    return true
+}
+
+/** WHATWG special-URL dot segment handling, for refusal/redaction only.
+ * Count the normalized segments and whether the bottom is empty; repeated
+ * slashes are real empty segments, not something URI.normalize may collapse. */
+private fun localOAuthCallbackRootPath(path: String?): Boolean {
+    if (path == "" || path == "/") return true
+    if (path == null || !path.startsWith('/')) return false
+    val parts = path.substring(1).splitToSequence('/').iterator()
+    var depth = 0
+    var bottomEmpty = false
+    fun append(empty: Boolean) {
+        if (depth == 0) bottomEmpty = empty
+        depth++
+    }
+    while (parts.hasNext()) {
+        val part = parts.next()
+        val last = !parts.hasNext()
+        when {
+            part == "." || part.equals("%2e", ignoreCase = true) -> {
+                if (last) append(true)
+            }
+            part == ".." || part.equals(".%2e", ignoreCase = true) ||
+                part.equals("%2e.", ignoreCase = true) || part.equals("%2e%2e", ignoreCase = true) -> {
+                if (depth > 0) depth--
+                if (last) append(true)
+            }
+            else -> append(part.isEmpty())
+        }
+    }
+    return depth == 1 && bottomEmpty
+}
+
+private val oauthResponseNames = setOf("code", "error", "access_token", "id_token", "refresh_token")
+private fun hasOAuthResponseParameter(value: String?): Boolean =
+    value?.removePrefix("?")
         ?.splitToSequence('&')?.any { part ->
             val equal = part.indexOf('=')
-            equal > 0 && decode(part.substring(0, equal))?.let(responseNames::contains) == true
+            equal > 0 && decode(part.substring(0, equal))?.let(oauthResponseNames::contains) == true
         } == true
-    // A fragment is not a supported callback here, but can still contain
-    // authorization payload. Refuse it rather than upgrading or storing it.
-    return hasResponseParameter(uri.rawQuery) || hasResponseParameter(uri.rawFragment)
-}
+
+/** Only the strict HTTP loopback route can reach the existing receiver
+ * admission. HTTPS callback-shaped URLs (and unsupported callback fragments)
+ * must never become ordinary page navigations. */
+internal fun nonReceiverLocalOAuthCallback(address: String): Boolean =
+    incomingLocalOAuthCallback(address) && !localOAuthCallbackAddress(address)
 
 /** External-browser handoff, not callback admission or receiver authority. */
 internal fun validGoogleOAuthAuthorizationEntry(address: String): Boolean {
@@ -129,7 +205,7 @@ internal fun localOAuthCallbackAddress(address: String): Boolean = safeUri(addre
 
 internal fun sensitiveOAuthAddress(address: String?): Boolean =
     address != null && (incomingGoogleAuthorizationEndpoint(address) || knownOAuthAuthorizationEntry(address) ||
-        localOAuthCallbackAddress(address))
+        localOAuthCallbackAddress(address) || incomingLocalOAuthCallbackInput(address))
 
 internal fun retainedBrowserAddress(address: String?): String? =
     address?.takeUnless(::sensitiveOAuthAddress)?.let(BrowserAddress::restorableUrl)
@@ -149,7 +225,7 @@ internal class BrowserOAuthPrivacy {
         if (knownOAuthAuthorizationEntry(address)) {
             historySensitive = true
             activeProvider = origin
-        } else if (localOAuthCallbackAddress(address)) {
+        } else if (localOAuthCallbackAddress(address) || incomingLocalOAuthCallback(address)) {
             historySensitive = true
         } else if (origin != activeProvider) {
             activeProvider = null
@@ -195,6 +271,11 @@ internal class BrowserOAuthLoopback {
 
     /** Call only from the explicit browser navigation boundary. */
     fun arm(address: String, now: Long): Boolean {
+        if (!explicitOAuthAuthorizationEndpoint(address)) return false
+        // This is an explicitly offered new provider authorization, even
+        // if its receipt is malformed. It cannot inherit an older state's
+        // receiver authority. Ordinary same-provider observations never arm.
+        clear()
         if (!knownOAuthAuthorizationEntry(address)) return false
         val uri = safeUri(address) ?: return false
         val info = fields(uri, setOf("redirect_uri", "response_type", "state", "code_challenge", "code_challenge_method")) ?: return false
@@ -204,7 +285,6 @@ internal class BrowserOAuthLoopback {
             info["code_challenge_method"] != "S256" || info["code_challenge"]?.matches(oauthChallengePattern) != true) return false
         val hash = info["state"]?.let(::hashState) ?: return false
         val provider = BrowserAddress.httpsOrigin(address) ?: return false
-        clear()
         attempt = Attempt(provider, port, hash, now)
         return true
     }

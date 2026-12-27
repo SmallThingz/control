@@ -28,6 +28,25 @@ class BrowserTabSessionTest {
         assertNull(BrowserTabSession.decode(session.copy(selected = 3).encode()))
     }
 
+    @Test fun callbackShapedHttpsLocalhostIsNeverSerializedOrRestored() {
+        val preview = "c".repeat(32)
+        val ordinary = BrowserTabSession.Entry("https://localhost:41234/?view=main", "Local page", "a".repeat(32))
+        val blank = BrowserTabSession.Entry(null, null, null)
+        for (address in listOf("localhost:41234/", "localhost:041234/", "localhost.:41234/",
+                "localhost:41234/./", "localhost:41234/health/..", "localhost:41234/%2e")) {
+            for (extra in listOf("", "&bad=%zz")) {
+                val callback = "https://$address?code=synthetic_only&state=Synthetic_State_Only_123456789$extra"
+                val encoded = BrowserTabSession(listOf(BrowserTabSession.Entry(callback, "Callback", preview), ordinary), 1).encode()
+                assertFalse(encoded.contains("synthetic_only"))
+                assertFalse(encoded.contains("Callback")); assertFalse(encoded.contains(preview))
+                assertEquals(listOf(blank, ordinary), requireNotNull(BrowserTabSession.decode(encoded)).tabs)
+                // Simulate a session saved before the sanitization was corrected.
+                val legacy = """{"selected":0,"tabs":[{"url":"$callback","title":"Callback","preview":"$preview"}]}"""
+                assertEquals(listOf(blank), requireNotNull(BrowserTabSession.decode(legacy)).tabs)
+            }
+        }
+    }
+
     @Test fun restoredPopupStillCountsAgainstItsOpener() {
         val session = BrowserTabSession(listOf(
             BrowserTabSession.Entry("https://example.org/child", null, null, true, 1),

@@ -92,6 +92,153 @@ class BrowserOAuthLoopbackTest {
         assertNull(grant.confirm(ticket, 83))
     }
 
+    @Test fun explicitMalformedReplacementRetiresPriorSameProviderAuthorizationButOrdinaryHopDoesNot() {
+        val microsoft = "https://login.microsoftonline.com"
+        val entry = "$microsoft/common/oauth2/v2.0/authorize"
+        val grant = BrowserOAuthLoopback()
+        val replacement = authorize(entry = entry).replace(state, "Replacement_Synthetic_State_987654321")
+        val malformed = listOf(replacement.replace("S256", "plain"),
+            "$replacement&padding=${"x".repeat(16 * 1024)}", "$replacement#fragment",
+            "$replacement&invalid=%zz")
+        for ((index, address) in malformed.withIndex()) {
+            val now = 10L + index * 10
+            assertTrue(grant.arm(authorize(entry = entry), now))
+            assertTrue(explicitOAuthAuthorizationEndpoint(address))
+            if (index == 0) assertTrue(knownOAuthAuthorizationEntry(address))
+            else assertFalse(knownOAuthAuthorizationEntry(address))
+            assertFalse(grant.arm(address, now + 1))
+            grant.observeHttps(address, now + 2)
+            assertNull(grant.intercept(callback(), microsoft, true, true, "GET", now + 3))
+        }
+
+        assertTrue(grant.arm(authorize(entry = entry), 100))
+        val ordinary = "$microsoft/common/login"
+        assertFalse(explicitOAuthAuthorizationEndpoint(ordinary))
+        assertFalse(explicitOAuthAuthorizationEndpoint("$entry/other?state=$state"))
+        assertFalse(explicitOAuthAuthorizationEndpoint("https://login.microsoftonline.com.evil.example/common/oauth2/v2.0/authorize?state=$state"))
+        assertFalse(grant.arm(ordinary, 101))
+        grant.observeHttps(ordinary, 102)
+        // Re-observing the admitted entry or same-provider sign-in hop is
+        // not a new explicit authorization and must preserve the attempt.
+        grant.observeHttps(authorize(entry = entry), 103)
+        assertNotNull(grant.intercept(callback(), microsoft, true, true, "GET", 104))
+    }
+
+    @Test fun secureOrNormalizedCallbackShapesCannotNavigateSearchPersistOrEnterReceiverPath() {
+        val secure = "https://localhost:$port/"
+        val callbacks = listOf(
+            "$secure?code=synthetic_only&state=$state",
+            "$secure?%63ode=synthetic_only",
+            "$secure#error=synthetic_only",
+            "$secure?view=main#access_token=synthetic_only",
+            "$secure?id_token=synthetic_only",
+            "$secure?refresh_token=synthetic_only",
+            "HTTPS://LOCALHOST:$port/?code=synthetic_only",
+            "https://localhost:0$port/?code=synthetic_only",
+            "https://localhost.:$port/?code=synthetic_only",
+            "HTTPS://LOCALHOST.:0$port/?code=synthetic_only",
+            "${secure}./?code=synthetic_only",
+            "${secure}%2e?code=synthetic_only",
+            "${secure}health/..?code=synthetic_only",
+            "${secure}health/%2e%2e?code=synthetic_only",
+            "${secure}health/.%2E?code=synthetic_only",
+            "${secure}health/%2e./?code=synthetic_only",
+            "${secure}a/../%2e?code=synthetic_only",
+            "${secure}/..?code=synthetic_only",
+        )
+        for (address in callbacks) {
+            assertTrue(incomingLocalOAuthCallback(address))
+            assertTrue(nonReceiverLocalOAuthCallback(address))
+            val bare = address.substringAfter("://")
+            assertTrue(incomingLocalOAuthCallbackInput(bare))
+            assertTrue(incomingLocalOAuthCallbackInput(" $address "))
+            assertTrue(sensitiveOAuthAddress(address))
+            assertTrue(sensitiveOAuthAddress(bare))
+            assertNull(BrowserAddress.navigationUri(address))
+            assertNull(BrowserAddress.fromInput(address))
+            assertNull(BrowserAddress.fromInput(bare))
+            assertNull(BrowserAddress.fromOmnibox(address))
+            assertNull(BrowserAddress.fromOmnibox(bare))
+            assertNull(BrowserAddress.restorableUrl(address))
+            assertNull(retainedBrowserAddress(address))
+            assertNull(BrowserIncomingLink.receive(address, address, 10))
+            assertNull(BrowserIncomingLink.restore(address, 10))
+            val privacy = BrowserOAuthPrivacy()
+            assertTrue(privacy.currentSensitive(address))
+            assertNull(privacy.stableAddress(address))
+            privacy.observe(address)
+            assertTrue(privacy.historySensitive)
+            assertTrue(sensitiveOAuthHistory(sequenceOf(address to "https://example.test/")))
+            assertNull(privacy.stableAddress(address))
+            val grant = BrowserOAuthLoopback().also { assertTrue(it.arm(authorize(), 10)) }
+            assertNull(grant.intercept(address, provider, true, true, "GET", 11))
+        }
+        // The already-admitted HTTP receiver route remains the sole way to
+        // dispatch a callback; ordinary HTTPS localhost pages still navigate.
+        assertFalse(nonReceiverLocalOAuthCallback(callback()))
+        assertTrue(nonReceiverLocalOAuthCallback(callback() + "#fragment"))
+        for (ordinary in listOf(secure, "$secure?view=main", "${secure}health?code=diagnostic",
+                "https://localhost.:0$port/?view=main",
+                "${secure}/?code=diagnostic", "${secure}//?code=diagnostic",
+                "${secure}/./?code=diagnostic", "${secure}health//..?code=diagnostic",
+                "${secure}%2f?code=diagnostic", "${secure}health/.?code=diagnostic",
+                "https://localhost.example.test:$port/?code=diagnostic")) {
+            assertFalse(incomingLocalOAuthCallback(ordinary))
+            assertFalse(sensitiveOAuthAddress(ordinary))
+            assertEquals(ordinary, BrowserAddress.fromInput(ordinary))
+            assertEquals(ordinary, BrowserAddress.restorableUrl(ordinary))
+            assertEquals(ordinary, retainedBrowserAddress(ordinary))
+        }
+        val admitted = BrowserOAuthLoopback().also { assertTrue(it.arm(authorize(), 10)) }
+        // Redaction treats equivalent spellings as callback-shaped, but
+        // that must never add them to exact receiver authorization.
+        for (alias in listOf("http://localhost:0$port/?code=synthetic_only&state=$state",
+                "http://localhost.:$port/?code=synthetic_only&state=$state",
+                "http://localhost:$port/./?code=synthetic_only&state=$state",
+                "http://localhost:$port/%2e?code=synthetic_only&state=$state",
+                "http://localhost:$port/health/..?code=synthetic_only&state=$state")) {
+            assertTrue(incomingLocalOAuthCallback(alias))
+            assertTrue(nonReceiverLocalOAuthCallback(alias))
+            assertFalse(localOAuthCallbackAddress(alias))
+            assertNull(admitted.intercept(alias, provider, true, true, "GET", 11))
+        }
+        val paddedEntry = authorize().replace("localhost%3A$port", "localhost%3A0$port")
+        assertNotEquals(authorize(), paddedEntry)
+        assertFalse(BrowserOAuthLoopback().arm(paddedEntry, 10))
+        assertFalse(BrowserOAuthLoopback().arm(authorize(host = "localhost."), 10))
+        assertNotNull(admitted.intercept(callback(), provider, true, true, "GET", 11))
+
+        // A malformed unrelated value never permits the exact callback
+        // shape to survive as an editable or recreation draft.
+        for (malformed in listOf("$secure?bad=%zz&code=synthetic_only",
+                "$secure?code=synthetic_only&bad=%zz",
+                "$secure?bad=%zz#?id_token=synthetic_only",
+                "https://localhost:0$port/health/..?bad=%&error=synthetic_only",
+                "$secure?bad=\u0001&refresh_token=synthetic_only")) {
+            val bare = malformed.substringAfter("://")
+            assertTrue(incomingLocalOAuthCallback(malformed))
+            assertTrue(nonReceiverLocalOAuthCallback(malformed))
+            assertTrue(incomingLocalOAuthCallbackInput(bare))
+            assertTrue(sensitiveOAuthAddress(malformed))
+            assertTrue(sensitiveOAuthAddress(bare))
+            assertNull(BrowserAddress.fromInput(malformed))
+            assertNull(BrowserAddress.fromOmnibox(bare))
+            assertNull(retainedBrowserAddress(malformed))
+            assertNull(BrowserIncomingLink.receive(malformed, null, 10))
+            assertNull(BrowserOAuthPrivacy().stableAddress(malformed))
+        }
+        assertFalse(incomingLocalOAuthCallback("$secure?view=%zz"))
+        assertFalse(sensitiveOAuthAddress("$secure?view=%zz"))
+
+        // The receiver's size limit is not permission to render or retain
+        // a callback-shaped HTTPS URL that happens to exceed it.
+        val oversized = "$secure?view=" + "x".repeat(BrowserAddress.MAX_RETAINED_ADDRESS_CHARS) + "&code=synthetic_only"
+        assertTrue(nonReceiverLocalOAuthCallback(oversized))
+        assertNull(BrowserAddress.navigationUri(oversized))
+        assertNull(retainedBrowserAddress(oversized))
+        assertNull(BrowserIncomingLink.receive(oversized, oversized, 10))
+    }
+
     @Test fun temporaryWindowFocusLossDefersOnlyOneExplicitPrompt() {
         val grant = BrowserOAuthLoopback().also { assertTrue(it.arm(authorize(), 10)) }
         val ticket = grant.intercept(callback(), provider, true, true, "GET", 20)!!

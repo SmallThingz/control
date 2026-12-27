@@ -175,6 +175,10 @@ android {
         buildConfig = true
         aidl = true
     }
+    testOptions {
+        // Robolectric Activity tests resolve the app's real manifest and resources.
+        unitTests.isIncludeAndroidResources = true
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

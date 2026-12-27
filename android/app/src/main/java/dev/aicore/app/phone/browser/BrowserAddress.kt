@@ -56,6 +56,7 @@ internal object BrowserAddress {
         }
         if (!uri.scheme.equals("https", ignoreCase = true)) return null
         if (uri.host.isNullOrEmpty() || uri.rawUserInfo != null || uri.port !in -1..65535) return null
+        if (localOAuthCallbackShape(uri)) return null
         return uri
     }
 

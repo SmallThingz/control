@@ -42,6 +42,19 @@ class BrowserAppOriginTest {
         }
     }
 
+    @Test fun externalAppAddressCannotReplayCallbackShapedLocalhost() {
+        val origin = BrowserAppOrigin(first)
+        assertTrue(origin.externalAddress(URI("https://localhost:41234/?view=main")))
+        assertTrue(origin.externalAddress(URI("https://localhost:41234/health?code=diagnostic")))
+        assertFalse(origin.externalAddress(URI("https://localhost:41234/?code=synthetic_only")))
+        assertFalse(origin.externalAddress(URI("https://localhost:041234/?code=synthetic_only")))
+        assertFalse(origin.externalAddress(URI("https://localhost.:41234/?code=synthetic_only")))
+        assertFalse(origin.externalAddress(URI("https://localhost:41234/health/..?code=synthetic_only")))
+        assertFalse(origin.externalAddress(URI("https://localhost:41234/%2e?code=synthetic_only")))
+        assertTrue(origin.externalAddress(URI("https://localhost:41234//?code=diagnostic")))
+        assertFalse(origin.externalAddress(URI("https://localhost:41234/#id_token=synthetic_only")))
+    }
+
     @Test fun localPathsRejectTraversalAndPrivateMetadata() {
         val origin = BrowserAppOrigin(first)
         assertEquals("ui/a b.js", origin.assetPath(URI(origin.entry + "ui/a%20b.js?v=1")))

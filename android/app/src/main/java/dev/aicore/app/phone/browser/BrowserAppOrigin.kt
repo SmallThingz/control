@@ -31,6 +31,7 @@ internal class BrowserAppOrigin(originId: String) {
     fun externalAddress(address: URI): Boolean =
         address.scheme == "https" && address.host != null && address.rawUserInfo == null &&
             (address.port == -1 || address.port in 1..65535) &&
+            !localOAuthCallbackShape(address) &&
             !address.host.trimEnd('.').endsWith(".invalid", ignoreCase = true)
 }
 
