@@ -54,6 +54,9 @@ const JOB_CAPACITY_ERROR: &str =
 // remain subject to their existing retention; a recycled run token is unknown
 // for NEW I/O. Recycling never touches unread output or signals a worker.
 const RUN_LIMIT: usize = 256;
+const IDLE_OUTPUT_GRACE: Duration = Duration::from_secs(15 * 60);
+const OUTPUT_EXPIRED: &str =
+    "Run output expired under capacity pressure; use stop for terminal status";
 const RUN_OUTPUT_BYTES: usize = 48 * 1024 * 1024;
 const RUN_OUTPUT_RESERVATION: usize = 400 * 1024;
 const RUN_CAPACITY_ERROR: &str =
@@ -543,12 +546,18 @@ struct Run {
     exited: bool,
     covered_output: u64,
     drained: Option<ProcessOutput>,
+    reclaim_after: Option<Duration>,
+    expired_output: bool,
 }
 
 impl Run {
     fn observe_output(&mut self, output: &ProcessOutput, requested: u64) {
         self.exited |= output.exited();
         let (covered, drained) = output.drain_progress(self.covered_output, requested);
+        if self.expired_output && covered > self.covered_output {
+            // Continue on the next idle poll only when the phone made progress.
+            self.reclaim_after = Some(Duration::ZERO);
+        }
         self.covered_output = covered;
         if drained {
             self.drained = Some(output.clone());
@@ -1604,6 +1613,9 @@ impl Hub {
                 _ => Err("Process startup has not been verified"),
             };
         };
+        if run.expired_output && !matches!(input, ProcessInput::Stop) {
+            return Err(OUTPUT_EXPIRED);
+        }
         if run.exited && matches!(input, ProcessInput::Write { .. } | ProcessInput::Eof { .. }) {
             return Err("Process has exited");
         }
@@ -1854,7 +1866,20 @@ impl Hub {
                 exited: false,
                 covered_output: 0,
                 drained: None,
+                reclaim_after: None,
+                expired_output: false,
             });
+        }
+        if let Some(ProcessAction::Io(io)) = &job.action.process
+            && let Some(run) = self
+                .session
+                .as_mut()
+                .unwrap()
+                .runs
+                .iter_mut()
+                .find(|run| run.id == io.runner_id)
+        {
+            run.reclaim_after = None;
         }
         self.jobs.push_back(job);
         Ok(result)
@@ -1937,7 +1962,82 @@ impl Hub {
         true
     }
 
+    // The phone holds a matching output reservation. Never fake a drain here.
+    // Read through the normal UID/generation-bound queue until both sides accept
+    // the same closed empty page. Maintenance has no public receipt or stop op.
+    fn reclaim_idle_output(&mut self) {
+        let Some(now) = self.pairing_elapsed() else {
+            return;
+        };
+        let Some(session) = self.session.as_mut() else {
+            return;
+        };
+        let mut reserved = 0;
+        for run in &mut session.runs {
+            if run.drained.is_some() {
+                continue;
+            }
+            reserved += 1;
+            if run.exited && run.uid.is_some() && run.reclaim_after.is_none() {
+                run.reclaim_after = now.checked_add(IDLE_OUTPUT_GRACE);
+            }
+        }
+        if self
+            .jobs
+            .iter()
+            .any(|job| job.active() && !job.requests_provider_consent())
+        {
+            return;
+        }
+        let pressure = reserved >= RUN_OUTPUT_BYTES / RUN_OUTPUT_RESERVATION;
+        let Some(run) = session
+            .runs
+            .iter()
+            .filter(|r| r.drained.is_none() && r.exited && r.uid.is_some())
+            .filter(|r| session.process_modes.contains(&r.target))
+            .filter(|r| pressure || r.expired_output)
+            .filter(|r| r.reclaim_after.is_some_and(|deadline| deadline <= now))
+            .min_by_key(|r| (!r.expired_output, r.reclaim_after))
+        else {
+            return;
+        };
+        let target = run.target.clone();
+        let uid = run.uid;
+        let id = run.id.clone();
+        let io = ProcessIo {
+            runner_id: id.clone(),
+            input: ProcessInput::Read {
+                cursor: run.covered_output,
+                limit: Some(crate::process::MAX_BYTES as u64),
+            },
+        };
+        if self
+            .submit_process(
+                &random_id(),
+                &target,
+                ProcessAction::Io(io),
+                Continuations::default(),
+                uid,
+            )
+            .is_ok()
+        {
+            // Submission can sweep the session. Locate the exact accepted run.
+            if let Some(run) = self
+                .session
+                .as_mut()
+                .unwrap()
+                .runs
+                .iter_mut()
+                .find(|r| r.id == id)
+            {
+                run.expired_output = true;
+                run.reclaim_after = now.checked_add(Duration::from_secs(30));
+            }
+        }
+    }
+
     pub fn poll(&mut self) -> Value {
+        self.reclaim_idle_output();
         let offer = self
             .jobs
             .iter_mut()
@@ -4869,6 +4969,105 @@ mod tests {
         )
         .unwrap();
         assert!(budget_start(&mut hub).is_ok());
+    }
+
+    #[test]
+    fn idle_output_reclamation_requires_pressure_grace_and_confirmed_drain() {
+        let mut hub = budget_hub();
+        let count = RUN_OUTPUT_BYTES / RUN_OUTPUT_RESERVATION;
+        let runs: Vec<_> = (0..count - 1)
+            .map(|_| budget_start(&mut hub).unwrap())
+            .collect();
+        for (i, launch) in runs.iter().enumerate() {
+            budget_started(&mut hub, launch, "kept", i != 0);
+        }
+        assert!(hub.poll()["request"].is_null());
+        let grace = BOOT_SECONDS.get().unwrap() + IDLE_OUTPUT_GRACE.as_secs();
+        renew_test_pairing_until(&mut hub, grace);
+        assert!(hub.poll()["request"].is_null());
+        let last = budget_start(&mut hub).unwrap();
+        budget_started(&mut hub, &last, "last", true);
+        // The first run is still live. Pick the oldest eligible run.
+        let token = runs[1]["run"].as_str().unwrap();
+        for (start, text) in [(4, "more"), (8, "")] {
+            let request = hub.poll()["request"].clone();
+            let id = request["id"].as_str().unwrap();
+            let Some(ProcessAction::Io(io)) = &hub.jobs.back().unwrap().action.process else {
+                panic!("expected maintenance read")
+            };
+            assert_eq!(io.runner_id, runs[1]["id"].as_str().unwrap());
+            assert!(matches!(&io.input, ProcessInput::Read { cursor, .. } if *cursor == start));
+            hub.claim(id).unwrap();
+            assert!(hub.poll()["request"].is_null());
+            assert_eq!(budget_start(&mut hub), Err(RUN_CAPACITY_ERROR));
+            let report = Report::ProcessResult(
+                serde_json::from_value(json!({
+                    "runner_id":runs[1]["id"], "uid":10001, "type":"read", "text":text,
+                    "cursor":start, "next_cursor":start + text.len() as u64, "lost_before":0,
+                    "running":false, "output_closed":true, "exit_code":0
+                }))
+                .unwrap(),
+            );
+            hub.finish(id, "completed", Some(report), Some(0)).unwrap();
+        }
+        assert!(hub.poll()["request"].is_null());
+        assert_eq!(
+            hub.interact(
+                "owner",
+                token,
+                ProcessInput::Read {
+                    cursor: 4,
+                    limit: None
+                },
+                Continuations::default()
+            ),
+            Err(OUTPUT_EXPIRED)
+        );
+        assert!(budget_start(&mut hub).is_ok());
+        assert_eq!(budget_start(&mut hub), Err(RUN_CAPACITY_ERROR));
+    }
+
+    #[test]
+    fn idle_output_reclamation_protects_pending_io_and_recent_reads() {
+        let mut hub = budget_hub();
+        let count = RUN_OUTPUT_BYTES / RUN_OUTPUT_RESERVATION;
+        let runs: Vec<_> = (0..count)
+            .map(|_| budget_start(&mut hub).unwrap())
+            .collect();
+        for (i, launch) in runs.iter().enumerate() {
+            budget_started(&mut hub, launch, "kept", i == 0);
+        }
+        assert!(hub.poll()["request"].is_null());
+        let grace = BOOT_SECONDS.get().unwrap() + IDLE_OUTPUT_GRACE.as_secs();
+        renew_test_pairing_until(&mut hub, grace - 1);
+        assert!(hub.poll()["request"].is_null());
+        renew_test_pairing_until(&mut hub, grace);
+        let read = hub
+            .interact(
+                "owner",
+                runs[0]["run"].as_str().unwrap(),
+                ProcessInput::Read {
+                    cursor: 0,
+                    limit: None,
+                },
+                Continuations::default(),
+            )
+            .unwrap();
+        let id = read["id"].as_str().unwrap();
+        assert_eq!(hub.poll()["request"]["id"], id);
+        hub.claim(id).unwrap();
+        assert!(hub.poll()["request"].is_null());
+        let report = Report::ProcessResult(
+            serde_json::from_value(json!({
+                "runner_id":runs[0]["id"], "uid":10001, "type":"read", "text":"kept",
+                "cursor":0, "next_cursor":4, "lost_before":0, "running":false,
+                "output_closed":true, "exit_code":0
+            }))
+            .unwrap(),
+        );
+        hub.finish(id, "completed", Some(report), Some(0)).unwrap();
+        assert!(hub.poll()["request"].is_null());
+        assert_eq!(budget_start(&mut hub), Err(RUN_CAPACITY_ERROR));
     }
 
     #[test]
