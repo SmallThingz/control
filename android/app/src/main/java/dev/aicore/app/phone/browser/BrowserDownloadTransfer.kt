@@ -315,36 +315,51 @@ internal class BrowserDownloadTransfer(
             return BrowserPartialResult(BrowserPartialState.RESTART_REQUIRED, receipt)
         val lease = BrowserPartialTransferGate.enter()
             ?: return BrowserPartialResult(BrowserPartialState.BUSY, receipt)
+        var current = receipt
         var result = BrowserPartialResult(BrowserPartialState.INTERRUPTED, receipt)
+        val budget = BrowserResumeBudget()
+        fun terminal() = result.state == BrowserPartialState.COMPLETE ||
+            result.state == BrowserPartialState.CANCELLED || result.state == BrowserPartialState.STORAGE_UNCERTAIN
         try {
-            if (!journal.contains(receipt)) return BrowserPartialResult(BrowserPartialState.STORAGE_UNCERTAIN, receipt)
-            when (target.presence(receipt)) {
-                BrowserPartialPresence.OWNED -> Unit
-                BrowserPartialPresence.NOT_VISIBLE ->
-                    return BrowserPartialResult(BrowserPartialState.RESTART_REQUIRED, receipt, absentOnly = true)
-                BrowserPartialPresence.UNCERTAIN ->
-                    return BrowserPartialResult(BrowserPartialState.STORAGE_UNCERTAIN, receipt)
-            }
-            receive(request, cancellation, receipt) { response, uri ->
-                receipt.validateResume(uri, response)
-                if (runCatching { admittedDownloadMime(response, request) }.getOrNull() != receipt.mime)
-                    throw BrowserDownloadRestartRequired()
-                result = copyBrowserPartial(response, receipt, target, journal, cancellation, progress)
+            while (true) {
+                if (!journal.contains(current)) return BrowserPartialResult(BrowserPartialState.STORAGE_UNCERTAIN, current)
+                when (target.presence(current)) {
+                    BrowserPartialPresence.OWNED -> Unit
+                    BrowserPartialPresence.NOT_VISIBLE ->
+                        return BrowserPartialResult(BrowserPartialState.RESTART_REQUIRED, current, absentOnly = true)
+                    BrowserPartialPresence.UNCERTAIN ->
+                        return BrowserPartialResult(BrowserPartialState.STORAGE_UNCERTAIN, current)
+                }
+                val start = current.committed
+                receive(request, cancellation, current) { response, uri ->
+                    val endExclusive = current.validateResume(uri, response)
+                    if (runCatching { admittedDownloadMime(response, request) }.getOrNull() != current.mime)
+                        throw BrowserDownloadRestartRequired()
+                    result = copyBrowserPartial(response, current, target, journal, cancellation, progress, endExclusive)
+                    // Adopt a synced checkpoint even if response teardown
+                    // subsequently throws before receive() returns.
+                    if (result.state != BrowserPartialState.STORAGE_UNCERTAIN)
+                        result.receipt?.let { current = it }
+                }
+                if (!result.segmentComplete) return result
+                result = result.copy(segmentComplete = false)
+                cancellation.check()
+                if (!budget.continueAfter(current.committed - start)) return result
             }
         } catch (_: BrowserDownloadRestartRequired) {
-            result = BrowserPartialResult(BrowserPartialState.RESTART_REQUIRED, receipt)
+            if (!terminal()) result = BrowserPartialResult(BrowserPartialState.RESTART_REQUIRED, current)
         } catch (_: BrowserDownloadPaused) {
-            result = BrowserPartialResult(BrowserPartialState.PAUSED, receipt)
+            if (!terminal()) result = BrowserPartialResult(BrowserPartialState.PAUSED, current)
         } catch (_: BrowserDownloadCancelled) {
-            result = discardBrowserPartial(receipt, target, journal)
+            if (!terminal()) result = discardBrowserPartial(current, target, journal)
         } catch (_: BrowserPartialStorageUncertain) {
-            result = BrowserPartialResult(BrowserPartialState.STORAGE_UNCERTAIN, receipt)
+            if (!terminal()) result = BrowserPartialResult(BrowserPartialState.STORAGE_UNCERTAIN, current)
         } catch (_: IOException) {
             // An admitted, durable partial remains available for explicit retry.
         } catch (_: Exception) {
-            result = BrowserPartialResult(BrowserPartialState.STORAGE_UNCERTAIN, receipt)
+            if (!terminal()) result = BrowserPartialResult(BrowserPartialState.STORAGE_UNCERTAIN, current)
         } finally { lease.close() }
-        return result
+        return if (result.segmentComplete) result.copy(segmentComplete = false) else result
     }
 
     // The manager invokes this only for an explicit cancel/discard or

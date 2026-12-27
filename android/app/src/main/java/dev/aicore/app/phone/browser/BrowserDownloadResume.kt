@@ -61,10 +61,10 @@ internal data class BrowserPartialReceipt(
 internal class BrowserDownloadRestartRequired : IOException()
 internal class BrowserDownloadPaused : IOException()
 
-// A resumed response can append only after proving exact entity and an entire
-// remaining range. A different redirect, HTTP200/416, malformed/duplicate
+// A resumed response can append only after proving exact entity and a
+// contiguous remaining range. A different redirect, HTTP200/416, malformed/duplicate
 // range, weak validator or encoded representation requires explicit restart.
-internal fun BrowserPartialReceipt.validateResume(uri: URI, response: Response) {
+internal fun BrowserPartialReceipt.validateResume(uri: URI, response: Response): Long {
     if (!matchesEffective(uri) || committed >= total || response.code != 206 ||
         response.headers.values("ETag").singleOrNull() != validator ||
         response.headers.values("Content-Encoding").let { it.isNotEmpty() && it.singleOrNull()?.equals("identity", true) != true }) {
@@ -73,12 +73,14 @@ internal fun BrowserPartialReceipt.validateResume(uri: URI, response: Response) 
     val range = response.headers.values("Content-Range").singleOrNull()?.let(rangePattern::matchEntire)
         ?: throw BrowserDownloadRestartRequired()
     val (start, end, length) = range.destructured
-    if (start.toLongOrNull() != committed || end.toLongOrNull() != total - 1 ||
-        length.toLongOrNull() != total || response.body.contentLength() != total - committed ||
+    val last = end.toLongOrNull() ?: throw BrowserDownloadRestartRequired()
+    if (start.toLongOrNull() != committed || last !in committed until total ||
+        length.toLongOrNull() != total || response.body.contentLength() != last - committed + 1 ||
         response.headers.values("Content-Length").let { it.isNotEmpty() &&
-            it.singleOrNull()?.toLongOrNull() != total - committed }) {
+            it.singleOrNull()?.toLongOrNull() != last - committed + 1 }) {
         throw BrowserDownloadRestartRequired()
     }
+    return last + 1
 }
 
 internal data class BrowserPartialAdmission(val validator: String, val total: Long)
@@ -126,7 +128,33 @@ internal enum class BrowserPartialState { COMPLETE, PAUSED, INTERRUPTED, RESTART
 internal class BrowserPartialStorageUncertain : IOException()
 
 internal data class BrowserPartialResult(val state: BrowserPartialState, val receipt: BrowserPartialReceipt?,
-    val absentOnly: Boolean = false)
+    val absentOnly: Boolean = false, val segmentComplete: Boolean = false)
+
+/** Bound a single explicit resume even for hostile tiny successful ranges.
+ * Normal capped transfers keep going while making meaningful byte progress. */
+internal class BrowserResumeBudget(
+    private val windowSegments: Int = 128,
+    private val minWindowBytes: Long = 1024L * 1024,
+    private val maxSegments: Int = 8192,
+) {
+    init { require(windowSegments > 0 && minWindowBytes > 0 && maxSegments >= windowSegments) }
+    private var totalSegments = 0
+    private var segments = 0
+    private var bytes = 0L
+
+    fun continueAfter(advanced: Long): Boolean {
+        require(advanced in 1..BROWSER_PARTIAL_LIMIT)
+        totalSegments++
+        segments++
+        bytes += advanced
+        if (totalSegments >= maxSegments) return false
+        if (segments < windowSegments) return true
+        if (bytes < minWindowBytes) return false
+        segments = 0
+        bytes = 0
+        return true
+    }
+}
 
 /** Failure to admit a foreground service occurs before any transfer worker
  * touches storage or the network. A previously admitted partial remains
@@ -193,7 +221,9 @@ internal fun copyBrowserPartial(
     response: Response, initial: BrowserPartialReceipt, target: BrowserOwnedPartial,
     journal: BrowserPartialJournal, cancellation: BrowserDownloadCancellation,
     progress: (Long, Long) -> Unit,
+    endExclusive: Long = initial.total,
 ): BrowserPartialResult {
+    require(endExclusive in initial.committed + 1..initial.total)
     if (target.job != initial.job || target.mediaId != initial.mediaId ||
         !runCatching { journal.contains(initial) }.getOrDefault(false))
         return BrowserPartialResult(BrowserPartialState.STORAGE_UNCERTAIN, initial)
@@ -223,18 +253,25 @@ internal fun copyBrowserPartial(
                         cancellation.check()
                         if (n < 0) break
                         if (n == 0) continue
-                        if (n.toLong() > receipt.total - copied)
+                        if (n.toLong() > endExclusive - copied)
                             throw BrowserDownloadRestartRequired()
                         writer.output.write(buffer, 0, n)
                         copied += n
                         if (copied - receipt.committed >= BROWSER_PARTIAL_CHECKPOINT) checkpoint()
                         progress(copied, receipt.total)
                     }
-                    if (copied != receipt.total)
+                    if (copied != endExclusive)
                         throw BrowserDownloadFailure(BrowserDownloadFailure.Reason.INCOMPLETE)
-                    writer.sync()
-                    // Keep the last incomplete checkpoint until publication.
-                    // A crash at full length must not infer completion from size.
+                    if (copied == receipt.total) {
+                        writer.sync()
+                        // Keep the last incomplete checkpoint until publication.
+                        // A crash at full length must not infer completion from size.
+                    } else {
+                        // A server can cap the range, even below one normal
+                        // checkpoint interval. Commit this whole segment before
+                        // using its new offset in another request.
+                        checkpoint()
+                    }
                 }
             } catch (failure: IOException) {
                 // A successful earlier write is known even if the next
@@ -245,6 +282,8 @@ internal fun copyBrowserPartial(
                 throw failure
             }
         }
+        if (endExclusive < receipt.total)
+            return BrowserPartialResult(BrowserPartialState.INTERRUPTED, receipt, segmentComplete = true)
         cancellation.beginCommit()
         publicationStarted = true
         val complete = receipt.advanced(receipt.total)

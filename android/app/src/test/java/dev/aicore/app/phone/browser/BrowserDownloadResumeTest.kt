@@ -23,12 +23,12 @@ class BrowserDownloadResumeTest {
     private val validator = "\"entity-one\""
 
     private fun response(request: Request, code: Int, bytes: String, length: Long = bytes.length.toLong(),
-        headers: List<Pair<String,String>> = emptyList()): Response =
+        headers: List<Pair<String,String>> = emptyList(), beforeSource: () -> Unit = {}): Response =
         Response.Builder().request(request).protocol(Protocol.HTTP_1_1).code(code).message("fixture")
             .apply { headers.forEach { (k,v) -> addHeader(k,v) } }
             .body(object : ResponseBody() {
                 private val data = Buffer().writeUtf8(bytes)
-                override fun source() = data
+                override fun source() = data.also { beforeSource() }
                 override fun contentType(): MediaType = "application/octet-stream".toMediaType()
                 override fun contentLength() = length
             }).build()
@@ -59,6 +59,7 @@ class BrowserDownloadResumeTest {
         var opened = 0
         var discarded = false
         var published = false
+        var losePublicationAcknowledgement = false
         fun text() = bytes.toString("UTF-8")
         override fun openAt(receipt: BrowserPartialReceipt): BrowserPartialWriter {
             check(receipt.job == job && receipt.mediaId == mediaId && !published && !discarded)
@@ -75,6 +76,7 @@ class BrowserDownloadResumeTest {
         override fun publish(receipt: BrowserPartialReceipt) {
             check(receipt.job == job && bytes.size().toLong() == receipt.total && receipt.committed == receipt.total)
             published = true
+            if (losePublicationAcknowledgement) throw java.io.IOException("fixture publication acknowledgement lost")
         }
         override fun discard(receipt: BrowserPartialReceipt): Boolean {
             if (receipt.job != job || published) return false
@@ -87,11 +89,12 @@ class BrowserDownloadResumeTest {
         cleartextAllowed = { false }, cookiesEnabled = { true }, cookieFor = { "fixture-only" },
         client = OkHttpClient.Builder().followRedirects(false).addInterceptor { chain -> handler(chain.request()) }.build())
 
-    private fun receipt(target: Target, committed: Long = 3): BrowserPartialReceipt =
+    private fun receipt(target: Target, committed: Long = 3, total: Long = 6): BrowserPartialReceipt =
         BrowserPartialReceipt(target.job, target.mediaId, browserDownloadFingerprint(URI(original)),
-            browserDownloadFingerprint(URI(effective)), validator, 6, committed, request.name, request.mimeType)
+            browserDownloadFingerprint(URI(effective)), validator, total, committed, request.name, request.mimeType)
 
-    private fun validRange() = listOf("ETag" to validator, "Content-Range" to "bytes 3-5/6",
+    private fun validRange(start: Long = 3, end: Long = 5, total: Long = 6) =
+        listOf("ETag" to validator, "Content-Range" to "bytes $start-$end/$total",
         "Content-Type" to "application/octet-stream")
 
     @Test fun interruptedTransferReopensExactOwnedPrefixAcrossRedirectWithoutCookieLeak() {
@@ -170,6 +173,206 @@ class BrowserDownloadResumeTest {
         assertEquals(BrowserPartialState.CANCELLED, engine.discardPartial(receipt, target, journal).state)
         assertTrue(target.discarded); assertNull(journal.receipt)
         assertEquals(BrowserPartialState.STORAGE_UNCERTAIN, engine.discardPartial(receipt, target, journal).state)
+    }
+
+    @Test fun cappedRangesCheckpointBeforeNextRequestAndPublishOnlyOnceAtExactEnd() {
+        val target = Target(UUID.randomUUID().toString(), "abc")
+        val receipt = receipt(target, total = 9)
+        val journal = Journal().apply { this.receipt = receipt }
+        var originRequests = 0
+        var rangeRequests = 0
+        val engine = transfer { req ->
+            val offset = 3L + 2 * rangeRequests
+            assertEquals(offset, journal.receipt!!.committed)
+            assertFalse(target.published)
+            if (req.url.host == "origin.invalid") {
+                originRequests++
+                assertEquals("fixture-only", req.header("Cookie"))
+                assertNull(req.header("Range")); assertNull(req.header("If-Range"))
+                response(req, 302, "", headers = listOf("Location" to effective))
+            } else {
+                assertEquals("cdn.invalid", req.url.host)
+                assertNull(req.header("Cookie"))
+                assertEquals("bytes=$offset-", req.header("Range"))
+                assertEquals(validator, req.header("If-Range"))
+                val bytes = "defghi".substring(rangeRequests * 2, rangeRequests * 2 + 2)
+                rangeRequests++
+                response(req, 206, bytes, headers = validRange(offset, offset + 1, 9))
+            }
+        }
+        val result = engine.resume(request, receipt, BrowserDownloadCancellation(), target, journal) { _, _ -> }
+        assertEquals(BrowserPartialState.COMPLETE, result.state)
+        assertFalse(result.segmentComplete)
+        assertTrue(target.published); assertNull(journal.receipt)
+        assertEquals("abcdefghi", target.text())
+        assertEquals(3, target.opened)
+        assertEquals(3, originRequests); assertEquals(3, rangeRequests)
+    }
+
+    @Test fun cappedResumeRetainsLastCheckpointWhenLaterEntityOrRangeChanges() {
+        val badHeaders = listOf(
+            listOf("ETag" to "\"changed\"", "Content-Range" to "bytes 5-6/9", "Content-Type" to request.mimeType),
+            validRange(4, 5, 9), validRange(5, 6, 10), validRange(5, 9, 9),
+            validRange(5, 6, 9) + ("Content-Length" to "3"),
+            validRange(5, 6, 9) + ("Content-Encoding" to "gzip"),
+        )
+        for (headers in badHeaders) {
+            val target = Target(UUID.randomUUID().toString(), "abc")
+            val receipt = receipt(target, total = 9)
+            val journal = Journal().apply { this.receipt = receipt }
+            var ranges = 0
+            val engine = transfer { req ->
+                if (req.url.host == "origin.invalid") response(req, 302, "", headers = listOf("Location" to effective))
+                else if (ranges++ == 0) response(req, 206, "de", headers = validRange(3, 4, 9))
+                else response(req, 206, "fg", headers = headers)
+            }
+            val result = engine.resume(request, receipt, BrowserDownloadCancellation(), target, journal) { _, _ -> }
+            assertEquals(BrowserPartialState.RESTART_REQUIRED, result.state)
+            assertEquals(receipt.advanced(5), result.receipt)
+            assertEquals(result.receipt, journal.receipt)
+            assertEquals("abcde", target.text()); assertEquals(1, target.opened)
+            assertFalse(target.published); assertFalse(target.discarded)
+        }
+    }
+
+    @Test fun cappedResumeNeverSendsValidatorsToChangedEffectiveDestination() {
+        val target = Target(UUID.randomUUID().toString(), "abc")
+        val receipt = receipt(target, total = 9)
+        val journal = Journal().apply { this.receipt = receipt }
+        var origins = 0
+        val engine = transfer { req ->
+            when (req.url.host) {
+                "origin.invalid" -> response(req, 302, "", headers = listOf("Location" to
+                    if (origins++ == 0) effective else "https://changed.invalid/file"))
+                "cdn.invalid" -> response(req, 206, "de", headers = validRange(3, 4, 9))
+                else -> {
+                    assertNull(req.header("If-Range")); assertNull(req.header("Range")); assertNull(req.header("Cookie"))
+                    response(req, 206, "fg", headers = validRange(5, 6, 9))
+                }
+            }
+        }
+        val result = engine.resume(request, receipt, BrowserDownloadCancellation(), target, journal) { _, _ -> }
+        assertEquals(BrowserPartialState.RESTART_REQUIRED, result.state)
+        assertEquals(receipt.advanced(5), journal.receipt); assertEquals(journal.receipt, result.receipt)
+        assertEquals("abcde", target.text()); assertEquals(1, target.opened)
+        assertFalse(target.published); assertFalse(target.discarded)
+    }
+
+    @Test fun pauseAndCancelBetweenCappedRangesUseTheNewlyCommittedReceipt() {
+        for (pause in listOf(true, false)) {
+            val target = Target(UUID.randomUUID().toString(), "abc")
+            val receipt = receipt(target, total = 9)
+            val journal = Journal().apply { this.receipt = receipt }
+            val cancellation = BrowserDownloadCancellation()
+            var origins = 0
+            val engine = transfer { req ->
+                if (req.url.host == "origin.invalid") {
+                    if (origins++ > 0) {
+                        assertEquals(receipt.advanced(5), journal.receipt)
+                        if (pause) assertTrue(cancellation.pause()) else assertTrue(cancellation.cancel())
+                    }
+                    response(req, 302, "", headers = listOf("Location" to effective))
+                } else response(req, 206, "de", headers = validRange(3, 4, 9))
+            }
+            val result = engine.resume(request, receipt, cancellation, target, journal) { _, _ -> }
+            assertEquals(if (pause) BrowserPartialState.PAUSED else BrowserPartialState.CANCELLED, result.state)
+            assertEquals(if (pause) receipt.advanced(5) else null, result.receipt)
+            assertEquals(result.receipt, journal.receipt)
+            assertEquals(1, target.opened); assertFalse(target.published)
+            assertEquals(!pause, target.discarded)
+        }
+    }
+
+    @Test fun truncatedOrOverlongCappedSegmentCannotAdvancePastVerifiedBytesOrPublish() {
+        for (body in listOf("d", "def")) {
+            val target = Target(UUID.randomUUID().toString(), "abc")
+            val receipt = receipt(target, total = 9)
+            val journal = Journal().apply { this.receipt = receipt }
+            val engine = transfer { req ->
+                if (req.url.host == "origin.invalid") response(req, 302, "", headers = listOf("Location" to effective))
+                else response(req, 206, body, length = 2, headers = validRange(3, 4, 9))
+            }
+            val result = engine.resume(request, receipt, BrowserDownloadCancellation(), target, journal) { _, _ -> }
+            val short = body.length == 1
+            assertEquals(if (short) BrowserPartialState.INTERRUPTED else BrowserPartialState.RESTART_REQUIRED, result.state)
+            assertEquals(receipt.advanced(if (short) 4 else 3), result.receipt)
+            assertEquals(result.receipt, journal.receipt); assertFalse(result.segmentComplete)
+            assertFalse(target.published); assertFalse(target.discarded)
+            assertEquals(if (short) "abcd" else "abc", target.text())
+        }
+    }
+
+    @Test fun tinyCappedRangesBoundOneResumeAndRetainProgressForAnotherExplicitAttempt() {
+        val target = Target(UUID.randomUUID().toString(), "abc")
+        val receipt = receipt(target, total = 300)
+        val journal = Journal().apply { this.receipt = receipt }
+        var ranges = 0
+        val engine = transfer { req ->
+            if (req.url.host == "origin.invalid") response(req, 302, "", headers = listOf("Location" to effective))
+            else {
+                val offset = 3L + ranges++
+                assertEquals("bytes=$offset-", req.header("Range"))
+                response(req, 206, "x", headers = validRange(offset, offset, 300))
+            }
+        }
+        val stopped = engine.resume(request, receipt, BrowserDownloadCancellation(), target, journal) { _, _ -> }
+        assertEquals(BrowserPartialState.INTERRUPTED, stopped.state)
+        assertEquals(128, ranges); assertEquals(131L, stopped.receipt!!.committed)
+        assertEquals(stopped.receipt, journal.receipt); assertFalse(stopped.segmentComplete)
+        assertFalse(target.published)
+        val again = engine.resume(request, stopped.receipt, BrowserDownloadCancellation(), target, journal) { _, _ -> }
+        assertEquals(BrowserPartialState.INTERRUPTED, again.state)
+        assertEquals(256, ranges); assertEquals(259L, again.receipt!!.committed)
+        val final = engine.resume(request, again.receipt, BrowserDownloadCancellation(), target, journal) { _, _ -> }
+        assertEquals(BrowserPartialState.COMPLETE, final.state)
+        assertTrue(target.published); assertNull(journal.receipt)
+        assertEquals(300, target.text().length)
+    }
+
+    @Test fun resumeBudgetAllowsMeaningfulWindowsButBoundsTinyProgressAndTotalSegments() {
+        val enough = BrowserResumeBudget(windowSegments = 3, minWindowBytes = 6, maxSegments = 8)
+        repeat(7) { assertTrue(enough.continueAfter(2)) }
+        assertFalse(enough.continueAfter(2))
+        val tiny = BrowserResumeBudget(windowSegments = 3, minWindowBytes = 6, maxSegments = 8)
+        assertTrue(tiny.continueAfter(1))
+        assertTrue(tiny.continueAfter(1))
+        assertFalse(tiny.continueAfter(1))
+        // The actual default permits ordinary high-volume capped servers
+        // without allocating a large synthetic file or doing network I/O.
+        val typical = BrowserResumeBudget()
+        repeat(8191) { assertTrue(typical.continueAfter(1024L * 1024)) }
+        assertFalse(typical.continueAfter(1024L * 1024))
+    }
+
+    @Test fun lateResponseTeardownCannotDowngradeKnownTerminalOutcome() {
+        for (expected in listOf(BrowserPartialState.COMPLETE, BrowserPartialState.CANCELLED,
+                BrowserPartialState.STORAGE_UNCERTAIN)) {
+            val target = Target(UUID.randomUUID().toString(), "abc").apply {
+                losePublicationAcknowledgement = expected == BrowserPartialState.STORAGE_UNCERTAIN
+            }
+            val receipt = receipt(target)
+            val journal = Journal().apply { this.receipt = receipt }
+            val cancellation = BrowserDownloadCancellation()
+            var teardownFailures = 0
+            val engine = transfer { req ->
+                if (req.url.host == "origin.invalid") response(req, 302, "", headers = listOf("Location" to effective))
+                else response(req, 206, "def", headers = validRange(), beforeSource = {
+                    if (target.published || target.discarded) {
+                        teardownFailures++
+                        throw IllegalStateException("fixture response teardown failure")
+                    }
+                })
+            }
+            val result = engine.resume(request, receipt, cancellation, target, journal) { _, _ ->
+                if (expected == BrowserPartialState.CANCELLED) cancellation.cancel()
+            }
+            assertEquals(1, teardownFailures)
+            assertEquals(expected, result.state)
+            assertEquals(expected != BrowserPartialState.CANCELLED, target.published)
+            assertEquals(expected == BrowserPartialState.CANCELLED, target.discarded)
+            assertEquals(if (expected == BrowserPartialState.STORAGE_UNCERTAIN) receipt else null, journal.receipt)
+            assertEquals(journal.receipt, result.receipt)
+        }
     }
 
     @Test fun pauseKeepsReceiptCancelDiscardsAndStaleReceiptCannotMakeRequest() {
