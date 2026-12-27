@@ -39,6 +39,8 @@ import dev.aicore.app.phone.browser.chooseBrowserCredentials
 import dev.aicore.app.phone.browser.BrowserContentSettings
 import smallthingz.ui.common.DropdownContent
 import smallthingz.ui.common.DropdownGroup
+import smallthingz.ui.common.DropdownDismissPolicy
+import smallthingz.ui.common.DropdownSelectionPolicy
 import smallthingz.ui.common.DropdownField
 import dev.aicore.app.phone.browser.BrowserFilters
 import dev.aicore.app.phone.browser.BrowserSearchEngine
@@ -234,8 +236,10 @@ open class PhoneActivity : Activity() {
     private lateinit var accessSettingsSection: View
     private val firstConnectionSetup get() = screen == Screen.SETTINGS &&
         !onboardingPreferences.getBoolean(ONBOARDING_COMPLETE, false)
-    private lateinit var themeSelector: NativeThemeSelector
-    private val themeChoices get() = themeSelector.descendants.filterIsInstance<NativeSegmentedChoice>().firstOrNull()
+    private lateinit var themeSelector: NativeAdaptiveThemeSelector
+    private lateinit var themeDropdowns: DropdownGroup
+    private val themeChoices get() = themeSelector.descendants.filterIsInstance<NativeSegmentedChoice>().firstOrNull { it.isShown }
+    private val themeDropdownTrigger get() = themeSelector.descendants.filterIsInstance<NativeDropdown<*>>().firstOrNull { it.isShown }
     private lateinit var settingsEnvironment: ReverbEnvironment
     private lateinit var screenFrame: ReverbControlScreenFrame
     private lateinit var screenSections: ReverbControlScreenSections
@@ -700,6 +704,10 @@ open class PhoneActivity : Activity() {
     }
 
     private fun backWithinRc(): Boolean {
+        if (screen == Screen.SETTINGS && themeDropdowns.isExpanded) {
+            themeDropdowns.dismiss()
+            return true
+        }
         if (screen == Screen.SETTINGS && browserDropdowns.isExpanded) {
             browserDropdowns.dismiss()
             return true
@@ -1512,44 +1520,72 @@ open class PhoneActivity : Activity() {
         preparedToken == null && !savingTunnelConfig &&
         !exports.busy && !providerSettings.busy && secret.text.isEmpty()
 
-    private fun canChangeTheme() = foreground && hasWindowFocus() && !publishingAppearance && themeSettingsAvailable()
+    private fun canChangeTheme() = foreground && hasWindowFocus() && !publishingAppearance &&
+        settingsPage == null && themeSettingsAvailable()
 
     private fun buildThemeSettings(): View {
-        themeSelector = style.appearance.settingsSelectors.createThemeSelectorInInsetSection(
-            this, style.colors.settingsControls, themeDraft.displayed(PhoneTheme.mode(this)), style.textDensity, style.fontResolver,
-            inputAllowed = ::canChangeTheme, onSelectionRequest = ::requestTheme,
-        ).apply { filterTouchesWhenObscured = true }
+        // The responsive library row owns its segmented/dropdown presentation.
+        // A dedicated window-local dropdown group keeps Back/cancel from
+        // committing a draft or disturbing the Browser settings popup owner.
+        themeDropdowns = DropdownGroup(style.reverbTheme.controls,
+            { findViewById<android.widget.FrameLayout>(android.R.id.content) },
+            ::canChangeTheme, DropdownSelectionPolicy.EXPLICIT, DropdownDismissPolicy.CANCEL)
+        themeSelector = NativeAdaptiveThemeSelector(this, themeDropdowns,
+            colors = { style.colors }, currentMode = { themeDraft.displayed(PhoneTheme.mode(this)) },
+            appearance = style.appearance, inputAllowed = ::canChangeTheme, requestMode = ::requestTheme)
         return themeSelector
+    }
+
+    private fun closeThemeSettings() {
+        try { themeSelector.close() } finally { themeDropdowns.close() }
     }
 
     private fun requestTheme(mode: NativeThemeMode): Boolean {
         if (!canChangeTheme()) return false
         if (themeDraft.select(mode, PhoneTheme.mode(this))) {
-            val returnThemeFocus = !themeSelector.isInTouchMode &&
-                themeChoices?.choiceView(mode.name)?.let { it.isShown && it.hasFocus() } == true
+            val narrowFocus = themeDropdownTrigger?.let {
+                it.hasFocus() || (themeDropdowns.isExpanded && currentFocus != null)
+            } == true
+            val returnThemeFocus = !themeSelector.isInTouchMode && (narrowFocus ||
+                themeChoices?.choiceView(mode.name)?.let { it.isShown && it.hasFocus() } == true)
             onSettingsEdited()
             publishAppearance()
             render()
             if (returnThemeFocus && canChangeTheme() && !isFinishing && !isDestroyed &&
                 !themeSelector.isInTouchMode) {
-                themeChoices?.takeIf { it.selectedId == mode.name }?.choiceView(mode.name)
-                    ?.takeIf { it.isAttachedToWindow && it.isShown && it.isEnabled }?.requestFocus()
+                // Preview replaces this presentation, not the draft or session.
+                // Resolve the selected segment or narrow trigger only after the
+                // new responsive row has measured; never steal a later focus.
+                val selector = themeSelector
+                val revision = appearanceRevision
+                val focusAfterRender = currentFocus
+                selector.doOnLayout {
+                    if (themeSelector !== selector || appearanceRevision != revision ||
+                        !canChangeTheme() || isFinishing || isDestroyed || selector.isInTouchMode ||
+                        !selector.isAttachedToWindow || !selector.isShown || !selector.isEnabled ||
+                        themeDraft.displayed(PhoneTheme.mode(this)) != mode ||
+                        (currentFocus !== focusAfterRender && currentFocus != null && !selector.hasFocus())) return@doOnLayout
+                    val target = themeChoices?.takeIf { it.selectedId == mode.name }?.choiceView(mode.name)
+                        ?: themeDropdownTrigger
+                    target?.takeIf { it.isAttachedToWindow && it.isShown && it.isEnabled && it.isFocusable }?.requestFocus()
+                }
             }
         }
         return true
     }
 
     private fun renderThemeSettings() {
-        val enabled = themeSettingsAvailable()
+        val enabled = settingsPage == null && themeSettingsAvailable()
+        // Disable first so a retired dropdown cannot restore focus to its
+        // hidden or disabled trigger during a route/transaction change.
+        themeSelector.isEnabled = enabled
+        if (!enabled && themeDropdowns.isExpanded) themeDropdowns.dismiss()
         val selected = themeDraft.displayed(PhoneTheme.mode(this))
         if (renderedTheme != selected) {
             renderedTheme = selected
-            themeSelector.bind(selected, style.colors.settingsControls, style.textDensity, style.fontResolver)
+            themeDropdowns.bindTheme(style.reverbTheme.controls)
+            themeSelector.refresh()
         }
-        if (themeSelector.isEnabled == enabled) return
-        themeSelector.isEnabled = enabled
-        // The theme wrapper gates input independently of its child choice semantics.
-        themeChoices?.isEnabled = enabled
     }
 
     private fun tunnelSettingsAvailable() = screen == Screen.SETTINGS &&
@@ -2363,7 +2399,7 @@ open class PhoneActivity : Activity() {
             // These owners contain only the replaced presentation or an idle Settings
             // discovery operation. Input admission excludes an in-flight provider apply.
             providerSettings.close()
-            themeSelector.close()
+            closeThemeSettings()
             sharedFilesCard.close()
             onboarding.closeSharedFiles()
             permissionRows.close()
@@ -3802,7 +3838,7 @@ open class PhoneActivity : Activity() {
         commandObserver?.close()
         backgroundObserver?.close()
         exports.close()
-        themeSelector.close()
+        closeThemeSettings()
         sharedFilesCard.close()
         onboarding.closeSharedFiles()
         permissionRows.close()

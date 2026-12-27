@@ -52,6 +52,8 @@ import smallthingz.ui.components.NativeGroupLayout
 import smallthingz.ui.components.NativeMaterialButtonView
 import smallthingz.ui.components.NativePermissionRow
 import smallthingz.ui.components.NativeThemeMode
+import smallthingz.ui.components.NativeAdaptiveThemeSelector
+import smallthingz.ui.components.NativeDropdown
 import smallthingz.ui.components.NativeThemeSelector
 import smallthingz.ui.components.NativeToggleRow
 import smallthingz.ui.components.NativeToolbarActionTone
@@ -523,17 +525,42 @@ class ControlMajorUiRegressionTest {
     }
 
     private fun selectTheme(activity: Activity, mode: NativeThemeMode) {
+        await("responsive theme control rendered") { themeChoiceOrTrigger(activity, mode) != null }
         main {
             assertSame(activity, runner.readyActivity())
-            val choice = action(selector(activity), activity.getString(mode.labelRes))
-            choice.requestRectangleOnScreen(Rect(0, 0, choice.width, choice.height), true)
+            val control = checkNotNull(themeChoiceOrTrigger(activity, mode))
+            control.requestRectangleOnScreen(Rect(0, 0, control.width, control.height), true)
         }
         await("current theme choice visible") {
             assertSame("Preview campaign lost its admitted owner", activity, runner.readyActivity())
-            visible(action(selector(activity), activity.getString(mode.labelRes)))
+            themeChoiceOrTrigger(activity, mode)?.let(::visible) == true
         }
-        main { click(activity, action(selector(activity), activity.getString(mode.labelRes))) }
+        val narrow = main {
+            val control = checkNotNull(themeChoiceOrTrigger(activity, mode))
+            click(activity, control)
+            control is NativeDropdown<*>
+        }
+        if (narrow) {
+            await("current theme dropdown option visible") { themeDropdownOption(activity, mode) != null }
+            main { click(activity, checkNotNull(themeDropdownOption(activity, mode))) }
+        }
     }
+
+    private fun themeChoiceOrTrigger(activity: Activity, mode: NativeThemeMode): View? =
+        views(selector(activity)).filterIsInstance<NativeThemeSelector>().singleOrNull { it.isShown }
+            ?.let { action(it, activity.getString(mode.labelRes)) } ?: visibleThemeTrigger(activity)
+
+    private fun visibleThemeTrigger(activity: Activity): NativeDropdown<*>? =
+        views(selector(activity)).filterIsInstance<NativeDropdown<*>>().singleOrNull { it.isShown }
+
+    /** Only inspect native dropdown option nodes; never credential-editor accessibility text. */
+    private fun themeDropdownOption(activity: Activity, mode: NativeThemeMode): View? =
+        views(activity.findViewById<View>(android.R.id.content)).filterIsInstance<NativeDropdown<*>>()
+            .filter { it.isClickable && visible(it) }.singleOrNull { option ->
+                val node = option.createAccessibilityNodeInfo() ?: return@singleOrNull false
+                try { node.contentDescription?.toString() == activity.getString(mode.labelRes) }
+                finally { node.recycle() }
+            }
 
     /** Observe normal shared color settling; never disable animations or mutate palette state. */
     private fun awaitPresented(activity: Activity, effectiveNight: Int) {
@@ -584,9 +611,19 @@ class ControlMajorUiRegressionTest {
     }
 
     private fun assertSelected(activity: Activity, mode: NativeThemeMode) {
-        for (candidate in NativeThemeMode.entries) {
-            val node = requiredNode(action(selector(activity), activity.getString(candidate.labelRes)))
-            try { assertEquals(candidate == mode, node.isSelected || node.isChecked) } finally { node.recycle() }
+        val wide = views(selector(activity)).filterIsInstance<NativeThemeSelector>().singleOrNull { it.isShown }
+        if (wide != null) {
+            for (candidate in NativeThemeMode.entries) {
+                val node = requiredNode(action(wide, activity.getString(candidate.labelRes)))
+                try { assertEquals(candidate == mode, node.isSelected || node.isChecked) } finally { node.recycle() }
+            }
+        } else {
+            val trigger = checkNotNull(visibleThemeTrigger(activity))
+            assertTrue(visible(trigger))
+            val labels = views(trigger).filterIsInstance<ParagraphView>().filter { it.isShown }.map { it.getText() }.toSet()
+            for (candidate in NativeThemeMode.entries) {
+                assertEquals(candidate == mode, activity.getString(candidate.labelRes) in labels)
+            }
         }
     }
 
@@ -1438,7 +1475,7 @@ class ControlMajorUiRegressionTest {
     private fun productHeader(activity: Activity) =
         views(frame(activity)).single { it.tag == "control-product-header" } as ViewGroup
     private fun settingsHeader(activity: Activity) = views(frame(activity)).filterIsInstance<ReverbSettingsTopBar>().single()
-    private fun selector(activity: Activity) = views(frame(activity)).filterIsInstance<NativeThemeSelector>().single()
+    private fun selector(activity: Activity) = views(frame(activity)).filterIsInstance<NativeAdaptiveThemeSelector>().single()
     private fun views(root: View): Sequence<View> = sequenceOf(root) +
         ((root as? ViewGroup)?.descendants ?: emptySequence())
 

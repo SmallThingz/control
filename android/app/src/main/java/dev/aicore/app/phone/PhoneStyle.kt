@@ -134,11 +134,7 @@ internal object PhoneTheme {
         context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).edit().putString(MODE, mode.name).apply()
     }
 
-    fun isDark(mode: NativeThemeMode, systemUiMode: Int): Boolean = when (mode) {
-        NativeThemeMode.SYSTEM -> systemUiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
-        NativeThemeMode.LIGHT -> false
-        NativeThemeMode.DARK -> true
-    }
+    fun isDark(mode: NativeThemeMode, systemUiMode: Int): Boolean = mode.isDark(systemUiMode)
 
     // Pass the unoverridden base context. An explicit mode allows a window-local
     // preview without writing preferences or bypassing the settings transaction.
