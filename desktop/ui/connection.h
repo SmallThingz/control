@@ -1,5 +1,39 @@
 // Included after dashboard helpers. The child inherits a private pipe, never
 // a secret-bearing argument or an output/log file.
+// One coalesced refresh survives an in-flight status/save. A queued callback
+// rechecks idleness because another request may start before the next event.
+struct ConnectionRefreshGate {
+    bool pending = false, queued = false, closed = false;
+    constexpr void request() { if (!closed) pending = true; }
+    constexpr bool schedule(bool idle) {
+        if (closed || !pending || queued || !idle) return false;
+        queued = true;
+        return true;
+    }
+    constexpr bool consume(bool idle) {
+        if (!queued) return false;
+        queued = false;
+        if (closed || !pending || !idle) return false;
+        pending = false;
+        return true;
+    }
+    constexpr void close() { closed = true; pending = queued = false; }
+};
+// Deterministic source regression: busy adoption, coalesced duplicates,
+// another operation occupying the queued turn, no repeat, destruction.
+static_assert([] {
+    ConnectionRefreshGate gate;
+    gate.request();
+    gate.request();
+    if (gate.schedule(false) || !gate.schedule(true) || gate.schedule(true)) return false;
+    if (gate.consume(false) || !gate.schedule(true)) return false;
+    if (!gate.consume(true) || gate.schedule(true) || gate.consume(true)) return false;
+    gate.request();
+    if (!gate.schedule(true)) return false;
+    gate.close();
+    gate.request();
+    return !gate.consume(true) && !gate.schedule(true);
+}());
 class Connection : public QWidget {
     QLabel *state = new QLabel("Checking configuration…");
     QLabel *message = new QLabel;
@@ -22,6 +56,7 @@ class Connection : public QWidget {
 #endif
     QProcess child;
     QTimer deadline;
+    ConnectionRefreshGate providerRefresh;
     QByteArray pending;
     std::unique_ptr<QLockFile> lock;
     QString revision, oldId, activeProvider, savedNamedId, savedNamedOrigin;
@@ -41,6 +76,13 @@ class Connection : public QWidget {
         });
         return button;
     }
+    bool childIdle() const { return child.state() == QProcess::NotRunning && pending.isEmpty(); }
+    void drainProviderRefresh() {
+        if (!providerRefresh.schedule(childIdle())) return;
+        QTimer::singleShot(0, this, [this] {
+            if (providerRefresh.consume(childIdle())) refresh();
+        });
+    }
     void controls() {
         const bool busy = child.state() != QProcess::NotRunning || !pending.isEmpty();
         reload->setEnabled(!busy);
@@ -55,6 +97,7 @@ class Connection : public QWidget {
             && !directory->text().trimmed().isEmpty()
             && (!key->text().isEmpty() || (keeping && tunnel->text().trimmed() == oldId))
             && (!legacy || replaceLegacy->isChecked()));
+        drainProviderRefresh();
     }
     void clearPending() {
         pending.fill('\0');
@@ -270,7 +313,8 @@ public:
         cf->addWidget(savedNamed);
         connect(savedNamed,&QPushButton::clicked,this,&Connection::activateSavedNamed);
         managedCloudflare = new CloudflareManager([this] {
-            if (child.state() == QProcess::NotRunning && pending.isEmpty()) refresh();
+            providerRefresh.request();
+            drainProviderRefresh();
         });
         cf->addWidget(managedCloudflare);
         cf->addWidget(ownerApproval);
@@ -310,6 +354,9 @@ public:
             controls();
         });
         connect(&child, &QProcess::finished, this, &Connection::result);
+        connect(&child, &QProcess::stateChanged, this, [this](QProcess::ProcessState state) {
+            if (state == QProcess::NotRunning) drainProviderRefresh();
+        });
         connect(&child, &QProcess::errorOccurred, this, [this](QProcess::ProcessError e) {
             if (e == QProcess::FailedToStart) failure();
         });
@@ -318,6 +365,7 @@ public:
         refresh();
     }
     ~Connection() override {
+        providerRefresh.close();
 #ifdef Q_OS_LINUX
         if (managedCloudflare) managedCloudflare->clearConfiguredChanged();
 #endif
