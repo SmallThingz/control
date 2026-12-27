@@ -148,18 +148,17 @@ internal class BrowserTabStore(context: Context, private val worker: Executor = 
         return capture
     }
 
-    fun load(id: String, deliver: (Bitmap?) -> Unit) {
+    fun load(id: String, lease: BrowserPreviewReadLease, deliver: (Bitmap?) -> Unit) {
         val file = File(directory, id)
-        worker.execute {
-            val bitmap = runCatching {
-                if (file.length() !in 1..262144L) return@runCatching null
+        queueBrowserPreviewRead(worker, lease, decode = {
+            runCatching {
+                if (!lease.active || file.length() !in 1..262144L) return@runCatching null
                 val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
                 BitmapFactory.decodeFile(file.path, bounds)
-                if (bounds.outWidth == 256 && bounds.outHeight in 1..256)
+                if (lease.active && bounds.outWidth == 256 && bounds.outHeight in 1..256)
                     BitmapFactory.decodeFile(file.path) else null
             }.getOrNull()
-            main.post { deliver(bitmap) }
-        }
+        }, post = main::post, discard = { it.recycle() }, deliver = deliver)
     }
 
     private companion object {

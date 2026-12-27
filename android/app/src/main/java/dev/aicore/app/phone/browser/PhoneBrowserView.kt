@@ -435,6 +435,7 @@ internal class PhoneBrowserView(
     private var previewRetentionAllowed = false
     private var previewPrivacyEpoch = 0L
     private var previewWorkEpoch = 0L
+    private val savedPreviewReads = BrowserPreviewReadOwner()
     private var previewCodecRunning = false
     private var addressKeyboardHidePending = false
     private var imeVisible = false
@@ -605,16 +606,22 @@ internal class PhoneBrowserView(
         val store = tabStore ?: return
         val overview = tabOverview ?: return
         if (!previewRetentionAllowed || !canUseTabPreviews() || !canPresentBrowserUi()) return
+        val lease = savedPreviewReads.begin() ?: return
         val epoch = previewWorkEpoch
         for (tab in tabs) {
             val id = tab.previewId ?: continue
             if (tab.oauthPrivacy.historySensitive || tabPreviews.get(tab) != null) continue
-            store.load(id) { bitmap ->
-                if (bitmap != null && epoch == previewWorkEpoch && tabOverview === overview &&
-                    tab in tabs && !tab.oauthPrivacy.historySensitive && tab.previewId == id && previewRetentionAllowed && canUseTabPreviews() &&
-                    canPresentBrowserUi() && tabPreviews.get(tab) == null) {
-                    tabPreviews.put(tab, bitmap)
-                    updateTabOverview(tab)
+            store.load(id, lease) { bitmap ->
+                if (bitmap != null) {
+                    if (savedPreviewReads.owns(lease) && epoch == previewWorkEpoch && tabOverview === overview &&
+                        tab in tabs && !tab.oauthPrivacy.historySensitive && tab.previewId == id && previewRetentionAllowed && canUseTabPreviews() &&
+                        canPresentBrowserUi() && tabPreviews.get(tab) == null) {
+                        tabPreviews.put(tab, bitmap)
+                        updateTabOverview(tab)
+                    } else {
+                        // Only this newly decoded, unpublished bitmap is ours to recycle.
+                        bitmap.recycle()
+                    }
                 }
             }
         }
@@ -1527,6 +1534,7 @@ internal class PhoneBrowserView(
             syncPageLifecycle()
             resolveSitePermissionWhenVisible()
             resolveFileSelectionWhenVisible()
+            loadSavedPreviews()
             restoreRetainedPreview()
             drainDownloadPickerFeedback()
         } else {
@@ -1588,6 +1596,7 @@ internal class PhoneBrowserView(
      */
     @MainThread
     fun trimBackgroundResources() {
+        savedPreviewReads.retire()
         previewWorkEpoch++
         retainCurrentPreview()
         tabPreviews.evictAll()
@@ -1611,6 +1620,7 @@ internal class PhoneBrowserView(
 
     private fun invalidateRetainedPreview(tab: Tab? = null) {
         if (tab != null && capturedPreviewIdentity?.tab?.get() !== tab && encodedPreview?.identity?.tab?.get() !== tab) return
+        savedPreviewReads.retire()
         previewWorkEpoch++
         pendingPreviewEncode?.cancelled?.set(true)
         encodedPreview?.bytes?.fill(0)
@@ -1792,6 +1802,7 @@ internal class PhoneBrowserView(
     }
 
     private fun suspendBrowser() {
+        savedPreviewReads.retire()
         incomingGoogleAuthorization?.let(::retireIncomingGoogleAuthorization)
         downloadsBinding?.setObserved(false)
         dismissSuggestions()
@@ -1938,7 +1949,6 @@ internal class PhoneBrowserView(
         syncPageLifecycle()
         attachBrowserPanel(overview)
         bindTabOverview()
-        loadSavedPreviews()
         overview.restoreScrollPosition(tabOverviewScrollY)
         overview.focusBackAction()
         transitionToBrowserRoute(overview)
@@ -1961,6 +1971,7 @@ internal class PhoneBrowserView(
         val overview = tabOverview ?: return
         val allowPreviews = canUseTabPreviews()
         overview.bind(tabs.map { entry(it, allowPreviews) })
+        loadSavedPreviews()
     }
 
     private fun updateTabOverview(tab: Tab) {
