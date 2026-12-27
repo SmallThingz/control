@@ -160,11 +160,14 @@ public:
         auto box=new QVBoxLayout(this);
         box->setContentsMargins(0,0,0,0);
         auto title=new QLabel("Owner approval");
-        title->setStyleSheet("font-weight:600;");
+        auto titleFont=title->font();
+        titleFont.setWeight(QFont::DemiBold);
+        title->setFont(titleFont);
         box->addWidget(title);
         message->setTextFormat(Qt::PlainText);
         message->setWordWrap(true);
         box->addWidget(message);
+        smallthingz::useSlimBars(*rows, QStringLiteral("controlOwnerRequestsScroll"));
         rows->setMinimumHeight(90);
         box->addWidget(rows);
         auto actions=new QHBoxLayout;
@@ -173,6 +176,7 @@ public:
         box->addLayout(actions);
         auto connectedTitle=new QLabel("Connected clients");
         box->addWidget(connectedTitle);
+        smallthingz::useSlimBars(*clients, QStringLiteral("controlOwnerClientsScroll"));
         clients->setMinimumHeight(65);
         box->addWidget(clients);
         box->addWidget(disconnectClient);

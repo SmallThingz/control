@@ -285,6 +285,7 @@ public:
         for (auto button : {signIn,browser,cancel}) actions->addWidget(button);
         actions->addStretch();
         box->addLayout(actions);
+        smallthingz::useSlimBars(*tunnels, QStringLiteral("controlTunnelsScroll"));
         tunnels->setSelectionMode(QAbstractItemView::SingleSelection);
         tunnels->setMinimumHeight(100);
         box->addWidget(tunnels);

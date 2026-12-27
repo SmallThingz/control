@@ -1,5 +1,7 @@
 #include <QtWidgets>
 #include <QSvgRenderer>
+#include <smallthingz/desktop_ui.hpp>
+#include <smallthingz/widgets.hpp>
 #include <memory>
 
 static const QString root = QDir::homePath() + "/.config/control/";
@@ -30,6 +32,9 @@ public:
         setSelectionMode(SingleSelection);
         setTextElideMode(Qt::ElideMiddle);
         setHorizontalScrollMode(ScrollPerPixel);
+        setVerticalScrollMode(ScrollPerPixel);
+        setFrameShape(QFrame::NoFrame);
+        smallthingz::useSlimBars(*this, QStringLiteral("controlTableScroll"));
         header()->setHighlightSections(false);
         header()->setMinimumSectionSize(fontMetrics().horizontalAdvance("Status") + 24);
     }
@@ -183,16 +188,11 @@ public:
         setWindowTitle("Control");
         setMinimumSize(610, 390);
         resize(910, 530);
-        setStyleSheet(dashboardStyle);
         auto layout = new QHBoxLayout(this);
         layout->setContentsMargins(0,0,0,0);
         layout->setSpacing(0);
-        auto side = new QWidget;
-        side->setAutoFillBackground(true);
-        side->setBackgroundRole(QPalette::AlternateBase);
-        auto rail = new QVBoxLayout(side);
-        rail->setContentsMargins(0,16,0,14);
-        rail->setSpacing(8);
+        auto side = new smallthingz::Panel(smallthingz::Surface::Side);
+        auto rail = side->box();
         auto heading = [](const QString &name) {
             auto label = new QLabel(name);
             auto font = label->font();
@@ -208,6 +208,12 @@ public:
         brand->addWidget(heading("Control"), 1);
         rail->addLayout(brand);
         auto menu = new QListWidget;
+        menu->setObjectName(QStringLiteral("controlNavigation"));
+        menu->setFrameShape(QFrame::NoFrame);
+        menu->setAutoFillBackground(false);
+        menu->viewport()->setAutoFillBackground(false);
+        menu->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
+        smallthingz::useSlimBars(*menu, QStringLiteral("controlNavigationScroll"));
         menu->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
         menu->setUniformItemSizes(true);
         menu->setIconSize({20,20});
@@ -303,9 +309,10 @@ extern "C" Q_DECL_EXPORT int control_dashboard_v1() noexcept try {
     char executable[] = "control";
     char *argv[] = {executable, nullptr};
     QApplication app(argc,argv);
-    followDesktop();
     app.setApplicationName("Control");
     app.setDesktopFileName("smallthingz.control");
+    smallthingz::DesktopUi ui(app);
+    app.setStyleSheet(dashboardStyle);
     Control window;
     window.show();
     return app.exec();

@@ -1,7 +1,7 @@
 # Run makepkg from desktop/ with BUILDDIR and PKGDEST outside the checkout.
 pkgname=smallthingz.control
 pkgver=0.1.0
-pkgrel=11
+pkgrel=12
 pkgdesc='Control MCP service, command line and Qt dashboard'
 arch=(x86_64)
 license=(MIT)
@@ -9,11 +9,32 @@ depends=(glibc gcc-libs sqlite qt6-base qt6-svg)
 makedepends=(cargo go capnproto librsvg)
 optdepends=('podman: container worker' 'cloudflared: managed Cloudflare account sign-in (qualified version 2026.10.7)')
 options=(!debug !lto)
+# Both desktop and Android consume the same SmallThingz UI project; the
+# native Qt archive is mandatory and pinned independently of the Android set.
+_ui_revision=0be9246371e841ccd31e7c30f21aa2ca97405adf
+source=("smallthingz-ui-${_ui_revision}.tar.gz::https://codeload.github.com/SmallThingz/ui/tar.gz/${_ui_revision}")
+sha256sums=('cfef84c15a850d4251cd475268eeb9815576e07ae41a127ed4a772e900ce4dbd')
 
 build() {
     cargo build --locked --release --manifest-path "$startdir/Cargo.toml"
-    qmake6 "$startdir/ui/control.pro"
+    qmake6 "$startdir/ui/control.pro" "SMALLTHINGZ_UI=$srcdir/ui-${_ui_revision}"
     make
+}
+
+check() {
+    local fixture="$srcdir/control-theme-check"
+    install -d -m700 "$fixture" "$fixture/home" "$fixture/config" "$fixture/runtime" "$fixture/data" "$fixture/cache"
+    cd "$fixture"
+    qmake6 "$startdir/ui/tests/theme-smoke.pro" "SMALLTHINGZ_UI=$srcdir/ui-${_ui_revision}"
+    make
+    local scale
+    for scale in 1 2; do
+        env -u QT_QPA_PLATFORMTHEME -u MYWM_QT_THEME_DEFAULT \
+            HOME="$fixture/home" XDG_CONFIG_HOME="$fixture/config" XDG_CONFIG_DIRS="$fixture/config" \
+            XDG_RUNTIME_DIR="$fixture/runtime" XDG_DATA_HOME="$fixture/data" XDG_CACHE_HOME="$fixture/cache" \
+            XDG_CURRENT_DESKTOP=ControlFixture QT_QPA_PLATFORM=offscreen QT_SCALE_FACTOR="$scale" \
+            QT_STYLE_OVERRIDE=Fusion ./control-theme-smoke
+    done
 }
 
 package() {
@@ -26,6 +47,10 @@ package() {
         rsvg-convert -w "$size" -h "$size" "$icon" -o "$icons/${size}x${size}/apps/$pkgname.png"
     done
     install -Dm644 "$startdir/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+    local ui="$srcdir/ui-${_ui_revision}"
+    install -Dm644 "$ui/LICENSE.txt" "$pkgdir/usr/share/licenses/$pkgname/SmallThingz-UI-MIT.txt"
+    install -Dm644 "$ui/qt/include/smallthingz/LICENSE-myted" "$pkgdir/usr/share/licenses/$pkgname/SmallThingz-UI-MyTed-MIT.txt"
+    install -Dm644 "$ui/qt/licenses/MyVid-MIT.txt" "$pkgdir/usr/share/licenses/$pkgname/SmallThingz-UI-MyVid-MIT.txt"
     install -Dm644 /dev/stdin "$pkgdir/usr/lib/systemd/user/control.service" <<'UNIT'
 [Unit]
 Description=Control

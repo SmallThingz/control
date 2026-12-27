@@ -9,6 +9,8 @@
 
 On Arch Linux, run `makepkg -si` in `desktop/` to install `smallthingz.control`. Launch the dashboard with `control ui`. Use `control quickstart` to configure an OpenAI connection, or supply a named Cloudflare configuration in `~/.config/control/control.config.json`. The service reads the existing tunnel credentials directly. Run `systemctl --user enable --now control` to start the service at login. The dashboard login switch controls the same user service.
 
+The Qt dashboard uses the shared SmallThingz desktop UI policy and widgets, including live system palette changes, sharp menus, side surfaces and slim scrollbars. Arch packaging verifies and extracts its pinned UI archive. For a direct Qt-only build, extract that exact archive and run `qmake6 /absolute/path/to/control/desktop/ui/control.pro "SMALLTHINGZ_UI=/absolute/path/to/ui-0be9246371e841ccd31e7c30f21aa2ca97405adf"` from a separate build directory; an absent library is an error, not a fallback to a duplicated local theme. The package check runs a focused offscreen theme/scrollbar/menu smoke at 1× and 2× without constructing a real dashboard or touching its service or account state.
+
 The dashboard keeps the latest 200 redacted command previews in a private `~/.config/control/commands.json`. Avoid putting credentials on command lines. Integrations accepts Streamable HTTP endpoints over HTTPS or loopback HTTP. The running host exposes MCPs through `mcp_get` and `mcp` on both PC selections. Uninstall removes dashboard entries. For servers defined in the service configuration, it disables the entry without rewriting that configuration. Already dispatched requests can finish.
 
 ### Userscript browser policies

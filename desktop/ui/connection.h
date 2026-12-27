@@ -265,8 +265,7 @@ public:
         outer->addLayout(statusRow);
         outer->addWidget(plain("Manage the service connection from the desktop. Sign in to the provider in your normal browser; Control does not capture the account password."));
         auto scroll = new QScrollArea;
-        scroll->setWidgetResizable(true);
-        scroll->setFrameShape(QFrame::NoFrame);
+        smallthingz::useSlimBars(*scroll, QStringLiteral("controlConnectionScroll"));
         auto content = new QWidget;
         auto body = new QVBoxLayout(content);
         body->setContentsMargins(0, 0, 0, 0);
@@ -329,7 +328,7 @@ public:
         cf->addLayout(cfActions);
         body->addWidget(cloudflare);
         body->addStretch();
-        scroll->setWidget(content);
+        smallthingz::scrollContent(*scroll, content);
         outer->addWidget(scroll, 1);
         message->setTextFormat(Qt::PlainText);
         message->setWordWrap(true);
