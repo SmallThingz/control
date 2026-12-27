@@ -140,6 +140,30 @@ class BrowserIncomingLinkTest {
         assertNull(BrowserIncomingLink.browserGoogleNavigation(ordinaryMalformed, null, true, 10L))
     }
 
+    @Test fun malformedMicrosoftEntryIsTransientWithoutGoogleOrReceiverAuthority() {
+        val entry = "https://login.microsoftonline.com/common/oauth2/v2.0/authorize"
+        val validSyntax = listOf("$entry?state=synthetic_marker#fragment",
+            "$entry?state=synthetic_marker&padding=${"x".repeat(17 * 1024)}")
+        for (address in validSyntax) {
+            assertTrue(BrowserIncomingLink.redactIntent(address))
+            assertFalse(BrowserIncomingLink.mayRetainOrdinaryIntent(address,address))
+            assertNull(BrowserIncomingLink.restore(address,10L))
+            val pending = BrowserIncomingLink.receive(address,address,10L)!!
+            assertEquals(BrowserIncomingLink.Kind.SENSITIVE,pending.kind)
+            assertNull(pending.persistable()); assertNull(pending.takeGoogle(11L))
+            // Existing explicit navigation remains transient; no new provider or receiver authority.
+            assertEquals(address,pending.takeNavigation(11L)); assertNull(pending.takeNavigation(12L))
+        }
+        val malformed = "$entry?state=synthetic_marker&bad=%zz"
+        assertTrue(BrowserIncomingLink.redactIntent(malformed))
+        assertFalse(BrowserIncomingLink.mayRetainOrdinaryIntent(malformed,null))
+        assertNull(BrowserIncomingLink.receive(malformed,null,10L))
+        assertNull(BrowserIncomingLink.restore(malformed,10L))
+        val lookalike = "$entry/ordinary?state=synthetic_marker"
+        assertFalse(BrowserIncomingLink.redactIntent(lookalike))
+        assertEquals(BrowserIncomingLink.Kind.ORDINARY,BrowserIncomingLink.receive(lookalike,lookalike,10L)!!.kind)
+    }
+
     @Test fun intentRetentionRequiresAdmittedOrdinaryLink() {
         assertTrue(BrowserIncomingLink.mayRetainOrdinaryIntent(ordinary, ordinary))
         assertFalse(BrowserIncomingLink.mayRetainOrdinaryIntent(google, google))

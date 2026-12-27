@@ -71,14 +71,30 @@ internal fun knownOAuthAuthorizationEntry(address: String): Boolean {
     return oauthEndpoints[origin] == uri.rawPath && uri.rawFragment == null
 }
 
-/** Exact endpoint identity for retiring a superseded explicit attempt only.
+/** Exact endpoint identity for retirement/redaction, not admission.
  * An oversized or malformed query/fragment cannot preserve old authority;
  * actual admission below must still validate the whole original request. */
-internal fun explicitOAuthAuthorizationEndpoint(address: String): Boolean {
+private fun explicitOAuthAuthorizationOrigin(address: String): String? {
     val endpoint = address.substringBefore('?').substringBefore('#')
-    val uri = safeUri(endpoint) ?: return false
-    val origin = BrowserAddress.httpsOrigin(endpoint) ?: return false
-    return oauthEndpoints[origin] == uri.rawPath
+    val uri = safeUri(endpoint) ?: return null
+    val origin = BrowserAddress.httpsOrigin(endpoint) ?: return null
+    return origin.takeIf { oauthEndpoints[it] == uri.rawPath }
+}
+
+internal fun explicitOAuthAuthorizationEndpoint(address: String): Boolean =
+    explicitOAuthAuthorizationOrigin(address) != null
+
+/** A raw editor draft or incoming cleartext predecessor can normalize to
+ * the exact known HTTPS endpoint. Protect only its identity; never parse,
+ * decode, retain or authorize the potentially malformed query/fragment. */
+private fun sensitiveOAuthAuthorizationOrigin(address: String): String? {
+    val endpoint = address.trim().substringBefore('?').substringBefore('#')
+    val normalized = when {
+        endpoint.startsWith("http://", ignoreCase = true) -> "https://" + endpoint.substring(7)
+        "://" !in endpoint -> "https://$endpoint"
+        else -> endpoint
+    }
+    return explicitOAuthAuthorizationOrigin(normalized)
 }
 
 /** Entry classification intentionally precedes stricter request validation: an
@@ -204,7 +220,7 @@ internal fun validGoogleOAuthAuthorizationEntry(address: String): Boolean {
 internal fun localOAuthCallbackAddress(address: String): Boolean = safeUri(address)?.let(::localPort) != null
 
 internal fun sensitiveOAuthAddress(address: String?): Boolean =
-    address != null && (incomingGoogleAuthorizationEndpoint(address) || knownOAuthAuthorizationEntry(address) ||
+    address != null && (incomingGoogleAuthorizationEndpoint(address) || sensitiveOAuthAuthorizationOrigin(address) != null ||
         localOAuthCallbackAddress(address) || incomingLocalOAuthCallbackInput(address))
 
 internal fun retainedBrowserAddress(address: String?): String? =
@@ -222,9 +238,10 @@ internal class BrowserOAuthPrivacy {
 
     fun observe(address: String) {
         val origin = BrowserAddress.httpsOrigin(address)
-        if (knownOAuthAuthorizationEntry(address)) {
+        val authorizationProvider = sensitiveOAuthAuthorizationOrigin(address)
+        if (authorizationProvider != null) {
             historySensitive = true
-            activeProvider = origin
+            activeProvider = authorizationProvider
         } else if (localOAuthCallbackAddress(address) || incomingLocalOAuthCallback(address)) {
             historySensitive = true
         } else if (origin != activeProvider) {

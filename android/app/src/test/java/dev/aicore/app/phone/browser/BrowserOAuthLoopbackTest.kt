@@ -124,6 +124,51 @@ class BrowserOAuthLoopbackTest {
         assertNotNull(grant.intercept(callback(), microsoft, true, true, "GET", 104))
     }
 
+    @Test fun malformedMicrosoftAuthorizationIsSensitiveWithoutReceiverAdmission() {
+        val microsoft = "https://login.microsoftonline.com"
+        val entry = "$microsoft/common/oauth2/v2.0/authorize"
+        val valid = authorize(entry = entry)
+        val malformed = listOf("$valid#synthetic_fragment", "$valid&padding=${"x".repeat(17 * 1024)}",
+            "$valid&bad=%zz")
+        for (address in malformed) {
+            assertTrue(explicitOAuthAuthorizationEndpoint(address))
+            assertFalse(knownOAuthAuthorizationEntry(address))
+            assertFalse(BrowserOAuthLoopback().arm(address, 10))
+            assertTrue(sensitiveOAuthAddress(address))
+            assertTrue(sensitiveOAuthAddress(address.substringAfter("://"))) // raw unsaved editor draft
+            assertTrue(sensitiveOAuthAddress(address.replace("https://", "http://"))) // normalized predecessor
+            assertNull(retainedBrowserAddress(address))
+            assertNull(BrowserAddress.historyUrl(address))
+            assertTrue(sensitiveOAuthHistory(sequenceOf("https://example.invalid/" to address)))
+            val privacy = BrowserOAuthPrivacy()
+            privacy.observe(address)
+            assertTrue(privacy.historySensitive)
+            assertTrue(privacy.currentSensitive("$microsoft/common/login"))
+            assertNull(privacy.stableAddress(address))
+            assertNull(privacy.stableAddress("$microsoft/common/login"))
+            val ordinary = "https://example.invalid/next"
+            privacy.observe(ordinary)
+            assertFalse(privacy.currentSensitive(ordinary))
+            assertEquals(ordinary, privacy.stableAddress(ordinary))
+        }
+        for (ordinary in listOf("$microsoft/common/login?view=synthetic",
+                "$entry/other?state=synthetic",
+                "https://login.microsoftonline.com.evil.example/common/oauth2/v2.0/authorize?state=synthetic",
+                "https://login.microsoftonline.com:444/common/oauth2/v2.0/authorize?state=synthetic",
+                "$microsoft/common/oauth2/v2.0/%61uthorize?state=synthetic")) {
+            assertFalse(explicitOAuthAuthorizationEndpoint(ordinary))
+            assertFalse(sensitiveOAuthAddress(ordinary))
+            assertFalse(sensitiveOAuthAddress(ordinary.substringAfter("://")))
+            assertEquals(ordinary, retainedBrowserAddress(ordinary))
+            val privacy = BrowserOAuthPrivacy().also { it.observe(ordinary) }
+            assertFalse(privacy.historySensitive)
+            assertEquals(ordinary, privacy.stableAddress(ordinary))
+        }
+        // Privacy recognition does not alter the valid receiver route.
+        val grant = BrowserOAuthLoopback().also { assertTrue(it.arm(valid, 20)) }
+        assertNotNull(grant.intercept(callback(), microsoft, true, true, "GET", 21))
+    }
+
     @Test fun secureOrNormalizedCallbackShapesCannotNavigateSearchPersistOrEnterReceiverPath() {
         val secure = "https://localhost:$port/"
         val callbacks = listOf(

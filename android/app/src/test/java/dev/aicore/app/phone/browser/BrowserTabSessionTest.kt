@@ -47,6 +47,22 @@ class BrowserTabSessionTest {
         }
     }
 
+    @Test fun malformedMicrosoftAuthorizationNeverSerializesOrRestoresTabPayload() {
+        val entry = "https://login.microsoftonline.com/common/oauth2/v2.0/authorize"
+        val ordinary = BrowserTabSession.Entry("https://login.microsoftonline.com/common/login?view=normal", "Normal", "a".repeat(32))
+        val blank = BrowserTabSession.Entry(null, null, null)
+        val preview = "c".repeat(32)
+        for (address in listOf("$entry?state=synthetic_marker#fragment",
+                "$entry?state=synthetic_marker&padding=${"x".repeat(17 * 1024)}",
+                "$entry?state=synthetic_marker&bad=%zz")) {
+            val encoded = BrowserTabSession(listOf(BrowserTabSession.Entry(address,"Authorization",preview),ordinary),1).encode()
+            assertFalse(encoded.contains("synthetic_marker")); assertFalse(encoded.contains("Authorization")); assertFalse(encoded.contains(preview))
+            assertEquals(listOf(blank,ordinary),requireNotNull(BrowserTabSession.decode(encoded)).tabs)
+            val legacy = """{"selected":0,"tabs":[{"url":"$address","title":"Authorization","preview":"$preview"}]}"""
+            assertEquals(listOf(blank),requireNotNull(BrowserTabSession.decode(legacy)).tabs)
+        }
+    }
+
     @Test fun restoredPopupStillCountsAgainstItsOpener() {
         val session = BrowserTabSession(listOf(
             BrowserTabSession.Entry("https://example.org/child", null, null, true, 1),
