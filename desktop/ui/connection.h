@@ -19,8 +19,8 @@ class Connection : public QWidget {
     QTimer deadline;
     QByteArray pending;
     std::unique_ptr<QLockFile> lock;
-    QString revision, oldId;
-    bool keeping = false, legacy = false, saving = false, timedOut = false, valid = false;
+    QString revision, oldId, activeProvider;
+    bool keeping = false, legacy = false, saving = false, timedOut = false, valid = false, codexEditable = false;
 
     static QLabel *plain(const QString &text = {}) {
         auto label = new QLabel(text);
@@ -39,8 +39,8 @@ class Connection : public QWidget {
     void controls() {
         const bool busy = child.state() != QProcess::NotRunning || !pending.isEmpty();
         reload->setEnabled(!busy);
-        codex->setEnabled(valid && !busy);
-        save->setEnabled(valid && !busy && !tunnel->text().trimmed().isEmpty()
+        codex->setEnabled(valid && !busy && codexEditable);
+        save->setEnabled(valid && !busy && codexEditable && !tunnel->text().trimmed().isEmpty()
             && !directory->text().trimmed().isEmpty()
             && (!key->text().isEmpty() || (keeping && tunnel->text().trimmed() == oldId))
             && (!legacy || replaceLegacy->isChecked()));
@@ -90,13 +90,18 @@ class Connection : public QWidget {
         const auto provider = row["provider"].toString();
         if (revision.isEmpty() || (provider != "codex" && provider != "cloudflare")
             || !row["configured"].isBool() || !row["keep_key"].isBool()
+            || !row["codex_tunnel_id"].isString() || !row["codex_keep_key"].isBool()
+            || !row["codex_editable"].isBool()
             || !row["legacy_api_key"].isBool() || !row["multi_project"].isBool()
             || !row["tunnel_id"].isString() || !row["work_dir"].isString()) { failure(); return; }
         valid = true;
-        keeping = row["keep_key"].toBool();
-        oldId = row["tunnel_id"].toString();
+        activeProvider = provider;
+        keeping = row["codex_keep_key"].toBool();
+        codexEditable = row["codex_editable"].toBool();
+        oldId = row["codex_tunnel_id"].toString();
         const bool isCodex = provider == "codex";
-        codex->setVisible(isCodex);
+        codex->setVisible(true);
+        save->setText(isCodex ? "Save connection" : "Switch to ChatGPT");
         cloudflare->setVisible(true);
         state->setText((isCodex ? QString("ChatGPT secure tunnel") : QString("Cloudflare named tunnel"))
             + (row["configured"].toBool() ? " — local configuration present" : " — setup required"));
@@ -113,10 +118,13 @@ class Connection : public QWidget {
 #endif
         key->setPlaceholderText(keeping ? "Leave empty to keep the current reference" : "Runtime API key");
         if (!isCodex) {
-            cloudflare->setToolTip(oldId.isEmpty() ? "Named tunnel identifier unavailable" : oldId);
-        }
+            const auto activeId = row["tunnel_id"].toString();
+            cloudflare->setToolTip(activeId.isEmpty() ? "Named tunnel identifier unavailable" : activeId);
+        } else cloudflare->setToolTip({});
         message->setText(saving
             ? "Saved locally. Start or restart the service explicitly to connect. Credentials are not verified by this page."
+            : !codexEditable ? "The inactive ChatGPT configuration is invalid. Correct it before switching."
+            : !isCodex ? "Cloudflare is selected. You can explicitly switch back to ChatGPT without deleting the named connection."
             : "Local configuration only. The service status is shown separately.");
         controls();
     }
@@ -131,10 +139,15 @@ class Connection : public QWidget {
         if (!valid || !save->isEnabled()) return;
         const auto id = tunnel->text().trimmed();
         const auto path = directory->text();
-        if (QMessageBox::question(this, "Save Control connection",
-            "Use the selected directory as Control's access root and save these connection settings? "
-            "No service will be started or restarted.", QMessageBox::Yes | QMessageBox::Cancel,
-            QMessageBox::Cancel) != QMessageBox::Yes) return;
+        const bool switching = activeProvider == "cloudflare";
+        const QString confirmation = switching
+            ? "Switch the local connection from Cloudflare to ChatGPT and use the selected access root? "
+              "The named Cloudflare configuration and credentials will be retained. "
+              "No service will be started or restarted."
+            : "Use the selected directory as Control's access root and save these connection settings? "
+              "No service will be started or restarted.";
+        if (QMessageBox::question(this, "Save Control connection", confirmation,
+            QMessageBox::Yes | QMessageBox::Cancel, QMessageBox::Cancel) != QMessageBox::Yes) return;
         for (const auto &path : {QDir::homePath(), QDir::homePath() + "/.config", QDir(root).absolutePath()}) {
             const QFileInfo info(path);
             if (info.isSymLink() || (info.exists() && !info.isDir())) {
@@ -149,7 +162,8 @@ class Connection : public QWidget {
             {"action", "save_codex"}, {"revision", revision}, {"tunnel_id", id},
             {"work_dir", path}, {"multi_project", multi->isChecked()},
             {"key", key->text().isEmpty() ? QJsonValue(QJsonValue::Null) : QJsonValue(key->text())},
-            {"replace_legacy_api_key", legacy && replaceLegacy->isChecked()}
+            {"replace_legacy_api_key", legacy && replaceLegacy->isChecked()},
+            {"switch_from", switching ? QJsonValue(QString("cloudflare")) : QJsonValue(QJsonValue::Null)}
         };
         key->clear();
         request(data, true);

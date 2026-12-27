@@ -34,6 +34,8 @@ enum Request {
         multi_project: bool,
         key: Option<String>,
         replace_legacy_api_key: bool,
+        // Exact active provider the user explicitly agreed to replace.
+        switch_from: Option<String>,
     },
 }
 
@@ -46,6 +48,9 @@ struct Status {
     work_dir: String,
     multi_project: bool,
     keep_key: bool,
+    codex_tunnel_id: String,
+    codex_keep_key: bool,
+    codex_editable: bool,
     legacy_api_key: bool,
     origin: String,
     port: u16,
@@ -203,6 +208,17 @@ fn key_reference(tunnel: &Map<String, Value>) -> Option<&str> {
     }
 }
 
+fn available_reference(reference: &str) -> bool {
+    if let Some(path) = reference.strip_prefix("file:") {
+        return fs::metadata(path).is_ok_and(|m| {
+            m.is_file() && m.len() > 0 && m.len() <= 64 * 1024 && m.mode() & 0o077 == 0
+        });
+    }
+    // The service's environment may differ from the GUI's. An env reference
+    // is only structural and still needs runtime validation, never read here.
+    reference.starts_with("env:")
+}
+
 fn status(home: &Path, snapshot: &Snapshot) -> anyhow::Result<Status> {
     let config = &snapshot.config;
     let provider = provider(config)?;
@@ -233,10 +249,23 @@ fn status(home: &Path, snapshot: &Snapshot) -> anyhow::Result<Status> {
         })
         .unwrap_or("");
     let legacy_api_key = config.get("apiKey").is_some_and(|v| !v.is_null());
-    let keep_key = provider == "codex"
-        && validate_tunnel_id(id).is_ok()
-        && tunnel.and_then(key_reference).is_some();
-    // No secret file is read to produce this structural status. Runtime health is separate.
+    // Expose the inactive Codex *identifier* separately from the active
+    // named Cloudflare tunnel. A malformed inactive profile must not hide
+    // the currently active provider or its owner approval controls.
+    let codex_value = config.get("openaiTunnel");
+    let codex = codex_value.and_then(Value::as_object);
+    let codex_editable = codex_value.is_none_or(|v| v.is_null() || v.is_object());
+    let codex_id = codex
+        .and_then(|t| t.get("tunnelId"))
+        .and_then(Value::as_str)
+        .filter(|id| validate_tunnel_id(id).is_ok())
+        .unwrap_or("");
+    let codex_keep_key = !codex_id.is_empty()
+        && codex
+            .and_then(key_reference)
+            .is_some_and(available_reference);
+    let keep_key = provider == "codex" && codex_keep_key;
+    // No secret contents are read to produce this structural status. Runtime health is separate.
     let configured = if provider == "codex" {
         keep_key && !legacy_api_key
     } else {
@@ -289,6 +318,9 @@ fn status(home: &Path, snapshot: &Snapshot) -> anyhow::Result<Status> {
             .and_then(Value::as_bool)
             .unwrap_or(false),
         keep_key,
+        codex_tunnel_id: codex_id.to_owned(),
+        codex_keep_key,
+        codex_editable,
         legacy_api_key,
         origin,
         port,
@@ -305,8 +337,9 @@ fn new_key(home: &Path, key: &str) -> anyhow::Result<NamedTempFile> {
     let mut file = tempfile::Builder::new()
         .prefix("dashboard-runtime-")
         .tempfile_in(&parent)?;
+    // The runtime accepts a key file up to 64 KiB, including its bytes.
+    // Do not add a newline that makes a maximum-length valid key unusable.
     file.write_all(key.as_bytes())?;
-    file.write_all(b"\n")?;
     file.as_file().sync_all()?;
     Ok(file)
 }
@@ -320,6 +353,7 @@ fn save_codex(
     multi: bool,
     key: Option<String>,
     replace_legacy: bool,
+    switch_from: Option<&str>,
 ) -> anyhow::Result<()> {
     let key = key.map(Zeroizing::new);
     ensure!(
@@ -327,8 +361,11 @@ fn save_codex(
         "configuration changed; reload"
     );
     ensure!(
-        provider(&original.config)? == "codex",
-        "named Cloudflare requires separate management"
+        matches!(
+            (provider(&original.config)?, switch_from),
+            ("codex", None) | ("cloudflare", Some("cloudflare"))
+        ),
+        "explicit current provider switch confirmation required"
     );
     ensure!(
         validate_tunnel_id(tunnel_id).is_ok(),
@@ -355,7 +392,10 @@ fn save_codex(
             "invalid runtime key"
         );
     } else {
-        ensure!(existing_ref.is_some(), "no existing runtime key reference");
+        ensure!(
+            existing_ref.is_some_and(available_reference),
+            "no available existing runtime key reference"
+        );
     }
     let had_legacy = original.config.get("apiKey").is_some_and(|v| !v.is_null());
     ensure!(
@@ -460,6 +500,7 @@ fn handle(home: &Path, request: Request) -> anyhow::Result<Status> {
             multi_project,
             key,
             replace_legacy_api_key,
+            switch_from,
         } => {
             // Reject a stale selection before even creating the shared lock.
             ensure!(
@@ -480,6 +521,7 @@ fn handle(home: &Path, request: Request) -> anyhow::Result<Status> {
                 multi_project,
                 key,
                 replace_legacy_api_key,
+                switch_from.as_deref(),
             )?;
             status(home, &snapshot(home)?)
         }
@@ -750,6 +792,7 @@ mod tests {
                 multi_project: true,
                 key: key.map(str::to_owned),
                 replace_legacy_api_key: replace,
+                switch_from: None,
             },
         )
     }
@@ -921,5 +964,116 @@ mod tests {
             first_token
         );
         assert_eq!(fs::read_to_string(first_token).unwrap().trim(), token);
+    }
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn switch_back_requires_exact_confirmation_and_preserves_inactive_named_profile() {
+        use base64::{Engine, engine::general_purpose::STANDARD};
+        let temp = tempfile::tempdir().unwrap();
+        let home = temp.path();
+        let codex = apply(home, "missing".into(), TUNNEL, Some(KEY), false).unwrap();
+        let codex_config = snapshot(home).unwrap().config["openaiTunnel"].clone();
+        let reference = codex_config["apiKeyRef"].as_str().unwrap();
+        let file = Path::new(reference.strip_prefix("file:").unwrap());
+        let named = "12345678-1234-1234-1234-123456789abc";
+        let token = STANDARD.encode(
+            serde_json::to_vec(&json!({
+                "a":"a".repeat(32),"t":named,"s":STANDARD.encode([3u8;32])
+            }))
+            .unwrap(),
+        );
+        save_managed_at(
+            home,
+            ManagedConnection {
+                revision: &codex.revision,
+                port: 3000,
+                tunnel_id: named,
+                origin: "https://control.example.com",
+                token: &token,
+                work_dir: home.to_str().unwrap(),
+                multi_project: true,
+                replace_legacy: false,
+            },
+        )
+        .unwrap();
+        let active = snapshot(home).unwrap();
+        let named_config = active.config["cloudflare"].clone();
+        let view = status(home, &active).unwrap();
+        assert_eq!(view.provider, "cloudflare");
+        assert_eq!(view.tunnel_id, named);
+        assert_eq!(view.codex_tunnel_id, TUNNEL);
+        assert!(view.codex_keep_key && view.codex_editable && !view.keep_key);
+        assert!(!serde_json::to_string(&view).unwrap().contains(reference));
+        let request = |revision: String, id: &str, from: Option<&str>| Request::SaveCodex {
+            revision,
+            tunnel_id: id.into(),
+            work_dir: home.to_str().unwrap().into(),
+            multi_project: true,
+            key: None,
+            replace_legacy_api_key: false,
+            switch_from: from.map(str::to_owned),
+        };
+        assert!(handle(home, request(active.revision.clone(), TUNNEL, None)).is_err());
+        assert!(
+            handle(
+                home,
+                request(active.revision.clone(), TUNNEL, Some("codex"))
+            )
+            .is_err()
+        );
+        assert!(handle(home, request(codex.revision, TUNNEL, Some("cloudflare"))).is_err());
+        assert!(
+            handle(
+                home,
+                request(active.revision.clone(), OTHER, Some("cloudflare"))
+            )
+            .is_err()
+        );
+        assert_eq!(snapshot(home).unwrap().revision, active.revision);
+        let switched = handle(home, request(active.revision, TUNNEL, Some("cloudflare"))).unwrap();
+        assert_eq!(switched.provider, "codex");
+        let current = snapshot(home).unwrap();
+        assert_eq!(current.config["openaiTunnel"], codex_config);
+        assert_eq!(current.config["cloudflare"], named_config);
+        assert!(handle(home, request(current.revision, TUNNEL, Some("cloudflare"))).is_err());
+        assert_eq!(fs::read_dir(file.parent().unwrap()).unwrap().count(), 1);
+    }
+
+    #[test]
+    fn inactive_malformed_profile_or_missing_reference_is_not_silently_replaced() {
+        let tmp = tempfile::tempdir().unwrap();
+        let home = tmp.path();
+        let parent = config_parent(home, true).unwrap().unwrap();
+        let path = parent.join("control.config.json");
+        let base = json!({"transport":"cloudflare","cloudflare":{
+            "tunnelId":"12345678-1234-1234-1234-123456789abc","configFile":"/not-real","oauth":{}
+        },"openaiTunnel":"invalid"});
+        fs::write(&path, base.to_string()).unwrap();
+        let active = snapshot(home).unwrap();
+        let view = status(home, &active).unwrap();
+        assert_eq!(view.provider, "cloudflare");
+        assert!(!view.codex_editable && view.codex_tunnel_id.is_empty());
+        let mut missing = base;
+        missing["openaiTunnel"] = json!({"tunnelId":TUNNEL,
+            "apiKeyRef":format!("file:{}",home.join("missing-runtime-key").display())});
+        fs::write(&path, missing.to_string()).unwrap();
+        let active = snapshot(home).unwrap();
+        assert!(!status(home, &active).unwrap().codex_keep_key);
+        assert!(
+            handle(
+                home,
+                Request::SaveCodex {
+                    revision: active.revision.clone(),
+                    tunnel_id: TUNNEL.into(),
+                    work_dir: home.to_str().unwrap().into(),
+                    multi_project: false,
+                    key: None,
+                    replace_legacy_api_key: false,
+                    switch_from: Some("cloudflare".into())
+                }
+            )
+            .is_err()
+        );
+        assert_eq!(snapshot(home).unwrap().revision, active.revision);
     }
 }
