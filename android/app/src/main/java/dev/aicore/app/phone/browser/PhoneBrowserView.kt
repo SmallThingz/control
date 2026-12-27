@@ -2153,7 +2153,7 @@ internal class PhoneBrowserView(
                 ReverbDownloadAction.REMOVE -> R.string.browser_download_remove_action
                 ReverbDownloadAction.REVIEW -> R.string.browser_download_review_action
             }) })
-        val panel = ReverbBrowserPanelDownloads(context, style.reverbTheme, labels)
+        val panel = ReverbBrowserPanelDownloads(context, style.reverbTheme, labels, compactRoutineStatus = true)
         downloadsPanel = panel
         browserToolbar.visibility = View.GONE
         pageContainer.visibility = View.GONE

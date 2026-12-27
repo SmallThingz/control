@@ -12,6 +12,8 @@ import java.util.concurrent.atomic.AtomicInteger
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotSame
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -126,6 +128,52 @@ class PhoneMcpProviderDiscoveryIdleOwnerTest {
             owner.close()
             assertThreadsExit(threads)
         }
+    }
+
+    @Test fun operationIdentitySurvivesDuplicateRefreshAndRetiresWithExactDelivery() {
+        val delivery = OwnerQueue()
+        val reads = AtomicInteger()
+        val published = mutableListOf<Int>()
+        val owner = PhoneMcpProviderDiscovery(delivery, read = { reads.incrementAndGet() },
+            onResult = { published += it.getOrThrow() })
+        try {
+            assertNull(owner.activeOperationId)
+            owner.refresh()
+            val first = requireNotNull(owner.activeOperationId)
+            val oldDelivery = delivery.next()
+            owner.refresh()
+            assertEquals(first, owner.activeOperationId)
+            owner.refresh(force = true)
+            val second = requireNotNull(owner.activeOperationId)
+            assertNotEquals(first, second)
+            oldDelivery.run()
+            assertEquals(second, owner.activeOperationId)
+            assertTrue(published.isEmpty())
+            delivery.next().run()
+            assertNull(owner.activeOperationId)
+            assertEquals(listOf(2), published)
+            owner.refresh()
+            assertTrue(owner.activeOperationId != null)
+            val invalidated = delivery.next()
+            owner.invalidate()
+            assertNull(owner.activeOperationId)
+            invalidated.run()
+            assertEquals(listOf(2), published)
+        } finally {
+            owner.close()
+            assertNull(owner.activeOperationId)
+        }
+    }
+
+    @Test fun presentationNeverInventsBusyAndRetainsEmptyAndFailureGuidance() {
+        fun status(phase: PhoneMcpDiscoveryPhase, id: Long?, shown: Boolean, empty: Boolean) =
+            phoneMcpDiscoveryPresentation(phase, id, shown, empty)
+        assertEquals(PhoneMcpDiscoveryPresentation.None, status(PhoneMcpDiscoveryPhase.INITIAL, null, true, true))
+        assertEquals(PhoneMcpDiscoveryPresentation.None, status(PhoneMcpDiscoveryPhase.INITIAL, 4, false, true))
+        assertEquals(PhoneMcpDiscoveryPresentation.Busy(4), status(PhoneMcpDiscoveryPhase.INITIAL, 4, true, true))
+        assertEquals(PhoneMcpDiscoveryPresentation.Unavailable, status(PhoneMcpDiscoveryPhase.UNAVAILABLE, 4, true, true))
+        assertEquals(PhoneMcpDiscoveryPresentation.Empty, status(PhoneMcpDiscoveryPhase.READY, null, true, true))
+        assertEquals(PhoneMcpDiscoveryPresentation.None, status(PhoneMcpDiscoveryPhase.READY, null, true, false))
     }
 
     private class OwnerQueue : Executor {

@@ -11,6 +11,14 @@ import dev.aicore.app.phone.mcp.AndroidMcpClient
 import dev.aicore.app.phone.mcp.AndroidMcpEnableRequest
 import dev.aicore.app.phone.mcp.AndroidMcpException
 import dev.aicore.app.phone.mcp.AndroidMcpProvider
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import smallthingz.ui.components.NativeCompactStatusSlot
+import smallthingz.ui.components.NativeOperationStatus
+import smallthingz.ui.interaction.view.readCachedAnimatorDurationScale
+import smallthingz.ui.platform.AndroidUiDispatcher
+import smallthingz.ui.runtime.MonotonicFrameClock
 import smallthingz.ui.reverb.ReverbInformationToggle
 import smallthingz.ui.reverb.ReverbInformationToggleList
 import smallthingz.ui.reverb.ReverbInformationDetailsSheet
@@ -28,7 +36,6 @@ internal class PhoneMcpProviderSettings(
     @Suppress("UNUSED_PARAMETER") onDraftEdited: () -> Unit,
     private val onFeedback: (Int) -> Unit,
 ) : AutoCloseable {
-    private enum class Discovery { INITIAL, READY, UNAVAILABLE }
     private enum class EnableStep { PREPARING, WAITING_FOR_CONSENT, CONSENT_RETURNED, COMPLETING }
 
     private class EnableAttempt(val providerId: String, val installationIdentity: String) {
@@ -41,9 +48,13 @@ internal class PhoneMcpProviderSettings(
     private val client = AndroidMcpClient.get(activity.applicationContext)
     private val main = Handler(Looper.getMainLooper())
     private val rows = linkedMapOf<String, ProviderRow>()
+    private val discoveryStatusScope = CoroutineScope(SupervisorJob() + AndroidUiDispatcher.Main)
+    private val discoveryStatus = NativeCompactStatusSlot(activity, style.reverbTheme.palette,
+        requireNotNull(discoveryStatusScope.coroutineContext[MonotonicFrameClock]), discoveryStatusScope,
+        { readCachedAnimatorDurationScale(activity) }, textPalette = style.settingsSelectionPalette)
     private val presentation = ReverbInformationToggleList<String>(activity, style.reverbTheme) { id, enabled ->
         val provider = rows[id]?.provider
-        if (!closed && provider != null && canEdit() && !busy && discovery == Discovery.READY &&
+        if (!closed && provider != null && canEdit() && !busy && discovery == PhoneMcpDiscoveryPhase.READY &&
             !consent.isDisabling(id, provider.installationIdentity)) {
             pendingFeedback = 0
             if (enabled && !consent.displayed(id, provider.enabled, provider.installationIdentity)) {
@@ -53,10 +64,13 @@ internal class PhoneMcpProviderSettings(
             }
         }
         onChanged()
-    }.also { it.bindDetails(4, activity.getString(R.string.rc_mcp_provider_details_action), ::showDetails) }
+    }.also {
+        it.bindDetails(4, activity.getString(R.string.rc_mcp_provider_details_action), ::showDetails)
+        it.attachStatusAccessory(discoveryStatus)
+    }
     val view get() = presentation.view
 
-    private var discovery = Discovery.INITIAL
+    private var discovery = PhoneMcpDiscoveryPhase.INITIAL
     private var attempt: EnableAttempt? = null
     private var pendingFeedback = 0
     private var closed = false
@@ -82,17 +96,21 @@ internal class PhoneMcpProviderSettings(
                 val installed = snapshot?.second
                 if (snapshot != null && !consent.reconcileDiscovery(snapshot.first,
                         snapshot.second.filter { it.enabled }.associate { it.id to it.installationIdentity })) {
+                    // Exact delivery retired the read even if its consent
+                    // revision was rejected. Stop presentation without refreshing.
+                    bindDiscoveryStatus()
                     return@publish
                 }
-                discovery = if (installed == null) Discovery.UNAVAILABLE else Discovery.READY
+                discovery = if (installed == null) PhoneMcpDiscoveryPhase.UNAVAILABLE else PhoneMcpDiscoveryPhase.READY
                 if (installed != null) publishProviders(installed)
+                bindDiscoveryStatus()
                 onChanged()
             },
         )
     }
     val busy get() = attempt != null
     val hasDraft get() = false
-    val readyForDraftApply get() = !closed && discovery == Discovery.READY
+    val readyForDraftApply get() = !closed && discovery == PhoneMcpDiscoveryPhase.READY
 
     fun retainDraft() = consent.retainDraft()
 
@@ -117,21 +135,35 @@ internal class PhoneMcpProviderSettings(
                     discoveryRead.refresh(force = true)
                 } else {
                     discoveryRead.invalidate()
-                    discovery = Discovery.INITIAL
+                    discovery = PhoneMcpDiscoveryPhase.INITIAL
                 }
+                bindDiscoveryStatus()
             }
         }
         discoveryRead.refresh(force)
+        bindDiscoveryStatus()
+    }
+
+    private fun discoveryPresentation(active: Boolean = canEdit()) = phoneMcpDiscoveryPresentation(
+        discovery, discoveryRead.activeOperationId, presentationActive = active, rowsEmpty = rows.isEmpty())
+
+    private fun bindDiscoveryStatus(current: PhoneMcpDiscoveryPresentation = discoveryPresentation()) {
+        if (closed) return
+        discoveryStatus.setPresentationActive(canEdit())
+        val status = if (current is PhoneMcpDiscoveryPresentation.Busy)
+            NativeOperationStatus.Busy(current.operationId, activity.getString(R.string.rc_mcp_providers_loading))
+        else NativeOperationStatus.Idle
+        discoveryStatus.bind(status, style.reverbTheme.palette, style.settingsSelectionPalette)
     }
 
     fun render() {
         if (closed) return
-        if (details != null && (!available() || busy || discovery != Discovery.READY)) closeDetails()
+        if (details != null && (!available() || busy || discovery != PhoneMcpDiscoveryPhase.READY)) closeDetails()
         val editable = canEdit()
-        if (editable && discovery == Discovery.INITIAL) refresh()
+        if (editable && discovery == PhoneMcpDiscoveryPhase.INITIAL) refresh()
         val current = attempt
         if (editable && current?.step == EnableStep.CONSENT_RETURNED) completeEnable(current)
-        val toggleEnabled = available() && !busy && discovery == Discovery.READY
+        val toggleEnabled = available() && !busy && discovery == PhoneMcpDiscoveryPhase.READY
         val items = rows.values.map { entry ->
             val provider = entry.provider
             val checked = consent.displayed(provider.id, provider.enabled, provider.installationIdentity)
@@ -139,13 +171,16 @@ internal class PhoneMcpProviderSettings(
                 checked, toggleEnabled && !consent.isDisabling(provider.id, provider.installationIdentity),
                 null, appIcon = entry.icon)
         }
-        val message = when {
-            discovery == Discovery.INITIAL -> R.string.rc_mcp_providers_loading
-            discovery == Discovery.UNAVAILABLE -> R.string.rc_mcp_providers_unavailable
-            rows.isEmpty() -> R.string.rc_mcp_providers_empty
+        val discoveryPresentation = discoveryPresentation(editable)
+        // The shared slot conveys routine loading with motion and a semantic
+        // label. Empty/unavailable guidance remains the existing visible note.
+        val message = when (discoveryPresentation) {
+            PhoneMcpDiscoveryPresentation.Unavailable -> R.string.rc_mcp_providers_unavailable
+            PhoneMcpDiscoveryPresentation.Empty -> R.string.rc_mcp_providers_empty
             else -> 0
         }
         presentation.bind(items, if (message == 0) null else activity.getString(message))
+        bindDiscoveryStatus(discoveryPresentation)
         deliverPendingFeedback()
     }
 
@@ -181,7 +216,7 @@ internal class PhoneMcpProviderSettings(
     }
 
     private fun showDetails(providerId: String, anchor: View) {
-        if (closed || !available() || !canEdit() || busy || discovery != Discovery.READY ||
+        if (closed || !available() || !canEdit() || busy || discovery != PhoneMcpDiscoveryPhase.READY ||
             !anchor.isAttachedToWindow || !anchor.isShown || !anchor.hasWindowFocus()) return
         val entry = rows[providerId] ?: return
         val provider = entry.provider
@@ -257,7 +292,7 @@ internal class PhoneMcpProviderSettings(
     private fun startEnable(providerId: String) {
         val provider = rows[providerId]?.provider
         val identity = provider?.installationIdentity
-        if (closed || !canEdit() || !activity.phoneActionUnlocked() || attempt != null || discovery != Discovery.READY ||
+        if (closed || !canEdit() || !activity.phoneActionUnlocked() || attempt != null || discovery != PhoneMcpDiscoveryPhase.READY ||
             provider == null || identity.isNullOrBlank() || consent.isDisabling(providerId, identity) ||
             consent.displayed(providerId, provider.enabled, identity)
         ) {
@@ -278,7 +313,7 @@ internal class PhoneMcpProviderSettings(
             main.post {
                 val request = result.getOrNull()
                 if (attempt !== next || closed || !next.admission.isAdmitted() || !canEdit() ||
-                    discovery != Discovery.READY ||
+                    discovery != PhoneMcpDiscoveryPhase.READY ||
                     rows[providerId]?.provider?.installationIdentity != next.installationIdentity) {
                     request?.let(client::retireEnable)
                     if (attempt === next) {
@@ -338,7 +373,7 @@ internal class PhoneMcpProviderSettings(
 
     private fun completeEnable(current: EnableAttempt) {
         if (closed || attempt !== current || !current.admission.isAdmitted() || !canEdit() ||
-            discovery != Discovery.READY ||
+            discovery != PhoneMcpDiscoveryPhase.READY ||
             rows[current.providerId]?.provider?.installationIdentity != current.installationIdentity) {
             fail(current, AndroidMcpException("provider_unavailable"))
             return
@@ -416,6 +451,7 @@ internal class PhoneMcpProviderSettings(
     }
 
     fun onWindowFocusLost() {
+        discoveryStatus.setPresentationActive(false)
         when (attempt?.step) {
             EnableStep.PREPARING, EnableStep.COMPLETING -> {
                 abandonAttempt()
@@ -425,6 +461,7 @@ internal class PhoneMcpProviderSettings(
     }
 
     fun onPause(): Boolean {
+        discoveryStatus.setPresentationActive(false)
         closeDetails()
         val step = attempt?.step
         val consentHandoff = step == EnableStep.WAITING_FOR_CONSENT || step == EnableStep.CONSENT_RETURNED
@@ -439,6 +476,8 @@ internal class PhoneMcpProviderSettings(
         optInObservation = null
         closeDetails()
         discoveryRead.invalidate()
+        discoveryStatus.setPresentationActive(false)
+        discoveryStatus.bind(NativeOperationStatus.Idle, style.reverbTheme.palette, style.settingsSelectionPalette)
         discardDraft()
     }
 
@@ -462,6 +501,7 @@ internal class PhoneMcpProviderSettings(
         leaveSettings()
         discoveryRead.close()
         presentation.close()
+        discoveryStatusScope.cancel()
     }
 
     private companion object {
