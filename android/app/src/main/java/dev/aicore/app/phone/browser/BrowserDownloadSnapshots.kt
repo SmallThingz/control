@@ -3,10 +3,26 @@ package dev.aicore.app.phone.browser
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import java.util.IdentityHashMap
 import smallthingz.ui.reverb.ReverbBrowserPanelDownloads
 import smallthingz.ui.reverb.ReverbDownloadAction
 import smallthingz.ui.reverb.ReverbDownloadRow
 import smallthingz.ui.reverb.ReverbDownloadState
+
+/** Main-thread lifetime token with no Activity, document or URL reference. */
+internal class BrowserDownloadReadmitOwner {
+    var retired = false
+        private set
+    fun retire() { retired = true }
+}
+
+/** One explicit recovered-download link selection, consumed only by its
+ * originating live browser manager. No URL or Activity is retained here. */
+internal sealed interface BrowserDownloadReadmit {
+    data object None : BrowserDownloadReadmit
+    data object Mismatch : BrowserDownloadReadmit
+    data class Admitted(val row: ReverbDownloadRow) : BrowserDownloadReadmit
+}
 
 /** Main-thread store for the own service; progress events are already sampled
  * by the worker. There is no historical polling, background observer or URL
@@ -18,6 +34,52 @@ internal class BrowserDownloadSnapshotStore(
     private val remove: (Runnable) -> Unit,
 ) {
     private val rows = linkedMapOf<String, ReverbDownloadRow>()
+    private data class ReadmitClaim(val id: String, val revision: Long)
+    // Main-thread only, like rows. A manager owns at most one claim and a
+    // row can belong to at most one manager. Identity avoids proxy equality.
+    private val readmissions = IdentityHashMap<BrowserDownloadReadmitOwner, ReadmitClaim>()
+
+    private fun retireReadmitRow(id: String, currentRevision: Long? = null) {
+        val claims = readmissions.values.iterator()
+        while (claims.hasNext()) {
+            val claim = claims.next()
+            if (claim.id == id && claim.revision != currentRevision) claims.remove()
+        }
+    }
+
+    fun armReadmit(owner: BrowserDownloadReadmitOwner, row: ReverbDownloadRow): Boolean {
+        checkThread()
+        if (owner.retired || rows[row.id] !== row || row.state != ReverbDownloadState.WAITING_LINK) return false
+        retireReadmitRow(row.id)
+        readmissions[owner] = ReadmitClaim(row.id, row.revision)
+        return true
+    }
+
+    /** null = host ownership is stale, false = explicit same-owner wrong
+     * link, true = exact receipt admission. A foreign/absent owner cannot
+     * consume this claim or invoke the host predicate. */
+    fun takeReadmit(owner: BrowserDownloadReadmitOwner?, admits: (ReverbDownloadRow) -> Boolean?): BrowserDownloadReadmit {
+        checkThread()
+        if (owner == null || owner.retired) return BrowserDownloadReadmit.None
+        val claim = readmissions.remove(owner) ?: return BrowserDownloadReadmit.None
+        val row = rows[claim.id]?.takeIf {
+            it.revision == claim.revision && it.state == ReverbDownloadState.WAITING_LINK
+        } ?: return BrowserDownloadReadmit.None
+        val admitted = admits(row)
+        if (owner.retired || rows[row.id] !== row) return BrowserDownloadReadmit.None
+        return when (admitted) {
+            true -> BrowserDownloadReadmit.Admitted(row)
+            false -> BrowserDownloadReadmit.Mismatch
+            null -> BrowserDownloadReadmit.None
+        }
+    }
+
+    fun retireReadmitOwner(owner: BrowserDownloadReadmitOwner) {
+        checkThread()
+        owner.retire()
+        readmissions.remove(owner)
+    }
+
     private val observers = linkedMapOf<Long, (List<ReverbDownloadRow>) -> Unit>()
     private var nextObserver = 0L
     private var lastDelivery = Long.MIN_VALUE
@@ -70,7 +132,9 @@ internal class BrowserDownloadSnapshotStore(
                     (prior.total != null && next.total != prior.total))) return false
         }
         rows[next.id] = next
-        publish(prior == null || next.revision != prior.revision)
+        val structural = prior == null || next.revision != prior.revision
+        if (structural) retireReadmitRow(next.id, next.revision.takeIf { next.state == ReverbDownloadState.WAITING_LINK })
+        publish(structural)
         return true
     }
 
@@ -81,6 +145,7 @@ internal class BrowserDownloadSnapshotStore(
         val row = rows[id] ?: return false
         if (row.revision != revision || ReverbDownloadAction.REMOVE !in row.actions()) return false
         rows.remove(id)
+        retireReadmitRow(id)
         publish(true)
         return true
     }
@@ -109,6 +174,7 @@ internal class BrowserDownloadSnapshotStore(
         checkThread()
         if (claim.state != ReverbDownloadState.WORKING || rows[claim.id] !== claim) return false
         rows.remove(claim.id)
+        retireReadmitRow(claim.id)
         publish(true)
         return true
     }

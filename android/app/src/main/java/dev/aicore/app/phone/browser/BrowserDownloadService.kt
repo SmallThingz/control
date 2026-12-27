@@ -326,7 +326,6 @@ internal class BrowserDownloadService : Service() {
             var restartOnly: Boolean = false)
         private val jobs = linkedMapOf<Int, Job>()
         private val recovery = BrowserDownloadRecoveryGate()
-        private var readmitId: Int? = null
 
         private fun engine() = BrowserDownloadTransfer(
             cleartextAllowed = NetworkSecurityPolicy.getInstance()::isCleartextTrafficPermitted,
@@ -487,28 +486,38 @@ internal class BrowserDownloadService : Service() {
             request: BrowserDownloadRequest,
             failure: BrowserDownloadFailureDelivery<*, *>,
             directory: Uri? = null,
+            readmitOwner: BrowserDownloadReadmitOwner? = null,
         ) {
             recover(context)
             if (waiting.size >= MAX_WAITING_DOWNLOADS) {
                 failure.report(context.getString(R.string.browser_download_start_error))
                 return
             }
-            val selected = readmitId?.let(jobs::get)
-            if (selected != null && selected.receipt != null) {
-                if (directory != null || selected.receipt?.admits(request) != true) {
-                    readmitId = null
+            var selected: Job? = null
+            val readmit = snapshots.takeReadmit(readmitOwner) { row ->
+                val job = row.id.toIntOrNull()?.let(jobs::get) ?: return@takeReadmit null
+                val receipt = job.receipt ?: return@takeReadmit null
+                if (job.attempt != null) return@takeReadmit null
+                selected = job
+                directory == null && receipt.admits(request)
+            }
+            when (readmit) {
+                BrowserDownloadReadmit.Mismatch -> {
                     failure.report(context.getString(R.string.browser_download_link_mismatch))
                     return
                 }
-                val row = snapshots.current(selected.id.toString()) ?: return
-                if (row.state != ReverbDownloadState.WAITING_LINK) return
-                readmitId = null
-                selected.request = request
-                selected.failure = failure
-                if (selected.restartOnly)
-                    change(context, selected, ReverbDownloadState.RESTART_REQUIRED, row.bytes, row.total)
-                else queue(context, selected)
-                return
+                is BrowserDownloadReadmit.Admitted -> {
+                    // The main-thread, non-reentrant receipt predicate above
+                    // captured this exact job; no unrelated link can consume it.
+                    val job = checkNotNull(selected)
+                    job.request = request
+                    job.failure = failure
+                    if (job.restartOnly)
+                        change(context, job, ReverbDownloadState.RESTART_REQUIRED, readmit.row.bytes, readmit.row.total)
+                    else queue(context, job)
+                    return
+                }
+                BrowserDownloadReadmit.None -> Unit
             }
             val id = nextJobId() ?: run {
                 failure.report(context.getString(R.string.browser_download_dashboard_full))
@@ -546,7 +555,10 @@ internal class BrowserDownloadService : Service() {
             }
         }
 
-        fun dispatch(context: Context, key: String, revision: Long, action: ReverbDownloadAction): Boolean {
+        fun retireReadmit(owner: BrowserDownloadReadmitOwner) = snapshots.retireReadmitOwner(owner)
+
+        fun dispatch(context: Context, key: String, revision: Long, action: ReverbDownloadAction,
+            readmitOwner: BrowserDownloadReadmitOwner? = null): Boolean {
             val job = key.toIntOrNull()?.let(jobs::get) ?: return false
             val old = snapshots.admitAction(key, revision, action) ?: return false
             fun claimAction(): ReverbDownloadRow? = snapshots.consumeAction(key, revision, action,
@@ -567,10 +579,13 @@ internal class BrowserDownloadService : Service() {
                 return true // Ordinary uncertain records remain review-only.
             }
             if (action == ReverbDownloadAction.READMIT_LINK) {
-                claimAction() ?: return false
-                readmitId = job.id
-                change(context, job, ReverbDownloadState.WAITING_LINK, old.bytes, old.total)
-                return true
+                if (readmitOwner == null || readmitOwner.retired || job.receipt == null || job.attempt != null) return false
+                val claim = claimAction() ?: return false
+                if (!change(context, job, ReverbDownloadState.WAITING_LINK, old.bytes, old.total)) return false
+                val current = snapshots.current(key)?.takeIf {
+                    it.revision == claim.revision + 1 && it.state == ReverbDownloadState.WAITING_LINK
+                } ?: return false
+                return jobs[job.id] === job && snapshots.armReadmit(readmitOwner, current)
             }
             if (action in setOf(ReverbDownloadAction.RESUME, ReverbDownloadAction.RETRY,
                     ReverbDownloadAction.RESTART) && (job.request == null || job.failure == null || waiting.size >= MAX_WAITING_DOWNLOADS))
@@ -583,7 +598,6 @@ internal class BrowserDownloadService : Service() {
                         return false
                     }
                     jobs.remove(job.id)
-                    if (readmitId == job.id) readmitId = null
                     return snapshots.finishRemoval(claim)
                 }
                 ReverbDownloadAction.CANCEL, ReverbDownloadAction.PAUSE -> {
@@ -607,7 +621,6 @@ internal class BrowserDownloadService : Service() {
                 }
                 ReverbDownloadAction.RESUME, ReverbDownloadAction.RETRY -> queue(context, job)
                 ReverbDownloadAction.RESTART, ReverbDownloadAction.DISCARD -> {
-                    if (readmitId == job.id) readmitId = null
                     if (job.receipt != null) discard(context, job, action == ReverbDownloadAction.RESTART)
                     else if (action == ReverbDownloadAction.RESTART) queue(context, job)
                     else settle(context, job, BrowserPartialResult(BrowserPartialState.CANCELLED, null))

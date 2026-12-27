@@ -156,4 +156,120 @@ class BrowserDownloadSnapshotStoreTest {
         assertEquals(64, gate.normalJobLimit(64, 16))
     }
 
+    private fun waiting(store: BrowserDownloadSnapshotStore, id: String, revision: Long): ReverbDownloadRow =
+        row(revision, 10, ReverbDownloadState.WAITING_LINK).copy(id = id).also { assertTrue(store.update(it)) }
+
+    @Test fun readmitSelectionDoesNotInterceptForeignBrowserOrExternalOwner() {
+        val store = Clock().store()
+        val a = BrowserDownloadReadmitOwner()
+        val b = BrowserDownloadReadmitOwner()
+        val selected = waiting(store, "a", 1)
+        assertTrue(store.armReadmit(a, selected))
+        assertEquals(BrowserDownloadReadmit.None, store.takeReadmit(b) { error("foreign owner predicate invoked") })
+        assertEquals(BrowserDownloadReadmit.None, store.takeReadmit(null) { error("external owner predicate invoked") })
+        assertEquals(BrowserDownloadReadmit.Admitted(selected), store.takeReadmit(a) { it === selected })
+        assertEquals(BrowserDownloadReadmit.None, store.takeReadmit(a) { error("replayed selection") })
+    }
+
+    @Test fun independentSelectionsAndSameOwnerWrongLinkAreOneShot() {
+        val store = Clock().store()
+        val a = BrowserDownloadReadmitOwner()
+        val b = BrowserDownloadReadmitOwner()
+        val first = waiting(store, "a", 1)
+        val second = waiting(store, "b", 1)
+        assertTrue(store.armReadmit(a, first))
+        assertTrue(store.armReadmit(b, second))
+        assertEquals(BrowserDownloadReadmit.Mismatch, store.takeReadmit(a) { row ->
+            assertSame(first, row)
+            false
+        })
+        assertEquals(BrowserDownloadReadmit.None, store.takeReadmit(a) { error("wrong link replayed") })
+        assertEquals(BrowserDownloadReadmit.Admitted(second), store.takeReadmit(b) { it === second })
+    }
+
+    @Test fun rowReplacementRetiresClaimBeforeObserversAndRequiresExactNewRow() {
+        val store = Clock().store()
+        val a = BrowserDownloadReadmitOwner()
+        val b = BrowserDownloadReadmitOwner()
+        val initial = waiting(store, "a", 1)
+        assertFalse(store.armReadmit(a, initial.copy()))
+        assertTrue(store.armReadmit(a, initial))
+        var observedWorking = false
+        val observer = store.observe { rows ->
+            if (rows.singleOrNull()?.state == ReverbDownloadState.WORKING) {
+                observedWorking = true
+                assertEquals(BrowserDownloadReadmit.None, store.takeReadmit(a) { error("old revision admitted") })
+            }
+        }
+        val claim = store.consumeAction("a", 1, ReverbDownloadAction.READMIT_LINK, "Working")!!
+        assertTrue(observedWorking)
+        val replacement = waiting(store, "a", claim.revision + 1)
+        assertFalse(store.armReadmit(a, initial))
+        assertTrue(store.armReadmit(b, replacement))
+        assertEquals(BrowserDownloadReadmit.None, store.takeReadmit(a) { error("old owner admitted") })
+        assertEquals(BrowserDownloadReadmit.Admitted(replacement), store.takeReadmit(b) { true })
+        observer.close()
+    }
+
+    @Test fun managerRearmReplacesOnlyItsOwnSelectionAndRetiredManagerCannotRearm() {
+        val store = Clock().store()
+        val a = BrowserDownloadReadmitOwner()
+        val b = BrowserDownloadReadmitOwner()
+        val c = BrowserDownloadReadmitOwner()
+        val first = waiting(store, "a", 1)
+        val second = waiting(store, "b", 1)
+        val third = waiting(store, "c", 1)
+        assertTrue(store.armReadmit(a, first))
+        assertTrue(store.armReadmit(b, second))
+        assertTrue(store.armReadmit(a, third))
+        // The abandoned first row remains available, not globally owned.
+        assertTrue(store.armReadmit(c, first))
+        store.retireReadmitOwner(a)
+        assertFalse(store.armReadmit(a, third))
+        assertEquals(BrowserDownloadReadmit.None, store.takeReadmit(a) { error("disposed manager admitted") })
+        assertEquals(BrowserDownloadReadmit.Admitted(second), store.takeReadmit(b) { true })
+        assertEquals(BrowserDownloadReadmit.Admitted(first), store.takeReadmit(c) { true })
+        val recreated = BrowserDownloadReadmitOwner()
+        assertEquals(BrowserDownloadReadmit.None, store.takeReadmit(recreated) { error("retired manager claim transferred") })
+        assertTrue(store.armReadmit(recreated, third))
+    }
+
+    @Test fun sameRowHasOnlyOneOwnerAndRemovalOrStaleHostCannotReplay() {
+        val store = Clock().store()
+        val a = BrowserDownloadReadmitOwner()
+        val b = BrowserDownloadReadmitOwner()
+        val selected = waiting(store, "a", 1)
+        assertTrue(store.armReadmit(a, selected))
+        assertTrue(store.armReadmit(b, selected))
+        assertEquals(BrowserDownloadReadmit.None, store.takeReadmit(a) { error("superseded row owner") })
+        assertEquals(BrowserDownloadReadmit.None, store.takeReadmit(b) { null }) // host job no longer owns receipt
+        assertEquals(BrowserDownloadReadmit.None, store.takeReadmit(b) { error("stale host replayed") })
+        assertTrue(store.armReadmit(b, selected))
+        assertTrue(store.update(row(2, 10, ReverbDownloadState.CANCELLED).copy(id = "a")))
+        assertTrue(store.removeRow("a", 2))
+        assertEquals(BrowserDownloadReadmit.None, store.takeReadmit(b) { error("removed row admitted") })
+        val sameId = waiting(store, "a", 3)
+        assertFalse(store.armReadmit(b, selected))
+        assertTrue(store.armReadmit(b, sameId))
+        assertEquals(BrowserDownloadReadmit.Admitted(sameId), store.takeReadmit(b) { true })
+    }
+
+    @Test fun reentrantHostReplacementOrDisposalRetiresClaimBeforeAdmission() {
+        val store = Clock().store()
+        val a = BrowserDownloadReadmitOwner()
+        val first = waiting(store, "a", 1)
+        assertTrue(store.armReadmit(a, first))
+        assertEquals(BrowserDownloadReadmit.None, store.takeReadmit(a) {
+            waiting(store, "a", 2)
+            true
+        })
+        val second = store.current("a")!!
+        assertTrue(store.armReadmit(a, second))
+        assertEquals(BrowserDownloadReadmit.None, store.takeReadmit(a) {
+            store.retireReadmitOwner(a)
+            true
+        })
+        assertFalse(store.armReadmit(a, second))
+    }
+
 }

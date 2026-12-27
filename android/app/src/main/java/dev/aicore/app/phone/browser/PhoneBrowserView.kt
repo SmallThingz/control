@@ -2130,6 +2130,7 @@ internal class PhoneBrowserView(
 
     private fun showDownloadsPanel() {
         val activity = context as? Activity ?: return
+        val manager = downloads ?: return
         if (!canPresentPage() || !hasWindowFocus() || !context.phoneActionUnlocked()) return
         retireFeedback()
         dismissTabUndo()
@@ -2173,7 +2174,7 @@ internal class PhoneBrowserView(
             fun execute() {
                 if (downloadsPanel !== panel || !canPresentBrowserUi() || !hasWindowFocus() ||
                     !context.phoneActionUnlocked()) return
-                val accepted = BrowserDownloadService.dispatch(activity, row.id, row.revision, action)
+                val accepted = manager.dispatch(row.id, row.revision, action)
                 if (accepted && action == ReverbDownloadAction.REVIEW) showFeedback(context.getString(R.string.browser_download_cleanup_error))
                 else if (accepted && action == ReverbDownloadAction.READMIT_LINK) {
                     closeDownloadsPanel()

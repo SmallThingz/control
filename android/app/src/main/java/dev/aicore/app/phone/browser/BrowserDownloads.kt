@@ -16,6 +16,7 @@ import android.provider.MediaStore
 import android.provider.OpenableColumns
 import dev.aicore.app.R
 import java.io.OutputStream
+import smallthingz.ui.reverb.ReverbDownloadAction
 
 /** Main-thread lease for the single legacy directory picker. Competing
  * requests are explicitly not sent, never queued or substituted for the
@@ -75,6 +76,9 @@ internal class BrowserDownloads(private val activity: Activity) {
         val failure: BrowserDownloadFailureDelivery<*, *>,
     )
 
+    // A value-less token, not an Activity reference. It never crosses an
+    // Intent, persisted receipt, external download chooser, or another manager.
+    private val readmitOwner = BrowserDownloadReadmitOwner()
     private val choosing = BrowserLegacyDownloadPicker<PendingDownload>()
     private val pickerFeedback = BrowserDeferredPickerFeedback<BrowserDownloadFailureDelivery<*, *>>(SystemClock::elapsedRealtime)
 
@@ -94,7 +98,7 @@ internal class BrowserDownloads(private val activity: Activity) {
     fun start(request: BrowserDownloadRequest, failure: BrowserDownloadFailureDelivery<*, *>) {
         if (disposed || activity.isFinishing || activity.isDestroyed) return
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            BrowserDownloadService.enqueue(activity, request, failure)
+            BrowserDownloadService.enqueue(activity, request, failure, readmitOwner = readmitOwner)
             return
         }
         if (!choosing.offer(PendingDownload(request, failure)) { rejected ->
@@ -111,8 +115,14 @@ internal class BrowserDownloads(private val activity: Activity) {
 
     fun cancel() = BrowserDownloadService.cancelLatest(activity.applicationContext)
 
+    fun dispatch(key: String, revision: Long, action: ReverbDownloadAction): Boolean {
+        if (disposed || activity.isFinishing || activity.isDestroyed) return false
+        return BrowserDownloadService.dispatch(activity, key, revision, action, readmitOwner)
+    }
+
     fun dispose() {
         disposed = true
+        BrowserDownloadService.retireReadmit(readmitOwner)
         choosing.clear()
         retirePickerFeedback()
     }
@@ -129,7 +139,7 @@ internal class BrowserDownloads(private val activity: Activity) {
                 if (uri == null) {
                     deferPickerFeedback(download, activity.getString(R.string.browser_download_storage_error))
                 } else {
-                    BrowserDownloadService.enqueue(activity, download.request, download.failure, uri)
+                    BrowserDownloadService.enqueue(activity, download.request, download.failure, uri, readmitOwner)
                 }
             })
         return true
