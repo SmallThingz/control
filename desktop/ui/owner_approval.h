@@ -1,5 +1,7 @@
 #ifdef Q_OS_LINUX
 #include <QLocalSocket>
+#include <QPointer>
+#include "review_epoch.h"
 #include <QSet>
 #include <sys/socket.h>
 #include <sys/stat.h>
@@ -8,6 +10,7 @@
 // The only native approval authority is the same Unix user as the service.
 // The browser still consumes its independent original form/PKCE receipt.
 class OwnerApprovalPanel : public QWidget {
+    friend struct ControlOwnerReviewFixture;
     QLabel *message = new QLabel;
     QListWidget *rows = new QListWidget;
     QListWidget *clients = new QListWidget;
@@ -17,6 +20,7 @@ class OwnerApprovalPanel : public QWidget {
     QPushButton *reject = new QPushButton("Reject / withdraw");
     QLocalSocket socket;
     QTimer deadline;
+    DashboardReviewEpoch ownerReview;
     QString origin;
     quint16 port = 0;
     QByteArray input, request;
@@ -31,6 +35,7 @@ class OwnerApprovalPanel : public QWidget {
         disconnectClient->setEnabled(!busy && clients->currentItem());
     }
     void finish(const QString &text) {
+        ownerReview.invalidate();
         deadline.stop();
         busy = false;
         request.clear();
@@ -57,6 +62,7 @@ class OwnerApprovalPanel : public QWidget {
     }
     void start(QJsonObject data, bool action) {
         if (busy || origin.isEmpty() || !port) return;
+        ownerReview.invalidate();
         QString path;
         if (!privatePath(path)) {
             rows->clear();
@@ -74,18 +80,42 @@ class OwnerApprovalPanel : public QWidget {
         socket.connectToServer(path,QIODevice::ReadWrite);
         controls();
     }
+    bool confirm(const QString &title,const QString &text) {
+        // The actual Qt modal may outlive/destroy its parent during a nested
+        // event loop. Heap ownership and QPointer avoid touching a retired
+        // dialog or owner when exec() returns.
+        auto box = new QMessageBox(QMessageBox::Question,title,text,
+            QMessageBox::Yes|QMessageBox::Cancel,this);
+        QPointer<QMessageBox> dialog(box);
+        box->setDefaultButton(QMessageBox::Cancel);
+        const auto answer = box->exec();
+        if (dialog) delete dialog.data();
+        return answer == QMessageBox::Yes;
+    }
     void decide(bool allow) {
         auto row = rows->currentItem();
         if (busy || !row || (allow && row->data(Qt::UserRole+3).toBool())) return;
         const auto id = row->data(Qt::UserRole).toString();
         const auto code = row->data(Qt::UserRole+1).toString();
         const auto client = row->data(Qt::UserRole+2).toString();
+        const auto approved = row->data(Qt::UserRole+3).toBool();
+        const auto reviewedOrigin = origin;
+        const auto reviewedPort = port;
+        const auto review = ownerReview.capture();
+        QPointer<OwnerApprovalPanel> owner(this);
         const auto text = allow
             ? "Authorize " + client + " to use Control's tools, including files, commands, browser and connected services? "
               "Check that the browser shows the same review code: " + code
             : "Reject or withdraw this exact pending request (" + code + ")?";
-        if (QMessageBox::question(this,"Control owner approval",text,QMessageBox::Yes|QMessageBox::Cancel,
-            QMessageBox::Cancel)!=QMessageBox::Yes) return;
+        if (!confirm("Control owner approval",text) || !owner) return;
+        const auto selected = rows->currentItem();
+        if (!ownerReview.admits(review, !busy && selected && origin == reviewedOrigin && port == reviewedPort &&
+                selected->data(Qt::UserRole).toString() == id &&
+                selected->data(Qt::UserRole+1).toString() == code &&
+                selected->data(Qt::UserRole+2).toString() == client &&
+                selected->data(Qt::UserRole+3).toBool() == approved && (!allow || !approved))) {
+            message->setText("Owner request changed. Refresh and review again."); return;
+        }
         start({{"action","decide"},{"id",id},{"code",code},{"approve",allow}},true);
     }
     void revokeClient() {
@@ -93,11 +123,20 @@ class OwnerApprovalPanel : public QWidget {
         if (busy || !selected) return;
         const auto client=selected->data(Qt::UserRole).toString();
         const auto receipt=selected->data(Qt::UserRole+1).toString();
-        if(QMessageBox::question(this,"Disconnect Control client",
+        const auto reviewedOrigin=origin;
+        const auto reviewedPort=port;
+        const auto review=ownerReview.capture();
+        QPointer<OwnerApprovalPanel> owner(this);
+        if (!confirm("Disconnect Control client",
             "Revoke the reviewed active and pending authorizations for "+client+"? "
             "Future tool requests and refreshes will be denied; already admitted operations may finish. "
-            "The provider account and tunnel are not deleted.",QMessageBox::Yes|QMessageBox::Cancel,
-            QMessageBox::Cancel)!=QMessageBox::Yes)return;
+            "The provider account and tunnel are not deleted.") || !owner) return;
+        const auto current=clients->currentItem();
+        if (!ownerReview.admits(review, !busy && current && origin == reviewedOrigin && port == reviewedPort &&
+                current->data(Qt::UserRole).toString() == client &&
+                current->data(Qt::UserRole+1).toString() == receipt)) {
+            message->setText("Owner request changed. Refresh and review again."); return;
+        }
         start({{"action","revoke_client"},{"client",client},{"receipt",receipt}},true);
     }
     static bool identifier(const QString &text,int size) {
@@ -181,13 +220,13 @@ public:
         box->addWidget(clients);
         box->addWidget(disconnectClient);
         connect(disconnectClient,&QPushButton::clicked,this,&OwnerApprovalPanel::revokeClient);
-        connect(clients,&QListWidget::itemSelectionChanged,this,[this]{controls();});
+        connect(clients,&QListWidget::itemSelectionChanged,this,[this]{ownerReview.invalidate();controls();});
         deadline.setSingleShot(true);
         connect(&deadline,&QTimer::timeout,this,[this]{failure("Owner approval response timed out; refresh before repeating a decision.");});
         connect(refresh,&QPushButton::clicked,this,[this]{start({{"action","list"}},false);});
         connect(approve,&QPushButton::clicked,this,[this]{decide(true);});
         connect(reject,&QPushButton::clicked,this,[this]{decide(false);});
-        connect(rows,&QListWidget::itemSelectionChanged,this,[this]{controls();});
+        connect(rows,&QListWidget::itemSelectionChanged,this,[this]{ownerReview.invalidate();controls();});
         connect(&socket,&QLocalSocket::connected,this,[this]{
             struct ucred peer{};
             socklen_t length=sizeof(peer);
