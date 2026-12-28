@@ -16,6 +16,19 @@ internal enum class TermuxInstallation {
     val installed: Boolean get() = this != NOT_FOUND && this != UNKNOWN
 }
 
+/** Package replacement is an incomplete inventory observation, never an authorization.
+ * The requested target lives separately and a fresh probe is required after replacement. */
+internal class TermuxPackageTransition {
+    private var replacing = false
+    fun removed(forReplacement: Boolean) { replacing = forReplacement }
+    fun addedOrReplaced() { replacing = false }
+    // Once the receiver is unregistered, its transient observation cannot outlive that gap.
+    fun receiverGap() { replacing = false }
+    fun installation(observe: () -> TermuxInstallation): TermuxInstallation =
+        if (replacing) TermuxInstallation.UNKNOWN else observe()
+    fun access(observe: () -> String): String = if (replacing) "unknown" else observe()
+}
+
 /** Capabilities observed on this phone, independent of the user's selections. */
 internal data class TargetAvailability(val termuxInstallation: TermuxInstallation, val shizukuState: String, val shizukuUid: Int? = null,
     val termuxVerified: Boolean = false, val rootVerified: Boolean = false) {

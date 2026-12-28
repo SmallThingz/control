@@ -97,6 +97,63 @@ class TargetAvailabilityTest {
             .sessionTargets(requested, true, null))
     }
 
+    @Test fun replacingTermuxDefersInventoryAndProbeUntilNewPackageArrives() {
+        val transition = TermuxPackageTransition()
+        val probe = TargetProbeAdmission()
+        val oldProof = probe.begin()
+        var observed = 0
+        transition.removed(forReplacement = true)
+        probe.cancel()
+        assertFalse(probe.finish(oldProof))
+        assertEquals(TermuxInstallation.UNKNOWN, transition.installation { observed++; TermuxInstallation.READY })
+        assertEquals("unknown", transition.access { observed++; "probe_required" })
+        assertEquals(0, observed)
+        transition.addedOrReplaced()
+        assertEquals(TermuxInstallation.READY, transition.installation { observed++; TermuxInstallation.READY })
+        assertEquals("probe_required", transition.access { observed++; "probe_required" })
+        assertEquals(2, observed)
+        val fresh = TargetAvailability(TermuxInstallation.READY, "unavailable")
+        assertEquals(emptySet<String>(), fresh.sessionTargets(setOf("termux"), false, null))
+        val newProof = probe.begin()
+        assertFalse(probe.finish(oldProof))
+        probe.cancel() // explicit off while replacement's fresh probe is running
+        assertFalse(probe.finish(newProof))
+        assertFalse(probe.checking)
+    }
+
+    @Test fun genuineTermuxRemovalIsUnavailableWithoutErasingRequestedSelection() {
+        val transition = TermuxPackageTransition()
+        transition.removed(forReplacement = false)
+        val requested = setOf("termux")
+        val state = transition.installation { TermuxInstallation.NOT_FOUND }
+        assertEquals(TermuxInstallation.NOT_FOUND, state)
+        assertEquals("unavailable", transition.access { "unavailable" })
+        val effective = TargetAvailability(state, "unavailable").sessionTargets(requested, false, null)
+        assertEquals(emptySet<String>(), effective)
+        val idle = displayPhoneTargets(PhoneTargetSelection(effective, null), null, null,
+            PhoneTargetSelection(requested, null), setOf("termux"))
+        assertEquals(requested, idle.checked)
+        assertEquals(requested, idle.unavailable)
+        val deliberateOff = displayPhoneTargets(PhoneTargetSelection(effective, null), null, null,
+            PhoneTargetSelection(emptySet(), null), setOf("termux"))
+        assertTrue(deliberateOff.checked.isEmpty())
+    }
+
+    @Test fun receiverGapRequiresFreshObservationRatherThanPermanentReplacingState() {
+        val transition = TermuxPackageTransition()
+        val proof = TargetProbeAdmission()
+        val old = proof.begin()
+        transition.removed(forReplacement = true)
+        transition.receiverGap()
+        proof.cancel()
+        assertFalse(proof.finish(old))
+        assertEquals(TermuxInstallation.UNKNOWN, transition.installation { TermuxInstallation.UNKNOWN })
+        assertEquals(TermuxInstallation.READY, transition.installation { TermuxInstallation.READY })
+        assertEquals("probe_required", transition.access { "probe_required" })
+        assertEquals(emptySet<String>(), TargetAvailability(TermuxInstallation.READY, "unavailable")
+            .sessionTargets(setOf("termux"), false, null))
+    }
+
     @Test fun termuxMustBeLaunchableToJoinAllowedTargets() {
         for (state in listOf(TermuxInstallation.NOT_FOUND, TermuxInstallation.DISABLED, TermuxInstallation.NO_LAUNCH_ACTIVITY)) {
             val observed = TargetAvailability(state, "unavailable")

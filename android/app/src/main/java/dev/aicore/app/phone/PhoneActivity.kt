@@ -169,6 +169,7 @@ open class PhoneActivity : Activity() {
     private var restoredRootChecked = false
     private var termuxVerified = false
     private val termuxProbe = TargetProbeAdmission()
+    private val termuxPackageTransition = TermuxPackageTransition()
     private val verifyingTermux get() = termuxProbe.checking
     private var termuxProbeFailure: String? = null
     private var selectedShizukuUid: Int? = null
@@ -207,14 +208,21 @@ open class PhoneActivity : Activity() {
             if (foreground && screen == Screen.INTEGRATIONS) {
                 providerSettings.refresh(force = true)
             }
-            if (foreground && ::execution.isInitialized && !isDestroyed) {
-                if (intent.data?.schemeSpecificPart == "com.termux") {
-                    cancelTermuxProbe()
+            if (::execution.isInitialized && !isDestroyed && intent.data?.schemeSpecificPart == "com.termux") {
+                when (intent.action) {
+                    Intent.ACTION_PACKAGE_REMOVED -> termuxPackageTransition.removed(
+                        intent.getBooleanExtra(Intent.EXTRA_REPLACING, false))
+                    Intent.ACTION_PACKAGE_ADDED, Intent.ACTION_PACKAGE_REPLACED ->
+                        termuxPackageTransition.addedOrReplaced()
+                }
+                cancelTermuxProbe()
+                if (foreground) {
                     refreshRequestedTargets()
                     render()
-                } else if (rootShellOptIn && !restoredRootChecked && execution.rootState() == "unverified") {
-                    verifyRoot()
                 }
+            } else if (foreground && ::execution.isInitialized && !isDestroyed &&
+                rootShellOptIn && !restoredRootChecked && execution.rootState() == "unverified") {
+                verifyRoot()
             }
         }
     }
@@ -1232,9 +1240,12 @@ open class PhoneActivity : Activity() {
     private fun dp(value: Int) = style.dp(value)
     private fun button(value: String, primary: Boolean = false, action: () -> Unit) =
         screenSections.action(value, primary, action).apply { filterTouchesWhenObscured = true }
+    private fun termuxAccessState() = termuxPackageTransition.access { TermuxWorkspace.accessState(this) }
+
     private fun availability(shizuku: PhoneExecution.ShizukuAccess = execution.shizukuAccess()) =
-        TargetAvailability(TermuxWorkspace.installation(this), shizuku.state, shizuku.uid,
-            termuxVerified && TermuxWorkspace.accessState(this) == "probe_required", execution.rootState() == "verified")
+        TargetAvailability(termuxPackageTransition.installation { TermuxWorkspace.installation(this) },
+            shizuku.state, shizuku.uid, termuxVerified && termuxAccessState() == "probe_required",
+            execution.rootState() == "verified")
 
     private fun refreshShizukuRequest() {
         val expectedUid = requestingShizukuUid ?: return
@@ -1280,7 +1291,7 @@ open class PhoneActivity : Activity() {
     private fun refreshRequestedTargets() {
         if (!foreground || pairing != null || isDestroyed || isFinishing || BridgeAvailabilityService.restoringSession()) return
         if ("termux" in allowed) {
-            if (TermuxWorkspace.accessState(this) != "probe_required") {
+            if (termuxAccessState() != "probe_required") {
                 if (termuxVerified || verifyingTermux) cancelTermuxProbe()
             } else if (!termuxVerified) checkTermux(requestAccess = false)
         }
@@ -1291,13 +1302,13 @@ open class PhoneActivity : Activity() {
     private fun checkTermux(requestAccess: Boolean) {
         if ("termux" !in allowed || !foreground || pairing != null || verifyingTermux || isFinishing ||
             isDestroyed || BridgeAvailabilityService.restoringSession()) return
-        when (TermuxWorkspace.accessState(this)) {
+        when (termuxAccessState()) {
             "permission_required" -> if (requestAccess) requestPermissions(arrayOf(TermuxWorkspace.permission), TERMUX_PERMISSION_REQUEST)
             "probe_required" -> {
                 val ticket = termuxProbe.begin()
                 TermuxWorkspace.probe(this, SystemClock.elapsedRealtime() + 8000L) { outcome, message ->
                     if (!termuxProbe.finish(ticket) || isDestroyed || isFinishing || "termux" !in allowed) return@probe
-                    termuxVerified = outcome == "completed" && TermuxWorkspace.accessState(this) == "probe_required"
+                    termuxVerified = outcome == "completed" && termuxAccessState() == "probe_required"
                     if (termuxVerified) {
                         termuxProbeFailure?.let(::dismissFeedback)
                         termuxProbeFailure = null
@@ -3758,6 +3769,10 @@ open class PhoneActivity : Activity() {
     override fun onStop() {
         integrationArrival.stopped(isChangingConfigurations)
         unregisterReceiver(appPackagesChanged)
+        termuxPackageTransition.receiverGap()
+        // A replacement may have occurred while the receiver was unregistered.
+        // Retain the request but not an Activity-local proof across that gap.
+        if (termuxVerified || verifyingTermux) cancelTermuxProbe()
         super.onStop()
         uiStopped = true
         pairing?.integrationNotificationChanged()
