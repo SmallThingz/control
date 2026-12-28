@@ -1,0 +1,3 @@
+<resources>
+    <style name="McpConsentTheme" parent="@android:style/Theme.DeviceDefault.Dialog.Alert" />
+</resources>

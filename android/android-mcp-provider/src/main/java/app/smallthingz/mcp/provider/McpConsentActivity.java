@@ -18,16 +18,37 @@ import android.view.Window;
 import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.widget.Button;
+import android.widget.CheckBox;
+import android.widget.ProgressBar;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import java.util.Map;
 import java.util.List;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.Set;
+import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
 import org.json.JSONException;
 
 /** Private to the provider app. Approval requires an explicit interaction with this window. */
 public final class McpConsentActivity extends Activity {
     private Grants.Pending pending;
+    private final Set<String> selected = new LinkedHashSet<>();
+    private Button allow;
+    private boolean resourceScoped, loading, committing;
+    private static final ThreadPoolExecutor CONSENT_WORKER = new ThreadPoolExecutor(1, 1, 10,
+            TimeUnit.SECONDS, new ArrayBlockingQueue<>(8), task -> new Thread(task, "MCP consent"));
+    static { CONSENT_WORKER.allowCoreThreadTimeOut(true); }
+    private static final class ConsentData {
+        final Grants.Pending pending;
+        final CharSequence label, providerLabel;
+        ConsentData(Grants.Pending pending, CharSequence label, CharSequence providerLabel) {
+            this.pending = pending; this.label = label; this.providerLabel = providerLabel;
+        }
+    }
     private boolean bound;
     private String service;
     private String callerKey;
@@ -44,6 +65,10 @@ public final class McpConsentActivity extends Activity {
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         setResult(RESULT_CANCELED);
+        if (state != null) {
+            ArrayList<String> restored = state.getStringArrayList("selectedScopes");
+            if (restored != null) selected.addAll(restored);
+        }
         Window window = getWindow();
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         try {
@@ -68,19 +93,57 @@ public final class McpConsentActivity extends Activity {
     }
 
     private void showPending() {
-        if (pending != null) return;
-        Window window = getWindow();
-        final CharSequence label, providerLabel;
+        if (pending != null || loading) return;
+        resourceScoped = McpProviderService.resourceConsent(service);
+        if (!resourceScoped) {
+            ConsentData loaded = loadPending();
+            if (loaded == null) finish();
+            else renderPending(loaded);
+            return;
+        }
+        loading = true;
+        showLoading();
         try {
-            pending = Grants.get(this).current(service, callerKey, revision, getClass().getName(), this);
+            CONSENT_WORKER.execute(() -> {
+                ConsentData loaded = loadPending();
+                runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    loading = false;
+                    if (loaded == null) finish();
+                    else renderPending(loaded);
+                });
+            });
+        } catch (RuntimeException unavailable) { finish(); }
+    }
+
+    private ConsentData loadPending() {
+        try {
+            Grants.Pending offer = Grants.get(this).current(service, callerKey, revision, getClass().getName(), this);
             PackageManager pm = getPackageManager();
-            label = pm.getApplicationLabel(pm.getApplicationInfo(pending.caller.packageName, 0));
-            ComponentName provider = ComponentName.unflattenFromString(pending.service);
+            CharSequence label = pm.getApplicationLabel(pm.getApplicationInfo(offer.caller.packageName, 0));
+            ComponentName provider = ComponentName.unflattenFromString(offer.service);
             if (provider == null || !getPackageName().equals(provider.getPackageName())) throw new SecurityException();
             ServiceInfo service = pm.getServiceInfo(provider, 0);
-            providerLabel = pm.getApplicationLabel(service.applicationInfo);
-        } catch (RuntimeException | PackageManager.NameNotFoundException invalid) { finish(); return; }
+            return new ConsentData(offer, label, pm.getApplicationLabel(service.applicationInfo));
+        } catch (RuntimeException | PackageManager.NameNotFoundException invalid) { return null; }
+    }
 
+    private void showLoading() {
+        setTitle(R.string.mcp_consent_title);
+        LinearLayout content = new LinearLayout(this);
+        content.setGravity(Gravity.CENTER);
+        int inset = Math.round(20 * getResources().getDisplayMetrics().density);
+        content.setPadding(inset, inset, inset, inset);
+        ProgressBar progress = new ProgressBar(this);
+        progress.setContentDescription(getString(R.string.mcp_consent_loading));
+        content.addView(progress, new LinearLayout.LayoutParams(-2, -2));
+        setContentView(content);
+        configureWindow();
+    }
+
+    private void renderPending(ConsentData data) {
+        pending = data.pending;
+        CharSequence label = data.label, providerLabel = data.providerLabel;
         setTitle(R.string.mcp_consent_title);
         LinearLayout body = new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
@@ -99,12 +162,9 @@ public final class McpConsentActivity extends Activity {
         TextView duration = new TextView(this);
         duration.setText(R.string.mcp_consent_duration);
         scopes.addView(duration);
-        for (Map.Entry<String, String> scope : pending.scopes.entrySet()) {
-            TextView row = new TextView(this);
-            row.setPadding(0, inset / 2, 0, 0);
-            row.setText(scope.getKey() + "\n" + scope.getValue());
-            scopes.addView(row);
-        }
+        selected.retainAll(pending.scopes.keySet());
+        addScopes(scopes, false);
+        addScopes(scopes, true);
         scroll.addView(scopes);
         body.addView(scroll, new LinearLayout.LayoutParams(-1, -2, 1));
         LinearLayout actions = new LinearLayout(this);
@@ -112,11 +172,12 @@ public final class McpConsentActivity extends Activity {
         Button deny = new Button(this);
         deny.setText(R.string.mcp_consent_deny);
         deny.setOnClickListener(v -> deny());
-        Button allow = new Button(this);
+        allow = new Button(this);
         allow.setText(R.string.mcp_consent_allow);
         allow.setFilterTouchesWhenObscured(true);
         allow.setOnTouchListener((v, event) -> (event.getFlags() & MotionEvent.FLAG_WINDOW_IS_PARTIALLY_OBSCURED) != 0);
         allow.setOnClickListener(v -> approve());
+        updateAllow();
         // Share the available width so a large label cannot push the other decision offscreen.
         for (Button decision : new Button[]{deny, allow}) {
             decision.setMaxLines(Integer.MAX_VALUE);
@@ -125,6 +186,11 @@ public final class McpConsentActivity extends Activity {
         }
         body.addView(actions);
         setContentView(body);
+        configureWindow();
+    }
+
+    private void configureWindow() {
+        Window window = getWindow();
         // Keep the floating theme's width policy and let the scroll body absorb the height limit.
         window.setLayout(WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT);
         window.setGravity(Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
@@ -135,6 +201,43 @@ public final class McpConsentActivity extends Activity {
             attributes.setFitInsetsSides(WindowInsets.Side.all());
             window.setAttributes(attributes);
         }
+    }
+
+    private void addScopes(LinearLayout rows, boolean resources) {
+        boolean any = false;
+        for (Map.Entry<String, String> scope : pending.scopes.entrySet()) {
+            if (McpResourceScope.isResource(scope.getKey()) != resources) continue;
+            if (!any) {
+                TextView title = new TextView(this);
+                title.setText(resources ? R.string.mcp_consent_resources : R.string.mcp_consent_tools);
+                title.setAccessibilityHeading(true);
+                rows.addView(title);
+                any = true;
+            }
+            CheckBox row = new CheckBox(this);
+            row.setText(scope.getValue());
+            row.setMinimumHeight(Math.round(48 * getResources().getDisplayMetrics().density));
+            row.setChecked(selected.contains(scope.getKey()));
+            row.setFilterTouchesWhenObscured(true);
+            row.setOnTouchListener((v, event) ->
+                    (event.getFlags() & MotionEvent.FLAG_WINDOW_IS_PARTIALLY_OBSCURED) != 0);
+            row.setOnCheckedChangeListener((button, checked) -> {
+                if (checked) selected.add(scope.getKey());
+                else selected.remove(scope.getKey());
+                updateAllow();
+            });
+            rows.addView(row);
+        }
+    }
+
+    private void updateAllow() {
+        if (allow != null && pending != null)
+            allow.setEnabled(!committing && Grants.selectionValid(pending.scopes.keySet(), selected));
+    }
+
+    @Override protected void onSaveInstanceState(Bundle state) {
+        super.onSaveInstanceState(state);
+        state.putStringArrayList("selectedScopes", new ArrayList<>(selected));
     }
 
     private static String safeLabel(CharSequence label) {
@@ -149,16 +252,45 @@ public final class McpConsentActivity extends Activity {
     }
 
     private void approve() {
-        if (isFinishing() || !hasWindowFocus() || pending == null) return;
+        if (isFinishing() || !hasWindowFocus() || pending == null || committing
+                || !Grants.selectionValid(pending.scopes.keySet(), selected)) return;
+        Grants.Pending offer = pending;
+        List<String> decision = new ArrayList<>(selected);
+        if (!resourceScoped) {
+            finishDecision(commit(offer, decision));
+            return;
+        }
+        committing = true;
+        showLoading();
         try {
-            Grants.get(this).approve(pending, pending.scopes.keySet(), this);
-            setResult(RESULT_OK);
-        } catch (RuntimeException | JSONException rejected) { setResult(RESULT_CANCELED); }
+            CONSENT_WORKER.execute(() -> {
+                boolean approved = commit(offer, decision);
+                runOnUiThread(() -> {
+                    if (!isFinishing() && !isDestroyed()) finishDecision(approved);
+                });
+            });
+        } catch (RuntimeException unavailable) { finishDecision(false); }
+    }
+
+    private boolean commit(Grants.Pending offer, List<String> decision) {
+        try {
+            Grants.get(this).approve(offer, decision, this);
+            return true;
+        } catch (RuntimeException | JSONException rejected) { return false; }
+    }
+
+    private void finishDecision(boolean approved) {
+        setResult(approved ? RESULT_OK : RESULT_CANCELED);
         finish();
     }
 
+    @Override public void onBackPressed() {
+        // An explicit Allow has already been given; wait for its durable transaction.
+        if (!committing) super.onBackPressed();
+    }
+
     private void deny() {
-        if (isFinishing() || !hasWindowFocus() || pending == null) return;
+        if (isFinishing() || !hasWindowFocus() || pending == null || committing) return;
         try {
             Grants.get(this).cancel(pending);
         } catch (RuntimeException failure) { return; }

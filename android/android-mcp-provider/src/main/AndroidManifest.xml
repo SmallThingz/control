@@ -4,6 +4,6 @@
             android:name="app.smallthingz.mcp.provider.McpConsentActivity"
             android:exported="false"
             android:excludeFromRecents="true"
-            android:theme="@android:style/Theme.Material.Light.Dialog.Alert" />
+            android:theme="@style/McpConsentTheme" />
     </application>
 </manifest>

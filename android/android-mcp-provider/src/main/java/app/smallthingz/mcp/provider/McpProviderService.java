@@ -33,12 +33,55 @@ public abstract class McpProviderService extends Service {
     // Component names and idle executors survive Service recreation, without retaining a Context.
     private static final Map<String, ThreadPoolExecutor> WORKERS = new ConcurrentHashMap<>();
     private static final Map<String, Map<String, String>> CATALOGS = new ConcurrentHashMap<>();
+    private static final Map<String, McpProviderService> LIVE_SERVICES = new ConcurrentHashMap<>();
+    private static final class Resources {
+        final boolean required;
+        final Map<String, McpResourceScope> entries;
+        Resources(Collection<McpResourceScope> scopes) {
+            required = scopes != null;
+            Map<String, McpResourceScope> catalog = new TreeMap<>();
+            if (scopes != null) for (McpResourceScope scope : scopes) {
+                if (catalog.put(McpResourceScope.key(scope.id), scope) != null)
+                    throw new IllegalArgumentException("Duplicate resource scope");
+            }
+            entries = Collections.unmodifiableMap(catalog);
+        }
+        boolean active(Grants.State grant) {
+            if (!required) return true;
+            for (Map.Entry<String, McpResourceScope> entry : entries.entrySet())
+                if (entry.getValue().fingerprint.equals(grant.scopes.opt(entry.getKey()))) return true;
+            return false;
+        }
+    }
+    private boolean resourceMode;
     private Map<String, McpTool> tools;
     private String service;
     private Grants grants;
     private ThreadPoolExecutor work;
 
     protected abstract Collection<McpTool> registeredTools();
+
+    /**
+     * Return a fresh, lightweight account/resource snapshot, or null for a tool-only provider.
+     * An empty non-null collection means no admitted resources. IDs must never be reused after
+     * removal; handlers must check the selected resource at every effect. Do not access the
+     * grant database from this method, which may be called during consent validation.
+     */
+    protected Collection<McpResourceScope> registeredResources() { return null; }
+
+    /** Declare resource-scoped consent without loading account metadata on Service.onCreate. */
+    protected boolean requiresResourceSelection() { return false; }
+
+    private Resources resources() {
+        Resources snapshot = new Resources(registeredResources());
+        if (snapshot.required != resourceMode)
+            throw new IllegalStateException("Resource selection mode changed during provider lifetime");
+        return snapshot;
+    }
+
+    private boolean active(Grants.State grant) {
+        return grant.active(tools.values()) && resources().active(grant);
+    }
 
     @Override public void onCreate() {
         super.onCreate();
@@ -51,6 +94,8 @@ public abstract class McpProviderService extends Service {
         if (catalog.isEmpty()) throw new IllegalArgumentException("Register at least one tool");
         tools = Collections.unmodifiableMap(catalog);
         initialize(this, getClass(), tools.values());
+        resourceMode = requiresResourceSelection();
+        LIVE_SERVICES.put(service, this);
         work = WORKERS.computeIfAbsent(service, component -> {
             ThreadPoolExecutor executor = new ThreadPoolExecutor(1, 1, 10, TimeUnit.SECONDS,
                     new ArrayBlockingQueue<>(16), task -> new Thread(task, "Android MCP provider"));
@@ -66,6 +111,7 @@ public abstract class McpProviderService extends Service {
     @Override public void onDestroy() {
         // Close admission on this Binder. The shared executor keeps already accepted work in order.
         synchronized (this) { work = null; }
+        LIVE_SERVICES.remove(service, this);
         super.onDestroy();
     }
 
@@ -112,8 +158,21 @@ public abstract class McpProviderService extends Service {
         });
     }
 
+    static boolean resourceConsent(String service) {
+        McpProviderService live = LIVE_SERVICES.get(service);
+        return live != null && live.resourceMode;
+    }
+
     static Map<String, String> consentCatalog(String service) {
-        return CATALOGS.get(service);
+        Map<String, String> current = CATALOGS.get(service);
+        if (current == null) return null;
+        McpProviderService live = LIVE_SERVICES.get(service);
+        if (live == null) return current;
+        Resources resources = live.resources();
+        Map<String, String> all = new TreeMap<>(current);
+        for (Map.Entry<String, McpResourceScope> entry : resources.entries.entrySet())
+            all.put(entry.getKey(), entry.getValue().fingerprint);
+        return all;
     }
 
     /** Revalidate the original approval immediately before each background-job effect. */
@@ -164,20 +223,22 @@ public abstract class McpProviderService extends Service {
             McpCaller caller = McpCaller.resolve(this, uid);
             switch (op) {
                 case ACCESS:
-                    if (!grants.read(service, caller).active(tools.values())) status = CONSENT_REQUIRED;
+                    if (!active(grants.read(service, caller))) status = CONSENT_REQUIRED;
                     break;
                 case STATE:
-                    message = grants.read(service, caller).message(tools.values());
+                    Grants.State current = grants.read(service, caller);
+                    message = current.message(active(current));
                     break;
                 case REVOKE:
-                    message = grants.revoke(service, caller, Grants.cutoff(input)).message(tools.values());
+                    Grants.State revoked = grants.revoke(service, caller, Grants.cutoff(input));
+                    message = revoked.message(active(revoked));
                     break;
                 case CONSENT:
                     consent = issue(caller);
                     break;
                 case RPC:
                     Grants.State captured = grants.read(service, caller);
-                    if (!captured.active(tools.values())) { status = CONSENT_REQUIRED; break; }
+                    if (!active(captured)) { status = CONSENT_REQUIRED; break; }
                     if (!WireJson.fits(input, WireJson.LIMIT)) { status = DENIED; break; }
                     enqueueRpc(() -> rpc(caller, captured, deadline, input, cb));
                     return; // A one-way Binder node must remain available for revocation.
@@ -194,7 +255,11 @@ public abstract class McpProviderService extends Service {
         String serviceProcess = getPackageManager().getServiceInfo(new ComponentName(this, getClass()), 0).processName;
         if (activity.exported || !activity.enabled || !serviceProcess.equals(activity.processName))
             throw new IllegalStateException("The private SDK consent activity must run in the provider service process");
-        Grants.Pending p = grants.issue(service, component.getClassName(), caller, tools.values());
+        Resources resources = resources();
+        if (resources.required && resources.entries.isEmpty())
+            throw new IllegalStateException("No available provider resources");
+        Grants.Pending p = grants.issue(service, component.getClassName(), caller, tools.values(),
+                resources.entries.values());
         Intent intent = new Intent().setComponent(component)
                 .setData(new Uri.Builder().scheme(CONSENT_SCHEME).authority(getPackageName())
                         .appendPath(p.service).appendPath(p.caller.key()).appendPath(Long.toString(p.revision)).build());
@@ -208,8 +273,12 @@ public abstract class McpProviderService extends Service {
             check(caller, captured.approved, null, deadline);
             response = Rpc.reply(input, tools, captured,
                     tool -> new McpCall(caller, deadline, () -> check(caller, captured.approved, tool, deadline),
-                            (jobId, instanceId, checkCapture) -> Jobs.capture(getApplicationContext(), service, caller,
-                                    captured.approved, tool, jobId, instanceId, checkCapture, CATALOGS)));
+                            (jobId, instanceId, checkCapture) -> {
+                                if (resources().required)
+                                    throw new SecurityException("Resource-scoped jobs need explicit resource authorization");
+                                return Jobs.capture(getApplicationContext(), service, caller,
+                                    captured.approved, tool, jobId, instanceId, checkCapture, CATALOGS);
+                            }, id -> permitsResource(caller, captured.approved, tool, deadline, id)));
             check(caller, captured.approved, null, deadline);
         } catch (SecurityException revoked) { status = DENIED; }
         catch (Exception failure) { status = UNAVAILABLE; }
@@ -219,9 +288,18 @@ public abstract class McpProviderService extends Service {
     private void check(McpCaller caller, long revision, McpTool tool, long deadline) {
         if (!caller.key().equals(McpCaller.resolve(this, caller.uid).key())) throw new SecurityException();
         Grants.State now = grants.read(service, caller);
-        if (now.approved != revision || !(tool == null ? now.active(tools.values()) : now.permits(tool)))
+        if (now.approved != revision || !active(now) || (tool != null && !now.permits(tool)))
             throw new SecurityException();
         if (SystemClock.elapsedRealtime() >= deadline) throw new IllegalStateException("Call expired");
+    }
+
+    private boolean permitsResource(McpCaller caller, long revision, McpTool tool, long deadline, String id) {
+        check(caller, revision, tool, deadline);
+        String key = McpResourceScope.key(id);
+        McpResourceScope resource = resources().entries.get(key);
+        Grants.State now = grants.read(service, caller);
+        if (now.approved != revision || !now.permits(tool)) throw new SecurityException();
+        return resource != null && resource.fingerprint.equals(now.scopes.opt(key));
     }
 
     private static void complete(IAndroidMcpCallback cb, int status, String message, PendingIntent intent) {

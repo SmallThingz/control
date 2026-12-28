@@ -74,6 +74,8 @@ public abstract class ProviderTestFixture {
         ReflectionHelpers.setStaticField(Grants.class, "instance", null);
         Map<?, ?> catalogs = ReflectionHelpers.getStaticField(McpProviderService.class, "CATALOGS");
         catalogs.clear();
+        Map<?, ?> live = ReflectionHelpers.getStaticField(McpProviderService.class, "LIVE_SERVICES");
+        live.clear();
     }
 
     void reopenStore() {

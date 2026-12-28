@@ -8,6 +8,8 @@ import android.os.Binder;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.Button;
+import android.widget.CheckBox;
+import android.view.ViewGroup;
 import app.smallthingz.mcp.android.v1.IAndroidMcpProvider;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -141,7 +143,25 @@ public class ProviderGrantTest extends ProviderTestFixture {
         views.removeIf(view -> !(view instanceof Button) || !text.contentEquals(((Button) view).getText()));
         assertEquals(1, views.size());
         assertTrue(activity.hasWindowFocus());
-        assertTrue(((Button) views.get(0)).performClick());
+        Button button = (Button) views.get(0);
+        if (label == R.string.mcp_consent_allow) {
+            assertFalse("Allow must wait for an explicit selection", button.isEnabled());
+            selectFirst(activity.getWindow().getDecorView());
+            assertTrue(button.isEnabled());
+        }
+        assertTrue(button.performClick());
+    }
+
+    private static boolean selectFirst(View view) {
+        if (view instanceof CheckBox box) {
+            assertFalse(box.isChecked());
+            box.performClick();
+            assertTrue(box.isChecked());
+            return true;
+        }
+        if (view instanceof ViewGroup group) for (int i = 0; i < group.getChildCount(); i++)
+            if (selectFirst(group.getChildAt(i))) return true;
+        return false;
     }
 
     @Test public void rotationKeepsPendingConsentAndDenyRetiresOnlyThatRequest() throws Exception {

@@ -64,8 +64,11 @@ final class Grants extends SQLiteOpenHelper {
             return false;
         }
         String message(Collection<McpTool> tools) throws JSONException {
+            return message(active(tools));
+        }
+        String message(boolean active) throws JSONException {
             return new JSONObject().put("revision", Long.toString(issued))
-                    .put("revoked_through", Long.toString(watermark)).put("granted", active(tools)).toString();
+                    .put("revoked_through", Long.toString(watermark)).put("granted", active).toString();
         }
     }
 
@@ -153,11 +156,21 @@ final class Grants extends SQLiteOpenHelper {
     }
 
     synchronized Pending issue(String service, String activity, McpCaller caller, Collection<McpTool> tools) {
+        return issue(service, activity, caller, tools, Collections.emptyList());
+    }
+
+    synchronized Pending issue(String service, String activity, McpCaller caller, Collection<McpTool> tools,
+                                Collection<McpResourceScope> resources) {
         Map<String, String> scopes = new LinkedHashMap<>();
         Map<String, String> fingerprints = new LinkedHashMap<>();
         for (McpTool tool : tools) {
             scopes.put(tool.name, tool.scope);
             fingerprints.put(tool.name, tool.fingerprint);
+        }
+        for (McpResourceScope resource : resources) {
+            String key = McpResourceScope.key(resource.id);
+            if (scopes.put(key, resource.label) != null) throw new IllegalArgumentException("Duplicate resource scope");
+            fingerprints.put(key, resource.fingerprint);
         }
         String callerKey = caller.key();
         SQLiteDatabase db = getWritableDatabase();
@@ -263,6 +276,7 @@ final class Grants extends SQLiteOpenHelper {
                 if (!now.matches(p.activity, p.scopes, p.fingerprints) || selected.isEmpty()) throw new SecurityException();
                 State s = read(p.service, p.caller);
                 JSONObject scopes = new JSONObject();
+                if (!selectionValid(p.scopes.keySet(), selected)) throw new SecurityException();
                 for (String name : selected) {
                     if (!p.fingerprints.containsKey(name)) throw new SecurityException();
                     scopes.put(name, p.fingerprints.get(name));
@@ -275,6 +289,17 @@ final class Grants extends SQLiteOpenHelper {
             db.setTransactionSuccessful();
         } finally { endTransaction(db); }
         if (now == null) throw new SecurityException();
+    }
+
+    static boolean selectionValid(Collection<String> offered, Collection<String> selected) {
+        if (!offered.containsAll(selected)) return false;
+        boolean tool = false, resource = false, requiresResource = false;
+        for (String key : offered) if (McpResourceScope.isResource(key)) requiresResource = true;
+        for (String key : selected) {
+            if (McpResourceScope.isResource(key)) resource = true;
+            else tool = true;
+        }
+        return tool && (!requiresResource || resource);
     }
 
     private static void deletePending(SQLiteDatabase db, Pending p) {

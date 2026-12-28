@@ -128,7 +128,23 @@ For an already-open native dialog, expose its app-owned state instead of driving
 
 ## Consent and revocation
 
-When the user enables the provider in Control, the SDK consent screen identifies the requester, provider and tools. Allow records one grant in the SDK ledger. Later calls within that grant use the recorded approval. Grants bind the caller's UID, package, installation time and current signing certificates to the service and approved tool fingerprints. Changing a tool's schema, scope text or `scopeVersion` requires fresh approval for that tool. Increment `scopeVersion` whenever behavior widens without another descriptor change.
+When the user enables the provider in Control, the SDK consent screen identifies the requester, provider and tools. The standard SDK dialog starts with every permission unchecked. The user selects only the tools they want to enable; Allow records exactly those selections in the SDK ledger. Later calls within that grant use the recorded approval. To change the selection, revoke/disconnect and request consent again. Grants bind the caller's UID, package, installation time and current signing certificates to the service and approved tool fingerprints. Changing a tool's schema, scope text or `scopeVersion` requires fresh approval for that tool. Increment `scopeVersion` whenever behavior widens without another descriptor change.
+
+### Account or resource permissions
+
+A provider can additionally require permission for a particular account, folder or other app-owned resource. Override `requiresResourceSelection()` to return true, and `registeredResources()` to return the current resource snapshot. The SDK does not load resource metadata in Service.onCreate; it validates and commits resource consent off the UI thread. Report temporarily unavailable metadata by throwing rather than returning an empty collection, so a failed cold read does not withdraw an existing pending offer. Returning null (the default) means tool-only access; a non-null empty collection means there are no available resources. Use stable opaque ASCII IDs that identify one enrollment, never recycle a removed ID, and increment the scope version whenever resource access changes. Supply readable labels such as the account address, not tokens or secrets. The method must be lightweight, read-only and independent of grant database calls; the SDK also invokes it during admission and consent validation.
+
+```java
+@Override protected boolean requiresResourceSelection() { return true; }
+@Override protected Collection<McpResourceScope> registeredResources() {
+    return List.of(new McpResourceScope("enrollment-id", "Personal account", "1"));
+}
+// Filter account inventories with call.permitsResource(accountId).
+// Recheck immediately before each read, write, and data-bearing result:
+call.requireResource(accountId);
+```
+
+User consent requires at least one tool and one resource for a resource-scoped provider. Resource approval does not grant another tool; tool approval does not grant another resource. The SDK checks the current caller, grant revision, tool fingerprint and current resource fingerprint. The app must explicitly enforce resource selection for every resource-bearing operation, including lists, cached results and worker effects. Resource-scoped providers cannot capture background-job authorization with the tool-only job API. To migrate an existing broad grant, bump every affected tool scope version and require fresh user approval. Use `McpApproval.resourceNames` (opaque resource IDs, separate from tool `scopeNames`) in connected-app settings; map labels locally without storing credentials in the SDK.
 
 If an agent requests access while Control has an active background connection, Control posts a **Review request** notification when its window is hidden and notifications are enabled. Tapping it brings Control forward. Once unlocked and focused, Control checks the request and opens the provider's own consent Activity using the provider-issued pending intent. The user makes one grant decision there. If alerts are muted, opening Control also resumes review. Consent has no time limit; a withdrawn or superseded request cannot grant access.
 

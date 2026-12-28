@@ -23,6 +23,7 @@ import android.view.animation.Animation;
 import android.view.animation.AnimationUtils;
 import android.view.animation.Transformation;
 import android.widget.Button;
+import android.widget.CheckBox;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
@@ -55,6 +56,12 @@ public class ProviderConsentLayoutTest extends ProviderTestFixture {
     @Config(qualifiers = "en-rUS-w411dp-h800dp-port-mdpi")
     public void normalConsentIsBottomAlignedAndApprovesFromTheVisibleAction() throws Exception {
         verifyConsent(411, 1f, true);
+    }
+
+    @Test
+    @Config(qualifiers = "en-rUS-w411dp-h800dp-port-night-mdpi")
+    public void nightConsentKeepsStandardNativePermissionLayout() throws Exception {
+        verifyConsent(411, 1f, false);
     }
 
     private void verifyConsent(int width, float scale, boolean approve) throws Exception {
@@ -140,13 +147,20 @@ public class ProviderConsentLayoutTest extends ProviderTestFixture {
             assertFalse(scroll.canScrollVertically(1));
             McpTool last = tools.get(tools.size() - 1);
             capture(decor, captureName + "-last-scope");
-            assertFullyVisible(text(scroll, last.name + "\n" + last.scope));
+            CheckBox lastScope = CheckBox.class.cast(text(scroll, last.scope));
+            assertFullyVisible(lastScope);
+            assertFalse(lastScope.isChecked());
+            assertTrue(lastScope.createAccessibilityNodeInfo().isCheckable());
+            assertFalse(allow.isEnabled());
             assertDecisions(scroll, deny, allow);
 
-            assertTrue(scroll.requestFocusFromTouch());
-            assertSame(scroll, decor.findFocus());
+            lastScope.performClick();
+            assertTrue(lastScope.isChecked());
+            assertTrue(allow.isEnabled());
+            assertTrue(lastScope.requestFocusFromTouch());
+            assertSame(lastScope, decor.findFocus());
             tab(decor, false);
-            assertSame("Tab from the scope list reaches Deny", deny, decor.findFocus());
+            assertSame("Tab from the final permission reaches Deny", deny, decor.findFocus());
             tab(decor, false);
             assertSame("Tab from Deny reaches Allow", allow, decor.findFocus());
             tab(decor, true);
@@ -240,8 +254,11 @@ public class ProviderConsentLayoutTest extends ProviderTestFixture {
             assertReadableLayout(button);
             AccessibilityNodeInfo node = button.createAccessibilityNodeInfo();
             assertEquals(button.getLayout().getText().toString(), node.getText().toString());
-            assertTrue(node.isEnabled() && node.isFocusable() && node.isClickable());
-            assertTrue(node.getActionList().contains(AccessibilityNodeInfo.AccessibilityAction.ACTION_CLICK));
+            assertEquals(button.isEnabled(), node.isEnabled());
+            if (button.isEnabled()) {
+                assertTrue(node.isFocusable() && node.isClickable());
+                assertTrue(node.getActionList().contains(AccessibilityNodeInfo.AccessibilityAction.ACTION_CLICK));
+            }
         }
     }
 

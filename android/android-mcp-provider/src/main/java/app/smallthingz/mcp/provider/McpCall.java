@@ -18,6 +18,7 @@ public final class McpCall {
     public final McpCaller caller;
     private final Runnable check;
     private final Capture capture;
+    private final java.util.function.Predicate<String> resource;
     private final ThreadLocal<Integer> invocations = ThreadLocal.withInitial(() -> 0);
     private final AtomicBoolean finished = new AtomicBoolean();
 
@@ -28,10 +29,16 @@ public final class McpCall {
     }
 
     McpCall(McpCaller caller, long deadline, Runnable check, Capture capture) {
+        this(caller, deadline, check, capture, id -> false);
+    }
+
+    McpCall(McpCaller caller, long deadline, Runnable check, Capture capture,
+            java.util.function.Predicate<String> resource) {
         this.deadline = deadline;
         this.caller = caller;
         this.check = check;
         this.capture = capture;
+        this.resource = resource;
     }
 
     /** Recheck within this call's five-second deadline; use a captured job reference for later work. */
@@ -39,6 +46,19 @@ public final class McpCall {
         try { check.run(); }
         catch (SecurityException e) { throw new Revoked(); }
         catch (RuntimeException e) { throw new Unavailable(); }
+    }
+
+    /** Check this exact selected, currently enrolled resource; false never grants access. */
+    public boolean permitsResource(String id) {
+        requireAccess();
+        try { return resource.test(id); }
+        catch (SecurityException revoked) { throw new Revoked(); }
+        catch (RuntimeException failure) { throw new Unavailable(failure); }
+    }
+
+    /** Require both tool approval and this currently selected resource. */
+    public void requireResource(String id) {
+        if (!permitsResource(id)) throw new Revoked();
     }
 
     /** Persist the returned reference with a unique app-owned job, then recheck before later effects. */

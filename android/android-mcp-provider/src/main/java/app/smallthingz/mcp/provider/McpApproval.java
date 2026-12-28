@@ -16,6 +16,8 @@ public final class McpApproval {
     public final long approvedRevision;
     /** Tool names recorded at approval, independent of the currently registered catalog. */
     public final List<String> scopeNames;
+    /** Opaque resource IDs selected at approval, independent of current availability. */
+    public final List<String> resourceNames;
 
     McpApproval(String installationKey, long approvedRevision, List<String> scopeNames) {
         // Existing ledger rows encode the installation identity using McpCaller.key().
@@ -36,8 +38,14 @@ public final class McpApproval {
         packageName = parts[1];
         signerSha256 = Collections.unmodifiableList(signers);
         this.approvedRevision = approvedRevision;
-        List<String> names = new ArrayList<>(scopeNames);
+        List<String> names = new ArrayList<>(), resources = new ArrayList<>();
+        for (String name : scopeNames) {
+            if (McpResourceScope.isResource(name)) resources.add(name.substring(McpResourceScope.PREFIX.length()));
+            else names.add(name);
+        }
         Collections.sort(names);
+        Collections.sort(resources);
         this.scopeNames = Collections.unmodifiableList(names);
+        this.resourceNames = Collections.unmodifiableList(resources);
     }
 }
