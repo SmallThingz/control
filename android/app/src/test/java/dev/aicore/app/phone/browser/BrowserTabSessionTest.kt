@@ -75,6 +75,59 @@ class BrowserTabSessionTest {
         assertFalse(lineage[2].isAutomaticChildOf(lineage[1], 42, restoredOpener = true))
     }
 
+    @Test fun redactedAndBlankPopupChildrenRetainTheirOpenerBudgetWithoutAnyNavigationPayload() {
+        val policy = BrowserContentSettings(javaScript = true, blockPopups = false)
+        val blank = BrowserTabSession.Entry(null, null, null)
+        val root = BrowserTabSession.Entry("https://example.org/root", "Root", null)
+        val preview = "c".repeat(32)
+        for (address in listOf(null, "file:///synthetic_private",
+                "https://localhost:41234/?code=synthetic_marker&state=Synthetic_State_Only_123456789")) {
+            val original = BrowserTabSession(listOf(
+                BrowserTabSession.Entry(address, "Synthetic title", preview, true, 1),
+                root,
+                BrowserTabSession.Entry(address, "Synthetic title", preview, true),
+                blank,
+            ), 1)
+            val encoded = original.encode()
+            assertFalse(encoded.contains("synthetic_marker"))
+            assertFalse(encoded.contains("synthetic_private"))
+            assertFalse(encoded.contains("Synthetic title"))
+            assertFalse(encoded.contains(preview))
+            val restored = requireNotNull(BrowserTabSession.decode(encoded))
+            assertEquals(BrowserTabSession.Entry(null, null, null, true, 1), restored.tabs[0])
+            assertEquals(root, restored.tabs[1])
+            assertEquals(BrowserTabSession.Entry(null, null, null, true), restored.tabs[2])
+            assertEquals(blank, restored.tabs[3])
+            val lineage = restored.popupLineage()
+            assertTrue(lineage[0].isAutomaticPopup)
+            assertTrue(lineage[0].isAutomaticChildOf(lineage[1], 42, restoredOpener = true))
+            assertFalse(policy.allowsPageWindow(false, openerIsAutomaticPopup = lineage[0].isAutomaticPopup))
+            assertFalse(policy.allowsPageWindow(false, hasLiveAutomaticChild = lineage.any {
+                it.isAutomaticChildOf(lineage[1], 42, restoredOpener = true)
+            }))
+            assertTrue(lineage[2].openedByPage)
+            assertFalse(lineage[2].isAutomaticPopup)
+            assertFalse(lineage[3].openedByPage)
+            assertTrue(policy.allowsPageWindow(false, openerIsAutomaticPopup = lineage[3].isAutomaticPopup))
+        }
+    }
+
+    @Test fun malformedAndUnknownOpenerIndicesStayRestrictedOrphans() {
+        val raw = """{"selected":4,"tabs":[
+            {"popup":true,"opener":999}, {"popup":true,"opener":1},
+            {"popup":true,"opener":"4"}, {"popup":true,"opener":null},
+            {"url":"https://example.org/root"}]}"""
+        val restored = requireNotNull(BrowserTabSession.decode(raw))
+        val lineage = restored.popupLineage()
+        for (index in 0..3) {
+            assertEquals(BrowserTabSession.Entry(null, null, null, true, -1), restored.tabs[index])
+            assertTrue(lineage[index].isAutomaticPopup)
+            assertFalse(lineage[index].isAutomaticChildOf(lineage[4], 42, restoredOpener = true))
+        }
+        assertFalse(lineage[4].openedByPage)
+        assertFalse(lineage[4].isAutomaticPopup)
+    }
+
     @Test fun ignoresJitterAndRevealsOnReverseScrollOrAtTop() {
         val motion = BrowserScrollDirection(8)
         assertFalse(motion.hidden(40, 0, 50, false))

@@ -63,11 +63,18 @@ internal data class BrowserTabSession(val tabs: List<Entry>, val selected: Int) 
             val tabs = List(rows.length()) { index ->
                 val row = rows.getJSONObject(index)
                 val url = retainedBrowserAddress(row.optString("url"))
-                if (url == null) Entry(null, null, null) else Entry(url,
+                // Navigation payload redaction does not retire a tab's popup
+                // identity. Keep the serialized classification and only a
+                // valid opener index; an unknown automatic opener stays an
+                // orphan automatic child, never an unrestricted root.
+                val opener = if (row.has("opener")) {
+                    (row.opt("opener") as? Int)?.takeIf { it in 0 until rows.length() && it != index } ?: -1
+                } else null
+                val popup = row.optBoolean("popup") || opener != null
+                if (url == null) Entry(null, null, null, popup, opener) else Entry(url,
                     row.optString("title").browserTitle().ifEmpty { null },
                     row.optString("preview").takeIf { it.matches(PREVIEW_ID) },
-                    row.optBoolean("popup"),
-                    if (row.has("opener")) row.optInt("opener", -1) else null)
+                    popup, opener)
             }
             BrowserTabSession(tabs, selected)
         }.getOrNull()
