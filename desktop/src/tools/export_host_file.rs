@@ -3,7 +3,7 @@ use rmcp::model::{MetaObject, ToolAnnotations};
 use serde_json::{Value, json};
 use tokio_util::sync::CancellationToken;
 
-use crate::artifact_egress::{ArtifactEgressStore, snapshot_project_file};
+use crate::artifact_egress::ArtifactEgressStore;
 use crate::exec_sessions::SessionState;
 use crate::tool::{Tool, ToolRequestContext, arg_str};
 use crate::types::{AppConfig, ToolContent, ToolResult};
@@ -28,18 +28,15 @@ impl ExportHostFile {
         let Some(path) = arg_str(&args, "path") else {
             return ToolResult::error("path must be a string");
         };
-        let snapshot = match snapshot_project_file(
-            &config.work_dir,
-            path,
-            &config.artifact_egress,
-            cancellation,
-        )
-        .await
+        let registered = match store
+            .snapshot_and_register(
+                &config.work_dir,
+                path,
+                &config.artifact_egress,
+                cancellation,
+            )
+            .await
         {
-            Ok(snapshot) => snapshot,
-            Err(error) => return ToolResult::error(error.to_string()),
-        };
-        let registered = match store.register(snapshot) {
             Ok(registered) => registered,
             Err(error) => return ToolResult::error(error.to_string()),
         };
@@ -197,6 +194,60 @@ mod tests {
         assert_eq!(structured["bytes"], 13);
         assert_eq!(structured["mimeType"], "text/plain");
         assert!(structured.get("resourceUri").is_none());
+    }
+
+    #[tokio::test]
+    async fn actual_export_tool_reports_retryable_busy_then_returns_the_exact_receipt() {
+        let root = tempfile::tempdir().unwrap();
+        let name = "owned.bin";
+        let bytes = [0_u8, 255, 2, 9, 1];
+        std::fs::write(root.path().join(name), bytes).unwrap();
+        let config = crate::config::default_config(root.path().to_path_buf());
+        let store = ArtifactEgressStore::new(config.artifact_egress.clone());
+        let cancellation = CancellationToken::new();
+        let busy = store.hold_export_slot_for_test();
+        let denied = ExportHostFile
+            .run(json!({ "path": name }), &config, &store, &cancellation)
+            .await;
+        assert!(denied.is_error);
+        assert!(denied.joined_text().contains("artifact_egress_busy"));
+        assert!(denied.joined_text().contains("Retry after it completes."));
+        assert!(
+            !denied
+                .content
+                .iter()
+                .any(|item| matches!(item, ToolContent::ResourceLink(_)))
+        );
+        assert!(denied.structured_content.is_none());
+        drop(busy);
+
+        let result = ExportHostFile
+            .run(json!({ "path": name }), &config, &store, &cancellation)
+            .await;
+        assert!(!result.is_error, "{}", result.joined_text());
+        let receipt = result.structured_content.as_ref().unwrap();
+        use sha2::{Digest, Sha256};
+        assert_eq!(
+            receipt["sha256"],
+            json!(format!("{:x}", Sha256::digest(bytes)))
+        );
+        assert_eq!(receipt["bytes"], json!(bytes.len()));
+        let uri = match &result.content[1] {
+            ToolContent::ResourceLink(resource) => &resource.uri,
+            _ => panic!("export tool did not return its resource link"),
+        };
+        let contents = store
+            .read_resource(uri, &cancellation)
+            .await
+            .unwrap()
+            .unwrap();
+        use base64::{Engine, engine::general_purpose::STANDARD};
+        match contents {
+            rmcp::model::ResourceContents::BlobResourceContents { blob, .. } => {
+                assert_eq!(STANDARD.decode(blob).unwrap(), bytes);
+            }
+            _ => panic!("exported receipt did not return exact blob contents"),
+        }
     }
 
     #[test]

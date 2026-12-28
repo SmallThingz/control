@@ -716,7 +716,9 @@ fn open_file_no_follow(root: &Dir, path: &Path) -> io::Result<cap_std::fs::File>
     #[cfg(unix)]
     {
         use cap_std::fs::OpenOptionsExt;
-        options.custom_flags(libc::O_NOFOLLOW);
+        // The path can be replaced by a FIFO between validation and open,
+        // or before Drop cleanup. Never wait for a writer just to inspect it.
+        options.custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK);
     }
     #[cfg(windows)]
     {
@@ -738,6 +740,9 @@ fn remove_if_identity_matches(
         Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(false),
         Err(error) => return Err(error),
     };
+    if !file.metadata()?.is_file() {
+        return Ok(false);
+    }
     let current = same_file::Handle::from_file(file.into_std())?;
     if &current != expected {
         return Ok(false);
@@ -939,6 +944,75 @@ mod tests {
             };
             assert_eq!(error.code(), "destination_exists");
         }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn unrelated_writerless_fifo_does_not_pin_cleanup_or_get_removed() {
+        use std::ffi::CString;
+        use std::os::unix::ffi::OsStrExt;
+        use std::os::unix::fs::FileTypeExt;
+        use std::sync::mpsc;
+
+        let root = tempfile::tempdir().unwrap();
+        let partial = root.path().join("partial");
+        std::fs::write(&partial, b"original partial").unwrap();
+        let expected = same_file::Handle::from_path(&partial).unwrap();
+        // Move the original path away, retaining its inode so a recycled inode
+        // cannot accidentally make an unrelated replacement look identical.
+        std::fs::rename(&partial, root.path().join("original")).unwrap();
+        let partial_c = CString::new(partial.as_os_str().as_bytes()).unwrap();
+        assert_eq!(unsafe { libc::mkfifo(partial_c.as_ptr(), 0o600) }, 0);
+        let dir = Dir::open_ambient_dir(root.path(), ambient_authority()).unwrap();
+        let (tx, rx) = mpsc::channel();
+        let worker = std::thread::spawn(move || {
+            tx.send(remove_if_identity_matches(
+                &dir,
+                Path::new("partial"),
+                &expected,
+            ))
+            .unwrap();
+        });
+        let result = rx.recv_timeout(Duration::from_secs(2));
+        // Rescue a broken implementation before joining its blocked open.
+        let _rescue = if result.is_err() {
+            Some(
+                std::fs::OpenOptions::new()
+                    .read(true)
+                    .write(true)
+                    .open(&partial)
+                    .unwrap(),
+            )
+        } else {
+            None
+        };
+        worker.join().unwrap();
+        assert!(
+            !result
+                .expect("cleanup blocked on an unrelated FIFO")
+                .unwrap()
+        );
+        assert!(
+            std::fs::symlink_metadata(&partial)
+                .unwrap()
+                .file_type()
+                .is_fifo()
+        );
+        assert_eq!(
+            std::fs::read(root.path().join("original")).unwrap(),
+            b"original partial"
+        );
+    }
+
+    #[test]
+    fn cleanup_still_removes_the_matching_regular_partial() {
+        let root = tempfile::tempdir().unwrap();
+        let partial = root.path().join("partial");
+        std::fs::write(&partial, b"original").unwrap();
+        let expected = same_file::Handle::from_path(&partial).unwrap();
+        let dir = Dir::open_ambient_dir(root.path(), ambient_authority()).unwrap();
+        assert!(remove_if_identity_matches(&dir, Path::new("partial"), &expected).unwrap());
+        assert!(!partial.exists());
     }
 
     #[tokio::test]

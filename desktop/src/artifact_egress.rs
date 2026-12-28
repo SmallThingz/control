@@ -1,14 +1,18 @@
 use std::collections::{HashMap, VecDeque};
 use std::fmt;
+use std::io::{Read, Write};
 use std::path::{Component, Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use base64::{Engine, engine::general_purpose::STANDARD, engine::general_purpose::URL_SAFE_NO_PAD};
+use base64::{
+    Engine, engine::general_purpose::STANDARD, engine::general_purpose::URL_SAFE_NO_PAD,
+    write::EncoderWriter,
+};
 use getrandom::getrandom;
 use rmcp::model::{Resource, ResourceContents};
 use sha2::{Digest, Sha256};
-use tokio::io::AsyncReadExt;
+use tokio::sync::{OwnedSemaphorePermit, Semaphore};
 use tokio_util::sync::CancellationToken;
 
 use crate::types::ArtifactEgressConfig;
@@ -18,6 +22,9 @@ const TOKEN_BYTES: usize = 32;
 const TOKEN_LENGTH: usize = 43;
 const TOKEN_ATTEMPTS: usize = 8;
 const MAX_SOURCE_PATH_BYTES: usize = 4096;
+// Registered-cache bounds do not cover snapshots or encoded responses in flight.
+// Admit only one of each memory-heavy operation at once; reject rather than queue.
+const EGRESS_CHUNK: usize = 64 * 1024;
 
 #[derive(Debug)]
 pub struct ArtifactEgressError {
@@ -138,6 +145,8 @@ impl StoreState {
 pub struct ArtifactEgressStore {
     config: ArtifactEgressConfig,
     state: Mutex<StoreState>,
+    export_slot: Arc<Semaphore>,
+    read_slot: Arc<Semaphore>,
 }
 
 impl ArtifactEgressStore {
@@ -145,7 +154,14 @@ impl ArtifactEgressStore {
         Self {
             config,
             state: Mutex::new(StoreState::default()),
+            export_slot: Arc::new(Semaphore::new(1)),
+            read_slot: Arc::new(Semaphore::new(1)),
         }
+    }
+
+    #[cfg(test)]
+    pub(crate) fn hold_export_slot_for_test(&self) -> OwnedSemaphorePermit {
+        self.export_slot.clone().try_acquire_owned().unwrap()
     }
 
     /// Expired snapshots must release their bytes even if nobody exports again.
@@ -255,6 +271,38 @@ impl ArtifactEgressStore {
         Some(Arc::clone(&state.entries.get(token)?.snapshot))
     }
 
+    pub async fn snapshot_and_register(
+        &self,
+        work_dir: &Path,
+        input_path: &str,
+        config: &ArtifactEgressConfig,
+        cancellation: &CancellationToken,
+    ) -> Result<RegisteredArtifact, ArtifactEgressError> {
+        if cancellation.is_cancelled() {
+            return Err(cancelled());
+        }
+        let permit = self.export_slot.clone().try_acquire_owned().map_err(|_| {
+            ArtifactEgressError::new(
+                "artifact_egress_busy",
+                "Another file snapshot is being prepared. Retry after it completes.",
+            )
+        })?;
+        let (snapshot, _permit) = snapshot_project_file_admitted(
+            work_dir,
+            input_path,
+            config,
+            cancellation,
+            Some(permit),
+        )
+        .await?;
+        if cancellation.is_cancelled() {
+            return Err(cancelled());
+        }
+        // Keep admission through cache registration: no competing unregistered
+        // snapshot can allocate while this one is still pending registration.
+        self.register(snapshot)
+    }
+
     pub async fn read_resource(
         &self,
         uri: &str,
@@ -263,25 +311,99 @@ impl ArtifactEgressStore {
         let Some(snapshot) = self.snapshot(uri) else {
             return Ok(None);
         };
-        let uri = uri.to_string();
-        let mut task = tokio::task::spawn_blocking(move || {
-            ResourceContents::blob(STANDARD.encode(snapshot.bytes.as_ref()), uri)
-                .with_mime_type(snapshot.mime_type.clone())
-        });
-        tokio::select! {
-            biased;
-            _ = cancellation.cancelled() => Err(ArtifactEgressError::new(
-                "resource_read_cancelled",
-                "Exported-file resource retrieval was cancelled by the MCP client.",
-            )),
-            result = &mut task => result
-                .map(Some)
-                .map_err(|_| ArtifactEgressError::new(
-                    "resource_read_failed",
-                    "The exported-file resource could not be encoded.",
-                )),
+        if cancellation.is_cancelled() {
+            return Err(resource_cancelled());
         }
+        let permit = self.read_slot.clone().try_acquire_owned().map_err(|_| {
+            ArtifactEgressError::new(
+                "resource_read_busy",
+                "Another exported file is being encoded. Retry after it completes.",
+            )
+        })?;
+        let uri = uri.to_string();
+        let (contents, _permit) = run_artifact_worker(
+            Some(permit),
+            cancellation,
+            resource_cancelled,
+            resource_encode_failed,
+            move |cancel| encode_snapshot(&snapshot, uri, || cancel.is_cancelled()),
+        )
+        .await?;
+        Ok(Some(contents))
     }
+}
+
+// A cancelled async waiter must not release admission while its blocking worker
+// still holds bytes or is waiting on I/O. The permit travels with the worker,
+// including while it is queued, and is returned only on successful completion.
+async fn run_artifact_worker<T: Send + 'static>(
+    permit: Option<OwnedSemaphorePermit>,
+    cancellation: &CancellationToken,
+    cancel_error: fn() -> ArtifactEgressError,
+    join_error: fn() -> ArtifactEgressError,
+    work: impl FnOnce(&CancellationToken) -> Result<T, ArtifactEgressError> + Send + 'static,
+) -> Result<(T, Option<OwnedSemaphorePermit>), ArtifactEgressError> {
+    let worker_cancel = cancellation.clone();
+    let mut task = tokio::task::spawn_blocking(move || {
+        if worker_cancel.is_cancelled() {
+            return Err(cancel_error());
+        }
+        let result = work(&worker_cancel)?;
+        Ok((result, permit))
+    });
+    tokio::select! {
+        biased;
+        _ = cancellation.cancelled() => Err(cancel_error()),
+        result = &mut task => result.map_err(|_| join_error())?,
+    }
+}
+
+fn resource_cancelled() -> ArtifactEgressError {
+    ArtifactEgressError::new(
+        "resource_read_cancelled",
+        "Exported-file resource retrieval was cancelled by the MCP client.",
+    )
+}
+
+fn resource_encode_failed() -> ArtifactEgressError {
+    ArtifactEgressError::new(
+        "resource_read_failed",
+        "The exported-file resource could not be encoded.",
+    )
+}
+
+fn encode_snapshot(
+    snapshot: &ArtifactSnapshot,
+    uri: String,
+    is_cancelled: impl Fn() -> bool,
+) -> Result<ResourceContents, ArtifactEgressError> {
+    let capacity = snapshot
+        .bytes
+        .len()
+        .div_ceil(3)
+        .checked_mul(4)
+        .ok_or_else(resource_encode_failed)?;
+    let mut encoded = Vec::with_capacity(capacity);
+    {
+        let mut writer = EncoderWriter::new(&mut encoded, &STANDARD);
+        for chunk in snapshot.bytes.chunks(EGRESS_CHUNK) {
+            if is_cancelled() {
+                return Err(resource_cancelled());
+            }
+            writer
+                .write_all(chunk)
+                .map_err(|_| resource_encode_failed())?;
+        }
+        if is_cancelled() {
+            return Err(resource_cancelled());
+        }
+        writer.finish().map_err(|_| resource_encode_failed())?;
+    }
+    if is_cancelled() {
+        return Err(resource_cancelled());
+    }
+    let base64 = String::from_utf8(encoded).map_err(|_| resource_encode_failed())?;
+    Ok(ResourceContents::blob(base64, uri).with_mime_type(snapshot.mime_type.clone()))
 }
 
 fn generate_token() -> Result<String, getrandom::Error> {
@@ -466,9 +588,19 @@ fn open_project_file(
     work_dir: &Path,
     source: &SourcePath,
     max_file_bytes: u64,
-) -> Result<(std::fs::File, u64), ArtifactEgressError> {
+) -> Result<(std::fs::File, std::fs::Metadata), ArtifactEgressError> {
     let path = absolute_root(work_dir)?.join(&source.relative);
-    let file = std::fs::File::open(path).map_err(|error| {
+    let mut options = std::fs::OpenOptions::new();
+    options.read(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        // Opening a FIFO without a writer would otherwise strand a blocking
+        // worker before the descriptor's regular-file check can reject it.
+        // Keep the existing path/symlink policy; regular files ignore O_NONBLOCK.
+        options.custom_flags(libc::O_NONBLOCK | libc::O_NOCTTY);
+    }
+    let file = options.open(path).map_err(|error| {
         if error.kind() == std::io::ErrorKind::NotFound {
             ArtifactEgressError::new(
                 "source_not_found",
@@ -507,7 +639,40 @@ fn open_project_file(
             ),
         ));
     }
-    Ok((file, metadata.len()))
+    Ok((file, metadata))
+}
+
+// The descriptor remains pinned; these observations detect ordinary edits
+// during the copy, rather than promising an atomic view of a hostile writer.
+fn source_unchanged(
+    before: &std::fs::Metadata,
+    after: &std::fs::Metadata,
+    copied_bytes: u64,
+) -> bool {
+    if before.len() != copied_bytes || after.len() != copied_bytes || !after.is_file() {
+        return false;
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        before.dev() == after.dev()
+            && before.ino() == after.ino()
+            && before.mtime() == after.mtime()
+            && before.mtime_nsec() == after.mtime_nsec()
+            && before.ctime() == after.ctime()
+            && before.ctime_nsec() == after.ctime_nsec()
+    }
+    #[cfg(not(unix))]
+    {
+        matches!((before.modified(), after.modified()), (Ok(a), Ok(b)) if a == b)
+    }
+}
+
+fn snapshot_join_failed() -> ArtifactEgressError {
+    ArtifactEgressError::new(
+        "source_read_failed",
+        "The file snapshot worker terminated unexpectedly.",
+    )
 }
 
 pub async fn snapshot_project_file(
@@ -516,6 +681,18 @@ pub async fn snapshot_project_file(
     config: &ArtifactEgressConfig,
     cancellation: &CancellationToken,
 ) -> Result<ArtifactSnapshot, ArtifactEgressError> {
+    snapshot_project_file_admitted(work_dir, input_path, config, cancellation, None)
+        .await
+        .map(|(snapshot, _)| snapshot)
+}
+
+async fn snapshot_project_file_admitted(
+    work_dir: &Path,
+    input_path: &str,
+    config: &ArtifactEgressConfig,
+    cancellation: &CancellationToken,
+    permit: Option<OwnedSemaphorePermit>,
+) -> Result<(ArtifactSnapshot, Option<OwnedSemaphorePermit>), ArtifactEgressError> {
     if !config.enabled {
         return Err(ArtifactEgressError::new(
             "artifact_egress_disabled",
@@ -523,72 +700,63 @@ pub async fn snapshot_project_file(
         ));
     }
     let source = SourcePath::parse(input_path)?;
-    let source_for_open = SourcePath {
-        relative: source.relative.clone(),
-        display: source.display.clone(),
-        name: source.name.clone(),
-    };
     let work_dir = work_dir.to_path_buf();
     let max_file_bytes = config.max_file_bytes;
-    let mut open_task = tokio::task::spawn_blocking(move || {
-        open_project_file(&work_dir, &source_for_open, max_file_bytes)
-    });
-    let (file, declared_size) = tokio::select! {
-        biased;
-        _ = cancellation.cancelled() => return Err(cancelled()),
-        result = &mut open_task => result.map_err(|_| {
-            ArtifactEgressError::new(
-                "source_read_failed",
-                "The file-open operation terminated unexpectedly.",
-            )
-        })??,
-    };
-
-    let mut bytes = Vec::with_capacity(
-        usize::try_from(declared_size.min(config.max_file_bytes)).unwrap_or_default(),
-    );
-    let file = tokio::fs::File::from_std(file);
-    let mut limited = file.take(config.max_file_bytes.saturating_add(1));
-    let read_result = tokio::select! {
-        biased;
-        _ = cancellation.cancelled() => return Err(cancelled()),
-        result = limited.read_to_end(&mut bytes) => result,
-    };
-    read_result.map_err(|_| {
-        ArtifactEgressError::new(
+    run_artifact_worker(permit, cancellation, cancelled, snapshot_join_failed, move |cancel| {
+        let (mut file, before) = open_project_file(&work_dir, &source, max_file_bytes)?;
+        let mut bytes = Vec::with_capacity(
+            usize::try_from(before.len().min(max_file_bytes)).unwrap_or_default(),
+        );
+        let mut digest = Sha256::new();
+        let mut chunk = [0_u8; EGRESS_CHUNK];
+        loop {
+            if cancel.is_cancelled() {
+                return Err(cancelled());
+            }
+            // Like the former take(max + 1), read at most one byte beyond
+            // the limit so growing files cannot allocate past the bound.
+            let remaining = max_file_bytes.saturating_sub(bytes.len() as u64);
+            let limit = remaining.saturating_add(1).min(chunk.len() as u64) as usize;
+            let n = match file.read(&mut chunk[..limit]) {
+                Ok(n) => n,
+                Err(err) if err.kind() == std::io::ErrorKind::Interrupted => continue,
+                Err(_) => return Err(ArtifactEgressError::new(
+                    "source_read_failed",
+                    format!("The source `{}` could not be read.", source.display),
+                )),
+            };
+            if n == 0 {
+                break;
+            }
+            if n as u64 > remaining {
+                return Err(ArtifactEgressError::new(
+                    "artifact_too_large",
+                    format!("The source `{}` grew beyond artifactEgress.maxFileBytes while it was read.", source.display),
+                ));
+            }
+            digest.update(&chunk[..n]);
+            bytes.extend_from_slice(&chunk[..n]);
+        }
+        if cancel.is_cancelled() {
+            return Err(cancelled());
+        }
+        let after = file.metadata().map_err(|_| ArtifactEgressError::new(
             "source_read_failed",
-            format!("The source `{}` could not be read.", source.display),
-        )
-    })?;
-    if bytes.len() as u64 > config.max_file_bytes {
-        return Err(ArtifactEgressError::new(
-            "artifact_too_large",
-            format!(
-                "The source `{}` grew beyond artifactEgress.maxFileBytes while it was read.",
-                source.display
-            ),
-        ));
-    }
-
-    let mut hash_task = tokio::task::spawn_blocking(move || {
-        let sha256 = format!("{:x}", Sha256::digest(&bytes));
-        (bytes, sha256)
-    });
-    let (bytes, sha256) = tokio::select! {
-        biased;
-        _ = cancellation.cancelled() => return Err(cancelled()),
-        result = &mut hash_task => result.map_err(|_| ArtifactEgressError::new(
-            "source_read_failed",
-            "The exported file could not be hashed.",
-        ))?,
-    };
-    let mime_type = mime_type_for_path(&source.relative).to_string();
-    Ok(ArtifactSnapshot {
-        name: source.name,
-        mime_type,
-        bytes: Arc::from(bytes),
-        sha256,
-    })
+            format!("The source `{}` could not be inspected after reading.", source.display),
+        ))?;
+        if !source_unchanged(&before, &after, bytes.len() as u64) {
+            return Err(ArtifactEgressError::new(
+                "source_changed",
+                format!("The source `{}` changed during export. Export again after it stops changing.", source.display),
+            ));
+        }
+        Ok(ArtifactSnapshot {
+            name: source.name,
+            mime_type: mime_type_for_path(&source.relative).to_string(),
+            bytes: Arc::from(bytes),
+            sha256: format!("{:x}", digest.finalize()),
+        })
+    }).await
 }
 
 #[cfg(test)]
@@ -650,6 +818,149 @@ mod tests {
         }
     }
 
+    #[cfg(target_os = "linux")]
+    fn owned_fifo(path: &Path) {
+        use std::os::unix::ffi::OsStrExt;
+        let name = std::ffi::CString::new(path.as_os_str().as_bytes()).unwrap();
+        assert_eq!(unsafe { libc::mkfifo(name.as_ptr(), 0o600) }, 0);
+    }
+
+    // If the old implementation is tested, open the test-owned FIFO as both
+    // reader and writer to release the blocking open before failing the test.
+    #[cfg(target_os = "linux")]
+    fn unblock_owned_fifo(path: &Path) -> std::fs::File {
+        use std::os::unix::fs::OpenOptionsExt;
+        std::fs::OpenOptions::new()
+            .read(true)
+            .write(true)
+            .custom_flags(libc::O_NONBLOCK)
+            .open(path)
+            .unwrap()
+    }
+
+    #[cfg(target_os = "linux")]
+    #[tokio::test]
+    async fn rejects_owned_fifo_without_waiting_for_a_writer() {
+        let root = tempfile::tempdir().unwrap();
+        let path = root.path().join("no-writer.fifo");
+        owned_fifo(&path);
+        let settings = config();
+        let cancellation = CancellationToken::new();
+        let export = snapshot_project_file(root.path(), "no-writer.fifo", &settings, &cancellation);
+        tokio::pin!(export);
+        let result = tokio::time::timeout(Duration::from_secs(2), &mut export).await;
+        match result {
+            Ok(rejected) => assert_eq!(rejected.unwrap_err().code(), "source_not_file"),
+            Err(_) => {
+                let _unblock = unblock_owned_fifo(&path);
+                let _ = export.await;
+                panic!("FIFO export waited for a writer");
+            }
+        }
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn cancelled_fifo_export_releases_the_only_blocking_worker() {
+        let root = tempfile::tempdir().unwrap();
+        let path = root.path().join("cancelled.fifo");
+        owned_fifo(&path);
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .max_blocking_threads(1)
+            .build()
+            .unwrap();
+        runtime.block_on(async {
+            let cancellation = CancellationToken::new();
+            cancellation.cancel();
+            let error =
+                snapshot_project_file(root.path(), "cancelled.fifo", &config(), &cancellation)
+                    .await
+                    .unwrap_err();
+            assert_eq!(error.code(), "file_export_cancelled");
+            let mut probe = tokio::task::spawn_blocking(|| 42);
+            match tokio::time::timeout(Duration::from_secs(2), &mut probe).await {
+                Ok(result) => assert_eq!(result.unwrap(), 42),
+                Err(_) => {
+                    let _unblock = unblock_owned_fifo(&path);
+                    assert_eq!(probe.await.unwrap(), 42);
+                    panic!("Cancelled FIFO export stranded the blocking worker");
+                }
+            }
+        });
+    }
+
+    #[cfg(target_os = "linux")]
+    #[tokio::test]
+    async fn rejects_other_nonregular_descriptors_without_reading_them() {
+        use std::os::fd::AsRawFd;
+        use std::os::unix::fs::FileTypeExt;
+
+        let root = tempfile::tempdir().unwrap();
+        let directory = std::fs::File::open(root.path()).unwrap();
+        // Linux sockaddr_un has a short fixed path field. Bind through the
+        // precise owned directory descriptor rather than requiring TMPDIR
+        // to have a short spelling. The product still opens the normal path.
+        let socket = format!("/proc/self/fd/{}/owned.sock", directory.as_raw_fd());
+        let listener = std::os::unix::net::UnixListener::bind(socket).unwrap();
+        assert!(
+            std::fs::symlink_metadata(root.path().join("owned.sock"))
+                .unwrap()
+                .file_type()
+                .is_socket()
+        );
+        let error = snapshot_project_file(
+            root.path(),
+            "owned.sock",
+            &config(),
+            &CancellationToken::new(),
+        )
+        .await
+        .unwrap_err();
+        // Linux cannot open a socket as an ordinary file.
+        assert_eq!(error.code(), "source_unsafe");
+        drop(listener);
+        drop(directory);
+        let error = snapshot_project_file(
+            root.path(),
+            "/dev/null",
+            &config(),
+            &CancellationToken::new(),
+        )
+        .await
+        .unwrap_err();
+        assert_eq!(error.code(), "source_not_file");
+        let owned = root.path().to_path_buf();
+        root.close().unwrap();
+        assert!(!owned.exists());
+    }
+
+    #[test]
+    fn change_observations_reject_truncation_and_same_size_edits() {
+        use std::fs::{FileTimes, OpenOptions};
+        use std::time::SystemTime;
+
+        let root = tempfile::tempdir().unwrap();
+        let path = root.path().join("payload.bin");
+        std::fs::write(&path, b"first").unwrap();
+        let file = OpenOptions::new()
+            .read(true)
+            .write(true)
+            .open(&path)
+            .unwrap();
+        let before = file.metadata().unwrap();
+        assert!(source_unchanged(&before, &file.metadata().unwrap(), 5));
+        assert!(!source_unchanged(&before, &file.metadata().unwrap(), 4));
+        std::fs::write(&path, b"other").unwrap();
+        file.set_times(
+            FileTimes::new().set_modified(SystemTime::UNIX_EPOCH + Duration::from_secs(2)),
+        )
+        .unwrap();
+        assert!(!source_unchanged(&before, &file.metadata().unwrap(), 5));
+        std::fs::write(&path, b"x").unwrap();
+        assert!(!source_unchanged(&before, &file.metadata().unwrap(), 5));
+    }
+
     #[tokio::test]
     async fn exports_absolute_and_parent_paths() {
         let container = tempfile::tempdir().unwrap();
@@ -684,6 +995,140 @@ mod tests {
             .await
             .unwrap_err();
         assert_eq!(control.code(), "source_invalid");
+    }
+
+    #[tokio::test]
+    async fn admission_rejects_extra_work_and_releases_slots_after_exact_results() {
+        let root = tempfile::tempdir().unwrap();
+        let bytes = [0_u8, 255, 6, 9, 1];
+        std::fs::write(root.path().join("small.bin"), bytes).unwrap();
+        let settings = config();
+        let store = ArtifactEgressStore::new(settings.clone());
+        let cancellation = CancellationToken::new();
+
+        let export_busy = store.export_slot.clone().try_acquire_owned().unwrap();
+        let error = store
+            .snapshot_and_register(root.path(), "small.bin", &settings, &cancellation)
+            .await
+            .unwrap_err();
+        assert_eq!(error.code(), "artifact_egress_busy");
+        assert!(error.to_string().contains("Retry after it completes."));
+        drop(export_busy);
+        let registered = store
+            .snapshot_and_register(root.path(), "small.bin", &settings, &cancellation)
+            .await
+            .unwrap();
+        assert_eq!(registered.sha256, format!("{:x}", Sha256::digest(bytes)));
+        assert_eq!(store.export_slot.available_permits(), 1);
+
+        let uri = &registered.resource.uri;
+        let read_busy = store.read_slot.clone().try_acquire_owned().unwrap();
+        let error = store.read_resource(uri, &cancellation).await.unwrap_err();
+        assert_eq!(error.code(), "resource_read_busy");
+        assert!(error.to_string().contains("Retry after it completes."));
+        // Unknown resources may still be routed by the server; no busy slot
+        // changes the existing unknown-resource outcome.
+        assert!(
+            store
+                .read_resource("unknown://fixture", &cancellation)
+                .await
+                .unwrap()
+                .is_none()
+        );
+        let cancelled = CancellationToken::new();
+        cancelled.cancel();
+        assert_eq!(
+            store
+                .read_resource(uri, &cancelled)
+                .await
+                .unwrap_err()
+                .code(),
+            "resource_read_cancelled"
+        );
+        drop(read_busy);
+        let contents = store
+            .read_resource(uri, &cancellation)
+            .await
+            .unwrap()
+            .unwrap();
+        match contents {
+            ResourceContents::BlobResourceContents { blob, .. } => {
+                assert_eq!(STANDARD.decode(blob).unwrap(), bytes)
+            }
+            _ => panic!("expected unchanged blob contents"),
+        }
+        assert_eq!(store.read_slot.available_permits(), 1);
+    }
+
+    #[tokio::test]
+    async fn cancelled_waiter_does_not_release_a_running_worker_permit() {
+        let slot = Arc::new(Semaphore::new(1));
+        let permit = slot.clone().try_acquire_owned().unwrap();
+        let cancellation = CancellationToken::new();
+        let worker_cancellation = cancellation.clone();
+        let started = Arc::new(tokio::sync::Notify::new());
+        let worker_started = started.clone();
+        let (release, wait) = std::sync::mpsc::channel();
+        let waiter = tokio::spawn(async move {
+            run_artifact_worker(
+                Some(permit),
+                &worker_cancellation,
+                cancelled,
+                snapshot_join_failed,
+                move |_| {
+                    worker_started.notify_one();
+                    wait.recv_timeout(Duration::from_secs(5)).unwrap();
+                    Ok(())
+                },
+            )
+            .await
+        });
+        tokio::time::timeout(Duration::from_secs(2), started.notified())
+            .await
+            .unwrap();
+        cancellation.cancel();
+        let result = waiter.await.unwrap();
+        assert!(matches!(result, Err(error) if error.code() == "file_export_cancelled"));
+        assert_eq!(slot.available_permits(), 0);
+        assert!(slot.clone().try_acquire_owned().is_err());
+        release.send(()).unwrap();
+        // The worker's permit becomes available only after it actually exits.
+        let recovered = tokio::time::timeout(Duration::from_secs(2), slot.acquire())
+            .await
+            .unwrap()
+            .unwrap();
+        drop(recovered);
+        assert_eq!(slot.available_permits(), 1);
+    }
+
+    #[test]
+    fn chunk_encoding_is_exact_and_cancellation_is_observed_between_chunks() {
+        use std::cell::Cell;
+        let bytes = (0..EGRESS_CHUNK * 2 + 3)
+            .map(|n| (n % 251) as u8)
+            .collect::<Vec<_>>();
+        let snapshot = ArtifactSnapshot {
+            name: "small-fixture.bin".into(),
+            mime_type: "application/octet-stream".into(),
+            sha256: format!("{:x}", Sha256::digest(&bytes)),
+            bytes: Arc::from(bytes.clone()),
+        };
+        let contents = encode_snapshot(&snapshot, "fixture://owned".into(), || false).unwrap();
+        match contents {
+            ResourceContents::BlobResourceContents { blob, .. } => {
+                assert_eq!(blob, STANDARD.encode(&bytes));
+                assert_eq!(STANDARD.decode(blob).unwrap(), bytes);
+            }
+            _ => panic!("expected byte-exact base64"),
+        }
+        let checks = Cell::new(0);
+        let error = encode_snapshot(&snapshot, "fixture://owned".into(), || {
+            checks.set(checks.get() + 1);
+            checks.get() > 1
+        })
+        .unwrap_err();
+        assert_eq!(checks.get(), 2);
+        assert_eq!(error.code(), "resource_read_cancelled");
     }
 
     #[tokio::test]
