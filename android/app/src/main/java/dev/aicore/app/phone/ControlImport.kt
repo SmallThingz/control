@@ -173,7 +173,11 @@ internal fun validateControlSettings(value: JSONObject) {
     val endpoint = value.optJSONObjectOrMissing("localEndpoint")?.toLocalMcpEndpoint()
     if (provider == TunnelProvider.LOCAL) endpoint?.forListener()
     if (value.has("localAppsEnabled")) value.flag("localAppsEnabled")
-    value.flag("rootSelected")
+    val rootVerified = value.flag("rootSelected")
+    if (value.has("rootRequested")) {
+        val rootRequested = value.flag("rootRequested")
+        require(!rootVerified || rootRequested)
+    }
     value.optionalString("browserBackend")?.let { require(it == BrowserBackend.BUILT_IN || BrowserBackend.isPackageName(it)) }
     if (value.has(PhoneHistoryLimit.SETTINGS_KEY)) value.historyLimit()
     if (value.has("disableBuiltInBrowser")) value.flag("disableBuiltInBrowser")
@@ -549,6 +553,8 @@ private fun captureControlSettings(
         writeBrowserContentBackup(JSONObject(), readBrowserContentPreferences(browserContentPreferences(context))))
     if (selection.contains("rc.setup.selectedShizukuUid")) settings.put("selectedShizukuUid", selection.getInt("rc.setup.selectedShizukuUid", -1))
     if (selection.contains("rc.rootSelected")) settings.put("rootSelected", selection.getBoolean("rc.rootSelected", false))
+    if (selection.contains(ROOT_REQUESTED_PREFERENCE))
+        settings.put("rootRequested", selection.getBoolean(ROOT_REQUESTED_PREFERENCE, false))
     return settings.toString().toByteArray(Charsets.UTF_8)
 }
 
@@ -602,6 +608,8 @@ private fun writeTransferPreferences(context: Context, settings: JSONObject, res
     else selection.remove("rc.setup.selectedShizukuUid")
     if (settings.has("rootSelected")) selection.putBoolean("rc.rootSelected", settings.flag("rootSelected"))
     else selection.remove("rc.rootSelected")
+    if (settings.has("rootRequested")) selection.putBoolean(ROOT_REQUESTED_PREFERENCE, settings.flag("rootRequested"))
+    else selection.remove(ROOT_REQUESTED_PREFERENCE)
     check(selection.commit())
     check(context.getSharedPreferences("rc.appearance", Context.MODE_PRIVATE).edit()
         .putString("theme", settings.optionalString("theme")).commit())
@@ -933,6 +941,8 @@ internal fun controlSettingsBackup(context: Context, transientBearer: String?): 
         .putAgentRequestPreferences(AgentRequestSettings(context).snapshot())
         .put("selectedTargets", selection.getStringSet("rc.setup.selectedTargets", null)?.sorted()?.let { JSONArray(it) })
         .put("rootSelected", selection.getBoolean("rc.rootSelected", false))
+        .put("rootRequested", selection.getBoolean(ROOT_REQUESTED_PREFERENCE,
+            selection.getBoolean("rc.rootSelected", false)))
         .put("selectedShizukuUid", selection.getInt("rc.setup.selectedShizukuUid", -1).takeIf(::isShizukuBrokerUid))
         .put("tunnelProvider", PhoneTunnel.provider(context).name)
         .put("cloudflareMode", TunnelConfigStore(context).cloudflareMode().name)

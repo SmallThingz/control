@@ -83,6 +83,20 @@ class TargetAvailabilityTest {
         }
     }
 
+    @Test fun transientUnknownAndAuthoritativeAbsenceNeverAdmitPersistedRequest() {
+        val requested = setOf("android", "termux")
+        for (state in listOf(TermuxInstallation.UNKNOWN, TermuxInstallation.NOT_FOUND,
+                TermuxInstallation.DISABLED, TermuxInstallation.NO_LAUNCH_ACTIVITY)) {
+            val observed = TargetAvailability(state, "unavailable", termuxVerified = true, rootVerified = false)
+            assertEquals(setOf("android"), observed.sessionTargets(requested, true, null))
+        }
+        val loading = TargetAvailability(TermuxInstallation.READY, "unavailable")
+        assertEquals(setOf("android"), loading.sessionTargets(requested, true, null))
+        assertEquals(setOf("android", "root"), loading.copy(rootVerified = true).sessionTargets(requested, true, null))
+        assertEquals(setOf("android", "root", "termux"), loading.copy(rootVerified = true, termuxVerified = true)
+            .sessionTargets(requested, true, null))
+    }
+
     @Test fun termuxMustBeLaunchableToJoinAllowedTargets() {
         for (state in listOf(TermuxInstallation.NOT_FOUND, TermuxInstallation.DISABLED, TermuxInstallation.NO_LAUNCH_ACTIVITY)) {
             val observed = TargetAvailability(state, "unavailable")

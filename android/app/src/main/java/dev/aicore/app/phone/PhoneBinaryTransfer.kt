@@ -237,7 +237,10 @@ internal class PhoneBinaryTransfer private constructor(
         completion.whenComplete { evidence, _ ->
             val matches = evidence != null && verifiedReport.optString("transfer_id") == id &&
                 verifiedReport.optString("sha256") == evidence.sha256 && verifiedReport.optLong("bytes", -1L) == evidence.bytes
-            val verified = matches && !closed.get() && allowed()
+            // A platform permission/identity observation can fail while a
+            // helper completes. Fail closed and deliver a terminal unknown
+            // receipt; an exception must not disappear in whenComplete.
+            val verified = matches && !closed.get() && runCatching(allowed).getOrDefault(false)
             if (!verified && evidence != null) discard(evidence)
             deliver(if (verified) receipt else ShellResult("unknown"))
         }

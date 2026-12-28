@@ -164,10 +164,12 @@ open class PhoneActivity : Activity() {
     private var rememberController = false
     private val selectionPreferences by lazy { getSharedPreferences("rc.target-selection", MODE_PRIVATE) }
     private var rootShellOptIn = false
-    private var verifyingRoot = false
+    private val rootProbe = TargetProbeAdmission()
+    private val verifyingRoot get() = rootProbe.checking
     private var restoredRootChecked = false
     private var termuxVerified = false
-    private var verifyingTermux = false
+    private val termuxProbe = TargetProbeAdmission()
+    private val verifyingTermux get() = termuxProbe.checking
     private var termuxProbeFailure: String? = null
     private var selectedShizukuUid: Int? = null
     private var requestingShizukuUid: Int? = null
@@ -204,6 +206,15 @@ open class PhoneActivity : Activity() {
         override fun onReceive(context: Context, intent: Intent) {
             if (foreground && screen == Screen.INTEGRATIONS) {
                 providerSettings.refresh(force = true)
+            }
+            if (foreground && ::execution.isInitialized && !isDestroyed) {
+                if (intent.data?.schemeSpecificPart == "com.termux") {
+                    cancelTermuxProbe()
+                    refreshRequestedTargets()
+                    render()
+                } else if (rootShellOptIn && !restoredRootChecked && execution.rootState() == "unverified") {
+                    verifyRoot()
+                }
             }
         }
     }
@@ -413,7 +424,7 @@ open class PhoneActivity : Activity() {
         allowed.addAll(restoredTargets?.filter(targets::containsKey) ?: availability().initialSelection())
         selectedShizukuUid = (savedInstanceState?.getInt(SELECTED_SHIZUKU_UID, -1)
             ?: selectionPreferences.getInt(SELECTED_SHIZUKU_UID, -1)).takeIf(::isShizukuBrokerUid)
-        rootShellOptIn = selectionPreferences.getBoolean(ROOT_SELECTED, false)
+        rootShellOptIn = rootPreference().requested
         appControlObserver = CrossAppSessionService.observe { if (foreground && !isDestroyed) render() }
         commandTranscript.restore(savedInstanceState?.getBundle("command_transcript"))
         commandObserver = PhoneCommandTranscript.observe(::bindCommandTranscript)
@@ -540,6 +551,8 @@ open class PhoneActivity : Activity() {
             targetLabels[key] = title
             val choice = style.toggle(title) { selected ->
                 if (key == "termux" && selected) {
+                    allowed.add(key)
+                    saveTargets()
                     checkTermux(requestAccess = true)
                 } else if (key == "shizuku" && selected) {
                     val access = execution.shizukuAccess()
@@ -559,7 +572,7 @@ open class PhoneActivity : Activity() {
                 } else {
                     if (selected) allowed.add(key) else allowed.remove(key)
                     if (key == "shizuku" && !selected) selectedShizukuUid = null
-                    if (key == "termux" && !selected) termuxVerified = false
+                    if (key == "termux" && !selected) cancelTermuxProbe()
                     saveTargets()
                     if (key == "android" && !selected) {
                         debugConfirmation = false
@@ -1258,24 +1271,40 @@ open class PhoneActivity : Activity() {
         .putStringSet(SELECTED_TARGETS, allowed.toSet())
         .putInt(SELECTED_SHIZUKU_UID, selectedShizukuUid ?: -1).apply()
 
+    private fun cancelTermuxProbe(invalidate: Boolean = true) {
+        termuxProbe.cancel()
+        TermuxWorkspace.cancel(this)
+        if (invalidate) termuxVerified = false
+    }
+
+    private fun refreshRequestedTargets() {
+        if (!foreground || pairing != null || isDestroyed || isFinishing || BridgeAvailabilityService.restoringSession()) return
+        if ("termux" in allowed) {
+            if (TermuxWorkspace.accessState(this) != "probe_required") {
+                if (termuxVerified || verifyingTermux) cancelTermuxProbe()
+            } else if (!termuxVerified) checkTermux(requestAccess = false)
+        }
+        // A missing executable before the first observation does not consume the restore check.
+        if (rootShellOptIn && execution.rootState() == "unverified" && !restoredRootChecked) verifyRoot()
+    }
+
     private fun checkTermux(requestAccess: Boolean) {
-        if (pairing != null || verifyingTermux || isFinishing || isDestroyed || BridgeAvailabilityService.restoringSession()) return
+        if ("termux" !in allowed || !foreground || pairing != null || verifyingTermux || isFinishing ||
+            isDestroyed || BridgeAvailabilityService.restoringSession()) return
         when (TermuxWorkspace.accessState(this)) {
             "permission_required" -> if (requestAccess) requestPermissions(arrayOf(TermuxWorkspace.permission), TERMUX_PERMISSION_REQUEST)
             "probe_required" -> {
-                verifyingTermux = true
+                val ticket = termuxProbe.begin()
                 TermuxWorkspace.probe(this, SystemClock.elapsedRealtime() + 8000L) { outcome, message ->
-                    if (isDestroyed || isFinishing) return@probe
-                    verifyingTermux = false
-                    termuxVerified = outcome == "completed"
+                    if (!termuxProbe.finish(ticket) || isDestroyed || isFinishing || "termux" !in allowed) return@probe
+                    termuxVerified = outcome == "completed" && TermuxWorkspace.accessState(this) == "probe_required"
                     if (termuxVerified) {
-                        allowed.add("termux")
-                        saveTargets()
                         termuxProbeFailure?.let(::dismissFeedback)
                         termuxProbeFailure = null
                     } else {
-                        termuxProbeFailure = message
-                        showFeedback(message)
+                        val failure = if (outcome == "completed") getString(R.string.rc_main_termux_enable_required) else message
+                        termuxProbeFailure = failure
+                        showFeedback(failure)
                     }
                     render()
                 }
@@ -1504,11 +1533,16 @@ open class PhoneActivity : Activity() {
         requestDraft.discard()
         historyDraft.discard()
         providerSettings.discardDraft()
+        cancelTermuxProbe()
+        if (verifyingRoot) {
+            rootProbe.cancel()
+            execution.cancelRootVerification()
+        }
         allowed.clear()
         val selectedTargets = selectionPreferences.getStringSet(SELECTED_TARGETS, null)
         allowed.addAll(selectedTargets?.filter(targets::containsKey) ?: availability().initialSelection())
         selectedShizukuUid = selectionPreferences.getInt(SELECTED_SHIZUKU_UID, -1).takeIf(::isShizukuBrokerUid)
-        rootShellOptIn = selectionPreferences.getBoolean(ROOT_SELECTED, false)
+        rootShellOptIn = rootPreference().requested
         termuxVerified = false
         restoredRootChecked = false
         readController()
@@ -2771,11 +2805,25 @@ open class PhoneActivity : Activity() {
         val shizuku = execution.shizukuAccess()
         val capabilities = availability(shizuku)
         val activeTargets = capabilities.sessionTargets(allowed, rootShellOptIn, selectedShizukuUid)
+        val unavailable = buildSet {
+            if (execution.rootState() == "unavailable") add("root")
+            when (capabilities.termuxInstallation) {
+                TermuxInstallation.NOT_FOUND, TermuxInstallation.DISABLED, TermuxInstallation.NO_LAUNCH_ACTIVITY -> add("termux")
+                TermuxInstallation.UNKNOWN, TermuxInstallation.READY -> Unit
+            }
+        }
+        val requested = buildSet {
+            addAll(activeTargets)
+            if ("termux" in allowed) add("termux")
+            if (rootShellOptIn) add("root")
+        }
         val display = displayPhoneTargets(
             PhoneTargetSelection(activeTargets, shizuku.uid.takeIf { capabilities.canOfferShizukuCommands }),
             pairing?.let { PhoneTargetSelection(it.targets, it.admittedShizukuUid) }
                 ?: PhoneTargetSelection(emptySet(), null).takeIf { appControlOwned },
             BridgeAvailabilityService.approvedTargetSelection().takeIf { running },
+            requested = PhoneTargetSelection(requested, shizuku.uid.takeIf { capabilities.canOfferShizukuCommands }),
+            unavailable = unavailable,
         )
         val shizukuTitle = getString(when (display.shizukuUid) {
             ROOT_UID -> R.string.rc_shizuku_mode_root
@@ -2784,10 +2832,10 @@ open class PhoneActivity : Activity() {
         })
         val rootAvailable = execution.rootState() != "unavailable"
         rootShellChoice.visibility = visible(rootAvailable || rootShellOptIn || "root" in display.checked)
-        bindTargetChoice("root", rootShellChoice, getString(R.string.rc_main_root), display, canEdit && !verifyingRoot && rootAvailable)
+        bindTargetChoice("root", rootShellChoice, getString(R.string.rc_main_root), display, canEdit && (rootShellOptIn || (!verifyingRoot && rootAvailable)))
         for ((key, choice) in targetChoices) {
             val offered = when (key) {
-                "termux" -> capabilities.termuxInstallation.installed && !verifyingTermux
+                "termux" -> "termux" in allowed || (capabilities.termuxInstallation.installed && !verifyingTermux)
                 "shizuku" -> !requestingShizuku && capabilities.canOfferShizukuCommands
                 else -> true
             }
@@ -2849,9 +2897,14 @@ open class PhoneActivity : Activity() {
     }
 
     private fun bindTargetChoice(key: String, row: NativeToggleRow, title: String, display: PhoneTargetDisplay, enabled: Boolean) {
-        val pendingTitle = if (key in display.pending) getString(R.string.rc_target_state, title, getString(R.string.rc_target_pending)) else null
+        val status = when {
+            key in display.unavailable -> getString(R.string.browser_unavailable)
+            key in display.pending -> getString(R.string.rc_target_pending)
+            else -> null
+        }
+        val pendingTitle = status?.let { getString(R.string.rc_target_state, title, it) }
         val label = targetLabels.getValue(key)
-        val text = if (display.showsPendingLabel(key)) requireNotNull(pendingTitle) else title
+        val text = if (key in display.unavailable || display.showsPendingLabel(key)) requireNotNull(pendingTitle) else title
         if (!text.contentEquals(label.text)) label.text = text
         if (row.contentDescription != pendingTitle) row.contentDescription = pendingTitle
         style.bindToggle(row, key in display.checked, enabled)
@@ -2895,28 +2948,41 @@ open class PhoneActivity : Activity() {
     }
 
     private fun chooseRoot(enabled: Boolean) {
+        persistRootPreference(rootPreference().request(enabled))
         if (!enabled) {
-            setRootPreference(false)
+            rootProbe.cancel()
+            execution.cancelRootVerification()
+            restoredRootChecked = false
             render()
             return
         }
-        verifyRoot { setRootPreference(true) }
+        verifyRoot()
+        render()
     }
 
-    private fun setRootPreference(enabled: Boolean) {
-        rootShellOptIn = enabled
-        selectionPreferences.edit().putBoolean(ROOT_SELECTED, enabled).apply()
+    private fun rootPreference(): RootTargetPreference = RootTargetPreference.restore(
+        if (selectionPreferences.contains(ROOT_REQUESTED_PREFERENCE))
+            selectionPreferences.getBoolean(ROOT_REQUESTED_PREFERENCE, false) else null,
+        selectionPreferences.getBoolean(ROOT_SELECTED, false),
+    )
+
+    private fun persistRootPreference(preference: RootTargetPreference) {
+        rootShellOptIn = preference.requested
+        selectionPreferences.edit()
+            .putBoolean(ROOT_REQUESTED_PREFERENCE, preference.requested)
+            .putBoolean(ROOT_SELECTED, preference.previouslyVerified).apply()
     }
 
-    private fun verifyRoot(onSuccess: () -> Unit) {
-        if (verifyingRoot || !foreground || pairing != null || execution.rootState() == "unavailable") return
-        verifyingRoot = true
+    private fun verifyRoot() {
+        if (!rootShellOptIn || verifyingRoot || !foreground || pairing != null ||
+            BridgeAvailabilityService.restoringSession() || execution.rootState() == "unavailable") return
+        restoredRootChecked = true
+        val ticket = rootProbe.begin()
         render()
         execution.verifyRoot rootCheck@ { verification ->
-            verifyingRoot = false
-            if (isDestroyed || isFinishing) return@rootCheck
+            if (!rootProbe.finish(ticket) || isDestroyed || isFinishing || !rootShellOptIn) return@rootCheck
             if (verification.identity == RootShell.Identity.VERIFIED) {
-                onSuccess()
+                persistRootPreference(rootPreference().verified())
             } else {
                 showFeedback(verification.displayMessage(this))
             }
@@ -3510,7 +3576,7 @@ open class PhoneActivity : Activity() {
         oauthConsent.close()
         reviewing = null
         cdp.disable()
-        TermuxWorkspace.cancel(this)
+        cancelTermuxProbe(invalidate = verifyingTermux)
         val unobservedBrowserInput = browser?.invalidateSharedPage() == true
         hideClientToken()
         secret.text.clear()
@@ -3560,6 +3626,7 @@ open class PhoneActivity : Activity() {
             pairing?.appControlReadinessChanged()
             refreshIntegrationApproval()
             providerSettings.refresh(force = true)
+            refreshRequestedTargets()
             render()
             requestFirstRunNotifications()
             deliverBrowserLink()
@@ -3614,7 +3681,7 @@ open class PhoneActivity : Activity() {
             if (!isFinishing && !isDestroyed) render()
             return
         }
-        if (requestCode != TERMUX_PERMISSION_REQUEST || isFinishing || isDestroyed) return
+        if (requestCode != TERMUX_PERMISSION_REQUEST || isFinishing || isDestroyed || "termux" !in allowed) return
         if (permissions.isNotEmpty() && permissions.singleOrNull() != TermuxWorkspace.permission) return
         termuxPermissionNotice = when {
             grantResults.isEmpty() -> TermuxPermissionNotice.CANCELLED
@@ -3751,11 +3818,7 @@ open class PhoneActivity : Activity() {
         }
         refreshShizukuRequest()
         if (!controllerMetadataReady && !controllerChanging) readController()
-        if ("termux" in allowed && !termuxVerified) checkTermux(requestAccess = false)
-        if (rootShellOptIn && execution.rootState() == "unverified" && !restoredRootChecked && !BridgeAvailabilityService.restoringSession()) {
-            restoredRootChecked = true
-            verifyRoot {}
-        }
+        refreshRequestedTargets()
         render()
         restoreRetainedTabUndo()
         requestFirstRunNotifications()
@@ -3832,7 +3895,11 @@ open class PhoneActivity : Activity() {
             } == true
             if (session.backgroundActive() || transfersAppearance) session.detach(sessionPresentation) else session.stop("")
         }
-        TermuxWorkspace.cancel(this)
+        cancelTermuxProbe()
+        if (verifyingRoot) {
+            rootProbe.cancel()
+            execution.cancelRootVerification()
+        }
         appControlObserver?.close()
         commandObserver?.close()
         backgroundObserver?.close()

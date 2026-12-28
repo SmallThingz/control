@@ -11,9 +11,9 @@ internal fun shizukuCommandUid(state: String, uid: Int?): Int? =
     uid?.takeIf { state == "granted" && isShizukuBrokerUid(it) }
 
 internal enum class TermuxInstallation {
-    NOT_FOUND, DISABLED, NO_LAUNCH_ACTIVITY, READY;
+    UNKNOWN, NOT_FOUND, DISABLED, NO_LAUNCH_ACTIVITY, READY;
 
-    val installed: Boolean get() = this != NOT_FOUND
+    val installed: Boolean get() = this != NOT_FOUND && this != UNKNOWN
 }
 
 /** Capabilities observed on this phone, independent of the user's selections. */

@@ -327,6 +327,13 @@ internal class PhoneExecution private constructor(
         }
     }
 
+    /** Retire only this pending root proof, not unrelated shell or Shizuku operations. */
+    fun cancelRootVerification() {
+        rootIdentity?.set(false)
+        rootIdentity = null
+        rootVerified = false
+    }
+
     fun inheritRootVerification(probe: PhoneExecution) {
         check(probe.rootVerified)
         rootVerified = true

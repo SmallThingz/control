@@ -18,6 +18,17 @@ import org.junit.Assert.assertThrows
 import org.junit.Test
 
 class ControlSettingsImportTest {
+    @Test fun rootRequestedBackupIsBackwardCompatibleAndCannotClaimConflictingProof() {
+        validateControlSettings(settings())
+        validateControlSettings(settings().put("rootSelected", true))
+        validateControlSettings(settings().put("rootRequested", true))
+        validateControlSettings(settings().put("rootRequested", false))
+        assertThrows(Exception::class.java) { validateControlSettings(settings().put("rootRequested", "true")) }
+        assertThrows(Exception::class.java) {
+            validateControlSettings(settings().put("rootSelected", true).put("rootRequested", false))
+        }
+    }
+
     @Test fun settingsJournalRestoresThemeCredentialAndIntegrationOnWriteFailure() {
         val temp = java.nio.file.Files.createTempDirectory("control-synthetic-settings").toFile()
         try {

@@ -102,9 +102,15 @@ internal object TermuxWorkspace {
     private fun available(context: Context) = context.packageManager.getLaunchIntentForPackage(packageName) != null
 
     fun installation(context: Context): TermuxInstallation {
-        if (available(context)) return TermuxInstallation.READY
-        val application = try { context.packageManager.getApplicationInfo(packageName, 0) }
-        catch (_: PackageManager.NameNotFoundException) { return TermuxInstallation.NOT_FOUND }
+        val application = try {
+            if (available(context)) return TermuxInstallation.READY
+            context.packageManager.getApplicationInfo(packageName, 0)
+        } catch (_: PackageManager.NameNotFoundException) {
+            return TermuxInstallation.NOT_FOUND
+        } catch (_: RuntimeException) {
+            // A failed PackageManager observation is not an uninstall.
+            return TermuxInstallation.UNKNOWN
+        }
         return when {
             application.flags and ApplicationInfo.FLAG_INSTALLED == 0 -> TermuxInstallation.NOT_FOUND
             !application.enabled -> TermuxInstallation.DISABLED
@@ -116,11 +122,16 @@ internal object TermuxWorkspace {
 
     /** Static admission only. Termux's private allow-external-apps setting needs a real callback probe. */
     fun accessState(context: Context): String {
-        if (installation(context) != TermuxInstallation.READY) return "unavailable"
+        when (installation(context)) {
+            TermuxInstallation.UNKNOWN -> return "unknown"
+            TermuxInstallation.READY -> Unit
+            else -> return "unavailable"
+        }
         if (!permitted(context)) return "permission_required"
         val service = try {
             context.packageManager.getServiceInfo(ComponentName(packageName, "com.termux.app.RunCommandService"), 0)
         } catch (_: PackageManager.NameNotFoundException) { return "unavailable" }
+        catch (_: RuntimeException) { return "unknown" }
         if (!service.enabled || !service.applicationInfo.enabled || !service.exported) return "unavailable"
         val required = service.permission
         if (!required.isNullOrEmpty() && context.checkSelfPermission(required) != PackageManager.PERMISSION_GRANTED) {
@@ -187,16 +198,14 @@ internal object TermuxWorkspace {
             finish("unavailable", null, TermuxReadinessPhase.BUSY)
             return
         }
-        if (!available(context)) {
-            finish("unavailable", null, TermuxReadinessPhase.ACCESS_UNAVAILABLE)
-            return
-        }
+        // Every dispatch must have a positive, current observation; unknown is not permission.
         when (accessState(context)) {
+            "probe_required" -> Unit
             "permission_required" -> {
                 finish("needs_user", null, TermuxReadinessPhase.PERMISSION_REQUIRED)
                 return
             }
-            "unavailable" -> {
+            else -> {
                 finish("unavailable", null, TermuxReadinessPhase.ACCESS_UNAVAILABLE)
                 return
             }
