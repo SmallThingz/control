@@ -11,6 +11,23 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PhoneSnapshotReservationTest {
+    @Test fun admissionRetiresImmediatelyAndOnlyOneWinnerCanQueueCleanup() {
+        var released = 0L
+        var unlinks = 0
+        val reservation = PhoneSnapshotReservation(4096) { released += it }
+        assertTrue(reservation.beginRetirement())
+        assertTrue(reservation.retired)
+        assertFalse(reservation.beginRetirement())
+        assertEquals(0L, released)
+        assertFalse(reservation.retire { throw IOException("Injected blocked/failed unlink") })
+        assertTrue(reservation.retired)
+        assertEquals(0L, released)
+        assertTrue(reservation.retire { unlinks++ })
+        assertTrue(reservation.retire { error("Already removed") })
+        assertEquals(1, unlinks)
+        assertEquals(4096L, released)
+    }
+
     @Test fun publicationMovesStagingFileWithoutReplacingExistingSnapshot() {
         val directory = Files.createTempDirectory("phone-snapshot-publication")
         val staged = directory.resolve("staged")

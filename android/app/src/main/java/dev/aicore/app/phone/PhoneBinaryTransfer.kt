@@ -2,6 +2,8 @@ package dev.aicore.app.phone
 
 import android.content.Context
 import android.os.SystemClock
+import android.os.Handler
+import android.os.Looper
 import org.json.JSONObject
 import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
@@ -22,6 +24,7 @@ import java.nio.file.Path
 import java.security.MessageDigest
 import java.security.SecureRandom
 import java.util.concurrent.CompletableFuture
+import java.util.concurrent.Future
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.ScheduledThreadPoolExecutor
@@ -67,6 +70,7 @@ internal class PhoneBinaryTransfer private constructor(
     private data class Snapshot(
         val file: File, val target: String, val uid: Int,
         val reservation: PhoneSnapshotReservation, val allowed: () -> Boolean,
+        val expiry: AtomicReference<Future<*>?> = AtomicReference(),
     )
 
 
@@ -80,8 +84,8 @@ internal class PhoneBinaryTransfer private constructor(
         try {
             val evidence = serve()
             if (closed.get()) discard(evidence)
+            else evidence.snapshot?.let { scheduleExpiry(id, it) }
             completion.complete(evidence)
-            if (evidence.snapshot != null) timer.schedule({ discard(evidence) }, ttlMillis, TimeUnit.MILLISECONDS)
         } catch (failure: Exception) {
             completion.completeExceptionally(failure)
         } finally {
@@ -213,6 +217,10 @@ internal class PhoneBinaryTransfer private constructor(
                 val snapshot = File(directory, id)
                 val admission = synchronized(publishLock) {
                     timeout()
+                    // A retired entry still owns its name until unlink and
+                    // exact map removal finish. Never reuse it during cleanup,
+                    // even if its pathname has just disappeared.
+                    if (snapshots.containsKey(id)) throw FileAlreadyExistsException(snapshot.toString())
                     val entry = Snapshot(snapshot, target, uid, reservation(reserved), allowed)
                     publishSnapshot(staged.toPath(), snapshot.toPath())
                     snapshots[id] = entry
@@ -240,7 +248,8 @@ internal class PhoneBinaryTransfer private constructor(
             // A platform permission/identity observation can fail while a
             // helper completes. Fail closed and deliver a terminal unknown
             // receipt; an exception must not disappear in whenComplete.
-            val verified = matches && !closed.get() && runCatching(allowed).getOrDefault(false)
+            val verified = matches && !closed.get() && evidence?.snapshot?.reservation?.retired != true &&
+                runCatching(allowed).getOrDefault(false)
             if (!verified && evidence != null) discard(evidence)
             deliver(if (verified) receipt else ShellResult("unknown"))
         }
@@ -270,9 +279,12 @@ internal class PhoneBinaryTransfer private constructor(
         private val hex = Regex("[0-9a-f]{64}")
         private val random = SecureRandom()
         private val httpClosers = ThreadPoolExecutor(0, 4, 30L, TimeUnit.SECONDS, SynchronousQueue())
-        private val timer = ScheduledThreadPoolExecutor(1).apply { removeOnCancelPolicy = true }
+        private val schedulers = PhoneTransferSchedulers()
+        private val deadlines = schedulers.deadlines
+        private val maintenance = schedulers.maintenance
         private val workers = ScheduledThreadPoolExecutor(2).apply { removeOnCancelPolicy = true }
-        private val pending = PhoneTransferQueue(workers, timer)
+        private val pending = PhoneTransferQueue(workers, deadlines)
+        private val discardMain by lazy { Handler(Looper.getMainLooper()) }
         private val publishLock = Any()
         private val snapshots = ConcurrentHashMap<String, Snapshot>()
         private val retirementScheduled = AtomicBoolean(false)
@@ -281,7 +293,11 @@ internal class PhoneBinaryTransfer private constructor(
 
         fun enqueue(context: Context, request: JSONObject, deadline: Long, target: String, uid: Int,
                     allowed: () -> Boolean, ready: (PhoneBinaryTransfer?) -> Unit): () -> Unit =
-            pending.enqueue((deadline - SystemClock.elapsedRealtime()).coerceAtLeast(0L), { ready(null) }) launch@{
+            pending.enqueue((deadline - SystemClock.elapsedRealtime()).coerceAtLeast(0L), {
+                // Deadline expiry retires the pending work first; never run
+                // the caller's completion callback on the deadline thread.
+                discardMain.post { ready(null) }
+            }) launch@{
                 val now = SystemClock.elapsedRealtime()
                 val transfer = if (now < deadline && runCatching(allowed).getOrDefault(false)) runCatching {
                     PhoneBinaryTransfer(context.filesDir.canonicalFile, request, deadline, target, uid, allowed)
@@ -290,7 +306,7 @@ internal class PhoneBinaryTransfer private constructor(
                     ready(null)
                     return@launch
                 }
-                val expiry = timer.schedule({ if (!transfer.completion.isDone) transfer.cancel() },
+                val expiry = deadlines.schedule({ if (!transfer.completion.isDone) transfer.cancel() },
                     (transfer.deadline - SystemClock.elapsedRealtime()).coerceAtLeast(0L), TimeUnit.MILLISECONDS)
                 transfer.completion.whenComplete { _, _ -> expiry.cancel(false) }
                 ready(transfer)
@@ -322,7 +338,7 @@ internal class PhoneBinaryTransfer private constructor(
 
         fun retireUnauthorized() {
             if (snapshots.isEmpty() || !retirementScheduled.compareAndSet(false, true)) return
-            timer.execute {
+            maintenance.execute {
                 try {
                     for ((id, snapshot) in snapshots) {
                         if (!snapshot.reservation.retired && !runCatching(snapshot.allowed).getOrDefault(false)) {
@@ -335,9 +351,39 @@ internal class PhoneBinaryTransfer private constructor(
             }
         }
 
-        private fun retire(id: String, snapshot: Snapshot) = synchronized(publishLock) {
-            if (snapshots[id] !== snapshot || snapshot.reservation.retired) return@synchronized
-            clean(snapshot.reservation, listOf(snapshot.file)) { snapshots.remove(id, snapshot) }
+        private fun scheduleExpiry(id: String, snapshot: Snapshot) {
+            if (snapshot.reservation.retired) return
+            // Expiry revokes the reservation on the fast scheduler even
+            // when the maintenance queue is blocked. retire only marks and
+            // enqueues, never unlinks or queries platform permissions here.
+            val future = try {
+                deadlines.schedule({ retire(id, snapshot) }, ttlMillis, TimeUnit.MILLISECONDS)
+            } catch (failure: RejectedExecutionException) {
+                retire(id, snapshot)
+                throw failure
+            }
+            snapshot.expiry.set(future)
+            // Early retirement may have won before the expiry was published.
+            if (snapshot.reservation.retired) snapshot.expiry.getAndSet(null)?.cancel(false)
+        }
+
+        private fun retire(id: String, snapshot: Snapshot) {
+            if (snapshots[id] !== snapshot || !snapshot.reservation.beginRetirement()) return
+            snapshot.expiry.getAndSet(null)?.cancel(false)
+            // Deny this exact reservation before scheduling potentially
+            // blocking storage cleanup. Only the winning retirement enqueues
+            // work; the charged cache bounds the number of such reservations.
+            try {
+                maintenance.execute {
+                    // The exact map entry reserves the name until cleanup
+                    // succeeds. Do not hold the publication lock across
+                    // potentially blocking physical storage operations.
+                    if (snapshots[id] === snapshot)
+                        clean(snapshot.reservation, listOf(snapshot.file)) { snapshots.remove(id, snapshot) }
+                }
+            } catch (_: RejectedExecutionException) {
+                // Still revoked and charged. Never pretend unlink happened.
+            }
         }
 
         // Publish by a same-directory move with no replacement of an existing snapshot.
@@ -350,12 +396,12 @@ internal class PhoneBinaryTransfer private constructor(
         private fun reservation(bytes: Long) = PhoneSnapshotReservation(bytes, ::releaseCacheBytes)
 
         private fun clean(reservation: PhoneSnapshotReservation, files: List<File>, retries: Int = cleanupRetries,
-            onClean: () -> Unit): Unit = synchronized(publishLock) {
+            onClean: () -> Unit) {
             if (reservation.retire { files.forEach { Files.deleteIfExists(it.toPath()) } }) {
                 onClean()
             } else if (retries > 0) {
                 // An undeleted file stays charged until cleanup succeeds.
-                timer.schedule({ clean(reservation, files, retries - 1, onClean) },
+                maintenance.schedule({ clean(reservation, files, retries - 1, onClean) },
                     cleanupDelayMillis, TimeUnit.MILLISECONDS)
             }
         }
@@ -400,12 +446,15 @@ internal class PhoneBinaryTransfer private constructor(
 
 /** Deny access immediately and retain the charge until every file link is gone. */
 internal class PhoneSnapshotReservation(private val bytes: Long, private val release: (Long) -> Unit) {
-    @Volatile var retired = false
-        private set
+    private val retirement = AtomicBoolean()
+    val retired: Boolean get() = retirement.get()
     private var released = false
 
+    /** Revocation is independent of the potentially blocking physical unlink. */
+    fun beginRetirement(): Boolean = retirement.compareAndSet(false, true)
+
     @Synchronized fun retire(unlink: () -> Unit): Boolean {
-        retired = true
+        retirement.set(true)
         if (released) return true
         if (runCatching(unlink).isFailure) return false
         release(bytes)

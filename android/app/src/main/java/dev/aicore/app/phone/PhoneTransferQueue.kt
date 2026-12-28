@@ -4,6 +4,12 @@ import java.util.concurrent.Future
 import java.util.concurrent.ScheduledThreadPoolExecutor
 import java.util.concurrent.TimeUnit.MILLISECONDS
 
+/** Deadline claims stay independent of storage/permission maintenance. */
+internal class PhoneTransferSchedulers {
+    val deadlines = ScheduledThreadPoolExecutor(1).apply { removeOnCancelPolicy = true }
+    val maintenance = ScheduledThreadPoolExecutor(1).apply { removeOnCancelPolicy = true }
+}
+
 /** Pending transfers expire even if all I/O workers are busy. */
 internal class PhoneTransferQueue(
     private val workers: ScheduledThreadPoolExecutor,
