@@ -58,6 +58,14 @@ internal class BrowserDownloadService : Service() {
             else -> null // Publication owns the outcome.
         }
 
+        /** No worker exists, so only a fresh cancelled attempt can be retired
+         * without cleanup. A previously durable receipt stays owned. */
+        fun failBeforeWorker(settle: (BrowserPartialResult) -> Unit, startError: () -> String) {
+            val result = browserQueuedRetirementSettlement(receipt, cancellation.cancelled)
+            settle(result)
+            if (result.state != BrowserPartialState.CANCELLED) failure.report(startError())
+        }
+
         fun finish(result: Int, report: () -> Unit, advance: () -> Unit) {
             // A detached worker can still finish publication or discover a failed discard.
             if (!detached || !cancellation.cancelled || result == R.string.browser_download_cleanup_error) report()
@@ -121,11 +129,7 @@ internal class BrowserDownloadService : Service() {
             waiting.clear()
             running = null
             active = null
-            val message = getString(R.string.browser_download_start_error)
-            failed.forEach {
-                jobs[it.id]?.let { job -> settle(this, job, browserDownloadStartFailureSettlement(it.receipt)) }
-                it.failure.report(message)
-            }
+            failed.forEach { settleStartFailure(this, it) }
             stopSelfResult(latestStartId)
             return
         }
@@ -528,6 +532,13 @@ internal class BrowserDownloadService : Service() {
             queue(context, job)
         }
 
+        private fun settleStartFailure(context: Context, download: Download) {
+            val job = jobs[download.id]?.takeIf { it.attempt === download } ?: return
+            download.failBeforeWorker({ settle(context, job, it) }) {
+                context.getString(R.string.browser_download_start_error)
+            }
+        }
+
         private fun queue(context: Context, job: Job) {
             val request = job.request ?: return
             val failure = job.failure ?: return
@@ -549,8 +560,7 @@ internal class BrowserDownloadService : Service() {
                     })
                 } catch (_: Exception) {
                     waiting.remove(download)
-                    settle(context, job, browserDownloadStartFailureSettlement(receipt))
-                    download.failure.report(context.getString(R.string.browser_download_start_error))
+                    settleStartFailure(context, download)
                 }
             }
         }

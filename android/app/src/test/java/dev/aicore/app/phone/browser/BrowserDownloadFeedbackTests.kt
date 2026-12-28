@@ -318,6 +318,54 @@ class BrowserDownloadFeedbackTest {
     }
 
     @Test
+    fun cancelledFreshAttemptSettlesWithoutErrorWhetherPromotedOrStillQueued() {
+        // Both service start failure paths call Download.failBeforeWorker on
+        // the exact attempt. Exercise cancellation before/after promotion.
+        for (promoted in listOf(false, true)) {
+            val browser = Browser()
+            val attempt = browser.download(1)
+            val waiting = ArrayDeque(listOf(attempt))
+            assertEquals(BrowserQueuedCancel.RETAINED_FOR_FOREGROUND,
+                cancelQueuedBrowserAttempt(waiting, null, attempt))
+            if (promoted) assertSame(attempt, waiting.removeFirst())
+            else assertTrue(waiting.remove(attempt))
+            val settled = mutableListOf<BrowserPartialResult>()
+            attempt.failBeforeWorker({ settled += it }) { error("Cancelled attempt requested start-error feedback") }
+            assertEquals(BrowserPartialState.CANCELLED, settled.single().state)
+            assertNull(settled.single().receipt)
+            assertTrue(browser.messages.isEmpty())
+            assertTrue(waiting.isEmpty())
+        }
+    }
+
+    @Test
+    fun rejectedUnstartedAttemptPreservesOwnedReceiptAndReportsRealFailure() {
+        for (cancelled in listOf(false, true)) {
+            val browser = Browser()
+            val request = requireNotNull(BrowserDownloadRequest.from(
+                "https://example.org/file", null, null, null, null))
+            val receipt = BrowserPartialReceipt(
+                "01234567-1234-4234-8234-123456789abc", 3,
+                browserDownloadFingerprint(request.url), browserDownloadFingerprint(request.url),
+                "\"entity\"", 100, 20, request.name, "application/octet-stream")
+            val attempt = BrowserDownloadService.Download(3, request, browser.startDownload(), null, receipt)
+            if (cancelled) assertTrue(attempt.cancellation.cancel())
+            val settled = mutableListOf<BrowserPartialResult>()
+            attempt.failBeforeWorker({ settled += it }) { "Start failed" }
+            assertEquals(BrowserPartialState.INTERRUPTED, settled.single().state)
+            assertSame(receipt, settled.single().receipt)
+            assertEquals(20L, settled.single().receipt!!.committed)
+            assertEquals(listOf("Start failed"), browser.messages)
+        }
+        val browser = Browser()
+        val settled = mutableListOf<BrowserPartialResult>()
+        browser.download(1).failBeforeWorker({ settled += it }) { "Start failed" }
+        assertEquals(BrowserPartialState.RESTART_ONLY, settled.single().state)
+        assertNull(settled.single().receipt)
+        assertEquals(listOf("Start failed"), browser.messages)
+    }
+
+    @Test
     fun menuCancellationReportsOnlyRemovedDownloadAndLeavesActiveTransferRunning() {
         val browser = Browser()
         val active = browser.download(1)

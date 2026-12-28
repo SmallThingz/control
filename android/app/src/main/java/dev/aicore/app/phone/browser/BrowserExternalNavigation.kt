@@ -39,6 +39,7 @@ internal class BrowserExternalNavigation {
     private data class Start(val identity: Any, val address: String, val time: Long)
     private data class Link(val source: String, val address: String, val time: Long, val start: Start?)
     private var start: Start? = null
+    private var completionOwner: Any? = null
     private var link: Link? = null
     private var interceptedAddress: String? = null
     /** In-memory, already admitted source/link only; never dispatch without a focused choice. */
@@ -60,6 +61,7 @@ internal class BrowserExternalNavigation {
         private set
 
     fun start(identity: Any, address: String, pageInitiated: Boolean, now: Long) {
+        completionOwner = identity
         if (address == interceptedAddress && pageInitiated) {
             interceptedAddress = null
             return
@@ -95,6 +97,8 @@ internal class BrowserExternalNavigation {
     }
 
     fun complete(identity: Any, committed: Boolean) {
+        if (completionOwner != identity) return
+        completionOwner = null
         if (committed) clear()
         else {
             if (link?.start?.identity == identity) link = null
@@ -103,6 +107,7 @@ internal class BrowserExternalNavigation {
     }
 
     fun clear() {
+        completionOwner = null
         generation++
         start = null
         link = null
