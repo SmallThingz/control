@@ -5,6 +5,8 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.os.Handler
 import android.os.Looper
+import androidx.annotation.MainThread
+import androidx.annotation.WorkerThread
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -77,6 +79,29 @@ internal fun writeBrowserPreview(file: File, bitmap: Bitmap) {
     file.outputStream().use { check(bitmap.compress(Bitmap.CompressFormat.JPEG, 85, it)) }
 }
 
+/** Exact pixel proof made off the UI thread; generations reject either raster changing before admission. */
+internal class BrowserPreviewPixelMatch private constructor(
+    private val previous: Bitmap, private val next: Bitmap,
+    private val previousGeneration: Int, private val nextGeneration: Int,
+) {
+    fun matches(previous: Bitmap, next: Bitmap): Boolean =
+        this.previous === previous && this.next === next && !previous.isRecycled && !next.isRecycled &&
+            previous.generationId == previousGeneration && next.generationId == nextGeneration
+
+    companion object {
+        @WorkerThread
+        fun compare(previous: Bitmap?, next: Bitmap): BrowserPreviewPixelMatch? {
+            if (previous == null || previous.isRecycled || next.isRecycled ||
+                previous.width != next.width || previous.height != next.height || previous.config != next.config) return null
+            val previousGeneration = previous.generationId
+            val nextGeneration = next.generationId
+            if (!previous.sameAs(next)) return null
+            return BrowserPreviewPixelMatch(previous, next, previousGeneration, nextGeneration)
+                .takeIf { it.matches(previous, next) }
+        }
+    }
+}
+
 /** Serialized file work keeps captures, deletions and reads ordered across Activity recreation. */
 internal class BrowserTabStore(context: Context, private val worker: Executor = io,
     private val writePreview: (File, Bitmap) -> Unit = ::writeBrowserPreview) {
@@ -118,10 +143,10 @@ internal class BrowserTabStore(context: Context, private val worker: Executor = 
         }
 
         @Synchronized internal fun acceptRepeat(owner: Any, retainedAdmission: Any?, id: String?,
-            previous: Bitmap?, next: Bitmap): Boolean {
+            previous: Bitmap?, next: Bitmap, match: BrowserPreviewPixelMatch?): Boolean {
             if (state == State.FAILED || this.owner !== owner || admission !== retainedAdmission || this.id != id ||
                 previous == null || !exactOriginal(previous) || next.isRecycled || previous.width != next.width ||
-                previous.height != next.height || previous.config != next.config || !previous.sameAs(next)) return false
+                previous.height != next.height || previous.config != next.config || match?.matches(previous, next) != true) return false
             // A duplicate of an in-flight optional capture needs no second ID
             // or queued JPEG. Preserve one retry opportunity if it fails.
             if (state == State.PENDING && !retryUsed) retryRequested = true
@@ -161,8 +186,9 @@ internal class BrowserTabStore(context: Context, private val worker: Executor = 
         worker.execute { folder.listFiles()?.forEach { if (it.name !in keep) it.delete() } }
     }
 
+    @MainThread
     fun capture(bitmap: Bitmap, priorId: String? = null, previous: Bitmap? = null,
-        prior: Capture? = null): Capture {
+        prior: Capture? = null, match: BrowserPreviewPixelMatch? = null): Capture {
         // Every overview open/switch may capture again. A written exact
         // preview can be reused, or an exact pending preview coalesced without
         // pretending storage succeeded. Failed/stale/missing captures stay new.
@@ -170,7 +196,7 @@ internal class BrowserTabStore(context: Context, private val worker: Executor = 
         val retainedState = retention
         val lease = captureLease(owner)
         val retainedAdmission = priorId?.let { retainedState.entries?.get(it) }
-        if (!retainedState.retriesRetired && prior?.acceptRepeat(lease, retainedAdmission, priorId, previous, bitmap) == true)
+        if (!retainedState.retriesRetired && prior?.acceptRepeat(lease, retainedAdmission, priorId, previous, bitmap, match) == true)
             return prior
         val id = UUID.randomUUID().toString().replace("-", "")
         val file = File(directory, id)
@@ -194,6 +220,9 @@ internal class BrowserTabStore(context: Context, private val worker: Executor = 
         }
         return capture
     }
+
+    // Use the same serial idle worker as capture writes; the view bounds comparison admission.
+    fun comparePreview(work: Runnable) { worker.execute(work) }
 
     fun load(id: String, lease: BrowserPreviewReadLease, deliver: (Bitmap?) -> Unit) {
         val file = File(directory, id)

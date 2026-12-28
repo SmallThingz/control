@@ -182,33 +182,36 @@ internal class BrowserMediaStorePartial private constructor(
         verifyRow()
     }
 
-    private fun rowPresence(): BrowserPartialPresence = runCatching {
-        // Query the exact item URI, never filter by expected name: a
-        // published/replaced/trashed visible row is uncertainty, not absent.
-        // Include pending and trashed rows so default provider visibility
-        // cannot by itself make them look missing.
-        val cursor = if (hasTrash) {
-            val args = Bundle().apply {
-                putInt(MediaStore.QUERY_ARG_MATCH_PENDING, MediaStore.MATCH_INCLUDE)
-                putInt(MediaStore.QUERY_ARG_MATCH_TRASHED, MediaStore.MATCH_INCLUDE)
+    private fun rowPresence(): BrowserPartialPresence {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return BrowserPartialPresence.UNCERTAIN
+        return runCatching {
+            // Query the exact item URI, never filter by expected name: a
+            // published/replaced/trashed visible row is uncertainty, not absent.
+            // Include pending and trashed rows so default provider visibility
+            // cannot by itself make them look missing.
+            val cursor = if (hasTrash) {
+                val args = Bundle().apply {
+                    putInt(MediaStore.QUERY_ARG_MATCH_PENDING, MediaStore.MATCH_INCLUDE)
+                    putInt(MediaStore.QUERY_ARG_MATCH_TRASHED, MediaStore.MATCH_INCLUDE)
+                }
+                resolver.query(uri, columns, args, null)
+            } else {
+                // API 29 has the older pending-inclusion URI API, and no
+                // IS_TRASHED column. Do not query an unsupported column.
+                @Suppress("DEPRECATION")
+                resolver.query(MediaStore.setIncludePending(uri), columns, null, null, null)
             }
-            resolver.query(uri, columns, args, null)
-        } else {
-            // API 29 has the older pending-inclusion URI API, and no
-            // IS_TRASHED column. Do not query an unsupported column.
-            @Suppress("DEPRECATION")
-            resolver.query(MediaStore.setIncludePending(uri), columns, null, null, null)
-        }
-        cursor?.use { cursor ->
-            when {
-                cursor.count == 0 -> BrowserPartialPresence.NOT_VISIBLE
-                cursor.count != 1 || !cursor.moveToFirst() -> BrowserPartialPresence.UNCERTAIN
-                columns.indices.all { cursor.getString(it) == selectionArgs[it] } &&
-                    !cursor.moveToNext() -> BrowserPartialPresence.OWNED
-                else -> BrowserPartialPresence.UNCERTAIN
-            }
-        } ?: BrowserPartialPresence.UNCERTAIN
-    }.getOrDefault(BrowserPartialPresence.UNCERTAIN)
+            cursor?.use { cursor ->
+                when {
+                    cursor.count == 0 -> BrowserPartialPresence.NOT_VISIBLE
+                    cursor.count != 1 || !cursor.moveToFirst() -> BrowserPartialPresence.UNCERTAIN
+                    columns.indices.all { cursor.getString(it) == selectionArgs[it] } &&
+                        !cursor.moveToNext() -> BrowserPartialPresence.OWNED
+                    else -> BrowserPartialPresence.UNCERTAIN
+                }
+            } ?: BrowserPartialPresence.UNCERTAIN
+        }.getOrDefault(BrowserPartialPresence.UNCERTAIN)
+    }
 
     override fun presence(receipt: BrowserPartialReceipt): BrowserPartialPresence =
         if (receipt.job == job && receipt.mediaId == mediaId) rowPresence()

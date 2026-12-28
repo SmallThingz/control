@@ -29,17 +29,56 @@ class BrowserTabPreviewWriteTest {
         BrowserTabSession.Entry("https://fixture.invalid/page", "Fixture", id)), 0))
     private fun drain() { while (work.isNotEmpty()) work.removeFirst().run() }
 
+    private fun BrowserTabStore.captureCompared(bitmap: Bitmap, priorId: String? = null,
+        previous: Bitmap? = null, prior: BrowserTabStore.Capture? = null): BrowserTabStore.Capture =
+        capture(bitmap, priorId, previous, prior, BrowserPreviewPixelMatch.compare(previous, bitmap))
+
+    @Test fun exactComparisonIsDeferredAndRequiredForRepeatAdmission() {
+        val store = store()
+        val first = image()
+        val prior = store.captureCompared(first)
+        save(store, prior.id)
+        drain()
+        val next = image()
+        var proof: BrowserPreviewPixelMatch? = null
+        store.comparePreview(Runnable { proof = BrowserPreviewPixelMatch.compare(first, next) })
+        assertNull(proof)
+        assertEquals(1, work.size)
+        drain()
+        assertNotNull(proof)
+        assertSame(prior, store.capture(next, prior.id, first, prior, proof))
+        assertTrue(work.isEmpty())
+        // Do not use a previous off-thread proof for another raster or without a proof.
+        assertNotEquals(prior.id, store.capture(image(), prior.id, first, prior, proof).id)
+        assertNotEquals(prior.id, store.capture(image(), prior.id, first, prior).id)
+        drain()
+    }
+
+    @Test fun changedGenerationInvalidatesOffThreadProofBeforeAdmission() {
+        val store = store()
+        val first = image()
+        val prior = store.captureCompared(first)
+        save(store, prior.id)
+        drain()
+        val next = image()
+        val proof = checkNotNull(BrowserPreviewPixelMatch.compare(first, next))
+        next.setPixel(8, 8, Color.BLUE)
+        assertFalse(proof.matches(first, next))
+        assertNotEquals(prior.id, store.capture(next, prior.id, first, prior, proof).id)
+        drain()
+    }
+
     @Test fun exactCachedCaptureKeepsOneFileAndSameSessionId() {
         val store = store()
         val first = image()
-        val capture = store.capture(first)
+        val capture = store.captureCompared(first)
         save(store, capture.id)
         drain()
         val path = File(folder, capture.id)
         assertTrue(path.length() > 0)
         val initialBytes = path.readBytes()
         val identical = image()
-        val repeat = store.capture(identical, capture.id, first, capture)
+        val repeat = store.captureCompared(identical, capture.id, first, capture)
         assertSame(capture, repeat)
         save(store, repeat.id)
         assertTrue(work.isEmpty()) // neither encode nor prune queued
@@ -48,7 +87,7 @@ class BrowserTabPreviewWriteTest {
         assertEquals(capture.id, store.read()!!.tabs.single().preview)
 
         val differentPixel = image().apply { setPixel(42, 16, Color.BLUE) }
-        val changed = store.capture(differentPixel, capture.id, first, capture)
+        val changed = store.captureCompared(differentPixel, capture.id, first, capture)
         assertNotEquals(capture.id, changed.id)
         save(store, changed.id)
         assertEquals(2, work.size) // new image plus old-ID cleanup
@@ -64,11 +103,11 @@ class BrowserTabPreviewWriteTest {
             writeBrowserPreview(file, bitmap)
         }
         val raster = image()
-        val pending = store.capture(raster)
+        val pending = store.captureCompared(raster)
         save(store, pending.id)
         assertEquals(2, work.size) // original capture + first retention prune
         repeat(3) {
-            assertSame(pending, store.capture(image(), pending.id, raster, pending))
+            assertSame(pending, store.captureCompared(image(), pending.id, raster, pending))
             save(store, pending.id)
         }
         assertEquals(2, work.size)
@@ -79,7 +118,7 @@ class BrowserTabPreviewWriteTest {
         assertTrue(path.length() > 0)
         assertEquals(listOf(pending.id), folder.list()!!.toList())
         assertEquals(pending.id, store.read()!!.tabs.single().preview)
-        assertSame(pending, store.capture(image(), pending.id, raster, pending))
+        assertSame(pending, store.captureCompared(image(), pending.id, raster, pending))
         assertTrue(work.isEmpty()) // actual written proof still required
     }
 
@@ -91,15 +130,15 @@ class BrowserTabPreviewWriteTest {
             writeBrowserPreview(file, bitmap)
         }
         val raster = image()
-        val pending = store.capture(raster)
+        val pending = store.captureCompared(raster)
         save(store, pending.id)
-        repeat(3) { assertSame(pending, store.capture(image(), pending.id, raster, pending)) }
+        repeat(3) { assertSame(pending, store.captureCompared(image(), pending.id, raster, pending)) }
         assertEquals(2, work.size)
         drain()
         assertEquals(2, attempts) // exactly one failed attempt and one real JPEG
         assertTrue(File(folder, pending.id).length() > 0)
         assertEquals(listOf(pending.id), folder.list()!!.toList())
-        assertSame(pending, store.capture(image(), pending.id, raster, pending))
+        assertSame(pending, store.captureCompared(image(), pending.id, raster, pending))
         assertTrue(work.isEmpty())
     }
 
@@ -111,32 +150,32 @@ class BrowserTabPreviewWriteTest {
             writeBrowserPreview(file, bitmap)
         }
         val first = image()
-        val pending = store.capture(first)
+        val pending = store.captureCompared(first)
         save(store, pending.id)
-        assertSame(pending, store.capture(image(), pending.id, first, pending))
-        assertSame(pending, store.capture(image(), pending.id, first, pending))
+        assertSame(pending, store.captureCompared(image(), pending.id, first, pending))
+        assertSame(pending, store.captureCompared(image(), pending.id, first, pending))
         assertEquals(2, work.size)
         drain()
         assertEquals(2, attempts) // no unbounded retry or false proof
         assertFalse(File(folder, pending.id).exists())
-        val retry = store.capture(image(), pending.id, first, pending)
+        val retry = store.captureCompared(image(), pending.id, first, pending)
         assertNotEquals(pending.id, retry.id)
         drain()
         assertTrue(File(folder, retry.id).length() > 0)
 
         // Never treat a different pointer, changed generation or ID as the written source.
         val prior = image()
-        val good = store.capture(prior)
+        val good = store.captureCompared(prior)
         save(store, good.id)
         drain()
-        assertSame(good, store.capture(image(), good.id, prior, good))
+        assertSame(good, store.captureCompared(image(), good.id, prior, good))
         assertTrue(work.isEmpty())
-        val mismatch = store.capture(image(), "wrong", prior, good)
-        val missing = store.capture(image(), good.id, null, good)
-        val foreign = store.capture(image(), good.id, image(), good)
-        val geometry = store.capture(image(height = 33), good.id, prior, good)
+        val mismatch = store.captureCompared(image(), "wrong", prior, good)
+        val missing = store.captureCompared(image(), good.id, null, good)
+        val foreign = store.captureCompared(image(), good.id, image(), good)
+        val geometry = store.captureCompared(image(height = 33), good.id, prior, good)
         prior.setPixel(4, 4, Color.BLUE)
-        val mutated = store.capture(image().apply { setPixel(4, 4, Color.BLUE) }, good.id, prior, good)
+        val mutated = store.captureCompared(image().apply { setPixel(4, 4, Color.BLUE) }, good.id, prior, good)
         listOf(mismatch, missing, foreign, geometry, mutated).forEach { assertNotEquals(good.id, it.id) }
         assertEquals(5, work.size)
         drain()
@@ -150,12 +189,12 @@ class BrowserTabPreviewWriteTest {
             writeBrowserPreview(file, bitmap)
         }
         val raster = image()
-        val pending = store.capture(raster)
+        val pending = store.captureCompared(raster)
         save(store, pending.id)
         drain()
         assertEquals(1, attempts)
         assertFalse(File(folder, pending.id).exists())
-        val fresh = store.capture(image(), pending.id, raster, pending)
+        val fresh = store.captureCompared(image(), pending.id, raster, pending)
         assertNotEquals(pending.id, fresh.id)
         drain()
         assertEquals(2, attempts)
@@ -170,9 +209,9 @@ class BrowserTabPreviewWriteTest {
                 throw IOException("synthetic initial encoding failure")
             }
             val raster = image()
-            val pending = store.capture(raster)
+            val pending = store.captureCompared(raster)
             save(store, pending.id)
-            assertSame(pending, store.capture(image(), pending.id, raster, pending))
+            assertSame(pending, store.captureCompared(image(), pending.id, raster, pending))
             when (retirement) {
                 "dispose" -> store.retirePendingRetries()
                 "remove" -> save(store, null)
@@ -189,17 +228,17 @@ class BrowserTabPreviewWriteTest {
     @Test fun pendingUnownedOrChangedRasterNeverCoalesces() {
         val store = store()
         val raster = image()
-        val pending = store.capture(raster)
+        val pending = store.captureCompared(raster)
         save(store, pending.id)
         val invalid = listOf(
-            store.capture(image(), "wrong", raster, pending),
-            store.capture(image(), pending.id, null, pending),
-            store.capture(image(), pending.id, image(), pending),
-            store.capture(image(Color.BLUE), pending.id, raster, pending),
+            store.captureCompared(image(), "wrong", raster, pending),
+            store.captureCompared(image(), pending.id, null, pending),
+            store.captureCompared(image(), pending.id, image(), pending),
+            store.captureCompared(image(Color.BLUE), pending.id, raster, pending),
         )
         invalid.forEach { assertNotEquals(pending.id, it.id) }
         raster.setPixel(4, 4, Color.BLUE)
-        val mutated = store.capture(image().apply { setPixel(4, 4, Color.BLUE) }, pending.id, raster, pending)
+        val mutated = store.captureCompared(image().apply { setPixel(4, 4, Color.BLUE) }, pending.id, raster, pending)
         assertNotEquals(pending.id, mutated.id)
         assertEquals(7, work.size) // original + retention + five genuinely new captures
         drain()
@@ -208,7 +247,7 @@ class BrowserTabPreviewWriteTest {
     @Test fun anotherStoresPruneCannotBeMistakenForAStillWrittenPreview() {
         val a = store()
         val raster = image()
-        val original = a.capture(raster)
+        val original = a.captureCompared(raster)
         save(a, original.id)
         drain()
         val b = store()
@@ -218,7 +257,7 @@ class BrowserTabPreviewWriteTest {
         // a may take over again with an unrelated edit; this cannot renew the old receipt.
         save(a, null)
         drain()
-        val next = a.capture(image(), original.id, raster, original)
+        val next = a.captureCompared(image(), original.id, raster, original)
         assertNotEquals(original.id, next.id)
         drain()
         assertTrue(File(folder, next.id).length() > 0)
@@ -227,18 +266,18 @@ class BrowserTabPreviewWriteTest {
     @Test fun sameStoreRemovalCannotRenewADeletedReceiptAndKeptIdsRemainReusable() {
         val store = store()
         val first = image()
-        val removed = store.capture(first)
+        val removed = store.captureCompared(first)
         save(store, removed.id)
         drain()
         val survivor = image(Color.BLUE)
-        val kept = store.capture(survivor)
+        val kept = store.captureCompared(survivor)
         fun saveBoth(firstId: String?, secondId: String?) = store.save(BrowserTabSession(
             listOf(BrowserTabSession.Entry("https://fixture.invalid/first", "First", firstId),
                 BrowserTabSession.Entry("https://fixture.invalid/second", "Second", secondId)), 0))
         saveBoth(removed.id, kept.id)
         drain()
-        assertSame(removed, store.capture(image(), removed.id, first, removed))
-        assertSame(kept, store.capture(image(Color.BLUE), kept.id, survivor, kept))
+        assertSame(removed, store.captureCompared(image(), removed.id, first, removed))
+        assertSame(kept, store.captureCompared(image(Color.BLUE), kept.id, survivor, kept))
         assertTrue(work.isEmpty())
 
         // The same owner's queued pruning retires the removed ID already,
@@ -246,17 +285,17 @@ class BrowserTabPreviewWriteTest {
         saveBoth(null, kept.id)
         saveBoth(removed.id, kept.id)
         assertTrue(File(folder, removed.id).isFile)
-        assertSame(kept, store.capture(image(Color.BLUE), kept.id, survivor, kept))
+        assertSame(kept, store.captureCompared(image(Color.BLUE), kept.id, survivor, kept))
         val replacementPixels = image()
-        val replacement = store.capture(replacementPixels, removed.id, first, removed)
+        val replacement = store.captureCompared(replacementPixels, removed.id, first, removed)
         assertNotEquals(removed.id, replacement.id)
         saveBoth(replacement.id, kept.id)
         drain()
         assertFalse(File(folder, removed.id).exists())
         assertTrue(File(folder, replacement.id).length() > 0)
         assertTrue(File(folder, kept.id).length() > 0)
-        assertSame(replacement, store.capture(image(), replacement.id, replacementPixels, replacement))
-        assertSame(kept, store.capture(image(Color.BLUE), kept.id, survivor, kept))
+        assertSame(replacement, store.captureCompared(image(), replacement.id, replacementPixels, replacement))
+        assertSame(kept, store.captureCompared(image(Color.BLUE), kept.id, survivor, kept))
         assertEquals(listOf(replacement.id, kept.id), store.read()!!.tabs.map { it.preview })
         assertTrue(work.isEmpty())
     }

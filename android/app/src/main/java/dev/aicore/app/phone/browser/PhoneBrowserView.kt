@@ -147,9 +147,10 @@ internal class PhoneBrowserView(
                 origin = value?.let(BrowserAddress::httpsOrigin)
             }
         var previewCapture: BrowserTabStore.Capture? = null
+        var previewCompareToken: Any? = null
         var previewId: String? = null
             set(value) {
-                if (field != value) previewCapture = null
+                if (field != value) { previewCapture = null; previewCompareToken = null }
                 field = value
             }
         var pendingRestore = false
@@ -426,6 +427,46 @@ internal class PhoneBrowserView(
         }
     }
 
+    // The worker holds only bounded raster references and an opaque tab token, never a live WebView.
+    private class PreviewCompareWork(
+        owner: PhoneBrowserView,
+        val store: BrowserTabStore,
+        val previous: Bitmap,
+        val bitmap: Bitmap,
+        val prior: BrowserTabStore.Capture,
+        val priorId: String,
+        val operation: Long,
+        val privacyEpoch: Long,
+    ) : Runnable {
+        val token = Any()
+        private val owner = WeakReference(owner)
+        val cancelled = AtomicBoolean(false)
+        val deliveryFailed = AtomicBoolean(false)
+
+        @WorkerThread
+        override fun run() {
+            val match = if (cancelled.get()) null else try {
+                BrowserPreviewPixelMatch.compare(previous, bitmap)
+            } catch (_: RuntimeException) { null }
+              catch (_: OutOfMemoryError) { null }
+            var posted = false
+            try {
+                posted = Handler(Looper.getMainLooper()).post {
+                    owner.get()?.finishPreviewComparison(this, match)
+                }
+            } catch (_: RuntimeException) {
+                // The UI owner drops a failed delivery at its next capture entry.
+            } catch (_: OutOfMemoryError) {
+                // Do not retain a failed optional delivery.
+            } finally {
+                if (!posted) { cancelled.set(true); deliveryFailed.set(true) }
+            }
+        }
+    }
+
+    private var activePreviewComparison: PreviewCompareWork? = null
+    private var deferredPreviewComparison: PreviewCompareWork? = null
+
     // Controlled scheduling seam for ownership tests; production always starts a worker thread.
     private var previewEncodeExecutor: Executor = Executor { Thread(it, "BrowserPreviewEncoder").start() }
     private var pendingPreviewEncode: PreviewEncodeWork? = null
@@ -562,6 +603,7 @@ internal class PhoneBrowserView(
     private var tabStore: BrowserTabStore? = null
 
     fun connectTabStore(restore: Boolean) {
+        retirePreviewComparisons()
         tabStore?.retirePendingRetries()
         val store = BrowserTabStore(context)
         tabStore = store
@@ -598,6 +640,7 @@ internal class PhoneBrowserView(
     }
 
     private fun clearSavedPreviews() {
+        retirePreviewComparisons()
         if (tabs.none { it.previewId != null }) return
         tabs.forEach { it.previewId = null }
         saveTabs()
@@ -1357,6 +1400,7 @@ internal class PhoneBrowserView(
     }
 
     fun dispose() {
+        retirePreviewComparisons()
         tabStore?.retirePendingRetries()
         val notifyBackTargetChanged = onBackTargetChanged
         onBackTargetChanged = null
@@ -1605,6 +1649,7 @@ internal class PhoneBrowserView(
         savedPreviewReads.retire()
         previewWorkEpoch++
         retainCurrentPreview()
+        retirePreviewComparisons()
         tabPreviews.evictAll()
         tabOverview?.clearPreviews()
     }
@@ -2031,6 +2076,86 @@ internal class PhoneBrowserView(
         return window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE == 0
     }
 
+    // At most one running comparison and one coalesced newest deferred snapshot.
+    // Captures update live tab art immediately; only the optional disk receipt waits.
+    @MainThread
+    private fun comparisonTab(work: PreviewCompareWork): Tab? {
+        val tab = tabs.firstOrNull { it.previewCompareToken === work.token } ?: return null
+        return tab.takeIf {
+            !work.cancelled.get() && !panelClosed && tabStore === work.store &&
+                work.privacyEpoch == previewPrivacyEpoch && previewRetentionAllowed && canUseTabPreviews() &&
+                !tab.oauthPrivacy.historySensitive && !tab.oauthPrivacy.currentSensitive(tab.pageAddress) &&
+                tab.loadingOperation == work.operation && tab.previewId == work.priorId &&
+                tab.previewCapture === work.prior && tabPreviews.get(tab) === work.bitmap
+        }
+    }
+
+    @MainThread
+    private fun retirePreviewComparison(work: PreviewCompareWork) {
+        work.cancelled.set(true)
+        tabs.firstOrNull { it.previewCompareToken === work.token }?.previewCompareToken = null
+    }
+
+    @MainThread
+    private fun retirePreviewComparisons() {
+        activePreviewComparison?.let {
+            retirePreviewComparison(it)
+            if (it.deliveryFailed.get()) activePreviewComparison = null
+        }
+        deferredPreviewComparison?.let(::retirePreviewComparison)
+        deferredPreviewComparison = null
+    }
+
+    @MainThread
+    private fun startNextPreviewComparison() {
+        if (activePreviewComparison != null) return
+        val work = deferredPreviewComparison ?: return
+        deferredPreviewComparison = null
+        if (comparisonTab(work) == null) { retirePreviewComparison(work); return }
+        activePreviewComparison = work
+        try {
+            work.store.comparePreview(work)
+        } catch (_: RuntimeException) {
+            finishPreviewComparison(work, null)
+        }
+    }
+
+    @MainThread
+    private fun finishPreviewComparison(work: PreviewCompareWork, match: BrowserPreviewPixelMatch?) {
+        if (activePreviewComparison !== work) return
+        activePreviewComparison = null
+        val tab = comparisonTab(work)
+        retirePreviewComparison(work)
+        try {
+            if (tab != null) {
+                val receipt = work.store.capture(work.bitmap, work.priorId, work.previous, work.prior, match)
+                // A proven identical capture keeps the exact previously published raster/receipt.
+                if (receipt === work.prior) tabPreviews.put(tab, work.previous)
+                tab.previewId = receipt.id
+                tab.previewCapture = receipt
+                saveTabs()
+            }
+        } catch (_: RuntimeException) {
+            // Optional persisted preview failure must not disrupt the live browser.
+        } finally {
+            startNextPreviewComparison()
+        }
+    }
+
+    @MainThread
+    private fun queuePreviewComparison(work: PreviewCompareWork, tab: Tab) {
+        activePreviewComparison?.takeIf { it.deliveryFailed.get() }?.let {
+            retirePreviewComparison(it)
+            activePreviewComparison = null
+        }
+        activePreviewComparison?.takeIf { tab.previewCompareToken === it.token }?.let(::retirePreviewComparison)
+        deferredPreviewComparison?.let(::retirePreviewComparison)
+        tab.previewCompareToken = work.token
+        deferredPreviewComparison = work
+        startNextPreviewComparison()
+    }
+
+    @MainThread
     private fun captureActiveTabPreview() {
         // isShown alone does not cover a stopped window. Admit captures at the owning browser too.
         val tab = activeTab
@@ -2073,18 +2198,27 @@ internal class PhoneBrowserView(
             return
         }
         val prior = tab.previewCapture
-        val receipt = tabStore?.capture(bitmap, tab.previewId, tabPreviews.get(tab), prior)
-        // Keep the exact already-published raster on a written repeat or
-        // pending coalescence; the new raster has never been published.
-        if (receipt != null && receipt === prior) bitmap.recycle()
-        else {
-            // Publication transfers this private capture into shared ownership. Never recycle after it.
-            tabPreviews.put(tab, bitmap)
-        }
-        if (receipt != null) {
-            tab.previewId = receipt.id
-            tab.previewCapture = receipt
-            saveTabs()
+        val priorId = tab.previewId
+        val store = tabStore
+        // A newer snapshot for the same tab compares to the original receipt's raster,
+        // not an uncommitted live image from an outstanding comparison.
+        val outstanding = activePreviewComparison?.takeIf { tab.previewCompareToken === it.token && it.prior === prior }
+            ?: deferredPreviewComparison?.takeIf { tab.previewCompareToken === it.token && it.prior === prior }
+        val previous = outstanding?.previous ?: tabPreviews.get(tab)
+        // Publication transfers this private capture into shared ownership. Never recycle after it.
+        tabPreviews.put(tab, bitmap)
+        if (store != null && prior != null && priorId != null && previous != null) {
+            queuePreviewComparison(PreviewCompareWork(this, store, previous, bitmap, prior, priorId,
+                operation, privacyEpoch), tab)
+        } else {
+            outstanding?.let(::retirePreviewComparison)
+            tab.previewCompareToken = null
+            val receipt = store?.capture(bitmap)
+            if (receipt != null) {
+                tab.previewId = receipt.id
+                tab.previewCapture = receipt
+                saveTabs()
+            }
         }
         invalidateRetainedPreview()
         if (previewRetentionAllowed) {
