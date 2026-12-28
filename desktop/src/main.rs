@@ -236,6 +236,15 @@ fn launch_dashboard() -> anyhow::Result<()> {
 async fn run(mut cli: Cli) -> anyhow::Result<()> {
     if let Some(command) = cli.command.take() {
         match command {
+            CliCommand::Env { args } => {
+                let config = config_path_for_quickstart(&cli).map_err(anyhow::Error::msg)?;
+                let status = std::process::Command::new("python3")
+                    .args(["-I", "-c", include_str!("env.py"), "--config"])
+                    .arg(config.path)
+                    .args(if args.is_empty() { vec![String::from("--help")] } else { args })
+                    .status().context("control env requires Python 3 on Linux")?;
+                std::process::exit(status.code().unwrap_or(1));
+            }
             CliCommand::Ui => return launch_dashboard(),
             #[cfg(unix)]
             CliCommand::DashboardConnection => return remote_control::dashboard_connection::run(),

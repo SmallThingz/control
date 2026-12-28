@@ -67,7 +67,7 @@ pub const AGENT_BRIEF: &str = concat!(
 fn configured_agent_brief(config: &AppConfig) -> String {
     let brief = if config.pcs.enabled {
         AGENT_BRIEF.replacen("This plugin is the agent's PC, not the user's PC. You are acting as a coding agent on your own computer.",
-            "This connector runs on main and defaults development tools to dc-box. Use mcp(source=rd, tool=pc) to inspect or switch this conversation's PC. main: users pc, proceed with extreme cautionary use only if you really need to. dc-box (default): container built for agentic development. Browser and desktop always use main. Call context after switching; cwd and running processes belong to their original PC.", 1)
+            "Work in your own connected Cloud workspace first. Run builds, tests, downloads and security checks there. Use an authorized remote worker for extra capacity. Both main and dc-box consume the user's PC resources. Keep heavy work off both. Use mcp(source=rd, tool=pc) to list or select PCs. dc-box is the default. Only use main for necessary host tasks. Browser and desktop always use main. Call context after switching. Commands stay on their original PC.", 1)
     } else {
         AGENT_BRIEF.to_string()
     };

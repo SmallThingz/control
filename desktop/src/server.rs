@@ -750,7 +750,7 @@ impl ServerHandler for CodexHandler {
                         ToolResult::error("pc is read-only. Switch with mcp(source=rd, tool=pc, arguments={name}).")
                     } else if name == "pc" && args.get("name").is_some_and(|v| !v.is_string()) {
                         failure_category = "invalid_pc_args";
-                        ToolResult::error("name must be main or dc-box")
+                        ToolResult::error("name must be a PC name string")
                     } else if let Some(pcs) = &self.pcs {
                         let key = conversation.as_ref().map(|c| c.stable_key().to_string())
                             .unwrap_or_else(|| pcs.transport_key(self.session.audit_id()));
@@ -761,13 +761,13 @@ impl ServerHandler for CodexHandler {
                             Ok(Ok(selected)) if name == "pc" => {
                                 let value = json!({
                                 "selected": selected, "default": "dc-box",
-                                "pcs": [{"name":"main", "description": crate::pc::MAIN_DESCRIPTION}, {"name":"dc-box", "description":crate::pc::DC_DESCRIPTION}],
+                                "pcs": pcs.profiles(),
                                 "notice":"Call context after switching. Existing commands keep their original PC; interact routes by session_id. Browser and desktop always use main."
                                 });
                                 ToolResult::text(value.to_string()).with_structured(value)
                             },
-                            Ok(Ok(selected)) if crate::pc::route_to_container(&name, &args, &selected) => {
-                                let (result, category) = pcs.forward(forwarded_request).await;
+                            Ok(Ok(selected)) if pcs.should_forward(&name, &args, &selected) => {
+                                let (result, category) = pcs.forward(forwarded_request, &selected, &self.config, &name, &args).await;
                                 failure_category = category;
                                 result
                             },

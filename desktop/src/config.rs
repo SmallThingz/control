@@ -192,6 +192,11 @@ pub enum CliCommand {
     DashboardCloudflare,
     /// Private stdio worker launched by the host PC router; never opens a tunnel.
     PcWorker,
+    /// Manage remote SSH PCs and Podman environments (control env --help).
+    Env {
+        #[arg(trailing_var_arg=true, allow_hyphen_values=true)]
+        args: Vec<String>,
+    },
     /// Inspect the read-only project catalogue used by multi-project mode.
     Projects {
         #[command(subcommand)]
