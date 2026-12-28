@@ -165,6 +165,7 @@ open class PhoneActivity : Activity() {
     private val selectionPreferences by lazy { getSharedPreferences("rc.target-selection", MODE_PRIVATE) }
     private var rootShellOptIn = false
     private val rootProbe = RootRestoreProbeAdmission()
+    private val deferredTargetRefresh = DeferredRequestedTargetRefresh()
     private val verifyingRoot get() = rootProbe.checking
     private var termuxVerified = false
     private val termuxProbe = TargetProbeAdmission()
@@ -438,6 +439,7 @@ open class PhoneActivity : Activity() {
         backgroundObserver = BridgeAvailabilityService.observe {
             if (foreground && !isDestroyed) {
                 refreshBackgroundPresentation()
+                refreshDeferredRequestedTargets()
                 render()
             }
         }
@@ -1287,8 +1289,17 @@ open class PhoneActivity : Activity() {
         if (invalidate) termuxVerified = false
     }
 
+    private fun targetRefreshForeground() = foreground && !isDestroyed && !isFinishing
+
+    private fun refreshDeferredRequestedTargets() {
+        if (deferredTargetRefresh.onEligibilityChanged(
+                targetRefreshForeground(), pairing != null, BridgeAvailabilityService.restoringSession()))
+            refreshRequestedTargets()
+    }
+
     private fun refreshRequestedTargets() {
-        if (!foreground || pairing != null || isDestroyed || isFinishing || BridgeAvailabilityService.restoringSession()) return
+        if (!deferredTargetRefresh.request(
+                targetRefreshForeground(), pairing != null, BridgeAvailabilityService.restoringSession())) return
         if ("termux" in allowed) {
             if (termuxAccessState() != "probe_required") {
                 if (termuxVerified || verifyingTermux) cancelTermuxProbe()
@@ -3589,6 +3600,7 @@ open class PhoneActivity : Activity() {
         val recoveryMessage = BridgeAvailabilityService.recoveryMessage()?.takeIf { message.isEmpty() }
         displayedRecoveryMessage = recoveryMessage
         if (recoveryMessage != null) showFeedback(recoveryMessage) else showFeedback(message)
+        refreshDeferredRequestedTargets()
         render()
         if (session?.active == true && pendingReview != null) {
             session.result(pendingReview.id, if (unobservedBrowserInput) "unknown" else "cancelled")
@@ -3836,6 +3848,7 @@ open class PhoneActivity : Activity() {
         attachCloudflareSetup()
     }
     override fun onPause() {
+        deferredTargetRefresh.retire()
         retireSensitiveBrowserLinks()
         startFocusReturn = null
         retireRouteBack()
@@ -3876,6 +3889,7 @@ open class PhoneActivity : Activity() {
     }
 
     override fun onDestroy() {
+        deferredTargetRefresh.retire()
         retireSensitiveBrowserLinks()
         startFocusReturn = null
         retireRouteBack()

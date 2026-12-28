@@ -112,7 +112,7 @@ for (legacyProperty in listOf("rcReleaseBootstrapFile", "rcChatGptTunnelFile")) 
     }
 }
 
-val rcVersionCode = 39
+val rcVersionCode = 40
 val openAiBundle = providers.gradleProperty("rcOpenAiRuntimeBundle").orNull?.let(::file)
 val cloudflareBundle = providers.gradleProperty("rcCloudflareRuntimeBundle").orNull?.let(::file)
 val privateChatGptFile = providers.gradleProperty("rcPrivateChatGptTunnelFile").orNull?.let { path ->

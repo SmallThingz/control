@@ -8,6 +8,35 @@ class BrowserDownloadRestartQueueTest {
     private val receipt = BrowserPartialReceipt("00000000-0000-4000-8000-000000000001", 7,
         "a".repeat(64), "b".repeat(64), "\"fixture\"", 6, 3, "fixture.bin", "application/octet-stream")
 
+    @Test fun initialForegroundNotificationUsesDurableResumeCheckpointBeforeNetworkProgress() {
+        val initial = BrowserDownloadNotificationProgress.initial(receipt)
+        assertEquals(3L, initial.copied)
+        assertEquals(6L, initial.total)
+        assertEquals(50, initial.percent)
+        assertFalse(initial.indeterminate(stopping = false))
+
+        val subsequent = BrowserDownloadNotificationProgress(4, 6)
+        assertEquals(66, subsequent.percent)
+        assertFalse(subsequent.indeterminate(stopping = false))
+        // Existing stopped/cancelled notification semantics remain unchanged.
+        assertTrue(initial.indeterminate(stopping = true))
+    }
+
+    @Test fun initialForegroundNotificationDistinguishesFreshFromKnownZeroAndComplete() {
+        val fresh = BrowserDownloadNotificationProgress.initial(null)
+        assertEquals(0L, fresh.copied)
+        assertEquals(-1L, fresh.total)
+        assertEquals(0, fresh.percent)
+        assertTrue(fresh.indeterminate(stopping = false))
+
+        val zero = BrowserDownloadNotificationProgress.initial(receipt.copy(committed = 0))
+        assertEquals(0, zero.percent)
+        assertFalse(zero.indeterminate(stopping = false))
+        val full = BrowserDownloadNotificationProgress.initial(receipt.advanced(receipt.total))
+        assertEquals(100, full.percent)
+        assertFalse(full.indeterminate(stopping = false))
+    }
+
     @Test fun rejectedForegroundStartKeepsExactDurablePartialAvailableForResume() {
         // Android can deny startForegroundService before a resumed worker
         // exists. The already-durable prefix must not become restart/discard-only.

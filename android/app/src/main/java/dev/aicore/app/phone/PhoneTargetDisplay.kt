@@ -57,6 +57,28 @@ internal class TargetProbeAdmission {
     }
 }
 
+/** A foreground refresh withheld by connection restoration or pairing must
+ * be reconsidered once those owners really retire, without a polling loop.
+ * This carries no target/grant/probe result; callers re-read current settings
+ * and eligibility before attempting the unchanged per-target probe admission. */
+internal class DeferredRequestedTargetRefresh {
+    private var deferred = false
+
+    fun request(foreground: Boolean, paired: Boolean, restoring: Boolean): Boolean {
+        if (!foreground) return false
+        deferred = paired || restoring
+        return !deferred
+    }
+
+    fun onEligibilityChanged(foreground: Boolean, paired: Boolean, restoring: Boolean): Boolean {
+        if (!deferred || !foreground || paired || restoring) return false
+        deferred = false
+        return true
+    }
+
+    fun retire() { deferred = false }
+}
+
 /** A restore check is consumed only by a genuine root observation.
  * Busy/cancelled admission or an executable disappearing before launch must not
  * permanently suppress a later ordinary foreground/package readiness check.

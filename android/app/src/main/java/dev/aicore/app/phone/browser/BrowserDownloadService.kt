@@ -117,7 +117,7 @@ internal class BrowserDownloadService : Service() {
             bytes = next.receipt?.committed ?: 0, total = next.receipt?.total,
             pause = next.receipt != null) }
         try {
-            val notification = progressNotification(next, 0, -1)
+            val notification = progressNotification(next, BrowserDownloadNotificationProgress.initial(next.receipt))
             if (foreground) {
                 notifications.notify(PROGRESS_NOTIFICATION, notification)
             } else {
@@ -163,7 +163,7 @@ internal class BrowserDownloadService : Service() {
                         jobs[download.id]?.let { job ->
                             progressRow(context, job, copied, total)
                         }
-                        notifications.notify(PROGRESS_NOTIFICATION, progressNotification(download, copied, total))
+                        notifications.notify(PROGRESS_NOTIFICATION, progressNotification(download, BrowserDownloadNotificationProgress(copied, total)))
                     }
                 }
             }
@@ -241,9 +241,8 @@ internal class BrowserDownloadService : Service() {
         }
     }
 
-    private fun progressNotification(download: Download, copied: Long, total: Long): Notification {
+    private fun progressNotification(download: Download, progress: BrowserDownloadNotificationProgress): Notification {
         val cancelled = download.cancellation.cancelled || download.cancellation.paused
-        val percent = if (total > 0) (100 * copied.toDouble() / total).toInt().coerceIn(0, 100) else 0
         return Notification.Builder(this, CHANNEL)
             .setSmallIcon(android.R.drawable.stat_sys_download)
             .setContentTitle(getString(if (cancelled) R.string.browser_download_cancelling else R.string.browser_download_in_progress))
@@ -251,7 +250,7 @@ internal class BrowserDownloadService : Service() {
             .setOnlyAlertOnce(true)
             .setOngoing(true)
             .setVisibility(Notification.VISIBILITY_PRIVATE)
-            .setProgress(100, percent, total <= 0 || cancelled)
+            .setProgress(100, progress.percent, progress.indeterminate(cancelled))
             .apply {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                     setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)

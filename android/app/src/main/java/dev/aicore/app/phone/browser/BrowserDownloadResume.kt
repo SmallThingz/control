@@ -58,6 +58,18 @@ internal data class BrowserPartialReceipt(
     }
 }
 
+/** The initial foreground notification must use the same owned checkpoint
+ * as the dashboard, even while no network callback has occurred yet. */
+internal data class BrowserDownloadNotificationProgress(val copied: Long, val total: Long) {
+    val percent: Int get() = if (total > 0) (100 * copied.toDouble() / total).toInt().coerceIn(0, 100) else 0
+    fun indeterminate(stopping: Boolean): Boolean = total <= 0 || stopping
+
+    companion object {
+        fun initial(receipt: BrowserPartialReceipt?): BrowserDownloadNotificationProgress =
+            BrowserDownloadNotificationProgress(receipt?.committed ?: 0L, receipt?.total ?: -1L)
+    }
+}
+
 internal class BrowserDownloadRestartRequired : IOException()
 internal class BrowserDownloadPaused : IOException()
 

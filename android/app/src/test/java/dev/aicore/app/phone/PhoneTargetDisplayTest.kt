@@ -52,6 +52,41 @@ class PhoneTargetDisplayTest {
         assertEquals(RootTargetPreference(false, false), RootTargetPreference.restore(false, true))
     }
 
+    @Test fun restorationFailureReadmitsTheDeferredForegroundRefreshOnce() {
+        val refresh = DeferredRequestedTargetRefresh()
+        assertFalse(refresh.request(foreground = true, paired = false, restoring = true))
+        repeat(4) {
+            assertFalse(refresh.onEligibilityChanged(foreground = true, paired = false, restoring = true))
+        }
+        assertTrue(refresh.onEligibilityChanged(foreground = true, paired = false, restoring = false))
+        assertTrue(refresh.request(foreground = true, paired = false, restoring = false))
+        assertFalse(refresh.onEligibilityChanged(foreground = true, paired = false, restoring = false))
+    }
+
+    @Test fun successfulRestorationWaitsForDetachAndGrantRetirementBeforeRefresh() {
+        val refresh = DeferredRequestedTargetRefresh()
+        assertFalse(refresh.request(foreground = true, paired = false, restoring = true))
+        // Service attaches the real existing session; it retains exclusive probe ownership.
+        assertFalse(refresh.onEligibilityChanged(foreground = true, paired = true, restoring = false))
+        // The session may detach before the background restoration grant is retired.
+        assertFalse(refresh.onEligibilityChanged(foreground = true, paired = false, restoring = true))
+        assertTrue(refresh.onEligibilityChanged(foreground = true, paired = false, restoring = false))
+        assertFalse(refresh.onEligibilityChanged(foreground = true, paired = false, restoring = false))
+    }
+
+    @Test fun hiddenOrRetiredForegroundCannotReplayAnOldDeferredRefresh() {
+        val refresh = DeferredRequestedTargetRefresh()
+        assertFalse(refresh.request(foreground = true, paired = true, restoring = false))
+        assertFalse(refresh.onEligibilityChanged(foreground = false, paired = false, restoring = false))
+        refresh.retire()
+        assertFalse(refresh.onEligibilityChanged(foreground = true, paired = false, restoring = false))
+        assertFalse(refresh.request(foreground = false, paired = false, restoring = true))
+        assertFalse(refresh.onEligibilityChanged(foreground = true, paired = false, restoring = false))
+        // Ordinary onResume starts its own current-state consideration.
+        assertTrue(refresh.request(foreground = true, paired = false, restoring = false))
+        assertFalse(refresh.onEligibilityChanged(foreground = true, paired = false, restoring = false))
+    }
+
     @Test fun rootRestoreRetriesOnlyAbsentOrCancelledObservations() {
         val requested = RootTargetPreference.restore(true, false)
         for (failure in listOf(RootShell.Failure.CANCELLED, RootShell.Failure.MISSING_EXECUTABLE)) {
