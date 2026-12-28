@@ -56,3 +56,28 @@ internal class TargetProbeAdmission {
         return true
     }
 }
+
+/** A restore check is consumed only by a genuine root observation.
+ * Busy/cancelled admission or an executable disappearing before launch must not
+ * permanently suppress a later ordinary foreground/package readiness check.
+ * Terminal failures still consume the check; do not repeatedly prompt for su. */
+internal class RootRestoreProbeAdmission {
+    private val owner = TargetProbeAdmission()
+    private var checked = false
+    val checking get() = owner.checking
+    val needsRestoreCheck get() = !checked && !checking
+
+    fun begin(): Long = owner.begin().also { checked = true }
+
+    fun finish(ticket: Long, verification: RootShell.Verification): Boolean {
+        if (!owner.finish(ticket)) return false
+        checked = verification.failure != RootShell.Failure.CANCELLED &&
+            verification.failure != RootShell.Failure.MISSING_EXECUTABLE
+        return true
+    }
+
+    fun reset() {
+        owner.cancel()
+        checked = false
+    }
+}

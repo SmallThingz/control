@@ -52,6 +52,51 @@ class PhoneTargetDisplayTest {
         assertEquals(RootTargetPreference(false, false), RootTargetPreference.restore(false, true))
     }
 
+    @Test fun rootRestoreRetriesOnlyAbsentOrCancelledObservations() {
+        val requested = RootTargetPreference.restore(true, false)
+        for (failure in listOf(RootShell.Failure.CANCELLED, RootShell.Failure.MISSING_EXECUTABLE)) {
+            val restore = RootRestoreProbeAdmission()
+            assertTrue(restore.needsRestoreCheck)
+            val first = restore.begin()
+            assertTrue(restore.checking)
+            assertFalse(restore.needsRestoreCheck)
+            assertTrue(restore.finish(first, RootShell.Verification(RootShell.Identity.UNAVAILABLE, failure)))
+            assertFalse(restore.checking)
+            assertTrue(restore.needsRestoreCheck)
+            // The caller may now admit a later ordinary readiness observation.
+            val second = restore.begin()
+            assertFalse(restore.finish(first, RootShell.Verification(RootShell.Identity.VERIFIED)))
+            assertTrue(restore.checking)
+            assertFalse(restore.needsRestoreCheck)
+            assertTrue(restore.finish(second, RootShell.Verification(RootShell.Identity.VERIFIED)))
+            assertFalse(restore.needsRestoreCheck)
+            assertEquals(RootTargetPreference(true, false), requested)
+        }
+    }
+
+    @Test fun rootRestoreDoesNotRepeatTerminalProofFailuresOrAdmitStaleResults() {
+        val requested = RootTargetPreference.restore(true, true)
+        val terminal = RootShell.Failure.entries - setOf(RootShell.Failure.CANCELLED, RootShell.Failure.MISSING_EXECUTABLE)
+        for (failure in terminal) {
+            val restore = RootRestoreProbeAdmission()
+            val first = restore.begin()
+            assertTrue(restore.finish(first, RootShell.Verification(RootShell.Identity.UNVERIFIED, failure)))
+            assertFalse(restore.needsRestoreCheck)
+            assertFalse(restore.finish(first, RootShell.Verification(RootShell.Identity.UNAVAILABLE, RootShell.Failure.CANCELLED)))
+            assertFalse(restore.needsRestoreCheck)
+            assertEquals(RootTargetPreference(true, true), requested)
+            // User explicitly deselecting/reselecting retires the old ticket.
+            restore.reset()
+            val second = restore.begin()
+            restore.reset()
+            val third = restore.begin()
+            assertFalse(restore.finish(second, RootShell.Verification(RootShell.Identity.VERIFIED)))
+            assertTrue(restore.checking)
+            assertTrue(restore.finish(third, RootShell.Verification(RootShell.Identity.VERIFIED)))
+            assertFalse(restore.needsRestoreCheck)
+        }
+    }
+
     @Test fun lateProbeCannotReenableAfterExplicitOffOrReselect() {
         val probe = TargetProbeAdmission()
         val old = probe.begin()
