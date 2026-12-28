@@ -2,8 +2,11 @@
 #include <QtWidgets>
 #include <QElapsedTimer>
 #include <QTemporaryDir>
+#include <QPointer>
+#include <memory>
 #include <cstdio>
 #include "../systemctl_ui.h"
+#include "../review_epoch.h"
 static QString root; // service.h reads only the synthetic fixture directory.
 #include "../service.h"
 
@@ -130,8 +133,74 @@ static bool serviceFixture(const QString &dir,const QString &program) {
     if (!check(waitFor([&]{return button.isEnabled()&&button.text()=="Start";}),"status retry did not recover"))return false;
     button.retire();return true;
 }
+static bool modalReviewFixture(bool requireWaylandExposure = false) {
+    enum Scenario { Same, Replacement, Ended, ClearedThenRestored, OwnerDestroyed };
+    struct Outcome { bool exposed; bool answered; bool admitted; };
+    if (requireWaylandExposure && !check(QGuiApplication::platformName() == "wayland",
+            "modal fixture did not use the native Qt Wayland platform")) return false;
+    const auto run = [requireWaylandExposure](Scenario scenario) {
+        DashboardReviewEpoch review;
+        const auto ticket = review.capture();
+        bool current = true, exposed = !requireWaylandExposure;
+        auto owner = std::make_unique<QWidget>();
+        QPointer<QWidget> liveOwner(owner.get());
+        QMessageBox box(QMessageBox::Question, "Synthetic review", "Review owned fixture",
+                        QMessageBox::Yes | QMessageBox::Cancel);
+        const auto answer = [&] {
+            // The actual nested Qt modal event loop processes a replacement
+            // or retirement before delivering the same Yes response.
+            if (scenario == Replacement) review.invalidate();
+            else if (scenario == Ended) { review.invalidate(); current = false; }
+            else if (scenario == ClearedThenRestored) {
+                review.invalidate(); current = false;
+                review.invalidate(); current = true;
+            } else if (scenario == OwnerDestroyed) {
+                owner.reset();
+            }
+            box.done(QMessageBox::Yes);
+        };
+        QTimer expose, deadline;
+        if (requireWaylandExposure) {
+            expose.setInterval(10);
+            deadline.setSingleShot(true);
+            QObject::connect(&expose, &QTimer::timeout, &box, [&] {
+                if (!box.windowHandle() || !box.windowHandle()->isExposed()) return;
+                exposed = true;
+                expose.stop();
+                deadline.stop();
+                answer();
+            });
+            QObject::connect(&deadline, &QTimer::timeout, &box, [&] {
+                expose.stop();
+                box.done(QMessageBox::Cancel);
+            });
+            expose.start();
+            deadline.start(3000);
+        } else QTimer::singleShot(0, &box, answer);
+        const bool answered = box.exec() == QMessageBox::Yes;
+        return Outcome{exposed, answered, answered && liveOwner && review.admits(ticket, current)};
+    };
+    const Scenario scenarios[] = {Same, Replacement, Ended, ClearedThenRestored, OwnerDestroyed};
+    const char *names[] = {"same", "replacement", "ended", "cleared-then-restored", "owner-destroyed"};
+    for (int i = 0; i < 5; ++i) {
+        const auto outcome = run(scenarios[i]);
+        if (!check(outcome.exposed && outcome.answered, "modal was not actually exposed and answered")
+            || !check(outcome.admitted == (scenarios[i] == Same), names[i])) return false;
+        if (requireWaylandExposure)
+            std::printf("CONTROL_MODAL_CASE %s exposed=1 answered=1 admitted=%d\n",
+                        names[i], int(outcome.admitted));
+    }
+    return true;
+}
+
 int main(int argc,char **argv) {
-    QApplication app(argc,argv);QTemporaryDir temp;
+    QApplication app(argc,argv);
+    if (app.arguments().contains("--modal-only")) {
+        if (!modalReviewFixture(true)) return 1;
+        std::puts("CONTROL_MODAL_REVIEW_NATIVE_WAYLAND_PASS");
+        return 0;
+    }
+    QTemporaryDir temp;
     if (!temp.isValid())return 1;
     auto dir=temp.path(), program=dir+"/synthetic-systemctl";
     const QByteArray script=R"SH(#!/bin/sh
@@ -156,6 +225,7 @@ start|stop)
 *)exit 2;;
 esac
 )SH";
-    if (!put(program,script,true) || !commandFixture() || !loginFixture(dir,program) || !serviceFixture(dir,program))return 1;
+    if (!put(program,script,true) || !commandFixture() || !loginFixture(dir,program)
+        || !serviceFixture(dir,program) || !modalReviewFixture())return 1;
     std::puts("CONTROL_BOUNDED_SYSTEMCTL_SYNTHETIC_PASS");return 0;
 }

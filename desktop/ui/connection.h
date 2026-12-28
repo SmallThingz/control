@@ -1,3 +1,5 @@
+#include <QPointer>
+#include "review_epoch.h"
 // Included after dashboard helpers. The child inherits a private pipe, never
 // a secret-bearing argument or an output/log file.
 // One coalesced refresh survives an in-flight status/save. A queued callback
@@ -57,6 +59,7 @@ class Connection : public QWidget {
     QProcess child;
     QTimer deadline;
     ConnectionRefreshGate providerRefresh;
+    DashboardReviewEpoch connectionReview;
     QByteArray pending;
     std::unique_ptr<QLockFile> lock;
     QString revision, oldId, activeProvider, savedNamedId, savedNamedOrigin;
@@ -105,6 +108,7 @@ class Connection : public QWidget {
     }
     void request(QJsonObject data, bool mutation) {
         if (child.state() != QProcess::NotRunning || !pending.isEmpty()) return;
+        connectionReview.invalidate();
         saving = mutation;
         timedOut = false;
         pending = QJsonDocument(data).toJson(QJsonDocument::Compact);
@@ -114,6 +118,7 @@ class Connection : public QWidget {
         controls();
     }
     void failure() {
+        connectionReview.invalidate();
         deadline.stop();
         clearPending();
         lock.reset();
@@ -130,6 +135,7 @@ class Connection : public QWidget {
         controls();
     }
     void result(int code, QProcess::ExitStatus exit) {
+        connectionReview.invalidate();
         deadline.stop();
         clearPending();
         lock.reset();
@@ -212,11 +218,18 @@ class Connection : public QWidget {
     void activateSavedNamed() {
         if (!valid || !savedNamed->isEnabled()) return;
         const auto id=savedNamedId, origin=savedNamedOrigin, reviewed=revision;
+        const auto review = connectionReview.capture();
+        QPointer<Connection> owner(this);
         const QString confirmation = "Switch to the saved named Cloudflare connection " + origin
             + "? The current access root and both saved provider profiles will be retained. "
               "No remote resources will be changed and no service will be started or restarted.";
         if (QMessageBox::question(this,"Use saved connection",confirmation,
-            QMessageBox::Yes|QMessageBox::Cancel,QMessageBox::Cancel)!=QMessageBox::Yes) return;
+            QMessageBox::Yes|QMessageBox::Cancel,QMessageBox::Cancel)!=QMessageBox::Yes || !owner) return;
+        if (!connectionReview.admits(review, valid && savedNamed->isEnabled() && childIdle()
+                && revision == reviewed && activeProvider == "codex"
+                && savedNamedId == id && savedNamedOrigin == origin)) {
+            message->setText("Connection changed. Review again."); return;
+        }
         if (!lockConfig()) return;
         key->clear();
         request({{"action","activate_named"},{"revision",reviewed},{"switch_from","codex"},
@@ -227,7 +240,10 @@ class Connection : public QWidget {
         if (!valid || !save->isEnabled()) return;
         const auto id = tunnel->text().trimmed();
         const auto path = directory->text();
+        const auto reviewed = revision;
+        const auto review = connectionReview.capture();
         const bool switching = activeProvider == "cloudflare";
+        QPointer<Connection> owner(this);
         const QString confirmation = switching
             ? "Switch the local connection from Cloudflare to ChatGPT and use the selected access root? "
               "The named Cloudflare configuration and credentials will be retained. "
@@ -235,10 +251,18 @@ class Connection : public QWidget {
             : "Use the selected directory as Control's access root and save these connection settings? "
               "No service will be started or restarted.";
         if (QMessageBox::question(this, "Save Control connection", confirmation,
-            QMessageBox::Yes | QMessageBox::Cancel, QMessageBox::Cancel) != QMessageBox::Yes) return;
+            QMessageBox::Yes | QMessageBox::Cancel, QMessageBox::Cancel) != QMessageBox::Yes || !owner) return;
+        // A provider completion or draft edit may have run inside the modal
+        // loop. Never combine the reviewed path with a replacement revision,
+        // key, or toggle state. The key is not copied for this review.
+        if (!connectionReview.admits(review, valid && save->isEnabled() && childIdle()
+                && revision == reviewed && (activeProvider == "cloudflare") == switching
+                && tunnel->text().trimmed() == id && directory->text() == path)) {
+            message->setText("Connection changed. Review again."); return;
+        }
         if (!lockConfig()) return;
         QJsonObject data{
-            {"action", "save_codex"}, {"revision", revision}, {"tunnel_id", id},
+            {"action", "save_codex"}, {"revision", reviewed}, {"tunnel_id", id},
             {"work_dir", path}, {"multi_project", multi->isChecked()},
             {"key", key->text().isEmpty() ? QJsonValue(QJsonValue::Null) : QJsonValue(key->text())},
             {"replace_legacy_api_key", legacy && replaceLegacy->isChecked()},
@@ -339,9 +363,11 @@ public:
             const auto chosen = QFileDialog::getExistingDirectory(this, "Choose the Control access root", directory->text());
             if (!chosen.isEmpty()) { directory->setText(chosen); controls(); }
         });
-        connect(tunnel, &QLineEdit::textChanged, this, [this] { controls(); });
-        connect(key, &QLineEdit::textChanged, this, [this] { controls(); });
-        connect(replaceLegacy, &QCheckBox::toggled, this, [this] { controls(); });
+        connect(tunnel, &QLineEdit::textChanged, this, [this] { connectionReview.invalidate(); controls(); });
+        connect(directory, &QLineEdit::textChanged, this, [this] { connectionReview.invalidate(); });
+        connect(key, &QLineEdit::textChanged, this, [this] { connectionReview.invalidate(); controls(); });
+        connect(multi, &QCheckBox::toggled, this, [this] { connectionReview.invalidate(); });
+        connect(replaceLegacy, &QCheckBox::toggled, this, [this] { connectionReview.invalidate(); controls(); });
         connect(save, &QPushButton::clicked, this, &Connection::apply);
         connect(reload, &QPushButton::clicked, this, &Connection::refresh);
         connect(&child, &QProcess::started, this, [this] {

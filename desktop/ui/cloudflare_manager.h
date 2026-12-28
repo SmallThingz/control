@@ -1,4 +1,6 @@
 #include <functional>
+#include <QPointer>
+#include "review_epoch.h"
 // Managed account credentials are confined to the Rust child. Only the
 // canonical ephemeral browser address and redacted catalogue cross the pipe.
 class CloudflareManager : public QWidget {
@@ -21,6 +23,7 @@ class CloudflareManager : public QWidget {
     QPushButton *adopt = new QPushButton("Use this connection");
     std::unique_ptr<QLockFile> adoptionLock;
     QString reviewReceipt, origin;
+    DashboardReviewEpoch connectionReview;
     bool legacy = false, adopting = false;
     QProcess session;
     std::function<void()> configuredChanged;
@@ -78,6 +81,7 @@ class CloudflareManager : public QWidget {
         address.clear();
     }
     void clearReview() {
+        connectionReview.invalidate();
         reviewReceipt.clear();
         origin.clear();
         reviewPanel->hide();
@@ -144,11 +148,27 @@ class CloudflareManager : public QWidget {
         showState("Checking the selected tunnel route and DNS. No remote changes…");
     }
     void useConnection() {
-        if (!adopt->isEnabled()) return;
+        const auto selected = tunnels->currentItem();
+        if (!adopt->isEnabled() || !selected) return;
+        const auto reviewedReceipt = reviewReceipt, reviewedOrigin = origin, reviewedRoot = accessRoot->text();
+        const auto reviewedId = selected->data(Qt::UserRole).toString();
+        const bool reviewedMulti = multi->isChecked(), reviewedReplace = legacy && replaceLegacy->isChecked();
+        const auto review = connectionReview.capture();
+        QPointer<CloudflareManager> owner(this);
         if (QMessageBox::question(this,"Use Cloudflare connection",
-            "Use " + origin + " with access to the chosen project directory? "
+            "Use " + reviewedOrigin + " with access to the chosen project directory? "
             "Control will retain its own local tunnel credentials and will not change Cloudflare resources or start the service.",
-            QMessageBox::Yes | QMessageBox::Cancel,QMessageBox::Cancel) != QMessageBox::Yes) return;
+            QMessageBox::Yes | QMessageBox::Cancel,QMessageBox::Cancel) != QMessageBox::Yes || !owner) return;
+        const auto current = tunnels->currentItem();
+        if (!connectionReview.admits(review, adopt->isEnabled() && catalogue && !stopping && !terminal
+                && !outstanding && !adopting && session.state() == QProcess::Running
+                && current && current->data(Qt::UserRole).toString() == reviewedId
+                && current->data(Qt::UserRole+1).toBool()
+                && reviewReceipt == reviewedReceipt && origin == reviewedOrigin
+                && accessRoot->text() == reviewedRoot && multi->isChecked() == reviewedMulti
+                && (legacy && replaceLegacy->isChecked()) == reviewedReplace)) {
+            showState("Connection changed. Review again."); return;
+        }
         for (const auto &path : {QDir::homePath(), QDir::homePath() + "/.config", QDir(root).absolutePath()}) {
             const QFileInfo info(path);
             if (info.isSymLink() || (info.exists() && !info.isDir())) {
@@ -160,8 +180,8 @@ class CloudflareManager : public QWidget {
         if (!lock->tryLock(100)) { showState("Settings are busy. Review again."); return; }
         adoptionLock = std::move(lock);
         outstanding = adopting = true;
-        send({{"action","adopt"},{"receipt",reviewReceipt},{"work_dir",accessRoot->text()},
-            {"multi_project",multi->isChecked()},{"replace_legacy",legacy && replaceLegacy->isChecked()}});
+        send({{"action","adopt"},{"receipt",reviewedReceipt},{"work_dir",reviewedRoot},
+            {"multi_project",reviewedMulti},{"replace_legacy",reviewedReplace}});
         clearReview();
         showState("Rechecking the selected connection and saving local configuration…");
     }
@@ -313,7 +333,9 @@ public:
             const auto directory=QFileDialog::getExistingDirectory(this,"Choose the Control access root",accessRoot->text());
             if (!directory.isEmpty()) {accessRoot->setText(directory);showState(state->text());}
         });
-        connect(replaceLegacy,&QCheckBox::toggled,this,[this]{showState(state->text());});
+        connect(accessRoot,&QLineEdit::textChanged,this,[this]{connectionReview.invalidate();});
+        connect(multi,&QCheckBox::toggled,this,[this]{connectionReview.invalidate();});
+        connect(replaceLegacy,&QCheckBox::toggled,this,[this]{connectionReview.invalidate();showState(state->text());});
         connect(tunnels,&QListWidget::currentItemChanged,this,[this]{
             if (!outstanding) clearReview();
             showState(state->text());
