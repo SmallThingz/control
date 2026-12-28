@@ -1,4 +1,5 @@
 #include <QPointer>
+#include <utility>
 #include "review_epoch.h"
 // Included after dashboard helpers. The child inherits a private pipe, never
 // a secret-bearing argument or an output/log file.
@@ -19,7 +20,8 @@ struct ConnectionRefreshGate {
         pending = false;
         return true;
     }
-    constexpr void close() { closed = true; pending = queued = false; }
+    constexpr void retire() { pending = queued = false; }
+    constexpr void close() { closed = true; retire(); }
 };
 // Deterministic source regression: busy adoption, coalesced duplicates,
 // another operation occupying the queued turn, no repeat, destruction.
@@ -32,11 +34,16 @@ static_assert([] {
     if (!gate.consume(true) || gate.schedule(true) || gate.consume(true)) return false;
     gate.request();
     if (!gate.schedule(true)) return false;
+    gate.retire();
+    if (gate.consume(true) || gate.schedule(true)) return false;
+    gate.request();
+    if (!gate.schedule(true)) return false;
     gate.close();
     gate.request();
     return !gate.consume(true) && !gate.schedule(true);
 }());
 class Connection : public QWidget {
+    friend struct ControlConnectionTransportFixture;
     QLabel *state = new QLabel("Checking configuration…");
     QLabel *message = new QLabel;
     QWidget *codex = new QWidget;
@@ -64,6 +71,8 @@ class Connection : public QWidget {
     std::unique_ptr<QLockFile> lock;
     QString revision, oldId, activeProvider, savedNamedId, savedNamedOrigin;
     bool keeping = false, legacy = false, saving = false, timedOut = false, valid = false, codexEditable = false;
+    bool writeFailed = false, reloadRequired = false;
+    quint64 requestSerial = 0, activeRequest = 0;
 
     static QLabel *plain(const QString &text = {}) {
         auto label = new QLabel(text);
@@ -79,15 +88,15 @@ class Connection : public QWidget {
         });
         return button;
     }
-    bool childIdle() const { return child.state() == QProcess::NotRunning && pending.isEmpty(); }
+    bool childIdle() const { return !activeRequest && child.state() == QProcess::NotRunning && pending.isEmpty(); }
     void drainProviderRefresh() {
-        if (!providerRefresh.schedule(childIdle())) return;
+        if (reloadRequired || !providerRefresh.schedule(childIdle())) return;
         QTimer::singleShot(0, this, [this] {
-            if (providerRefresh.consume(childIdle())) refresh();
+            if (!reloadRequired && providerRefresh.consume(childIdle())) refresh();
         });
     }
     void controls() {
-        const bool busy = child.state() != QProcess::NotRunning || !pending.isEmpty();
+        const bool busy = !childIdle();
         reload->setEnabled(!busy);
 #ifdef Q_OS_LINUX
         const bool namedAvailable = valid && activeProvider == "codex" && !savedNamedId.isEmpty() && !savedNamedOrigin.isEmpty();
@@ -107,17 +116,34 @@ class Connection : public QWidget {
         pending.clear();
     }
     void request(QJsonObject data, bool mutation) {
-        if (child.state() != QProcess::NotRunning || !pending.isEmpty()) return;
+        beginRequest(std::move(data), mutation, QCoreApplication::applicationFilePath());
+    }
+    void beginRequest(QJsonObject data, bool mutation, const QString &program) {
+        if (!childIdle()) return;
         connectionReview.invalidate();
+        activeRequest = ++requestSerial;
+        if (!activeRequest) activeRequest = ++requestSerial;
         saving = mutation;
-        timedOut = false;
+        timedOut = writeFailed = false;
         pending = QJsonDocument(data).toJson(QJsonDocument::Compact);
         child.setStandardErrorFile(QProcess::nullDevice());
-        child.start(QCoreApplication::applicationFilePath(), {"dashboard-connection"});
+        // A failed start can synchronously retire this exact request. Arm
+        // the deadline before start so it cannot be resurrected afterwards.
         deadline.start(15000);
+        child.start(program, {"dashboard-connection"});
         controls();
     }
+    void transportFailure() {
+        if (!activeRequest || writeFailed) return;
+        writeFailed = true;
+        // A queued/partially written save may have reached the child. Kill
+        // the exact child but retain its lock and busy state until terminal.
+        if (child.state() != QProcess::NotRunning) child.kill();
+    }
     void failure() {
+        activeRequest = 0;
+        reloadRequired = true;
+        providerRefresh.retire();
         connectionReview.invalidate();
         deadline.stop();
         clearPending();
@@ -135,11 +161,13 @@ class Connection : public QWidget {
         controls();
     }
     void result(int code, QProcess::ExitStatus exit) {
+        if (!activeRequest) return;
+        activeRequest = 0;
         connectionReview.invalidate();
         deadline.stop();
         clearPending();
         lock.reset();
-        if (timedOut || code || exit != QProcess::NormalExit) { failure(); return; }
+        if (timedOut || writeFailed || code || exit != QProcess::NormalExit) { failure(); return; }
         const auto bytes = child.readAllStandardOutput();
         if (bytes.size() > 65536) { failure(); return; }
         QJsonParseError parse;
@@ -195,6 +223,9 @@ class Connection : public QWidget {
         controls();
     }
     void refresh() {
+        if (!childIdle()) return;
+        reloadRequired = false;
+        providerRefresh.retire();
         valid = false;
         revision.clear();
         key->clear();
@@ -371,11 +402,15 @@ public:
         connect(save, &QPushButton::clicked, this, &Connection::apply);
         connect(reload, &QPushButton::clicked, this, &Connection::refresh);
         connect(&child, &QProcess::started, this, [this] {
-            const auto n = child.write(pending);
+            const auto owner = activeRequest;
+            if (!owner) return;
             const auto size = pending.size();
+            const auto n = child.write(pending);
+            if (activeRequest != owner) return;
             clearPending();
             child.closeWriteChannel();
-            if (n != size) { timedOut = true; child.kill(); }
+            if (activeRequest != owner) return;
+            if (n != size) transportFailure();
             controls();
         });
         connect(&child, &QProcess::finished, this, &Connection::result);
@@ -383,10 +418,16 @@ public:
             if (state == QProcess::NotRunning) drainProviderRefresh();
         });
         connect(&child, &QProcess::errorOccurred, this, [this](QProcess::ProcessError e) {
-            if (e == QProcess::FailedToStart) failure();
+            if (!activeRequest) return;
+            if (e == QProcess::FailedToStart && child.state() == QProcess::NotRunning) failure();
+            else if (e == QProcess::WriteError || e == QProcess::FailedToStart) transportFailure();
         });
         deadline.setSingleShot(true);
-        connect(&deadline, &QTimer::timeout, this, [this] { timedOut = true; child.kill(); });
+        connect(&deadline, &QTimer::timeout, this, [this] {
+            if (!activeRequest) return;
+            timedOut = true;
+            if (child.state() != QProcess::NotRunning) child.kill();
+        });
         refresh();
     }
     ~Connection() override {
