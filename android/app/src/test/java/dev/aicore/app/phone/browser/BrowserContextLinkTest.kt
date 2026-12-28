@@ -49,6 +49,28 @@ class BrowserContextLinkTest {
         assertNull(press.capture(HitTestResult.SRC_ANCHOR_TYPE, link, document))
     }
 
+    @Test fun oauth1AndStandaloneProtocolSecretsCannotBeExportedEvenWhenExplicitlyReviewed() {
+        val base = "https://fixture.invalid/download"
+        val blocked = listOf(
+            "oauth_token=synthetic&oauth_verifier=synthetic",
+            "oauth_token_secret=synthetic", "OAUTH_TOKEN=synthetic", "OAuth_Verifier=synthetic",
+            "code_verifier=synthetic", "%43ODE_VERIFIER=synthetic", "CLIENT_ASSERTION=synthetic"
+        )
+        for (query in blocked) {
+            val url = "$base?$query"
+            assertNull(query, browserContextLinkAddress(url))
+            val request = BrowserDownloadRequest.from(url, "fixture", null, "application/octet-stream", base)!!
+            assertNull(query, BrowserExternalDownloadLink.from(request))
+        }
+        // Ordinary signed query values and similar, but noncredential names,
+        // are unchanged; external handoff still requires explicit exact review.
+        val ordinary = "$base?X-Signature=abc%2Fdef&part=1&oauth_token_hint=label&client_assertion_type=example"
+        assertEquals(ordinary, browserContextLinkAddress(ordinary))
+        val request = BrowserDownloadRequest.from(ordinary, "fixture", null, "application/octet-stream", base)!!
+        assertEquals(ordinary, BrowserExternalDownloadLink.from(request)!!.reviewedAddress)
+        assertNull(browserContextLinkAddress("$base#oauth_verifier=synthetic"))
+    }
+
     @Test fun unsafeAndCredentialLinksFailClosedButSignedDownloadsKeepExactQuery() {
         for (unsafe in listOf("http://fixture.invalid/file", "file:///tmp/x", "javascript:void(0)",
             "https://user:pass@fixture.invalid/file", "https://fixture.invalid:0/file",

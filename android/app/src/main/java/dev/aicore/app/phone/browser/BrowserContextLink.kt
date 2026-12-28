@@ -22,7 +22,8 @@ internal fun browserContextLinkAddress(raw: String?): String? {
 internal fun browserCredentialQuery(uri: URI): Boolean {
     val names = sequenceOf(uri.query, uri.fragment).filterNotNull()
         .flatMap { it.split('&').asSequence() }.map { it.substringBefore('=').lowercase(java.util.Locale.ROOT) }.toSet()
-    return names.any { it in setOf("access_token", "id_token", "refresh_token", "client_secret", "samlresponse", "assertion") } ||
+    return names.any { it in setOf("access_token", "id_token", "refresh_token", "client_secret", "samlresponse", "assertion",
+        "oauth_token", "oauth_verifier", "oauth_token_secret", "code_verifier", "client_assertion") } ||
         ("code" in names && "state" in names)
 }
 
