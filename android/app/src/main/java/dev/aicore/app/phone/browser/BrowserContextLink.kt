@@ -5,7 +5,12 @@ import android.os.Looper
 import android.os.SystemClock
 import android.view.MotionEvent
 import android.webkit.WebView
+import java.io.ByteArrayOutputStream
 import java.net.URI
+import java.nio.ByteBuffer
+import java.nio.CharBuffer
+import java.nio.charset.CodingErrorAction
+import java.util.Locale
 
 /** Only a real link hit is eligible. Image-anchor extra is the image src, not its href. */
 internal fun browserContextLinkHit(type: Int) =
@@ -18,10 +23,50 @@ internal fun browserContextLinkAddress(raw: String?): String? {
     return uri.toASCIIString()
 }
 
+/** Decode only parameter names. A percent-escaped delimiter in a signed value is not a new key. */
+private fun browserQueryName(raw: String): String? {
+    if ('%' !in raw && raw.all { it.code < 128 }) return raw.lowercase(Locale.ROOT)
+    val bytes = ByteArrayOutputStream(raw.length)
+    var cursor = 0
+    fun hex(ch: Char): Int = when (ch) {
+        in '0'..'9' -> ch - '0'
+        in 'a'..'f' -> ch - 'a' + 10
+        in 'A'..'F' -> ch - 'A' + 10
+        else -> -1
+    }
+    return runCatching {
+        while (cursor < raw.length) {
+            val percent = raw.indexOf('%', cursor)
+            val end = if (percent < 0) raw.length else percent
+            if (end > cursor) {
+                val literal = Charsets.UTF_8.newEncoder().onMalformedInput(CodingErrorAction.REPORT)
+                    .onUnmappableCharacter(CodingErrorAction.REPORT).encode(CharBuffer.wrap(raw, cursor, end))
+                val encoded = ByteArray(literal.remaining())
+                literal.get(encoded)
+                bytes.write(encoded)
+            }
+            if (percent < 0) break
+            if (percent + 2 >= raw.length) return null
+            val high = hex(raw[percent + 1])
+            val low = hex(raw[percent + 2])
+            if (high < 0 || low < 0) return null
+            bytes.write((high shl 4) or low)
+            cursor = percent + 3
+        }
+        Charsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT)
+            .onUnmappableCharacter(CodingErrorAction.REPORT)
+            .decode(ByteBuffer.wrap(bytes.toByteArray())).toString().lowercase(Locale.ROOT)
+    }.getOrNull()
+}
+
 /** Credential callback parameters are not ordinary signed download URLs. */
 internal fun browserCredentialQuery(uri: URI): Boolean {
-    val names = sequenceOf(uri.query, uri.fragment).filterNotNull()
-        .flatMap { it.split('&').asSequence() }.map { it.substringBefore('=').lowercase(java.util.Locale.ROOT) }.toSet()
+    val names = mutableSetOf<String>()
+    for (part in listOfNotNull(uri.rawQuery, uri.rawFragment)) {
+        for (field in part.splitToSequence('&')) {
+            names += browserQueryName(field.substringBefore('=')) ?: return true
+        }
+    }
     return names.any { it in setOf("access_token", "id_token", "refresh_token", "client_secret", "samlresponse", "assertion",
         "oauth_token", "oauth_verifier", "oauth_token_secret", "code_verifier", "client_assertion") } ||
         ("code" in names && "state" in names)

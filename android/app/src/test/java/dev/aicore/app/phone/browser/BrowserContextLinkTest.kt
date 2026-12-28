@@ -71,6 +71,27 @@ class BrowserContextLinkTest {
         assertNull(browserContextLinkAddress("$base#oauth_verifier=synthetic"))
     }
 
+    @Test fun inspectRawParameterNamesWithoutDecodingSignedValuesOrEscapedDelimiters() {
+        val base = "https://fixture.invalid/download"
+        val ordinary = listOf(
+            "$base?resource=file%26oauth_token%3Dlabel&part=1",
+            "$base?signature=%FF%26access_token%3Dlabel&part=1",
+            "$base?resource=example%26client_assertion%3Dname&signature=abc%2Fdef",
+        )
+        for (url in ordinary) {
+            assertEquals(url, browserContextLinkAddress(url))
+            val request = BrowserDownloadRequest.from(url, "fixture", null, "application/octet-stream", base)!!
+            assertEquals(url, BrowserExternalDownloadLink.from(request)!!.reviewedAddress)
+        }
+        for (url in listOf("$base?%6fAUTH%5ftoken=synthetic", "$base?%43ODE_VERIFIER=synthetic",
+            "$base?%C3%28=malformed-key", "$base?%FF=malformed-key",
+            "$base#%63lient_assertion=synthetic", "$base?#%FF=malformed-fragment-key")) {
+            assertNull(url, browserContextLinkAddress(url))
+        }
+        // A decoded delimiter inside a name is not a new name either.
+        assertEquals("$base?prefix%26oauth_token=ordinary", browserContextLinkAddress("$base?prefix%26oauth_token=ordinary"))
+    }
+
     @Test fun unsafeAndCredentialLinksFailClosedButSignedDownloadsKeepExactQuery() {
         for (unsafe in listOf("http://fixture.invalid/file", "file:///tmp/x", "javascript:void(0)",
             "https://user:pass@fixture.invalid/file", "https://fixture.invalid:0/file",
