@@ -161,9 +161,10 @@ internal class BrowserDownloads(private val activity: Activity, private val onPi
 
     fun cancel() = BrowserDownloadService.cancelLatest(activity.applicationContext)
 
-    fun dispatch(key: String, revision: Long, action: ReverbDownloadAction): Boolean {
+    fun dispatch(key: String, revision: Long, action: ReverbDownloadAction,
+        onStorageGuidance: () -> Unit = {}): Boolean {
         if (disposed || activity.isFinishing || activity.isDestroyed) return false
-        return BrowserDownloadService.dispatch(activity, key, revision, action, readmitOwner)
+        return BrowserDownloadService.dispatch(activity, key, revision, action, readmitOwner, onStorageGuidance)
     }
 
     fun dispose() {

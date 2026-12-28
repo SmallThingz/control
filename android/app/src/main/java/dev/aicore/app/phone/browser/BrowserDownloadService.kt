@@ -574,7 +574,7 @@ internal class BrowserDownloadService : Service() {
         fun retireReadmit(owner: BrowserDownloadReadmitOwner) = snapshots.retireReadmitOwner(owner)
 
         fun dispatch(context: Context, key: String, revision: Long, action: ReverbDownloadAction,
-            readmitOwner: BrowserDownloadReadmitOwner? = null): Boolean {
+            readmitOwner: BrowserDownloadReadmitOwner? = null, onStorageGuidance: () -> Unit = {}): Boolean {
             val job = key.toIntOrNull()?.let(jobs::get) ?: return false
             val old = snapshots.admitAction(key, revision, action) ?: return false
             fun claimAction(): ReverbDownloadRow? = snapshots.consumeAction(key, revision, action,
@@ -589,10 +589,13 @@ internal class BrowserDownloadService : Service() {
             }
             if (action == ReverbDownloadAction.REVIEW) {
                 val claim = claimAction() ?: return false
-                val retry = recovery.beginRetry(job.id)
-                if (retry != null) scanRecovery(context, retry, job, claim)
-                else change(context, job, ReverbDownloadState.STORAGE_UNCERTAIN, old.bytes, old.total)
-                return true // Ordinary uncertain records remain review-only.
+                return recovery.review(job.id, retry = { scanRecovery(context, it, job, claim) }, guidance = {
+                    val changed = change(context, job, ReverbDownloadState.STORAGE_UNCERTAIN, old.bytes, old.total)
+                    val row = snapshots.current(key)
+                    if (changed && jobs[job.id] === job && row != null && row.revision == claim.revision + 1 &&
+                        row.state == ReverbDownloadState.STORAGE_UNCERTAIN) onStorageGuidance()
+                    changed
+                })
             }
             if (action == ReverbDownloadAction.READMIT_LINK) {
                 if (readmitOwner == null || readmitOwner.retired || job.receipt == null || job.attempt != null) return false

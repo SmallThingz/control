@@ -2310,9 +2310,12 @@ internal class PhoneBrowserView(
             fun execute() {
                 if (downloadsPanel !== panel || !canPresentBrowserUi() || !hasWindowFocus() ||
                     !context.phoneActionUnlocked()) return
-                val accepted = manager.dispatch(row.id, row.revision, action)
-                if (accepted && action == ReverbDownloadAction.REVIEW) showFeedback(context.getString(R.string.browser_download_cleanup_error))
-                else if (accepted && action == ReverbDownloadAction.READMIT_LINK) {
+                val accepted = manager.dispatch(row.id, row.revision, action) {
+                    showBrowserDownloadReviewGuidance(::current) {
+                        showFeedback(context.getString(R.string.browser_download_cleanup_error))
+                    }
+                }
+                if (accepted && action == ReverbDownloadAction.READMIT_LINK) {
                     closeDownloadsPanel()
                     showFeedback(context.getString(R.string.browser_download_waiting_link))
                 } else if (!accepted) showFeedback(context.getString(R.string.browser_download_action_unavailable))

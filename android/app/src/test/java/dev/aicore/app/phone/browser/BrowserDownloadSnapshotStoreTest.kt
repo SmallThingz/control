@@ -125,6 +125,32 @@ class BrowserDownloadSnapshotStoreTest {
         assertFalse(gate.complete(success))
     }
 
+    @Test fun recoveryReviewStartsOnlyTheExactRetryAndNeverAnnouncesPrematureFailure() {
+        val gate = BrowserDownloadRecoveryGate()
+        val initial = gate.beginInitial()!!
+        assertTrue(gate.fail(initial, 12))
+        var guidance = 0
+        var retry: BrowserDownloadRecoveryGate.Attempt? = null
+        assertTrue(gate.review(13, retry = { fail("Ordinary uncertain row started recovery") },
+            guidance = { guidance++; true }))
+        assertEquals(1, guidance)
+        assertTrue(gate.review(12, retry = { retry = it }, guidance = { fail("Recovery announced failure"); false }))
+        assertEquals(12, retry!!.retryId)
+        assertEquals(1, guidance)
+        assertTrue(gate.complete(retry!!))
+        assertTrue(gate.review(14, retry = { fail("Completed recovery restarted") }, guidance = { guidance++; true }))
+        assertEquals(2, guidance)
+    }
+
+    @Test fun retiredReviewOwnerCannotPresentStorageGuidance() {
+        var current = true
+        var shown = 0
+        showBrowserDownloadReviewGuidance({ current }) { shown++ }
+        current = false
+        showBrowserDownloadReviewGuidance({ current }) { shown++ }
+        assertEquals(1, shown)
+    }
+
     @Test fun workingClaimCannotBeRemovedByAnEqualButDifferentRow() {
         val store = Clock().store()
         assertTrue(store.update(row(1, 0, ReverbDownloadState.CANCELLED)))

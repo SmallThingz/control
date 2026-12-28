@@ -232,6 +232,14 @@ internal class BrowserDownloadRecoveryGate {
     fun beginRetry(id: Int): Attempt? = if (!canRetry(id)) null
         else Attempt(id).also { active = it }
 
+    /** A recovery sentinel review starts a rescan, never storage guidance.
+     * An ordinary uncertain row remains review-only. */
+    fun review(id: Int, retry: (Attempt) -> Unit, guidance: () -> Boolean): Boolean {
+        val attempt = beginRetry(id) ?: return guidance()
+        retry(attempt)
+        return true
+    }
+
     fun isCurrent(attempt: Attempt): Boolean = active === attempt
 
     fun fail(attempt: Attempt, id: Int?): Boolean {
@@ -250,6 +258,12 @@ internal class BrowserDownloadRecoveryGate {
     }
 
     fun normalJobLimit(max: Int, reserve: Int): Int = if (completed) max else max - reserve
+}
+
+/** A delayed/reentrant storage guidance result must still belong to the
+ * visible panel. Retired owners never present a toast. */
+internal fun showBrowserDownloadReviewGuidance(ownerAdmits: () -> Boolean, display: () -> Unit) {
+    if (ownerAdmits()) display()
 }
 
 /** Retire subscription before the shared panel; service and storage remain
