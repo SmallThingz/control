@@ -4,6 +4,7 @@
 // Managed account credentials are confined to the Rust child. Only the
 // canonical ephemeral browser address and redacted catalogue cross the pipe.
 class CloudflareManager : public QWidget {
+    friend struct ControlCloudflareTransportFixture;
     QLabel *state = new QLabel;
     QLabel *account = new QLabel;
     QLabel *zone = new QLabel;
@@ -31,6 +32,7 @@ class CloudflareManager : public QWidget {
     QByteArray buffer;
     QString address;
     bool catalogue = false, more = false, stopping = false, terminal = false, outstanding = false;
+    bool transportFailed = false;
     int page = 1;
 
     static bool validAddress(const QString &url) {
@@ -70,11 +72,24 @@ class CloudflareManager : public QWidget {
         // committing. Do not offer a falsely guaranteed cancellation.
         cancel->setEnabled(running && !stopping && !adopting);
     }
-    void send(const QJsonObject &message) {
+    void failTransport() {
+        if (terminal || transportFailed) return;
+        transportFailed = true;
+        // A queued/partially written adoption may have reached the child.
+        // Never replay it or release its lock until the actual child retires.
+        fail(adopting
+            ? "The connection save could not be confirmed. Reload before making another change."
+            : "Could not communicate with the managed account helper.");
+    }
+    bool send(const QJsonObject &message) {
+        if (terminal || transportFailed) return false;
         const QByteArray bytes = QJsonDocument(message).toJson(QJsonDocument::Compact) + "\n";
         if (session.write(bytes) != bytes.size()) {
-            fail("Could not communicate with the managed account helper.");
+            failTransport();
+            return false;
         }
+        // QProcess may report a write failure synchronously via its signal.
+        return !terminal && !transportFailed;
     }
     void wipeAddress() {
         address.fill(QChar(0));
@@ -100,7 +115,7 @@ class CloudflareManager : public QWidget {
     }
     void begin() {
         if (!available() || session.state() != QProcess::NotRunning) return;
-        terminal = stopping = adopting = false;
+        terminal = stopping = adopting = transportFailed = false;
         adoptionLock.reset();
         wipeAddress();
         clearCatalogue();
@@ -115,12 +130,13 @@ class CloudflareManager : public QWidget {
         stopping = true;
         wipeAddress();
         clearCatalogue();
-        send({{"action","cancel"}});
+        const bool sent = send({{"action","cancel"}});
         session.closeWriteChannel();
-        stopTimer.start(6000);
-        showState("Closing the managed account session…");
+        if (!stopTimer.isActive()) stopTimer.start(6000);
+        if (sent && !terminal) showState("Closing the managed account session…");
     }
     void fail(const QString &reason) {
+        if (transportFailed && terminal) return;
         terminal = true;
         wipeAddress();
         clearCatalogue();
@@ -136,16 +152,16 @@ class CloudflareManager : public QWidget {
         clearReview();
         outstanding = true;
         tunnels->clear();
-        send({{"action","page"},{"page",requested}});
-        showState("Loading account tunnel page…");
+        if (send({{"action","page"},{"page",requested}}))
+            showState("Loading account tunnel page…");
     }
     void inspectSelected() {
         auto item = tunnels->currentItem();
         if (!inspect->isEnabled() || !item) return;
         clearReview();
         outstanding = true;
-        send({{"action","inspect"},{"id",item->data(Qt::UserRole).toString()}});
-        showState("Checking the selected tunnel route and DNS. No remote changes…");
+        if (send({{"action","inspect"},{"id",item->data(Qt::UserRole).toString()}}))
+            showState("Checking the selected tunnel route and DNS. No remote changes…");
     }
     void useConnection() {
         const auto selected = tunnels->currentItem();
@@ -180,12 +196,13 @@ class CloudflareManager : public QWidget {
         if (!lock->tryLock(100)) { showState("Settings are busy. Review again."); return; }
         adoptionLock = std::move(lock);
         outstanding = adopting = true;
-        send({{"action","adopt"},{"receipt",reviewedReceipt},{"work_dir",reviewedRoot},
-            {"multi_project",reviewedMulti},{"replace_legacy",reviewedReplace}});
+        if (!send({{"action","adopt"},{"receipt",reviewedReceipt},{"work_dir",reviewedRoot},
+            {"multi_project",reviewedMulti},{"replace_legacy",reviewedReplace}})) return;
         clearReview();
         showState("Rechecking the selected connection and saving local configuration…");
     }
     void event(const QJsonObject &row) {
+        if (transportFailed) return;
         const auto kind = row["event"].toString();
         if (stopping && kind != "cancelled" && kind != "error") return;
         if (kind == "waiting" && !catalogue && address.isEmpty()) {
@@ -276,6 +293,11 @@ class CloudflareManager : public QWidget {
         }
     }
     void readEvents() {
+        if (transportFailed) {
+            session.readAllStandardOutput();
+            buffer.clear();
+            return;
+        }
         buffer += session.readAllStandardOutput();
         if (buffer.size() > 256 * 1024) return fail("Managed account output exceeded the supported size.");
         for (;;) {
@@ -370,6 +392,7 @@ public:
         });
         connect(&session,&QProcess::errorOccurred,this,[this](QProcess::ProcessError error) {
             if (error == QProcess::FailedToStart) fail("The managed account helper is not available.");
+            else if (error == QProcess::WriteError) failTransport();
         });
         stopTimer.setSingleShot(true);
         connect(&stopTimer,&QTimer::timeout,this,[this] { session.kill(); });
