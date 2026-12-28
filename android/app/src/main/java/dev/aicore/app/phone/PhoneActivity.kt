@@ -3658,7 +3658,6 @@ open class PhoneActivity : Activity() {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         integrationArrival.childReturned()
         super.onActivityResult(requestCode, resultCode, data)
-        if (browser?.handleDownloadPickerResult(requestCode, resultCode, data) == true) return
         if ((requestCode and BROWSER_FILE_PICKER_MASK.inv()) == BROWSER_FILE_PICKER_PREFIX) {
             val request = browserFilePicker?.takeIf { it.requestCode == requestCode } ?: return
             val callback = retireBrowserFilePicker(request)

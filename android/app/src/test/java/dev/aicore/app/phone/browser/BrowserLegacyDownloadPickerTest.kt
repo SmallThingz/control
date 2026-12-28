@@ -4,49 +4,155 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class BrowserLegacyDownloadPickerTest {
+    /** Synthetic OS transport with the same single-owner, retire-before-result
+     * contract as PhoneActivity.launchBrowserFilePicker. Keep the raw callback
+     * only in the test to exercise stale deliveries the host normally rejects. */
+    private class FakeTransport<R> {
+        class Token<R>(val callback: (R) -> Unit) { var closes = 0 }
+        var current: Token<R>? = null
+            private set
+        fun launch(callback: (R) -> Unit): AutoCloseable? {
+            if (current != null) return null
+            val token = Token(callback)
+            current = token
+            return AutoCloseable {
+                token.closes++
+                if (current === token) current = null
+            }
+        }
+        fun deliver(token: Token<R>, result: R) {
+            check(current === token)
+            current = null
+            token.callback(result)
+        }
+    }
+
     @Test fun busyRejectsOnlySecondRequestWithoutReplacingFirstOrReplaying() {
-        val lease = BrowserLegacyDownloadPicker<Any>()
+        val picker = BrowserLegacyDownloadPicker<Any>()
+        val host = FakeTransport<Boolean>()
         val first = Any()
         val second = Any()
         val busy = mutableListOf<Any>()
         val accepted = mutableListOf<Any>()
         val cancelled = mutableListOf<Any>()
-        assertTrue(lease.offer(first, busy::add))
-        assertFalse(lease.offer(second, busy::add))
+        fun launch(request: Any) = picker.launch(request, busy::add, { fail("unexpected unavailable") },
+            host::launch) { owner, ok -> if (ok) accepted.add(owner) else cancelled.add(owner) }
+        assertTrue(launch(first))
+        val original = host.current!!
+        assertFalse(launch(second))
+        assertSame(original, host.current)
         assertEquals(listOf(second), busy)
-        lease.complete(true, true, cancelled::add, accepted::add)
-        lease.complete(true, true, cancelled::add, accepted::add)
+        host.deliver(original, true)
+        original.callback(true)
         assertEquals(listOf(first), accepted)
         assertTrue(cancelled.isEmpty())
-        // The rejected request does not automatically run, but is eligible
-        // for a fresh explicit request after the original picker is done.
-        assertTrue(lease.offer(second, busy::add))
-        lease.complete(false, true, cancelled::add, accepted::add)
+        // Rejected request is eligible only after a fresh explicit launch.
+        assertTrue(launch(second))
+        host.deliver(host.current!!, false)
         assertEquals(listOf(second), cancelled)
         assertEquals(listOf(first), accepted)
+        assertEquals(0, original.closes) // host retired before delivery
     }
 
-    @Test fun ownerRetirementAndCancelledResultConsumeLeaseWithoutLaterReplay() {
-        val lease = BrowserLegacyDownloadPicker<Any>()
-        val first = Any()
-        val next = Any()
-        val busy = mutableListOf<Any>()
+    @Test fun ownerRetirementAndCancellationConsumeLeaseWithoutLaterReplay() {
+        val picker = BrowserLegacyDownloadPicker<Any>()
+        val host = FakeTransport<Boolean>()
+        val same = Any()
         val accepted = mutableListOf<Any>()
         val cancelled = mutableListOf<Any>()
-        assertTrue(lease.offer(first, busy::add))
-        lease.complete(false, false, cancelled::add, accepted::add)
-        lease.complete(true, true, cancelled::add, accepted::add)
-        assertTrue(cancelled.isEmpty())
+        fun launch() = picker.launch(same, { fail("unexpected busy") }, { fail("unexpected unavailable") },
+            host::launch) { owner, ok -> if (ok) accepted.add(owner) else cancelled.add(owner) }
+        assertTrue(launch())
+        val retired = host.current!!
+        picker.clear()
+        picker.clear()
+        assertEquals(1, retired.closes)
+        assertNull(host.current)
+        assertTrue(launch()) // even the same value has a distinct launch identity
+        val replacement = host.current!!
+        retired.callback(true)
+        assertSame(replacement, host.current)
         assertTrue(accepted.isEmpty())
-        assertTrue(lease.offer(next, busy::add))
-        lease.clear()
-        lease.complete(true, true, cancelled::add, accepted::add)
+        host.deliver(replacement, false)
+        replacement.callback(true)
+        assertEquals(listOf(same), cancelled)
         assertTrue(accepted.isEmpty())
-        assertTrue(lease.offer(next, busy::add))
-        lease.complete(false, true, cancelled::add, accepted::add)
-        assertEquals(listOf(next), cancelled)
+    }
+
+    @Test fun retiredManagerCannotConsumeReplacementDirectoryPickerResult() {
+        val host = FakeTransport<String>()
+        val oldManager = BrowserLegacyDownloadPicker<Any>()
+        val newManager = BrowserLegacyDownloadPicker<Any>()
+        val oldRequest = Any()
+        val newRequest = Any()
+        val accepted = mutableListOf<Pair<Any, String>>()
+        fun launch(manager: BrowserLegacyDownloadPicker<Any>, request: Any) =
+            manager.launch(request, { fail("unexpected busy") }, { fail("unexpected unavailable") },
+                host::launch) { owner, location -> accepted.add(owner to location) }
+        assertTrue(launch(oldManager, oldRequest))
+        val old = host.current!!
+        oldManager.clear()
+        assertEquals(1, old.closes)
+        assertTrue(launch(newManager, newRequest))
+        val current = host.current!!
+        old.callback("synthetic stale directory")
         assertTrue(accepted.isEmpty())
-        assertTrue(busy.isEmpty())
+        assertSame(current, host.current)
+        host.deliver(current, "synthetic chosen directory")
+        old.callback("synthetic stale directory")
+        current.callback("synthetic duplicate")
+        assertEquals(listOf(newRequest to "synthetic chosen directory"), accepted)
+    }
+
+    @Test fun existingWebFilePickerIsNotPreemptedByLegacyDownload() {
+        val host = FakeTransport<Boolean>()
+        val upload = mutableListOf<Boolean>()
+        host.launch(upload::add)
+        val existing = host.current!!
+        val picker = BrowserLegacyDownloadPicker<Any>()
+        val request = Any()
+        val unavailable = mutableListOf<Any>()
+        val completed = mutableListOf<Any>()
+        fun launch() = picker.launch(request, { fail("unexpected busy") }, unavailable::add,
+            host::launch) { owner, _ -> completed.add(owner) }
+        assertFalse(launch())
+        assertEquals(listOf(request), unavailable)
+        assertSame(existing, host.current)
+        assertEquals(0, existing.closes)
+        assertTrue(completed.isEmpty())
+        host.deliver(existing, true)
+        assertEquals(listOf(true), upload)
+        assertTrue(launch())
+        host.deliver(host.current!!, true)
+        assertEquals(listOf(request), completed)
+    }
+
+    @Test fun synchronousResultAndReentrantLaunchCannotBindOldHandleToReplacement() {
+        val picker = BrowserLegacyDownloadPicker<Any>()
+        val host = FakeTransport<Boolean>()
+        val first = Any()
+        val second = Any()
+        val completed = mutableListOf<Any>()
+        var oldCloses = 0
+        lateinit var duplicate: (Boolean) -> Unit
+        assertTrue(picker.launch<Boolean>(first, { fail("unexpected busy") }, { fail("unexpected unavailable") },
+            transport = { callback ->
+                duplicate = callback
+                callback(true)
+                AutoCloseable { oldCloses++ }
+            },
+            onResult = { owner, _ ->
+                completed.add(owner)
+                assertTrue(picker.launch(second, { fail("unexpected busy") }, { fail("unexpected unavailable") },
+                    host::launch) { next, _ -> completed.add(next) })
+            }))
+        val replacement = host.current!!
+        assertEquals(1, oldCloses)
+        duplicate(true)
+        assertSame(replacement, host.current)
+        assertEquals(listOf(first), completed)
+        host.deliver(replacement, true)
+        assertEquals(listOf(first, second), completed)
     }
 
     private class FeedbackTab(val web: Any = Any(), var document: String = "synthetic", var operation: Long = 1)
@@ -78,12 +184,14 @@ class BrowserLegacyDownloadPickerTest {
         val picker = BrowserLegacyDownloadPicker<BrowserDownloadFailureDelivery<FeedbackBrowser, FeedbackTab>>()
         fun drain() = deferred.drain(browser.visible, { it.currentPickerOwner() }) { owner, message -> owner.report(message) }
         fun result(accepted: Boolean) {
-            assertTrue(picker.offer(browser.failure()) { fail("unexpected busy") })
+            val host = FakeTransport<Boolean>()
+            assertTrue(picker.launch(browser.failure(), { fail("unexpected busy") }, { fail("unexpected unavailable") },
+                host::launch) { owner, ok ->
+                    // Same feedback path as actual cancelled or invalid destination.
+                    deferred.offer(owner, if (ok) "invalid destination" else "cancelled") { it.currentPickerOwner() }
+                })
             browser.visible = false
-            picker.complete(accepted, true,
-                onCancelled = { deferred.offer(it, "cancelled") { owner -> owner.currentPickerOwner() } },
-                // Same feedback path as actual invalid destination.
-                onAccepted = { deferred.offer(it, "invalid destination") { owner -> owner.currentPickerOwner() } })
+            host.deliver(host.current!!, accepted)
             drain() // onActivityResult: stopped/unfocused
             assertTrue(browser.messages.isEmpty() || browser.messages == listOf("cancelled"))
             clock += 10

@@ -512,7 +512,7 @@ internal class PhoneBrowserView(
     }
     private var cdpInvalidation: (() -> Unit)? = null
     private lateinit var formControls: BrowserControls
-    private val downloads = (context as? Activity)?.let(::BrowserDownloads)
+    private val downloads = (context as? Activity)?.let { BrowserDownloads(it, ::drainDownloadPickerFeedback) }
     private val sharing = BrowserSharing(
         { page?.takeIf {
             activeTab.pageReady && canPresentPage() && !fullscreen.isShowing && !chromeModalShowing &&
@@ -3092,12 +3092,6 @@ internal class PhoneBrowserView(
         result.sendToTarget()
         onTabCountChanged()
         return true
-    }
-
-    fun handleDownloadPickerResult(request: Int, result: Int, data: Intent?): Boolean {
-        val handled = downloads?.onActivityResult(request, result, data) == true
-        if (handled) drainDownloadPickerFeedback()
-        return handled
     }
 
     private fun clearDownloadActivation(tab: Tab) {

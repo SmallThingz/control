@@ -15,34 +15,61 @@ import android.provider.DocumentsContract
 import android.provider.MediaStore
 import android.provider.OpenableColumns
 import dev.aicore.app.R
+import dev.aicore.app.phone.PhoneActivity
 import java.io.OutputStream
 import smallthingz.ui.reverb.ReverbDownloadAction
 
-/** Main-thread lease for the single legacy directory picker. Competing
- * requests are explicitly not sent, never queued or substituted for the
- * picker already shown. Retired owners cannot replay a late result. */
+/** Main-thread lease for the single legacy directory picker. The Activity
+ * owns the OS transport; every result also carries this exact local launch. */
 internal class BrowserLegacyDownloadPicker<T : Any> {
-    private var pending: T? = null
+    private class Lease<T : Any>(var request: T?) {
+        var cancellation: AutoCloseable? = null
+    }
+    private var pending: Lease<T>? = null
 
-    fun offer(request: T, onBusy: (T) -> Unit): Boolean {
+    fun <R> launch(request: T, onBusy: (T) -> Unit, onUnavailable: (T) -> Unit,
+        transport: ((R) -> Unit) -> AutoCloseable?, onResult: (T, R) -> Unit): Boolean {
         if (pending != null) {
             onBusy(request)
             return false
         }
-        pending = request
+        val lease = Lease(request)
+        pending = lease
+        val cancellation = try {
+            transport { result ->
+                // Activity retires its transport before callback. Retire our
+                // exact lease before reentrant service/UI work as well.
+                take(lease, cancelTransport = false)?.let { onResult(it, result) }
+            }
+        } catch (failure: Exception) {
+            // A synchronous result that already retired the lease is not
+            // a picker-launch failure; do not swallow that result's error.
+            if (pending !== lease) throw failure
+            null
+        }
+        if (cancellation == null) {
+            val rejected = take(lease, cancelTransport = true)
+            if (rejected != null) onUnavailable(rejected)
+            return rejected == null
+        }
+        // A result or disposal during launch must not attach a late handle
+        // to a replacement. The Activity cancellation owns only its launch.
+        if (pending === lease) lease.cancellation = cancellation else cancellation.close()
         return true
     }
 
-    fun take(): T? = pending.also { pending = null }
-
-    fun complete(accepted: Boolean, ownerAdmits: Boolean,
-        onCancelled: (T) -> Unit, onAccepted: (T) -> Unit) {
-        val request = take() ?: return
-        if (!ownerAdmits) return
-        if (accepted) onAccepted(request) else onCancelled(request)
+    private fun take(lease: Lease<T>, cancelTransport: Boolean): T? {
+        if (pending !== lease) return null
+        pending = null
+        val request = lease.request
+        lease.request = null
+        val cancellation = lease.cancellation
+        lease.cancellation = null
+        if (cancelTransport) cancellation?.close()
+        return request
     }
 
-    fun clear() { pending = null }
+    fun clear() { pending?.let { take(it, cancelTransport = true) } }
 }
 
 /** One transient picker feedback receipt, not the download request.
@@ -70,7 +97,7 @@ internal class BrowserDeferredPickerFeedback<T : Any>(private val now: () -> Lon
     fun clear() { pending = null }
 }
 
-internal class BrowserDownloads(private val activity: Activity) {
+internal class BrowserDownloads(private val activity: Activity, private val onPickerResult: () -> Unit) {
     private class PendingDownload(
         val request: BrowserDownloadRequest,
         val failure: BrowserDownloadFailureDelivery<*, *>,
@@ -94,23 +121,42 @@ internal class BrowserDownloads(private val activity: Activity) {
         private set
     val isActive get() = BrowserDownloadService.hasDownloads
 
-    @Suppress("DEPRECATION")
     fun start(request: BrowserDownloadRequest, failure: BrowserDownloadFailureDelivery<*, *>) {
         if (disposed || activity.isFinishing || activity.isDestroyed) return
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             BrowserDownloadService.enqueue(activity, request, failure, readmitOwner = readmitOwner)
             return
         }
-        if (!choosing.offer(PendingDownload(request, failure)) { rejected ->
+        choosing.launch<Pair<Int, Intent?>>(PendingDownload(request, failure),
+            onBusy = { rejected ->
                 rejected.failure.report(activity.getString(R.string.browser_download_start_error))
-            }) return
-        try {
-            // Choose a directory so only a document created by the download can be removed on failure.
-            activity.startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), DOWNLOAD_PICKER)
-        } catch (_: Exception) {
-            choosing.take()
-            failure.report(activity.getString(R.string.browser_download_picker_unavailable))
-        }
+            },
+            onUnavailable = { rejected ->
+                rejected.failure.report(activity.getString(R.string.browser_download_picker_unavailable))
+            },
+            transport = { deliver ->
+                // Share the Activity's exact owner transport with web file
+                // uploads. A retired browser cannot receive a replacement's
+                // request code, and an existing picker is never preempted.
+                (activity as? PhoneActivity)?.launchBrowserFilePicker(Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)) { result, data ->
+                    deliver(result to data)
+                }
+            },
+            onResult = { download, (result, data) ->
+                if (!disposed && !activity.isFinishing && !activity.isDestroyed) {
+                    if (result != Activity.RESULT_OK) {
+                        deferPickerFeedback(download, activity.getString(R.string.browser_download_cancelled))
+                    } else {
+                        val uri = selectedDirectory(activity, data)
+                        if (uri == null) {
+                            deferPickerFeedback(download, activity.getString(R.string.browser_download_storage_error))
+                        } else {
+                            BrowserDownloadService.enqueue(activity, download.request, download.failure, uri, readmitOwner)
+                        }
+                    }
+                    onPickerResult()
+                }
+            })
     }
 
     fun cancel() = BrowserDownloadService.cancelLatest(activity.applicationContext)
@@ -127,27 +173,7 @@ internal class BrowserDownloads(private val activity: Activity) {
         retirePickerFeedback()
     }
 
-    fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?): Boolean {
-        if (requestCode != DOWNLOAD_PICKER) return false
-        choosing.complete(resultCode == Activity.RESULT_OK,
-            !disposed && !activity.isFinishing && !activity.isDestroyed,
-            onCancelled = { download ->
-                deferPickerFeedback(download, activity.getString(R.string.browser_download_cancelled))
-            },
-            onAccepted = { download ->
-                val uri = selectedDirectory(activity, data)
-                if (uri == null) {
-                    deferPickerFeedback(download, activity.getString(R.string.browser_download_storage_error))
-                } else {
-                    BrowserDownloadService.enqueue(activity, download.request, download.failure, uri, readmitOwner)
-                }
-            })
-        return true
-    }
-
     companion object {
-        private const val DOWNLOAD_PICKER = 5826
-
         private fun selectedDirectory(context: Context, data: Intent?): Uri? {
             val uri = data?.data ?: return null
             val mode = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
