@@ -88,12 +88,20 @@ internal class BrowserDownloadService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         latestStartId = startId
         val action = intent?.action.orEmpty()
-        if (action.startsWith("$CANCEL_DOWNLOAD:")) {
+        if (action.startsWith("$BROWSER_DOWNLOAD_CANCEL_ACTION:")) {
             val id = intent?.getIntExtra(DOWNLOAD_ID, -1) ?: -1
             val revision = intent?.getLongExtra(DOWNLOAD_REVISION, -1) ?: -1
             val attempt = running
-            if (attempt?.id == id && action == "$CANCEL_DOWNLOAD:$id:$revision:${attempt.notificationNonce}")
-                dispatch(applicationContext, id.toString(), revision, ReverbDownloadAction.CANCEL)
+            if (attempt != null) {
+                val currentRevision = browserDownloadNotificationCancelRevision(
+                    action, id, revision, attempt.id, attempt.notificationNonce,
+                    snapshots.current(id.toString()),
+                    ownsActiveAttempt = active === attempt && jobs[attempt.id]?.attempt === attempt &&
+                        !attempt.cancellation.cancelled && !attempt.cancellation.paused,
+                )
+                if (currentRevision != null)
+                    dispatch(applicationContext, id.toString(), currentRevision, ReverbDownloadAction.CANCEL)
+            }
         }
         startNext()
         return START_NOT_STICKY
@@ -259,7 +267,7 @@ internal class BrowserDownloadService : Service() {
                 if (!cancelled && row != null && ReverbDownloadAction.CANCEL in row.actions()) {
                     val cancel = PendingIntent.getService(this@BrowserDownloadService, download.id,
                         Intent(this@BrowserDownloadService, BrowserDownloadService::class.java).apply {
-                            action = "$CANCEL_DOWNLOAD:${download.id}:${row.revision}:${download.notificationNonce}"
+                            action = "$BROWSER_DOWNLOAD_CANCEL_ACTION:${download.id}:${row.revision}:${download.notificationNonce}"
                             putExtra(DOWNLOAD_ID, download.id)
                             putExtra(DOWNLOAD_REVISION, row.revision)
                         }, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
@@ -310,7 +318,6 @@ internal class BrowserDownloadService : Service() {
         private const val CHANNEL = "browser_downloads"
         private const val PROGRESS_NOTIFICATION = 5827
         private const val PROGRESS_INTERVAL_MS = 500L
-        private const val CANCEL_DOWNLOAD = "dev.aicore.app.phone.browser.CANCEL_DOWNLOAD"
         private const val DOWNLOAD_ID = "download_id"
         private const val DOWNLOAD_REVISION = "download_revision"
         private const val MAX_WAITING_DOWNLOADS = 16
