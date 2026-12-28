@@ -5,6 +5,8 @@ import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Context
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
@@ -19,6 +21,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.Message
 import android.os.Parcel
+import android.os.PersistableBundle
 import android.os.SystemClock
 import android.provider.Settings
 import android.text.TextUtils
@@ -31,6 +34,7 @@ import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.webkit.CookieManager
+import android.webkit.MimeTypeMap
 import android.webkit.GeolocationPermissions
 import android.webkit.PermissionRequest
 import android.webkit.RenderProcessGoneDetail
@@ -1244,7 +1248,7 @@ internal class PhoneBrowserView(
         return openUrl(url)
     }
 
-    private fun openUrl(url: String): Boolean {
+    private fun openUrl(url: String, cookieOrigin: String? = BrowserAddress.httpsOrigin(url)): Boolean {
         if (refuseLocalCallbackNavigation(url)) return false
         reviewBrowserGoogleNavigation(url, url)?.let { return it }
         if (removeBrowserSettings() != null) syncPageLifecycle()
@@ -1254,7 +1258,7 @@ internal class PhoneBrowserView(
         clearDownloadActivation(activeTab)
         startLoading(activeTab, url, explicitNavigation = true)
         activeTab.oauthLoopback.arm(url, SystemClock.uptimeMillis())
-        activeTab.downloadProvenance.authorize(web, url, BrowserAddress.httpsOrigin(url))
+        activeTab.downloadProvenance.authorize(web, url, cookieOrigin)
         web.loadUrl(url)
         return true
     }
@@ -3236,70 +3240,170 @@ internal class PhoneBrowserView(
         tab.downloadGeneration++
     }
 
+    private fun downloadDocument(): BrowserDownloadConfirmationDocument {
+        val tab = activeTab
+        val visiblePage = tab.page
+        return BrowserDownloadConfirmationDocument(
+            tab, visiblePage, visiblePage?.url, tab.pageAddress, tab.loadingOperation, tab.downloadGeneration,
+        )
+    }
+
     private fun offerDownload(tab: Tab, web: WebView, url: String?, userAgent: String?, disposition: String?, mime: String?) {
         if (web !== tab.page) return
         val get = tab.downloadProvenance.take(web, url)
         settleAttachmentNavigation(tab, web, url)
 
-        val manager = downloads ?: return
-        if (tab !== activeTab || !canPresentPage() || !hasWindowFocus() || chromeModalShowing ||
+        if (downloads == null || tab !== activeTab || !canPresentPage() || !hasWindowFocus() || chromeModalShowing ||
             cdpInvalidation != null || sitePermissionRequest != null || fileSelection != null) return
         val request = get?.let { BrowserDownloadRequest.from(url, userAgent, disposition, mime, it.cookieOrigin) }
         if (request == null) {
             showFeedback(context.getString(R.string.browser_download_unavailable))
             return
         }
-        fun visibleDocument(): BrowserDownloadConfirmationDocument {
-            val active = activeTab
-            val visiblePage = active.page
-            return BrowserDownloadConfirmationDocument(
-                active, visiblePage, visiblePage?.url, active.pageAddress, active.loadingOperation, active.downloadGeneration,
-            )
-        }
-        val originalDocument = visibleDocument()
-        fun canConfirm() = originalDocument.matches(visibleDocument()) && canPresentPage() &&
-            !fullscreen.isShowing && cdpInvalidation == null
-
+        val originalDocument = downloadDocument()
+        fun canConfirm() = originalDocument.matches(downloadDocument()) && canPresentPage() &&
+            !fullscreen.isShowing && cdpInvalidation == null && context.phoneActionUnlocked()
         fullscreen.dismiss(web)
-        browserToolbar.doOnLayout {
-            if (!canConfirm() || !hasWindowFocus() || chromeModalShowing || sitePermissionRequest != null ||
-                fileSelection != null || !menu.isAttachedToWindow || !menu.isShown) return@doOnLayout
-            fun internalDownload() {
-                confirmBrowserAction(menu, context.getString(R.string.browser_confirm_download),
-                    context.getString(R.string.browser_download_description, request.name, request.sourceOrigin),
-                    context.getString(R.string.browser_confirm_download_action)) {
-                    if (canConfirm()) {
-                        val owner = feedbackOwner(tab)
-                        val failure = BrowserDownloadFailureDelivery(
-                            this, tab, PhoneBrowserView::downloadFailureTabs,
-                            canDeliver = { browser, _ -> browser.admitDownloadFeedback(owner) },
-                            pickerOwnerCurrent = { browser, _ -> browser.matchesDownloadPickerOwner(owner) },
-                            showFailure = { browser, _, message -> browser.onFeedback?.invoke(message) },
-                        )
-                        manager.start(request, failure)
-                    }
+        revealToolbar()
+        web.doOnLayout {
+            val anchor = menu.takeIf { it.isShown } ?: web
+            if (canConfirm() && hasWindowFocus() && !chromeModalShowing && sitePermissionRequest == null &&
+                fileSelection == null && anchor.isAttachedToWindow && anchor.isShown) {
+                offerDownloadRequest(tab, anchor, request, ::canConfirm)
+            }
+        }
+    }
+
+    /** Explicit native link GET and WebView's already-proven GET use the same picker, recovery and handoff. */
+    private fun offerDownloadRequest(tab: Tab, anchor: View, request: BrowserDownloadRequest, canConfirm: () -> Boolean) {
+        val manager = downloads ?: return
+        if (!canConfirm() || !hasWindowFocus() || chromeModalShowing || sitePermissionRequest != null ||
+            fileSelection != null || !anchor.isAttachedToWindow || !anchor.isShown) return
+        fun internalDownload() {
+            confirmBrowserAction(anchor, context.getString(R.string.browser_confirm_download),
+                context.getString(R.string.browser_download_description, request.name, request.sourceOrigin),
+                context.getString(R.string.browser_confirm_download_action)) {
+                if (canConfirm()) {
+                    val owner = feedbackOwner(tab)
+                    val failure = BrowserDownloadFailureDelivery(
+                        this, tab, PhoneBrowserView::downloadFailureTabs,
+                        canDeliver = { browser, _ -> browser.admitDownloadFeedback(owner) },
+                        pickerOwnerCurrent = { browser, _ -> browser.matchesDownloadPickerOwner(owner) },
+                        showFailure = { browser, _, message -> browser.onFeedback?.invoke(message) },
+                    )
+                    manager.start(request, failure)
                 }
             }
-            val external = BrowserExternalDownloadLink.from(request)
-            val activity = context as? Activity
-            if (external == null || activity == null) internalDownload()
-            else {
-                val options = BrowserMenuModel(ReverbBrowserChromeMenuKind.NAVIGATION,
-                    context.getString(R.string.browser_confirm_download))
-                options.heading = request.name
-                options.row(context.getString(R.string.browser_confirm_download_action), action = ::internalDownload)
-                options.row(context.getString(R.string.browser_download_share_link)) {
-                    confirmBrowserAction(menu, context.getString(R.string.browser_download_share_link),
-                        external.reviewDetail(context.getString(R.string.browser_download_share_warning)),
-                        context.getString(R.string.browser_download_share_link)) {
-                        if (canConfirm() && !external.launchReviewed(activity, external.reviewedAddress,
-                                context.getString(R.string.browser_download_share_link), ::canConfirm))
+        }
+        val external = BrowserExternalDownloadLink.from(request)?.takeUnless {
+            tab.oauthPrivacy.currentSensitive(tab.pageAddress)
+        }
+        val activity = context as? Activity
+        val targets = if (activity != null) external?.targets(activity).orEmpty() else emptyList()
+        if (external == null || activity == null || targets.isEmpty()) internalDownload()
+        else {
+            val options = BrowserMenuModel(ReverbBrowserChromeMenuKind.NAVIGATION,
+                context.getString(R.string.browser_confirm_download))
+            options.heading = request.name
+            options.row(context.getString(R.string.browser_download_builtin), symbol = BrowserSymbol.INSTALL, action = ::internalDownload)
+            options.row(context.getString(R.string.browser_download_external), symbol = BrowserSymbol.WEB) {
+                offerExternalDownloadTarget(anchor, external, activity, canConfirm)
+            }
+            showPanel(anchor, options, canConfirm)
+        }
+    }
+
+    private fun offerExternalDownloadTarget(anchor: View, external: BrowserExternalDownloadLink,
+        activity: Activity, canConfirm: () -> Boolean) {
+        if (!canConfirm() || !hasWindowFocus() || chromeModalShowing) return
+        val targets = external.targets(activity)
+        if (targets.isEmpty()) {
+            showFeedback(context.getString(R.string.browser_download_action_unavailable))
+            return
+        }
+        val options = BrowserMenuModel(ReverbBrowserChromeMenuKind.NAVIGATION,
+            context.getString(R.string.browser_download_external))
+        options.detail = context.getString(R.string.browser_download_external_choice)
+        for (target in targets) {
+            val protocol = context.getString(when (target.protocol) {
+                BrowserExternalDownloadLink.Protocol.TYPED_VIEW -> R.string.browser_download_external_typed
+                BrowserExternalDownloadLink.Protocol.URL_VIEW -> R.string.browser_download_external_url
+                BrowserExternalDownloadLink.Protocol.TEXT_SEND -> R.string.browser_download_external_text
+            })
+            options.row(target.label, detail = "$protocol · ${target.component.packageName}") {
+                if (canConfirm()) {
+                    val detail = context.getString(if (external.hasQuery) R.string.browser_download_external_query_warning
+                        else R.string.browser_download_external_warning)
+                    confirmBrowserAction(anchor, target.label, external.reviewDetail(detail),
+                        context.getString(R.string.browser_download_external_open)) {
+                        if (canConfirm() && !external.launchReviewed(activity, target, external.reviewedAddress, canConfirm))
                             showFeedback(context.getString(R.string.browser_download_action_unavailable))
                     }
                 }
-                showPanel(menu, options, ::canConfirm)
             }
         }
+        showPanel(anchor, options, canConfirm)
+    }
+
+    /** The long-click is native WebView input, not a document script or synthetic navigation. */
+    private fun installLinkContextMenu(tab: Tab, web: WebView) {
+        fun admits(): Boolean {
+            val document = web.url ?: return false
+            return canActOnDocument(tab, web, document) && hasWindowFocus() && !fullscreen.isShowing &&
+                context.phoneActionUnlocked() && sitePermissionRequest == null && fileSelection == null &&
+                !hasCurrentPageAuthorizationPrompt(tab, web) && incomingGoogleAuthorization == null &&
+                !tab.oauthPrivacy.currentSensitive(document)
+        }
+        installBrowserContextLinkInput(web, ::downloadDocument, { historyRevision }, ::admits) { press, ticket, link ->
+            val document = ticket.document.url ?: return@installBrowserContextLinkInput
+            @Suppress("DEPRECATION")
+            fun current() = press.current(ticket, downloadDocument(), historyRevision) &&
+                canPresentPage() && !fullscreen.isShowing && cdpInvalidation == null &&
+                context.phoneActionUnlocked() && sitePermissionRequest == null && fileSelection == null &&
+                web.certificate != null && !tab.loadingFailed && !tab.oauthPrivacy.currentSensitive(document)
+            if (!current() || !hasWindowFocus() || chromeModalShowing) return@installBrowserContextLinkInput
+            revealToolbar()
+            val anchor = menu.takeIf { it.isShown } ?: web
+            val model = BrowserMenuModel(ReverbBrowserChromeMenuKind.NAVIGATION,
+                context.getString(R.string.browser_context_link))
+            model.heading = BrowserAddress.httpsOrigin(link)
+            model.row(context.getString(R.string.browser_context_open_tab), symbol = BrowserSymbol.ADD) {
+                if (current()) {
+                    val previous = activeTab
+                    newTab()
+                    if (previous !== activeTab) openUrl(link, BrowserAddress.httpsOrigin(document))
+                }
+            }
+            model.row(context.getString(R.string.browser_context_copy_link), symbol = BrowserSymbol.COPY) {
+                if (current()) copyContextLink(link)
+            }
+            val mime = MimeTypeMap.getSingleton().getMimeTypeFromExtension(
+                MimeTypeMap.getFileExtensionFromUrl(link).lowercase(java.util.Locale.ROOT))
+            val request = BrowserDownloadRequest.from(link, web.settings.userAgentString, null, mime,
+                BrowserAddress.httpsOrigin(document))
+            if (request != null && downloads != null) {
+                model.row(context.getString(R.string.browser_context_download_link), symbol = BrowserSymbol.INSTALL) {
+                    if (current()) offerDownloadRequest(tab, anchor, request, ::current)
+                }
+                val external = BrowserExternalDownloadLink.from(request)
+                val activity = context as? Activity
+                if (external != null && activity != null && external.targets(activity).isNotEmpty()) {
+                    model.row(context.getString(R.string.browser_download_external), symbol = BrowserSymbol.WEB) {
+                        if (current()) offerExternalDownloadTarget(anchor, external, activity, ::current)
+                    }
+                }
+            }
+            showPanel(anchor, model, ::current)
+        }
+    }
+
+    private fun copyContextLink(link: String) {
+        val clipboard = context.getSystemService(ClipboardManager::class.java) ?: return
+        val clip = ClipData.newPlainText(context.getString(R.string.browser_context_link), link)
+        if (Uri.parse(link).encodedQuery != null || Uri.parse(link).encodedFragment != null) {
+            clip.description.extras = PersistableBundle().apply { putBoolean("android.content.extra.IS_SENSITIVE", true) }
+        }
+        runCatching { clipboard.setPrimaryClip(clip) }
     }
 
     private fun downloadFailureTabs(): List<Tab> = if (downloads?.disposed == false) tabs else emptyList()
@@ -3466,6 +3570,7 @@ internal class PhoneBrowserView(
                 updateTabTitle(tab, title)
             }
         }
+        installLinkContextMenu(tab, web)
         web.setDownloadListener { url, userAgent, disposition, mime, _ ->
             offerDownload(tab, web, url, userAgent, disposition, mime)
         }

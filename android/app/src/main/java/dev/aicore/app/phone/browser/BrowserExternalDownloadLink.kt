@@ -1,50 +1,67 @@
 package dev.aicore.app.phone.browser
 
 import android.app.Activity
+import android.content.ComponentName
+import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
 
 /**
- * Android has no universal third-party "download this URL" protocol. Offer
- * the system link-share chooser only after an exact explicit review. Never
- * attach WebView cookies, referrer, authorization, user-agent, or grants.
- * Query-bearing links may be signed capabilities and are restart/built-in
- * only under this conservative policy; no automatic stripping or export.
+ * Android has no universal download-manager protocol. Discover actual compatible
+ * activities, select one explicitly, review the exact URL and recheck the selected
+ * activity before handoff. No cookies, authorization, referrer, user-agent or grants.
  */
-internal class BrowserExternalDownloadLink private constructor(val reviewedAddress: String) {
+internal class BrowserExternalDownloadLink private constructor(val reviewedAddress: String, private val mime: String) {
+    internal enum class Protocol { TYPED_VIEW, URL_VIEW, TEXT_SEND }
+    internal data class Target(val component: ComponentName, val label: String, val protocol: Protocol)
     private var consumed = false
 
     companion object {
         fun from(request: BrowserDownloadRequest): BrowserExternalDownloadLink? {
-            val uri = browserDownloadUri(request.url.toASCIIString()) ?: return null
-            if (uri.rawQuery != null || !uri.scheme.equals("https", true)) return null
-            return BrowserExternalDownloadLink(uri.toASCIIString())
+            val address = browserContextLinkAddress(request.url.toASCIIString()) ?: return null
+            return BrowserExternalDownloadLink(address, request.mimeType)
         }
     }
 
-    // The calling browser's existing shared confirmation sheet displays
-    // reviewedAddress in full, warns that no login/session data is sent, and
-    // invokes only its current document/owner-bound confirmation callback.
+    val hasQuery: Boolean get() = Uri.parse(reviewedAddress).encodedQuery != null
     fun reviewDetail(localizedWarning: String): String = "$reviewedAddress\n\n$localizedWarning"
 
-    @Synchronized
-    fun reviewedIntent(exactDisplayedAddress: String, ownerAdmits: () -> Boolean): Intent? {
-        if (consumed || exactDisplayedAddress != reviewedAddress) return null
-        consumed = true
-        if (!ownerAdmits()) return null
-        return Intent(Intent.ACTION_SEND).apply {
-            type = "text/plain"
-            putExtra(Intent.EXTRA_TEXT, reviewedAddress)
-        }
+    private fun intent(protocol: Protocol): Intent = when (protocol) {
+        Protocol.TYPED_VIEW -> Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse(reviewedAddress), mime)
+        Protocol.URL_VIEW -> Intent(Intent.ACTION_VIEW, Uri.parse(reviewedAddress))
+        Protocol.TEXT_SEND -> Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, reviewedAddress)
     }
 
-    fun launchReviewed(activity: Activity, exactDisplayedAddress: String, chooserTitle: String,
-        ownerAdmits: () -> Boolean): Boolean {
+    @Suppress("DEPRECATION")
+    internal fun targets(context: Context): List<Target> {
+        val manager = context.packageManager
+        return Protocol.entries.flatMap { protocol ->
+            runCatching { manager.queryIntentActivities(intent(protocol), PackageManager.MATCH_DEFAULT_ONLY) }
+                .getOrDefault(emptyList()).mapNotNull { resolved ->
+                    val info = resolved.activityInfo ?: return@mapNotNull null
+                    if (info.packageName == context.packageName || info.packageName == "android" ||
+                        !info.enabled || !info.exported || !info.applicationInfo.enabled ||
+                        (info.permission != null && context.checkSelfPermission(info.permission) != PackageManager.PERMISSION_GRANTED))
+                        return@mapNotNull null
+                    Target(ComponentName(info.packageName, info.name), resolved.loadLabel(manager).toString(), protocol)
+                }
+        }.distinctBy { it.component }.sortedWith(compareBy({ it.label.lowercase(java.util.Locale.ROOT) }, { it.component.flattenToString() }))
+    }
+
+    @Synchronized
+    internal fun reviewedIntent(context: Context, target: Target, exactDisplayedAddress: String, ownerAdmits: () -> Boolean): Intent? {
+        if (consumed || exactDisplayedAddress != reviewedAddress) return null
+        consumed = true
+        if (!ownerAdmits() || targets(context).none { it.component == target.component && it.protocol == target.protocol }) return null
+        return intent(target.protocol).setComponent(target.component)
+    }
+
+    fun launchReviewed(activity: Activity, target: Target, exactDisplayedAddress: String, ownerAdmits: () -> Boolean): Boolean {
         if (activity.isFinishing || activity.isDestroyed) return false
-        val intent = reviewedIntent(exactDisplayedAddress, ownerAdmits) ?: return false
-        // Chooser is intentional user interaction; a receiving app may not
-        // actually be a download manager or support authenticated links.
+        val intent = reviewedIntent(activity, target, exactDisplayedAddress, ownerAdmits) ?: return false
         return runCatching {
-            activity.startActivity(Intent.createChooser(intent, chooserTitle))
+            activity.startActivity(intent)
             true
         }.getOrDefault(false)
     }
