@@ -1,5 +1,6 @@
 import com.android.build.api.artifact.SingleArtifact
 import java.nio.file.FileSystems
+import java.security.MessageDigest
 import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.StandardCopyOption.ATOMIC_MOVE
@@ -372,7 +373,7 @@ val mysyncClientSha=providers.gradleProperty("mysyncClientAarSha256")
 val mysyncClientFile=mysyncClientAar.zip(mysyncClientSha) { path, expected -> file(path).also { artifact ->
     require(artifact.isFile) { "MySync client AAR not found: $path" }
     require(expected.matches(Regex("[0-9a-f]{64}"))) { "Invalid shared MySync client AAR SHA-256." }
-    val digest=java.security.MessageDigest.getInstance("SHA-256")
+    val digest=MessageDigest.getInstance("SHA-256")
     artifact.inputStream().use { input -> val bytes=ByteArray(16384); while(true) { val count=input.read(bytes); if(count<0) break; digest.update(bytes,0,count) } }
     check(digest.digest().joinToString("") { "%02x".format(it) }==expected) { "Shared MySync client AAR SHA-256 mismatch." }
 } }
