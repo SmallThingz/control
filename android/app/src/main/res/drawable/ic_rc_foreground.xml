@@ -1,8 +1,8 @@
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <!-- Transparent cutouts expose the shared textured icon background. -->
-    <path android:fillColor="@color/rc_icon_foreground" android:fillType="evenOdd"
-        android:pathData="M46,26 H62 Q74,26 74,38 V69 Q74,82 61,82 H47 Q34,82 34,69 V38 Q34,26 46,26 Z M54,34 A14,14 0,1 1,54,62 A14,14 0,1 1,54,34 Z M62,67 A3.5,3.5 0,1 1,62,74 A3.5,3.5 0,1 1,62,67 Z M44,68 H51 A2.5,2.5 0,0 1,51,73 H44 A2.5,2.5 0,0 1,44,68 Z" />
-    <path android:strokeColor="@color/rc_icon_accent" android:strokeWidth="3" android:strokeLineCap="round"
-        android:pathData="M47,48 H61 M54,41 V55" />
+<?xml version="1.0" encoding="utf-8"?>
+<!-- User artwork SHA-256: 779093868913fb3d28f9cb259847e1ca9033cdb7e00a3cb91b3e45386380a362; 108-unit adaptive foreground. Shared brand plate supplies the exact grain and #0E0E0E base; Android supplies the final mask. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <group android:scaleX="1.035714286" android:scaleY="1.035714286" android:translateX="-1.928571444" android:translateY="-1.928571444">
+        <path android:pathData="M46,26 H62 Q74,26 74,38 V69 Q74,82 61,82 H47 Q34,82 34,69 V38 Q34,26 46,26 Z M54,34 A14,14 0,1 1,54,62 A14,14 0,1 1,54,34 Z M62,67 A3.5,3.5 0,1 1,62,74 A3.5,3.5 0,1 1,62,67 Z M44,68 H51 A2.5,2.5 0,0 1,51,73 H44 A2.5,2.5 0,0 1,44,68 Z" android:fillColor="#FFFFFFFF" android:fillType="evenOdd" />
+        <path android:pathData="M47,48 H61 M54,41 V55" android:fillColor="#00000000" android:strokeColor="#FFFFFFFF" android:strokeWidth="3" android:strokeLineCap="round" />
+    </group>
 </vector>
