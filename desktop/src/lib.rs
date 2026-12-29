@@ -9,6 +9,8 @@ pub mod allocator;
 pub mod apply_patch;
 pub mod artifact_egress;
 pub mod artifact_ingress;
+#[cfg(target_os = "linux")]
+mod linked_transfer;
 mod audit;
 pub mod auth;
 pub mod bridge;

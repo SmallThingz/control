@@ -140,6 +140,11 @@ pub trait Tool: Send + Sync {
     fn requires_project_root(&self) -> bool {
         true
     }
+    /// A mixed native tool may have exact metadata/settlement suboperations
+    /// which do not depend on a source project. Existing tools keep their gate.
+    fn requires_project_root_for(&self, _args: &Value) -> bool {
+        self.requires_project_root()
+    }
 
     /// Whether resident command state should follow a stable ChatGPT conversation
     /// across replacement MCP transports. Only the unified exec pair opts in;

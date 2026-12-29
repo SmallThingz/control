@@ -156,7 +156,7 @@ impl CodexHandler {
                         .await
                 }
             }
-            Some(tool) if tool.requires_project_root() => {
+            Some(tool) if tool.requires_project_root_for(&args) => {
                 let config = self.config.clone();
                 let bindings = self.project_bindings.clone();
                 let identity = conversation.cloned();
@@ -1625,6 +1625,33 @@ mod tests {
         assert_eq!(polled.structured_content.as_ref().unwrap()["exit_code"], 0);
         client.cancel().await.unwrap();
         server_task.await.unwrap();
+    }
+
+    #[cfg(target_os = "linux")]
+    #[tokio::test]
+    async fn linked_exchange_metadata_does_not_depend_on_deleted_project() {
+        let root = tempfile::tempdir().unwrap();
+        let project = root.path().join("owned-project");
+        std::fs::create_dir(&project).unwrap();
+        let handler = handler_with_tools(root.path(), vec![], crate::types::ToolLogLevel::Info);
+        let identity = ConversationIdentity::from_openai_session("owned-linked-transfer-project-fixture").unwrap();
+        handler.project_bindings.change_directory(&handler.config,&identity,project.to_str().unwrap()).await.unwrap();
+        std::fs::remove_dir(&project).unwrap();
+        let error=handler.project_bindings.effective_config(&handler.config,&identity).unwrap_err();
+        let context=ToolRequestContext{conversation:Some(identity.clone()),conversation_authorizations:handler.conversation_authorizations.clone(),artifact_egress:handler.artifact_egress.clone(),cancellation:tokio_util::sync::CancellationToken::new()};
+        let tool=crate::tools::exchange::Exchange::new(1);
+        for direction in ["linked_device_roster","linked_device_review","linked_transfer_status","linked_transfer_cancel"] {
+            // Deliberately reject unknown fields before any native metadata
+            // dispatch, private state access or actual helper/account call.
+            let result=handler.call_local(Some(&tool),"exchange",json!({"direction":direction,"path":"unexpected"}),Some(&identity),&context).await;
+            assert!(result.is_error);
+            assert!(result.content.iter().any(|c|matches!(c,ToolContent::Text(text) if text=="Invalid linked transfer request")));
+        }
+        for direction in ["rd_to_linked_device","rd_to_workspace","workspace_to_rd"] {
+            let result=handler.call_local(Some(&tool),"exchange",json!({"direction":direction}),Some(&identity),&context).await;
+            assert!(result.is_error);
+            assert!(result.content.iter().any(|c|matches!(c,ToolContent::Text(text) if text==&error)));
+        }
     }
 
     #[tokio::test]

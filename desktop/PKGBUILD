@@ -1,13 +1,13 @@
 # Run makepkg from desktop/ with BUILDDIR and PKGDEST outside the checkout.
 pkgname=smallthingz.control
 pkgver=0.1.0
-pkgrel=17
+pkgrel=18
 pkgdesc='Control MCP service, command line and Qt dashboard'
 arch=(x86_64)
 license=(MIT)
 depends=(glibc gcc-libs sqlite qt6-base qt6-svg)
 makedepends=(cargo go capnproto librsvg)
-optdepends=('podman: container worker' 'cloudflared: managed Cloudflare account sign-in (qualified version 2026.10.7)' 'smallthingz.centeral>=0.1.0-8: private scripts and settings sync')
+optdepends=('podman: container worker' 'cloudflared: managed Cloudflare account sign-in (qualified version 2026.10.7)' 'smallthingz.centeral>=0.1.0-8: private scripts/settings sync and linked file send')
 options=(!debug !lto)
 # Both desktop and Android consume the same SmallThingz UI project; the
 # native Qt archive is mandatory and pinned independently of the Android set.

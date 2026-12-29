@@ -866,6 +866,68 @@ fn open_project_file(
     Ok((file, metadata))
 }
 
+/// One selected regular source descriptor for an admitted Centeral-native
+/// transfer. The separate owning broker verifies the exact size/SHA and
+/// obtains immutable bytes before publishing any offer. No resource link,
+/// base64 page, arbitrary URL, or additional file copy is created here.
+#[cfg(target_os = "linux")]
+#[derive(Debug)]
+pub(crate) struct LinkedTransferSource {
+    pub file: std::fs::File,
+    pub name: String,
+    pub bytes: u64,
+    pub sha256: String,
+}
+
+#[cfg(target_os = "linux")]
+pub(crate) fn open_linked_transfer_source(
+    work_dir: &Path,
+    input_path: &str,
+    expected_bytes: u64,
+    expected_sha256: &str,
+    config: &ArtifactEgressConfig,
+    cancellation: &CancellationToken,
+) -> Result<LinkedTransferSource, ArtifactEgressError> {
+    if !config.enabled {
+        return Err(ArtifactEgressError::new(
+            "artifact_egress_disabled",
+            "File export is disabled by configuration.",
+        ));
+    }
+    if cancellation.is_cancelled() {
+        return Err(cancelled());
+    }
+    if expected_sha256.len() != 64
+        || !expected_sha256
+            .bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+    {
+        return Err(ArtifactEgressError::new(
+            "source_digest_invalid",
+            "An exact lowercase SHA-256 is required.",
+        ));
+    }
+    let source = SourcePath::parse(input_path)?;
+    let (file, metadata) = open_project_file(work_dir, &source, config.max_file_bytes)?;
+    if metadata.len() != expected_bytes {
+        return Err(ArtifactEgressError::new(
+            "source_changed",
+            "The selected file size changed. Review the original source.",
+        ));
+    }
+    // The descriptor (not the path) is handed to the original broker; it
+    // independently verifies the reviewed SHA before any receiver offer.
+    if cancellation.is_cancelled() {
+        return Err(cancelled());
+    }
+    Ok(LinkedTransferSource {
+        file,
+        name: source.name,
+        bytes: metadata.len(),
+        sha256: expected_sha256.into(),
+    })
+}
+
 // The descriptor remains pinned; these observations detect ordinary edits
 // during the copy, rather than promising an atomic view of a hostile writer.
 fn source_unchanged(
