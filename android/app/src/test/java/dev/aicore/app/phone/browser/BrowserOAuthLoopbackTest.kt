@@ -119,6 +119,46 @@ class BrowserOAuthLoopbackTest {
         assertNull(grant.incomingSource(original,null,22))
     }
 
+    @Test fun activeOrRetiredOriginalStateRefusesOnlyLoopbackResponseRendererAccess() {
+        val route = "http://localhost:$port/owned/callback"
+        val initial = incomingAuthorization(route)
+        val wrong = listOf("https://localhost/owned/callback", "https://localhost:443/owned/callback",
+            "https://127.0.0.2:$port/owned/callback", "https://[0:0:0:0:0:0:0:1]:$port/owned/callback",
+            "https://[::ffff:127.0.0.1]:$port/owned/callback", "https://localhost.:$port/owned/callback",
+            "https://127.0.0.1.:$port/owned/callback")
+        fun response(target: String) = "$target?code=owned_fixture&state=$state"
+        val grant = BrowserOAuthLoopback()
+        for (target in wrong) assertFalse(grant.refusesRendererResponse(response(target), 1))
+        assertTrue(grant.arm(initial, 10, incoming = true))
+        val source = grant.incomingSource(initial, null, 11)
+        for (target in wrong) {
+            val address = response(target)
+            assertTrue(grant.refusesWrongLoopbackResponse(address, 12))
+            assertTrue(grant.refusesRendererResponse(address, 12))
+            assertNull(grant.intercept(address, source, true, true, "GET", 12, true))
+            assertFalse(grant.refusesRendererResponse(address.replace(state, "Different_State_123456789"), 12))
+        }
+        assertFalse(grant.refusesRendererResponse("https://localhost/health?code=diagnostic",12))
+        assertFalse(grant.refusesRendererResponse("https://localhost/health?state=$state",12))
+        assertFalse(grant.refusesRendererResponse(response("https://localhost.example.test:$port/owned/callback"),12))
+        assertFalse(grant.refusesRendererResponse(response("https://192.168.1.8:$port/owned/callback"),12))
+        val worker = FutureTask {
+            wrong.all { grant.refusesRendererResponse(response(it),12) } &&
+                !grant.refusesRendererResponse("https://localhost/health?code=diagnostic",12)
+        }
+        Thread(worker,"owned-renderer-denial-fixture").start()
+        assertTrue(worker.get(2,TimeUnit.SECONDS))
+        val exact = response(route)
+        assertTrue(grant.refusesRendererResponse(exact,12))
+        assertFalse(grant.refusesWrongLoopbackResponse(exact,12))
+        val ticket = grant.intercept(exact, source, true, true, "GET", 12, true)!!
+        assertNotNull(grant.takeIncoming(ticket,13))
+        assertTrue(grant.refusesRendererResponse(response(wrong.first()),14))
+        assertTrue(grant.refusesWrongLoopbackResponse(response(wrong.first()),14))
+        assertFalse(grant.refusesRendererResponse(response(wrong.first()),180_011))
+        assertFalse(grant.refusesRendererResponse(response(wrong.first()),180_012))
+    }
+
     @Test fun genericEntryWithoutIncomingAuthorityOrValidProofCannotDispatch() {
         val route = "http://127.0.0.1:$port/auth/callback"
         val initial = incomingAuthorization(route)

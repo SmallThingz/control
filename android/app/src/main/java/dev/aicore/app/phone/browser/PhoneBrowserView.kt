@@ -1236,8 +1236,19 @@ internal class PhoneBrowserView(
         return true
     }
 
+    fun isRetainedOAuthResponse(address: String?): Boolean {
+        val value = address ?: return false
+        if (!possibleLoopbackAddress(value)) return false
+        val now = SystemClock.uptimeMillis()
+        return tabs.any { it.oauthLoopback.refusesRendererResponse(value, now) }
+    }
+
     fun openIncomingLink(url: String, returnMode: BrowserExternalReturnMode) {
         if (BrowserAddress.restorableUrl(url) == null || !canPresentBrowserUi()) return
+        if (isRetainedOAuthResponse(url)) {
+            showFeedback(context.getString(R.string.browser_external_link_blocked), activeTab)
+            return
+        }
         removeBrowserSettings()
         removeDownloadsPanel()
         dismissBrowserModal()
@@ -3657,7 +3668,8 @@ internal class PhoneBrowserView(
 
     private fun observeOAuthPrivacy(tab: Tab, url: String) {
         val wasSensitive = tab.oauthPrivacy.historySensitive
-        tab.oauthPrivacy.observe(url)
+        if (tab.oauthLoopback.refusesRendererResponse(url, SystemClock.uptimeMillis())) tab.oauthPrivacy.markHistorySensitive()
+        else tab.oauthPrivacy.observe(url)
         if (!wasSensitive && tab.oauthPrivacy.historySensitive) {
             tab.savedAddress = null
             invalidateRetainedPreview(tab)
@@ -3747,7 +3759,7 @@ internal class PhoneBrowserView(
                     // navigation state. A start listener can run before the
                     // override callback, so do not consume the prior gesture.
                     if (incomingGoogleAuthorizationEndpoint(navigation.url) ||
-                        nonReceiverLocalOAuthCallback(navigation.url)) return
+                        refusesLocalCallback(tab, navigation.url)) return
                     if (web === tab.page) {
                         if (tab === activeTab) {
                             noteHistoryRevision(tab, web)
@@ -3780,7 +3792,7 @@ internal class PhoneBrowserView(
 
                 override fun onNavigationCompleted(navigation: Navigation) {
                     if (web !== tab.page) return
-                    if (nonReceiverLocalOAuthCallback(navigation.url)) {
+                    if (refusesLocalCallback(tab, navigation.url)) {
                         if (navigation.didCommit() && web.url == navigation.url)
                             refuseEmbeddedLocalCallback(tab, web, navigation.url)
                         return
@@ -4006,6 +4018,10 @@ internal class PhoneBrowserView(
         refuseEmbeddedAuthorizationNavigation(tab, view, R.string.browser_google_auth_expired)
     }
 
+    private fun refusesLocalCallback(tab: Tab, address: String): Boolean =
+        nonReceiverLocalOAuthCallback(address) ||
+            tab.oauthLoopback.refusesWrongLoopbackResponse(address, SystemClock.uptimeMillis())
+
     private fun refuseEmbeddedLocalCallback(tab: Tab, view: WebView, url: String) {
         if (view !== tab.page) return
         retireUnadmittedLocalCallback(tab, url)
@@ -4037,8 +4053,13 @@ internal class PhoneBrowserView(
      * receiver authorization. Retire the submitted draft instead of replaying
      * it through the omnibox or ordinary WebView navigation. */
     private fun refuseLocalCallbackNavigation(input: String?, clearDraft: Boolean = false): Boolean {
-        if (!incomingLocalOAuthCallbackInput(input)) return false
         val tab = activeTab
+        val raw = input?.trim()
+        val receiptBound = raw != null && (isRetainedOAuthResponse(raw) ||
+            (raw.startsWith("localhost", ignoreCase = true) || raw.startsWith("127.") || raw.startsWith('[')) &&
+                isRetainedOAuthResponse("https://$raw"))
+        if (!incomingLocalOAuthCallbackInput(input) && !receiptBound) return false
+        if (receiptBound) tab.oauthPrivacy.markHistorySensitive()
         if (clearDraft) {
             dismissSuggestions()
             tab.savedAddress = null
@@ -4052,7 +4073,8 @@ internal class PhoneBrowserView(
     }
 
     private fun updateAddress(tab: Tab, url: String) {
-        if (incomingGoogleAuthorizationEndpoint(url) || BrowserAddress.navigationUri(url) == null) return
+        if (incomingGoogleAuthorizationEndpoint(url) || BrowserAddress.navigationUri(url) == null ||
+            tab.oauthLoopback.refusesRendererResponse(url, SystemClock.uptimeMillis())) return
         if (tab.pageAddress != url) {
             retireFailure(tab)
             tab.httpDiagnostic = null
@@ -4221,7 +4243,7 @@ internal class PhoneBrowserView(
     private inner class BrowserClient(private val tab: Tab) : WebViewClient() {
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
             val address = request.url.toString()
-            if (nonReceiverLocalOAuthCallback(address)) {
+            if (refusesLocalCallback(tab, address)) {
                 if (view === tab.page && request.isForMainFrame) {
                     retireUnadmittedLocalCallback(tab, address)
                     if (canOfferExternalLink(tab, view))
@@ -4373,7 +4395,8 @@ internal class PhoneBrowserView(
             // subframe navigations. Refuse the exact provider endpoint, never
             // recreate a request or launch a browser from this worker callback.
             val address = request.url.toString()
-            if (incomingGoogleAuthorizationEndpoint(address) || incomingLocalOAuthCallback(address)) return emptyResponse()
+            if (incomingGoogleAuthorizationEndpoint(address) || incomingLocalOAuthCallback(address) ||
+                tab.oauthLoopback.refusesRendererResponse(address, SystemClock.uptimeMillis())) return emptyResponse()
             when (request.url.scheme) {
                 "http", "file", "content" -> return emptyResponse()
             }
@@ -4394,7 +4417,7 @@ internal class PhoneBrowserView(
 
         override fun onPageStarted(view: WebView, url: String, favicon: android.graphics.Bitmap?) {
             if (view !== tab.page) return
-            if (nonReceiverLocalOAuthCallback(url)) {
+            if (refusesLocalCallback(tab, url)) {
                 refuseEmbeddedLocalCallback(tab, view, url)
                 return
             }
@@ -4417,7 +4440,7 @@ internal class PhoneBrowserView(
         }
 
         override fun onPageCommitVisible(view: WebView, url: String) {
-            if (view === tab.page && nonReceiverLocalOAuthCallback(url)) {
+            if (view === tab.page && refusesLocalCallback(tab, url)) {
                 if (view.url == url) refuseEmbeddedLocalCallback(tab, view, url)
                 return
             }
@@ -4483,7 +4506,8 @@ internal class PhoneBrowserView(
         }
 
         override fun onPageFinished(view: WebView, url: String) {
-            if (view !== tab.page || incomingGoogleAuthorizationEndpoint(url) || incomingLocalOAuthCallback(url)) return
+            if (view !== tab.page || incomingGoogleAuthorizationEndpoint(url) || incomingLocalOAuthCallback(url) ||
+                tab.oauthLoopback.refusesRendererResponse(url, SystemClock.uptimeMillis())) return
             if (view.url != url || tab.pageAddress != url) {
                 restoreDocumentReadiness(tab, view)
                 reconcileLoadingProgress(tab, view)
@@ -4500,7 +4524,7 @@ internal class PhoneBrowserView(
 
         override fun doUpdateVisitedHistory(view: WebView, url: String, isReload: Boolean) {
             if (view !== tab.page || localOAuthCallbackAddress(url)) return
-            if (nonReceiverLocalOAuthCallback(url)) {
+            if (refusesLocalCallback(tab, url)) {
                 if (view.url == url) refuseEmbeddedLocalCallback(tab, view, url)
                 return
             }

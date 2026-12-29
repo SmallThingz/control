@@ -67,4 +67,26 @@ class BrowserIncomingIntentTest {
         val source = untrusted(ordinary)
         assertSame(source, retainedBrowserIntent(source, ordinary))
     }
+    @Test fun exactRetainedResponseCannotRetainIncomingAndroidIntentOrExtras() {
+        val state="Owned_Intent_Synthetic_123456789"
+        val initial="https://identity.example.test/oauth/authorize?response_type=code&client_id=owned" +
+            "&redirect_uri=http%3A%2F%2Flocalhost%3A41234%2Fowned%2Fcallback&state=$state" +
+            "&code_challenge=${"x".repeat(43)}&code_challenge_method=S256"
+        val owner=BrowserOAuthLoopback().also { assertTrue(it.arm(initial,1,incoming=true)) }
+        val wrong="https://localhost/owned/callback?code=synthetic&state=$state"
+        val source=untrusted(wrong)
+        val normalized=browserLink(wrong)
+        val denied=BrowserIncomingLink.matchesRetainedResponse(wrong,normalized) { owner.refusesRendererResponse(it,2) }
+        assertTrue(denied)
+        assertNull(BrowserIncomingLink.receive(wrong,normalized,2,denied))
+        val kept=retainedBrowserIntent(source,normalized,denied)
+        assertNotSame(source,kept)
+        assertEquals(Intent.ACTION_VIEW,kept.action)
+        assertNull(kept.data);assertNull(kept.extras);assertNull(kept.clipData);assertNull(kept.selector)
+        assertEquals(0,kept.flags)
+        val ordinary="https://localhost/health?code=diagnostic"
+        val diagnostic=untrusted(ordinary)
+        assertFalse(BrowserIncomingLink.matchesRetainedResponse(ordinary,ordinary) { owner.refusesRendererResponse(it,2) })
+        assertSame(diagnostic,retainedBrowserIntent(diagnostic,ordinary,false))
+    }
 }

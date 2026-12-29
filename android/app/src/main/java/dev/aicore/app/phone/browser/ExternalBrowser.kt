@@ -10,8 +10,8 @@ import dev.aicore.app.R
 
 /** Preserve the ACTION_VIEW shortcut semantics without copying any raw
  * unsupported/sensitive Intent data, extras, ClipData, or selector. */
-internal fun retainedBrowserIntent(incoming: Intent, normalized: String?): Intent =
-    if (BrowserIncomingLink.mayRetainOrdinaryIntent(incoming.dataString, normalized)) incoming
+internal fun retainedBrowserIntent(incoming: Intent, normalized: String?, retainedResponse: Boolean = false): Intent =
+    if (BrowserIncomingLink.mayRetainOrdinaryIntent(incoming.dataString, normalized, retainedResponse)) incoming
     else Intent(Intent.ACTION_VIEW)
 
 internal fun openInExternalBrowser(context: Context, address: String): Boolean {

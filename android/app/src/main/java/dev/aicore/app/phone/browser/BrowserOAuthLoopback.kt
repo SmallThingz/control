@@ -83,6 +83,81 @@ internal fun genericLoopbackAuthorization(address: String): Boolean {
     return !info["client_id"].isNullOrBlank() && info["response_type"] == "code" && info["redirect_uri"]?.let(::safeUri)?.let(::localEndpoint) != null
 }
 
+/** Cheap literal authority prefix before any URI/query parsing. Ordinary
+ * remote WebView resources never pay for the loopback receipt parser. */
+internal fun possibleLoopbackAddress(raw: String): Boolean {
+    val start = when {
+        raw.startsWith("http://", ignoreCase = true) -> 7
+        raw.startsWith("https://", ignoreCase = true) -> 8
+        else -> return false
+    }
+    return raw.regionMatches(start, "localhost", 0, 9, ignoreCase = true) ||
+        raw.regionMatches(start, "127.", 0, 4) || raw.getOrNull(start) == '['
+}
+
+/** Refusal only, numeric parsing without DNS or socket creation. Native
+ * receiver admission remains the separate exact canonical localEndpoint(). */
+private fun literalLoopbackHost(raw: String?): Boolean {
+    val host = raw?.lowercase(java.util.Locale.ROOT) ?: return false
+    if (host == "localhost" || host == "localhost.") return true
+    fun ipv4(value: String): List<Int>? {
+        val parts = value.split('.')
+        if (parts.size != 4) return null
+        return parts.map { part ->
+            if (part.length !in 1..3 || part.any { it !in '0'..'9' }) return null
+            part.toIntOrNull()?.takeIf { it in 0..255 } ?: return null
+        }
+    }
+    ipv4(host.removeSuffix("."))?.let { return it.first() == 127 }
+    if (!host.startsWith('[') || !host.endsWith(']')) return false
+    val literal = host.substring(1, host.length - 1)
+    val halves = literal.split("::", limit = 3)
+    if (halves.size > 2) return false
+    fun groups(value: String): List<Int>? {
+        if (value.isEmpty()) return emptyList()
+        val parts = value.split(':')
+        val out = ArrayList<Int>(8)
+        for ((i, part) in parts.withIndex()) {
+            if ('.' in part) {
+                if (i != parts.lastIndex) return null
+                val bytes = ipv4(part) ?: return null
+                out.add((bytes[0] shl 8) or bytes[1])
+                out.add((bytes[2] shl 8) or bytes[3])
+            } else {
+                if (part.length !in 1..4 || part.any { it !in '0'..'9' && it !in 'a'..'f' }) return null
+                out.add(part.toIntOrNull(16) ?: return null)
+            }
+        }
+        return out
+    }
+    val left = groups(halves[0]) ?: return false
+    val words = if (halves.size == 1) left else {
+        val right = groups(halves[1]) ?: return false
+        val zeros = 8 - left.size - right.size
+        if (zeros <= 0 || '.' in halves[0]) return false
+        left + List(zeros) { 0 } + right
+    }
+    if (words.size != 8) return false
+    return words.take(7).all { it == 0 } && words[7] == 1 ||
+        words.take(5).all { it == 0 } && words[5] in listOf(0, 0xffff) && words[6] ushr 8 == 127
+}
+
+/** URI rejects some dotted numeric reg-name spellings (e.g. a
+ * trailing dot) as a host. Recognize only the exact raw numeric authority
+ * for denial, never turn it into a navigable or socket receiver address. */
+private fun refusalLoopbackHost(uri: URI): Boolean {
+    uri.host?.let { return literalLoopbackHost(it) }
+    val raw = uri.rawAuthority ?: return false
+    if (!raw.startsWith("127.") || '@' in raw) return false
+    val colon = raw.indexOf(':')
+    val host = if (colon < 0) raw else raw.substring(0, colon)
+    if (colon >= 0) {
+        val port = raw.substring(colon + 1)
+        if (port.isEmpty() || port.any { it !in '0'..'9' }) return false
+    }
+    return literalLoopbackHost(host)
+}
+
 private fun hashState(state: String): ByteArray? =
     state.takeIf(oauthStatePattern::matches)?.let { MessageDigest.getInstance("SHA-256").digest(it.toByteArray(Charsets.UTF_8)) }
 
@@ -152,8 +227,7 @@ internal fun incomingGoogleAuthorizationEndpoint(address: String?): Boolean {
  * normalization could have produced. Ordinary localhost pages stay ordinary. */
 internal fun incomingLocalOAuthCallback(address: String?): Boolean {
     val raw = address ?: return false
-    if (!raw.startsWith("http://", ignoreCase = true) &&
-        !raw.startsWith("https://", ignoreCase = true)) return false
+    if (!possibleLoopbackAddress(raw)) return false
     // Parse the endpoint independently of the payload. A malformed unrelated
     // value, or an oversized query/fragment, is not permission to retain a
     // callback draft. Only the names are decoded, never response values.
@@ -331,6 +405,53 @@ internal class BrowserOAuthLoopback {
         internal fun remaining(now: Long) = (OAUTH_RECEIPT_MS - (now - started)).coerceIn(0L, OAUTH_RECEIPT_MS)
     }
 
+    /** Immutable receipt digest is published only by an admitted original
+     * incoming authorization. It grants no transport authority. Retain for
+     * the original bounded TTL even after retirement so renderer callbacks
+     * arriving late cannot expose the already retired response. */
+    private class ResponseRefusal(val endpoint: OAuthLoopbackEndpoint, val hash: ByteArray, val started: Long) {
+        fun matches(uri: URI, now: Long): Boolean {
+            if (!fresh(started, now) || !refusalLoopbackHost(uri) ||
+                !uri.scheme.equals("http", true) && !uri.scheme.equals("https", true)) return false
+            var hasResponse = false
+            var hasState = false
+            for (query in listOfNotNull(uri.rawQuery, uri.rawFragment)) {
+                for (part in query.removePrefix("?").splitToSequence('&')) {
+                    val equals = part.indexOf('=')
+                    if (equals <= 0) continue
+                    val name = decode(part.substring(0, equals)) ?: continue
+                    if (name in oauthResponseNames) hasResponse = true
+                    if (name == "state") {
+                        val candidate = decode(part.substring(equals + 1))?.let(::hashState) ?: continue
+                        hasState = MessageDigest.isEqual(hash, candidate) || hasState
+                        candidate.fill(0)
+                    }
+                }
+            }
+            return hasResponse && hasState
+        }
+    }
+    private val responseRefusal = AtomicReference<ResponseRefusal?>(null)
+
+    private fun currentRefusal(now: Long): ResponseRefusal? {
+        val receipt = responseRefusal.get() ?: return null
+        if (fresh(receipt.started, now)) return receipt
+        responseRefusal.compareAndSet(receipt, null)
+        return null
+    }
+
+    /** Worker-safe deny-only observation; never opens a connection. */
+    fun refusesRendererResponse(address: String, now: Long): Boolean =
+        possibleLoopbackAddress(address) &&
+            currentRefusal(now)?.let { receipt -> safeUri(address)?.let { receipt.matches(it, now) } } == true
+
+    /** UI gate for wrong scheme, literal host, port or exact path. A valid
+     * original HTTP receiver still takes the pre-existing one-shot admission. */
+    fun refusesWrongLoopbackResponse(address: String, now: Long): Boolean =
+        possibleLoopbackAddress(address) && currentRefusal(now)?.let { receipt ->
+            safeUri(address)?.let { receipt.matches(it, now) && localEndpoint(it) != receipt.endpoint }
+        } == true
+
     private var attempt: Attempt? = null
     private var pending: Ticket? = null
 
@@ -361,6 +482,7 @@ internal class BrowserOAuthLoopback {
         val hash = info["state"]?.let(::hashState) ?: return false
         val provider = BrowserAddress.httpsOrigin(address) ?: return false
         attempt = Attempt(provider, endpoint, base, hash, now, incoming)
+        if (incoming) responseRefusal.set(ResponseRefusal(endpoint, hash.copyOf(), now))
         return true
     }
 
@@ -370,6 +492,7 @@ internal class BrowserOAuthLoopback {
     }
 
     fun observeHttps(address: String, now: Long) {
+        currentRefusal(now) // reclaim expired deny-only digest on the next main-frame observation
         pending?.let { discard(it) }
         val entry = attempt
         val origin = BrowserAddress.httpsOrigin(address)

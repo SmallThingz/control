@@ -3417,11 +3417,19 @@ open class PhoneActivity : Activity() {
         val returnMode = externalReturnMode(incoming)
         val raw = incoming.dataString
         val normalized = browserLink(raw)
-        val receipt = BrowserIncomingLink.receive(raw, normalized, SystemClock.elapsedRealtime())
+        val retainedResponse = BrowserIncomingLink.matchesRetainedResponse(raw, normalized) {
+            browser?.isRetainedOAuthResponse(it) == true
+        }
+        val receipt = BrowserIncomingLink.receive(raw, normalized, SystemClock.elapsedRealtime(), retainedResponse)
         pendingBrowserLink = receipt?.let { PendingBrowserArrival(it, returnMode) }
         // Do not retain raw sensitive or unsupported Intent data/extras in
         // our Activity or Bundle. The OS owns the original delivered Intent.
-        setIntent(retainedBrowserIntent(incoming, normalized))
+        setIntent(retainedBrowserIntent(incoming, normalized, retainedResponse))
+        if (retainedResponse) {
+            if (::feedback.isInitialized && foreground && !isFinishing && !isDestroyed)
+                showFeedback(R.string.browser_incoming_auth_link_unavailable)
+            return
+        }
         if (receipt?.sensitive == true) handler.postDelayed({
             if (pendingBrowserLink?.receipt === receipt) {
                 pendingBrowserLink = null

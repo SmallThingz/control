@@ -55,11 +55,16 @@ internal class BrowserIncomingLink private constructor(
         fun redactIntent(raw: String?): Boolean = incomingGoogleAuthorizationEndpoint(raw) ||
             incomingLocalOAuthCallback(raw) || sensitiveOAuthAddress(raw)
 
+        /** Check the original and any normalized spelling once before
+         * creating a new pending browser arrival or retaining its Intent. */
+        fun matchesRetainedResponse(raw: String?, normalized: String?, matches: (String) -> Boolean): Boolean =
+            raw?.let(matches) == true || normalized != raw && normalized?.let(matches) == true
+
         /** Only an admitted ordinary URL can retain the original Activity
          * Intent, including its extras. Malformed/unsupported input is not
          * assumed harmless just because it failed URI parsing. */
-        fun mayRetainOrdinaryIntent(raw: String?, normalized: String?): Boolean =
-            raw != null && normalized != null && !redactIntent(raw) && !redactIntent(normalized)
+        fun mayRetainOrdinaryIntent(raw: String?, normalized: String?, retainedResponse: Boolean = false): Boolean =
+            !retainedResponse && raw != null && normalized != null && !redactIntent(raw) && !redactIntent(normalized)
 
         /** Any exact initial provider endpoint is blocked in WebView. Only
          * a current top-level GET can even be considered for a review; the
@@ -81,8 +86,8 @@ internal class BrowserIncomingLink private constructor(
             return receive(raw, normalized, now)
         }
 
-        fun receive(raw: String?, normalized: String?, now: Long): BrowserIncomingLink? {
-            if (incomingLocalOAuthCallback(raw) || incomingLocalOAuthCallback(normalized)) return null
+        fun receive(raw: String?, normalized: String?, now: Long, retainedResponse: Boolean = false): BrowserIncomingLink? {
+            if (retainedResponse || incomingLocalOAuthCallback(raw) || incomingLocalOAuthCallback(normalized)) return null
             if (incomingGoogleAuthorizationEndpoint(raw) || incomingGoogleAuthorizationEndpoint(normalized)) {
                 // Only the original, unmodified ASCII authorization entry may leave
                 // Control. A malformed request is reported, never loaded/replayed.

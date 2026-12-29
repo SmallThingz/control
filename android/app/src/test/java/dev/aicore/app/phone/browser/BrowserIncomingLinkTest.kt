@@ -216,4 +216,22 @@ class BrowserIncomingLinkTest {
         assertNull(rejected.takeGoogle(1L))
         assertNull(rejected.takeNavigation(1L))
     }
+    @Test fun retainedOriginalStateBlocksExternalReceiptAndIntentBeforeNewTabAllocation() {
+        val state="Owned_State_Synthetic_123456789"
+        val initial="https://identity.example.test/oauth/authorize?response_type=code&client_id=owned" +
+            "&redirect_uri=http%3A%2F%2Flocalhost%3A41234%2Fowned%2Fcallback&state=$state" +
+            "&code_challenge=${"x".repeat(43)}&code_challenge_method=S256"
+        val owner=BrowserOAuthLoopback()
+        assertTrue(owner.arm(initial,1,incoming=true))
+        val wrong="https://localhost/owned/callback?code=synthetic&state=$state"
+        val normal="https://localhost/health?code=diagnostic"
+        for (value in listOf(wrong, normal)) {
+            val matched=BrowserIncomingLink.matchesRetainedResponse(value,value) { owner.refusesRendererResponse(it,2) }
+            assertEquals(value==wrong,matched)
+            val receipt=BrowserIncomingLink.receive(value,value,2,matched)
+            assertEquals(value==normal,receipt!=null)
+            assertEquals(value==normal,BrowserIncomingLink.mayRetainOrdinaryIntent(value,value,matched))
+        }
+        assertTrue(BrowserIncomingLink.matchesRetainedResponse(null,wrong) { owner.refusesRendererResponse(it,2) })
+    }
 }
