@@ -26,6 +26,43 @@ class BrowserOAuthLoopbackTest {
         "$entry?redirect_uri=${encode(route)}&response_type=code&client_id=synthetic_client&state=$state" +
             "&code_challenge=${"x".repeat(43)}&code_challenge_method=S256"
 
+    @Test fun pausedIncomingGateRequiresExactRetainedOwnerAndNeverAdmitsManualPrompt() {
+        fun allowed(foreground: Boolean = false, verified: Boolean = true, owner: Boolean = true,
+            attached: Boolean = true, unobstructed: Boolean = true) =
+            browserPausedIncomingOAuthAllowed(foreground, verified, owner, attached, unobstructed)
+        assertTrue(allowed())
+        assertFalse(allowed(foreground = true)) // existing foreground path is independent
+        assertFalse(allowed(verified = false)) // manual/unknown authorization
+        assertFalse(allowed(owner = false)) // replaced tab or renderer
+        assertFalse(allowed(attached = false)) // closed/detached/internal screen
+        assertFalse(allowed(unobstructed = false)) // modal, busy, failed or non-page screen
+    }
+
+    @Test fun pausedExactIncomingReceiptCanDispatchOnceButExplicitScreenRetirementCannot() {
+        val route = "http://localhost:$port/owned/callback?fixture=synthetic"
+        val initial = incomingAuthorization(route)
+        val target = "$route&code=synthetic_only&state=$state"
+        val origin = "https://identity.example.test"
+        val grant = BrowserOAuthLoopback()
+        assertTrue(grant.arm(initial, 10, incoming = true))
+        grant.observeHttps("$origin/continue", 11)
+        val source = grant.incomingSource("$origin/continue", "$origin/continue", 12)
+        assertEquals(origin, source)
+        assertTrue(browserPausedIncomingOAuthAllowed(false, source != null, true, true, true))
+        assertTrue(grant.refusesWrongLoopbackResponse(target.replace("http:", "https:"), 12))
+        assertTrue(grant.intercept(target, source, true, true, "POST", 12, true) is OAuthAdmission.Rejected)
+        assertTrue(grant.intercept(target.replace("synthetic_only", ""), source, true, true, "GET", 12, true) is OAuthAdmission.Rejected)
+        val admitted = grant.intercept(target, source, true, true, "GET", 13, true) as OAuthAdmission.Admitted
+        assertTrue(admitted.ticket.incoming)
+        assertNotNull(grant.takeIncoming(admitted.ticket, 13))
+        assertNull(grant.takeIncoming(admitted.ticket, 14))
+        assertTrue(grant.arm(initial, 15, incoming = true))
+        grant.clear() // explicit leaveBrowserScreen retires original receiver authority
+        assertNull(grant.incomingSource(initial, initial, 16))
+        assertFalse(browserPausedIncomingOAuthAllowed(false, false, true, true, true))
+        assertTrue(grant.intercept(target, origin, true, true, "GET", 16, false) is OAuthAdmission.Rejected)
+    }
+
     @Test fun incomingExactLoopbackRouteAutomaticallyDispatchesOnlyOnceAcrossOwnedHttpsChain() {
         for (host in listOf("localhost", "127.0.0.1", "[::1]")) {
             val route = "http://$host:$port/app/callback?app=owned"

@@ -377,6 +377,16 @@ internal class BrowserOAuthPrivacy {
 }
 
 /** One tab, UI thread. No persisted state, requests or authorization code. */
+/** A temporary Activity pause is not a new navigation authority. Only the
+ * original verified incoming flow may continue on its still-owned renderer. */
+internal fun browserPausedIncomingOAuthAllowed(
+    browserForeground: Boolean,
+    verifiedIncoming: Boolean,
+    retainedOwner: Boolean,
+    attachedPage: Boolean,
+    unobstructedPage: Boolean,
+): Boolean = !browserForeground && verifiedIncoming && retainedOwner && attachedPage && unobstructedPage
+
 /** A diagnostic contains only a static reason, never a callback URL or credential. */
 internal enum class OAuthAdmissionFailure {
     NO_RECEIPT, EXPIRED, OWNER_CHANGED, NOT_REDIRECT, NOT_MAIN_FRAME, WRONG_METHOD,

@@ -1660,6 +1660,9 @@ internal class PhoneBrowserView(
         invalidateRetainedPreview()
         retireFeedback()
         cancelSitePermissionRequests()
+        // Explicit in-app navigation is not a temporary Activity pause.
+        // It must not retain the browser's original receiver authority.
+        activeTab.retireOAuth()
     }
 
     /** Called after the retained PhoneStyle refresh; no navigation or editor/model rebinding. */
@@ -4137,6 +4140,22 @@ internal class PhoneBrowserView(
         tab === activeTab && view === tab.page && canPresentPage() && !fullscreen.isShowing &&
             sitePermissionRequest == null && fileSelection == null && cdpInvalidation == null && !tab.loadingFailed
 
+    private fun canContinuePausedIncomingOAuth(tab: Tab, view: WebView, verifiedIncoming: Boolean): Boolean =
+        browserPausedIncomingOAuthAllowed(
+            browserForeground = browserForeground,
+            verifiedIncoming = verifiedIncoming,
+            retainedOwner = !panelClosed && tab === activeTab && view === tab.page,
+            // Activity visibility itself is intentionally not a requirement.
+            // The actual renderer must still be attached to the active page host.
+            attachedPage = isAttachedToWindow && view.isAttachedToWindow &&
+                view.parent === pageContainer && pageContainer.visibility == View.VISIBLE &&
+                view.visibility == View.VISIBLE,
+            unobstructedPage = tabOverview == null && browserSettings == null && downloadsPanel == null &&
+                !ControlExports.browserBusy && !fullscreen.isShowing && !chromeModalShowing &&
+                sitePermissionRequest == null && fileSelection == null && cdpInvalidation == null &&
+                !tab.loadingFailed && tab.failure == null,
+        )
+
     private fun offerExternalLink(tab: Tab, view: WebView, source: String, link: BrowserExternalLink) {
         if (BrowserAddress.httpsOrigin(source) == null) return
         yieldIncomingGoogleReviewToPageAction(tab)
@@ -4300,13 +4319,16 @@ internal class PhoneBrowserView(
                 val provider = incomingProvider ?: BrowserAddress.httpsOrigin(view.url.orEmpty())?.takeIf {
                     it == BrowserAddress.httpsOrigin(tab.pageAddress.orEmpty())
                 }
-                // A verified OAuth redirect may arrive as Android's credential-provider
-                // window releases focus. Only this existing narrow validator may retain
-                // a ticket; resolveOAuthReturn still requires explicit focused consent.
-                // A displayed, exact unstarted Google review may yield only
-                // to a validated current-page callback. All other modal
-                // gates and the existing PKCE/route validation remain exact.
-                val admission = if (canOfferExternalLink(tab, view) && (incomingProvider != null || pageActionChromeAvailable()))
+                // A temporary Activity cover may pause the active renderer while
+                // an already-authorized app sign-in is receiving its redirect.
+                // Only that original verified incoming receipt may continue on
+                // the still-attached active page; manual prompts remain foreground.
+                // The same one-shot validator retains all route/state/provider/GET checks.
+                val foregroundAdmission = canOfferExternalLink(tab, view) &&
+                    (incomingProvider != null || pageActionChromeAvailable())
+                val pausedIncomingAdmission = !foregroundAdmission && incomingProvider != null &&
+                    canContinuePausedIncomingOAuth(tab, view, verifiedIncoming = true)
+                val admission = if (foregroundAdmission || pausedIncomingAdmission)
                     tab.oauthLoopback.intercept(address, provider, request.isRedirect, request.isForMainFrame,
                         request.method, now, incomingSourceVerified = incomingProvider != null)
                     else if (tab.oauthLoopback.isCallbackCandidate(address, request.isRedirect, now))
