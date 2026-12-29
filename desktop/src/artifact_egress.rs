@@ -1,13 +1,15 @@
 use std::collections::{HashMap, VecDeque};
 use std::fmt;
+use std::future::Future;
 use std::io::{Read, Write};
 use std::path::{Component, Path, PathBuf};
+use std::pin::Pin;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use base64::{
     Engine, engine::general_purpose::STANDARD, engine::general_purpose::URL_SAFE_NO_PAD,
-    write::EncoderWriter,
+    read::DecoderReader, write::EncoderWriter,
 };
 use getrandom::getrandom;
 use rmcp::model::{Resource, ResourceContents};
@@ -93,9 +95,54 @@ pub struct RegisteredArtifact {
     pub expires_in_ms: u64,
 }
 
+const CONTROL_SNAPSHOT_PREFIX: &str = "control-file://snapshot/";
+const CONTROL_SNAPSHOT_MIME: &str = "application/octet-stream";
+const CONTROL_SNAPSHOT_TTL: Duration = Duration::from_secs(300);
+
+// The reader is created only from a successfully delivered resource link and
+// retains its exact authenticated upstream peer and original URI. It never
+// accepts a downstream-supplied URI.
+pub(crate) trait ControlSnapshotReader: Send + Sync {
+    fn read<'a>(
+        &'a self,
+        cancellation: &'a CancellationToken,
+    ) -> Pin<Box<dyn Future<Output = Result<ResourceContents, ()>> + Send + 'a>>;
+}
+
+struct ControlSnapshot {
+    uri: String,
+    sha256: String,
+    bytes: u64,
+    reader: Arc<dyn ControlSnapshotReader>,
+}
+
+impl fmt::Debug for ControlSnapshot {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_struct("ControlSnapshot")
+            .field("bytes", &self.bytes)
+            .finish_non_exhaustive()
+    }
+}
+
+#[derive(Debug)]
+enum ArtifactPayload {
+    Local(Arc<ArtifactSnapshot>),
+    Control(Arc<ControlSnapshot>),
+}
+
+impl ArtifactPayload {
+    fn byte_count(&self) -> u64 {
+        match self {
+            Self::Local(snapshot) => snapshot.byte_count(),
+            Self::Control(snapshot) => snapshot.bytes,
+        }
+    }
+}
+
 #[derive(Debug)]
 struct StoredArtifact {
-    snapshot: Arc<ArtifactSnapshot>,
+    payload: Arc<ArtifactPayload>,
     expires_at: Instant,
 }
 
@@ -109,25 +156,23 @@ struct StoreState {
 impl StoreState {
     fn remove(&mut self, token: &str) {
         if let Some(entry) = self.entries.remove(token) {
-            self.cached_bytes = self
-                .cached_bytes
-                .saturating_sub(entry.snapshot.byte_count());
+            self.cached_bytes = self.cached_bytes.saturating_sub(entry.payload.byte_count());
         }
     }
 
     fn prune_expired(&mut self, now: Instant) {
-        while let Some(token) = self.order.front().cloned() {
-            match self.entries.get(&token) {
-                Some(entry) if entry.expires_at > now => break,
-                Some(_) => {
-                    self.order.pop_front();
-                    self.remove(&token);
-                }
-                None => {
-                    self.order.pop_front();
-                }
-            }
+        // A proxied snapshot has a shorter maximum lifetime than a local
+        // export. Keep the queue ordered by admission, not by expiry.
+        let expired: Vec<_> = self
+            .entries
+            .iter()
+            .filter(|(_, entry)| entry.expires_at <= now)
+            .map(|(token, _)| token.clone())
+            .collect();
+        for token in expired {
+            self.remove(&token);
         }
+        self.order.retain(|token| self.entries.contains_key(token));
     }
 
     fn evict_oldest(&mut self) -> bool {
@@ -243,7 +288,7 @@ impl ArtifactEgressStore {
         state.entries.insert(
             token,
             StoredArtifact {
-                snapshot: Arc::clone(&snapshot),
+                payload: Arc::new(ArtifactPayload::Local(Arc::clone(&snapshot))),
                 expires_at,
             },
         );
@@ -264,11 +309,97 @@ impl ArtifactEgressStore {
         })
     }
 
-    pub(crate) fn snapshot(&self, uri: &str) -> Option<Arc<ArtifactSnapshot>> {
+    fn payload(&self, uri: &str) -> Option<Arc<ArtifactPayload>> {
         let token = parse_token(uri)?;
         let mut state = self.state.lock().unwrap_or_else(|error| error.into_inner());
-        state.prune_expired(Instant::now());
-        Some(Arc::clone(&state.entries.get(token)?.snapshot))
+        // Reads need only the selected entry's exact expiration, not a scan of
+        // other references. Registration and the reaper bound aggregate state.
+        let entry = state.entries.get(token)?;
+        if entry.expires_at <= Instant::now() {
+            state.remove(token);
+            return None;
+        }
+        Some(Arc::clone(&entry.payload))
+    }
+
+    pub(crate) fn snapshot(&self, uri: &str) -> Option<Arc<ArtifactSnapshot>> {
+        match self.payload(uri)?.as_ref() {
+            ArtifactPayload::Local(snapshot) => Some(Arc::clone(snapshot)),
+            ArtifactPayload::Control(_) => None,
+        }
+    }
+
+    pub(crate) fn register_control_snapshot(
+        &self,
+        resource: &Resource,
+        reader: Arc<dyn ControlSnapshotReader>,
+    ) -> Result<Resource, ArtifactEgressError> {
+        let (id, sha256) = resource
+            .uri
+            .strip_prefix(CONTROL_SNAPSHOT_PREFIX)
+            .and_then(|value| value.split_once('/'))
+            .ok_or_else(control_resource_invalid)?;
+        let hex64 = |part: &str| {
+            part.len() == 64
+                && part
+                    .bytes()
+                    .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+        };
+        let bytes = resource.size.ok_or_else(control_resource_invalid)?;
+        if !self.config.enabled
+            || !hex64(id)
+            || !hex64(sha256)
+            || resource.mime_type.as_deref() != Some(CONTROL_SNAPSHOT_MIME)
+            || bytes > self.config.max_file_bytes
+            || bytes > self.config.max_cached_bytes
+            || bytes > 100 * 1024 * 1024
+            || resource.name.is_empty()
+            || resource.name.len() > 4096
+            || resource.name.chars().any(char::is_control)
+        {
+            return Err(control_resource_invalid());
+        }
+        let now = Instant::now();
+        let ttl = Duration::from_millis(self.config.reference_ttl_ms).min(CONTROL_SNAPSHOT_TTL);
+        let expires_at = now.checked_add(ttl).ok_or_else(control_resource_invalid)?;
+        let mut state = self.state.lock().unwrap_or_else(|error| error.into_inner());
+        state.prune_expired(now);
+        let token = (0..TOKEN_ATTEMPTS)
+            .find_map(|_| {
+                let token = generate_token().ok()?;
+                (!state.entries.contains_key(&token)).then_some(token)
+            })
+            .ok_or_else(control_resource_invalid)?;
+        while state.entries.len() >= self.config.max_references
+            || state.cached_bytes.saturating_add(bytes) > self.config.max_cached_bytes
+        {
+            if !state.evict_oldest() {
+                return Err(control_resource_invalid());
+            }
+        }
+        // Reserve the claimed length in the same quota as local snapshots.
+        // Payload bytes remain on the authorized peer until resources/read.
+        let payload = ArtifactPayload::Control(Arc::new(ControlSnapshot {
+            uri: resource.uri.clone(),
+            sha256: sha256.into(),
+            bytes,
+            reader,
+        }));
+        state.cached_bytes = state.cached_bytes.saturating_add(bytes);
+        state.order.push_back(token.clone());
+        state.entries.insert(
+            token.clone(),
+            StoredArtifact {
+                payload: Arc::new(payload),
+                expires_at,
+            },
+        );
+        Ok(Resource::new(
+            format!("{ARTIFACT_RESOURCE_URI_PREFIX}{token}"),
+            resource.name.clone(),
+        )
+        .with_mime_type(CONTROL_SNAPSHOT_MIME)
+        .with_size(bytes))
     }
 
     pub async fn snapshot_and_register(
@@ -308,7 +439,7 @@ impl ArtifactEgressStore {
         uri: &str,
         cancellation: &CancellationToken,
     ) -> Result<Option<ResourceContents>, ArtifactEgressError> {
-        let Some(snapshot) = self.snapshot(uri) else {
+        let Some(payload) = self.payload(uri) else {
             return Ok(None);
         };
         if cancellation.is_cancelled() {
@@ -320,15 +451,46 @@ impl ArtifactEgressStore {
                 "Another exported file is being encoded. Retry after it completes.",
             )
         })?;
-        let uri = uri.to_string();
-        let (contents, _permit) = run_artifact_worker(
-            Some(permit),
-            cancellation,
-            resource_cancelled,
-            resource_encode_failed,
-            move |cancel| encode_snapshot(&snapshot, uri, || cancel.is_cancelled()),
-        )
-        .await?;
+        let (contents, _permit) = match payload.as_ref() {
+            ArtifactPayload::Local(snapshot) => {
+                let snapshot = Arc::clone(snapshot);
+                let uri = uri.to_string();
+                run_artifact_worker(
+                    Some(permit),
+                    cancellation,
+                    resource_cancelled,
+                    resource_encode_failed,
+                    move |cancel| encode_snapshot(&snapshot, uri, || cancel.is_cancelled()),
+                )
+                .await?
+            }
+            ArtifactPayload::Control(snapshot) => {
+                let contents = snapshot.reader.read(cancellation).await.map_err(|_| {
+                    if cancellation.is_cancelled() {
+                        resource_cancelled()
+                    } else {
+                        control_resource_invalid()
+                    }
+                })?;
+                let snapshot = Arc::clone(snapshot);
+                let uri = uri.to_string();
+                run_artifact_worker(
+                    Some(permit),
+                    cancellation,
+                    resource_cancelled,
+                    control_resource_invalid,
+                    move |cancel| verify_control_resource(&snapshot, contents, uri, cancel),
+                )
+                .await?
+            }
+        };
+        if matches!(payload.as_ref(), ArtifactPayload::Control(_))
+            && !self
+                .payload(uri)
+                .is_some_and(|current| Arc::ptr_eq(&current, &payload))
+        {
+            return Ok(None);
+        }
         Ok(Some(contents))
     }
 }
@@ -404,6 +566,68 @@ fn encode_snapshot(
     }
     let base64 = String::from_utf8(encoded).map_err(|_| resource_encode_failed())?;
     Ok(ResourceContents::blob(base64, uri).with_mime_type(snapshot.mime_type.clone()))
+}
+
+fn control_resource_invalid() -> ArtifactEgressError {
+    ArtifactEgressError::new(
+        "control_resource_invalid",
+        "The peer file snapshot is unavailable or invalid.",
+    )
+}
+
+fn verify_control_resource(
+    snapshot: &ControlSnapshot,
+    contents: ResourceContents,
+    proxy_uri: String,
+    cancellation: &CancellationToken,
+) -> Result<ResourceContents, ArtifactEgressError> {
+    let ResourceContents::BlobResourceContents {
+        uri,
+        mime_type,
+        blob,
+        ..
+    } = contents
+    else {
+        return Err(control_resource_invalid());
+    };
+    let encoded_length = snapshot
+        .bytes
+        .div_ceil(3)
+        .checked_mul(4)
+        .ok_or_else(control_resource_invalid)?;
+    if uri != snapshot.uri
+        || mime_type.as_deref() != Some(CONTROL_SNAPSHOT_MIME)
+        || blob.len() as u64 != encoded_length
+    {
+        return Err(control_resource_invalid());
+    }
+    let mut decoder = DecoderReader::new(blob.as_bytes(), &STANDARD);
+    let mut digest = Sha256::new();
+    let mut total = 0u64;
+    let mut chunk = [0u8; EGRESS_CHUNK];
+    loop {
+        if cancellation.is_cancelled() {
+            return Err(resource_cancelled());
+        }
+        let count = decoder
+            .read(&mut chunk)
+            .map_err(|_| control_resource_invalid())?;
+        if count == 0 {
+            break;
+        }
+        total += count as u64;
+        if total > snapshot.bytes {
+            return Err(control_resource_invalid());
+        }
+        digest.update(&chunk[..count]);
+    }
+    if cancellation.is_cancelled() {
+        return Err(resource_cancelled());
+    }
+    if total != snapshot.bytes || format!("{:x}", digest.finalize()) != snapshot.sha256 {
+        return Err(control_resource_invalid());
+    }
+    Ok(ResourceContents::blob(blob, proxy_uri).with_mime_type(CONTROL_SNAPSHOT_MIME))
 }
 
 fn generate_token() -> Result<String, getrandom::Error> {
@@ -771,6 +995,169 @@ mod tests {
             reference_ttl_ms: 60_000,
             ..ArtifactEgressConfig::default()
         }
+    }
+
+    struct OwnedPeerReader {
+        content: ResourceContents,
+        calls: Arc<std::sync::atomic::AtomicUsize>,
+    }
+
+    impl ControlSnapshotReader for OwnedPeerReader {
+        fn read<'a>(
+            &'a self,
+            cancellation: &'a CancellationToken,
+        ) -> Pin<Box<dyn Future<Output = Result<ResourceContents, ()>> + Send + 'a>> {
+            Box::pin(async move {
+                if cancellation.is_cancelled() {
+                    return Err(());
+                }
+                self.calls.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                Ok(self.content.clone())
+            })
+        }
+    }
+
+    fn owned_peer_link(bytes: &[u8]) -> Resource {
+        Resource::new(
+            format!(
+                "{CONTROL_SNAPSHOT_PREFIX}{}/{:x}",
+                "a".repeat(64),
+                Sha256::digest(bytes)
+            ),
+            "fixture.bin",
+        )
+        .with_mime_type(CONTROL_SNAPSHOT_MIME)
+        .with_size(bytes.len() as u64)
+    }
+
+    fn owned_peer_reader(
+        resource: &Resource,
+        bytes: &[u8],
+    ) -> (Arc<OwnedPeerReader>, Arc<std::sync::atomic::AtomicUsize>) {
+        let calls = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let content = ResourceContents::blob(STANDARD.encode(bytes), resource.uri.clone())
+            .with_mime_type(CONTROL_SNAPSHOT_MIME);
+        (
+            Arc::new(OwnedPeerReader {
+                content,
+                calls: calls.clone(),
+            }),
+            calls,
+        )
+    }
+
+    #[tokio::test]
+    async fn control_peer_link_is_lazy_exact_and_never_resolves_raw_uri() {
+        let bytes = b"synthetic owned native file";
+        let resource = owned_peer_link(bytes);
+        let (reader, calls) = owned_peer_reader(&resource, bytes);
+        let store = ArtifactEgressStore::new(config());
+        let proxy = store.register_control_snapshot(&resource, reader).unwrap();
+        let ct = CancellationToken::new();
+        assert_ne!(resource.uri, proxy.uri);
+        assert!(
+            store
+                .read_resource(&resource.uri, &ct)
+                .await
+                .unwrap()
+                .is_none()
+        );
+        assert_eq!(calls.load(std::sync::atomic::Ordering::SeqCst), 0);
+        let result = store.read_resource(&proxy.uri, &ct).await.unwrap().unwrap();
+        assert_eq!(
+            result,
+            ResourceContents::blob(STANDARD.encode(bytes), proxy.uri)
+                .with_mime_type(CONTROL_SNAPSHOT_MIME)
+        );
+        assert_eq!(calls.load(std::sync::atomic::Ordering::SeqCst), 1);
+    }
+
+    #[tokio::test]
+    async fn control_peer_rejects_mismatched_hash_uri_mime_and_length() {
+        let bytes = b"owned";
+        let resource = owned_peer_link(bytes);
+        let store = ArtifactEgressStore::new(config());
+        let bad = [
+            ResourceContents::blob(STANDARD.encode(b"wrong"), resource.uri.clone())
+                .with_mime_type(CONTROL_SNAPSHOT_MIME),
+            ResourceContents::blob(STANDARD.encode(bytes), "arbitrary://never")
+                .with_mime_type(CONTROL_SNAPSHOT_MIME),
+            ResourceContents::blob(STANDARD.encode(bytes), resource.uri.clone())
+                .with_mime_type("text/plain"),
+            ResourceContents::blob(STANDARD.encode(b"x"), resource.uri.clone())
+                .with_mime_type(CONTROL_SNAPSHOT_MIME),
+            ResourceContents::blob("!!!!", resource.uri.clone())
+                .with_mime_type(CONTROL_SNAPSHOT_MIME),
+        ];
+        for content in bad {
+            let reader = Arc::new(OwnedPeerReader {
+                content,
+                calls: Default::default(),
+            });
+            let proxy = store.register_control_snapshot(&resource, reader).unwrap();
+            assert!(
+                store
+                    .read_resource(&proxy.uri, &CancellationToken::new())
+                    .await
+                    .is_err()
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn control_peer_expiration_cancellation_and_shared_quota_are_enforced() {
+        let mut settings = config();
+        settings.reference_ttl_ms = 25;
+        settings.max_references = 1;
+        let store = ArtifactEgressStore::new(settings);
+        let resource = owned_peer_link(b"owned");
+        let (reader, calls) = owned_peer_reader(&resource, b"owned");
+        let first = store
+            .register_control_snapshot(&resource, reader.clone())
+            .unwrap();
+        let second = store
+            .register_control_snapshot(&resource, reader.clone())
+            .unwrap();
+        let ct = CancellationToken::new();
+        assert!(
+            store
+                .read_resource(&first.uri, &ct)
+                .await
+                .unwrap()
+                .is_none()
+        );
+        ct.cancel();
+        assert!(store.read_resource(&second.uri, &ct).await.is_err());
+        tokio::time::sleep(Duration::from_millis(35)).await;
+        assert!(
+            store
+                .read_resource(&second.uri, &CancellationToken::new())
+                .await
+                .unwrap()
+                .is_none()
+        );
+        assert_eq!(calls.load(std::sync::atomic::Ordering::SeqCst), 0);
+        let mut invalid = resource.clone();
+        invalid.uri.push_str("/extra");
+        assert!(
+            store
+                .register_control_snapshot(&invalid, reader.clone())
+                .is_err()
+        );
+        invalid = resource.clone();
+        invalid.size = Some(1025);
+        assert!(
+            store
+                .register_control_snapshot(&invalid, reader.clone())
+                .is_err()
+        );
+        let mut off = config();
+        off.enabled = false;
+        assert!(
+            ArtifactEgressStore::new(off)
+                .register_control_snapshot(&resource, reader)
+                .is_err()
+        );
     }
 
     #[tokio::test]

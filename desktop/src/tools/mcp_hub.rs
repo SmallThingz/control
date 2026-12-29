@@ -153,7 +153,7 @@ impl Tool for Hub {
             let ingress = super::import_host_file::ImportHostFile::default().input_schema();
             json!({"type":"object","$defs":ingress["$defs"],"properties":{
                 "source":{"type":"string"},"tool":{"type":"string"},"arguments":{"type":"object"},
-                "file":{"$ref":"#/$defs/OpenAIFile","description":"Native attachment for rd/exchange workspace_to_rd only. Put direction and destination path in arguments."}
+                "file":{"$ref":"#/$defs/OpenAIFile","description":"Native attachment for rd/exchange workspace_to_rd or an upstream tool declaring openai/fileParams. Put the selected tool’s other parameters in arguments."}
             },"required":["source","tool"],"additionalProperties":false})
         }
     }

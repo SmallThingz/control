@@ -7,7 +7,7 @@
 //!
 //! Local servers use stdio; remote servers use MCP Streamable HTTP.
 
-use std::{collections::HashMap, time::Duration};
+use std::{collections::HashMap, sync::Arc, time::Duration};
 
 use async_trait::async_trait;
 use http::{HeaderName, HeaderValue, header::AUTHORIZATION};
@@ -15,7 +15,8 @@ use rmcp::{
     RoleClient, ServiceExt,
     model::{
         CallToolRequest, CallToolRequestParams, CallToolResult, CancelledNotification,
-        CancelledNotificationParam, ClientRequest, ContentBlock, Icon, MetaObject, ServerResult,
+        CancelledNotificationParam, ClientRequest, ContentBlock, Icon, MetaObject,
+        ReadResourceRequest, ReadResourceRequestParams, ResourceContents, ServerResult,
         ToolAnnotations,
     },
     service::{Peer, PeerRequestOptions, RunningService, ServiceError},
@@ -26,6 +27,7 @@ use rmcp::{
 use serde_json::{Value, json};
 use tokio_util::sync::CancellationToken;
 
+use crate::artifact_egress::{ArtifactEgressStore, ControlSnapshotReader};
 use crate::exec_sessions::SessionState;
 use crate::mcp_catalog::{CatalogSourceInput, build_catalog_tools};
 use crate::tool::{Tool, ToolCallIdentity, ToolRequestContext};
@@ -68,7 +70,12 @@ struct BridgedTool {
 }
 
 impl BridgedTool {
-    async fn run(&self, args: Value, cancellation: Option<&CancellationToken>) -> ToolResult {
+    async fn run(
+        &self,
+        args: Value,
+        cancellation: Option<&CancellationToken>,
+        artifacts: Option<&ArtifactEgressStore>,
+    ) -> ToolResult {
         let mut params = CallToolRequestParams::new(self.original_name.clone());
         if let Some(obj) = args.as_object()
             && !obj.is_empty()
@@ -76,13 +83,14 @@ impl BridgedTool {
             params = params.with_arguments(obj.clone());
         }
 
-        forward_tool_call(
+        forward_tool_call_with_artifacts(
             &self.peer,
             params,
             &self.server,
             &self.original_name,
             self.tool_timeout,
             cancellation,
+            artifacts,
         )
         .await
     }
@@ -141,7 +149,7 @@ impl Tool for BridgedTool {
     }
 
     async fn call(&self, args: Value, _config: &AppConfig, _session: &SessionState) -> ToolResult {
-        self.run(args, None).await
+        self.run(args, None, None).await
     }
 
     async fn call_with_context(
@@ -151,10 +159,16 @@ impl Tool for BridgedTool {
         _session: &SessionState,
         context: &ToolRequestContext,
     ) -> ToolResult {
-        self.run(args, Some(&context.cancellation)).await
+        self.run(
+            args,
+            Some(&context.cancellation),
+            Some(&context.artifact_egress),
+        )
+        .await
     }
 }
 
+#[cfg(test)]
 pub(crate) async fn forward_tool_call(
     peer: &Peer<RoleClient>,
     params: CallToolRequestParams,
@@ -163,10 +177,84 @@ pub(crate) async fn forward_tool_call(
     tool_timeout: Option<Duration>,
     cancellation: Option<&CancellationToken>,
 ) -> ToolResult {
+    forward_tool_call_with_artifacts(peer, params, server, tool, tool_timeout, cancellation, None)
+        .await
+}
+
+struct PeerControlSnapshotReader {
+    peer: Peer<RoleClient>,
+    uri: String,
+}
+
+impl ControlSnapshotReader for PeerControlSnapshotReader {
+    fn read<'a>(
+        &'a self,
+        cancellation: &'a CancellationToken,
+    ) -> std::pin::Pin<
+        Box<dyn std::future::Future<Output = Result<ResourceContents, ()>> + Send + 'a>,
+    > {
+        Box::pin(async move {
+            let response = call_upstream_request(
+                &self.peer,
+                ClientRequest::ReadResourceRequest(ReadResourceRequest::new(
+                    ReadResourceRequestParams::new(self.uri.clone()),
+                )),
+                Some(Duration::from_secs(120)),
+                Some(cancellation),
+            )
+            .await
+            .map_err(|_| ())?;
+            let ServerResult::ReadResourceResult(mut result) = response else {
+                return Err(());
+            };
+            if result.contents.len() != 1 {
+                return Err(());
+            }
+            Ok(result.contents.pop().unwrap())
+        })
+    }
+}
+
+pub(crate) async fn forward_tool_call_with_artifacts(
+    peer: &Peer<RoleClient>,
+    params: CallToolRequestParams,
+    server: &str,
+    tool: &str,
+    tool_timeout: Option<Duration>,
+    cancellation: Option<&CancellationToken>,
+    artifacts: Option<&ArtifactEgressStore>,
+) -> ToolResult {
     let result = call_upstream_tool(peer, params, tool_timeout, cancellation).await;
 
     match result {
-        Ok(result) => map_call_result(result),
+        Ok(result) => {
+            let mut mapped = map_call_result(result);
+            // Only a resource actually delivered by the exact peer is registered.
+            // Unknown/private schemes are never forwarded by resources/read.
+            if let Some(artifacts) = artifacts {
+                for content in &mut mapped.content {
+                    let ToolContent::ResourceLink(resource) = content else {
+                        continue;
+                    };
+                    if !resource.uri.starts_with("control-file://snapshot/") {
+                        continue;
+                    }
+                    if mapped.is_error || cancellation.is_some_and(CancellationToken::is_cancelled)
+                    {
+                        return ToolResult::error("Peer file snapshot was not delivered.");
+                    }
+                    let reader = Arc::new(PeerControlSnapshotReader {
+                        peer: peer.clone(),
+                        uri: resource.uri.clone(),
+                    });
+                    match artifacts.register_control_snapshot(resource, reader) {
+                        Ok(proxy) => *resource = proxy,
+                        Err(error) => return ToolResult::error(error.to_string()),
+                    }
+                }
+            }
+            mapped
+        }
         Err(error) => ToolResult::error(format!(
             "Upstream MCP server '{server}' failed to run '{tool}': {error}"
         )),
@@ -179,6 +267,27 @@ pub(crate) async fn call_upstream_tool(
     timeout: Option<Duration>,
     cancellation: Option<&CancellationToken>,
 ) -> Result<CallToolResult, String> {
+    let request = ClientRequest::CallToolRequest(CallToolRequest::new(params));
+    let response = call_upstream_request(peer, request, timeout, cancellation).await?;
+    match response {
+        ServerResult::CallToolResult(result) => Ok(result),
+        ServerResult::InputRequiredResult(_) => Err(
+            "requested additional interactive input, which Remote Control cannot provide".into(),
+        ),
+        ServerResult::CreateTaskResult(_) => {
+            Err("returned an asynchronous MCP task, which Remote Control does not poll".into())
+        }
+        _ => Err("returned an unexpected response type".into()),
+    }
+}
+
+// Direct request path keeps file resources out of the generic RMCP response cache.
+async fn call_upstream_request(
+    peer: &Peer<RoleClient>,
+    request: ClientRequest,
+    timeout: Option<Duration>,
+    cancellation: Option<&CancellationToken>,
+) -> Result<ServerResult, String> {
     let deadline = timeout
         .map(|duration| {
             tokio::time::Instant::now()
@@ -186,7 +295,6 @@ pub(crate) async fn call_upstream_tool(
                 .ok_or_else(|| "configured upstream tool timeout is too large".to_string())
         })
         .transpose()?;
-    let request = ClientRequest::CallToolRequest(CallToolRequest::new(params));
     let options = timeout
         .map(PeerRequestOptions::with_timeout)
         .unwrap_or_else(PeerRequestOptions::no_options);
@@ -228,16 +336,7 @@ pub(crate) async fn call_upstream_tool(
         }
         Err(error) => return Err(error.to_string()),
     };
-    match response {
-        ServerResult::CallToolResult(result) => Ok(result),
-        ServerResult::InputRequiredResult(_) => Err(
-            "requested additional interactive input, which Remote Control cannot provide".into(),
-        ),
-        ServerResult::CreateTaskResult(_) => {
-            Err("returned an asynchronous MCP task, which Remote Control does not poll".into())
-        }
-        _ => Err("returned an unexpected response type".into()),
-    }
+    Ok(response)
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -589,7 +688,12 @@ struct GatewayTool {
 }
 
 impl GatewayTool {
-    async fn run(&self, args: Value, cancellation: Option<&CancellationToken>) -> ToolResult {
+    async fn run(
+        &self,
+        args: Value,
+        cancellation: Option<&CancellationToken>,
+        artifacts: Option<&ArtifactEgressStore>,
+    ) -> ToolResult {
         let Some(function) = args.get("function").and_then(|v| v.as_str()) else {
             return ToolResult::error("`function` is required (the name of the function to call)");
         };
@@ -615,13 +719,14 @@ impl GatewayTool {
             }
         }
 
-        forward_tool_call(
+        forward_tool_call_with_artifacts(
             &self.peer,
             params,
             &self.server,
             function,
             self.tool_timeout,
             cancellation,
+            artifacts,
         )
         .await
     }
@@ -675,7 +780,7 @@ impl Tool for GatewayTool {
     }
 
     async fn call(&self, args: Value, _config: &AppConfig, _session: &SessionState) -> ToolResult {
-        self.run(args, None).await
+        self.run(args, None, None).await
     }
 
     async fn call_with_context(
@@ -685,7 +790,12 @@ impl Tool for GatewayTool {
         _session: &SessionState,
         context: &ToolRequestContext,
     ) -> ToolResult {
-        self.run(args, Some(&context.cancellation)).await
+        self.run(
+            args,
+            Some(&context.cancellation),
+            Some(&context.artifact_egress),
+        )
+        .await
     }
 }
 
@@ -1012,7 +1122,8 @@ mod tests {
         ErrorData as McpError, ServerHandler,
         model::{
             CallToolResponse, Icon, Implementation, InitializeResult, ListToolsResult, MetaObject,
-            PaginatedRequestParams, ServerCapabilities, ServerConfig, ToolAnnotations,
+            PaginatedRequestParams, ReadResourceResponse, ServerCapabilities, ServerConfig,
+            ToolAnnotations,
         },
         service::{RequestContext, RoleServer},
         transport::streamable_http_server::{
@@ -1345,6 +1456,203 @@ mod tests {
         bridge_tool(bridge, name)
             .call(args, &config, &SessionState::new())
             .await
+    }
+
+    #[derive(Clone, Default)]
+    struct NativeTransferFixture {
+        uploads: Arc<Mutex<Vec<Value>>>,
+        reads: Arc<Mutex<Vec<String>>>,
+    }
+
+    fn native_fixture_resource() -> rmcp::model::Resource {
+        use sha2::{Digest, Sha256};
+        rmcp::model::Resource::new(
+            format!(
+                "control-file://snapshot/{}/{:x}",
+                "a".repeat(64),
+                Sha256::digest(b"owned native fixture")
+            ),
+            "fixture.bin",
+        )
+        .with_mime_type("application/octet-stream")
+        .with_size(20)
+    }
+
+    impl ServerHandler for NativeTransferFixture {
+        fn get_info(&self) -> ServerConfig {
+            InitializeResult::new(
+                ServerCapabilities::builder()
+                    .enable_tools()
+                    .enable_resources()
+                    .build(),
+            )
+        }
+        async fn list_tools(
+            &self,
+            _: Option<PaginatedRequestParams>,
+            _: RequestContext<RoleServer>,
+        ) -> Result<ListToolsResult, McpError> {
+            let schema = json!({"type":"object","properties":{"file":{"type":"object"}}});
+            let mut tool =
+                rmcp::model::Tool::new("upload", "fixture", schema.as_object().unwrap().clone());
+            tool.meta =
+                Some(serde_json::from_value(json!({"openai/fileParams":["file"]})).unwrap());
+            let job = rmcp::model::Tool::new("job", "fixture", serde_json::Map::new());
+            Ok(ListToolsResult::with_all_items(vec![tool, job]))
+        }
+        async fn call_tool(
+            &self,
+            request: CallToolRequestParams,
+            _: RequestContext<RoleServer>,
+        ) -> Result<CallToolResponse, McpError> {
+            if request.name == "upload" {
+                self.uploads.lock().unwrap().push(json!(request.arguments));
+                return Ok(CallToolResult::success(vec![ContentBlock::text(
+                    "owned upload admitted",
+                )])
+                .into());
+            }
+            Ok(CallToolResult::success(vec![
+                ContentBlock::resource_link(native_fixture_resource()),
+            ])
+            .into())
+        }
+        async fn read_resource(
+            &self,
+            request: ReadResourceRequestParams,
+            _: RequestContext<RoleServer>,
+        ) -> Result<ReadResourceResponse, McpError> {
+            self.reads.lock().unwrap().push(request.uri.clone());
+            if request.uri != native_fixture_resource().uri {
+                return Err(McpError::invalid_params("unknown fixture", None));
+            }
+            use base64::{Engine, engine::general_purpose::STANDARD};
+            Ok(rmcp::model::ReadResourceResult::new(vec![
+                ResourceContents::blob(STANDARD.encode(b"owned native fixture"), request.uri)
+                    .with_mime_type("application/octet-stream"),
+            ])
+            .with_ttl_ms(0)
+            .with_cache_scope(rmcp::model::CacheScope::Private)
+            .into())
+        }
+    }
+
+    async fn spawn_native_transfer_fixture()
+    -> (String, NativeTransferFixture, tokio::task::JoinHandle<()>) {
+        let listener = tokio::net::TcpListener::bind(("127.0.0.1", 0))
+            .await
+            .unwrap();
+        let address = listener.local_addr().unwrap();
+        let fixture = NativeTransferFixture::default();
+        let factory = fixture.clone();
+        let mut config = StreamableHttpServerConfig::default();
+        config.json_response = true;
+        let service = StreamableHttpService::new(
+            move || Ok(factory.clone()),
+            Arc::new(LocalSessionManager::default()),
+            config,
+        );
+        let app = Router::new().nest_service("/mcp", service);
+        let task = tokio::spawn(async move {
+            axum::serve(listener, app).await.unwrap();
+        });
+        (format!("http://{address}/mcp"), fixture, task)
+    }
+
+    #[tokio::test]
+    async fn native_transfer_catalog_roundtrip_keeps_exact_owner_peer_and_attachment() {
+        let (url, owner, task) = spawn_native_transfer_fixture().await;
+        let (other_url, other, other_task) = spawn_native_transfer_fixture().await;
+        let root = tempfile::tempdir().unwrap();
+        let mut config = crate::config::default_config(root.path().to_path_buf());
+        for (name, url) in [("owner", url), ("other", other_url)] {
+            config.mcp_servers.insert(
+                name.into(),
+                McpServerSpec {
+                    url: Some(url),
+                    mode: Some(McpToolExposure::Catalog),
+                    ..Default::default()
+                },
+            );
+        }
+        let mut bridge = connect_upstreams(&config).await;
+        crate::tools::mcp_hub::install(&mut bridge.tools, &config);
+        let context = ToolRequestContext {
+            conversation: None,
+            conversation_authorizations: Arc::new(
+                crate::conversation_auth::ConversationAuthorizationStore::new(),
+            ),
+            artifact_egress: Arc::new(ArtifactEgressStore::new(config.artifact_egress.clone())),
+            cancellation: CancellationToken::new(),
+        };
+        let session = SessionState::new();
+        let dispatcher = bridge_tool(&bridge, MCP_CALL_TOOL);
+        let file = json!({"download_url":"https://files.oaiusercontent.com/owned-fixture","file_id":"fixture"});
+        let upload = dispatcher
+            .call_with_context(
+                json!({"source":"owner","tool":"upload","file":file}),
+                &config,
+                &session,
+                &context,
+            )
+            .await;
+        assert!(!upload.is_error);
+        assert_eq!(
+            owner.uploads.lock().unwrap().as_slice(),
+            &[json!({"file":file})]
+        );
+        assert!(other.uploads.lock().unwrap().is_empty());
+        let invalid = dispatcher
+            .call_with_context(
+                json!({"source":"owner","tool":"job","file":file}),
+                &config,
+                &session,
+                &context,
+            )
+            .await;
+        assert!(invalid.is_error);
+        let downloaded = dispatcher
+            .call_with_context(
+                json!({"source":"owner","tool":"job"}),
+                &config,
+                &session,
+                &context,
+            )
+            .await;
+        assert!(!downloaded.is_error);
+        let ToolContent::ResourceLink(proxy) = &downloaded.content[0] else {
+            panic!("no proxy link");
+        };
+        let original = native_fixture_resource();
+        assert_ne!(proxy.uri, original.uri);
+        assert!(owner.reads.lock().unwrap().is_empty());
+        assert!(
+            context
+                .artifact_egress
+                .read_resource(&original.uri, &context.cancellation)
+                .await
+                .unwrap()
+                .is_none()
+        );
+        let response = context
+            .artifact_egress
+            .read_resource(&proxy.uri, &context.cancellation)
+            .await
+            .unwrap()
+            .unwrap();
+        use base64::{Engine, engine::general_purpose::STANDARD};
+        assert_eq!(
+            response,
+            ResourceContents::blob(STANDARD.encode(b"owned native fixture"), proxy.uri.clone())
+                .with_mime_type("application/octet-stream")
+        );
+        assert_eq!(owner.reads.lock().unwrap().as_slice(), &[original.uri]);
+        assert!(other.reads.lock().unwrap().is_empty());
+        drop(bridge);
+        task.abort();
+        other_task.abort();
+        let _ = task.await;
+        let _ = other_task.await;
     }
 
     #[test]

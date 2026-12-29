@@ -10,7 +10,7 @@ use tokio::time::{Instant, timeout_at};
 use tokio_util::sync::CancellationToken;
 
 pub use error::{ArtifactIngressError, ArtifactIngressResult};
-pub use openai_file::OpenAiFileParam;
+pub use openai_file::{OpenAiFileParam, validate_download_url};
 
 use openai_file::{FileHttpClient, ReqwestFileClient, open_openai_file};
 use workspace_publish::{ArtifactDestination, PendingWorkspaceFile};

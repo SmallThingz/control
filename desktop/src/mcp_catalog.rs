@@ -13,7 +13,8 @@ use rmcp::service::Peer;
 use serde_json::{Map, Value, json};
 use tokio_util::sync::CancellationToken;
 
-use crate::bridge::forward_tool_call;
+use crate::artifact_egress::ArtifactEgressStore;
+use crate::bridge::forward_tool_call_with_artifacts;
 use crate::exec_sessions::SessionState;
 use crate::tool::{Tool, ToolCallIdentity, ToolRequestContext};
 use crate::types::{AppConfig, McpServerProvenance, ToolResult};
@@ -333,12 +334,60 @@ impl Tool for McpGetToolTool {
     }
 }
 
+fn catalog_arguments(
+    args: &Value,
+    tool: &McpTool,
+    config: &crate::types::ArtifactIngressConfig,
+) -> Result<Map<String, Value>, String> {
+    let mut arguments = match args.get("arguments") {
+        None | Some(Value::Null) => Map::new(),
+        Some(Value::Object(arguments)) => arguments.clone(),
+        Some(_) => return Err("`arguments` must be a JSON object".into()),
+    };
+    let declares_file = tool
+        .meta
+        .as_ref()
+        .and_then(|meta| meta.0.get("openai/fileParams"))
+        .and_then(Value::as_array)
+        .is_some_and(|params| params.iter().any(|name| name.as_str() == Some("file")))
+        && tool
+            .input_schema
+            .get("properties")
+            .and_then(Value::as_object)
+            .is_some_and(|props| props.contains_key("file"));
+    if declares_file && arguments.contains_key("file") {
+        return Err("Supply a native attachment in the top-level file parameter only.".into());
+    }
+    if let Some(file) = args.get("file").filter(|value| !value.is_null()) {
+        if !declares_file || arguments.contains_key("file") || !config.enabled {
+            return Err("The selected tool does not accept a native attachment.".into());
+        }
+        let parsed = crate::artifact_ingress::OpenAiFileParam::parse(file)
+            .map_err(|_| "Invalid native attachment.")?;
+        let url = parsed
+            .validated_url()
+            .map_err(|_| "Invalid native attachment.")?;
+        crate::artifact_ingress::validate_download_url(&url, &config.allowed_hosts)
+            .map_err(|_| "Invalid native attachment.")?;
+        // Preserve the host-issued object byte-for-byte; never create a new URL
+        // or fetch arbitrary content for the selected tool.
+        arguments.insert("file".into(), file.clone());
+    }
+    Ok(arguments)
+}
+
 struct McpCallToolTool {
     catalog: Arc<Catalog>,
 }
 
 impl McpCallToolTool {
-    async fn run(&self, args: Value, cancellation: Option<&CancellationToken>) -> ToolResult {
+    async fn run(
+        &self,
+        args: Value,
+        cancellation: Option<&CancellationToken>,
+        config: &AppConfig,
+        artifacts: Option<&ArtifactEgressStore>,
+    ) -> ToolResult {
         let source_id = match required_string(&args, "source") {
             Ok(source) => source,
             Err(error) => return ToolResult::error(error),
@@ -356,28 +405,23 @@ impl McpCallToolTool {
             Err(error) => return ToolResult::error(error),
         };
 
+        let arguments = match catalog_arguments(&args, &tool.raw, &config.artifact_ingress) {
+            Ok(arguments) => arguments,
+            Err(error) => return ToolResult::error(error),
+        };
         let mut params = CallToolRequestParams::new(tool.raw.name.to_string());
-        match args.get("arguments") {
-            None | Some(Value::Null) => {}
-            Some(Value::Object(arguments)) => {
-                if !arguments.is_empty() {
-                    params = params.with_arguments(arguments.clone());
-                }
-            }
-            Some(_) => {
-                return ToolResult::error(
-                    "`arguments` must be a JSON object mapping the selected tool's parameter names to values",
-                );
-            }
+        if !arguments.is_empty() {
+            params = params.with_arguments(arguments);
         }
 
-        forward_tool_call(
+        forward_tool_call_with_artifacts(
             &source.peer,
             params,
             &source.raw_name,
             tool.raw.name.as_ref(),
             source.tool_timeout,
             cancellation,
+            artifacts,
         )
         .await
     }
@@ -451,18 +495,24 @@ impl Tool for McpCallToolTool {
         false
     }
 
-    async fn call(&self, args: Value, _config: &AppConfig, _session: &SessionState) -> ToolResult {
-        self.run(args, None).await
+    async fn call(&self, args: Value, config: &AppConfig, _session: &SessionState) -> ToolResult {
+        self.run(args, None, config, None).await
     }
 
     async fn call_with_context(
         &self,
         args: Value,
-        _config: &AppConfig,
+        config: &AppConfig,
         _session: &SessionState,
         context: &ToolRequestContext,
     ) -> ToolResult {
-        self.run(args, Some(&context.cancellation)).await
+        self.run(
+            args,
+            Some(&context.cancellation),
+            config,
+            Some(&context.artifact_egress),
+        )
+        .await
     }
 }
 
@@ -482,6 +532,45 @@ pub(crate) fn build_catalog_tools(inputs: Vec<CatalogSourceInput>) -> Vec<Box<dy
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn native_attachment_only_forwarded_to_declared_parameter() {
+        let metadata: rmcp::model::MetaObject =
+            serde_json::from_value(json!({"openai/fileParams":["file"]})).unwrap();
+        let input = |declared| {
+            if declared {
+                json!({"properties":{"file":{"type":"object"}}})
+            } else {
+                json!({"properties":{}})
+            }
+        };
+        let tool = |declared, meta| {
+            let mut tool = McpTool::new(
+                "upload",
+                "fixture",
+                Arc::new(input(declared).as_object().unwrap().clone()),
+            );
+            tool.meta = meta;
+            tool
+        };
+        let config = crate::types::ArtifactIngressConfig::default();
+        let file =
+            json!({"download_url":"https://files.oaiusercontent.com/fixture","file_id":"fixture"});
+        let args = json!({"arguments":{"source":"files","tool":"upload"},"file":file});
+        let selected = tool(true, Some(metadata.clone()));
+        let forwarded = catalog_arguments(&args, &selected, &config).unwrap();
+        assert_eq!(forwarded["file"], file);
+        assert_eq!(forwarded["tool"], "upload");
+        assert!(catalog_arguments(&args, &tool(false, Some(metadata.clone())), &config).is_err());
+        assert!(catalog_arguments(&args, &tool(true, None), &config).is_err());
+        let nested = json!({"arguments":{"file":file}});
+        assert!(catalog_arguments(&nested, &selected, &config).is_err());
+        let forged = json!({"file":{"download_url":"https://127.0.0.1/owned","file_id":"fixture"}});
+        assert!(catalog_arguments(&forged, &selected, &config).is_err());
+        let mut both = args.clone();
+        both["arguments"]["file"] = file;
+        assert!(catalog_arguments(&both, &selected, &config).is_err());
+    }
 
     #[test]
     fn identifiers_keep_raw_name_collisions_distinct() {
