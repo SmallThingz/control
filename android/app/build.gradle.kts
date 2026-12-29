@@ -112,7 +112,7 @@ for (legacyProperty in listOf("rcReleaseBootstrapFile", "rcChatGptTunnelFile")) 
     }
 }
 
-val rcVersionCode = 43
+val rcVersionCode = 44
 val openAiBundle = providers.gradleProperty("rcOpenAiRuntimeBundle").orNull?.let(::file)
 val cloudflareBundle = providers.gradleProperty("rcCloudflareRuntimeBundle").orNull?.let(::file)
 val privateChatGptFile = providers.gradleProperty("rcPrivateChatGptTunnelFile").orNull?.let { path ->
@@ -361,7 +361,14 @@ for ((type, suffix) in listOf("uiQa" to "UiQa", "diagnostic" to "Diagnostic")) {
     }
 }
 
+// One shared Java-only installed MySync client AAR. The provider remains a
+// separately installed app; no per-app native copy or legacy fallback.
+val mysyncClientAar=providers.gradleProperty("mysyncClientAar")
+    .orElse(providers.environmentVariable("MYSYNC_CLIENT_AAR"))
+    .orElse(providers.provider { error("Set -PmysyncClientAar to the shared MySync client AAR (or MYSYNC_CLIENT_AAR).") })
+val mysyncClientFile=mysyncClientAar.map { path -> file(path).also { require(it.isFile) { "MySync client AAR not found: $path" } } }
 dependencies {
+    implementation(files(mysyncClientFile))
     lintChecks(project(":ui-ownership-lint"))
     implementation(project(":native-ui"))
     implementation(project(":android-mcp-provider"))

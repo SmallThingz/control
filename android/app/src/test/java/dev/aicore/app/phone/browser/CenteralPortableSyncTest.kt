@@ -18,25 +18,15 @@ class CenteralPortableSyncTest {
     private val other = "c".repeat(64)
     private val digest = "d".repeat(64)
 
-    @Test fun exactCrossPlatformEnvelopeRejectsDifferentKeyAndOversizedData() {
-        val key = "writer/$writer/blob/$digest/4294967295"
-        val payload = byteArrayOf(0, -1, 42, -128)
-        val frame = CenteralPortableClient.envelope(key, payload)
-        assertArrayEquals("CCS1".toByteArray(), frame.copyOfRange(0,4))
-        assertEquals(key.length, (frame[4].toInt() and 255) * 256 + (frame[5].toInt() and 255))
-        assertArrayEquals(payload, CenteralPortableClient.openEnvelope(key,frame))
-        assertThrows(IllegalArgumentException::class.java) {
-            CenteralPortableClient.openEnvelope(key.replace(writer,other),frame)
-        }
+    // CCS1 key-binding/encryption now belongs to the one actual provider
+    // mode5 actor. App uses the shared AAR's exact writer grammar only.
+    @Test fun sharedPortableWriterGrammarRejectsInvalidKeys() {
+        assertEquals(writer,CenteralPortableClient.writerFor("writer/$writer/blob/$digest/4294967295"))
+        assertEquals(other,CenteralPortableClient.writerFor("writer/$other/index"))
         assertNull(CenteralPortableClient.writerFor("writer/$writer/blob/$digest/4294967296"))
         assertNull(CenteralPortableClient.writerFor("writer/$writer/blob/$digest/01"))
         assertNull(CenteralPortableClient.writerFor("writer/$writer/blob/$digest/-1"))
-        assertThrows(IllegalArgumentException::class.java) {
-            CenteralPortableClient.envelope(key,ByteArray(CenteralPortableClient.CHUNK_BYTES+1))
-        }
-        assertThrows(IllegalArgumentException::class.java) {
-            CenteralPortableClient.openEnvelope(key,frame.clone().apply { this[0]=0 })
-        }
+        assertNull(CenteralPortableClient.writerFor("writer/$writer/index/extra"))
     }
 
     private val origin = "https://fixture.invalid"

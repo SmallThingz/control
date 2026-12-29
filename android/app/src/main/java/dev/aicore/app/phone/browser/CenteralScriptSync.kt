@@ -100,49 +100,50 @@ internal class CenteralScriptSync(private val context: Context) {
         val admittedRevision = store.revision
         val previous = store.snapshot()
         val account = previous?.getString("account")
-        val client = CenteralPortableClient.connect(context, account)
-        val old = previous?.getJSONArray("indexes")?.let(::rows).orEmpty().associateBy { it.getString("writer") }
-        val indexes = linkedMapOf<String, JSONObject>().apply { old.toSortedMap().forEach { (id, index) -> put(id, index) } }
-        // Keep validated prior rows when replication has not delivered a
-        // replacement. A missing value is never a tombstone or delete.
-        for (writer in client.activeDevices.sorted()) {
-            val current = client.readIndex(writer)
-            val prior = old[writer]
-            if (current == null) {
-                if (prior != null) indexes[writer] = prior
-                continue
+        return CenteralPortableClient.connect(context, account).use { client ->
+            val old = previous?.getJSONArray("indexes")?.let(::rows).orEmpty().associateBy { it.getString("writer") }
+            val indexes = linkedMapOf<String, JSONObject>().apply { old.toSortedMap().forEach { (id, index) -> put(id, index) } }
+            // Keep validated prior rows when replication has not delivered a
+            // replacement. A missing value is never a tombstone or delete.
+            for (writer in client.activeDevices.sorted()) {
+                val current = client.readIndex(writer)
+                val prior = old[writer]
+                if (current == null) {
+                    if (prior != null) indexes[writer] = prior
+                    continue
+                }
+                if (prior != null) plan("accept_index", JSONObject().put("previous", prior).put("next", current))
+                indexes[writer] = current
             }
-            if (prior != null) plan("accept_index", JSONObject().put("previous", prior).put("next", current))
-            indexes[writer] = current
+            // First activation is a genuine remote seed, not our outdated cache.
+            if (previous == null && indexes.values.none {
+                    it.getString("writer") != client.localDevice && it.getLong("sequence") > 0 &&
+                        it.getJSONObject("records").has("auto_run")
+                }) return@use Result(false, 0, false)
+            if(choice!=null){
+                check(previous!=null && store.enabled && store.revision==admittedRevision)
+                stageChoice(client,indexes,choice)
+            }
+            if (previous != null) publishLocal(client, indexes, admittedRevision)
+            val indexArray = JSONArray().apply { indexes.values.forEach { put(it) } }
+            val unchanged = previous != null && previous.getJSONArray("indexes").toString() == indexArray.toString()
+            if (unchanged && !localEdits.hasIncompleteConflictArchive())
+                return@use unchangedResult(checkNotNull(previous))
+            val merged = plan("merge", JSONObject().put("account", client.account).put("indexes", indexArray))
+            archiveConflicts(client,merged)
+            if(unchanged) return@use unchangedResult(checkNotNull(previous))
+            val refs = previous?.optJSONObject("refs")?.let { JSONObject(it.toString()) } ?: JSONObject()
+            val catalog = buildCatalog(client, merged, previous?.getJSONObject("catalog"), refs)
+            // Check the full merged catalog before changing the active local cache.
+            val localIds = context.getSharedPreferences("browser-userscripts", Context.MODE_PRIVATE).all.values
+                .mapNotNull { raw -> runCatching { ExtensionManager.localCanonicalId(JSONObject(raw as String)) }.getOrNull() }.toSet()
+            val collisions = rows(catalog.getJSONArray("scripts")).count { it.getString("id") in localIds }
+            val conflicts = merged.keys().asSequence().count { merged.getJSONObject(it).isNull("value") } + collisions
+            store.commit(client.account, indexArray, catalog, refs, conflicts, admittedRevision)
+            val followUp = previous == null && localEdits.seedUniqueLocalScripts(ScriptRepository(context))
+            val held = localEdits.snapshot().optJSONArray("localSeedHeld")?.length() ?: 0
+            Result(true, conflicts + held, true, followUp)
         }
-        // First activation is a genuine remote seed, not our outdated cache.
-        if (previous == null && indexes.values.none {
-                it.getString("writer") != client.localDevice && it.getLong("sequence") > 0 &&
-                    it.getJSONObject("records").has("auto_run")
-            }) return Result(false, 0, false)
-        if(choice!=null){
-            check(previous!=null && store.enabled && store.revision==admittedRevision)
-            stageChoice(client,indexes,choice)
-        }
-        if (previous != null) publishLocal(client, indexes, admittedRevision)
-        val indexArray = JSONArray().apply { indexes.values.forEach { put(it) } }
-        val unchanged = previous != null && previous.getJSONArray("indexes").toString() == indexArray.toString()
-        if (unchanged && !localEdits.hasIncompleteConflictArchive())
-            return unchangedResult(checkNotNull(previous))
-        val merged = plan("merge", JSONObject().put("account", client.account).put("indexes", indexArray))
-        archiveConflicts(client,merged)
-        if(unchanged) return unchangedResult(checkNotNull(previous))
-        val refs = previous?.optJSONObject("refs")?.let { JSONObject(it.toString()) } ?: JSONObject()
-        val catalog = buildCatalog(client, merged, previous?.getJSONObject("catalog"), refs)
-        // Check the full merged catalog before changing the active local cache.
-        val localIds = context.getSharedPreferences("browser-userscripts", Context.MODE_PRIVATE).all.values
-            .mapNotNull { raw -> runCatching { ExtensionManager.localCanonicalId(JSONObject(raw as String)) }.getOrNull() }.toSet()
-        val collisions = rows(catalog.getJSONArray("scripts")).count { it.getString("id") in localIds }
-        val conflicts = merged.keys().asSequence().count { merged.getJSONObject(it).isNull("value") } + collisions
-        store.commit(client.account, indexArray, catalog, refs, conflicts, admittedRevision)
-        val followUp = previous == null && localEdits.seedUniqueLocalScripts(ScriptRepository(context))
-        val held = localEdits.snapshot().optJSONArray("localSeedHeld")?.length() ?: 0
-        return Result(true, conflicts + held, true, followUp)
     }
 
     private fun unchangedResult(previous: JSONObject) = Result(false,previous.getInt("conflicts")+
@@ -201,33 +202,34 @@ internal class CenteralScriptSync(private val context: Context) {
     fun review(): List<ConflictReview> {
         check(store.enabled)
         val previous=checkNotNull(store.snapshot())
-        val client=CenteralPortableClient.connect(context,previous.getString("account"))
-        val indexes=rows(previous.getJSONArray("indexes")).associateBy{it.getString("writer")}.toMutableMap()
-        for(writer in client.activeDevices){
-            val current=client.readIndex(writer) ?: continue
-            indexes[writer]?.let { plan("accept_index",JSONObject().put("previous",it).put("next",current)) }
-            indexes[writer]=current
-        }
-        val merged=merged(client,indexes)
-        val history=localEdits.conflictHistory()
-        return merged.keys().asSequence().filter{merged.getJSONObject(it).isNull("value")}.map{key ->
-            val resolution=merged.getJSONObject(key).getJSONObject("resolution")
-            val receipt=receipt(key,resolution)
-            var complete=true
-            val reviews=rows(resolution.getJSONArray("candidates")).map candidateReview@{candidate ->
-                val value=candidate.getJSONObject("entry").getJSONObject("value")
-                val result=runCatching{candidateBody(client,candidate,history,receipt)}
-                if(result.isFailure){complete=false;return@candidateReview CandidateReview(candidate.getString("writer"),"Version unavailable.",false)}
-                val body=result.getOrNull()
-                val detail=if(body==null)value.opt("value")?.toString().orEmpty() else if(body.size>256*1024)
-                    "Large definition: "+value.getJSONObject("value").getString("sha256")
-                else if(value.getString("kind")=="package")
-                    JSONObject(CenteralPortableClient.strictText(body)).getJSONObject("package").toString(2)
-                else CenteralPortableClient.strictText(body)
-                CandidateReview(candidate.getString("writer"),detail,value.getString("kind")!="tombstone")
+        return CenteralPortableClient.connect(context,previous.getString("account")).use { client ->
+            val indexes=rows(previous.getJSONArray("indexes")).associateBy{it.getString("writer")}.toMutableMap()
+            for(writer in client.activeDevices){
+                val current=client.readIndex(writer) ?: continue
+                indexes[writer]?.let { plan("accept_index",JSONObject().put("previous",it).put("next",current)) }
+                indexes[writer]=current
             }
-            ConflictReview(key,receipt,if(complete)reviews else reviews.map{it.copy(selectable=false)})
-        }.toList()
+            val merged=merged(client,indexes)
+            val history=localEdits.conflictHistory()
+            merged.keys().asSequence().filter{merged.getJSONObject(it).isNull("value")}.map{key ->
+                val resolution=merged.getJSONObject(key).getJSONObject("resolution")
+                val receipt=receipt(key,resolution)
+                var complete=true
+                val reviews=rows(resolution.getJSONArray("candidates")).map candidateReview@{candidate ->
+                    val value=candidate.getJSONObject("entry").getJSONObject("value")
+                    val result=runCatching{candidateBody(client,candidate,history,receipt)}
+                    if(result.isFailure){complete=false;return@candidateReview CandidateReview(candidate.getString("writer"),"Version unavailable.",false)}
+                    val body=result.getOrNull()
+                    val detail=if(body==null)value.opt("value")?.toString().orEmpty() else if(body.size>256*1024)
+                        "Large definition: "+value.getJSONObject("value").getString("sha256")
+                    else if(value.getString("kind")=="package")
+                        JSONObject(CenteralPortableClient.strictText(body)).getJSONObject("package").toString(2)
+                    else CenteralPortableClient.strictText(body)
+                    CandidateReview(candidate.getString("writer"),detail,value.getString("kind")!="tombstone")
+                }
+                ConflictReview(key,receipt,if(complete)reviews else reviews.map{it.copy(selectable=false)})
+            }.toList()
+        }
     }
 
     private fun stageChoice(client: CenteralPortableClient,indexes: Map<String,JSONObject>,choice: Choice) {

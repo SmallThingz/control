@@ -1,178 +1,102 @@
+// SPDX-License-Identifier: MIT
 package dev.aicore.app.phone.browser
 
 import android.content.Context
-import android.content.pm.PackageManager
-import android.net.Uri
-import android.os.Bundle
+import com.smallthingz.mysync.client.Call
+import com.smallthingz.mysync.client.ControlPortableSession
+import com.smallthingz.mysync.client.MySyncClient
+import com.smallthingz.mysync.client.ProviderTrust
+import com.smallthingz.mysync.client.Result as SyncResult
 import dev.aicore.app.phone.PhoneBridgeNative
-import org.json.JSONArray
 import org.json.JSONObject
+import java.io.Closeable
 import java.nio.ByteBuffer
 import java.nio.charset.CodingErrorAction
 import java.security.MessageDigest
 
-/** The release package alone may bind this account-private Control resource.
- * Provider authority, Android permission, account and runtime generation all
- * precede reads. This is not a general Centeral request or credentials API. */
-internal class CenteralPortableClient private constructor(
-    private val context: Context,
-    val account: String,
-    private val generation: String,
-    val localDevice: String,
-    val activeDevices: Set<String>,
-    private val localPlan: (JSONObject)->JSONObject,
-) {
-    private var retired = false
-    private var adopted = false
+/** The app's single semantic test seam. Production is exclusively the
+ * installed-service AAR; no alternate transport is selected by the app. */
+internal interface ControlPortableLease:Closeable {
+    val account:String
+    val localDevice:String
+    val activeDevices:Set<String>
+    fun read(key:String):SyncResult<ByteArray>
+    fun write(key:String,payload:ByteArray):SyncResult<Unit>
+    fun finish():SyncResult<Unit>
+}
+private class InstalledControlPortableLease(private val session:ControlPortableSession,
+    private val awaitUnit:(Call<Unit>)->SyncResult<Unit>,private val awaitBytes:(Call<ByteArray>)->SyncResult<ByteArray>):ControlPortableLease {
+    override val account=session.identity.account
+    override val localDevice=session.identity.local
+    override val activeDevices=session.activeDevices.toSet()
+    override fun read(key:String)=awaitBytes(session.read(key))
+    override fun write(key:String,payload:ByteArray)=awaitUnit(session.write(key,payload))
+    override fun finish()=awaitUnit(session.finish(5_000))
+    override fun close()=session.close()
+}
 
+/** One retained installed MySync service connection for the exact historical
+ * Control portable resource. Provider owns framing/sealing/roster; the app
+ * only keeps its shared merge/seed-adoption model. No legacy ContentResolver
+ * requests, caller app ID, separate tunnel, or generic-mode fallback. */
+internal class CenteralPortableClient internal constructor(
+    private val session:ControlPortableLease,
+    private val localPlan:(JSONObject)->JSONObject,
+):Closeable {
+    val account=session.account
+    val localDevice=session.localDevice
+    val activeDevices=session.activeDevices
+    private var retired=false
+    private var adopted=false
     enum class WriteOutcome { APPLIED, REJECTED, UNKNOWN }
-
     companion object {
-        const val PERMISSION = "com.smallthingz.centeral.permission.USE_PROVIDER"
-        internal const val APP = "app.smallthingz.control"
-        private const val PROVIDER_PACKAGE = "com.smallthingz.centeral"
-        internal const val RESOURCE = "account-only-v1:control.browser-sync.v1"
-        internal const val CHUNK_BYTES = 49_152
-        private const val MAX_SEALED = CHUNK_BYTES + 1024
-        private const val MAX_WRITERS = 128
-        private const val MAX_BLOB_BYTES = 64 * 1024 * 1024
-        private val provider = Uri.parse("content://com.smallthingz.centeral.ipc")
-        private val identity = Regex("[a-f0-9]{64}")
-        private val keyPattern = Regex("writer/([a-f0-9]{64})/(?:index|blob/[a-f0-9]{64}/(?:0|[1-9][0-9]{0,9}))")
-
-        fun available(context: Context) =
-            context.packageName == APP && context.checkSelfPermission(PERMISSION) == PackageManager.PERMISSION_GRANTED
-
-        private fun call(context: Context, owner: Pair<String, String>?, request: JSONObject): JSONObject {
-            check(available(context)) { "Centeral permission is required." }
-            val extras = Bundle().apply {
-                putString("app_id", APP)
-                putString("request", request.toString())
-                owner?.let { (account, generation) ->
-                    putString("expected_account", account)
-                    putString("expected_provider_generation", generation)
-                }
-            }
-            // Never render Provider exception text: it can include private IPC data.
-            return try {
-                val response = context.contentResolver.call(provider,
-                    if (owner == null) "request" else "request_for_owner", null, extras)
-                    ?.getString("response") ?: error("No Centeral response")
-                require(response.length <= 1_000_000)
-                JSONObject(response).also {
-                    if (owner != null) check(it.getString("provider_generation") == owner.second)
-                }
-            } catch (_: Exception) {
-                error("Centeral unavailable or account changed.")
-            }
+        const val PERMISSION=MySyncClient.OWN_DATA_PERMISSION
+        internal const val APP="app.smallthingz.control"
+        internal const val CHUNK_BYTES=ControlPortableSession.CHUNK_BYTES
+        private const val MAX_BLOB_BYTES=64*1024*1024
+        private val identity=Regex("[a-f0-9]{64}")
+        // Independently verified actual installed MySync17 current public
+        // certificate (v2/v3 leaf and Android PM current signature match).
+        private val trust=ProviderTrust("com.smallthingz.centeral","3866bc43d3dd58bc0cfa9c716a93aaa6f34abdfaa7315a3b924079397d1decfe")
+        fun available(context:Context)=context.packageName==APP && MySyncClient.available(context,trust)
+        private fun <T> await(call:Call<T>):SyncResult<T> = try {
+            call.completion.toCompletableFuture().get()
+        } catch (_:InterruptedException) {
+            call.cancel(); Thread.currentThread().interrupt(); SyncResult.Unknown
+        } catch (_:Exception) { call.cancel(); SyncResult.Unknown }
+        fun connect(context:Context,expectedAccount:String?,localPlan:(JSONObject)->JSONObject=::plan):CenteralPortableClient {
+            check(available(context)){"MySync service unavailable."}
+            val app=context.applicationContext
+            val observed=await(MySyncClient.inspect(app,trust))
+            val actual=(observed as? SyncResult.Ok)?.value ?: error("MySync account unavailable.")
+            check(expectedAccount==null||actual.account==expectedAccount){"MySync account changed."}
+            val opened=await(ControlPortableSession.open(app,trust,actual))
+            val retained=(opened as? SyncResult.Ok)?.value ?: error("MySync portable seed unavailable or owner changed.")
+            return CenteralPortableClient(InstalledControlPortableLease(retained,::await,::await),localPlan)
         }
-
-        /** The desktop creates the seed. Android never registers or recreates a
-         * missing app/resource; a missing seed is a retryable setup state. */
-        fun connect(context: Context, expectedAccount: String?, localPlan: (JSONObject)->JSONObject = ::plan): CenteralPortableClient {
-            val app = context.applicationContext
-            val packages = app.packageManager
-            val endpoint = packages.resolveContentProvider(checkNotNull(provider.authority), 0)
-            check(endpoint?.packageName == PROVIDER_PACKAGE &&
-                packages.getPermissionInfo(PERMISSION, 0).packageName == PROVIDER_PACKAGE) { "Centeral is unavailable." }
-            val response = call(app, null, JSONObject().put("operation", "get_identity"))
-            check(response.getString("result") == "identity")
-            val account = response.getJSONObject("data").getString("public_key")
-            val generation = response.getString("provider_generation")
-            check(identity.matches(account) && identity.matches(generation))
-            check(expectedAccount == null || account == expectedAccount) { "Centeral account changed." }
-            val owner = account to generation
-            val roster = call(app, owner, JSONObject().put("operation", "list_app_data_devices"))
-            check(roster.getString("result") == "devices")
-            val rows = roster.getJSONArray("data")
-            check(rows.length() in 1..MAX_WRITERS)
-            val all = mutableSetOf<String>()
-            val active = mutableSetOf<String>()
-            var current: String? = null
-            repeat(rows.length()) { i ->
-                val row = rows.getJSONObject(i)
-                val id = row.getString("id")
-                check(identity.matches(id) && all.add(id))
-                val revoked = row.getBoolean("revoked")
-                if (!revoked) active += id
-                if (row.getBoolean("current")) {
-                    check(!revoked && current == null)
-                    current = id
-                }
-            }
-            return CenteralPortableClient(app, account, generation, checkNotNull(current), active.toSet(),localPlan)
-        }
-
-        internal fun writerFor(key: String): String? {
-            val match = keyPattern.matchEntire(key) ?: return null
-            if ("/blob/" in key && (key.substringAfterLast('/').toULongOrNull() ?: return null) > UInt.MAX_VALUE.toULong())
-                return null
-            return match.groupValues[1]
-        }
-
-        /** Exact agreed Central helper CCS1 key-binding envelope. */
-        internal fun envelope(key: String, payload: ByteArray): ByteArray {
-            require(writerFor(key) != null && payload.size <= CHUNK_BYTES)
-            val name = key.toByteArray(Charsets.UTF_8)
-            return ByteBuffer.allocate(6 + name.size + payload.size)
-                .put(byteArrayOf(67, 67, 83, 49)).putShort(name.size.toShort()).put(name).put(payload).array()
-        }
-
-        internal fun openEnvelope(key: String, bytes: ByteArray): ByteArray {
-            require(writerFor(key) != null && bytes.size in 6..MAX_SEALED)
-            val name = key.toByteArray(Charsets.UTF_8)
-            val source = ByteBuffer.wrap(bytes)
-            val magic = ByteArray(4).also { source.get(it) }
-            require(magic.contentEquals(byteArrayOf(67, 67, 83, 49)))
-            val count = source.short.toInt() and 0xffff
-            require(count == name.size && source.remaining() >= count)
-            val actual = ByteArray(count).also { source.get(it) }
-            require(actual.contentEquals(name) && source.remaining() <= CHUNK_BYTES)
-            return ByteArray(source.remaining()).also { source.get(it) }
-        }
-
-        internal fun strictText(bytes: ByteArray): String = Charsets.UTF_8.newDecoder()
+        internal fun writerFor(key:String):String?=ControlPortableSession.writerFor(key)
+        internal fun strictText(bytes:ByteArray):String=Charsets.UTF_8.newDecoder()
             .onMalformedInput(CodingErrorAction.REPORT).onUnmappableCharacter(CodingErrorAction.REPORT)
             .decode(ByteBuffer.wrap(bytes)).toString()
-
-        internal fun plan(request: JSONObject): JSONObject {
-            val reply = JSONObject(PhoneBridgeNative.portableSyncPlan(request.toString())
-                ?: error("Portable sync unavailable."))
-            check(!reply.has("error")) { "Portable sync record is invalid or needs review." }
+        internal fun plan(request:JSONObject):JSONObject {
+            val reply=JSONObject(PhoneBridgeNative.portableSyncPlan(request.toString()) ?: error("Portable sync unavailable."))
+            check(!reply.has("error")){"Portable sync record is invalid or needs review."}
             return reply.getJSONObject("value")
         }
-
-        private fun array(bytes: ByteArray) = JSONArray().apply { bytes.forEach { put(it.toInt() and 255) } }
-        private fun byteArray(rows: JSONArray): ByteArray {
-            require(rows.length() <= MAX_SEALED)
-            return ByteArray(rows.length()) { i ->
-                val value = rows.get(i)
-                require(value is Number && value.toDouble() == value.toInt().toDouble() && value.toInt() in 0..255)
-                value.toInt().toByte()
-            }
+        private fun sha(bytes:ByteArray)=MessageDigest.getInstance("SHA-256").digest(bytes).joinToString(""){"%02x".format(it)}
+    }
+    private fun retire(){if(!retired){retired=true;session.close()}}
+    override fun close(){
+        if(retired)return
+        try { session.finish() } finally { retire() }
+    }
+    fun read(key:String):ByteArray? {
+        check(!retired && requireNotNull(writerFor(key)) in activeDevices)
+        return when(val reply=session.read(key)){
+            is SyncResult.Ok->reply.value
+            SyncResult.Absent->null
+            else->{retire();error("MySync original portable read unavailable.")}
         }
-        private fun sha(bytes: ByteArray) = MessageDigest.getInstance("SHA-256").digest(bytes)
-            .joinToString("") { "%02x".format(it) }
-    }
-
-    private fun request(operation: String, extras: JSONObject = JSONObject()): JSONObject {
-        check(!retired)
-        return call(context, account to generation, extras.put("operation", operation))
-    }
-
-    private fun resource(key: String? = null) = JSONObject().put("resource_id", RESOURCE).apply {
-        if (key != null) put("key", key)
-    }
-
-    fun read(key: String): ByteArray? {
-        check(requireNotNull(writerFor(key)) in activeDevices)
-        val response = request("kv_get", resource(key))
-        if (response.getString("result") != "value") error("Centeral scripts are not available yet.")
-        if (response.isNull("data")) return null
-        val sealed = byteArray(response.getJSONArray("data"))
-        val opened = request("open_app_data", resource().put("value", array(sealed)))
-        check(opened.getString("result") == "value")
-        return openEnvelope(key, byteArray(opened.getJSONArray("data")))
     }
 
     fun readBlob(writer: String, reference: JSONObject): ByteArray {
@@ -225,17 +149,12 @@ internal class CenteralPortableClient private constructor(
 
     /** The caller first durably retains its original intended record. A lost
      * response after dispatch is Unknown and retires this session; no replay. */
-    fun write(key: String, payload: ByteArray): WriteOutcome {
-        check(adopted && writerFor(key) == localDevice && payload.size <= CHUNK_BYTES)
-        val sealed = try {
-            val reply = request("seal_app_data", resource().put("value", array(envelope(key, payload))))
-            check(reply.getString("result") == "value")
-            byteArray(reply.getJSONArray("data"))
-        } catch (_: Exception) { retired = true; return WriteOutcome.REJECTED }
-        return try {
-            val response = request("kv_put", resource(key).put("value", array(sealed)))
-            if (response.getString("result") == "applied") WriteOutcome.APPLIED
-            else { retired = true; WriteOutcome.UNKNOWN }
-        } catch (_: Exception) { retired = true; WriteOutcome.UNKNOWN }
+    fun write(key:String,payload:ByteArray):WriteOutcome {
+        check(!retired&&adopted&&writerFor(key)==localDevice&&payload.size<=CHUNK_BYTES)
+        return when(session.write(key,payload)){
+            is SyncResult.Ok->WriteOutcome.APPLIED
+            SyncResult.Rejected->{retire();WriteOutcome.REJECTED}
+            else->{retire();WriteOutcome.UNKNOWN}
+        }
     }
 }
