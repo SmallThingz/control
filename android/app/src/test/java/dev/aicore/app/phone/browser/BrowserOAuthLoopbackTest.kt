@@ -52,19 +52,19 @@ class BrowserOAuthLoopbackTest {
                 callback.replace(state, "Wrong_State_Synthetic_123456"),
                 callback.replace("http://", "https://"),
                 callback + "&access_token=forbidden")) {
-                assertNull(grant.intercept(bad, source, true, true, "GET", 14, true))
+                assertNull(grant.interceptTicket(bad, source, true, true, "GET", 14, true))
             }
-            assertNull(grant.intercept(callback, source, false, true, "GET", 14, true))
-            assertNull(grant.intercept(callback, source, true, false, "GET", 14, true))
-            assertNull(grant.intercept(callback, source, true, true, "POST", 14, true))
-            assertNull(grant.intercept(callback, source, true, true, "GET", 14))
-            val ticket = grant.intercept(callback, source, true, true, "GET", 14, true)!!
+            assertNull(grant.interceptTicket(callback, source, false, true, "GET", 14, true))
+            assertNull(grant.interceptTicket(callback, source, true, false, "GET", 14, true))
+            assertNull(grant.interceptTicket(callback, source, true, true, "POST", 14, true))
+            assertNull(grant.interceptTicket(callback, source, true, true, "GET", 14))
+            val ticket = grant.interceptTicket(callback, source, true, true, "GET", 14, true)!!
             assertTrue(ticket.incoming)
             val request = grant.takeIncoming(ticket, 15)!!
             assertEquals("GET /app/callback?app=owned&code=synthetic_only&state=$state HTTP/1.1\r\nHost: $host:$port\r\n" +
                 "Connection: close\r\nAccept: text/plain\r\n\r\n", request.takeRequestBytes()!!.toString(Charsets.US_ASCII))
             assertNull(grant.takeIncoming(ticket, 16))
-            assertNull(grant.intercept(callback, source, true, true, "GET", 16, true))
+            assertNull(grant.interceptTicket(callback, source, true, true, "GET", 16, true))
         }
     }
 
@@ -80,7 +80,7 @@ class BrowserOAuthLoopbackTest {
                 assertTrue(grant.arm(initial, 10, incoming = true))
                 val src = grant.incomingSource(initial, null, 11)
                 val target = "$route?code=synthetic%2Bonly&state=$state"
-                val ticket = grant.intercept(target, src, true, true, "GET", 11, true)!!
+                val ticket = grant.interceptTicket(target, src, true, true, "GET", 11, true)!!
                 val callback = grant.takeIncoming(ticket, 12)!!
                 val received = FutureTask {
                     listener.accept().use { connection ->
@@ -92,7 +92,7 @@ class BrowserOAuthLoopbackTest {
                     }
                 }
                 Thread(received, "owned-loopback-fixture").start()
-                assertTrue(deliverOAuthLoopback(callback))
+                assertEquals(OAuthDeliveryResult.Delivered, deliverOAuthLoopback(callback))
                 assertEquals(listOf("GET /oauth/callback?code=synthetic%2Bonly&state=$state HTTP/1.1",
                     "Host: $host:${listener.localPort}", "Connection: close", "Accept: text/plain"),
                     received.get(4, TimeUnit.SECONDS))
@@ -111,7 +111,7 @@ class BrowserOAuthLoopbackTest {
         val source = grant.incomingSource("https://login.live.com/synthetic", "$microsoft/common/login", 13)
         assertEquals("https://login.live.com", source)
         val exact = callback(query = "code=owned%2Bcode&state=$state")
-        val ticket = grant.intercept(exact, source, true, true, "GET", 14, true)!!
+        val ticket = grant.interceptTicket(exact, source, true, true, "GET", 14, true)!!
         assertNotNull(grant.takeIncoming(ticket, 15))
         assertFalse(BrowserOAuthLoopback().arm(original.replace("&client_id=synthetic_client", ""),16, incoming = true))
         assertTrue(grant.arm(original, 20, incoming = true))
@@ -135,7 +135,7 @@ class BrowserOAuthLoopbackTest {
             val address = response(target)
             assertTrue(grant.refusesWrongLoopbackResponse(address, 12))
             assertTrue(grant.refusesRendererResponse(address, 12))
-            assertNull(grant.intercept(address, source, true, true, "GET", 12, true))
+            assertNull(grant.interceptTicket(address, source, true, true, "GET", 12, true))
             assertFalse(grant.refusesRendererResponse(address.replace(state, "Different_State_123456789"), 12))
         }
         assertFalse(grant.refusesRendererResponse("https://localhost/health?code=diagnostic",12))
@@ -151,7 +151,7 @@ class BrowserOAuthLoopbackTest {
         val exact = response(route)
         assertTrue(grant.refusesRendererResponse(exact,12))
         assertFalse(grant.refusesWrongLoopbackResponse(exact,12))
-        val ticket = grant.intercept(exact, source, true, true, "GET", 12, true)!!
+        val ticket = grant.interceptTicket(exact, source, true, true, "GET", 12, true)!!
         assertNotNull(grant.takeIncoming(ticket,13))
         assertTrue(grant.refusesRendererResponse(response(wrong.first()),14))
         assertTrue(grant.refusesWrongLoopbackResponse(response(wrong.first()),14))
@@ -188,12 +188,12 @@ class BrowserOAuthLoopbackTest {
 
     @Test fun exactProviderRedirectRequiresOneShotExplicitAdmission() {
         val grant = BrowserOAuthLoopback()
-        assertNull(grant.intercept(callback(), provider, true, true, "GET", 1))
+        assertNull(grant.interceptTicket(callback(), provider, true, true, "GET", 1))
         assertTrue(grant.arm(authorize(), 10))
         grant.observeHttps("$provider/signin", 20)
-        val ticket = grant.intercept(callback(), provider, true, true, "GET", 30)!!
+        val ticket = grant.interceptTicket(callback(), provider, true, true, "GET", 30)!!
         assertTrue(grant.owns(ticket, 31))
-        assertNull(grant.intercept(callback(), provider, true, true, "GET", 31))
+        assertNull(grant.interceptTicket(callback(), provider, true, true, "GET", 31))
         assertSame(ticket, grant.nextPrompt(ticket, { provider }, true, true, true, 31))
         val request = grant.confirm(ticket, 32)!!
         assertNull(grant.confirm(ticket, 33))
@@ -217,14 +217,14 @@ class BrowserOAuthLoopbackTest {
         for (url in cases) {
             val grant = BrowserOAuthLoopback()
             assertTrue(grant.arm(authorize(), 10))
-            assertNull(grant.intercept(url, provider, true, true, "GET", 20))
+            assertNull(grant.interceptTicket(url, provider, true, true, "GET", 20))
         }
         val grant = BrowserOAuthLoopback().also { assertTrue(it.arm(authorize(), 10)) }
-        assertNull(grant.intercept(callback(), "https://other.example.test", true, true, "GET", 20))
-        assertNull(grant.intercept(callback(), provider, false, true, "GET", 20))
-        assertNull(grant.intercept(callback(), provider, true, false, "GET", 20))
-        assertNull(grant.intercept(callback(), provider, true, true, "POST", 20))
-        assertNotNull(grant.intercept(callback(query = "error=access_denied&state=$state"), provider, true, true, "GET", 20))
+        assertNull(grant.interceptTicket(callback(), "https://other.example.test", true, true, "GET", 20))
+        assertNull(grant.interceptTicket(callback(), provider, false, true, "GET", 20))
+        assertNull(grant.interceptTicket(callback(), provider, true, false, "GET", 20))
+        assertNull(grant.interceptTicket(callback(), provider, true, true, "POST", 20))
+        assertNotNull(grant.interceptTicket(callback(query = "error=access_denied&state=$state"), provider, true, true, "GET", 20))
     }
 
     @Test fun rejectsInvalidAuthorizationAndRetiresOnExpiryCancelOrNavigation() {
@@ -237,20 +237,20 @@ class BrowserOAuthLoopbackTest {
         val grant = BrowserOAuthLoopback()
         assertTrue(grant.arm(authorize(), 10))
         grant.observeHttps("https://other.example.test", 20)
-        assertNull(grant.intercept(callback(), provider, true, true, "GET", 30))
+        assertNull(grant.interceptTicket(callback(), provider, true, true, "GET", 30))
         assertTrue(grant.arm(authorize(), 40))
-        assertNull(grant.intercept(callback(), provider, true, true, "GET", 180_041))
+        assertNull(grant.interceptTicket(callback(), provider, true, true, "GET", 180_041))
         assertTrue(grant.arm(authorize(), 50))
-        var ticket = grant.intercept(callback(), provider, true, true, "GET", 60)!!
+        var ticket = grant.interceptTicket(callback(), provider, true, true, "GET", 60)!!
         assertSame(ticket, grant.nextPrompt(ticket, { provider }, true, true, true, 60))
         grant.discard(ticket)
         assertNull(grant.confirm(ticket, 61))
         assertTrue(grant.arm(authorize(), 70))
-        ticket = grant.intercept(callback(), provider, true, true, "GET", 75)!!
+        ticket = grant.interceptTicket(callback(), provider, true, true, "GET", 75)!!
         assertSame(ticket, grant.nextPrompt(ticket, { provider }, true, true, true, 75))
         assertNull(grant.confirm(ticket, 180_071))
         assertTrue(grant.arm(authorize(), 80))
-        ticket = grant.intercept(callback(), provider, true, true, "GET", 81)!!
+        ticket = grant.interceptTicket(callback(), provider, true, true, "GET", 81)!!
         assertSame(ticket, grant.nextPrompt(ticket, { provider }, true, true, true, 81))
         grant.observeHttps("$provider/new", 82)
         assertNull(grant.confirm(ticket, 83))
@@ -272,7 +272,7 @@ class BrowserOAuthLoopbackTest {
             else assertFalse(knownOAuthAuthorizationEntry(address))
             assertFalse(grant.arm(address, now + 1))
             grant.observeHttps(address, now + 2)
-            assertNull(grant.intercept(callback(), microsoft, true, true, "GET", now + 3))
+            assertNull(grant.interceptTicket(callback(), microsoft, true, true, "GET", now + 3))
         }
 
         assertTrue(grant.arm(authorize(entry = entry), 100))
@@ -285,7 +285,7 @@ class BrowserOAuthLoopbackTest {
         // Re-observing the admitted entry or same-provider sign-in hop is
         // not a new explicit authorization and must preserve the attempt.
         grant.observeHttps(authorize(entry = entry), 103)
-        assertNotNull(grant.intercept(callback(), microsoft, true, true, "GET", 104))
+        assertNotNull(grant.interceptTicket(callback(), microsoft, true, true, "GET", 104))
     }
 
     @Test fun malformedMicrosoftAuthorizationIsSensitiveWithoutReceiverAdmission() {
@@ -330,7 +330,7 @@ class BrowserOAuthLoopbackTest {
         }
         // Privacy recognition does not alter the valid receiver route.
         val grant = BrowserOAuthLoopback().also { assertTrue(it.arm(valid, 20)) }
-        assertNotNull(grant.intercept(callback(), microsoft, true, true, "GET", 21))
+        assertNotNull(grant.interceptTicket(callback(), microsoft, true, true, "GET", 21))
     }
 
     @Test fun secureOrNormalizedCallbackShapesCannotNavigateSearchPersistOrEnterReceiverPath() {
@@ -380,7 +380,7 @@ class BrowserOAuthLoopbackTest {
             assertTrue(sensitiveOAuthHistory(sequenceOf(address to "https://example.test/")))
             assertNull(privacy.stableAddress(address))
             val grant = BrowserOAuthLoopback().also { assertTrue(it.arm(authorize(), 10)) }
-            assertNull(grant.intercept(address, provider, true, true, "GET", 11))
+            assertNull(grant.interceptTicket(address, provider, true, true, "GET", 11))
         }
         // The already-admitted HTTP receiver route remains the sole way to
         // dispatch a callback; ordinary HTTPS localhost pages still navigate.
@@ -409,13 +409,13 @@ class BrowserOAuthLoopbackTest {
             assertTrue(incomingLocalOAuthCallback(alias))
             assertTrue(nonReceiverLocalOAuthCallback(alias))
             assertFalse(localOAuthCallbackAddress(alias))
-            assertNull(admitted.intercept(alias, provider, true, true, "GET", 11))
+            assertNull(admitted.interceptTicket(alias, provider, true, true, "GET", 11))
         }
         val paddedEntry = authorize().replace("localhost%3A$port", "localhost%3A0$port")
         assertNotEquals(authorize(), paddedEntry)
         assertFalse(BrowserOAuthLoopback().arm(paddedEntry, 10))
         assertFalse(BrowserOAuthLoopback().arm(authorize(host = "localhost."), 10))
-        assertNotNull(admitted.intercept(callback(), provider, true, true, "GET", 11))
+        assertNotNull(admitted.interceptTicket(callback(), provider, true, true, "GET", 11))
 
         // A malformed unrelated value never permits the exact callback
         // shape to survive as an editable or recreation draft.
@@ -450,7 +450,7 @@ class BrowserOAuthLoopbackTest {
 
     @Test fun temporaryWindowFocusLossDefersOnlyOneExplicitPrompt() {
         val grant = BrowserOAuthLoopback().also { assertTrue(it.arm(authorize(), 10)) }
-        val ticket = grant.intercept(callback(), provider, true, true, "GET", 20)!!
+        val ticket = grant.interceptTicket(callback(), provider, true, true, "GET", 20)!!
         assertNull(grant.nextPrompt(ticket, { provider }, true, false, true, 21))
         assertNull(grant.confirm(ticket, 22))
         assertTrue(grant.owns(ticket, 23))
@@ -471,7 +471,7 @@ class BrowserOAuthLoopbackTest {
         val grant = BrowserOAuthLoopback()
         fun deferred(start: Long): BrowserOAuthLoopback.Ticket {
             assertTrue(grant.arm(authorize(), start))
-            val ticket = grant.intercept(callback(), provider, true, true, "GET", start + 1)!!
+            val ticket = grant.interceptTicket(callback(), provider, true, true, "GET", start + 1)!!
             assertNull(grant.nextPrompt(ticket, { provider }, true, false, true, start + 2))
             return ticket
         }
@@ -494,10 +494,10 @@ class BrowserOAuthLoopbackTest {
 
     @Test fun staleQueuedOfferCannotClaimOrRetireReplacementTicket() {
         val grant = BrowserOAuthLoopback().also { assertTrue(it.arm(authorize(), 10)) }
-        val previous = grant.intercept(callback(), provider, true, true, "GET", 20)!!
+        val previous = grant.interceptTicket(callback(), provider, true, true, "GET", 20)!!
         assertNull(grant.nextPrompt(previous, { provider }, true, false, true, 21))
         assertTrue(grant.arm(authorize(), 30))
-        val replacement = grant.intercept(callback(), provider, true, true, "GET", 31)!!
+        val replacement = grant.interceptTicket(callback(), provider, true, true, "GET", 31)!!
         assertNull(grant.nextPrompt(previous, { error("Stale owner must not read its document") }, false, true, false, 32))
         assertFalse(grant.owns(previous, 33))
         assertTrue(grant.owns(replacement, 33))
@@ -511,7 +511,7 @@ class BrowserOAuthLoopbackTest {
             server.soTimeout = 3000
             val localPort = server.localPort
             val grant = BrowserOAuthLoopback().also { assertTrue(it.arm(authorize(port = localPort), 10)) }
-            val ticket = grant.intercept(callback(port = localPort), provider, true, true, "GET", 11)!!
+            val ticket = grant.interceptTicket(callback(port = localPort), provider, true, true, "GET", 11)!!
             assertSame(ticket, grant.nextPrompt(ticket, { provider }, true, true, true, 11))
             val request = grant.confirm(ticket, 12)!!
             val received = FutureTask {
@@ -532,11 +532,11 @@ class BrowserOAuthLoopbackTest {
                 }
             }
             Thread(received, "SyntheticOAuthLoopback").apply { isDaemon = true }.start()
-            assertTrue(deliverOAuthLoopback(request))
+            assertEquals(OAuthDeliveryResult.Delivered, deliverOAuthLoopback(request))
             assertEquals(listOf("GET /?code=synthetic_only&state=$state HTTP/1.1",
                 "Host: localhost:$localPort", "Connection: close", "Accept: text/plain"), received.get(4, TimeUnit.SECONDS))
             // The same object is consumed even if accidentally handed to transport again.
-            assertFalse(deliverOAuthLoopback(request))
+            assertEquals(OAuthDeliveryResult.Consumed, deliverOAuthLoopback(request))
         }
     }
 
@@ -545,7 +545,7 @@ class BrowserOAuthLoopbackTest {
             ServerSocket(0, 1, InetAddress.getByAddress(byteArrayOf(127, 0, 0, 1))).use { server ->
                 server.soTimeout = 3000
                 val grant = BrowserOAuthLoopback().also { assertTrue(it.arm(authorize(port = server.localPort), 10)) }
-                val ticket = grant.intercept(callback(port = server.localPort), provider, true, true, "GET", 11)!!
+                val ticket = grant.interceptTicket(callback(port = server.localPort), provider, true, true, "GET", 11)!!
                 assertSame(ticket, grant.nextPrompt(ticket, { provider }, true, true, true, 11))
                 val request = grant.confirm(ticket, 12)!!
                 val connected = CountDownLatch(1)
@@ -565,10 +565,11 @@ class BrowserOAuthLoopbackTest {
                 try {
                     assertTrue(connected.await(3, TimeUnit.SECONDS))
                     if (cancelled) cancellation.cancel()
-                    assertFalse(delivery.get(if (cancelled) 2L else 6L, TimeUnit.SECONDS))
+                    assertEquals(if (cancelled) OAuthDeliveryResult.Cancelled else OAuthDeliveryResult.Timeout(OAuthTransportStage.READ),
+                        delivery.get(if (cancelled) 2L else 6L, TimeUnit.SECONDS))
                     val elapsed = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started)
                     if (!cancelled) assertTrue("Deadline did not fire at four seconds: $elapsed", elapsed in 3500..6000)
-                    assertFalse(deliverOAuthLoopback(request))
+                    assertEquals(OAuthDeliveryResult.Consumed, deliverOAuthLoopback(request))
                 } finally {
                     cancellation.cancel()
                     release.countDown()
@@ -578,6 +579,102 @@ class BrowserOAuthLoopbackTest {
         }
     }
 
+
+    @Test fun diagnosticReasonsDoNotGrantAuthorityOrConsumeTheOriginalReceipt() {
+        val grant = BrowserOAuthLoopback()
+        fun reason(address: String, source: String? = provider, redirect: Boolean = true,
+            main: Boolean = true, method: String = "GET", now: Long = 20) =
+            (grant.intercept(address, source, redirect, main, method, now) as OAuthAdmission.Rejected).reason
+        assertSame(OAuthAdmission.NotCallback,
+            grant.intercept("fixture-app://ordinary", provider, true, true, "GET", 9))
+        assertEquals(OAuthAdmissionFailure.NO_RECEIPT, reason(callback()))
+        assertTrue(grant.arm(authorize(), 10))
+        assertEquals(OAuthAdmissionFailure.NOT_REDIRECT, reason(callback(), redirect = false))
+        assertEquals(OAuthAdmissionFailure.NOT_MAIN_FRAME, reason(callback(), main = false))
+        assertEquals(OAuthAdmissionFailure.WRONG_METHOD, reason(callback(), method = "POST"))
+        assertEquals(OAuthAdmissionFailure.WRONG_PROVIDER, reason(callback(), source = "https://other.example.test"))
+        assertEquals(OAuthAdmissionFailure.WRONG_SCHEME, reason(callback().replace("http:", "https:")))
+        assertEquals(OAuthAdmissionFailure.WRONG_HOST, reason(callback(host = "127.0.0.1")))
+        assertEquals(OAuthAdmissionFailure.WRONG_PORT, reason(callback(port = port + 1)))
+        assertEquals(OAuthAdmissionFailure.WRONG_PATH, reason(callback().replace("/?", "/different?")))
+        assertEquals(OAuthAdmissionFailure.MALFORMED_RESPONSE, reason(callback(query = "code=a&code=b&state=$state")))
+        assertEquals(OAuthAdmissionFailure.TOKEN_RESPONSE, reason(callback(query = "access_token=synthetic&state=$state")))
+        assertEquals(OAuthAdmissionFailure.MISSING_STATE, reason(callback(query = "code=synthetic")))
+        assertEquals(OAuthAdmissionFailure.INVALID_STATE, reason(callback(query = "code=synthetic&state=short")))
+        assertEquals(OAuthAdmissionFailure.STATE_MISMATCH, reason(callback(query = "code=synthetic&state=Different_Synthetic_State_123456")))
+        assertEquals(OAuthAdmissionFailure.INVALID_RESPONSE, reason(callback(query = "code=a&error=b&state=$state")))
+        assertSame(OAuthAdmission.NotCallback,
+            grant.intercept("fixture-app://ordinary", provider, true, true, "GET", 20))
+        val admitted = grant.intercept(callback(), provider, true, true, "GET", 21) as OAuthAdmission.Admitted
+        assertSame(admitted.ticket, grant.nextPrompt(admitted.ticket, { provider }, true, true, true, 21))
+        assertNotNull(grant.confirm(admitted.ticket, 22))
+        assertEquals(OAuthAdmissionFailure.NO_RECEIPT, reason(callback(), now = 23))
+        assertTrue(grant.arm(authorize(), 30))
+        assertEquals(OAuthAdmissionFailure.EXPIRED, reason(callback(), now = 180_031))
+        assertEquals(OAuthAdmissionFailure.NO_RECEIPT, reason(callback(), now = 180_032))
+    }
+
+    @Test fun incomingDiagnosticDistinguishesWrongOwnerAndExactOriginalParameters() {
+        val grant = BrowserOAuthLoopback()
+        val route = "http://localhost:$port/callback?app=owned"
+        val initial = incomingAuthorization(route)
+        val origin = "https://identity.example.test"
+        assertTrue(grant.arm(initial, 10, incoming = true))
+        val valid = "$route&code=synthetic&state=$state"
+        val invalid = valid.replace("app=owned", "app=other")
+        fun rejected(address: String, owner: Boolean) =
+            (grant.intercept(address, origin, true, true, "GET", 20, owner) as OAuthAdmission.Rejected).reason
+        assertEquals(OAuthAdmissionFailure.OWNER_CHANGED, rejected(valid, false))
+        assertEquals(OAuthAdmissionFailure.WRONG_BASE_QUERY, rejected(invalid, true))
+        assertEquals(OAuthAdmissionFailure.WRONG_PORT,
+            grant.refusalReason(valid.replace(":$port", ":${port + 1}"), 20))
+        assertEquals(OAuthAdmissionFailure.WRONG_SCHEME,
+            grant.refusalReason(valid.replace("http:", "https:"), 20))
+        val admitted = grant.intercept(valid, origin, true, true, "GET", 21, true) as OAuthAdmission.Admitted
+        assertNotNull(grant.takeIncoming(admitted.ticket, 21))
+        assertNull(grant.takeIncoming(admitted.ticket, 22))
+    }
+
+    @Test fun nativeReceiverDiagnosticsClassifyActualStatusEofAndConnectFailure() {
+        val loopback = InetAddress.getByAddress(byteArrayOf(127, 0, 0, 1))
+        fun request(localPort: Int): BrowserOAuthCallback {
+            val grant = BrowserOAuthLoopback().also { assertTrue(it.arm(authorize(port = localPort), 10)) }
+            val ticket = grant.interceptTicket(callback(port = localPort), provider, true, true, "GET", 11)!!
+            assertSame(ticket, grant.nextPrompt(ticket, { provider }, true, true, true, 11))
+            return grant.confirm(ticket, 12)!!
+        }
+        for ((line, expected) in listOf(
+            "HTTP/1.1 403 Forbidden\r\n" to OAuthDeliveryResult.HttpFailure(403),
+            "HTTP/1.1 302 Found\r\n" to OAuthDeliveryResult.HttpFailure(302),
+            "not HTTP\r\n" to OAuthDeliveryResult.InvalidStatus,
+            "" to OAuthDeliveryResult.ReceiverClosed)) {
+            ServerSocket(0, 1, loopback).use { server ->
+                server.soTimeout = 3000
+                val callback = request(server.localPort)
+                // Read the full bounded request before writing the exact synthetic response.
+                val owned = FutureTask {
+                    server.accept().use { socket ->
+                        socket.soTimeout = 3000
+                        val input = socket.getInputStream().bufferedReader(Charsets.US_ASCII)
+                        var ended = false
+                        repeat(8) {
+                            if (!ended && input.readLine().isNullOrEmpty()) ended = true
+                        }
+                        assertTrue(ended)
+                        socket.getOutputStream().write(line.toByteArray(Charsets.US_ASCII))
+                        socket.getOutputStream().flush()
+                    }
+                }
+                Thread(owned, "SyntheticOAuthStatus").apply { isDaemon = true }.start()
+                assertEquals(expected, deliverOAuthLoopback(callback))
+                owned.get(4, TimeUnit.SECONDS)
+                assertEquals(OAuthDeliveryResult.Consumed, deliverOAuthLoopback(callback))
+            }
+        }
+        // The exact owned local port was reserved and closed, no external network.
+        val closedPort = ServerSocket(0, 1, loopback).use { it.localPort }
+        assertEquals(OAuthDeliveryResult.IoFailure(OAuthTransportStage.CONNECT), deliverOAuthLoopback(request(closedPort)))
+    }
 
     @Test fun sensitiveAuthorizationHistoryDropsOpaqueSnapshotsAndKeepsSafeFallback() {
         val auth = authorize()

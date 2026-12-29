@@ -68,16 +68,18 @@ internal fun browserExternalLink(address: String): BrowserExternalLink? {
     return BrowserExternalLink(target, fallback).takeIf { target != null || fallback != null }
 }
 
-internal fun openExternalLink(context: Context, target: BrowserExternalTarget): Boolean {
+internal enum class BrowserExternalLaunch { OPENED, NO_APP, PERMISSION_DENIED }
+
+internal fun openExternalLink(context: Context, target: BrowserExternalTarget): BrowserExternalLaunch {
     // Rebuild rather than forwarding parsed flags, extras, components, categories, or selectors.
     val intent = Intent(target.action, Uri.parse(target.address)).addCategory(Intent.CATEGORY_BROWSABLE)
         .setPackage(target.packageName)
     return try {
         context.startActivity(intent)
-        true
+        BrowserExternalLaunch.OPENED
     } catch (_: ActivityNotFoundException) {
-        false
+        BrowserExternalLaunch.NO_APP
     } catch (_: SecurityException) {
-        false
+        BrowserExternalLaunch.PERMISSION_DENIED
     }
 }

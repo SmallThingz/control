@@ -10,6 +10,17 @@ class BrowserIncomingLinkTest {
         "&state=synthetic1234567890&code_challenge_method=S256"
     private val ordinary = "https://example.invalid/article"
 
+    @Test fun rejectedEntryReportsOnlyStaticObservedCause() {
+        val callback = "http://localhost:41234/?code=synthetic&state=Synthetic_State_Only_123456"
+        assertNull(BrowserIncomingLink.receive(callback, null, 10))
+        assertEquals(BrowserIncomingLink.RejectedEntry.CALLBACK_NOT_REDIRECT,
+            BrowserIncomingLink.rejectedEntry(callback, null, false))
+        assertEquals(BrowserIncomingLink.RejectedEntry.CALLBACK_NOT_REDIRECT,
+            BrowserIncomingLink.rejectedEntry("synthetic-retained", null, true))
+        assertEquals(BrowserIncomingLink.RejectedEntry.UNSUPPORTED_ADDRESS,
+            BrowserIncomingLink.rejectedEntry("fixture-app://ordinary", null, false))
+    }
+
     @Test fun onlyExactGoogleEntryCanBecomeOneShotExternalChoice() {
         val pending = BrowserIncomingLink.receive(google, google, 40L)!!
         assertEquals(BrowserIncomingLink.Kind.GOOGLE, pending.kind)
@@ -81,7 +92,7 @@ class BrowserIncomingLinkTest {
         assertTrue(loopback.arm(request, 100L))
         val provider = "https://accounts.google.com"
         val callback = "http://localhost:32123/?code=synthetic&state=synthetic1234567890"
-        val ticket = loopback.intercept(callback, provider, redirect = true, mainFrame = true, method = "GET", now = 101L)!!
+        val ticket = loopback.interceptTicket(callback, provider, redirect = true, mainFrame = true, method = "GET", now = 101L)!!
         assertTrue(BrowserIncomingLink.reviewBlocked(false, false) {
             loopback.hasCurrentPrompt({ provider }, true, 102L)
         })

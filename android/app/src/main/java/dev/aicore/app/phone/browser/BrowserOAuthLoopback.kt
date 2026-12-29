@@ -377,6 +377,19 @@ internal class BrowserOAuthPrivacy {
 }
 
 /** One tab, UI thread. No persisted state, requests or authorization code. */
+/** A diagnostic contains only a static reason, never a callback URL or credential. */
+internal enum class OAuthAdmissionFailure {
+    NO_RECEIPT, EXPIRED, OWNER_CHANGED, NOT_REDIRECT, NOT_MAIN_FRAME, WRONG_METHOD,
+    WRONG_PROVIDER, MALFORMED_URL, WRONG_SCHEME, WRONG_HOST, WRONG_PORT, WRONG_PATH, WRONG_ENDPOINT, MALFORMED_RESPONSE, TOKEN_RESPONSE,
+    MISSING_STATE, INVALID_STATE, STATE_MISMATCH, INVALID_RESPONSE, WRONG_BASE_QUERY, CHROME_UNAVAILABLE
+}
+
+internal sealed interface OAuthAdmission {
+    data object NotCallback : OAuthAdmission
+    class Rejected(val reason: OAuthAdmissionFailure) : OAuthAdmission
+    class Admitted(val ticket: BrowserOAuthLoopback.Ticket) : OAuthAdmission
+}
+
 internal class BrowserOAuthLoopback {
     private class Attempt(val initialProvider: String, val endpoint: OAuthLoopbackEndpoint,
         val baseQuery: String?, val hash: ByteArray, val started: Long, val incoming: Boolean) {
@@ -452,6 +465,23 @@ internal class BrowserOAuthLoopback {
             safeUri(address)?.let { receipt.matches(it, now) && localEndpoint(it) != receipt.endpoint }
         } == true
 
+    /** Called only for an already refused callback, before retirement. */
+    fun refusalReason(address: String, now: Long): OAuthAdmissionFailure {
+        val uri = safeUri(address) ?: return OAuthAdmissionFailure.MALFORMED_URL
+        val endpoint = currentRefusal(now)?.takeIf { it.matches(uri, now) }?.endpoint
+        return if (endpoint != null) endpointFailure(uri, endpoint)
+            else if (uri.scheme != "http") OAuthAdmissionFailure.WRONG_SCHEME
+            else OAuthAdmissionFailure.WRONG_ENDPOINT
+    }
+
+    private fun endpointFailure(uri: URI, endpoint: OAuthLoopbackEndpoint): OAuthAdmissionFailure = when {
+        uri.scheme != "http" -> OAuthAdmissionFailure.WRONG_SCHEME
+        uri.host?.lowercase(java.util.Locale.ROOT) != endpoint.host -> OAuthAdmissionFailure.WRONG_HOST
+        uri.port != endpoint.port -> OAuthAdmissionFailure.WRONG_PORT
+        uri.rawPath?.ifEmpty { "/" } != endpoint.path -> OAuthAdmissionFailure.WRONG_PATH
+        else -> OAuthAdmissionFailure.WRONG_ENDPOINT
+    }
+
     private var attempt: Attempt? = null
     private var pending: Ticket? = null
 
@@ -517,31 +547,51 @@ internal class BrowserOAuthLoopback {
         return entry.provider
     }
 
+    /** Classify only callback-shaped responses or the exact already-armed redirect.
+     * This observation is diagnostic only and cannot grant new authority. */
+    fun isCallbackCandidate(address: String, redirect: Boolean, now: Long): Boolean =
+        incomingLocalOAuthCallback(address) || refusesRendererResponse(address, now) ||
+            (redirect && attempt?.let { entry -> safeUri(address)?.let(::localEndpoint) == entry.endpoint } == true)
+
     fun intercept(address: String, providerOrigin: String?, redirect: Boolean, mainFrame: Boolean,
-        method: String, now: Long, incomingSourceVerified: Boolean = false): Ticket? {
-        val entry = attempt ?: return null
-        if (entry.incoming && !incomingSourceVerified) return null
-        if (!fresh(entry.started, now)) { clear(); return null }
-        if (!redirect || !mainFrame || method != "GET" || providerOrigin != entry.provider) return null
-        val uri = safeUri(address) ?: return null
-        if (localEndpoint(uri) != entry.endpoint) return null
+        method: String, now: Long, incomingSourceVerified: Boolean = false): OAuthAdmission {
+        val candidate = isCallbackCandidate(address, redirect, now)
+        fun rejected(reason: OAuthAdmissionFailure): OAuthAdmission =
+            if (candidate) OAuthAdmission.Rejected(reason) else OAuthAdmission.NotCallback
+        val entry = attempt ?: return rejected(OAuthAdmissionFailure.NO_RECEIPT)
+        if (entry.incoming && !incomingSourceVerified) {
+            // Expiry is independently observable even if incomingSource has already declined.
+            return rejected(if (!fresh(entry.started, now)) OAuthAdmissionFailure.EXPIRED else OAuthAdmissionFailure.OWNER_CHANGED)
+        }
+        if (!fresh(entry.started, now)) { clear(); return rejected(OAuthAdmissionFailure.EXPIRED) }
+        if (!redirect) return rejected(OAuthAdmissionFailure.NOT_REDIRECT)
+        if (!mainFrame) return rejected(OAuthAdmissionFailure.NOT_MAIN_FRAME)
+        if (method != "GET") return rejected(OAuthAdmissionFailure.WRONG_METHOD)
+        if (providerOrigin != entry.provider) return rejected(OAuthAdmissionFailure.WRONG_PROVIDER)
+        val uri = safeUri(address) ?: return rejected(OAuthAdmissionFailure.MALFORMED_URL)
+        if (localEndpoint(uri) != entry.endpoint) return rejected(endpointFailure(uri, entry.endpoint))
         val prohibited = setOf("access_token", "id_token", "refresh_token")
-        val info = fields(uri, setOf("state", "code", "error") + prohibited, setOf("code", "error")) ?: return null
-        if (prohibited.any(info::containsKey)) return null
-        val hash = info["state"]?.let(::hashState) ?: return null
+        val info = fields(uri, setOf("state", "code", "error") + prohibited, setOf("code", "error"))
+            ?: return rejected(OAuthAdmissionFailure.MALFORMED_RESPONSE)
+        if (prohibited.any(info::containsKey)) return rejected(OAuthAdmissionFailure.TOKEN_RESPONSE)
+        val state = info["state"] ?: return rejected(OAuthAdmissionFailure.MISSING_STATE)
+        val hash = hashState(state) ?: return rejected(OAuthAdmissionFailure.INVALID_STATE)
         val matched = MessageDigest.isEqual(entry.hash, hash)
         hash.fill(0)
-        if (!matched) return null
+        if (!matched) return rejected(OAuthAdmissionFailure.STATE_MISMATCH)
         val code = info["code"]
         val error = info["error"]
-        if ((code == null) == (error == null) || (code ?: error).isNullOrBlank()) return null
-        val rawQuery = uri.rawQuery ?: return null
-        if (entry.baseQuery != null && !rawQuery.startsWith(entry.baseQuery + "&")) return null
+        if ((code == null) == (error == null) || (code ?: error).isNullOrBlank())
+            return rejected(OAuthAdmissionFailure.INVALID_RESPONSE)
+        val rawQuery = uri.rawQuery ?: return rejected(OAuthAdmissionFailure.MALFORMED_RESPONSE)
+        if (entry.baseQuery != null && !rawQuery.startsWith(entry.baseQuery + "&"))
+            return rejected(OAuthAdmissionFailure.WRONG_BASE_QUERY)
         // Keep the exact ASCII query; reject raw Unicode rather than normalizing it.
-        if (rawQuery.any { it.code !in 33..126 }) return null
+        if (rawQuery.any { it.code !in 33..126 }) return rejected(OAuthAdmissionFailure.MALFORMED_RESPONSE)
         val target = "${entry.endpoint.path}?$rawQuery"
         clear()
-        return Ticket(entry.provider, entry.endpoint, entry.started, entry.incoming, target).also { pending = it }
+        val ticket = Ticket(entry.provider, entry.endpoint, entry.started, entry.incoming, target).also { pending = it }
+        return OAuthAdmission.Admitted(ticket)
     }
 
     fun owns(ticket: Ticket, now: Long): Boolean {
@@ -668,67 +718,103 @@ private fun ready(selector: Selector, key: SelectionKey, operation: Int, deadlin
     return false
 }
 
+internal enum class OAuthTransportStage { CONNECT, WRITE, READ }
+
+internal sealed interface OAuthDeliveryResult {
+    data object Delivered : OAuthDeliveryResult
+    data object Consumed : OAuthDeliveryResult
+    data object Cancelled : OAuthDeliveryResult
+    data object ReceiverClosed : OAuthDeliveryResult
+    data object InvalidStatus : OAuthDeliveryResult
+    data object PermissionDenied : OAuthDeliveryResult
+    data class Timeout(val stage: OAuthTransportStage) : OAuthDeliveryResult
+    data class IoFailure(val stage: OAuthTransportStage) : OAuthDeliveryResult
+    data class HttpFailure(val status: Int) : OAuthDeliveryResult
+}
+
 /** One nonblocking connection with a shared monotonic deadline for connect,
  * write and read. No DNS, response rendering, redirects or retry. */
 internal fun deliverOAuthLoopback(callback: BrowserOAuthCallback,
-    cancel: BrowserOAuthCancellation = BrowserOAuthCancellation()): Boolean {
-    val request = callback.takeRequestBytes() ?: return false
+    cancel: BrowserOAuthCancellation = BrowserOAuthCancellation()): OAuthDeliveryResult {
+    val request = callback.takeRequestBytes() ?: return OAuthDeliveryResult.Consumed
     val deadline = System.nanoTime() + 4_000_000_000L
+    var stage = OAuthTransportStage.CONNECT
+    fun stopped(): OAuthDeliveryResult =
+        if (!cancel.active) OAuthDeliveryResult.Cancelled else OAuthDeliveryResult.Timeout(stage)
+    fun ioFailure(): OAuthDeliveryResult =
+        if (!cancel.active) OAuthDeliveryResult.Cancelled else OAuthDeliveryResult.IoFailure(stage)
     return try {
         Selector.open().use { selector ->
             SocketChannel.open().use { channel ->
-                if (!cancel.bind(channel, selector)) return false
+                if (!cancel.bind(channel, selector)) return OAuthDeliveryResult.Cancelled
                 try {
                     channel.configureBlocking(false)
                     val key = channel.register(selector, SelectionKey.OP_CONNECT)
                     val endpoint = callback.socketAddress()
-                    if (!withinDeadline(deadline, cancel)) return false
+                    if (!withinDeadline(deadline, cancel)) return stopped()
                     if (!channel.connect(endpoint)) {
                         do {
-                            if (!ready(selector, key, SelectionKey.OP_CONNECT, deadline, cancel)) return false
+                            if (!ready(selector, key, SelectionKey.OP_CONNECT, deadline, cancel)) return stopped()
                         } while (!channel.finishConnect())
                     }
+                    stage = OAuthTransportStage.WRITE
                     val outbound = ByteBuffer.wrap(request)
                     while (outbound.hasRemaining()) {
-                        if (!withinDeadline(deadline, cancel)) return false
+                        if (!withinDeadline(deadline, cancel)) return stopped()
                         if (channel.write(outbound) == 0 &&
-                            !ready(selector, key, SelectionKey.OP_WRITE, deadline, cancel)) return false
+                            !ready(selector, key, SelectionKey.OP_WRITE, deadline, cancel)) return stopped()
                     }
                     // Read only a capped status line. No response body is processed.
+                    stage = OAuthTransportStage.READ
                     val inbound = ByteBuffer.allocate(128)
                     val line = StringBuilder(96)
                     while (withinDeadline(deadline, cancel) && line.length < 128) {
                         inbound.clear()
                         val count = channel.read(inbound)
-                        if (count < 0) return false
+                        if (count < 0) return if (!cancel.active) OAuthDeliveryResult.Cancelled else OAuthDeliveryResult.ReceiverClosed
                         if (count == 0) {
-                            if (!ready(selector, key, SelectionKey.OP_READ, deadline, cancel)) return false
+                            if (!ready(selector, key, SelectionKey.OP_READ, deadline, cancel)) return stopped()
                             continue
                         }
                         inbound.flip()
                         while (inbound.hasRemaining() && line.length < 128) {
                             val b = inbound.get().toInt() and 0xff
-                            if (b == 10) return withinDeadline(deadline, cancel) &&
-                                Regex("HTTP/1\\.[01] 2[0-9]{2}(?: .*)?").matches(line.toString().trimEnd('\r'))
-                            if (b !in 32..126 && b != 13) return false
+                            if (b == 10) {
+                                if (!withinDeadline(deadline, cancel)) return stopped()
+                                val status = Regex("HTTP/1\\.[01] ([0-9]{3})(?: .*)?")
+                                    .matchEntire(line.toString().trimEnd('\r'))?.groupValues?.get(1)?.toIntOrNull()
+                                    ?: return OAuthDeliveryResult.InvalidStatus
+                                return when (status) {
+                                    in 200..299 -> OAuthDeliveryResult.Delivered
+                                    in 100..599 -> OAuthDeliveryResult.HttpFailure(status)
+                                    else -> OAuthDeliveryResult.InvalidStatus
+                                }
+                            }
+                            if (b !in 32..126 && b != 13) return OAuthDeliveryResult.InvalidStatus
                             line.append(b.toChar())
                         }
                     }
-                    false
+                    if (line.length >= 128) OAuthDeliveryResult.InvalidStatus else stopped()
                 } finally {
                     cancel.unbind(channel)
                 }
             }
         }
     } catch (_: IOException) {
-        false
+        ioFailure()
     } catch (_: CancelledKeyException) {
-        false
+        ioFailure()
     } catch (_: SecurityException) {
-        false
+        if (!cancel.active) OAuthDeliveryResult.Cancelled else OAuthDeliveryResult.PermissionDenied
     } finally {
         request.fill(0)
     }
+}
+
+internal sealed interface OAuthSubmission {
+    class Started(val owner: BrowserOAuthCancellation) : OAuthSubmission
+    data object Busy : OAuthSubmission
+    data object WorkerUnavailable : OAuthSubmission
 }
 
 /** One outstanding user-confirmed callback, no idle polling or resident worker. */
@@ -737,18 +823,18 @@ internal object BrowserOAuthLoopbackWorker {
     private val worker by lazy { newIdleSerialWorker() }
 
     fun submit(callback: BrowserOAuthCallback,
-        finished: (BrowserOAuthCancellation, Boolean) -> Unit): BrowserOAuthCancellation? {
-        if (!busy.compareAndSet(false, true)) return null
+        finished: (BrowserOAuthCancellation, OAuthDeliveryResult) -> Unit): OAuthSubmission {
+        if (!busy.compareAndSet(false, true)) return OAuthSubmission.Busy
         val cancellation = BrowserOAuthCancellation()
         return try {
             worker.execute {
                 val ok = try { deliverOAuthLoopback(callback, cancellation) } finally { busy.set(false) }
                 finished(cancellation, ok)
             }
-            cancellation
+            OAuthSubmission.Started(cancellation)
         } catch (_: RejectedExecutionException) {
             busy.set(false)
-            null
+            OAuthSubmission.WorkerUnavailable
         }
     }
 }

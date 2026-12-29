@@ -9,6 +9,7 @@ internal class BrowserIncomingLink private constructor(
 ) {
     enum class Kind { ORDINARY, SENSITIVE, GOOGLE, INVALID_GOOGLE }
     enum class GooglePageEntry { ORDINARY, REFUSE, REVIEW }
+    enum class RejectedEntry { CALLBACK_NOT_REDIRECT, MALFORMED_AUTHORIZATION, UNSUPPORTED_ADDRESS }
 
     val sensitive get() = kind != Kind.ORDINARY
     private var active = true
@@ -59,6 +60,17 @@ internal class BrowserIncomingLink private constructor(
          * creating a new pending browser arrival or retaining its Intent. */
         fun matchesRetainedResponse(raw: String?, normalized: String?, matches: (String) -> Boolean): Boolean =
             raw?.let(matches) == true || normalized != raw && normalized?.let(matches) == true
+
+        /** Only consulted after receive() actually rejected the entry. The caller
+         * retains this static category, never the rejected Intent or its URL. */
+        fun rejectedEntry(raw: String?, normalized: String?, retainedResponse: Boolean): RejectedEntry = when {
+            retainedResponse || incomingLocalOAuthCallback(raw) || incomingLocalOAuthCallback(normalized) ->
+                RejectedEntry.CALLBACK_NOT_REDIRECT
+            normalized != null && raw != normalized &&
+                (explicitOAuthAuthorizationEndpoint(normalized) || genericLoopbackAuthorization(normalized)) ->
+                RejectedEntry.MALFORMED_AUTHORIZATION
+            else -> RejectedEntry.UNSUPPORTED_ADDRESS
+        }
 
         /** Only an admitted ordinary URL can retain the original Activity
          * Intent, including its extras. Malformed/unsupported input is not

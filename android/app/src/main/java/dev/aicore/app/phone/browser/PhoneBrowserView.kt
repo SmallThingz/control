@@ -1246,7 +1246,7 @@ internal class PhoneBrowserView(
     fun openIncomingLink(url: String, returnMode: BrowserExternalReturnMode) {
         if (BrowserAddress.restorableUrl(url) == null || !canPresentBrowserUi()) return
         if (isRetainedOAuthResponse(url)) {
-            showFeedback(context.getString(R.string.browser_external_link_blocked), activeTab)
+            showFeedback(context.getString(R.string.browser_oauth_navigation_not_redirect), activeTab)
             return
         }
         removeBrowserSettings()
@@ -4024,8 +4024,9 @@ internal class PhoneBrowserView(
 
     private fun refuseEmbeddedLocalCallback(tab: Tab, view: WebView, url: String) {
         if (view !== tab.page) return
+        val reason = tab.oauthLoopback.refusalReason(url, SystemClock.uptimeMillis())
         retireUnadmittedLocalCallback(tab, url)
-        refuseEmbeddedAuthorizationNavigation(tab, view, R.string.browser_external_link_blocked)
+        refuseEmbeddedAuthorizationNavigation(tab, view, reason.messageRes())
     }
 
     private fun retireUnadmittedLocalCallback(tab: Tab, url: String) {
@@ -4068,7 +4069,7 @@ internal class PhoneBrowserView(
             if (address.hasFocus()) requestFocus()
             hideAddressKeyboard()
         }
-        if (canPresentPage()) showFeedback(context.getString(R.string.browser_external_link_blocked), tab)
+        if (canPresentPage()) showFeedback(context.getString(R.string.browser_oauth_navigation_not_redirect), tab)
         return true
     }
 
@@ -4168,8 +4169,10 @@ internal class PhoneBrowserView(
                 val accepted = confirmed()
                 if (accepted?.target != null) {
                     navigation.clear()
-                    if (!openExternalLink(context, accepted.target)) {
-                        showFeedback(context.getString(R.string.browser_external_link_no_app), tab)
+                    val launched = openExternalLink(context, accepted.target)
+                    if (launched != BrowserExternalLaunch.OPENED) {
+                        showFeedback(context.getString(if (launched == BrowserExternalLaunch.NO_APP)
+                            R.string.browser_external_link_no_app else R.string.browser_external_link_permission), tab)
                         accepted.fallback?.let {
                             if (canOfferExternalLink(tab, view) && currentSource() == ticket.source && !chromeModalShowing)
                                 offerExternalLink(tab, view, ticket.source, BrowserExternalLink(null, it))
@@ -4226,18 +4229,21 @@ internal class PhoneBrowserView(
     private fun dispatchOAuthReturn(tab: Tab, view: WebView, callback: BrowserOAuthCallback) {
         val operation = tab.loadingOperation
         tab.cancelOAuthDelivery()
-        val delivery = BrowserOAuthLoopbackWorker.submit(callback) { owner, sent ->
+        val submission = BrowserOAuthLoopbackWorker.submit(callback) { owner, result ->
             post {
                 if (tab.oauthDelivery === owner) {
                     tab.oauthDelivery = null
                     if (tab === activeTab && tab.page === view && tab.loadingOperation == operation &&
-                        canPresentPage()) showFeedback(context.getString(if (sent)
-                        R.string.browser_oauth_return_sent else R.string.browser_oauth_return_failed), tab)
+                        canPresentPage()) result.feedback(context)?.let { showFeedback(it, tab) }
                 }
             }
         }
-        tab.oauthDelivery = delivery
-        if (delivery == null) showFeedback(context.getString(R.string.browser_oauth_return_failed), tab)
+        tab.oauthDelivery = (submission as? OAuthSubmission.Started)?.owner
+        when (submission) {
+            is OAuthSubmission.Started -> Unit
+            OAuthSubmission.Busy -> showFeedback(context.getString(R.string.browser_oauth_worker_busy), tab)
+            OAuthSubmission.WorkerUnavailable -> showFeedback(context.getString(R.string.browser_oauth_worker_unavailable), tab)
+        }
     }
 
     private inner class BrowserClient(private val tab: Tab) : WebViewClient() {
@@ -4245,9 +4251,10 @@ internal class PhoneBrowserView(
             val address = request.url.toString()
             if (refusesLocalCallback(tab, address)) {
                 if (view === tab.page && request.isForMainFrame) {
+                    val reason = tab.oauthLoopback.refusalReason(address, SystemClock.uptimeMillis())
                     retireUnadmittedLocalCallback(tab, address)
                     if (canOfferExternalLink(tab, view))
-                        showFeedback(context.getString(R.string.browser_external_link_blocked), tab)
+                        showFeedback(context.getString(reason.messageRes()), tab)
                 }
                 return true
             }
@@ -4299,10 +4306,14 @@ internal class PhoneBrowserView(
                 // A displayed, exact unstarted Google review may yield only
                 // to a validated current-page callback. All other modal
                 // gates and the existing PKCE/route validation remain exact.
-                val ticket = if (canOfferExternalLink(tab, view) && (incomingProvider != null || pageActionChromeAvailable()))
+                val admission = if (canOfferExternalLink(tab, view) && (incomingProvider != null || pageActionChromeAvailable()))
                     tab.oauthLoopback.intercept(address, provider, request.isRedirect, request.isForMainFrame,
-                        request.method, now, incomingSourceVerified = incomingProvider != null) else null
-                if (ticket != null) {
+                        request.method, now, incomingSourceVerified = incomingProvider != null)
+                    else if (tab.oauthLoopback.isCallbackCandidate(address, request.isRedirect, now))
+                        OAuthAdmission.Rejected(OAuthAdmissionFailure.CHROME_UNAVAILABLE)
+                    else OAuthAdmission.NotCallback
+                if (admission is OAuthAdmission.Admitted) {
+                    val ticket = admission.ticket
                     yieldIncomingGoogleReviewToPageAction(tab)
                     observeOAuthPrivacy(tab, address)
                     tab.externalNavigation.clear()
@@ -4324,7 +4335,13 @@ internal class PhoneBrowserView(
                 val link = document?.takeIf { canOfferExternalLink(tab, view) && pageActionChromeAvailable() }
                     ?.let { browserExternalLink(address) }
                 if (link == null || document == null) {
-                    showFeedback(context.getString(R.string.browser_external_link_blocked), tab)
+                    val message = when {
+                        admission is OAuthAdmission.Rejected -> admission.reason.messageRes()
+                        document == null -> R.string.browser_external_link_no_gesture
+                        !canOfferExternalLink(tab, view) || !pageActionChromeAvailable() -> R.string.browser_external_link_unavailable
+                        else -> R.string.browser_external_link_unsupported
+                    }
+                    if (canPresentPage()) showFeedback(context.getString(message), tab)
                 } else {
                     // The exact gesture/redirect and target are admitted;
                     // retire the unstarted incoming review before staging.

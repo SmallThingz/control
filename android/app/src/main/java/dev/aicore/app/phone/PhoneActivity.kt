@@ -237,6 +237,7 @@ open class PhoneActivity : Activity() {
     private var installedApp: dev.aicore.app.phone.browser.WebAppTarget? = null
     private data class PendingBrowserArrival(val receipt: BrowserIncomingLink, val returnMode: BrowserExternalReturnMode)
     private var pendingBrowserLink: PendingBrowserArrival? = null
+    private var pendingBrowserLinkError: Int? = null
     private fun externalReturnMode(incoming: Intent) = BrowserExternalReturnMode.fromNewTaskFlag(
         incoming.flags and Intent.FLAG_ACTIVITY_NEW_TASK != 0)
     private var reviewingGoogleBrowserLink: BrowserIncomingLink? = null
@@ -962,7 +963,7 @@ open class PhoneActivity : Activity() {
             controlsScroll.scrollTo(0, 0)
         }
         render()
-        if (next == Screen.HOME && pendingBrowserLink != null) handler.post { deliverBrowserLink() }
+        if (next == Screen.HOME && (pendingBrowserLink != null || pendingBrowserLinkError != null)) handler.post { deliverBrowserLink() }
     }
 
     private fun toggleSession() {
@@ -3138,6 +3139,7 @@ open class PhoneActivity : Activity() {
         super.onNewIntent(intent)
         if (this is InstalledWebAppActivity) return
         retireSensitiveBrowserLinks()
+        pendingBrowserLinkError = null
         if (intent.action == Intent.ACTION_VIEW) {
             // Android has admitted a new task arrival; an older external
             // tab cannot identify this arrival's previous task.
@@ -3149,6 +3151,7 @@ open class PhoneActivity : Activity() {
             if (intent.action == Intent.ACTION_MAIN || intent.action == OPEN_BROWSER) {
                 pendingBrowserLink?.receipt?.retire()
                 pendingBrowserLink = null
+                pendingBrowserLinkError = null
                 browser?.retireExternalReturn()
             }
             setIntent(intent)
@@ -3422,12 +3425,17 @@ open class PhoneActivity : Activity() {
         }
         val receipt = BrowserIncomingLink.receive(raw, normalized, SystemClock.elapsedRealtime(), retainedResponse)
         pendingBrowserLink = receipt?.let { PendingBrowserArrival(it, returnMode) }
+        pendingBrowserLinkError = if (receipt == null) when (BrowserIncomingLink.rejectedEntry(raw, normalized, retainedResponse)) {
+            BrowserIncomingLink.RejectedEntry.CALLBACK_NOT_REDIRECT -> R.string.browser_oauth_navigation_not_redirect
+            BrowserIncomingLink.RejectedEntry.MALFORMED_AUTHORIZATION -> R.string.browser_oauth_malformed_url
+            BrowserIncomingLink.RejectedEntry.UNSUPPORTED_ADDRESS -> R.string.browser_external_link_unsupported
+        } else null
         // Do not retain raw sensitive or unsupported Intent data/extras in
         // our Activity or Bundle. The OS owns the original delivered Intent.
         setIntent(retainedBrowserIntent(incoming, normalized, retainedResponse))
-        if (retainedResponse) {
+        if (receipt == null) {
             if (::feedback.isInitialized && foreground && !isFinishing && !isDestroyed)
-                showFeedback(R.string.browser_incoming_auth_link_unavailable)
+                handler.post { deliverBrowserLink() }
             return
         }
         if (receipt?.sensitive == true) handler.postDelayed({
@@ -3461,10 +3469,16 @@ open class PhoneActivity : Activity() {
     }
 
     private fun deliverBrowserLink() {
-        val arrival = pendingBrowserLink ?: return
-        val receipt = arrival.receipt
+        if (pendingBrowserLink == null && pendingBrowserLinkError == null) return
         if (!foreground || !hasWindowFocus() || screen !in setOf(Screen.HOME, Screen.BROWSER) ||
             ControlExports.browserBusy || isFinishing || isDestroyed) return
+        pendingBrowserLinkError?.let {
+            pendingBrowserLinkError = null
+            showFeedback(it)
+            return
+        }
+        val arrival = pendingBrowserLink ?: return
+        val receipt = arrival.receipt
         pendingBrowserLink = null
         val now = SystemClock.elapsedRealtime()
         if (receipt.kind == BrowserIncomingLink.Kind.INVALID_GOOGLE || !receipt.live(now)) {
@@ -3909,7 +3923,7 @@ open class PhoneActivity : Activity() {
         pairing?.refreshOAuthConsent(sessionPresentation)
         pairing?.appControlReadinessChanged()
         browser?.setBrowserForeground(true)
-        if (pendingBrowserLink != null) handler.post { deliverBrowserLink() }
+        if (pendingBrowserLink != null || pendingBrowserLinkError != null) handler.post { deliverBrowserLink() }
         if (!integrationArrival.marked) BridgeAvailabilityService.resume(this, worker) {
             foreground && !isFinishing && !isDestroyed && !integrationArrival.marked
         }
