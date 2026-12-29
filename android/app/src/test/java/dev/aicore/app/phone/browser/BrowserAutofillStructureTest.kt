@@ -37,7 +37,7 @@ class BrowserAutofillStructureTest {
         child.setAutofillId(host,17)
         child.setAutofillType(View.AUTOFILL_TYPE_TEXT)
         child.setAutofillValue(AutofillValue.forText("synthetic fixture"))
-        assertEquals("synthetic fixture",node.getChildAt(0).autofillValue.textValue.toString())
+        assertEquals("synthetic fixture",requireNotNull(node.getChildAt(0).autofillValue).textValue.toString())
         assertEquals(host,proxy.autofillId)
         assertEquals(1,proxy.childCount)
         assertSame(actual.extras,proxy.extras)
