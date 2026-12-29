@@ -48,7 +48,7 @@ tokio = { version = "1", features = ["test-util"] }
 lto = "thin"
 codegen-units = 1
 strip = "symbols"
-opt-level = "s"
+opt-level = 3
 
 # Compact host build tools without changing Android release optimization.
 [profile.release.build-override]
