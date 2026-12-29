@@ -3543,7 +3543,7 @@ internal class PhoneBrowserView(
             tab.documentReadiness.committedDocumentOrigin(url, tab.pageAddress) { it.url }
         else tab.committedPermissionUrl?.let(BrowserAddress::httpsOrigin)
             ?.takeIf { it == BrowserAddress.httpsOrigin(url) }
-        return origin?.let { BrowserAutofillDocument(it, tab.autofillGeneration) }
+        return origin?.let { BrowserAutofillDocument(it,tab.autofillGeneration,url) }
     }
 
     private fun createPage(tab: Tab = activeTab, retryUrl: String? = tab.pageAddress): WebView? {

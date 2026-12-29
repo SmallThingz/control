@@ -42,4 +42,25 @@ class BrowserAutofillOriginTest {
         owner.offer(); owner.retire(true) { cancels++ }
         assertEquals(2,cancels)
     }
+    @Test fun fullAddressRequiresStableDocumentAndExactSelectedCurrentSigner() {
+        val pkg="dev.mypass";val service="dev.mypass.MyPassAutofillService";val digest="a".repeat(64)
+        val provider=checkNotNull(trustedAutofillProvider(pkg,service,123,digest,digest))
+        assertNull(trustedAutofillProvider(pkg,service,123,digest,"b".repeat(64)))
+        assertNull(trustedAutofillProvider(pkg,"Other",123,digest,digest))
+        assertNull(trustedAutofillProvider("other.provider",service,123,digest,digest))
+        val origin="https://login.example.com:8443"
+        val raw="$origin/path?a=1#account"
+        val before=BrowserAutofillDocument(origin,9,raw)
+        assertEquals(raw,autofillDocumentAddress(before,before,provider,provider,origin))
+        assertNull(autofillDocumentAddress(before,before.copy(url="$origin/other"),provider,provider,origin))
+        assertNull(autofillDocumentAddress(before,before.copy(generation=10),provider,provider,origin))
+        assertNull(autofillDocumentAddress(before,before,provider,provider.copy(uid=124),origin))
+        assertNull(autofillDocumentAddress(before,before,null,provider,origin))
+        for(candidate in listOf("$origin/path?code=secret&state=state","$origin/path#access_token=secret",
+            "https://login.example.com:9443/path", "$origin/path?%61ccess_token=secret")) {
+            val rejected=before.copy(url=candidate)
+            assertNull(autofillDocumentAddress(rejected,rejected,provider,provider,origin))
+        }
+    }
+
 }
