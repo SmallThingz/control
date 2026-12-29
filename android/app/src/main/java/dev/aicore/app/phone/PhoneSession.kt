@@ -1052,10 +1052,6 @@ internal class PhoneSession(
                         R.string.rc_local_network_permission_required else R.string.rc_local_start_unavailable))
                     return@fold
                 }
-                if (!ownsBridge && failure is IOException && api.localNetworkPermissionMissing(app)) {
-                    stop(app.getString(R.string.rc_local_network_permission_required))
-                    return@fold
-                }
                 if (failure is PhoneOpeningAckLost || failure is PhoneOpeningWithdrawn) {
                     closePairing(failureMessage, preserveGrant = true)
                     return@fold

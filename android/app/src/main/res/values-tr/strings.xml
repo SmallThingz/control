@@ -72,7 +72,6 @@
     <string name="rc_local_guide_connect">Ayarları uygulayıp oturum başlatın. İstemci belirtecini Bearer belirteci olarak kullanarak MCP sunucusunun URL’sine bağlanın. HTTP, belirteci açık metin olarak gönderir. Güvenilir bir ağ veya HTTPS proxy kullanın.</string>
     <string name="rc_local_start_unavailable">Yerel barındırma başlatılamadı. Telefonun bağlı olduğu ağdaki dinleme IP adresini kontrol edin ve dinleme ile eşleme bağlantı noktalarının boş olduğundan emin olun.</string>
     <string name="rc_local_network_permission_required">Android ayarlarından yerel ağ erişimine izin verin.</string>
-    <string name="rc_local_network_connect_again">Yerel ağ erişimine izin verildi. Tekrar bağlanın.</string>
     <string name="rc_local_listener_retrying">Yerel barındırma kullanılamıyor. Telefonun bağlı olduğu ağdaki dinleme IP adresini kontrol edin ve dinleme ile eşleme bağlantı noktalarının boş olduğundan emin olun. Control otomatik olarak yeniden deneyecek.</string>
     <string name="rc_oauth_consent_title">Bu bağlantıya izin verilsin mi?</string>
     <string name="rc_oauth_consent_explanation">Yalnızca az önce istediğiniz bağlantıya izin verin. Bu istemciye izin vermek, bu Control oturumu için etkinleştirilmiş araçlara erişmesini sağlar.</string>

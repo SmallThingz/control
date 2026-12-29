@@ -42,17 +42,6 @@ internal object PhoneLocalNetworkAccess {
         requiresBrowserGrant(Build.VERSION.SDK_INT, context.applicationInfo.targetSdkVersion, url) &&
             context.checkSelfPermission(permission) != PackageManager.PERMISSION_GRANTED
 
-    fun requiresExternalBridgeGrant(sdk: Int, target: Int, address: String): Boolean {
-        val uri = runCatching { URI(address.trim()) }.getOrNull() ?: return false
-        if (uri.scheme != "https" || uri.host == null || uri.rawUserInfo != null ||
-            uri.rawQuery != null || uri.rawFragment != null || uri.rawPath.orEmpty() !in setOf("", "/")) return false
-        return requiresBrowserGrant(sdk, target, uri.toString())
-    }
-
-    fun missingForExternalBridge(context: Context, address: String): Boolean =
-        requiresExternalBridgeGrant(Build.VERSION.SDK_INT, context.applicationInfo.targetSdkVersion, address) &&
-            context.checkSelfPermission(permission) != PackageManager.PERMISSION_GRANTED
-
     /** Read only the committed route. Never dispatch a permission prompt from a service. */
     fun missingForSelectedLocal(context: Context): Boolean = runCatching {
         CommittedPhoneSettings.access {

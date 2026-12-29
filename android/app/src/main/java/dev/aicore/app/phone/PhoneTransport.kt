@@ -21,9 +21,6 @@ internal class PhoneTransport(address: String, private val bearer: String) {
         require(bearer.matches(Regex("[0-9a-f]{64}"))) { "Enter the 64-character lowercase hexadecimal pairing token." }
     }
 
-    fun localNetworkPermissionMissing(context: android.content.Context): Boolean =
-        PhoneLocalNetworkAccess.missingForExternalBridge(context, origin.toString())
-
     fun post(path: String, session: String? = null, id: String? = null, outcome: String? = null, content: JSONObject? = null,
         contentKey: String = "snapshot", targets: Set<String>? = null, appControl: Boolean = false,
         processModes: Set<String> = emptySet(), processGeneration: Long? = null,

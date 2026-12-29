@@ -72,7 +72,6 @@
     <string name="rc_local_guide_connect">Aplique as configurações e inicie uma sessão. Conecte-se à URL do servidor MCP usando o token do cliente como token Bearer. O HTTP transmite o token em texto simples. Use uma rede confiável ou um proxy HTTPS.</string>
     <string name="rc_local_start_unavailable">Não foi possível iniciar a hospedagem local. Verifique o endereço IP de escuta na rede atual do celular e confira se as portas de escuta e de pareamento estão livres.</string>
     <string name="rc_local_network_permission_required">Permita o acesso à rede local nas configurações do Android.</string>
-    <string name="rc_local_network_connect_again">Acesso à rede local permitido. Conecte novamente.</string>
     <string name="rc_local_listener_retrying">A hospedagem local está indisponível. Verifique o endereço IP de escuta na rede atual do celular e confira se as portas de escuta e de pareamento estão livres. O Control tentará novamente de forma automática.</string>
     <string name="rc_oauth_consent_title">Permitir esta conexão?</string>
     <string name="rc_oauth_consent_explanation">Permita apenas uma conexão que você acabou de solicitar. Autorizar este cliente dá a ele acesso às ferramentas habilitadas para esta sessão do Control.</string>

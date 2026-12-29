@@ -157,14 +157,8 @@ open class PhoneActivity : Activity() {
     private var controllerPeekRevision = -1L
     private val controllerMetadataReady get() = controllerRead != null && controllerReadRevision == controllerStoreRevision
     private var controllerStart: AtomicBoolean? = null
-    private sealed interface LocalNetworkStartReceipt {
-        data class Host(val endpoint: LocalMcpEndpoint) : LocalNetworkStartReceipt
-        data class External(val address: String, val draft: String, val profile: RememberedControllerProfile?,
-            val revision: Long, val tokenRevision: Long) : LocalNetworkStartReceipt
-    }
-    private var externalTokenRevision = 0L
-    private var localNetworkStartPending: LocalNetworkStartReceipt? = null
-    private var localNetworkStartApproved: LocalNetworkStartReceipt? = null
+    private var localNetworkStartPending: LocalMcpEndpoint? = null
+    private var localNetworkStartApproved: LocalMcpEndpoint? = null
     private var requestingNotifications = false
     private var visitingPermissionSettings = false
     private var controllerRevision = 0L
@@ -665,7 +659,7 @@ open class PhoneActivity : Activity() {
         fields = controller.fields
         origin = controller.origin
         secret = controller.secret
-        secret.doAfterTextChanged { ++externalTokenRevision; renderThemeSettings() }
+        secret.doAfterTextChanged { renderThemeSettings() }
         rememberControllerChoice = controller.remember
         controllerNote = controller.note
         forgetControllerButton = controller.forget
@@ -941,7 +935,6 @@ open class PhoneActivity : Activity() {
             hideTabUndo()
             closeAbout()
             cancelControllerStart()
-            retireExternalPermissionDraft()
             localNetworkStartPending = null
             localNetworkStartApproved = null
             if (screen == Screen.INTEGRATIONS) providerSettings.leaveSettings()
@@ -2627,7 +2620,7 @@ open class PhoneActivity : Activity() {
                     return@post
                 }
                 if (configured && localEndpoint != null && PhoneLocalNetworkAccess.missing(app, localEndpoint)) {
-                    if (expectedLocal == null) requestLocalNetworkStart(LocalNetworkStartReceipt.Host(localEndpoint))
+                    if (expectedLocal == null) requestLocalNetworkStart(localEndpoint)
                     else showFeedback(R.string.rc_local_network_permission_required, NativeFeedbackTone.ERROR)
                     render()
                 } else if (configured) use()
@@ -2647,9 +2640,9 @@ open class PhoneActivity : Activity() {
         }
     }
 
-    private fun requestLocalNetworkStart(receipt: LocalNetworkStartReceipt) {
+    private fun requestLocalNetworkStart(endpoint: LocalMcpEndpoint) {
         if (!foreground || !hasWindowFocus() || screen != Screen.HOME || localNetworkStartPending != null) return
-        localNetworkStartPending = receipt
+        localNetworkStartPending = endpoint
         if (runCatching { requestPermissions(arrayOf(PhoneLocalNetworkAccess.permission),
                 LOCAL_NETWORK_PERMISSION_REQUEST) }.isFailure) {
             localNetworkStartPending = null
@@ -2658,42 +2651,11 @@ open class PhoneActivity : Activity() {
     }
 
     private fun continueLocalNetworkStart() {
-        val receipt = localNetworkStartApproved ?: return
+        val endpoint = localNetworkStartApproved ?: return
         if (!foreground || !hasWindowFocus()) return
         localNetworkStartApproved = null
-        if (screen != Screen.HOME || !canStartController(local = receipt is LocalNetworkStartReceipt.Host)) return
-        when (receipt) {
-            is LocalNetworkStartReceipt.Host ->
-                ensureTunnelConfigured(expectedLocal = receipt.endpoint) { startConfigured(local = true) }
-            is LocalNetworkStartReceipt.External -> {
-                if (controllerStoreRevision != receipt.revision || origin.text.toString().trim() != receipt.draft ||
-                    externalBridge.not() || PhoneLocalNetworkAccess.missingForExternalBridge(this, receipt.address)) return
-                if (receipt.profile == null) {
-                    // The token remains only in the existing protected user-editable field
-                    // during its own OS permission dialog. A changed or retired draft is not replayed.
-                    if (externalTokenRevision == receipt.tokenRevision && secret.text.isNotBlank()) startConfigured(local = false)
-                    else showFeedback(R.string.rc_local_network_connect_again)
-                } else if (controllerForNormalStart(false) == receipt.profile && receipt.profile.origin == receipt.address)
-                    startConfigured(local = false)
-            }
-        }
-    }
-
-    private fun retainsExternalPermissionDraft(): Boolean {
-        val pending = (localNetworkStartPending ?: localNetworkStartApproved) as? LocalNetworkStartReceipt.External
-            ?: return false
-        return pending.profile == null && screen == Screen.HOME && !isChangingConfigurations &&
-            externalTokenRevision == pending.tokenRevision && controllerStoreRevision == pending.revision &&
-            origin.text.toString().trim() == pending.draft && secret.text.isNotBlank()
-    }
-
-    private fun retireExternalPermissionDraft() {
-        val receipt = (localNetworkStartPending ?: localNetworkStartApproved) as? LocalNetworkStartReceipt.External
-        if (receipt != null && receipt.profile == null) {
-            localNetworkStartPending = null
-            localNetworkStartApproved = null
-            secret.text.clear()
-        }
+        if (screen != Screen.HOME || !canStartController(local = true)) return
+        ensureTunnelConfigured(expectedLocal = endpoint) { startConfigured(local = true) }
     }
 
     private fun showAbout() {
@@ -3109,15 +3071,7 @@ open class PhoneActivity : Activity() {
             render(); return
         }
         if (local) ensureTunnelConfigured { startConfigured(local = true) }
-        else {
-            val profile = controllerForNormalStart(false)
-            val draft = origin.text.toString().trim()
-            val address = profile?.origin ?: draft
-            if (PhoneLocalNetworkAccess.missingForExternalBridge(this, address)) {
-                requestLocalNetworkStart(LocalNetworkStartReceipt.External(address, draft, profile, controllerStoreRevision, externalTokenRevision))
-                render()
-            } else startConfigured(local = false)
-        }
+        else startConfigured(local = false)
     }
 
     private fun startConfigured(local: Boolean) {
@@ -3174,11 +3128,6 @@ open class PhoneActivity : Activity() {
         }
         val local = mcp != null
         val endpoint = address ?: PhoneRuntimeEndpoints.current.pairOrigin
-        if (!local && PhoneLocalNetworkAccess.missingForExternalBridge(this, endpoint)) {
-            showFeedback(R.string.rc_local_network_permission_required, NativeFeedbackTone.ERROR)
-            render()
-            return
-        }
         val token = if (local) randomToken() else requireNotNull(bridgeBearer)
         val api = try { PhoneTransport(endpoint, token) }
             catch (e: IllegalArgumentException) { showFeedback(e.localizedMessage); render(); return }
@@ -3845,14 +3794,14 @@ open class PhoneActivity : Activity() {
         integrationArrival.childReturned()
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == LOCAL_NETWORK_PERMISSION_REQUEST) {
-            val receipt = localNetworkStartPending
+            val endpoint = localNetworkStartPending
             localNetworkStartPending = null
-            if (receipt != null && !isFinishing && !isDestroyed) {
+            if (endpoint != null && !isFinishing && !isDestroyed) {
                 val granted = permissions.singleOrNull() == PhoneLocalNetworkAccess.permission &&
                     grantResults.singleOrNull() == PackageManager.PERMISSION_GRANTED &&
-                    checkSelfPermission(PhoneLocalNetworkAccess.permission) == PackageManager.PERMISSION_GRANTED
+                    !PhoneLocalNetworkAccess.missing(this, endpoint)
                 if (granted) {
-                    localNetworkStartApproved = receipt
+                    localNetworkStartApproved = endpoint
                     continueLocalNetworkStart()
                 } else showFeedback(R.string.rc_local_network_permission_required, NativeFeedbackTone.ERROR)
                 render()
@@ -3959,11 +3908,9 @@ open class PhoneActivity : Activity() {
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
         integrationArrival.userLeaving()
-        retireExternalPermissionDraft()
     }
 
     override fun onStop() {
-        retireExternalPermissionDraft()
         integrationArrival.stopped(isChangingConfigurations)
         unregisterReceiver(appPackagesChanged)
         termuxPackageTransition.receiverGap()
@@ -4070,7 +4017,7 @@ open class PhoneActivity : Activity() {
         cancelControllerStart()
         protectWhilePaused = clientTokenVisible || secret.text.isNotEmpty() || hasTunnelInput() || tunnelKeysVisible
         hideClientToken()
-        if (!retainsExternalPermissionDraft()) secret.text.clear()
+        secret.text.clear()
         hideTunnelCredentials()
         cdp.disable()
         if (pairing?.let { !it.staysConnectedWithoutActivity() } == true) {

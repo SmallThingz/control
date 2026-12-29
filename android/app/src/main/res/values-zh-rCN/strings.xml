@@ -180,7 +180,6 @@
     <string name="rc_local_guide_connect">应用设置并启动会话。使用客户端令牌作为 Bearer 令牌连接到 MCP 服务器 URL。HTTP 会以明文发送令牌，请使用可信网络或 HTTPS 代理。</string>
     <string name="rc_local_start_unavailable">无法启动本地托管。请检查此手机当前网络上的监听 IP 地址，并确认监听端口和配对端口均未被占用。</string>
     <string name="rc_local_network_permission_required">请在 Android 设置中允许访问本地网络。</string>
-    <string name="rc_local_network_connect_again">已允许访问本地网络。请重新连接。</string>
     <string name="rc_local_listener_retrying">本地托管不可用。请检查此手机当前网络上的监听 IP 地址，并确认监听端口和配对端口均未被占用。Control 会自动重试。</string>
     <string name="rc_oauth_consent_title">允许此连接？</string>
     <string name="rc_oauth_consent_explanation">仅允许你刚刚请求的连接。允许此客户端连接后，它将能访问本次 Control 会话中已启用的工具。</string>

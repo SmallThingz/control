@@ -180,7 +180,6 @@
     <string name="rc_local_guide_connect">設定を適用し、セッションを開始してください。クライアントトークンを Bearer トークンとして使い、MCP サーバーの URL に接続します。HTTP ではトークンが平文で送信されるため、信頼できるネットワークか HTTPS プロキシを使ってください。</string>
     <string name="rc_local_start_unavailable">ローカルホスティングを開始できませんでした。この端末が現在接続しているネットワークの待ち受け IP アドレスを確認し、待ち受け用とペア設定用のポートが空いていることを確かめてください。</string>
     <string name="rc_local_network_permission_required">Android の設定でローカルネットワークへのアクセスを許可してください。</string>
-    <string name="rc_local_network_connect_again">ローカルネットワークへのアクセスが許可されました。再度接続してください。</string>
     <string name="rc_local_listener_retrying">ローカルホスティングを利用できません。この端末が現在接続しているネットワークの待ち受け IP アドレスを確認し、待ち受け用とペア設定用のポートが空いていることを確かめてください。Control が自動的に再試行します。</string>
     <string name="rc_oauth_consent_title">この接続を許可しますか？</string>
     <string name="rc_oauth_consent_explanation">自分が今リクエストした接続だけを許可してください。このクライアントを許可すると、この Control セッションで有効になっているツールにアクセスできるようになります。</string>

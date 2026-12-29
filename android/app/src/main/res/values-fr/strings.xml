@@ -72,7 +72,6 @@
     <string name="rc_local_guide_connect">Appliquez les réglages et démarrez une session. Connectez-vous à l’URL du serveur MCP avec le jeton client comme jeton Bearer. HTTP transmet le jeton en clair. Utilisez un réseau de confiance ou un proxy HTTPS.</string>
     <string name="rc_local_start_unavailable">Impossible de démarrer l’hébergement local. Vérifiez l’adresse IP d’écoute sur le réseau actuel du téléphone et assurez-vous que les ports d’écoute et d’association sont libres.</string>
     <string name="rc_local_network_permission_required">Autorisez l’accès au réseau local dans les paramètres Android.</string>
-    <string name="rc_local_network_connect_again">Accès au réseau local autorisé. Connectez-vous à nouveau.</string>
     <string name="rc_local_listener_retrying">L’hébergement local est indisponible. Vérifiez l’adresse IP d’écoute sur le réseau actuel du téléphone et assurez-vous que les ports d’écoute et d’association sont libres. Control réessaiera automatiquement.</string>
     <string name="rc_oauth_consent_title">Autoriser cette connexion ?</string>
     <string name="rc_oauth_consent_explanation">Autorisez uniquement une connexion que vous venez de demander. Autoriser ce client lui donne accès aux outils activés pour cette session Control.</string>

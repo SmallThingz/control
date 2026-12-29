@@ -72,7 +72,6 @@
     <string name="rc_local_guide_connect">Zastosuj ustawienia i rozpocznij sesję. Połącz się z adresem URL serwera MCP, używając tokenu klienta jako tokenu Bearer. HTTP przesyła token jawnym tekstem. Użyj zaufanej sieci lub serwera proxy HTTPS.</string>
     <string name="rc_local_start_unavailable">Nie udało się uruchomić hostingu lokalnego. Sprawdź adres IP nasłuchu w bieżącej sieci telefonu i upewnij się, że porty nasłuchu i parowania są wolne.</string>
     <string name="rc_local_network_permission_required">Zezwól na dostęp do sieci lokalnej w ustawieniach Androida.</string>
-    <string name="rc_local_network_connect_again">Zezwolono na dostęp do sieci lokalnej. Połącz ponownie.</string>
     <string name="rc_local_listener_retrying">Hosting lokalny jest niedostępny. Sprawdź adres IP nasłuchu w bieżącej sieci telefonu i upewnij się, że porty nasłuchu i parowania są wolne. Control ponowi próbę automatycznie.</string>
     <string name="rc_oauth_consent_title">Zezwolić na to połączenie?</string>
     <string name="rc_oauth_consent_explanation">Zezwalaj tylko na połączenie, o które właśnie prosisz. Zezwolenie temu klientowi daje mu dostęp do narzędzi włączonych dla tej sesji Control.</string>

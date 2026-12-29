@@ -28,14 +28,6 @@ class PhoneLocalNetworkAccessTest {
             assertFalse(url, PhoneLocalNetworkAccess.requiresBrowserGrant(37, 37, url))
     }
 
-    @Test fun externalBridgeOnlyRequestsForExplicitValidHttpsLanOrigin() {
-        for (url in listOf("https://192.168.1.2:1234", "https://printer.local", "https://[fd00::1]:443/"))
-            assertTrue(url, PhoneLocalNetworkAccess.requiresExternalBridgeGrant(37, 37, url))
-        for (url in listOf("http://192.168.1.2", "https://192.168.1.2/path", "https://192.168.1.2/?secret=x",
-            "https://user@192.168.1.2", "https://example.com", "http://127.0.0.1:1234"))
-            assertFalse(url, PhoneLocalNetworkAccess.requiresExternalBridgeGrant(37, 37, url))
-    }
-
     @Test fun deniedNativeOwnerDoesNotBecomeReadyAndReportsExactPermissionCause() {
         var admitted = false
         var running = false

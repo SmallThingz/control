@@ -72,7 +72,6 @@
     <string name="rc_local_guide_connect">Terapkan setelan dan mulai sesi. Hubungkan ke URL server MCP dengan token klien sebagai token Bearer. HTTP mengirim token dalam bentuk teks biasa. Gunakan jaringan tepercaya atau proksi HTTPS.</string>
     <string name="rc_local_start_unavailable">Hosting lokal tidak dapat dimulai. Periksa alamat IP untuk mendengarkan di jaringan ponsel saat ini dan pastikan port mendengarkan dan penyambungan tidak digunakan.</string>
     <string name="rc_local_network_permission_required">Izinkan akses jaringan lokal di setelan Android.</string>
-    <string name="rc_local_network_connect_again">Akses jaringan lokal diizinkan. Hubungkan kembali.</string>
     <string name="rc_local_listener_retrying">Hosting lokal tidak tersedia. Periksa alamat IP untuk mendengarkan di jaringan ponsel saat ini dan pastikan port mendengarkan dan penyambungan tidak digunakan. Control akan mencoba lagi secara otomatis.</string>
     <string name="rc_oauth_consent_title">Izinkan koneksi ini?</string>
     <string name="rc_oauth_consent_explanation">Hanya izinkan koneksi yang baru saja Anda minta. Mengizinkan klien ini memberinya akses ke alat yang diaktifkan untuk sesi Control ini.</string>
