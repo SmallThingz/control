@@ -1,6 +1,6 @@
 # control
 
-Build with the shared, Java-only MySync client AAR: `-PmysyncClientAar=/path/to/shared-mysync-client.aar` (or `MYSYNC_CLIENT_AAR`). Use the same release artifact as other Android consumers. No native MySync library is bundled; the separately installed service performs sync.
+Build with the shared, Java-only MySync client AAR: `-PmysyncClientAar=/path/to/shared-mysync-client.aar -PmysyncClientAarSha256="$EXPECTED_MYSYNC_AAR_SHA256"` (or `MYSYNC_CLIENT_AAR` and `MYSYNC_CLIENT_AAR_SHA256`). Use the same release artifact as other Android consumers. No native MySync library is bundled; the separately installed service performs sync.
 
 App developers: the [Android MCP provider SDK](android-mcp-provider/README.md) in this repository exposes your app's actions, settings and screens through registered tools, with built-in consent and revocation. A runnable example lives in `samples/mcp-provider`.
 
