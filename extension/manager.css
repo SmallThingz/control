@@ -172,6 +172,7 @@ dialog p { margin: 7px 0 10px; color: var(--muted); overflow-wrap: anywhere; }
 @media(max-width:360px){.script-settings{padding:12px;gap:14px}.script-settings-fields{grid-template-columns:minmax(0,1fr)}.script-settings-fields>*{min-width:0}.workspace-top{flex-wrap:wrap}.workspace-top button,.workspace-top summary{max-width:100%}}
 #sync-form, #sync-data:not([hidden]) { display: grid; gap: 10px; }
 #sync-form { padding: 0 7px 14px; }
+#sync-form[hidden] { display: none; }
 #sync-form .record { padding-inline: 0; }
 #sync-form .checkbox:not([hidden]) { display: flex; align-items: center; gap: 8px; }
 #sync-form .sync-fields { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit,minmax(min(100%,14rem),1fr)); }

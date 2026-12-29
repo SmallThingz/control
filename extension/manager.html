@@ -137,6 +137,15 @@
       <header class="minor-header"><h2 id="home-sync-title">Sync</h2></header>
       <ul class="record-list">
         <li>
+          <label class="record" for="centeral-sync-enabled">
+            <span class="record-copy"><strong>Centeral sync</strong><span>Scripts and settings on your linked devices.</span></span>
+            <input type="checkbox" id="centeral-sync-enabled" disabled>
+          </label>
+          <div class="record">
+            <span id="centeral-sync-status" role="status" class="view-note"></span>
+            <button type="button" id="centeral-sync-refresh" disabled>Sync now</button>
+          </div>
+          <div id="centeral-sync-conflicts" hidden></div>
           <form id="sync-form" autocomplete="off">
             <label class="record" for="sync-enabled">
               <span class="record-copy"><strong>Auto-sync to GitHub</strong><span>Publish script changes for this browser session.</span></span>

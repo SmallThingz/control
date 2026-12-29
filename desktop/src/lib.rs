@@ -16,6 +16,8 @@ mod live;
 pub mod browser;
 pub mod browser_mcp;
 pub mod browser_native;
+#[cfg(unix)]
+mod browser_portable_sync;
 pub mod codex_config;
 pub mod codex_mcp;
 pub mod config;

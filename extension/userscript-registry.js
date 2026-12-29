@@ -180,7 +180,7 @@ function createUserscriptRegistry({storage,browserAPI,granted,liveControl=null,t
   else await api.unregister({ids:[id]});
   await verify(api,id,previous);
  }
- async function mutateOne(map,id,next,{check=noopScriptCheck,requireBrowser=false,finalCheck=true,onRevisionApplied}={}){
+ async function mutateOne(map,id,next,{check=noopScriptCheck,requireBrowser=false,finalCheck=true,onRevisionApplied,deferLive=false}={}){
   const previous=map.get(id),copy=new Map(map);
   if(previous&&next&&previous.payload.package?.world!==next.payload.package?.world&&
      !previous.payload.lifecycle?.writableSettings&&!next.payload.lifecycle?.writableSettings)
@@ -227,7 +227,7 @@ function createUserscriptRegistry({storage,browserAPI,granted,liveControl=null,t
   // A code save is authoritative only after registration and catalog commit.
   // Automatic activation is best effort, never a reason to undo saved source.
   // Scope/world/frame/timing edits are deliberately not live replacements.
-  if(global&&previous?.enabled&&next?.enabled&&before&&after&&
+  if(!deferLive&&global&&previous?.enabled&&next?.enabled&&before&&after&&
      previous.payload.lifecycle&&next.payload.lifecycle&&previous.payload.sha256!==next.payload.sha256&&
      sameScope(previous.payload.script,next.payload.script)&&
      previous.payload.script.allFrames===next.payload.script.allFrames&&previous.payload.script.runAt===next.payload.script.runAt){
@@ -630,7 +630,7 @@ function createUserscriptRegistry({storage,browserAPI,granted,liveControl=null,t
  }
  // Storage hooks can run while the mutation queue awaits a page script.
  // Read committed ownership without taking its lock.
- async function saveSettings(id,sha,settings,check){
+ async function saveSettings(id,sha,settings,check,deferLive=false){
    const map=await load(),row=map.get(id);assertCurrent(row,sha);
    const pkg=row.payload.package,info=managedUIInfo(pkg);
    if(!pkg||!info.settings||!(info.page||info.popup))throw Error('This script has no writable settings asset.');
@@ -640,7 +640,7 @@ function createUserscriptRegistry({storage,browserAPI,granted,liveControl=null,t
    if(pkg.files.find(f=>f.path===MANAGED_UI_SETTINGS).source===source)return {sha256:sha,changed:false};
    const payload=await prepareRegistryManagedPackage(next,undefined,undefined,{author:true});
    let sync;
-   await mutateOne(map,id,wrap(payload,row.enabled),{check,onRevisionApplied:value=>{sync=value;}});
+   await mutateOne(map,id,wrap(payload,row.enabled),{check,deferLive,onRevisionApplied:value=>{sync=value;}});
    return {sha256:payload.sha256,changed:true,applied:!!sync&&sync.failed===0&&!sync.deferred,reloadRequired:!sync||sync.failed>0||!!sync.deferred,...(sync?{sync}:{})};
  }
  async function scopedOwners(origin){
@@ -750,6 +750,9 @@ function createUserscriptRegistry({storage,browserAPI,granted,liveControl=null,t
     js:asset('ui/settings.mjs')+'\n'+asset('ui/'+view+'.mjs'),settings:managedUISettings(pkg)};
   }),
   uiSave:(id,sha,settings,{check=noopScriptCheck}={})=>serialize(()=>saveSettings(id,sha,settings,check)),
+  // Receiving portable settings updates saved source/registration only.
+  // Never run the live settings callback or replace a running document.
+  portableSaveSettings:(id,sha,settings)=>serialize(()=>saveSettings(id,sha,settings,noopScriptCheck,true)),
   runtimeLocalSpeech:(id,sha,origin,frameId,authorize)=>serialize(async()=>{
    const row=(await load()).get(id);assertCurrent(row,sha);
    const pkg=row.payload.package,script=row.payload.script;
@@ -917,6 +920,18 @@ function createUserscriptRegistry({storage,browserAPI,granted,liveControl=null,t
    return result;
   }),
   restoreEnabled:()=>serialize(async()=>{const map=await load(),api=browserAPI();return resumeEnabled(map,api,await liveStatus(api));}),
+  // Private account sync only: never resume unrelated registrations through
+  // describe(), or enable/replace a currently approved executable definition.
+  portableSaveDefinition:(id,sha,pkg)=>serialize(async()=>{
+   const map=await load(),previous=map.get(id);
+   if(previous){assertCurrent(previous,sha);if(previous.enabled)throw Error('Review the active local script first.');}
+   else if(sha!=null)throw Error('Portable local revision changed.');
+   const payload=await prepareRegistryManagedPackage(pkg,undefined,undefined,{author:true});
+   if(payload.script.id!==id||previous&&!sameScope(previous.payload.script,payload.script))
+    throw Error('Portable script identity changed.');
+   await mutateOne(map,id,wrap(payload,false),{deferLive:true});
+   return {id,sha256:payload.sha256,enabled:false};
+  }),
   save:(input)=>serialize(async()=>{
    const map=await load(),payload=input.package!==undefined
       ? await prepareRegistryManagedPackage(input.package,undefined,undefined,{author:true}) : await prepareManagedSource(input.source);

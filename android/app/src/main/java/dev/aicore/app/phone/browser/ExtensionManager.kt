@@ -1,7 +1,6 @@
 package dev.aicore.app.phone.browser
 
 import android.content.Context
-import android.util.AtomicFile
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -13,12 +12,13 @@ import java.util.UUID
 
 /** Called only from the bundled manager's main frame on BrowserUserscripts.worker. */
 internal class ExtensionManager(context: Context) {
+    private val centeralEdits = CenteralLocalEdits(context)
+    private val centeralStore = CenteralScriptSyncStore(context)
     private val repository = ScriptRepository(context)
     private val prefs = repository.preferences
     private val local = context.getSharedPreferences("browser-userscripts", Context.MODE_PRIVATE)
     private val storage = context.getSharedPreferences("browser-userscript-data", Context.MODE_PRIVATE)
     private val sitePrefs = context.getSharedPreferences("browser-userscript-sites", Context.MODE_PRIVATE)
-    private val catalog = AtomicFile(File(context.filesDir, "script-sync.json"))
 
     fun request(method: String, params: JSONObject): Any = when (method) {
         "list" -> list()
@@ -26,7 +26,9 @@ internal class ExtensionManager(context: Context) {
             if (params.has("expected")) check(params.getBoolean("expected") == prefs.getBoolean("autoRun", true)) {
                 "Auto-run changed. Refresh and try again."
             }
-            check(prefs.edit().putBoolean("autoRun", params.getBoolean("enabled")).commit())
+            val enabled = params.getBoolean("enabled")
+            check(prefs.edit().putBoolean("autoRun", enabled).commit())
+            centeralEdits.autoRun(enabled)
             JSONObject()
         }
         "setEnabled" -> {
@@ -34,9 +36,13 @@ internal class ExtensionManager(context: Context) {
             val script = current(params)
             val enabled = params.getBoolean("enabled")
             if (script.has("factory")) {
+                val centralDigest=script.optString("centeralDefinitionDigest").takeIf(String::isNotEmpty)
+                if(script.has("centeralDefinitionDigest"))centeralStore.activate(id,centralDigest,enabled)
                 check(prefs.edit().putBoolean(id, enabled).commit())
+                centeralEdits.enabled(id, enabled)
             } else {
                 check(local.edit().putString(id, script.put("enabled", enabled).toString()).commit())
+                centeralEdits.enabled(id, enabled)
             }
             JSONObject()
         }
@@ -72,9 +78,12 @@ internal class ExtensionManager(context: Context) {
                 val origin = origins.getString(i)
                 sites.put(JSONObject().put("origin", origin).put("id", ids?.getString(origin) ?: id))
             }
+            val centralDigest=script.optString("centeralDefinitionDigest").takeIf(String::isNotEmpty)
+            val enabled=prefs.getBoolean(id,script.getBoolean("enabled")) &&
+                (!script.has("centeralDefinitionDigest") || centeralStore.approved(id,centralDigest))
             items.put(JSONObject().put("id", id).put("package", pkg).put("synced", synced)
                 .put("sha256", revision(script)).put("storageSites", sites)
-                .put("enabled", prefs.getBoolean(id, script.getBoolean("enabled"))))
+                .put("enabled", enabled))
         }
         forEachPackage(::add)
         return JSONObject().put("items", items).put("globalEnabled", prefs.getBoolean("autoRun", true))
@@ -85,11 +94,13 @@ internal class ExtensionManager(context: Context) {
         // Read source files only for the editor and custom UI. The WebView runtime
         // retains the compiled factory and assets without a second copy of source.
         val synced = repository.entries()
+        val mirrors=if(centeralStore.selected) local.all.keys.mapNotNull(centeralEdits::ownedPortableId).toSet() else emptySet()
         if (synced.isNotEmpty()) {
-            val records = JSONObject(String(catalog.readFully(), Charsets.UTF_8)).getJSONArray("scripts")
+            val records = requireNotNull(repository.selectedCatalog()).getJSONArray("scripts")
             repeat(records.length()) { i ->
                 val record = records.getJSONObject(i)
                 val id = record.getString("id")
+                if(id in mirrors) return@repeat
                 val script = synced.getValue(id)
                 val pkg = record.getJSONObject("package")
                 val settings = script.getJSONObject("assets").optString("ui/settings.json", "{}")
@@ -103,27 +114,53 @@ internal class ExtensionManager(context: Context) {
         }
         for ((id, raw) in local.all) {
             val script = JSONObject(raw as String)
-            add(id, script, localPackage(script), false)
+            add(id, if(centeralStore.selected) localSyncView(id,script,synced) else script, localPackage(script), false)
         }
     }
 
-    fun overrides(id: String) = JSONObject(sitePrefs.getString(id, "{}")!!)
+    fun overrides(id: String, script: JSONObject? = null): JSONObject {
+        val raw=JSONObject(sitePrefs.getString(id,"{}")!!)
+        val resolved=script?.optJSONObject("centeralResolvedSettings") ?: return raw
+        val portable=script.optString("centeralPortableId").takeIf(String::isNotEmpty) ?: id
+        val defaults=script.getJSONObject("assets").optString("ui/settings.json","{}").let(::JSONObject)
+        return CenteralSettingsOverlay.merge(raw,resolved,centeralEdits.pendingSettingNames(portable),defaults)
+    }
+
+    fun localSyncView(id: String, script: JSONObject, synced: Map<String,JSONObject>): JSONObject {
+        val portable=centeralEdits.ownedPortableId(id) ?: return script
+        val remote=synced[portable]?.optJSONObject("centeralResolvedSettings") ?: return script
+        return script.put("centeralPortableId",portable).put("centeralResolvedSettings",remote)
+    }
 
     fun siteRequest(method: String, params: JSONObject, origin: String, running: Set<String>): Any {
         require(ScriptRepository.matches("all-websites", origin)) { "Choose a website." }
         val items = JSONArray()
         val target = if (method == "siteList") null else params.getString("id")
         var selected: SiteScript? = null
+        var selectedDefaultSettings: String? = null
+        var selectedSharedSettings: String? = null
         forEachPackage { id, script, pkg, _ ->
             if ((target == null || id == target) && SiteScript.matches(script, origin)) {
-                val site = SiteScript(id, origin, script, pkg, overrides(id), prefs.getBoolean(id, script.getBoolean("enabled")))
-                if (target == null) items.put(site.summary(id in running)) else selected = site
+                val centralDigest=script.optString("centeralDefinitionDigest").takeIf(String::isNotEmpty)
+                val approved=!script.has("centeralDefinitionDigest") || centeralStore.approved(id,centralDigest)
+                if (method=="siteEnable" && !approved) error("Enable this synced script in its manager first.")
+                val effective=overrides(id,script)
+                val site = SiteScript(id, origin, script, pkg, effective,
+                    prefs.getBoolean(id, script.getBoolean("enabled")), approved)
+                if (target == null) items.put(site.summary(id in running)) else {
+                    selected = site
+                    selectedDefaultSettings = script.getJSONObject("assets").optString("ui/settings.json","{}")
+                    selectedSharedSettings = effective.optString("sharedSettings").takeIf(String::isNotEmpty)
+                }
             }
         }
         if (target == null) return JSONObject().put("origin", origin).put("items", items)
             .put("globalEnabled", prefs.getBoolean("autoRun", true))
+        val previousShared = selectedSharedSettings ?: selectedDefaultSettings
         return checkNotNull(selected) { "Script unavailable for this site." }.request(method, params) { changes ->
             check(sitePrefs.edit().putString(target, changes.toString()).commit()) { "Could not save site settings." }
+            if (target != null) centeralEdits.sharedSettings(target, previousShared,
+                changes.optString("sharedSettings").takeIf(String::isNotEmpty))
         }
     }
 
@@ -144,6 +181,7 @@ internal class ExtensionManager(context: Context) {
         val pkg = params.getJSONObject("package")
         val script = localScript(pkg, previous)
         check(local.edit().putString(id, script.toString()).commit()) { "Could not save this script." }
+        centeralEdits.authored(id, script, repository)
         return JSONObject().put("id", id).put("sha256", revision(script))
     }
 
@@ -185,6 +223,11 @@ internal class ExtensionManager(context: Context) {
                 .put("world", "isolated").put("allFrames", false).put("runAt", script.getString("runAt"))
         }
 
+        internal fun localCanonicalId(script: JSONObject): String {
+            val pkg = localPackage(script)
+            return ScriptRepository.siteId(pkg.getString("origin"), pkg.getString("namespace"), pkg.getString("name"))
+        }
+
         internal fun supportedLocalFile(path: String) =
             !path.endsWith(".ts") && (!path.endsWith(".mjs") ||
                 path in setOf("ui/settings.mjs", "ui/popup.mjs", "ui/page.mjs"))
@@ -223,7 +266,8 @@ internal class SiteScript(
     private val script: JSONObject,
     pkg: JSONObject,
     private val overrides: JSONObject,
-    private val defaultEnabled: Boolean
+    private val defaultEnabled: Boolean,
+    private val activationAllowed: Boolean = true
 ) {
     private val files = pkg.getJSONArray("files").let { rows ->
         (0 until rows.length()).map { rows.getJSONObject(it) }.associate { it.getString("path") to it.getString("source") }
@@ -239,7 +283,7 @@ internal class SiteScript(
     private val sha get() = ExtensionManager.digest(JSONArray().put(id).put(origin).put(packageRevision).put(settings).toString())
 
     fun summary(running: Boolean) = JSONObject().put("id", id).put("name", script.getString("name"))
-        .put("sha256", sha).put("ui", ui).put("enabled", site.optBoolean("enabled", defaultEnabled))
+        .put("sha256", sha).put("ui", ui).put("enabled", activationAllowed && site.optBoolean("enabled", defaultEnabled))
         .put("running", running).put("icon", icon()).put("files", JSONArray(files.keys.map { JSONObject().put("path", it) }))
 
     // Match managedUIIcon. A package may supply a small embedded PNG, never a remote URL.

@@ -70,14 +70,60 @@
  function setupSync(){
   const field=key=>$('sync-'+key),toggle=field('enabled'),token=field('token'),share=field('share');
   const repo=field('repo'),destination=field('destination'),ack=field('ack'),notice=field('status');
-  let warning,busy=false;
+  const centeralToggle=$('centeral-sync-enabled'),centeralStatus=$('centeral-sync-status'),
+   centeralRefresh=$('centeral-sync-refresh'),centeralConflicts=$('centeral-sync-conflicts');
+  let warning,busy=false,centeralBusy=false,centralSelected=false;
+  function renderCenteral(status){
+   centralSelected=status.selected===true;
+   centeralToggle.checked=status.enabled===true;
+   centeralToggle.disabled=centeralBusy;
+   centeralRefresh.disabled=centeralBusy||!status.enabled;
+   field('form').hidden=centralSelected;
+   centeralStatus.textContent=status.pending?'Previous sync needs reconciliation.':
+    status.error|| (status.migrationPending?'GitHub paused. Enable Centeral to sync.':status.conflicts?'Changes need review.':status.excluded?'Credential-like settings stay local.':'');
+   if(centralSelected)token.value='';
+   centeralConflicts.replaceChildren();
+   centeralConflicts.hidden=!status.conflictReviews?.length;
+   for(const conflict of status.conflictReviews||[]){
+    const item=document.createElement('details'),summary=document.createElement('summary');
+    summary.textContent='Review '+(conflict.key.endsWith('/package')?'script definition':conflict.key.endsWith('/enabled')?'auto-run preference':'setting');
+    item.append(summary);centeralConflicts.append(item);
+    item.addEventListener('toggle',async()=>{
+     if(!item.open||item.dataset.loaded)return;item.dataset.loaded='1';
+     try{
+      const review=await rpc('centeral.review',{key:conflict.key,receipt:conflict.receipt});
+      for(const candidate of review.candidates){
+       const row=document.createElement('div'),label=document.createElement('strong'),source=document.createElement('pre'),button=document.createElement('button');
+       label.textContent='Device '+candidate.writer.slice(0,8);
+       source.textContent=typeof candidate.detail==='string'?candidate.detail:JSON.stringify(candidate.detail,null,2);
+       button.type='button';button.textContent='Keep this version';button.disabled=candidate.value.kind==='tombstone'||!review.complete;
+       button.onclick=()=>void changeCenteral('centeral.resolve',{key:review.key,receipt:review.receipt,writer:candidate.writer});
+       row.append(label,source,button);item.append(row);
+      }
+     }catch(error){const notice=document.createElement('span');notice.textContent=error.message;item.append(notice);}
+    });
+   }
+  }
+  async function refreshCenteral(){
+   try{if(!centeralBusy)renderCenteral(await rpc('centeral.status'));}
+   catch(error){centeralStatus.textContent=error.message;}
+  }
+  async function changeCenteral(op,args){
+   centeralBusy=true;centeralToggle.disabled=centeralRefresh.disabled=true;
+   centeralStatus.textContent='Synchronizing…';
+   try{const state=await rpc(op,args);centeralBusy=false;renderCenteral(state);}
+   catch(error){centeralBusy=false;centeralStatus.textContent=error.message;await refreshCenteral();}
+  }
+  centeralToggle.onchange=()=>void changeCenteral(centeralToggle.checked?'centeral.enable':'centeral.disable');
+  centeralRefresh.onclick=()=>void changeCenteral('centeral.refresh');
+  void refreshCenteral();
   function clearWarning(){
    warning=null;field('warning').hidden=true;field('public').checked=false;
   }
   function lock(active){
    for(const input of field('form').elements)input.disabled=busy||active;
-   toggle.disabled=busy;
-   token.hidden=active;
+   toggle.disabled=busy||centralSelected;
+   token.hidden=active||centralSelected;
   }
   function render({enabled,repo:name,dataRepo,share:include,error}){
    clearWarning();
@@ -91,7 +137,8 @@
    lock(enabled);
   }
   async function refresh(){
-   try{const status=await rpc('git.status');if(!busy)render(status);}
+   if(centralSelected)return;
+   try{const status=await rpc('git.status');if(!busy&&!centralSelected)render(status);}
    catch(error){notice.textContent=error.message;}
   }
   for(const input of [repo,destination,share,ack,token])input.oninput=()=>{
@@ -102,6 +149,7 @@
   share.onchange=()=>{field('data').hidden=!share.checked;};
   field('form').onsubmit=event=>event.preventDefault();
   toggle.onchange=async()=>{
+   if(centralSelected){toggle.checked=false;return;}
    const enable=toggle.checked;
    if(enable&&!field('form').reportValidity()){toggle.checked=false;return;}
    if(enable&&share.checked&&!ack.checked){
@@ -127,6 +175,7 @@
   };
   chrome.storage.onChanged.addListener((changes,area)=>{
    if(area==='session'&&changes['control.git']&&!busy)void refresh();
+   if(area==='local'&&changes['control.centeral.scripts.v1']&&!centeralBusy)void refreshCenteral();
   });
   void refresh();
  }

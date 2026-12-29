@@ -24,11 +24,51 @@ internal class ScriptRepository(private val context: Context) {
     val preferences = context.getSharedPreferences("script-repository", Context.MODE_PRIVATE)
     private val storage = context.getSharedPreferences("browser-userscript-data", Context.MODE_PRIVATE)
 
+    private val centeral = CenteralScriptSyncStore(context)
+    private data class SourceStamp(val path: String, val inode: Long, val size: Long, val modified: Long)
+    private fun selectedSource(): Pair<AtomicFile, Boolean> =
+        if (centeral.selected && centeral.file.baseFile.exists()) centeral.file to true else file to false
+
+    private fun readCatalog(source: AtomicFile, central: Boolean): JSONObject {
+        val raw = JSONObject(String(source.readFully(), Charsets.UTF_8))
+        return if (central) raw.getJSONObject("catalog") else raw
+    }
+
     fun entries(): Map<String, JSONObject> = synchronized(lock) {
-        if (!file.baseFile.exists()) return emptyMap()
-        val stamp = file.baseFile.lastModified()
-        if (cache?.first != stamp) cache = stamp to decode(JSONObject(String(file.readFully(), Charsets.UTF_8)))
+        val (source, central) = selectedSource()
+        val stat = try { android.system.Os.stat(source.baseFile.absolutePath) } catch (_: android.system.ErrnoException) {
+            return emptyMap()
+        }
+        val stamp = SourceStamp(source.baseFile.absolutePath, stat.st_ino, stat.st_size, stat.st_mtime)
+        if (cache?.first != stamp) {
+            val raw=JSONObject(String(source.readFully(),Charsets.UTF_8))
+            val catalog=if (central) raw.getJSONObject("catalog") else raw
+            val decoded=decode(catalog)
+            if (central) {
+                val refs=raw.getJSONObject("refs")
+                val resolved=catalog.optJSONObject("data")?.optJSONObject("centeralResolvedSettings")
+                for ((id,script) in decoded) {
+                    val digest=refs.optJSONObject("script/$id/package")?.getString("sha256")
+                    script.put("centeralDefinitionDigest", digest ?: "")
+                    resolved?.optJSONObject(id)?.let { script.put("centeralResolvedSettings",it) }
+                }
+            }
+            cache=stamp to decoded
+        }
         cache!!.second
+    }
+
+    /** Source packages for the bundled editor must come from the same
+     * selected catalog as the current runtime, never the stale GitHub file. */
+    fun selectedCatalog(): JSONObject? = synchronized(lock) {
+        val (source, central) = selectedSource()
+        if (source.baseFile.exists()) readCatalog(source, central) else null
+    }
+
+    /** Migration-only local fallback. These old settings never enter a new
+     * writer projection; only explicitly edited portable keys are published. */
+    fun legacyLocalSettings(): JSONObject? = synchronized(lock) {
+        if(!file.baseFile.exists()) null else readCatalog(file,false).optJSONObject("data")?.optJSONObject("settings")
     }
 
     fun isCurrent(id: String, script: JSONObject): Boolean = runCatching {
@@ -42,6 +82,8 @@ internal class ScriptRepository(private val context: Context) {
         importRemote(repo, dataRepo, token, true) != null
 
     private fun importRemote(repo: String, dataRepo: String?, token: String, background: Boolean): Int? {
+        centeral.prepareMigration(ScriptAutoSync(context).active)
+        check(!centeral.selected) { "Centeral is selected. Legacy repository sync is paused." }
         val source = ScriptRemote.parse(repo)
         val destination = dataRepo?.let { ScriptRemote.parse(it) }
         val (catalog, data) = source.pull(destination, token)
@@ -112,7 +154,7 @@ internal class ScriptRepository(private val context: Context) {
             MessageDigest.getInstance("SHA-256").digest(value.toString().toByteArray()))
 
         private val lock = Any()
-        private var cache: Pair<Long, Map<String, JSONObject>>? = null
+        private var cache: Pair<SourceStamp, Map<String, JSONObject>>? = null
 
         fun mergeSettings(catalog: JSONObject, data: JSONObject?, previous: JSONObject?) {
             // A scripts-only pull must neither trust embedded data nor erase imported preferences.
@@ -129,7 +171,7 @@ internal class ScriptRepository(private val context: Context) {
         }
 
         // Match JSON.stringify([origin, namespace, name]) in userscriptSiteID.
-        private fun siteId(origin: String, namespace: String, name: String): String {
+        internal fun siteId(origin: String, namespace: String, name: String): String {
             val key = listOf(origin, namespace, name).joinToString(",", "[", "]") { field ->
                 require(field.isNotBlank() && field.none { it < ' ' || it == '\u007f' })
                 "\"" + field.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
@@ -316,7 +358,9 @@ internal class ScriptAutoSync(private val context: Context) {
     }
 
     fun refresh(): Boolean {
-        if (!active) return false
+        val centeral=CenteralScriptSyncStore(context)
+        centeral.prepareMigration(active)
+        if (!active || centeral.selected) return false
         val now = System.currentTimeMillis()
         if (!due(profile.baseFile.lastModified(), now)) return false
         // Throttle failed network attempts as well as successful ones across app launches.

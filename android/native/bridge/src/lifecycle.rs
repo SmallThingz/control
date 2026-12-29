@@ -99,6 +99,34 @@ mod android {
         String::from_utf16(&units).ok()
     }
 
+    #[unsafe(no_mangle)]
+    pub unsafe extern "system" fn Java_dev_aicore_app_phone_PhoneBridgeNative_portableSyncPlan(
+        env: *mut JNIEnv,
+        _: jclass,
+        request: jstring,
+    ) -> jstring {
+        use serde_json::{Value, json};
+        let Some(request) = (unsafe { java_string(env, request, 4 * 1024 * 1024) }) else {
+            return std::ptr::null_mut();
+        };
+        let response = match serde_json::from_str::<Value>(&request) {
+            Ok(request) => match control_core::portable_sync::plan(request) {
+                Ok(value) => json!({"value":value}),
+                Err(error) => json!({"error":error}),
+            },
+            Err(_) => json!({"error":"invalid portable plan"}),
+        };
+        let units: Vec<u16> = response.to_string().encode_utf16().collect();
+        if units.len() > 4 * 1024 * 1024 {
+            return std::ptr::null_mut();
+        }
+        let table = unsafe { &**env };
+        match table.NewString {
+            Some(create) => unsafe { create(env, units.as_ptr(), units.len() as i32) },
+            None => std::ptr::null_mut(),
+        }
+    }
+
     unsafe fn key(env: *mut JNIEnv, value: jstring) -> Option<String> {
         unsafe { java_string(env, value, 64) }.filter(|s| crate::valid_token(s))
     }

@@ -134,6 +134,13 @@ function createScriptAutoSync({session,alarms,serialize,sync}){
    if(before!==revision(config))await changed();
    return result;
   }),
+  // The caller already owns the same backup/sync serialization lane.
+  // Stop future GitHub work but keep the old session profile for rollback.
+  pauseForCenteral:async()=>{
+   clearTimeout(timer);timer=undefined;
+   const config=await read();if(config)await save({...config,paused:true,centralSuspended:true});
+   await alarms.clear(alarm);
+  },
   disable:()=>serialize(async()=>{
    clearTimeout(timer);timer=undefined;
    await session.remove(key);

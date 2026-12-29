@@ -3,6 +3,9 @@ package dev.aicore.app.phone
 internal object PhoneBridgeNative {
     init { System.loadLibrary("phone_bridge") }
 
+    /** Shared pure portable settings merge; no Provider or file IO. */
+    @JvmStatic external fun portableSyncPlan(request: String): String?
+
     @JvmStatic external fun start(mcpToken: String, pairToken: String, appFilesDir: String?,
         topicsBridge: Class<*>, mcpPort: Int, pairPort: Int): Boolean
     @JvmStatic external fun startWithAuth(mcpToken: String, pairToken: String, appFilesDir: String,

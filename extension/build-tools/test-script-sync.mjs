@@ -5,7 +5,7 @@ import {indexedDB,IDBKeyRange} from 'fake-indexeddb';
 const source = name => readFileSync(new URL('../'+name+'.js',import.meta.url),'utf8');
 const build = Function('fetch',[
  source('shared/userscripts'),source('typescript-compile'),source('userscript-format'),source('managed-runtime'),
- source('platform-storage'),source('script-sync'),source('platform-controls'),
+ source('platform-storage'),source('script-sync'),source('centeral-script-sync'),source('platform-controls'),
  'return {createBridgePlatform,githubRepository,scriptSnapshot,createPlatformStorage,prepareManagedPackage}'
 ].join('\n'));
 

@@ -107,11 +107,23 @@ internal class BrowserUserscripts(private val context: Context, private val styl
     private val supported get() = WebViewFeature.isFeatureSupported(WebViewFeature.JS_INJECTION_IN_FRAME_AND_WORLD)
     private val repository = ScriptRepository(context)
     private val prefs = repository.preferences
-    private fun entries() = scripts.all.mapValues { JSONObject(it.value as String) } +
-        runCatching { repository.entries() }.getOrElse {
+    private fun entries(): Map<String, JSONObject> {
+        val local = scripts.all.mapValues { JSONObject(it.value as String) }
+        val synced = runCatching { repository.entries() }.getOrElse {
             android.util.Log.e("ControlScripts", "Cannot read synced userscripts", it)
             emptyMap()
         }
+        // A mobile-authored UUID script keeps its code and private storage
+        // owner. If the desktop has the same canonical script identity,
+        // retain both sources but never run the mirrored copy a second time.
+        if (!centeralStore.selected) return local + synced
+        val localCanonical = local.values.mapNotNull {
+            runCatching { ExtensionManager.localCanonicalId(it) }.getOrNull()
+        }.toSet()
+        val manager=ExtensionManager(context)
+        val effectiveLocal=local.mapValues { (id,script) -> manager.localSyncView(id,script,synced) }
+        return effectiveLocal + synced.filterKeys { it !in localCanonical }
+    }
     // Each proxy addresses one isolated world in one frame. Never fall back to
     // evaluateJavascript or look for a matching script on another tab.
     private class LiveScript(
@@ -185,7 +197,10 @@ internal class BrowserUserscripts(private val context: Context, private val styl
         if (!supported || !prefs.getBoolean("autoRun", true)) return
         val manager = ExtensionManager(context)
         for ((id, script) in entries()) {
-            val overrides = manager.overrides(id)
+            val overrides = manager.overrides(id,script)
+            val mappedPortable=script.optString("centeralPortableId").takeIf(String::isNotEmpty)
+            val centralDigest=script.optString("centeralDefinitionDigest").takeIf(String::isNotEmpty)
+            if (script.has("centeralDefinitionDigest") && !centeralStore.approved(id,centralDigest)) continue
             val enabled = prefs.getBoolean(id, script.getBoolean("enabled"))
             if (!enabled && overrides.keys().asSequence().none { overrides.optJSONObject(it)?.optBoolean("enabled") == true }) continue
             val origin = script.getString("origin")
@@ -226,12 +241,15 @@ internal class BrowserUserscripts(private val context: Context, private val styl
                 val actual = site.toString().trimEnd('/')
                 fun current(): Boolean {
                     val default = prefs.getBoolean(id, script.getBoolean("enabled"))
-                    val saved = manager.overrides(id)
+                    val saved = manager.overrides(id,script)
                     val override = saved.optJSONObject(actual)
-                    return prefs.getBoolean("autoRun", true) && (override?.optBoolean("enabled", default) ?: default) &&
+                    return (!script.has("centeralDefinitionDigest") || centeralStore.approved(id,centralDigest)) &&
+                        prefs.getBoolean("autoRun", true) && (override?.optBoolean("enabled", default) ?: default) &&
                         override?.opt("settings") == overrides.optJSONObject(actual)?.opt("settings") &&
                         saved.opt("sharedSettings") == overrides.opt("sharedSettings") &&
-                        if (synced) repository.isCurrent(id,script) else scripts.getString(id,null) == expected
+                        if (synced) repository.isCurrent(id,script) else scripts.getString(id,null) == expected &&
+                            (mappedPortable==null || repository.entries()[mappedPortable]?.optJSONObject("centeralResolvedSettings")?.toString()==
+                                script.optJSONObject("centeralResolvedSettings")?.toString())
                 }
                 if ((frames || top) && current()) {
                     val scope = scopes.firstOrNull { ScriptRepository.matches(it,actual) } ?: return@addWebMessageListener
@@ -435,6 +453,7 @@ internal class BrowserUserscripts(private val context: Context, private val styl
                 main.post {
                     if (changed) {
                         if (lifetime.retired && anchor.isAttachedToWindow) refresh() else dirty = true
+                        if (method in setOf("setEnabled", "setAutoRun", "save") || ui == "save") refreshCenteral(refresh)
                     }
                     if (!active()) {
                         response.put("error", "Page changed")
@@ -468,10 +487,20 @@ internal class BrowserUserscripts(private val context: Context, private val styl
     }
 
     private val automatic by lazy { ScriptAutoSync(context.applicationContext) }
+    private val centeralStore by lazy { CenteralScriptSyncStore(context.applicationContext) }
+    private val centeralSync by lazy { CenteralScriptSync(context.applicationContext) }
+    private var centeralStatus: String? = null
+    private var centeralBusy = false
+    private var centeralConflictCount = 0
     private var syncing = false
     private var updateSync: (() -> Unit)? = null
 
     fun onResume(refresh: () -> Unit) {
+        if(centeralStore.prepareMigration(automatic.active)) centeralStatus="GitHub paused. Enable Centeral to sync."
+        if (centeralStore.selected) {
+            if (centeralStore.enabled) refreshCenteral(refresh)
+            return
+        }
         if (syncing || !automatic.active) return
         worker.execute {
             val changed = runCatching { automatic.refresh() }.getOrElse {
@@ -482,8 +511,87 @@ internal class BrowserUserscripts(private val context: Context, private val styl
         }
     }
 
+    fun centeralPermissionResult(granted: Boolean, refresh: () -> Unit) {
+        if (!centeralStore.enabled) return
+        if (granted) refreshCenteral(refresh)
+        else { centeralStatus = "Centeral permission required"; updateSync?.invoke() }
+    }
+
+    private fun refreshCenteral(refresh: () -> Unit, choice: CenteralScriptSync.Choice? = null) {
+        if (!centeralStore.enabled || centeralBusy) return
+        if (!CenteralPortableClient.available(context)) {
+            centeralStatus = "Centeral permission required"
+            updateSync?.invoke()
+            return
+        }
+        centeralBusy = true
+        centeralStatus = null
+        updateSync?.invoke()
+        worker.execute {
+            val result = runCatching { centeralSync.receive(choice) }
+            main.post {
+                centeralBusy = false
+                result.getOrNull()?.let { centeralConflictCount=it.conflicts }
+                centeralStatus = result.fold(
+                    onSuccess = { if (!it.ready) "Waiting for your desktop" else if (it.conflicts > 0) "Changes need review" else null },
+                    onFailure = { "Centeral unavailable or needs review" },
+                )
+                if (centeralStore.selected && result.getOrNull()?.changed == true && anchor.isAttachedToWindow) refresh()
+                updateSync?.invoke()
+                if (result.getOrNull()?.followUp == true) refreshCenteral(refresh)
+            }
+        }
+    }
+
     fun syncView(refresh: () -> Unit): View {
+        if(centeralStore.prepareMigration(automatic.active)) centeralStatus="GitHub paused. Enable Centeral to sync."
         val body = smallthingz.ui.reverb.ReverbColumn(context)
+        val legacy = smallthingz.ui.reverb.ReverbColumn(context)
+        val centralNotice = style.text(secondary = true).apply {
+            accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+            visibility = View.GONE
+        }
+        val central = style.toggle("Centeral sync") { enabled ->
+            centeralStore.select(enabled)
+            centeralStatus = null
+            if (enabled && !CenteralPortableClient.available(context)) {
+                val activity = context as? dev.aicore.app.phone.PhoneActivity
+                if (activity?.requestCenteralScriptSyncPermission() != true)
+                    centeralStatus = "Centeral permission required"
+            } else if (enabled) refreshCenteral(refresh)
+            updateSync?.invoke()
+        }
+        val centralReview=smallthingz.ui.reverb.ReverbColumn(context)
+        val centralRefresh=style.button("Sync now") { refreshCenteral(refresh) }
+        val centralReviewButton=style.button("Review changes") {
+            if(!centeralBusy){
+                centeralBusy=true;updateSync?.invoke()
+                worker.execute {
+                    val result=runCatching { centeralSync.review() }
+                    main.post {
+                        centeralBusy=false;centralReview.removeAllViews()
+                        if(centralReview.isAttachedToWindow){
+                            result.onSuccess { conflicts ->
+                                if(conflicts.isEmpty())centralReview.addView(style.text("Local definitions need review.",secondary=true))
+                                conflicts.forEach { conflict ->
+                                    val title=if(conflict.key.endsWith("/package"))"Script definition" else if(conflict.key.endsWith("/enabled"))"Auto-run preference" else "Setting"
+                                    centralReview.addView(style.text(title,heading=true))
+                                    conflict.candidates.forEach { candidate ->
+                                        centralReview.addView(style.text("Device "+candidate.writer.take(8),secondary=true))
+                                        centralReview.addView(style.text(candidate.detail))
+                                        centralReview.addView(style.button("Keep this version") {
+                                            centralReview.removeAllViews()
+                                            refreshCenteral(refresh,CenteralScriptSync.Choice(conflict.key,conflict.receipt,candidate.writer))
+                                        }.apply { isEnabled=candidate.selectable })
+                                    }
+                                }
+                            }.onFailure { centralReview.addView(style.text("Changes unavailable. Sync and try again.",secondary=true)) }
+                        }
+                        updateSync?.invoke()
+                    }
+                }
+            }
+        }
         val repo = repositoryField("repo")
         val token = field().apply {
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
@@ -501,7 +609,7 @@ internal class BrowserUserscripts(private val context: Context, private val styl
             bind()
         }
         val auto = style.toggle("Auto-sync") { enable ->
-            if (syncing) return@toggle
+            if (syncing || centeralStore.selected) return@toggle
             val name = repo.text.toString().trim()
             val secret = token.text.toString().trim()
             val data = if (include) dataRepo.text.toString().trim().ifEmpty { name } else null
@@ -531,6 +639,15 @@ internal class BrowserUserscripts(private val context: Context, private val styl
         }
         val credentials = style.joinedInputs("Repository URL" to repo, "Access token (optional)" to token)
         bind = {
+            legacy.visibility = if (centeralStore.selected) View.GONE else View.VISIBLE
+            style.bindToggle(central, centeralStore.enabled, !centeralBusy)
+            centralNotice.text = centeralStatus.orEmpty()
+            centralNotice.visibility = if (centeralStatus != null) View.VISIBLE else View.GONE
+            centralRefresh.visibility=if(centeralStore.selected) View.VISIBLE else View.GONE
+            centralRefresh.isEnabled=centeralStore.enabled&&!centeralBusy
+            centralReviewButton.visibility=if(centeralStore.selected&&centeralConflictCount>0) View.VISIBLE else View.GONE
+            centralReviewButton.isEnabled=centeralStore.enabled&&!centeralBusy
+            centralReview.visibility=if(centeralStore.selected&&centeralConflictCount>0) View.VISIBLE else View.GONE
             val active = automatic.active
             val editable = !active && !syncing
             repo.isEnabled = editable
@@ -540,11 +657,17 @@ internal class BrowserUserscripts(private val context: Context, private val styl
             style.bindToggle(consent, include, editable)
             style.bindToggle(auto, active, !syncing)
         }
-        body.addView(credentials)
-        body.addView(consent)
-        body.addView(destination)
-        body.addView(auto)
-        body.addView(status)
+        body.addView(central)
+        body.addView(centralNotice)
+        body.addView(centralRefresh)
+        body.addView(centralReviewButton)
+        body.addView(centralReview)
+        legacy.addView(credentials)
+        legacy.addView(consent)
+        legacy.addView(destination)
+        legacy.addView(auto)
+        legacy.addView(status)
+        body.addView(legacy)
         updateSync = bind
         bind()
         body.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {

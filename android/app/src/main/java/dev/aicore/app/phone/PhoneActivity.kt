@@ -3676,9 +3676,24 @@ open class PhoneActivity : Activity() {
         }
     }
 
+    internal fun requestCenteralScriptSyncPermission(): Boolean {
+        if (!foreground || screen != Screen.SETTINGS || settingsPage != SettingsPage.SYNC || isFinishing || isDestroyed)
+            return false
+        return runCatching { requestPermissions(arrayOf(
+            dev.aicore.app.phone.browser.CenteralPortableClient.PERMISSION), CENTERAL_SCRIPT_SYNC_PERMISSION_REQUEST) }.isSuccess
+    }
+
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         integrationArrival.childReturned()
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == CENTERAL_SCRIPT_SYNC_PERMISSION_REQUEST) {
+            if (!isFinishing && !isDestroyed) {
+                val granted = permissions.singleOrNull() == dev.aicore.app.phone.browser.CenteralPortableClient.PERMISSION &&
+                    grantResults.singleOrNull() == PackageManager.PERMISSION_GRANTED
+                scriptManager.centeralPermissionResult(granted, ::refreshScripts)
+            }
+            return
+        }
         if (requestCode == SHARED_FILES_REQUEST) {
             if (!isFinishing && !isDestroyed) render()
             return
@@ -3965,6 +3980,7 @@ open class PhoneActivity : Activity() {
         const val TERMUX_PERMISSION_REQUEST = 11
         private const val BACKGROUND_NOTIFICATION_REQUEST = 12
         private const val BROWSER_PERMISSION_REQUEST = 13
+        private const val CENTERAL_SCRIPT_SYNC_PERMISSION_REQUEST = 14
         private const val BROWSER_FILE_PICKER_PREFIX = 0x2000
         private const val BROWSER_FILE_PICKER_MASK = 0x1fff
         private val nextBrowserPickerCode = AtomicInteger()

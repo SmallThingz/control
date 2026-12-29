@@ -789,6 +789,19 @@ function requestDiagnostics(msg,originPort){
   try{originPort.postMessage({...envelope,diagnostic_phase:name});}catch{}
  }};
 }
+let portableSyncPending=null;
+function portableSyncNative(command){
+ if(!port||!profileId||portableSyncPending) return Promise.reject(Error('Centeral sync connection unavailable.'));
+ const owner=port,id=crypto.randomUUID();
+ const envelope={portable_sync_request:{id,generation,profile_id:profileId,command}};
+ if(new TextEncoder().encode(JSON.stringify(envelope)).byteLength>1000000)return Promise.reject(Error('Portable metadata exceeds native frame limit.'));
+ return new Promise((resolve,reject)=>{
+  const timer=setTimeout(()=>{if(portableSyncPending?.id===id){portableSyncPending=null;reject(Error('Centeral sync outcome unknown.'));}},45000);
+  portableSyncPending={id,owner,resolve,reject,timer};
+  try{owner.postMessage(envelope);}
+  catch{clearTimeout(timer);portableSyncPending=null;reject(Error('Centeral sync outcome unknown.'));}
+ });
+}
 async function connect(){
  if(port||connecting)return;
  connecting=true;
@@ -796,6 +809,14 @@ async function connect(){
   if(!profileId){const stored=await chrome.storage.local.get('profile_id');profileId=stored.profile_id||crypto.randomUUID();if(!stored.profile_id)await chrome.storage.local.set({profile_id:profileId});}
   const originPort=await connectControl();port=originPort;activity.connection(true);
   originPort.onMessage.addListener(msg=>{
+   if(Object.hasOwn(msg,'portable_sync_reply')){
+    const pending=portableSyncPending;
+    if(pending?.owner===originPort&&pending.id===msg.portable_sync_reply){
+     clearTimeout(pending.timer);portableSyncPending=null;
+     if(Object.hasOwn(msg,'value'))pending.resolve(msg.value);else pending.reject(Error(msg.error==='Centeral sync helper unavailable'?msg.error:'Centeral sync unavailable.'));
+    }
+    return;
+   }
    const diagnostics=requestDiagnostics(msg,originPort);
    diagnostics.phase('received');
    const respond=value=>{
@@ -821,6 +842,10 @@ async function connect(){
    else{diagnostics.phase('queued');actionQueue=actionQueue.then(handle,handle);}
   });
   originPort.onDisconnect.addListener(()=>{
+   if(portableSyncPending?.owner===originPort){
+    const pending=portableSyncPending;portableSyncPending=null;clearTimeout(pending.timer);
+    pending.reject(Error('Centeral sync outcome unknown.'));
+   }
    if(port===originPort){port=null;activity.connection(false);}
    chrome.alarms.create('reconnect',{delayInMinutes:0.5});
   });
@@ -834,5 +859,5 @@ chrome.webNavigation.onCommitted.addListener(details=>{if(details.frameId===0){p
 chrome.alarms.onAlarm.addListener(a=>{if(a.name==='reconnect'&&!port)connect();});
 chrome.runtime.onStartup.addListener(()=>{if(!port)connect();});
 chrome.action.onClicked.addListener(()=>{if(!port)connect();});
-importScripts('script-sync.js','platform-storage.js','platform-controls.js','platform-start.js');
+importScripts('script-sync.js','centeral-script-sync.js','platform-storage.js','platform-controls.js','platform-start.js');
 connect();

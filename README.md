@@ -5,6 +5,15 @@
 - [Desktop](desktop) contains the Linux service. Run `cargo build --locked --release --manifest-path desktop/Cargo.toml` with the Cap’n Proto compiler, SQLite development files and Go available at build time. The OpenAI transport is linked at build time. Rust handles named Cloudflare HTTP/2 tunnels and SQLite topics in process.
 - [Extension](extension) contains the browser client. Run `bun install --frozen-lockfile --ignore-scripts` and `bun run build` here with rsvg-convert and Python installed. Load `dist/extension` and pair it with the CLI using the local key in `~/.config/control/extension/pairing-key`. Run `bun run test` for userscript lifecycle and storage checks. Use `bun run build:speech` to include Kokoro.
 
+### Private scripts and settings sync
+Use **Centeral sync** in the Control manager on the desktop first, then enable it on the linked Android device and grant its ordinary Centeral permission. The desktop creates the first verified seed; Android keeps its local scripts and old repository cache until it arrives. Existing GitHub auto-sync is paused, not used as a fallback. Received definitions are saved but require local activation; conflicting definitions/settings can be reviewed without losing either version. Browser/site credentials, private script storage and device-local overrides do not sync.
+
+For the owned portable-model and actual registry fixture:
+```sh
+cargo build --manifest-path core/Cargo.toml --features scripts --example portable-sync-plan
+CONTROL_PORTABLE_PLAN_BIN="$PWD/core/target/debug/examples/portable-sync-plan" bun run test:centeral
+```
+
 ## Linux dashboard
 
 On Arch Linux, run `makepkg -si` in `desktop/` to install `smallthingz.control`. Launch the dashboard with `control ui`. Use `control quickstart` to configure an OpenAI connection, or supply a named Cloudflare configuration in `~/.config/control/control.config.json`. The service reads the existing tunnel credentials directly. Run `systemctl --user enable --now control` to start the service at login. The dashboard login switch controls the same user service.
