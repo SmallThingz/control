@@ -9,6 +9,8 @@ import java.net.Socket
 import java.security.MessageDigest
 import java.util.UUID
 import java.util.concurrent.CompletableFuture
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.ScheduledThreadPoolExecutor
 import java.util.concurrent.TimeUnit.SECONDS
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
@@ -48,6 +50,7 @@ class PhoneBinaryTransferReceiptTest {
                 }
             }, ready = { ready.complete(it) })
         var transfer: PhoneBinaryTransfer? = null
+        val releaseMaintenance = CountDownLatch(1)
         val snapshot = File(File(context.filesDir, ".control-file-transfers"), id)
         try {
             val active = requireNotNull(ready.get(2, SECONDS))
@@ -71,6 +74,20 @@ class PhoneBinaryTransferReceiptTest {
             }
             assertTrue(snapshot.isFile)
             assertTrue(snapshot.readBytes().contentEquals(data))
+            // Actual production maintenance is a single FIFO executor.
+            // Hold it only for the revoked/failed observation cases so the
+            // receipt proves immediate logical retirement before disk unlink.
+            val maintenance = if (finalAuthority != "allowed") {
+                val field = PhoneBinaryTransfer::class.java.getDeclaredField("maintenance").apply { isAccessible = true }
+                (field.get(null) as ScheduledThreadPoolExecutor).also { executor ->
+                    val entered = CountDownLatch(1)
+                    executor.execute {
+                        entered.countDown()
+                        releaseMaintenance.await(5, SECONDS)
+                    }
+                    assertTrue(entered.await(2, SECONDS))
+                }
+            } else null
             auth.set(finalAuthority)
             val report = JSONObject().put("status", "ok").put("transfer_id", id)
                 .put("sha256", sha).put("bytes", data.size.toLong())
@@ -89,9 +106,17 @@ class PhoneBinaryTransferReceiptTest {
             } else {
                 assertEquals("unknown", result.outcome)
                 assertEquals(null, result.report)
+                assertTrue(snapshot.exists()) // physical cleanup is intentionally queued
+                auth.set("allowed")
+                assertFalse(PhoneBinaryTransfer.isSnapshotAuthorized(id, "android", 10001))
+                releaseMaintenance.countDown()
+                // A sentinel behind the already-enqueued exact cleanup is a
+                // bounded deterministic barrier, not a sleep or guessed delay.
+                requireNotNull(maintenance).submit(Runnable {}).get(2, SECONDS)
                 assertFalse(snapshot.exists())
             }
         } finally {
+            releaseMaintenance.countDown()
             cancelPending()
             transfer?.cancel()
             PhoneBinaryTransfer.retireSnapshot(id)
