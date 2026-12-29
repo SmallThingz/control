@@ -366,7 +366,16 @@ for ((type, suffix) in listOf("uiQa" to "UiQa", "diagnostic" to "Diagnostic")) {
 val mysyncClientAar=providers.gradleProperty("mysyncClientAar")
     .orElse(providers.environmentVariable("MYSYNC_CLIENT_AAR"))
     .orElse(providers.provider { error("Set -PmysyncClientAar to the shared MySync client AAR (or MYSYNC_CLIENT_AAR).") })
-val mysyncClientFile=mysyncClientAar.map { path -> file(path).also { require(it.isFile) { "MySync client AAR not found: $path" } } }
+val mysyncClientSha=providers.gradleProperty("mysyncClientAarSha256")
+    .orElse(providers.environmentVariable("MYSYNC_CLIENT_AAR_SHA256"))
+    .orElse(providers.provider { error("Set -PmysyncClientAarSha256 to the expected shared client AAR SHA-256.") })
+val mysyncClientFile=mysyncClientAar.zip(mysyncClientSha) { path, expected -> file(path).also { artifact ->
+    require(artifact.isFile) { "MySync client AAR not found: $path" }
+    require(expected.matches(Regex("[0-9a-f]{64}"))) { "Invalid shared MySync client AAR SHA-256." }
+    val digest=java.security.MessageDigest.getInstance("SHA-256")
+    artifact.inputStream().use { input -> val bytes=ByteArray(16384); while(true) { val count=input.read(bytes); if(count<0) break; digest.update(bytes,0,count) } }
+    check(digest.digest().joinToString("") { "%02x".format(it) }==expected) { "Shared MySync client AAR SHA-256 mismatch." }
+} }
 dependencies {
     implementation(files(mysyncClientFile))
     lintChecks(project(":ui-ownership-lint"))
