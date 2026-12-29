@@ -13,21 +13,47 @@ import android.view.ViewStructure;
 import android.view.autofill.AutofillId;
 import android.view.autofill.AutofillValue;
 import java.util.function.Consumer;
+import java.util.function.Function;
 
-/** Root-only forwarding wrapper. Child structures and all field data remain
- * Android's original objects. The sole observed value is setWebDomain. */
+/** Forwarding wrapper for the actual form and its direct virtual fields.
+ * Chromium calls setWebDomain with the complete origin on both; Android's
+ * AssistStructure drops the port. Capture only that canonical origin, never
+ * field text/values, and preserve the original platform delegate and IDs. */
 @TargetApi(34)
 final class BrowserAutofillStructure extends ViewStructure {
     private final ViewStructure delegate;
+    private static final String FIELD_ORIGIN = "app.smallthingz.control.autofill.FIELD_ORIGIN";
     private final Consumer<String> domain;
-    BrowserAutofillStructure(ViewStructure delegate, Consumer<String> domain) {
-        this.delegate = delegate;
-        this.domain = domain;
+    private final Function<String,String> canonical;
+    private final boolean directField;
+    private int domainCalls;
+    BrowserAutofillStructure(ViewStructure delegate, Consumer<String> domain, Function<String,String> canonical) {
+        this(delegate,domain,canonical,false);
     }
-    @Override public void setWebDomain(String value) { domain.accept(value); delegate.setWebDomain(value); }
+    private BrowserAutofillStructure(ViewStructure delegate,Consumer<String> domain,
+            Function<String,String> canonical,boolean directField) {
+        this.delegate=delegate;
+        this.domain=domain;
+        this.canonical=canonical;
+        this.directField=directField;
+        if (directField && delegate.hasExtras()) delegate.getExtras().remove(FIELD_ORIGIN);
+    }
+    @Override public void setWebDomain(String value) {
+        delegate.setWebDomain(value);
+        if (!directField) { domain.accept(value); return; }
+        domainCalls++;
+        if (delegate.hasExtras()) delegate.getExtras().remove(FIELD_ORIGIN);
+        if (domainCalls!=1 || value==null) return;
+        String exact=canonical.apply(value);
+        if (exact!=null) delegate.getExtras().putString(FIELD_ORIGIN,exact);
+    }
+    private ViewStructure field(ViewStructure child) {
+        // WebView forms are flat. Nested children are not eligible for MyPass.
+        return directField || child==null ? child : new BrowserAutofillStructure(child,domain,canonical,true);
+    }
     @Override public int addChildCount(int n) { return delegate.addChildCount(n); }
     @Override public void asyncCommit() { delegate.asyncCommit(); }
-    @Override public ViewStructure asyncNewChild(int i) { return delegate.asyncNewChild(i); }
+    @Override public ViewStructure asyncNewChild(int i) { return field(delegate.asyncNewChild(i)); }
     @Override public AutofillId getAutofillId() { return delegate.getAutofillId(); }
     @Override public int getChildCount() { return delegate.getChildCount(); }
     @Override public Bundle getExtras() { return delegate.getExtras(); }
@@ -36,7 +62,7 @@ final class BrowserAutofillStructure extends ViewStructure {
     @Override public int getTextSelectionEnd() { return delegate.getTextSelectionEnd(); }
     @Override public int getTextSelectionStart() { return delegate.getTextSelectionStart(); }
     @Override public boolean hasExtras() { return delegate.hasExtras(); }
-    @Override public ViewStructure newChild(int i) { return delegate.newChild(i); }
+    @Override public ViewStructure newChild(int i) { return field(delegate.newChild(i)); }
     @Override public HtmlInfo.Builder newHtmlInfoBuilder(String tag) { return delegate.newHtmlInfoBuilder(tag); }
     @Override public void setAccessibilityFocused(boolean v) { delegate.setAccessibilityFocused(v); }
     @Override public void setActivated(boolean v) { delegate.setActivated(v); }

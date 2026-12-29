@@ -65,7 +65,9 @@ internal class BrowserAutofillWebView(
         }
         val before = runCatching { currentDocument(this) }.getOrNull()
         val capture = BrowserAutofillOriginCapture()
-        super.onProvideAutofillVirtualStructure(BrowserAutofillStructure(structure,capture::record),flags)
+        super.onProvideAutofillVirtualStructure(BrowserAutofillStructure(structure,capture::record) { raw ->
+            runCatching { raw?.let(BrowserAddress::httpsOrigin) }.getOrNull()
+        },flags)
         if (structure.hasExtras()) {
             structure.extras.remove(AUTOFILL_ORIGIN)
             structure.extras.remove(AUTOFILL_FORM_ORIGIN)
