@@ -49,6 +49,22 @@ class BrowserContextLinkTest {
         assertNull(press.capture(HitTestResult.SRC_ANCHOR_TYPE, link, document))
     }
 
+    @Test fun cancelledCapturedPressRetiresPendingReplyButPresentedMenuRemainsUsable() {
+        val press = BrowserContextLinkPress()
+        press.touchDown()
+        val cancelled = press.capture(HitTestResult.SRC_IMAGE_ANCHOR_TYPE, image, document)!!
+        press.cancel()
+        assertFalse(press.current(cancelled, document))
+        assertNull(press.resolve(cancelled, document, link, image))
+        press.touchDown()
+        val released = press.capture(HitTestResult.SRC_IMAGE_ANCHOR_TYPE, image, document)!!
+        press.touchUp()
+        assertEquals(link, press.resolve(released, document, link, image))
+        assertNull(press.resolve(released, document, link, image)) // one renderer reply
+        press.cancel() // already presented context menu owns its ticket
+        assertTrue(press.current(released, document))
+    }
+
     @Test fun oauth1AndStandaloneProtocolSecretsCannotBeExportedEvenWhenExplicitlyReviewed() {
         val base = "https://fixture.invalid/download"
         val blocked = listOf(

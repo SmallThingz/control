@@ -82,6 +82,24 @@ class BrowserContextLinkInputTest {
         assertEquals(listOf(link), links)
     }
 
+    @Test fun mountedCancelledImagePressDoesNotPresentAndNextPressStillWorks() = fixture { web ->
+        val document = BrowserDownloadConfirmationDocument(Any(), web, source, source, 1, 2)
+        val links = mutableListOf<String>()
+        installBrowserContextLinkInput(web, { document }, { 1 }, { true }) { _, _, address -> links += address }
+        shadowOf(web).setHitTestResult(ShadowWebView.createHitTestResult(WebView.HitTestResult.SRC_IMAGE_ANCHOR_TYPE, image))
+        fun press() {
+            event(web, MotionEvent.ACTION_DOWN)
+            assertTrue(shadowOf(web).onLongClickListener!!.onLongClick(web))
+            assertNotNull(web.pending)
+        }
+        press(); event(web, MotionEvent.ACTION_CANCEL)
+        web.reply(link, image); shadowOf(Looper.getMainLooper()).idle()
+        assertTrue(links.isEmpty())
+        press(); event(web, MotionEvent.ACTION_UP)
+        web.reply(link, image); shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(listOf(link), links)
+    }
+
     @Test fun mountedImageLinkRequestsActualHrefAndRetiresStaleRendererResponses() = fixture { web ->
         val tab = Any()
         var document = BrowserDownloadConfirmationDocument(tab, web, source, source, 1, 2)

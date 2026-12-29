@@ -75,10 +75,17 @@ internal fun browserCredentialQuery(uri: URI, additionalSensitiveNames: Set<Stri
 internal class BrowserContextLinkPress {
     private var revision = 0L
     private var down = false
+    private var pending = false
 
-    fun touchDown() { revision++; down = true }
+    fun touchDown() { revision++; down = true; pending = false }
     fun touchUp() { down = false }
-    fun cancel() { if (down) revision++; down = false }
+    fun cancel() {
+        // A captured image-anchor still owns a renderer reply until it is
+        // presented. Cancellation must revoke it, not just the down state.
+        if (down || pending) revision++
+        down = false
+        pending = false
+    }
 
     data class Ticket(val revision: Long, val type: Int, val extra: String?, val document: BrowserDownloadConfirmationDocument,
         val navigationRevision: Long)
@@ -86,6 +93,7 @@ internal class BrowserContextLinkPress {
     fun capture(type: Int, extra: String?, document: BrowserDownloadConfirmationDocument, navigationRevision: Long = 0): Ticket? {
         if (!down || !browserContextLinkHit(type)) return null
         down = false // exactly one context menu per physical press
+        pending = true
         return Ticket(revision, type, extra, document, navigationRevision)
     }
 
@@ -93,7 +101,8 @@ internal class BrowserContextLinkPress {
         ticket.revision == revision && ticket.document.matches(document) && ticket.navigationRevision == navigationRevision
 
     fun resolve(ticket: Ticket, document: BrowserDownloadConfirmationDocument, href: String?, imageSrc: String?): String? {
-        if (!current(ticket, document)) return null
+        if (!pending || !current(ticket, document)) return null
+        pending = false // one renderer reply; keep presented menu ticket current
         if (ticket.type == WebView.HitTestResult.SRC_ANCHOR_TYPE) {
             // The synchronous native anchor hit contains the href; never replace it with a later focused node.
             return browserContextLinkAddress(ticket.extra)
