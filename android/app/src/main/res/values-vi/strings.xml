@@ -71,6 +71,8 @@
     <string name="rc_local_guide_forward">Khi chuyển tiếp cổng, hãy nhập địa chỉ gốc mà ứng dụng khách sẽ dùng, chẳng hạn như http://control.example.com:9443. Nếu dùng HTTPS, hãy cấu hình TLS trên proxy.</string>
     <string name="rc_local_guide_connect">Áp dụng chế độ cài đặt và bắt đầu phiên. Kết nối tới URL của máy chủ MCP bằng mã thông báo của ứng dụng khách dưới dạng mã Bearer. HTTP gửi mã ở dạng văn bản rõ. Hãy dùng mạng đáng tin cậy hoặc proxy HTTPS.</string>
     <string name="rc_local_start_unavailable">Không thể khởi động dịch vụ cục bộ. Hãy kiểm tra địa chỉ IP lắng nghe trên mạng hiện tại của điện thoại và đảm bảo cổng lắng nghe và cổng ghép đôi đều còn trống.</string>
+    <string name="rc_local_network_permission_required">Cho phép truy cập mạng cục bộ trong cài đặt Android.</string>
+    <string name="rc_local_network_connect_again">Đã cho phép truy cập mạng cục bộ. Hãy kết nối lại.</string>
     <string name="rc_local_listener_retrying">Dịch vụ cục bộ hiện không khả dụng. Hãy kiểm tra địa chỉ IP lắng nghe trên mạng hiện tại của điện thoại và đảm bảo cổng lắng nghe và cổng ghép đôi đều còn trống. Control sẽ tự động thử lại.</string>
     <string name="rc_oauth_consent_title">Cho phép kết nối này?</string>
     <string name="rc_oauth_consent_explanation">Chỉ cho phép kết nối mà bạn vừa yêu cầu. Việc cho phép máy khách này sẽ cấp cho nó quyền truy cập các công cụ được bật cho phiên Control này.</string>

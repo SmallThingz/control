@@ -179,6 +179,8 @@
     <string name="rc_local_guide_forward">使用連接埠轉送時，請輸入用戶端會使用的來源位址，例如 http://control.example.com:9443。使用 HTTPS 時，請在 Proxy 上設定 TLS。</string>
     <string name="rc_local_guide_connect">套用設定並開始工作階段。將用戶端權杖當作 Bearer 權杖，連線至 MCP 伺服器網址。HTTP 會以明文傳送權杖，請使用可信任的網路或 HTTPS Proxy。</string>
     <string name="rc_local_start_unavailable">無法啟動本機託管。請檢查此手機目前網路上的監聽 IP 位址，並確認監聽連接埠和配對連接埠都未被占用。</string>
+    <string name="rc_local_network_permission_required">請在 Android 設定中允許存取區域網路。</string>
+    <string name="rc_local_network_connect_again">已允許存取區域網路。請重新連線。</string>
     <string name="rc_local_listener_retrying">本機託管無法使用。請檢查此手機目前網路上的監聽 IP 位址，並確認監聽連接埠和配對連接埠都未被占用。Control 會自動重試。</string>
     <string name="rc_oauth_consent_title">允許此連線？</string>
     <string name="rc_oauth_consent_explanation">僅允許你剛剛請求的連線。允許此用戶端連線後，它將能存取本次 Control 工作階段中已啟用的工具。</string>

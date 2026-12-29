@@ -3,7 +3,8 @@ package dev.aicore.app.phone
 import java.security.SecureRandom
 
 /** The native Local start returned false. Its ABI does not identify a socket or a cause. */
-internal class LocalListenerUnavailable : Exception()
+internal open class LocalListenerUnavailable : Exception()
+internal class LocalNetworkPermissionRequired : LocalListenerUnavailable()
 
 /** One loopback listener. An attended session borrows it or temporarily owns it. */
 internal class LocalPhoneBridge(

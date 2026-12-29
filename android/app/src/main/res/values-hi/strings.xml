@@ -71,6 +71,8 @@
     <string name="rc_local_guide_forward">पोर्ट फ़ॉरवर्डिंग के लिए वह ऑरिजिन दर्ज करें जिसका इस्तेमाल क्लाइंट करेंगे, जैसे http://control.example.com:9443। HTTPS के लिए अपने प्रॉक्सी पर TLS कॉन्फ़िगर करें।</string>
     <string name="rc_local_guide_connect">सेटिंग लागू करें और सेशन शुरू करें। क्लाइंट टोकन को Bearer टोकन के रूप में इस्तेमाल करके MCP सर्वर के URL से कनेक्ट करें। HTTP टोकन को सादे टेक्स्ट में भेजता है। भरोसेमंद नेटवर्क या HTTPS प्रॉक्सी का इस्तेमाल करें।</string>
     <string name="rc_local_start_unavailable">लोकल होस्टिंग शुरू नहीं हो सकी। इस फ़ोन के मौजूदा नेटवर्क पर सुनने का IP पता जाँचें और पक्का करें कि सुनने और पेयरिंग के पोर्ट खाली हैं।</string>
+    <string name="rc_local_network_permission_required">Android की सेटिंग में स्थानीय नेटवर्क की अनुमति दें।</string>
+    <string name="rc_local_network_connect_again">स्थानीय नेटवर्क की अनुमति मिल गई है। फिर से कनेक्ट करें।</string>
     <string name="rc_local_listener_retrying">लोकल होस्टिंग उपलब्ध नहीं है। इस फ़ोन के मौजूदा नेटवर्क पर सुनने का IP पता जाँचें और पक्का करें कि सुनने और पेयरिंग के पोर्ट खाली हैं। Control अपने आप फिर कोशिश करेगा।</string>
     <string name="rc_oauth_consent_title">इस कनेक्शन की अनुमति दें?</string>
     <string name="rc_oauth_consent_explanation">केवल उसी कनेक्शन की अनुमति दें जिसका अनुरोध आपने अभी किया है। इस क्लाइंट को अनुमति देने पर उसे Control के इस सत्र में सक्षम टूल तक पहुँच मिलती है।</string>

@@ -268,6 +268,7 @@ class BridgeAvailabilityService : Service() {
         val observedSession = ownedSession
         worker.execute {
             var localUnavailable = false
+            var localPermissionMissing = false
             val (quick, ready) = try {
                 // Release the settings lock before entering LocalPhoneBridge: native startup
                 // already reads settings while holding the listener ownership monitor.
@@ -275,8 +276,15 @@ class BridgeAvailabilityService : Service() {
                 quick to BackgroundBridgePolicy.checkListener(quick, observeQuick = {
                         current() && observedSession != null && ownedSession === observedSession && observedSession.ownsQuickBackgroundListener(credential.bearer)
                     }, maintainNamed = {
-                        checkBackgroundListener(
-                            attempt = { LocalPhoneBridge.shared.keepAvailable(this, credential.bearer, onLocalUnavailable = { localUnavailable = true }) {
+                        if (PhoneLocalNetworkAccess.missingForSelectedLocal(this)) {
+                            localPermissionMissing = true
+                            if (current()) runCatching { LocalPhoneBridge.shared.suspendAvailability(this) }
+                            false
+                        } else checkBackgroundListener(
+                            attempt = { LocalPhoneBridge.shared.keepAvailable(this, credential.bearer, onLocalUnavailable = {
+                                if (it is LocalNetworkPermissionRequired) localPermissionMissing = true
+                                else localUnavailable = true
+                            }) {
                                 current() && !credentialBoundToQuick && !quickModeSelected(this)
                             } },
                             release = { if (current()) LocalPhoneBridge.shared.suspendAvailability(this) },
@@ -295,9 +303,11 @@ class BridgeAvailabilityService : Service() {
                 val openingQuick = quick && pendingQuickRecovery != null && observedSession == null
                 readyCredential = credential.takeIf { ready || openingQuick }
                 refreshProtection()
-                if (ready != lastReady || localUnavailable != (notificationMessage == R.string.rc_local_listener_retrying)) {
+                if (ready != lastReady || localUnavailable != (notificationMessage == R.string.rc_local_listener_retrying) ||
+                    localPermissionMissing != (notificationMessage == R.string.rc_local_network_permission_required)) {
                     updateNotification(when {
                         ready -> availabilityMessage()
+                        localPermissionMissing -> R.string.rc_local_network_permission_required
                         localUnavailable -> R.string.rc_local_listener_retrying
                         quick -> R.string.rc_background_starting
                         else -> R.string.rc_background_retrying

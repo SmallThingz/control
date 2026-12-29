@@ -1048,7 +1048,12 @@ internal class PhoneSession(
         val finished: (Result<T>) -> Unit = { result ->
             result.fold(complete) { failure ->
                 if (failure is LocalListenerUnavailable) {
-                    stop(app.getString(R.string.rc_local_start_unavailable))
+                    stop(app.getString(if (failure is LocalNetworkPermissionRequired)
+                        R.string.rc_local_network_permission_required else R.string.rc_local_start_unavailable))
+                    return@fold
+                }
+                if (!ownsBridge && failure is IOException && api.localNetworkPermissionMissing(app)) {
+                    stop(app.getString(R.string.rc_local_network_permission_required))
                     return@fold
                 }
                 if (failure is PhoneOpeningAckLost || failure is PhoneOpeningWithdrawn) {

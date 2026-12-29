@@ -67,6 +67,7 @@ import dev.aicore.app.phone.browserContentPreferences
 import dev.aicore.app.phone.putBrowserContentSettings
 import dev.aicore.app.phone.readCommittedBrowserContentPreferences
 import dev.aicore.app.phone.PhoneActivity
+import dev.aicore.app.phone.PhoneLocalNetworkAccess
 import dev.aicore.app.phone.PhoneStyle
 import dev.aicore.app.phone.phoneActionUnlocked
 import dev.aicore.app.phone.browserAdExceptionsAfterChange
@@ -782,6 +783,7 @@ internal class PhoneBrowserView(
         removeFailurePage()
         fullscreen.dismiss()
         if (tab !== activeTab) {
+            retireLocalNavigation()
             retireBrowserAutofill(activeTab)
             incomingGoogleAuthorization?.let(::retireIncomingGoogleAuthorization)
             dismissBrowserModal()
@@ -1084,7 +1086,47 @@ internal class PhoneBrowserView(
         if (refuseLocalCallbackNavigation(input, clearDraft = true)) return
         val url = BrowserAddress.fromOmnibox(input, contentSettings.searchEngine)
         if (reviewBrowserGoogleNavigation(input.trim(), url, clearDraft = true) != null) return
-        if (url == null) showFeedback(invalidAddressNotice) else openUrl(url)
+        if (url == null) showFeedback(invalidAddressNotice)
+        else if (PhoneLocalNetworkAccess.missingForBrowser(context, url)) requestLocalNetworkNavigation(input, url)
+        else openUrl(url)
+    }
+
+    private data class LocalNavigationReceipt(val tab: Tab, val web: WebView?, val operation: Long,
+        val epoch: Long, val draft: String, val url: String)
+    private var localNavigationEpoch = 0L
+    private var approvedLocalNavigation: LocalNavigationReceipt? = null
+
+    private fun retireLocalNavigation() {
+        ++localNavigationEpoch
+        approvedLocalNavigation = null
+    }
+
+    private fun requestLocalNetworkNavigation(input: String, url: String) {
+        retireLocalNavigation()
+        val tab = activeTab
+        val receipt = LocalNavigationReceipt(tab, tab.page, tab.loadingOperation, localNavigationEpoch, input, url)
+        val activity = context as? PhoneActivity
+        val started = activity?.requestBrowserPermissions(arrayOf(PhoneLocalNetworkAccess.permission)) { granted ->
+            if (localNavigationEpoch != receipt.epoch || activeTab !== tab || tab.page !== receipt.web ||
+                tab.loadingOperation != receipt.operation || address.text.toString() != receipt.draft) return@requestBrowserPermissions
+            if (PhoneLocalNetworkAccess.permission in granted && !PhoneLocalNetworkAccess.missingForBrowser(context, url)) {
+                approvedLocalNavigation = receipt
+                continueLocalNetworkNavigation()
+            } else showFeedback(context.getString(R.string.rc_local_network_permission_required))
+        } == true
+        if (!started) showFeedback(context.getString(R.string.rc_local_network_permission_required))
+    }
+
+    private fun continueLocalNetworkNavigation() {
+        val receipt = approvedLocalNavigation ?: return
+        if (localNavigationEpoch != receipt.epoch || activeTab !== receipt.tab || receipt.tab.page !== receipt.web ||
+            receipt.tab.loadingOperation != receipt.operation || address.text.toString() != receipt.draft) {
+            approvedLocalNavigation = null
+            return
+        }
+        if (!canSubmitOmnibox()) return
+        approvedLocalNavigation = null
+        if (!PhoneLocalNetworkAccess.missingForBrowser(context, receipt.url)) openUrl(receipt.url)
     }
 
     private var incomingGoogleAuthorization: BrowserIncomingLink? = null
@@ -1295,6 +1337,7 @@ internal class PhoneBrowserView(
 
     private fun openUrl(url: String, cookieOrigin: String? = BrowserAddress.httpsOrigin(url),
         incomingOAuth: Boolean = false): Boolean {
+        retireLocalNavigation()
         if (refuseLocalCallbackNavigation(url)) return false
         reviewBrowserGoogleNavigation(url, url)?.let { return it }
         if (removeBrowserSettings() != null) syncPageLifecycle()
@@ -1605,6 +1648,7 @@ internal class PhoneBrowserView(
     }
 
     override fun onDetachedFromWindow() {
+        retireLocalNavigation()
         revealToolbar()
         imeVisible = false
         cancelSitePermissionRequests()
@@ -1628,6 +1672,7 @@ internal class PhoneBrowserView(
             applyAddressKeyboardHideWhenFocused()
             resolveSitePermissionWhenVisible()
             resolveFileSelectionWhenVisible()
+            continueLocalNetworkNavigation()
             restoreRetainedPreview()
             drainDownloadPickerFeedback()
             page?.let {
@@ -1656,6 +1701,7 @@ internal class PhoneBrowserView(
     }
 
     internal fun leaveBrowserScreen() {
+        retireLocalNavigation()
         captureActiveTabPreview()
         invalidateRetainedPreview()
         retireFeedback()
@@ -1693,6 +1739,7 @@ internal class PhoneBrowserView(
             syncPageLifecycle()
             resolveSitePermissionWhenVisible()
             resolveFileSelectionWhenVisible()
+            continueLocalNetworkNavigation()
             restoreRetainedPreview()
             drainDownloadPickerFeedback()
         } else {

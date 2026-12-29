@@ -71,6 +71,8 @@
     <string name="rc_local_guide_forward">ਪੋਰਟ ਫਾਰਵਰਡਿੰਗ ਲਈ ਉਹ ਮੂਲ ਪਤਾ ਦਾਖਲ ਕਰੋ ਜੋ ਕਲਾਇੰਟ ਵਰਤਣਗੇ, ਜਿਵੇਂ ਕਿ http://control.example.com:9443। HTTPS ਵਰਤਣ ਲਈ ਆਪਣੇ ਪ੍ਰੌਕਸੀ ਉੱਤੇ TLS ਸੈੱਟ ਕਰੋ।</string>
     <string name="rc_local_guide_connect">ਸੈਟਿੰਗਾਂ ਲਾਗੂ ਕਰੋ ਅਤੇ ਸੈਸ਼ਨ ਸ਼ੁਰੂ ਕਰੋ। ਕਲਾਇੰਟ ਟੋਕਨ ਨੂੰ Bearer ਟੋਕਨ ਵਜੋਂ ਵਰਤ ਕੇ MCP ਸਰਵਰ ਦੇ URL ਨਾਲ ਜੁੜੋ। HTTP ਟੋਕਨ ਨੂੰ ਸਾਦੇ ਟੈਕਸਟ ਵਿੱਚ ਭੇਜਦਾ ਹੈ। ਭਰੋਸੇਯੋਗ ਨੈੱਟਵਰਕ ਜਾਂ HTTPS ਪ੍ਰੌਕਸੀ ਵਰਤੋ।</string>
     <string name="rc_local_start_unavailable">ਲੋਕਲ ਹੋਸਟਿੰਗ ਸ਼ੁਰੂ ਨਹੀਂ ਹੋ ਸਕੀ। ਇਸ ਫ਼ੋਨ ਦੇ ਮੌਜੂਦਾ ਨੈੱਟਵਰਕ ਦਾ ਸੁਣਨ ਲਈ IP ਪਤਾ ਜਾਂਚੋ ਅਤੇ ਯਕੀਨੀ ਬਣਾਓ ਕਿ ਸੁਣਨ ਅਤੇ ਜੋੜਾ ਬਣਾਉਣ ਵਾਲੀਆਂ ਪੋਰਟਾਂ ਖਾਲੀ ਹਨ।</string>
+    <string name="rc_local_network_permission_required">Android ਸੈਟਿੰਗਾਂ ਵਿੱਚ ਸਥਾਨਕ ਨੈੱਟਵਰਕ ਦੀ ਪਹੁੰਚ ਦੀ ਇਜਾਜ਼ਤ ਦਿਓ।</string>
+    <string name="rc_local_network_connect_again">ਸਥਾਨਕ ਨੈੱਟਵਰਕ ਦੀ ਪਹੁੰਚ ਦੀ ਇਜਾਜ਼ਤ ਮਿਲ ਗਈ। ਦੁਬਾਰਾ ਕਨੈਕਟ ਕਰੋ।</string>
     <string name="rc_local_listener_retrying">ਲੋਕਲ ਹੋਸਟਿੰਗ ਉਪਲਬਧ ਨਹੀਂ ਹੈ। ਇਸ ਫ਼ੋਨ ਦੇ ਮੌਜੂਦਾ ਨੈੱਟਵਰਕ ਦਾ ਸੁਣਨ ਲਈ IP ਪਤਾ ਜਾਂਚੋ ਅਤੇ ਯਕੀਨੀ ਬਣਾਓ ਕਿ ਸੁਣਨ ਅਤੇ ਜੋੜਾ ਬਣਾਉਣ ਵਾਲੀਆਂ ਪੋਰਟਾਂ ਖਾਲੀ ਹਨ। Control ਆਪਣੇ ਆਪ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੇਗਾ।</string>
     <string name="rc_oauth_consent_title">ਇਸ ਕਨੈਕਸ਼ਨ ਦੀ ਆਗਿਆ ਦੇਣੀ ਹੈ?</string>
     <string name="rc_oauth_consent_explanation">ਸਿਰਫ਼ ਉਸੇ ਕਨੈਕਸ਼ਨ ਦੀ ਆਗਿਆ ਦਿਓ ਜਿਸ ਲਈ ਤੁਸੀਂ ਹੁਣੇ ਬੇਨਤੀ ਕੀਤੀ ਹੈ। ਇਸ ਕਲਾਇੰਟ ਨੂੰ ਆਗਿਆ ਦੇਣ ਨਾਲ ਇਸ ਨੂੰ Control ਦੇ ਇਸ ਸੈਸ਼ਨ ਲਈ ਚਾਲੂ ਟੂਲਾਂ ਤੱਕ ਪਹੁੰਚ ਮਿਲਦੀ ਹੈ।</string>

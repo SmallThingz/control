@@ -44,6 +44,7 @@ internal object PhoneBridgeAuthentication {
             val provider = PhoneTunnel.provider(context)
             if (provider == TunnelProvider.LOCAL) {
                 val local = TunnelConfigStore(context).localEndpoint()
+                if (PhoneLocalNetworkAccess.missing(context, local)) throw LocalNetworkPermissionRequired()
                 val started = PhoneBridgeNative.startLocal(bearer, pairingToken, files, PhoneAppTools::class.java,
                     local.host, local.port, PhoneRuntimeEndpoints.current.pairPort, local.publicOrigin)
                 if (!started) throw LocalListenerUnavailable()

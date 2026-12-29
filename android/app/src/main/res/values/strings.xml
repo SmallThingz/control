@@ -273,6 +273,8 @@
     <string name="rc_local_guide_forward">For port forwarding, enter the origin that clients will use, such as http://control.example.com:9443. When using HTTPS, configure TLS on your proxy.</string>
     <string name="rc_local_guide_connect">Apply your settings and start a session. Connect to the MCP server URL using the client token as a bearer token. HTTP sends the token in clear text. Use a trusted network or an HTTPS proxy.</string>
     <string name="rc_local_start_unavailable">Local hosting couldn’t start. Check the listen IP address on this phone’s current network and make sure the listen and pairing ports are free.</string>
+    <string name="rc_local_network_permission_required">Allow local network access in Android settings.</string>
+    <string name="rc_local_network_connect_again">Local network access allowed. Connect again.</string>
     <string name="rc_local_listener_retrying">Local hosting is unavailable. Check the listen IP address on this phone’s current network and make sure the listen and pairing ports are free. Control will retry automatically.</string>
     <string name="rc_oauth_consent_title">Allow this connection?</string>
     <string name="rc_oauth_consent_explanation">Only allow a connection you just requested. Allowing this client gives it access to the tools enabled for this Control session.</string>
