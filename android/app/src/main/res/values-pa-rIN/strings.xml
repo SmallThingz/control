@@ -166,6 +166,7 @@
     <string name="browser_download_unexpected_response">ਸਰਵਰ ਨੇ ਵੱਖਰਾ ਜਵਾਬ ਦਿੱਤਾ। ਵੇਖੋ ਕਿ ਸਾਈਟ ਵਿੱਚ ਹਾਲੇ ਵੀ ਸਾਈਨ ਇਨ ਹੈ।</string>
     <string name="browser_download_unreachable">ਡਾਊਨਲੋਡ ਸਰਵਰ ਨਾਲ ਸੰਪਰਕ ਨਹੀਂ ਹੋ ਸਕਿਆ।</string>
     <string name="browser_external_browser_unavailable">ਕੋਈ ਹੋਰ ਬ੍ਰਾਊਜ਼ਰ ਇਹ ਸਫ਼ਾ ਨਹੀਂ ਖੋਲ੍ਹ ਸਕਿਆ।</string>
+    <string name="browser_return_app_unavailable">ਪਿਛਲੀ ਐਪ ’ਤੇ ਵਾਪਸ ਨਹੀਂ ਜਾ ਸਕੇ।</string>
     <string name="browser_external_link_blocked">ਇਹ ਲਿੰਕ ਇਸ ਸਫ਼ੇ ਤੋਂ ਨਹੀਂ ਖੁੱਲ੍ਹ ਸਕਦਾ।</string>
     <string name="browser_external_link_no_app">ਕੋਈ ਐਪ ਇਹ ਲਿੰਕ ਨਹੀਂ ਖੋਲ੍ਹ ਸਕਦੀ।</string>
     <string name="browser_external_link_open_app">ਐਪ ਖੋਲ੍ਹੋ · %1$s</string>

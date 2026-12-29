@@ -157,6 +157,7 @@
     <string name="browser_external_link_no_app">Aucune appli ne peut ouvrir ce lien.</string>
     <string name="browser_external_link_blocked">Ce lien ne peut pas être ouvert depuis cette page.</string>
     <string name="browser_external_browser_unavailable">Aucun autre navigateur n’a pu ouvrir cette page.</string>
+    <string name="browser_return_app_unavailable">Impossible de revenir à l’application précédente.</string>
     <string name="browser_permissions">Autorisations</string>
     <string name="browser_block_ads">Bloquer les publicités</string>
     <string name="browser_global_ad_blocking_off">Le blocage des publicités du navigateur est désactivé</string>

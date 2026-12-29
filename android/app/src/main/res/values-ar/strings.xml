@@ -71,6 +71,7 @@
     <string name="browser_external_link_no_app">لا يوجد تطبيق يمكنه فتح هذا الرابط.</string>
     <string name="browser_external_link_blocked">لا يمكن فتح هذا الرابط من هذه الصفحة.</string>
     <string name="browser_external_browser_unavailable">لم يتمكن أي متصفح آخر من فتح هذه الصفحة.</string>
+    <string name="browser_return_app_unavailable">تعذّر الرجوع إلى التطبيق السابق.</string>
     <string name="browser_permissions">الأذونات</string>
     <string name="browser_block_ads">حظر الإعلانات</string>
     <string name="browser_global_ad_blocking_off">حظر إعلانات المتصفح متوقف</string>

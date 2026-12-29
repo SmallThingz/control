@@ -122,6 +122,7 @@
     <string name="browser_oauth_return_sent">Sign-in response sent. Return to the app to finish.</string>
     <string name="browser_oauth_return_failed">Couldn’t return sign-in to the app. Retry from the app.</string>
     <string name="browser_external_browser_unavailable">No other browser could open this page.</string>
+    <string name="browser_return_app_unavailable">Could not return to the previous app.</string>
     <string name="browser_permissions">Permissions</string>
     <string name="browser_block_ads">Block ads</string>
     <string name="browser_global_ad_blocking_off">Browser ad blocking is off</string>

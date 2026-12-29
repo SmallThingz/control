@@ -330,6 +330,7 @@
     <string name="browser_external_link_no_app">कोई ऐप यह लिंक नहीं खोल सकता।</string>
     <string name="browser_external_link_blocked">यह लिंक इस पेज से नहीं खुल सकता।</string>
     <string name="browser_external_browser_unavailable">कोई दूसरा ब्राउज़र यह पेज नहीं खोल सका।</string>
+    <string name="browser_return_app_unavailable">पिछले ऐप पर वापस नहीं जा सके।</string>
     <string name="browser_permissions">अनुमतियाँ</string>
     <string name="browser_block_ads">विज्ञापन रोकें</string>
     <string name="browser_global_ad_blocking_off">ब्राउज़र में विज्ञापन रोकना बंद है</string>

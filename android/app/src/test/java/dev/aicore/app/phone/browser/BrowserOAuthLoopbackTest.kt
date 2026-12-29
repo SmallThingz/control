@@ -22,6 +22,130 @@ class BrowserOAuthLoopbackTest {
     private fun callback(port: Int = this.port, host: String = "localhost", query: String = "code=synthetic_only&state=$state") =
         "http://$host:$port/?$query"
 
+    private fun incomingAuthorization(route: String, entry: String = "https://identity.example.test/oauth2/authorize") =
+        "$entry?redirect_uri=${encode(route)}&response_type=code&client_id=synthetic_client&state=$state" +
+            "&code_challenge=${"x".repeat(43)}&code_challenge_method=S256"
+
+    @Test fun incomingExactLoopbackRouteAutomaticallyDispatchesOnlyOnceAcrossOwnedHttpsChain() {
+        for (host in listOf("localhost", "127.0.0.1", "[::1]")) {
+            val route = "http://$host:$port/app/callback?app=owned"
+            val grant = BrowserOAuthLoopback()
+            val initial = incomingAuthorization(route)
+            assertTrue(sensitiveOAuthAddress(initial))
+            assertNull(browserLink(initial.replace("https://", "http://")))
+            assertEquals(initial, browserLink(initial))
+            assertNull(retainedBrowserAddress(initial))
+            assertTrue(BrowserIncomingLink.receive(initial, initial, 1)!!.sensitive)
+            assertTrue(grant.arm(initial, 10, incoming = true))
+            grant.observeHttps("https://identity.example.test/login", 11)
+            grant.observeHttps("https://federated.example.test/continue", 12)
+            val source = grant.incomingSource("https://identity.example.test/login",
+                "https://identity.example.test/login", 13)
+            assertEquals("https://federated.example.test", source)
+            val callback = "$route&code=synthetic_only&state=$state"
+            assertNull(grant.incomingSource("https://unobserved.example.test/", null, 13))
+            assertNull(grant.incomingSource("https://identity.example.test/login",
+                "https://unobserved.example.test/", 13))
+            for (bad in listOf(callback.replace("/app/callback", "/other"),
+                callback.replace(":$port", ":${port+1}"),
+                callback.replace("app=owned", "app=wrong"),
+                callback.replace(state, "Wrong_State_Synthetic_123456"),
+                callback.replace("http://", "https://"),
+                callback + "&access_token=forbidden")) {
+                assertNull(grant.intercept(bad, source, true, true, "GET", 14, true))
+            }
+            assertNull(grant.intercept(callback, source, false, true, "GET", 14, true))
+            assertNull(grant.intercept(callback, source, true, false, "GET", 14, true))
+            assertNull(grant.intercept(callback, source, true, true, "POST", 14, true))
+            assertNull(grant.intercept(callback, source, true, true, "GET", 14))
+            val ticket = grant.intercept(callback, source, true, true, "GET", 14, true)!!
+            assertTrue(ticket.incoming)
+            val request = grant.takeIncoming(ticket, 15)!!
+            assertEquals("GET /app/callback?app=owned&code=synthetic_only&state=$state HTTP/1.1\r\nHost: $host:$port\r\n" +
+                "Connection: close\r\nAccept: text/plain\r\n\r\n", request.takeRequestBytes()!!.toString(Charsets.US_ASCII))
+            assertNull(grant.takeIncoming(ticket, 16))
+            assertNull(grant.intercept(callback, source, true, true, "GET", 16, true))
+        }
+    }
+
+    @Test fun incomingBackgroundNativeLoopbackReceiverGetsExactPathQueryAndHost() {
+        for ((host, address) in listOf("localhost" to byteArrayOf(127,0,0,1),
+            "127.0.0.1" to byteArrayOf(127,0,0,1),
+            "[::1]" to ByteArray(16).also { it[15]=1 })) {
+            ServerSocket(0, 1, InetAddress.getByAddress(address)).use { listener ->
+                listener.soTimeout = 4000
+                val route = "http://$host:${listener.localPort}/oauth/callback"
+                val grant = BrowserOAuthLoopback()
+                val initial = incomingAuthorization(route)
+                assertTrue(grant.arm(initial, 10, incoming = true))
+                val src = grant.incomingSource(initial, null, 11)
+                val target = "$route?code=synthetic%2Bonly&state=$state"
+                val ticket = grant.intercept(target, src, true, true, "GET", 11, true)!!
+                val callback = grant.takeIncoming(ticket, 12)!!
+                val received = FutureTask {
+                    listener.accept().use { connection ->
+                        connection.soTimeout = 4000
+                        val input = connection.getInputStream().bufferedReader(Charsets.US_ASCII)
+                        val lines = generateSequence { input.readLine() }.takeWhile { it.isNotEmpty() }.toList()
+                        connection.getOutputStream().write("HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n".toByteArray())
+                        lines
+                    }
+                }
+                Thread(received, "owned-loopback-fixture").start()
+                assertTrue(deliverOAuthLoopback(callback))
+                assertEquals(listOf("GET /oauth/callback?code=synthetic%2Bonly&state=$state HTTP/1.1",
+                    "Host: $host:${listener.localPort}", "Connection: close", "Accept: text/plain"),
+                    received.get(4, TimeUnit.SECONDS))
+            }
+        }
+    }
+
+    @Test fun betterMailMicrosoftOriginalExactLocalhostCallbackSurvivesAuthenticatedCrossOriginHop() {
+        val microsoft = "https://login.microsoftonline.com"
+        val original = incomingAuthorization("http://localhost:$port",
+            "$microsoft/common/oauth2/v2.0/authorize")
+        val grant = BrowserOAuthLoopback()
+        assertTrue(grant.arm(original, 10, incoming = true))
+        grant.observeHttps("$microsoft/common/login", 11)
+        grant.observeHttps("https://login.live.com/synthetic", 12)
+        val source = grant.incomingSource("https://login.live.com/synthetic", "$microsoft/common/login", 13)
+        assertEquals("https://login.live.com", source)
+        val exact = callback(query = "code=owned%2Bcode&state=$state")
+        val ticket = grant.intercept(exact, source, true, true, "GET", 14, true)!!
+        assertNotNull(grant.takeIncoming(ticket, 15))
+        assertFalse(BrowserOAuthLoopback().arm(original.replace("&client_id=synthetic_client", ""),16, incoming = true))
+        assertTrue(grant.arm(original, 20, incoming = true))
+        assertFalse(grant.arm(incomingAuthorization("http://localhost:$port/new"),21))
+        assertNull(grant.incomingSource(original,null,22))
+    }
+
+    @Test fun genericEntryWithoutIncomingAuthorityOrValidProofCannotDispatch() {
+        val route = "http://127.0.0.1:$port/auth/callback"
+        val initial = incomingAuthorization(route)
+        assertFalse(BrowserOAuthLoopback().arm(initial, 10))
+        for (bad in listOf(initial.replace("S256", "plain"),
+            incomingAuthorization(route.replace("127.0.0.1", "127.0.0.2")),
+            incomingAuthorization(route.replace("127.0.0.1", "localhost.")),
+            incomingAuthorization("$route/../callback"),
+            incomingAuthorization("$route/%2Fother"),
+            incomingAuthorization("$route?state=preloaded"),
+            incomingAuthorization("$route?app=owned&app=duplicate"))) {
+            assertFalse(BrowserOAuthLoopback().arm(bad, 10, incoming = true))
+        }
+        val grant = BrowserOAuthLoopback().also { assertTrue(it.arm(initial, 10, incoming = true)) }
+        grant.clear()
+        assertNull(grant.incomingSource(initial, null, 11))
+        assertTrue(grant.arm(initial, 20, incoming = true))
+        assertNull(grant.incomingSource(initial, null, 180_021))
+        val wrong = "https://127.0.0.1:$port/auth/callback?code=x&state=$state"
+        assertTrue(incomingLocalOAuthCallback(wrong))
+        assertNull(BrowserAddress.navigationUri(wrong))
+        assertNull(BrowserIncomingLink.receive(wrong, wrong, 20))
+        val ordinary = "https://127.0.0.1:$port/health?code=diagnostic"
+        assertFalse(incomingLocalOAuthCallback(ordinary))
+        assertEquals(ordinary, BrowserAddress.restorableUrl(ordinary))
+    }
+
     @Test fun exactProviderRedirectRequiresOneShotExplicitAdmission() {
         val grant = BrowserOAuthLoopback()
         assertNull(grant.intercept(callback(), provider, true, true, "GET", 1))
@@ -64,7 +188,7 @@ class BrowserOAuthLoopbackTest {
     }
 
     @Test fun rejectsInvalidAuthorizationAndRetiresOnExpiryCancelOrNavigation() {
-        for (bad in listOf(authorize(host = "127.0.0.1"), authorize(port = 80),
+        for (bad in listOf(authorize(port = 80),
             authorize(entry = "https://accounts.google.com.evil.example/o/oauth2/v2/auth"),
             authorize(entry = "$provider/unrelated"), authorize(extra = "&state=$state"),
             authorize().replace("S256", "plain"), authorize().replace("response_type=code", "response_type=token"))) {

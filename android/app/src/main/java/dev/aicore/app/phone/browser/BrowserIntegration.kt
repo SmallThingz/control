@@ -25,7 +25,7 @@ class BrowserLinkActivity : Activity() {
                 startActivity(Intent(this, PhoneActivity::class.java)
                     .setAction(Intent.ACTION_VIEW).setData(Uri.parse(address))
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP))
-            } else if (incomingGoogleAuthorizationEndpoint(raw) || incomingLocalOAuthCallback(raw)) {
+            } else if (BrowserIncomingLink.redactIntent(raw)) {
                 Toast.makeText(this, R.string.browser_incoming_auth_link_unavailable, Toast.LENGTH_SHORT).show()
             }
         }
@@ -41,7 +41,8 @@ internal fun browserLink(raw: String?): String? {
     // Preserve existing ordinary HTTPS upgrade, but do not silently rewrite
     // the provider's authorization request.
     val url = if (raw.startsWith("http://", true)) "https://" + raw.substring(7) else raw
-    if (incomingGoogleAuthorizationEndpoint(raw) && raw != url) return null
+    if (raw != url && (incomingGoogleAuthorizationEndpoint(raw) ||
+            explicitOAuthAuthorizationEndpoint(url) || genericLoopbackAuthorization(url))) return null
     return BrowserAddress.restorableUrl(url)
 }
 

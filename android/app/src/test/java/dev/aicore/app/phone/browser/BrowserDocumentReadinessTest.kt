@@ -94,4 +94,26 @@ class BrowserDocumentReadinessTest {
         state.clear()
         assertNull(state.sameDocumentAddress(replacement, replacement, Page::address))
     }
+    @Test fun autofillCommittedOriginRequiresExactCurrentNativePageAndNoPendingNavigation() {
+        val exact = "https://example.com:8443/login"
+        val newAddress = "https://example.com:8443/login#form"
+        val navigation = Any()
+        val page = Page(exact)
+        assertNull(state.committedDocumentOrigin(exact,exact,Page::address))
+        state.start(navigation)
+        assertNull(state.committedDocumentOrigin(exact,exact,Page::address))
+        state.complete(navigation,true,page,exact)
+        assertEquals("https://example.com:8443",state.committedDocumentOrigin(exact,exact,Page::address))
+        assertNull(state.committedDocumentOrigin(exact,original,Page::address))
+        page.address=newAddress
+        assertEquals("https://example.com:8443",state.committedDocumentOrigin(newAddress,newAddress,Page::address))
+        state.expectNavigation()
+        assertNull(state.committedDocumentOrigin(newAddress,newAddress,Page::address))
+        val replacement = Any()
+        state.start(replacement)
+        state.complete(navigation,true,page,newAddress)
+        assertNull(state.committedDocumentOrigin(newAddress,newAddress,Page::address))
+        state.complete(replacement,true,null,newAddress)
+        assertNull(state.committedDocumentOrigin(newAddress,newAddress,Page::address))
+    }
 }

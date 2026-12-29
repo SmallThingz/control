@@ -189,6 +189,7 @@
     <string name="browser_external_link_no_app">Żadna aplikacja nie może otworzyć tego linku.</string>
     <string name="browser_external_link_blocked">Nie można otworzyć tego linku z tej strony.</string>
     <string name="browser_external_browser_unavailable">Żadna inna przeglądarka nie mogła otworzyć tej strony.</string>
+    <string name="browser_return_app_unavailable">Nie udało się wrócić do poprzedniej aplikacji.</string>
     <string name="browser_permissions">Uprawnienia</string>
     <string name="browser_block_ads">Blokuj reklamy</string>
     <string name="browser_global_ad_blocking_off">Blokowanie reklam w przeglądarce jest wyłączone</string>

@@ -157,6 +157,7 @@
     <string name="browser_external_link_no_app">Tidak ada aplikasi yang dapat membuka tautan ini.</string>
     <string name="browser_external_link_blocked">Tautan ini tidak dapat dibuka dari halaman ini.</string>
     <string name="browser_external_browser_unavailable">Tidak ada browser lain yang dapat membuka halaman ini.</string>
+    <string name="browser_return_app_unavailable">Tidak dapat kembali ke aplikasi sebelumnya.</string>
     <string name="browser_permissions">Izin</string>
     <string name="browser_block_ads">Blokir iklan</string>
     <string name="browser_global_ad_blocking_off">Pemblokiran iklan browser nonaktif</string>

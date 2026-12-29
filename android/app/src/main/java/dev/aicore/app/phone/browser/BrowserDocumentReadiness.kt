@@ -36,6 +36,18 @@ internal class BrowserDocumentReadiness<N : Any, P : Any> {
         if (page == this.page) loaded = true
     }
 
+    /** A currently committed renderer Page, not a provisional URL or an
+     * address draft. Same-document history may retain the exact origin. */
+    fun committedDocumentOrigin(currentAddress: String?, acceptedAddress: String?, pageAddress: (P) -> String): String? {
+        val owner = page ?: return null
+        val current = currentAddress ?: return null
+        val origin = committedOrigin ?: return null
+        return origin.takeIf {
+            !expectingNavigation && navigation == null && current == acceptedAddress &&
+                current == pageAddress(owner) && BrowserAddress.httpsOrigin(current) == origin
+        }
+    }
+
     fun sameDocumentAddress(currentAddress: String?, acceptedAddress: String?, pageAddress: (P) -> String): String? {
         val owner = page ?: return null
         val current = currentAddress ?: return null

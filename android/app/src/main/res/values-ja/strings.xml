@@ -71,6 +71,7 @@
     <string name="browser_external_link_no_app">このリンクを開けるアプリがありません。</string>
     <string name="browser_external_link_blocked">このページからはこのリンクを開けません。</string>
     <string name="browser_external_browser_unavailable">このページを開ける別のブラウザがありません。</string>
+    <string name="browser_return_app_unavailable">前のアプリに戻れませんでした。</string>
     <string name="browser_permissions">権限</string>
     <string name="browser_block_ads">広告をブロック</string>
     <string name="browser_global_ad_blocking_off">ブラウザの広告ブロックはオフです</string>

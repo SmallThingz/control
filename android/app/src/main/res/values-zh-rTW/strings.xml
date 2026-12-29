@@ -71,6 +71,7 @@
     <string name="browser_external_link_no_app">沒有可開啟此連結的應用程式。</string>
     <string name="browser_external_link_blocked">無法從此頁面開啟該連結。</string>
     <string name="browser_external_browser_unavailable">沒有其他瀏覽器可開啟此頁面。</string>
+    <string name="browser_return_app_unavailable">無法返回上一個應用程式。</string>
     <string name="browser_permissions">權限</string>
     <string name="browser_block_ads">攔截廣告</string>
     <string name="browser_global_ad_blocking_off">瀏覽器廣告攔截已關閉</string>

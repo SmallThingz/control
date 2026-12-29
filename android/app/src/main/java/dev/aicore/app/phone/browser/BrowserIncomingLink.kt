@@ -1,8 +1,9 @@
 package dev.aicore.app.phone.browser
 
-/** Activity-owned pending browser entry. No authentication/receiver authority is
- * derived from ACTION_VIEW. Only explicit foreground user choice may consume
- * the Google entry in another browser. Ordinary link behavior is unchanged. */
+/** Activity-owned pending browser entry. ACTION_VIEW alone is not receiver
+ * authority: the original HTTPS authorization, exact loopback/state/PKCE and
+ * actual owned renderer redirect establish the one-shot callback. Google
+ * retains its external-browser choice. Ordinary links are unchanged. */
 internal class BrowserIncomingLink private constructor(
     private var address: String?, val kind: Kind, private val started: Long,
 ) {
@@ -90,6 +91,7 @@ internal class BrowserIncomingLink private constructor(
                     if (valid) Kind.GOOGLE else Kind.INVALID_GOOGLE, now)
             }
             val url = normalized ?: return null
+            if (raw != url && (explicitOAuthAuthorizationEndpoint(url) || genericLoopbackAuthorization(url))) return null
             return BrowserIncomingLink(url,
                 if (redactIntent(raw) || redactIntent(url)) Kind.SENSITIVE else Kind.ORDINARY, now)
         }

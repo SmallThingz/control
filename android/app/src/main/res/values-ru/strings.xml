@@ -206,6 +206,7 @@
     <string name="browser_external_link_no_app">Нет приложения для открытия этой ссылки.</string>
     <string name="browser_external_link_blocked">Нельзя открыть эту ссылку с данной страницы.</string>
     <string name="browser_external_browser_unavailable">Ни один другой браузер не смог открыть эту страницу.</string>
+    <string name="browser_return_app_unavailable">Не удалось вернуться к предыдущему приложению.</string>
     <string name="browser_permissions">Разрешения</string>
     <string name="browser_block_ads">Блокировать рекламу</string>
     <string name="browser_global_ad_blocking_off">Блокировка рекламы в браузере отключена</string>

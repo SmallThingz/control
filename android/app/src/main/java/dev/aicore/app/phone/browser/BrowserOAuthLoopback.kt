@@ -52,12 +52,35 @@ private fun fields(uri: URI, wanted: Set<String>, rawValues: Set<String> = empty
     return result
 }
 
-private fun localPort(uri: URI): Int? {
+/** Exact literal RFC 8252 loopback route; never resolve a supplied hostname. */
+internal data class OAuthLoopbackEndpoint(val host: String, val port: Int, val path: String) {
+    val authority get() = "$host:$port"
+    val ipv6 get() = host == "[::1]"
+}
+private fun localEndpoint(uri: URI): OAuthLoopbackEndpoint? {
     val port = uri.port.takeIf { it in 1024..65535 } ?: return null
+    val host = when (uri.host?.lowercase(java.util.Locale.ROOT)) {
+        "localhost" -> "localhost"
+        "127.0.0.1" -> "127.0.0.1"
+        "[::1]" -> "[::1]"
+        else -> return null
+    }
     if (uri.scheme != "http" || uri.rawUserInfo != null || uri.rawFragment != null ||
-        !uri.rawAuthority.equals("localhost:$port", ignoreCase = true) ||
-        uri.rawPath !in listOf("", "/")) return null
-    return port
+        !uri.rawAuthority.equals("$host:$port", ignoreCase = true)) return null
+    val path = uri.rawPath?.ifEmpty { "/" } ?: return null
+    if (!path.startsWith('/') || path.any { it.code !in 33..126 || it == '\\' } ||
+        path.split('/').any { part ->
+            val decoded = decode(part) ?: return null
+            decoded in listOf(".", "..") || decoded.any { it == '/' || it == '\\' || it.isISOControl() }
+        }) return null
+    return OAuthLoopbackEndpoint(host, port, path)
+}
+
+internal fun genericLoopbackAuthorization(address: String): Boolean {
+    val uri = safeUri(address) ?: return false
+    if (BrowserAddress.httpsOrigin(address) == null) return false
+    val info = fields(uri, setOf("redirect_uri", "response_type", "client_id")) ?: return false
+    return !info["client_id"].isNullOrBlank() && info["response_type"] == "code" && info["redirect_uri"]?.let(::safeUri)?.let(::localEndpoint) != null
 }
 
 private fun hashState(state: String): ByteArray? =
@@ -94,7 +117,14 @@ private fun sensitiveOAuthAuthorizationOrigin(address: String): String? {
         "://" !in endpoint -> "https://$endpoint"
         else -> endpoint
     }
-    return explicitOAuthAuthorizationOrigin(normalized)
+    return explicitOAuthAuthorizationOrigin(normalized) ?: run {
+        val full = when {
+            address.startsWith("http://", ignoreCase = true) -> "https://" + address.trim().substring(7)
+            address.contains("://") -> address.trim()
+            else -> "https://${address.trim()}"
+        }
+        full.takeIf(::genericLoopbackAuthorization)?.let(BrowserAddress::httpsOrigin)
+    }
 }
 
 /** Entry classification intentionally precedes stricter request validation: an
@@ -122,8 +152,8 @@ internal fun incomingGoogleAuthorizationEndpoint(address: String?): Boolean {
  * normalization could have produced. Ordinary localhost pages stay ordinary. */
 internal fun incomingLocalOAuthCallback(address: String?): Boolean {
     val raw = address ?: return false
-    if (!raw.startsWith("http://localhost", ignoreCase = true) &&
-        !raw.startsWith("https://localhost", ignoreCase = true)) return false
+    if (!raw.startsWith("http://", ignoreCase = true) &&
+        !raw.startsWith("https://", ignoreCase = true)) return false
     // Parse the endpoint independently of the payload. A malformed unrelated
     // value, or an oversized query/fragment, is not permission to retain a
     // callback draft. Only the names are decoded, never response values.
@@ -133,22 +163,23 @@ internal fun incomingLocalOAuthCallback(address: String?): Boolean {
     val endpoint = try { URI(raw.substring(0, query)) }
         catch (_: java.net.URISyntaxException) { return false }
     if (!localOAuthCallbackEndpoint(endpoint)) return false
-    return (query < fragment && hasOAuthResponseParameter(raw.substring(query + 1, fragment))) ||
-        (fragment < raw.length && hasOAuthResponseParameter(raw.substring(fragment + 1)))
+    return (query < fragment && callbackResponseShape(endpoint, raw.substring(query + 1, fragment))) ||
+        (fragment < raw.length && callbackResponseShape(endpoint, raw.substring(fragment + 1)))
 }
 
 /** Also protect an address draft that would be normalized to HTTPS. */
 internal fun incomingLocalOAuthCallbackInput(input: String?): Boolean {
     val raw = input?.trim() ?: return false
     return incomingLocalOAuthCallback(raw) ||
-        (raw.startsWith("localhost:", ignoreCase = true) || raw.startsWith("localhost.:", ignoreCase = true)) &&
+        (raw.startsWith("localhost:", ignoreCase = true) || raw.startsWith("localhost.:", ignoreCase = true) ||
+            raw.startsWith("127.0.0.1:") || raw.startsWith("[::1]:")) &&
         incomingLocalOAuthCallback("https://$raw")
 }
 
 /** Use the same exact shape when the ordinary navigator has already parsed its URI. */
 internal fun localOAuthCallbackShape(uri: URI): Boolean =
     localOAuthCallbackEndpoint(uri) &&
-        (hasOAuthResponseParameter(uri.rawQuery) || hasOAuthResponseParameter(uri.rawFragment))
+        (callbackResponseShape(uri, uri.rawQuery) || callbackResponseShape(uri, uri.rawFragment))
 
 private fun localOAuthCallbackEndpoint(uri: URI): Boolean {
     if (!uri.scheme.equals("http", true) && !uri.scheme.equals("https", true)) return false
@@ -156,8 +187,7 @@ private fun localOAuthCallbackEndpoint(uri: URI): Boolean {
     // Refusal/redaction recognizes equivalent host/port spellings. This
     // does not relax localPort(), which alone admits the exact HTTP receiver.
     if (port !in 1024..65535 || uri.rawUserInfo != null ||
-        !(uri.host.equals("localhost", ignoreCase = true) || uri.host.equals("localhost.", ignoreCase = true)) ||
-        !localOAuthCallbackRootPath(uri.rawPath)) return false
+        uri.host?.lowercase(java.util.Locale.ROOT) !in setOf("localhost", "localhost.", "127.0.0.1", "[::1]")) return false
     return true
 }
 
@@ -192,6 +222,18 @@ private fun localOAuthCallbackRootPath(path: String?): Boolean {
     return depth == 1 && bottomEmpty
 }
 
+private fun callbackResponseShape(uri: URI, value: String?): Boolean {
+    if (!hasOAuthResponseParameter(value)) return false
+    if (localOAuthCallbackRootPath(uri.rawPath)) return true
+    // Preserve ordinary health/document query uses of "code" while
+    // redacting a non-root authorization response and token fragments.
+    val names = value.orEmpty().removePrefix("?").splitToSequence('&').mapNotNull { part ->
+        val equal = part.indexOf('=')
+        if (equal > 0) decode(part.substring(0, equal)) else null
+    }.toSet()
+    return "state" in names || names.any { it in setOf("access_token", "id_token", "refresh_token") }
+}
+
 private val oauthResponseNames = setOf("code", "error", "access_token", "id_token", "refresh_token")
 private fun hasOAuthResponseParameter(value: String?): Boolean =
     value?.removePrefix("?")
@@ -217,7 +259,7 @@ internal fun validGoogleOAuthAuthorizationEntry(address: String): Boolean {
         !info["client_id"].isNullOrBlank() && !info["redirect_uri"].isNullOrBlank()
 }
 
-internal fun localOAuthCallbackAddress(address: String): Boolean = safeUri(address)?.let(::localPort) != null
+internal fun localOAuthCallbackAddress(address: String): Boolean = safeUri(address)?.let(::localEndpoint) != null
 
 internal fun sensitiveOAuthAddress(address: String?): Boolean =
     address != null && (incomingGoogleAuthorizationEndpoint(address) || sensitiveOAuthAuthorizationOrigin(address) != null ||
@@ -262,10 +304,16 @@ internal class BrowserOAuthPrivacy {
 
 /** One tab, UI thread. No persisted state, requests or authorization code. */
 internal class BrowserOAuthLoopback {
-    private class Attempt(val provider: String, val port: Int, val hash: ByteArray, val started: Long)
+    private class Attempt(val initialProvider: String, val endpoint: OAuthLoopbackEndpoint,
+        val baseQuery: String?, val hash: ByteArray, val started: Long, val incoming: Boolean) {
+        var provider = initialProvider
+        val observed = linkedSetOf(initialProvider)
+    }
     // Not data classes: never stringify authorization query values.
-    internal class Ticket internal constructor(val provider: String, val port: Int, val started: Long,
-        private var rawTarget: String?) {
+    internal class Ticket internal constructor(val provider: String, private val endpoint: OAuthLoopbackEndpoint,
+        val started: Long, val incoming: Boolean, private var rawTarget: String?) {
+        val port get() = endpoint.port
+        val authority get() = endpoint.authority
         internal var promptOffered = false
             private set
         internal fun claimPrompt(): Boolean {
@@ -277,7 +325,7 @@ internal class BrowserOAuthLoopback {
         internal fun take(): BrowserOAuthCallback? {
             val target = rawTarget ?: return null
             rawTarget = null
-            return BrowserOAuthCallback(port, target)
+            return BrowserOAuthCallback(endpoint, target)
         }
         internal fun live(now: Long) = rawTarget != null && fresh(started, now)
         internal fun remaining(now: Long) = (OAUTH_RECEIPT_MS - (now - started)).coerceIn(0L, OAUTH_RECEIPT_MS)
@@ -287,22 +335,32 @@ internal class BrowserOAuthLoopback {
     private var pending: Ticket? = null
 
     /** Call only from the explicit browser navigation boundary. */
-    fun arm(address: String, now: Long): Boolean {
-        if (!explicitOAuthAuthorizationEndpoint(address)) return false
+    fun arm(address: String, now: Long, incoming: Boolean = false): Boolean {
+        val generic = genericLoopbackAuthorization(address)
+        if (!explicitOAuthAuthorizationEndpoint(address) && !(incoming && generic)) {
+            // A deliberate new generic authorization is not continuation
+            // of the original caller's receipt, nor can a page link auto-arm it.
+            if (generic) clear()
+            return false
+        }
         // This is an explicitly offered new provider authorization, even
         // if its receipt is malformed. It cannot inherit an older state's
         // receiver authority. Ordinary same-provider observations never arm.
         clear()
-        if (!knownOAuthAuthorizationEntry(address)) return false
-        val uri = safeUri(address) ?: return false
-        val info = fields(uri, setOf("redirect_uri", "response_type", "state", "code_challenge", "code_challenge_method")) ?: return false
+        if (!knownOAuthAuthorizationEntry(address) && !(incoming && genericLoopbackAuthorization(address))) return false
+        val uri = safeUri(address)?.takeIf { it.rawFragment == null } ?: return false
+        val info = fields(uri, setOf("redirect_uri", "response_type", "state", "code_challenge", "code_challenge_method", "client_id")) ?: return false
         val redirect = info["redirect_uri"]?.let(::safeUri) ?: return false
-        val port = localPort(redirect) ?: return false
-        if (redirect.rawQuery != null || info["response_type"] != "code" ||
+        val endpoint = localEndpoint(redirect) ?: return false
+        val base = redirect.rawQuery
+        if (base != null && (base.isEmpty() || base.any { it.code !in 33..126 } ||
+                fields(redirect, oauthResponseNames + "state")?.isNotEmpty() != false)) return false
+        if (incoming && info["client_id"].isNullOrBlank()) return false
+        if (info["response_type"] != "code" ||
             info["code_challenge_method"] != "S256" || info["code_challenge"]?.matches(oauthChallengePattern) != true) return false
         val hash = info["state"]?.let(::hashState) ?: return false
         val provider = BrowserAddress.httpsOrigin(address) ?: return false
-        attempt = Attempt(provider, port, hash, now)
+        attempt = Attempt(provider, endpoint, base, hash, now, incoming)
         return true
     }
 
@@ -313,17 +371,40 @@ internal class BrowserOAuthLoopback {
 
     fun observeHttps(address: String, now: Long) {
         pending?.let { discard(it) }
-        if (!canContinue(address, now)) clear()
+        val entry = attempt
+        val origin = BrowserAddress.httpsOrigin(address)
+        if (entry != null && entry.incoming && fresh(entry.started, now) && origin != null) {
+            // Only the owning WebView main-frame observation calls this.
+            // Bound the original flow; never re-arm on an intermediate hop.
+            if (entry.observed.size >= 32 && origin !in entry.observed) { clear(); return }
+            entry.observed.add(origin)
+            entry.provider = origin
+        } else if (!canContinue(address, now)) clear()
+    }
+
+    /** Original incoming navigation owns this WebView and bounded chain.
+     * A direct server redirect can precede the first document commit. */
+    fun incomingSource(pageAddress: String?, rendererAddress: String?, now: Long): String? {
+        val entry = attempt ?: return null
+        if (!entry.incoming || !fresh(entry.started, now)) return null
+        val page = pageAddress?.let(BrowserAddress::httpsOrigin) ?: return null
+        val renderer = rendererAddress?.let(BrowserAddress::httpsOrigin)
+        if (page !in entry.observed || renderer != null && renderer !in entry.observed) return null
+        if (renderer == null && !rendererAddress.isNullOrEmpty() && rendererAddress != "about:blank") return null
+        return entry.provider
     }
 
     fun intercept(address: String, providerOrigin: String?, redirect: Boolean, mainFrame: Boolean,
-        method: String, now: Long): Ticket? {
+        method: String, now: Long, incomingSourceVerified: Boolean = false): Ticket? {
         val entry = attempt ?: return null
+        if (entry.incoming && !incomingSourceVerified) return null
         if (!fresh(entry.started, now)) { clear(); return null }
         if (!redirect || !mainFrame || method != "GET" || providerOrigin != entry.provider) return null
         val uri = safeUri(address) ?: return null
-        if (localPort(uri) != entry.port) return null
-        val info = fields(uri, setOf("state", "code", "error"), setOf("code", "error")) ?: return null
+        if (localEndpoint(uri) != entry.endpoint) return null
+        val prohibited = setOf("access_token", "id_token", "refresh_token")
+        val info = fields(uri, setOf("state", "code", "error") + prohibited, setOf("code", "error")) ?: return null
+        if (prohibited.any(info::containsKey)) return null
         val hash = info["state"]?.let(::hashState) ?: return null
         val matched = MessageDigest.isEqual(entry.hash, hash)
         hash.fill(0)
@@ -332,11 +413,12 @@ internal class BrowserOAuthLoopback {
         val error = info["error"]
         if ((code == null) == (error == null) || (code ?: error).isNullOrBlank()) return null
         val rawQuery = uri.rawQuery ?: return null
+        if (entry.baseQuery != null && !rawQuery.startsWith(entry.baseQuery + "&")) return null
         // Keep the exact ASCII query; reject raw Unicode rather than normalizing it.
         if (rawQuery.any { it.code !in 33..126 }) return null
-        val target = "/?$rawQuery"
+        val target = "${entry.endpoint.path}?$rawQuery"
         clear()
-        return Ticket(entry.provider, entry.port, entry.started, target).also { pending = it }
+        return Ticket(entry.provider, entry.endpoint, entry.started, entry.incoming, target).also { pending = it }
     }
 
     fun owns(ticket: Ticket, now: Long): Boolean {
@@ -371,6 +453,12 @@ internal class BrowserOAuthLoopback {
         return ticket
     }
 
+    fun takeIncoming(ticket: Ticket, now: Long): BrowserOAuthCallback? {
+        if (!ticket.incoming || !owns(ticket, now)) return null
+        pending = null
+        return ticket.take()
+    }
+
     fun confirm(ticket: Ticket, now: Long): BrowserOAuthCallback? {
         if (!owns(ticket, now) || !ticket.promptOffered) return null
         pending = null
@@ -392,12 +480,15 @@ internal class BrowserOAuthLoopback {
 }
 
 /** Only the one-shot local HTTP request, not an externally launchable URL. */
-internal class BrowserOAuthCallback internal constructor(val port: Int, target: String) {
+internal class BrowserOAuthCallback internal constructor(private val endpoint: OAuthLoopbackEndpoint, target: String) {
+    val port get() = endpoint.port
+    internal fun socketAddress() = InetSocketAddress(InetAddress.getByAddress(
+        if (endpoint.ipv6) ByteArray(16).also { it[15] = 1 } else byteArrayOf(127, 0, 0, 1)), port)
     private var target: String? = target
     @Synchronized internal fun takeRequestBytes(): ByteArray? {
         val path = target ?: return null
         target = null
-        return ("GET $path HTTP/1.1\r\nHost: localhost:$port\r\nConnection: close\r\nAccept: text/plain\r\n\r\n").toByteArray(Charsets.US_ASCII)
+        return ("GET $path HTTP/1.1\r\nHost: ${endpoint.authority}\r\nConnection: close\r\nAccept: text/plain\r\n\r\n").toByteArray(Charsets.US_ASCII)
     }
 }
 
@@ -467,7 +558,7 @@ internal fun deliverOAuthLoopback(callback: BrowserOAuthCallback,
                 try {
                     channel.configureBlocking(false)
                     val key = channel.register(selector, SelectionKey.OP_CONNECT)
-                    val endpoint = InetSocketAddress(InetAddress.getByAddress(byteArrayOf(127, 0, 0, 1)), callback.port)
+                    val endpoint = callback.socketAddress()
                     if (!withinDeadline(deadline, cancel)) return false
                     if (!channel.connect(endpoint)) {
                         do {

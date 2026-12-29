@@ -251,6 +251,7 @@
     <string name="browser_download_unexpected_response">El servidor devolvió una respuesta diferente. Comprueba que sigues conectado al sitio.</string>
     <string name="browser_download_unreachable">No se pudo acceder al servidor de descargas.</string>
     <string name="browser_external_browser_unavailable">Ningún otro navegador pudo abrir esta página.</string>
+    <string name="browser_return_app_unavailable">No se pudo volver a la aplicación anterior.</string>
     <string name="browser_external_link_blocked">Este enlace no puede abrirse desde esta página.</string>
     <string name="browser_external_link_no_app">Ninguna app puede abrir este enlace.</string>
     <string name="browser_external_link_open_app">Abrir app · %1$s</string>

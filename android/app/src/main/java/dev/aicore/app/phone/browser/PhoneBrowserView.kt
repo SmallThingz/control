@@ -170,6 +170,8 @@ internal class PhoneBrowserView(
         val documentReadiness = BrowserDocumentReadiness<Navigation, Page>()
         var navigationListener: NavigationListener? = null
         var committedPermissionUrl: String? = null
+        var autofillGeneration = 0L
+        var autofillCommitted = false
         val addressBinding = BrowserAddressBinding()
         var restoredDraft = false
         var savedAddress: BrowserAddressBinding.Snapshot? = null
@@ -187,6 +189,7 @@ internal class PhoneBrowserView(
     private var initialTab = Tab()
     private var activeTab = initialTab
     private val tabs = mutableListOf(activeTab)
+    private val externalReturn = BrowserExternalReturn<Tab>()
     private data class PageRoute(val tab: Tab, val address: String?, val fullscreen: Boolean)
     private data class BrowserBackKey(
         val tab: Tab,
@@ -198,6 +201,7 @@ internal class PhoneBrowserView(
         val entryRoute: Any?,
         val destination: Any,
         val blocker: Any?,
+        val externalReceipt: Any?,
     )
     private data class HistoryBackPosition(
         val index: Int,
@@ -206,13 +210,12 @@ internal class PhoneBrowserView(
         val previous: String,
     )
 
-    private fun backDestination(): BackDestination = when {
-        page?.canGoBack() == true -> BackDestination.HISTORY
-        standalone != null && tabs.size == 1 -> BackDestination.EXIT
-        tabs.size > 1 || page != null || activeTab.pageAddress != null || activeTab.failure != null ->
-            BackDestination.CLOSE_TAB
-        else -> BackDestination.EXIT
-    }
+    private fun backDestination(): BackDestination = browserBackDestination(
+        canGoBack = page?.canGoBack() == true,
+        returnExternal = onExternalBack != null && externalReturn.receiptFor(activeTab) != null,
+        standaloneLast = standalone != null && tabs.size == 1,
+        hasTabOrDocument = tabs.size > 1 || page != null || activeTab.pageAddress != null || activeTab.failure != null,
+    )
     private var historyRevision = 0L
     private var fullscreenPresentation = Any()
     private var entryRoute: Any? = null
@@ -491,6 +494,7 @@ internal class PhoneBrowserView(
     var onFeedbackRetired: (() -> Unit)? = null
     var onControlHome: (() -> Unit)? = null
     var onLastBlankBack: (() -> Unit)? = null
+    var onExternalBack: ((BrowserExternalReturnMode) -> Unit)? = null
     var onBackTargetChanged: (() -> Unit)? = null
     private var feedbackRevision = 0L
     private val pageContainer = pageHost
@@ -675,7 +679,8 @@ internal class PhoneBrowserView(
         }
     }
 
-    data class RecreationState(val tabs: List<TabState>, val activeIndex: Int)
+    data class RecreationState(val tabs: List<TabState>, val activeIndex: Int, val externalIndex: Int = -1,
+        val externalMode: BrowserExternalReturnMode? = null)
 
     data class TabState(
         val address: BrowserAddressBinding.Snapshot?,
@@ -721,7 +726,8 @@ internal class PhoneBrowserView(
                     tab.title, tab.pageAddress != null || saved != null, saved?.second,
                     tab.popupProvenance, tab.previewId, tab.pendingRestore)
             }
-        }, tabs.indexOf(activeTab))
+        }, tabs.indexOf(activeTab), tabs.indexOfFirst { externalReturn.receiptFor(it) != null },
+            tabs.firstNotNullOfOrNull(externalReturn::receiptFor)?.mode)
     }
 
     fun restoreAfterRecreation(state: RecreationState) {
@@ -752,6 +758,8 @@ internal class PhoneBrowserView(
         }
         tabs.clear()
         tabs.addAll(restored)
+        externalReturn.clear()
+        state.externalMode?.let { mode -> tabs.getOrNull(state.externalIndex)?.let { externalReturn.claim(it, mode) } }
         showTab(tabs[state.activeIndex])
         onTabCountChanged()
     }
@@ -774,6 +782,7 @@ internal class PhoneBrowserView(
         removeFailurePage()
         fullscreen.dismiss()
         if (tab !== activeTab) {
+            retireBrowserAutofill(activeTab)
             incomingGoogleAuthorization?.let(::retireIncomingGoogleAuthorization)
             dismissBrowserModal()
             activeTab.externalNavigation.clear()
@@ -864,6 +873,7 @@ internal class PhoneBrowserView(
     private fun closeTab(tab: Tab, offerUndo: Boolean = true) {
         val index = tabs.indexOf(tab)
         if (index < 0) return
+        externalReturn.retire(tab)
         invalidateCdpPage()
         var undoAdmitted = offerUndo
         if (offerUndo) {
@@ -1226,15 +1236,39 @@ internal class PhoneBrowserView(
         return true
     }
 
-    fun openIncomingLink(url: String) {
+    fun openIncomingLink(url: String, returnMode: BrowserExternalReturnMode) {
         if (BrowserAddress.restorableUrl(url) == null || !canPresentBrowserUi()) return
         removeBrowserSettings()
         removeDownloadsPanel()
         dismissBrowserModal()
         fullscreen.dismiss()
-        if (activeTab.pageAddress != null || address.text.isNotBlank() || activeTab.failure != null) newTab()
-        else removeTabOverview()
-        openUrl(url)
+        // Preserve the existing tab (including a live renderer or draft) and
+        // designate only the tab actually allocated/reused for this arrival.
+        if (activeTab.pageAddress != null || page != null || address.text.isNotBlank() || activeTab.failure != null) {
+            val previous = activeTab
+            newTab()
+            if (activeTab === previous) return
+        } else removeTabOverview()
+        val incomingTab = activeTab
+        if (openUrl(url, incomingOAuth = true) || incomingTab.failure != null) {
+            externalReturn.claim(incomingTab, returnMode)
+            onBackTargetChanged?.invoke()
+        }
+    }
+
+    fun retireExternalReturn() {
+        externalReturn.clear()
+        onBackTargetChanged?.invoke()
+    }
+
+    private fun returnFromExternalTab(tab: Tab) {
+        val exit = onExternalBack ?: return
+        if (tab !== activeTab || backDestination() != BackDestination.RETURN_EXTERNAL) return
+        val mode = externalReturn.take(tab) ?: return
+        // An external Back is terminal: do not add a closed-tab Undo receipt.
+        closeTab(tab, offerUndo = false)
+        dismissTabUndo()
+        exit(mode)
     }
 
     fun navigate(input: String): Boolean {
@@ -1248,7 +1282,8 @@ internal class PhoneBrowserView(
         return openUrl(url)
     }
 
-    private fun openUrl(url: String, cookieOrigin: String? = BrowserAddress.httpsOrigin(url)): Boolean {
+    private fun openUrl(url: String, cookieOrigin: String? = BrowserAddress.httpsOrigin(url),
+        incomingOAuth: Boolean = false): Boolean {
         if (refuseLocalCallbackNavigation(url)) return false
         reviewBrowserGoogleNavigation(url, url)?.let { return it }
         if (removeBrowserSettings() != null) syncPageLifecycle()
@@ -1257,7 +1292,7 @@ internal class PhoneBrowserView(
         val web = page ?: createPage(retryUrl = url) ?: return false
         clearDownloadActivation(activeTab)
         startLoading(activeTab, url, explicitNavigation = true)
-        activeTab.oauthLoopback.arm(url, SystemClock.uptimeMillis())
+        activeTab.oauthLoopback.arm(url, SystemClock.uptimeMillis(), incomingOAuth)
         activeTab.downloadProvenance.authorize(web, url, cookieOrigin)
         web.loadUrl(url)
         return true
@@ -1282,17 +1317,21 @@ internal class PhoneBrowserView(
             ViewCompat.getRootWindowInsets(this)?.isVisible(WindowInsetsCompat.Type.ime()) == true
         val preview = when {
             panelClosed || !canPresentBrowserUi() || !hasWindowFocus() || blocker != null || imeOwnsBack -> null
-            destination == BackDestination.EXIT -> routeContent
+            destination == BackDestination.EXIT || destination == BackDestination.RETURN_EXTERNAL -> routeContent
             else -> this
         }
         return PhoneBackTarget(this, BrowserBackKey(tab, web, tab.pageAddress, web?.url,
-            tab.loadingOperation, historyRevision, entryRoute, destination, blocker), preview)
+            tab.loadingOperation, historyRevision, entryRoute, destination, blocker, externalReturn.receiptFor(tab)), preview)
     }
 
     /** The native history index can change before doUpdateVisitedHistory reaches the host. */
     fun captureBackCommitValidator(target: PhoneBackTarget): (() -> Boolean)? {
         if (target.owner !== this || target.preview == null) return { false }
         val key = target.key as? BrowserBackKey ?: return { false }
+        if (key.destination == BackDestination.RETURN_EXTERNAL) {
+            return { activeTab === key.tab && page === key.page && page?.canGoBack() != true &&
+                key.externalReceipt != null && externalReturn.receiptFor(key.tab) === key.externalReceipt }
+        }
         if (key.destination != BackDestination.HISTORY) return null
         val web = key.page ?: return { false }
         val position = historyBackPosition(web) ?: return { false }
@@ -1333,6 +1372,10 @@ internal class PhoneBrowserView(
             return true
         }
         when (backDestination()) {
+            BackDestination.RETURN_EXTERNAL -> {
+                returnFromExternalTab(activeTab)
+                return true
+            }
             BackDestination.CLOSE_TAB -> {
                 closeTab(activeTab)
                 return true
@@ -1410,6 +1453,8 @@ internal class PhoneBrowserView(
         onBackTargetChanged = null
         onControlHome = null
         onLastBlankBack = null
+        onExternalBack = null
+        externalReturn.clear()
         invalidateRetainedPreview()
         retireFeedback()
         onFeedback = null
@@ -1434,6 +1479,7 @@ internal class PhoneBrowserView(
     }
 
     private fun destroyPage(tab: Tab) {
+        retireBrowserAutofill(tab, documentChanged = true)
         tab.reloadWhenVisible = false
         tab.pendingHistoryVisit = false
         retireCaptureOutputs(tab)
@@ -1900,7 +1946,8 @@ internal class PhoneBrowserView(
                 }.getOrNull()
             }
         } else null
-        return BrowserNavigationMenuSnapshot(tab, web, historyRevision, destination, forward, history)
+        return BrowserNavigationMenuSnapshot(tab, web, historyRevision, destination, forward, history,
+            externalReturn.receiptFor(tab))
     }
 
     /** Only the navigation popup has history-dependent command admission. */
@@ -1923,7 +1970,7 @@ internal class PhoneBrowserView(
         model.navigation(BrowserSymbol.BACK, context.getString(R.string.rc_browser_back), navigation.backEnabled) {
             navigation.dispatchBack(navigationMenuSnapshot(),
                 history = { if (web != null) goBackInHistory(web) },
-                closeTab = { closeTab(tab) })
+                closeTab = { closeTab(tab) }, returnExternal = { returnFromExternalTab(tab) })
         }
         model.navigation(BrowserSymbol.FORWARD, context.getString(R.string.rc_browser_forward), navigation.forwardEnabled) {
             navigation.dispatchForward(navigationMenuSnapshot()) { goForward() }
@@ -3470,11 +3517,31 @@ internal class PhoneBrowserView(
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, contentSettings.acceptThirdPartyCookies)
     }
 
+    private fun retireBrowserAutofill(tab: Tab, documentChanged: Boolean = false) {
+        if (documentChanged) tab.autofillCommitted = false
+        tab.autofillGeneration++
+        (tab.page as? BrowserAutofillWebView)?.retireAutofill(tab === activeTab)
+    }
+
+    @Suppress("DEPRECATION")
+    private fun currentAutofillDocument(tab: Tab, web: WebView): BrowserAutofillDocument? {
+        if (tab !== activeTab || web !== tab.page || !web.isAttachedToWindow || !canPresentPage() ||
+            !tab.autofillCommitted || tab.loadingFailed || tab.failure != null || web.certificate == null) return null
+        val url = web.url?.takeIf { it == tab.pageAddress } ?: return null
+        val origin = if (tab.navigationListener != null)
+            tab.documentReadiness.committedDocumentOrigin(url, tab.pageAddress) { it.url }
+        else tab.committedPermissionUrl?.let(BrowserAddress::httpsOrigin)
+            ?.takeIf { it == BrowserAddress.httpsOrigin(url) }
+        return origin?.let { BrowserAutofillDocument(it, tab.autofillGeneration) }
+    }
+
     private fun createPage(tab: Tab = activeTab, retryUrl: String? = tab.pageAddress): WebView? {
         if (ControlExports.browserBusy) return null
         val web = try {
             WebView.setWebContentsDebuggingEnabled(false)
-            WebView(websiteDarkMode.pageContext(context))
+            BrowserAutofillWebView(websiteDarkMode.pageContext(context)) { renderer ->
+                currentAutofillDocument(tab, renderer)
+            }
         } catch (_: RuntimeException) {
             failLoading(tab, context.getString(R.string.rc_browser_webview_unavailable), retryUrl)
             return null
@@ -3603,6 +3670,7 @@ internal class PhoneBrowserView(
         tab: Tab, url: String, explicitNavigation: Boolean = false, fromWebView: Boolean = false,
         retainOAuth: Boolean = false,
     ) {
+        retireBrowserAutofill(tab, documentChanged = true)
         observeOAuthPrivacy(tab, url)
         tab.reloadWhenVisible = false
         val previous = tab.attachmentNavigation?.previousDocument ?: documentBeforeNavigation(tab)
@@ -3686,6 +3754,7 @@ internal class PhoneBrowserView(
                             onBackTargetChanged?.invoke()
                         }
                         val sameDocument = navigation.isSameDocument
+                        if (!sameDocument) retireBrowserAutofill(tab, documentChanged = true)
                         observeOAuthPrivacy(tab, navigation.url)
                         if (BrowserAddress.navigationUri(navigation.url) != null) {
                             if (!sameDocument) tab.cancelOAuthDelivery()
@@ -3903,6 +3972,7 @@ internal class PhoneBrowserView(
         if (fileSelection?.web === tab.page) cancelFileSelection()
         // Permission/upload cancellation can synchronously navigate or replace its renderer.
         if (tab.page !== web || tab.pageAddress != document || tab.loadingOperation != operation) return
+        retireBrowserAutofill(tab, documentChanged = true)
         clearDownloadActivation(tab)
         tab.attachmentNavigation = null
         if (tab === activeTab) invalidateSharedPage()
@@ -4114,31 +4184,38 @@ internal class PhoneBrowserView(
         val title = context.getString(R.string.browser_oauth_return_title)
         val model = BrowserMenuModel(ReverbBrowserChromeMenuKind.EXTERNAL_LINK, title).apply {
             heading = title
-            detail = ticket.provider + "\nlocalhost:" + ticket.port
+            detail = ticket.provider + "\n" + ticket.authority
         }
         model.row(context.getString(R.string.browser_oauth_return_action)) {
             if (current() && hasWindowFocus()) {
                 val callback = tab.oauthLoopback.confirm(ticket, SystemClock.uptimeMillis())
                 if (callback != null) {
-                    val operation = tab.loadingOperation
-                    tab.cancelOAuthDelivery()
-                    val delivery = BrowserOAuthLoopbackWorker.submit(callback) { owner, sent ->
-                        post {
-                            if (tab.oauthDelivery === owner) {
-                                tab.oauthDelivery = null
-                                if (tab === activeTab && tab.page === view && tab.loadingOperation == operation &&
-                                    canPresentPage()) showFeedback(context.getString(if (sent)
-                                    R.string.browser_oauth_return_sent else R.string.browser_oauth_return_failed), tab)
-                            }
-                        }
-                    }
-                    tab.oauthDelivery = delivery
-                    if (delivery == null) showFeedback(context.getString(R.string.browser_oauth_return_failed), tab)
+                    dispatchOAuthReturn(tab, view, callback)
                 }
             }
         }
         model.row(context.getString(android.R.string.cancel)) { tab.oauthLoopback.discard(ticket) }
         showPanel(menu, model, ::current, onRetired = { tab.oauthLoopback.discard(ticket) })
+    }
+
+    /** Already admitted original incoming OAuth redirect; native HTTP is
+     * required because the renderer intentionally rejects all cleartext.
+     * No external activity, cookie, renderer history or second prompt. */
+    private fun dispatchOAuthReturn(tab: Tab, view: WebView, callback: BrowserOAuthCallback) {
+        val operation = tab.loadingOperation
+        tab.cancelOAuthDelivery()
+        val delivery = BrowserOAuthLoopbackWorker.submit(callback) { owner, sent ->
+            post {
+                if (tab.oauthDelivery === owner) {
+                    tab.oauthDelivery = null
+                    if (tab === activeTab && tab.page === view && tab.loadingOperation == operation &&
+                        canPresentPage()) showFeedback(context.getString(if (sent)
+                        R.string.browser_oauth_return_sent else R.string.browser_oauth_return_failed), tab)
+                }
+            }
+        }
+        tab.oauthDelivery = delivery
+        if (delivery == null) showFeedback(context.getString(R.string.browser_oauth_return_failed), tab)
     }
 
     private inner class BrowserClient(private val tab: Tab) : WebViewClient() {
@@ -4190,7 +4267,8 @@ internal class PhoneBrowserView(
             if (!request.isForMainFrame) return unsupported
             val source = directSource()
             if (unsupported) {
-                val provider = BrowserAddress.httpsOrigin(view.url.orEmpty())?.takeIf {
+                val incomingProvider = tab.oauthLoopback.incomingSource(tab.pageAddress, view.url, now)
+                val provider = incomingProvider ?: BrowserAddress.httpsOrigin(view.url.orEmpty())?.takeIf {
                     it == BrowserAddress.httpsOrigin(tab.pageAddress.orEmpty())
                 }
                 // A verified OAuth redirect may arrive as Android's credential-provider
@@ -4199,9 +4277,9 @@ internal class PhoneBrowserView(
                 // A displayed, exact unstarted Google review may yield only
                 // to a validated current-page callback. All other modal
                 // gates and the existing PKCE/route validation remain exact.
-                val ticket = if (canOfferExternalLink(tab, view) && pageActionChromeAvailable())
+                val ticket = if (canOfferExternalLink(tab, view) && (incomingProvider != null || pageActionChromeAvailable()))
                     tab.oauthLoopback.intercept(address, provider, request.isRedirect, request.isForMainFrame,
-                        request.method, now) else null
+                        request.method, now, incomingSourceVerified = incomingProvider != null) else null
                 if (ticket != null) {
                     yieldIncomingGoogleReviewToPageAction(tab)
                     observeOAuthPrivacy(tab, address)
@@ -4209,7 +4287,11 @@ internal class PhoneBrowserView(
                     val pending = tab.attachmentNavigation
                     if (pending != null && pending.previousDocument?.url?.let(BrowserAddress::httpsOrigin) == ticket.provider)
                         settleAttachmentNavigation(tab, view, pending.redirectedUrl ?: pending.url)
-                    offerOAuthReturn(tab, view, ticket)
+                    if (ticket.incoming) {
+                        // The originally opened app authorization has already opted into
+                        // this response route. The exact one-shot callback is enough.
+                        tab.oauthLoopback.takeIncoming(ticket, now)?.let { dispatchOAuthReturn(tab, view, it) }
+                    } else offerOAuthReturn(tab, view, ticket)
                     return true
                 }
                 tab.oauthLoopback.clear()
@@ -4348,6 +4430,7 @@ internal class PhoneBrowserView(
                 tab.externalNavigation.clear()
                 if (tab.origin != null) tab.popupOpenerOrigin = null
                 tab.committedPermissionUrl = url
+                tab.autofillCommitted = BrowserAddress.httpsOrigin(url) != null && view.certificate != null
                 tab.attachmentNavigation = null
                 clearDownloadActivation(tab)
                 if (tab === activeTab) resolveSitePermissionWhenVisible()

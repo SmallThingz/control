@@ -33,6 +33,7 @@ import dev.aicore.app.phone.browser.BrowserAppsActivity
 import dev.aicore.app.phone.browser.InstalledWebAppActivity
 import dev.aicore.app.phone.browser.browserLink
 import dev.aicore.app.phone.browser.BrowserIncomingLink
+import dev.aicore.app.phone.browser.BrowserExternalReturnMode
 import dev.aicore.app.phone.browser.retainedBrowserIntent
 import dev.aicore.app.phone.browser.chooseDefaultBrowser
 import dev.aicore.app.phone.browser.chooseBrowserCredentials
@@ -234,7 +235,10 @@ open class PhoneActivity : Activity() {
     private lateinit var appsRepositorySettings: PersonalAppsRepositorySettings
     private lateinit var appPermissions: ReverbBrowserPanelSettingRow
     private var installedApp: dev.aicore.app.phone.browser.WebAppTarget? = null
-    private var pendingBrowserLink: BrowserIncomingLink? = null
+    private data class PendingBrowserArrival(val receipt: BrowserIncomingLink, val returnMode: BrowserExternalReturnMode)
+    private var pendingBrowserLink: PendingBrowserArrival? = null
+    private fun externalReturnMode(incoming: Intent) = BrowserExternalReturnMode.fromNewTaskFlag(
+        incoming.flags and Intent.FLAG_ACTIVITY_NEW_TASK != 0)
     private var reviewingGoogleBrowserLink: BrowserIncomingLink? = null
     private val browserShortcut get() = intent.action == OPEN_BROWSER || intent.action == Intent.ACTION_VIEW
     private lateinit var defaultBrowser: ReverbBrowserPanelSettingRow
@@ -369,7 +373,12 @@ open class PhoneActivity : Activity() {
             if (savedInstanceState == null) receiveBrowserLink(intent)
             else {
                 pendingBrowserLink = BrowserIncomingLink.restore(
-                    savedInstanceState.getString("pendingBrowserLink"), SystemClock.elapsedRealtime())
+                    savedInstanceState.getString("pendingBrowserLink"), SystemClock.elapsedRealtime())?.let {
+                    val mode = BrowserExternalReturnMode.entries.firstOrNull { mode ->
+                        mode.name == savedInstanceState.getString("pendingBrowserReturnMode")
+                    } ?: externalReturnMode(intent)
+                    PendingBrowserArrival(it, mode)
+                }
                 setIntent(retainedBrowserIntent(intent, browserLink(intent.dataString)))
             }
         }
@@ -660,7 +669,10 @@ open class PhoneActivity : Activity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        pendingBrowserLink?.persistable()?.let { outState.putString("pendingBrowserLink", it) }
+        pendingBrowserLink?.let { arrival -> arrival.receipt.persistable()?.let {
+            outState.putString("pendingBrowserLink", it)
+            outState.putString("pendingBrowserReturnMode", arrival.returnMode.name)
+        } }
         outState.putBoolean(REVIEW_ARRIVAL, integrationArrival.marked)
         if (integrationArrival.marked) outState.putString(REVIEW_TICKET, integrationArrival.ticket)
         exports.saveState(outState)
@@ -755,7 +767,7 @@ open class PhoneActivity : Activity() {
             return leaveSettings(if (firstConnectionSetup) Screen.ONBOARDING else Screen.HOME)
         }
         else if (browser?.goBack() != true) {
-            if (browserShortcut) finish() else showScreen(Screen.HOME)
+            if (intent.action == OPEN_BROWSER || this is InstalledWebAppActivity) finish() else showScreen(Screen.HOME)
         }
         return true
     }
@@ -3126,8 +3138,21 @@ open class PhoneActivity : Activity() {
         super.onNewIntent(intent)
         if (this is InstalledWebAppActivity) return
         retireSensitiveBrowserLinks()
-        if (intent.action == Intent.ACTION_VIEW) receiveBrowserLink(intent)
-        else setIntent(intent)
+        if (intent.action == Intent.ACTION_VIEW) {
+            // Android has admitted a new task arrival; an older external
+            // tab cannot identify this arrival's previous task.
+            browser?.retireExternalReturn()
+            receiveBrowserLink(intent)
+        } else {
+            // An explicit normal relaunch takes over this task, including
+            // an ordinary link still awaiting foreground delivery.
+            if (intent.action == Intent.ACTION_MAIN || intent.action == OPEN_BROWSER) {
+                pendingBrowserLink?.receipt?.retire()
+                pendingBrowserLink = null
+                browser?.retireExternalReturn()
+            }
+            setIntent(intent)
+        }
         integrationArrival.receive(intent.action == BridgeAvailabilityService.INTEGRATION_REVIEW_ACTION,
             reviewTicket(intent), BridgeAvailabilityService.Companion::takeIntegrationReview)
         if (!uiStopped) pairing?.integrationNotificationChanged()
@@ -3388,16 +3413,17 @@ open class PhoneActivity : Activity() {
     private fun visibleBrowser() = browser?.takeIf { screen == Screen.BROWSER && it.isShown && builtInBrowserAvailable() }
 
     private fun receiveBrowserLink(incoming: Intent) {
-        pendingBrowserLink?.retire()
+        pendingBrowserLink?.receipt?.retire()
+        val returnMode = externalReturnMode(incoming)
         val raw = incoming.dataString
         val normalized = browserLink(raw)
         val receipt = BrowserIncomingLink.receive(raw, normalized, SystemClock.elapsedRealtime())
-        pendingBrowserLink = receipt
+        pendingBrowserLink = receipt?.let { PendingBrowserArrival(it, returnMode) }
         // Do not retain raw sensitive or unsupported Intent data/extras in
         // our Activity or Bundle. The OS owns the original delivered Intent.
         setIntent(retainedBrowserIntent(incoming, normalized))
         if (receipt?.sensitive == true) handler.postDelayed({
-            if (pendingBrowserLink === receipt) {
+            if (pendingBrowserLink?.receipt === receipt) {
                 pendingBrowserLink = null
                 receipt.retire()
                 if (foreground && !isFinishing && !isDestroyed)
@@ -3412,9 +3438,9 @@ open class PhoneActivity : Activity() {
     }
 
     private fun retireSensitiveBrowserLinks() {
-        pendingBrowserLink?.takeIf { it.sensitive }?.let {
+        pendingBrowserLink?.takeIf { it.receipt.sensitive }?.let {
             pendingBrowserLink = null
-            it.retire()
+            it.receipt.retire()
         }
         reviewingGoogleBrowserLink?.let(::retireIncomingGoogleReview)
     }
@@ -3427,7 +3453,8 @@ open class PhoneActivity : Activity() {
     }
 
     private fun deliverBrowserLink() {
-        val receipt = pendingBrowserLink ?: return
+        val arrival = pendingBrowserLink ?: return
+        val receipt = arrival.receipt
         if (!foreground || !hasWindowFocus() || screen !in setOf(Screen.HOME, Screen.BROWSER) ||
             ControlExports.browserBusy || isFinishing || isDestroyed) return
         pendingBrowserLink = null
@@ -3459,7 +3486,7 @@ open class PhoneActivity : Activity() {
         val url = receipt.takeNavigation(now) ?: return
         val target = openBrowser()
         if (target == null) showFeedback(R.string.browser_unavailable)
-        else target.openIncomingLink(url)
+        else target.openIncomingLink(url, arrival.returnMode)
     }
 
     private fun openBrowser(restoreTabs: Boolean = true): PhoneBrowserView? {
@@ -3475,10 +3502,23 @@ open class PhoneActivity : Activity() {
         ).also {
             browser = it
             val owner = it
-            if (browserShortcut) owner.onLastBlankBack = { finish() }
+            if (intent.action == OPEN_BROWSER || this is InstalledWebAppActivity) owner.onLastBlankBack = { finish() }
+            owner.onExternalBack = { mode ->
+                if (browser === owner && screen == Screen.BROWSER && !isFinishing && !isDestroyed) {
+                    if (intent.action == Intent.ACTION_VIEW) setIntent(Intent(Intent.ACTION_MAIN))
+                    // The admitted launch (not the current Activity's root
+                    // status or mutable Intent) determines the task return.
+                    when (mode) {
+                        BrowserExternalReturnMode.SAME_TASK -> finish()
+                        BrowserExternalReturnMode.SEPARATE_TASK ->
+                            if (!moveTaskToBack(true)) showFeedback(R.string.browser_return_app_unavailable)
+                    }
+                }
+            }
             owner.onControlHome = {
                 if (browser === owner && screen == Screen.BROWSER && !isFinishing && !isDestroyed) {
                     owner.onLastBlankBack = null
+                    owner.retireExternalReturn()
                     if (browserShortcut) setIntent(Intent(intent).setAction(Intent.ACTION_MAIN).setData(null))
                     showScreen(Screen.HOME)
                 }

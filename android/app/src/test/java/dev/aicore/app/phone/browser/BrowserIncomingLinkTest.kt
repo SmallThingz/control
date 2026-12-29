@@ -175,13 +175,21 @@ class BrowserIncomingLinkTest {
     @Test fun ordinaryGooglePagesOtherProvidersAndCallbackDoNotGainExternalAuthority() {
         val normalGoogle = "https://accounts.google.com/help"
         val otherHost = google.replace("accounts.google.com", "example.invalid")
-        listOf(ordinary, normalGoogle, otherHost).forEach { normal ->
+        listOf(ordinary, normalGoogle).forEach { normal ->
             val pending = BrowserIncomingLink.receive(normal, normal, 0L)!!
             assertEquals(BrowserIncomingLink.Kind.ORDINARY, pending.kind)
             assertEquals(normal, pending.persistable())
             assertNull(pending.takeGoogle(30_001L))
             assertEquals(normal, BrowserIncomingLink.restore(normal, 30_002L)!!.takeNavigation(90_000L))
         }
+        // OAuth-shaped other-provider URLs are transient, but missing PKCE
+        // challenge means no incoming loopback receipt or external authority.
+        val generic = BrowserIncomingLink.receive(otherHost, otherHost, 0L)!!
+        assertEquals(BrowserIncomingLink.Kind.SENSITIVE, generic.kind)
+        assertNull(generic.persistable())
+        assertNull(generic.takeGoogle(1L))
+        assertFalse(BrowserOAuthLoopback().arm(otherHost, 1L, incoming = true))
+        assertNull(BrowserIncomingLink.receive(otherHost.replace("https://","http://"), otherHost, 0L))
         val ms = "https://login.microsoftonline.com/common/oauth2/v2.0/authorize?response_type=code"
         val otherProvider = BrowserIncomingLink.receive(ms, ms, 0L)!!
         assertEquals(BrowserIncomingLink.Kind.SENSITIVE, otherProvider.kind)
