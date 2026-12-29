@@ -70,9 +70,12 @@ windows-sys = { version = "0.59", features = [
 
 [profile.release]
 lto = "fat"
-opt-level = "s"
+opt-level = 3
 codegen-units = 1
-strip = true
+incremental = false
+debug = 0
+debug-assertions = false
+strip = "symbols"
 
 [build-dependencies]
 capnpc = "0.24"

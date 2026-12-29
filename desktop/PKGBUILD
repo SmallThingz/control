@@ -1,7 +1,7 @@
 # Run makepkg from desktop/ with BUILDDIR and PKGDEST outside the checkout.
 pkgname=smallthingz.control
 pkgver=0.1.0
-pkgrel=18
+pkgrel=19
 pkgdesc='Control MCP service, command line and Qt dashboard'
 arch=(x86_64)
 license=(MIT)
