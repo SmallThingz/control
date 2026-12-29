@@ -42,7 +42,7 @@ internal fun autofillDocumentAddress(before:BrowserAutofillDocument?,after:Brows
     val uri=BrowserAddress.navigationUri(raw)?:return null
     // Omit, never strip, sensitive callback addresses. Literal path/query/
     // fragment identity is otherwise retained for exact/prefix matching.
-    return raw.takeIf{BrowserAddress.httpsOrigin(it)==origin&&!sensitiveOAuthAddress(it)&&!browserCredentialQuery(uri)}
+    return raw.takeIf{BrowserAddress.httpsOrigin(it)==origin&&!sensitiveOAuthAddress(it)&&!browserCredentialQuery(uri, setOf("password", "passwd"))}
 }
 
 internal class BrowserAutofillOriginCapture {

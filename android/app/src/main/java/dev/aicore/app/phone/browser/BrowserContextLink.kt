@@ -60,14 +60,14 @@ private fun browserQueryName(raw: String): String? {
 }
 
 /** Credential callback parameters are not ordinary signed download URLs. */
-internal fun browserCredentialQuery(uri: URI): Boolean {
+internal fun browserCredentialQuery(uri: URI, additionalSensitiveNames: Set<String> = emptySet()): Boolean {
     val names = mutableSetOf<String>()
     for (part in listOfNotNull(uri.rawQuery, uri.rawFragment)) {
         for (field in part.splitToSequence('&')) {
             names += browserQueryName(field.substringBefore('=')) ?: return true
         }
     }
-    return names.any { it in setOf("access_token", "id_token", "refresh_token", "client_secret", "samlresponse", "assertion",
+    return names.any { it in additionalSensitiveNames || it in setOf("access_token", "id_token", "refresh_token", "client_secret", "samlresponse", "assertion",
         "oauth_token", "oauth_verifier", "oauth_token_secret", "code_verifier", "client_assertion") } ||
         ("code" in names && "state" in names)
 }

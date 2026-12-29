@@ -57,9 +57,14 @@ class BrowserAutofillOriginTest {
         assertNull(autofillDocumentAddress(before,before,provider,provider.copy(uid=124),origin))
         assertNull(autofillDocumentAddress(before,before,null,provider,origin))
         for(candidate in listOf("$origin/path?code=secret&state=state","$origin/path#access_token=secret",
-            "https://login.example.com:9443/path", "$origin/path?%61ccess_token=secret")) {
+            "https://login.example.com:9443/path", "$origin/path?%61ccess_token=secret", "$origin/path?PASSWORD=synthetic",
+            "$origin/path?%70asswd=synthetic", "$origin/path#password=synthetic")) {
             val rejected=before.copy(url=candidate)
             assertNull(autofillDocumentAddress(rejected,rejected,provider,provider,origin))
+        }
+        for (candidate in listOf("$origin/path?password_hint=ordinary", "$origin/path?redirect=a%26password%3Dordinary")) {
+            val accepted = before.copy(url=candidate)
+            assertEquals(candidate,autofillDocumentAddress(accepted,accepted,provider,provider,origin))
         }
     }
 
