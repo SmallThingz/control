@@ -20,6 +20,9 @@ pub mod browser_mcp;
 pub mod browser_native;
 #[cfg(unix)]
 mod browser_portable_sync;
+mod portable_direct;
+#[cfg(unix)]
+mod mysync_abi;
 pub mod codex_config;
 pub mod codex_mcp;
 pub mod config;

@@ -115,6 +115,47 @@ fn is_linked_direction(args: &Value) -> bool {
 }
 #[cfg(target_os = "linux")]
 impl Exchange {
+    fn linked_observation(value: crate::linked_transfer::DirectObservation) -> ToolResult {
+        use crate::linked_transfer::{DirectObservation, Phase};
+        match value {
+            DirectObservation::Retained {
+                offer_id,
+                cancellation_requested,
+                cancellation_dispatched,
+                receipt,
+            } => {
+                let message = if receipt
+                    .as_ref()
+                    .is_some_and(|r| r.status == Phase::Completed)
+                {
+                    "Receiver save observed; awaiting original provider actor retirement."
+                } else if cancellation_requested {
+                    "Original provider cancellation requested. Check the same offer status."
+                } else {
+                    "Original native transfer retained; receiver must accept and save."
+                };
+                ToolResult::text(message).with_structured(json!({"offer_id":offer_id,"provider_actor_retained":true,
+                    "cancellation_requested":cancellation_requested,"cancellation_dispatched":cancellation_dispatched,
+                    "receipt":receipt,"durable_final_verified":false}))
+            }
+            DirectObservation::Durable(receipt) => {
+                let message = match receipt.status {
+                    Phase::Completed => "Receiver saved the exact file; original transfer retired.",
+                    Phase::ReceiverSavedCleanupPending => {
+                        "Receiver saved the file; local cleanup pending."
+                    }
+                    Phase::LocalStoppedRemoteUnconfirmed => {
+                        "Original local transfer stopped; remote save not confirmed."
+                    }
+                    _ => "Original transfer unresolved. Do not resend automatically.",
+                };
+                ToolResult::text(message).with_structured(
+                    json!({"offer_id":receipt.offer_id,"provider_actor_retained":false,
+                    "receipt":receipt,"durable_final_verified":true}),
+                )
+            }
+        }
+    }
     async fn linked_request(
         &self,
         args: Value,
@@ -123,7 +164,7 @@ impl Exchange {
     ) -> ToolResult {
         use crate::{
             artifact_egress::open_linked_transfer_source,
-            linked_transfer::{self, IntentStore, Observation, OwnerDevice, Phase, ReviewedOffer},
+            linked_transfer::{IntentStore, OwnerDevice, Submission},
         };
         // The outer existing RD tool router supplies the authenticated, stable
         // conversation. A generic or missing conversation cannot acquire a
@@ -159,7 +200,7 @@ impl Exchange {
             device,
         };
         match request {
-            LinkedRequest::LinkedDeviceRoster {} => match linked_transfer::roster().await {
+            LinkedRequest::LinkedDeviceRoster {} => match self.linked.roster(conversation).await {
                 Ok(roster) => ToolResult::text("Linked device targets").with_structured(roster),
                 Err(error) => ToolResult::error(error),
             },
@@ -169,10 +210,7 @@ impl Exchange {
                 device,
             } => {
                 let target = selected(owner, account, device);
-                match linked_transfer::review(&target)
-                    .await
-                    .and_then(ReviewedOffer::new)
-                {
+                match self.linked.review(conversation, &target).await {
                     Ok(review) => ToolResult::text(
                         "Reviewed linked device. Keep this original offer ID before sending.",
                     )
@@ -225,8 +263,10 @@ impl Exchange {
                         "Linked transfer request cancelled before submission",
                     );
                 }
-                match self.linked.send(&store,conversation,&target,&reviewed_offer,source,config.artifact_egress.max_references,config.artifact_egress.max_cached_bytes){
-                    Ok(id)=>ToolResult::text("Original native transfer submitted. Receiver must accept and save the file.").with_structured(json!({"offer_id":id,"status":"submitted","receiver_acceptance_required":true})),
+                match self.linked.send(&store,conversation,&target,&reviewed_offer,source,config.artifact_egress.max_references,config.artifact_egress.max_cached_bytes).await{
+                    Ok(Submission::Observed{observation,..})=>Self::linked_observation(observation),
+                    Ok(Submission::NotAdmitted{original,error})=>ToolResult::text(format!("Original offer not admitted: {error}. Use a fresh review only if you intend a new transfer.")).with_structured(json!({"offer_id":original.offer_id,"status":"not_admitted","error":error})),
+                    Ok(Submission::Unknown{original,error})=>ToolResult::text(format!("Original transfer admission unresolved: {error}. Do not resend; check this same offer ID.")).with_structured(json!({"offer_id":original.offer_id,"status":"unresolved","error":error})),
                     Err(error)=>ToolResult::error(error),
                 }
             }
@@ -238,7 +278,7 @@ impl Exchange {
             } => {
                 let target = selected(owner, account, device);
                 // The lazy loader is not invoked for retained active status;
-                // no per-progress filesystem probe or metadata helper process.
+                // no per-progress filesystem probe or helper process.
                 let load = |id: &str, scope: &str| {
                     let home =
                         crate::util::home_dir().ok_or("Original transfer state unavailable")?;
@@ -250,38 +290,7 @@ impl Exchange {
                     .observe(load, &offer_id, conversation, &target)
                     .await
                 {
-                    Ok(observation) => {
-                        let message = match &observation {
-                            Observation::Live(value) if !value.stream_valid => {
-                                "Original process retained; progress receipt unavailable. Do not resend."
-                            }
-                            Observation::Live(value)
-                                if value
-                                    .receipt
-                                    .as_ref()
-                                    .is_some_and(|r| r.status == Phase::Completed) =>
-                            {
-                                "Receiver save observed; awaiting original process retirement."
-                            }
-                            Observation::Live(_) => "Original native transfer retained.",
-                            Observation::Durable { receipt, .. } => match receipt.status {
-                                Phase::Completed => {
-                                    "Receiver saved the exact file; original transfer retired."
-                                }
-                                Phase::ReceiverSavedCleanupPending => {
-                                    "Receiver saved the file; local cleanup pending."
-                                }
-                                Phase::LocalStoppedRemoteUnconfirmed => {
-                                    "Original local transfer stopped; remote save not confirmed."
-                                }
-                                _ => "Original transfer unresolved. Do not resend automatically.",
-                            },
-                        };
-                        match serde_json::to_value(observation) {
-                            Ok(value) => ToolResult::text(message).with_structured(value),
-                            Err(_) => ToolResult::error("Original transfer receipt unavailable"),
-                        }
-                    }
+                    Ok(observation) => Self::linked_observation(observation),
                     Err(error) => ToolResult::error(error),
                 }
             }
@@ -292,9 +301,9 @@ impl Exchange {
                 offer_id,
             } => {
                 let target = selected(owner, account, device);
-                match self.linked.cancel(&offer_id,conversation,&target){
-                    Ok(())=>ToolResult::text("Cancellation requested for the original native transfer. Check its status.").with_structured(json!({"offer_id":offer_id,"cancellation_requested":true})),
-                    Err(error)=>ToolResult::error(error),
+                match self.linked.cancel(&offer_id, conversation, &target).await {
+                    Ok(observation) => Self::linked_observation(observation),
+                    Err(error) => ToolResult::error(error),
                 }
             }
         }

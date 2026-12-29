@@ -1,13 +1,13 @@
 # Run makepkg from desktop/ with BUILDDIR and PKGDEST outside the checkout.
 pkgname=smallthingz.control
 pkgver=0.1.0
-pkgrel=19
+pkgrel=20
 pkgdesc='Control MCP service, command line and Qt dashboard'
 arch=(x86_64)
 license=(MIT)
-depends=('glibc>=2.36' gcc-libs sqlite qt6-base qt6-svg)
+depends=('glibc>=2.36' gcc-libs sqlite qt6-base qt6-svg 'libmysync' 'libmysync.so=1-64' 'mysync-client-abi=1' 'mysync-client-control-portable=1' 'mysync-ore1-control-portable=1' 'mysync-client-control-file=1' 'mysync-ore1-control-file=1')
 makedepends=(cargo go capnproto librsvg)
-optdepends=('podman: container worker' 'cloudflared: managed Cloudflare account sign-in (qualified version 2026.10.7)' 'smallthingz.centeral>=0.1.0-8: private scripts/settings sync and linked file send')
+optdepends=('podman: container worker' 'cloudflared: managed Cloudflare account sign-in (qualified version 2026.10.7)')
 options=(!debug !lto)
 # Both desktop and Android consume the same SmallThingz UI project; the
 # native Qt archive is mandatory and pinned independently of the Android set.
@@ -18,8 +18,14 @@ sha256sums=('6e2f20db963a436bb7fde268e5446b39e4cb297de2ada829beb29fa73321a30e')
 build() {
     # Arch's glibc loader supports packed relative relocations: encode the
     # PIE's large static Go/Rust relocation table without changing codegen.
+    local mysync_flags=()
+    # A verified private prebuilt client can be linked during a coherent
+    # provider/app upgrade without replacing the currently installed library.
+    if [[ -n "${MYSYNC_LIBDIR:-}" ]]; then
+        mysync_flags=(-L "native=$MYSYNC_LIBDIR")
+    fi
     cargo rustc --locked --release --manifest-path "$startdir/Cargo.toml" \
-        --bin control -- -C link-arg=-Wl,-z,pack-relative-relocs
+        --bin control -- "${mysync_flags[@]}" -C link-arg=-Wl,-z,pack-relative-relocs
     qmake6 "$startdir/ui/control.pro" "SMALLTHINGZ_UI=$srcdir/ui-${_ui_revision}"
     make
 }
@@ -42,7 +48,7 @@ check() {
 
 package() {
     install -Dm755 "$startdir/target/release/control" "$pkgdir/usr/bin/control"
-    install -Dm755 libcontrol-dashboard.so "$pkgdir/usr/lib/$pkgname/libcontrol-dashboard.so"
+    install -Dm644 libcontrol-dashboard.so "$pkgdir/usr/lib/$pkgname/libcontrol-dashboard.so"
     local icon="$startdir/ui/$pkgname.svg" icons="$pkgdir/usr/share/icons/hicolor" size
     install -Dm644 "$icon" "$icons/scalable/apps/$pkgname.svg"
     for size in 16 22 24 32 48 64 96 128 256; do

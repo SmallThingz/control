@@ -920,13 +920,17 @@ mod unix {
         let (sync_tx, mut sync_rx) = mpsc::channel::<Value>(1);
         let reply_tx = tx.clone();
         let sync_owner=shared.clone();
-        let sync_task = tokio::spawn(async move {
-            let mut sync = crate::browser_portable_sync::Session::default();
-            while let Some(request) = sync_rx.recv().await {
+        let cancellation=std::sync::Arc::new(crate::browser_portable_sync::Cancellation::default());
+        let worker_cancellation=cancellation.clone();
+        *ACTIVE.lock().ok()? = Some((ep.host.clone(), tx));
+        let sync_task = tokio::task::spawn_blocking(move || {
+            let mut sync = crate::browser_portable_sync::Session::new(worker_cancellation.clone());
+            while let Some(request) = sync_rx.blocking_recv() {
+                if worker_cancellation.is_retired() {break;}
                 let id = request["id"].clone();
                 let admitted=sync_owner.0.lock().map(|owner|owner.profile_matches&&owner.profile_id==request["profile_id"]&&owner.generation.as_deref()==request["generation"].as_str()).unwrap_or(false);
                 if !admitted {break;}
-                let result = sync.command(request["command"].clone()).await;
+                let result = sync.command(request["command"].clone());
                 let admitted=sync_owner.0.lock().map(|owner|owner.profile_matches&&owner.profile_id==request["profile_id"]&&owner.generation.as_deref()==request["generation"].as_str()).unwrap_or(false);
                 if !admitted {break;}
                 let reply = match result {
@@ -935,10 +939,9 @@ mod unix {
                 };
                 let mut text=reply.to_string();
                 if text.len()>MAX_NATIVE {text=json!({"portable_sync_reply":id,"error":"Portable metadata exceeds native frame limit"}).to_string();}
-                if reply_tx.send(text).await.is_err() { break; }
+                if reply_tx.blocking_send(text).is_err() { break; }
             }
         });
-        *ACTIVE.lock().ok()? = Some((ep.host.clone(), tx));
         let mut ping = tokio::time::interval(Duration::from_secs(15));
         let mut last = Instant::now();
         loop {
@@ -949,7 +952,7 @@ mod unix {
                         if v["heartbeat"]==true {continue}
                         if let Some(request) = v.get("portable_sync_request") {
                             let admitted = {
-                                let owner = shared.0.lock().ok()?;
+                                let Ok(owner) = shared.0.lock() else {break;};
                                 v.as_object().is_some_and(|o|o.len()==1) &&
                                     request.as_object().is_some_and(|o|o.len()==4 &&
                                         ["id","generation","profile_id","command"].iter().all(|k|o.contains_key(*k))) &&
@@ -970,8 +973,9 @@ mod unix {
                 _=ping.tick()=>if last.elapsed()>Duration::from_secs(45)||ws.send(Message::Ping(Default::default())).await.is_err(){break}
             }
         }
+        cancellation.retire();
         drop(sync_tx);
-        sync_task.abort();
+        drop(rx);
         let _ = sync_task.await;
         *ACTIVE.lock().ok()? = None;
         shared.0.lock().ok()?.generation = None;
