@@ -37,11 +37,18 @@ for(const [index,{name,tab}] of tabs.entries()){
 const control=byID('control'),status=byID('connection');
 const version=byID('control-version');
 if(version)version.textContent='Version '+chrome.runtime.getManifest().version;
-let current=null,busy=false;
+let current=null,busy=false,pairingReady=false,paired=false,pairingBusy=false,viewerConnected=true,reloading=false;
+const pairingForm=byID('pair-control'),pairPort=byID('cli-port'),pairKey=byID('cli-key'),pairSubmit=byID('pair-submit');
+function pairingControls(){
+ const locked=!pairingReady||pairingBusy||reloading;
+ pairPort.disabled=pairKey.disabled=pairSubmit.disabled=locked;
+ pairKey.required=!paired;pairKey.placeholder=paired?'Unchanged':'';
+ pairSubmit.textContent=paired?'Save and reconnect':'Pair';
+}
 function render(state){
  current=state;
  control.setAttribute('aria-checked',String(!state.paused));
- control.disabled=busy;
+ control.disabled=busy||pairingBusy||reloading||!viewerConnected;
  const exceptional=state.recovery?.restricted?'Recovery active':!state.connected?'Disconnected':'';
  status.textContent=exceptional||(state.paused?'Paused':'Connected');
  status.dataset.problem=String(!!exceptional);
@@ -57,7 +64,7 @@ async function request(type,extra){
  render(response.value);
 }
 control.addEventListener('click',async()=>{
- if(!current||busy)return;
+ if(!current||busy||pairingBusy||reloading||!viewerConnected)return;
  busy=true;render(current);warn('','connection');
  try{await request('activity-pause',{paused:!current.paused});}catch(error){warn(error.message,'connection');}
  finally{busy=false;render(current);}
@@ -76,7 +83,7 @@ byID('control-home').addEventListener('click',()=>{
 });
 const port=chrome.runtime.connect({name:'activity-view'});
 port.onMessage.addListener(render);
-port.onDisconnect.addListener(()=>{if(current)render({...current,connected:false,current:null});});
+port.onDisconnect.addListener(()=>{viewerConnected=false;if(current)render({...current,connected:false,current:null});else control.disabled=true;});
 void request('activity-state').catch(error=>{
  status.textContent='Disconnected';status.dataset.problem='true';warn(error.message,'connection');
 });
@@ -106,7 +113,7 @@ async function showCustomUI(item,site){
 }
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!event.defaultPrevented&&!byID('custom-popup').hidden){event.preventDefault();selectTab('userscripts');refreshSite();}});
 const siteList=byID('site-scripts'),siteEmpty=byID('site-empty'),reload=byID('bridge-reload');
-let siteItems=null,scriptBusy=false,siteRevision=0,reloading=false;
+let siteItems=null,scriptBusy=false,siteRevision=0;
 let expandedScript=null;
 const filePositions=new Map();
 const filePanelMotion=new WeakMap();
@@ -433,22 +440,41 @@ chrome.storage?.onChanged?.addListener((changes,where)=>{
  if(where==='local'&&Object.keys(changes).some(key=>/script/i.test(key)))refreshSite();
 });
 reload.addEventListener('click',async()=>{
- if(reloading||busy)return;
- reloading=true;reload.disabled=true;warn('','connection');
+ if(reloading||busy||pairingBusy||!viewerConnected)return;
+ reloading=true;reload.disabled=true;pairingControls();if(current)render(current);warn('','connection');
  try{
   const response=await chrome.runtime.sendMessage({type:'bridge-reload'});
   if(response?.error||response?.value?.ok===false)throw Error(response.error||'Bridge reload was not accepted.');
   if(response==null)throw Error('No reload confirmation. Check the Bridge before trying again.');
   status.textContent='Reloading…';status.dataset.problem='false';
- }catch(error){warn(error.message,'connection');reloading=false;reload.disabled=false;}
+ }catch(error){warn(error.message,'connection');reloading=false;reload.disabled=false;pairingControls();if(current)render(current);}
 });
 refreshSite();
 
-byID('pair-control').onsubmit=async event=>{
+// Only load non-secret presentation state; the stored key is never assigned to a DOM input.
+pairingControls();
+void chrome.storage.local.get('controlPairing').then(({controlPairing:row})=>{
+ const validPort=Number.isInteger(row?.port)&&row.port>=1&&row.port<=65535;
+ paired=validPort&&typeof row.key==='string'&&row.key.length>=32;
+ if(validPort)pairPort.value=String(row.port);
+ byID('pair-endpoint').textContent=paired?'127.0.0.1:'+row.port:'';
+ byID('pair-settings').open=!paired;
+ pairingReady=true;pairingControls();
+}).catch(()=>{pairingReady=true;pairingControls();warn('Could not read saved pairing settings.','connection');});
+pairingForm.addEventListener('submit',async event=>{
  event.preventDefault();
- const key=byID('cli-key').value.trim();
- if(key.length<32)return;
- await chrome.storage.local.set({controlPairing:{key,port:byID('cli-port').valueAsNumber}});
- byID('cli-key').value='';
- chrome.runtime.reload();
-};
+ if(!pairingReady||pairingBusy||reloading||busy||!viewerConnected)return;
+ const key=pairKey.value.trim(),port=pairPort.valueAsNumber;
+ if(!Number.isInteger(port)||port<1||port>65535||(!paired&&!key)||key&&(key.length<32||key.length>256||/\s/.test(key))){
+  warn('Enter a valid port and pairing key.','connection');return;
+ }
+ pairingBusy=true;pairingControls();reload.disabled=true;if(current)render(current);warn('','connection');
+ try{
+  const response=await chrome.runtime.sendMessage({type:'bridge-pair',pairing:{port,key}});
+  if(response?.value?.ok!==true)throw Error(response?.error||'Pairing was not confirmed. Try again.');
+  pairKey.value='';status.textContent='Reconnecting…';status.dataset.problem='false';
+ }catch(error){
+  pairingBusy=false;pairingControls();reload.disabled=false;if(current)render(current);
+  warn(error.message,'connection');
+ }
+});

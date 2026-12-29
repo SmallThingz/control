@@ -81,8 +81,34 @@ body.popup > main { display:flex; flex-direction:column; max-block-size:var(--po
 #popup-error,#connection-error { color:light-dark(#8c211b,#ffb3aa); font-size:12px; }
 @media(max-width:290px) { .popup-header { gap:3px;padding-inline:5px; } .popup-tabs button { padding-inline:6px; } .popup-script-line { gap:3px; } }
 
-.connection-footer{justify-content:flex-end}
-#connection:empty{display:none}
 
 #script-state { margin: 4px 12px 8px; color: var(--muted); overflow-wrap: anywhere; }
 #control-version { margin-inline-end: auto; color: var(--muted); font-size: 11px; }
+
+/* Connection settings share the popup's palette and scroll region. */
+#panel-connection { scrollbar-gutter: auto; }
+.connection-row > div { min-inline-size: 0; }
+#connection { display: flex; align-items: center; gap: 5px; }
+#connection::before { content: ""; inline-size: 6px; block-size: 6px; flex: none; border-radius: 50%; background: currentColor; }
+#connection[data-problem="true"]::before { background: transparent; border: 1px solid currentColor; }
+#connection:empty { display:none; }
+.pair-settings { border-block-start: 1px solid var(--line); }
+.pair-settings summary { display: flex; align-items: center; gap: 7px; min-height: 32px; padding: 6px 10px; cursor: pointer; list-style: none; }
+.pair-settings summary::-webkit-details-marker { display: none; }
+.pair-settings summary:hover { background: var(--hover); }
+.pair-settings summary:focus-visible { outline-offset: -3px; }
+.pair-settings summary svg { inline-size: 13px; block-size: 13px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; flex: none; transition: rotate var(--motion-fast) var(--motion-ease); }
+.pair-settings[open] summary svg { rotate: 90deg; }
+.pair-endpoint { margin-inline-start: auto; min-inline-size: 0; color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#pair-control { display: grid; grid-template-columns: minmax(68px,.42fr) minmax(0,1fr); gap: 7px; padding: 4px 10px 10px; min-inline-size: 0; }
+#pair-control label { display: grid; gap: 4px; min-inline-size: 0; color: var(--muted); }
+#pair-control input { width: 100%; min-width: 0; height: 30px; padding: 4px 6px; font-variant-numeric: tabular-nums; color: var(--ink); background: var(--editor); border: 1px solid var(--line); border-radius: 5px; }
+#pair-control .pair-hint { grid-column: 1 / -1; color: var(--muted); font-size: 11px; overflow-wrap: anywhere; }
+.pair-hint code { font-family: var(--mono); }
+#pair-control .pair-submit { grid-column: 1 / -1; justify-self: end; min-height: 30px; padding: 4px 12px; background: var(--accent); color: var(--accent-ink); }
+#pair-control .pair-submit:hover:not(:disabled) { opacity: .88; }
+.connection-footer { padding: 4px 10px; }
+#bridge-reload { display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border-color: transparent; }
+#bridge-reload svg { width: 16px; height: 16px; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+@media(max-width:230px) { #pair-control { grid-template-columns: minmax(0,1fr); } }
+@media(prefers-reduced-motion:reduce) { .pair-settings summary svg { transition:none; } }

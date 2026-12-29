@@ -120,7 +120,7 @@ async function cancelControlReload(){
 chrome.runtime.onMessage.addListener((msg,sender,reply)=>{
  const surface=userscriptControlSender(sender);
  if(!surface)return;
- if(bridgeReloadPending&&['userscript-ui','userscript-manager','bridge-reload'].includes(msg?.type)){
+ if(bridgeReloadPending&&['userscript-ui','userscript-manager','bridge-reload','bridge-pair'].includes(msg?.type)){
   reply({error:'Control is reloading. Reopen the settings view.'});return true;
  }
  if(msg?.type==='userscript-ui'){
@@ -155,9 +155,23 @@ chrome.runtime.onMessage.addListener((msg,sender,reply)=>{
   op().then(value=>reply({value}),error=>onManagerError(reply,error));return true;
  }
  if(surface==='script-ui')return;
- if(surface==='popup'&&msg?.type==='bridge-reload'){
+ if(surface==='popup'&&['bridge-reload','bridge-pair'].includes(msg?.type)){
   void (async()=>{
+   const pairing=msg.type==='bridge-pair';
+   let next;
+   if(pairing){
+    const port=msg.pairing?.port,key=msg.pairing?.key;
+    if(!Number.isInteger(port)||port<1||port>65535||typeof key!=='string')
+     throw Error('Enter a valid port and pairing key.');
+    // Blank key explicitly retains the saved credential, never sends it to the popup.
+    const saved=key?key:(await chrome.storage.local.get('controlPairing')).controlPairing?.key;
+    if(typeof saved!=='string'||saved.length<32||saved.length>256||/\s/.test(saved))
+     throw Error('Enter a valid pairing key.');
+    next={port,key:saved};
+   }
    await prepareControlReload();
+   try{if(pairing)await chrome.storage.local.set({controlPairing:next});}
+   catch{await cancelControlReload();throw Error('Could not save pairing settings. Previous connection is unchanged.');}
    reply({value:{ok:true}});
    setTimeout(()=>chrome.runtime.reload(),150);
   })().catch(error=>onManagerError(reply,error));
