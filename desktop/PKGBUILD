@@ -5,7 +5,7 @@ pkgrel=19
 pkgdesc='Control MCP service, command line and Qt dashboard'
 arch=(x86_64)
 license=(MIT)
-depends=(glibc gcc-libs sqlite qt6-base qt6-svg)
+depends=('glibc>=2.36' gcc-libs sqlite qt6-base qt6-svg)
 makedepends=(cargo go capnproto librsvg)
 optdepends=('podman: container worker' 'cloudflared: managed Cloudflare account sign-in (qualified version 2026.10.7)' 'smallthingz.centeral>=0.1.0-8: private scripts/settings sync and linked file send')
 options=(!debug !lto)
@@ -16,7 +16,10 @@ source=("smallthingz-ui-${_ui_revision}.tar.gz::https://codeload.github.com/Smal
 sha256sums=('6e2f20db963a436bb7fde268e5446b39e4cb297de2ada829beb29fa73321a30e')
 
 build() {
-    cargo build --locked --release --manifest-path "$startdir/Cargo.toml"
+    # Arch's glibc loader supports packed relative relocations: encode the
+    # PIE's large static Go/Rust relocation table without changing codegen.
+    cargo rustc --locked --release --manifest-path "$startdir/Cargo.toml" \
+        --bin control -- -C link-arg=-Wl,-z,pack-relative-relocs
     qmake6 "$startdir/ui/control.pro" "SMALLTHINGZ_UI=$srcdir/ui-${_ui_revision}"
     make
 }
