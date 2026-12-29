@@ -18,6 +18,7 @@ import org.json.JSONObject
 import java.security.MessageDigest
 import java.util.WeakHashMap
 import dev.aicore.app.phone.newIdleSerialWorker
+import dev.aicore.app.phone.phoneActionUnlocked
 
 /** All access is serialized. Keys and virtual file paths never become filesystem paths. */
 internal class ScriptRows(private val rows: JSONObject, private val save: (String) -> Boolean) {
@@ -453,7 +454,8 @@ internal class BrowserUserscripts(private val context: Context, private val styl
                 main.post {
                     if (changed) {
                         if (lifetime.retired && anchor.isAttachedToWindow) refresh() else dirty = true
-                        if (method in setOf("setEnabled", "setAutoRun", "save") || ui == "save") refreshCenteral(refresh)
+                        if (method in setOf("setEnabled", "setAutoRun", "save") || ui == "save")
+                            (context as? dev.aicore.app.phone.PhoneActivity)?.requestCenteralScriptRefresh()
                     }
                     if (!active()) {
                         response.put("error", "Page changed")
@@ -492,11 +494,24 @@ internal class BrowserUserscripts(private val context: Context, private val styl
     private var centeralStatus: String? = null
     private var centeralBusy = false
     private var centeralConflictCount = 0
+    private val foregroundCenteral=CenteralForegroundRefresh({task,delay->main.postDelayed(task,delay)},{main.removeCallbacks(it)})
     private var syncing = false
     private var updateSync: (() -> Unit)? = null
 
-    fun onResume(refresh: () -> Unit) {
+    fun ensureCenteralForeground(refresh: () -> Unit, admitted: ()->Boolean) {
+        foregroundCenteral.resume(
+            { admitted() && centeralStore.enabled && CenteralPortableClient.available(context) },
+            { refreshCenteral(refresh) },
+        )
+    }
+
+    fun onPause() = foregroundCenteral.pause()
+
+    fun localCenteralEdit(refresh: ()->Unit) = refreshCenteral(refresh)
+
+    fun onResume(refresh: () -> Unit, admitted: ()->Boolean) {
         if(centeralStore.prepareMigration(automatic.active)) centeralStatus="GitHub paused. Enable Centeral to sync."
+        ensureCenteralForeground(refresh,admitted)
         if (centeralStore.selected) {
             if (centeralStore.enabled) refreshCenteral(refresh)
             return
@@ -512,10 +527,16 @@ internal class BrowserUserscripts(private val context: Context, private val styl
     }
 
     fun centeralPermissionResult(granted: Boolean, refresh: () -> Unit) {
+        foregroundCenteral.reconcile()
         if (!centeralStore.enabled) return
         if (granted) refreshCenteral(refresh)
         else { centeralStatus = "Centeral permission required"; updateSync?.invoke() }
     }
+
+    private fun currentCenteralWork(ticket: Long): Boolean =
+        foregroundCenteral.current(ticket) && centeralStore.enabled &&
+            context.applicationContext.phoneActionUnlocked() &&
+            CenteralPortableClient.available(context.applicationContext) && foregroundCenteral.current(ticket)
 
     private fun refreshCenteral(refresh: () -> Unit, choice: CenteralScriptSync.Choice? = null) {
         if (!centeralStore.enabled || centeralBusy) return
@@ -524,13 +545,20 @@ internal class BrowserUserscripts(private val context: Context, private val styl
             updateSync?.invoke()
             return
         }
+        val ticket=foregroundCenteral.ticket() ?: return
         centeralBusy = true
         centeralStatus = null
         updateSync?.invoke()
         worker.execute {
-            val result = runCatching { centeralSync.receive(choice) }
+            val result = if(currentCenteralWork(ticket)) runCatching { centeralSync.receive(choice) } else null
             main.post {
                 centeralBusy = false
+                if(!foregroundCenteral.current(ticket)||result==null){
+                    // An already-started original operation may settle. A
+                    // replacement foreground owner starts only its own read.
+                    if(foregroundCenteral.ticket()!=null)refreshCenteral(refresh)
+                    return@post
+                }
                 result.getOrNull()?.let { centeralConflictCount=it.conflicts }
                 centeralStatus = result.fold(
                     onSuccess = { if (!it.ready) "Waiting for your desktop" else if (it.conflicts > 0) "Changes need review" else null },
@@ -553,6 +581,7 @@ internal class BrowserUserscripts(private val context: Context, private val styl
         }
         val central = style.toggle("Centeral sync") { enabled ->
             centeralStore.select(enabled)
+            foregroundCenteral.reconcile()
             centeralStatus = null
             if (enabled && !CenteralPortableClient.available(context)) {
                 val activity = context as? dev.aicore.app.phone.PhoneActivity
@@ -564,12 +593,18 @@ internal class BrowserUserscripts(private val context: Context, private val styl
         val centralReview=smallthingz.ui.reverb.ReverbColumn(context)
         val centralRefresh=style.button("Sync now") { refreshCenteral(refresh) }
         val centralReviewButton=style.button("Review changes") {
-            if(!centeralBusy){
+            val ticket=foregroundCenteral.ticket()
+            if(!centeralBusy&&ticket!=null){
                 centeralBusy=true;updateSync?.invoke()
                 worker.execute {
-                    val result=runCatching { centeralSync.review() }
+                    val result=if(currentCenteralWork(ticket))runCatching { centeralSync.review() } else null
                     main.post {
-                        centeralBusy=false;centralReview.removeAllViews()
+                        centeralBusy=false
+                        if(!foregroundCenteral.current(ticket)||result==null){
+                            if(foregroundCenteral.ticket()!=null)updateSync?.invoke()
+                            return@post
+                        }
+                        centralReview.removeAllViews()
                         if(centralReview.isAttachedToWindow){
                             result.onSuccess { conflicts ->
                                 if(conflicts.isEmpty())centralReview.addView(style.text("Local definitions need review.",secondary=true))

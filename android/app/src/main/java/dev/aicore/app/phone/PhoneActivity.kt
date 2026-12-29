@@ -247,7 +247,8 @@ open class PhoneActivity : Activity() {
     private var managerView: View? = null
     private lateinit var syncBody: LinearLayout
     private var browserScrollY = 0
-    private val scriptManager by lazy { BrowserUserscripts(this, style, window.decorView) }
+    private val scriptManagerDelegate = lazy { BrowserUserscripts(this, style, window.decorView) }
+    private val scriptManager by scriptManagerDelegate
     private val browserChoices = linkedMapOf<NativeToggleRow, (BrowserContentSettings) -> Boolean>()
     private lateinit var requestSettingsSection: View
     private lateinit var providerGuide: PhoneTunnelProviderGuide
@@ -1495,6 +1496,15 @@ open class PhoneActivity : Activity() {
         return presentation.overview
     }
 
+    private fun scriptsForegroundEligible(): Boolean =
+        foreground && !isFinishing && !isDestroyed && !firstConnectionSetup && phoneActionUnlocked()
+
+    internal fun requestCenteralScriptRefresh() {
+        if(!scriptsForegroundEligible())return
+        scriptManager.ensureCenteralForeground(::refreshScripts,::scriptsForegroundEligible)
+        scriptManager.localCenteralEdit(::refreshScripts)
+    }
+
     private fun refreshScripts() {
         if (!isDestroyed && !isFinishing) browser?.refreshUserscripts()
     }
@@ -1508,6 +1518,7 @@ open class PhoneActivity : Activity() {
     private fun renderScriptSettings(page: SettingsPage?) {
         if (page == SettingsPage.EXTENSION) {
             if (managerView == null) {
+                if(scriptsForegroundEligible())scriptManager.ensureCenteralForeground(::refreshScripts,::scriptsForegroundEligible)
                 var admitted: View? = null
                 val opened = scriptManager.managerView(null, ::refreshScripts) {
                     // BrowserUserscripts has already removed and destroyed the dead
@@ -1533,6 +1544,7 @@ open class PhoneActivity : Activity() {
         } else removeManagerView()
         if (page == SettingsPage.SYNC) {
             if (syncBody.childCount == 0) {
+                if(scriptsForegroundEligible())scriptManager.ensureCenteralForeground(::refreshScripts,::scriptsForegroundEligible)
                 syncBody.addView(style.sectionLabel(R.string.control_userscripts, topInset = false))
                 syncBody.addView(scriptManager.syncView(::refreshScripts))
                 syncBody.addView(style.sectionLabel(R.string.apps_repository_title))
@@ -3824,7 +3836,7 @@ open class PhoneActivity : Activity() {
         foreground = true
         if (phoneActionUnlocked() && !firstConnectionSetup && ::appsRepositorySettings.isInitialized) {
             appsRepositorySettings.onResume()
-            scriptManager.onResume(::refreshScripts)
+            scriptManager.onResume(::refreshScripts,::scriptsForegroundEligible)
             BrowserFilters.start(applicationContext)
         }
         protectWhilePaused = false
@@ -3872,6 +3884,7 @@ open class PhoneActivity : Activity() {
         dismissCloudflareRemoval()
         screenFrame.cancelTransition()
         pairing?.markAppControlSettingsVisitAway(sessionPresentation)
+        if(scriptManagerDelegate.isInitialized())scriptManager.onPause()
         foreground = false
         oauthConsent.pause()
         pairing?.refreshOAuthConsent(sessionPresentation)
@@ -3904,6 +3917,7 @@ open class PhoneActivity : Activity() {
     }
 
     override fun onDestroy() {
+        if(scriptManagerDelegate.isInitialized())scriptManager.onPause()
         deferredTargetRefresh.retire()
         retireSensitiveBrowserLinks()
         startFocusReturn = null
