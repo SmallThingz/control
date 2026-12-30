@@ -1109,7 +1109,8 @@ internal class PhoneSession(
         else -> "presentation_unavailable"
     }
 
-    private fun fileRoutes() = PhoneFileRoutes.observe(app, targets, "root" in targets && execution.rootState() == "verified")
+    private fun fileRoutes(scope: String? = null) = PhoneFileRoutes.observeForScope(
+        app, targets, "root" in targets && execution.rootState() == "verified", scope)
 
     private fun fileDestination(action: PhoneAction, facts: PhoneFileRoutes): PhoneFileDestination? {
         val file = action.file ?: return null
@@ -1665,7 +1666,7 @@ internal class PhoneSession(
         }
         val authorized = execution.processAuthorization(action.target, uid)
         val operationAllowed = { admission.isAllowed() && authorized?.invoke() == true &&
-            (destination.route == null || scopedFileAllowed(action, fileRoutes(), destination)) }
+            (destination.route == null || scopedFileAllowed(action, fileRoutes(destination.route.scope), destination)) }
         val payload = if (action.fileRoute == null && destination.route != null) JSONObject(file.toString()).apply {
             put("path", destination.path)
             if (optString("op") == "cd") put("cwd", destination.route.root)

@@ -2,6 +2,7 @@ package dev.aicore.app.phone
 
 import android.content.Context
 import android.system.Os
+import java.io.File
 import java.nio.file.Paths
 import org.json.JSONObject
 
@@ -92,14 +93,28 @@ internal data class PhoneFileRoutes(
     }
 
     companion object {
-        fun observe(context: Context, targets: Set<String>, rootVerified: Boolean): PhoneFileRoutes {
-            val uid = Os.getuid()
-            val volume = SharedFilesAccess.mountedPrimary(context)
+        fun observe(context: Context, targets: Set<String>, rootVerified: Boolean): PhoneFileRoutes =
+            observeForScope(context, targets, rootVerified, null)
+
+        /** Scope-limited facts are only for revalidating an already resolved
+         * original route. Do not use them for route discovery or path mapping. */
+        fun observeForScope(context: Context, targets: Set<String>, rootVerified: Boolean, scope: String?): PhoneFileRoutes =
+            observeFacts(Os.getuid(), context.filesDir.absolutePath, targets, rootVerified, scope,
+                { SharedFilesAccess.mountedPrimary(context) },
+                { SharedFilesAccess.cardState(context, it) },
+                { TermuxWorkspace.accessState(context) == "probe_required" },
+                { TermuxWorkspace.shellIdentity(context) })
+
+        internal fun observeFacts(uid: Int, filesRoot: String, targets: Set<String>, rootVerified: Boolean,
+            scope: String?, mounted: () -> File?, storageGranted: (File?) -> Boolean?,
+            termuxReady: () -> Boolean, termuxIdentity: () -> Int?): PhoneFileRoutes {
+            val shared = scope == null || scope == "shared"
+            val volume = if (shared) mounted() else null
             val primary = volume?.absolutePath?.takeIf { it == "/storage/emulated/${uid / 100000}" }
-            val termux = if ("termux" in targets && TermuxWorkspace.accessState(context) == "probe_required")
-                TermuxWorkspace.shellIdentity(context)?.takeIf { it != uid && it / 100000 == uid / 100000 && it % 100000 in 10000..19999 }
+            val termux = if ((scope == null || scope == "termux") && "termux" in targets && termuxReady())
+                termuxIdentity()?.takeIf { it != uid && it / 100000 == uid / 100000 && it % 100000 in 10000..19999 }
             else null
-            return PhoneFileRoutes(uid, context.filesDir.absolutePath, primary, SharedFilesAccess.cardState(context, volume) == true,
+            return PhoneFileRoutes(uid, filesRoot, primary, shared && storageGranted(volume) == true,
                 termux, "root" in targets && rootVerified)
         }
     }

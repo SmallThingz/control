@@ -49,6 +49,66 @@ class PhoneFileRoutesTest {
         assertFalse(granted.permits(termux, termux.root + "/a", true, "root", 0))
     }
 
+    @Test fun scopedFreshFactsMatchFullInventoryAcrossGrantAndIdentityChanges() {
+        val targets = setOf("android","root","termux")
+        val scopes=listOf(control,shared,termux,PhoneFileRoute("unknown",control.root))
+        for (volume in listOf(null,java.io.File(shared.root),java.io.File("/storage/emulated/0")))
+            for (granted in listOf(false,true,null))
+                for (ready in listOf(false,true))
+                    for (observedTermux in listOf(null,termuxUid,uid,10124,0))
+                        for (root in listOf(false,true))
+                            for (liveTargets in listOf(targets,setOf("android"),setOf("android","root"),setOf("android","termux"))) {
+                                fun observe(scope:String?)=PhoneFileRoutes.observeFacts(uid,control.root,liveTargets,root,scope,
+                                    { volume },{ granted },{ ready },{ observedTermux })
+                                val full=observe(null)
+                                for(route in scopes) {
+                                    val scoped=observe(route.scope)
+                                    for(path in listOf(route.root,route.root+"/a",route.root+"/../bad",shared.root+"/Android/data/pkg"))
+                                        for(mutation in listOf(false,true))
+                                            for((target,actualUid) in listOf("android" to uid,"root" to 0,"termux" to termuxUid,
+                                                "termux" to uid,"android" to termuxUid,"shizuku" to 2000))
+                                                assertEquals(full.permits(route,path,mutation,target,actualUid),
+                                                    scoped.permits(route,path,mutation,target,actualUid))
+                                }
+                            }
+    }
+
+    @Test fun scopeOnlyProbesRelevantFactsAndNeverCachesRevocation() {
+        var mounts=0;var permissions=0;var termuxReadiness=0;var termuxIdentity=0
+        var volume:java.io.File?=java.io.File(shared.root)
+        var granted=true;var ready=true;var observedTermux:Int?=termuxUid;var root=true
+        val targets=setOf("android","root","termux")
+        fun observe(scope:String?)=PhoneFileRoutes.observeFacts(uid,control.root,targets,root,scope,
+            { mounts++;volume },{ permissions++;granted },
+            { termuxReadiness++;ready },{ termuxIdentity++;observedTermux })
+        fun counts()=listOf(mounts,permissions,termuxReadiness,termuxIdentity)
+        observe(null)
+        assertEquals(listOf(1,1,1,1),counts())
+        repeat(3200) {
+            assertTrue(observe("control").permits(control,control.root+"/a",true,"android",uid))
+        }
+        assertEquals(listOf(1,1,1,1),counts())
+        assertTrue(observe("control").permits(control,control.root+"/a",true,"root",0))
+        root=false
+        assertFalse(observe("control").permits(control,control.root+"/a",true,"root",0))
+        assertEquals(listOf(1,1,1,1),counts())
+        assertTrue(observe("shared").permits(shared,shared.root+"/a",false,"android",uid))
+        granted=false
+        assertFalse(observe("shared").permits(shared,shared.root+"/a",false,"android",uid))
+        granted=true;volume=null
+        assertFalse(observe("shared").permits(shared,shared.root+"/a",false,"android",uid))
+        assertEquals(listOf(4,4,1,1),counts())
+        assertTrue(observe("termux").permits(termux,termux.root+"/a",false,"termux",termuxUid))
+        observedTermux=termuxUid+1
+        assertFalse(observe("termux").permits(termux,termux.root+"/a",false,"termux",termuxUid))
+        ready=false
+        assertFalse(observe("termux").permits(termux,termux.root+"/a",false,"termux",termuxUid))
+        assertEquals(listOf(4,4,4,3),counts())
+        val unknown=PhoneFileRoute("unknown",control.root)
+        assertFalse(observe(unknown.scope).permits(unknown,unknown.root+"/a",false,"android",uid))
+        assertEquals(listOf(4,4,4,3),counts())
+    }
+
     @Test fun explicitSharedPathsStillRequireCurrentUserStorageAdmission() {
         for (alias in listOf("/sdcard", "/storage/self/primary", "/storage/emulated/10", "/data/media/10")) {
             val resolved = facts.explicitDestination("a", alias + "/Download")!!
