@@ -5,20 +5,37 @@ let restoreOpenFiles=()=>{};
 const tabs=['userscripts','connection'].map(name=>({
  name,tab:byID('tab-'+name),panel:byID('panel-'+name),
 }));
+let activeTab=null,storedTab,tabWrites=0,popupInteracted=false;
+function retainPopupIntent(){popupInteracted=true;}
 function selectTab(name,persist=true){
- closeCustomUI();
+ if(persist)retainPopupIntent();
  const selected=tabs.find(entry=>entry.name===name)??tabs[0];
- for(const entry of tabs){
-  const active=entry===selected;
-  entry.tab.setAttribute('aria-selected',String(active));
-  entry.tab.tabIndex=active?0:-1;
-  entry.panel.hidden=!active;
+ if(activeTab!==selected||!byID('custom-popup').hidden){
+  closeCustomUI();
+  activeTab=selected;
+  for(const entry of tabs){
+   const active=entry===selected;
+   entry.tab.setAttribute('aria-selected',String(active));
+   entry.tab.tabIndex=active?0:-1;
+   entry.panel.hidden=!active;
+  }
+  if(selected.name==='userscripts')restoreOpenFiles();
  }
- if(selected.name==='userscripts')restoreOpenFiles();
- if(persist)void chrome.storage.local.set({[popupTabKey]:selected.name}).catch(()=>{});
+ if(persist&&storedTab!==selected.name){
+  storedTab=selected.name;
+  const write=++tabWrites;
+  void chrome.storage.local.set({[popupTabKey]:selected.name}).catch(()=>{
+   if(write===tabWrites)storedTab=undefined;
+  });
+ }
 }
 selectTab('userscripts',false);
-void chrome.storage.local.get(popupTabKey).then(row=>selectTab(row[popupTabKey]??localStorage.getItem('control.popup.tab'),false)).catch(()=>{});
+document.addEventListener('pointerdown',retainPopupIntent,true);
+document.addEventListener('keydown',retainPopupIntent,true);
+void chrome.storage.local.get(popupTabKey).then(row=>{
+ if(!tabWrites)storedTab=row[popupTabKey];
+ if(!popupInteracted)selectTab(row[popupTabKey]??localStorage.getItem('control.popup.tab'),false);
+}).catch(()=>{});
 for(const [index,{name,tab}] of tabs.entries()){
  tab.addEventListener('click',()=>selectTab(name));
  tab.addEventListener('keydown',event=>{
@@ -102,7 +119,7 @@ function closeCustomUI(){
  byID('custom-popup').hidden=true;document.querySelector('.popup-header').hidden=false;byID('custom-mount').replaceChildren();
 }
 async function showCustomUI(item,site){
- closeCustomUI();const ticket=++customTicket;
+ retainPopupIntent();closeCustomUI();const ticket=++customTicket;
  byID('panel-userscripts').hidden=true;
  byID('custom-popup').hidden=false;document.querySelector('.popup-header').hidden=true;
  const mount=document.createElement('div');mount.textContent='Loading settings...';byID('custom-mount').replaceChildren(mount);
