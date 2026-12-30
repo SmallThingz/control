@@ -427,3 +427,43 @@ impl NativeTransferManager {
         Ok(result)
     }
 }
+
+#[cfg(test)]
+mod admission_tests {
+    use super::*;
+    use std::io::Write;
+    #[test]
+    fn obsolete_pending_roster_drop_cannot_remove_successor() {
+        let manager = NativeTransferManager::default();
+        let conversation = "a".repeat(64);
+        manager.state().unwrap().roster_sequence.insert(conversation.clone(), 1);
+        let old = PendingRoster { manager: &manager, conversation: &conversation, sequence: 1 };
+        manager.state().unwrap().roster_sequence.insert(conversation.clone(), 2);
+        let next = PendingRoster { manager: &manager, conversation: &conversation, sequence: 2 };
+        drop(old);
+        assert_eq!(manager.state().unwrap().roster_sequence.get(&conversation), Some(&2));
+        drop(next);
+        assert!(!manager.state().unwrap().roster_sequence.contains_key(&conversation));
+    }
+    #[tokio::test]
+    async fn cancelled_direct_send_never_reserves_original_or_opens_provider() {
+        use std::os::unix::fs::PermissionsExt;
+        let root = tempfile::tempdir().unwrap();
+        std::fs::set_permissions(root.path(), std::fs::Permissions::from_mode(0o700)).unwrap();
+        let store = IntentStore::open(root.path()).unwrap();
+        let manager = NativeTransferManager::default();
+        let selected = OwnerDevice { owner: "a".repeat(64), account: "b".repeat(64), device: "c".repeat(64) };
+        let conversation = "d".repeat(64);
+        let id = "e".repeat(32);
+        let mut file = tempfile::tempfile_in(root.path()).unwrap();
+        file.write_all(b"data").unwrap();
+        let source = LinkedTransferSource { file, name: "fixture.bin".into(), bytes: 4, sha256: "f".repeat(64) };
+        let cancellation = tokio_util::sync::CancellationToken::new();
+        cancellation.cancel();
+        let result = manager.send_direct(&store, &conversation, &selected, &id, source, &cancellation, 1, 4).await;
+        assert_eq!(result.unwrap_err(), "Linked transfer request cancelled before submission");
+        assert!(store.load(&id, Some(&conversation)).is_err());
+        assert!(manager.state().unwrap().active.is_empty());
+        assert_eq!(std::fs::read_dir(root.path().join("linked-transfer-intents-v1")).unwrap().count(), 0);
+    }
+}
