@@ -75,7 +75,7 @@ impl Exchange {
 #[derive(serde::Deserialize)]
 #[serde(tag = "direction", rename_all = "snake_case", deny_unknown_fields)]
 enum LinkedRequest {
-    LinkedDeviceRoster {},
+    LinkedDeviceRoster { #[serde(default)] for_direct: bool },
     LinkedDeviceReview {
         owner: String,
         account: String,
@@ -85,7 +85,11 @@ enum LinkedRequest {
         path: String,
         bytes: u64,
         sha256: String,
-        reviewed_offer: crate::linked_transfer::ReviewedOffer,
+        reviewed_offer: Option<crate::linked_transfer::ReviewedOffer>,
+        owner: Option<String>,
+        account: Option<String>,
+        device: Option<String>,
+        offer_id: Option<String>,
     },
     LinkedTransferStatus {
         owner: String,
@@ -99,6 +103,43 @@ enum LinkedRequest {
         device: String,
         offer_id: String,
     },
+}
+#[cfg(target_os = "linux")]
+enum LinkedSend {
+    Reviewed(crate::linked_transfer::ReviewedOffer),
+    Direct { target: crate::linked_transfer::OwnerDevice, id: String },
+}
+#[cfg(target_os = "linux")]
+impl LinkedSend {
+    fn parse(reviewed:Option<crate::linked_transfer::ReviewedOffer>,
+             owner:Option<String>,account:Option<String>,device:Option<String>,id:Option<String>)
+             -> Result<Self,&'static str> {
+        use crate::linked_transfer::{OwnerDevice,offer_id};
+        match (reviewed,owner,account,device,id) {
+            (Some(reviewed),None,None,None,None)=> {
+                let selected=OwnerDevice{owner:reviewed.selection.owner.clone(),
+                    account:reviewed.selection.account.clone(),device:reviewed.selection.device.clone()};
+                reviewed.selection.validate(&selected)?;
+                if !offer_id(&reviewed.offer_id){return Err("Invalid original transfer identity");}
+                Ok(Self::Reviewed(reviewed))
+            }
+            (None,Some(owner),Some(account),Some(device),Some(id))=> {
+                let target=OwnerDevice{owner,account,device};
+                target.validate()?;
+                if !offer_id(&id){return Err("Invalid original transfer identity");}
+                Ok(Self::Direct{target,id})
+            }
+            _=>Err("Use exact linked roster owner, account, device and original offer ID, or an original legacy reviewed offer"),
+        }
+    }
+}
+#[cfg(target_os = "linux")]
+fn exact_send_shape(args:&Value)->bool {
+    if args["direction"]!="rd_to_linked_device" {return true;}
+    let Some(object)=args.as_object() else{return false};
+    let count=["owner","account","device","offer_id"].into_iter()
+        .filter(|name|object.contains_key(*name)).count();
+    if object.contains_key("reviewed_offer"){count==0}else{count==4}
 }
 #[cfg(target_os = "linux")]
 fn is_linked_direction(args: &Value) -> bool {
@@ -179,6 +220,9 @@ impl Exchange {
         if context.cancellation.is_cancelled() {
             return ToolResult::error("Linked transfer request cancelled");
         }
+        if !exact_send_shape(&args) {
+            return ToolResult::error("Invalid mixed or incomplete linked transfer identity");
+        }
         let request: LinkedRequest = match serde_json::from_value(args) {
             Ok(request) => request,
             Err(_) => return ToolResult::error("Invalid linked transfer request"),
@@ -200,9 +244,13 @@ impl Exchange {
             device,
         };
         match request {
-            LinkedRequest::LinkedDeviceRoster {} => match self.linked.roster(conversation).await {
-                Ok(roster) => ToolResult::text("Linked device targets").with_structured(roster),
-                Err(error) => ToolResult::error(error),
+            LinkedRequest::LinkedDeviceRoster { for_direct } => {
+                let result=if for_direct{self.linked.direct_roster(conversation).await}
+                    else{self.linked.roster(conversation).await};
+                match result {
+                    Ok(roster) => ToolResult::text("Linked device targets").with_structured(roster),
+                    Err(error) => ToolResult::error(error),
+                }
             },
             LinkedRequest::LinkedDeviceReview {
                 owner,
@@ -222,16 +270,11 @@ impl Exchange {
                 path,
                 bytes,
                 sha256,
-                reviewed_offer,
+                reviewed_offer,owner,account,device,offer_id,
             } => {
-                let target = selected(
-                    reviewed_offer.selection.owner.clone(),
-                    reviewed_offer.selection.account.clone(),
-                    reviewed_offer.selection.device.clone(),
-                );
-                if let Err(error) = reviewed_offer.selection.validate(&target) {
-                    return ToolResult::error(error);
-                }
+                let route=match LinkedSend::parse(reviewed_offer,owner,account,device,offer_id){
+                    Ok(value)=>value,Err(error)=>return ToolResult::error(error),
+                };
                 let work_dir = config.work_dir.clone();
                 let policy = config.artifact_egress.clone();
                 let cancellation = context.cancellation.clone();
@@ -263,9 +306,18 @@ impl Exchange {
                         "Linked transfer request cancelled before submission",
                     );
                 }
-                match self.linked.send(&store,conversation,&target,&reviewed_offer,source,config.artifact_egress.max_references,config.artifact_egress.max_cached_bytes).await{
+                let result=match route {
+                    LinkedSend::Reviewed(reviewed)=>{
+                        let target=selected(reviewed.selection.owner.clone(),reviewed.selection.account.clone(),reviewed.selection.device.clone());
+                        self.linked.send(&store,conversation,&target,&reviewed,source,
+                            config.artifact_egress.max_references,config.artifact_egress.max_cached_bytes).await
+                    }
+                    LinkedSend::Direct{target,id}=>self.linked.send_direct(&store,conversation,&target,&id,source,
+                        &context.cancellation,config.artifact_egress.max_references,config.artifact_egress.max_cached_bytes).await,
+                };
+                match result{
                     Ok(Submission::Observed{observation,..})=>Self::linked_observation(observation),
-                    Ok(Submission::NotAdmitted{original,error})=>ToolResult::text(format!("Original offer not admitted: {error}. Use a fresh review only if you intend a new transfer.")).with_structured(json!({"offer_id":original.offer_id,"status":"not_admitted","error":error})),
+                    Ok(Submission::NotAdmitted{original,error})=>ToolResult::text(format!("Original offer not admitted: {error}. Keep the same original ID for reconciliation; create another only for an intentionally new transfer.")).with_structured(json!({"offer_id":original.offer_id,"status":"not_admitted","error":error})),
                     Ok(Submission::Unknown{original,error})=>ToolResult::text(format!("Original transfer admission unresolved: {error}. Do not resend; check this same offer ID.")).with_structured(json!({"offer_id":original.offer_id,"status":"unresolved","error":error})),
                     Err(error)=>ToolResult::error(error),
                 }
@@ -319,7 +371,7 @@ impl Tool for Exchange {
         let base = "Transfer files: workspace_to_rd requires a native attachment and new path; rd_to_workspace returns a temporary resource link. To read bytes, repeat rd_to_workspace with download_token set to the private link URI, offset 0 and no path. Decode each structured base64 page, advance to next_offset until eof, and verify bytes and sha256.";
         #[cfg(target_os = "linux")]
         return format!(
-            "{base} For private linked-device send, use linked_device_roster, linked_device_review, then rd_to_linked_device on that same selected PC with the original reviewed_offer, exact path, size and SHA-256; the receiver must accept and save. Observe linked_transfer_status or request linked_transfer_cancel for the same original ID. Never auto-retry an uncertain original."
+            "{base} For a private same-account linked-device send, use linked_device_roster with for_direct=true, then rd_to_linked_device with exact roster owner, account and selected device, one new random 32-lowercase-hex offer_id retained before submission, path, bytes and SHA-256. No separate review is required. The current authenticated receiver can save automatically; only a durable receipt establishes success. Observe linked_transfer_status or request linked_transfer_cancel on the same PC and original ID. Never auto-retry an uncertain original or replace its ID."
         );
         #[cfg(not(target_os = "linux"))]
         return base.into();
@@ -353,7 +405,8 @@ impl Tool for Exchange {
                 schema["properties"][name] = hex64.clone();
             }
             schema["properties"]["bytes"] = json!({"type":"integer","minimum":0,"description":"Exact selected regular file size."});
-            schema["properties"]["offer_id"] = hex32.clone();
+            schema["properties"]["for_direct"]=json!({"type":"boolean","description":"Use true for a stateless same-account target roster; no retained legacy review lease."});
+            schema["properties"]["offer_id"] = json!({"type":"string","pattern":"^[0-9a-f]{32}$","description":"For direct send, a newly generated random original ID retained by the caller before submission; reuse only to observe/reconcile that exact original, never replay send."});
             schema["properties"]["reviewed_offer"] = json!({"type":"object","properties":{"offer_id":hex32,"selection":{"type":"object","properties":{"owner":hex64.clone(),"account":hex64.clone(),"device":hex64.clone(),"review":hex64},"required":["owner","account","device","review"],"additionalProperties":false}},"required":["offer_id","selection"],"additionalProperties":false});
             schema["oneOf"] = json!([
                 {"properties":{"direction":{"const":"workspace_to_rd"}},"required":["path"]},
@@ -361,7 +414,10 @@ impl Tool for Exchange {
                 {"properties":{"direction":{"const":"rd_to_workspace"}},"required":["download_token","offset"]},
                 {"properties":{"direction":{"const":"linked_device_roster"}}},
                 {"properties":{"direction":{"const":"linked_device_review"}},"required":["owner","account","device"]},
-                {"properties":{"direction":{"const":"rd_to_linked_device"}},"required":["path","bytes","sha256","reviewed_offer"]},
+                {"properties":{"direction":{"const":"rd_to_linked_device"}},"required":["path","bytes","sha256","reviewed_offer"],
+                    "not":{"anyOf":[{"required":["owner"]},{"required":["account"]},{"required":["device"]},{"required":["offer_id"]}]}},
+                {"properties":{"direction":{"const":"rd_to_linked_device"}},"required":["path","bytes","sha256","owner","account","device","offer_id"],
+                    "not":{"required":["reviewed_offer"]}},
                 {"properties":{"direction":{"const":"linked_transfer_status"}},"required":["owner","account","device","offer_id"]},
                 {"properties":{"direction":{"const":"linked_transfer_cancel"}},"required":["owner","account","device","offer_id"]}
             ]);
@@ -445,6 +501,46 @@ impl Tool for Exchange {
 #[cfg(all(test, target_os = "linux"))]
 mod linked_exchange_tests {
     use super::*;
+    #[test]
+    fn direct_same_account_send_requires_exact_preallocated_original_and_no_review() {
+        let mut args=json!({"direction":"rd_to_linked_device","path":"fixture.bin","bytes":4,
+            "sha256":"e".repeat(64),"owner":"a".repeat(64),"account":"b".repeat(64),
+            "device":"c".repeat(64),"offer_id":"d".repeat(32)});
+        assert!(exact_send_shape(&args));
+        let decoded=serde_json::from_value::<LinkedRequest>(args.clone()).unwrap();
+        let LinkedRequest::RdToLinkedDevice{reviewed_offer,owner,account,device,offer_id,..}=decoded else{panic!()};
+        let route=LinkedSend::parse(reviewed_offer,owner,account,device,offer_id).unwrap();
+        let LinkedSend::Direct{target,id}=route else{panic!()};
+        assert_eq!(id,"d".repeat(32));
+        assert_eq!(target.owner,"a".repeat(64));
+        assert_eq!(target.account,"b".repeat(64));
+        assert_eq!(target.device,"c".repeat(64));
+        assert!(LinkedSend::parse(None,Some(target.owner),Some(target.account),Some(target.device),Some("not a nonce".into())).is_err());
+        args["reviewed_offer"]=Value::Null;
+        assert!(!exact_send_shape(&args));
+        args.as_object_mut().unwrap().remove("reviewed_offer");
+        args.as_object_mut().unwrap().remove("offer_id");
+        assert!(!exact_send_shape(&args));
+
+        let roster=serde_json::from_value::<LinkedRequest>(json!({"direction":"linked_device_roster","for_direct":true})).unwrap();
+        assert!(matches!(roster,LinkedRequest::LinkedDeviceRoster{for_direct:true}));
+        assert!(matches!(serde_json::from_value::<LinkedRequest>(json!({"direction":"linked_device_roster"})).unwrap(),
+            LinkedRequest::LinkedDeviceRoster{for_direct:false}));
+    }
+
+    #[test]
+    fn legacy_review_shape_remains_exact_and_never_combines_direct_id() {
+        let mut args=json!({"direction":"rd_to_linked_device","path":"fixture.bin","bytes":4,
+            "sha256":"e".repeat(64),"reviewed_offer":{"offer_id":"d".repeat(32),"selection":{
+                "owner":"a".repeat(64),"account":"b".repeat(64),"device":"c".repeat(64),"review":"f".repeat(64)}}});
+        assert!(exact_send_shape(&args));
+        let decoded=serde_json::from_value::<LinkedRequest>(args.clone()).unwrap();
+        let LinkedRequest::RdToLinkedDevice{reviewed_offer,owner,account,device,offer_id,..}=decoded else{panic!()};
+        assert!(matches!(LinkedSend::parse(reviewed_offer,owner,account,device,offer_id).unwrap(),LinkedSend::Reviewed(_)));
+        args["offer_id"]=json!("7".repeat(32));
+        assert!(!exact_send_shape(&args));
+    }
+
     #[test]
     fn metadata_root_bypass_is_exact_and_unknown_fields_denied() {
         let tool = Exchange::new(1);

@@ -40,12 +40,33 @@ struct State {
 }
 #[derive(Default, Clone)]
 pub(crate) struct NativeTransferManager(Arc<Mutex<State>>);
+struct PendingRoster<'a> {
+    manager: &'a NativeTransferManager,
+    conversation: &'a str,
+    sequence: u64,
+}
+impl Drop for PendingRoster<'_> {
+    fn drop(&mut self) {
+        if let Ok(mut state)=self.manager.state() {
+            if state.roster_sequence.get(self.conversation)==Some(&self.sequence) {
+                state.roster_sequence.remove(self.conversation);
+            }
+        }
+    }
+}
 impl NativeTransferManager {
     fn state(&self) -> Result<std::sync::MutexGuard<'_, State>> {
         self.0
             .lock()
             .map_err(|_| "Original transfer state unavailable")
     }
+    pub async fn direct_roster(&self, conversation: &str) -> Result<Value> {
+        if !public_id(conversation) {
+            return Err("Original transfer conversation unavailable");
+        }
+        NativeDirectTransport::open().await?.roster().await
+    }
+
     pub async fn roster(&self, conversation: &str) -> Result<Value> {
         if !public_id(conversation) {
             return Err("Original transfer conversation unavailable");
@@ -64,6 +85,7 @@ impl NativeTransferManager {
             state.rosters.remove(conversation);
             seq
         };
+        let _pending=PendingRoster{manager:self,conversation,sequence:seq};
         let transport = NativeDirectTransport::open().await?;
         let roster = transport.roster().await?;
         let owner = roster["owner"]
@@ -80,6 +102,12 @@ impl NativeTransferManager {
         if state.roster_sequence.get(conversation) != Some(&seq) {
             return Err("Original roster review replaced");
         }
+        state.roster_sequence.remove(conversation);
+        // A different actual owner/account revision cannot admit an old
+        // unsubmitted review. Active/durable originals are separate and
+        // never retired by a roster refresh.
+        state.reviews.retain(|_, lease| lease.conversation != conversation ||
+            (lease.review.selection.owner == owner && lease.review.selection.account == account));
         state.rosters.insert(
             conversation.to_owned(),
             RosterLease {
@@ -180,6 +208,51 @@ impl NativeTransferManager {
         max_active: usize,
         max_active_bytes: u64,
     ) -> Result<Submission> {
+        self.send_with_transport(store,conversation,selected,review,source,None,max_active,max_active_bytes).await
+    }
+
+    /// The caller already knows the correlation ID before any submission.
+    /// The provider internally verifies the exact current roster owner and
+    /// authenticated linked device. No separate UI/tool review or grant.
+    pub async fn send_direct(
+        &self,
+        store: &IntentStore,
+        conversation: &str,
+        selected: &OwnerDevice,
+        id: &str,
+        source: LinkedTransferSource,
+        cancellation: &tokio_util::sync::CancellationToken,
+        max_active: usize,
+        max_active_bytes: u64,
+    ) -> Result<Submission> {
+        if !public_id(conversation) || !offer_id(id) || max_active == 0 {
+            return Err("Original transfer identity unavailable");
+        }
+        selected.validate()?;
+        if cancellation.is_cancelled() { return Err("Linked transfer request cancelled before submission"); }
+        // A new actual native client, not a cached roster or old token. The
+        // service recomputes the owner digest including peer incarnation.
+        let transport=NativeDirectTransport::open().await?;
+        if cancellation.is_cancelled() { return Err("Linked transfer request cancelled before submission"); }
+        let selection=transport.review(selected).await?;
+        selection.validate(selected)?;
+        if cancellation.is_cancelled() { return Err("Linked transfer request cancelled before submission"); }
+        let review=ReviewedOffer{offer_id:id.to_owned(),selection};
+        self.send_with_transport(store,conversation,selected,&review,source,Some(transport),
+            max_active,max_active_bytes).await
+    }
+
+    async fn send_with_transport(
+        &self,
+        store: &IntentStore,
+        conversation: &str,
+        selected: &OwnerDevice,
+        review: &ReviewedOffer,
+        source: LinkedTransferSource,
+        direct: Option<NativeDirectTransport>,
+        max_active: usize,
+        max_active_bytes: u64,
+    ) -> Result<Submission> {
         if !public_id(conversation) || max_active == 0 {
             return Err("Original transfer owner unavailable");
         }
@@ -200,22 +273,29 @@ impl NativeTransferManager {
             if state.active.contains_key(&intent.offer_id) {
                 return Err("Original transfer already retained");
             }
-            let lease = state
-                .reviews
-                .get(&review.offer_id)
-                .filter(|lease| {
-                    lease.conversation == conversation && lease.review.selection == review.selection
-                })
-                .cloned()
-                .ok_or("Original reviewed offer unavailable or already consumed")?;
-            // Consume this exact reviewed offer even if local durable
-            // reservation fails. There is never an automatic second offer.
-            state.reviews.remove(&review.offer_id);
+            let transport = if let Some(transport)=direct {
+                // Do not consume a legacy reviewed ID owned by any other
+                // request. Durable exclusive reserve still rejects replays.
+                if state.reviews.contains_key(&review.offer_id) {
+                    return Err("Original offer ID already used by a reviewed request");
+                }
+                transport
+            } else {
+                let lease = state.reviews.get(&review.offer_id).filter(|lease|
+                    lease.conversation == conversation && lease.review.selection == review.selection)
+                    .cloned().ok_or("Original reviewed offer unavailable or already consumed")?;
+                // Consume this exact legacy offer even if reservation fails.
+                state.reviews.remove(&review.offer_id);
+                lease.transport
+            };
+            // Exclusive durable original-ID reservation prevents a direct
+            // call replay, including after process loss. Never allocate a
+            // replacement identity or offer after an unknown result.
             let reserved = store.reserve(&intent, Some(conversation))?;
             let actor = Arc::new(Active {
                 conversation: conversation.to_owned(),
                 intent: intent.clone(),
-                transport: lease.transport,
+                transport,
                 observation: Arc::new(AsyncMutex::new(None)),
                 history_limit: max_active,
             });
