@@ -93,8 +93,7 @@ internal class RootRestoreProbeAdmission {
 
     fun finish(ticket: Long, verification: RootShell.Verification): Boolean {
         if (!owner.finish(ticket)) return false
-        checked = verification.failure != RootShell.Failure.CANCELLED &&
-            verification.failure != RootShell.Failure.MISSING_EXECUTABLE
+        checked = verification.consumesRestoreCheck()
         return true
     }
 
@@ -103,3 +102,9 @@ internal class RootRestoreProbeAdmission {
         checked = false
     }
 }
+
+
+// Both foreground and background restoration distinguish a genuinely
+// observed terminal result from an interrupted/missing executable attempt.
+internal fun RootShell.Verification.consumesRestoreCheck(): Boolean =
+    failure != RootShell.Failure.CANCELLED && failure != RootShell.Failure.MISSING_EXECUTABLE

@@ -77,7 +77,7 @@ class BridgeAvailabilityService : Service() {
     }
     @Volatile private var readyCredential: RememberedControllerCredentials? = null
     private var restoringExecution: PhoneExecution? = null
-    private var unverifiedRootExecutable: Pair<String, Long>? = null
+    private val backgroundRootProbe = BackgroundRootProbeAdmission()
     private var observingSystem = false
     private var notificationMessage = R.string.rc_background_starting
     private val systemChanges = object : BroadcastReceiver() {
@@ -487,12 +487,11 @@ class BridgeAvailabilityService : Service() {
             },
             root = { complete ->
                 val executable = RootShell.executable()?.let { it to File(it).lastModified() }
-                if (executable == null) unverifiedRootExecutable = null
-                if (executable == null || executable == unverifiedRootExecutable) complete(false)
-                else execution.identifyRoot { identity ->
+                if (!backgroundRootProbe.shouldCheck(executable) || executable == null) complete(false)
+                else execution.verifyRoot { verification ->
                     if (current()) {
-                        if (identity == RootShell.Identity.UNVERIFIED) unverifiedRootExecutable = executable
-                        complete(identity == RootShell.Identity.VERIFIED)
+                        backgroundRootProbe.observed(executable, verification)
+                        complete(verification.identity == RootShell.Identity.VERIFIED)
                     }
                 }
             },
@@ -613,7 +612,7 @@ class BridgeAvailabilityService : Service() {
         localAppBootBackends.stop()
         clearProtection()
         cancelRestore()
-        unverifiedRootExecutable = null
+        backgroundRootProbe.reset()
         readyCredential = null
         pendingQuickRecovery = null
         credentialRecovery = null

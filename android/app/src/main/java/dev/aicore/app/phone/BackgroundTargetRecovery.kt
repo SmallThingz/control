@@ -55,3 +55,24 @@ internal fun revalidateBackgroundTargets(
         }
     }
 }
+
+
+// Suppress repeated terminal unverified observations for the same actual
+// executable. A cancelled or never-observed attempt cannot permanently
+// consume the already approved target's ordinary restoration opportunity.
+internal class BackgroundRootProbeAdmission {
+    private var unverifiedExecutable: Pair<String,Long>? = null
+
+    fun shouldCheck(executable: Pair<String,Long>?): Boolean {
+        if (executable == null) unverifiedExecutable = null
+        return executable != null && executable != unverifiedExecutable
+    }
+
+    fun observed(executable: Pair<String,Long>, verification: RootShell.Verification) {
+        if (verification.identity == RootShell.Identity.UNVERIFIED && verification.consumesRestoreCheck()) {
+            unverifiedExecutable = executable
+        }
+    }
+
+    fun reset() { unverifiedExecutable = null }
+}
