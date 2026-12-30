@@ -495,7 +495,7 @@ internal class PhoneBrowserView(
     var onFeedbackRetired: (() -> Unit)? = null
     var onControlHome: (() -> Unit)? = null
     var onLastBlankBack: (() -> Unit)? = null
-    var onExternalBack: ((BrowserExternalReturnMode) -> Unit)? = null
+    var onExternalBack: ((BrowserExternalBackAttempt) -> Unit)? = null
     var onBackTargetChanged: (() -> Unit)? = null
     private var feedbackRevision = 0L
     private val pageContainer = pageHost
@@ -1317,11 +1317,19 @@ internal class PhoneBrowserView(
     private fun returnFromExternalTab(tab: Tab) {
         val exit = onExternalBack ?: return
         if (tab !== activeTab || backDestination() != BackDestination.RETURN_EXTERNAL) return
-        val mode = externalReturn.take(tab) ?: return
-        // An external Back is terminal: do not add a closed-tab Undo receipt.
-        closeTab(tab, offerUndo = false)
-        dismissTabUndo()
-        exit(mode)
+        val receipt = externalReturn.receiptFor(tab) ?: return
+        fun current() = onExternalBack === exit && tab === activeTab &&
+            externalReturn.receiptFor(tab) === receipt && backDestination() == BackDestination.RETURN_EXTERNAL
+        exit(BrowserExternalBackAttempt(receipt.mode, ::current) {
+            if (!current() || externalReturn.take(tab, receipt) == null) false
+            else {
+                // A committed external Back is terminal. A failed task move
+                // leaves the original tab and its receipt intact for retry.
+                closeTab(tab, offerUndo = false)
+                dismissTabUndo()
+                true
+            }
+        })
     }
 
     fun navigate(input: String): Boolean {

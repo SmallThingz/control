@@ -104,4 +104,82 @@ class BrowserExternalReturnTest {
         dispatch(fresh, current())
         assertEquals(1, calls)
     }
+
+    @Test fun failedSeparateTaskMovePreservesExactTabUntilSuccessfulRetry() {
+        val tab = Any()
+        val arrival = BrowserExternalReturn<Any>()
+        arrival.claim(tab, BrowserExternalReturnMode.SEPARATE_TASK)
+        val receipt = arrival.receiptFor(tab)!!
+        val events = mutableListOf<String>()
+        val attempt = BrowserExternalBackAttempt(receipt.mode,
+            { arrival.receiptFor(tab) === receipt },
+            { if (arrival.take(tab, receipt) != null) { events += "close"; true } else false })
+        fun back(success: Boolean) = attempt.returnVia(
+            ownerCurrent = { true }, finishSameTask = { fail("unexpected finish") },
+            moveSeparateTask = { events += "move"; success },
+            onCommitted = { events += "commit" }, onUnavailable = { events += "feedback" },
+        )
+        assertFalse(back(false))
+        assertSame(receipt, arrival.receiptFor(tab))
+        assertEquals(listOf("move", "feedback"), events)
+        assertTrue(back(true))
+        assertEquals(listOf("move", "feedback", "move", "close", "commit"), events)
+        assertNull(arrival.receiptFor(tab))
+        assertFalse(back(true))
+        assertEquals(5, events.size)
+    }
+
+    @Test fun reentrantSeparateTaskMoveCannotConsumeReplacementTabOrReceipt() {
+        val tab = Any(); val successor = Any()
+        val arrival = BrowserExternalReturn<Any>()
+        for (replacement in listOf(tab, successor)) {
+            arrival.claim(tab, BrowserExternalReturnMode.SEPARATE_TASK)
+            val receipt = arrival.receiptFor(tab)!!
+            val attempt = BrowserExternalBackAttempt(receipt.mode,
+                { arrival.receiptFor(tab) === receipt },
+                { arrival.take(tab, receipt) != null })
+            assertFalse(attempt.returnVia({ true }, { fail("unexpected finish") }, {
+                arrival.claim(replacement, BrowserExternalReturnMode.SAME_TASK); true
+            }, { fail("successor commit") }, { fail("unexpected feedback") }))
+            assertNotNull(arrival.receiptFor(replacement))
+            assertNotSame(receipt, arrival.receiptFor(replacement))
+            assertNull(arrival.take(tab, receipt))
+            assertNotNull(arrival.receiptFor(replacement))
+        }
+    }
+
+    @Test fun sameTaskClosesBeforeFinishingAndStaleOwnerNeverMovesOrFinishes() {
+        val tab = Any(); val arrival = BrowserExternalReturn<Any>()
+        arrival.claim(tab, BrowserExternalReturnMode.SAME_TASK)
+        val receipt = arrival.receiptFor(tab)!!
+        val events = mutableListOf<String>()
+        val attempt = BrowserExternalBackAttempt(receipt.mode,
+            { arrival.receiptFor(tab) === receipt },
+            { if (arrival.take(tab, receipt) != null) { events += "close"; true } else false })
+        var owner = false
+        fun back() = attempt.returnVia({ owner }, { events += "finish" },
+            { fail("unexpected move"); false }, { events += "commit" }, { fail("unexpected feedback") })
+        assertFalse(back())
+        assertSame(receipt, arrival.receiptFor(tab))
+        assertTrue(events.isEmpty())
+        owner = true
+        assertTrue(back())
+        assertEquals(listOf("close", "commit", "finish"), events)
+        assertFalse(back())
+    }
+
+    @Test fun ownerReplacementDuringSuccessfulMoveOrSameTaskCommitCannotCleanSuccessor() {
+        var owner = true
+        var commits = 0
+        val separate = BrowserExternalBackAttempt(BrowserExternalReturnMode.SEPARATE_TASK, { true }, { commits++; true })
+        assertFalse(separate.returnVia({ owner }, { fail("unexpected finish") }, { owner = false; true },
+            { fail("retired owner commit") }, { fail("unexpected feedback") }))
+        assertEquals(0, commits)
+        owner = true
+        val same = BrowserExternalBackAttempt(BrowserExternalReturnMode.SAME_TASK, { true }, { commits++; owner = false; true })
+        assertFalse(same.returnVia({ owner }, { fail("successor finish") }, { fail("unexpected move"); false },
+            {}, { fail("unexpected feedback") }))
+        assertEquals(1, commits)
+    }
+
 }

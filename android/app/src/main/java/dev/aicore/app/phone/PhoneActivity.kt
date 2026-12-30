@@ -3557,17 +3557,25 @@ open class PhoneActivity : Activity() {
             browser = it
             val owner = it
             if (intent.action == OPEN_BROWSER || this is InstalledWebAppActivity) owner.onLastBlankBack = { finish() }
-            owner.onExternalBack = { mode ->
-                if (browser === owner && screen == Screen.BROWSER && !isFinishing && !isDestroyed) {
-                    if (intent.action == Intent.ACTION_VIEW) setIntent(Intent(Intent.ACTION_MAIN))
-                    // The admitted launch (not the current Activity's root
-                    // status or mutable Intent) determines the task return.
-                    when (mode) {
-                        BrowserExternalReturnMode.SAME_TASK -> finish()
-                        BrowserExternalReturnMode.SEPARATE_TASK ->
-                            if (!moveTaskToBack(true)) showFeedback(R.string.browser_return_app_unavailable)
-                    }
-                }
+            owner.onExternalBack = { attempt ->
+                // The receipt specifies task mode. Capture the current Intent
+                // only to avoid clearing or finishing a reentrant successor.
+                var expectedIntent = intent
+                fun currentOwner() = browser === owner && screen == Screen.BROWSER &&
+                    !isFinishing && !isDestroyed && intent === expectedIntent
+                attempt.returnVia(
+                    ownerCurrent = ::currentOwner,
+                    finishSameTask = { finish() },
+                    moveSeparateTask = { moveTaskToBack(true) },
+                    onCommitted = {
+                        if (currentOwner() && expectedIntent.action == Intent.ACTION_VIEW) {
+                            val retired = Intent(Intent.ACTION_MAIN)
+                            setIntent(retired)
+                            expectedIntent = retired
+                        }
+                    },
+                    onUnavailable = { showFeedback(R.string.browser_return_app_unavailable) },
+                )
             }
             owner.onControlHome = {
                 if (browser === owner && screen == Screen.BROWSER && !isFinishing && !isDestroyed) {
