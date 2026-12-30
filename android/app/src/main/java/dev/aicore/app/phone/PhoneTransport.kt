@@ -5,6 +5,17 @@ import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.Proxy
 import java.net.URI
+import java.io.IOException
+import java.util.concurrent.TimeUnit
+import okhttp3.Authenticator
+import okhttp3.Call
+import okhttp3.Callback
+import okhttp3.CookieJar
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.Response
 
 internal class PhoneHttpFailure(val code: Int) : Exception("Bridge returned HTTP $code.")
 
@@ -19,6 +30,72 @@ internal class PhoneTransport(address: String, private val bearer: String) {
             "Enter an HTTPS origin or an HTTP loopback address."
         }
         require(bearer.matches(Regex("[0-9a-f]{64}"))) { "Enter the 64-character lowercase hexadecimal pairing token." }
+    }
+
+    // Existing OkHttp dependency provides real independent cancellable calls;
+    // no blocking the serial effect-bearing pairing transport worker.
+    private val advisoryLock = Any()
+    private var advisoryRetired = false
+    private val advisoryClient = lazy {
+        OkHttpClient.Builder().followRedirects(false).followSslRedirects(false)
+            .retryOnConnectionFailure(false).authenticator(Authenticator.NONE)
+            .proxyAuthenticator(Authenticator.NONE).cookieJar(CookieJar.NO_COOKIES)
+            .connectTimeout(5, TimeUnit.SECONDS).readTimeout(6, TimeUnit.SECONDS)
+            .callTimeout(8, TimeUnit.SECONDS).apply {
+                if (origin.host in setOf("127.0.0.1", "[::1]")) proxy(Proxy.NO_PROXY)
+            }.build()
+    }
+
+    // This transport belongs to exactly one PhoneSession. Retire only its
+    // advisory call/pool/dispatcher; the ordinary disconnect still uses post().
+    fun retireWake() {
+        val client = synchronized(advisoryLock) {
+            if (advisoryRetired) return
+            advisoryRetired = true
+            if (!advisoryClient.isInitialized()) return
+            advisoryClient.value
+        }
+        client.dispatcher.cancelAll()
+        client.connectionPool.evictAll()
+        client.dispatcher.executorService.shutdown()
+    }
+
+    fun waitForWake(session: String, revision: Long, complete: (Result<Long>) -> Unit): () -> Unit {
+        require(session.matches(Regex("[0-9a-f]{32}")) && revision >= 0)
+        val payload = JSONObject().put("session", session).put("revision", revision)
+        val request = Request.Builder().url(origin.resolve("/phone/wait").toString())
+            .header("Authorization", "Bearer $bearer")
+            .post(payload.toString().toRequestBody("application/json".toMediaType())).build()
+        // Enqueue and retire are one exact lifetime fence; no async wait or
+        // callback occurs under this lock.
+        val callback = object : Callback {
+            override fun onFailure(call: Call, e: IOException) = complete(Result.failure(e))
+            override fun onResponse(call: Call, response: Response) {
+                val result = runCatching {
+                    response.use {
+                        if (!it.isSuccessful) throw PhoneHttpFailure(it.code)
+                        val body = checkNotNull(it.body).byteStream()
+                        val bytes = java.io.ByteArrayOutputStream()
+                        val chunk = ByteArray(128)
+                        while (true) {
+                            val count = body.read(chunk)
+                            if (count < 0) break
+                            check(bytes.size() + count <= 256) { "Invalid advisory wake response." }
+                            bytes.write(chunk, 0, count)
+                        }
+                        val reply = JSONObject(bytes.toString("UTF-8"))
+                        check(reply.length() == 1)
+                        checkNotNull(reply.exactWakeNumber("revision"))
+                    }
+                }
+                complete(result)
+            }
+        }
+        val call = synchronized(advisoryLock) {
+            check(!advisoryRetired)
+            advisoryClient.value.newCall(request).also { it.enqueue(callback) }
+        }
+        return { call.cancel() }
     }
 
     fun post(path: String, session: String? = null, id: String? = null, outcome: String? = null, content: JSONObject? = null,

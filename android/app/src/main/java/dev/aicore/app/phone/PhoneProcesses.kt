@@ -143,6 +143,8 @@ internal class PhoneProcesses(
     private val outputDecodeLock = Any()
     private var closed = false
     private var generation = 0L
+    // Immutable idle observation; only the owner generation changes it.
+    private var emptyObservations = Observations(generation, emptyMap(), emptyMap())
     private var workerWatch: ScheduledFuture<*>? = null
 
     fun admission(): Long = synchronized(lock) { generation }
@@ -839,6 +841,11 @@ internal class PhoneProcesses(
     }?.takeIf { it >= 0L }
 
     fun observations(): Observations = synchronized(lock) {
+        if (runs.isEmpty() && retiring.isEmpty()) {
+            if (emptyObservations.generation != generation)
+                emptyObservations = Observations(generation, emptyMap(), emptyMap())
+            return@synchronized emptyObservations
+        }
         val finished = mutableMapOf<String, Termination>()
         val retired = mutableMapOf<String, Termination?>()
         val outputCaptureFailures = mutableSetOf<String>()

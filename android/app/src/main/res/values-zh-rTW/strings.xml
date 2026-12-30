@@ -514,6 +514,7 @@
     <string name="rc_diag_app_control_start_failed">應用程式控制無法啟動背景服務，請再次按「啟動」。</string>
     <string name="rc_diag_app_control_recovery_failed">應用程式控制恢復失敗，請重新啟動。</string>
     <string name="rc_diag_bridge_disconnected">橋接已斷開，請啟動新工作階段以重新連線。</string>
+    <string name="rc_diag_bridge_update_required">請更新 Control 橋接程式並重新連線。</string>
     <string name="rc_diag_invalid_request">請求無效</string>
     <string name="rc_diag_request_delivery_unknown">請求是否送達未知</string>
     <string name="rc_diag_file_running">正在執行檔案操作…</string>

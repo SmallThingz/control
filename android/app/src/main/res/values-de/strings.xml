@@ -549,6 +549,7 @@
     <string name="rc_diag_app_control_start_failed">Die App-Steuerung konnte ihren Hintergrunddienst nicht starten. Drücken Sie erneut Starten.</string>
     <string name="rc_diag_app_control_recovery_failed">Wiederherstellung der App-Steuerung fehlgeschlagen. Starten Sie erneut.</string>
     <string name="rc_diag_bridge_disconnected">Bridge getrennt. Starten Sie zum Wiederverbinden eine neue Sitzung.</string>
+    <string name="rc_diag_bridge_update_required">Aktualisieren Sie die Control-Bridge und stellen Sie die Verbindung erneut her.</string>
     <string name="rc_diag_invalid_request">Ungültige Anfrage</string>
     <string name="rc_diag_request_delivery_unknown">Zustellung der Anfrage unbekannt</string>
     <string name="rc_diag_file_running">Dateioperation wird ausgeführt…</string>

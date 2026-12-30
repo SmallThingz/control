@@ -165,6 +165,7 @@
     <string name="rc_diag_app_control_start_failed">O controle de apps não conseguiu iniciar o serviço em segundo plano. Toque em Iniciar novamente.</string>
     <string name="rc_diag_app_control_recovery_failed">A recuperação do controle de apps falhou. Inicie novamente.</string>
     <string name="rc_diag_bridge_disconnected">Ponte desconectada. Inicie uma nova sessão para reconectar.</string>
+    <string name="rc_diag_bridge_update_required">Atualize a ponte do Control e reconecte-se.</string>
     <string name="rc_diag_invalid_request">Solicitação inválida</string>
     <string name="rc_diag_request_delivery_unknown">Entrega da solicitação desconhecida</string>
     <string name="rc_diag_file_running">Executando operação de arquivo…</string>

@@ -549,6 +549,7 @@
     <string name="rc_diag_app_control_start_failed">Le contrôle des applis n’a pas pu démarrer son service en arrière-plan. Appuyez à nouveau sur Démarrer.</string>
     <string name="rc_diag_app_control_recovery_failed">Échec de la récupération du contrôle des applis. Redémarrez la session.</string>
     <string name="rc_diag_bridge_disconnected">Pont déconnecté. Démarrez une nouvelle session pour vous reconnecter.</string>
+    <string name="rc_diag_bridge_update_required">Mettez à jour le pont Control et reconnectez-vous.</string>
     <string name="rc_diag_invalid_request">Demande invalide</string>
     <string name="rc_diag_request_delivery_unknown">Envoi de la demande non confirmé</string>
     <string name="rc_diag_file_running">Opération sur le fichier en cours…</string>

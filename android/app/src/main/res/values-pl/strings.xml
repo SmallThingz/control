@@ -521,6 +521,7 @@
     <string name="rc_diag_app_control_start_failed">Sterowanie aplikacjami nie mogło uruchomić usługi w tle. Spróbuj ponownie użyć przycisku Uruchom.</string>
     <string name="rc_diag_app_control_recovery_failed">Nie udało się przywrócić sterowania aplikacjami. Uruchom ponownie.</string>
     <string name="rc_diag_bridge_disconnected">Most rozłączony. Rozpocznij nową sesję, aby połączyć się ponownie.</string>
+    <string name="rc_diag_bridge_update_required">Zaktualizuj most Control i połącz się ponownie.</string>
     <string name="rc_diag_invalid_request">Nieprawidłowe żądanie</string>
     <string name="rc_diag_request_delivery_unknown">Nie wiadomo, czy żądanie zostało dostarczone</string>
     <string name="rc_diag_file_running">Wykonywanie operacji na pliku…</string>

@@ -791,3 +791,29 @@ async fn rotation_rejects_copied_empty_attended_snapshot_and_preserves_it() {
     assert_eq!(activate(&rotated), Activation::PrepareFailed);
     assert_eq!(std::fs::read(next.join("tokens.state")).unwrap(), snapshot);
 }
+
+#[tokio::test(start_paused = true)]
+async fn owned_phone_advisory_wait_cannot_block_gate_retirement_or_reuse_old_authority() {
+    let (_root, gate) = fixture();
+    let lease = gate.lease();
+    let pair_key = "b".repeat(64);
+    let app = crate::pending_oauth_listener::owned_phone_router(gate.authority.clone(), pair_key.clone());
+    let session = gate.authority.hub.lock().unwrap().connect(vec!["android".into()],
+        crate::state::AppControlAdmission::Unadmitted, vec![], 0).unwrap();
+    let body = serde_json::json!({"session":session["session"],"revision":0}).to_string();
+    let request = |key: &str| Request::builder().method(Method::POST).uri("/phone/wait")
+        .header("authorization",format!("Bearer {key}")).header("content-type","application/json")
+        .body(Body::from(body.clone())).unwrap();
+    let unauthorized = app.clone().oneshot(request(KEY)).await.unwrap();
+    assert_eq!(unauthorized.status(), StatusCode::UNAUTHORIZED);
+    let mut pending = Box::pin(app.clone().oneshot(request(&pair_key)));
+    tokio::select! {
+        biased;
+        _ = &mut pending => panic!("idle wait resolved before close"),
+        _ = tokio::task::yield_now() => {}
+    }
+    // A synchronous gate close would deadlock if the wait retained its guard.
+    assert!(gate.close(&lease.native_lease, lease.generation));
+    assert_eq!(pending.await.unwrap().status(), StatusCode::SERVICE_UNAVAILABLE);
+    assert_eq!(app.oneshot(request(&pair_key)).await.unwrap().status(), StatusCode::SERVICE_UNAVAILABLE);
+}

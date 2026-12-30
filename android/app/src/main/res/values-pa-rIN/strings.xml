@@ -359,6 +359,7 @@
     <string name="rc_diag_app_control_recovery_failed">ਐਪ ਕੰਟਰੋਲ ਦੀ ਬਹਾਲੀ ਅਸਫਲ ਰਹੀ। ਫਿਰ ਸ਼ੁਰੂ ਕਰੋ।</string>
     <string name="rc_diag_app_control_start_failed">ਐਪ ਕੰਟਰੋਲ ਆਪਣੀ ਬੈਕਗ੍ਰਾਊਂਡ ਸੇਵਾ ਸ਼ੁਰੂ ਨਹੀਂ ਕਰ ਸਕਿਆ। ਸ਼ੁਰੂ ਕਰੋ ਫਿਰ ਦਬਾਓ।</string>
     <string name="rc_diag_bridge_disconnected">ਬ੍ਰਿਜ ਦਾ ਕਨੈਕਸ਼ਨ ਟੁੱਟ ਗਿਆ। ਮੁੜ ਜੁੜਨ ਲਈ ਨਵਾਂ ਸੈਸ਼ਨ ਸ਼ੁਰੂ ਕਰੋ।</string>
+    <string name="rc_diag_bridge_update_required">Control ਬ੍ਰਿਜ ਨੂੰ ਅੱਪਡੇਟ ਕਰੋ ਅਤੇ ਮੁੜ ਜੁੜੋ।</string>
     <string name="rc_diag_connect_failed">ਚੁਣੇ ਬ੍ਰਿਜ ਨਾਲ ਕਨੈਕਸ਼ਨ ਨਹੀਂ ਬਣ ਸਕਿਆ।</string>
     <string name="rc_diag_connecting">ਜੁੜ ਰਿਹਾ ਹੈ…</string>
     <string name="rc_diag_file_running">ਫ਼ਾਈਲ ਕਾਰਵਾਈ ਚੱਲ ਰਹੀ ਹੈ…</string>

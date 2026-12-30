@@ -86,6 +86,9 @@ internal class PhoneSession(
     private val pendingBinaryTransfers = mutableMapOf<String, () -> Unit>()
     private val processWorker = Executors.newCachedThreadPool()
     private var polling = false
+    private var advisoryWake: PhoneAdvisoryWake? = null
+    // Set only after the exact same-version pairing ACK, before any poll.
+    private var wakeProtocol: PhoneWakeProtocol? = null
     private var lastOfferedId: String? = null
     private val nextPoll = Runnable {
         if (sessionActive()) poll() else if (active) stop(app.getString(R.string.rc_session_left_foreground))
@@ -425,6 +428,20 @@ internal class PhoneSession(
                 closePairing(app.getString(R.string.rc_diag_start_failed), preserveGrant = true)
                 return@request
             }
+            val protocol = PhoneWakeProtocol.fromPairing(pairing)
+            val originalSession = session
+            if (protocol == null || originalSession == null) {
+                stop(app.getString(R.string.rc_diag_bridge_update_required))
+                return@request
+            }
+            val originalTransport = api
+            wakeProtocol = protocol
+            advisoryWake = PhoneAdvisoryWake(
+                start = { revision, complete -> originalTransport.waitForWake(originalSession, revision, complete) },
+                queueOwner = { task -> main.post { task() } },
+                wake = { nextPoll.run() },
+                retire = originalTransport::retireWake,
+            )
             connected = true
             if (quickOAuth) {
                 val lease = oauthLease
@@ -993,6 +1010,8 @@ internal class PhoneSession(
         if (current === this) current = null
         processes.close()
         main.removeCallbacks(nextPoll)
+        advisoryWake?.close()
+        advisoryWake = null
         processWorker.shutdownNow()
         execution.cancel()
         if (closeExecutionOnStop) execution.close()
@@ -1085,7 +1104,8 @@ internal class PhoneSession(
     }
 
     private data class PollReply(val request: JSONObject?, val observations: PhoneProcesses.Observations?,
-        val integrationOffer: JSONObject?, val browserSelection: PhoneBrowserSelection?)
+        val integrationOffer: JSONObject?, val browserSelection: PhoneBrowserSelection?,
+        val wakeRevision: Long, val sampledAt: Long)
 
     private fun pollRequest(): () -> PollReply {
         // Snapshot main-thread ownership here. A delayed retry omits stale diagnostics.
@@ -1094,9 +1114,10 @@ internal class PhoneSession(
             phoneBrowserSelection(app).takeIf { it.revision == installedCdpRevision && installedCdp.readyFor(it.packageName) }
         else null
         val sampledAt = SystemClock.elapsedRealtime()
+        val freshness = checkNotNull(wakeProtocol).freshnessMs
         return {
             val elapsed = SystemClock.elapsedRealtime() - sampledAt
-            pollTransport(admission.takeIf { elapsed < 5_000L }, readyBrowser.takeIf { elapsed < 5_000L })
+            pollTransport(admission.takeIf { elapsed < freshness }, readyBrowser.takeIf { elapsed < freshness }, sampledAt)
         }
     }
 
@@ -1148,7 +1169,7 @@ internal class PhoneSession(
                 facts.permits(route, file.optString("cwd"), false, action.target, uid))
     }
 
-    private fun pollTransport(commandAdmission: String?, readyBrowser: PhoneBrowserSelection?): PollReply {
+    private fun pollTransport(commandAdmission: String?, readyBrowser: PhoneBrowserSelection?, sampledAt: Long): PollReply {
         processes.revokeUnauthorized()
         PhoneBinaryTransfer.retireUnauthorized()
         val observations = if (mcp != null) processes.observations() else null
@@ -1170,11 +1191,13 @@ internal class PhoneSession(
             catalogRefreshAt = now + 60_000L
         }
         if (observations != null) processes.acceptObservations(observations)
-        return PollReply(reply.optJSONObject("request"), observations, reply.optJSONObject("provider_consent_offer"), settings.browser)
+        val revision = checkNotNull(reply.exactWakeNumber("wake_revision"))
+        return PollReply(reply.optJSONObject("request"), observations, reply.optJSONObject("provider_consent_offer"), settings.browser,
+            revision, sampledAt)
     }
 
     private fun poll() {
-        if (!active || polling) return
+        if (!active || !connected || polling) return
         polling = true
         main.removeCallbacks(nextPoll)
         val previousUiGeneration = appControlGeneration
@@ -1184,7 +1207,15 @@ internal class PhoneSession(
             integrationNotificationChanged()
             commandTranscript?.observe(reply.observations)
             val raw = reply.request
-            if (raw == null || mcp != null) main.postDelayed(nextPoll, 500)
+            if (!active) return@request
+            if (raw == null || mcp != null) {
+                val budget = checkNotNull(wakeProtocol).remainingFactBudget(reply.sampledAt, SystemClock.elapsedRealtime())
+                main.postDelayed(nextPoll, budget)
+                if (advisoryWake?.accepted(reply.wakeRevision) != true) {
+                    stop(app.getString(R.string.rc_diag_bridge_disconnected))
+                    return@request
+                }
+            } else advisoryWake?.pause()
             if (raw == null) {
                 updateTunnelStatus()
                 return@request

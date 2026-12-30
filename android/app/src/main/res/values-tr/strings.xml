@@ -534,6 +534,7 @@
     <string name="rc_diag_app_control_start_failed">Uygulama kontrolü arka plan hizmetini başlatamadı. Başlat seçeneğini yeniden deneyin.</string>
     <string name="rc_diag_app_control_recovery_failed">Uygulama kontrolü kurtarılamadı. Yeniden başlatın.</string>
     <string name="rc_diag_bridge_disconnected">Köprü bağlantısı kesildi. Yeniden bağlanmak için yeni oturum başlatın.</string>
+    <string name="rc_diag_bridge_update_required">Control köprüsünü güncelleyin ve yeniden bağlanın.</string>
     <string name="rc_diag_invalid_request">Geçersiz istek</string>
     <string name="rc_diag_request_delivery_unknown">İsteğin teslim durumu bilinmiyor</string>
     <string name="rc_diag_file_running">Dosya işlemi çalışıyor…</string>

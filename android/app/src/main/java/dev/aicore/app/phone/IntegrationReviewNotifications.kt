@@ -55,10 +55,10 @@ internal object IntegrationReviewNotifications {
     }
 
     fun refresh(context: Context, session: PhoneSession) {
-        if (PhoneSession.current !== session && alert?.session !== session) return
-        val offer = session.integrationOffer?.takeIf(session::integrationReviewAvailable)
+        val offer = integrationReviewToRefresh(session, PhoneSession.current, alert?.session,
+            { session.integrationOffer?.takeIf(session::integrationReviewAvailable) }, ::clear) ?: return
         val notifications = context.getSystemService(NotificationManager::class.java)
-        if (offer == null || notifications == null || !notifications.areNotificationsEnabled() ||
+        if (notifications == null || !notifications.areNotificationsEnabled() ||
             (Build.VERSION.SDK_INT >= 33 &&
                 context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) ||
             notifications.getNotificationChannel(CHANNEL)?.importance == NotificationManager.IMPORTANCE_NONE) {
@@ -107,4 +107,14 @@ internal object IntegrationReviewNotifications {
         alert = null
         posted.retireNotification()
     }
+}
+
+
+// Gate before obtaining Android system services. An alert from an original
+// owner still needs exact retirement even after that owner ceases to be current.
+internal inline fun <Owner : Any, Offer : Any> integrationReviewToRefresh(
+    owner: Owner, current: Owner?, postedOwner: Owner?, offer: () -> Offer?, clear: () -> Unit,
+): Offer? {
+    if (current !== owner && postedOwner !== owner) return null
+    return offer() ?: run { clear(); null }
 }

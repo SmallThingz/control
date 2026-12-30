@@ -29,6 +29,7 @@ mod oauth_tests;
 #[cfg(target_os = "android")]
 mod policy_jni;
 mod process;
+mod phone_wake;
 mod report;
 use control_core::{script_engine, script_history, script_runs, script_store};
 mod script_tools;
@@ -64,7 +65,42 @@ async fn phone(
     uri: axum::http::Uri,
     Json(v): Json<Value>,
 ) -> Result<Json<Value>, StatusCode> {
+    if uri.path() == "/phone/wait" {
+        return phone_wait(hub, v).await;
+    }
     phone_request(hub, uri, v)
+}
+
+// No ordinary authenticate/sweep here: the advisory observation cannot renew
+// the lease or change route authority. Recheck the original owner after await.
+async fn phone_wait(hub: Arc<Mutex<Hub>>, v: Value) -> Result<Json<Value>, StatusCode> {
+    let mut request = begin_phone_wait(&hub, v)?;
+    request.wait().await;
+    finish_phone_wait(&hub, request)
+}
+
+struct PhoneWait {
+    id: String,
+    revision: u64,
+    waiter: phone_wake::Waiter,
+}
+impl PhoneWait {
+    async fn wait(&mut self) { self.waiter.wait(self.revision).await; }
+}
+
+fn begin_phone_wait(hub: &Arc<Mutex<Hub>>, v: Value) -> Result<PhoneWait, StatusCode> {
+    let obj = v.as_object().ok_or(StatusCode::BAD_REQUEST)?;
+    if obj.len() != 2 { return Err(StatusCode::BAD_REQUEST); }
+    let id = obj.get("session").and_then(Value::as_str).ok_or(StatusCode::BAD_REQUEST)?;
+    let revision = obj.get("revision").and_then(Value::as_u64).ok_or(StatusCode::BAD_REQUEST)?;
+    let waiter = hub.lock().unwrap().subscribe_phone_wake(id)?;
+    Ok(PhoneWait { id: id.to_owned(), revision, waiter })
+}
+
+fn finish_phone_wait(hub: &Arc<Mutex<Hub>>, request: PhoneWait) -> Result<Json<Value>, StatusCode> {
+    // Check exact underlying owner, not just the random pairing ID string.
+    let current = hub.lock().unwrap().phone_wake_revision_for_waiter(&request.id, &request.waiter)?;
+    Ok(Json(json!({"revision":current})))
 }
 
 fn phone_request(hub: Arc<Mutex<Hub>>, uri: axum::http::Uri, v: Value) -> Result<Json<Value>, StatusCode> {
@@ -225,7 +261,9 @@ fn phone_request(hub: Arc<Mutex<Hub>>, uri: axum::http::Uri, v: Value) -> Result
             if let Some(limit) = limit {
                 h.set_script_history_limit(limit);
             }
-            Ok(h.poll())
+            let mut response = h.poll();
+            response["wake_revision"] = json!(h.current_phone_wake_revision());
+            Ok(response)
         }
         ("/phone/claim", 2) => h.claim(string("id")?),
         ("/phone/result", 3..=6) => {
@@ -368,30 +406,28 @@ async fn serve_with_app_tools_and_auth(
     let shared = hub.clone();
     let service = mcp_router_at(move || Ok(Phone::new(shared.clone(), app_tools.clone())), direct);
     let mcp_app = authenticated_mcp(service, mcp_token, oauth);
+    let app = phone_router(hub, pair_token);
+    tokio::select! {r=axum::serve(mcp,mcp_app).into_future()=>r,r=axum::serve(device,app).into_future()=>r}
+}
+
+// One route inventory for both existing listener authority models.
+const PHONE_PATHS: &[&str] = &[
+    "session", "targets", "admit_app_control", "revoke_app_control",
+    "suspend_app_control", "resume_app_control", "poll", "wait",
+    "claim", "result", "disconnect",
+];
+fn phone_router(hub: Arc<Mutex<Hub>>, pair_token: String) -> Router {
     let mut app = Router::new();
-    for path in [
-        "session",
-        "targets",
-        "admit_app_control",
-        "revoke_app_control",
-        "suspend_app_control",
-        "resume_app_control",
-        "poll",
-        "claim",
-        "result",
-        "disconnect",
-    ] {
+    for path in PHONE_PATHS {
         app = app.route(&format!("/phone/{path}"), post(phone));
     }
-    let app = app
-        .with_state(hub)
+    app.with_state(hub)
         // File results bound their JSON payload below this limit to leave room for the receipt envelope.
         .layer(DefaultBodyLimit::max(32 * 1024))
         .layer(middleware::from_fn_with_state(
             Arc::new(format!("Bearer {pair_token}")),
             bearer,
-        ));
-    tokio::select! {r=axum::serve(mcp,mcp_app).into_future()=>r,r=axum::serve(device,app).into_future()=>r}
+        ))
 }
 
 #[cfg(test)]
@@ -447,5 +483,59 @@ mod user_request_phone_tests {
         .await
         .unwrap();
         assert!(!hub.lock().unwrap().user_requests_supported());
+    }
+}
+
+#[cfg(test)]
+mod phone_wake_http_tests {
+    use super::*;
+
+    #[tokio::test(start_paused = true)]
+    async fn ordinary_listener_wait_uses_same_bearer_and_body_limit() {
+        use axum::{body::Body, http::Request};
+        use tower::ServiceExt;
+        let hub = Arc::new(Mutex::new(Hub::default()));
+        let key = "a".repeat(64);
+        let app = phone_router(hub.clone(), key.clone());
+        let session = hub.lock().unwrap().connect(vec!["android".into()],
+            AppControlAdmission::Unadmitted, vec![], 0).unwrap();
+        let valid = json!({"session":session["session"],"revision":0}).to_string();
+        let request = |key: &str, body: String| Request::builder().method("POST")
+            .uri("/phone/wait").header("content-type","application/json")
+            .header("authorization",format!("Bearer {key}")).body(Body::from(body)).unwrap();
+        let unauthorized = app.clone().oneshot(request("wrong", valid.clone())).await.unwrap();
+        assert_eq!(unauthorized.status(), StatusCode::UNAUTHORIZED);
+        let oversized = app.clone().oneshot(request(&key, " ".repeat(33 * 1024))).await.unwrap();
+        assert_eq!(oversized.status(), StatusCode::PAYLOAD_TOO_LARGE);
+        let response = app.oneshot(request(&key, valid)).await.unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn wait_is_advisory_exact_owner_and_never_dispatches_a_job() {
+        let hub = Arc::new(Mutex::new(Hub::default()));
+        let call = |path: &str, input| phone(State(hub.clone()), path.parse().unwrap(), Json(input));
+        let connected = call("/phone/session", json!({"targets":["android"]})).await.unwrap().0;
+        let id = connected["session"].as_str().unwrap();
+        let poll = call("/phone/poll", json!({"session":id})).await.unwrap().0;
+        let rev = poll["wake_revision"].as_u64().unwrap();
+        for input in [
+            json!({"session":id,"revision":null}),
+            json!({"session":id,"revision":rev,"process_generation":9}),
+        ] {
+            assert!(matches!(call("/phone/wait", input).await, Err(StatusCode::BAD_REQUEST)));
+        }
+        assert!(matches!(call("/phone/wait", json!({"session":"foreign","revision":rev})).await,
+            Err(StatusCode::UNAUTHORIZED)));
+        let job = hub.lock().unwrap().submit("owner", "android",
+            serde_json::from_value(json!({"action":"shell_identity"})).unwrap(),
+            state::Continuations::default()).unwrap();
+        let changed = call("/phone/wait", json!({"session":id,"revision":rev})).await.unwrap().0;
+        assert_ne!(changed["revision"], rev);
+        // Only the ordinary poll, not wait, makes the first real offer.
+        assert!(matches!(call("/phone/claim", json!({"session":id,"id":job["id"]})).await,
+            Err(StatusCode::CONFLICT)));
+        let offered = call("/phone/poll", json!({"session":id})).await.unwrap().0;
+        assert_eq!(offered["request"]["id"], job["id"]);
     }
 }

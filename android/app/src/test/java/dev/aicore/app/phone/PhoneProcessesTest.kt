@@ -23,6 +23,30 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PhoneProcessesTest {
+    @Test fun idleObservationsReuseOnlyTheExactCurrentGeneration() {
+        PhoneProcesses({ 0L }) { _, _, _, _ -> error("No idle runner launch") }.use { manager ->
+            val first = manager.observations()
+            assertEquals(manager.admission(), first.generation)
+            assertTrue(first.finished.isEmpty())
+            assertTrue(first.retired.isEmpty())
+            assertTrue(first.outputCaptureFailures.isEmpty())
+            assertEquals(null, first.payload())
+            // Simulate the old 500 ms cadence for one hour. No repeated
+            // allocation of the empty receipt or its three collections.
+            repeat(7200) {
+                assertTrue(first === manager.observations())
+                manager.acceptObservations(first)
+            }
+            manager.revokeRuns()
+            val successor = manager.observations()
+            assertFalse(first === successor)
+            assertEquals(first.generation + 1, successor.generation)
+            manager.acceptObservations(first) // stale acknowledgement changes nothing
+            assertTrue(successor === manager.observations())
+            assertEquals(null, successor.payload())
+        }
+    }
+
     @Test fun termuxServiceStartFailureExposesOnlyTheFixedFailureType() {
         assertEquals(null, termuxWorkerServiceStartFailure { true })
         assertEquals(ProcessStartFailure.TERMUX_SERVICE_NOT_STARTED, termuxWorkerServiceStartFailure { false })
