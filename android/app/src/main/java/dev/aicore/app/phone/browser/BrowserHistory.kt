@@ -1,6 +1,8 @@
 package dev.aicore.app.phone.browser
 
 import android.content.SharedPreferences
+import java.util.Collections
+import java.lang.ref.WeakReference
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
@@ -11,37 +13,108 @@ internal class BrowserHistory(private val preferences: SharedPreferences) {
         val label: String get() = title.ifBlank { origin }
     }
 
-    fun recent(limit: Int = MAX_VISITS): List<Entry> = read().take(limit)
+    private data class Snapshot(val owner: WeakReference<SharedPreferences>, val raw: String, val entries: List<Entry>)
+
+    fun recent(limit: Int = MAX_VISITS): List<Entry> = synchronized(historyLock) {
+        require(limit >= 0)
+        val entries = read()
+        when {
+            limit == 0 -> emptyList()
+            limit >= entries.size -> entries
+            else -> entries.subList(0, limit)
+        }
+    }
 
     fun record(url: String, title: String?) {
         val retained = BrowserAddress.historyUrl(url) ?: return
         val label = title.orEmpty().browserTitle()
         val entry = Entry(retained, label)
-        // Other retained browser views share this store, including its clear-history action.
-        val entries = read()
-        if (entries.firstOrNull() == entry) return
-        val updated = (listOf(entry) + entries.filterNot { it.url == retained }).take(MAX_VISITS)
-        val json = JSONArray()
-        updated.forEach { json.put(JSONObject().put("url", it.url).put("title", it.title)) }
-        preferences.edit().putString(KEY, json.toString()).apply()
-    }
-
-    fun clear() {
-        preferences.edit().remove(KEY).apply()
-    }
-
-    private fun read(): List<Entry> {
-        val raw = preferences.getString(KEY, null) ?: return emptyList()
-        val json = try { JSONArray(raw) } catch (_: JSONException) { return emptyList() }
-        return (0 until minOf(json.length(), MAX_VISITS)).mapNotNull { index ->
-            val item = json.optJSONObject(index) ?: return@mapNotNull null
-            val url = BrowserAddress.historyUrl(item.optString("url")) ?: return@mapNotNull null
-            Entry(url, item.optString("title").browserTitle())
+        synchronized(historyLock) {
+            // Read the authoritative in-memory preference on every action.
+            // Exact unchanged raw data reuses its validated immutable list.
+            val entries = read()
+            if (entries.firstOrNull() == entry) return
+            val updated = ArrayList<Entry>(minOf(MAX_VISITS, entries.size + 1))
+            updated.add(entry)
+            for (old in entries) {
+                if (old.url != retained) updated.add(old)
+                if (updated.size == MAX_VISITS) break
+            }
+            val json = JSONArray()
+            updated.forEach { json.put(JSONObject().put("url", it.url).put("title", it.title)) }
+            val raw = json.toString()
+            preferences.edit().putString(KEY, raw).apply()
+            publishSnapshot(preferences, raw, Collections.unmodifiableList(updated))
         }
     }
 
+    fun clear() = synchronized(historyLock) {
+        preferences.edit().remove(KEY).apply()
+        clearSnapshotFor(preferences)
+    }
+
+    private fun read(): List<Entry> {
+        val raw = currentRaw(preferences)
+        if (raw == null) {
+            clearSnapshotFor(preferences)
+            return emptyList()
+        }
+        snapshot?.let { if (it.owner.get() === preferences && it.raw == raw) return it.entries }
+        val json = try { JSONArray(raw) } catch (_: JSONException) {
+            publishSnapshot(preferences, raw, emptyList())
+            return emptyList()
+        }
+        val entries = ArrayList<Entry>(minOf(json.length(), MAX_VISITS))
+        for (index in 0 until minOf(json.length(), MAX_VISITS)) {
+            val item = json.optJSONObject(index) ?: continue
+            val url = BrowserAddress.historyUrl(item.optString("url")) ?: continue
+            entries.add(Entry(url, item.optString("title").browserTitle()))
+        }
+        val immutable = Collections.unmodifiableList(entries)
+        publishSnapshot(preferences, raw, immutable)
+        return immutable
+    }
+
     private companion object {
+        // At most one process-wide parsed snapshot for the exact persistent
+        // browser preference identity. No Activity or strong preference
+        // reference, and identical bytes in another store never share it.
+        val historyLock = Any()
+        var snapshot: Snapshot? = null
         const val KEY = "recent_visits"
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { changed, key ->
+            if (key == KEY || key == null) synchronized(historyLock) {
+                val old = snapshot
+                if (old != null && old.owner.get() === changed && currentRaw(changed) != old.raw) {
+                    clearSnapshot()
+                }
+            }
+        }
+
+        fun currentRaw(owner: SharedPreferences): String? =
+            try { owner.getString(KEY, null) } catch (_: ClassCastException) { null }
+
+        fun clearSnapshot() {
+            val old = snapshot
+            snapshot = null
+            old?.owner?.get()?.unregisterOnSharedPreferenceChangeListener(listener)
+        }
+
+        fun clearSnapshotFor(owner: SharedPreferences) {
+            val current = snapshot?.owner?.get()
+            if (current == null || current === owner) clearSnapshot()
+        }
+
+        fun publishSnapshot(owner: SharedPreferences, raw: String, entries: List<Entry>) {
+            if (snapshot?.owner?.get() !== owner) {
+                clearSnapshot()
+                owner.registerOnSharedPreferenceChangeListener(listener)
+            }
+            snapshot = Snapshot(WeakReference(owner), raw, entries)
+            // A concurrent import or clear can happen before registration.
+            // Never retain old bytes if that already replaced this store.
+            if (currentRaw(owner) != raw) clearSnapshot()
+        }
         const val MAX_VISITS = 80
     }
 }
