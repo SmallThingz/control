@@ -40,6 +40,10 @@ internal object PhoneTunnel {
         fun record(stage: ChildStage, reason: ChildReason, exit: Int? = null) =
             TunnelIncidentLog.child(stage, provider, childGeneration, reason, exit)
         var unhealthySince = SystemClock.elapsedRealtime()
+        // The existing serial tunnel worker owns this scratch for this child only.
+        // Cloudflare/Quick readiness never scans metrics and never allocates it.
+        private var pollScratch: TunnelPollScratch? = null
+        fun metricsScratch(): TunnelPollScratch = pollScratch ?: TunnelPollScratch().also { pollScratch = it }
         fun port() = cloudflarePort ?: readHealthPort(directory.resolve("health.url"))
     }
 
@@ -460,7 +464,7 @@ internal object PhoneTunnel {
         val port = child.port()
         val locallyReady = child.provider == TunnelProvider.CHATGPT && port != null && healthy(port, "readyz")
         val ready = port != null && when (child.provider) {
-            TunnelProvider.CHATGPT -> locallyReady && healthy(port, "metrics")
+            TunnelProvider.CHATGPT -> locallyReady && healthy(port, "metrics", child.metricsScratch())
             TunnelProvider.CLOUDFLARE -> healthy(port, "ready")
             TunnelProvider.LOCAL -> false
         }
@@ -576,7 +580,7 @@ internal object PhoneTunnel {
             ?.groupValues?.get(1)?.toIntOrNull()?.takeIf { it in 1..65535 }
     }
 
-    private fun healthy(port: Int, path: String): Boolean = runCatching {
+    private fun healthy(port: Int, path: String, metricsScratch: TunnelPollScratch? = null): Boolean = runCatching {
         val connection = URL("http://127.0.0.1:$port/$path").openConnection(Proxy.NO_PROXY) as HttpURLConnection
         try {
             connection.connectTimeout = 1200
@@ -586,7 +590,7 @@ internal object PhoneTunnel {
             val deadline = SystemClock.elapsedRealtime() + 1200
             connection.responseCode == 200 && when (path) {
                 "metrics" -> connection.inputStream.use { input ->
-                    hasRecentTunnelPoll(input, System.currentTimeMillis() / 1000.0) { SystemClock.elapsedRealtime() >= deadline }
+                    hasRecentTunnelPoll(input, System.currentTimeMillis() / 1000.0, checkNotNull(metricsScratch)) { SystemClock.elapsedRealtime() >= deadline }
                 }
                 "health/control-plane" -> connection.inputStream.use { input ->
                     // The pinned connector caps a component response at 24 KiB.
@@ -632,9 +636,17 @@ internal fun chatGptPollerRecovering(body: JSONObject, now: Instant = Instant.no
 private const val pollMetricName = "commands_poll_last_successful_timestamp_seconds"
 private val pollMetric = Regex("""^commands_poll_last_successful_timestamp_seconds(?:\{[^\r\n]*\})?[ \t]+(\S+)""")
 
-internal fun hasRecentTunnelPoll(input: InputStream, now: Double, expired: () -> Boolean = { false }): Boolean {
+/** A caller-owned workspace, never shared between concurrent scans. Only the
+ * current connector retains it; parser state and used lengths stay per call. */
+internal class TunnelPollScratch {
     val chunk = ByteArray(8192)
     val line = ByteArray(16 * 1024)
+}
+
+internal fun hasRecentTunnelPoll(input: InputStream, now: Double,
+    scratch: TunnelPollScratch = TunnelPollScratch(), expired: () -> Boolean = { false }): Boolean {
+    val chunk = scratch.chunk
+    val line = scratch.line
     var remaining = 4 * 1024 * 1024
     var length = 0
     var skipped = false
