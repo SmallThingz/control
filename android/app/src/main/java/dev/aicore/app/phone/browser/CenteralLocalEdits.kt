@@ -11,7 +11,9 @@ import java.util.Base64
 /** Only explicit manager edits are journaled; old GitHub cache/defaults are
  * never emitted as new Android writes. The existing serial script worker owns
  * this journal and its exact original pending publication. */
-internal class CenteralLocalEdits(private val context: Context) {
+internal class CenteralLocalEdits(private val context: Context,
+    private val parseSnapshot: (String) -> JSONObject = ::JSONObject,
+) {
     private val store = CenteralScriptSyncStore(context)
     private val file = AtomicFile(File(context.noBackupFilesDir, "centeral-script-edits-v1.json"))
 
@@ -20,7 +22,21 @@ internal class CenteralLocalEdits(private val context: Context) {
         if (file.baseFile.exists()) JSONObject(CenteralPortableClient.strictText(file.readFully())).also { require(it.getInt("version") == 1) }
         else JSONObject().put("version",1).put("edits",JSONObject()).put("contexts",JSONObject()).put("payloads",JSONObject())
     }
-    fun snapshot(): JSONObject = synchronized(journalLock) { JSONObject(loadLocked().toString()) }
+    private fun detached(state: JSONObject): JSONObject = parseSnapshot(state.toString())
+    fun snapshot(): JSONObject = synchronized(journalLock) { detached(loadLocked()) }
+
+    /** Settled journals can retain substantial conflict bodies. Read the work
+     * predicate under the same lock without cloning that history. Pending
+     * publication still needs reconciliation even when no edits remain. */
+    fun publicationSnapshotOrNull(): JSONObject? = synchronized(journalLock) {
+        val state=loadLocked()
+        if(state.optJSONObject("pending")==null && state.getJSONObject("edits").length()==0) null
+        else detached(state)
+    }
+
+    fun heldSeedCount(): Int = synchronized(journalLock) {
+        loadLocked().optJSONArray("localSeedHeld")?.length() ?: 0
+    }
 
     fun save(state: JSONObject) = synchronized(journalLock) {
         val stream = file.startWrite()

@@ -82,9 +82,12 @@ internal class CenteralScriptSyncStore(context: Context) {
  * This owner runs on the existing BrowserUserscripts serial worker. Initial
  * stale GitHub packages are cache, not fresh local edits. No GitHub call,
  * app/resource registration, credential extraction or deletion is performed. */
-internal class CenteralScriptSync(private val context: Context) {
+internal class CenteralScriptSync(private val context: Context,
+    private val localEdits: CenteralLocalEdits = CenteralLocalEdits(context),
+    private val openClient: (Context, String?) -> CenteralPortableClient =
+        { app, account -> CenteralPortableClient.connect(app,account) },
+) {
     private val store = CenteralScriptSyncStore(context)
-    private val localEdits = CenteralLocalEdits(context)
     data class Result(val changed: Boolean, val conflicts: Int, val ready: Boolean, val followUp: Boolean = false)
     private fun plan(op: String, extras: JSONObject = JSONObject()) =
         CenteralPortableClient.plan(extras.put("op", op))
@@ -100,7 +103,7 @@ internal class CenteralScriptSync(private val context: Context) {
         val admittedRevision = store.revision
         val previous = store.snapshot()
         val account = previous?.getString("account")
-        return CenteralPortableClient.connect(context, account).use { client ->
+        return openClient(context, account).use { client ->
             val old = previous?.getJSONArray("indexes")?.let(::rows).orEmpty().associateBy { it.getString("writer") }
             val indexes = linkedMapOf<String, JSONObject>().apply { old.toSortedMap().forEach { (id, index) -> put(id, index) } }
             // Keep validated prior rows when replication has not delivered a
@@ -141,13 +144,13 @@ internal class CenteralScriptSync(private val context: Context) {
             val conflicts = merged.keys().asSequence().count { merged.getJSONObject(it).isNull("value") } + collisions
             store.commit(client.account, indexArray, catalog, refs, conflicts, admittedRevision)
             val followUp = previous == null && localEdits.seedUniqueLocalScripts(ScriptRepository(context))
-            val held = localEdits.snapshot().optJSONArray("localSeedHeld")?.length() ?: 0
+            val held = localEdits.heldSeedCount()
             Result(true, conflicts + held, true, followUp)
         }
     }
 
     private fun unchangedResult(previous: JSONObject) = Result(false,previous.getInt("conflicts")+
-        (localEdits.snapshot().optJSONArray("localSeedHeld")?.length() ?: 0),true)
+        localEdits.heldSeedCount(),true)
 
     private fun merged(client: CenteralPortableClient,indexes: Map<String,JSONObject>): JSONObject =
         plan("merge",JSONObject().put("account",client.account).put("indexes",JSONArray(indexes.values.toList())))
@@ -258,7 +261,7 @@ internal class CenteralScriptSync(private val context: Context) {
     }
 
     private fun publishLocal(client: CenteralPortableClient, indexes: MutableMap<String, JSONObject>, admittedRevision: Long) {
-        val state = localEdits.snapshot()
+        val state = localEdits.publicationSnapshotOrNull() ?: return
         val pending = state.optJSONObject("pending")
         if (pending != null) {
             val actual = indexes[client.localDevice] ?: error("Previous Centeral write needs reconciliation.")

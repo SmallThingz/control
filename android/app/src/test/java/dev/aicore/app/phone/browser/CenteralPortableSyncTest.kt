@@ -128,6 +128,125 @@ class CenteralPortableSyncTest {
         assertNull(CenteralConflictArchive.candidate(journal.conflictHistory(),receipt,different))
     }
 
+    @Test fun settledLargeJournalSkipsAllThreeOldIdleCopiesWithoutChangingBytes() {
+        var copies=0
+        var chars=0L
+        val journal=CenteralLocalEdits(context) { text ->
+            copies++
+            chars+=text.length
+            JSONObject(text)
+        }
+        val state=journal.snapshot()
+        // A fabricated retained conflict archive. Its body is valid bounded
+        // base64 chunks, not a real script, user record or network request.
+        val chunks=JSONArray()
+        val body=ByteArray(CenteralPortableClient.CHUNK_BYTES){(it%251).toByte()}
+        val chunk=CenteralLocalEdits.encode(body)
+        repeat((4*1024*1024+chunk.length-1)/chunk.length){chunks.put(chunk)}
+        val history=JSONObject().put("fixture",JSONObject().put("candidates",
+            JSONArray().put(JSONObject().put("chunks",chunks))))
+        state.put("conflictHistory",history).put("localSeedHeld",JSONArray().put("held"))
+        journal.save(state)
+        val file=java.io.File(context.noBackupFilesDir,"centeral-script-edits-v1.json")
+        val before=file.readBytes()
+        val modified=file.lastModified()
+        copies=0;chars=0
+        // Exact old settled publishLocal + unchangedResult journal read
+        // sequence, using the real detached snapshot implementation.
+        repeat(10) {
+            assertNull(journal.snapshot().optJSONObject("pending"))
+            assertEquals(0,journal.snapshot().getJSONObject("edits").length())
+            assertEquals(1,journal.snapshot().getJSONArray("localSeedHeld").length())
+        }
+        assertEquals(30,copies)
+        assertEquals(30L*before.size,chars)
+        copies=0;chars=0
+        repeat(10) {
+            assertNull(journal.publicationSnapshotOrNull())
+            assertEquals(1,journal.heldSeedCount())
+        }
+        assertEquals(0,copies)
+        assertEquals(0L,chars)
+
+        // Exercise the actual receive path (not a simulated copy sequence):
+        // previous last-known catalog exists and authenticated writer reads
+        // can be absent during replication. Prior rows are retained exactly.
+        // The real semantic client seam never opens an installed service here.
+        val store=CenteralScriptSyncStore(context)
+        store.select(true)
+        val prior=JSONObject().put("account",account).put("writer",other).put("sequence",1)
+            .put("records",JSONObject().put("auto_run",JSONObject()))
+        store.commit(account,JSONArray().put(prior),catalog("fixture settled"),refs(digest),2,store.revision)
+        val priorCatalog=store.file.readFully()
+        var reads=0;var writes=0;var finishes=0;var closes=0
+        val sync=CenteralScriptSync(context,journal) { _, expected ->
+            assertEquals(account,expected)
+            val lease=object:ControlPortableLease {
+                override val account=this@CenteralPortableSyncTest.account
+                override val localDevice=writer
+                override val activeDevices=setOf(writer,other)
+                override fun read(key:String):com.smallthingz.mysync.client.Result<ByteArray> {
+                    assertTrue(key=="writer/$writer/index" || key=="writer/$other/index")
+                    reads++
+                    return com.smallthingz.mysync.client.Result.Absent
+                }
+                override fun write(key:String,payload:ByteArray):com.smallthingz.mysync.client.Result<Unit> {
+                    writes++
+                    error("Settled receive must not write")
+                }
+                override fun finish():com.smallthingz.mysync.client.Result<Unit> {
+                    finishes++
+                    return com.smallthingz.mysync.client.Result.Ok(Unit)
+                }
+                override fun close(){closes++}
+            }
+            CenteralPortableClient(lease) { error("Absent writer receipt must not invoke a native planner") }
+        }
+        repeat(10) { assertEquals(CenteralScriptSync.Result(false,3,true),sync.receive()) }
+        assertEquals(20,reads)
+        assertEquals(0,writes)
+        assertEquals(10,finishes)
+        assertEquals(10,closes)
+        assertEquals(0,copies)
+        assertEquals(0L,chars)
+        assertArrayEquals(priorCatalog,store.file.readFully())
+        assertArrayEquals(before,file.readBytes())
+        assertEquals(modified,file.lastModified())
+    }
+
+    @Test fun pendingAndEditedJournalStillReturnExactDetachedSnapshots() {
+        val journal=CenteralLocalEdits(context)
+        val state=journal.snapshot()
+        val pending=JSONObject().put("index",JSONObject()).put("consumed",JSONObject())
+        state.put("pending",pending)
+        journal.save(state)
+        val observed=journal.publicationSnapshotOrNull()!!
+        assertEquals(pending.toString(),observed.getJSONObject("pending").toString())
+        observed.remove("pending")
+        assertNotNull(CenteralLocalEdits(context).publicationSnapshotOrNull()!!.optJSONObject("pending"))
+        // The existing durable finish is the only operation that removes
+        // pending. A new explicit edit still requires a detached snapshot.
+        journal.finish(journal.snapshot(),JSONObject())
+        assertNull(journal.publicationSnapshotOrNull())
+        val edited=journal.snapshot()
+        val edit=JSONObject().put("kind","auto_run").put("value",true)
+        edited.getJSONObject("edits").put("auto_run",edit)
+        journal.save(edited)
+        val detached=journal.publicationSnapshotOrNull()!!
+        detached.getJSONObject("edits").remove("auto_run")
+        assertEquals(edit.toString(),journal.publicationSnapshotOrNull()!!
+            .getJSONObject("edits").getJSONObject("auto_run").toString())
+    }
+
+    @Test fun idleProjectionDoesNotHideMalformedMandatoryEdits() {
+        val journal=CenteralLocalEdits(context)
+        val file=java.io.File(context.noBackupFilesDir,"centeral-script-edits-v1.json")
+        // Persist an owned malformed fixture before this context's first
+        // journal access; no production save validation is relaxed.
+        file.writeText(JSONObject().put("version",1).toString())
+        assertThrows(org.json.JSONException::class.java){journal.publicationSnapshotOrNull()}
+    }
+
     @Test fun retiredModeCannotPublishAnAtomicReplacement() {
         val store=CenteralScriptSyncStore(context)
         store.select(true)
