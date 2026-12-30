@@ -21,7 +21,7 @@ use subtle::ConstantTimeEq;
 
 pub type Reply = Result<Value, StatusCode>;
 pub(crate) const COMMAND_ADMISSION_FRESHNESS: Duration = Duration::from_secs(5);
-const LEASE: Duration = Duration::from_secs(45);
+pub(crate) const LEASE: Duration = Duration::from_secs(45);
 const REQUEST_LIFE: Duration = Duration::from_secs(120);
 const CONTINUATION_LIFE: Duration = Duration::from_secs(300);
 const DIRECTORY_LIMIT: usize = 128;
@@ -491,10 +491,14 @@ impl BrowserCatalog {
     }
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum RouteAdmission { Admitted, NeedsFacts, Changed }
+
 struct Session {
     wake: crate::phone_wake::Wake,
+    fact_demand: crate::phone_facts::Demand,
     file_routes: Option<(Facts, Duration)>,
-    file_routes_supported: bool,
+    file_routes_unavailable: bool,
     id: String,
     script_runs: crate::script_runs::ScriptRuns,
     script_store: crate::script_store::ScriptStore,
@@ -513,6 +517,7 @@ struct Session {
     process_modes: Vec<String>,
     process_generation: u64,
     runs: Vec<Run>,
+    reclaim_block: Option<ReclaimBlock>,
     submissions: Submissions,
 }
 
@@ -537,6 +542,37 @@ enum ProcessObservationState {
 pub struct ProcessObservation {
     id: String,
     state: ProcessObservationState,
+}
+
+// The deferred admission is scoped to this exact Session, never transferred
+// to a successor. Keep the original diagnostic and BOOTTIME observation.
+#[derive(Clone, Copy, PartialEq, Eq)]
+struct ReclaimCapacity {
+    jobs: usize,
+    active: usize,
+    bytes: usize,
+}
+
+impl ReclaimCapacity {
+    fn improved_since(self, old: Self) -> bool {
+        self.jobs < old.jobs || self.active < old.active || self.bytes < old.bytes
+    }
+}
+
+#[derive(PartialEq, Eq)]
+struct ReclaimKey {
+    id: String,
+    uid: u32,
+    cursor: u64,
+    deadline: Duration,
+    generation: u64,
+}
+
+struct ReclaimBlock {
+    key: ReclaimKey,
+    capacity: ReclaimCapacity,
+    checked_at: Duration,
+    error: &'static str,
 }
 
 struct Run {
@@ -776,6 +812,16 @@ impl Hub {
         self.wake_session(id)?.wake.subscribe().ok_or(StatusCode::CONFLICT)
     }
 
+    pub(crate) fn phone_wait_budget(&self, id: &str, waiter: &crate::phone_wake::Waiter)
+        -> Result<Duration, StatusCode>
+    {
+        let session = self.wake_session(id)?;
+        if !session.wake.owns(waiter) { return Err(StatusCode::UNAUTHORIZED); }
+        let now = self.pairing_elapsed().ok_or(StatusCode::SERVICE_UNAVAILABLE)?;
+        let remaining = LEASE.saturating_sub(now.saturating_sub(session.seen));
+        Ok(self.next_reclaim_wake(id, waiter)?.map_or(remaining, |reclaim| remaining.min(reclaim)))
+    }
+
     pub fn sweep(&mut self) {
         self.sweep_at(self.pairing_elapsed());
     }
@@ -831,8 +877,9 @@ impl Hub {
                 run.uid.is_some() || self.jobs.iter().any(|job| job.id == run.id && job.active())
             });
         }
+        let before = self.jobs.len();
         self.prune_history(now);
-        if wake { self.signal_phone_wake(); }
+        if wake || self.jobs.len() < before { self.signal_phone_wake(); }
     }
 
     fn prune_history(&mut self, now: Duration) {
@@ -949,17 +996,85 @@ impl Hub {
             .is_some_and(|control| control.enabled)
     }
     pub(crate) fn observe_file_routes(&mut self, facts: Option<Facts>) {
-        if let Some(session) = &mut self.session {
-            session.file_routes_supported |= facts.is_some();
-            session.file_routes = facts.map(|facts| (facts, session.seen));
+        if let (Some(session), Some(facts)) = (&mut self.session, facts) {
+            session.file_routes = Some((facts, session.seen));
+            session.file_routes_unavailable = false;
         }
     }
 
     pub(crate) fn guards_explicit_destination(&self, path: &str) -> bool {
-        self.session
-            .as_ref()
-            .is_some_and(|s| s.file_routes_supported)
-            && destination::managed_namespace(path)
+        destination::managed_namespace(path)
+    }
+
+    pub(crate) fn file_routes_fresh(&self) -> bool {
+        self.pairing_elapsed().is_some_and(|now| self.session.as_ref()
+            .and_then(|s| s.file_routes.as_ref())
+            .is_some_and(|(_, seen)| now.saturating_sub(*seen) < COMMAND_ADMISSION_FRESHNESS))
+    }
+
+    pub(crate) fn begin_fact_wait(&mut self, id: &str)
+        -> Result<(crate::phone_facts::Wait, Duration), &'static str>
+    {
+        let now = self.pairing_elapsed().ok_or("Phone session unavailable")?;
+        let remaining = {
+            let session = self.wake_session(id).map_err(|_| "Phone session unavailable")?;
+            LEASE.saturating_sub(now.saturating_sub(session.seen))
+        };
+        let session = self.session.as_mut().ok_or("Phone session unavailable")?;
+        let (waiter, created) = session.fact_demand.subscribe(ACTIVE_JOB_LIMIT - CONTROL_JOBS)?;
+        if created { self.signal_phone_wake(); }
+        Ok((waiter, remaining))
+    }
+
+    pub(crate) fn fact_wait_current(&self, id: &str, waiter: &crate::phone_facts::Wait) -> bool {
+        self.wake_session(id).is_ok_and(|session| session.fact_demand.owns(waiter) && waiter.completed())
+    }
+
+    pub(crate) fn fact_owner_current(&self, id: &str, owner: &crate::phone_facts::Owner) -> bool {
+        self.wake_session(id).is_ok_and(|session| session.fact_demand.owns_token(owner))
+    }
+
+    #[cfg(test)]
+    pub(crate) fn fact_waiter_count(&self) -> usize {
+        self.session.as_ref().map_or(0, |s| s.fact_demand.waiter_count())
+    }
+
+    pub(crate) fn fact_request_id(&self) -> Option<u64> {
+        self.session.as_ref()?.fact_demand.pending_id()
+    }
+
+    /// Only exact observation of the demanded generation completes a parked
+    /// original. Earlier/no-token regular observations cannot do so.
+    pub(crate) fn observe_poll_facts(&mut self, routes: Option<Facts>, admission: Option<CommandAdmission>,
+        generation: Option<u64>) -> Result<(), StatusCode>
+    {
+        if let Some(generation) = generation {
+            // A canceled, delayed, or duplicate observation is not fresh
+            // evidence for any successor generation or session-wide cache.
+            if self.fact_request_id() != Some(generation) { return Ok(()); }
+            if routes.is_none() || admission.is_none() { return Err(StatusCode::BAD_REQUEST); }
+        }
+        self.observe_file_routes(routes);
+        self.observe_command_admission(admission);
+        if let (Some(generation), Some(session)) = (generation, self.session.as_mut()) {
+            if session.fact_demand.complete(generation) { self.signal_phone_wake(); }
+        }
+        Ok(())
+    }
+
+    /// Actual unavailable route evidence is not authority denial. Keep the
+    /// original queued job and retire this exact demand without timer retry.
+    pub(crate) fn observe_poll_fact_failure(&mut self, admission: Option<CommandAdmission>,
+        generation: Option<u64>) {
+        if generation.is_some() && self.fact_request_id() != generation { return; }
+        if let Some(session) = self.session.as_mut() {
+            session.file_routes = None;
+            session.file_routes_unavailable = true;
+            session.command_admission = admission.map(|value| (value, session.seen));
+            if let Some(generation) = generation {
+                if session.fact_demand.unavailable(generation) { self.signal_phone_wake(); }
+            }
+        }
     }
 
     pub(crate) fn file_destination(
@@ -975,6 +1090,16 @@ impl Hub {
             .and_then(|s| s.file_routes.as_ref())
             .filter(|(_, seen)| now.saturating_sub(*seen) < COMMAND_ADMISSION_FRESHNESS)
             .ok_or("Phone file routing facts unavailable")?;
+        self.file_destination_with_facts(path, mutation, target, facts)
+    }
+
+    fn file_destination_with_facts(
+        &self,
+        path: &str,
+        mutation: bool,
+        target: Option<&str>,
+        facts: &Facts,
+    ) -> Result<(String, Authority, Marker), &'static str> {
         let destination = destination::classify(
             path,
             facts.android_uid,
@@ -1013,8 +1138,8 @@ impl Hub {
     }
 
     pub fn observe_command_admission(&mut self, admission: Option<CommandAdmission>) {
-        if let Some(session) = &mut self.session {
-            session.command_admission = admission.map(|admission| (admission, session.seen));
+        if let (Some(session), Some(admission)) = (&mut self.session, admission) {
+            session.command_admission = Some((admission, session.seen));
         }
     }
 
@@ -1185,8 +1310,11 @@ impl Hub {
         response["user_requests_supported"] = json!(true);
         response["script_history_limit_supported"] = json!(true);
         response["wake_stream_v1"] = json!(true);
+        response["facts_demand_v1"] = json!(true);
         response["command_facts_freshness_ms"] = json!(COMMAND_ADMISSION_FRESHNESS.as_millis() as u64);
-        response["wake_wait_budget_ms"] = json!(crate::phone_wake::WAIT_LIMIT.as_millis() as u64);
+        response["idle_events_v1"] = json!(true);
+        response["transport_lease_ms"] = json!(LEASE.as_millis() as u64);
+        response["wake_wait_budget_ms"] = json!(LEASE.as_millis() as u64);
         response["app_control"] =
             json!(app_control.as_ref().is_some_and(|control| control.enabled));
         if let Some(control) = &app_control {
@@ -1202,6 +1330,7 @@ impl Hub {
         self.lease_expired_session = None;
         self.session = Some(Session {
             wake: Default::default(),
+            fact_demand: Default::default(),
             id: id.clone(),
             script_runs: Default::default(),
             script_store: crate::script_store::ScriptStore::new(),
@@ -1212,7 +1341,7 @@ impl Hub {
             app_control_revoked: false,
             user_requests_supported: false,
             file_routes: None,
-            file_routes_supported: false,
+            file_routes_unavailable: false,
             command_admission: None,
             cdp_backend: None,
             cdp_backend_revision: None,
@@ -1222,6 +1351,7 @@ impl Hub {
             process_modes,
             process_generation,
             runs: Vec::new(),
+            reclaim_block: None,
             submissions,
         });
         Ok(response)
@@ -1270,6 +1400,18 @@ impl Hub {
         }
     }
 
+    /// Transport liveness only: the existing exact session authentication
+    /// and BOOTTIME sweep/lease renewal, with no ordinary poll or fact update.
+    pub(crate) fn heartbeat(&mut self, id: &str) -> Result<Value, StatusCode> {
+        self.authenticate(id)?;
+        let now = self.pairing_elapsed().ok_or(StatusCode::SERVICE_UNAVAILABLE)?;
+        let session = self.session.as_ref().filter(|session| session.id == id)
+            .ok_or(StatusCode::UNAUTHORIZED)?;
+        let remaining = LEASE.saturating_sub(now.saturating_sub(session.seen));
+        if remaining.is_zero() { return Err(StatusCode::GONE); }
+        Ok(json!({"lease_ms": LEASE.as_millis(), "remaining_ms": remaining.as_millis()}))
+    }
+
     pub fn observe_process_generation(&mut self, generation: u64) -> Result<(), StatusCode> {
         let session = self.session.as_mut().ok_or(StatusCode::UNAUTHORIZED)?;
         if generation < session.process_generation {
@@ -1278,6 +1420,7 @@ impl Hub {
         if generation > session.process_generation {
             session.process_generation = generation;
             session.runs.clear();
+            session.reclaim_block = None;
             for job in &mut self.jobs {
                 if job.active() && job.process_generation.is_some_and(|old| old < generation) {
                     job.stage = if job.stage == "claimed" {
@@ -1483,6 +1626,16 @@ impl Hub {
         Ok(())
     }
 
+    // Effective selected readiness is independent of the package inventory.
+    // A failed package lookup must not fabricate an empty catalog.
+    pub(crate) fn observe_browser_readiness(&mut self, built_in: bool, selected_ready: bool) -> Result<(), StatusCode> {
+        if let Some(catalog) = self.session.as_mut().ok_or(StatusCode::CONFLICT)?.browser_catalog.as_mut() {
+            catalog.built_in = built_in;
+            catalog.selected_ready = selected_ready;
+        }
+        Ok(())
+    }
+
     pub fn browsers(&self) -> Result<Value, &'static str> {
         let session = self.session.as_ref().ok_or("Phone session is disconnected")?;
         let catalog = session.browser_catalog.as_ref().ok_or("Browser discovery is unavailable for this phone session")?;
@@ -1558,6 +1711,9 @@ impl Hub {
         session.cdp_backend = selection.map(str::to_owned);
         session.cdp_backend_revision = Some(revision.to_owned());
         if changed {
+            // The previous selected endpoint cannot establish readiness of
+            // a different backend/revision, even if discovery is unavailable.
+            if let Some(catalog) = session.browser_catalog.as_mut() { catalog.selected_ready = false; }
             if self.last_snapshot.as_ref().is_some_and(|id| {
                 self.jobs
                     .iter()
@@ -2031,6 +2187,82 @@ impl Hub {
         true
     }
 
+    fn reclaim_capacity(&self) -> ReclaimCapacity {
+        ReclaimCapacity {
+            jobs: self.jobs.len(),
+            active: self.jobs.iter().filter(|job| job.active()).count(),
+            bytes: self.jobs.iter().map(Job::charged_bytes).sum(),
+        }
+    }
+
+    fn reclaim_eligible<'a>(&self, session: &'a Session) -> impl Iterator<Item = &'a Run> {
+        let pressure = session.runs.iter().filter(|r| r.drained.is_none()).count()
+            >= RUN_OUTPUT_BYTES / RUN_OUTPUT_RESERVATION;
+        session.runs.iter()
+            .filter(move |r| r.drained.is_none() && r.exited && r.uid.is_some())
+            .filter(move |r| session.process_modes.contains(&r.target))
+            .filter(move |r| pressure || r.expired_output)
+            .filter(|r| r.reclaim_after.is_some())
+    }
+
+    fn reclaim_key(session: &Session, run: &Run) -> ReclaimKey {
+        ReclaimKey {
+            id: run.id.clone(),
+            uid: run.uid.unwrap(),
+            cursor: run.covered_output,
+            deadline: run.reclaim_after.unwrap(),
+            generation: session.process_generation,
+        }
+    }
+
+    fn reclaim_blocked(&self, session: &Session, run: &Run) -> bool {
+        session.reclaim_block.as_ref().is_some_and(|block| {
+            block.key.id == run.id
+                && Some(block.key.uid) == run.uid
+                && block.key.cursor == run.covered_output
+                && Some(block.key.deadline) == run.reclaim_after
+                && block.key.generation == session.process_generation
+                && (block.error != JOB_CAPACITY_ERROR
+                    || !self.reclaim_capacity().improved_since(block.capacity))
+        })
+    }
+
+    // Read-only C3 integration seam. Return a deadline relative to the exact
+    // original owner's BOOTTIME clock, not a transport renewal or authority.
+    // The negotiated C3 waiter will use it alongside its lease/fact-demand
+    // deadline. Stage B's existing wait/cadence remains unchanged here.
+    pub(crate) fn next_reclaim_wake(
+        &self, id: &str, waiter: &crate::phone_wake::Waiter,
+    ) -> Result<Option<Duration>, StatusCode> {
+        let session = self.wake_session(id)?;
+        if !session.wake.owns(waiter) { return Err(StatusCode::UNAUTHORIZED); }
+        let now = self.pairing_elapsed().ok_or(StatusCode::SERVICE_UNAVAILABLE)?;
+        if self.jobs.iter().any(|job| job.active() && !job.requests_provider_consent()) {
+            return Ok(None);
+        }
+        let due = self.reclaim_eligible(session)
+            .filter(|r| r.reclaim_after.unwrap() <= now)
+            .min_by_key(|r| (!r.expired_output, r.reclaim_after));
+        if due.is_some_and(|run| !self.reclaim_blocked(session, run)) {
+            return Ok(Some(Duration::ZERO));
+        }
+        let next_run = self.reclaim_eligible(session)
+            .filter_map(|r| r.reclaim_after.filter(|deadline| *deadline > now))
+            .min();
+        // A real retained history/proof expiry may release charged capacity.
+        // Even if the sweep keeps optional history, the next ordinary poll
+        // advances checked_at so that the same expiry cannot wake in a loop.
+        let next_expiry = due.and_then(|_| session.reclaim_block.as_ref())
+            .filter(|block| block.error == JOB_CAPACITY_ERROR)
+            .and_then(|block| self.jobs.iter()
+                .filter(|j| !j.active() && self.last_snapshot.as_ref() != Some(&j.id))
+                .filter_map(|j| j.retain_until.into_iter().chain(j.proof_expires_at).max())
+                .filter(|expiry| *expiry > block.checked_at)
+                .min());
+        Ok(next_run.into_iter().chain(next_expiry).min()
+            .map(|deadline| deadline.saturating_sub(now)))
+    }
+
     // The phone holds a matching output reservation. Never fake a drain here.
     // Read through the normal UID/generation-bound queue until both sides accept
     // the same closed empty page. Maintenance has no public receipt or stop op.
@@ -2041,35 +2273,28 @@ impl Hub {
         let Some(session) = self.session.as_mut() else {
             return;
         };
-        let mut reserved = 0;
         for run in &mut session.runs {
-            if run.drained.is_some() {
-                continue;
-            }
-            reserved += 1;
-            if run.exited && run.uid.is_some() && run.reclaim_after.is_none() {
+            if run.drained.is_none() && run.exited && run.uid.is_some() && run.reclaim_after.is_none() {
                 run.reclaim_after = now.checked_add(IDLE_OUTPUT_GRACE);
             }
         }
-        if self
-            .jobs
-            .iter()
-            .any(|job| job.active() && !job.requests_provider_consent())
-        {
+        if self.jobs.iter().any(|job| job.active() && !job.requests_provider_consent()) {
             return;
         }
-        let pressure = reserved >= RUN_OUTPUT_BYTES / RUN_OUTPUT_RESERVATION;
-        let Some(run) = session
-            .runs
-            .iter()
-            .filter(|r| r.drained.is_none() && r.exited && r.uid.is_some())
-            .filter(|r| session.process_modes.contains(&r.target))
-            .filter(|r| pressure || r.expired_output)
-            .filter(|r| r.reclaim_after.is_some_and(|deadline| deadline <= now))
+        let session = self.session.as_ref().unwrap();
+        let Some(run) = self.reclaim_eligible(session)
+            .filter(|r| r.reclaim_after.unwrap() <= now)
             .min_by_key(|r| (!r.expired_output, r.reclaim_after))
         else {
             return;
         };
+        if self.reclaim_blocked(session, run) {
+            // Ordinary transport has already swept; retire this observation
+            // even when no retained optional receipt was removed.
+            self.session.as_mut().unwrap().reclaim_block.as_mut().unwrap().checked_at = now;
+            return;
+        }
+        let key = Self::reclaim_key(session, run);
         let target = run.target.clone();
         let uid = run.uid;
         let id = run.id.clone();
@@ -2080,27 +2305,25 @@ impl Hub {
                 limit: Some(crate::process::MAX_BYTES as u64),
             },
         };
-        if self
-            .submit_process(
-                &random_id(),
-                &target,
-                ProcessAction::Io(io),
-                Continuations::default(),
-                uid,
-            )
-            .is_ok()
-        {
-            // Submission can sweep the session. Locate the exact accepted run.
-            if let Some(run) = self
-                .session
-                .as_mut()
-                .unwrap()
-                .runs
-                .iter_mut()
-                .find(|r| r.id == id)
-            {
-                run.expired_output = true;
-                run.reclaim_after = now.checked_add(Duration::from_secs(30));
+        match self.submit_process(
+            &random_id(), &target, ProcessAction::Io(io),
+            Continuations::default(), uid,
+        ) {
+            Ok(_) => {
+                // Submission can sweep the session. Locate the exact accepted run.
+                if let Some(session) = self.session.as_mut() {
+                    session.reclaim_block = None;
+                    if let Some(run) = session.runs.iter_mut().find(|r| r.id == id) {
+                        run.expired_output = true;
+                        run.reclaim_after = now.checked_add(Duration::from_secs(30));
+                    }
+                }
+            }
+            Err(error) => {
+                let capacity = self.reclaim_capacity();
+                if let Some(session) = self.session.as_mut() {
+                    session.reclaim_block = Some(ReclaimBlock { key, capacity, checked_at: now, error });
+                }
             }
         }
     }
@@ -2132,9 +2355,9 @@ impl Hub {
         reply
     }
 
-    fn route_still_admitted(&self, job: &Job) -> bool {
+    fn route_admission(&self, job: &Job) -> RouteAdmission {
         let Some(file) = &job.action.file else {
-            return job.file_route.is_none();
+            return if job.file_route.is_none() { RouteAdmission::Admitted } else { RouteAdmission::Changed };
         };
         let Some(marker) = &job.file_route else {
             // An old request submitted before the first facts poll has no
@@ -2143,21 +2366,62 @@ impl Hub {
             if let FileRequest::Cd { cwd, .. } = file
                 && !path.starts_with('/')
             {
-                return !self.guards_explicit_destination(&format!("{cwd}/{path}"));
+                return if self.guards_explicit_destination(&format!("{cwd}/{path}")) {
+                    RouteAdmission::Changed
+                } else { RouteAdmission::Admitted };
             }
-            return !self.guards_explicit_destination(path);
+            return if self.guards_explicit_destination(path) { RouteAdmission::Changed } else { RouteAdmission::Admitted };
         };
+        if !self.file_routes_fresh() || self.session.as_ref().is_some_and(|s| s.fact_demand.queued_pending()) {
+            return RouteAdmission::NeedsFacts;
+        }
         let mutation = matches!(file.op(), "write" | "patch" | "delete" | "upload");
-        self.file_destination(file.path(), mutation, Some(&job.target))
+        if self.file_destination(file.path(), mutation, Some(&job.target))
             .is_ok_and(|(path, authority, current)| {
                 path == file.path() && current == *marker && Some(authority.uid) == job.expected_uid
-            })
+            }) {
+            RouteAdmission::Admitted
+        } else { RouteAdmission::Changed }
+    }
+
+    fn route_still_admitted(&self, job: &Job) -> bool {
+        self.route_admission(job) == RouteAdmission::Admitted
+    }
+
+    // Claim observations belong only to the original offered route. They
+    // never update the session's full discovery/freshness observation.
+    fn scoped_claim_matches(&self, job: &Job, facts: &Facts) -> bool {
+        let (Some(file), Some(marker)) = (&job.action.file, &job.file_route) else {
+            return false;
+        };
+        let mutation = matches!(file.op(), "write" | "patch" | "delete" | "upload");
+        let matches = |path: &str, mutation| self.file_destination_with_facts(
+            path, mutation, Some(&job.target), facts,
+        ).is_ok_and(|(resolved, authority, current)| {
+            resolved == path && current == *marker && Some(authority.uid) == job.expected_uid
+        });
+        matches(file.path(), mutation) && match file {
+            FileRequest::Cd { cwd, .. } => matches(cwd, false),
+            _ => true,
+        }
     }
 
     fn poll_command(&mut self, changed: &mut bool) -> Value {
         let index = loop {
+            let has_bound_route = self.jobs.iter().any(|job|
+                matches!(job.stage.as_str(), "queued" | "awaiting_approval") && job.file_route.is_some());
+            let needs_facts = has_bound_route && (!self.file_routes_fresh()
+                || self.session.as_ref().is_some_and(|s| s.fact_demand.queued_pending()));
+            if let Some(session) = self.session.as_mut() {
+                // The practically unreachable generation overflow leaves jobs
+                // intact: never turn absent evidence into authority revocation.
+                if session.fact_demand.queued(needs_facts && !session.file_routes_unavailable).unwrap_or(false) {
+                    *changed = true;
+                }
+            }
             if let Some(index) = self.jobs.iter().position(|job|
-                matches!(job.stage.as_str(), "queued" | "awaiting_approval") && !self.route_still_admitted(job)) {
+                matches!(job.stage.as_str(), "queued" | "awaiting_approval")
+                    && self.route_admission(job) == RouteAdmission::Changed) {
                 self.jobs[index].stage = "cancelled".into();
                 *changed = true;
                 continue;
@@ -2165,6 +2429,11 @@ impl Hub {
             if let Some(index) = self.jobs.iter().position(|job| {
                 job.stage == "awaiting_approval" && !job.requests_provider_consent()
             }) {
+                if needs_facts && self.jobs[index].file_route.is_some() {
+                    // Retain the original awaiting approval. Never offer a
+                    // second ordinary action in place of that original.
+                    return json!({"request":null});
+                }
                 break index;
             }
             let mut shared_claimed = false;
@@ -2185,6 +2454,9 @@ impl Hub {
             let Some(index) = self.jobs.iter().position(|job| {
                 job.stage == "queued"
                     && !job.requests_provider_consent()
+                    // Earlier definitive cancellation pass already checked
+                    // the exact route, so do not classify it a second time.
+                    && (!needs_facts || job.file_route.is_none())
                     && match &job.action.process {
                         None => !shared_claimed,
                         Some(ProcessAction::Io(io)) => {
@@ -2225,14 +2497,32 @@ impl Hub {
         json!({"request":request})
     }
     pub fn claim(&mut self, id: &str) -> Reply {
+        self.claim_with_routes(id, None)
+    }
+
+    pub(crate) fn claim_with_routes(&mut self, id: &str, facts: Option<Facts>) -> Reply {
         let now = self
             .pairing_elapsed()
             .ok_or(StatusCode::SERVICE_UNAVAILABLE)?;
         let app_control = self.app_control();
-        if let Some(index) = self.jobs.iter().position(|job| job.id == id && job.stage == "awaiting_approval" && !self.route_still_admitted(job)) {
-            self.jobs[index].stage = "cancelled".into();
-            self.signal_phone_wake();
-            return Err(StatusCode::CONFLICT);
+        if let Some(index) = self.jobs.iter().position(|job| job.id == id
+            && !job.ui_revoked && matches!(job.stage.as_str(), "awaiting_approval" | "awaiting_provider_consent")) {
+            let job = &self.jobs[index];
+            let admitted = if job.stage == "awaiting_provider_consent" {
+                if facts.is_some() { return Err(StatusCode::BAD_REQUEST); }
+                true
+            } else if job.file_route.is_some() {
+                let facts = facts.as_ref().ok_or(StatusCode::BAD_REQUEST)?;
+                self.scoped_claim_matches(job, facts)
+            } else {
+                if facts.is_some() { return Err(StatusCode::BAD_REQUEST); }
+                self.route_still_admitted(job)
+            };
+            if !admitted {
+                self.jobs[index].stage = "cancelled".into();
+                self.signal_phone_wake();
+                return Err(StatusCode::CONFLICT);
+            }
         }
         let j = self
             .jobs
@@ -2589,6 +2879,136 @@ mod tests {
             at = (at + 40).min(target);
             BOOT_SECONDS.set(Some(at));
             hub.authenticate(&session).unwrap();
+        }
+    }
+
+    #[tokio::test]
+    async fn demanded_observation_is_correlated_and_old_pairing_cannot_resume() {
+        let mut hub = paired_with_test_clock();
+        let id = hub.session.as_ref().unwrap().id.clone();
+        let (mut waiter, _) = hub.begin_fact_wait(&id).unwrap();
+        let generation = waiter.generation();
+        let facts = || Facts { android_uid: 10123, files_root: "/data/user/0/app.smallthingz.control/files".into(),
+            mounted_primary: Some("/storage/emulated/0".into()), all_files: true,
+            termux_uid: Some(10124), verified_root: false };
+        hub.observe_poll_facts(Some(facts()), Some(CommandAdmission::ReadyForeground), None).unwrap();
+        assert!(!waiter.completed());
+        assert_eq!(hub.fact_request_id(), Some(generation));
+        hub.observe_poll_facts(Some(Facts { android_uid: 10125, ..facts() }), Some(CommandAdmission::UserLocked), Some(generation+1)).unwrap();
+        assert_eq!(hub.session.as_ref().unwrap().file_routes.as_ref().unwrap().0.android_uid, 10123);
+        assert_eq!(hub.observe_poll_facts(Some(facts()), None, Some(generation)), Err(StatusCode::BAD_REQUEST));
+        hub.observe_poll_facts(Some(facts()), Some(CommandAdmission::ReadyForeground), Some(generation)).unwrap();
+        assert!(waiter.ready().await && hub.fact_wait_current(&id, &waiter));
+        hub.disconnect();
+        hub.connect(vec!["android".into()], Unadmitted, vec![], 0).unwrap();
+        assert!(!hub.fact_wait_current(&id, &waiter));
+    }
+
+    #[tokio::test]
+    async fn failed_fact_observation_terminates_wait_retains_original_queue_without_idle_retry() {
+        let mut h = paired_with_test_clock();
+        let id = h.session.as_ref().unwrap().id.clone();
+        let facts = || Facts { android_uid: 10123, files_root: "/data/user/0/app.smallthingz.control/files".into(),
+            mounted_primary: Some("/storage/emulated/0".into()), all_files: true,
+            termux_uid: None, verified_root: false };
+        h.observe_file_routes(Some(facts()));
+        let original = h.submit_file("owner", "android", FileRequest::Read {
+            path: "/storage/emulated/0/a".into(), offset: None, limit: None,
+        }, Continuations { file_route: Some(Marker { root: "/storage/emulated/0".into(), scope: destination::Scope::Shared }),
+            ..Default::default() }, Some(10123)).unwrap();
+        assert_eq!(h.poll()["request"]["id"], original["id"]);
+        renew_test_pairing_until(&mut h, 106);
+        assert!(h.poll()["request"].is_null());
+        let generation = h.fact_request_id().unwrap();
+        let (mut caller, _) = h.begin_fact_wait(&id).unwrap();
+        h.observe_poll_fact_failure(Some(CommandAdmission::UserLocked), Some(generation));
+        assert!(caller.ready().await && caller.unavailable());
+        assert!(h.command_admission().is_some());
+        assert!(!h.file_routes_fresh());
+        for _ in 0..3 { assert!(h.poll()["request"].is_null()); assert_eq!(h.fact_request_id(), None); }
+        // Actual new local evidence after availability change, not timer.
+        h.observe_poll_facts(Some(facts()), Some(CommandAdmission::ReadyForeground), None).unwrap();
+        assert_eq!(h.poll()["request"]["id"], original["id"]);
+    }
+
+    #[test]
+    fn stale_route_awaiting_approval_is_held_for_exact_fresh_facts_not_cancelled() {
+        let mut hub = paired_with_test_clock();
+        let facts = || Facts { android_uid: 10123, files_root: "/data/user/0/app.smallthingz.control/files".into(),
+            mounted_primary: Some("/storage/emulated/0".into()), all_files: true,
+            termux_uid: None, verified_root: false };
+        hub.observe_file_routes(Some(facts()));
+        let reply = hub.submit_file("owner", "android", FileRequest::Read {
+            path: "/storage/emulated/0/a".into(), offset: None, limit: None,
+        }, Continuations { file_route: Some(Marker { root: "/storage/emulated/0".into(),
+            scope: destination::Scope::Shared }), ..Default::default() }, Some(10123)).unwrap();
+        let id = reply["id"].as_str().unwrap();
+        assert_eq!(hub.poll()["request"]["id"], id);
+        renew_test_pairing_until(&mut hub, 106);
+        assert!(hub.poll()["request"].is_null());
+        assert_eq!(hub.jobs.iter().find(|job| job.id == id).unwrap().stage, "awaiting_approval");
+        let generation = hub.fact_request_id().unwrap();
+        // A previous ordinary poll already in flight cannot satisfy the
+        // explicit queued demand, even if its actual observation was valid.
+        hub.observe_poll_facts(Some(facts()), Some(CommandAdmission::ReadyForeground), None).unwrap();
+        assert!(hub.poll()["request"].is_null());
+        assert_eq!(hub.fact_request_id(), Some(generation));
+        hub.observe_poll_facts(Some(facts()), Some(CommandAdmission::ReadyForeground), Some(generation)).unwrap();
+        assert_eq!(hub.poll()["request"]["id"], id);
+        assert_eq!(hub.fact_request_id(), None);
+    }
+
+    #[test]
+    fn scoped_claim_uses_current_original_route_without_refreshing_discovery() {
+        let facts = || Facts {
+            android_uid: 10123, files_root: "/data/user/0/app.smallthingz.control/files".into(),
+            mounted_primary: Some("/storage/emulated/0".into()), all_files: true,
+            termux_uid: Some(10124), verified_root: false,
+        };
+        let mut hub = paired_with_test_clock();
+        hub.observe_file_routes(Some(facts()));
+        let path = "/storage/emulated/0/Documents/a";
+        let marker = Marker { root: "/storage/emulated/0".into(), scope: destination::Scope::Shared };
+        let submit = |hub: &mut Hub| hub.submit_file("owner", "android", FileRequest::Read {
+            path: path.into(), offset: None, limit: None,
+        }, Continuations { file_route: Some(marker.clone()), ..Default::default() }, Some(10123)).unwrap();
+        let first = submit(&mut hub);
+        let id = first["id"].as_str().unwrap();
+        assert_eq!(hub.poll()["request"]["id"], id);
+        renew_test_pairing_until(&mut hub, 106);
+        assert!(hub.file_destination(path, false, None).is_err());
+        let revision = hub.current_phone_wake_revision();
+        assert_eq!(hub.claim(id), Err(StatusCode::BAD_REQUEST));
+        assert_eq!(hub.current_phone_wake_revision(), revision);
+        let scoped = Facts { termux_uid: None, ..facts() };
+        assert!(hub.claim_with_routes(id, Some(scoped)).is_ok());
+        assert!(hub.file_destination(path, false, None).is_err());
+        assert_eq!(hub.session.as_ref().unwrap().file_routes.as_ref().unwrap().0.termux_uid, Some(10124));
+        assert_eq!(hub.claim_with_routes(id, Some(facts())), Err(StatusCode::CONFLICT));
+    }
+
+    #[test]
+    fn scoped_claim_rejects_changed_uid_or_permission_without_changing_other_routes() {
+        for changed_uid in [false, true] {
+            let mut hub = paired_with_test_clock();
+            let facts = || Facts {
+                android_uid: 10123, files_root: "/data/user/0/app.smallthingz.control/files".into(),
+                mounted_primary: Some("/storage/emulated/0".into()), all_files: true,
+                termux_uid: Some(10124), verified_root: false,
+            };
+            hub.observe_file_routes(Some(facts()));
+            let reply = hub.submit_file("owner", "android", FileRequest::Read {
+                path: "/storage/emulated/0/a".into(), offset: None, limit: None,
+            }, Continuations { file_route: Some(Marker {
+                root: "/storage/emulated/0".into(), scope: destination::Scope::Shared,
+            }), ..Default::default() }, Some(10123)).unwrap();
+            let id = reply["id"].as_str().unwrap();
+            assert_eq!(hub.poll()["request"]["id"], id);
+            let scoped = Facts { android_uid: if changed_uid { 10125 } else { 10123 },
+                all_files: changed_uid, termux_uid: None, ..facts() };
+            assert_eq!(hub.claim_with_routes(id, Some(scoped)), Err(StatusCode::CONFLICT));
+            assert_eq!(hub.jobs.iter().find(|job| job.id == id).unwrap().stage, "cancelled");
+            assert_eq!(hub.session.as_ref().unwrap().file_routes.as_ref().unwrap().0.termux_uid, Some(10124));
         }
     }
 
@@ -2961,6 +3381,122 @@ mod tests {
         assert!(hub.connected());
         assert!(matches!(hub.authenticate(&id), Err(StatusCode::GONE)));
         assert!(!hub.connected());
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn real_idle_wait_and_independent_heartbeats_never_make_full_fact_poll() {
+        use std::sync::{Arc, Mutex};
+        let hub = Arc::new(Mutex::new(paired_with_test_clock()));
+        let id = hub.lock().unwrap().session.as_ref().unwrap().id.clone();
+        let revision = {
+            let mut h = hub.lock().unwrap();
+            h.observe_command_admission(Some(CommandAdmission::ReadyForeground));
+            h.phone_wake_revision(&id).unwrap()
+        };
+        // No ordinary poll or full facts between these three real wait/lease
+        // cycles. Simulated BOOTTIME advances independently of Tokio timer.
+        for _ in 0..5 {
+            let start = BOOT_SECONDS.get().unwrap();
+            let budget = {
+                let h = hub.lock().unwrap();
+                LEASE.saturating_sub(h.pairing_elapsed().unwrap().saturating_sub(h.session.as_ref().unwrap().seen)).as_secs()
+            };
+            assert!(budget > 1);
+            let mut wait = Box::pin(crate::phone_wait(hub.clone(), json!({"session":id,"revision":revision})));
+            tokio::select! { biased;
+                _ = &mut wait => panic!("idle wait completed immediately"),
+                _ = tokio::task::yield_now() => {}
+            }
+            BOOT_SECONDS.set(Some(start + budget / 2));
+            hub.lock().unwrap().heartbeat(&id).unwrap();
+            BOOT_SECONDS.set(Some(start + budget));
+            let reply = wait.await.unwrap().0;
+            assert_eq!(reply["revision"], revision);
+            assert!(reply["idle_wait_ms"].as_u64().is_some_and(|n| n > 0 && n <= 45_000));
+            assert!(reply.get("reclaim_due").is_none() && reply.get("facts_request_id").is_none());
+            assert!(hub.lock().unwrap().command_admission().is_none());
+        }
+        assert!(BOOT_SECONDS.get().unwrap() - 100 >= 3 * LEASE.as_secs());
+    }
+
+    #[test]
+    fn browser_readiness_change_preserves_accepted_packages_without_fabricating_empty_catalog() {
+        let mut h = paired_with_test_clock();
+        h.observe_cdp_backend("com.example.first", &"a".repeat(32)).unwrap();
+        h.observe_browser_catalog(BrowserCatalog { built_in: true, selected_ready: true,
+            packages: vec!["com.example.first".into(), "com.example.second".into()] }).unwrap();
+        assert_eq!(h.browsers().unwrap()["connected"], "com.example.first");
+        h.observe_cdp_backend("com.example.second", &"b".repeat(32)).unwrap();
+        let catalog = h.session.as_ref().unwrap().browser_catalog.as_ref().unwrap();
+        assert!(!catalog.selected_ready);
+        assert_eq!(catalog.packages.len(), 2);
+        h.observe_browser_readiness(false, true).unwrap();
+        let catalog = h.session.as_ref().unwrap().browser_catalog.as_ref().unwrap();
+        assert!(!catalog.built_in && catalog.selected_ready);
+        assert_eq!(catalog.packages.len(), 2);
+        assert_eq!(h.browsers().unwrap()["connected"], "com.example.second");
+    }
+
+    #[test]
+    fn idle_advisory_budget_tracks_exact_remaining_transport_lease_without_renewal() {
+        let mut hub = paired_with_test_clock();
+        let id = hub.session.as_ref().unwrap().id.clone();
+        let waiter = hub.subscribe_phone_wake(&id).unwrap();
+        assert_eq!(hub.phone_wait_budget(&id, &waiter).unwrap(), LEASE);
+        BOOT_SECONDS.set(Some(111));
+        assert_eq!(hub.phone_wait_budget(&id, &waiter).unwrap(), Duration::from_secs(34));
+        assert_eq!(hub.session.as_ref().unwrap().seen, Duration::ZERO);
+        hub.heartbeat(&id).unwrap();
+        assert_eq!(hub.phone_wait_budget(&id, &waiter).unwrap(), LEASE);
+        hub.disconnect();
+        assert_eq!(hub.phone_wait_budget(&id, &waiter), Err(StatusCode::UNAUTHORIZED));
+    }
+
+    #[test]
+    fn heartbeat_renews_only_original_transport_and_leaves_facts_and_offers_untouched() {
+        use std::sync::{Arc, Mutex};
+        let hub = Arc::new(Mutex::new(paired_with_test_clock()));
+        let id = hub.lock().unwrap().session.as_ref().unwrap().id.clone();
+        let call = |body: Value| crate::phone_request(hub.clone(), "/phone/heartbeat".parse().unwrap(), body);
+        {
+            let mut h=hub.lock().unwrap();
+            h.observe_command_admission(Some(CommandAdmission::ReadyBackground));
+        }
+        BOOT_SECONDS.set(Some(104));
+        assert!(matches!(call(json!({"session":id,"file_routes":null})), Err(StatusCode::BAD_REQUEST)));
+        assert_eq!(hub.lock().unwrap().session.as_ref().unwrap().seen, Duration::ZERO);
+        // Renew after fact freshness expires but before original transport
+        // lease expires. Malformed calls did not move the original deadline.
+        BOOT_SECONDS.set(Some(144));
+        let job;
+        let revision;
+        {
+            let mut h=hub.lock().unwrap();
+            assert!(h.command_admission().is_none());
+            let result=h.submit("owner","android",serde_json::from_value(json!({"action":"shell_identity"})).unwrap(),
+                Continuations::default()).unwrap();
+            job=result["id"].as_str().unwrap().to_owned();
+            revision=h.phone_wake_revision(&id).unwrap();
+        }
+        let reply=call(json!({"session":id})).unwrap().0;
+        assert_eq!(reply,json!({"lease_ms":45000,"remaining_ms":45000}));
+        {
+            let h=hub.lock().unwrap();
+            assert_eq!(h.session.as_ref().unwrap().seen,Duration::from_secs(44));
+            assert!(h.command_admission().is_none());
+            assert_eq!(h.phone_wake_revision(&id).unwrap(),revision);
+            assert_eq!(h.jobs.iter().find(|row|row.id==job).unwrap().stage,"queued");
+        }
+        BOOT_SECONDS.set(Some(146));
+        assert!(hub.lock().unwrap().wake_session(&id).is_ok());
+        // A different session cannot renew this owner. Ordinary sweep may
+        // still perform existing expiry handling.
+        BOOT_SECONDS.set(Some(188));
+        assert!(matches!(call(json!({"session":"not-original"})),Err(StatusCode::UNAUTHORIZED)));
+        assert_eq!(hub.lock().unwrap().session.as_ref().unwrap().seen,Duration::from_secs(44));
+        BOOT_SECONDS.set(Some(189));
+        assert!(matches!(call(json!({"session":id})),Err(StatusCode::GONE)));
+        assert!(!hub.lock().unwrap().connected());
     }
 
     #[test]
@@ -5288,6 +5824,94 @@ mod tests {
         );
         assert!(budget_start(&mut hub).is_ok());
         assert_eq!(budget_start(&mut hub), Err(RUN_CAPACITY_ERROR));
+    }
+
+    #[tokio::test]
+    async fn reclaim_deadline_is_owner_scoped_and_defers_full_retained_capacity() {
+        let mut hub = budget_hub();
+        let owner = hub.session.as_ref().unwrap().id.clone();
+        let waiter = hub.subscribe_phone_wake(&owner).unwrap();
+        let count = RUN_OUTPUT_BYTES / RUN_OUTPUT_RESERVATION;
+        let live = budget_start(&mut hub).unwrap();
+        budget_started(&mut hub, &live, "live", false);
+        let runs: Vec<_> = (0..count - 2)
+            .map(|_| budget_start(&mut hub).unwrap()).collect();
+        for run in &runs { budget_started(&mut hub, run, "kept", true); }
+        assert!(hub.poll()["request"].is_null());
+        assert_eq!(hub.next_reclaim_wake(&owner, &waiter).unwrap(), None);
+        let last = budget_start(&mut hub).unwrap();
+        budget_started(&mut hub, &last, "last", true);
+        assert!(hub.poll()["request"].is_null());
+        let grace = BOOT_SECONDS.get().unwrap() + IDLE_OUTPUT_GRACE.as_secs();
+        assert_eq!(hub.next_reclaim_wake(&owner, &waiter).unwrap(), Some(IDLE_OUTPUT_GRACE));
+        let busy = budget_job(&mut hub).unwrap();
+        assert_eq!(hub.next_reclaim_wake(&owner, &waiter).unwrap(), None);
+        hub.cancel("owner", busy["id"].as_str().unwrap(), None).unwrap();
+        renew_test_pairing_until(&mut hub, grace - 1);
+        assert_eq!(hub.next_reclaim_wake(&owner, &waiter).unwrap(), Some(Duration::from_secs(1)));
+        assert_eq!(hub.phone_wait_budget(&owner, &waiter).unwrap(), Duration::from_secs(1));
+        // Real admitted, settled recovery receipts fill ordinary and then
+        // reserved read/stop capacity, without editing a production quota.
+        while hub.jobs.len() < JOB_LIMIT - CONTROL_JOBS {
+            let j = budget_job(&mut hub).unwrap();
+            hub.cancel("owner", j["id"].as_str().unwrap(), None).unwrap();
+        }
+        while hub.jobs.len() < JOB_LIMIT {
+            let j = hub.interact("owner", live["run"].as_str().unwrap(),
+                ProcessInput::Read { cursor: 0, limit: None },
+                Continuations::default()).unwrap();
+            hub.cancel("owner", j["id"].as_str().unwrap(), None).unwrap();
+        }
+        let retained = hub.jobs.back().unwrap().id.clone();
+        renew_test_pairing_until(&mut hub, grace);
+        assert_eq!(hub.next_reclaim_wake(&owner, &waiter).unwrap(), Some(Duration::ZERO));
+        // Actual same-owner native wait advertises reclaim_due without
+        // authenticating, enqueuing a maintenance job or altering receipts.
+        let revision = hub.phone_wake_revision_for_waiter(&owner, &waiter).unwrap();
+        drop(waiter);
+        let shared = std::sync::Arc::new(std::sync::Mutex::new(hub));
+        let notice = crate::phone_wait(shared.clone(), json!({"session":owner,"revision":revision})).await.unwrap().0;
+        assert_eq!(notice["reclaim_due"], true);
+        assert_eq!(notice["revision"], revision);
+        assert!(notice.get("idle_wait_ms").is_none());
+        let mut hub = std::sync::Arc::try_unwrap(shared).ok().unwrap().into_inner().unwrap();
+        assert!(hub.session.as_ref().unwrap().reclaim_block.is_none());
+        assert_eq!(hub.jobs.len(), JOB_LIMIT);
+        let waiter = hub.subscribe_phone_wake(&owner).unwrap();
+        assert!(hub.poll()["request"].is_null());
+        let block = hub.session.as_ref().unwrap().reclaim_block.as_ref().unwrap();
+        assert_eq!(block.error, JOB_CAPACITY_ERROR);
+        assert_eq!(block.key.id, runs[0]["id"].as_str().unwrap());
+        assert_eq!(hub.jobs.len(), JOB_LIMIT);
+        assert_eq!(hub.receipt("owner", &retained).unwrap()["outcome"], "cancelled");
+        let revision = hub.phone_wake_revision_for_waiter(&owner, &waiter).unwrap();
+        assert_eq!(hub.next_reclaim_wake(&owner, &waiter).unwrap(), Some(Duration::from_secs(299)));
+        for _ in 0..3 {
+            assert!(hub.poll()["request"].is_null());
+            assert_eq!(hub.phone_wake_revision_for_waiter(&owner, &waiter).unwrap(), revision);
+            assert_eq!(hub.jobs.len(), JOB_LIMIT);
+        }
+        renew_test_pairing_until(&mut hub, grace + 299);
+        assert!(hub.phone_wake_revision_for_waiter(&owner, &waiter).unwrap() != revision);
+        assert!(hub.jobs.len() <= 128);
+        assert_eq!(hub.next_reclaim_wake(&owner, &waiter).unwrap(), Some(Duration::ZERO));
+        // The fixture advances absolute BOOTTIME; deadlines are anchored
+        // to this original pairing's start (BOOT_SECONDS initial 100).
+        let accepted_at = hub.pairing_elapsed().unwrap();
+        assert_eq!(BOOT_SECONDS.get().unwrap(), grace + 299);
+        assert_eq!(accepted_at, Duration::from_secs(grace + 299 - 100));
+        let accepted = hub.poll()["request"].clone();
+        assert!(accepted["id"].is_string());
+        assert!(hub.session.as_ref().unwrap().reclaim_block.is_none());
+        let original = hub.session.as_ref().unwrap().runs.iter()
+            .find(|r| r.id == runs[0]["id"].as_str().unwrap()).unwrap();
+        assert!(original.expired_output);
+        assert_eq!(original.reclaim_after, Some(accepted_at + Duration::from_secs(30)));
+        hub.disconnect();
+        hub.connect(vec!["android".into()], Unadmitted, vec!["android".into()], 0).unwrap();
+        let successor = hub.session.as_ref().unwrap().id.clone();
+        assert_eq!(hub.next_reclaim_wake(&successor, &waiter), Err(StatusCode::UNAUTHORIZED));
+        assert!(hub.session.as_ref().unwrap().reclaim_block.is_none());
     }
 
     #[test]

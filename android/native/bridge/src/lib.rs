@@ -30,6 +30,7 @@ mod oauth_tests;
 mod policy_jni;
 mod process;
 mod phone_wake;
+mod phone_facts;
 mod report;
 use control_core::{script_engine, script_history, script_runs, script_store};
 mod script_tools;
@@ -83,9 +84,11 @@ struct PhoneWait {
     id: String,
     revision: u64,
     waiter: phone_wake::Waiter,
+    budget: std::time::Duration,
+    timed_out: bool,
 }
 impl PhoneWait {
-    async fn wait(&mut self) { self.waiter.wait(self.revision).await; }
+    async fn wait(&mut self) { self.timed_out = self.waiter.wait(self.revision, self.budget).await; }
 }
 
 fn begin_phone_wait(hub: &Arc<Mutex<Hub>>, v: Value) -> Result<PhoneWait, StatusCode> {
@@ -93,14 +96,26 @@ fn begin_phone_wait(hub: &Arc<Mutex<Hub>>, v: Value) -> Result<PhoneWait, Status
     if obj.len() != 2 { return Err(StatusCode::BAD_REQUEST); }
     let id = obj.get("session").and_then(Value::as_str).ok_or(StatusCode::BAD_REQUEST)?;
     let revision = obj.get("revision").and_then(Value::as_u64).ok_or(StatusCode::BAD_REQUEST)?;
-    let waiter = hub.lock().unwrap().subscribe_phone_wake(id)?;
-    Ok(PhoneWait { id: id.to_owned(), revision, waiter })
+    let h = hub.lock().unwrap();
+    let waiter = h.subscribe_phone_wake(id)?;
+    let budget = h.phone_wait_budget(id, &waiter)?;
+    Ok(PhoneWait { id: id.to_owned(), revision, waiter, budget, timed_out: false })
 }
 
 fn finish_phone_wait(hub: &Arc<Mutex<Hub>>, request: PhoneWait) -> Result<Json<Value>, StatusCode> {
     // Check exact underlying owner, not just the random pairing ID string.
-    let current = hub.lock().unwrap().phone_wake_revision_for_waiter(&request.id, &request.waiter)?;
-    Ok(Json(json!({"revision":current})))
+    let h = hub.lock().unwrap();
+    let current = h.phone_wake_revision_for_waiter(&request.id, &request.waiter)?;
+    let mut reply = json!({"revision":current});
+    if let Some(generation) = h.fact_request_id() { reply["facts_request_id"] = json!(generation); }
+    if h.next_reclaim_wake(&request.id, &request.waiter)? == Some(std::time::Duration::ZERO) {
+        reply["reclaim_due"] = json!(true);
+    } else if request.timed_out && current == request.revision {
+        // Only a genuine captured deadline can justify immediate read-only
+        // rearm on the client, never a repeated/lower malformed response.
+        reply["idle_wait_ms"] = json!(request.budget.as_millis() as u64);
+    }
+    Ok(Json(reply))
 }
 
 fn phone_request(hub: Arc<Mutex<Hub>>, uri: axum::http::Uri, v: Value) -> Result<Json<Value>, StatusCode> {
@@ -177,6 +192,12 @@ fn phone_request(hub: Arc<Mutex<Hub>>, uri: axum::http::Uri, v: Value) -> Result
             .and_then(Value::as_str)
             .ok_or(StatusCode::BAD_REQUEST)
     };
+    // Strict heartbeat shape before any lease renewal. The shared listener
+    // bearer middleware and exact original session still gate this route.
+    if uri.path() == "/phone/heartbeat" {
+        if obj.len() != 1 { return Err(StatusCode::BAD_REQUEST); }
+        return Ok(Json(h.heartbeat(string("session")?)?));
+    }
     h.authenticate(string("session")?)?;
     let app_control_epoch = || {
         obj.get("app_control_epoch")
@@ -198,7 +219,7 @@ fn phone_request(hub: Arc<Mutex<Hub>>, uri: axum::http::Uri, v: Value) -> Result
         {
             h.add_targets(targets("targets")?, process_modes()?)
         }
-        ("/phone/poll", 1..=8)
+        ("/phone/poll", 1..=10)
             if obj.keys().all(|key| {
                 matches!(
                     key.as_str(),
@@ -207,6 +228,8 @@ fn phone_request(hub: Arc<Mutex<Hub>>, uri: axum::http::Uri, v: Value) -> Result
                         | "process_observations"
                         | "file_routes"
                         | "command_admission"
+                        | "facts_request_id"
+                        | "facts_unavailable"
                         | "cdp_backend"
                         | "user_requests_supported"
                         | "script_history_limit"
@@ -225,6 +248,17 @@ fn phone_request(hub: Arc<Mutex<Hub>>, uri: axum::http::Uri, v: Value) -> Result
                 .map(|value| serde_json::from_value(value.clone()))
                 .transpose()
                 .map_err(|_| StatusCode::BAD_REQUEST)?;
+            let generation = obj.get("facts_request_id").map(|v| v.as_u64()
+                .filter(|n| *n > 0 && *n <= i64::MAX as u64).ok_or(StatusCode::BAD_REQUEST)).transpose()?;
+            let unavailable = match obj.get("facts_unavailable") {
+                None => false,
+                Some(Value::Bool(true)) => true,
+                _ => return Err(StatusCode::BAD_REQUEST),
+            };
+            if unavailable && routes.is_some() ||
+                !unavailable && generation.is_some() && (routes.is_none() || admission.is_none()) {
+                return Err(StatusCode::BAD_REQUEST);
+            }
             match (process_generation()?, obj.get("process_observations")) {
                 (Some(generation), Some(value)) => {
                     let observations: Vec<ProcessObservation> =
@@ -237,7 +271,8 @@ fn phone_request(hub: Arc<Mutex<Hub>>, uri: axum::http::Uri, v: Value) -> Result
                 (None, None) => {}
             }
             if let Some(Value::Object(backend)) = obj.get("cdp_backend") {
-                if backend.keys().any(|key| !matches!(key.as_str(), "package_name" | "revision" | "catalog")) {
+                if backend.keys().any(|key| !matches!(key.as_str(), "package_name" | "revision" | "catalog" | "readiness"))
+                    || backend.contains_key("catalog") && backend.contains_key("readiness") {
                     return Err(StatusCode::BAD_REQUEST);
                 }
                 let field = |name| {
@@ -250,22 +285,36 @@ fn phone_request(hub: Arc<Mutex<Hub>>, uri: axum::http::Uri, v: Value) -> Result
                     serde_json::from_value::<state::BrowserCatalog>(value.clone())
                         .ok().filter(|catalog| catalog.valid()).ok_or(StatusCode::BAD_REQUEST)
                 }).transpose()?;
+                let readiness = backend.get("readiness").map(|value| {
+                    let obj = value.as_object().filter(|obj| obj.len() == 2).ok_or(StatusCode::BAD_REQUEST)?;
+                    Ok::<_, StatusCode>((
+                        obj.get("built_in").and_then(Value::as_bool).ok_or(StatusCode::BAD_REQUEST)?,
+                        obj.get("selected_ready").and_then(Value::as_bool).ok_or(StatusCode::BAD_REQUEST)?,
+                    ))
+                }).transpose()?;
                 h.observe_cdp_backend(field("package_name")?, field("revision")?)?;
                 if let Some(catalog) = catalog { h.observe_browser_catalog(catalog)?; }
+                if let Some((built_in, selected_ready)) = readiness { h.observe_browser_readiness(built_in, selected_ready)?; }
             } else if obj.contains_key("cdp_backend") {
                 return Err(StatusCode::BAD_REQUEST);
             }
             h.observe_user_requests_supported(user_requests_supported);
-            h.observe_file_routes(routes);
-            h.observe_command_admission(admission);
+            if unavailable { h.observe_poll_fact_failure(admission, generation); }
+            else { h.observe_poll_facts(routes, admission, generation)?; }
             if let Some(limit) = limit {
                 h.set_script_history_limit(limit);
             }
             let mut response = h.poll();
             response["wake_revision"] = json!(h.current_phone_wake_revision());
+            if let Some(generation) = h.fact_request_id() { response["facts_request_id"] = json!(generation); }
             Ok(response)
         }
         ("/phone/claim", 2) => h.claim(string("id")?),
+        ("/phone/claim", 3) if obj.contains_key("claim_file_routes") => {
+            let routes = serde_json::from_value(obj["claim_file_routes"].clone())
+                .map_err(|_| StatusCode::BAD_REQUEST)?;
+            h.claim_with_routes(string("id")?, Some(routes))
+        }
         ("/phone/result", 3..=6) => {
             let mut fields = obj.iter().filter(|(key, _)| {
                 !matches!(
@@ -414,7 +463,7 @@ async fn serve_with_app_tools_and_auth(
 const PHONE_PATHS: &[&str] = &[
     "session", "targets", "admit_app_control", "revoke_app_control",
     "suspend_app_control", "resume_app_control", "poll", "wait",
-    "claim", "result", "disconnect",
+    "claim", "result", "disconnect", "heartbeat",
 ];
 fn phone_router(hub: Arc<Mutex<Hub>>, pair_token: String) -> Router {
     let mut app = Router::new();
@@ -509,6 +558,46 @@ mod phone_wake_http_tests {
         assert_eq!(oversized.status(), StatusCode::PAYLOAD_TOO_LARGE);
         let response = app.oneshot(request(&key, valid)).await.unwrap();
         assert_eq!(response.status(), StatusCode::OK);
+    }
+
+    #[tokio::test]
+    async fn actual_poll_unavailable_completes_only_original_generation_without_route_authority() {
+        let hub = Arc::new(Mutex::new(Hub::default()));
+        let call = |path: &str, value| phone_request(hub.clone(), path.parse().unwrap(), value);
+        let connected = call("/phone/session", json!({"targets":["android"]})).unwrap().0;
+        let id = connected["session"].as_str().unwrap();
+        let (mut waiter, _) = hub.lock().unwrap().begin_fact_wait(id).unwrap();
+        let generation = hub.lock().unwrap().fact_request_id().unwrap();
+        assert!(matches!(call("/phone/poll", json!({"session":id,"facts_request_id":generation})),
+            Err(StatusCode::BAD_REQUEST)));
+        call("/phone/poll", json!({"session":id,"facts_request_id":generation+1,"facts_unavailable":true})).unwrap();
+        assert!(!waiter.completed());
+        let result = call("/phone/poll", json!({"session":id,"facts_request_id":generation,
+            "facts_unavailable":true,"command_admission":"user_locked"})).unwrap().0;
+        assert!(result["request"].is_null() && result.get("facts_request_id").is_none());
+        assert!(waiter.ready().await && waiter.unavailable());
+        let h = hub.lock().unwrap();
+        assert!(!h.file_routes_fresh() && h.command_admission().is_some());
+        assert!(h.fact_wait_current(id, &waiter));
+    }
+
+    #[tokio::test]
+    async fn heartbeat_uses_same_listener_bearer_and_strict_session_only_shape() {
+        use axum::{body::Body, http::Request};
+        use tower::ServiceExt;
+        let hub=Arc::new(Mutex::new(Hub::default()));
+        let key="a".repeat(64);
+        let app=phone_router(hub.clone(),key.clone());
+        let session=hub.lock().unwrap().connect(vec!["android".into()],
+            AppControlAdmission::Unadmitted,vec![],0).unwrap();
+        let valid=json!({"session":session["session"]});
+        let request=|key:&str,body:Value|Request::builder().method("POST")
+            .uri("/phone/heartbeat").header("content-type","application/json")
+            .header("authorization",format!("Bearer {key}")).body(Body::from(body.to_string())).unwrap();
+        assert_eq!(app.clone().oneshot(request("wrong",valid.clone())).await.unwrap().status(),StatusCode::UNAUTHORIZED);
+        assert_eq!(app.clone().oneshot(request(&key,json!({"session":session["session"],"command_admission":"ready_background"}))).await.unwrap().status(),StatusCode::BAD_REQUEST);
+        assert_eq!(app.clone().oneshot(request(&key,json!({"session":"wrong"}))).await.unwrap().status(),StatusCode::UNAUTHORIZED);
+        assert_eq!(app.oneshot(request(&key,valid)).await.unwrap().status(),StatusCode::OK);
     }
 
     #[tokio::test(start_paused = true)]

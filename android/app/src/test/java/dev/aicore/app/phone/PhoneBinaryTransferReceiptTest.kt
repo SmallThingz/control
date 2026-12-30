@@ -30,11 +30,13 @@ class PhoneBinaryTransferReceiptTest {
     @Test fun liveDownloadReceiptMatchesAndRetainsExactSnapshot() = download("allowed")
     @Test fun revokedDownloadReceiptIsUnknownAndRetiresSnapshot() = download("revoked")
     @Test fun failedPermissionObservationStillDeliversUnknownAndRetiresSnapshot() = download("throws")
+    @Test fun activeOnlySnapshotMonitorRetiresOnAuthorityLossWithoutOrdinaryPoll() = download("watch")
 
     private fun download(finalAuthority: String) {
         val context = RuntimeEnvironment.getApplication()
         val id = UUID.randomUUID().toString().replace("-", "").repeat(2)
         val auth = AtomicReference("allowed")
+        val monitoredRevocation = CountDownLatch(1)
         val data = byteArrayOf(0, 1, -1, 13, 10, -128)
         val hash = MessageDigest.getInstance("SHA-256").digest(data)
         val sha = hash.joinToString("") { "%02x".format(it) }
@@ -46,7 +48,7 @@ class PhoneBinaryTransferReceiptTest {
                 when (auth.get()) {
                     "allowed" -> true
                     "throws" -> throw SecurityException("synthetic authority observation failed")
-                    else -> false
+                    else -> { monitoredRevocation.countDown(); false }
                 }
             }, ready = { ready.complete(it) })
         var transfer: PhoneBinaryTransfer? = null
@@ -77,7 +79,7 @@ class PhoneBinaryTransferReceiptTest {
             // Actual production maintenance is a single FIFO executor.
             // Hold it only for the revoked/failed observation cases so the
             // receipt proves immediate logical retirement before disk unlink.
-            val maintenance = if (finalAuthority != "allowed") {
+            val maintenance = if (finalAuthority != "allowed" && finalAuthority != "watch") {
                 val field = PhoneBinaryTransfer::class.java.getDeclaredField("maintenance").apply { isAccessible = true }
                 (field.get(null) as ScheduledThreadPoolExecutor).also { executor ->
                     val entered = CountDownLatch(1)
@@ -88,7 +90,7 @@ class PhoneBinaryTransferReceiptTest {
                     assertTrue(entered.await(2, SECONDS))
                 }
             } else null
-            auth.set(finalAuthority)
+            if (finalAuthority != "watch") auth.set(finalAuthority)
             val report = JSONObject().put("status", "ok").put("transfer_id", id)
                 .put("sha256", sha).put("bytes", data.size.toLong())
             val delivered = CompletableFuture<ShellResult>()
@@ -99,10 +101,23 @@ class PhoneBinaryTransferReceiptTest {
             }
             val result = delivered.get(2, SECONDS)
             assertEquals(1, deliveries.get())
-            if (finalAuthority == "allowed") {
+            if (finalAuthority == "allowed" || finalAuthority == "watch") {
                 assertEquals("completed", result.outcome)
                 assertEquals(sha, result.report?.getString("sha256"))
                 assertTrue(snapshot.readBytes().contentEquals(data))
+                if (finalAuthority == "watch") {
+                    val field = PhoneBinaryTransfer::class.java.getDeclaredField("maintenance").apply { isAccessible = true }
+                    val executor = field.get(null) as ScheduledThreadPoolExecutor
+                    auth.set("revoked")
+                    // Actual active-only monitor checks this exact snapshot;
+                    // no access attempt, manual revoke, or ordinary poll.
+                    assertTrue(monitoredRevocation.await(7, SECONDS))
+                    executor.submit(Runnable {}).get(2, SECONDS)
+                    executor.submit(Runnable {}).get(2, SECONDS)
+                    assertFalse(snapshot.exists())
+                    auth.set("allowed")
+                    assertFalse(PhoneBinaryTransfer.isSnapshotAuthorized(id, "android", 10001))
+                }
             } else {
                 assertEquals("unknown", result.outcome)
                 assertEquals(null, result.report)

@@ -113,6 +113,74 @@ class PhoneTunnelSchedulerTest {
         assertEquals(1, f.workers.size)
     }
 
+    @Test fun supersededQueuedTimerCancelsOnceAndStoppedOwnerRetiresImmediately() = Fixture().use { f ->
+        val armed = CountDownLatch(1)
+        val obsolete = AtomicInteger()
+        lateinit var old: PhoneTunnelScheduler.Timer
+        f.scheduler.execute {
+            old = f.scheduler.schedule({ obsolete.incrementAndGet() }, 30, TimeUnit.SECONDS)
+            armed.countDown()
+        }
+        await(armed)
+        val stopped = CountDownLatch(1)
+        f.scheduler.execute {
+            f.stopped.set(true)
+            assertTrue(old.cancel())
+            assertFalse(old.cancel())
+            assertTrue(f.workers.single().queue.isEmpty())
+            stopped.countDown()
+        }
+        await(stopped)
+        f.drained()
+        assertEquals(0, obsolete.get())
+        val successor = CountDownLatch(1)
+        f.scheduler.execute { successor.countDown() }
+        await(successor)
+        f.drained(1)
+        assertEquals(2, f.workers.size)
+        assertFalse(old.cancel())
+    }
+
+    @Test fun actualTimerSlotRetiresOnlyItsObsoleteCallbackAndRetainsOtherOwner() = Fixture().use { f ->
+        val slot = PhoneTunnelTimerSlot()
+        val other = PhoneTunnelTimerSlot()
+        val events = CopyOnWriteArrayList<String>()
+        val done = CountDownLatch(2)
+        fun complete(name: String) {
+            events.add(name)
+            if (events.size == 2) f.stopped.set(true)
+            done.countDown()
+        }
+        f.scheduler.execute {
+            slot.replace(f.scheduler, 30, TimeUnit.SECONDS) { events.add("obsolete") }
+            other.replace(f.scheduler, 20, TimeUnit.MILLISECONDS) { complete("other") }
+            slot.replace(f.scheduler, 0, TimeUnit.MILLISECONDS) { complete("successor") }
+        }
+        await(done); f.drained()
+        assertEquals(setOf("successor", "other"), events.toSet())
+        assertEquals(2, events.size)
+        assertEquals(1, f.workers.size)
+    }
+
+    @Test fun claimedTimerCannotBeCancelledAndExactSuccessorStillRuns() = Fixture().use { f ->
+        val entered = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        val done = CountDownLatch(1)
+        val first = AtomicInteger()
+        val timer = f.scheduler.schedule({
+            entered.countDown(); await(release); first.incrementAndGet()
+        }, 0, TimeUnit.MILLISECONDS)
+        await(entered)
+        try {
+            assertFalse(timer.cancel())
+            f.scheduler.execute { f.stopped.set(true); done.countDown() }
+            assertFalse(f.workers.single().isShutdown)
+        } finally { release.countDown() }
+        await(done); f.drained()
+        assertEquals(1, first.get())
+        assertFalse(timer.cancel())
+    }
+
     @Test fun failedChildCleanupRetainsRetryUntilFinalCleanupReturns() = Fixture().use { f ->
         val retryEntered = CountDownLatch(1)
         val allowCleanup = CountDownLatch(1)

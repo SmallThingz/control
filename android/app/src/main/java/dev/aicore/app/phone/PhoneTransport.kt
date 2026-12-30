@@ -36,12 +36,17 @@ internal class PhoneTransport(address: String, private val bearer: String) {
     // no blocking the serial effect-bearing pairing transport worker.
     private val advisoryLock = Any()
     private var advisoryRetired = false
+    private var waitCall: Call? = null
+    private var heartbeatCall: Call? = null
+    private class LeaseObserver(val session: String, val now: () -> Long, val accepted: (Long) -> Unit)
+    private var leaseObserver: LeaseObserver? = null
     private val advisoryClient = lazy {
         OkHttpClient.Builder().followRedirects(false).followSslRedirects(false)
             .retryOnConnectionFailure(false).authenticator(Authenticator.NONE)
             .proxyAuthenticator(Authenticator.NONE).cookieJar(CookieJar.NO_COOKIES)
-            .connectTimeout(5, TimeUnit.SECONDS).readTimeout(6, TimeUnit.SECONDS)
-            .callTimeout(8, TimeUnit.SECONDS).apply {
+            .connectTimeout(5, TimeUnit.SECONDS)
+            .readTimeout(PHONE_TRANSPORT_LEASE_MS + PHONE_HTTP_CALL_BUDGET_MS, TimeUnit.MILLISECONDS)
+            .callTimeout(PHONE_TRANSPORT_LEASE_MS + PHONE_HTTP_CALL_BUDGET_MS, TimeUnit.MILLISECONDS).apply {
                 if (origin.host in setOf("127.0.0.1", "[::1]")) proxy(Proxy.NO_PROXY)
             }.build()
     }
@@ -52,6 +57,9 @@ internal class PhoneTransport(address: String, private val bearer: String) {
         val client = synchronized(advisoryLock) {
             if (advisoryRetired) return
             advisoryRetired = true
+            leaseObserver = null
+            waitCall = null
+            heartbeatCall = null
             if (!advisoryClient.isInitialized()) return
             advisoryClient.value
         }
@@ -60,16 +68,33 @@ internal class PhoneTransport(address: String, private val bearer: String) {
         client.dispatcher.executorService.shutdown()
     }
 
-    fun waitForWake(session: String, revision: Long, complete: (Result<Long>) -> Unit): () -> Unit {
-        require(session.matches(Regex("[0-9a-f]{32}")) && revision >= 0)
-        val payload = JSONObject().put("session", session).put("revision", revision)
-        val request = Request.Builder().url(origin.resolve("/phone/wait").toString())
+    /** Install exact owner only after validated pairing. Ordinary ACKs renew
+     * the same native transport lease, so avoid extra heartbeat traffic. */
+    fun observeLease(session: String, now: () -> Long, accepted: (Long) -> Unit) {
+        synchronized(advisoryLock) {
+            check(!advisoryRetired && leaseObserver == null)
+            leaseObserver = LeaseObserver(session, now, accepted)
+        }
+    }
+
+    private fun <T> asyncPost(path: String, payload: JSONObject, timeoutMs: Long,
+        parse: (JSONObject) -> T, complete: (Result<T>) -> Unit): () -> Unit {
+        val heartbeat = path == "heartbeat"
+        val request = Request.Builder().url(origin.resolve("/phone/$path").toString())
             .header("Authorization", "Bearer $bearer")
             .post(payload.toString().toRequestBody("application/json".toMediaType())).build()
-        // Enqueue and retire are one exact lifetime fence; no async wait or
-        // callback occurs under this lock.
+        fun finish(call: Call, result: Result<T>) {
+            val owned = synchronized(advisoryLock) {
+                val current = if (heartbeat) heartbeatCall else waitCall
+                if (current !== call) false else {
+                    if (heartbeat) heartbeatCall = null else waitCall = null
+                    !advisoryRetired
+                }
+            }
+            if (owned) complete(result)
+        }
         val callback = object : Callback {
-            override fun onFailure(call: Call, e: IOException) = complete(Result.failure(e))
+            override fun onFailure(call: Call, e: IOException) = finish(call, Result.failure(e))
             override fun onResponse(call: Call, response: Response) {
                 val result = runCatching {
                     response.use {
@@ -80,22 +105,57 @@ internal class PhoneTransport(address: String, private val bearer: String) {
                         while (true) {
                             val count = body.read(chunk)
                             if (count < 0) break
-                            check(bytes.size() + count <= 256) { "Invalid advisory wake response." }
+                            check(bytes.size() + count <= 256) { "Invalid bridge advisory response." }
                             bytes.write(chunk, 0, count)
                         }
-                        val reply = JSONObject(bytes.toString("UTF-8"))
-                        check(reply.length() == 1)
-                        checkNotNull(reply.exactWakeNumber("revision"))
+                        parse(JSONObject(bytes.toString("UTF-8")))
                     }
                 }
-                complete(result)
+                finish(call, result)
             }
         }
         val call = synchronized(advisoryLock) {
             check(!advisoryRetired)
-            advisoryClient.value.newCall(request).also { it.enqueue(callback) }
+            check(if (heartbeat) heartbeatCall == null else waitCall == null)
+            advisoryClient.value.newCall(request).also { call ->
+                call.timeout().timeout(timeoutMs, TimeUnit.MILLISECONDS)
+                if (heartbeat) heartbeatCall = call else waitCall = call
+                try { call.enqueue(callback) } catch (failure: Exception) {
+                    if (heartbeat) heartbeatCall = null else waitCall = null
+                    throw failure
+                }
+            }
         }
         return { call.cancel() }
+    }
+
+    fun waitForWake(session: String, revision: Long,
+        now: () -> Long = { System.nanoTime() / 1_000_000L },
+        complete: (Result<PhoneWakeNotice>) -> Unit): () -> Unit {
+        require(session.matches(Regex("[0-9a-f]{32}")) && revision >= 0)
+        val started = now()
+        return asyncPost("wait", JSONObject().put("session", session).put("revision", revision),
+            PHONE_TRANSPORT_LEASE_MS + PHONE_HTTP_CALL_BUDGET_MS, { reply ->
+                check(reply.keys().asSequence().all { it == "revision" || it == "facts_request_id" ||
+                    it == "reclaim_due" || it == "idle_wait_ms" })
+                PhoneWakeNotice.parse(reply, "revision").also { notice ->
+                    notice.idleWaitMs?.let { idle ->
+                        // Local elapsed time includes actual network and wait.
+                        // One millisecond allows integer clock rounding only.
+                        check(notice.revision == revision && now() - started + 1 >= idle)
+                    }
+                }
+            }, complete)
+    }
+
+    fun heartbeat(session: String, now: () -> Long, complete: (Result<PhoneLeaseAck>) -> Unit): () -> Unit {
+        require(session.matches(Regex("[0-9a-f]{32}")))
+        val sentAt = now()
+        return asyncPost("heartbeat", JSONObject().put("session", session), PHONE_HTTP_CALL_BUDGET_MS, { reply ->
+            check(reply.length() == 2 && reply.exactWakeNumber("lease_ms") == PHONE_TRANSPORT_LEASE_MS)
+            val remaining = checkNotNull(reply.exactWakeNumber("remaining_ms")?.takeIf { it in 1..PHONE_TRANSPORT_LEASE_MS })
+            PhoneLeaseAck(sentAt, remaining)
+        }, complete)
     }
 
     fun post(path: String, session: String? = null, id: String? = null, outcome: String? = null, content: JSONObject? = null,
@@ -105,10 +165,20 @@ internal class PhoneTransport(address: String, private val bearer: String) {
         processObservations: JSONArray? = null, commandAdmission: String? = null,
         cdpBackend: PhoneBrowserSelection? = null, userRequestsSupported: Boolean? = null,
         processStartFailure: ProcessStartFailure? = null, processIoFailure: ProcessIoFailure? = null,
-        scriptHistoryLimit: Int? = null, browserPackages: List<String>? = null, selectedBrowserReady: Boolean = false, fileRoutes: PhoneFileRoutes? = null): JSONObject {
+        scriptHistoryLimit: Int? = null, browserPackages: List<String>? = null, selectedBrowserReady: Boolean = false, fileRoutes: PhoneFileRoutes? = null,
+        claimFileRoutes: PhoneFileRoutes? = null, factsRequestId: Long? = null,
+        browserReadinessOnly: Boolean = false, factsUnavailable: Boolean = false): JSONObject {
+        require(!browserReadinessOnly || cdpBackend != null && browserPackages == null)
+        require(claimFileRoutes == null || path == "claim" && session != null && id != null && fileRoutes == null)
+        require(!factsUnavailable || path == "poll" && session != null && fileRoutes == null)
+        require(factsRequestId == null || path == "poll" && session != null && factsRequestId > 0 &&
+            (factsUnavailable || fileRoutes != null && commandAdmission != null))
         val payload = JSONObject().apply {
             put("session", session); put("id", id); put("outcome", outcome); put(contentKey, content)
             if (fileRoutes != null) put("file_routes", fileRoutes.json())
+            if (claimFileRoutes != null) put("claim_file_routes", claimFileRoutes.json())
+            if (factsRequestId != null) put("facts_request_id", factsRequestId)
+            if (factsUnavailable) put("facts_unavailable", true)
             if (targets != null) put("targets", JSONArray(targets.toList()))
             if (scriptHistoryLimit != null) put("script_history_limit", scriptHistoryLimit)
             if (appControl) put("app_control", true)
@@ -124,9 +194,15 @@ internal class PhoneTransport(address: String, private val bearer: String) {
                 .put("package_name", cdpBackend.packageName).put("revision", cdpBackend.revision).apply {
                     if (browserPackages != null) put("catalog", JSONObject().put("built_in", cdpBackend.builtInAvailable)
                         .put("selected_ready", selectedBrowserReady).put("packages", JSONArray(browserPackages)))
+                    else if (browserReadinessOnly) put("readiness", JSONObject().put("built_in", cdpBackend.builtInAvailable)
+                        .put("selected_ready", selectedBrowserReady))
                 })
             if (userRequestsSupported != null) put("user_requests_supported", userRequestsSupported)
         }.toString().toByteArray(Charsets.UTF_8)
+        val observer = synchronized(advisoryLock) {
+            leaseObserver?.takeIf { it.session == session && path != "disconnect" }
+        }
+        val sampledAt = observer?.now?.invoke()
         val url = origin.resolve("/phone/$path").toURL()
         val connection = (if (origin.host in setOf("127.0.0.1", "[::1]")) url.openConnection(Proxy.NO_PROXY)
             else url.openConnection()) as HttpURLConnection
@@ -155,7 +231,12 @@ internal class PhoneTransport(address: String, private val bearer: String) {
                 }
                 bytes.toString("UTF-8")
             }
-            return JSONObject(raw)
+            val reply = JSONObject(raw)
+            if (observer != null && sampledAt != null &&
+                synchronized(advisoryLock) { !advisoryRetired && leaseObserver === observer }) {
+                observer.accepted(sampledAt)
+            }
+            return reply
         } finally {
             connection.disconnect()
         }

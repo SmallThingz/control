@@ -1536,6 +1536,8 @@ async fn separate_oauth_grants_cannot_share_script_state_for_the_same_agent_labe
     ] {
         assert_eq!(script(&app, token, ACTOR, code).await, expected);
     }
+    crate::phone_request(hub.clone(), "/phone/poll".parse().unwrap(),
+        json!({"session":session,"command_admission":"ready_foreground"})).unwrap();
     let mode = rpc(&app, first, "tools/call", json!({"name":"mode","arguments":{},
         "_meta":{"openai/session":ACTOR}})).await;
     assert_eq!(mode.status(), StatusCode::OK);

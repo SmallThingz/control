@@ -93,6 +93,7 @@ class BridgeAvailabilityService : Service() {
                     val canRestore = restoreUnlocked()
                     if (!canRestore) cancelRestore()
                     ownedSession?.suspendAppControl()
+                    ownedSession?.systemAuthorizationChanged()
                     if (readyCredential != null && !canRestore) updateNotification(availabilityMessage(canRestore))
                 }
                 // A device without a keyguard can wake without USER_PRESENT; recovery still rechecks admission and lock state.
@@ -102,6 +103,7 @@ class BridgeAvailabilityService : Service() {
                         credentialRecovery?.resume()
                     }
                     ownedSession?.appControlWake()
+                    ownedSession?.systemAuthorizationChanged(unlocked = intent.action == Intent.ACTION_USER_UNLOCKED)
                     ownedSession?.integrationNotificationChanged()
                     if (readyCredential != null) {
                         updateNotification(availabilityMessage())

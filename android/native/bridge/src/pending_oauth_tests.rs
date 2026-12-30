@@ -723,6 +723,11 @@ async fn attended_client_round_trip(client: &str, other: &str, format: ApprovalF
         assert_eq!(response.status(), StatusCode::OK);
         let listed = &reply(response).await["result"];
         assert_eq!(listed["tools"].as_array().unwrap().iter().filter(|tool| tool["name"] == "mode").count(), 1);
+        {
+            let _admission = gate.authority.enter().unwrap();
+            crate::phone_request(hub.clone(), "/phone/poll".parse().unwrap(),
+                json!({"session":phone_session,"command_admission":"ready_foreground"})).unwrap();
+        }
         let mode_request = json!({"name":"mode","arguments":{}});
         let response = rpc(&app, access, "tools/call", mode_request.clone()).await;
         assert_eq!(response.status(), StatusCode::OK);

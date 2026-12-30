@@ -146,6 +146,82 @@ internal class PhoneProcesses(
     // Immutable idle observation; only the owner generation changes it.
     private var emptyObservations = Observations(generation, emptyMap(), emptyMap())
     private var workerWatch: ScheduledFuture<*>? = null
+    // Separate active-only observation on the existing scheduler. Potentially
+    // blocking authorization queries run on the existing owner process worker,
+    // never on the output-recovery scheduler or deadline thread.
+    private class ObservationOwner(val submit: (() -> Unit) -> Unit, val changed: () -> Unit)
+    private data class ObservationKey(val generation: Long, val finished: Map<String, Termination>,
+        val retired: Map<String, Termination?>, val outputCaptureFailures: Set<String>)
+    private var observationOwner: ObservationOwner? = null
+    private var observationWatch: ScheduledFuture<*>? = null
+    private var observationInFlight: ObservationOwner? = null
+    private var lastObservation: ObservationKey? = null
+
+    fun hasActiveObservations(): Boolean = synchronized(lock) { runs.isNotEmpty() || retiring.isNotEmpty() }
+
+    fun observeChanges(submit: ((() -> Unit) -> Unit)?, changed: (() -> Unit)? = null) = synchronized(lock) {
+        check((submit == null) == (changed == null))
+        observationWatch?.cancel(false)
+        observationWatch = null
+        observationInFlight = null
+        lastObservation = null
+        observationOwner = if (submit != null && changed != null && !closed) ObservationOwner(submit, changed) else null
+        reconcileObservationWatchLocked()
+    }
+
+    private fun reconcileObservationWatchLocked() {
+        val owner = observationOwner
+        if (owner == null || closed || runs.isEmpty() && retiring.isEmpty()) {
+            observationWatch?.cancel(false)
+            observationWatch = null
+            return
+        }
+        if (observationWatch == null) {
+            observationWatch = workerWatches.scheduleWithFixedDelay(
+                { queueObservation(owner) }, activeObservationInterval, activeObservationInterval, TimeUnit.MILLISECONDS,
+            )
+        }
+    }
+
+    private fun queueObservation(owner: ObservationOwner) {
+        synchronized(lock) {
+            if (closed || observationOwner !== owner || observationInFlight != null ||
+                runs.isEmpty() && retiring.isEmpty()) return
+            observationInFlight = owner
+        }
+        try {
+            owner.submit {
+                try {
+                    if (synchronized(lock) { !closed && observationOwner === owner }) {
+                        revokeUnauthorized()
+                        val observation = observations()
+                        val key = ObservationKey(observation.generation, observation.finished,
+                            observation.retired, observation.outputCaptureFailures)
+                        val changed = synchronized(lock) {
+                            if (closed || observationOwner !== owner || generation != key.generation) false
+                            else {
+                                val reportable = key.finished.isNotEmpty() || key.retired.isNotEmpty() ||
+                                    key.outputCaptureFailures.isNotEmpty()
+                                val changed = reportable && lastObservation != key
+                                lastObservation = if (reportable) key else null
+                                changed
+                            }
+                        }
+                        if (changed) owner.changed()
+                    }
+                } finally {
+                    synchronized(lock) {
+                        if (observationInFlight === owner) observationInFlight = null
+                        reconcileObservationWatchLocked()
+                    }
+                }
+            }
+        } catch (_: java.util.concurrent.RejectedExecutionException) {
+            synchronized(lock) {
+                if (observationInFlight === owner) observationInFlight = null
+            }
+        }
+    }
 
     fun admission(): Long = synchronized(lock) { generation }
     fun isCurrent(admitted: Long): Boolean = synchronized(lock) { !closed && generation == admitted }
@@ -174,6 +250,7 @@ internal class PhoneProcesses(
                 runs[id] = it
                 outputReservations.add(it)
                 it.outputUsers = 1 // Startup can hold a response while revocation closes its sockets.
+                reconcileObservationWatchLocked()
             }
         }
         var started = false
@@ -789,7 +866,10 @@ internal class PhoneProcesses(
 
     private fun discard(id: String, expected: Runner?) {
         val removed = synchronized(lock) {
-            runs[id]?.takeIf { expected == null || it === expected }?.also { runs.remove(id) }
+            runs[id]?.takeIf { expected == null || it === expected }?.also {
+                runs.remove(id)
+                reconcileObservationWatchLocked()
+            }
         }
         removed?.let {
             it.close()
@@ -819,7 +899,7 @@ internal class PhoneProcesses(
             val lostBefore = page.processOffset("lost_before") ?: return
             val requested = if (kind == "started") 0L else requestedCursor
             if (terminal && requested == runner.coveredOutput && cursor == requested && next == cursor) {
-                runs.remove(id)
+                runs.remove(id).also { reconcileObservationWatchLocked() }
             } else {
                 if (terminal && runner.outputHandoff && runner.control() != null) watchWorker(runner)
                 if (cursor <= maxOf(runner.coveredOutput, lostBefore)) {
@@ -883,6 +963,9 @@ internal class PhoneProcesses(
                 it.close()
                 releaseUnusedReservation(it)
             } }
+            // A later new observation may wake once after this exact ACK.
+            lastObservation = null
+            reconcileObservationWatchLocked()
         }
     }
 
@@ -906,27 +989,32 @@ internal class PhoneProcesses(
                 runner.close()
             }
             releaseUnusedReservation(runner)
+            reconcileObservationWatchLocked()
         }
     }
 
     fun revokeRuns() {
-        val previous = synchronized(lock) {
+        val (previous, owner) = synchronized(lock) {
             generation++
             workerWatch?.cancel(false)
             workerWatch = null
-            (runs.values + retiring.values).also {
+            lastObservation = null
+            val previous = (runs.values + retiring.values).also {
                 runs.clear()
                 retiring.clear()
             }
+            reconcileObservationWatchLocked()
+            previous to observationOwner.takeUnless { closed }
         }
         previous.forEach {
             it.close()
             synchronized(lock) { releaseUnusedReservation(it) }
         }
+        owner?.changed?.invoke()
     }
 
     override fun close() {
-        synchronized(lock) { closed = true }
+        synchronized(lock) { closed = true; observationOwner = null }
         revokeRuns()
     }
 
@@ -1056,6 +1144,9 @@ internal class PhoneProcesses(
         const val maxResponseBytes = 28 * 1024
         val maxSnapshotBytes = ResourceLimits.outputReservationBytes.toInt()
         const val workerWatchInterval = 200L
+        // Previous 4s actual full-poll cadence, now only while real runners
+        // need terminal observations or platform auth lacks change callbacks.
+        const val activeObservationInterval = 4_000L
         const val outputRecoveryInterval = 2_000L
         const val outputRecoverySlice = 50L
         const val maxObservationBytes = 24 * 1024

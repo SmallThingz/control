@@ -34,13 +34,17 @@ class PhoneFileRouteStateTest {
         assertEquals(Os.getuid(), frame.getInt("owner_uid"))
     }
 
-    @Test fun missingStorageServiceOnlyDisablesSharedRoutes() {
+    @Test fun missingStorageServiceIsUnavailableButScopedControlRoutesRemainIndependent() {
         val context = object : ContextWrapper(ApplicationProvider.getApplicationContext<Context>()) {
             override fun getSystemService(name: String): Any? =
                 if (name == Context.STORAGE_SERVICE) null else super.getSystemService(name)
         }
         assertNull(SharedFilesAccess.cardState(context))
-        val routes = PhoneFileRoutes.observe(context, setOf("android"), rootVerified = false)
+        try {
+            PhoneFileRoutes.observe(context, setOf("android"), rootVerified = false)
+            fail("Missing storage service must not publish definite full route facts")
+        } catch (_: IllegalStateException) { }
+        val routes = PhoneFileRoutes.observeForScope(context, setOf("android"), rootVerified = false, scope = "control")
         assertNull(routes.mountedPrimary)
         assertFalse(routes.allFiles)
         val route = PhoneFileRoute("control", context.filesDir.absolutePath)

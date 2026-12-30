@@ -100,10 +100,16 @@ internal data class PhoneFileRoutes(
          * original route. Do not use them for route discovery or path mapping. */
         fun observeForScope(context: Context, targets: Set<String>, rootVerified: Boolean, scope: String?): PhoneFileRoutes =
             observeFacts(Os.getuid(), context.filesDir.absolutePath, targets, rootVerified, scope,
-                { SharedFilesAccess.mountedPrimary(context) },
-                { SharedFilesAccess.cardState(context, it) },
-                { TermuxWorkspace.accessState(context) == "probe_required" },
-                { TermuxWorkspace.shellIdentity(context) })
+                { SharedFilesAccess.observeMountedPrimary(context) },
+                { SharedFilesAccess.observeCardState(context, it) },
+                { termuxReady(TermuxWorkspace.accessState(context)) },
+                { TermuxWorkspace.observeShellIdentity(context) })
+
+        internal fun termuxReady(state: String): Boolean = when (state) {
+            "probe_required" -> true
+            "unknown" -> throw IllegalStateException("Termux route observation unavailable")
+            else -> false
+        }
 
         internal fun observeFacts(uid: Int, filesRoot: String, targets: Set<String>, rootVerified: Boolean,
             scope: String?, mounted: () -> File?, storageGranted: (File?) -> Boolean?,

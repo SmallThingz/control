@@ -787,7 +787,38 @@ internal fun persistPhoneSettings(
 internal fun isPendingPhoneSettingsEdit(context: Context) =
     File(pendingSettingsImport(context), settingsEditMarker).isFile
 
+// Only a committed effective observation (including recovery-marker state)
+// reaches the owner. Never listen to staged SharedPreferences writes: these
+// can precede rollback or fail while the original values are still authoritative.
+private data class CommittedPhoneSettingsEvent(
+    val settings: PhonePollSettings,
+    val recovering: Boolean,
+)
+
+private fun committedPhoneSettingsEvent(context: Context): CommittedPhoneSettingsEvent? = runCatching {
+    CommittedPhoneSettings.access {
+        val pending = pendingSettingsImportWhenUnlocked(context)
+        CommittedPhoneSettingsEvent(
+            phonePollSettings(context, browser = true, history = true),
+            CommittedPhoneSettings.markerPresent(settingsDeviceMarker(context)) ||
+                CommittedPhoneSettings.rollbackOriginal(pending) != null,
+        )
+    }
+}.getOrNull()
+
 internal fun activateSettingsImport(context: Context): String? {
+    val before = committedPhoneSettingsEvent(context)
+    try {
+        return activateSettingsImportTransaction(context)
+    } finally {
+        val after = committedPhoneSettingsEvent(context)
+        // Failure to inspect is an advisory refresh, never a permission.
+        // changed() queues only; a nested caller's transaction lock is safe.
+        if (before == null || after == null || before != after) PhoneCommittedSettingsEvents.changed()
+    }
+}
+
+private fun activateSettingsImportTransaction(context: Context): String? {
     val pending = pendingSettingsImport(context)
     val settings = File(pending, "settings.json").inputStream().use { readControlJson(it, 64 * 1024) }
     if (File(pending, cloudflareRemovalMarker).isFile) {

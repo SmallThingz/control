@@ -528,20 +528,29 @@ internal class BrowserUserscripts(private val context: Context, private val styl
             val result = if(currentCenteralWork(ticket)) runCatching { centeralSync.receive(choice) } else null
             main.post {
                 centeralBusy = false
-                if(!foregroundCenteral.current(ticket)||result==null){
-                    // An already-started original operation may settle. A
-                    // replacement foreground owner starts only its own read.
-                    if(foregroundCenteral.ticket()!=null)refreshCenteral(refresh)
-                    return@post
+                val completion = foregroundCenteral.completion(ticket, observed = result != null,
+                    firstSeedFollowUp = result?.getOrNull()?.followUp == true)
+                when (completion) {
+                    CenteralForegroundRefresh.Completion.IGNORE -> return@post
+                    CenteralForegroundRefresh.Completion.HANDOFF -> { refreshCenteral(refresh); return@post }
+                    CenteralForegroundRefresh.Completion.UNAVAILABLE -> {
+                        // A failed same-owner preflight must not queue itself
+                        // again. Normal foreground/edit/scheduled refresh
+                        // can observe recovery; release the busy presentation.
+                        updateSync?.invoke()
+                        return@post
+                    }
+                    else -> Unit
                 }
-                result.getOrNull()?.let { centeralConflictCount=it.conflicts }
-                centeralStatus = result.fold(
+                val accepted = checkNotNull(result)
+                accepted.getOrNull()?.let { centeralConflictCount=it.conflicts }
+                centeralStatus = accepted.fold(
                     onSuccess = { if (!it.ready) "Waiting for your desktop" else if (it.conflicts > 0) "Changes need review" else null },
                     onFailure = { "Centeral unavailable or needs review" },
                 )
-                if (centeralStore.selected && result.getOrNull()?.changed == true && anchor.isAttachedToWindow) refresh()
+                if (centeralStore.selected && accepted.getOrNull()?.changed == true && anchor.isAttachedToWindow) refresh()
                 updateSync?.invoke()
-                if (result.getOrNull()?.followUp == true) refreshCenteral(refresh)
+                if (completion == CenteralForegroundRefresh.Completion.ACCEPT_AND_REFRESH) refreshCenteral(refresh)
             }
         }
     }

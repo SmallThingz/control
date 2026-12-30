@@ -76,17 +76,28 @@ internal class PhoneSession(
     // Terminal connector retirement must survive main.removeCallbacksAndMessages(null) on Stop.
     private val retirementMain = Handler(Looper.getMainLooper())
     @Volatile private var installedCdpRevision: String? = null
+    private var eventSources: PhoneSessionEventSources? = null
     private val installedCdp = InstalledCdpSession(app, { phoneBrowserSelection(app).packageName }, isActive = {
         active && installedCdpRevision == phoneBrowserSelection(app).revision
     }, allowDirectRoot = {
         "root" in targets && execution.rootState() == "verified" &&
             dev.aicore.app.phone.browser.cdp.installedCdpRootSelected(app)
+    }, onChanged = {
+        main.post { if (active && current === this) eventSources?.installedCdpChanged() }
     })
     private val ownership = PhoneSessionOwnership<Presentation>()
     private val pendingBinaryTransfers = mutableMapOf<String, () -> Unit>()
     private val processWorker = Executors.newCachedThreadPool()
     private var polling = false
+    private var pollAgain = false
+    private var externalOfferId: String? = null
+    private var settingsDirty = true
+    private var catalogDirty = true
+    private val catalogRetryGate = PhoneCatalogRetryGate()
+    private val routeFacts = PhoneRouteObservationGate()
     private var advisoryWake: PhoneAdvisoryWake? = null
+    private var leaseHeartbeat: PhoneLeaseHeartbeat? = null
+    private val factNotice = PhoneFactNotice()
     // Set only after the exact same-version pairing ACK, before any poll.
     private var wakeProtocol: PhoneWakeProtocol? = null
     private var lastOfferedId: String? = null
@@ -94,6 +105,21 @@ internal class PhoneSession(
         if (sessionActive()) poll() else if (active) stop(app.getString(R.string.rc_session_left_foreground))
     }
     private val processes = PhoneProcesses(SystemClock::elapsedRealtime, execution::launchProcess)
+    private val processObservationWake = Runnable { requestEventPoll() }
+    // Only if the OS cannot register the real package event: retain the
+    // previous 60s catalog refresh, never a full facts/authorization poll.
+    private val catalogRetry = Runnable {
+        if (active && current === this && connected) {
+            settingsDirty = true
+            catalogDirty = true
+            pollAgain = true
+            if (!polling) { main.removeCallbacks(nextPoll); main.post(nextPoll) }
+        }
+    }
+    private val packageFallback = Runnable {
+        if (active && current === this && browserCatalogSupported && eventSources?.packageEventsAvailable == false)
+            requestEventPoll(settings = true, catalog = true)
+    }
     private val requests = PhoneSessionRequests(
         queueTransport = { task -> worker.execute { task() } },
         queueOwner = { task -> main.post { task() } },
@@ -118,7 +144,6 @@ internal class PhoneSession(
     // Serial poll worker. Advance only after native accepts the catalog.
     private var catalogSelection: PhoneBrowserSelection? = null
     private var catalogReady = false
-    private var catalogRefreshAt = 0L
     private var cdpBackendSupported = false
     private var scriptHistoryLimitSupported = false
     private var userRequestsSupported = false
@@ -168,6 +193,7 @@ internal class PhoneSession(
             if (attached) {
                 refreshOAuthConsent(presentation)
                 integrationNotificationChanged()
+                systemAuthorizationChanged()
             }
         }
     }
@@ -177,10 +203,15 @@ internal class PhoneSession(
         if (ownership.detach(presentation)) {
             presentation.onDetached(this, "")
             integrationNotificationChanged()
+            // Recheck after any same-turn presentation replacement, not in
+            // the middle of detach/attach. No periodic idle owner check.
+            main.post { if (active && current === this) handleAuthorizationEvent() }
         }
     }
 
-    fun transferTo(service: BridgeAvailabilityService): Boolean = ownership.transferTo(service)
+    fun transferTo(service: BridgeAvailabilityService): Boolean = ownership.transferTo(service).also {
+        if (it) systemAuthorizationChanged()
+    }
 
     fun serviceEnded(service: BridgeAvailabilityService) {
         if (ownership.service === service) stop("")
@@ -229,6 +260,7 @@ internal class PhoneSession(
         main.removeCallbacksAndMessages(token)
         refreshOAuthConsent(next)
         integrationNotificationChanged()
+        systemAuthorizationChanged()
         return true
     }
 
@@ -338,7 +370,7 @@ internal class PhoneSession(
         val revision = PhoneActivity.controllerStoreRevision
         val openingOwner = BridgeAvailabilityService.openingOwner(this, revision)
         val stagedOpening = openingOwner == null && backgroundProfile != null
-        var retryHandshake: (() -> Pair<JSONObject, List<String>?>)? = null
+        var retryHandshake: (() -> Triple<JSONObject, List<String>?, Long>)? = null
         request({
             retryHandshake?.let { return@request it() }
             try {
@@ -369,8 +401,9 @@ internal class PhoneSession(
                 val modes = if (local) execution.processModes(targets) else emptySet()
                 val generation = processes.admission().takeIf { local }
                 val historyLimit = if (local) phoneHistoryLimit(app) else null
-                fun handshake(): Pair<JSONObject, List<String>?> {
+                fun handshake(): Triple<JSONObject, List<String>?, Long> {
                     if (openingOwner?.invoke() == false) throw PhoneOpeningWithdrawn()
+                    val sentAt = SystemClock.elapsedRealtime()
                     val connected = try {
                         transport.post("session", targets = targets, appControl = appControlAllowed,
                             appControlSuspended = dormantAppControl, processModes = modes,
@@ -399,7 +432,7 @@ internal class PhoneSession(
                             tunnels.cloudflareOAuthForExport()?.config?.ownerKey).distinct()
                     }.getOrNull()
                     check(active)
-                    return connected to knownSecrets
+                    return Triple(connected, knownSecrets, sentAt)
                 }
                 retryHandshake = ::handshake
                 handshake()
@@ -422,7 +455,7 @@ internal class PhoneSession(
             val current = BridgeAvailabilityService.openingOwner(this, revision, stagedOnly = openingOwner == null, requireReady = true)
             current?.let { { openingOwner?.invoke() != false && it() } }
         }, failureMessage = if (local) app.getString(R.string.rc_diag_start_failed) else app.getString(R.string.rc_diag_connect_failed)) {
-            (pairing, knownSecrets) ->
+            (pairing, knownSecrets, sessionSentAt) ->
             if (openingOwner?.invoke() == false || (stagedOpening && !quickOAuth &&
                     !BridgeAvailabilityService.stagedOpeningCurrent(this, revision))) {
                 closePairing(app.getString(R.string.rc_diag_start_failed), preserveGrant = true)
@@ -437,12 +470,41 @@ internal class PhoneSession(
             val originalTransport = api
             wakeProtocol = protocol
             advisoryWake = PhoneAdvisoryWake(
-                start = { revision, complete -> originalTransport.waitForWake(originalSession, revision, complete) },
+                start = { revision, complete ->
+                    originalTransport.waitForWake(originalSession, revision, SystemClock::elapsedRealtime, complete)
+                },
                 queueOwner = { task -> main.post { task() } },
-                wake = { nextPoll.run() },
+                wake = { notice ->
+                    factNotice.accept(notice)
+                    requestEventPoll()
+                },
                 retire = originalTransport::retireWake,
             )
             connected = true
+            val isOriginal = { active && current === this && api === originalTransport &&
+                session == originalSession && sessionActive() }
+            val heartbeat = PhoneLeaseHeartbeat(SystemClock::elapsedRealtime,
+                schedule = { delay, task ->
+                    val runnable = Runnable { task() }
+                    main.postDelayed(runnable, delay)
+                    ({ main.removeCallbacks(runnable) })
+                },
+                start = { complete -> originalTransport.heartbeat(originalSession, SystemClock::elapsedRealtime, complete) },
+                queueOwner = { task -> main.post { task() } },
+                admitted = isOriginal,
+                prepareRetry = {
+                    if (!isOriginal() || ownsBridge && runCatching { !PhoneBridgeNative.isRunning() }.getOrDefault(false)) null
+                    else if (quickOAuth) liveBackgroundAdmission() else transportRecoveryAdmission()
+                },
+                confirmed = { advisoryWake?.leaseConfirmed() },
+                unavailable = { failure ->
+                    if (active && api === originalTransport && session == originalSession) handleLeaseFailure(failure)
+                },
+            )
+            leaseHeartbeat = heartbeat
+            originalTransport.observeLease(originalSession, SystemClock::elapsedRealtime) { sentAt ->
+                main.post { if (isOriginal() && leaseHeartbeat === heartbeat) heartbeat.accepted(sentAt) }
+            }
             if (quickOAuth) {
                 val lease = oauthLease
                 quickStarted = true // Main serializes Start against Stop; retirement now owns port release.
@@ -467,7 +529,19 @@ internal class PhoneSession(
             cdpBackendSupported = pairing.optBoolean("cdp_backend_supported", false)
             scriptHistoryLimitSupported = pairing.opt("script_history_limit_supported") == true
             userRequestsSupported = pairing.opt("user_requests_supported") == true
+            eventSources = PhoneSessionEventSources(app,
+                onSettingsOrCatalog = { requestEventPoll(settings = true, catalog = true) },
+                onTunnel = { state -> if (active && current === this && !quickOAuth) updateTunnelStatus(state) },
+                onAuthorization = ::handleAuthorizationEvent,
+                onPackage = ::packageEvent,
+            ).also { source ->
+                val localMcp = mcp
+                if (ownsBridge && !quickOAuth && localMcp != null) source.attachStaticTunnel(localMcp.value)
+            }
+            processes.observeChanges({ task -> processWorker.execute { task() } },
+                { main.post(processObservationWake) })
             BridgeAvailabilityService.sessionConnected(this)
+            heartbeat.accepted(sessionSentAt)
             commandTranscript = PhoneSessionTranscript(PhoneCommandTranscript.startSession(knownSecrets))
             if (appControlAllowed) {
                 if (deviceUnlocked() && app.crossAppPermissionGranted() == false) revokeAppControlAdmission()
@@ -640,6 +714,8 @@ internal class PhoneSession(
                 if ("shizuku" in addition) shizukuCommandUid = shizukuUid
                 if ("root" in addition) execution.inheritRootVerification(probe)
                 targets = expected
+                handleAuthorizationEvent()
+                if ("android" in addition) requestEventPoll(settings = true, catalog = true)
                 AgentRequests.sessionChanged()
                 ownership.presentation?.onStatus(this, status)
             }.onFailure { failure ->
@@ -939,14 +1015,16 @@ internal class PhoneSession(
                     processStartFailure = processStartFailure.takeIf { allowed },
                     processIoFailure = if (status == "unknown") processIoFailure(allowed) else null)
             }
-        }, { onWithdrawn(); commandTranscript?.withdraw(id); withdrawn() }, retryTransport = true,
+        }, { finishExternalOffer(id); onWithdrawn(); commandTranscript?.withdraw(id); withdrawn() }, retryTransport = true,
             onUncertainTransport = {
+                finishExternalOffer(id)
                 // A prior send may already have committed. Never replace its receipt or repeat work.
                 onWithdrawn()
                 commandTranscript?.finish(id, "unknown", null, contentKey)
                 updateStatus { app.getString(R.string.rc_diag_request_delivery_unknown) }
                 poll()
             }) { stillAllowed ->
+            finishExternalOffer(id)
             if (stillAllowed) onAccepted()
             commandTranscript?.finish(id, if (stillAllowed) outcome else unauthorizedReportOutcome,
                 delivery.content.takeIf { stillAllowed }, contentKey)
@@ -961,9 +1039,16 @@ internal class PhoneSession(
         }
     }
 
+    private fun finishExternalOffer(id: String) {
+        if (externalOfferId == id) externalOfferId = null
+    }
+
     fun keepReviewAlive(complete: () -> Unit) {
         request(pollRequest(), retryTransport = true) { reply ->
             commandTranscript?.observe(reply.observations)
+            reply.factSample?.let { routeFacts.acknowledge(it, reply.factsUnavailable) }
+            factNotice.accept(reply.wake)
+            if (routeFacts.pending || factNotice.requestId != null) requestEventPoll()
             complete()
         }
     }
@@ -1008,8 +1093,16 @@ internal class PhoneSession(
         commandTranscript?.close()
         commandTranscript = null
         if (current === this) current = null
+        eventSources?.close()
+        eventSources = null
+        processes.observeChanges(null)
         processes.close()
+        main.removeCallbacks(processObservationWake)
+        main.removeCallbacks(catalogRetry)
+        main.removeCallbacks(packageFallback)
         main.removeCallbacks(nextPoll)
+        leaseHeartbeat?.close()
+        leaseHeartbeat = null
         advisoryWake?.close()
         advisoryWake = null
         processWorker.shutdownNow()
@@ -1053,6 +1146,17 @@ internal class PhoneSession(
 
     private fun transportRecoveryAdmission(): (() -> Boolean)? =
         if (!quickOAuth && connected && ownsBridge) BridgeAvailabilityService.transportRecoveryAdmission(this) else null
+
+    private fun handleLeaseFailure(failure: Throwable) {
+        if (failure is PhoneHttpFailure && failure.code == HttpURLConnection.HTTP_GONE && ownsBridge &&
+            !quickOAuth && BridgeAvailabilityService.recoverExpiredPairing(this)) return
+        if (failure is IOException && ownsBridge && !quickOAuth &&
+            runCatching { !PhoneBridgeNative.isRunning() }.getOrDefault(false) &&
+            transportRecoveryAdmission()?.invoke() == true && BridgeAvailabilityService.recoverExpiredPairing(this)) return
+        stop(if (failure is PhoneHttpFailure)
+            app.getString(R.string.rc_diag_http_failure, app.getString(R.string.rc_diag_bridge_disconnected), failure.code)
+            else app.getString(R.string.rc_diag_bridge_disconnected))
+    }
 
     private fun <T> request(work: () -> T, onConflict: (() -> Unit)? = null,
         failureMessage: String = app.getString(R.string.rc_diag_bridge_disconnected),
@@ -1105,19 +1209,79 @@ internal class PhoneSession(
 
     private data class PollReply(val request: JSONObject?, val observations: PhoneProcesses.Observations?,
         val integrationOffer: JSONObject?, val browserSelection: PhoneBrowserSelection?,
-        val wakeRevision: Long, val sampledAt: Long)
+        val wake: PhoneWakeNotice, val factSample: PhoneRouteObservationGate.Sample?, val factsUnavailable: Boolean, val catalogAttempted: Boolean,
+        val catalogRetryNeeded: Boolean)
 
-    private fun pollRequest(): () -> PollReply {
-        // Snapshot main-thread ownership here. A delayed retry omits stale diagnostics.
-        val admission = if (commandAdmissionSupported) commandAdmissionStatus() else null
-        val readyBrowser = if (browserCatalogSupported && installedCdp.isEnabled)
+    private fun requestEventPoll(settings: Boolean = false, catalog: Boolean = false) {
+        if (!active || current !== this || !connected) return
+        if (settings || catalog) {
+            catalogRetryGate.actualEvent()
+            main.removeCallbacks(catalogRetry)
+        }
+        settingsDirty = settingsDirty || settings
+        catalogDirty = catalogDirty || catalog
+        pollAgain = true
+        if (!polling) {
+            main.removeCallbacks(nextPoll)
+            main.post(nextPoll)
+        }
+    }
+
+    fun systemAuthorizationChanged(unlocked: Boolean = false) {
+        if (active && current === this) eventSources?.systemAuthorizationChanged(unlocked)
+    }
+
+    private fun handleAuthorizationEvent() {
+        if (!active || current !== this) return
+        if (!sessionActive()) { stop(app.getString(R.string.rc_session_left_foreground)); return }
+        // Native command facts are on-demand. Early local revoke remains
+        // necessary only if there is an actual authorization-bearing resource.
+        if (routeFacts.actualEvent()) {
+            // Actual local availability/authorization event, not a timer.
+            requestEventPoll()
+        } else if (processes.hasActiveObservations()) requestEventPoll()
+        PhoneBinaryTransfer.retireUnauthorized()
+    }
+
+    private fun packageEvent(packageName: String) {
+        if (!active || current !== this || !connected) return
+        if (packageName == "com.termux") handleAuthorizationEvent()
+        if (!browserCatalogSupported) return
+        if (packageName in acceptedCatalogPackages || packageName == lastBrowserSelection?.packageName) {
+            requestEventPoll(settings = true, catalog = true)
+            return
+        }
+        worker.execute {
+            val relevant = BrowserBackend.publicBrowserPackage(app, packageName)
+            main.post {
+                if (active && current === this && connected && relevant != false)
+                    requestEventPoll(settings = true, catalog = true)
+            }
+        }
+    }
+
+    private fun pollRequest(readSettings: Boolean = false, refreshCatalog: Boolean = false): () -> PollReply {
+        // Main-thread fact sample exists only after initial pairing or exact
+        // demand token. A delayed retry cannot acknowledge an expired sample.
+        val requestedFacts = factNotice.requestId
+        val fullFacts = routeFacts.pending || requestedFacts != null
+        val factSample = if (fullFacts) routeFacts.sample() else null
+        val admission = if (fullFacts && commandAdmissionSupported) {
+            try { commandAdmissionStatus() } catch (failure: RuntimeException) {
+                Log.w("PhoneSession", "Command admission observation unavailable: " + failure.javaClass.simpleName)
+                null
+            }
+        } else null
+        val readyBrowser = if ((readSettings || refreshCatalog) && browserCatalogSupported && installedCdp.isEnabled)
             phoneBrowserSelection(app).takeIf { it.revision == installedCdpRevision && installedCdp.readyFor(it.packageName) }
         else null
         val sampledAt = SystemClock.elapsedRealtime()
         val freshness = checkNotNull(wakeProtocol).freshnessMs
         return {
             val elapsed = SystemClock.elapsedRealtime() - sampledAt
-            pollTransport(admission.takeIf { elapsed < freshness }, readyBrowser.takeIf { elapsed < freshness }, sampledAt)
+            val currentAdmission = admission.takeIf { elapsed < freshness }
+            pollTransport(currentAdmission, readyBrowser.takeIf { elapsed < freshness }, sampledAt,
+                requestedFacts, factSample, readSettings, refreshCatalog)
         }
     }
 
@@ -1147,10 +1311,12 @@ internal class PhoneSession(
         return PhoneFileDestination(path, route)
     }
 
-    private fun scopedFileAllowed(action: PhoneAction, facts: PhoneFileRoutes = fileRoutes(),
-        destination: PhoneFileDestination? = fileDestination(action, facts)): Boolean {
+    private fun observedFileRoutes(scope: String?): PhoneFileRoutes? = try { fileRoutes(scope) } catch (_: RuntimeException) { null }
+
+    private fun scopedFileAllowed(action: PhoneAction, facts: PhoneFileRoutes? = observedFileRoutes(action.fileRoute?.scope),
+        destination: PhoneFileDestination? = facts?.let { fileDestination(action, it) }): Boolean {
         val file = action.file ?: return true
-        if (destination == null || action.target !in targets) return false
+        if (facts == null || destination == null || action.target !in targets) return false
         val route = destination.route ?: return true
         val uid = execution.reviewShellUid(action.target, shizukuCommandUid) ?: return false
         if (action.expectedUid != null && action.expectedUid != uid) return false
@@ -1169,60 +1335,107 @@ internal class PhoneSession(
                 facts.permits(route, file.optString("cwd"), false, action.target, uid))
     }
 
-    private fun pollTransport(commandAdmission: String?, readyBrowser: PhoneBrowserSelection?, sampledAt: Long): PollReply {
+    @Volatile private var acceptedCatalogPackages: Set<String> = emptySet()
+    @Volatile private var lastBrowserSelection: PhoneBrowserSelection? = null
+    private var acceptedPollSettings: PhonePollSettings? = null // serial ordinary worker only
+
+    private fun pollTransport(commandAdmission: String?, readyBrowser: PhoneBrowserSelection?, sampledAt: Long,
+        requestedFacts: Long?, factSample: PhoneRouteObservationGate.Sample?, readSettings: Boolean, refreshCatalog: Boolean): PollReply {
+        val fullFacts = factSample != null
         processes.revokeUnauthorized()
         PhoneBinaryTransfer.retireUnauthorized()
         val observations = if (mcp != null) processes.observations() else null
-        val settings = phonePollSettings(app, browser = cdpBackendSupported, history = scriptHistoryLimitSupported)
-        val now = SystemClock.elapsedRealtime()
-        val selectedReady = readyBrowser != null && readyBrowser == settings.browser
-        val browserPackages = if (browserCatalogSupported && settings.browser != null &&
-            (settings.browser != catalogSelection || selectedReady != catalogReady || now >= catalogRefreshAt)) {
+        val settingsRead = readSettings || acceptedPollSettings == null
+        val settings = if (settingsRead) phonePollSettings(app, browser = cdpBackendSupported, history = scriptHistoryLimitSupported)
+            else checkNotNull(acceptedPollSettings)
+        val sampledReady = readyBrowser != null && readyBrowser == settings.browser
+        val catalogRequested = browserCatalogSupported && settings.browser != null &&
+            (refreshCatalog || settingsRead && (settings.browser != catalogSelection || sampledReady != catalogReady))
+        val browserPackages = if (catalogRequested) {
             if ("android" in targets) runCatching { BrowserBackend.installed(app).map { it.packageName }.take(64) }
-                .getOrDefault(emptyList()) else emptyList()
+                .getOrNull() else emptyList()
         } else null
-        val reply = api.post("poll", session, fileRoutes = if (fileRoutesSupported) fileRoutes() else null, processGeneration = observations?.generation,
-            processObservations = observations?.payload(), commandAdmission = commandAdmission,
-            cdpBackend = settings.browser, browserPackages = browserPackages, selectedBrowserReady = selectedReady, scriptHistoryLimit = settings.historyLimit,
+        val routes = if (fullFacts && fileRoutesSupported && commandAdmission != null) {
+            try { fileRoutes() } catch (failure: RuntimeException) {
+                Log.w("PhoneSession", "File route observation unavailable: " + failure.javaClass.simpleName)
+                null
+            }
+        } else null
+        val freshAdmission = commandAdmission.takeIf {
+            SystemClock.elapsedRealtime() - sampledAt < checkNotNull(wakeProtocol).freshnessMs
+        }
+        val fullSample = routes != null && freshAdmission != null
+        val unavailableSample = fullFacts && !fullSample
+        val staleReadiness = catalogRequested &&
+            SystemClock.elapsedRealtime() - sampledAt >= checkNotNull(wakeProtocol).freshnessMs
+        val selectedReady = sampledReady && !staleReadiness
+        val catalogRetryNeeded = catalogRequested && (browserPackages == null || staleReadiness)
+        val reply = api.post("poll", session, fileRoutes = routes.takeIf { fullSample },
+            factsRequestId = requestedFacts.takeIf { fullSample || unavailableSample },
+            factsUnavailable = unavailableSample,
+            processGeneration = observations?.generation,
+            processObservations = observations?.payload(), commandAdmission = freshAdmission.takeIf { fullFacts },
+            cdpBackend = settings.browser.takeIf { settingsRead || catalogRequested }, browserPackages = browserPackages,
+            selectedBrowserReady = selectedReady, browserReadinessOnly = catalogRequested && browserPackages == null,
+            scriptHistoryLimit = settings.historyLimit.takeIf { settingsRead },
             userRequestsSupported = true.takeIf { userRequestsSupported })
+        acceptedPollSettings = settings
+        lastBrowserSelection = settings.browser
+        if (catalogRequested) catalogReady = selectedReady
         if (browserPackages != null) {
-            catalogReady = selectedReady
             catalogSelection = settings.browser
-            catalogRefreshAt = now + 60_000L
+            acceptedCatalogPackages = browserPackages.toSet()
         }
         if (observations != null) processes.acceptObservations(observations)
-        val revision = checkNotNull(reply.exactWakeNumber("wake_revision"))
+        val wake = PhoneWakeNotice.parse(reply, "wake_revision")
         return PollReply(reply.optJSONObject("request"), observations, reply.optJSONObject("provider_consent_offer"), settings.browser,
-            revision, sampledAt)
+            wake, factSample, unavailableSample, catalogRequested, catalogRetryNeeded)
     }
 
     private fun poll() {
-        if (!active || !connected || polling) return
+        if (!active || !connected) return
+        if (polling || mcp == null && externalOfferId != null) { pollAgain = true; return }
         polling = true
+        pollAgain = false
         main.removeCallbacks(nextPoll)
+        val settings = settingsDirty
+        val catalog = catalogDirty
+        settingsDirty = false
+        catalogDirty = false
         val previousUiGeneration = appControlGeneration
-        request(pollRequest(), retryTransport = true) { reply ->
+        request(pollRequest(settings, catalog), retryTransport = true) { reply ->
             polling = false
+            reply.factSample?.let { routeFacts.acknowledge(it, reply.factsUnavailable) }
+            if (reply.catalogRetryNeeded && catalogRetryGate.retryAfterFailure(settingsDirty || catalogDirty)) {
+                // One retry for this actual failed/stale event, not a new
+                // permanent scan loop. Later real events may request again.
+                main.postDelayed(catalogRetry, 1_000L)
+            } else if (reply.catalogAttempted && !reply.catalogRetryNeeded) {
+                main.removeCallbacks(catalogRetry)
+            }
+            if (catalog && browserCatalogSupported && eventSources?.packageEventsAvailable == false) {
+                main.removeCallbacks(packageFallback)
+                main.postDelayed(packageFallback, 60_000L)
+            }
             handleIntegrationOffer(reply.integrationOffer, previousUiGeneration)
             integrationNotificationChanged()
             commandTranscript?.observe(reply.observations)
             val raw = reply.request
             if (!active) return@request
+            factNotice.accept(reply.wake)
             if (raw == null || mcp != null) {
-                val budget = checkNotNull(wakeProtocol).remainingFactBudget(reply.sampledAt, SystemClock.elapsedRealtime())
-                main.postDelayed(nextPoll, budget)
-                if (advisoryWake?.accepted(reply.wakeRevision) != true) {
+                if (pollAgain || settingsDirty || catalogDirty || routeFacts.pending || factNotice.requestId != null)
+                    main.post(nextPoll)
+                if (advisoryWake?.accepted(reply.wake.revision) != true) {
                     stop(app.getString(R.string.rc_diag_bridge_disconnected))
                     return@request
                 }
             } else advisoryWake?.pause()
-            if (raw == null) {
-                updateTunnelStatus()
-                return@request
-            }
+            if (raw == null) return@request
             val offeredId = raw.optString("id")
             if (mcp != null && lastOfferedId == offeredId) return@request
             lastOfferedId = offeredId
+            if (mcp == null) externalOfferId = offeredId
             if (!uiRecovery.enabled || uiPermanentRevoke || !uiTransportReady ||
                 appControl?.offer(raw, previousUiGeneration, appControlGeneration) != true) {
                 val installedCdp = reply.browserSelection?.packageName?.isNotEmpty() == true
@@ -1436,7 +1649,12 @@ internal class PhoneSession(
             runCatching { AndroidMcpClient.get(app).route(route.provider, route.routeRef) }
         }
         val claimStart = SystemClock.elapsedRealtime()
-        request({ if (admission.isAllowed()) api.post("claim", session, action.id) else null }, {
+        request({
+            if (!admission.isAllowed()) null else {
+                val claimFacts = action.fileRoute?.let { observedFileRoutes(it.scope) }
+                if (!admission.isAllowed() || action.fileRoute != null && claimFacts == null) null else api.post("claim", session, action.id, claimFileRoutes = claimFacts)
+            }
+        }, {
             commandTranscript?.withdraw(action.id)
             withdrawn()
         }, onUncertainTransport = {
@@ -1689,15 +1907,15 @@ internal class PhoneSession(
     private fun executeFile(action: PhoneAction, file: JSONObject, deadline: Long, admission: PhoneCommandAdmission) {
         val uid = execution.reviewShellUid(action.target, shizukuCommandUid)
             ?.takeIf { action.expectedUid == null || action.expectedUid == it }
-        val facts = fileRoutes()
-        val destination = fileDestination(action, facts)
+        val facts = observedFileRoutes(action.fileRoute?.scope)
+        val destination = facts?.let { fileDestination(action, it) }
         if (uid == null || destination == null || !scopedFileAllowed(action, facts, destination)) {
             result(action.id, "unavailable")
             return
         }
         val authorized = execution.processAuthorization(action.target, uid)
         val operationAllowed = { admission.isAllowed() && authorized?.invoke() == true &&
-            (destination.route == null || scopedFileAllowed(action, fileRoutes(destination.route.scope), destination)) }
+            (destination.route == null || scopedFileAllowed(action, observedFileRoutes(destination.route.scope), destination)) }
         val payload = if (action.fileRoute == null && destination.route != null) JSONObject(file.toString()).apply {
             put("path", destination.path)
             if (optString("op") == "cd") put("cwd", destination.route.root)
@@ -1820,9 +2038,8 @@ internal class PhoneSession(
         }
     }
 
-    private fun updateTunnelStatus() {
+    private fun updateTunnelStatus(state: PhoneTunnel.State = PhoneTunnel.state) {
         if (!ownsBridge) return
-        val state = PhoneTunnel.state
         if (tunnelState == state) return
         tunnelState = state
         updateStatus(::idleStatus)

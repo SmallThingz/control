@@ -60,6 +60,22 @@ internal object BrowserBackend {
 
     fun installed(context: Context): List<InstalledBrowser> = installed(context, chromiumOnly = false)
 
+    /** Package-change advisory only. The original owner checks its last
+     * accepted catalog/selected package first; a newly eligible external
+     * HTTPS handler can then be recognized without a global catalog scan.
+     * null means lookup failed; the owner may request an actual fresh catalog. */
+    fun publicBrowserPackage(context: Context, packageName: String): Boolean? {
+        if (!isPackageName(packageName) || packageName == context.packageName) return false
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://browser-selection.invalid/"))
+            .addCategory(Intent.CATEGORY_BROWSABLE).setPackage(packageName)
+        return runCatching {
+            context.packageManager.queryIntentActivities(intent, PackageManager.MATCH_DEFAULT_ONLY).any {
+                val a = it.activityInfo
+                a != null && a.packageName == packageName && a.exported && a.enabled && a.applicationInfo.enabled
+            }
+        }.getOrNull()
+    }
+
     fun openPublicHttps(activity: Activity, packageName: String?, address: String, admitted: () -> Boolean): Boolean {
         if (packageName == null || !isPackageName(packageName) || packageName == activity.packageName) return false
         val url = runCatching { java.net.URI(address) }.getOrNull() ?: return false

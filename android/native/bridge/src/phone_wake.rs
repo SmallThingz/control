@@ -6,12 +6,6 @@ use std::sync::{
 };
 use tokio::sync::watch;
 
-// Stage B only: leave one second of the current five-second fact freshness
-// budget for the ordinary full-fact request. Stage C separates fact admission
-// from idle transport liveness; this is not a permanent heartbeat cadence.
-pub(crate) const WAIT_LIMIT: std::time::Duration = crate::state::COMMAND_ADMISSION_FRESHNESS
-    .saturating_sub(std::time::Duration::from_secs(1));
-
 pub(crate) struct Wake {
     revision: watch::Sender<u64>,
     waiting: Arc<AtomicBool>,
@@ -54,13 +48,11 @@ pub(crate) struct Waiter {
 }
 
 impl Waiter {
-    pub(crate) async fn wait(&mut self, expected: u64) {
+    pub(crate) async fn wait(&mut self, expected: u64, budget: std::time::Duration) -> bool {
         // subscribe-before-check, including the gap between the mutex unlock
         // and this first poll. No mutex or sender clone survives the await.
         let unchanged = *self.receiver.borrow_and_update() == expected;
-        if unchanged {
-            let _ = tokio::time::timeout(WAIT_LIMIT, self.receiver.changed()).await;
-        }
+        unchanged && tokio::time::timeout(budget, self.receiver.changed()).await.is_err()
     }
 }
 
@@ -80,11 +72,11 @@ mod tests {
         let mut waiter = wake.subscribe().unwrap();
         wake.changed();
         let start = tokio::time::Instant::now();
-        waiter.wait(0).await;
+        waiter.wait(0, crate::state::LEASE).await;
         assert_eq!(start.elapsed(), std::time::Duration::ZERO);
         assert_eq!(wake.revision(), 1);
-        waiter.wait(1).await;
-        assert_eq!(start.elapsed(), std::time::Duration::from_secs(4));
+        waiter.wait(1, std::time::Duration::from_secs(17)).await;
+        assert_eq!(start.elapsed(), std::time::Duration::from_secs(17));
         assert_eq!(wake.revision(), 1);
     }
 
@@ -93,7 +85,7 @@ mod tests {
         let old = Wake::default();
         let mut waiter = old.subscribe().unwrap();
         assert!(old.subscribe().is_none());
-        let mut pending = Box::pin(waiter.wait(0));
+        let mut pending = Box::pin(waiter.wait(0, crate::state::LEASE));
         tokio::select! {
             biased;
             _ = &mut pending => panic!("idle waiter resolved unexpectedly"),
@@ -106,7 +98,7 @@ mod tests {
         let _successor_waiter = successor.subscribe().unwrap();
         drop(old);
         let start = tokio::time::Instant::now();
-        waiter.wait(0).await;
+        waiter.wait(0, crate::state::LEASE).await;
         assert_eq!(start.elapsed(), std::time::Duration::ZERO);
         drop(waiter);
         assert!(successor.subscribe().is_none());

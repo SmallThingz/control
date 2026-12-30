@@ -25,6 +25,41 @@ mod modules;
 
 type ToolReply = Result<Value, &'static str>;
 
+enum PrepareRouteError {
+    NeedsFacts,
+    Invalid(&'static str),
+}
+impl From<&'static str> for PrepareRouteError {
+    fn from(error: &'static str) -> Self { Self::Invalid(error) }
+}
+struct PreparedRoute {
+    mode: String,
+    cwd: Option<String>,
+    uid: Option<u32>,
+    marker: Option<crate::files::destination::Marker>,
+    file_only: bool,
+    normalized_path: Option<String>,
+}
+enum SubmitProgress { Ready(Value), NeedsFacts(JsonObject) }
+enum DeferredWork { Submit { name: String, args: JsonObject }, Mode }
+struct DeferredFacts {
+    work: DeferredWork,
+    waiter: crate::phone_facts::Wait,
+    remaining: std::time::Duration,
+}
+fn route_tool(name: &str) -> bool {
+    matches!(name, "cd" | "context" | "exec" | "read" | "write" | "patch" | "delete"
+        | "upload" | "download" | "cat_image")
+}
+fn borrowed_string<'a>(args: &'a JsonObject, name: &str, error: &'static str) -> Result<Option<&'a str>, &'static str> {
+    match args.get(name) {
+        Some(Value::String(value)) => Ok(Some(value)),
+        None => Ok(None),
+        _ => Err(error),
+    }
+}
+
+
 // Internal request context only. The authenticated outer call owns inbox delivery.
 #[derive(Clone)]
 struct ScriptCallback;
@@ -141,6 +176,7 @@ impl Phone {
         actor: Option<&str>,
         session: Option<&str>,
         context: &RequestContext<RoleServer>,
+        fact_owner: Option<crate::phone_facts::Owner>,
     ) -> CallToolResult {
         let is_messaging = name == "messaging";
         if is_messaging && actor.is_none() {
@@ -171,7 +207,8 @@ impl Phone {
                 hub.sweep();
                 session
                     .as_deref()
-                    .is_some_and(|id| hub.app_tool_session() == Some(id))
+                    .is_some_and(|id| hub.app_tool_session() == Some(id)
+                        && fact_owner.as_ref().is_none_or(|owner| hub.fact_owner_current(id, owner)))
             };
             if cancellation.is_cancelled() {
                 return tool_error("App tool was cancelled.");
@@ -226,19 +263,65 @@ impl Phone {
         status
     }
 
-    fn submit(&self, hub: &mut Hub, name: &str, mut args: JsonObject) -> ToolReply {
-        let ticket = match string(&mut args, "request_key", "Invalid request key")? {
-            Some(key) => match hub.submissions()?.check(&key, name, &args)? {
-                Admission::Replay(reply) => return Ok(reply),
+    fn submit(&self, hub: &mut Hub, name: &str, args: JsonObject) -> ToolReply {
+        match self.submit_attempt(hub, name, args)? {
+            SubmitProgress::Ready(reply) => Ok(reply),
+            SubmitProgress::NeedsFacts(_) => Err("Phone file routing facts unavailable"),
+        }
+    }
+
+    fn submit_attempt(&self, hub: &mut Hub, name: &str, mut args: JsonObject)
+        -> Result<SubmitProgress, &'static str>
+    {
+        let key = string(&mut args, "request_key", "Invalid request key")?;
+        let ticket = match key.as_deref() {
+            Some(key) => match hub.submissions()?.check(key, name, &args)? {
+                Admission::Replay(reply) => return Ok(SubmitProgress::Ready(reply)),
                 Admission::New(ticket) => Some(ticket),
             },
             None => None,
         };
-        let reply = self.dispatch_submission(hub, name, args)?;
-        if let Some(ticket) = ticket {
-            hub.submissions()?.remember(ticket, &reply);
+        // Validate these exact original options before any fact demand.
+        let prepared = if route_tool(name) {
+            for (option, error) in [("receipt_continuation", "Invalid receipt continuation option"),
+                ("cancel_continuation", "Invalid cancel continuation option")] {
+                if args.get(option).is_some_and(|v| !v.is_boolean()) { return Err(error); }
+            }
+            match Self::prepare_route(hub, name, &args) {
+                Ok(route) => Some(route),
+                Err(PrepareRouteError::Invalid(error)) => return Err(error),
+                Err(PrepareRouteError::NeedsFacts) => {
+                    // Drop temporary replay reservation before the caller
+                    // awaits. The original argument allocation stays owned.
+                    drop(ticket);
+                    if let Some(key) = key { args.insert("request_key".into(), json!(key)); }
+                    return Ok(SubmitProgress::NeedsFacts(args));
+                }
+            }
+        } else { None };
+        let reply = self.dispatch_submission(hub, name, args, prepared)?;
+        if let Some(ticket) = ticket { hub.submissions()?.remember(ticket, &reply); }
+        Ok(SubmitProgress::Ready(reply))
+    }
+
+    fn submit_or_defer(&self, hub: &mut Hub, name: &str, args: JsonObject, session: Option<&str>,
+        deferred: &mut Option<DeferredFacts>) -> Option<ToolReply>
+    {
+        match self.submit_attempt(hub, name, args) {
+            Ok(SubmitProgress::Ready(reply)) => Some(Ok(reply)),
+            Err(error) => Some(Err(error)),
+            Ok(SubmitProgress::NeedsFacts(args)) => {
+                let Some(session) = session else { return Some(Err("Phone session unavailable")); };
+                match hub.begin_fact_wait(session) {
+                    Ok((waiter, remaining)) => {
+                        *deferred = Some(DeferredFacts { work: DeferredWork::Submit {
+                            name: name.to_owned(), args }, waiter, remaining });
+                        None
+                    }
+                    Err(error) => Some(Err(error)),
+                }
+            }
         }
-        Ok(reply)
     }
 
     fn discover(&self, hub: &mut Hub, args: JsonObject) -> ToolReply {
@@ -249,7 +332,72 @@ impl Phone {
         }
     }
 
-    fn dispatch_submission(&self, hub: &mut Hub, name: &str, mut args: JsonObject) -> ToolReply {
+    fn prepare_route(hub: &Hub, name: &str, args: &JsonObject)
+        -> Result<PreparedRoute, PrepareRouteError>
+    {
+        let context = borrowed_string(args, "ctx", "Invalid directory context")?;
+        let mode = borrowed_string(args, "mode", "Invalid execution mode")?;
+        let file_tool = name != "exec";
+        let mutation = matches!(name, "write" | "patch" | "delete" | "upload");
+        if context.is_some() && mode.is_some() {
+            return Err("Use either ctx or mode".into());
+        }
+        let directory = context.map(|ctx| hub.directory(ctx)).transpose()?;
+        let requested = directory.map(|d| d.target.as_str()).or(mode);
+        let mut cwd = directory.map(|d| d.path.clone());
+        let mut uid = directory.map(|d| d.uid);
+        let bound = directory.and_then(|d| d.file_route.as_ref());
+        if requested.is_some_and(|mode| !MODES.contains(&mode) || !hub.permits(mode)) {
+            return Err("Target is not enabled for this phone session".into());
+        }
+        if !file_tool && let Some(dir) = directory {
+            if dir.file_only { return Err("This directory context is scoped to file operations".into()); }
+            if let Some(marker) = bound {
+                if !hub.file_routes_fresh() { return Err(PrepareRouteError::NeedsFacts); }
+                let (_, authority, current) = hub.file_destination(&dir.path, false, requested)?;
+                if current != *marker || authority.uid != dir.uid {
+                    return Err("Directory context authority changed".into());
+                }
+            }
+        }
+        let file_only = name == "cd" && (requested.is_none() || directory.is_some_and(|d| d.file_only));
+        let mut mode = requested.map(str::to_owned);
+        let mut marker = None;
+        let mut normalized_path = None;
+        if file_tool {
+            let path = if name == "context" {
+                if args.contains_key("path") || args.contains_key("op") { return Err("Context does not accept a path or operation".into()); }
+                cwd.clone().ok_or("Use ctx from a successful cd")?
+            } else {
+                let path = args.get("path").and_then(Value::as_str).filter(|s| !s.is_empty())
+                    .ok_or("Missing file path")?;
+                if path.starts_with('/') { path.into() } else {
+                    format!("{}/{path}", cwd.as_deref().ok_or("Relative paths require ctx")?.trim_end_matches('/'))
+                }
+            };
+            if path.len() > 4096 || path.chars().any(char::is_control) {
+                return Err("Invalid file path".into());
+            }
+            if requested.is_none() || bound.is_some() || hub.guards_explicit_destination(&path) {
+                if !hub.file_routes_fresh() { return Err(PrepareRouteError::NeedsFacts); }
+                let (path, authority, resolved) = hub.file_destination(&path, mutation, requested)?;
+                if uid.is_some_and(|u| u != authority.uid) || bound.is_some_and(|b| b != &resolved) {
+                    return Err("Directory context does not authorize this destination".into());
+                }
+                if name == "context" { cwd = Some(path); } else {
+                    normalized_path = Some(path);
+                    if name == "cd" { cwd = Some(resolved.root.clone()); }
+                }
+                mode = Some(authority.target.into());
+                uid = Some(authority.uid);
+                marker = Some(resolved);
+            }
+        }
+        Ok(PreparedRoute { mode: mode.ok_or("Supply mode or ctx")?, cwd, uid, marker, file_only, normalized_path })
+    }
+
+    fn dispatch_submission(&self, hub: &mut Hub, name: &str, mut args: JsonObject,
+        prepared: Option<PreparedRoute>) -> ToolReply {
         if name == "interact" {
             return self.interact(hub, args);
         }
@@ -307,84 +455,13 @@ impl Phone {
             return hub.submit(&self.owner, mode, action, continuations);
         }
 
-        let context = string(&mut args, "ctx", "Invalid directory context")?;
-        let mode = string(&mut args, "mode", "Invalid execution mode")?;
-        let file_tool = matches!(
-            name,
-            "cd" | "context"
-                | "read"
-                | "write"
-                | "patch"
-                | "delete"
-                | "upload"
-                | "download"
-                | "cat_image"
-        );
-        let mutation = matches!(name, "write" | "patch" | "delete" | "upload");
-        if context.is_some() && mode.is_some() {
-            return Err("Use either ctx or mode");
-        }
-        let directory = context
-            .as_deref()
-            .map(|ctx| hub.directory(ctx))
-            .transpose()?;
-        let requested = directory.map(|d| d.target.as_str()).or(mode.as_deref());
-        let mut cwd = directory.map(|d| d.path.clone());
-        let mut uid = directory.map(|d| d.uid);
-        let bound = directory.and_then(|d| d.file_route.as_ref());
-        if !file_tool && let Some(dir) = directory {
-            if dir.file_only {
-                return Err("This directory context is scoped to file operations");
-            }
-            if let Some(marker) = bound {
-                let (_, authority, current) = hub.file_destination(&dir.path, false, requested)?;
-                if current != *marker || authority.uid != dir.uid {
-                    return Err("Directory context authority changed");
-                }
-            }
-        }
-        continuations.file_only =
-            name == "cd" && (requested.is_none() || directory.is_some_and(|d| d.file_only));
-        let mut mode = requested.map(str::to_owned);
-        if file_tool {
-            let path = if name == "context" {
-                cwd.clone().ok_or("Use ctx from a successful cd")?
-            } else {
-                let path = args
-                    .get("path")
-                    .and_then(Value::as_str)
-                    .filter(|s| !s.is_empty())
-                    .ok_or("Missing file path")?;
-                if path.starts_with('/') {
-                    path.into()
-                } else {
-                    format!(
-                        "{}/{path}",
-                        cwd.as_deref()
-                            .ok_or("Relative paths require ctx")?
-                            .trim_end_matches('/')
-                    )
-                }
-            };
-            if requested.is_none() || bound.is_some() || hub.guards_explicit_destination(&path) {
-                let (path, authority, marker) = hub.file_destination(&path, mutation, requested)?;
-                if uid.is_some_and(|u| u != authority.uid) || bound.is_some_and(|b| b != &marker) {
-                    return Err("Directory context does not authorize this destination");
-                }
-                if name == "context" {
-                    cwd = Some(path);
-                } else {
-                    args.insert("path".into(), json!(path));
-                    if name == "cd" {
-                        cwd = Some(marker.root.clone());
-                    }
-                }
-                mode = Some(authority.target.into());
-                uid = Some(authority.uid);
-                continuations.file_route = Some(marker);
-            }
-        }
-        let mode = mode.ok_or("Supply mode or ctx")?;
+        let PreparedRoute { mode, cwd, uid, marker, file_only, normalized_path } =
+            prepared.ok_or("Unknown tool")?;
+        args.remove("ctx");
+        args.remove("mode");
+        continuations.file_only = file_only;
+        continuations.file_route = marker;
+        if let Some(path) = normalized_path { args.insert("path".into(), json!(path)); }
         match name {
             "cd" => {
                 let path =
@@ -944,7 +1021,12 @@ impl ServerHandler for Phone {
         let mut capture = scope.as_ref().map(|_| crate::script_history::ScriptHistory::capture(
             name, args.as_ref().unwrap(),
         ));
-        let (session, existing) = {
+        let mut deferred = None;
+        let (session, mut existing) = {
+            let _admission = match self.authority.as_ref() {
+                Some(authority) => Some(authority.enter().ok_or_else(|| ErrorData::invalid_request("OAuth listener closed", None))?),
+                None => None,
+            };
             let mut hub = self.hub.lock().unwrap();
             self.check_gate()?;
             hub.sweep();
@@ -964,26 +1046,76 @@ impl ServerHandler for Phone {
                 "interact" if script_io => None,
                 "skills" | "memory" | "messaging" | "js" => None,
                 "mode" if args.as_ref().is_some_and(JsonObject::is_empty) => {
-                    let mut mode = Self::mode(&hub);
-                    if self.app_tools.is_some() {
-                        mode["openai_session_present"] = json!(actor.is_some());
+                    if let Some(id) = session.as_deref().filter(|_| hub.command_admission().is_none()) {
+                        match hub.begin_fact_wait(id) {
+                            Ok((waiter, remaining)) => {
+                                deferred = Some(DeferredFacts { work: DeferredWork::Mode, waiter, remaining });
+                                None
+                            }
+                            Err(error) => Some(Err(error)),
+                        }
+                    } else {
+                        let mut mode = Self::mode(&hub);
+                        if self.app_tools.is_some() { mode["openai_session_present"] = json!(actor.is_some()); }
+                        Some(Ok(mode))
                     }
-                    Some(Ok(mode))
                 }
                 "mode" => Some(Err("Mode takes no arguments")),
                 "cd" | "context" | "exec" | "interact" | "read" | "write" | "patch" => {
-                    Some(self.submit(&mut hub, name, args.take().unwrap_or_default()))
+                    self.submit_or_defer(&mut hub, name, args.take().unwrap_or_default(), session.as_deref(), &mut deferred)
                 }
                 "mcp_get" => Some(self.discover(&mut hub, args.take().unwrap_or_default())),
-                "mcp" => Some(
-                    modules::route(args.take().unwrap_or_default())
-                        .and_then(|(name, args)| self.submit(&mut hub, name, args)),
-                ),
+                "mcp" => match modules::route(args.take().unwrap_or_default()) {
+                    Ok((name, args)) => self.submit_or_defer(&mut hub, name, args, session.as_deref(), &mut deferred),
+                    Err(error) => Some(Err(error)),
+                },
                 "job" => Some(self.job(&mut hub, args.take().unwrap_or_default())),
                 _ => Some(Err("Unknown tool")),
             };
             (session, existing)
         };
+        let mut deferred_owner = None;
+        if let Some(mut pending) = deferred {
+            deferred_owner = Some(pending.waiter.owner());
+            let ready = tokio::select! {
+                _ = context.ct.cancelled() => false,
+                result = tokio::time::timeout(pending.remaining, pending.waiter.ready()) => result.unwrap_or(false),
+            };
+            existing = Some(if !ready || context.ct.is_cancelled() {
+                Err("Phone fact observation cancelled or unavailable")
+            } else {
+                // Exact original authority and Hub identity; never rebind a
+                // parked request to a successor with the same textual ID.
+                let _admission = match self.authority.as_ref() {
+                    Some(authority) => Some(authority.enter().ok_or_else(|| ErrorData::invalid_request("OAuth listener closed", None))?),
+                    None => None,
+                };
+                let mut hub = self.hub.lock().unwrap();
+                hub.sweep();
+                if context.ct.is_cancelled() || !session.as_deref().is_some_and(|id| hub.fact_wait_current(id, &pending.waiter)) {
+                    Err("Original phone pairing or fact request ended")
+                } else {
+                    match pending.work {
+                        DeferredWork::Submit { .. } if pending.waiter.unavailable() =>
+                            Err("Phone file routing facts unavailable"),
+                        DeferredWork::Submit { name, args } => match self.submit_attempt(&mut hub, &name, args) {
+                            Ok(SubmitProgress::Ready(reply)) => Ok(reply),
+                            Ok(SubmitProgress::NeedsFacts(_)) => Err("Requested phone facts expired before admission"),
+                            Err(error) => Err(error),
+                        },
+                        DeferredWork::Mode => {
+                            if hub.command_admission().is_none() {
+                                Err("Requested phone command admission observation unavailable")
+                            } else {
+                                let mut mode = Self::mode(&hub);
+                                if self.app_tools.is_some() { mode["openai_session_present"] = json!(actor.is_some()); }
+                                Ok(mode)
+                            }
+                        }
+                    }
+                }
+            });
+        }
         let owner = session.as_deref().zip(scope).map(|(pairing, (scope, family))| {
             crate::script_tools::ScriptOwner { pairing: pairing.to_owned(), scope, family }
         });
@@ -1028,6 +1160,7 @@ impl ServerHandler for Phone {
                     actor.as_deref(),
                     session.as_deref(),
                     &context,
+                    None,
                 )
                 .await
             }
@@ -1035,8 +1168,10 @@ impl ServerHandler for Phone {
         self.check_gate()?;
         if let (Some(owner), Some(capture)) = (&owner, capture) {
             let mut hub = self.hub.lock().unwrap();
-            if let Some((_, history)) = hub.script_data(&owner.pairing) {
-                history.record(&owner.scope, capture, &result, private_js.as_ref().is_some_and(|m| m.used()));
+            if deferred_owner.as_ref().is_none_or(|token| hub.fact_owner_current(&owner.pairing, token)) {
+                if let Some((_, history)) = hub.script_data(&owner.pairing) {
+                    history.record(&owner.scope, capture, &result, private_js.as_ref().is_some_and(|m| m.used()));
+                }
             }
         }
         if name != "messaging"
@@ -1055,6 +1190,7 @@ impl ServerHandler for Phone {
                     actor.as_deref(),
                     session.as_deref(),
                     &context,
+                    deferred_owner,
                 )
                 .await;
             if let Some(inbox) = inbox.structured_content.as_ref() {
@@ -1118,7 +1254,7 @@ mod tests {
         );
         hub.observe_file_routes(Some(route_facts(false, false)));
         assert_eq!(phone.submit(&mut hub, op, input).unwrap(), reply);
-        assert!(hub.claim(reply["id"].as_str().unwrap()).is_err());
+        assert!(hub.claim_with_routes(reply["id"].as_str().unwrap(), Some(route_facts(false, false))).is_err());
         assert!(hub.poll()["request"].is_null());
         for mode in ["android", "root"] {
             assert!(
@@ -1154,7 +1290,7 @@ mod tests {
         let request = hub.poll()["request"].clone();
         assert_eq!(request["file"]["cwd"], "/storage/emulated/0");
         assert_eq!(request["expected_uid"], 10123);
-        hub.claim(id).unwrap();
+        hub.claim_with_routes(id, Some(route_facts(true, true))).unwrap();
         let report = serde_json::from_value(json!({"file_result":{"op":"cd","status":"ok","uid":10123,"cwd":"/storage/emulated/0/Documents"}})).unwrap();
         hub.finish(id, "completed", Some(report), None).unwrap();
         let ctx = reply["ctx"].as_str().unwrap();
@@ -1187,7 +1323,7 @@ mod tests {
             let cd = phone.submit(&mut hub, "cd", input).unwrap();
             let id = cd["id"].as_str().unwrap();
             assert_eq!(hub.poll()["request"]["target"], "termux");
-            hub.claim(id).unwrap();
+            hub.claim_with_routes(id, Some(route_facts(true, true))).unwrap();
             let result = serde_json::from_value(
                 json!({"file_result":{"op":"cd","status":"ok","uid":10124,"cwd":path}}),
             )
@@ -1206,34 +1342,145 @@ mod tests {
         }
     }
 
+    #[tokio::test]
+    async fn actual_mcp_route_coalesces_original_waiters_and_replays_one_admission() {
+        use crate::protocol_version_tests::{reply, rpc};
+        use std::time::Duration;
+        let phone = plugin_phone();
+        let hub = phone.hub.clone();
+        let (session, key) = {
+            let h = hub.lock().unwrap();
+            let (scope, time) = h.request_scope().unwrap();
+            (h.app_tool_session().unwrap().to_owned(), format!("{scope}.{time}.{}", "c".repeat(64)))
+        };
+        let shared = hub.clone();
+        let app = crate::authenticated_mcp(crate::mcp_router(move || Ok(Phone::new(shared.clone(), None))),
+            "a".repeat(64), None);
+        // Remote MCP exposes the digest-guarded delete operation. Download
+        // and image require on-device snapshot authority; read is script-only.
+        // This isolated Hub fixture queues/claims only; no file is executed.
+        assert!(matches!(modules::route(args(json!({"source":"files","tool":"read","arguments":{
+            "path":"/sdcard/a","request_key":key}}))), Err("Unknown MCP tool")));
+        let expected_sha256 = "0".repeat(64);
+        let parameters = json!({"path":"/sdcard/a","expected_sha256":expected_sha256,"request_key":key});
+        let routed = json!({"source":"files","tool":"delete","arguments":parameters});
+        let (operation, input) = modules::route(args(routed.clone())).unwrap();
+        assert_eq!(operation, "delete");
+        assert_eq!(Value::Object(input), parameters);
+        let request = json!({"name":"mcp","arguments":routed});
+        let call = || async {
+            reply(rpc(&app, &"a".repeat(64), "tools/call", request.clone()).await).await
+        };
+        let drive = async {
+            tokio::time::timeout(Duration::from_secs(2), async {
+                loop {
+                    if hub.lock().unwrap().fact_waiter_count() == 2 { break; }
+                    tokio::task::yield_now().await;
+                }
+            }).await.unwrap();
+            let generation = hub.lock().unwrap().fact_request_id().unwrap();
+            let facts = || json!({"android_uid":10123,"files_root":"/data/user/0/app.smallthingz.control/files",
+                "mounted_primary":"/storage/emulated/0","all_files":true,"termux_uid":10124,"verified_root":false});
+            let ordinary = crate::phone_request(hub.clone(), "/phone/poll".parse().unwrap(),
+                json!({"session":session,"file_routes":facts(),"command_admission":"ready_foreground"})).unwrap().0;
+            assert!(ordinary["request"].is_null());
+            assert_eq!(ordinary["facts_request_id"], generation);
+            assert_eq!(hub.lock().unwrap().fact_waiter_count(), 2);
+            let ack = crate::phone_request(hub.clone(), "/phone/poll".parse().unwrap(),
+                json!({"session":session,"facts_request_id":generation,"file_routes":facts(),
+                    "command_admission":"ready_foreground"})).unwrap().0;
+            assert!(ack["request"].is_null());
+            assert!(ack.get("facts_request_id").is_none());
+        };
+        let one = call();
+        let two = call();
+        tokio::pin!(one, two, drive);
+        // A real early RPC error is actionable fixture evidence, not a
+        // generic wait-count timeout. The original bounded wait stays.
+        tokio::select! {
+            result = &mut one => panic!("First RPC ended before exact facts ACK: {result}"),
+            result = &mut two => panic!("Second RPC ended before exact facts ACK: {result}"),
+            _ = &mut drive => {},
+        }
+        let (one, two) = tokio::join!(one, two);
+        let data = |r: Value| -> Value {
+            let result = &r["result"];
+            assert!(result.get("isError").is_none_or(|v| v == &json!(false)), "{result}");
+            serde_json::from_str(result["content"][0]["text"].as_str().unwrap()).unwrap()
+        };
+        let one = data(one);
+        let two = data(two);
+        assert_eq!(one, two);
+        let mut h = hub.lock().unwrap();
+        let offered = h.poll()["request"].clone();
+        assert_eq!(offered["id"], one["id"]);
+        assert_eq!(offered["file_route"]["scope"], "shared");
+        assert_eq!(offered["expected_uid"], 10123);
+        assert_eq!(offered["file"]["op"], "delete");
+        assert_eq!(offered["file"]["path"], "/storage/emulated/0/a");
+        assert_eq!(offered["file"]["expected_sha256"], expected_sha256);
+        assert_eq!(h.claim_with_routes(one["id"].as_str().unwrap(), Some(route_facts(true, false))).unwrap()["ok"], true);
+        assert!(h.poll()["request"].is_null());
+    }
+
+    #[tokio::test]
+    async fn actual_mcp_parked_original_does_not_resume_after_pairing_retirement() {
+        use crate::protocol_version_tests::{reply, rpc};
+        let phone = plugin_phone();
+        let hub = phone.hub.clone();
+        let shared = hub.clone();
+        let app = crate::authenticated_mcp(crate::mcp_router(move || Ok(Phone::new(shared.clone(), None))),
+            "b".repeat(64), None);
+        let call = async {
+            reply(rpc(&app, &"b".repeat(64), "tools/call",
+                json!({"name":"mode","arguments":{}})).await).await
+        };
+        let drive = async {
+            tokio::time::timeout(std::time::Duration::from_secs(2), async {
+                loop {
+                    if hub.lock().unwrap().fact_waiter_count() == 1 { break; }
+                    tokio::task::yield_now().await;
+                }
+            }).await.unwrap();
+            let mut h = hub.lock().unwrap();
+            h.disconnect();
+            h.connect(vec!["android".into()], AppControlAdmission::Enabled, vec![], 0).unwrap();
+            h.observe_command_admission(Some(crate::state::CommandAdmission::ReadyForeground));
+        };
+        let (result, ()) = tokio::join!(call, drive);
+        assert_eq!(result["result"]["isError"], true);
+        let mut h = hub.lock().unwrap();
+        assert_eq!(h.fact_request_id(), None);
+        assert!(h.poll()["request"].is_null());
+    }
+
     #[test]
-    fn legacy_directory_context_acquires_scope_but_cannot_change_identity() {
+    fn managed_path_requires_actual_facts_even_before_first_observation() {
         let phone = plugin_phone();
         let mut hub = phone.hub.lock().unwrap();
-        let reply = phone
-            .submit(
-                &mut hub,
-                "cd",
-                args(json!({"mode":"android","path":"/sdcard/Documents"})),
-            )
-            .unwrap();
-        let id = reply["id"].as_str().unwrap();
-        assert!(hub.poll()["request"].get("file_route").is_none());
-        hub.claim(id).unwrap();
-        let report = serde_json::from_value(json!({"file_result":{"op":"cd","status":"ok","uid":10123,"cwd":"/storage/emulated/0/Documents"}})).unwrap();
-        hub.finish(id, "completed", Some(report), None).unwrap();
-        let input = args(json!({"ctx":reply["ctx"],"path":"note"}));
-        hub.observe_file_routes(Some(route_facts(false, true)));
-        assert!(phone.submit(&mut hub, "read", input.clone()).is_err());
-        let mut changed_uid = route_facts(true, true);
-        changed_uid.android_uid += 1;
-        hub.observe_file_routes(Some(changed_uid));
-        assert!(phone.submit(&mut hub, "read", input.clone()).is_err());
+        let input = args(json!({"mode":"android","path":"/sdcard/Documents"}));
+        // Unmanaged explicit destinations and definitive malformed/denied
+        // routes never allocate a fact waiter.
+        let normal = args(json!({"mode":"android","path":"/data/local/tmp/a"}));
+        assert!(matches!(phone.submit_attempt(&mut hub, "read", normal), Ok(SubmitProgress::Ready(_))));
+        let current = hub.poll()["request"]["id"].as_str().unwrap().to_owned();
+        hub.claim(&current).unwrap();
+        hub.finish(&current, "cancelled", None, None).unwrap();
+        assert!(phone.submit_attempt(&mut hub, "read", args(json!({"mode":"root","path":"/sdcard/a"}))).is_err());
+        assert!(phone.submit_attempt(&mut hub, "read", args(json!({"path":42}))).is_err());
+        assert_eq!(hub.fact_request_id(), None);
+        let (scope, time) = hub.request_scope().unwrap();
+        let key = format!("{scope}.{time}.{}", "b".repeat(64));
+        let mut original = input;
+        original.insert("request_key".into(), json!(key));
+        let SubmitProgress::NeedsFacts(retained) = phone.submit_attempt(&mut hub, "cd", original.clone()).unwrap() else { panic!() };
+        assert_eq!(retained, original);
+        assert!(hub.poll()["request"].is_null());
         hub.observe_file_routes(Some(route_facts(true, true)));
-        phone.submit(&mut hub, "read", input).unwrap();
-        let request = hub.poll()["request"].clone();
-        assert_eq!(request["file_route"]["scope"], "shared");
-        assert_eq!(request["expected_uid"], 10123);
+        let SubmitProgress::Ready(reply) = phone.submit_attempt(&mut hub, "cd", retained).unwrap() else { panic!() };
+        let SubmitProgress::Ready(replay) = phone.submit_attempt(&mut hub, "cd", original).unwrap() else { panic!() };
+        assert_eq!(reply, replay);
+        assert_eq!(hub.poll()["request"]["file_route"]["scope"], "shared");
     }
 
     fn plugin_report(value: Value) -> Report {

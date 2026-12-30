@@ -30,6 +30,18 @@ internal class CenteralForegroundRefresh(
     fun ticket(): Long? = epoch.takeIf { active && eligible() }
     fun current(ticket: Long): Boolean = active && epoch==ticket
 
+    enum class Completion { IGNORE, HANDOFF, UNAVAILABLE, ACCEPT, ACCEPT_AND_REFRESH }
+
+    /** The original failed worker preflight is not an authorization or a
+     * retry event. Only a real different eligible foreground owner gets an
+     * immediate handoff. A successful first-seed may request its own follow-up. */
+    fun completion(original: Long, observed: Boolean, firstSeedFollowUp: Boolean): Completion {
+        if (!current(original)) return if (ticket()?.let { it != original } == true)
+            Completion.HANDOFF else Completion.IGNORE
+        if (!observed) return Completion.UNAVAILABLE
+        return if (firstSeedFollowUp) Completion.ACCEPT_AND_REFRESH else Completion.ACCEPT
+    }
+
     private fun cancelPending() {
         val retired=pending
         pending=null

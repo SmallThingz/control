@@ -155,7 +155,9 @@ internal object BrowserFilters {
             val staging = File(directory, ".update")
             check(staging.deleteRecursively() && staging.mkdir())
             try {
-                val downloads = mutableMapOf<String, Pair<File, Boolean>>()
+                // A URL is attempted at most once per refresh. Null is an
+                // actual failed source in this pass, never a persistent cache.
+                val attempts = mutableMapOf<String, Pair<File, Boolean>?>()
                 val replacements = mutableMapOf<String, File>()
                 var downloaded = 0L
                 for ((name, urls) in due) {
@@ -164,13 +166,22 @@ internal object BrowserFilters {
                         var hasRules = false
                         candidate.outputStream().use { output ->
                             for (url in urls) {
-                                val (part, active) = downloads.getOrPut(url) {
-                                    require(downloaded < 40L * 1024 * 1024)
-                                    val file = File(staging, downloads.size.toString())
-                                    fetch(url, file)
-                                    downloaded += file.length()
-                                    file to validate(file)
+                                if (!attempts.containsKey(url)) {
+                                    val file = File(staging, attempts.size.toString())
+                                    attempts[url] = try {
+                                        require(downloaded < 40L * 1024 * 1024)
+                                        // Count staged partial bytes too if the
+                                        // source fails after writing them.
+                                        try { fetch(url, file) } finally { downloaded += file.length() }
+                                        file to validate(file)
+                                    } catch (_: IOException) {
+                                        null
+                                    } catch (_: IllegalArgumentException) {
+                                        null
+                                    }
                                 }
+                                val (part, active) = attempts[url]
+                                    ?: throw IOException("Filter source unavailable this refresh")
                                 hasRules = hasRules || active
                                 require(output.channel.position() + part.length() + 1 <= MAX_BYTES)
                                 part.inputStream().use { it.copyTo(output) }

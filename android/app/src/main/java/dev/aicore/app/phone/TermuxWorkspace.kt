@@ -176,6 +176,11 @@ internal object TermuxWorkspace {
         context.packageManager.getApplicationInfo(packageName, 0).uid
     }.getOrNull()
 
+    /** Distinguish a definite package removal from an unavailable identity observation. */
+    fun observeShellIdentity(context: Context): Int? = try {
+        context.packageManager.getApplicationInfo(packageName, 0).uid
+    } catch (_: PackageManager.NameNotFoundException) { null }
+
     fun runShell(context: Context, command: ShellCommand, uid: Int, deadline: Long, finish: (ShellResult) -> Unit) {
         if (shellIdentity(context) != uid) { finish(ShellResult("unavailable")); return }
         run(context, command, deadline) { outcome, data, _ ->

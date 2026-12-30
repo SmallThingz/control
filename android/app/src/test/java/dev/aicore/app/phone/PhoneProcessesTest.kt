@@ -47,6 +47,56 @@ class PhoneProcessesTest {
         }
     }
 
+    @Test fun activeOnlyObservationRetiresNonHandoffRunnerAndStopsWhenIdle() {
+        val allowed = AtomicBoolean(true)
+        val disconnected = CountDownLatch(1)
+        val changed = CountDownLatch(1)
+        val failure = AtomicReference<Throwable?>()
+        val worker = java.util.concurrent.Executors.newSingleThreadExecutor()
+        val watch = PhoneProcesses::class.java.getDeclaredField("observationWatch").apply { isAccessible = true }
+        try {
+            withBooleanLauncher(::now) { _, uid, config, _ ->
+                val boot = JSONObject(config.toString(Charsets.UTF_8))
+                thread(isDaemon = true) {
+                    try {
+                        Socket("127.0.0.1", boot.getInt("port")).use { socket ->
+                            socket.soTimeout = 10_000
+                            socket.send(JSONObject().put("type", "hello").put("uid", uid).put("nonce", boot.getString("nonce")))
+                            completeTerminalBootstrap(boot, uid, outputHandoff = false)
+                            assertEquals("start", socket.receive().getString("op"))
+                            socket.send(JSONObject().put("type", "started").put("uid", uid))
+                            assertEquals("read", socket.receive().getString("op"))
+                            socket.send(JSONObject().put("type", "read").put("text", "").put("running", true)
+                                .put("output_closed", false).put("cursor", 0).put("next_cursor", 0).put("lost_before", 0))
+                            assertEquals(-1, socket.getInputStream().read())
+                            disconnected.countDown()
+                        }
+                    } catch (problem: Throwable) { failure.set(problem) }
+                }
+                true
+            }.use { manager ->
+                manager.observeChanges({ task -> worker.execute { task() } }, { changed.countDown() })
+                assertEquals(null, watch.get(manager)) // exact idle: no scheduled active fallback
+                val start = manager.run(id, "android", 11316, start(), now() + 3000, manager.admission(),
+                    authorized = allowed::get)
+                assertEquals("completed", start.outcome)
+                manager.acceptTerminal(id, start.report)
+                assertTrue(watch.get(manager) != null)
+                allowed.set(false)
+                // No ordinary poll or manual revoke triggered this retirement.
+                assertTrue(changed.await(7, TimeUnit.SECONDS))
+                assertTrue(disconnected.await(2, TimeUnit.SECONDS))
+                failure.get()?.let { throw it }
+                val observation = manager.observations()
+                assertTrue(observation.retired.containsKey(id))
+                manager.acceptObservations(observation)
+                assertEquals(null, watch.get(manager))
+                assertFalse(manager.hasActiveObservations())
+                manager.observeChanges(null)
+            }
+        } finally { worker.shutdownNow() }
+    }
+
     @Test fun termuxServiceStartFailureExposesOnlyTheFixedFailureType() {
         assertEquals(null, termuxWorkerServiceStartFailure { true })
         assertEquals(ProcessStartFailure.TERMUX_SERVICE_NOT_STARTED, termuxWorkerServiceStartFailure { false })

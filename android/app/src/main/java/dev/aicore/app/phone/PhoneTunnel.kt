@@ -69,6 +69,7 @@ internal object PhoneTunnel {
         @Volatile var attempt: QuickAttempt? = initial
         @Volatile var ticket: Long = initial.ticket
         var wake = 0L
+        val timer = PhoneTunnelTimerSlot() // serial worker only
     }
     private val quick = AtomicReference<QuickRun?>()
     val quickClosePending: Boolean get() = quick.get()?.link?.phase?.closing == true
@@ -87,10 +88,30 @@ internal object PhoneTunnel {
         state == State.STOPPED && bearer == null && running == null && quick.get() == null
     })
     @Volatile private var app: Context? = null
+    private val staticStateEvents = PhoneStaticStateEvents<State> { credential ->
+        quick.get() == null && bearer == credential
+    }
     @Volatile var state: State = State.STOPPED
-        private set
+        private set(value) {
+            field = value
+            staticStateEvents.publish(value)
+        }
     @Volatile private var bearer: String? = null
+
+    /** An already-paired static owner observes status only, never a new
+     * listener/credential. Quick continues using its ticket and lease. */
+    fun observeStaticState(credential: String, changed: (State, current: () -> Boolean) -> Unit): AutoCloseable {
+        val original = staticStateEvents.observe(credential, changed)
+        try {
+            worker.execute { staticStateEvents.publish(state) }
+        } catch (failure: RuntimeException) {
+            original.close()
+            throw failure
+        }
+        return original
+    }
     private var generation = 0L
+    private val staticTimer = PhoneTunnelTimerSlot() // serial worker only
     // Diagnostic state on the serial worker. One supervisor ticket can launch several children.
     private var childGeneration = 0L
     private var nextLaunchReason = ChildReason.INITIAL
@@ -177,6 +198,7 @@ internal object PhoneTunnel {
         try {
             worker.execute {
                 if (quick.get() !== run) return@execute
+                retireStaticTimer()
                 val attempt = QuickAttempt(++generation, initialLease)
                 run.ticket = attempt.ticket; run.attempt = attempt
                 if (run.link.phase.closing) cleanupQuick(run, attempt) else launchQuick(run, attempt)
@@ -286,6 +308,7 @@ internal object PhoneTunnel {
 
     private fun cleanupQuick(run: QuickRun, attempt: QuickAttempt) {
         if (quick.get() !== run || run.attempt !== attempt) return
+        retireQuickTimer(run)
         attempt.failed.set(true)
         runCatching { attempt.lease.closeGate() }
         val rateLimited = !run.link.phase.closing && attempt.child?.rateLimitedAfterExitDrain() == true
@@ -316,7 +339,7 @@ internal object PhoneTunnel {
 
     private fun finishQuickStop(run: QuickRun) {
         if (quick.get() !== run || run.attempt != null) return
-        run.wake++
+        retireQuickTimer(run)
         quickEndpoint.set(null)
         state = State.STOPPED
         if (!quick.compareAndSet(run, null)) return
@@ -336,18 +359,34 @@ internal object PhoneTunnel {
         if (previous?.origin != origin) BridgeAvailabilityService.quickPresentationChanged()
     }
 
+    private fun retireQuickTimer(run: QuickRun) {
+        run.wake++
+        run.timer.retire()
+    }
+
     private fun scheduleQuick(run: QuickRun, seconds: Long, work: () -> Unit) {
         val wake = ++run.wake
-        worker.schedule({ if (quick.get() === run && run.wake == wake) work() }, seconds, TimeUnit.SECONDS)
+        run.timer.replace(worker, seconds, TimeUnit.SECONDS) {
+            if (quick.get() === run && run.wake == wake) work()
+        }
+    }
+
+    private fun retireStaticTimer() = staticTimer.retire()
+
+    private fun scheduleStatic(ticket: Long, seconds: Long, work: () -> Unit) {
+        staticTimer.replace(worker, seconds, TimeUnit.SECONDS) {
+            if (ticket == generation && quick.get() == null) work()
+        }
     }
 
     private fun restart(reason: ChildReason) {
         if (quick.get() != null) return
+        retireStaticTimer()
         val ticket = ++generation
         nextDelay = 1
         if (!closeChild(reason)) {
             state = State.RETRYING
-            worker.schedule({ if (ticket == generation) restart(reason) }, 2, TimeUnit.SECONDS)
+            scheduleStatic(ticket, 2) { restart(reason) }
             return
         }
         if (bearer == null) state = State.STOPPED else {
@@ -455,7 +494,7 @@ internal object PhoneTunnel {
                 child.record(ChildStage.HEALTH_TIMEOUT, reason)
                 state = State.RETRYING
                 if (!closeChild(reason)) {
-                    worker.schedule({ if (ticket == generation) restart(reason) }, 2, TimeUnit.SECONDS)
+                    scheduleStatic(ticket, 2) { restart(reason) }
                     return
                 }
                 schedule(ticket, nextDelay)
@@ -468,7 +507,7 @@ internal object PhoneTunnel {
 
     private fun schedule(ticket: Long, seconds: Long, backOff: Boolean = true) {
         if (backOff) nextDelay = (nextDelay * 2).coerceAtMost(30)
-        worker.schedule({ poll(ticket) }, seconds, TimeUnit.SECONDS)
+        scheduleStatic(ticket, seconds) { poll(ticket) }
     }
 
     private fun launch(context: Context, launcher: File, binary: File, choice: TunnelProvider, credential: String,

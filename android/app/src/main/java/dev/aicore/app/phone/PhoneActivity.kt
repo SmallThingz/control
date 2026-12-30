@@ -3750,12 +3750,14 @@ open class PhoneActivity : Activity() {
         super.onWindowFocusChanged(hasFocus)
         if (!hasFocus && ::execution.isInitialized) refreshIntegrationApproval()
         if (hasFocus && ::execution.isInitialized && foreground && !isDestroyed) {
+            val returningFromPermissionSettings = visitingPermissionSettings
             reconcileNotificationPermission()
             visitingPermissionSettings = false
             if (!controllerMetadataReady && !controllerChanging) readController()
             restoreAppearanceSession()
             attachIntegrationArrivalSession()
             pairing?.appControlReadinessChanged()
+            if (returningFromPermissionSettings) pairing?.systemAuthorizationChanged()
             refreshIntegrationApproval()
             providerSettings.refresh(force = true)
             refreshRequestedTargets()
@@ -3963,6 +3965,7 @@ open class PhoneActivity : Activity() {
         pairing?.integrationHostResumed(sessionPresentation)
         pairing?.refreshOAuthConsent(sessionPresentation)
         pairing?.appControlReadinessChanged()
+        pairing?.systemAuthorizationChanged()
         browser?.setBrowserForeground(true)
         if (pendingBrowserLink != null || pendingBrowserLinkError != null) handler.post { deliverBrowserLink() }
         if (!integrationArrival.marked) BridgeAvailabilityService.resume(this, worker) {

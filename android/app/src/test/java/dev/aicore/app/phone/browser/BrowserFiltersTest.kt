@@ -72,6 +72,56 @@ class BrowserFiltersTest {
         assertEquals(900_000L, cache.nextCheck(24, now))
     }
 
+    @Test fun failedSharedFetchIsAttemptedOncePerPassAndRecoversAtNextScheduledRefresh() {
+        val dir = folder.root
+        val first = File(dir,"first.txt").apply { writeText("||first-old.example^"); setLastModified(now-24*hour) }
+        val second = File(dir,"second.txt").apply { writeText("||second-old.example^"); setLastModified(now-24*hour) }
+        val groups = linkedMapOf(
+            "first.txt" to listOf("missing","shared"),
+            "second.txt" to listOf("missing"),
+            "third.txt" to listOf("shared"),
+            "fourth.txt" to listOf("shared"))
+        val requests = mutableListOf<String>()
+        var unavailable = true
+        val cache = BrowserFilters.Cache(dir,groups,{ url,file ->
+            requests.add(url)
+            file.writeText("||$url.example^")
+            if (url=="missing" && unavailable) throw IOException("private failed source")
+        }) { true }
+        cache.refresh(24,now)
+        assertEquals(listOf("missing","shared"),requests)
+        assertEquals("||first-old.example^",first.readText())
+        assertEquals("||second-old.example^",second.readText())
+        assertEquals("||shared.example^\n",File(dir,"third.txt").readText())
+        assertEquals("||shared.example^\n",File(dir,"fourth.txt").readText())
+        cache.refresh(24,now+1)
+        assertEquals(listOf("missing","shared"),requests)
+        unavailable=false
+        requests.clear()
+        cache.refresh(24,now+900_000)
+        assertEquals(listOf("missing","shared"),requests)
+        assertEquals("||missing.example^\n||shared.example^\n",first.readText())
+        assertEquals("||missing.example^\n",second.readText())
+        assertFalse(File(dir,".update").exists())
+    }
+
+    @Test fun malformedSharedSourceIsValidatedOnceAndIndependentGroupsRemainUsable() {
+        val dir=folder.root
+        val requests=mutableListOf<String>()
+        val groups=linkedMapOf("first.txt" to listOf("bad"),"second.txt" to listOf("bad"),
+            "third.txt" to listOf("good"),"fourth.txt" to listOf("good"))
+        val cache=BrowserFilters.Cache(dir,groups,{url,file ->
+            requests.add(url)
+            file.writeText(if(url=="bad") "<html>temporary error" else "||good.example^")
+        }) { true }
+        cache.refresh(24,now)
+        assertEquals(listOf("bad","good"),requests)
+        assertFalse(File(dir,"first.txt").exists())
+        assertFalse(File(dir,"second.txt").exists())
+        assertEquals("||good.example^\n",File(dir,"third.txt").readText())
+        assertEquals("||good.example^\n",File(dir,"fourth.txt").readText())
+    }
+
     @Test fun malformedDownloadsAndEngineRejectionNeverOverwriteTheWorkingCopy() {
         val dir = folder.root
         val keep = File(dir, "one.txt").apply { writeText("||old.example^"); setLastModified(now) }

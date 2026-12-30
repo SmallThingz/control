@@ -46,6 +46,37 @@ class CenteralForegroundRefreshTest {
         assertTrue(f.queued.isEmpty());assertNull(f.engine.ticket())
     }
 
+    @Test fun sameOwnerUnavailableDoesNotSelfRetryButRealSuccessorAndScheduledRecoveryRemain() {
+        val f=Fixture();f.eligible=true;f.resume()
+        val owner=f.engine.ticket()!!
+        assertEquals(CenteralForegroundRefresh.Completion.UNAVAILABLE,
+            f.engine.completion(owner,observed=false,firstSeedFollowUp=false))
+        assertEquals(0,f.refreshes)
+        assertEquals(1,f.queued.size)
+        f.fire() // genuine pre-existing scheduled foreground refresh
+        assertEquals(1,f.refreshes)
+        assertEquals(CenteralForegroundRefresh.Completion.ACCEPT,
+            f.engine.completion(owner,observed=true,firstSeedFollowUp=false))
+        assertEquals(CenteralForegroundRefresh.Completion.ACCEPT_AND_REFRESH,
+            f.engine.completion(owner,observed=true,firstSeedFollowUp=true))
+        assertEquals(CenteralForegroundRefresh.Completion.UNAVAILABLE,
+            f.engine.completion(owner,observed=false,firstSeedFollowUp=true))
+        f.engine.pause()
+        assertEquals(CenteralForegroundRefresh.Completion.IGNORE,
+            f.engine.completion(owner,observed=true,firstSeedFollowUp=true))
+        f.resume()
+        val next=f.engine.ticket()!!
+        assertNotEquals(owner,next)
+        assertEquals(CenteralForegroundRefresh.Completion.HANDOFF,
+            f.engine.completion(owner,observed=false,firstSeedFollowUp=false))
+        assertEquals(CenteralForegroundRefresh.Completion.UNAVAILABLE,
+            f.engine.completion(next,observed=false,firstSeedFollowUp=false))
+        f.eligible=false
+        assertEquals(CenteralForegroundRefresh.Completion.IGNORE,
+            f.engine.completion(owner,observed=true,firstSeedFollowUp=true))
+        assertEquals(1,f.refreshes)
+    }
+
     @Test fun pauseRetiresQueuedWorkerTicketAndStaleCallbackCannotDispatchReplacement() {
         val f=Fixture();f.eligible=true;f.resume()
         val old=f.engine.ticket()!!

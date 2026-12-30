@@ -225,6 +225,12 @@ internal class PhoneBinaryTransfer private constructor(
                     publishSnapshot(staged.toPath(), snapshot.toPath())
                     snapshots[id] = entry
                     published = true
+                    try { reconcileAuthorizationWatchLocked() } catch (failure: RejectedExecutionException) {
+                        // Do not lose a published reservation or expose it
+                        // without the active authorization-monitor owner.
+                        retire(id, entry)
+                        throw failure
+                    }
                     entry
                 }
                 return Evidence(total, hash.hex(), admission)
@@ -288,7 +294,22 @@ internal class PhoneBinaryTransfer private constructor(
         private val publishLock = Any()
         private val snapshots = ConcurrentHashMap<String, Snapshot>()
         private val retirementScheduled = AtomicBoolean(false)
+        private var authorizationWatch: Future<*>? = null
         private var cacheInitialized = false
+
+        // Existing full poll used 4s revocation checks. Retain only while
+        // actual authorization-bearing snapshots exist, on the existing worker.
+        private fun reconcileAuthorizationWatchLocked() {
+            if (snapshots.values.none { !it.reservation.retired }) {
+                authorizationWatch?.cancel(false)
+                authorizationWatch = null
+                return
+            }
+            if (authorizationWatch == null) {
+                authorizationWatch = maintenance.scheduleWithFixedDelay(
+                    { retireUnauthorized() }, 4_000L, 4_000L, TimeUnit.MILLISECONDS)
+            }
+        }
         private var cacheBytes = 0L
 
         fun enqueue(context: Context, request: JSONObject, deadline: Long, target: String, uid: Int,
@@ -369,6 +390,7 @@ internal class PhoneBinaryTransfer private constructor(
 
         private fun retire(id: String, snapshot: Snapshot) {
             if (snapshots[id] !== snapshot || !snapshot.reservation.beginRetirement()) return
+            synchronized(publishLock) { reconcileAuthorizationWatchLocked() }
             snapshot.expiry.getAndSet(null)?.cancel(false)
             // Deny this exact reservation before scheduling potentially
             // blocking storage cleanup. Only the winning retirement enqueues

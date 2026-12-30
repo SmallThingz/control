@@ -109,6 +109,28 @@ class PhoneFileRoutesTest {
         assertEquals(listOf(4,4,4,3),counts())
     }
 
+    @Test fun unavailableObservationIsNotDefiniteUnmountedDeniedOrAbsent() {
+        val failure = IllegalStateException("platform observation unavailable")
+        fun observe(scope:String?, mount:()->java.io.File?, grant:(java.io.File?)->Boolean?,
+            ready:()->Boolean, identity:()->Int?) = PhoneFileRoutes.observeFacts(uid, control.root,
+            setOf("android","termux"), false, scope, mount, grant, ready, identity)
+        fun unavailable(block:()->Unit) {
+            try { block(); throw AssertionError("Unavailable observation returned definite facts") }
+            catch (actual: IllegalStateException) { assertTrue(actual === failure || actual.message == "Termux route observation unavailable") }
+        }
+        unavailable { observe(null,{ throw failure },{ false },{ false },{ null }) }
+        unavailable { observe(null,{ java.io.File(shared.root) },{ throw failure },{ false },{ null }) }
+        unavailable { observe(null,{ null },{ null },{ PhoneFileRoutes.termuxReady("unknown") },{ null }) }
+        unavailable { observe(null,{ null },{ null },{ true },{ throw failure }) }
+        val absent=observe(null,{ null },{ null },{ PhoneFileRoutes.termuxReady("unavailable") },{ null })
+        assertNull(absent.mountedPrimary); assertFalse(absent.allFiles); assertNull(absent.termuxUid)
+        val denied=observe(null,{ java.io.File(shared.root) },{ false },
+            { PhoneFileRoutes.termuxReady("permission_required") },{ null })
+        assertFalse(denied.allFiles); assertNull(denied.termuxUid)
+        val local=observe("control",{ throw failure },{ throw failure },{ throw failure },{ throw failure })
+        assertTrue(local.permits(control,control.root+"/a",true,"android",uid))
+    }
+
     @Test fun explicitSharedPathsStillRequireCurrentUserStorageAdmission() {
         for (alias in listOf("/sdcard", "/storage/self/primary", "/storage/emulated/10", "/data/media/10")) {
             val resolved = facts.explicitDestination("a", alias + "/Download")!!

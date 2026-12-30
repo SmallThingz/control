@@ -19,29 +19,33 @@ internal object SharedFilesAccess {
     }
 
     fun mountedPrimary(context: Context): File? = try {
-        val volume = context.getSystemService(StorageManager::class.java)?.storageVolumes?.firstOrNull { it.isPrimary }
-        when {
+        observeMountedPrimary(context)
+    } catch (_: RuntimeException) { null }
+
+    /** Route authority must distinguish failed platform observations from an absent volume. */
+    fun observeMountedPrimary(context: Context): File? {
+        val storage = checkNotNull(context.getSystemService(StorageManager::class.java)) { "Storage service unavailable" }
+        val volume = storage.storageVolumes.firstOrNull { it.isPrimary }
+        return when {
             volume == null -> null
             volume.state != Environment.MEDIA_MOUNTED && volume.state != Environment.MEDIA_MOUNTED_READ_ONLY -> null
-            Build.VERSION.SDK_INT >= 30 -> volume.directory
+            Build.VERSION.SDK_INT >= 30 -> checkNotNull(volume.directory) { "Mounted primary directory unavailable" }
             else -> Environment.getExternalStorageDirectory()
         }
-    } catch (_: RuntimeException) {
-        null
     }
 
     fun cardState(context: Context) = cardState(context, mountedPrimary(context))
 
     fun cardState(context: Context, primary: File?): Boolean? {
+        return try { observeCardState(context, primary) } catch (_: RuntimeException) { null }
+    }
+
+    fun observeCardState(context: Context, primary: File?): Boolean? {
         if (primary == null) return null
-        // The volume can disappear between enumeration and the OS permission query.
-        return try {
-            state(Build.VERSION.SDK_INT,
-                manager = { Build.VERSION.SDK_INT >= 30 && Environment.isExternalStorageManager(primary) },
-                legacy = ::legacyAvailable, storageGrants = { missingLegacy(context).isEmpty() })
-        } catch (_: RuntimeException) {
-            null
-        }
+        // Keep actual permission denial distinct from an exception during the observation.
+        return state(Build.VERSION.SDK_INT,
+            manager = { Build.VERSION.SDK_INT >= 30 && Environment.isExternalStorageManager(primary) },
+            legacy = ::legacyAvailable, storageGrants = { missingLegacy(context).isEmpty() })
     }
 
     fun state(sdk: Int, manager: () -> Boolean, legacy: () -> Boolean, storageGrants: () -> Boolean): Boolean? =
