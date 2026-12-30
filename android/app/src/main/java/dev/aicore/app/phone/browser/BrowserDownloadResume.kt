@@ -234,6 +234,7 @@ internal fun copyBrowserPartial(
     journal: BrowserPartialJournal, cancellation: BrowserDownloadCancellation,
     progress: (Long, Long) -> Unit,
     endExclusive: Long = initial.total,
+    scratch: ByteArray? = null,
 ): BrowserPartialResult {
     require(endExclusive in initial.committed + 1..initial.total)
     if (target.job != initial.job || target.mediaId != initial.mediaId ||
@@ -257,7 +258,10 @@ internal fun copyBrowserPartial(
             }
             try {
                 response.body.byteStream().use { input ->
-                    val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+                    // Each resume attempt owns one scratch buffer, even if
+                    // the server returns many separately verified ranges.
+                    val buffer = scratch ?: ByteArray(DEFAULT_BUFFER_SIZE)
+                    require(buffer.isNotEmpty())
                     progress(copied, receipt.total)
                     while (true) {
                         cancellation.check()

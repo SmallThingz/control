@@ -319,6 +319,7 @@ internal class BrowserDownloadTransfer(
         var current = receipt
         var result = BrowserPartialResult(BrowserPartialState.INTERRUPTED, receipt)
         val budget = BrowserResumeBudget()
+        var scratch: ByteArray? = null
         fun terminal() = result.state == BrowserPartialState.COMPLETE ||
             result.state == BrowserPartialState.CANCELLED || result.state == BrowserPartialState.STORAGE_UNCERTAIN
         try {
@@ -342,7 +343,8 @@ internal class BrowserDownloadTransfer(
                     val endExclusive = current.validateResume(uri, response)
                     if (runCatching { admittedDownloadMime(response, request) }.getOrNull() != current.mime)
                         throw BrowserDownloadRestartRequired()
-                    result = copyBrowserPartial(response, current, target, journal, cancellation, progress, endExclusive)
+                    val buffer = scratch ?: ByteArray(DEFAULT_BUFFER_SIZE).also { scratch = it }
+                    result = copyBrowserPartial(response, current, target, journal, cancellation, progress, endExclusive, buffer)
                     // Adopt a synced checkpoint even if response teardown
                     // subsequently throws before receive() returns.
                     if (result.state != BrowserPartialState.STORAGE_UNCERTAIN)

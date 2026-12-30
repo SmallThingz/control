@@ -4,6 +4,8 @@ import java.io.ByteArrayOutputStream
 import java.io.OutputStream
 import java.net.URI
 import java.util.UUID
+import java.util.Collections
+import java.util.IdentityHashMap
 import okhttp3.MediaType
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -59,6 +61,7 @@ class BrowserDownloadResumeTest {
         override fun presence(receipt: BrowserPartialReceipt): BrowserPartialPresence =
             visibility.also { nextVisibility?.let { next -> visibility = next; nextVisibility = null } }
         var opened = 0
+        val copyBuffers = Collections.newSetFromMap(IdentityHashMap<ByteArray, Boolean>())
         var discarded = false
         var published = false
         var losePublicationAcknowledgement = false
@@ -70,7 +73,13 @@ class BrowserDownloadResumeTest {
             bytes = ByteArrayOutputStream().apply { write(prefix) }
             opened++
             return object : BrowserPartialWriter {
-                override val output: OutputStream = bytes
+                override val output: OutputStream = object : OutputStream() {
+                    override fun write(value: Int) = bytes.write(value)
+                    override fun write(buffer: ByteArray, offset: Int, count: Int) {
+                        copyBuffers.add(buffer)
+                        bytes.write(buffer, offset, count)
+                    }
+                }
                 override fun sync() = Unit
                 override fun close() = Unit
             }
@@ -313,6 +322,9 @@ class BrowserDownloadResumeTest {
         assertTrue(target.published); assertNull(journal.receipt)
         assertEquals("abcdefghi", target.text())
         assertEquals(3, target.opened)
+        // Actual OutputStream writes across all three distinct HTTP bodies
+        // see the same transfer-owned scratch, not three 8KiB allocations.
+        assertEquals(1, target.copyBuffers.size)
         assertEquals(3, originRequests); assertEquals(3, rangeRequests)
     }
 
