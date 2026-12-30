@@ -101,6 +101,30 @@ class BrowserExternalDownloadLinkTest {
         assertNull(viewIntent.type); assertNull(viewIntent.extras)
     }
 
+    @Test fun ordinaryWebViewRequestRetainsActualExternalMethodDiscovery() {
+        val url="https://fixture.invalid/file.bin"
+        val typed=Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse(url),"application/octet-stream")
+        val component=handler(typed,"fixture.downloader")
+        val external=BrowserExternalDownloadLink.from(request(url))!!
+        var discovery=0;var builtIn=0;var choose=0
+        fun route(entry:BrowserDownloadEntry) = routeBrowserDownloadMenu(entry,
+            { discovery++;external.targets(context).any { it.component==component } },
+            { builtIn++ }, { choose++ })
+        route(BrowserDownloadEntry.WEBVIEW)
+        assertEquals(1,discovery)
+        assertEquals(1,choose)
+        assertEquals(0,builtIn)
+        route(BrowserDownloadEntry.CONTEXT_LINK)
+        assertEquals(1,discovery) // no second discovery for a chosen built-in row
+        assertEquals(1,choose)
+        assertEquals(1,builtIn)
+        shadowOf(context.packageManager).removePackage(component.packageName)
+        route(BrowserDownloadEntry.WEBVIEW)
+        assertEquals(2,discovery)
+        assertEquals(1,choose)
+        assertEquals(2,builtIn)
+    }
+
     @Test fun staleOwnerOrMissingExactHandlerCannotDispatch() {
         val url = "https://fixture.invalid/file.bin"
         val typed = Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse(url), "application/octet-stream")

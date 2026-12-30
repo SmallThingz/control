@@ -7,6 +7,15 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 
+internal enum class BrowserDownloadEntry { WEBVIEW, CONTEXT_LINK }
+
+/** A link menu already offers a distinct external handoff action. Its
+ * built-in action must not reopen the WebView download-method chooser. */
+internal fun routeBrowserDownloadMenu(entry: BrowserDownloadEntry, hasExternal: () -> Boolean,
+    builtIn: () -> Unit, choose: () -> Unit) {
+    if (entry == BrowserDownloadEntry.CONTEXT_LINK || !hasExternal()) builtIn() else choose()
+}
+
 /**
  * Android has no universal download-manager protocol. Discover actual compatible
  * activities, select one explicitly, review the exact URL and recheck the selected

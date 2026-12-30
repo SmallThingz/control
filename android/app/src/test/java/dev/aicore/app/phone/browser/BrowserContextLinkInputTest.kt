@@ -82,6 +82,36 @@ class BrowserContextLinkInputTest {
         assertEquals(listOf(link), links)
     }
 
+    @Test fun mountedLinkBuiltInActionDoesNotReopenMethodSelector() = fixture { web ->
+        val document = BrowserDownloadConfirmationDocument(Any(), web, source, source, 1, 2)
+        var discovery=0;var builtInConfirmations=0;var methodSelectors=0
+        var action: (() -> Unit)?=null
+        shadowOf(web).setHitTestResult(ShadowWebView.createHitTestResult(WebView.HitTestResult.SRC_ANCHOR_TYPE, link))
+        installBrowserContextLinkInput(web, { document }, { 1 }, { true }) { press,ticket,address ->
+            assertEquals(link,address)
+            // This is the genuine captured link owner. The actual context
+            // menu's built-in row calls the same route function.
+            action={
+                if(press.current(ticket,document,1)) routeBrowserDownloadMenu(BrowserDownloadEntry.CONTEXT_LINK,
+                    { discovery++;true }, { builtInConfirmations++ }, { methodSelectors++ })
+            }
+        }
+        event(web, MotionEvent.ACTION_DOWN)
+        assertTrue(shadowOf(web).onLongClickListener!!.onLongClick(web))
+        shadowOf(Looper.getMainLooper()).idle()
+        event(web, MotionEvent.ACTION_UP)
+        assertNotNull(action)
+        assertEquals(0,builtInConfirmations)
+        action!!()
+        assertEquals(1,builtInConfirmations)
+        assertEquals(0,methodSelectors)
+        assertEquals(0,discovery)
+        // A successor physical press retires the old captured menu owner.
+        event(web, MotionEvent.ACTION_DOWN)
+        action!!()
+        assertEquals(1,builtInConfirmations)
+    }
+
     @Test fun mountedCancelledImagePressDoesNotPresentAndNextPressStillWorks() = fixture { web ->
         val document = BrowserDownloadConfirmationDocument(Any(), web, source, source, 1, 2)
         val links = mutableListOf<String>()

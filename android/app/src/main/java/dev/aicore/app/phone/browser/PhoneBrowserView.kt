@@ -3391,7 +3391,8 @@ internal class PhoneBrowserView(
     }
 
     /** Explicit native link GET and WebView's already-proven GET use the same picker, recovery and handoff. */
-    private fun offerDownloadRequest(tab: Tab, anchor: View, request: BrowserDownloadRequest, canConfirm: () -> Boolean) {
+    private fun offerDownloadRequest(tab: Tab, anchor: View, request: BrowserDownloadRequest,
+        canConfirm: () -> Boolean, entry: BrowserDownloadEntry = BrowserDownloadEntry.WEBVIEW) {
         val manager = downloads ?: return
         if (!canConfirm() || !hasWindowFocus() || chromeModalShowing || sitePermissionRequest != null ||
             fileSelection != null || !anchor.isAttachedToWindow || !anchor.isShown) return
@@ -3415,15 +3416,17 @@ internal class PhoneBrowserView(
             tab.oauthPrivacy.currentSensitive(tab.pageAddress)
         }
         val activity = context as? Activity
-        val targets = if (activity != null) external?.targets(activity).orEmpty() else emptyList()
-        if (external == null || activity == null || targets.isEmpty()) internalDownload()
-        else {
+        routeBrowserDownloadMenu(entry,
+            { external != null && activity != null && external.targets(activity).isNotEmpty() },
+            ::internalDownload) {
+            val handoff = checkNotNull(external)
+            val owner = checkNotNull(activity)
             val options = BrowserMenuModel(ReverbBrowserChromeMenuKind.NAVIGATION,
                 context.getString(R.string.browser_confirm_download))
             options.heading = request.name
             options.row(context.getString(R.string.browser_download_builtin), symbol = BrowserSymbol.INSTALL, action = ::internalDownload)
             options.row(context.getString(R.string.browser_download_external), symbol = BrowserSymbol.WEB) {
-                offerExternalDownloadTarget(anchor, external, activity, canConfirm)
+                offerExternalDownloadTarget(anchor, handoff, owner, canConfirm)
             }
             showPanel(anchor, options, canConfirm)
         }
@@ -3499,7 +3502,7 @@ internal class PhoneBrowserView(
                 BrowserAddress.httpsOrigin(document))
             if (request != null && downloads != null) {
                 model.row(context.getString(R.string.browser_context_download_link), symbol = BrowserSymbol.INSTALL) {
-                    if (current()) offerDownloadRequest(tab, anchor, request, ::current)
+                    if (current()) offerDownloadRequest(tab, anchor, request, ::current, BrowserDownloadEntry.CONTEXT_LINK)
                 }
                 val external = BrowserExternalDownloadLink.from(request)
                 val activity = context as? Activity
