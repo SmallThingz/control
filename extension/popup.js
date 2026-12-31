@@ -56,6 +56,11 @@ const version=byID('control-version');
 if(version)version.textContent='Version '+chrome.runtime.getManifest().version;
 let current=null,busy=false,pairingReady=false,paired=false,pairingBusy=false,viewerConnected=true,reloading=false;
 const pairingForm=byID('pair-control'),pairPort=byID('cli-port'),pairKey=byID('cli-key'),pairSubmit=byID('pair-submit'),reload=byID('bridge-reload');
+const pairSettings=byID('pair-settings');
+let pairDisclosureChosen=false;
+// A native summary activation may precede the async saved pairing metadata.
+// Respect it (pointer or keyboard click), without changing native disclosure.
+pairSettings.querySelector('summary').addEventListener('click',()=>{pairDisclosureChosen=true;});
 function pairingControls(){
  const unavailable=busy||pairingBusy||reloading||!viewerConnected;
  pairPort.disabled=pairKey.disabled=pairSubmit.disabled=!pairingReady||unavailable;
@@ -486,7 +491,7 @@ void chrome.runtime.sendMessage({type:'bridge-pairing-info'}).then(response=>{
  paired=validPort&&row.paired===true;
  if(validPort)pairPort.value=String(row.port);
  byID('pair-endpoint').textContent=paired?'127.0.0.1:'+row.port:'';
- byID('pair-settings').open=!paired;
+ if(!pairDisclosureChosen)pairSettings.open=!paired;
  pairingReady=true;pairingControls();
 }).catch(()=>{pairingReady=true;pairingControls();warn('Could not read saved pairing settings.','connection');});
 pairingForm.addEventListener('submit',async event=>{
