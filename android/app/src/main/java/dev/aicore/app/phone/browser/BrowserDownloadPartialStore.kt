@@ -276,6 +276,15 @@ internal class BrowserMediaStorePartial private constructor(
     }.getOrDefault(false)
 
     companion object {
+        fun pendingValues(job: String) = ContentValues().apply {
+            put(MediaStore.MediaColumns.DISPLAY_NAME, "control-download-$job.part")
+            // MediaStore appends extensions such as .pdf for specific types, breaking
+            // exact ownership checks. Publish the real type and name together on completion.
+            put(MediaStore.MediaColumns.MIME_TYPE, "application/octet-stream")
+            put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
+            put(MediaStore.MediaColumns.IS_PENDING, 1)
+        }
+
         fun reopen(context: Context, receipt: BrowserPartialReceipt): BrowserMediaStorePartial =
             BrowserMediaStorePartial(context.applicationContext, receipt.job, receipt.mediaId)
 
@@ -291,12 +300,7 @@ internal class BrowserMediaStorePartial private constructor(
             if (free < total || free - total < 64L * 1024 * 1024) throw BrowserPartialStorageUncertain()
             val resolver = context.contentResolver
             val collection = MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
-            val inserted = resolver.insert(collection, ContentValues().apply {
-                put(MediaStore.MediaColumns.DISPLAY_NAME, "control-download-$job.part")
-                put(MediaStore.MediaColumns.MIME_TYPE, mime)
-                put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
-                put(MediaStore.MediaColumns.IS_PENDING, 1)
-            }) ?: throw BrowserPartialStorageUncertain()
+            val inserted = resolver.insert(collection, pendingValues(job)) ?: throw BrowserPartialStorageUncertain()
             val id = runCatching { ContentUris.parseId(inserted) }.getOrNull()
                 ?: throw BrowserPartialStorageUncertain()
             if (id < 0 || inserted != ContentUris.withAppendedId(collection, id)) throw BrowserPartialStorageUncertain()

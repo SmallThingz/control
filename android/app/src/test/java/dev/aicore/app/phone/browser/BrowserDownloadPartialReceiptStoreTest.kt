@@ -1,5 +1,6 @@
 package dev.aicore.app.phone.browser
 
+import android.provider.MediaStore.MediaColumns
 import org.robolectric.RuntimeEnvironment
 import java.io.File
 import java.net.URI
@@ -15,6 +16,15 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(application = android.app.Application::class, manifest = Config.NONE, sdk = [35])
 class BrowserDownloadPartialReceiptStoreTest {
+    @Test fun pendingPdfKeepsExactReceiptNameUntilPublication() {
+        val receipt = BrowserPartialReceipt(UUID.randomUUID().toString(), 42L, "a".repeat(64),
+            "b".repeat(64), "\"etag\"", 6, 0, "fixture.pdf", "application/pdf")
+        val row = BrowserMediaStorePartial.pendingValues(receipt.job)
+        assertEquals(receipt.pendingName, row.getAsString(MediaColumns.DISPLAY_NAME))
+        assertEquals("application/octet-stream", row.getAsString(MediaColumns.MIME_TYPE))
+        assertEquals(1, row.getAsInteger(MediaColumns.IS_PENDING).toInt())
+    }
+
     @Test fun privateReceiptRoundTripHasNoRawLinkAndRejectsStaleMutation() {
         val context = RuntimeEnvironment.getApplication()
         val store = BrowserPartialReceiptStore(context)
