@@ -2048,15 +2048,18 @@ internal class PhoneBrowserView(
             navigation.dispatchForward(navigationMenuSnapshot()) { goForward() }
         }
         model.navigation(BrowserSymbol.REFRESH, context.getString(R.string.rc_browser_reload), tab.pageAddress != null) { reload() }
-        model.navigation(BrowserSymbol.CLOSE, context.getString(R.string.rc_browser_close_current_tab), true) { closeTab(tab) }
         model.row(context.getString(R.string.rc_browser_new_tab), symbol = BrowserSymbol.ADD, action = ::newTab)
+        model.row(context.getString(R.string.rc_browser_close_current_tab), symbol = BrowserSymbol.CLOSE) { closeTab(tab) }
         if (closedTab.available) model.row(context.getString(R.string.browser_reopen_closed_tab), symbol = BrowserSymbol.UNDO,
             action = onReopenClosedTab)
         model.row(context.getString(R.string.rc_browser_history), symbol = BrowserSymbol.HISTORY, action = ::showHistory)
         browserContextLinkAddress(externalAddress)?.takeUnless { tab.oauthPrivacy.currentSensitive(it) }?.let { link ->
-            model.linkActions(link) {
-                tab === activeTab && tab.pageAddress == externalAddress && verifiedSiteOrigin() != null &&
-                    !tab.oauthPrivacy.currentSensitive(link)
+            fun current() = tab === activeTab && tab.pageAddress == externalAddress &&
+                verifiedSiteOrigin() != null && !tab.oauthPrivacy.currentSensitive(link)
+            model.openInNewTab(link, BrowserAddress.httpsOrigin(link), ::current)
+            model.linkActions(link, ::current)
+            model.row(context.getString(R.string.browser_site_settings), symbol = BrowserSymbol.SETTINGS) {
+                if (current()) showSiteSettings()
             }
         }
         if (externalAddress != null && standalone == null) {
@@ -3540,14 +3543,12 @@ internal class PhoneBrowserView(
             val model = BrowserMenuModel(ReverbBrowserChromeMenuKind.NAVIGATION,
                 context.getString(R.string.browser_context_link))
             model.heading = BrowserAddress.httpsOrigin(link)
-            model.row(context.getString(R.string.browser_context_open_tab), symbol = BrowserSymbol.ADD) {
-                if (current()) {
-                    val previous = activeTab
-                    newTab()
-                    if (previous !== activeTab) openUrl(link, BrowserAddress.httpsOrigin(document))
-                }
-            }
+            model.openInNewTab(link, BrowserAddress.httpsOrigin(document), ::current)
             model.linkActions(link, ::current)
+            model.row(context.getString(R.string.browser_open_in_another_browser), symbol = BrowserSymbol.WEB) {
+                if (current() && !openInExternalBrowser(context, link))
+                    showFeedback(context.getString(R.string.browser_external_browser_unavailable), tab)
+            }
             val mime = MimeTypeMap.getSingleton().getMimeTypeFromExtension(
                 MimeTypeMap.getFileExtensionFromUrl(link).lowercase(java.util.Locale.ROOT))
             val request = BrowserDownloadRequest.from(link, web.settings.userAgentString, null, mime,
@@ -3571,6 +3572,15 @@ internal class PhoneBrowserView(
                 }
             }
             showPanel(anchor, model, ::current, press = ticket)
+        }
+    }
+
+    private fun BrowserMenuModel.openInNewTab(link: String, sourceOrigin: String?, current: () -> Boolean) {
+        row(context.getString(R.string.browser_context_open_tab), symbol = BrowserSymbol.TABS) {
+            if (!current()) return@row
+            val previous = activeTab
+            newTab()
+            if (previous !== activeTab) openUrl(link, sourceOrigin)
         }
     }
 
