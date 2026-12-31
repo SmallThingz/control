@@ -20,3 +20,16 @@ internal class BrowserPopupProvenance private constructor(
         return source.identity === opener.identity && (restoredOpener || source.operation == operation)
     }
 }
+
+/** Only the first navigation in a user-opened WebView can inherit its opener's tap. */
+internal class BrowserPopupTap(private val origin: String, private val started: Long) {
+    private var used = false
+
+    fun take(currentOpener: String?, method: String, redirect: Boolean, now: Long): String? {
+        if (used) return null
+        used = true
+        return origin.takeIf {
+            currentOpener == origin && method == "GET" && !redirect && now - started in 0..10_000
+        }
+    }
+}

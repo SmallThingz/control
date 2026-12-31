@@ -61,10 +61,11 @@ internal fun browserExternalLink(address: String): BrowserExternalLink? {
         } catch (_: IllegalArgumentException) {
             return null
         }
-    } else return browserExternalTarget(Intent.ACTION_VIEW, address, null)?.let { BrowserExternalLink(it, null) }
+    } else return browserExternalTarget(Intent.ACTION_VIEW, address, null)?.let { BrowserExternalLink(it, playStoreFallback(it.address)) }
 
     val target = browserExternalTarget(parsed.action ?: Intent.ACTION_VIEW, parsed.dataString, parsed.getPackage())
     val fallback = browserExternalFallback(parsed.getStringExtra("browser_fallback_url"))
+        ?: playStoreFallback(target?.address)
     return BrowserExternalLink(target, fallback).takeIf { target != null || fallback != null }
 }
 

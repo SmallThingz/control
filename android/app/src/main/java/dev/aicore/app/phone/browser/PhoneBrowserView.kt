@@ -121,6 +121,7 @@ internal class PhoneBrowserView(
         // WebView does not provide the target URL in onCreateWindow. Carry the
         // opener's exception until the new tab commits its first real document.
         @Volatile var popupOpenerOrigin: String? = null
+        var popupTap: BrowserPopupTap? = null
         var popupGuard: androidx.webkit.ScriptHandler? = null
         var reloadWhenVisible = false
         var webAuthenticationConfiguration: BrowserWebAuthenticationResult? = null
@@ -788,6 +789,7 @@ internal class PhoneBrowserView(
             incomingGoogleAuthorization?.let(::retireIncomingGoogleAuthorization)
             dismissBrowserModal()
             activeTab.externalNavigation.clear()
+            activeTab.popupTap = null
             activeTab.retireOAuth()
             cancelSitePermissionRequests()
             cancelFileSelection()
@@ -1165,7 +1167,7 @@ internal class PhoneBrowserView(
         }
         return tab.oauthLoopback.hasCurrentPrompt(::providerOrigin, visible, now) ||
             tab.externalNavigation.hasCurrentPrompt(
-                { runCatching { web.copyBackForwardList().currentItem?.url }.getOrNull() }, visible, now)
+                { externalPromptSource(tab, web) }, visible, now)
     }
 
     /** A current page redirect/callback is already admitted and may be
@@ -3342,6 +3344,7 @@ internal class PhoneBrowserView(
         captureActiveTabPreview()
         val newTab = Tab(tab.popupProvenance.child(userGesture, tab.loadingOperation))
         newTab.popupOpenerOrigin = tab.origin
+        if (userGesture) newTab.popupTap = tab.origin?.let { BrowserPopupTap(it, SystemClock.uptimeMillis()) }
         val newPage = createPage(newTab) ?: return false
         tabs.add(newTab)
         showTab(newTab)
@@ -4214,6 +4217,12 @@ internal class PhoneBrowserView(
                 !tab.loadingFailed && tab.failure == null,
         )
 
+    private fun externalPromptSource(tab: Tab, view: WebView): String? = runCatching {
+        val current = view.copyBackForwardList().currentItem?.url
+        // A new window has no committed document until its first navigation succeeds.
+        if (current == null || current == "about:blank") tab.popupOpenerOrigin else current
+    }.getOrNull()
+
     private fun offerExternalLink(tab: Tab, view: WebView, source: String, link: BrowserExternalLink) {
         if (BrowserAddress.httpsOrigin(source) == null) return
         yieldIncomingGoogleReviewToPageAction(tab)
@@ -4225,7 +4234,7 @@ internal class PhoneBrowserView(
 
     private fun resolveExternalLink(tab: Tab, view: WebView,
         expected: BrowserExternalNavigation.Prompt? = null) {
-        fun currentSource() = runCatching { view.copyBackForwardList().currentItem?.url }.getOrNull()
+        fun currentSource() = externalPromptSource(tab, view)
         val navigation = tab.externalNavigation
         val ticket = navigation.nextPrompt(expected, ::currentSource, canOfferExternalLink(tab, view),
             hasWindowFocus(), !chromeModalShowing, SystemClock.uptimeMillis()) ?: return
@@ -4265,6 +4274,7 @@ internal class PhoneBrowserView(
             }
         }
         model.row(context.getString(android.R.string.cancel)) { navigation.discardPrompt(ticket) }
+        revealToolbar()
         showPanel(menu, model, ::current, onRetired = { navigation.discardPrompt(ticket) })
     }
 
@@ -4326,6 +4336,8 @@ internal class PhoneBrowserView(
     private inner class BrowserClient(private val tab: Tab) : WebViewClient() {
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
             val address = request.url.toString()
+            val tap = if (view === tab.page && request.isForMainFrame)
+                tab.popupTap.also { tab.popupTap = null } else null
             if (refusesLocalCallback(tab, address)) {
                 if (view === tab.page && request.isForMainFrame) {
                     val reason = tab.oauthLoopback.refusalReason(address, SystemClock.uptimeMillis())
@@ -4372,6 +4384,23 @@ internal class PhoneBrowserView(
             }
             if (!request.isForMainFrame) return unsupported
             val source = directSource()
+            val popupSource = tap?.take(tab.popupOpenerOrigin, request.method, request.isRedirect, now)
+                ?.takeIf { canOfferExternalLink(tab, view) && hasWindowFocus() && pageActionChromeAvailable() }
+            val linkSource = source ?: popupSource
+            // Keep ordinary web navigation available when no user gesture owns this link.
+            val store = if (request.method == "GET" && (linkSource != null || request.isRedirect))
+                playStoreTarget(address) else null
+            if (store != null && canOfferExternalLink(tab, view) && pageActionChromeAvailable()) {
+                val document = tab.externalNavigation.intercept(address, linkSource, request.isRedirect, now)
+                if (document != null) {
+                    tab.oauthLoopback.clear()
+                    yieldIncomingGoogleReviewToPageAction(tab)
+                    val pending = tab.attachmentNavigation?.takeIf { it.previousDocument?.url == document }
+                    if (pending != null) settleAttachmentNavigation(tab, view, pending.redirectedUrl ?: pending.url)
+                    offerExternalLink(tab, view, document, BrowserExternalLink(store, address))
+                    return true
+                }
+            }
             if (unsupported) {
                 val incomingProvider = tab.oauthLoopback.incomingSource(tab.pageAddress, view.url, now)
                 val provider = incomingProvider ?: BrowserAddress.httpsOrigin(view.url.orEmpty())?.takeIf {
@@ -4408,7 +4437,7 @@ internal class PhoneBrowserView(
                     return true
                 }
                 tab.oauthLoopback.clear()
-                val document = tab.externalNavigation.intercept(address, source, request.isRedirect, now)
+                val document = tab.externalNavigation.intercept(address, linkSource, request.isRedirect, now)
                 // A previously admitted user redirect may reach this callback
                 // during a transient native focus gap. Only the already
                 // authorized document can retain a ticket; never auto-launch.
@@ -4438,22 +4467,23 @@ internal class PhoneBrowserView(
             if (source == null || !tab.oauthLoopback.arm(address, now))
                 tab.oauthLoopback.observeHttps(address, now)
             if (!request.isRedirect) {
-                if (source == null) tab.externalNavigation.clear()
-                else tab.externalNavigation.userLink(source, address, now)
+                if (linkSource == null) tab.externalNavigation.clear()
+                else tab.externalNavigation.userLink(linkSource, address, now)
             }
             if (sitePermissionRequest?.tab === tab) cancelSitePermissionRequests()
             if (fileSelection?.web === view) cancelFileSelection()
-            clearDownloadActivation(tab)
             if (request.isRedirect) {
+                tab.downloadGeneration++
+                tab.downloadProvenance.redirect(view, address, request.method)
                 val pending = tab.attachmentNavigation?.takeIf {
                     it.operation == tab.loadingOperation && sameBrowserDownloadUrl(it.url, tab.pageAddress)
                 }
                 if (pending != null) tab.attachmentNavigation = pending.copy(redirectedUrl = address)
-            }
-            if (tab === activeTab && request.hasGesture()) {
+            } else clearDownloadActivation(tab)
+            if (tab === activeTab && (request.hasGesture() || popupSource != null)) {
                 if (!request.isRedirect && request.method == "GET") {
                     val initiator = view.url?.takeIf { canActOnDocument(tab, view, it) }?.let(BrowserAddress::httpsOrigin)
-                    tab.downloadProvenance.authorize(view, address, initiator)
+                    tab.downloadProvenance.authorize(view, address, initiator ?: popupSource)
                 }
                 tab.pageAddress?.let(::acceptNavigationAddress)
             }

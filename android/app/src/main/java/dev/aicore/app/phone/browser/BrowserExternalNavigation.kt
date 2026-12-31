@@ -31,6 +31,21 @@ internal fun browserExternalTarget(action: String, address: String?, packageName
     return BrowserExternalTarget(action, uri.toASCIIString(), packageName)
 }
 
+internal fun playStoreTarget(address: String): BrowserExternalTarget? {
+    val uri = BrowserAddress.navigationUri(address) ?: return null
+    if (!uri.host.equals("play.google.com", ignoreCase = true) || (uri.port != -1 && uri.port != 443) ||
+        !uri.rawPath.startsWith("/store/")) return null
+    return browserExternalTarget(BROWSER_EXTERNAL_VIEW_ACTION, address, "com.android.vending")
+}
+
+internal fun playStoreFallback(address: String?): String? {
+    if (address == null || !address.startsWith("market://", ignoreCase = true)) return null
+    val uri = runCatching { URI(address) }.getOrNull() ?: return null
+    if (!uri.rawAuthority.equals("details", ignoreCase = true) || uri.rawPath.isNotEmpty()) return null
+    val query = uri.rawQuery?.takeIf { it.isNotBlank() } ?: return null
+    return browserExternalFallback("https://play.google.com/store/apps/details?$query")
+}
+
 internal fun browserExternalFallback(address: String?): String? =
     address?.takeIf { it.length <= 16384 }?.let(BrowserAddress::navigationUri)?.toASCIIString()
 

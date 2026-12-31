@@ -25,6 +25,17 @@ internal class BrowserDownloadProvenance {
         }
     }
 
+    // WebView only intercepts the first resource request in a redirect chain.
+    @Synchronized
+    fun redirect(owner: Any, url: String, method: String) {
+        val previous = pending ?: return
+        if (previous.owner !== owner) return
+        pending = if (previous.observedGet && method == "GET" && BrowserAddress.navigationUri(url) != null) {
+            val cookies = previous.cookieOrigin?.takeIf { it == BrowserAddress.httpsOrigin(url) }
+            Navigation(owner, url, cookies, observedGet = true)
+        } else null
+    }
+
     @Synchronized
     fun take(owner: Any, url: String?): Get? {
         val navigation = pending ?: return null
