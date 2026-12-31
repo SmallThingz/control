@@ -35,7 +35,6 @@ internal class AgentRequests private constructor(context: Context) {
     private val monitor = object : Runnable {
         override fun run() {
             monitorScheduled = false
-            sweep()
             reconcileSettings()
             scheduleMonitor()
         }
@@ -69,7 +68,6 @@ internal class AgentRequests private constructor(context: Context) {
 
     fun execute(owner: String, sourceId: String, command: AgentRequestCommand): JSONObject {
         assertMain()
-        sweep()
         reconcileSettings()
         fun error(code: String) = JSONObject().put("op", command.op).put("status", "error").put("error", code)
         if (!ownerActive(owner)) return error("disabled")
@@ -323,7 +321,6 @@ internal class AgentRequests private constructor(context: Context) {
         assertMain()
         notifications.createNotificationChannel(NotificationChannel(CHANNEL,
             app.getString(R.string.agent_requests_channel), NotificationManager.IMPORTANCE_DEFAULT))
-        sweep()
         reconcileSettings()
         if (!AgentRequestSettings.notificationsAvailable(app)) return
         // Reissue only existing live notifications. Keep agent-authored content and response tokens unchanged.

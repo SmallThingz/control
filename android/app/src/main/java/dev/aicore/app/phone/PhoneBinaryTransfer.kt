@@ -35,6 +35,15 @@ import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 import javax.net.ssl.HttpsURLConnection
 
+/** A blocking receive can finish after its last authorization/deadline
+ * observation. Check the original owner before returning those bytes to
+ * the caller's first storage effect. Inline: no per-chunk allocation. */
+internal inline fun <T> readPhoneTransferChecked(read: () -> T, checkCurrent: () -> Unit): T {
+    val value = read()
+    checkCurrent()
+    return value
+}
+
 /** Binary payload stays outside shell stdout and the queued result envelope. */
 internal class PhoneBinaryTransfer private constructor(
     private val files: File,
@@ -200,19 +209,22 @@ internal class PhoneBinaryTransfer private constructor(
             FileOutputStream(staged).use { output ->
                 while (true) {
                     timeout()
-                    val count = input.readInt()
+                    val count = readPhoneTransferChecked({ input.readInt() }) { timeout() }
                     if (count == 0) break
                     require(count in 1..minOf(chunkSize.toLong(), limit - total).toInt())
                     reserveCacheBytes(count.toLong())
                     reserved += count
-                    input.readFully(buffer, 0, count)
+                    readPhoneTransferChecked({ input.readFully(buffer, 0, count) }) { timeout() }
                     output.write(buffer, 0, count)
                     sha.update(buffer, 0, count)
                     total += count
                 }
-                val claimed = ByteArray(32).also { input.readFully(it) }
+                val claimed = readPhoneTransferChecked({ ByteArray(32).also { input.readFully(it) } }) { timeout() }
                 val hash = sha.digest()
                 require(MessageDigest.isEqual(claimed, hash))
+                // Final digest arrival does not authorize flushing a
+                // revoked/deadlined transfer to durable storage.
+                timeout()
                 output.fd.sync()
                 val snapshot = File(directory, id)
                 val admission = synchronized(publishLock) {

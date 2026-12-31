@@ -137,6 +137,93 @@ class BrowserOAuthLoopbackTest {
         }
     }
 
+    /** Both families are locally reserved at the same port first. Closing
+     * the unused family proves its own refused connection rather than relying
+     * on an assumption about the host's localhost resolution order. */
+    private fun admittedFamilyCallback(host: String, port: Int): BrowserOAuthCallback {
+        val route = "http://$host:$port/oauth/callback"
+        val initial = incomingAuthorization(route)
+        val grant = BrowserOAuthLoopback().also { assertTrue(it.arm(initial, 10, incoming = true)) }
+        val source = grant.incomingSource(initial, null, 11)
+        val target = "$route?code=synthetic%2Bonly&state=$state"
+        val ticket = grant.interceptTicket(target, source, true, true, "GET", 11, true)!!
+        return grant.takeIncoming(ticket, 12)!!
+    }
+
+    private val ipv4Loopback get() = InetAddress.getByAddress(byteArrayOf(127, 0, 0, 1))
+    private val ipv6Loopback get() = InetAddress.getByAddress(ByteArray(16).also { it[15] = 1 })
+
+    private fun assertNoConnection(listener: ServerSocket) {
+        listener.soTimeout = 250
+        try {
+            listener.accept().close()
+            fail("Unexpected replay or alternate literal receiver connection")
+        } catch (_: java.net.SocketTimeoutException) { }
+    }
+
+    @Test fun localhostFallsBackToIpv6OnlyAfterRefusedIpv4Connect() {
+        ServerSocket(0, 1, ipv6Loopback).use { listener ->
+            // No competing IPv4 listener on this exact port; release it before delivery.
+            ServerSocket(listener.localPort, 1, ipv4Loopback).close()
+            listener.soTimeout = 4000
+            val request = admittedFamilyCallback("localhost", listener.localPort)
+            val received = FutureTask {
+                listener.accept().use { connection ->
+                    connection.soTimeout = 3000
+                    val input = connection.getInputStream().bufferedReader(Charsets.US_ASCII)
+                    val lines = generateSequence { input.readLine() }.takeWhile { it.isNotEmpty() }.toList()
+                    connection.getOutputStream().write("HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n".toByteArray())
+                    lines
+                }
+            }
+            Thread(received, "owned-localhost-ipv6-fixture").apply { isDaemon = true }.start()
+            assertEquals(OAuthDeliveryResult.Delivered, deliverOAuthLoopback(request))
+            assertEquals(listOf("GET /oauth/callback?code=synthetic%2Bonly&state=$state HTTP/1.1",
+                "Host: localhost:${listener.localPort}", "Connection: close", "Accept: text/plain"),
+                received.get(4, TimeUnit.SECONDS))
+            assertEquals(OAuthDeliveryResult.Consumed, deliverOAuthLoopback(request))
+            assertNoConnection(listener)
+        }
+    }
+
+    @Test fun explicitIpv4AndIpv6NeverChangeLiteralFamilies() {
+        for ((live, unused, literal) in listOf(Triple(ipv6Loopback, ipv4Loopback, "127.0.0.1"),
+            Triple(ipv4Loopback, ipv6Loopback, "[::1]"))) {
+            ServerSocket(0, 1, live).use { listener ->
+                ServerSocket(listener.localPort, 1, unused).close()
+                val request = admittedFamilyCallback(literal, listener.localPort)
+                assertEquals(OAuthDeliveryResult.IoFailure(OAuthTransportStage.CONNECT), deliverOAuthLoopback(request))
+                assertEquals(OAuthDeliveryResult.Consumed, deliverOAuthLoopback(request))
+                assertNoConnection(listener)
+            }
+        }
+    }
+
+    @Test fun localhostNeverReplaysAfterSuccessfulConnectionAndHttpFailure() {
+        ServerSocket(0, 1, ipv6Loopback).use { alternate ->
+            ServerSocket(alternate.localPort, 1, ipv4Loopback).use { primary ->
+                primary.soTimeout = 4000
+                val request = admittedFamilyCallback("localhost", primary.localPort)
+                val received = FutureTask {
+                    primary.accept().use { connection ->
+                        connection.soTimeout = 3000
+                        val input = connection.getInputStream().bufferedReader(Charsets.US_ASCII)
+                        val lines = generateSequence { input.readLine() }.takeWhile { it.isNotEmpty() }.toList()
+                        connection.getOutputStream().write("HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\n\r\n".toByteArray())
+                        lines
+                    }
+                }
+                Thread(received, "owned-localhost-no-replay-fixture").apply { isDaemon = true }.start()
+                assertEquals(OAuthDeliveryResult.HttpFailure(403), deliverOAuthLoopback(request))
+                assertEquals(listOf("GET /oauth/callback?code=synthetic%2Bonly&state=$state HTTP/1.1",
+                    "Host: localhost:${primary.localPort}", "Connection: close", "Accept: text/plain"),
+                    received.get(4, TimeUnit.SECONDS))
+                assertEquals(OAuthDeliveryResult.Consumed, deliverOAuthLoopback(request))
+                assertNoConnection(alternate)
+            }
+        }
+    }
+
     @Test fun betterMailMicrosoftOriginalExactLocalhostCallbackSurvivesAuthenticatedCrossOriginHop() {
         val microsoft = "https://login.microsoftonline.com"
         val original = incomingAuthorization("http://localhost:$port",

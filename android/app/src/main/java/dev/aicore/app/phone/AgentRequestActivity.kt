@@ -331,17 +331,10 @@ internal class AgentRequestOverlay(
     private val readDraft: () -> AgentRequestAnswer,
     private val saveDraft: (AgentRequestAnswer) -> Unit,
 ) : AutoCloseable {
-    private data class Appearance(
-        val mode: NativeThemeMode,
-        val configuration: Configuration,
-        val widthPixels: Int,
-        val density: Float,
-    )
-
     val id get() = request.id
     private val app = context.applicationContext
     private val windows = requireNotNull(app.getSystemService(WindowManager::class.java))
-    private fun appearance() = Appearance(PhoneTheme.mode(app), Configuration(app.resources.configuration),
+    private fun appearance() = AgentRequestAppearance(PhoneTheme.mode(app), Configuration(app.resources.configuration),
         app.resources.displayMetrics.widthPixels, app.resources.displayMetrics.density)
     private val lifetime = AgentRequestOverlayLifetime(appearance())
     // This unstyled holder has no constructor-bound text, palette or density. Never replace its window.
@@ -429,7 +422,12 @@ internal class AgentRequestOverlay(
     /** Called only after current request/owner/token/settings/unlock/delivery admission on main. */
     fun reconcileAppearance() {
         try {
-            val next = appearance()
+            // Compare the current resource values to the owned snapshot first;
+            // the 1s permission monitor normally sees no visual change.
+            val resources = app.resources
+            val metrics = resources.displayMetrics
+            val next = lifetime.appearance.replacement(PhoneTheme.mode(app), resources.configuration,
+                metrics.widthPixels, metrics.density) { Configuration(it) } ?: return
             val selection = if (next != lifetime.appearance) panel.selection() else null
             lifetime.refresh(next, retire = {
                 retirePanel()

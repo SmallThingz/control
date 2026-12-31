@@ -80,6 +80,7 @@ class BridgeAvailabilityService : Service() {
     private val backgroundRootProbe = BackgroundRootProbeAdmission()
     private var observingSystem = false
     private var notificationMessage = R.string.rc_background_starting
+    private val notificationDelivery = BackgroundNotificationDelivery()
     private val systemChanges = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             when (intent.action) {
@@ -106,7 +107,7 @@ class BridgeAvailabilityService : Service() {
                     ownedSession?.systemAuthorizationChanged(unlocked = intent.action == Intent.ACTION_USER_UNLOCKED)
                     ownedSession?.integrationNotificationChanged()
                     if (readyCredential != null) {
-                        updateNotification(availabilityMessage())
+                        updateNotification(availabilityMessage(), force = intent.action == Intent.ACTION_SCREEN_ON)
                         restoreWhenUnlocked()
                     }
                     startLocalAppsAfterBoot()
@@ -130,7 +131,7 @@ class BridgeAvailabilityService : Service() {
         if (admission != null && runningService === this) {
             notifications.createNotificationChannel(NotificationChannel(CHANNEL,
                 getString(R.string.rc_background_title), NotificationManager.IMPORTANCE_LOW))
-            updateNotification(notificationMessage)
+            updateNotification(notificationMessage, force = true)
         }
     }
 
@@ -211,6 +212,7 @@ class BridgeAvailabilityService : Service() {
         try {
             if (Build.VERSION.SDK_INT >= 34) startForeground(NOTIFICATION, opening, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
             else startForeground(NOTIFICATION, opening)
+            notificationDelivery.delivered(notificationMessage, grant?.id)
         } catch (_: IllegalStateException) {
             abandonStagedSession(id)
             stopSelf(startId)
@@ -323,10 +325,19 @@ class BridgeAvailabilityService : Service() {
         }
     }
 
-    private fun updateNotification(message: Int) {
+    private fun updateNotification(message: Int, force: Boolean = false) {
         notificationMessage = message
-        if (Build.VERSION.SDK_INT < 33 || checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) {
-            notifications.notify(NOTIFICATION, notification(message))
+        val grant = activeGrant
+        val permitted = Build.VERSION.SDK_INT < 33 ||
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+        if (!permitted) notificationDelivery.clear()
+        else if (notificationDelivery.needsDelivery(message, grant?.id, force)) {
+            // Rebuild SystemUI only on an actual presentation change. A screen
+            // wake or configuration change still refreshes an externally removed
+            // or newly localized notification. Forced refresh invalidates the
+            // previous projection before notify; commit only after it returns.
+            notifications.notify(NOTIFICATION, notification(message, grant))
+            notificationDelivery.delivered(message, grant?.id)
         }
         if (ownedSession == null && activeGrant != null) notifyObservers()
     }
@@ -610,6 +621,7 @@ class BridgeAvailabilityService : Service() {
     }
 
     private fun detachSession() {
+        notificationDelivery.clear()
         localAppBootGrant = null
         localAppBootBackends.stop()
         clearProtection()

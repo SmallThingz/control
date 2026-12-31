@@ -1,5 +1,22 @@
 package dev.aicore.app.phone
 
+/** An owned immutable appearance snapshot. Consult live configuration only for
+ * equality; never retain the mutable configuration supplied by Resources. */
+internal data class AgentRequestAppearance<Mode, Config>(
+    val mode: Mode,
+    val configuration: Config,
+    val widthPixels: Int,
+    val density: Float,
+) {
+    inline fun replacement(mode: Mode, configuration: Config, widthPixels: Int, density: Float,
+        copyConfiguration: (Config) -> Config): AgentRequestAppearance<Mode, Config>? {
+        // Data-class Float equality is compareTo, including signed zero and NaN.
+        if (this.mode == mode && this.configuration == configuration &&
+            this.widthPixels == widthPixels && this.density.compareTo(density) == 0) return null
+        return AgentRequestAppearance(mode, copyConfiguration(configuration), widthPixels, density)
+    }
+}
+
 /** Main-thread presentation lifetime, separate from the store's request and response capability. */
 internal class AgentRequestOverlayLifetime<Appearance>(initialAppearance: Appearance) {
     private enum class Phase { NEW, ACTIVE, REPLACING, ANSWERED, CLOSED }

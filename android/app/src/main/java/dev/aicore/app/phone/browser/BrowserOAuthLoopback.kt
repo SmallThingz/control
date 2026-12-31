@@ -3,6 +3,7 @@ package dev.aicore.app.phone.browser
 import dev.aicore.app.phone.newIdleSerialWorker
 import java.io.IOException
 import java.net.InetAddress
+import java.net.ConnectException
 import java.net.InetSocketAddress
 import java.nio.ByteBuffer
 import java.nio.channels.CancelledKeyException
@@ -665,8 +666,13 @@ internal class BrowserOAuthLoopback {
 /** Only the one-shot local HTTP request, not an externally launchable URL. */
 internal class BrowserOAuthCallback internal constructor(private val endpoint: OAuthLoopbackEndpoint, target: String) {
     val port get() = endpoint.port
-    internal fun socketAddress() = InetSocketAddress(InetAddress.getByAddress(
-        if (endpoint.ipv6) ByteArray(16).also { it[15] = 1 } else byteArrayOf(127, 0, 0, 1)), port)
+    private fun literalSocketAddress(ipv6: Boolean) = InetSocketAddress(InetAddress.getByAddress(
+        if (ipv6) ByteArray(16).also { it[15] = 1 } else byteArrayOf(127, 0, 0, 1)), port)
+    internal fun socketAddress() = literalSocketAddress(endpoint.ipv6)
+    // Only the exact admitted hostname has two local address families.
+    // Explicit numeric receivers must never change their literal endpoint.
+    internal fun alternateSocketAddress(): InetSocketAddress? =
+        if (endpoint.host == "localhost") literalSocketAddress(true) else null
     private var target: String? = target
     @Synchronized internal fun takeRequestBytes(): ByteArray? {
         val path = target ?: return null
@@ -742,12 +748,28 @@ internal sealed interface OAuthDeliveryResult {
     data class HttpFailure(val status: Int) : OAuthDeliveryResult
 }
 
-/** One nonblocking connection with a shared monotonic deadline for connect,
- * write and read. No DNS, response rendering, redirects or retry. */
+/** One HTTP request under one monotonic deadline. Only an admitted localhost
+ * may try its other literal family after a refused TCP connect, before any
+ * request byte was written. No DNS, response rendering, redirects or replay. */
 internal fun deliverOAuthLoopback(callback: BrowserOAuthCallback,
     cancel: BrowserOAuthCancellation = BrowserOAuthCancellation()): OAuthDeliveryResult {
     val request = callback.takeRequestBytes() ?: return OAuthDeliveryResult.Consumed
     val deadline = System.nanoTime() + 4_000_000_000L
+    return try {
+        val alternate = callback.alternateSocketAddress()
+        deliverOAuthConnection(callback.socketAddress(), request, deadline, cancel, alternate != null)
+            ?: deliverOAuthConnection(checkNotNull(alternate), request, deadline, cancel, false)
+            ?: error("Unexpected second connection fallback")
+    } finally {
+        request.fill(0)
+    }
+}
+
+/** Null means only a refused initial connect with no HTTP bytes sent and
+ * the original deadline/owner still active. The first channel is closed
+ * and unbound before the caller can try the other localhost family. */
+private fun deliverOAuthConnection(endpoint: InetSocketAddress, request: ByteArray, deadline: Long,
+    cancel: BrowserOAuthCancellation, alternateAllowed: Boolean): OAuthDeliveryResult? {
     var stage = OAuthTransportStage.CONNECT
     fun stopped(): OAuthDeliveryResult =
         if (!cancel.active) OAuthDeliveryResult.Cancelled else OAuthDeliveryResult.Timeout(stage)
@@ -760,7 +782,6 @@ internal fun deliverOAuthLoopback(callback: BrowserOAuthCallback,
                 try {
                     channel.configureBlocking(false)
                     val key = channel.register(selector, SelectionKey.OP_CONNECT)
-                    val endpoint = callback.socketAddress()
                     if (!withinDeadline(deadline, cancel)) return stopped()
                     if (!channel.connect(endpoint)) {
                         do {
@@ -810,14 +831,15 @@ internal fun deliverOAuthLoopback(callback: BrowserOAuthCallback,
                 }
             }
         }
+    } catch (_: ConnectException) {
+        if (alternateAllowed && stage == OAuthTransportStage.CONNECT && withinDeadline(deadline, cancel)) null
+        else ioFailure()
     } catch (_: IOException) {
         ioFailure()
     } catch (_: CancelledKeyException) {
         ioFailure()
     } catch (_: SecurityException) {
         if (!cancel.active) OAuthDeliveryResult.Cancelled else OAuthDeliveryResult.PermissionDenied
-    } finally {
-        request.fill(0)
     }
 }
 

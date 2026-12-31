@@ -125,6 +125,40 @@ class AgentRequestEditBudgetTest {
     }
 }
 
+class AgentRequestAppearanceTest {
+    private data class Config(var night: Boolean, var fontScale: Int)
+    @Test fun settledMonitorDoesNotCopyConfigurationAndAllInputsStillInvalidate() {
+        val live = Config(false, 100)
+        var copies = 0
+        fun copy(c: Config) = c.copy().also { copies++ }
+        var snapshot = AgentRequestAppearance("system", copy(live), 1080, 3f)
+        repeat(512) {
+            assertNull(snapshot.replacement("system", live, 1080, 3f, ::copy))
+        }
+        assertEquals(1, copies) // initial snapshot only
+        live.night = true
+        snapshot = checkNotNull(snapshot.replacement("system", live, 1080, 3f, ::copy))
+        assertEquals(2, copies)
+        live.fontScale = 125
+        assertEquals(100, snapshot.configuration.fontScale) // never retain live config
+        snapshot = checkNotNull(snapshot.replacement("system", live, 1080, 3f, ::copy))
+        snapshot = checkNotNull(snapshot.replacement("dark", live, 1080, 3f, ::copy))
+        snapshot = checkNotNull(snapshot.replacement("dark", live, 720, 3f, ::copy))
+        snapshot = checkNotNull(snapshot.replacement("dark", live, 720, 2f, ::copy))
+        assertEquals(6, copies)
+        repeat(512) { assertNull(snapshot.replacement("dark", live, 720, 2f, ::copy)) }
+        assertEquals(6, copies)
+    }
+
+    @Test fun comparisonMatchesDataClassFloatEquality() {
+        val configuration = Config(false, 100)
+        val nan = AgentRequestAppearance("system", configuration, 1, Float.NaN)
+        assertNull(nan.replacement("system", configuration, 1, Float.NaN) { error("unchanged") })
+        val zero = AgentRequestAppearance("system", configuration, 1, -0f)
+        assertNotNull(zero.replacement("system", configuration, 1, 0f) { it.copy() })
+    }
+}
+
 class AgentRequestOverlayLifetimeTest {
     private fun shown() = AgentRequestOverlayLifetime("light").apply {
         addingWindow()
