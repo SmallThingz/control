@@ -11,7 +11,6 @@ async function admitBackgroundRoutine({cleanup=false}={}){
 }
 const platformStorage=createPlatformStorage({
  onChange:change=>{
-  void bridgePlatform.migrationReady.then(()=>bridgePlatform.centeral.status()).then(status=>{if(!status.selected)return bridgePlatform.git.changed(true);});
   return chrome.runtime.sendMessage({type:'platform-storage-changed',...change}).catch(()=>{});
  },
  authorizeOwner:async(kind,id)=>kind==='userscript'
@@ -19,7 +18,7 @@ const platformStorage=createPlatformStorage({
   :false,
 });
 const bridgePlatform=createBridgePlatform({
- managed:managedUserScripts,storage:platformStorage,session:chrome.storage.session,alarms:chrome.alarms,
+ managed:managedUserScripts,storage:platformStorage,alarms:chrome.alarms,
  centralStorage:chrome.storage.local,centralNative:portableSyncNative,
  admit:admitBackgroundRoutine,
  backupAdmit:async()=>{await admitBackgroundRoutine({cleanup:true});if(bridgeReloadPending||activity.state().current)throw Error('Finish the current browser operation before importing or exporting.');},
@@ -30,14 +29,9 @@ const bridgePlatform=createBridgePlatform({
 });
 chrome.storage.onChanged.addListener((changes,area)=>{
  if(area==='local'&&(SCRIPT_CATALOG_KEY in changes||SCRIPT_GLOBAL_KEY in changes))
-  void bridgePlatform.migrationReady.then(()=>bridgePlatform.centeral.status()).then(status=>status.selected?bridgePlatform.centeral.changed():bridgePlatform.git.changed());
+  void bridgePlatform.catalogChanged();
 });
-chrome.alarms.onAlarm.addListener(event=>{
- void bridgePlatform.migrationReady.then(()=>bridgePlatform.centeral.status()).then(status=>{
-  if(status.selected)return bridgePlatform.centeral.onAlarm(event);
-  return bridgePlatform.git.onAlarm(event);
- });
-});
+chrome.alarms.onAlarm.addListener(event=>{void bridgePlatform.onAlarm(event);});
 function bridgePlatformBusy(){return bridgePlatform.isBusy();}
 installManagedStorageMessages(chrome,platformStorage,managedUserScripts.scopedOwners);
 installManagedSettingsMessages(chrome,managedUserScripts);

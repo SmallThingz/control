@@ -96,7 +96,7 @@ const prior=await managed.save({package:pkg('Current desktop','/*desktop-current
 const androidPkg={...pkg('Android unique','/*mobile-only*/',{color:'red'}),world:'isolated'};
 const unique=await mobileRegistry.save({package:androidPkg});
 const sync=createCenteralScriptSync({managed,storage,alarms:{async create(){},async clear(){}},serialize:fn=>fn(),admit:async()=>{},
- native:dc.native,pauseLegacy:async()=>{}});
+ native:dc.native});
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 async function until(work){
  const end=Date.now()+45000;

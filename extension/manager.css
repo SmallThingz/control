@@ -61,7 +61,7 @@ dialog::backdrop { background: #0006; }
 dialog p { margin: 7px 0 10px; color: var(--muted); overflow-wrap: anywhere; }
 .dialog-actions { display: flex; justify-content: flex-end; gap: 5px; }
 #input-form > label, #input-site-wrap > label { display: block; margin-top: 7px; font-size: 12px; font-weight: 610; }
-#input-form input, #sync-form input:not([type=checkbox]) { color: var(--ink); background: var(--editor); border: 1px solid var(--line); border-radius: 5px; width: 100%; min-width: min(240px,75vw); padding: 5px; }
+#input-form input { color: var(--ink); background: var(--editor); border: 1px solid var(--line); border-radius: 5px; width: 100%; min-width: min(240px,75vw); padding: 5px; }
 #input-form .dialog-actions { margin-top: 10px; }
 @media (max-width: 760px) {
   .section-workspace { display: block; }
@@ -170,12 +170,3 @@ dialog p { margin: 7px 0 10px; color: var(--muted); overflow-wrap: anywhere; }
 #unload-state:empty{display:none}
 
 @media(max-width:360px){.script-settings{padding:12px;gap:14px}.script-settings-fields{grid-template-columns:minmax(0,1fr)}.script-settings-fields>*{min-width:0}.workspace-top{flex-wrap:wrap}.workspace-top button,.workspace-top summary{max-width:100%}}
-#sync-form, #sync-data:not([hidden]) { display: grid; gap: 10px; }
-#sync-form { padding: 0 7px 14px; }
-#sync-form[hidden] { display: none; }
-#sync-form .record { padding-inline: 0; }
-#sync-form .checkbox:not([hidden]) { display: flex; align-items: center; gap: 8px; }
-#sync-form .sync-fields { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit,minmax(min(100%,14rem),1fr)); }
-#sync-form input:not([type=checkbox]) { margin: 0; width: 100%; min-width: 0; height: 34px; padding: 5px 8px; }
-#sync-warning { font-weight: 600; }
-#sync-status { margin: 0; overflow-wrap: anywhere; }

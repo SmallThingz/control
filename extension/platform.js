@@ -68,20 +68,15 @@
  const rpc=(op,args)=>send('bridge-platform',op,args===undefined?{}:op==='backup.restore'?args:{args});
  if(!window.controlAndroid)setupSync();
  function setupSync(){
-  const field=key=>$('sync-'+key),toggle=field('enabled'),token=field('token'),share=field('share');
-  const repo=field('repo'),destination=field('destination'),ack=field('ack'),notice=field('status');
   const centeralToggle=$('centeral-sync-enabled'),centeralStatus=$('centeral-sync-status'),
    centeralRefresh=$('centeral-sync-refresh'),centeralConflicts=$('centeral-sync-conflicts');
-  let warning,busy=false,centeralBusy=false,centralSelected=false;
+  let centeralBusy=false;
   function renderCenteral(status){
-   centralSelected=status.selected===true;
    centeralToggle.checked=status.enabled===true;
    centeralToggle.disabled=centeralBusy;
    centeralRefresh.disabled=centeralBusy||!status.enabled;
-   field('form').hidden=centralSelected;
    centeralStatus.textContent=status.pending?'Previous sync needs reconciliation.':
-    status.error|| (status.migrationPending?'GitHub paused. Enable Centeral to sync.':status.conflicts?'Changes need review.':status.excluded?'Credential-like settings stay local.':'');
-   if(centralSelected)token.value='';
+    status.error|| (status.migrationPending?'Enable MySync to synchronize.':status.conflicts?'Changes need review.':status.excluded?'Credential-like settings stay local.':'');
    centeralConflicts.replaceChildren();
    centeralConflicts.hidden=!status.conflictReviews?.length;
    for(const conflict of status.conflictReviews||[]){
@@ -117,67 +112,9 @@
   centeralToggle.onchange=()=>void changeCenteral(centeralToggle.checked?'centeral.enable':'centeral.disable');
   centeralRefresh.onclick=()=>void changeCenteral('centeral.refresh');
   void refreshCenteral();
-  function clearWarning(){
-   warning=null;field('warning').hidden=true;field('public').checked=false;
-  }
-  function lock(active){
-   for(const input of field('form').elements)input.disabled=busy||active;
-   toggle.disabled=busy||centralSelected;
-   token.hidden=active||centralSelected;
-  }
-  function render({enabled,repo:name,dataRepo,share:include,error}){
-   clearWarning();
-   toggle.checked=enabled;
-   share.checked=ack.checked=enabled&&include;
-   field('data').hidden=!share.checked;
-   repo.value=enabled?name:localStorage.getItem('control.repo')||'';
-   destination.value=enabled?dataRepo:localStorage.getItem('control.dataRepo')||'';
-   token.value='';
-   notice.textContent=error||'';
-   lock(enabled);
-  }
-  async function refresh(){
-   if(centralSelected)return;
-   try{const status=await rpc('git.status');if(!busy&&!centralSelected)render(status);}
-   catch(error){notice.textContent=error.message;}
-  }
-  for(const input of [repo,destination,share,ack,token])input.oninput=()=>{
-   clearWarning();
-   notice.textContent='';
-   if(input!==ack)ack.checked=false;
-  };
-  share.onchange=()=>{field('data').hidden=!share.checked;};
-  field('form').onsubmit=event=>event.preventDefault();
-  toggle.onchange=async()=>{
-   if(centralSelected){toggle.checked=false;return;}
-   const enable=toggle.checked;
-   if(enable&&!field('form').reportValidity()){toggle.checked=false;return;}
-   if(enable&&share.checked&&!ack.checked){
-    toggle.checked=false;notice.textContent='Confirm data sharing first.';ack.focus();return;
-   }
-   busy=true;lock(!enable);notice.textContent=enable?'Connecting…':'Stopping…';
-   try{
-    if(!enable){render(await rpc('git.disable'));return;}
-    const args={repo:repo.value.trim(),token:token.value.trim(),share:share.checked,ack:ack.checked,
-     dataRepo:destination.value.trim(),publicAck:field('public').checked?warning:null};
-    const result=await rpc('git.enable',args);
-    if(result.warning){
-     clearWarning();warning=result.warning;
-     field('warning').querySelector('span').textContent=warning.name+' is public. Anyone can read this data. Publish anyway.';
-     field('warning').hidden=false;
-     toggle.checked=false;notice.textContent='Nothing uploaded.';return;
-    }
-    localStorage.setItem('control.repo',args.repo);
-    if(args.share)localStorage.setItem('control.dataRepo',args.dataRepo);
-    render({enabled:true,...args});
-   }catch(error){toggle.checked=!enable;notice.textContent=error.message;}
-   finally{busy=false;lock(toggle.checked);}
-  };
   chrome.storage.onChanged.addListener((changes,area)=>{
-   if(area==='session'&&changes['control.git']&&!busy)void refresh();
    if(area==='local'&&changes['control.centeral.scripts.v1']&&!centeralBusy)void refreshCenteral();
   });
-  void refresh();
  }
  function activeFromURL(){
   const url=new URL(location.href),v=url.searchParams.get('view');

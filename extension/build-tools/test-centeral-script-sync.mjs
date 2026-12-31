@@ -23,7 +23,7 @@ const store=()=>{
   async set(rows){Object.assign(state,structuredClone(rows));}};
 };
 const storage=store(), remote=new Map(), browserRows=new Map();
-let grants=0,registrations=0,updates=0,unregistrations=0,live=0,legacy=0;
+let grants=0,registrations=0,updates=0,unregistrations=0,live=0;
 const browserAPI={
  async getScripts(query){return [...browserRows.values()].filter(r=>!query?.ids||query.ids.includes(r.id));},
  async register(rows){registrations+=rows.length;for(const row of rows)browserRows.set(row.id,row);},
@@ -32,41 +32,37 @@ const browserAPI={
 };
 const managed=createUserscriptRegistry({storage,browserAPI:()=>browserAPI,granted:async()=>{grants++;return true;},
  liveControl:{async targetsForOrigins(){return new Map();},async syncRevision(){live++;},async syncSettings(){live++;}}});
-// Real platform startup gate: retained legacy session must not reach its
-// old GitHub alarm or silently publish a new Centeral seed on upgrade.
+// Real platform boot: old alarm is retired without reading the old profile,
+// no seed/upload until MySync is explicitly enabled. Registry remains exact.
 {
- let githubCalls=0,nativeCalls=0;
+ let githubCalls=0,nativeCalls=0,legacyReads=0;
  const {createBridgePlatform}=Function('fetch',[
   source('shared/userscripts'),source('typescript-compile'),source('userscript-format'),source('managed-runtime'),
   source('platform-capabilities'),registry,source('script-sync'),source('centeral-script-sync'),source('platform-controls'),
   'return {createBridgePlatform}'
  ].join('\n'))(async()=>{githubCalls++;throw Error('Unexpected GitHub request');});
- const legacy=store(),central=store(),legacyRegistryStore=store(),scheduled=new Set(['control.git.flush']);
+ const central=store(),legacyRegistryStore=store(),scheduled=new Set(['control.git.flush']);
  const legacyManaged=createUserscriptRegistry({storage:legacyRegistryStore,browserAPI:()=>null,granted:async()=>false});
  await legacyManaged.save({package:{name:'Retained legacy source',namespace:'owned-fixture',origin:'https://example.org',runAt:'document_idle',allFrames:false,entry:'main.js',files:[{path:'main.js',source:'function load(){}\nfunction unload(){}'}]}});
  const oldRegistry=structuredClone(legacyRegistryStore.state);
- legacy.state['control.git']={repo:'fixture/legacy',token:'owned-test-token',share:false,identities:{}};
- const original=structuredClone(legacy.state['control.git']);
+ const legacy=new Proxy({}, {get(){legacyReads++;throw Error('Retired profile accessed');}});
  const platform=createBridgePlatform({managed:legacyManaged,storage:store(),session:legacy,centralStorage:central,
   alarms:{async create(name){scheduled.add(name);},async clear(name){scheduled.delete(name);}},
   admit:async()=>{},centralNative:async()=>{nativeCalls++;throw Error('Unexpected native upload');}});
- await platform.migrationReady;
+ await platform.retirementReady;
  const state=await platform.dispatch({op:'centeral.status'},{human:true});
- assert.equal(state.selected,true);assert.equal(state.enabled,false);assert.equal(state.migrationPending,true);
- assert.equal(legacy.state['control.git'].token,original.token);
- assert.equal(legacy.state['control.git'].repo,original.repo);
- assert.equal(legacy.state['control.git'].paused,true);
+ assert.equal(state.selected,false);assert.equal(state.enabled,false);
  assert.equal(scheduled.has('control.git.flush'),false);
- await platform.git.onAlarm({name:'control.git.flush'});
- assert.equal(githubCalls,0);assert.equal(nativeCalls,0);
+ await platform.onAlarm({name:'control.git.flush'});await platform.catalogChanged();
+ assert.equal(githubCalls,0);assert.equal(nativeCalls,0);assert.equal(legacyReads,0);
  assert.equal((await legacyManaged.syncRecords())[0].size,1);
  assert.deepEqual(legacyRegistryStore.state,oldRegistry);
- console.log("CONTROL_PORTABLE_LEGACY_UPGRADE_PASS old_cache_unchanged=yes legacy_config_retained=yes github_calls=0 new_native_uploads=0");
+ console.log('CONTROL_PORTABLE_LEGACY_RETIREMENT_PASS old_cache_unchanged=yes legacy_profile_unread=yes github_calls=0 new_native_uploads=0');
 }
 {
  let calls=0;
  const unavailable=createCenteralScriptSync({managed,storage:store(),alarms:{async create(){},async clear(){}},serialize:fn=>fn(),
-  admit:async()=>{},pauseLegacy:async()=>{},native:async req=>{calls++;assert.equal(req.op,'bind');throw Error('Centeral sync helper unavailable');}});
+  admit:async()=>{},native:async req=>{calls++;assert.equal(req.op,'bind');throw Error('Centeral sync helper unavailable');}});
  const result=await unavailable.enable();
  assert.equal(result.error,'Install or update Centeral desktop.');assert.equal(calls,1);
 }
@@ -93,10 +89,9 @@ const desktopId=saved.id;
 await managed.enable(desktopId,rows.get(desktopId).payload.sha256,true);
 assert.equal(registrations,1);
 const sync=createCenteralScriptSync({managed,storage,alarms:{async create(){},async clear(){}},serialize:fn=>fn(),
- admit:async()=>{},native,pauseLegacy:async()=>{legacy++;}});
+ admit:async()=>{},native});
 const seeded=await sync.enable();
 assert.equal(seeded.error,'');
-assert.equal(legacy,1);
 const desktopIndex=storage.state[CENTERAL_SYNC_KEY].writers[desktop].index;
 assert.ok(desktopIndex.records['script/'+desktopId+'/package']);
 assert.ok(!JSON.stringify(desktopIndex).includes('local-only'));

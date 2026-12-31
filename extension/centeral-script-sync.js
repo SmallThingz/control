@@ -1,6 +1,6 @@
 'use strict';
 // Private own-account Control sync. The authenticated native host invokes the
-// separately packaged Centeral helper; no GitHub credentials or raw storage.
+// typed MySync shared API; no GitHub credentials or raw storage.
 const CENTERAL_SYNC_KEY='control.centeral.scripts.v1', CENTERAL_SYNC_ALARM='control.centeral.scripts.refresh';
 const CENTERAL_CHUNK=49152, CENTERAL_ENCODER=new TextEncoder(), CENTERAL_DECODER=new TextDecoder('utf-8',{fatal:true});
 const centralBytes=text=>CENTERAL_ENCODER.encode(text);
@@ -22,7 +22,7 @@ function centralSettingName(key){
 async function createCentralProjection(managed,plan){
  const [rows,autoRun]=await managed.syncRecords();
  const packaged=new Map([...rows].filter(([,row])=>!!row.payload.package));
- const snapshot=await scriptSnapshot(packaged,autoRun,null);
+ const snapshot=await scriptSnapshot(packaged,autoRun);
  const records=Object.create(null),payloads=new Map();let excluded=rows.size-packaged.size;
  records.auto_run={kind:'auto_run',value:autoRun};
  for(const row of snapshot.catalog.scripts){
@@ -40,7 +40,7 @@ async function createCentralProjection(managed,plan){
  return {records,payloads,excluded,rows};
 }
 
-function createCenteralScriptSync({managed,storage,alarms,serialize,admit,native,pauseLegacy}){
+function createCenteralScriptSync({managed,storage,alarms,serialize,admit,native}){
  let timer=null,running=false,changedDuringSync=false;
  const readState=async()=>(await storage.get(CENTERAL_SYNC_KEY))[CENTERAL_SYNC_KEY];
  const save=state=>storage.set({[CENTERAL_SYNC_KEY]:state});
@@ -356,14 +356,11 @@ function createCenteralScriptSync({managed,storage,alarms,serialize,admit,native
  async function status(){const state=await readState();return {enabled:state?.enabled===true,selected:!!state,migrationPending:state?.migrationPending===true,
   conflicts:state?.conflicts||0,conflictReviews:state?.conflictReviews||[],excluded:state?.excluded||0,error:state?.error||'',pending:!!state?.pending};}
  return {status,changed,flush,
-  prepareMigration:configured=>serialize(async()=>{
-   if(!await readState()&&await configured()){await pauseLegacy();await save({enabled:false,migrationPending:true});}
-  }),
   review:(key,receipt)=>serialize(()=>reviewConflict(key,receipt)),
   resolve:choice=>serialize(async()=>{await sync(choice);return status();}),
   onAlarm:async event=>{if(event.name===CENTERAL_SYNC_ALARM&&!(await readState())?.pending)return flush();},
   enable:()=>serialize(async()=>{
-   await admit();await pauseLegacy();
+   await admit();
    const prior=await readState();await save({...prior,enabled:true,migrationPending:false});
    await alarms.create(CENTERAL_SYNC_ALARM,{periodInMinutes:5});
    await sync();return status();

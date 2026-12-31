@@ -1,7 +1,7 @@
 'use strict';
 const PLATFORM_BACKUP='codex-bridge-platform';
 
-function createBridgePlatform({managed,storage,admit,backupAdmit=admit,preferences,session,alarms,centralStorage=session,centralNative=async()=>{throw Error("Centeral unavailable.");}}) {
+function createBridgePlatform({managed,storage,admit,backupAdmit=admit,preferences,alarms,centralStorage,centralNative=async()=>{throw Error("Centeral unavailable.");}}) {
  let backupTail=Promise.resolve(),backupBusy=false;
  const serialize=fn=>{const result=backupTail.then(async()=>{backupBusy=true;try{return await fn();}finally{backupBusy=false;}});backupTail=result.catch(()=>{});return result;};
  async function inventory(){
@@ -59,39 +59,24 @@ function createBridgePlatform({managed,storage,admit,backupAdmit=admit,preferenc
    return {...result,status:'partially_restored',message:String(error?.message||error).slice(0,250)};
   }
  }
- async function snapshot(include){
-  const [records,enabled]=await managed.syncRecords();
-  if(!include)return scriptSnapshot(records,enabled,null);
-  // The registry can change between reading the packages and resolving
-  // storage owners. Never export a newly installed script's private data.
-  const owners=await managed.scopedOwners();
-  for(const {id,origin} of owners){
-   const pkg=records.get(id)?.payload.package;
-   if(!pkg||!(pkg.origins??[pkg.origin]).includes(origin))
-    throw Error('Userscripts changed. Retry sync.');
-  }
-  const data=await storage.exportBackup(owners.map(({storageId:id})=>({kind:'userscript',id})));
-  return scriptSnapshot(records,enabled,data);
- }
- const git=createScriptAutoSync({session,alarms,serialize,async sync(config){
-  await backupAdmit();
-  return githubSync(config,snapshot,config.identities);
- }});
  const centeral=createCenteralScriptSync({managed,storage:centralStorage,alarms,serialize,admit:backupAdmit,
-  native:centralNative,pauseLegacy:git.pauseForCenteral});
- const migrationReady=centeral.prepareMigration(async()=>(await git.status()).enabled);
+  native:centralNative});
+ // An older worker may have left this one alarm scheduled. Never read the
+ // retired session profile or its credentials, even on a queued alarm.
+ const retireLegacyAlarm=async()=>{try{await alarms.clear('control.git.flush');}catch(error){
+  console.warn('Could not clear retired script sync alarm',error?.name||'Error');
+ }};
+ const retirementReady=retireLegacyAlarm();
  return {
   isBusy:()=>backupBusy,
-  git,centeral,migrationReady,
+  retirementReady,
+  catalogChanged:()=>centeral.changed(),
+  onAlarm:event=>event.name==='control.git.flush'?retireLegacyAlarm():centeral.onAlarm(event),
   async dispatch(msg,{human=false,check}={}){
    if(!msg||typeof msg.op!=='string')throw Error('Choose a Browser Bridge operation.');
    const {op,args={}}=msg;
-   await migrationReady;
    if(!human)throw Error('This operation requires the Browser Bridge manager.');
    if(op==='summary')return summary();
-   if(op==='git.status')return git.status();
-   if(op==='git.enable'){if((await centeral.status()).selected)throw Error('Centeral is selected.');return git.enable(args);}
-   if(op==='git.disable')return git.disable();
   if(op==='centeral.status')return centeral.status();
   if(op==='centeral.enable')return centeral.enable();
   if(op==='centeral.disable')return centeral.disable();

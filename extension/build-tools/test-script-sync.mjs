@@ -3,209 +3,50 @@ import {readFileSync} from 'node:fs';
 import {indexedDB,IDBKeyRange} from 'fake-indexeddb';
 
 const source = name => readFileSync(new URL('../'+name+'.js',import.meta.url),'utf8');
-const build = Function('fetch',[
+const build = Function('fetch','setTimeout','clearTimeout',[
  source('shared/userscripts'),source('typescript-compile'),source('userscript-format'),source('managed-runtime'),
- source('platform-storage'),source('script-sync'),source('centeral-script-sync'),source('platform-controls'),
- 'return {createBridgePlatform,githubRepository,scriptSnapshot,createPlatformStorage,prepareManagedPackage}'
+ source('platform-storage'),source('backup-zip'),source('script-sync'),source('centeral-script-sync'),source('platform-controls'),
+ 'return {createBridgePlatform,scriptSnapshot,createPlatformStorage,prepareManagedPackage}'
 ].join('\n'));
-
-const id='codex-'+'b'.repeat(40),repo='alice/control-scripts',dataRepo='alice/control-data';
-const origin='https://example.org';
-const settings='{"name":"private setting"}',token='test-credential';
-const records=new Map([[id,{enabled:true,payload:{
- package:{name:'Test',origin,files:[{path:'entry.ts',source:'function load(){}'},{path:'ui/settings.json',source:settings}]},
- lifecycle:{factory:'()=>({})',assets:{'ui/settings.json':settings,'style.css':'body {}'},
-  reactiveSettings:true,storageCapability:'secret-capability'},
- history:'private revision'
-}}]]);
-const stored={version:1,entries:[{kind:'userscript',id,area:'kv',key:'key',value:'private value'}]};
-const forbidden=/private setting|private value|secret-capability|private revision|test-credential/;
-
-const repositoryId=name=>name===repo?1:2;
-function fixture({isPrivate=()=>true,unchanged=false,identity=repositoryId,branch=()=>'stable/channel',fail=()=>false,
- scriptRecords=records,owners=[{id,origin,storageId:id}],db}={}){
- const calls=[],counts=new Map();
- let storageReads=0;
- const {createBridgePlatform,githubRepository,scriptSnapshot}=build(async(url,options)=>{
-  const {pathname,origin}=new URL(url);
-  assert.equal(origin,'https://api.github.com');
-  assert.equal(options.redirect,'error');
-  assert.equal(options.cache,'no-store');
-  assert.equal(options.credentials,'omit');
-  assert.equal(options.headers.Authorization,'Bearer '+token);
-  const [,name,path]=pathname.match(/^\/repos\/(alice\/control-(?:scripts|data))(.*)$/);
-  const body=options.body&&JSON.parse(options.body);
-  calls.push({name,path,body});
-  if(fail(name,path))return {ok:false,status:409};
-  const respond=value=>({ok:true,json:async()=>value});
-  if(!path){
-   const n=(counts.get(name)??0)+1;
-   counts.set(name,n);
-   return respond({id:identity(name,n),private:isPrivate(name,n),default_branch:branch(name,n)});
-  }
-  if(path==='/git/ref/heads/stable/channel')return respond({object:{sha:'head'}});
-  if(path==='/git/commits/head')return respond({tree:{sha:'existing'}});
-  if(path==='/git/trees'){
-   assert.equal(body.base_tree,'existing');
-   return respond({sha:unchanged?'existing':'tree'});
-  }
-  if(path==='/git/commits'){
-   assert.deepEqual(body.parents,['head']);
-   return respond({sha:'commit'});
-  }
-  assert.equal(path,'/git/refs/heads/stable/channel');
-  assert.equal(options.method,'PATCH');
-  assert.deepEqual(body,{sha:'commit',force:false});
-  return respond({});
- });
- const state={},scheduled=new Set();
- const session={
-  async get(key){return {[key]:structuredClone(state[key])};},
-  async set(row){Object.assign(state,structuredClone(row));},
-  async remove(key){delete state[key];}
- };
- const alarms={async create(name){scheduled.add(name);},async clear(name){scheduled.delete(name);}};
- const manager=createBridgePlatform({
-  session,alarms,
-  admit:async()=>{},managed:{
-   syncRecords:async()=>[scriptRecords,false],scopedOwners:async()=>owners
-  },
-  storage:db??{async exportBackup(owners){
-   storageReads++;
-   assert.deepEqual(owners,[{kind:'userscript',id}]);
-   return stored;
-  }}
- });
- const push=(args={},human=true)=>manager.dispatch({op:'git.enable',args:{repo,token,...args}},{human});
- const files=name=>Object.fromEntries(calls.filter(c=>c.name===name&&c.path==='/git/trees')
-  .flatMap(c=>c.body.tree.map(row=>[row.path,JSON.parse(row.content)])));
- return {calls,push,files,githubRepository,scriptSnapshot,manager,scheduled,state,reads:()=>storageReads};
-}
-
-{
- const {githubRepository,scriptSnapshot}=fixture();
- for(const bad of [[repo],'alice/..','alice/.','https://evil.test/x','alice/x?token','alice/x/y','alice/x#fragment','alice/%2e'])
-  assert.throws(()=>githubRepository(bad));
- await assert.rejects(scriptSnapshot(new Map([[id,{payload:{}}]]),false,null),/legacy/);
-}
-{
- const f=fixture();
- await assert.rejects(f.push({},false),/manager/);
- await assert.rejects(f.push({share:true,ack:'true'}),/Confirm/);
- for(const invalid of ['',42,'fixture\ncredential','a b'])await assert.rejects(f.push({token:invalid}),/token/);
- assert.equal(f.calls.length,0);
- assert.equal(f.reads(),0);
-}
-{
- const f=fixture({isPrivate:()=>false});
- assert.deepEqual(await f.push({dataRepo,share:'true',ack:true}),{count:1});
- assert.equal(f.reads(),0);
- assert.ok(f.calls.every(c=>c.name===repo));
- assert.doesNotMatch(JSON.stringify(f.calls),forbidden);
- const files=f.files(repo),catalog=files['userscripts.json'];
- assert.deepEqual(Object.keys(files),['userscripts.json']);
- assert.equal(catalog.autoRun,false);
- assert.equal(catalog.scripts[0].assets['ui/settings.json'],'{}');
- assert.equal(catalog.scripts[0].package.files[1].source,'{}');
- assert.equal(catalog.scripts[0].assets['style.css'],'body {}');
-}
-for(const separate of [false,true]){
- const f=fixture({isPrivate:()=>false});
- const destination=separate?dataRepo:repo;
- const args={share:true,ack:true,dataRepo:separate?dataRepo:''};
- const warning={name:destination,id:repositoryId(destination)};
- for(const stale of [null,'alice/stale',{...warning,id:999},{...warning,name:'alice/stale'}])
-  assert.deepEqual(await f.push({...args,publicAck:stale}),{warning});
- assert.equal(f.reads(),0);
- assert.ok(f.calls.every(c=>!c.body));
- await f.push({...args,publicAck:warning});
- assert.equal(f.reads(),1);
- const data=f.files(destination)['data.json'];
- assert.deepEqual(data.storage,stored);
- assert.equal(data.settings[id],settings);
- assert.doesNotMatch(JSON.stringify(f.files(repo)['userscripts.json']),forbidden);
- assert.doesNotMatch(JSON.stringify(f.calls),/secret-capability|private revision|test-credential/);
- if(separate){
-  assert.deepEqual(Object.keys(f.files(repo)),['userscripts.json']);
-  assert.deepEqual(Object.keys(f.files(dataRepo)),['data.json']);
+const origin='https://example.org',settings='{"name":"private setting"}';
+const centralKey='control.centeral.scripts.v1',oldAlarm='control.git.flush',centralAlarm='control.centeral.scripts.refresh';
+const oldProfile=Object.freeze({repo:'fixture/retired',token:'owned-test-placeholder',share:true});
+// Production manager dispatch, startup retirement and the exact event methods
+// called by platform-start.js; fake clock and native test boundary only.
+for(const mode of ['absent','old','selected']){
+ let fetches=0,legacyReads=0,nativeCalls=[],timers=new Map(),nextTimer=0,creates=[];
+ const scheduled=new Set(mode==='absent'?[]:[oldAlarm]);
+ const legacy=new Proxy(mode==='absent'?{}:{'control.git':oldProfile},{get(){legacyReads++;throw Error('retired session read');}});
+ const state=mode==='selected'?{[centralKey]:{enabled:true}}:{};
+ const {createBridgePlatform,scriptSnapshot}=build(()=>{fetches++;throw Error('unexpected external fetch');},
+  (fn,delay)=>{const id=++nextTimer;timers.set(id,{fn,delay});return id;},id=>timers.delete(id));
+ const platform=createBridgePlatform({managed:{},storage:{},session:legacy,
+  centralStorage:{async get(key){return {[key]:structuredClone(state[key])};},async set(row){Object.assign(state,structuredClone(row));}},
+  alarms:{async create(name,value){creates.push([name,value]);scheduled.add(name);},async clear(name){scheduled.delete(name);}},
+  admit:async()=>{},centralNative:async req=>{nativeCalls.push(req.op);throw Error('Centeral sync helper unavailable');}});
+ await platform.retirementReady;
+ assert.equal(scheduled.has(oldAlarm),false);
+ for(const op of ['git.enable','git.status','git.disable']){
+  await assert.rejects(platform.dispatch({op,args:oldProfile},{human:true}),/Unsupported/);
+  await assert.rejects(platform.dispatch({op,args:oldProfile}),/manager/);
  }
-}
-{
- const f=fixture({unchanged:true});
- await f.push({share:true,ack:true,dataRepo});
- assert.equal(f.calls.filter(c=>c.path==='/git/trees').length,2);
- assert.ok(!f.calls.some(c=>c.path==='/git/commits'||c.path.startsWith('/git/refs/')));
-}
-{
- const f=fixture({isPrivate:(name,n)=>name!==dataRepo||n===1});
- await assert.rejects(f.push({share:true,ack:true,dataRepo}),/visibility/);
- assert.ok(!f.calls.some(c=>c.name===dataRepo&&c.body),'Private data was uploaded after the destination became public');
-}
-
-
-// Automatic sync keeps credentials in session storage and never exposes them
-// through manager status. IndexedDB changes alone require data consent.
-{
- const f=fixture(),{git}=f.manager;
- await assert.rejects(f.manager.dispatch({op:'git.status'}),/manager/);
- await assert.rejects(f.manager.dispatch({op:'git.disable'}),/manager/);
- await git.changed();
- assert.equal(f.scheduled.size,0);
- await f.push();
- const status=await f.manager.dispatch({op:'git.status'},{human:true});
- assert.equal(status.enabled,true);
- assert.equal(status.repo,repo);
- assert.doesNotMatch(JSON.stringify(status),forbidden);
- await assert.rejects(f.push({dataRepo}),/Disable/);
- await git.changed(true);
- assert.equal(f.scheduled.size,0);
- await git.changed();
- await git.changed();
- assert.equal(f.scheduled.size,1);
- const before=f.calls.length;
- await git.onAlarm({name:'unrelated'});
- assert.equal(f.calls.length,before);
- await git.onAlarm({name:'control.git.flush'});
- assert.equal(f.scheduled.size,0);
- assert.equal(f.calls.filter(c=>c.path==='/git/trees').length,2);
- assert.equal(f.reads(),0);
- await git.changed();
- await f.manager.dispatch({op:'git.disable'},{human:true});
- assert.equal(f.scheduled.size,0);
- assert.deepEqual(f.state,{});
- await git.onAlarm({name:'control.git.flush'});
- assert.deepEqual(await git.status(),{enabled:false});
-}
-for(const change of ['public','identity','retry']){
- let started=false;
- const f=fixture({
-  identity:name=>started&&change==='identity'&&name===dataRepo?99:repositoryId(name),
-  isPrivate:name=>!(started&&change==='public'&&name===dataRepo),
-  fail:()=>started&&change==='retry'
- });
- await f.push({share:true,ack:true,dataRepo});
- started=true;
- await f.manager.git.changed(true);
- assert.equal(f.scheduled.size,1);
- await f.manager.git.onAlarm({name:'control.git.flush'});
- assert.equal(f.reads(),1,'changed destination must not read storage');
- assert.equal(f.calls.filter(c=>c.path==='/git/trees').length,2);
- const status=await f.manager.git.status();
- assert.match(status.error,/public|identity|409/);
- assert.doesNotMatch(JSON.stringify(status),forbidden);
- assert.equal(f.scheduled.size,change==='retry'?1:0);
- await f.manager.git.disable();
-}
-{
- const f=fixture({isPrivate:()=>false});
- const args={share:true,ack:true,dataRepo};
- const result=await f.push(args);
- assert.deepEqual(f.state,{});
- await f.push({...args,publicAck:result.warning});
- await f.manager.git.changed(true);
- await f.manager.git.onAlarm({name:'control.git.flush'});
- assert.equal(f.reads(),2);
- await f.manager.git.disable();
+ await platform.onAlarm({name:oldAlarm});await platform.onAlarm({name:'unrelated'});
+ assert.equal(timers.size,0);assert.deepEqual(nativeCalls,[]);assert.deepEqual(creates,[]);
+ await platform.catalogChanged();await platform.catalogChanged();
+ if(mode==='selected'){
+  assert.equal(timers.size,1);assert.equal([...timers.values()][0].delay,1500);
+  // Fire the exact scheduled catalog-change callback, then drain the JS
+  // microtask queue before exercising the independent current MySync alarm.
+  [...timers.values()][0].fn();await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(timers.size,0);assert.deepEqual(nativeCalls,['bind']);
+  await platform.onAlarm({name:centralAlarm});assert.deepEqual(nativeCalls,['bind','bind']);
+ }else{
+  assert.equal(timers.size,0);await platform.onAlarm({name:centralAlarm});assert.deepEqual(nativeCalls,[]);
+ }
+ assert.equal(fetches,0);assert.equal(legacyReads,0);assert.deepEqual(creates,[]);
+ const status=await platform.dispatch({op:'centeral.status'},{human:true});
+ assert.equal(status.enabled,mode==='selected');
+ await assert.rejects(scriptSnapshot(new Map([['fixture',{payload:{}}]]),false),/legacy/);
 }
 
 // The execution host owns platform identity, including inside isolated adapters.
@@ -221,55 +62,11 @@ for(const change of ['public','identity','retry']){
  assert.deepEqual(observed,[['desktop',true],['android',true]]);
 }
 
-// A rename, transfer or visibility change between the initial check and
-// the final update must not publish the new tree to the default branch.
-for(const change of [
- {identity:(_,n)=>n<3?1:999},
- {isPrivate:(_,n)=>n<3},
- {branch:(_,n)=>n<3?'stable/channel':'new-branch'}
-]){
- const f=fixture(change);
- await assert.rejects(f.push({share:true,ack:true}),/visibility/);
- assert.ok(f.calls.some(c=>c.path==='/git/commits'));
- assert.ok(!f.calls.some(c=>c.path.startsWith('/git/refs/')));
-}
-{
- const f=fixture({identity:()=>undefined});
- await assert.rejects(f.push({share:true,ack:true}),/metadata/);
- assert.equal(f.reads(),0);
-}
-{
- // Two spellings of one GitHub repo must update one ref, not compete for it.
- const f=fixture();
- await f.push({share:true,ack:true,dataRepo:repo.toUpperCase()});
- assert.deepEqual(Object.keys(f.files(repo)),['userscripts.json','data.json']);
- assert.equal(f.calls.filter(c=>c.path.startsWith('/git/refs/')).length,1);
-}
-{
- const f=fixture({owners:[{id,storageId:id,origin:'https://new.example.org'}]});
- await assert.rejects(f.push({share:true,ack:true}),/changed/);
- assert.equal(f.reads(),0);
- assert.ok(!f.calls.some(c=>c.body));
-}
-{
- let fail=true;
- const f=fixture({fail:(name,path)=>fail&&name===dataRepo&&path.startsWith('/git/refs/')});
- await assert.rejects(f.push({share:true,ack:true,dataRepo}),/Scripts pushed.*Data sync incomplete.*409/);
- assert.equal(f.manager.isBusy(),false);
- fail=false;
- await f.push({share:true,ack:true,dataRepo});
- assert.equal(f.manager.isBusy(),false);
-}
-{
- const f=fixture({fail:(name,path)=>name===repo&&path.startsWith('/git/refs/')});
- await assert.rejects(f.push({share:true,ack:true,dataRepo}),/409/);
- assert.ok(!f.calls.some(c=>c.name===dataRepo&&c.body));
-}
 
-// Exercise the real package builder, isolated storage and serialized platform
-// dispatch. Only the network and Chrome's IndexedDB backend are substituted.
+// Exercise the real package builder, isolated storage and MySync projection.
+// Chrome's IndexedDB backend is substituted; storage stays outside projection.
 {
- const {createPlatformStorage,prepareManagedPackage}=build(()=>assert.fail('Unexpected network access'));
+ const {createPlatformStorage,prepareManagedPackage,scriptSnapshot}=build(()=>assert.fail('Unexpected network access'),setTimeout,clearTimeout);
  const capability='s'.repeat(43);
  const pkg={name:'Fixture',namespace:'test',origin,world:'isolated',runAt:'document_end',allFrames:false,
   entry:'entry.js',files:[{path:'entry.js',source:'function load(){} function unload(){}'},
@@ -284,14 +81,12 @@ for(const change of [
   await scoped.files.put('file.bin','AAEC','base64');
   await scoped.kv.put('number',0);
   await scoped.indexedDB.put('collection','flag',false);
-  const f=fixture({scriptRecords:new Map([[owner,{payload,enabled:true}]]),owners:[{id:owner,storageId:owner,origin}],db});
-  await f.push({share:true,ack:true,dataRepo});
-  const catalog=f.files(repo)['userscripts.json'],data=f.files(dataRepo)['data.json'];
+  const storage=await db.exportBackup([{kind:'userscript',id:owner}]);
+  const {catalog}=await scriptSnapshot(new Map([[owner,{payload,enabled:true}]]),false);
   assert.equal(catalog.scripts[0].id,owner);
   assert.doesNotMatch(JSON.stringify(catalog),/private setting|note\.txt|file\.bin|number|flag/);
-  assert.ok(!JSON.stringify(f.calls).includes(capability));
-  assert.equal(data.settings[owner],settings);
-  const entries=Object.fromEntries(data.storage.entries.map(row=>[row.key,row]));
+  assert.ok(!JSON.stringify(catalog).includes(capability));
+  const entries=Object.fromEntries(storage.entries.map(row=>[row.key,row]));
   assert.equal(entries['note.txt'].value,Buffer.from('Private 🍀').toString('base64'));
   assert.equal(entries['file.bin'].value,'AAEC');
   assert.equal(entries.number.value,0);
@@ -302,4 +97,27 @@ for(const change of [
   assert.equal(typeof Function('return '+catalog.scripts[0].factory)()().load,'function');
  }finally{await db.close();}
 }
-console.log('Control script sync privacy and Git writes passed');
+// Explicit local export/import remains the actual manager route and real
+// ZIP serializer. Synthetic providers assert the round-trip, no wire calls.
+{
+ const {createBridgePlatform}=build(()=>assert.fail('Unexpected network access'),setTimeout,clearTimeout);
+ const syntheticStorage={version:1,entries:[]},syntheticScripts=[],localState={};
+ let restored=false,applied=false,preferencesApplied=false;
+ const platform=createBridgePlatform({
+  managed:{async summary(){return {items:[],globalEnabled:false};},async scopedOwners(){return [];},
+   async exportWorkspace(){return {userscripts:syntheticScripts,autoRun:false};},
+   async prepareRestore(rows){assert.deepEqual(rows,syntheticScripts);return {storageIds:[],async apply(){restored=true;return {added:0};}};}},
+  storage:{async exportBackup(owners){assert.deepEqual(owners,[]);return syntheticStorage;},
+   async planBackup(value,allowed){assert.deepEqual(value,syntheticStorage);assert.deepEqual(allowed,[]);return value;},
+   async applyBackup(plan){assert.deepEqual(plan,syntheticStorage);applied=true;return {addedOwners:0};}},
+  preferences:{async read(){return {paused:true,popupTab:'userscripts'};},async apply(value){assert.deepEqual(value,{paused:true,popupTab:'userscripts'});preferencesApplied=true;}},
+  centralStorage:{async get(key){return {[key]:localState[key]};},async set(row){Object.assign(localState,row);}},
+  alarms:{async clear(){},async create(){assert.fail('Unexpected automatic alarm');}},admit:async()=>{},
+  centralNative:async()=>assert.fail('Unexpected native sync')});
+ const {archive}=await platform.dispatch({op:'backup.export'},{human:true});
+ assert.ok(archive.length>0);
+ const receipt=await platform.dispatch({op:'backup.restore',archive},{human:true});
+ assert.equal(receipt.status,'restored');assert.deepEqual(receipt.completed,['userscripts','storage','settings']);
+ assert.ok(restored&&applied&&preferencesApplied);
+}
+console.log('Control sole MySync transport and script projection privacy passed');

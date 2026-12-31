@@ -138,7 +138,7 @@
       <ul class="record-list">
         <li>
           <label class="record" for="centeral-sync-enabled">
-            <span class="record-copy"><strong>Centeral sync</strong><span>Scripts and settings on your linked devices.</span></span>
+            <span class="record-copy"><strong>MySync</strong><span>Scripts and settings on your linked devices.</span></span>
             <input type="checkbox" id="centeral-sync-enabled" disabled>
           </label>
           <div class="record">
@@ -146,23 +146,6 @@
             <button type="button" id="centeral-sync-refresh" disabled>Sync now</button>
           </div>
           <div id="centeral-sync-conflicts" hidden></div>
-          <form id="sync-form" autocomplete="off">
-            <label class="record" for="sync-enabled">
-              <span class="record-copy"><strong>Auto-sync to GitHub</strong><span>Publish script changes for this browser session.</span></span>
-              <input type="checkbox" id="sync-enabled" disabled>
-            </label>
-            <div class="sync-fields">
-              <input id="sync-repo" aria-label="GitHub repository" placeholder="owner/control-scripts" required spellcheck="false">
-              <input id="sync-token" aria-label="GitHub contents write token" placeholder="Contents write token" type="password" autocomplete="off" required>
-            </div>
-            <label class="checkbox"><input id="sync-share" type="checkbox">Include settings and storage</label>
-            <div id="sync-data" hidden>
-              <input id="sync-destination" aria-label="Data repository" placeholder="Data repository (defaults to the same repo)" spellcheck="false">
-              <label class="checkbox"><input id="sync-ack" type="checkbox">I know what I’m doing. Private data can remain in Git history.</label>
-              <label class="checkbox" id="sync-warning" hidden><input id="sync-public" type="checkbox"><span></span></label>
-            </div>
-            <div id="sync-status" class="view-note" role="status"></div>
-          </form>
         </li>
         <li class="record">
           <div class="record-copy"><strong>Local backup</strong><span>Scripts, settings and storage.</span></div>
