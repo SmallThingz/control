@@ -671,6 +671,8 @@
     <string name="browser_download_action_unavailable">Esta ação de transferência já não está disponível.</string>
     <string name="browser_download_share_link">Partilhar ligação com outra aplicação</string>
     <string name="browser_download_share_warning">Só esta ligação é partilhada. Os cookies do navegador, os dados de início de sessão e as permissões não são enviados. A aplicação recetora poderá não ser um gestor de transferências.</string>
+    <string name="browser_download_manager">Gestor de transferências</string>
+    <string name="browser_download_ask">Perguntar sempre</string>
     <string name="browser_download_builtin">Transferir no Control</string>
     <string name="browser_download_external">Transferir com outra aplicação</string>
     <string name="browser_download_external_url">Abrir URL</string>

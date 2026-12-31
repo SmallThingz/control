@@ -15,7 +15,14 @@ internal class BrowserDownloadProvenance {
 
     /** Called off the UI thread by WebView for main-frame resource requests only. */
     @Synchronized
-    fun observe(owner: Any, url: String, method: String) {
+    fun observe(owner: Any, url: String, method: String, userGesture: Boolean = false) {
+        // Some providers skip shouldOverrideUrlLoading for direct attachment taps.
+        // The main-frame resource callback still proves the method and user gesture.
+        // Without an independently verified initiator, never replay cookies.
+        if (pending == null && userGesture && method == "GET" && BrowserAddress.navigationUri(url) != null) {
+            pending = Navigation(owner, url, null, observedGet = true)
+            return
+        }
         val navigation = pending ?: return
         if (navigation.owner !== owner) return
         if (method != "GET" || !sameBrowserDownloadUrl(navigation.url, url) || navigation.observedGet) {

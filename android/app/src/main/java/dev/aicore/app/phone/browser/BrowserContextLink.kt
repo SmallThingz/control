@@ -77,7 +77,16 @@ internal class BrowserContextLinkPress {
     private var down = false
     private var pending = false
 
-    fun touchDown() { revision++; down = true; pending = false }
+    private var screenX = 0
+    private var screenY = 0
+
+    fun touchDown(x: Int = 0, y: Int = 0) {
+        screenX = x
+        screenY = y
+        revision++
+        down = true
+        pending = false
+    }
     fun touchUp() { down = false }
     fun cancel() {
         // A captured image-anchor still owns a renderer reply until it is
@@ -88,13 +97,13 @@ internal class BrowserContextLinkPress {
     }
 
     data class Ticket(val revision: Long, val type: Int, val extra: String?, val document: BrowserDownloadConfirmationDocument,
-        val navigationRevision: Long)
+        val navigationRevision: Long, val screenX: Int, val screenY: Int)
 
     fun capture(type: Int, extra: String?, document: BrowserDownloadConfirmationDocument, navigationRevision: Long = 0): Ticket? {
         if (!down || !browserContextLinkHit(type)) return null
         down = false // exactly one context menu per physical press
         pending = true
-        return Ticket(revision, type, extra, document, navigationRevision)
+        return Ticket(revision, type, extra, document, navigationRevision, screenX, screenY)
     }
 
     fun current(ticket: Ticket, document: BrowserDownloadConfirmationDocument, navigationRevision: Long = ticket.navigationRevision) =
@@ -121,7 +130,7 @@ internal fun installBrowserContextLinkInput(web: WebView, document: () -> Browse
     val press = BrowserContextLinkPress()
     web.setOnTouchListener { _, event ->
         when (event.actionMasked) {
-            MotionEvent.ACTION_DOWN -> press.touchDown()
+            MotionEvent.ACTION_DOWN -> press.touchDown(event.rawX.toInt(), event.rawY.toInt())
             MotionEvent.ACTION_UP -> press.touchUp()
             MotionEvent.ACTION_CANCEL, MotionEvent.ACTION_POINTER_DOWN -> press.cancel()
         }

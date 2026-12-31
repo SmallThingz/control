@@ -67,7 +67,11 @@ class BrowserContextLinkInputTest {
         assertNull(shadow.onLongClickListener)
         assertEquals(link, web.hitTestResult.extra)
         assertEquals(WebView.HitTestResult.SRC_ANCHOR_TYPE, web.hitTestResult.type)
-        installBrowserContextLinkInput(web, { document }, { 1 }, { true }) { _, _, address -> links += address }
+        installBrowserContextLinkInput(web, { document }, { 1 }, { true }) { _, ticket, address ->
+            assertEquals(40, ticket.screenX)
+            assertEquals(60, ticket.screenY)
+            links += address
+        }
         assertFalse(shadowOf(web).onLongClickListener!!.onLongClick(web)) // not an actual press
         event(web, MotionEvent.ACTION_DOWN)
         assertTrue(shadowOf(web).onLongClickListener!!.onLongClick(web))

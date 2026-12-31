@@ -669,6 +669,8 @@
     <string name="browser_download_action_unavailable">Bu indirme işlemi artık kullanılamıyor.</string>
     <string name="browser_download_share_link">Bağlantıyı başka bir uygulamayla paylaş</string>
     <string name="browser_download_share_warning">Yalnızca bu bağlantı paylaşılır. Tarayıcı çerezleri, oturum açma verileri ve izinler gönderilmez. Alıcı uygulama bir indirme yöneticisi olmayabilir.</string>
+    <string name="browser_download_manager">İndirme yöneticisi</string>
+    <string name="browser_download_ask">Her seferinde sor</string>
     <string name="browser_download_builtin">Control’da indir</string>
     <string name="browser_download_external">Başka bir uygulamayla indir</string>
     <string name="browser_download_external_url">URL’yi aç</string>

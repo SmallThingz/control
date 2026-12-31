@@ -666,6 +666,8 @@
     <string name="browser_download_action_unavailable">このダウンロード操作は利用できなくなりました。</string>
     <string name="browser_download_share_link">別のアプリとリンクを共有</string>
     <string name="browser_download_share_warning">共有されるのはこのリンクだけです。ブラウザの Cookie、ログイン情報、権限は送信されません。受信先のアプリがダウンロードマネージャーとは限りません。</string>
+    <string name="browser_download_manager">ダウンロード マネージャー</string>
+    <string name="browser_download_ask">毎回確認する</string>
     <string name="browser_download_builtin">Control でダウンロード</string>
     <string name="browser_download_external">別のアプリでダウンロード</string>
     <string name="browser_download_external_url">URL を開く</string>

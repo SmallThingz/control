@@ -4,8 +4,14 @@ import android.app.Activity
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.net.Uri
+
+internal fun browserShareLinkIntent(address: String): Intent? =
+    browserContextLinkAddress(address)?.let { link ->
+        Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, link)
+    }
 
 internal enum class BrowserDownloadEntry { WEBVIEW, CONTEXT_LINK }
 
@@ -27,6 +33,10 @@ internal class BrowserExternalDownloadLink private constructor(val reviewedAddre
     private var consumed = false
 
     companion object {
+        // Used only for local resolution of broadly compatible download activities.
+        fun installedTargets(context: Context) =
+            BrowserExternalDownloadLink("https://example.invalid/download", "application/octet-stream").targets(context)
+
         fun from(request: BrowserDownloadRequest): BrowserExternalDownloadLink? {
             val address = browserContextLinkAddress(request.url.toASCIIString()) ?: return null
             return BrowserExternalDownloadLink(address, request.mimeType)
@@ -53,9 +63,12 @@ internal class BrowserExternalDownloadLink private constructor(val reviewedAddre
                         !info.enabled || !info.exported || !info.applicationInfo.enabled ||
                         (info.permission != null && context.checkSelfPermission(info.permission) != PackageManager.PERMISSION_GRANTED))
                         return@mapNotNull null
-                    Target(ComponentName(info.packageName, info.name), resolved.loadLabel(manager).toString(), protocol)
+                    val app = runCatching { info.applicationInfo.loadLabel(manager).toString() }
+                        .getOrDefault(info.packageName)
+                    Target(ComponentName(info.packageName, info.name), app, protocol)
                 }
-        }.distinctBy { it.component }.sortedWith(compareBy({ it.label.lowercase(java.util.Locale.ROOT) }, { it.component.flattenToString() }))
+        }.distinctBy { it.component }.sortedWith(compareBy(
+            { it.protocol.ordinal }, { it.label.lowercase(java.util.Locale.ROOT) }, { it.component.flattenToString() }))
     }
 
     @Synchronized
@@ -73,5 +86,21 @@ internal class BrowserExternalDownloadLink private constructor(val reviewedAddre
             activity.startActivity(intent)
             true
         }.getOrDefault(false)
+    }
+}
+
+/** A device-local choice. Never persist a download URL or silently substitute another activity. */
+internal class BrowserDownloadPreference(private val preferences: SharedPreferences) {
+    private val key = "browser_download_handler"
+    val builtIn get() = preferences.getString(key, null) == "internal"
+    val component get() = preferences.getString(key, null)?.let(ComponentName::unflattenFromString)
+    fun ask() = preferences.edit().remove(key).apply()
+    fun useControl() = preferences.edit().putString(key, "internal").apply()
+    fun use(target: BrowserExternalDownloadLink.Target) =
+        preferences.edit().putString(key, target.component.flattenToString()).apply()
+
+    fun resolve(targets: List<BrowserExternalDownloadLink.Target>): BrowserExternalDownloadLink.Target? {
+        val saved = component ?: return null
+        return targets.firstOrNull { it.component == saved }
     }
 }

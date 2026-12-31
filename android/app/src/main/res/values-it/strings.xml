@@ -671,6 +671,8 @@
     <string name="browser_download_action_unavailable">Questa azione di download non è più disponibile.</string>
     <string name="browser_download_share_link">Condividi il link con un’altra app</string>
     <string name="browser_download_share_warning">Viene condiviso solo questo link. I cookie del browser, i dati di accesso e le autorizzazioni non vengono inviati. L’app ricevente potrebbe non essere un gestore di download.</string>
+    <string name="browser_download_manager">Gestore download</string>
+    <string name="browser_download_ask">Chiedi ogni volta</string>
     <string name="browser_download_builtin">Scarica in Control</string>
     <string name="browser_download_external">Scarica con un’altra app</string>
     <string name="browser_download_external_url">Apri URL</string>

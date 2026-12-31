@@ -143,4 +143,45 @@ class BrowserExternalDownloadLinkTest {
         assertNull(BrowserExternalDownloadLink.from(request("https://fixture.invalid/file?code=one&state=two")))
         assertNull(BrowserExternalDownloadLink.from(request("http://fixture.invalid/file")))
     }
+
+    @Test fun wildcardManagerPrecedesShareAppsAndSurvivesReopeningPreferences() {
+        val url = "https://fixture.invalid/file.bin?part=3"
+        val component = handler(Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse(url), "*/*"),
+            "com.linroid.ketch.app")
+        handler(Intent(Intent.ACTION_SEND).setType("text/plain"), "aaa.chat")
+        val choices = BrowserExternalDownloadLink.installedTargets(context)
+        assertEquals(component, choices.first().component)
+        val preferences = context.getSharedPreferences("download-test", Context.MODE_PRIVATE)
+        BrowserDownloadPreference(preferences).use(choices.first())
+        val reopened = BrowserDownloadPreference(preferences)
+        val handoff = BrowserExternalDownloadLink.from(request(url))!!
+        val target = requireNotNull(reopened.resolve(handoff.targets(context)))
+        val intent = requireNotNull(handoff.reviewedIntent(context, target, url) { true })
+        assertEquals(component, intent.component)
+        assertEquals(url, intent.dataString)
+        assertEquals("application/octet-stream", intent.type)
+        assertNull(intent.extras)
+        assertNull(reopened.resolve(choices.filterNot { it.component == component }))
+        assertFalse(preferences.all.toString().contains("https://"))
+        reopened.useControl()
+        assertTrue(reopened.builtIn)
+        assertNull(reopened.component)
+        reopened.ask()
+        assertFalse(reopened.builtIn)
+        assertNull(reopened.component)
+    }
+
+    @Test fun shareIsPlainTextAndContainsOnlyTheExplicitLink() {
+        val address = "https://fixture.invalid/report?a=1#summary"
+        val intent = requireNotNull(browserShareLinkIntent(address))
+        assertEquals(Intent.ACTION_SEND, intent.action)
+        assertEquals("text/plain", intent.type)
+        assertEquals(address, intent.getStringExtra(Intent.EXTRA_TEXT))
+        assertEquals(setOf(Intent.EXTRA_TEXT), intent.extras!!.keySet())
+        assertNull(intent.data)
+        assertNull(intent.clipData)
+        assertEquals(0, intent.flags)
+        assertNull(browserShareLinkIntent("https://fixture.invalid/callback?code=1&state=2"))
+        assertNull(browserShareLinkIntent("file:///private"))
+    }
 }

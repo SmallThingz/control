@@ -669,6 +669,8 @@
     <string name="browser_download_action_unavailable">यह डाउनलोड कार्रवाई अब उपलब्ध नहीं है।</string>
     <string name="browser_download_share_link">दूसरे ऐप के साथ लिंक साझा करें</string>
     <string name="browser_download_share_warning">केवल यह लिंक साझा किया जाता है। ब्राउज़र की कुकी, साइन-इन डेटा और अनुमतियाँ नहीं भेजी जातीं। प्राप्तकर्ता ऐप संभवतः डाउनलोड मैनेजर न हो।</string>
+    <string name="browser_download_manager">डाउनलोड मैनेजर</string>
+    <string name="browser_download_ask">हर बार पूछें</string>
     <string name="browser_download_builtin">Control में डाउनलोड करें</string>
     <string name="browser_download_external">दूसरे ऐप से डाउनलोड करें</string>
     <string name="browser_download_external_url">URL खोलें</string>

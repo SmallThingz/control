@@ -71,4 +71,18 @@ class BrowserNavigationRoutingTest {
         requests.redirect(owner, "$url?final", "GET")
         assertEquals(BrowserDownloadProvenance.Get(origin), requests.take(owner, "$url?final"))
     }
+
+    @Test fun directAttachmentWithoutOverrideRequiresGestureAndObservedGet() {
+        val requests = BrowserDownloadProvenance()
+        requests.observe(owner, url, "GET")
+        assertNull(requests.take(owner, url))
+        requests.observe(owner, url, "POST", userGesture = true)
+        assertNull(requests.take(owner, url))
+        requests.observe(owner, url, "GET", userGesture = true)
+        assertEquals(BrowserDownloadProvenance.Get(null), requests.take(owner, url))
+        assertNull(requests.take(owner, url))
+        requests.observe(owner, url, "GET", userGesture = true)
+        requests.observe(owner, url, "POST", userGesture = true)
+        assertNull(requests.take(owner, url))
+    }
 }

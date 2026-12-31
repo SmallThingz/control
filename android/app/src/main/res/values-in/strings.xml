@@ -667,6 +667,8 @@
     <string name="browser_download_action_unavailable">Tindakan unduhan ini tidak lagi tersedia.</string>
     <string name="browser_download_share_link">Bagikan tautan ke aplikasi lain</string>
     <string name="browser_download_share_warning">Hanya tautan ini yang dibagikan. Cookie browser, data login, dan izin tidak dikirimkan. Aplikasi penerima mungkin bukan pengelola unduhan.</string>
+    <string name="browser_download_manager">Pengelola unduhan</string>
+    <string name="browser_download_ask">Selalu tanyakan</string>
     <string name="browser_download_builtin">Unduh di Control</string>
     <string name="browser_download_external">Unduh dengan aplikasi lain</string>
     <string name="browser_download_external_url">Buka URL</string>

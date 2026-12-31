@@ -671,6 +671,8 @@
     <string name="browser_download_action_unavailable">Esta ação de download não está mais disponível.</string>
     <string name="browser_download_share_link">Compartilhar link com outro aplicativo</string>
     <string name="browser_download_share_warning">Somente este link é compartilhado. Os cookies do navegador, os dados de login e as permissões não são enviados. O aplicativo receptor pode não ser um gerenciador de downloads.</string>
+    <string name="browser_download_manager">Gerenciador de downloads</string>
+    <string name="browser_download_ask">Sempre perguntar</string>
     <string name="browser_download_builtin">Baixar no Control</string>
     <string name="browser_download_external">Baixar com outro aplicativo</string>
     <string name="browser_download_external_url">Abrir URL</string>

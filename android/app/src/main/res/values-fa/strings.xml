@@ -669,6 +669,8 @@
     <string name="browser_download_action_unavailable">این اقدام بارگیری دیگر در دسترس نیست.</string>
     <string name="browser_download_share_link">اشتراک‌گذاری پیوند با برنامه‌ای دیگر</string>
     <string name="browser_download_share_warning">فقط این پیوند به اشتراک گذاشته می‌شود. کوکی‌های مرورگر، داده‌های ورود و مجوزها ارسال نمی‌شوند. ممکن است برنامهٔ دریافت‌کننده مدیر بارگیری نباشد.</string>
+    <string name="browser_download_manager">مدیر دانلود</string>
+    <string name="browser_download_ask">هر بار بپرس</string>
     <string name="browser_download_builtin">بارگیری در Control</string>
     <string name="browser_download_external">بارگیری با برنامه‌ای دیگر</string>
     <string name="browser_download_external_url">باز کردن نشانی URL</string>

@@ -673,6 +673,8 @@
     <string name="browser_download_action_unavailable">Это действие загрузки больше недоступно.</string>
     <string name="browser_download_share_link">Поделиться ссылкой с другим приложением</string>
     <string name="browser_download_share_warning">Передаётся только эта ссылка. Файлы cookie браузера, данные входа и разрешения не отправляются. Получающее приложение может не быть менеджером загрузок.</string>
+    <string name="browser_download_manager">Менеджер загрузок</string>
+    <string name="browser_download_ask">Всегда спрашивать</string>
     <string name="browser_download_builtin">Скачать в Control</string>
     <string name="browser_download_external">Скачать через другое приложение</string>
     <string name="browser_download_external_url">Открыть URL</string>

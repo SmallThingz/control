@@ -676,6 +676,8 @@
     <string name="browser_download_action_unavailable">لم يعد إجراء التنزيل هذا متاحًا.</string>
     <string name="browser_download_share_link">مشاركة الرابط مع تطبيق آخر</string>
     <string name="browser_download_share_warning">تتم مشاركة هذا الرابط فقط. لا تُرسل ملفات تعريف ارتباط المتصفح أو بيانات تسجيل الدخول أو الأذونات. قد لا يكون التطبيق المستلم مدير تنزيلات.</string>
+    <string name="browser_download_manager">مدير التنزيلات</string>
+    <string name="browser_download_ask">السؤال في كل مرة</string>
     <string name="browser_download_builtin">التنزيل في Control</string>
     <string name="browser_download_external">التنزيل باستخدام تطبيق آخر</string>
     <string name="browser_download_external_url">فتح عنوان URL</string>

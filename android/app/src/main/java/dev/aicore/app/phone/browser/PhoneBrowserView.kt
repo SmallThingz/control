@@ -99,6 +99,7 @@ internal class PhoneBrowserView(
     ReverbBrowserChromeAction("tabs", context.getString(R.string.rc_browser_tabs), BrowserSymbol.TABS.chromeIcon()),
     ReverbBrowserChromeAction("menu", context.getString(R.string.rc_browser_menu), BrowserSymbol.MENU.chromeIcon())) {
     private val preferences = browserContentPreferences(context)
+    private val downloadPreference = BrowserDownloadPreference(preferences)
     private val websiteDarkMode = BrowserWebsiteDarkMode(preferences) { style.dark }
     private val rules = BrowserAdRules()
     private val localHistory = BrowserHistory(preferences)
@@ -2052,6 +2053,12 @@ internal class PhoneBrowserView(
         if (closedTab.available) model.row(context.getString(R.string.browser_reopen_closed_tab), symbol = BrowserSymbol.UNDO,
             action = onReopenClosedTab)
         model.row(context.getString(R.string.rc_browser_history), symbol = BrowserSymbol.HISTORY, action = ::showHistory)
+        browserContextLinkAddress(externalAddress)?.takeUnless { tab.oauthPrivacy.currentSensitive(it) }?.let { link ->
+            model.linkActions(link) {
+                tab === activeTab && tab.pageAddress == externalAddress && verifiedSiteOrigin() != null &&
+                    !tab.oauthPrivacy.currentSensitive(link)
+            }
+        }
         if (externalAddress != null && standalone == null) {
             val operation = tab.loadingOperation
             model.row(context.getString(R.string.browser_install_web_app), symbol = BrowserSymbol.INSTALL) {
@@ -2074,7 +2081,11 @@ internal class PhoneBrowserView(
         onControlHome?.let { home ->
             model.row(context.getString(R.string.browser_control_home), symbol = BrowserSymbol.HOME, action = home)
         }
-        if (downloads != null) model.row(context.getString(R.string.browser_downloads_title), action = ::showDownloadsPanel)
+        if (downloads != null) {
+            model.row(context.getString(R.string.browser_downloads_title), symbol = BrowserSymbol.INSTALL, action = ::showDownloadsPanel)
+            model.row(context.getString(R.string.browser_download_manager), downloadManagerLabel(),
+                symbol = BrowserSymbol.SETTINGS) { showDownloadPreference(menu) }
+        }
         if (onBrowserDebugging != null) {
             val web = tab.page
             val document = tab.pageAddress
@@ -2983,7 +2994,8 @@ internal class PhoneBrowserView(
     }
 
     private fun showPanel(anchor: View, model: BrowserMenuModel, ownerAdmission: () -> Boolean = { true },
-        onRetired: () -> Unit = {}, trackNavigationHistory: Boolean = false) {
+        onRetired: () -> Unit = {}, trackNavigationHistory: Boolean = false,
+        press: BrowserContextLinkPress.Ticket? = null) {
         val tab = activeTab
         val web = tab.page
         val document = tab.pageAddress
@@ -3007,7 +3019,7 @@ internal class PhoneBrowserView(
             }, onRetired = { if (popup === owner) popup = null; onRetired() })
         if (trackNavigationHistory) navigationPopup = owner
         popup = owner
-        owner.show()
+        if (press == null) owner.show() else owner.showAtPress(press.screenX, press.screenY)
     }
 
     private fun beginSitePermissionRequest(
@@ -3384,8 +3396,9 @@ internal class PhoneBrowserView(
             !fullscreen.isShowing && cdpInvalidation == null && context.phoneActionUnlocked()
         fullscreen.dismiss(web)
         revealToolbar()
-        web.doOnLayout {
-            val anchor = menu.takeIf { it.isShown } ?: web
+        // A first-navigation attachment can retire its empty WebView. The toolbar survives.
+        browserToolbar.doOnLayout {
+            val anchor = menu.takeIf { it.isShown } ?: tab.page ?: browserToolbar
             if (canConfirm() && hasWindowFocus() && !chromeModalShowing && sitePermissionRequest == null &&
                 fileSelection == null && anchor.isAttachedToWindow && anchor.isShown) {
                 offerDownloadRequest(tab, anchor, request, ::canConfirm)
@@ -3393,9 +3406,44 @@ internal class PhoneBrowserView(
         }
     }
 
+    private fun downloadManagerLabel(): String {
+        if (downloadPreference.builtIn) return context.getString(R.string.browser_download_builtin)
+        val saved = downloadPreference.component ?: return context.getString(R.string.browser_download_ask)
+        return runCatching {
+            val manager = context.packageManager
+            manager.getApplicationLabel(manager.getApplicationInfo(saved.packageName, 0)).toString()
+        }.getOrDefault(context.getString(R.string.browser_download_ask))
+    }
+
+    private fun showDownloadPreference(anchor: View) {
+        val title = context.getString(R.string.browser_download_manager)
+        val options = BrowserMenuModel(ReverbBrowserChromeMenuKind.NAVIGATION, title)
+        options.heading = title
+        options.row(context.getString(R.string.browser_download_ask)) { downloadPreference.ask() }
+        options.row(context.getString(R.string.browser_download_builtin), symbol = BrowserSymbol.INSTALL) {
+            downloadPreference.useControl()
+        }
+        for (target in BrowserExternalDownloadLink.installedTargets(context)) {
+            options.row(target.label, target.component.packageName) { downloadPreference.use(target) }
+        }
+        showPanel(anchor, options)
+    }
+
+    private fun reviewExternalDownload(anchor: View, external: BrowserExternalDownloadLink,
+        activity: Activity, target: BrowserExternalDownloadLink.Target, canConfirm: () -> Boolean) {
+        if (!canConfirm()) return
+        val detail = context.getString(if (external.hasQuery) R.string.browser_download_external_query_warning
+            else R.string.browser_download_external_warning)
+        confirmBrowserAction(anchor, target.label, external.reviewDetail(detail),
+            context.getString(R.string.browser_download_external_open)) {
+            if (canConfirm() && !external.launchReviewed(activity, target, external.reviewedAddress, canConfirm))
+                showFeedback(context.getString(R.string.browser_download_action_unavailable))
+        }
+    }
+
     /** Explicit native link GET and WebView's already-proven GET use the same picker, recovery and handoff. */
     private fun offerDownloadRequest(tab: Tab, anchor: View, request: BrowserDownloadRequest,
-        canConfirm: () -> Boolean, entry: BrowserDownloadEntry = BrowserDownloadEntry.WEBVIEW) {
+        canConfirm: () -> Boolean, entry: BrowserDownloadEntry = BrowserDownloadEntry.WEBVIEW, forceBuiltIn: Boolean = false) {
         val manager = downloads ?: return
         if (!canConfirm() || !hasWindowFocus() || chromeModalShowing || sitePermissionRequest != null ||
             fileSelection != null || !anchor.isAttachedToWindow || !anchor.isShown) return
@@ -3419,8 +3467,14 @@ internal class PhoneBrowserView(
             tab.oauthPrivacy.currentSensitive(tab.pageAddress)
         }
         val activity = context as? Activity
+        if (forceBuiltIn || downloadPreference.builtIn) return internalDownload()
+        val targets by lazy { if (activity != null) external?.targets(activity).orEmpty() else emptyList() }
+        if (downloadPreference.component != null && activity != null && external != null) {
+            val preferred = downloadPreference.resolve(targets)
+            if (preferred != null) return reviewExternalDownload(anchor, external, activity, preferred, canConfirm)
+        }
         routeBrowserDownloadMenu(entry,
-            { external != null && activity != null && external.targets(activity).isNotEmpty() },
+            { targets.isNotEmpty() },
             ::internalDownload) {
             val handoff = checkNotNull(external)
             val owner = checkNotNull(activity)
@@ -3428,6 +3482,12 @@ internal class PhoneBrowserView(
                 context.getString(R.string.browser_confirm_download))
             options.heading = request.name
             options.row(context.getString(R.string.browser_download_builtin), symbol = BrowserSymbol.INSTALL, action = ::internalDownload)
+            for (target in targets.filter { it.protocol == BrowserExternalDownloadLink.Protocol.TYPED_VIEW }.take(3)) {
+                options.row(target.label, target.component.packageName, BrowserSymbol.WEB) {
+                    reviewExternalDownload(anchor, handoff, owner, target, canConfirm)
+                }
+            }
+            options.linkActions(handoff.reviewedAddress, canConfirm)
             options.row(context.getString(R.string.browser_download_external), symbol = BrowserSymbol.WEB) {
                 offerExternalDownloadTarget(anchor, handoff, owner, canConfirm)
             }
@@ -3453,15 +3513,7 @@ internal class PhoneBrowserView(
                 BrowserExternalDownloadLink.Protocol.TEXT_SEND -> R.string.browser_download_external_text
             })
             options.row(target.label, detail = "$protocol · ${target.component.packageName}") {
-                if (canConfirm()) {
-                    val detail = context.getString(if (external.hasQuery) R.string.browser_download_external_query_warning
-                        else R.string.browser_download_external_warning)
-                    confirmBrowserAction(anchor, target.label, external.reviewDetail(detail),
-                        context.getString(R.string.browser_download_external_open)) {
-                        if (canConfirm() && !external.launchReviewed(activity, target, external.reviewedAddress, canConfirm))
-                            showFeedback(context.getString(R.string.browser_download_action_unavailable))
-                    }
-                }
+                reviewExternalDownload(anchor, external, activity, target, canConfirm)
             }
         }
         showPanel(anchor, options, canConfirm)
@@ -3484,8 +3536,7 @@ internal class PhoneBrowserView(
                 context.phoneActionUnlocked() && sitePermissionRequest == null && fileSelection == null &&
                 web.certificate != null && !tab.loadingFailed && !tab.oauthPrivacy.currentSensitive(document)
             if (!current() || !hasWindowFocus() || chromeModalShowing) return@installBrowserContextLinkInput
-            revealToolbar()
-            val anchor = menu.takeIf { it.isShown } ?: web
+            val anchor = web
             val model = BrowserMenuModel(ReverbBrowserChromeMenuKind.NAVIGATION,
                 context.getString(R.string.browser_context_link))
             model.heading = BrowserAddress.httpsOrigin(link)
@@ -3496,26 +3547,43 @@ internal class PhoneBrowserView(
                     if (previous !== activeTab) openUrl(link, BrowserAddress.httpsOrigin(document))
                 }
             }
-            model.row(context.getString(R.string.browser_context_copy_link), symbol = BrowserSymbol.COPY) {
-                if (current()) copyContextLink(link)
-            }
+            model.linkActions(link, ::current)
             val mime = MimeTypeMap.getSingleton().getMimeTypeFromExtension(
                 MimeTypeMap.getFileExtensionFromUrl(link).lowercase(java.util.Locale.ROOT))
             val request = BrowserDownloadRequest.from(link, web.settings.userAgentString, null, mime,
                 BrowserAddress.httpsOrigin(document))
             if (request != null && downloads != null) {
-                model.row(context.getString(R.string.browser_context_download_link), symbol = BrowserSymbol.INSTALL) {
-                    if (current()) offerDownloadRequest(tab, anchor, request, ::current, BrowserDownloadEntry.CONTEXT_LINK)
-                }
                 val external = BrowserExternalDownloadLink.from(request)
                 val activity = context as? Activity
-                if (external != null && activity != null && external.targets(activity).isNotEmpty()) {
+                val targets = if (activity == null) emptyList() else external?.targets(activity).orEmpty()
+                val preferred = downloadPreference.resolve(targets)?.label
+                model.row(context.getString(R.string.browser_context_download_link), preferred, BrowserSymbol.INSTALL) {
+                    if (current()) offerDownloadRequest(tab, anchor, request, ::current, BrowserDownloadEntry.CONTEXT_LINK)
+                }
+                if (external != null && activity != null && targets.isNotEmpty()) {
+                    if (preferred != null) model.row(context.getString(R.string.browser_download_builtin), symbol = BrowserSymbol.INSTALL) {
+                        if (current()) offerDownloadRequest(tab, anchor, request, ::current, BrowserDownloadEntry.CONTEXT_LINK,
+                            forceBuiltIn = true)
+                    }
                     model.row(context.getString(R.string.browser_download_external), symbol = BrowserSymbol.WEB) {
                         if (current()) offerExternalDownloadTarget(anchor, external, activity, ::current)
                     }
                 }
             }
-            showPanel(anchor, model, ::current)
+            showPanel(anchor, model, ::current, press = ticket)
+        }
+    }
+
+    private fun BrowserMenuModel.linkActions(link: String, current: () -> Boolean) {
+        row(context.getString(R.string.browser_context_copy_link), symbol = BrowserSymbol.COPY) {
+            if (current()) copyContextLink(link)
+        }
+        val label = context.getString(R.string.browser_download_share_link)
+        row(label) {
+            if (!current()) return@row
+            val share = browserShareLinkIntent(link) ?: return@row
+            runCatching { context.startActivity(Intent.createChooser(share, label)) }
+                .onFailure { showFeedback(context.getString(R.string.browser_download_action_unavailable)) }
         }
     }
 
@@ -3526,6 +3594,7 @@ internal class PhoneBrowserView(
             clip.description.extras = PersistableBundle().apply { putBoolean("android.content.extra.IS_SENSITIVE", true) }
         }
         runCatching { clipboard.setPrimaryClip(clip) }
+            .onFailure { showFeedback(context.getString(R.string.browser_download_action_unavailable)) }
     }
 
     private fun downloadFailureTabs(): List<Tab> = if (downloads?.disposed == false) tabs else emptyList()
@@ -4530,7 +4599,7 @@ internal class PhoneBrowserView(
             // WebView skips shouldOverrideUrlLoading for form POSTs.
             if (blockAd(view, request, request.method != "GET" || request.isRedirect)) return emptyResponse()
             if (request.isForMainFrame) {
-                tab.downloadProvenance.observe(view, address, request.method)
+                tab.downloadProvenance.observe(view, address, request.method, request.hasGesture())
             }
             return null
         }

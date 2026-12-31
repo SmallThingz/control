@@ -673,6 +673,8 @@
     <string name="browser_download_action_unavailable">Ta czynność pobierania nie jest już dostępna.</string>
     <string name="browser_download_share_link">Udostępnij link innej aplikacji</string>
     <string name="browser_download_share_warning">Udostępniany jest tylko ten link. Pliki cookie przeglądarki, dane logowania i uprawnienia nie są wysyłane. Aplikacja odbierająca może nie być menedżerem pobierania.</string>
+    <string name="browser_download_manager">Menedżer pobierania</string>
+    <string name="browser_download_ask">Pytaj za każdym razem</string>
     <string name="browser_download_builtin">Pobierz w Control</string>
     <string name="browser_download_external">Pobierz w innej aplikacji</string>
     <string name="browser_download_external_url">Otwórz URL</string>

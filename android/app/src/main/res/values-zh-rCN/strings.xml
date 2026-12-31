@@ -666,6 +666,8 @@
     <string name="browser_download_action_unavailable">此下载操作已不可用。</string>
     <string name="browser_download_share_link">与其他应用分享链接</string>
     <string name="browser_download_share_warning">仅分享此链接。不会发送浏览器 Cookie、登录数据和权限。接收应用不一定是下载管理器。</string>
+    <string name="browser_download_manager">下载管理器</string>
+    <string name="browser_download_ask">每次询问</string>
     <string name="browser_download_builtin">在 Control 中下载</string>
     <string name="browser_download_external">使用其他应用下载</string>
     <string name="browser_download_external_url">打开 URL</string>

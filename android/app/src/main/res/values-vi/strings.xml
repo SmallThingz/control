@@ -667,6 +667,8 @@
     <string name="browser_download_action_unavailable">Thao tác tải xuống này không còn khả dụng.</string>
     <string name="browser_download_share_link">Chia sẻ đường liên kết với ứng dụng khác</string>
     <string name="browser_download_share_warning">Chỉ đường liên kết này được chia sẻ. Cookie của trình duyệt, dữ liệu đăng nhập và quyền không được gửi đi. Ứng dụng nhận có thể không phải là trình quản lý tải xuống.</string>
+    <string name="browser_download_manager">Trình quản lý tải xuống</string>
+    <string name="browser_download_ask">Luôn hỏi</string>
     <string name="browser_download_builtin">Tải xuống trong Control</string>
     <string name="browser_download_external">Tải xuống bằng ứng dụng khác</string>
     <string name="browser_download_external_url">Mở URL</string>
