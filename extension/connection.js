@@ -1,7 +1,15 @@
 'use strict';
-async function connectControl(){
+function validControlPairingPort(port){return Number.isInteger(port)&&port>=1&&port<=65535;}
+function validControlPairingKey(key){return typeof key==='string'&&key.length>=32&&key.length<=256&&!/\s/.test(key);}
+class ControlPairingUnavailable extends Error{}
+async function readControlPairing(){
  const {controlPairing:pairing}=await chrome.storage.local.get('controlPairing');
- if(!pairing)throw Error('Pair Control in the Connection tab.');
+ if(!validControlPairingPort(pairing?.port)||!validControlPairingKey(pairing?.key))
+  throw new ControlPairingUnavailable('Pair Control in the Connection tab.');
+ return pairing;
+}
+async function connectControl(pairing){
+ pairing=pairing??await readControlPairing();
  const bytes=s=>new TextEncoder().encode(s);
  const key=await crypto.subtle.importKey('raw',bytes(pairing.key),{name:'HMAC',hash:'SHA-256'},false,['sign','verify']);
  const ws=new WebSocket('ws://127.0.0.1:'+pairing.port+'/control');

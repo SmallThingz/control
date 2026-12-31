@@ -806,8 +806,11 @@ async function connect(){
  if(port||connecting)return;
  connecting=true;
  try{
+  // No connection (or profile allocation) is possible before pairing.
+  // Missing/invalid pairing is a settled local state, not transport failure.
+  const pairing=await readControlPairing();
   if(!profileId){const stored=await chrome.storage.local.get('profile_id');profileId=stored.profile_id||crypto.randomUUID();if(!stored.profile_id)await chrome.storage.local.set({profile_id:profileId});}
-  const originPort=await connectControl();port=originPort;activity.connection(true);
+  const originPort=await connectControl(pairing);port=originPort;activity.connection(true);
   originPort.onMessage.addListener(msg=>{
    if(Object.hasOwn(msg,'portable_sync_reply')){
     const pending=portableSyncPending;
@@ -846,11 +849,16 @@ async function connect(){
     const pending=portableSyncPending;portableSyncPending=null;clearTimeout(pending.timer);
     pending.reject(Error('Centeral sync outcome unknown.'));
    }
-   if(port===originPort){port=null;activity.connection(false);}
-   chrome.alarms.create('reconnect',{delayInMinutes:0.5});
+   if(port===originPort){port=null;activity.connection(false);chrome.alarms.create('reconnect',{delayInMinutes:0.5});}
   });
   originPort.postMessage({hello:true,build:BUILD,generation,extension_id:chrome.runtime.id,profile_id:profileId,diagnostic_protocol:DIAGNOSTIC_PROTOCOL});
- }catch{chrome.alarms.create('reconnect',{delayInMinutes:0.5});}finally{connecting=false;}
+ }catch(error){
+  if(error instanceof ControlPairingUnavailable){
+   // The existing explicit pairing save reloads this worker. Do not wake
+   // every 30 seconds to rediscover the same absent local prerequisite.
+   await chrome.alarms.clear('reconnect').catch(()=>{});
+  }else chrome.alarms.create('reconnect',{delayInMinutes:0.5});
+ }finally{connecting=false;}
 }
 chrome.debugger.onEvent.addListener((source,method,p)=>{activity.event(source,method,p);if(method==='Runtime.executionContextCreated'){let m=contexts.get(source.tabId);if(!m)contexts.set(source.tabId,m=new Map());if(m.size<32)m.set(p.context.id,p.context);}else if(method==='Runtime.executionContextsCleared')contexts.delete(source.tabId);else if(method==='Runtime.executionContextDestroyed')contexts.get(source.tabId)?.delete(p.executionContextId);});
 chrome.debugger.onDetach.addListener(source=>{pointerPositions.delete(source.tabId);activity.forget(source.tabId);attached.delete(source.tabId);focusEmulated.delete(source.tabId);contexts.delete(source.tabId);});

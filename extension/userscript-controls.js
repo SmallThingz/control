@@ -102,8 +102,6 @@ function onManagerError(reply,error){
  const diagnostics=managedAuthorDiagnostics(error);
  reply({error:String(error?.message||error).slice(0,400),...(diagnostics?{diagnostics}:{})});
 }
-function validControlPairingPort(port){return Number.isInteger(port)&&port>=1&&port<=65535;}
-function validControlPairingKey(key){return typeof key==='string'&&key.length>=32&&key.length<=256&&!/\s/.test(key);}
 async function readControlPairingPresentation(){
  const {controlPairing:row}=await chrome.storage.local.get('controlPairing');
  const port=validControlPairingPort(row?.port)?row.port:null;
