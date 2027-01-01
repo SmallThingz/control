@@ -57,7 +57,7 @@ internal class CenteralPortableClient internal constructor(
         private val identity=Regex("[a-f0-9]{64}")
         // Independently verified actual installed MySync17 current public
         // certificate (v2/v3 leaf and Android PM current signature match).
-        private val trust=ProviderTrust("com.smallthingz.centeral","3866bc43d3dd58bc0cfa9c716a93aaa6f34abdfaa7315a3b924079397d1decfe")
+        private val trust=ProviderTrust("app.itsmesamey.mysync","3866bc43d3dd58bc0cfa9c716a93aaa6f34abdfaa7315a3b924079397d1decfe")
         fun available(context:Context)=context.packageName==APP && MySyncClient.available(context,trust)
         private fun <T> await(call:Call<T>):SyncResult<T> = try {
             call.completion.toCompletableFuture().get()
