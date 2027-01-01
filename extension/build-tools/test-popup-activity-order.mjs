@@ -64,16 +64,18 @@ function popupFixture(){
  get('pair-settings').querySelector=()=>summary;get('pair-settings').open=true;get('custom-popup').hidden=true;
  document.getElementById=get;document.querySelector=()=>header;
  const pending=[],requests=[],never=new Promise(()=>{});
+ const connectionRequests=new Map();
  const chrome={storage:{local:{get:()=>never,set:async()=>{}},onChanged:hook()},runtime:{getManifest:()=>({version:'fixture'}),connect:()=>port,sendMessage(msg){
   requests.push(msg);
   if(msg.type==='activity-pause'){const result=deferred();pending.push(result);return result.promise;}
-  if(msg.type==='bridge-pairing-info'||msg.type==='userscript-manager')return never;
+  if(['bridge-pairing-info','bridge-pair','bridge-reload'].includes(msg.type)){const result=deferred();connectionRequests.set(msg.type,result);return result.promise;}
+  if(msg.type==='userscript-manager')return never;
   throw Error('Unexpected popup request: '+msg.type);
  }}};
  runInNewContext(read('popup.js'),{chrome,document,localStorage:{getItem(){throw Error('unexpected fallback');}},console});
- function fire(id){const item=get(id);for(const f of handlers.get(item)?.get('click')??[])f({});}
+ function fire(id,type='click'){const item=get(id);for(const f of handlers.get(item)?.get(type)??[])f({preventDefault(){}});}
  function state(viewRevision,paused,connected,viewOwner='worker-a'){return {viewRevision,viewOwner,paused,connected,recovery:{restricted:false}};}
- return {get,port,requests,pending,fire,state};
+ return {get,port,requests,pending,connectionRequests,fire,state};
 }
 test('newer original port state cannot be overwritten by stale, duplicate, foreign or disconnected pause reply',async()=>{
  const f=popupFixture(),g=f.get,send=(...a)=>f.port.onMessage.fire(f.state(...a));
@@ -92,4 +94,66 @@ test('newer original port state cannot be overwritten by stale, duplicate, forei
  f.fire('control');f.port.onDisconnect.fire();f.pending[2].resolve({value:f.state(101,false,true)});await settle();
  assert.equal(g('connection').textContent,'Disconnected');assert.equal(g('control').disabled,true);
  assert.equal(g('connection-error').textContent,'Connection view disconnected. Reopen this popup to reconnect.');
+});
+
+// Pair/reload and metadata one-off replies are not activity-view ownership.
+async function connectedPopup(){
+ const f=popupFixture();f.port.onMessage.fire(f.state(1,false,true));
+ f.connectionRequests.get('bridge-pairing-info').resolve({value:{port:4123,paired:true}});await settle();
+ f.get('cli-port').valueAsNumber=4123;return f;
+}
+function disconnected(f){
+ assert.equal(f.get('connection').textContent,'Disconnected');
+ assert.equal(f.get('connection').dataset.problem,'true');
+ assert.equal(f.get('connection-error').textContent,'Connection view disconnected. Reopen this popup to reconnect.');
+ for(const id of ['control','cli-port','cli-key','pair-submit','bridge-reload'])assert.equal(f.get(id).disabled,true);
+}
+for(const operation of ['bridge-pair','bridge-reload']){
+ for(const result of ['ok','error'])test(`${operation} ${result} cannot overwrite retired connection owner`,async()=>{
+  const f=await connectedPopup();
+  if(operation==='bridge-pair')f.fire('pair-control','submit');else f.fire('bridge-reload');
+  const pending=f.connectionRequests.get(operation);assert(pending);
+  f.port.onDisconnect.fire();disconnected(f);
+  if(result==='ok')pending.resolve({value:{ok:true}});else pending.reject(Error('synthetic late error'));
+  await settle();disconnected(f);
+ });
+ test(`${operation} exact success on live owner retains reload state`,async()=>{
+  const f=await connectedPopup();
+  if(operation==='bridge-pair')f.fire('pair-control','submit');else f.fire('bridge-reload');
+  f.connectionRequests.get(operation).resolve({value:{ok:true}});await settle();
+  assert.equal(f.get('connection').textContent,operation==='bridge-pair'?'Reconnecting…':'Reloading…');
+  assert.equal(f.get('pair-submit').disabled,true);
+ });
+}
+for(const result of ['ok','error'])test(`late metadata ${result} cannot rewrite disconnected view`,async()=>{
+ const f=popupFixture();const before=f.get('cli-port').value;
+ f.port.onDisconnect.fire();disconnected(f);
+ const pending=f.connectionRequests.get('bridge-pairing-info');
+ if(result==='ok')pending.resolve({value:{port:4123,paired:true}});else pending.reject(Error('synthetic late error'));
+ await settle();disconnected(f);assert.equal(f.get('cli-port').value,before);
+});
+for(const response of [{}, {value:{}}, null])test(`malformed reload response ${JSON.stringify(response)} never claims success`,async()=>{
+ const f=await connectedPopup();f.fire('bridge-reload');f.connectionRequests.get('bridge-reload').resolve(response);await settle();
+ assert.equal(f.get('connection').textContent,'Connected');assert.equal(f.get('bridge-reload').disabled,false);
+ assert.equal(f.get('pair-submit').disabled,false);
+ assert.equal(f.get('connection-error').textContent,'No reload confirmation. Check the Bridge before trying again.');
+});
+
+// A retained persistence error in the final owner snapshot must not replace
+// the terminal disconnect notice after an in-flight pause settles.
+for(const outcome of ['ok','error'])test(`late pause ${outcome} with retained storage error preserves disconnect`,async()=>{
+ const f=await connectedPopup();f.fire('control');assert.equal(f.pending.length,1);
+ f.port.onMessage.fire({...f.state(2,true,true),storageError:true});
+ assert.equal(f.get('connection-error').textContent,'Could not persist the pause setting.');
+ f.port.onDisconnect.fire();disconnected(f);
+ if(outcome==='ok')f.pending[0].resolve({value:{...f.state(3,true,true),storageError:true}});
+ else f.pending[0].reject(Error('synthetic late pause failure'));
+ await settle();disconnected(f);
+});
+test('active pause persistence error remains truthful',async()=>{
+ const f=await connectedPopup();f.fire('control');
+ f.pending[0].resolve({value:{...f.state(2,true,true),storageError:true}});await settle();
+ assert.equal(f.get('connection').textContent,'Paused');
+ assert.equal(f.get('connection-error').textContent,'Could not persist the pause setting.');
+ assert.equal(f.get('control').disabled,false);
 });

@@ -78,7 +78,7 @@ function render(state){
  const exceptional=!viewerConnected?'Disconnected':state.recovery?.restricted?'Recovery active':!state.connected?'Disconnected':'';
  status.textContent=!viewerConnected?'Disconnected':pairingBusy?'Updating connection…':reloading?'Reloading…':exceptional||(state.paused?'Paused':'Connected');
  status.dataset.problem=String(!!exceptional);
- if(state.storageError)warn('Could not persist the pause setting.','connection');
+ if(viewerConnected&&state.storageError)warn('Could not persist the pause setting.','connection');
 }
 // Only the original activity-view port can establish the current worker
 // generation. A one-off reply cannot revive a disconnected owner or
@@ -104,7 +104,7 @@ control.addEventListener('click',async()=>{
  if(!current||busy||pairingBusy||reloading||!viewerConnected)return;
  busy=true;render(current);warn('','connection');
  try{await request('activity-pause',{paused:!current.paused});}catch(error){if(viewerConnected)warn(error.message,'connection');}
- finally{busy=false;render(current);}
+ finally{busy=false;if(viewerConnected)render(current);}
 });
 async function openManager(scriptId,{file}={}){
  const url=new URL(chrome.runtime.getURL('/manager.html'));
@@ -485,10 +485,11 @@ reload.addEventListener('click',async()=>{
  reloading=true;pairingControls();if(current)render(current);warn('','connection');
  try{
   const response=await chrome.runtime.sendMessage({type:'bridge-reload'});
+  if(!viewerConnected)return;
   if(response?.error||response?.value?.ok===false)throw Error(response.error||'Bridge reload was not accepted.');
-  if(response==null)throw Error('No reload confirmation. Check the Bridge before trying again.');
+  if(response?.value?.ok!==true)throw Error('No reload confirmation. Check the Bridge before trying again.');
   status.textContent='Reloading…';status.dataset.problem='false';
- }catch(error){warn(error.message,'connection');reloading=false;pairingControls();if(current)render(current);}
+ }catch(error){if(!viewerConnected)return;warn(error.message,'connection');reloading=false;pairingControls();if(current)render(current);}
 });
 refreshSite();
 
@@ -496,6 +497,7 @@ refreshSite();
 // The popup never reads the saved credential at all.
 pairingControls();
 void chrome.runtime.sendMessage({type:'bridge-pairing-info'}).then(response=>{
+ if(!viewerConnected)return;
  if(response?.error||!response?.value)throw Error('Could not read saved pairing settings.');
  const row=response.value;
  const validPort=Number.isInteger(row.port)&&row.port>=1&&row.port<=65535;
@@ -504,7 +506,7 @@ void chrome.runtime.sendMessage({type:'bridge-pairing-info'}).then(response=>{
  byID('pair-endpoint').textContent=paired?'127.0.0.1:'+row.port:'';
  if(!pairDisclosureChosen)pairSettings.open=!paired;
  pairingReady=true;pairingControls();
-}).catch(()=>{pairingReady=true;pairingControls();warn('Could not read saved pairing settings.','connection');});
+}).catch(()=>{if(!viewerConnected)return;pairingReady=true;pairingControls();warn('Could not read saved pairing settings.','connection');});
 pairingForm.addEventListener('submit',async event=>{
  event.preventDefault();
  if(!pairingReady||pairingBusy||reloading||busy||!viewerConnected)return;
@@ -515,9 +517,11 @@ pairingForm.addEventListener('submit',async event=>{
  pairingBusy=true;pairingControls();if(current)render(current);warn('','connection');
  try{
   const response=await chrome.runtime.sendMessage({type:'bridge-pair',pairing:{port,key}});
+  if(!viewerConnected)return;
   if(response?.value?.ok!==true)throw Error(response?.error||'Pairing was not confirmed. Try again.');
   pairKey.value='';status.textContent='Reconnecting…';status.dataset.problem='false';
  }catch(error){
+  if(!viewerConnected)return;
   pairingBusy=false;pairingControls();if(current)render(current);
   warn(error.message,'connection');
  }
