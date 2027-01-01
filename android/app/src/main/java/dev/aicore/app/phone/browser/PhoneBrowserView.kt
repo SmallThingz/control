@@ -80,6 +80,12 @@ import java.util.concurrent.atomic.AtomicBoolean
 import org.json.JSONObject
 import smallthingz.ui.components.NativePermissionDialog
 import smallthingz.ui.components.NativeSettingsRow
+import smallthingz.ui.components.NativeAnchoredMenuRecipe
+import smallthingz.ui.components.NativeToolbarMenuContent
+import smallthingz.ui.components.NativeToolbarMenuModel
+import smallthingz.ui.components.NativeToolbarMenuRow
+import smallthingz.ui.components.NativeToolbarPopupHost
+import smallthingz.ui.components.NativeToolbarPopupSide
 import smallthingz.ui.reverb.*
 import kotlin.math.roundToInt
 
@@ -231,7 +237,7 @@ internal class PhoneBrowserView(
     }
 
     private var navigationPopup: ReverbBrowserChromePopup? = null
-    private var popup: ReverbBrowserChromePopup? = null
+    private var popup: AutoCloseable? = null
         set(value) {
             if (field === value) return
             if (field === navigationPopup) navigationPopup = null
@@ -546,6 +552,13 @@ internal class PhoneBrowserView(
                 removeCallbacks(suggestAfterEdit)
                 if (text.isNullOrBlank()) dismissSuggestions() else postDelayed(suggestAfterEdit, 75)
             }
+        }
+        setOnLongClickListener {
+            // Native editing gestures remain available for draft text.
+            val tab = activeTab
+            if (tab.pageAddress == null || tab.addressBinding.isDraft(text, tab.restoredDraft) ||
+                !canPresentPage() || !hasWindowFocus() || chromeModalShowing) false
+            else { showSiteIdentity(); true }
         }
         setOnScrollChangeListener { _, x, _, _, _ -> if (x != 0) alignCommittedAddress() }
         setOnEditorActionListener { _, action, event ->
@@ -1133,7 +1146,7 @@ internal class PhoneBrowserView(
     }
 
     private var incomingGoogleAuthorization: BrowserIncomingLink? = null
-    private var incomingGooglePopup: ReverbBrowserChromePopup? = null
+    private var incomingGooglePopup: AutoCloseable? = null
     private var incomingGoogleRetired: (() -> Unit)? = null
 
     private fun finishIncomingGoogleAuthorization(receipt: BrowserIncomingLink) {
@@ -2035,31 +2048,24 @@ internal class PhoneBrowserView(
 
     private fun showNavigationMenu() {
         val tab = activeTab
-        val web = tab.page
         val navigation = navigationMenuSnapshot()
         val externalAddress = tab.pageAddress?.takeIf { verifiedSiteOrigin() != null }
         val model = BrowserMenuModel(ReverbBrowserChromeMenuKind.NAVIGATION, context.getString(R.string.rc_browser_menu))
-        model.navigation(BrowserSymbol.BACK, context.getString(R.string.rc_browser_back), navigation.backEnabled) {
-            navigation.dispatchBack(navigationMenuSnapshot(),
-                history = { if (web != null) goBackInHistory(web) },
-                closeTab = { closeTab(tab) }, returnExternal = { returnFromExternalTab(tab) })
-        }
         model.navigation(BrowserSymbol.FORWARD, context.getString(R.string.rc_browser_forward), navigation.forwardEnabled) {
             navigation.dispatchForward(navigationMenuSnapshot()) { goForward() }
         }
         model.navigation(BrowserSymbol.REFRESH, context.getString(R.string.rc_browser_reload), tab.pageAddress != null) { reload() }
         model.row(context.getString(R.string.rc_browser_new_tab), symbol = BrowserSymbol.ADD, action = ::newTab)
-        model.row(context.getString(R.string.rc_browser_close_current_tab), symbol = BrowserSymbol.CLOSE) { closeTab(tab) }
         if (closedTab.available) model.row(context.getString(R.string.browser_reopen_closed_tab), symbol = BrowserSymbol.UNDO,
             action = onReopenClosedTab)
-        model.row(context.getString(R.string.rc_browser_history), symbol = BrowserSymbol.HISTORY, action = ::showHistory)
+        model.navigation(BrowserSymbol.HISTORY, context.getString(R.string.rc_browser_history), true, ::showHistory)
         browserContextLinkAddress(externalAddress)?.takeUnless { tab.oauthPrivacy.currentSensitive(it) }?.let { link ->
             fun current() = tab === activeTab && tab.pageAddress == externalAddress &&
                 verifiedSiteOrigin() != null && !tab.oauthPrivacy.currentSensitive(link)
             model.openInNewTab(link, BrowserAddress.httpsOrigin(link), ::current)
-            model.linkActions(link, ::current)
-            model.row(context.getString(R.string.browser_site_settings), symbol = BrowserSymbol.SETTINGS) {
-                if (current()) showSiteSettings()
+            model.navigation(ReverbBrowserChromeIcon.Shared(ReverbIcon.Share),
+                context.getString(R.string.browser_download_share_link), true) {
+                if (current()) sharePageLink(link)
             }
         }
         if (externalAddress != null && standalone == null) {
@@ -2075,19 +2081,13 @@ internal class PhoneBrowserView(
                 }
             }
         }
-        if (externalAddress != null) model.row(context.getString(R.string.browser_open_in_another_browser), symbol = BrowserSymbol.WEB) {
-            if (tab === activeTab && tab.pageAddress == externalAddress && verifiedSiteOrigin() != null &&
-                !openInExternalBrowser(context, externalAddress)) showFeedback(context.getString(R.string.browser_external_browser_unavailable), tab)
-        }
         model.row(context.getString(R.string.control_userscripts), symbol = BrowserSymbol.SCRIPTS, action = ::showUserscripts)
         model.row(context.getString(R.string.browser_settings), symbol = BrowserSymbol.SETTINGS, action = ::showBrowserSettings)
         onControlHome?.let { home ->
-            model.row(context.getString(R.string.browser_control_home), symbol = BrowserSymbol.HOME, action = home)
+            model.navigation(BrowserSymbol.HOME, context.getString(R.string.browser_control_home), true, home)
         }
         if (downloads != null) {
             model.row(context.getString(R.string.browser_downloads_title), symbol = BrowserSymbol.INSTALL, action = ::showDownloadsPanel)
-            model.row(context.getString(R.string.browser_download_manager), downloadManagerLabel(),
-                symbol = BrowserSymbol.SETTINGS) { showDownloadPreference(menu) }
         }
         if (onBrowserDebugging != null) {
             val web = tab.page
@@ -2394,9 +2394,17 @@ internal class PhoneBrowserView(
         model.site = ReverbBrowserChromeSite(identity.origin ?: context.getString(R.string.browser_no_site),
             identity.origin?.let { context.getString(if (verified) R.string.browser_secure_connection else R.string.browser_unverified_connection) },
             (if (verified) BrowserSymbol.LOCK else BrowserSymbol.WEB).chromeIcon())
+        val document = tab.pageAddress
+        browserContextLinkAddress(document)?.takeIf { verified }?.takeUnless(tab.oauthPrivacy::currentSensitive)?.let { link ->
+            model.row(context.getString(R.string.browser_context_copy_link), symbol = BrowserSymbol.COPY) {
+                if (activeTab === tab && tab.pageAddress == document && identity.canEdit(verifiedSiteOrigin()) &&
+                    !tab.oauthPrivacy.currentSensitive(link)) copyContextLink(link)
+            }
+        }
         model.row(context.getString(R.string.browser_site_settings), symbol = BrowserSymbol.SETTINGS) {
             if (activeTab === tab && tab.origin == identity.origin) showSiteSettings()
         }
+        dismissSuggestions()
         showPanel(siteButton, model)
     }
 
@@ -2547,7 +2555,7 @@ internal class PhoneBrowserView(
                 clearSessionCookies(screen)
             }
         }
-        screen.group(null,
+        val generalSettings = mutableListOf<View>(
             screen.setting(R.string.browser_default_app) {
                 if ((context as? Activity)?.chooseDefaultBrowser() != true)
                     showSettingsFeedback(screen, context.getString(R.string.browser_android_settings_unavailable))
@@ -2557,6 +2565,11 @@ internal class PhoneBrowserView(
                     showSettingsFeedback(screen, context.getString(R.string.browser_android_settings_unavailable))
             },
         )
+        if (downloads != null) generalSettings += screen.settingValue(R.string.browser_download_manager,
+            { downloadPreference.label(context) }) { row, refresh ->
+                showDownloadPreference(settings, row, refresh)
+            }
+        screen.group(null, *generalSettings.toTypedArray())
         screen.group(R.string.browser_privacy,
             screen.toggle(R.string.browser_block_ads, checked = { draft.pending.blockAds }) {
                 updateDraft(draft.pending.copy(blockAds = it))
@@ -2974,8 +2987,10 @@ internal class PhoneBrowserView(
         private val rows = mutableListOf<ReverbBrowserChromeRow>()
         private val callbacks = linkedMapOf<String, () -> Unit>()
         private fun register(callback: () -> Unit): String = callbacks.size.toString().also { callbacks[it] = callback }
-        fun navigation(symbol: BrowserSymbol, label: String, enabled: Boolean, callback: () -> Unit) {
-            navigation.add(ReverbBrowserChromeAction(register(callback), label, symbol.chromeIcon(), enabled))
+        fun navigation(symbol: BrowserSymbol, label: String, enabled: Boolean, callback: () -> Unit) =
+            navigation(symbol.chromeIcon(), label, enabled, callback)
+        fun navigation(icon: ReverbBrowserChromeIcon, label: String, enabled: Boolean, callback: () -> Unit) {
+            navigation.add(ReverbBrowserChromeAction(register(callback), label, icon, enabled))
         }
         fun row(label: String, detail: String? = null, symbol: BrowserSymbol? = null, enabled: Boolean = true, action: () -> Unit) {
             rows.add(ReverbBrowserChromeRow(register(action), label, detail, symbol?.chromeIcon(), enabled))
@@ -3024,6 +3039,62 @@ internal class PhoneBrowserView(
         popup = owner
         if (press == null) owner.show() else owner.showAtPress(press.screenX, press.screenY)
     }
+
+    private class BrowserChooserModel(val heading: String? = null, val detail: String? = null) {
+        private val actions = linkedMapOf<String, () -> Unit>()
+        private val rows = mutableListOf<NativeToolbarMenuRow>()
+        fun row(label: String, detail: String? = null, icon: android.graphics.drawable.Drawable? = null,
+                applicationIcon: Boolean = false, action: () -> Unit) {
+            val id = actions.size.toString()
+            actions[id] = action
+            rows += NativeToolbarMenuRow(id, label, detail, icon, applicationIcon)
+        }
+        fun content() = NativeToolbarMenuModel(rows = rows.toList(), heading = heading, detail = detail)
+        fun dispatch(id: String) { actions[id]?.invoke() }
+    }
+
+    /** Shared native popup owns icon presentation, sizing and exact input retirement. */
+    private fun showChooser(anchor: View, model: BrowserChooserModel, ownerAdmission: () -> Boolean = { true },
+                            settingsOwner: SettingsPresentation? = null) {
+        val tab = activeTab
+        val web = tab.page
+        val document = tab.pageAddress
+        val operation = tab.loadingOperation
+        fun routeVisible() = if (settingsOwner == null) {
+            canPresentPage() && activeTab === tab && tab.page === web &&
+                tab.pageAddress == document && tab.loadingOperation == operation
+        } else {
+            canPresentBrowserUi() && browserSettings === settingsOwner && settingsOwner.screen.acceptsNativeInput &&
+                context.phoneActionUnlocked() && browserActionOwnerPresent(anchor)
+        }
+        fun ownerVisible() = routeVisible() && sitePermissionRequest == null && fileSelection == null && ownerAdmission()
+        dismissBrowserModal()
+        if (!ownerVisible() || !hasWindowFocus() || !anchor.isAttachedToWindow || !anchor.isShown) return
+        invalidateSharedPage()
+        lateinit var owner: NativeToolbarPopupHost
+        val content = NativeToolbarMenuContent(context, style.textDensity, style.fontResolver, style.colors,
+            style.appearance, model.content()) { id ->
+            owner.acceptAction {
+                if (popup === owner) {
+                    popup = null
+                    if (ownerVisible()) model.dispatch(id)
+                }
+            }
+        }
+        owner = NativeToolbarPopupHost(anchor, content, style.textDensity, style.colors, NativeAnchoredMenuRecipe.Default,
+            preferredSide = { if (settingsOwner == null && toolbarAtBottom) NativeToolbarPopupSide.ABOVE else NativeToolbarPopupSide.BELOW },
+            desiredWidthPx = { style.dp(288) },
+            minimumPanelHeightPx = { content.minimumBodyHeightPx + style.dp(16) },
+            gapPx = style.dp(4), marginPx = style.dp(8),
+            canUse = { popup === owner && ownerVisible() },
+            onRetired = { try { content.close() } finally { if (popup === owner) popup = null } })
+        popup = owner
+        owner.show()
+    }
+
+    private fun BrowserChooserModel.appRow(target: BrowserExternalDownloadLink.Target,
+        detail: String? = target.component.packageName, action: () -> Unit) =
+        row(target.label, detail, target.applicationIcon(context), applicationIcon = true, action = action)
 
     private fun beginSitePermissionRequest(
         tab: Tab,
@@ -3409,27 +3480,24 @@ internal class PhoneBrowserView(
         }
     }
 
-    private fun downloadManagerLabel(): String {
-        if (downloadPreference.builtIn) return context.getString(R.string.browser_download_builtin)
-        val saved = downloadPreference.component ?: return context.getString(R.string.browser_download_ask)
-        return runCatching {
-            val manager = context.packageManager
-            manager.getApplicationLabel(manager.getApplicationInfo(saved.packageName, 0)).toString()
-        }.getOrDefault(context.getString(R.string.browser_download_ask))
-    }
-
-    private fun showDownloadPreference(anchor: View) {
-        val title = context.getString(R.string.browser_download_manager)
-        val options = BrowserMenuModel(ReverbBrowserChromeMenuKind.NAVIGATION, title)
-        options.heading = title
-        options.row(context.getString(R.string.browser_download_ask)) { downloadPreference.ask() }
-        options.row(context.getString(R.string.browser_download_builtin), symbol = BrowserSymbol.INSTALL) {
+    private fun showDownloadPreference(settings: SettingsPresentation, anchor: View, refresh: () -> Unit) {
+        val options = BrowserChooserModel()
+        options.row(context.getString(R.string.browser_download_ask)) {
+            downloadPreference.ask()
+            refresh()
+        }
+        options.row(context.getString(R.string.browser_download_builtin), icon = context.getDrawable(BrowserSymbol.INSTALL.drawable)) {
             downloadPreference.useControl()
+            refresh()
         }
         for (target in BrowserExternalDownloadLink.installedTargets(context)) {
-            options.row(target.label, target.component.packageName) { downloadPreference.use(target) }
+            options.appRow(target) {
+                if (!downloadPreference.useInstalled(context, target))
+                    showSettingsFeedback(settings.screen, context.getString(R.string.browser_download_action_unavailable))
+                refresh()
+            }
         }
-        showPanel(anchor, options)
+        showChooser(anchor, options, settingsOwner = settings)
     }
 
     private fun reviewExternalDownload(anchor: View, external: BrowserExternalDownloadLink,
@@ -3472,29 +3540,50 @@ internal class PhoneBrowserView(
         val activity = context as? Activity
         if (forceBuiltIn || downloadPreference.builtIn) return internalDownload()
         val targets by lazy { if (activity != null) external?.targets(activity).orEmpty() else emptyList() }
-        if (downloadPreference.component != null && activity != null && external != null) {
-            val preferred = downloadPreference.resolve(targets)
-            if (preferred != null) return reviewExternalDownload(anchor, external, activity, preferred, canConfirm)
+        val selected = downloadPreference.component
+        if (selected != null) {
+            if (activity != null && external != null) {
+                when (external.dispatchConfigured(activity, selected,
+                    { canConfirm() && hasWindowFocus() && !chromeModalShowing && !activity.isFinishing &&
+                        !activity.isDestroyed && downloadPreference.component == selected },
+                    activity::startActivity)) {
+                    BrowserExternalDownloadLink.ConfiguredDispatch.STARTED,
+                    BrowserExternalDownloadLink.ConfiguredDispatch.RETIRED -> return
+                    BrowserExternalDownloadLink.ConfiguredDispatch.FAILED -> {
+                        // Do not retry a launch whose effect may be unknown.
+                        showFeedback(context.getString(R.string.browser_download_configured_failed, selected.packageName))
+                        return
+                    }
+                    BrowserExternalDownloadLink.ConfiguredDispatch.MISSING ->
+                        showFeedback(context.getString(R.string.browser_download_configured_missing, selected.packageName))
+                }
+            } else {
+                showFeedback(context.getString(R.string.browser_download_configured_unshareable, selected.packageName))
+            }
         }
-        routeBrowserDownloadMenu(entry,
+        routeBrowserDownloadMenu(if (selected != null) BrowserDownloadEntry.WEBVIEW else entry,
             { targets.isNotEmpty() },
             ::internalDownload) {
             val handoff = checkNotNull(external)
             val owner = checkNotNull(activity)
-            val options = BrowserMenuModel(ReverbBrowserChromeMenuKind.NAVIGATION,
-                context.getString(R.string.browser_confirm_download))
-            options.heading = request.name
-            options.row(context.getString(R.string.browser_download_builtin), symbol = BrowserSymbol.INSTALL, action = ::internalDownload)
+            val options = BrowserChooserModel(heading = request.name)
+            options.row(context.getString(R.string.browser_download_builtin),
+                icon = context.getDrawable(BrowserSymbol.INSTALL.drawable), action = ::internalDownload)
             for (target in targets.filter { it.protocol == BrowserExternalDownloadLink.Protocol.TYPED_VIEW }.take(3)) {
-                options.row(target.label, target.component.packageName, BrowserSymbol.WEB) {
-                    reviewExternalDownload(anchor, handoff, owner, target, canConfirm)
-                }
+                options.appRow(target) { reviewExternalDownload(anchor, handoff, owner, target, canConfirm) }
             }
-            options.linkActions(handoff.reviewedAddress, canConfirm)
-            options.row(context.getString(R.string.browser_download_external), symbol = BrowserSymbol.WEB) {
+            options.row(context.getString(R.string.browser_context_copy_link),
+                icon = context.getDrawable(BrowserSymbol.COPY.drawable)) {
+                if (canConfirm()) copyContextLink(handoff.reviewedAddress)
+            }
+            val share = context.getString(R.string.browser_download_share_link)
+            options.row(share, icon = ReverbIconDrawable(ReverbIcon.Share, style.textDensity.density, style.colors.ink)) {
+                if (canConfirm()) shareLink(handoff.reviewedAddress)
+            }
+            options.row(context.getString(R.string.browser_download_external), icon = context.getDrawable(BrowserSymbol.WEB.drawable)) {
                 offerExternalDownloadTarget(anchor, handoff, owner, canConfirm)
             }
-            showPanel(anchor, options, canConfirm)
+            showChooser(anchor, options, canConfirm)
         }
     }
 
@@ -3506,20 +3595,18 @@ internal class PhoneBrowserView(
             showFeedback(context.getString(R.string.browser_download_action_unavailable))
             return
         }
-        val options = BrowserMenuModel(ReverbBrowserChromeMenuKind.NAVIGATION,
-            context.getString(R.string.browser_download_external))
-        options.detail = context.getString(R.string.browser_download_external_choice)
+        val options = BrowserChooserModel(detail = context.getString(R.string.browser_download_external_choice))
         for (target in targets) {
             val protocol = context.getString(when (target.protocol) {
                 BrowserExternalDownloadLink.Protocol.TYPED_VIEW -> R.string.browser_download_external_typed
                 BrowserExternalDownloadLink.Protocol.URL_VIEW -> R.string.browser_download_external_url
                 BrowserExternalDownloadLink.Protocol.TEXT_SEND -> R.string.browser_download_external_text
             })
-            options.row(target.label, detail = "$protocol · ${target.component.packageName}") {
+            options.appRow(target, protocol + " · " + target.component.packageName) {
                 reviewExternalDownload(anchor, external, activity, target, canConfirm)
             }
         }
-        showPanel(anchor, options, canConfirm)
+        showChooser(anchor, options, canConfirm)
     }
 
     /** The long-click is native WebView input, not a document script or synthetic navigation. */
@@ -3591,10 +3678,24 @@ internal class PhoneBrowserView(
         val label = context.getString(R.string.browser_download_share_link)
         row(label) {
             if (!current()) return@row
-            val share = browserShareLinkIntent(link) ?: return@row
-            runCatching { context.startActivity(Intent.createChooser(share, label)) }
-                .onFailure { showFeedback(context.getString(R.string.browser_download_action_unavailable)) }
+            shareLink(link)
         }
+    }
+
+    private fun shareLink(link: String) {
+        val share = browserShareLinkIntent(link) ?: return
+        val title = context.getString(R.string.browser_download_share_link)
+        runCatching { context.startActivity(Intent.createChooser(share, title)) }
+            .onFailure { showFeedback(context.getString(R.string.browser_download_action_unavailable)) }
+    }
+
+    private fun sharePageLink(link: String) {
+        val chooser = runCatching { browserPageShareChooser(context, link) }.getOrNull() ?: run {
+            showFeedback(context.getString(R.string.browser_download_action_unavailable))
+            return
+        }
+        runCatching { context.startActivity(chooser) }
+            .onFailure { showFeedback(context.getString(R.string.browser_download_action_unavailable)) }
     }
 
     private fun copyContextLink(link: String) {

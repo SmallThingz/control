@@ -727,4 +727,7 @@
     <string name="browser_external_link_unavailable">現在ブラウザから別のアプリを開けません。ページから再試行してください。</string>
     <string name="browser_external_link_unsupported">サポートされていないアドレスまたはプロトコルです。</string>
     <string name="browser_oauth_return_failed">ログイン結果をアプリに返せませんでした。アプリから再試行してください。</string>
+    <string name="browser_download_configured_failed">%1$s を開けませんでした。ブラウザの設定でダウンロードマネージャーを選び、もう一度お試しください。</string>
+    <string name="browser_download_configured_missing">%1$s はこのダウンロードに対応していません。別の方法を選んでください。</string>
+    <string name="browser_download_configured_unshareable">この保護されたリンクは %1$s に送信できません。代わりに Control でダウンロードしてください。</string>
 </resources>

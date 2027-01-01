@@ -730,4 +730,7 @@
     <string name="browser_external_link_unavailable">مرورگر اکنون نمی‌تواند برنامهٔ دیگری را باز کند. از صفحه دوباره تلاش کنید.</string>
     <string name="browser_external_link_unsupported">نشانی یا پروتکل پشتیبانی نمی‌شود.</string>
     <string name="browser_oauth_return_failed">بازگرداندن ورود به برنامه ممکن نبود. دوباره از برنامه تلاش کنید.</string>
+    <string name="browser_download_configured_failed">باز کردن %1$s ممکن نبود. در تنظیمات مرورگر یک مدیر دانلود انتخاب کنید و دوباره تلاش کنید.</string>
+    <string name="browser_download_configured_missing">%1$s نمی‌تواند این دانلود را انجام دهد. روش دیگری انتخاب کنید.</string>
+    <string name="browser_download_configured_unshareable">این پیوند محافظت‌شده را نمی‌توان به %1$s ارسال کرد. به‌جای آن فایل را در Control دانلود کنید.</string>
 </resources>

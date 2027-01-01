@@ -728,4 +728,7 @@
     <string name="browser_external_link_unavailable">Browser tidak dapat membuka aplikasi lain saat ini. Coba lagi dari halaman.</string>
     <string name="browser_external_link_unsupported">Alamat atau protokol tidak didukung.</string>
     <string name="browser_oauth_return_failed">Login tidak dapat dikembalikan ke aplikasi. Coba lagi dari aplikasi.</string>
+    <string name="browser_download_configured_failed">Tidak dapat membuka %1$s. Pilih pengelola unduhan di setelan browser, lalu coba lagi.</string>
+    <string name="browser_download_configured_missing">%1$s tidak dapat menangani unduhan ini. Pilih metode lain.</string>
+    <string name="browser_download_configured_unshareable">Tautan yang dilindungi ini tidak dapat dikirim ke %1$s. Unduh file di Control sebagai gantinya.</string>
 </resources>

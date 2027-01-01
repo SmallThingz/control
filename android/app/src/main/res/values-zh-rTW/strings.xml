@@ -727,4 +727,7 @@
     <string name="browser_external_link_unavailable">瀏覽器目前無法開啟其他應用程式。請從頁面重試。</string>
     <string name="browser_external_link_unsupported">不支援此位址或通訊協定。</string>
     <string name="browser_oauth_return_failed">無法將登入結果傳回應用程式。請從應用程式重試。</string>
+    <string name="browser_download_configured_failed">無法開啟 %1$s。請在瀏覽器設定中選擇下載管理員，然後再試一次。</string>
+    <string name="browser_download_configured_missing">%1$s 無法處理此下載。請選擇其他方式。</string>
+    <string name="browser_download_configured_unshareable">此受保護的連結無法傳送至 %1$s。請改用 Control 下載。</string>
 </resources>

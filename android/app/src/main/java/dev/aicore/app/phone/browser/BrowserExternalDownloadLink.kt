@@ -7,6 +7,8 @@ import android.content.Intent
 import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.graphics.drawable.Drawable
+import dev.aicore.app.R
 
 internal fun browserShareLinkIntent(address: String): Intent? =
     browserContextLinkAddress(address)?.let { link ->
@@ -27,9 +29,14 @@ internal fun routeBrowserDownloadMenu(entry: BrowserDownloadEntry, hasExternal: 
  * activities, select one explicitly, review the exact URL and recheck the selected
  * activity before handoff. No cookies, authorization, referrer, user-agent or grants.
  */
-internal class BrowserExternalDownloadLink private constructor(val reviewedAddress: String, private val mime: String) {
+internal class BrowserExternalDownloadLink private constructor(val reviewedAddress: String, private val mime: String,
+    private val proposedName: String? = null) {
     internal enum class Protocol { TYPED_VIEW, URL_VIEW, TEXT_SEND }
-    internal data class Target(val component: ComponentName, val label: String, val protocol: Protocol)
+    internal data class Target(val component: ComponentName, val label: String, val protocol: Protocol) {
+        // Presentation only; launch admission never depends on a drawable.
+        fun applicationIcon(context: Context): Drawable? =
+            runCatching { context.packageManager.getApplicationIcon(component.packageName) }.getOrNull()
+    }
     private var consumed = false
 
     companion object {
@@ -39,7 +46,8 @@ internal class BrowserExternalDownloadLink private constructor(val reviewedAddre
 
         fun from(request: BrowserDownloadRequest): BrowserExternalDownloadLink? {
             val address = browserContextLinkAddress(request.url.toASCIIString()) ?: return null
-            return BrowserExternalDownloadLink(address, request.mimeType)
+            return BrowserExternalDownloadLink(address, request.mimeType,
+                request.name.takeUnless { it.isBlank() || it.equals("download", ignoreCase = true) })
         }
     }
 
@@ -50,6 +58,13 @@ internal class BrowserExternalDownloadLink private constructor(val reviewedAddre
         Protocol.TYPED_VIEW -> Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse(reviewedAddress), mime)
         Protocol.URL_VIEW -> Intent(Intent.ACTION_VIEW, Uri.parse(reviewedAddress))
         Protocol.TEXT_SEND -> Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, reviewedAddress)
+    }
+
+    /** Only our compatible MyDL receiver defines EXTRA_TITLE as a suggested
+     * download filename. Other apps still receive exactly the URL/MIME. */
+    private fun selectedIntent(target: Target): Intent = intent(target.protocol).setComponent(target.component).apply {
+        if (target.component.packageName == "app.itsmesamey.mydl" && proposedName != null)
+            putExtra(Intent.EXTRA_TITLE, proposedName)
     }
 
     @Suppress("DEPRECATION")
@@ -75,8 +90,32 @@ internal class BrowserExternalDownloadLink private constructor(val reviewedAddre
     internal fun reviewedIntent(context: Context, target: Target, exactDisplayedAddress: String, ownerAdmits: () -> Boolean): Intent? {
         if (consumed || exactDisplayedAddress != reviewedAddress) return null
         consumed = true
-        if (!ownerAdmits() || targets(context).none { it.component == target.component && it.protocol == target.protocol }) return null
-        return intent(target.protocol).setComponent(target.component)
+        if (!ownerAdmits() || targets(context).none { it.component == target.component && it.protocol == target.protocol } ||
+            !ownerAdmits()) return null
+        return selectedIntent(target)
+    }
+
+    internal enum class ConfiguredDispatch { STARTED, MISSING, RETIRED, FAILED }
+
+    /** The explicit Settings choice is the authorization to send future links
+     * to this exact component. Resolve from the real request now, not a stale
+     * generic settings probe. No chooser, confirmation, or credential headers. */
+    @Synchronized
+    internal fun dispatchConfigured(context: Context, selected: ComponentName,
+        ownerAdmits: () -> Boolean, launch: (Intent) -> Unit): ConfiguredDispatch {
+        if (consumed || !ownerAdmits()) return ConfiguredDispatch.RETIRED
+        val target = targets(context).firstOrNull { it.component == selected }
+        if (!ownerAdmits()) return ConfiguredDispatch.RETIRED
+        if (target == null) return ConfiguredDispatch.MISSING
+        consumed = true
+        return try {
+            launch(selectedIntent(target))
+            ConfiguredDispatch.STARTED
+        } catch (_: android.content.ActivityNotFoundException) {
+            ConfiguredDispatch.FAILED
+        } catch (_: SecurityException) {
+            ConfiguredDispatch.FAILED
+        }
     }
 
     fun launchReviewed(activity: Activity, target: Target, exactDisplayedAddress: String, ownerAdmits: () -> Boolean): Boolean {
@@ -98,6 +137,23 @@ internal class BrowserDownloadPreference(private val preferences: SharedPreferen
     fun useControl() = preferences.edit().putString(key, "internal").apply()
     fun use(target: BrowserExternalDownloadLink.Target) =
         preferences.edit().putString(key, target.component.flattenToString()).apply()
+
+    /** A saved package is insufficient: the exact compatible activity must still exist. */
+    fun label(context: Context): String {
+        if (builtIn) return context.getString(R.string.browser_download_builtin)
+        if (component == null) return context.getString(R.string.browser_download_ask)
+        return resolve(BrowserExternalDownloadLink.installedTargets(context))?.label
+            ?: context.getString(R.string.browser_download_ask)
+    }
+
+    /** Reject a chooser row whose exact component/protocol disappeared after opening. */
+    fun useInstalled(context: Context, chosen: BrowserExternalDownloadLink.Target): Boolean {
+        val current = BrowserExternalDownloadLink.installedTargets(context).firstOrNull {
+            it.component == chosen.component && it.protocol == chosen.protocol
+        } ?: return false
+        use(current)
+        return true
+    }
 
     fun resolve(targets: List<BrowserExternalDownloadLink.Target>): BrowserExternalDownloadLink.Target? {
         val saved = component ?: return null

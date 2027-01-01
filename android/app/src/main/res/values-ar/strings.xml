@@ -737,4 +737,7 @@
     <string name="browser_external_link_unavailable">لا يمكن للمتصفح فتح تطبيق آخر الآن. حاول مجددًا من الصفحة.</string>
     <string name="browser_external_link_unsupported">العنوان أو البروتوكول غير مدعوم.</string>
     <string name="browser_oauth_return_failed">تعذرت إعادة تسجيل الدخول إلى التطبيق. أعد المحاولة من التطبيق.</string>
+    <string name="browser_download_configured_failed">تعذّر فتح %1$s. اختر مدير تنزيلات في إعدادات المتصفح وحاول مرة أخرى.</string>
+    <string name="browser_download_configured_missing">لا يستطيع %1$s التعامل مع هذا التنزيل. اختر طريقة أخرى.</string>
+    <string name="browser_download_configured_unshareable">لا يمكن إرسال هذا الرابط المحمي إلى %1$s. نزّل الملف في Control بدلاً من ذلك.</string>
 </resources>

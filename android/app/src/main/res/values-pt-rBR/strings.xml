@@ -732,4 +732,7 @@
     <string name="browser_external_link_unavailable">O navegador não pode abrir outro aplicativo agora. Tente novamente na página.</string>
     <string name="browser_external_link_unsupported">Endereço ou protocolo incompatível.</string>
     <string name="browser_oauth_return_failed">Não foi possível retornar o login ao aplicativo. Tente novamente pelo aplicativo.</string>
+    <string name="browser_download_configured_failed">Não foi possível abrir %1$s. Escolha um gerenciador de downloads nas configurações do navegador e tente novamente.</string>
+    <string name="browser_download_configured_missing">%1$s não consegue gerenciar este download. Escolha outro método.</string>
+    <string name="browser_download_configured_unshareable">Este link protegido não pode ser enviado para %1$s. Baixe o arquivo no Control.</string>
 </resources>

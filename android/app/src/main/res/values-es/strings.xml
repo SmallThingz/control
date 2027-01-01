@@ -732,4 +732,7 @@
     <string name="browser_external_link_unavailable">El navegador no puede abrir otra aplicación ahora. Inténtalo desde la página.</string>
     <string name="browser_external_link_unsupported">Dirección o protocolo no compatible.</string>
     <string name="browser_oauth_return_failed">No se pudo devolver el inicio de sesión a la aplicación. Reintenta desde la aplicación.</string>
+    <string name="browser_download_configured_failed">No se pudo abrir %1$s. Elige un gestor de descargas en los ajustes del navegador e inténtalo de nuevo.</string>
+    <string name="browser_download_configured_missing">%1$s no puede gestionar esta descarga. Elige otro método.</string>
+    <string name="browser_download_configured_unshareable">Este enlace protegido no se puede enviar a %1$s. Descarga el archivo en Control.</string>
 </resources>

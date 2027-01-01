@@ -732,4 +732,7 @@
     <string name="browser_external_link_unavailable">Le navigateur ne peut pas ouvrir une autre application actuellement. Réessayez depuis la page.</string>
     <string name="browser_external_link_unsupported">Adresse ou protocole non pris en charge.</string>
     <string name="browser_oauth_return_failed">Impossible de renvoyer la connexion à l’appli. Réessayez depuis l’appli.</string>
+    <string name="browser_download_configured_failed">Impossible d’ouvrir %1$s. Choisissez un gestionnaire de téléchargements dans les paramètres du navigateur et réessayez.</string>
+    <string name="browser_download_configured_missing">%1$s ne peut pas gérer ce téléchargement. Choisissez une autre méthode.</string>
+    <string name="browser_download_configured_unshareable">Ce lien protégé ne peut pas être envoyé à %1$s. Téléchargez plutôt le fichier dans Control.</string>
 </resources>

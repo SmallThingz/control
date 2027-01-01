@@ -730,4 +730,7 @@
     <string name="browser_external_link_unavailable">ਬ੍ਰਾਊਜ਼ਰ ਹੁਣ ਹੋਰ ਐਪ ਨਹੀਂ ਖੋਲ੍ਹ ਸਕਦਾ। ਪੰਨੇ ਤੋਂ ਮੁੜ ਕੋਸ਼ਿਸ਼ ਕਰੋ।</string>
     <string name="browser_external_link_unsupported">ਪਤਾ ਜਾਂ ਪ੍ਰੋਟੋਕੋਲ ਸਮਰਥਿਤ ਨਹੀਂ ਹੈ।</string>
     <string name="browser_oauth_return_failed">ਸਾਈਨ-ਇਨ ਐਪ ਨੂੰ ਵਾਪਸ ਨਹੀਂ ਭੇਜਿਆ ਜਾ ਸਕਿਆ। ਐਪ ਤੋਂ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।</string>
+    <string name="browser_download_configured_failed">%1$s ਨੂੰ ਖੋਲ੍ਹਿਆ ਨਹੀਂ ਜਾ ਸਕਿਆ। ਬ੍ਰਾਊਜ਼ਰ ਸੈਟਿੰਗਾਂ ਵਿੱਚ ਡਾਊਨਲੋਡ ਮੈਨੇਜਰ ਚੁਣੋ ਅਤੇ ਮੁੜ ਕੋਸ਼ਿਸ਼ ਕਰੋ।</string>
+    <string name="browser_download_configured_missing">%1$s ਇਸ ਡਾਊਨਲੋਡ ਨੂੰ ਸੰਭਾਲ ਨਹੀਂ ਸਕਦਾ। ਕੋਈ ਹੋਰ ਤਰੀਕਾ ਚੁਣੋ।</string>
+    <string name="browser_download_configured_unshareable">ਇਹ ਸੁਰੱਖਿਅਤ ਲਿੰਕ %1$s ਨੂੰ ਨਹੀਂ ਭੇਜਿਆ ਜਾ ਸਕਦਾ। ਇਸ ਦੀ ਬਜਾਏ Control ਵਿੱਚ ਡਾਊਨਲੋਡ ਕਰੋ।</string>
 </resources>

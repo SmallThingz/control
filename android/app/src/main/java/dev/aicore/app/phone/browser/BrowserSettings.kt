@@ -45,7 +45,7 @@ internal class BrowserSettings(
     private var undoDraft: () -> Unit = {}
     private var applyDraft: () -> Unit = {}
     private val draftBindings = mutableListOf<() -> Unit>()
-    private val permissionBindings = mutableListOf<() -> Unit>()
+    private val focusBindings = mutableListOf<() -> Unit>()
     private val rows = mutableMapOf<View, ReverbBrowserPanelRow>()
     private var nextId = 0
     private fun rowId() = (++nextId).toString()
@@ -62,7 +62,7 @@ internal class BrowserSettings(
 
     override fun onWindowFocusChanged(hasWindowFocus: Boolean) {
         super.onWindowFocusChanged(hasWindowFocus)
-        if (hasWindowFocus && !panelClosed) permissionBindings.forEach { it() }
+        if (hasWindowFocus && !panelClosed) focusBindings.forEach { it() }
     }
 
     fun bindDraft(dirty: Boolean, onUndo: () -> Unit, onApply: () -> Unit) {
@@ -163,7 +163,7 @@ internal class BrowserSettings(
                 }
             })
         rows[selector.view] = selector
-        permissionBindings.add(::bind)
+        focusBindings.add(::bind)
         bind()
         return selector.view
     }
@@ -181,12 +181,27 @@ internal class BrowserSettings(
         }.also { rows[it] = it }
     }
 
+    /** A compact shared settings row with an authoritative, focus-refreshed value. */
+    fun settingValue(@StringRes title: Int, current: () -> String,
+        open: (ReverbBrowserPanelSettingRow, () -> Unit) -> Unit): ReverbBrowserPanelSettingRow {
+        val id = rowId()
+        fun content() = ReverbBrowserPanelSetting(context.getString(title), value = current(), actionId = id)
+        lateinit var row: ReverbBrowserPanelSettingRow
+        fun refresh() { if (!panelClosed) row.bindContent(content()) }
+        row = createSetting(content()) { requested ->
+            if (requested == id && !panelClosed) open(row, ::refresh)
+        }
+        rows[row] = row
+        focusBindings.add(::refresh)
+        return row
+    }
+
     override fun close() {
         if (panelClosed) return
         dropdowns.close()
         engine?.close()
         super.close()
         undoDraft = {}; applyDraft = {}
-        draftBindings.clear(); permissionBindings.clear(); rows.clear()
+        draftBindings.clear(); focusBindings.clear(); rows.clear()
     }
 }

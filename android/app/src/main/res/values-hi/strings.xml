@@ -730,4 +730,7 @@
     <string name="browser_external_link_unavailable">ब्राउज़र अभी दूसरा ऐप नहीं खोल सकता। पेज से फिर प्रयास करें।</string>
     <string name="browser_external_link_unsupported">पता या प्रोटोकॉल समर्थित नहीं है।</string>
     <string name="browser_oauth_return_failed">साइन-इन ऐप में वापस नहीं भेजा जा सका। ऐप से फिर कोशिश करें।</string>
+    <string name="browser_download_configured_failed">%1$s खोला नहीं जा सका। ब्राउज़र सेटिंग में डाउनलोड मैनेजर चुनें और फिर कोशिश करें।</string>
+    <string name="browser_download_configured_missing">%1$s यह डाउनलोड नहीं कर सकता। कोई दूसरा तरीका चुनें।</string>
+    <string name="browser_download_configured_unshareable">यह सुरक्षित लिंक %1$s को नहीं भेजा जा सकता। इसके बजाय Control में फ़ाइल डाउनलोड करें।</string>
 </resources>

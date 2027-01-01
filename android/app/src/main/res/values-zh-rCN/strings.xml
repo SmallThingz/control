@@ -727,4 +727,7 @@
     <string name="browser_external_link_unavailable">浏览器目前无法打开其他应用。请从页面重试。</string>
     <string name="browser_external_link_unsupported">不支持该地址或协议。</string>
     <string name="browser_oauth_return_failed">无法将登录结果返回应用。请从应用中重试。</string>
+    <string name="browser_download_configured_failed">无法打开 %1$s。请在浏览器设置中选择下载管理器，然后重试。</string>
+    <string name="browser_download_configured_missing">%1$s 无法处理此下载。请选择其他方式。</string>
+    <string name="browser_download_configured_unshareable">此受保护的链接无法发送到 %1$s。请改用 Control 下载。</string>
 </resources>

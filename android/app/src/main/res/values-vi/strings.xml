@@ -728,4 +728,7 @@
     <string name="browser_external_link_unavailable">Trình duyệt hiện không thể mở ứng dụng khác. Thử lại từ trang.</string>
     <string name="browser_external_link_unsupported">Địa chỉ hoặc giao thức không được hỗ trợ.</string>
     <string name="browser_oauth_return_failed">Không thể trả kết quả đăng nhập về ứng dụng. Hãy thử lại từ ứng dụng.</string>
+    <string name="browser_download_configured_failed">Không thể mở %1$s. Chọn trình quản lý tải xuống trong cài đặt trình duyệt rồi thử lại.</string>
+    <string name="browser_download_configured_missing">%1$s không xử lý được lượt tải xuống này. Hãy chọn cách khác.</string>
+    <string name="browser_download_configured_unshareable">Không thể gửi liên kết được bảo vệ này đến %1$s. Hãy tải xuống trong Control.</string>
 </resources>

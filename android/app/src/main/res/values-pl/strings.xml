@@ -734,4 +734,7 @@
     <string name="browser_external_link_unavailable">Przeglądarka nie może teraz otworzyć innej aplikacji. Spróbuj ponownie ze strony.</string>
     <string name="browser_external_link_unsupported">Nieobsługiwany adres lub protokół.</string>
     <string name="browser_oauth_return_failed">Nie można przekazać logowania z powrotem do aplikacji. Spróbuj ponownie z aplikacji.</string>
+    <string name="browser_download_configured_failed">Nie można otworzyć %1$s. Wybierz menedżera pobierania w ustawieniach przeglądarki i spróbuj ponownie.</string>
+    <string name="browser_download_configured_missing">%1$s nie obsługuje tego pobierania. Wybierz inną metodę.</string>
+    <string name="browser_download_configured_unshareable">Nie można wysłać tego chronionego linku do %1$s. Zamiast tego pobierz plik w Control.</string>
 </resources>

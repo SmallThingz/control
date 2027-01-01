@@ -48,6 +48,7 @@ abstract class VerifyReleaseTunnelApk : DefaultTask() {
             "assets/cloudflared-THIRD-PARTY-NOTICES.txt",
             "assets/extension-manager/manager.html",
             "assets/extension-manager/manager.js",
+            "assets/extension-manager/manager-notes.js",
             "assets/extension-manager/android-manager.js",
             "assets/extension-manager/editor.js",
             "assets/extension-manager/vendor/editor/bundle.js",
@@ -270,7 +271,7 @@ val packageManagerAssets = tasks.register<PackageManagerAssets>("packageManagerA
     into(assetsDirectory)
     into("extension-manager") {
         from(rootProject.file("../extension")) {
-            include("manager.html", "manager.js", "manager.css", "manager-rail-motion.css", "icon.svg",
+            include("manager.html", "manager.js", "manager-notes.js", "manager.css", "manager-rail-motion.css", "icon.svg",
                 "bridge-ui.css", "platform.js", "platform.css", "editor.css", "storage-inspector.js",
                 "storage-inspector.css", "backup-zip.js", "userscript-format.js", "userscript-ui.css",
                 "userscript-ui-host.js", "userscript-ui-sandbox.html", "userscript-ui-sandbox.js", "popup.css")

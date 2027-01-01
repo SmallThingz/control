@@ -25,7 +25,7 @@ internal fun openGoogleAuthorizationInExternalBrowser(context: Context, address:
     return launchInExternalBrowser(context, address)
 }
 
-private fun launchInExternalBrowser(context: Context, url: String): Boolean {
+private fun externalBrowserChoices(context: Context, url: String): List<Intent> {
     // A hostless web intent finds general browsers without selecting a site-specific app link.
     val probe = Intent(Intent.ACTION_VIEW, Uri.fromParts("https", "", null)).addCategory(Intent.CATEGORY_BROWSABLE)
     val browsers = context.packageManager.queryIntentActivities(probe,
@@ -35,7 +35,21 @@ private fun launchInExternalBrowser(context: Context, url: String): Boolean {
         .distinctBy { it.packageName }
         .map { ComponentName(it.packageName, it.name) }
     val target = Intent(Intent.ACTION_VIEW, Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE)
-    val choices = browsers.map { Intent(target).setComponent(it) }
+    return browsers.map { Intent(target).setComponent(it) }
+}
+
+/** One Share affordance also offers explicit external browsers. */
+internal fun browserPageShareChooser(context: Context, address: String): Intent? {
+    val share = browserShareLinkIntent(address) ?: return null
+    val url = BrowserAddress.navigationUri(address)?.toASCIIString() ?: return null
+    val choices = externalBrowserChoices(context, url)
+    return Intent.createChooser(share, context.getString(R.string.browser_download_share_link)).apply {
+        if (choices.isNotEmpty()) putExtra(Intent.EXTRA_ALTERNATE_INTENTS, choices.toTypedArray())
+    }
+}
+
+private fun launchInExternalBrowser(context: Context, url: String): Boolean {
+    val choices = externalBrowserChoices(context, url)
     val firstChoice = choices.firstOrNull() ?: return false
     val launch = if (choices.size == 1) firstChoice else {
         Intent.createChooser(firstChoice, context.getString(R.string.browser_open_in_another_browser))

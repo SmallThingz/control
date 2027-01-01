@@ -730,4 +730,7 @@
     <string name="browser_external_link_unavailable">Tarayıcı şu anda başka bir uygulama açamıyor. Sayfadan tekrar deneyin.</string>
     <string name="browser_external_link_unsupported">Desteklenmeyen adres veya protokol.</string>
     <string name="browser_oauth_return_failed">Oturum açma yanıtı uygulamaya iletilemedi. Uygulamadan yeniden deneyin.</string>
+    <string name="browser_download_configured_failed">%1$s açılamadı. Tarayıcı ayarlarında bir indirme yöneticisi seçip tekrar deneyin.</string>
+    <string name="browser_download_configured_missing">%1$s bu indirmeyi işleyemiyor. Başka bir yöntem seçin.</string>
+    <string name="browser_download_configured_unshareable">Bu korumalı bağlantı %1$s uygulamasına gönderilemiyor. Bunun yerine Control ile indirin.</string>
 </resources>

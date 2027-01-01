@@ -734,4 +734,7 @@
     <string name="browser_external_link_unavailable">Браузер пока не может открыть другое приложение. Повторите на странице.</string>
     <string name="browser_external_link_unsupported">Неподдерживаемый адрес или протокол.</string>
     <string name="browser_oauth_return_failed">Не удалось передать результат входа в приложение. Повторите попытку из приложения.</string>
+    <string name="browser_download_configured_failed">Не удалось открыть %1$s. Выберите менеджер загрузок в настройках браузера и повторите попытку.</string>
+    <string name="browser_download_configured_missing">%1$s не может обработать эту загрузку. Выберите другой способ.</string>
+    <string name="browser_download_configured_unshareable">Эту защищённую ссылку нельзя отправить в %1$s. Скачайте файл в Control.</string>
 </resources>

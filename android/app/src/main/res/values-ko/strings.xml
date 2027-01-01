@@ -728,4 +728,7 @@
     <string name="browser_external_link_unavailable">현재 브라우저에서 다른 앱을 열 수 없습니다. 페이지에서 다시 시도하세요.</string>
     <string name="browser_external_link_unsupported">지원하지 않는 주소 또는 프로토콜입니다.</string>
     <string name="browser_oauth_return_failed">로그인 결과를 앱으로 반환하지 못했습니다. 앱에서 다시 시도하세요.</string>
+    <string name="browser_download_configured_failed">%1$s 앱을 열 수 없습니다. 브라우저 설정에서 다운로드 관리자를 선택하고 다시 시도하세요.</string>
+    <string name="browser_download_configured_missing">%1$s 앱은 이 다운로드를 처리할 수 없습니다. 다른 방법을 선택하세요.</string>
+    <string name="browser_download_configured_unshareable">이 보호된 링크는 %1$s 앱으로 보낼 수 없습니다. 대신 Control에서 다운로드하세요.</string>
 </resources>

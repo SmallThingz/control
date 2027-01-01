@@ -730,4 +730,7 @@
     <string name="browser_external_link_unavailable">Der Browser kann gerade keine andere App öffnen. Versuchen Sie es erneut auf der Seite.</string>
     <string name="browser_external_link_unsupported">Nicht unterstützte Adresse oder Protokoll.</string>
     <string name="browser_oauth_return_failed">Anmeldung konnte nicht an die App zurückgegeben werden. Versuchen Sie es erneut aus der App.</string>
+    <string name="browser_download_configured_failed">Die App %1$s konnte nicht geöffnet werden. Wähle in den Browsereinstellungen einen Download-Manager und versuche es erneut.</string>
+    <string name="browser_download_configured_missing">%1$s kann diesen Download nicht verarbeiten. Wähle eine andere Methode.</string>
+    <string name="browser_download_configured_unshareable">Dieser geschützte Link kann nicht an %1$s gesendet werden. Lade die Datei stattdessen in Control herunter.</string>
 </resources>

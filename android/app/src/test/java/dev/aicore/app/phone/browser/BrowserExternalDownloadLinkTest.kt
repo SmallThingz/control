@@ -7,6 +7,7 @@ import android.content.IntentFilter
 import android.content.pm.ActivityInfo
 import android.content.pm.ApplicationInfo
 import android.net.Uri
+import dev.aicore.app.R
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -169,6 +170,143 @@ class BrowserExternalDownloadLinkTest {
         reopened.ask()
         assertFalse(reopened.builtIn)
         assertNull(reopened.component)
+    }
+
+    @Test fun defaultDownloadLabelAndSelectionRequireTheExactCurrentHandler() {
+        val url = Uri.parse("https://fixture.invalid/download")
+        val component = handler(Intent(Intent.ACTION_VIEW).setDataAndType(url, "application/octet-stream"),
+            "fixture.saved.downloader")
+        val choices = BrowserExternalDownloadLink.installedTargets(context)
+        val target = choices.single { it.component == component }
+        val preferences = context.getSharedPreferences("download-preference-exact", Context.MODE_PRIVATE)
+        val preference = BrowserDownloadPreference(preferences)
+        val ask = context.getString(R.string.browser_download_ask)
+        assertEquals(ask, preference.label(context))
+        assertTrue(preference.useInstalled(context, target))
+        assertEquals(target.label, preference.label(context))
+        assertEquals(component, preference.component)
+        assertFalse(preference.useInstalled(context, target.copy(protocol = BrowserExternalDownloadLink.Protocol.TEXT_SEND)))
+        assertEquals(component, preference.component)
+        // Package stays installed and readable but the selected activity no longer exists.
+        shadowOf(context.packageManager).removeActivity(component)
+        assertEquals(component.packageName, context.packageManager.getApplicationInfo(component.packageName, 0).packageName)
+        assertEquals(ask, preference.label(context))
+        assertEquals(component, preference.component) // a display fallback is not a destructive migration.
+        assertFalse(preference.useInstalled(context, target))
+        assertEquals(component, preference.component)
+        preference.useControl()
+        assertEquals(context.getString(R.string.browser_download_builtin), preference.label(context))
+        assertFalse(preference.useInstalled(context, target))
+        assertTrue(preference.builtIn)
+        preference.ask()
+        assertEquals(ask, preference.label(context))
+        assertNull(preference.component)
+    }
+
+    @Test fun configuredManagerDispatchesDirectlyOnceAndRechecksEachRealRequest() {
+        val url = "https://fixture.invalid/file.bin?signature=abc%2Fdef"
+        val component = handler(Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse(url), "application/octet-stream"),
+            "fixture.configured.downloader")
+        val preference = BrowserDownloadPreference(context.getSharedPreferences("direct-handler", Context.MODE_PRIVATE))
+        val target = BrowserExternalDownloadLink.from(request(url))!!.targets(context).single { it.component == component }
+        assertTrue(preference.useInstalled(context, target))
+        val dispatched = mutableListOf<Intent>()
+        val link = BrowserExternalDownloadLink.from(request(url))!!
+        assertEquals(BrowserExternalDownloadLink.ConfiguredDispatch.STARTED,
+            link.dispatchConfigured(context, requireNotNull(preference.component), { true }, dispatched::add))
+        assertEquals(BrowserExternalDownloadLink.ConfiguredDispatch.RETIRED,
+            link.dispatchConfigured(context, component, { true }, dispatched::add))
+        val intent = dispatched.single()
+        assertEquals(component, intent.component)
+        assertEquals(Intent.ACTION_VIEW, intent.action)
+        assertEquals(url, intent.dataString)
+        assertEquals("application/octet-stream", intent.type)
+        assertNull(intent.extras); assertNull(intent.clipData); assertNull(intent.selector); assertEquals(0, intent.flags)
+        var checks = 0
+        assertEquals(BrowserExternalDownloadLink.ConfiguredDispatch.RETIRED,
+            BrowserExternalDownloadLink.from(request(url))!!.dispatchConfigured(context, component,
+                { ++checks == 1 }, dispatched::add))
+        assertEquals(1, dispatched.size)
+        shadowOf(context.packageManager).removeActivity(component)
+        assertEquals(BrowserExternalDownloadLink.ConfiguredDispatch.MISSING,
+            BrowserExternalDownloadLink.from(request(url))!!.dispatchConfigured(context, component, { true }, dispatched::add))
+        assertEquals(component, preference.component)
+        assertEquals(1, dispatched.size)
+    }
+
+    @Test fun configuredManagerLaunchFailureDoesNotRetryOrPickAnotherApp() {
+        val url = "https://fixture.invalid/file.bin"
+        val typed = Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse(url), "application/octet-stream")
+        val selected = handler(typed, "fixture.failed.downloader")
+        handler(typed, "fixture.other.downloader")
+        val link = BrowserExternalDownloadLink.from(request(url))!!
+        var attempts = 0
+        assertEquals(BrowserExternalDownloadLink.ConfiguredDispatch.FAILED,
+            link.dispatchConfigured(context, selected, { true }) {
+                assertEquals(selected, it.component)
+                attempts++
+                throw android.content.ActivityNotFoundException("removed")
+            })
+        assertEquals(BrowserExternalDownloadLink.ConfiguredDispatch.RETIRED,
+            link.dispatchConfigured(context, selected, { true }) { attempts++ })
+        assertEquals(1, attempts)
+    }
+
+    @Test fun selectedMyDlReceivesOnlyMeaningfulSanitizedFilenameWithoutSecrets() {
+        val url = "https://fixture.invalid/"
+        val typed = Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse(url), "application/octet-stream")
+        val target = handler(typed, "app.itsmesamey.mydl")
+        val direct = mutableListOf<Intent>()
+        val named = requireNotNull(BrowserDownloadRequest.from(url, "private-agent",
+            "attachment; filename=\"../../report?.pdf\"", "application/octet-stream",
+            "https://fixture.invalid/page"))
+        assertEquals("report_.pdf", named.name)
+        assertEquals(BrowserExternalDownloadLink.ConfiguredDispatch.STARTED,
+            BrowserExternalDownloadLink.from(named)!!.dispatchConfigured(context, target, { true }, direct::add))
+        assertEquals(target, direct.single().component)
+        assertEquals("report_.pdf", direct.single().getStringExtra(Intent.EXTRA_TITLE))
+        assertEquals(setOf(Intent.EXTRA_TITLE), direct.single().extras!!.keySet())
+        assertNull(direct.single().clipData); assertNull(direct.single().selector); assertEquals(0, direct.single().flags)
+        val generic = BrowserExternalDownloadLink.from(request(url))!!
+        assertEquals(BrowserExternalDownloadLink.ConfiguredDispatch.STARTED,
+            generic.dispatchConfigured(context, target, { true }, direct::add))
+        assertNull(direct.last().extras)
+    }
+
+    @Test fun chooserUsesActualApplicationIconWithoutChangingHandlerIdentity() {
+        val url = Uri.parse("https://fixture.invalid/download")
+        val component = handler(Intent(Intent.ACTION_VIEW).setDataAndType(url, "application/octet-stream"),
+            "fixture.art.downloader")
+        val icon = android.graphics.drawable.ColorDrawable(android.graphics.Color.MAGENTA)
+        shadowOf(context.packageManager).setApplicationIcon(component.packageName, icon)
+        val target = BrowserExternalDownloadLink.installedTargets(context).single { it.component == component }
+        assertSame(icon, target.applicationIcon(context))
+        assertEquals(BrowserExternalDownloadLink.Protocol.TYPED_VIEW, target.protocol)
+    }
+
+    @Suppress("DEPRECATION")
+    @Test fun onePageShareChooserRetainsExplicitBrowserHandoffWithoutSecrets() {
+        val browser = handler(Intent(Intent.ACTION_VIEW, Uri.parse("https://fixture.invalid/")), "fixture.web.browser")
+        shadowOf(context.packageManager).addIntentFilterForActivity(browser, IntentFilter(Intent.ACTION_VIEW).apply {
+            addCategory(Intent.CATEGORY_DEFAULT)
+            addCategory(Intent.CATEGORY_BROWSABLE)
+            addDataScheme("https")
+        })
+        val address = "https://fixture.invalid/report?a=1#summary"
+        val chooser = requireNotNull(browserPageShareChooser(context, address))
+        assertEquals(Intent.ACTION_CHOOSER, chooser.action)
+        val share = requireNotNull(chooser.getParcelableExtra<Intent>(Intent.EXTRA_INTENT))
+        assertEquals(Intent.ACTION_SEND, share.action)
+        assertEquals("text/plain", share.type)
+        assertEquals(address, share.getStringExtra(Intent.EXTRA_TEXT))
+        val choices = requireNotNull(chooser.getParcelableArrayExtra(Intent.EXTRA_ALTERNATE_INTENTS)).filterIsInstance<Intent>()
+        val browserIntent = choices.single { it.component == browser }
+        assertEquals(Intent.ACTION_VIEW, browserIntent.action)
+        assertEquals(address, browserIntent.dataString)
+        assertNull(browserIntent.extras)
+        assertNull(browserIntent.clipData)
+        assertEquals(0, browserIntent.flags)
+        assertNull(browserPageShareChooser(context, "https://user:secret@fixture.invalid/"))
     }
 
     @Test fun shareIsPlainTextAndContainsOnlyTheExplicitLink() {
