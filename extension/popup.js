@@ -55,6 +55,7 @@ const control=byID('control'),status=byID('connection');
 const version=byID('control-version');
 if(version)version.textContent='Version '+chrome.runtime.getManifest().version;
 let current=null,busy=false,pairingReady=false,paired=false,pairingBusy=false,viewerConnected=true,reloading=false;
+let activityOwner=null,activityRevision=-1;
 const pairingForm=byID('pair-control'),pairPort=byID('cli-port'),pairKey=byID('cli-key'),pairSubmit=byID('pair-submit'),reload=byID('bridge-reload');
 const pairSettings=byID('pair-settings');
 let pairDisclosureChosen=false;
@@ -79,6 +80,17 @@ function render(state){
  status.dataset.problem=String(!!exceptional);
  if(state.storageError)warn('Could not persist the pause setting.','connection');
 }
+// Only the original activity-view port can establish the current worker
+// generation. A one-off reply cannot revive a disconnected owner or
+// override a newer port snapshot. Local busy rendering remains immediate.
+function renderRemote(state,fromPort=false){
+ if(!viewerConnected||!state||typeof state.viewOwner!=='string'||
+    !Number.isSafeInteger(state.viewRevision)||state.viewRevision<0)return;
+ if(fromPort&&activityOwner===null)activityOwner=state.viewOwner;
+ if(state.viewOwner!==activityOwner||state.viewRevision<=activityRevision)return;
+ activityRevision=state.viewRevision;
+ render(state);
+}
 function warn(value,panel='userscripts'){
  const notice=byID(panel==='connection'?'connection-error':'popup-error');
  notice.hidden=!value;notice.textContent=value;
@@ -86,12 +98,12 @@ function warn(value,panel='userscripts'){
 async function request(type,extra){
  const response=await chrome.runtime.sendMessage({type,...extra});
  if(!response||response.error)throw Error(response?.error||'Browser control is unavailable.');
- render(response.value);
+ renderRemote(response.value);
 }
 control.addEventListener('click',async()=>{
  if(!current||busy||pairingBusy||reloading||!viewerConnected)return;
  busy=true;render(current);warn('','connection');
- try{await request('activity-pause',{paused:!current.paused});}catch(error){warn(error.message,'connection');}
+ try{await request('activity-pause',{paused:!current.paused});}catch(error){if(viewerConnected)warn(error.message,'connection');}
  finally{busy=false;render(current);}
 });
 async function openManager(scriptId,{file}={}){
@@ -107,16 +119,15 @@ byID('control-home').addEventListener('click',()=>{
  void openManager().catch(error=>warn(error.message,byID('panel-connection').hidden?'userscripts':'connection'));
 });
 const port=chrome.runtime.connect({name:'activity-view'});
-port.onMessage.addListener(render);
+port.onMessage.addListener(state=>renderRemote(state,true));
 port.onDisconnect.addListener(()=>{
  viewerConnected=false;
  if(current)render({...current,connected:false,current:null});
  else{control.disabled=true;pairingControls();status.textContent='Disconnected';status.dataset.problem='true';}
  warn('Connection view disconnected. Reopen this popup to reconnect.','connection');
 });
-void request('activity-state').catch(error=>{
- status.textContent='Disconnected';status.dataset.problem='true';warn(error.message,'connection');
-});
+// The admitted activity-view port delivers its current snapshot once.
+// There is no duplicate initial one-off status request or stale reply.
 
 var customUI,customTicket=0;
 function closeCustomUI(){

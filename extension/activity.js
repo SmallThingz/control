@@ -51,20 +51,37 @@ function renderBridgeActivity(data) {
 function createBridgeActivity(api) {
   const labels={install_userscript:'Installing approved userscript',manage_userscript:'Managing approved userscript',upload_files:'Attaching files',private_fill:'Filling private field',private_capture:'Saving private field',private_import:'Importing private value',private_export:'Exporting private value',autofill:'Opening saved logins',list_tabs:'Reading tabs',snapshot:'Reading page',evaluate_script:'Running page action',click:'Clicking',click_at:'Clicking',move:'Moving pointer',move_at:'Moving pointer',fill:'Entering text',select_option:'Selecting option',drag:'Dragging',press_key:'Using keyboard',scroll:'Scrolling',screenshot:'Taking screenshot',navigate:'Navigating',reload:'Reloading',open_tab:'Opening tab',close_tab:'Closing tab',focus_tab:'Showing tab',open_script_manager:'Opening script manager',release_tab:'Releasing tab'};
   let paused=false,epoch=0,current=null,connected=false,history=[],storageError=false,paintEpoch=0,paintSerial=0;
-  const worlds=new Map(),viewers=new Set();
+  // The worker's existing boot generation owns all popup state. Revision
+  // only orders its own real publications; no additional persisted state.
+  const worlds=new Map(),viewers=new Map();
+  let viewRevision=0,viewInitialized=false;
   const ready=chrome.storage.local.get(['control_paused','activity_epoch']).then(async v=>{
     paused=v.control_paused===true;
     paintEpoch=(Number.isSafeInteger(v.activity_epoch)&&v.activity_epoch>=0?v.activity_epoch:0)+1;
     await chrome.storage.local.set({activity_epoch:paintEpoch});
-    publish();
-  }).catch(()=>{paused=true;storageError=true;publish();});
+  }).catch(()=>{paused=true;storageError=true;}).then(async()=>{
+    await recovery.ready;
+    viewInitialized=true;publish();
+  });
   function state(){return {recovery:recovery.state(),paused,connected,current:current?{label:current.label,origin:current.origin,tabId:current.tabId,started:current.started,overlay:current.overlay}:null,history:[...history],storageError};}
+  function viewState(){return {...state(),viewOwner:api.owner,viewRevision};}
+  function sendViewer(viewer,snapshot){
+    if(!viewers.has(viewer)||viewers.get(viewer)===snapshot.viewRevision)return;
+    try{viewer.postMessage(snapshot);viewers.set(viewer,snapshot.viewRevision);}catch{viewers.delete(viewer);}
+  }
   function publish(){
+    // Connecting before persisted pause and recovery finish must not expose
+    // a provisional state or rewrite toolbar chrome on popup admission.
+    if(!viewInitialized)return;
+    viewRevision++;
     const status=paused?'Paused':current?current.label:connected?'Ready':'Disconnected';
     for(const [method,args] of [['setBadgeText',{text:paused?'Ⅱ':current?'RUN':connected?'':'OFF'}],['setBadgeBackgroundColor',{color:paused?'#555555':current?'#292929':'#555555'}],['setTitle',{title:'Control · '+status}]]){
       try{Promise.resolve(chrome.action[method](args)).catch(()=>{});}catch{}
     }
-    for(const viewer of viewers){try{viewer.postMessage(state());}catch{viewers.delete(viewer);}}
+    if(viewers.size){
+      const snapshot=viewState();
+      for(const viewer of viewers.keys())sendViewer(viewer,snapshot);
+    }
   }
   function assertEpoch(expected=epoch){
     if(paused||expected!==epoch)throw Error('Browser control paused or queued work cancelled by user; request fresh work after Resume');
@@ -144,11 +161,13 @@ function createBridgeActivity(api) {
       if(msg?.type==='activity-reconnect'){await api.connect();return state();}
       throw Error('Unknown activity control');
     };
-    handle().then(value=>reply({value}),()=>reply({error:'Could not save or complete control. Check connection and try again.'}));return true;
+    handle().then(()=>reply({value:viewState()}),()=>reply({error:'Could not save or complete control. Check connection and try again.'}));return true;
   });
   chrome.runtime.onConnect.addListener(viewer=>{
     if(viewer.name!=='activity-view'||!authorized(viewer.sender))return;
-    viewers.add(viewer);viewer.onDisconnect.addListener(()=>viewers.delete(viewer));void ready.then(()=>publish());
+    viewers.set(viewer,-1);
+    viewer.onDisconnect.addListener(()=>viewers.delete(viewer));
+    void ready.then(()=>{if(viewers.has(viewer))sendViewer(viewer,viewState());});
   });
   chrome.commands.onCommand.addListener(name=>{if(name==='toggle-control')void ready.then(()=>setPaused(!paused)).catch(()=>{});});
   return {

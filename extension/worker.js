@@ -35,7 +35,7 @@ const quarantinedTabs=new Map();
 const SCREENSHOT_DEADLINE_MS=14000;
 let screenshotSerial=0;
 const pointerPositions=new Map();
-const activity=createBridgeActivity({isAttached:id=>attached.has(id),connect:()=>connect()});
+const activity=createBridgeActivity({owner:generation,isAttached:id=>attached.has(id),connect:()=>connect()});
 function scope(url){
  try{const u=new URL(url);if(u.username||u.password)return null;if(u.protocol==='file:'&&!u.host)return 'local-file';return ['http:','https:'].includes(u.protocol)?'web':null;}catch{return null;}
 }
