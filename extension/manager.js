@@ -1,3 +1,4 @@
+import {indexIssues,preferredIssue} from './manager-notes.js';
 import {createScriptEditor} from './editor.js';
 
 const $=id=>document.getElementById(id);
@@ -106,12 +107,10 @@ function storedOutcome(item){
  const previous=item.outcome??state.outcome?.[item.id];
  return previous?classify(previous):null;
 }
-function noteFor(item){
+function noteFor(item,issues){
  const compile=(diagnostics.get(item.id)??[]).filter(d=>d.code!==null);
  if(compile.length)return {level:'error',detail:compile.length+' TypeScript '+(compile.length===1?'diagnostic':'diagnostics')+'. Open the script to inspect.'};
- const local=[...liveNotes.values()].filter(n=>n.id===item.id&&n.level);
- const candidates=[...local,storedOutcome(item)].filter(n=>n?.level);
- return candidates.find(n=>n.level==='error')??candidates.at(0)??(
+ return preferredIssue(issues.get(item.id),storedOutcome(item))??(
   item.conflict?{level:'error',detail:'Registered and saved scripts differ.'}:null);
 }
 function issueIcon(note){
@@ -151,13 +150,14 @@ function rows(){
  const pending=drafts.get(fresh)?.package;
  const items=(pending?[{id:fresh,...pending},...state.items]:state.items)
   .filter(r=>r.id===selected||!query||r.name.toLowerCase().includes(query)||origins(r).some(site=>site.includes(query)));
+ const issues=indexIssues(liveNotes.values());
  let selectedRow;
  branchDock.append(branch);
  list.replaceChildren(...items.map(r=>{
   const li=document.createElement('li'),line=document.createElement('div'),button=document.createElement('button'),settings=document.createElement('button');
   const favicon=document.createElement('span'),copy=document.createElement('span'),name=document.createElement('span');
   const status=document.createElement('span');
-  const active=r.id===selected,note=noteFor(r);
+  const active=r.id===selected,note=noteFor(r,issues);
   line.className='script-item';line.toggleAttribute('data-selected',active);
   button.className='script-row';button.type='button';button.dataset.id=r.id;
   button.setAttribute('aria-current',String(active));button.setAttribute('aria-expanded',String(active));
