@@ -13,9 +13,13 @@ const challenge='fixture-challenge';
 const enc=s=>new TextEncoder().encode(s);
 const b64=b=>Buffer.from(b).toString('base64');
 function event(){const handlers=[];return {addListener(f){handlers.push(f)},fire(...args){for(const fn of handlers)fn(...args)}}}
-function fixture({pairing,stale=false,storageFailure=false}={}){
+function fixture({pairing,stale=false,storageFailure=false,past=false,pauseGet=false,alarmReadFailure=false,pauseCreate=false,pauseClear=false,clearFailAt=0,pairSaveFailure=false}={}){
  const persisted={...(pairing===undefined?{}:{controlPairing:pairing})};
- const alarm=new Set(stale?['reconnect']:[]),counts={create:0,clear:0,pairReads:0,profileWrites:0,reloads:0,opened:0,hello:0};
+ const alarm=new Set(stale?['reconnect']:[]),counts={create:0,clear:0,get:0,pairReads:0,pairWrites:0,profileWrites:0,reloads:0,opened:0,hello:0};
+ let scheduledTime=Date.now()+(past?-30000:30000),resumeGet,resumeCreate,resumeClear;
+ const getGate=pauseGet?new Promise(resolve=>resumeGet=resolve):null;
+ const createGate=pauseCreate?new Promise(resolve=>resumeCreate=resolve):null;
+ const clearGate=pauseClear?new Promise(resolve=>resumeClear=resolve):null;
  let failRead=storageFailure,context,clockId=0;
  const timers=new Map(),sockets=[],activityTransitions=[];
  const onAlarm=event(),onStartup=event(),onAction=event(),onMessage=event(),hook=()=>event();
@@ -34,12 +38,13 @@ function fixture({pairing,stale=false,storageFailure=false}={}){
   storage:{local:{
    async get(name){if(name==='controlPairing'){counts.pairReads++;if(failRead){failRead=false;throw Error('fixture storage unavailable')}}
     assert(['controlPairing','profile_id'].includes(name));return Object.hasOwn(persisted,name)?{[name]:structuredClone(persisted[name])}:{}},
-   async set(value){if(Object.hasOwn(value,'profile_id'))counts.profileWrites++;Object.assign(persisted,structuredClone(value))}
+   async set(value){if(Object.hasOwn(value,'controlPairing')){counts.pairWrites++;if(pairSaveFailure)throw Error('fixture pairing save unavailable')}if(Object.hasOwn(value,'profile_id'))counts.profileWrites++;Object.assign(persisted,structuredClone(value))}
   }},
   runtime:{id:'fixture-extension',getManifest:()=>({version:'fixture'}),getURL:name=>'chrome-extension://fixture-extension/'+name,onStartup,onMessage,reload(){counts.reloads++}},
   action:{onClicked:onAction},debugger:{onEvent:hook(),onDetach:hook()},tabs:{onRemoved:hook()},webNavigation:{onCommitted:hook()},
-  alarms:{onAlarm,async create(name,opts){assert.equal(name,'reconnect');assert.equal(opts.delayInMinutes,0.5);counts.create++;alarm.add(name)},
-   async clear(name){assert.equal(name,'reconnect');counts.clear++;return alarm.delete(name)}}
+  alarms:{onAlarm,async create(name,opts){assert.equal(name,'reconnect');assert.equal(opts.delayInMinutes,0.5);counts.create++;if(createGate)await createGate;scheduledTime=Date.now()+30000;alarm.add(name)},
+   async get(name){assert.equal(name,'reconnect');counts.get++;if(alarmReadFailure)throw Error('fixture alarm read unavailable');if(getGate)await getGate;return alarm.has(name)?{name,scheduledTime}:undefined},
+   async clear(name){assert.equal(name,'reconnect');counts.clear++;if(counts.clear===clearFailAt)throw Error('fixture alarm clear unavailable');if(clearGate)await clearGate;return alarm.delete(name)}}
  };
  const globals={chrome,crypto:webcrypto,WebSocket:FakeSocket,TextEncoder,URL,btoa,atob,console,
   BezierEasing:()=>x=>x,createRecoveryGate:()=>({ready:Promise.resolve(),state:()=>({restricted:false})}),
@@ -65,14 +70,17 @@ function fixture({pairing,stale=false,storageFailure=false}={}){
   const proof=b64(await webcrypto.subtle.sign('HMAC',secret,enc('cli:'+challenge+':'+socket.auth.nonce)));
   await socket.receive({proof});await waitFor(()=>counts.hello>0);
  }
- async function savePair(){
-  const response=await new Promise(resolve=>onMessage.fire({type:'bridge-pair',pairing:pair},
+ function requestPair(type='bridge-pair',value=pair){
+  return new Promise(resolve=>onMessage.fire({type,...(type==='bridge-pair'?{pairing:value}:{})},
    {id:chrome.runtime.id,url:chrome.runtime.getURL('popup.html')},resolve));
+ }
+ async function savePair(type='bridge-pair'){
+  const response=await requestPair(type);
   assert.equal(response.value?.ok,true,JSON.stringify(response));assert.deepEqual(persisted.controlPairing,pair);
   const reload=[...timers.entries()].filter(([,t])=>t.ms===150);assert.equal(reload.length,1);
   reload[0][1].fn();timers.delete(reload[0][0]);assert.equal(counts.reloads,1);
  }
- return {counts,alarm,sockets,settle,waitFor,wake,authenticate,savePair,onStartup,onAction,persisted,activityTransitions};
+ return {counts,alarm,sockets,settle,waitFor,wake,authenticate,savePair,requestPair,onStartup,onAction,persisted,activityTransitions,resumeGet,resumeCreate,resumeClear};
 }
 test('unpaired boot clears stale reconnect and no periodic or profile work',async()=>{
  const f=fixture({stale:true});await f.settle();
@@ -109,4 +117,76 @@ test('actual authorized popup pairing save reloads worker and connects',async()=
  const next=fixture({pairing:old.persisted.controlPairing});await next.waitFor(()=>next.sockets.length===1);
  await next.authenticate(next.sockets[0]);assert.equal(next.counts.hello,1);
  assert.equal(next.counts.create,0);assert.equal(next.alarm.size,0);
+});
+test('autonomous worker boots retain future retry with zero extra connection or profile work',async()=>{
+ const boots=[];
+ for(let i=0;i<8;i++){const f=fixture({pairing:pair,stale:true});await f.settle();boots.push(f);}
+ // A host absent for the entire retry window closes each attempted socket.
+ for(const f of boots){for(const socket of f.sockets)socket.close();await f.settle();}
+ const opened=boots.reduce((n,f)=>n+f.counts.opened,0),created=boots.reduce((n,f)=>n+f.counts.create,0);
+ console.log('autonomous pending-alarm boots='+boots.length+' synthetic_socket_opens='+opened+' alarm_replacements='+created);
+ assert.equal(opened,0);assert.equal(created,0);
+ for(const f of boots){assert.equal(f.counts.profileWrites,0);assert(f.alarm.has('reconnect'));}
+ const f=boots[7];await f.wake();await f.waitFor(()=>f.sockets.length===1);await f.authenticate(f.sockets[0]);
+ assert.equal(f.counts.hello,1);assert.equal(f.alarm.size,0);
+});
+test('future-alarm boot does not delay explicit startup, action or due during the pending lookup',async()=>{
+ for(const trigger of ['startup','action','due']){
+  const f=fixture({pairing:pair,stale:true,pauseGet:true});await f.waitFor(()=>f.counts.get===1);
+  if(trigger==='startup')f.onStartup.fire();else if(trigger==='action')f.onAction.fire();else await f.wake();
+  f.resumeGet();await f.waitFor(()=>f.sockets.length===1);await f.authenticate(f.sockets[0]);
+  assert.equal(f.counts.hello,1);assert.equal(f.alarm.size,0);assert.equal(f.counts.create,0);
+ }
+});
+test('past or unreadable retry alarm does not suppress current admission',async()=>{
+ for(const extra of [{past:true},{alarmReadFailure:true}]){
+  const f=fixture({pairing:pair,stale:true,...extra});await f.waitFor(()=>f.sockets.length===1);await f.authenticate(f.sockets[0]);
+  assert.equal(f.counts.hello,1);
+  assert.equal(f.alarm.size,0);
+ }
+});
+test('authorized pairing save and reload retire the old retry before a replacement boot',async()=>{
+ for(const type of ['bridge-pair','bridge-reload']){
+  const f=fixture({pairing:pair,stale:true});await f.settle();assert.equal(f.counts.opened,0);
+  await f.savePair(type);assert.equal(f.alarm.size,0);
+  const next=fixture({pairing:f.persisted.controlPairing});await next.waitFor(()=>next.sockets.length===1);await next.authenticate(next.sockets[0]);
+  assert.equal(next.counts.hello,1);
+ }
+});
+test('accepted reload clears earlier in-flight alarm mutation and suppresses late retry',async()=>{
+ const f=fixture({pairing:pair,pauseCreate:true});await f.waitFor(()=>f.sockets.length===1);f.sockets[0].close();await f.waitFor(()=>f.counts.create===1);
+ const reload=f.savePair('bridge-reload');await f.settle();assert.equal(f.counts.reloads,0);
+ f.resumeCreate();await reload;assert.equal(f.alarm.size,0);assert.equal(f.counts.reloads,1);
+ f.onStartup.fire();await f.settle();assert.equal(f.counts.opened,1);
+});
+test('explicit handshake retains old retry until hello and later disconnect wins over pending clear',async()=>{
+ const f=fixture({pairing:pair,stale:true,pauseClear:true});await f.settle();assert.equal(f.counts.opened,0);
+ f.onAction.fire();await f.waitFor(()=>f.sockets.length===1);
+ assert(f.alarm.has('reconnect'));assert.equal(f.counts.clear,0);assert.equal(f.counts.hello,0);
+ await f.authenticate(f.sockets[0]);await f.waitFor(()=>f.counts.clear===1);
+ assert(f.alarm.has('reconnect')); // actual pending API completion, not a missing owner
+ f.sockets[0].close();await f.settle();assert.equal(f.counts.create,0);
+ f.resumeClear();await f.waitFor(()=>f.counts.create===1);
+ assert(f.alarm.has('reconnect'));assert.equal(f.counts.opened,1);
+});
+test('clear rejection rejects explicit pairing/reload before mutation and restores old retry owner',async()=>{
+ for(const type of ['bridge-pair','bridge-reload']){
+  const f=fixture({pairing:pair,stale:true,clearFailAt:1});await f.settle();assert.equal(f.counts.opened,0);
+  const result=await f.requestPair(type,{port:pair.port,key:'replacement-key-'.repeat(4)});
+  assert.match(result.error,/Could not clear the reconnect schedule/);assert.equal(result.value,undefined);
+  assert.equal(f.counts.pairWrites,0);assert.equal(f.counts.reloads,0);assert.deepEqual(f.persisted.controlPairing,pair);
+  await f.waitFor(()=>f.sockets.length===1);assert(f.alarm.has('reconnect'));
+  await f.authenticate(f.sockets[0]);assert.equal(f.counts.hello,1);assert.equal(f.alarm.size,0);
+ }
+ const unpaired=fixture({clearFailAt:2});await unpaired.settle();assert.equal(unpaired.counts.clear,1);
+ const result=await unpaired.requestPair();assert.match(result.error,/Could not clear the reconnect schedule/);await unpaired.settle();
+ assert.equal(unpaired.counts.pairWrites,0);assert.equal(unpaired.counts.opened,0);assert.equal(unpaired.counts.create,0);assert.equal(unpaired.counts.reloads,0);assert.equal(unpaired.alarm.size,0);
+});
+test('pairing save failure after alarm clearance cancels reload and recovers former paired or unpaired state',async()=>{
+ const f=fixture({pairing:pair,stale:true,pairSaveFailure:true});await f.settle();
+ const result=await f.requestPair('bridge-pair',{port:pair.port,key:'replacement-key-'.repeat(4)});
+ assert.match(result.error,/Could not save pairing settings/);assert.equal(f.counts.pairWrites,1);assert.equal(f.counts.reloads,0);assert.deepEqual(f.persisted.controlPairing,pair);
+ await f.waitFor(()=>f.sockets.length===1);f.sockets[0].close();await f.waitFor(()=>f.counts.create===1);assert(f.alarm.has('reconnect'));
+ const unpaired=fixture({pairSaveFailure:true});await unpaired.settle();const failed=await unpaired.requestPair();assert.match(failed.error,/Could not save pairing settings/);await unpaired.settle();
+ assert.equal(unpaired.counts.pairWrites,1);assert.equal(unpaired.counts.opened,0);assert.equal(unpaired.counts.create,0);assert.equal(unpaired.counts.reloads,0);assert.equal(unpaired.alarm.size,0);
 });

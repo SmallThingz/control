@@ -179,8 +179,9 @@ chrome.runtime.onMessage.addListener((msg,sender,reply)=>{
     next={port,key:saved};
    }
    await prepareControlReload();
+   try{await retireReconnectForReload();}catch(error){await cancelReconnectReload();throw error;}
    try{if(pairing)await chrome.storage.local.set({controlPairing:next});}
-   catch{await cancelControlReload();throw Error('Could not save pairing settings. Previous connection is unchanged.');}
+   catch{await cancelReconnectReload();throw Error('Could not save pairing settings. Previous connection is unchanged.');}
    reply({value:{ok:true}});
    setTimeout(()=>chrome.runtime.reload(),150);
   })().catch(error=>onManagerError(reply,error));

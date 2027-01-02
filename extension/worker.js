@@ -604,6 +604,7 @@ async function executeCommand(name,args,privateExport=false,run){
   await prepareControlReload(run?.requestId);
   try{check();}catch(error){await cancelControlReload();throw error;}
   // The receipt is emitted before the service worker exits.
+  try{await retireReconnectForReload();}catch(error){await cancelReconnectReload();throw error;}
   setTimeout(()=>chrome.runtime.reload(),750);
   return {reloadAccepted:true};
  }
@@ -802,15 +803,47 @@ function portableSyncNative(command){
   catch{clearTimeout(timer);portableSyncPending=null;reject(Error('Centeral sync outcome unknown.'));}
  });
 }
-async function connect(){
- if(port||connecting)return;
+// A future one-shot alarm is already the retry owner across MV3 worker boots.
+// Serialize alarm writes so an accepted reload cannot leave an older retry.
+let reconnectAlarmTail=Promise.resolve(),reconnectReload=false,bootConnectPending=false,bootConnectUrgent=false;
+function updateReconnectAlarm(work){
+ const next=reconnectAlarmTail.then(work,work);
+ reconnectAlarmTail=next.catch(()=>{});
+ return next;
+}
+function scheduleReconnect(){return updateReconnectAlarm(()=>{
+ if(!reconnectReload)return chrome.alarms.create('reconnect',{delayInMinutes:0.5});
+}).catch(()=>{});}
+function clearReconnectAlarm(){return updateReconnectAlarm(()=>chrome.alarms.clear('reconnect')).catch(()=>{});}
+async function retireReconnectForReload(){
+ reconnectReload=true;
+ try{await updateReconnectAlarm(()=>chrome.alarms.clear('reconnect'));}
+ catch{throw Error('Could not clear the reconnect schedule. Reload was not accepted.');}
+}
+async function cancelReconnectReload(){
+ try{await cancelControlReload();}finally{reconnectReload=false;if(!port)void connect();}
+}
+async function connect(mode='explicit'){
+ if(port||reconnectReload)return;
+ if(connecting){if(mode!=='boot'&&bootConnectPending)bootConnectUrgent=true;return;}
  connecting=true;
+ bootConnectPending=mode==='boot';bootConnectUrgent=false;
  try{
   // No connection (or profile allocation) is possible before pairing.
   // Missing/invalid pairing is a settled local state, not transport failure.
   const pairing=await readControlPairing();
+  if(reconnectReload)return;
+  if(mode==='boot'){
+   const alarm=await chrome.alarms.get('reconnect').catch(()=>null);
+   if(alarm?.scheduledTime>Date.now()&&!bootConnectUrgent)return;
+  }
+  bootConnectPending=false;
+  if(reconnectReload)return;
   if(!profileId){const stored=await chrome.storage.local.get('profile_id');profileId=stored.profile_id||crypto.randomUUID();if(!stored.profile_id)await chrome.storage.local.set({profile_id:profileId});}
-  const originPort=await connectControl(pairing);port=originPort;activity.connection(true);
+  if(reconnectReload)return;
+  const originPort=await connectControl(pairing);
+  if(reconnectReload){originPort.disconnect();return;}
+  port=originPort;activity.connection(true);
   originPort.onMessage.addListener(msg=>{
    if(Object.hasOwn(msg,'portable_sync_reply')){
     const pending=portableSyncPending;
@@ -849,23 +882,26 @@ async function connect(){
     const pending=portableSyncPending;portableSyncPending=null;clearTimeout(pending.timer);
     pending.reject(Error('Centeral sync outcome unknown.'));
    }
-   if(port===originPort){port=null;activity.connection(false);chrome.alarms.create('reconnect',{delayInMinutes:0.5});}
+   if(port===originPort){port=null;activity.connection(false);void scheduleReconnect();}
   });
   originPort.postMessage({hello:true,build:BUILD,generation,extension_id:chrome.runtime.id,profile_id:profileId,diagnostic_protocol:DIAGNOSTIC_PROTOCOL});
+  // Keep an existing scheduled retry throughout the handshake. Once hello
+  // succeeds, retire it before any later disconnect can install its successor.
+  void clearReconnectAlarm();
  }catch(error){
   if(error instanceof ControlPairingUnavailable){
    // The existing explicit pairing save reloads this worker. Do not wake
    // every 30 seconds to rediscover the same absent local prerequisite.
-   await chrome.alarms.clear('reconnect').catch(()=>{});
-  }else chrome.alarms.create('reconnect',{delayInMinutes:0.5});
- }finally{connecting=false;}
+   await clearReconnectAlarm();
+  }else void scheduleReconnect();
+ }finally{connecting=false;bootConnectPending=false;bootConnectUrgent=false;}
 }
 chrome.debugger.onEvent.addListener((source,method,p)=>{activity.event(source,method,p);if(method==='Runtime.executionContextCreated'){let m=contexts.get(source.tabId);if(!m)contexts.set(source.tabId,m=new Map());if(m.size<32)m.set(p.context.id,p.context);}else if(method==='Runtime.executionContextsCleared')contexts.delete(source.tabId);else if(method==='Runtime.executionContextDestroyed')contexts.get(source.tabId)?.delete(p.executionContextId);});
 chrome.debugger.onDetach.addListener(source=>{pointerPositions.delete(source.tabId);activity.forget(source.tabId);attached.delete(source.tabId);focusEmulated.delete(source.tabId);contexts.delete(source.tabId);});
 chrome.tabs.onRemoved.addListener(tabId=>{const close=closeRuns.get(tabId);if(close){close.tabRemoved=true;void cleanupClose(close);}evaluationQuarantines.delete(tabId);quarantinedTabs.delete(tabId);pointerPositions.delete(tabId);activity.forget(tabId);});
 chrome.webNavigation.onCommitted.addListener(details=>{if(details.frameId===0){pointerPositions.delete(details.tabId);activity.forget(details.tabId);}});
-chrome.alarms.onAlarm.addListener(a=>{if(a.name==='reconnect'&&!port)connect();});
+chrome.alarms.onAlarm.addListener(a=>{if(a.name==='reconnect'&&!port)connect('due');});
 chrome.runtime.onStartup.addListener(()=>{if(!port)connect();});
 chrome.action.onClicked.addListener(()=>{if(!port)connect();});
 importScripts('script-sync.js','centeral-script-sync.js','platform-storage.js','platform-controls.js','platform-start.js');
-connect();
+connect('boot');
