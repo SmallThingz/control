@@ -43,8 +43,9 @@ class BrowserAutofillOriginTest {
         assertEquals(2,cancels)
     }
     @Test fun fullAddressRequiresStableDocumentAndExactSelectedCurrentSigner() {
-        val pkg="dev.mypass";val service="dev.mypass.MyPassAutofillService";val digest="a".repeat(64)
+        val pkg="app.itsmesamey.mypass";val service="dev.mypass.MyPassAutofillService";val digest="a".repeat(64)
         val provider=checkNotNull(trustedAutofillProvider(pkg,service,123,digest,digest))
+        assertNull(trustedAutofillProvider("dev.mypass",service,123,digest,digest))
         assertNull(trustedAutofillProvider(pkg,service,123,digest,"b".repeat(64)))
         assertNull(trustedAutofillProvider(pkg,"Other",123,digest,digest))
         assertNull(trustedAutofillProvider("other.provider",service,123,digest,digest))
