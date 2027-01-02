@@ -1,17 +1,14 @@
 // All runtime dependencies are local, locked, tree-shaken and bundled.
 import {build} from 'esbuild';
-import {createHash} from 'node:crypto';
-import {gzipSync} from 'node:zlib';
-import {copyFile,mkdir,readFile,writeFile} from 'node:fs/promises';
+import {mkdir,readFile,writeFile} from 'node:fs/promises';
 import {join,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {buildKokoroBundle} from './build-kokoro.mjs';
 const root=fileURLToPath(new URL('../../',import.meta.url));
 const modules=join(root,'node_modules');
 if(!process.argv[2])throw Error('Specify the generated vendor directory.');
 const output=resolve(process.argv[2]);
-const editor=join(output,'editor'),transpiler=join(output,'transpiler'),bezier=join(output,'bezier-easing');
-for(const dir of [editor,transpiler,bezier])await mkdir(dir,{recursive:true});
+const editor=join(output,'editor'),transpiler=join(output,'transpiler');
+for(const dir of [editor,transpiler])await mkdir(dir,{recursive:true});
 const options={absWorkingDir:root,bundle:true,minify:true,treeShaking:true,platform:'browser',target:'chrome118',metafile:true};
 // Sucrase 3.35.0 leaves its column cursor stuck on zero-length template
 // tokens that share a start offset. Advance every token at that offset so
@@ -50,24 +47,8 @@ for(const [bundle,dest] of [[bundles[0],editor],[bundles[1],transpiler]]){
  }
  await writeFile(join(dest,'LICENSES.txt'),notices.join('\n\n'));
 }
-await copyFile(join(modules,'bezier-easing/dist/bezier-easing.min.js'),join(bezier,'bezier-easing.min.js'));
-await copyFile(join(modules,'bezier-easing/LICENSE'),join(bezier,'LICENSE'));
-if(process.env.CONTROL_KOKORO==='1'){
-const kokoro=join(output,'kokoro');
-await mkdir(kokoro,{recursive:true});
-const kokoroSource=await readFile(join(modules,'kokoro-js/dist/kokoro.web.js'));
-await writeFile(join(kokoro,'kokoro.js'),buildKokoroBundle(kokoroSource));
-const wasm=await readFile(join(modules,'@huggingface/transformers/dist/ort-wasm-simd-threaded.jsep.wasm'));
-if(createHash('sha256').update(wasm).digest('hex')!=='c46655e8a94afc45338d4cb2b840475f88e5012d524509916e505079c00bfa39')throw Error('Unexpected pinned Kokoro WASM runtime.');
-await writeFile(join(kokoro,'ort-wasm-simd-threaded.jsep.wasm.gz'),gzipSync(wasm,{level:9}));
-const kokoroLicenses=[];
-for(const pkg of ['kokoro-js','@huggingface/transformers','onnxruntime-web','onnxruntime-common','phonemizer','@huggingface/jinja']){
- let text;
- for(const filename of ['LICENSE','LICENSE.md','LICENSE.txt']){
-  text=await readFile(join(modules,pkg,filename),'utf8').catch(()=>null);if(text)break;
- }
- if(text)kokoroLicenses.push(pkg+'\n'+text);
-}
-await writeFile(join(kokoro,'LICENSES.txt'),kokoroLicenses.join('\n\n'));
-}
+// Copy/generate ordinary static assets using the native platform build.
+const assets=Bun.spawn(['make','--no-print-directory','-f',join(root,'extension/build-tools/Makefile'),'vendor-assets'],
+ {cwd:root,env:{...process.env,CONTROL_VENDOR_ROOT:root,CONTROL_VENDOR_OUTPUT:output},stdout:'inherit',stderr:'inherit'});
+if(await assets.exited!==0)throw Error('Native Control vendor assets failed');
 console.log('Generated Control dependencies:',output);

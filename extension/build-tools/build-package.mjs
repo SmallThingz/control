@@ -17,10 +17,9 @@ try{
    !rel.startsWith('vendor/') &&
    !/^(?:migration-|private-).*\.json$/.test(rel);
  }});
- for(const size of [16,32,48,128]){
-  const icon=Bun.spawn(['rsvg-convert','-w',String(size),'-h',String(size),'-o',join(stage,'icon'+size+'.png'),join(source,'icon.svg')]);
-  if(await icon.exited!==0)throw Error('Icon generation failed');
- }
+ const icons=Bun.spawn(['make','--no-print-directory','-f',join(root,'extension/build-tools/Makefile'),'icons'],
+  {cwd:root,env:{...process.env,CONTROL_VENDOR_ROOT:root,CONTROL_VENDOR_OUTPUT:stage},stdout:'inherit',stderr:'inherit'});
+ if(await icons.exited!==0)throw Error('Icon generation failed');
  // Source editor is bundled with its imports; the manager keeps its stable module URL.
  await rm(join(stage,'editor.js'));
  const proc=Bun.spawn(['bun',join(root,'extension/build-tools/build-vendor.mjs'),join(stage,'vendor')],{cwd:root,stdout:'inherit',stderr:'inherit'});
