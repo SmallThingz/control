@@ -5,6 +5,7 @@ import {gzipSync} from 'node:zlib';
 import {copyFile,mkdir,readFile,writeFile} from 'node:fs/promises';
 import {join,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {buildKokoroBundle} from './build-kokoro.mjs';
 const root=fileURLToPath(new URL('../../',import.meta.url));
 const modules=join(root,'node_modules');
 if(!process.argv[2])throw Error('Specify the generated vendor directory.');
@@ -54,8 +55,8 @@ await copyFile(join(modules,'bezier-easing/LICENSE'),join(bezier,'LICENSE'));
 if(process.env.CONTROL_KOKORO==='1'){
 const kokoro=join(output,'kokoro');
 await mkdir(kokoro,{recursive:true});
-const kokoroBuild=Bun.spawn(['python3',join(root,'extension/build-tools/build-kokoro.py'),join(modules,'kokoro-js/dist/kokoro.web.js'),join(kokoro,'kokoro.js')],{cwd:root,stdout:'inherit',stderr:'inherit'});
-if(await kokoroBuild.exited!==0)throw Error('Pinned Kokoro bundle generation failed.');
+const kokoroSource=await readFile(join(modules,'kokoro-js/dist/kokoro.web.js'));
+await writeFile(join(kokoro,'kokoro.js'),buildKokoroBundle(kokoroSource));
 const wasm=await readFile(join(modules,'@huggingface/transformers/dist/ort-wasm-simd-threaded.jsep.wasm'));
 if(createHash('sha256').update(wasm).digest('hex')!=='c46655e8a94afc45338d4cb2b840475f88e5012d524509916e505079c00bfa39')throw Error('Unexpected pinned Kokoro WASM runtime.');
 await writeFile(join(kokoro,'ort-wasm-simd-threaded.jsep.wasm.gz'),gzipSync(wasm,{level:9}));
