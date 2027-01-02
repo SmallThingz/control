@@ -11,7 +11,7 @@ import android.webkit.WebView
 internal const val AUTOFILL_ORIGIN = "app.smallthingz.control.autofill.ORIGIN"
 internal const val AUTOFILL_FORM_ORIGIN = "app.smallthingz.control.autofill.FORM_ORIGIN"
 internal const val AUTOFILL_DOCUMENT_URL = "app.smallthingz.control.autofill.DOCUMENT_URL"
-private const val MYPASS_PACKAGE="dev.mypass"
+private const val MYPASS_PACKAGE="app.itsmesamey.mypass"
 private const val MYPASS_SERVICE="dev.mypass.MyPassAutofillService"
 
 /** Snapshot from the owning tab's committed document, never the address draft. */
