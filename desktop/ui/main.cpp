@@ -75,12 +75,36 @@ class Control : public QWidget {
         mark->setPixmap(icon.pixmap(QSize(30, 30), devicePixelRatioF()));
     }
 
+    void syncRefreshTimer() {
+        if (refreshRetired || !isVisible() || isMinimized()) {
+            timer.stop();
+            return;
+        }
+        if (timer.isActive()) return;
+        // Refresh immediately on each visible epoch, then maintain the status.
+        // Start first so back-to-back show/state notifications cannot duplicate it.
+        timer.start();
+        refresh();
+    }
+
+    void showEvent(QShowEvent *event) override {
+        QWidget::showEvent(event);
+        syncRefreshTimer();
+    }
+
+    void hideEvent(QHideEvent *event) override {
+        timer.stop();
+        QWidget::hideEvent(event);
+    }
+
     void changeEvent(QEvent *event) override {
         QWidget::changeEvent(event);
         if (event->type() == QEvent::ApplicationPaletteChange) updateIcon();
+        if (event->type() == QEvent::WindowStateChange) syncRefreshTimer();
     }
 
     void closeEvent(QCloseEvent *event) override {
+        refreshRetired = true;
         timer.stop();
         power->retire();
         if (settingsPage) settingsPage->retireSystemctl();
@@ -100,6 +124,7 @@ class Control : public QWidget {
     QJsonObject lastServers;
     QJsonDocument previous;
     QTimer timer;
+    bool refreshRetired = false;
 
     void filter() {
         for (int i = 0; i < history->topLevelItemCount(); ++i) {
@@ -305,10 +330,12 @@ public:
         connect(servers,&QTreeWidget::itemSelectionChanged,this,&Control::selection);
         connect(install,&QPushButton::clicked,this,[this]{change(true);});
         connect(remove,&QPushButton::clicked,this,[this]{change(false);});
-        connect(&timer,&QTimer::timeout,this,&Control::refresh);
+        timer.setInterval(1000);
+        connect(&timer,&QTimer::timeout,this,[this] {
+            // A queued tick cannot start a query after this window becomes hidden.
+            if (!refreshRetired && isVisible() && !isMinimized()) refresh();
+        });
         selection();
-        refresh();
-        timer.start(1000);
     }
 };
 
