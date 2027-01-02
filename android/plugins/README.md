@@ -1,9 +1,9 @@
 # Control plugin distribution
 
-Generate the plugin host's required manifests outside this source checkout:
+From the Android source root, generate the plugin host's required manifests outside this source checkout using make and a native C++17 compiler:
 
 ```sh
-node scripts/package-plugin.mjs /absolute/path/to/new-control-plugin-distribution
+make -f scripts/Makefile package-plugin CONTROL_PLUGIN_DEST=/absolute/path/to/new-control-plugin-distribution
 ```
 
 The parent directory must exist; the distribution directory must not. The
