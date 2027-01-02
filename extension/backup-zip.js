@@ -72,7 +72,11 @@ const ControlZip = (() => {
  }
  function fromBase64(text){
   if(typeof text!=='string'||text.length>Math.ceil((LIMIT+1024)/3)*4)throw invalid();
-  try{return Uint8Array.from(atob(text),c=>c.charCodeAt(0));}catch{throw invalid();}
+  try{
+   const decoded=atob(text),bytes=new Uint8Array(decoded.length);
+   for(let i=0;i<bytes.length;i++)bytes[i]=decoded.charCodeAt(i);
+   return bytes;
+  }catch{throw invalid();}
  }
  return {encode,decode,toBase64,fromBase64};
 })();

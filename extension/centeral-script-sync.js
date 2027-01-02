@@ -5,7 +5,11 @@ const CENTERAL_SYNC_KEY='control.centeral.scripts.v1', CENTERAL_SYNC_ALARM='cont
 const CENTERAL_CHUNK=49152, CENTERAL_ENCODER=new TextEncoder(), CENTERAL_DECODER=new TextDecoder('utf-8',{fatal:true});
 const centralBytes=text=>CENTERAL_ENCODER.encode(text);
 const centralBase64=bytes=>btoa(String.fromCharCode(...bytes));
-const centralUnbase64=text=>Uint8Array.from(atob(text),c=>c.charCodeAt(0));
+const centralUnbase64=text=>{
+ const decoded=atob(text),bytes=new Uint8Array(decoded.length);
+ for(let i=0;i<bytes.length;i++)bytes[i]=decoded.charCodeAt(i);
+ return bytes;
+};
 const centralSame=(a,b)=>sameScriptCatalog(a,b);
 const centralOwner=id=>typeof id==='string'&&/^[a-f0-9]{64}$/.test(id);
 async function centralBlob(bytes){
