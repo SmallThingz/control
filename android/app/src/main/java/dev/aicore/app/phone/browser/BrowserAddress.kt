@@ -9,6 +9,10 @@ internal enum class BrowserSearchEngine(val queryPrefix: String) {
     BRAVE("https://search.brave.com/search?q="),
     DUCKDUCKGO("https://duckduckgo.com/?q="),
     GOOGLE("https://www.google.com/search?q="),
+    BING("https://www.bing.com/search?q="),
+    STARTPAGE("https://www.startpage.com/sp/search?query="),
+    ECOSIA("https://www.ecosia.org/search?q="),
+    MOJEEK("https://www.mojeek.com/search?q="),
 }
 
 internal object BrowserAddress {
@@ -71,6 +75,13 @@ internal object BrowserAddress {
 }
 
 /** Tracks the URL written to the editor, which can lag behind the page while editing. */
+/** The activity has consumed the incoming receipt; report unavailable rather than silently dropping it. */
+internal fun incomingAddressAvailable(text: CharSequence?, unavailable: () -> Unit): Boolean {
+    if (text != null) return true
+    unavailable()
+    return false
+}
+
 internal class BrowserAddressBinding {
     private var boundAddress = ""
 
@@ -83,10 +94,10 @@ internal class BrowserAddressBinding {
         if (focused || isDraft(text, preserveDraft)) null else bind(url)
 
     fun isDraft(text: CharSequence?, preserveDraft: Boolean): Boolean =
-        preserveDraft || !boundAddress.contentEquals(text ?: "")
+        preserveDraft || text == null || !boundAddress.contentEquals(text)
 
     fun capture(text: CharSequence?, focused: Boolean, preserveDraft: Boolean, start: Int, end: Int): Snapshot? {
-        val current = text ?: ""
+        val current = text ?: return null
         val draft = isDraft(current, preserveDraft)
         if (!focused && !draft) return null
         val retained = current.takeIf { it.length <= BrowserAddress.MAX_RETAINED_ADDRESS_CHARS }?.toString()

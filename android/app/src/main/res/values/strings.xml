@@ -110,6 +110,10 @@
     <string name="browser_search_brave" translatable="false">Brave</string>
     <string name="browser_search_duckduckgo">DuckDuckGo</string>
     <string name="browser_search_google">Google</string>
+    <string name="browser_search_bing" translatable="false">Bing</string>
+    <string name="browser_search_startpage" translatable="false">Startpage</string>
+    <string name="browser_search_ecosia" translatable="false">Ecosia</string>
+    <string name="browser_search_mojeek" translatable="false">Mojeek</string>
     <string name="browser_open_in_another_browser">Open in another browser</string>
     <string name="browser_google_auth_external_title">Continue Google sign-in?</string>
     <string name="browser_google_auth_external_reason">accounts.google.com requires a full browser for sign-in. Choose another browser to continue.</string>

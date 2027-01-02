@@ -7,6 +7,23 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class BrowserAddressTest {
+    @Test fun unavailableAddressIsNotAnAuthoredEmptyDraftOrCommittedBinding() {
+        var unavailable = 0
+        assertFalse(incomingAddressAvailable(null) { unavailable++ })
+        assertEquals(1, unavailable)
+        assertTrue(incomingAddressAvailable("") { unavailable++ })
+        assertTrue(incomingAddressAvailable("null") { unavailable++ })
+        assertEquals(1, unavailable)
+        val binding = BrowserAddressBinding()
+        binding.bind("https://fixture.invalid/")
+        assertTrue(binding.isDraft(null, preserveDraft = false))
+        assertNull(binding.capture(null, true, false, 0, 0))
+        assertNull(binding.bindFromPage("https://other.invalid/", null, false, false))
+        assertFalse(binding.isDraft("https://fixture.invalid/", false))
+        assertEquals("", binding.capture("", true, false, 0, 0)?.text)
+        assertEquals("null", binding.capture("null", true, false, 0, 4)?.text)
+    }
+
     @Test fun defaultsToHttpsAndPreservesExplicitHttpsAddresses() {
         assertEquals("https://example.org/guide", BrowserAddress.fromInput("  example.org/guide  "))
         assertEquals("https://example.org/?next=https://example.net", BrowserAddress.fromInput("example.org/?next=https://example.net"))
@@ -45,6 +62,24 @@ class BrowserAddressTest {
         assertEquals("https://example.org/guide", BrowserAddress.fromOmnibox("example.org/guide", google))
         assertNull(BrowserAddress.fromOmnibox("javascript:alert(1)", google))
         assertNull(BrowserAddress.fromInput("café & tea"))
+    }
+
+    @Test fun eachEngineUsesExactHttpsSearchWithoutReferralParameters() {
+        val expected = linkedMapOf(
+            BrowserSearchEngine.BRAVE to "https://search.brave.com/search?q=",
+            BrowserSearchEngine.DUCKDUCKGO to "https://duckduckgo.com/?q=",
+            BrowserSearchEngine.GOOGLE to "https://www.google.com/search?q=",
+            BrowserSearchEngine.BING to "https://www.bing.com/search?q=",
+            BrowserSearchEngine.STARTPAGE to "https://www.startpage.com/sp/search?query=",
+            BrowserSearchEngine.ECOSIA to "https://www.ecosia.org/search?q=",
+            BrowserSearchEngine.MOJEEK to "https://www.mojeek.com/search?q=",
+        )
+        assertEquals(expected.keys.toList(), BrowserSearchEngine.entries.toList())
+        for ((engine, prefix) in expected) {
+            assertEquals(prefix + "caf%C3%A9+%26+tea+%2B%3F", BrowserAddress.fromOmnibox(" café & tea +? ", engine))
+            assertEquals("https://example.org/guide", BrowserAddress.fromOmnibox("example.org/guide", engine))
+            assertNull(BrowserAddress.fromOmnibox("file: /etc/hosts", engine))
+        }
     }
 
     @Test fun omniboxDoesNotSendMalformedOrUnsupportedAddressesToSearch() {

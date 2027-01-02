@@ -6,20 +6,10 @@ import androidx.annotation.StringRes
 import dev.aicore.app.R
 import dev.aicore.app.phone.PhoneStyle
 import android.widget.FrameLayout
-import smallthingz.ui.common.DropdownContent
 import smallthingz.ui.common.DropdownField
 import smallthingz.ui.common.DropdownGroup
 import smallthingz.ui.common.ToggleState
 import smallthingz.ui.reverb.*
-
-internal fun Context.searchOptions(selected: BrowserSearchEngine) =
-    DropdownContent(getString(R.string.browser_search_engine), selected, BrowserSearchEngine.entries) {
-        getString(when (it) {
-            BrowserSearchEngine.BRAVE -> R.string.browser_search_brave
-            BrowserSearchEngine.DUCKDUCKGO -> R.string.browser_search_duckduckgo
-            BrowserSearchEngine.GOOGLE -> R.string.browser_search_google
-        })
-    }
 
 internal data class BrowserSiteIdentity(val origin: String?, val verifiedOrigin: String?) {
     fun canEdit(currentOrigin: String?): Boolean =
